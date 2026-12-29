@@ -36,6 +36,10 @@ for Julian to run; none of them has been run yet.
   Linux x86-64 (WSL2) only. Without `fs` the crates build for `wasm32-unknown-unknown` and other
   targets. Little-endian targets only. No minimum Rust version has been determined; it is built
   and tested with rustc 1.99.1.
+- **Shown to survive a real loss of power.** `kill -9` is tested on real processes. For a loss of
+  power the claim covers the two savepoint images on local ext4 with its journal, XFS, btrfs and
+  F2FS, and rests on an assumed model of them that is tested in memory (state LLD §5.1). The names
+  of the egress and dead-letter files are not covered.
 - **Distributed or connected.** One process, file (or user-written) sources and sinks; no network,
   no broker connectors, no cluster. Parquet and JSONL ingress arrive with `nanocrick-ingress`.
 - **Multi-language.** It is a Rust library. The copybooks and the C header define every byte of its

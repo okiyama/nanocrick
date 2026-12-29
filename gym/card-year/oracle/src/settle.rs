@@ -17,6 +17,8 @@ const MAX_AMOUNT: i64 = 99_999_999;
 const MINIMUM_FLOOR: i64 = 2_500;
 /// Cycles before the current one in which a late fee makes the next one a repeat.
 const REPEAT_CYCLES: u64 = 6;
+/// The bits of `payments_owed` in the six bytes it shares with `payments_window` in version 3.
+const PAYMENTS_OWED: u64 = 0b11111 << 43;
 
 /// Entries of the decision log.
 const LOG_ENTRIES: u64 = 16;
@@ -46,7 +48,8 @@ mod ledger {
     pub const CYCLE_PURCHASES: usize = 16; // i64
     pub const CYCLES_CLOSED: usize = 24; // u16
     pub const CYCLE_PURCHASE_COUNT: usize = 26; // u16
-    pub const PAYMENTS_WINDOW: usize = 32; // u48, version 2
+    /// Version 2; in version 3 its 43 lower bits, below the five of `payments_owed`.
+    pub const PAYMENTS_WINDOW: usize = 32; // u48
     pub const CYCLE_PAYMENTS: usize = 48; // i64, version 2
     pub const PAST_DUE: usize = 56; // u8, version 2
     pub const CYCLE_LATE_FEE: usize = 58; // u16, version 3
@@ -170,7 +173,7 @@ pub(crate) fn apply_tick(table: &mut [u8], params: &Params, timestamp_ns: u64) {
             settle_approval(&mut t, plan.approval(a, n), plan.ledger(a), settled_s);
         }
         if plan.version_2 {
-            credit_payments(&mut t, plan.ledger(a));
+            credit_payments(&mut t, &plan, a);
         }
         close_days(&mut t, &plan, a, &closed_days, today);
         derive_open_to_buy(&mut t, &plan, a);
@@ -270,15 +273,24 @@ fn settle_approval(t: &mut Table, slot: u64, ledger: u64, settled_s: u32) {
     }
 }
 
-/// Credits the payments taken in the window that ends (`rules-design.md` §6.5; version 2).
+/// Credits the payments taken in the window that ends (`rules-design.md` §6.5; version 2). In version 3
+/// the numbers that are owed stay owed.
 // @spec NC-GYM-CARD-RULES-SETTLE-060, NC-GYM-CARD-RULES-SETTLE-061, NC-GYM-CARD-RULES-SETTLE-062, NC-GYM-CARD-RULES-SETTLE-063, NC-GYM-CARD-RULES-SETTLE-064, NC-GYM-CARD-RULES-SETTLE-065
-// @spec NC-GYM-CARD-RULES-WIRE-126, NC-GYM-CARD-RULES-WIRE-138
-fn credit_payments(t: &mut Table, ledger: u64) {
+// @spec NC-GYM-CARD-RULES-SETTLE-092, NC-GYM-CARD-RULES-SETTLE-093
+// @spec NC-GYM-CARD-RULES-WIRE-126, NC-GYM-CARD-RULES-WIRE-138, NC-GYM-CARD-RULES-WIRE-148
+fn credit_payments(t: &mut Table, plan: &Plan, a: u64) {
+    let ledger = plan.ledger(a);
+    let stored = t.u48(ledger, ledger::PAYMENTS_WINDOW);
+    let owed = if plan.version_3() {
+        stored & PAYMENTS_OWED
+    } else {
+        0
+    };
     // Below 2^48, so it fits an i64.
-    let credit = t.u48(ledger, ledger::PAYMENTS_WINDOW) as i64;
+    let credit = (stored - owed) as i64;
     t.add_i64(ledger, ledger::POSTED_BALANCE, -credit);
     t.add_i64(ledger, ledger::CYCLE_PAYMENTS, credit);
-    t.clear_u48(ledger, ledger::PAYMENTS_WINDOW);
+    t.set_u48(ledger, ledger::PAYMENTS_WINDOW, owed);
 }
 
 /// Takes the closed days one after the other: in version 2 the day's due test, in version 3 with the
@@ -379,12 +391,12 @@ fn close_cycle(t: &mut Table, plan: &Plan, a: u64, cycle_day: u64, closing_day: 
     t.add_u16(ledger, ledger::CYCLES_CLOSED, 1);
 
     // The late fee of the cycle that closes, already part of the balance; 0 below version 3.
-    let late_fee = if plan.late_fees.is_some() {
+    let late_fee = if plan.version_3() {
         t.u16(ledger, ledger::CYCLE_LATE_FEE)
     } else {
         0
     };
-    if plan.late_fees.is_some() {
+    if plan.version_3() {
         t.set_u16(slot, statement::LATE_FEE, late_fee);
         t.set_u16(ledger, ledger::CYCLE_LATE_FEE, 0);
     }
@@ -510,6 +522,11 @@ impl Plan {
         }
     }
 
+    /// The run follows rules version 3: the late fee, and payment numbers that are owed.
+    fn version_3(&self) -> bool {
+        self.late_fees.is_some()
+    }
+
     fn auth(&self, a: u64) -> u64 {
         1 + a
     }
@@ -595,8 +612,10 @@ impl Table<'_> {
         self.write(slot, offset, value.to_le_bytes());
     }
 
-    fn clear_u48(&mut self, slot: u64, offset: usize) {
-        self.write(slot, offset, [0; 6]);
+    /// The two highest bytes of `value` are not written.
+    fn set_u48(&mut self, slot: u64, offset: usize, value: u64) {
+        let [a, b, c, d, e, f, _, _] = value.to_le_bytes();
+        self.write(slot, offset, [a, b, c, d, e, f]);
     }
 
     fn add_u16(&mut self, slot: u64, offset: usize, value: u16) {

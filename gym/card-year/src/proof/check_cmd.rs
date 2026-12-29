@@ -174,7 +174,7 @@ fn counted_egress(path: &Path, records: u64) -> Result<Vec<u8>, ProofError> {
 
 /// The last recorded state of a run directory, or the epoch asked for, against its ingress, its egress and its earlier images.
 /// A savepoint file that is no valid image is named, and an image older than the last recorded epoch is no pass.
-// @spec NC-GYM-CARD-PROOF-720, NC-GYM-CARD-PROOF-721, NC-GYM-CARD-PROOF-722, NC-GYM-CARD-PROOF-1011, NC-GYM-CARD-PROOF-1012, NC-GYM-CARD-PROOF-1013, NC-GYM-CARD-PROOF-1015
+// @spec NC-GYM-CARD-PROOF-720, NC-GYM-CARD-PROOF-721, NC-GYM-CARD-PROOF-722, NC-GYM-CARD-PROOF-1011, NC-GYM-CARD-PROOF-1012, NC-GYM-CARD-PROOF-1013, NC-GYM-CARD-PROOF-1015, NC-GYM-CARD-PROOF-1154, NC-GYM-CARD-PROOF-1156, NC-GYM-CARD-PROOF-1157
 fn check_dir(dir: &Path, epoch: Option<u64>, previous: Option<&Path>, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
     let manifest = check_inputs(dir, &Options::default())?;
     let constants = run_constants(&manifest)?;

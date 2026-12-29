@@ -203,7 +203,7 @@ fn read_pair(dir: &Path, manifest: Option<&Manifest>) -> Result<Pair, ProofError
 
 /// The image of `dir` that a command speaks of: the last recorded state, or the epoch asked for. The order of the refusals
 /// is that of §2, *Which refusal comes first*.
-// @spec NC-GYM-CARD-PROOF-1000, NC-GYM-CARD-PROOF-1003, NC-GYM-CARD-PROOF-1004, NC-GYM-CARD-PROOF-1005, NC-GYM-CARD-PROOF-1016, NC-GYM-CARD-PROOF-417, NC-GYM-CARD-PROOF-418, NC-GYM-CARD-PROOF-1154
+// @spec NC-GYM-CARD-PROOF-1000, NC-GYM-CARD-PROOF-1003, NC-GYM-CARD-PROOF-1004, NC-GYM-CARD-PROOF-1005, NC-GYM-CARD-PROOF-1016, NC-GYM-CARD-PROOF-417, NC-GYM-CARD-PROOF-418, NC-GYM-CARD-PROOF-1154, NC-GYM-CARD-PROOF-1156
 pub fn choose(dir: &Path, wanted: &Wanted<'_>) -> Result<Choice, ProofError> {
     let (evidence, pair) = match wanted.epoch {
         Some(_) => (None, read_pair(dir, wanted.manifest)?),

@@ -246,7 +246,7 @@ pub fn mixed(w: &World, seed: u64, count: usize) -> Vec<WireRecord> {
             9 | 10 => stream.push(w.leg(AUTH_RECORD, a, n, 100)),
             11 => stream.push(w.leg(CLEARING, a, n, 100)),
             12 if rng.next() % 4 == 0 => stream.push(tick()),
-            13 | 14 if w.r == 2 => stream.push(w.payment(a, n as u16, 100)),
+            13 | 14 if w.r >= 2 => stream.push(w.payment(a, n as u16, 100)),
             _ => stream.push(w.any_record(&mut rng)),
         }
     }

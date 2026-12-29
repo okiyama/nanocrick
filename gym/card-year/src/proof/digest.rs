@@ -90,7 +90,7 @@ impl PaymentCounts {
         for slot in slots_of(image, constants, SlotKind::Ledger) {
             let ledger = LedgerSlot(slot);
             counts.credited = counts.credited.wrapping_add(ledger.cycle_payments());
-            counts.waiting = counts.waiting.wrapping_add(ledger.payments_window());
+            counts.waiting = counts.waiting.wrapping_add(ledger.payments_window(constants.rules_version()));
             if ledger.past_due() == ACCOUNT_IS_PAST_DUE {
                 add_one(&mut counts.missed);
             }

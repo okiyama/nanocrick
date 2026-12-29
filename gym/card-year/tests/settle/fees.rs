@@ -1,12 +1,17 @@
 // lane: settle
 //! Settlement at rules version 3 (`rules-design.md` §6.6): the late fee, its amount and its place on the statement,
-//! with the harness of `settle.rs` and `settle/payments.rs`. The worked cases F0 to F20 of §10.3 run as streams
+//! with the harness of `settle.rs` and `settle/payments.rs`. The worked cases F0 to F22 of §10.3 run as streams
 //! through the engine; every number of theirs below is typed in from the page.
 //!
 //! `SETTLE` and `STMT` ids are `NC-GYM-CARD-RULES`, `TICK` ids are `NC-GYM-CARD-ENGINE`, unless spelled out.
 
+use super::index::{run_with, SHAPES};
 use super::payments::assert_holds;
 use super::*;
+use nc_gym_card::proof::fixtures::fixture;
+use nc_gym_card::run::{assemble, run_constants, Options, Seams, Topology};
+use nc_gym_card::world::{self, params::LateFeeParams, params::PaymentParams, params::Rules};
+use std::path::Path;
 
 const LIMIT: u32 = 1_000_000;
 const FIRST: u32 = 3_000;
@@ -42,6 +47,10 @@ pub(super) struct Case {
     pub(super) purchases: Vec<(u32, u32, u32, u32)>,
     /// Account, timestamp, cents; numbered from 0 in this order.
     pub(super) payments: Vec<(u32, u64, i64)>,
+    /// Timestamp, number, cents: payments to account 0 in this order, after those of `payments` at equal times.
+    pub(super) numbered: Vec<(u64, u16, i64)>,
+    /// What is stamped with the second of a TICK at midnight stands before its CHECKPOINT and not after it.
+    pub(super) before_checkpoint: bool,
     /// Neither TICK nor CHECKPOINT after the first and before the second of two timestamps.
     pub(super) silent: Vec<(u64, u64)>,
 }
@@ -55,6 +64,8 @@ pub(super) fn case(days: u32, purchase: u32) -> Case {
         amounts: (FIRST, REPEAT),
         purchases: vec![(0, JAN_1, 0, purchase)],
         payments: vec![],
+        numbered: vec![],
+        before_checkpoint: false,
         silent: vec![],
     }
 }
@@ -125,6 +136,9 @@ impl Case {
             numbers[a as usize] += 1;
             data.push((ts, vec![wire::record::payment(next(), ts, r.ledger(a), r.auth(a), number, cents)]));
         }
+        for &(ts, number, cents) in &self.numbered {
+            data.push((ts, vec![wire::record::payment(next(), ts, r.ledger(0), r.auth(0), number, cents)]));
+        }
         data.sort_by_key(|d| d.0);
         let (mut v, mut epochs, mut ticks) = (Vec::new(), Vec::new(), 0);
         let mut data = data.into_iter().peekable();
@@ -140,6 +154,9 @@ impl Case {
             ticks += 1;
             v.push(wire::record::tick(ticks, ts));
             if ts % DAY_NS == 0 {
+                while let Some((_, records)) = data.next_if(|d| self.before_checkpoint && d.0 == ts) {
+                    v.extend(records);
+                }
                 epochs.push(epochs.len() as u64 + 1);
                 v.push(wire::record::checkpoint(epochs.len() as u64, ts));
             }
@@ -198,7 +215,7 @@ impl Played {
     /// The TICKs after which `cycle_late_fee` of the account became another value than before, with that value.
     fn fees_set(&self, a: u32) -> Vec<(u64, i128)> {
         let l = self.r.ledger(a);
-        let fee = |table: &[u8]| read(&table[l as usize * 64..][..64], field_of(SlotKind::Ledger, "cycle_late_fee"));
+        let fee = |table: &[u8]| read(&table[l as usize * 64..][..64], field_of(SlotKind::Ledger, "cycle_late_fee", 3));
         self.steps.iter().filter(|s| fee(&s.before) != fee(&s.after)).map(|s| (s.timestamp_ns, fee(&s.after))).collect()
     }
 }
@@ -258,6 +275,107 @@ fn f3_a_fee_seven_cycles_ago_no_longer_counts() {
     p.owes(0, midnight(2028, 8, 25), [1, 3_000, 546_000, 454_000]);
     p.shows(midnight(2028, 9, 2), 0, 8, s8);
     p.ends(0, &[&F2_S0_TO_S6[..], &[s7, s8]].concat(), [1, 4_100, 550_100, 449_900]);
+}
+
+// @spec NC-GYM-CARD-RULES-STMT-102
+#[test]
+fn f21_a_fee_two_cycles_ago_brings_the_repeat_amount_over_the_turn_of_the_year() {
+    let p = case(123, 600_000).starting(21_458).paying(&[(noon(11, 20), 10_000), (noon(12, 20), 10_000)]).played();
+    let s0 = ([0, 600_000, 1, 0, 0, 600_000, 6_000, 0], [21_458, 21_459, 21_481]);
+    let s1 = ([600_000, 0, 0, 0, 3_000, 603_000, 9_030, 1], [21_489, 21_490, 21_512]);
+    let s2 = ([603_000, 0, 0, 10_000, 0, 593_000, 5_930, 0], [21_519, 21_520, 21_542]);
+    let s3 = ([593_000, 0, 0, 10_000, 0, 583_000, 5_830, 0], [21_550, 21_551, 21_573]);
+    p.ends(0, &[s0, s1, s2, s3], [1, 4_100, 587_100, 412_900]);
+}
+
+// @spec NC-GYM-CARD-RULES-STMT-104, NC-GYM-CARD-RULES-STMT-105
+#[test]
+fn f22_a_repeat_amount_below_the_first_is_charged_as_given_and_amounts_of_0_charge_nothing() {
+    let p = Case { amounts: (4_100, 3_000), ..case(60, 600_000) }.played();
+    p.ends(0, &[F0_S0, ([600_000, 0, 0, 0, 4_100, 604_100, 10_141, 1], S1_DAYS)], [1, 3_000, 607_100, 392_900]);
+    let p = Case { amounts: (0, 0), ..case(60, 600_000) }.played();
+    p.ends(0, &[F0_S0, ([600_000, 0, 0, 0, 0, 600_000, 6_000, 1], S1_DAYS)], [1, 0, 600_000, 400_000]);
+}
+
+/// F0 stopped at a CHECKPOINT between its first fee and its second due step, and the third, and gone on with by a process
+/// that reads no record of the account.
+// @spec NC-GYM-CARD-ENGINE-SETTLE-084, NC-GYM-CARD-ENGINE-SETTLE-085
+#[test]
+fn a_run_resumed_after_a_fee_charges_the_repeat_amount_at_the_next_missed_minimum() {
+    let c = case(91, 600_000);
+    let r = c.run();
+    let (records, epochs) = c.records(&r);
+    let whole = run_with(&r, &SimWorld::new(), &records, epochs.clone(), true, SHAPES[0], None);
+    // The CHECKPOINT of day `d` of the range, from 1, is that of epoch `d`: 25 January, 2 and 24 February, 24 March.
+    for epoch in [25, 26, 33, 55, 84] {
+        for shape in [SHAPES[0], SHAPES[4]] {
+            let sim = SimWorld::new();
+            let first = run_with(&r, &sim, &records, epochs.clone(), true, shape, Some(epoch));
+            let rest = run_with(&r, &sim, &records, epochs[epoch as usize..].to_vec(), true, shape, None);
+            assert!(rest.tables[..] == whole.tables[first.tables.len()..], "stopped at epoch {epoch}, {shape:?}");
+            let charged = [(midnight(2028, 2, 25), 607_100), (midnight(2028, 3, 25), 611_200)];
+            for &(ts, balance) in charged.iter().filter(|c| c.0 > first.tables.last().unwrap().0) {
+                let table = &rest.tables.iter().find(|t| t.0 == ts).expect("the due step").1;
+                assert_holds(&r, table, &[(r.ledger(0), "cycle_late_fee", 4_100), (r.ledger(0), "posted_balance", balance)]);
+            }
+        }
+    }
+}
+
+/// The same parameters with amounts that fit are accepted: `assemble_hands_the_amounts_…`.
+// @spec NC-GYM-CARD-ENGINE-RUN-149
+#[test]
+fn a_manifest_with_a_late_fee_amount_above_65535_gives_no_run_constants() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("settle-fee-amounts");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut manifest = world::generate(&fixture("golden").expect("a fixture").params, &dir).expect("a manifest");
+    for (late_fee_first, late_fee_repeat, name) in [(65_536, 0, "LATE_FEE_FIRST"), (0, 65_536, "LATE_FEE_REPEAT"), (u32::MAX, u32::MAX, "LATE_FEE_FIRST")] {
+        manifest.params.rules = Rules::V3(PaymentParams::default(), LateFeeParams { late_fee_first, late_fee_repeat });
+        let e = run_constants(&manifest).unwrap_err();
+        assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65), "{e}");
+        assert!(e.to_string().contains(name), "{e}");
+    }
+}
+
+/// F0 to its end by the pipeline of `assemble`, whose constants come from a manifest.
+// @spec NC-GYM-CARD-ENGINE-RUN-200
+#[test]
+fn assemble_hands_the_amounts_of_the_manifest_to_settlement_each_in_its_place() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("settle-fees");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut manifest = world::generate(&fixture("golden").expect("a fixture").params, &dir).expect("a manifest");
+    let c = case(60, 600_000);
+    let p = &mut manifest.params;
+    (p.accounts, p.start_date, p.end_date, p.approvals_per_account, p.issuers) = (2, c.start, c.start + c.days - 1, 4, 4);
+    for (late_fee_first, late_fee_repeat, balance) in [(3_000, 4_100, 607_100), (4_100, 3_000, 607_100), (0, 4_100, 600_000), (65_535, 1, 606_001)] {
+        manifest.params.rules = Rules::V3(PaymentParams::default(), LateFeeParams { late_fee_first, late_fee_repeat });
+        let r = c.run();
+        let (records, epochs) = c.records(&r);
+        let sim = SimWorld::new();
+        sim.begin_run(epochs, r.table.slot_count());
+        let seams = Seams {
+            source: SimSource::new(&sim, records.into()),
+            egress: SimSink::new(&sim, SinkKind::Egress),
+            dlq: SimSink::new(&sim, SinkKind::Dlq),
+            storage: SimStorage::new(&sim),
+        };
+        let table = Arc::new(Mutex::new(Vec::new()));
+        let seen = table.clone();
+        let wrap = |mut settlement: Settlement| {
+            Ok(move |id: u64, ts: u64, table: &StateTable| {
+                settlement.on_tick(id, ts, table);
+                *seen.lock().unwrap() = table.as_bytes().to_vec();
+            })
+        };
+        assemble(&manifest, &Options { topology: Topology::default(), stop_at_epoch: None }, Path::new("/settle-fees/sp"), seams, wrap).unwrap().run().unwrap();
+        // The first amount on S1, the repeat amount in the ledger; each at most the minimum missed, 6,000 for S0.
+        let (l, s1, first) = (r.ledger(0), r.statement(0, 1), late_fee_first.min(6_000));
+        let last = if first == 0 { 0 } else { late_fee_repeat };
+        let table = table.lock().unwrap();
+        assert_holds(&r, &table, &[(s1, "late_fee", first.into()), (l, "cycle_late_fee", last.into()), (l, "posted_balance", balance)]);
+    }
 }
 
 /// S0 of the cases that begin with 30,000 cents.
@@ -613,7 +731,7 @@ fn one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_sho
             &[(l, "payments_window", 0), (l, "cycle_payments", paid), (l, "posted_balance", 703_000 - paid), (r.auth(1), "open_to_buy", 297_000 + paid)],
         );
         // Up to the close of 28 January every further step leaves the account alone.
-        for hour in 2..5 * 24 - 1 {
+        for hour in 2..4 * 24 {
             r.settles(at(DUE + 1, hour), &[]);
         }
         assert_eq!([r.get(l, "cycle_late_fee"), r.get(l, "past_due")], [3_000, 1]);
@@ -906,12 +1024,13 @@ fn at_version_2_the_bytes_of_version_3_are_neither_read_nor_written() {
     assert!(closed >= 50, "cases that close a cycle: {closed}");
 }
 
-/// What §6.6 makes of a step, given the table `before` it and what version 2 makes of the same table. `days` are the
-/// closed days. Returns the table and the numbers of first fees, of repeat fees and of statements with a fee.
+/// What §6.6 makes of a step, given the table `before` it and what version 2 makes of the same table without owed
+/// numbers, which a step leaves alone. `days` are the closed days. Returns the table and the numbers of first fees, of repeat fees and of statements with a fee.
 fn with_late_fees(before: &Run, version_2: &Run, days: std::ops::Range<u32>, [first, repeat]: [u32; 2]) -> (Vec<u8>, [u32; 3]) {
-    let (want, mut seen) = (version_2.copy(), [0; 3]);
+    let (want, mut seen) = (version_2.copy().with_fees(first, repeat), [0; 3]);
     for a in 0..before.accounts {
         let l = before.ledger(a);
+        want.set(l, "payments_owed", before.get(l, "payments_owed"));
         let (v, end) = (before.get(l, "cycles_closed") as u32, want.get(l, "cycles_closed") as u32);
         let close = (v < end).then(|| want.get(want.statement(a, v), "closing_day") as u32);
         let mut fee = before.get(l, "cycle_late_fee");
@@ -987,7 +1106,9 @@ fn on_random_tables_version_3_adds_the_late_fee_to_the_step_of_version_2_and_wri
         };
         let effective = (at(JAN_1, 0)..=at(end, 0)).contains(&ts) && ts > last;
         let days = first..if effective { (ts / DAY_NS) as u32 } else { first };
-        let (before, version_2) = (r.bytes(), r.copy().at_version(2));
+        let version_2 = r.copy();
+        (0..3).for_each(|a| version_2.set(r.ledger(a), "payments_owed", 0));
+        let (before, version_2) = (r.bytes(), version_2.at_version(2));
         let calls = [&version_2, &r].map(|r| catch_unwind(AssertUnwindSafe(|| Settlement::new(r.constants).on_tick(case, ts, &r.table))).is_err());
         assert_eq!(calls[0], calls[1], "case {case}: a panic at version 3 is a panic at version 2");
         seen[if calls[1] { 2 } else { effective as usize }] += 1;
@@ -1002,7 +1123,9 @@ fn on_random_tables_version_3_adds_the_late_fee_to_the_step_of_version_2_and_wri
             fees = [fees[0] + n[0], fees[1] + n[1], fees[2] + n[2]];
             want
         } else {
-            version_2.bytes()
+            let ignored = version_2.copy().with_fees(amounts[0], amounts[1]);
+            (0..3).for_each(|a| ignored.set(r.ledger(a), "payments_owed", start.get(r.ledger(a), "payments_owed")));
+            ignored.bytes()
         };
         let after = r.bytes();
         for (i, (b, x)) in before.iter().zip(&after).enumerate().filter(|(_, (b, x))| b != x) {

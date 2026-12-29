@@ -5,8 +5,9 @@
 
 use crate::run::assemble::addressed::{note, Noting, Visits, COMPARED_WITH_THE_SCAN};
 use crate::wire::{
-    day_of, dom, flags, legs, log_entry, response, state, statement_flags, ApprovalSlot, AuthSlot, LedgerSlot, RunConstants, StatementSlot,
-    WorldSlot, ACCOUNT_IS_OPEN, ACCOUNT_IS_PAST_DUE, LOG_ENTRIES, MAX_AMOUNT, MINIMUM_PAYMENT_DIVISOR, MINIMUM_PAYMENT_FLOOR, STATEMENT_IS_CUT,
+    day_of, dom, flags, legs, log_entry, response, state, statement_flags, ApprovalSlot, AuthSlot, LateFees, LedgerSlot, RunConstants,
+    StatementSlot, WorldSlot, ACCOUNT_IS_OPEN, ACCOUNT_IS_PAST_DUE, LATE_FEE_CYCLES, LOG_ENTRIES, MAX_AMOUNT,
+    MINIMUM_PAYMENT_DIVISOR, MINIMUM_PAYMENT_FLOOR, STATEMENT_IS_CUT,
 };
 use nanocrick::{SlotRef, Source, StateTable, TickHandler};
 use std::ops::Range;
@@ -105,9 +106,9 @@ impl<'a> Step<'a> {
         ApprovalSlot(self.table.slot(self.k.approval(account, request)))
     }
 
-    /// Whether the run follows rules version 2. Where it does not, no field of version 2 is read or written.
+    /// Whether the run follows rules version 2 or higher. Where it does not, no field of version 2 is read or written.
     fn has_payments(&self) -> bool {
-        self.k.rules_version() == 2
+        self.k.rules_version() >= 2
     }
 
     /// The settlement step of an effective TICK in the order of `rules-design.md` §6.1; `last` is
@@ -274,18 +275,19 @@ impl<'a> Step<'a> {
     // @spec NC-GYM-CARD-ENGINE-TICK-020, NC-GYM-CARD-ENGINE-TICK-021, NC-GYM-CARD-RULES-SETTLE-060, NC-GYM-CARD-RULES-SETTLE-061, NC-GYM-CARD-RULES-SETTLE-062, NC-GYM-CARD-RULES-SETTLE-063, NC-GYM-CARD-RULES-SETTLE-064, NC-GYM-CARD-RULES-WIRE-023, NC-GYM-CARD-RULES-WIRE-126
     fn credit_payments(&self, account: u32) {
         let mut ledger = self.ledger(account);
-        // Below 2^48, so the cast keeps the value.
-        let paid = ledger.payments_window() as i64;
+        // Below 2^48, so the cast keeps the value. The numbers owed, which share its bytes at version 3, are no part of it.
+        let paid = ledger.payments_window(self.k.rules_version()) as i64;
         if paid == 0 {
             return;
         }
         ledger.set_posted_balance(ledger.posted_balance().wrapping_sub(paid));
         ledger.set_cycle_payments(ledger.cycle_payments().wrapping_add(paid));
-        ledger.set_payments_window(0);
+        ledger.set_payments_window(0, self.k.rules_version());
     }
 
     /// The due tests of one closed day (§6.5): marks each account whose last statement is due on it and whose
-    /// credits since are below the minimum payment. Before the day's cycle closes, which copy and clear the mark.
+    /// credits since are below the minimum payment, and at version 3 charges it a late fee. Before the day's cycle
+    /// closes, which copy and clear the mark and the fee.
     // @spec NC-GYM-CARD-ENGINE-TICK-022, NC-GYM-CARD-ENGINE-TICK-023, NC-GYM-CARD-RULES-STMT-045, NC-GYM-CARD-RULES-STMT-046, NC-GYM-CARD-RULES-STMT-047, NC-GYM-CARD-RULES-STMT-048, NC-GYM-CARD-RULES-STMT-049, NC-GYM-CARD-RULES-STMT-050, NC-GYM-CARD-RULES-STMT-051, NC-GYM-CARD-RULES-STMT-052
     fn test_due_day(&self, day: u32) {
         for account in 0..self.k.accounts() {
@@ -296,8 +298,26 @@ impl<'a> Step<'a> {
             let statement = self.statement(account, last);
             if statement.due_day() == day && ledger.cycle_payments() < i64::from(statement.minimum_due()) {
                 ledger.set_past_due(ACCOUNT_IS_PAST_DUE);
+                if let Some(amounts) = self.k.late_fees() {
+                    self.charge_late_fee(account, &mut ledger, amounts);
+                }
             }
         }
+    }
+
+    /// The late fee of an account that has just failed the due test of its last statement (§6.6): the repeat amount when
+    /// one of the six cycles before the current one has a fee on its statement, at most the minimum payment missed. It is
+    /// owed like a purchase and is none.
+    // @spec NC-GYM-CARD-RULES-SETTLE-069, NC-GYM-CARD-RULES-SETTLE-070, NC-GYM-CARD-RULES-SETTLE-071
+    fn charge_late_fee(&self, account: u32, ledger: &mut LedgerSlot<SlotRef<'a>>, amounts: LateFees) {
+        // At least 1, since a statement was tested.
+        let current = u32::from(ledger.cycles_closed());
+        let mut before = current.saturating_sub(u32::from(LATE_FEE_CYCLES))..current;
+        let amount = amounts.amount(before.any(|cycle| self.statement(account, cycle).late_fee() != 0));
+        // The lesser of the two is at most the amount, so the cast keeps the value.
+        let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16;
+        ledger.set_cycle_late_fee(fee);
+        ledger.set_posted_balance(ledger.posted_balance().wrapping_add(i64::from(fee)));
     }
 
     /// The cycle closes of one closed day (§6.4). An account that has all its `C` statements closes no cycle.
@@ -330,7 +350,8 @@ impl<'a> Step<'a> {
         statement.set_cycle_index(c);
         statement.set_status(STATEMENT_IS_CUT);
         if self.has_payments() {
-            close_payments(&mut statement, &mut ledger);
+            let late_fee = if self.k.late_fees().is_some() { move_late_fee(&mut statement, &mut ledger) } else { 0 };
+            close_payments(&mut statement, &mut ledger, late_fee);
         }
         ledger.set_cycle_purchases(0);
         ledger.set_cycle_purchase_count(0);
@@ -408,25 +429,35 @@ fn post(approval: &mut ApprovalSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRe
     true
 }
 
-/// What version 2 adds to a cycle close (§6.4), after the statement has its new balance.
+/// Puts the late fee of the cycle on its statement and begins the next cycle without one (§6.4, version 3).
+// @spec NC-GYM-CARD-RULES-STMT-057, NC-GYM-CARD-RULES-STMT-058, NC-GYM-CARD-RULES-STMT-061, NC-GYM-CARD-RULES-STMT-062
+fn move_late_fee(statement: &mut StatementSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRef<'_>>) -> u16 {
+    let fee = ledger.cycle_late_fee();
+    statement.set_late_fee(fee);
+    ledger.set_cycle_late_fee(0);
+    fee
+}
+
+/// What version 2 adds to a cycle close (§6.4), after the statement has its new balance. `late_fee` is the one on the
+/// statement, 0 at version 2.
 // @spec NC-GYM-CARD-RULES-STMT-036, NC-GYM-CARD-RULES-STMT-037, NC-GYM-CARD-RULES-STMT-040, NC-GYM-CARD-RULES-STMT-041, NC-GYM-CARD-RULES-STMT-042, NC-GYM-CARD-RULES-STMT-043, NC-GYM-CARD-RULES-STMT-044
-fn close_payments(statement: &mut StatementSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRef<'_>>) {
+fn close_payments(statement: &mut StatementSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRef<'_>>, late_fee: u16) {
     statement.set_payments(ledger.cycle_payments());
-    statement.set_minimum_due(minimum_payment(statement.new_balance()));
+    statement.set_minimum_due(minimum_payment(statement.new_balance(), late_fee));
     statement.set_flags(if ledger.past_due() == ACCOUNT_IS_PAST_DUE { statement_flags::PAST_DUE } else { 0 });
     ledger.set_cycle_payments(0);
     ledger.set_past_due(0);
 }
 
-/// The minimum payment for a statement's new balance (§6.5): the greater of the floor and 1%, but never above
-/// the balance or the greatest amount of one payment, and 0 when nothing is owed.
-// @spec NC-GYM-CARD-RULES-STMT-038, NC-GYM-CARD-RULES-STMT-039
-fn minimum_payment(balance: i64) -> u32 {
+/// The minimum payment for a statement's new balance (§6.5): the greater of the floor and 1% with the late fee
+/// on the statement, but never above the balance or the greatest amount of one payment, and 0 when nothing is owed.
+// @spec NC-GYM-CARD-RULES-STMT-038, NC-GYM-CARD-RULES-STMT-039, NC-GYM-CARD-RULES-STMT-059, NC-GYM-CARD-RULES-STMT-060
+fn minimum_payment(balance: i64, late_fee: u16) -> u32 {
     if balance <= 0 {
         return 0;
     }
     // At most `MAX_AMOUNT`, so the cast keeps the value.
-    (balance / MINIMUM_PAYMENT_DIVISOR).max(MINIMUM_PAYMENT_FLOOR).min(balance).min(MAX_AMOUNT) as u32
+    (balance / MINIMUM_PAYMENT_DIVISOR + i64::from(late_fee)).max(MINIMUM_PAYMENT_FLOOR).min(balance).min(MAX_AMOUNT) as u32
 }
 
 /// The first day at least 21 days after the cut that falls on the account's due day of the month (§6.4).

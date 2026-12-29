@@ -86,62 +86,63 @@ pub struct Floor {
 pub const FLOORS: &[Floor] = &[
     // `kills` and `barriers`: the names of `parent::assertion::CONDITIONAL`.
     // `kills`: half of what `attack kills` evaluates over the streams of the rules versions 1 and 2, in the order of the rows:
-    // measured at `fast` 161, 161, 23, 153, 66 and 8 (the same in two runs) and at `release` 2145, 2145, 120, 1862,
-    // 1014 and 91. `long` is computed, not measured: 9919, 9919, 391, 8415, 4104 and 401 of rules version 1 alone at
-    // `3aa6f90`, with 245, 245, 12, 222, 182 and 11 of the version-2 cases of `release`, which `long` has too, and
-    // 100, 100, 0, 86, 71 and 1 of the schedule over `year`.
+    // measured at `fast` 161, 161, 23, 151, 64 and 8 and at `release` 2145, 2145, 120, 1848, 1026 and 91. `long` is
+    // computed, not measured, from runs over an engine whose first commit after a restart wrote in place; at `release`
+    // that moves the fourth and the fifth by about one in a hundred. The parts of `long`: 9919, 9919,
+    // 391, 8415, 4104 and 401 of rules version 1 alone at `3aa6f90`; 245, 245, 12, 222, 182 and 11 of the version-2 cases
+    // of `release`, which `long` has too; 100, 100, 0, 86, 71 and 1 of the schedule over `year`.
     Floor { suite: Suite::Kills, assertion: "survivor's ingress offset", floors: [80, 1072, 5132] },
     Floor { suite: Suite::Kills, assertion: "survivor's header equals the reference", floors: [80, 1072, 5132] },
     Floor { suite: Suite::Kills, assertion: "no image for survivor 0", floors: [11, 60, 201] },
-    Floor { suite: Suite::Kills, assertion: "resumed at the survivor's offset", floors: [76, 931, 4361] },
-    Floor { suite: Suite::Kills, assertion: "first epoch after the survivor", floors: [33, 507, 2178] },
+    Floor { suite: Suite::Kills, assertion: "resumed at the survivor's offset", floors: [75, 924, 4361] },
+    Floor { suite: Suite::Kills, assertion: "first epoch after the survivor", floors: [32, 513, 2178] },
     Floor { suite: Suite::Kills, assertion: "a life resumed above record 0", floors: [4, 45, 206] },
-    // `barriers`: half of the cases in which `attack barriers` made each check over real processes: at `fast` 379, 379,
-    // 36, 415 and 403 of 415, at `release` 2602, 2602, 147, 2749 and 2737 of 2749. A lost epoch, call or tear fails the
+    // `barriers`: half of the cases in which `attack barriers` made each check over real processes: at `fast` 359, 359,
+    // 36, 395 and 386 of 395, at `release` 2562, 2562, 147, 2709 and 2700 of 2709. A lost epoch, call or tear fails the
     // suite by exact counts (PROOF-781 to PROOF-787, PROOF-830) and not here. `long` has not run (`proof-design.md` §13.2); the
     // floor of `release` bounds it from below until it has.
-    Floor { suite: Suite::Barriers, assertion: "survivor's ingress offset", floors: [189, 1301, 1301] },
-    Floor { suite: Suite::Barriers, assertion: "survivor's header equals the reference", floors: [189, 1301, 1301] },
+    Floor { suite: Suite::Barriers, assertion: "survivor's ingress offset", floors: [179, 1281, 1281] },
+    Floor { suite: Suite::Barriers, assertion: "survivor's header equals the reference", floors: [179, 1281, 1281] },
     Floor { suite: Suite::Barriers, assertion: "no image for survivor 0", floors: [18, 73, 73] },
-    Floor { suite: Suite::Barriers, assertion: "resumed at the survivor's offset", floors: [207, 1374, 1374] },
-    Floor { suite: Suite::Barriers, assertion: "first epoch after the survivor", floors: [201, 1368, 1368] },
+    Floor { suite: Suite::Barriers, assertion: "resumed at the survivor's offset", floors: [197, 1354, 1354] },
+    Floor { suite: Suite::Barriers, assertion: "first epoch after the survivor", floors: [193, 1350, 1350] },
     // `sim`: half of what the suite evaluated at each scale (the counts follow from the case lists: 12/96/768 refused
-    // and sinks unchanged, 24/192/1536 flips rejected, 253/1297/4115 resume offsets, 307/1369/4259 restarts, outputs
-    // and invariants, 319/1465/5027 commit orders, 4 command exits).
-    // `power`: half of what the suite evaluated at `fast` and `release`: 4060 and 8120 survivors, restarts, outputs and
-    // invariants, 846 and 1551 controls. `long` has not run with these cases; its counts, 53592 and 9447, are computed
-    // from the same calls and its 64 mixed cases for each cut.
+    // and sinks unchanged, 24/192/1536 flips rejected, 253/1293/4107 resume offsets, 307/1365/4251 restarts, outputs
+    // and invariants, 319/1461/5019 commit orders, 4 command exits).
+    // `power`: half of what the suite evaluated at each scale: 4040, 8080 and 53328 survivors, restarts, outputs and
+    // invariants, 846, 1551 and 9447 controls.
     Floor { suite: Suite::Sim, assertion: "refused", floors: [6, 48, 384] },
     Floor { suite: Suite::Sim, assertion: "sinks-unchanged", floors: [6, 48, 384] },
     Floor { suite: Suite::Sim, assertion: "flip-rejected", floors: [12, 96, 768] },
-    Floor { suite: Suite::Sim, assertion: "resume-offset", floors: [126, 648, 2057] },
-    Floor { suite: Suite::Sim, assertion: "restart-finishes", floors: [153, 684, 2129] },
-    Floor { suite: Suite::Sim, assertion: "outputs-equal", floors: [153, 684, 2129] },
-    Floor { suite: Suite::Sim, assertion: "invariants", floors: [153, 684, 2129] },
-    Floor { suite: Suite::Sim, assertion: "commit-order", floors: [159, 732, 2513] },
+    Floor { suite: Suite::Sim, assertion: "resume-offset", floors: [126, 646, 2053] },
+    Floor { suite: Suite::Sim, assertion: "restart-finishes", floors: [153, 682, 2125] },
+    Floor { suite: Suite::Sim, assertion: "outputs-equal", floors: [153, 682, 2125] },
+    Floor { suite: Suite::Sim, assertion: "invariants", floors: [153, 682, 2125] },
+    Floor { suite: Suite::Sim, assertion: "commit-order", floors: [159, 730, 2509] },
     Floor { suite: Suite::Sim, assertion: "command-exit", floors: [2, 2, 2] },
-    Floor { suite: Suite::Power, assertion: "survivor-allowed", floors: [2030, 4060, 26796] },
-    Floor { suite: Suite::Power, assertion: "restart-finishes", floors: [2030, 4060, 26796] },
-    Floor { suite: Suite::Power, assertion: "outputs-equal", floors: [2030, 4060, 26796] },
-    Floor { suite: Suite::Power, assertion: "invariants", floors: [2030, 4060, 26796] },
+    Floor { suite: Suite::Power, assertion: "survivor-allowed", floors: [2020, 4040, 26664] },
+    Floor { suite: Suite::Power, assertion: "restart-finishes", floors: [2020, 4040, 26664] },
+    Floor { suite: Suite::Power, assertion: "outputs-equal", floors: [2020, 4040, 26664] },
+    Floor { suite: Suite::Power, assertion: "invariants", floors: [2020, 4040, 26664] },
     Floor { suite: Suite::Power, assertion: "control-short-or-right", floors: [423, 775, 4723] },
-    // `errors`: half of the 2582 and 10056 cases of an injected error at `fast` and `release`; `long` runs each case of
+    // `errors`: half of the 2576 and 10032 cases of an injected error at `fast` and `release`; `long` runs each case of
     // `release` in four partitions. The exact number is held by the two splits (PROOF-949). The small groups have no such
     // plan, so their floor is their whole number.
-    Floor { suite: Suite::Errors, assertion: "reports-the-error", floors: [1291, 5028, 20112] },
-    Floor { suite: Suite::Errors, assertion: "no-panic", floors: [1291, 5028, 20112] },
-    Floor { suite: Suite::Errors, assertion: "no-call-after", floors: [1291, 5028, 20112] },
-    Floor { suite: Suite::Errors, assertion: "counted-output-synced", floors: [1291, 5028, 20112] },
-    Floor { suite: Suite::Errors, assertion: "resumes-from-predicted", floors: [1291, 5028, 20112] },
-    Floor { suite: Suite::Errors, assertion: "restart-finishes", floors: [1291, 5028, 20112] },
-    Floor { suite: Suite::Errors, assertion: "outputs-equal", floors: [1291, 5028, 20112] },
-    Floor { suite: Suite::Errors, assertion: "outputs-durable", floors: [1291, 5028, 20112] },
-    Floor { suite: Suite::Errors, assertion: "invariants", floors: [1291, 5028, 20112] },
+    Floor { suite: Suite::Errors, assertion: "reports-the-error", floors: [1288, 5016, 20064] },
+    Floor { suite: Suite::Errors, assertion: "no-panic", floors: [1288, 5016, 20064] },
+    Floor { suite: Suite::Errors, assertion: "no-call-after", floors: [1288, 5016, 20064] },
+    Floor { suite: Suite::Errors, assertion: "counted-output-synced", floors: [1288, 5016, 20064] },
+    Floor { suite: Suite::Errors, assertion: "resumes-from-predicted", floors: [1288, 5016, 20064] },
+    Floor { suite: Suite::Errors, assertion: "restart-finishes", floors: [1288, 5016, 20064] },
+    Floor { suite: Suite::Errors, assertion: "outputs-equal", floors: [1288, 5016, 20064] },
+    Floor { suite: Suite::Errors, assertion: "outputs-durable", floors: [1288, 5016, 20064] },
+    Floor { suite: Suite::Errors, assertion: "invariants", floors: [1288, 5016, 20064] },
     Floor { suite: Suite::Errors, assertion: "oracle-agrees", floors: [2, 4, 4] },
     Floor { suite: Suite::Errors, assertion: "limit-fails", floors: [4, 4, 4] },
     Floor { suite: Suite::Errors, assertion: "limit-recovers", floors: [4, 4, 4] },
     Floor { suite: Suite::Errors, assertion: "adapter-passes-on", floors: [6, 6, 6] },
-    Floor { suite: Suite::Errors, assertion: "loses-both-images", floors: [3, 3, 3] },
+    Floor { suite: Suite::Errors, assertion: "survives-the-cut", floors: [2, 2, 2] },
+    Floor { suite: Suite::Errors, assertion: "loses-both-images", floors: [1, 1, 1] },
     // Those of `external::CONDITIONAL`, from the one full pass its lane made.
     Floor { suite: Suite::External, assertion: "resumed at the survivor", floors: [4, 4, 4] },
     Floor { suite: Suite::External, assertion: "the surviving header equals the reference", floors: [4, 4, 4] },

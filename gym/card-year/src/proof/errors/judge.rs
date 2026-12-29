@@ -30,11 +30,13 @@ pub const LIMIT_FAILS: &str = "limit-fails";
 pub const LIMIT_RECOVERS: &str = "limit-recovers";
 /// The adapters pass on what the device returns (PROOF-953).
 pub const ADAPTER: &str = "adapter-passes-on";
-/// Exactly the loss of B-072 happened (PROOF-1118).
+/// A power cut after a restart from an image whose header is not durable loses nothing (PROOF-1118).
+pub const SURVIVES: &str = "survives-the-cut";
+/// Exactly the accepted loss of B-072 happened (PROOF-1160).
 pub const LOSES: &str = "loses-both-images";
 
 /// Every assertion of the suite.
-pub const ASSERTIONS: [&str; 15] = [NO_HANG, REPORTS, NO_PANIC, NO_CALL_AFTER, COUNTED, RESUMES, FINISHES, OUTPUTS, DURABLE, INVARIANTS, ORACLE, LIMIT_FAILS, LIMIT_RECOVERS, ADAPTER, LOSES];
+pub const ASSERTIONS: [&str; 16] = [NO_HANG, REPORTS, NO_PANIC, NO_CALL_AFTER, COUNTED, RESUMES, FINISHES, OUTPUTS, DURABLE, INVARIANTS, ORACLE, LIMIT_FAILS, LIMIT_RECOVERS, ADAPTER, SURVIVES, LOSES];
 
 /// Enters [`REPORTS`]. `injected` is the text the files returned, `None` when they returned none.
 // @spec NC-GYM-CARD-PROOF-942

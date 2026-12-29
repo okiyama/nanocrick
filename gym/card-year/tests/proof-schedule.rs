@@ -446,10 +446,7 @@ fn header_cuts() -> impl Iterator<Item = u64> {
 /// The calls of a commit that writes every page, from the table of §5.3, and the ordinal of the installing one.
 fn commit_calls(kind: CommitKind) -> (&'static [&'static str], usize) {
     match kind {
-        CommitKind::Creation => (&["sync", "sync", "exists", "open", "set_len", "write_at", "write_at", "header", "sync_data", "rename", "sync_dir"], 9),
-        CommitKind::Rewrite => {
-            (&["sync", "sync", "exists", "open", "set_len", "set_len", "write_at", "write_at", "start_writeback", "write_at", "sync_data", "header", CLOSING_SYNC], 11)
-        }
+        CommitKind::Creation | CommitKind::Replacement => (&["sync", "sync", "exists", "open", "set_len", "write_at", "write_at", "header", "sync_data", "rename", "sync_dir"], 9),
         CommitKind::Cached => (&["sync", "sync", "exists", "open", "write_at", "write_at", "start_writeback", "write_at", "sync_data", "header", CLOSING_SYNC], 9),
     }
 }
@@ -459,9 +456,9 @@ const COMMITS: [(CommitKind, u64, u64); 9] = [
     (CommitKind::Creation, 1, 0),
     (CommitKind::Creation, 2, 0),
     (CommitKind::Creation, 2, 1),
-    (CommitKind::Rewrite, 3, 2),
-    (CommitKind::Rewrite, 4, 3),
-    (CommitKind::Rewrite, 5, 4),
+    (CommitKind::Replacement, 3, 2),
+    (CommitKind::Replacement, 4, 3),
+    (CommitKind::Replacement, 5, 4),
     (CommitKind::Cached, 3, 0),
     (CommitKind::Cached, 4, 2),
     (CommitKind::Cached, 5, 1),
@@ -510,7 +507,9 @@ fn the_survivor_of_a_commit_kill_follows_the_name_of_the_call_and_not_its_number
 fn evidence_that_names_no_call_of_the_planned_commit_is_an_error() {
     let cases = [
         (1, 0, evidence(Phase::Commit, 10, 6, "start_writeback")), // a creation commit starts no writeback
-        (4, 3, evidence(Phase::Commit, 50, 9, "rename")),          // a commit in place renames nothing
+        (4, 3, evidence(Phase::Commit, 50, 6, "start_writeback")), // nor does a replacement,
+        (4, 3, evidence(Phase::Commit, 50, 10, CLOSING_SYNC)),     // which ends with a sync of the directory
+        (4, 2, evidence(Phase::Commit, 50, 9, "rename")),          // a commit in place renames nothing
         (4, 2, evidence(Phase::Commit, 50, 4, "set_len")),         // one from the cache cuts nothing
         (4, 2, evidence(Phase::Commit, 50, 4, "pull")),
         (4, 2, evidence(Phase::Commit, 50, 4, "")),
@@ -524,8 +523,8 @@ fn evidence_that_names_no_call_of_the_planned_commit_is_an_error() {
 
 // @spec NC-GYM-CARD-PROOF-438
 #[test]
-fn a_torn_write_of_a_creation_commit_leaves_the_epoch_before_even_with_all_128_header_bytes() {
-    for (g, before) in [(1, 0), (2, 0), (2, 1)] {
+fn a_torn_write_of_a_creation_or_a_replacement_leaves_the_epoch_before_even_with_all_128_header_bytes() {
+    for (g, before) in [(1, 0), (2, 0), (2, 1), (3, 2), (4, 3), (5, 4)] {
         for cut in header_cuts() {
             assert_eq!(after_commit(g, before, &write(id(g), 7, "header", PAGE, cut)), g - 1, "epoch {g}, header cut at {cut}");
         }
@@ -538,7 +537,7 @@ fn a_torn_write_of_a_creation_commit_leaves_the_epoch_before_even_with_all_128_h
 // @spec NC-GYM-CARD-PROOF-440
 #[test]
 fn a_torn_slot_or_trailer_write_in_place_leaves_the_epoch_before() {
-    for (g, before) in [(3, 2), (4, 2), (5, 4), (5, 1)] {
+    for (g, before) in [(3, 0), (4, 2), (5, 2), (5, 1)] {
         for cut in [0, 1, 128, PAGE - 1] {
             assert_eq!(after_commit(g, before, &write(id(g), 6, "write_at", PAGE, cut)), g - 1, "epoch {g} from {before}, cut at {cut}");
         }
@@ -557,21 +556,6 @@ fn a_torn_header_from_the_cache_installs_the_epoch_when_the_old_header_two_epoch
     for cut in header_cuts() {
         let expected = if cut >= 128 { 5 } else { 4 };
         assert_eq!(after_commit(5, 1, &write(70, 9, "header", PAGE, cut)), expected, "epoch 5, cut at {cut}");
-    }
-}
-
-// @spec NC-GYM-CARD-PROOF-098
-#[test]
-fn a_torn_header_of_a_rewrite_installs_the_epoch_when_the_bytes_not_written_are_zeros() {
-    // Bytes of epoch 4's header: 126 is 0x7E, 127 is 0. The file was cut before, so the header of epoch 2 is gone.
-    for cut in header_cuts() {
-        let expected = if cut >= 127 { 4 } else { 3 };
-        assert_eq!(after_commit(4, 3, &write(50, 11, "header", PAGE, cut)), expected, "epoch 4, cut at {cut}");
-    }
-    // Epoch 3's last byte is 0x33.
-    for cut in header_cuts() {
-        let expected = if cut >= 128 { 3 } else { 2 };
-        assert_eq!(after_commit(3, 2, &write(30, 11, "header", PAGE, cut)), expected, "epoch 3, cut at {cut}");
     }
 }
 
@@ -830,7 +814,7 @@ fn the_kill_list_has_a_line_per_life_with_the_class_drawn_the_commit_kind_the_ca
         life("restore:0:4:-@3/b1/r1/v0+1,2,0x00000000000000ff", Some(Restore), None, Some(evidence(Phase::Restore, 0, 4, "seek")), 0),
         life("commit:1:after:-@3/b1/r1/v0+0,0,0x0000000000000000", Some(Commit), Some(CommitKind::Creation), Some(evidence(Phase::After, 1, 14, "pull")), 1),
         life("commit:4:0:-@3/b1/r1/v0+0,0,0x0000000000000000", Some(Commit), Some(CommitKind::Cached), Some(evidence(Phase::Commit, 4, 0, "sync")), 3),
-        life("commit:17:9:57@2,1/b7/r2/v1+311,45,0x9f3c61d2a7b80e14", Some(Commit), Some(CommitKind::Rewrite), Some(write(17, 9, "write_at", PAGE, 57)), 16),
+        life("commit:17:6:57@2,1/b7/r2/v1+311,45,0x9f3c61d2a7b80e14", Some(Commit), Some(CommitKind::Replacement), Some(write(17, 6, "write_at", PAGE, 57)), 16),
         life("source:17:81240:-@3/b4096/r16/v0+12,500,0x51f00c9b7d2e6a83", Some(Dlq), None, Some(evidence(Phase::Source, 16, 81240, "pull")), 16),
         life("restore:16:after:-@3/b1/r1/v0+0,0,0x0000000000000000", Some(Restore), None, Some(evidence(Phase::After, 16, 19, "pull")), 16),
         life("egress:17:40:0@3/b1/r1/v0+0,0,0x0000000000000000", Some(Egress), None, Some(evidence(Phase::Egress, 16, 40, "push")), 16),
@@ -843,7 +827,7 @@ fn the_kill_list_has_a_line_per_life_with_the_class_drawn_the_commit_kind_the_ca
 --kill-at restore:0:4:-@3/b1/r1/v0+1,2,0x00000000000000ff  # life 0: drew restore, seek, survivor 0
 --kill-at commit:1:after:-@3/b1/r1/v0+0,0,0x0000000000000000  # life 1: drew commit, creation, survivor 1
 --kill-at commit:4:0:-@3/b1/r1/v0+0,0,0x0000000000000000  # life 2: drew commit, cached, sync, survivor 3
---kill-at commit:17:9:57@2,1/b7/r2/v1+311,45,0x9f3c61d2a7b80e14  # life 3: drew commit, rewrite, write_at, survivor 16
+--kill-at commit:17:6:57@2,1/b7/r2/v1+311,45,0x9f3c61d2a7b80e14  # life 3: drew commit, replacement, write_at, survivor 16
 --kill-at source:17:81240:-@3/b4096/r16/v0+12,500,0x51f00c9b7d2e6a83  # life 4: drew dlq, survivor 16
 --kill-at restore:16:after:-@3/b1/r1/v0+0,0,0x0000000000000000  # life 5: drew restore, survivor 16
 --kill-at egress:17:40:0@3/b1/r1/v0+0,0,0x0000000000000000  # life 6: drew egress, survivor 16
@@ -857,14 +841,14 @@ fn the_kill_list_has_a_line_per_life_with_the_class_drawn_the_commit_kind_the_ca
 #[test]
 fn a_line_of_an_explicit_plan_says_given_in_place_of_the_class_drawn() {
     let lives = [
-        life("commit:3:11:128@3/b1/r1/v0+0,0,0x0000000000000000", None, Some(CommitKind::Rewrite), Some(write(3, 11, "header", PAGE, 128)), 3),
+        life("commit:3:9:-@3/b1/r1/v0+0,0,0x0000000000000000", None, Some(CommitKind::Replacement), Some(evidence(Phase::Commit, 3, 9, "rename")), 3),
         life("source:4:9:-@3/b1/r1/v0+0,0,0x0000000000000000", None, None, Some(evidence(Phase::Source, 3, 9, "pull")), 3),
         life("finish@3/b4096/r1024/v0+0,0,0x0000000000000000", None, None, None, 9),
     ];
     assert_eq!(
         kill_list(&lives),
         "\
---kill-at commit:3:11:128@3/b1/r1/v0+0,0,0x0000000000000000  # life 0: given, rewrite, header, survivor 3
+--kill-at commit:3:9:-@3/b1/r1/v0+0,0,0x0000000000000000  # life 0: given, replacement, rename, survivor 3
 --kill-at source:4:9:-@3/b1/r1/v0+0,0,0x0000000000000000  # life 1: given, survivor 3
 --kill-at finish@3/b4096/r1024/v0+0,0,0x0000000000000000  # life 2: finish
 "

@@ -6,7 +6,8 @@
 //! - the struct `X<S>`, a view over any 64 bytes `S` that implements [`SlotRead`] (and [`SlotWrite`] for writing);
 //! - for each line `name / set_name: ty @ offset`, a reader `fn name(&self) -> ty` and, on a writable
 //!   view, a writer `fn set_name(&mut self, value: ty)`;
-//! - the table of its fields and its reserved ranges, which [`fields`] and [`reserved`] return by slot kind.
+//! - the list of its fields, each with the rules versions that have it. `layout!` makes of the list and of a
+//!   version's reserved ranges what [`fields`] and [`reserved`] return by slot kind.
 //!
 //! `S` is `&[u8; 64]` or `&mut [u8; 64]` (image bytes, a payload, `StateSlot::bytes`) or the engine's
 //! `SlotRef` (operators, and settlement through `StateTable::slot`). A field access is one
@@ -184,23 +185,40 @@ field_type!(u32, load_u32, store_u32, u32);
 field_type!(u64, load_u64, store_u64, u64);
 field_type!(i64, load_u64, store_u64, u64);
 
-/// Load, store and width of a field: those of its Rust type, or of a 48-bit integer held in a `u64`.
-macro_rules! field_load {
-    ($slot:expr, $offset:expr, $t:ident) => { <$t as FieldType>::load($slot, $offset) };
-    ($slot:expr, $offset:expr, $t:ident u48) => { SlotRead::load_u48($slot, $offset) };
+/// The accessors and the bits of a field. What the six bytes of a 48-bit integer hold depends on the rules version, so
+/// a view names the bits its field takes of them, and the accessors are written out below the view.
+macro_rules! field_reader {
+    ($(#[$meta:meta])* $get:ident: $t:ident @ $offset:literal) => {
+        $(#[$meta])*
+        #[inline(always)]
+        pub fn $get(&self) -> $t {
+            <$t as FieldType>::load(&self.0, $offset)
+        }
+    };
+    ($(#[$meta:meta])* $get:ident: $t:ident u48 $bits:tt @ $offset:literal) => {};
 }
-macro_rules! field_store {
-    ($slot:expr, $offset:expr, $value:expr, $t:ident) => { <$t as FieldType>::store($slot, $offset, $value) };
-    ($slot:expr, $offset:expr, $value:expr, $t:ident u48) => { SlotWrite::store_u48($slot, $offset, $value) };
+macro_rules! field_writer {
+    ($get:ident / $set:ident: $t:ident @ $offset:literal) => {
+        #[doc = concat!("Writes `", stringify!($get), "`.")]
+        #[inline(always)]
+        pub fn $set(&mut self, value: $t) {
+            <$t as FieldType>::store(&mut self.0, $offset, value)
+        }
+    };
+    ($get:ident / $set:ident: $t:ident u48 $bits:tt @ $offset:literal) => {};
+}
+macro_rules! field_bits {
+    ($t:ident) => { 0..8 * core::mem::size_of::<$t>() as u32 };
+    ($t:ident u48 ($bits:expr)) => { $bits };
 }
 macro_rules! field_width {
     ($t:ident) => { core::mem::size_of::<$t>() };
-    ($t:ident u48) => { 6 };
+    ($t:ident u48 $bits:tt) => { 6 };
 }
 
 /// One field of a layout, for code that names fields at run time (the comparison's report, the invariant
 /// checker's violations, tests that damage one field).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Field {
     /// The rules' name of the field.
     pub name: &'static str,
@@ -210,6 +228,8 @@ pub struct Field {
     pub width: usize,
     /// Whether it is an `i64`; every other field is unsigned.
     pub signed: bool,
+    /// The bits it takes of the little-endian integer in its bytes: all, except where two fields share the bytes.
+    pub bits: Range<u32>,
 }
 
 impl Field {
@@ -219,17 +239,23 @@ impl Field {
     }
     /// The field's value in a slot or payload.
     pub fn read(&self, bytes: &[u8; 64]) -> i128 {
-        let raw = bytes[self.range()].iter().rev().fold(0u64, |v, &b| v << 8 | u64::from(b));
+        let raw = self.raw(bytes);
+        let (unused, above) = (64 - (self.bits.end - self.bits.start), 64 - self.bits.end);
         if self.signed {
-            let unused = 64 - 8 * self.width as u32;
-            i128::from((raw << unused) as i64 >> unused)
+            i128::from((raw << above) as i64 >> unused)
         } else {
-            i128::from(raw)
+            i128::from(raw << above >> unused)
         }
     }
-    /// Writes `value`, cut to the field's width.
+    /// Writes `value`, cut to the field's bits. A field that shares its bytes keeps its value.
     pub fn write(&self, bytes: &mut [u8; 64], value: i128) {
-        bytes[self.range()].copy_from_slice(&value.to_le_bytes()[..self.width]);
+        let mask = u64::MAX >> (64 - (self.bits.end - self.bits.start)) << self.bits.start;
+        let raw = self.raw(bytes) & !mask | (value as u64) << self.bits.start & mask;
+        bytes[self.range()].copy_from_slice(&raw.to_le_bytes()[..self.width]);
+    }
+    /// The integer in the field's bytes.
+    fn raw(&self, bytes: &[u8; 64]) -> u64 {
+        bytes[self.range()].iter().rev().fold(0, |v, &b| v << 8 | u64::from(b))
     }
 }
 
@@ -242,95 +268,143 @@ pub enum ByteName {
     Reserved(Range<usize>),
 }
 
-/// Whether fields and reserved ranges cover each of the 64 bytes exactly once and fields are in offset order.
-const fn covers_64(fields: &[Field], reserved: &[Range<usize>]) -> bool {
-    let mut seen = 0u64;
+/// The layout of 64 bytes at one rules version.
+struct Layout {
+    /// In offset order, fields that share their bytes in the order of their bits.
+    fields: &'static [Field],
+    /// Every byte that is no field.
+    reserved: &'static [Range<usize>],
+}
+
+/// A field and the rules versions that have it.
+type Line = (Field, Range<u32>);
+
+/// How many of the fields a rules version has.
+const fn count(lines: &[Line], version: u32) -> usize {
+    let (mut n, mut i) = (0, 0);
+    while i < lines.len() {
+        n += (lines[i].1.start <= version && version < lines[i].1.end) as usize;
+        i += 1;
+    }
+    n
+}
+
+/// The `N` fields that a rules version has.
+const fn fields_at<const N: usize>(lines: &[Line], version: u32) -> [Field; N] {
+    let mut out = [const { Field { name: "", offset: 0, width: 0, signed: false, bits: 0..0 } }; N];
+    let (mut n, mut i) = (0, 0);
+    while i < lines.len() {
+        let (f, versions) = &lines[i];
+        if versions.start <= version && version < versions.end {
+            out[n] = Field { name: f.name, offset: f.offset, width: f.width, signed: f.signed, bits: f.bits.start..f.bits.end };
+            n += 1;
+        }
+        i += 1;
+    }
+    out
+}
+
+/// Whether fields and reserved ranges cover each bit of the 64 bytes exactly once and fields are in offset order.
+const fn covers_64(layout: &Layout) -> bool {
+    // By byte, the bits seen.
+    let mut seen = [0u8; 64];
     let mut last = 0;
     let mut i = 0;
-    while i < fields.len() {
-        let mut b = fields[i].offset;
-        if b < last {
+    while i < layout.fields.len() {
+        let f = &layout.fields[i];
+        if f.offset < last || f.offset + f.width > 64 || f.bits.end as usize > 8 * f.width {
             return false;
         }
-        last = b;
-        while b < fields[i].offset + fields[i].width {
-            if b >= 64 || seen >> b & 1 == 1 {
+        last = f.offset;
+        let mut bit = f.bits.start;
+        while bit < f.bits.end {
+            let (byte, mask) = (f.offset + bit as usize / 8, 1 << (bit % 8));
+            if seen[byte] & mask != 0 {
                 return false;
             }
-            seen |= 1 << b;
-            b += 1;
+            seen[byte] |= mask;
+            bit += 1;
         }
         i += 1;
     }
     i = 0;
-    while i < reserved.len() {
-        let mut b = reserved[i].start;
-        while b < reserved[i].end {
-            if b >= 64 || seen >> b & 1 == 1 {
+    while i < layout.reserved.len() {
+        let mut byte = layout.reserved[i].start;
+        while byte < layout.reserved[i].end {
+            if byte >= 64 || seen[byte] != 0 {
                 return false;
             }
-            seen |= 1 << b;
-            b += 1;
+            seen[byte] = u8::MAX;
+            byte += 1;
         }
         i += 1;
     }
-    seen == u64::MAX
+    i = 0;
+    while i < 64 {
+        if seen[i] != u8::MAX {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// The versions of a line that names none: every one.
+macro_rules! versions {
+    () => { 0..u32::MAX };
+    ($versions:expr) => { $versions };
+}
+
+/// The layout of a view at a rules version, from its lines and these reserved ranges.
+macro_rules! layout {
+    ($view:ident at $version:literal, reserved { $( $lo:literal .. $hi:literal ),* }) => {{
+        const FIELDS: [Field; count($view::<()>::LINES, $version)] = fields_at($view::<()>::LINES, $version);
+        const LAYOUT: Layout = Layout { fields: &FIELDS, reserved: &[ $( $lo..$hi ),* ] };
+        const _: () = assert!(covers_64(&LAYOUT));
+        LAYOUT
+    }};
 }
 
 macro_rules! view {
     (
         $(#[$meta:meta])*
-        $view:ident, $fields:ident, $reserved:ident {
-            $( $(#[$fmeta:meta])* $get:ident / $set:ident: $t:ident $(as $wide:ident)? @ $offset:literal, )*
+        $view:ident {
+            $( $(#[$fmeta:meta])* $get:ident / $set:ident: $t:ident $(as $wide:ident $bits:tt)? @ $offset:literal $(in $versions:expr)?, )*
         }
-        reserved { $( $lo:literal .. $hi:literal ),* $(,)? }
-        $( version_1 $fields_1:ident, $reserved_1:ident { first $count:literal fields, reserved $lo_1:literal .. $hi_1:literal } )?
     ) => {
         $(#[$meta])*
         #[derive(Clone, Copy, Debug)]
         pub struct $view<S>(pub S);
 
         impl<S: SlotRead> $view<S> {
-            $(
-                $(#[$fmeta])*
-                #[inline(always)]
-                pub fn $get(&self) -> $t {
-                    field_load!(&self.0, $offset, $t $($wide)?)
-                }
-            )*
+            $( field_reader! { $(#[$fmeta])* $get: $t $($wide $bits)? @ $offset } )*
         }
 
         impl<S: SlotWrite> $view<S> {
-            $(
-                #[doc = concat!("Writes `", stringify!($get), "`.")]
-                #[inline(always)]
-                pub fn $set(&mut self, value: $t) {
-                    field_store!(&mut self.0, $offset, value, $t $($wide)?)
-                }
-            )*
+            $( field_writer! { $get / $set: $t $($wide $bits)? @ $offset } )*
         }
 
-        #[doc = concat!("The fields of [`", stringify!($view), "`] in offset order.")]
-        pub const $fields: &[Field] = &[
-            $( Field { name: stringify!($get), offset: $offset, width: field_width!($t $($wide)?), signed: <$t>::MIN != 0 }, )*
-        ];
-        #[doc = concat!("The reserved ranges of [`", stringify!($view), "`]: every byte that is no field.")]
-        pub const $reserved: &[Range<usize>] = &[ $( $lo..$hi ),* ];
-        const _: () = assert!(covers_64($fields, $reserved));
-        $(
-            #[doc = concat!("The fields of [`", stringify!($view), "`] at rules version 1: the first of [`", stringify!($fields), "`].")]
-            pub const $fields_1: &[Field] = $fields.split_at($count).0;
-            #[doc = concat!("The reserved ranges of [`", stringify!($view), "`] at rules version 1.")]
-            pub const $reserved_1: &[Range<usize>] = &[$lo_1..$hi_1];
-            const _: () = assert!(covers_64($fields_1, $reserved_1));
-        )?
+        impl $view<()> {
+            const LINES: &'static [Line] = &[
+                $( (
+                    Field {
+                        name: stringify!($get),
+                        offset: $offset,
+                        width: field_width!($t $($wide $bits)?),
+                        signed: <$t>::MIN != 0,
+                        bits: field_bits!($t $($wide $bits)?),
+                    },
+                    versions!($($versions)?),
+                ), )*
+            ];
+        }
     };
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-102
 view! {
     /// WORLD, slot 0 (§4.2; WIRE-102). All fields are settlement's.
-    WorldSlot, WORLD_FIELDS, WORLD_RESERVED {
+    WorldSlot {
         /// `RUN_TAG`, from the first accepted TICK on.
         run_tag / set_run_tag: u64 @ 0,
         /// Timestamp of the last effective TICK; 0 before the first.
@@ -344,13 +418,13 @@ view! {
         /// Account windows whose provisional holds did not match the approvals.
         recon_breaks / set_recon_breaks: u32 @ 28,
     }
-    reserved { 32..64 }
 }
+const WORLD: Layout = layout!(WorldSlot at 1, reserved { 32..64 });
 
 // @spec NC-GYM-CARD-RULES-WIRE-103
 view! {
     /// AUTH, an account's real-time side (§4.3; WIRE-103). Intake owns `0..32`.
-    AuthSlot, AUTH_FIELDS, AUTH_RESERVED {
+    AuthSlot {
         /// 0 not open, 1 open ([`crate::wire::ACCOUNT_IS_OPEN`]).
         status / set_status: u8 @ 0,
         /// Day of the month on which the cycle closes, 1 to 28.
@@ -368,13 +442,13 @@ view! {
         /// Sum of the amounts approved in this window.
         holds_window / set_holds_window: u32 @ 28,
     }
-    reserved { 6..8, 32..64 }
 }
+const AUTH: Layout = layout!(AuthSlot at 1, reserved { 6..8, 32..64 });
 
-// @spec NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-137, NC-GYM-CARD-RULES-WIRE-138
+// @spec NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-137
 view! {
     /// LEDGER, an account's books (§4.4; WIRE-104). Settlement's, except that intake owns `32..40`.
-    LedgerSlot, LEDGER_FIELDS, LEDGER_RESERVED {
+    LedgerSlot {
         /// What the account owes.
         posted_balance / set_posted_balance: i64 @ 0,
         /// Sum of the holds of the account's open approvals.
@@ -385,24 +459,29 @@ view! {
         cycles_closed / set_cycles_closed: u16 @ 24,
         /// Number of postings in `cycle_purchases`.
         cycle_purchase_count / set_cycle_purchase_count: u16 @ 26,
-        /// Version 2: sum of the payments taken in this window, below `2^48`. Bytes `32..38`; writing it leaves
-        /// `payment_next` alone.
-        payments_window / set_payments_window: u64 as u48 @ 32,
-        /// Version 2: one more than the highest payment number taken; 0 before the first. Intake's.
-        payment_next / set_payment_next: u16 @ 38,
-        /// Version 2: payments credited since the last cycle close.
-        cycle_payments / set_cycle_payments: i64 @ 48,
-        /// Version 2: 1 when the last statement failed its due test ([`crate::wire::ACCOUNT_IS_PAST_DUE`]).
-        past_due / set_past_due: u8 @ 56,
+        payments_window / set_payments_window: u64 as u48 (0..48) @ 32 in 2..3,
+        payments_window / set_payments_window: u64 as u48 (0..PAYMENTS_WINDOW_BITS) @ 32 in 3..4,
+        payments_owed / set_payments_owed: u64 as u48 (PAYMENTS_WINDOW_BITS..48) @ 32 in 3..4,
+        /// From version 2 on: one more than the highest payment number taken; 0 before the first. Intake's.
+        payment_next / set_payment_next: u16 @ 38 in 2..4,
+        /// From version 2 on: payments credited since the last cycle close.
+        cycle_payments / set_cycle_payments: i64 @ 48 in 2..4,
+        /// From version 2 on: 1 when the last statement failed its due test ([`crate::wire::ACCOUNT_IS_PAST_DUE`]).
+        past_due / set_past_due: u8 @ 56 in 2..4,
+        /// Version 3: the late fee charged since the last cycle close, cents.
+        cycle_late_fee / set_cycle_late_fee: u16 @ 58 in 3..4,
     }
-    reserved { 28..32, 40..48, 57..64 }
-    version_1 LEDGER_FIELDS_1, LEDGER_RESERVED_1 { first 5 fields, reserved 28..64 }
 }
+const LEDGER: [Layout; 3] = [
+    layout!(LedgerSlot at 1, reserved { 28..64 }),
+    layout!(LedgerSlot at 2, reserved { 28..32, 40..48, 57..64 }),
+    layout!(LedgerSlot at 3, reserved { 28..32, 40..48, 57..58, 60..64 }),
+];
 
 // @spec NC-GYM-CARD-RULES-WIRE-105, NC-GYM-CARD-RULES-WIRE-137
 view! {
     /// STATEMENT, one statement of one account (§4.5; WIRE-105). Written once, by settlement.
-    StatementSlot, STATEMENT_FIELDS, STATEMENT_RESERVED {
+    StatementSlot {
         /// New balance of the cycle before; 0 for the first.
         previous_balance / set_previous_balance: i64 @ 0,
         /// Purchases posted in the cycle.
@@ -421,46 +500,72 @@ view! {
         cycle_index / set_cycle_index: u16 @ 38,
         /// 1 once cut ([`crate::wire::STATEMENT_IS_CUT`]).
         status / set_status: u8 @ 40,
-        /// Version 2: bits of [`crate::wire::statement_flags`].
-        flags / set_flags: u8 @ 41,
-        /// Version 2: the least amount to be credited after the cut and by `due_day`, cents.
-        minimum_due / set_minimum_due: u32 @ 44,
-        /// Version 2: payments credited in the cycle.
-        payments / set_payments: i64 @ 48,
+        /// From version 2 on: bits of [`crate::wire::statement_flags`].
+        flags / set_flags: u8 @ 41 in 2..4,
+        /// Version 3: the late fee charged in the cycle, cents.
+        late_fee / set_late_fee: u16 @ 42 in 3..4,
+        /// From version 2 on: the least amount to be credited after the cut and by `due_day`, cents.
+        minimum_due / set_minimum_due: u32 @ 44 in 2..4,
+        /// From version 2 on: payments credited in the cycle.
+        payments / set_payments: i64 @ 48 in 2..4,
     }
-    reserved { 42..44, 56..64 }
-    version_1 STATEMENT_FIELDS_1, STATEMENT_RESERVED_1 { first 9 fields, reserved 41..64 }
+}
+const STATEMENT: [Layout; 3] = [
+    layout!(StatementSlot at 1, reserved { 41..64 }),
+    layout!(StatementSlot at 2, reserved { 42..44, 56..64 }),
+    layout!(StatementSlot at 3, reserved { 56..64 }),
+];
+
+/// First of the six bytes that hold `payments_window` and, from version 3 on, `payments_owed` (§4.4; WIRE-138, WIRE-148).
+const PAYMENTS_AT: usize = 32;
+/// How many of their 48 bits are `payments_window` from version 3 on. The five above them are `payments_owed`.
+const PAYMENTS_WINDOW_BITS: u32 = 43;
+
+/// The bits of `payments_window` in the integer at [`PAYMENTS_AT`].
+#[inline(always)]
+const fn payments_window_mask(rules_version: u32) -> u64 {
+    if rules_version >= 3 {
+        (1 << PAYMENTS_WINDOW_BITS) - 1
+    } else {
+        (1 << 48) - 1
+    }
 }
 
+// @spec NC-GYM-CARD-RULES-WIRE-138, NC-GYM-CARD-RULES-WIRE-148
 impl<S: SlotRead> LedgerSlot<S> {
-    /// Version 3: the late fee charged since the last cycle close, cents.
-    pub fn cycle_late_fee(&self) -> u16 {
-        todo!()
+    /// From version 2 on: sum of the payments taken in this window. At version 2 all 48 bits of bytes `32..38`, from
+    /// version 3 on the low 43, without the numbers owed above them.
+    #[inline(always)]
+    pub fn payments_window(&self, rules_version: u32) -> u64 {
+        self.0.load_u48(PAYMENTS_AT) & payments_window_mask(rules_version)
+    }
+    /// Version 3: which of the five numbers below the highest payment number taken are owed. Bit `k` stands for
+    /// `payment_next − 2 − k`. The high five bits of bytes `32..38`.
+    #[inline(always)]
+    pub fn payments_owed(&self) -> u8 {
+        (self.0.load_u48(PAYMENTS_AT) >> PAYMENTS_WINDOW_BITS) as u8
     }
 }
 impl<S: SlotWrite> LedgerSlot<S> {
-    /// Writes `cycle_late_fee`.
-    pub fn set_cycle_late_fee(&mut self, _value: u16) {
-        todo!()
+    /// Writes `payments_window`: the low 48 bits of `value`, from version 3 on the low 43. Leaves `payments_owed` and
+    /// `payment_next` above it alone.
+    #[inline(always)]
+    pub fn set_payments_window(&mut self, value: u64, rules_version: u32) {
+        let mask = payments_window_mask(rules_version);
+        self.0.store_u48(PAYMENTS_AT, self.0.load_u48(PAYMENTS_AT) & !mask | value & mask)
     }
-}
-impl<S: SlotRead> StatementSlot<S> {
-    /// Version 3: the late fee charged in the cycle, cents.
-    pub fn late_fee(&self) -> u16 {
-        todo!()
-    }
-}
-impl<S: SlotWrite> StatementSlot<S> {
-    /// Writes `late_fee`.
-    pub fn set_late_fee(&mut self, _value: u16) {
-        todo!()
+    /// Writes `payments_owed`: the low five bits of `value`. Leaves `payments_window` in the 43 bits below it alone.
+    #[inline(always)]
+    pub fn set_payments_owed(&mut self, value: u8) {
+        let mask = payments_window_mask(3);
+        self.0.store_u48(PAYMENTS_AT, self.0.load_u48(PAYMENTS_AT) & mask | u64::from(value) << PAYMENTS_WINDOW_BITS)
     }
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-106
 view! {
     /// APPROVAL, one authorization request (§4.6; WIRE-106). Intake owns `0..32`, settlement `48..64`.
-    ApprovalSlot, APPROVAL_FIELDS, APPROVAL_RESERVED {
+    ApprovalSlot {
         /// Bits of [`crate::wire::legs`].
         legs / set_legs: u8 @ 0,
         /// From `AUTH_RECORD`.
@@ -488,23 +593,23 @@ view! {
         /// Stored second of the step that last changed `state` or `posted`.
         settled_s / set_settled_s: u32 @ 60,
     }
-    reserved { 1..2, 24..48, 51..52 }
 }
+const APPROVAL: Layout = layout!(ApprovalSlot at 1, reserved { 1..2, 24..48, 51..52 });
 
 // @spec NC-GYM-CARD-RULES-WIRE-039
 view! {
     /// The payload of `ACCOUNT_OPEN` (§3.2; WIRE-039, WIRE-076), over `WireRecord::payload`.
-    AccountOpenPayload, ACCOUNT_OPEN_FIELDS, ACCOUNT_OPEN_RESERVED {
+    AccountOpenPayload {
         /// The cycle day, 1 to 28.
         cycle_day / set_cycle_day: u8 @ 0,
     }
-    reserved { 1..64 }
 }
+const ACCOUNT_OPEN: Layout = layout!(AccountOpenPayload at 1, reserved { 1..64 });
 
 // @spec NC-GYM-CARD-RULES-WIRE-040
 view! {
     /// The payload of `AUTH_DECIDE`, `AUTH_RECORD` and `CLEARING` (§3.2; WIRE-040, WIRE-082), over `WireRecord::payload`.
-    LegPayload, LEG_FIELDS, LEG_RESERVED {
+    LegPayload {
         /// `auth(a)` of the account.
         account_slot / set_account_slot: u32 @ 0,
         /// `approval(a, n)` of the request.
@@ -516,61 +621,62 @@ view! {
         /// Issuer the message is routed to; read only on `AUTH_DECIDE`.
         issuer / set_issuer: u16 @ 14,
     }
-    reserved { 16..64 }
 }
+const LEG: Layout = layout!(LegPayload at 1, reserved { 16..64 });
 
 // @spec NC-GYM-CARD-RULES-WIRE-128
 view! {
-    /// The payload of `PAYMENT`, a kind of rules version 2 (§3.2; WIRE-128, WIRE-133), over `WireRecord::payload`.
-    PaymentPayload, PAYMENT_FIELDS, PAYMENT_RESERVED {
+    /// The payload of `PAYMENT`, a kind from rules version 2 on (§3.2; WIRE-128, WIRE-133), over `WireRecord::payload`.
+    PaymentPayload {
         /// `auth(a)` of the account that is paid.
         account_slot / set_account_slot: u32 @ 0,
         /// Tells the account's payments apart, 0 to [`crate::wire::MAX_PAYMENT_NUMBER`].
         payment_number / set_payment_number: u16 @ 4,
     }
-    reserved { 6..64 }
 }
+const PAYMENT: Layout = layout!(PaymentPayload at 1, reserved { 6..64 });
 
 /// `reserved_is_zero` on the payload views, whose layouts are the same at every rules version. A slot view has none:
 /// see [`reserved`].
 macro_rules! payload_reserved_is_zero {
-    ($($view:ident: $reserved:ident),* $(,)?) => {$(
+    ($($view:ident: $layout:ident),* $(,)?) => {$(
         impl<S: SlotRead> $view<S> {
             /// Whether every reserved byte of the payload is zero.
             #[inline]
             pub fn reserved_is_zero(&self) -> bool {
-                $reserved.iter().all(|r| r.clone().all(|b| self.0.load_u8(b) == 0))
+                $layout.reserved.iter().all(|r| r.clone().all(|b| self.0.load_u8(b) == 0))
             }
         }
     )*};
 }
-payload_reserved_is_zero!(AccountOpenPayload: ACCOUNT_OPEN_RESERVED, LegPayload: LEG_RESERVED, PaymentPayload: PAYMENT_RESERVED);
+payload_reserved_is_zero!(AccountOpenPayload: ACCOUNT_OPEN, LegPayload: LEG, PaymentPayload: PAYMENT);
 
-/// The fields of a slot kind at a rules version, in offset order. Any version but 2 has those of version 1.
-pub const fn fields(kind: SlotKind, rules_version: u32) -> &'static [Field] {
+/// The layout of a slot kind at a rules version. Any version but 2 and 3 has that of version 1.
+const fn layout(kind: SlotKind, rules_version: u32) -> &'static Layout {
+    let by_version = match rules_version {
+        2 => 1,
+        3 => 2,
+        _ => 0,
+    };
     match kind {
-        SlotKind::World => WORLD_FIELDS,
-        SlotKind::Auth => AUTH_FIELDS,
-        SlotKind::Ledger if rules_version == 2 => LEDGER_FIELDS,
-        SlotKind::Ledger => LEDGER_FIELDS_1,
-        SlotKind::Statement if rules_version == 2 => STATEMENT_FIELDS,
-        SlotKind::Statement => STATEMENT_FIELDS_1,
-        SlotKind::Approval => APPROVAL_FIELDS,
+        SlotKind::World => &WORLD,
+        SlotKind::Auth => &AUTH,
+        SlotKind::Ledger => &LEDGER[by_version],
+        SlotKind::Statement => &STATEMENT[by_version],
+        SlotKind::Approval => &APPROVAL,
     }
 }
 
-/// The reserved ranges of a slot kind at a rules version. Any version but 2 has those of version 1 (§4; `NC-GYM-CARD-RULES-INV-013`).
+/// The fields of a slot kind at a rules version, in offset order and, where two share their bytes, in the order of their bits.
+/// Any version but 2 and 3 has those of version 1.
+pub const fn fields(kind: SlotKind, rules_version: u32) -> &'static [Field] {
+    layout(kind, rules_version).fields
+}
+
+/// The reserved ranges of a slot kind at a rules version. Any version but 2 and 3 has those of version 1 (§4; `NC-GYM-CARD-RULES-INV-013`).
 /// This is what says which bytes of a slot are reserved; the slot views have no `reserved_is_zero()`.
 pub const fn reserved(kind: SlotKind, rules_version: u32) -> &'static [Range<usize>] {
-    match kind {
-        SlotKind::World => WORLD_RESERVED,
-        SlotKind::Auth => AUTH_RESERVED,
-        SlotKind::Ledger if rules_version == 2 => LEDGER_RESERVED,
-        SlotKind::Ledger => LEDGER_RESERVED_1,
-        SlotKind::Statement if rules_version == 2 => STATEMENT_RESERVED,
-        SlotKind::Statement => STATEMENT_RESERVED_1,
-        SlotKind::Approval => APPROVAL_RESERVED,
-    }
+    layout(kind, rules_version).reserved
 }
 
 /// The field of a slot kind by the rules' name, `None` when the kind has no such field at this version.
@@ -578,7 +684,8 @@ pub fn field(kind: SlotKind, name: &str, rules_version: u32) -> Option<&'static 
     fields(kind, rules_version).iter().find(|f| f.name == name)
 }
 
-/// What byte `offset` of a slot of this kind belongs to at a rules version (`proof-design.md` §9.2), `None` from 64 on. With
+/// What byte `offset` of a slot of this kind belongs to at a rules version (`proof-design.md` §9.2), `None` from 64 on. Of two
+/// fields that share the byte it gives the one with the lower bits. With
 /// `RunConstants::locate` it names a field from a slot id and a byte offset.
 pub fn byte_name(kind: SlotKind, offset: usize, rules_version: u32) -> Option<ByteName> {
     if let Some(f) = fields(kind, rules_version).iter().find(|f| f.range().contains(&offset)) {

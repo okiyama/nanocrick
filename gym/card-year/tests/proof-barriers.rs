@@ -33,10 +33,10 @@ fn the_suite_barriers_passes_at_scale_fast_and_every_planned_kill_landed() {
     let planned: u64 = report.faults.values().map(|f| f.planned).sum();
     let landed: u64 = report.faults.values().map(|f| f.landed).sum();
     assert_eq!(planned, landed);
-    // In `short` every interval dirties every page, so the three kinds make 11, 13 and 11 calls and write 3, 4 and 4
+    // In `short` every interval dirties every page, so every kind makes 11 calls, and a creation, a replacement and a commit from the cache write 3, 3 and 4
     // times, the header included. Whole kills with the one past the end, torn body writes, torn headers; two kills for each.
-    let (creation, rewrite, cached) = (12 + 6 + 20, 14 + 9 + 20, 12 + 9 + 20);
-    assert!(landed >= 2 * (2 * creation + 4 * (rewrite + cached)) + 3, "{landed}\n{text}");
+    let (creation, replacement, cached) = (12 + 6 + 20, 12 + 6 + 20, 12 + 9 + 20);
+    assert!(landed >= 2 * (2 * creation + 4 * (replacement + cached)) + 3, "{landed}\n{text}");
     // The epochs of `short` that the scale asks for; its first statements are in epoch 6.
     assert!(report.notes.iter().any(|n| n.contains("short") && n.contains("1, 2, 3, 6, 9")), "{:?}", report.notes);
     // The first with dead letters before it and in it.
@@ -145,26 +145,26 @@ fn a_torn_write_is_judged_by_the_bytes_in_the_file_and_not_by_what_the_probe_say
         let plan = Plan { kill: Some(kill), topology: PlanTopology::default(), tail: Tail::default() };
         year.kill("short", &dir, 1, &plan, from).unwrap()
     };
-    // The header of a creation, of a rewrite and of a commit from the cache: cut inside its 128 bytes and behind them.
-    for (from, epoch, header) in [(1, 2, 7), (2, 3, 11), (1, 3, 9)] {
+    // The header of a creation, of a replacement and of a commit from the cache: cut inside its 128 bytes and behind them.
+    for (from, epoch, header) in [(1, 2, 7), (2, 3, 7), (1, 3, 9)] {
         for (cut, shows) in [(8, true), (2048, false)] {
             let (landed, seen) = kill(from, header, cut, epoch, &format!("header-{from}-{epoch}-{cut}"));
             assert_eq!((landed.failure, seen.tear_shows), (None, Some(shows)), "{from} {epoch} {cut}");
         }
     }
     // The same life, judged against an uninterrupted run whose image has other bytes before the cut, and one whose
-    // image has behind the cut what a rewrite leaves there: zeros.
+    // image has behind the cut what a replacement has there: zeros.
     let image = Path::new(env!("CARGO_TARGET_TMPDIR")).join("proof-barriers-tears/barriers/short/reference/images/epoch-3.img");
     let sound = std::fs::read(&image).unwrap();
     let mut other = sound.clone();
     other[3] ^= 1;
     std::fs::write(&image, other).unwrap();
-    let (landed, seen) = kill(2, 11, 8, 3, "other");
+    let (landed, seen) = kill(2, 7, 8, 3, "other");
     assert!(landed.failure.is_some_and(|why| why.contains("neither the old nor the new")));
     assert_eq!(seen.tear_shows, None);
     let mut zeros = sound.clone();
     zeros[8..4096].fill(0);
     std::fs::write(&image, zeros).unwrap();
-    let (landed, seen) = kill(2, 11, 8, 3, "zeros");
+    let (landed, seen) = kill(2, 7, 8, 3, "zeros");
     assert_eq!((landed.failure, seen.tear_shows), (None, Some(false)));
 }

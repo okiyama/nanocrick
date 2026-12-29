@@ -22,7 +22,7 @@ use nc_dst::scenario::HANG_LIMIT;
 use nc_gym_card::proof::errors::cases::{reference, stream_fixture, Reference};
 use nc_gym_card::proof::errors::judge::{ASSERTIONS, LIMIT_FAILS, ORACLE};
 use nc_gym_card::proof::errors::{errors, Engine};
-use nc_gym_card::proof::fixtures::make;
+use nc_gym_card::proof::fixtures::{make, Fixture};
 use nc_gym_card::proof::sim::runner::SweepStream;
 use nc_gym_card::proof::sim::tally::CaseResult;
 use nc_gym_card::proof::{Scale, Suite, SuiteContext, SuiteReport};
@@ -49,9 +49,13 @@ struct Made {
 }
 
 fn load(name: &str) -> SweepStream {
-    let fixture = stream_fixture(name).unwrap_or_else(|| panic!("the suite knows no stream {name}"));
-    let dir = scratch(&format!("stream-{name}"));
-    let manifest = make(&fixture, &dir).unwrap();
+    load_in(name, &stream_fixture(name).unwrap_or_else(|| panic!("the suite knows no stream {name}")), name)
+}
+
+/// The stream of a fixture under a name of the suite, made in a directory of its own.
+fn load_in(name: &str, fixture: &Fixture, dir: &str) -> SweepStream {
+    let dir = scratch(&format!("stream-{dir}"));
+    let manifest = make(fixture, &dir).unwrap();
     let bytes = std::fs::read(dir.join("ingress.bin")).unwrap();
     let records: Vec<WireRecord> = bytes.chunks_exact(128).map(bytemuck::pod_read_unaligned).collect();
     SweepStream::new(name, manifest, records.into()).unwrap()
@@ -91,7 +95,7 @@ fn the_suite_passes_at_the_scale_fast_and_makes_every_assertion() {
 
 // @spec NC-GYM-CARD-PROOF-949, NC-GYM-CARD-PROOF-945, NC-GYM-CARD-PROOF-1119
 #[test]
-fn the_report_prints_both_splits_the_cases_with_an_image_and_what_shows_b_072() {
+fn the_report_prints_both_splits_the_cases_with_an_image_and_what_each_case_of_b_072_found() {
     let text = fast_report().render();
     for split in ["one stage", "several stages", "works again", "keeps failing"] {
         for fault in ["egress-push short", "dlq-sync late", "rename full", "open-read io"] {
@@ -99,8 +103,9 @@ fn the_report_prints_both_splits_the_cases_with_an_image_and_what_shows_b_072() 
         }
     }
     assert!(text.lines().any(|l| l.contains("cases left a valid image")), "{text}");
-    for way in ["failed-sync", "kill", "failed-directory-sync"] {
-        assert!(text.contains(&format!("hostile-short:unsynced-image:{way}: shows B-072 of BREAKS.md")), "{text}");
+    let (survives, limit) = ("survives: the engine closes this way into B-072 of BREAKS.md", "shows the accepted limit of B-072 of BREAKS.md");
+    for (way, printed) in [("failed-sync", survives), ("kill", survives), ("failed-directory-sync", limit)] {
+        assert!(text.contains(&format!("hostile-short:unsynced-image:{way}: {printed}")), "{text}");
     }
     for stream in ["hostile-short", "hostile-short-v2"] {
         assert!(text.lines().any(|l| l.contains(&format!("{stream}: ")) && l.contains(" cases")), "no count of the cases of {stream}: {text}");
@@ -175,5 +180,5 @@ fn breaks_md_names_every_case_of_b_072_in_its_entry() {
     for way in ["failed-sync", "kill", "failed-directory-sync"] {
         assert!(entry.contains(&format!("hostile-short:unsynced-image:{way}`")), "{way}: {entry}");
     }
-    assert!(entry.contains("shows B-072 of BREAKS.md"), "{entry}");
+    assert!(entry.contains("shows the accepted limit of B-072 of BREAKS.md"), "{entry}");
 }

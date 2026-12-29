@@ -4,6 +4,8 @@
 
 /// The rules versions a run can follow: the accepted values of the run parameter `R` (§1, §2.1; WIRE-008, WIRE-124).
 pub const RULES_VERSIONS: core::ops::RangeInclusive<u32> = 1..=3;
+/// Accepted values of `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` at version 3, cents (§2.1; WIRE-141, WIRE-142).
+pub const LATE_FEE_RANGE: core::ops::RangeInclusive<u32> = 0..=65_535;
 /// Version 3: how many statements before the unpaid one are searched for a late fee (§6.6).
 pub const LATE_FEE_CYCLES: u16 = 6;
 /// Application layout of every data record (`card-year-design.md` §4, HR-20; WIRE-049 to WIRE-051).
@@ -111,18 +113,18 @@ pub mod flags {
 pub const ACCOUNT_IS_OPEN: u8 = 1;
 /// `STATEMENT.status` of a cut statement; 0 is "not cut" (§4.5, HR-21).
 pub const STATEMENT_IS_CUT: u8 = 1;
-/// `LEDGER.past_due` of an account whose last statement failed its due test; 0 otherwise (§4.4; WIRE-140). Version 2.
+/// `LEDGER.past_due` of an account whose last statement failed its due test; 0 otherwise (§4.4; WIRE-140). From version 2 on.
 // @spec NC-GYM-CARD-RULES-WIRE-140
 pub const ACCOUNT_IS_PAST_DUE: u8 = 1;
 
-/// Bits of `STATEMENT.flags` (§4.5; WIRE-139). Version 2.
+/// Bits of `STATEMENT.flags` (§4.5; WIRE-139). From version 2 on.
 // @spec NC-GYM-CARD-RULES-WIRE-139
 pub mod statement_flags {
     /// The statement before this one failed its due test.
     pub const PAST_DUE: u8 = 1 << 0;
 }
 
-/// Greatest `payment_number` of an accepted `PAYMENT` (§3.2; WIRE-132). Version 2.
+/// Greatest `payment_number` of an accepted `PAYMENT` (§3.2; WIRE-132). From version 2 on.
 pub const MAX_PAYMENT_NUMBER: u16 = 65_534;
 /// Least minimum payment of a balance that is not below it, in cents. Version 2.
 pub const MINIMUM_PAYMENT_FLOOR: i64 = 2_500;
