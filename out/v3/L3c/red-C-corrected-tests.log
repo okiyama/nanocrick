@@ -1,0 +1,21 @@
+# the three corrected tests at commit 18786f6e (tests of version 3, source of the base); 2026-12-29T06:47:11-05:00
+/tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/red-c.sh: line 3: ../../target/debug/build/nc-gym-card/3afe3129cac91a3b/out/nc_gym_card-3afe3129cac91a3b.d: Permission denied
+
+running 1 test
+test fees::generate_gives_its_oracle_the_rules_version_and_the_late_fee_amounts ... FAILED
+
+failures:
+
+---- fees::generate_gives_its_oracle_the_rules_version_and_the_late_fee_amounts stdout ----
+
+thread 'fees::generate_gives_its_oracle_the_rules_version_and_the_late_fee_amounts' (2496360) panicked at gym/card-year/tests/world-gen/fees.rs:52:9:
+first and none give one file
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fees::generate_gives_its_oracle_the_rules_version_and_the_late_fee_amounts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 2.44s
+
+2026-12-29T06:47:13-05:00

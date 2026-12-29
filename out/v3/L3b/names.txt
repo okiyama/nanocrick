@@ -1,0 +1,6 @@
+base Counter({'ok': 2531, 'FAILED': 69, 'ignored': 17})
+head Counter({'ok': 2637, 'ignored': 17})
+green at the base and not green now:
+red at the base: 69 now green: 69
+red at the head:
+new names 37 gone []

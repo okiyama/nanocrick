@@ -47,3 +47,12 @@ No parameter of world-design 2.5 had to be changed.
 - `src/wire`: payments at version 3 in `classify` and `RecordKind::from_code`; `RunConstants::late_fees()`.
 - `src/run/constants.rs`: hand the manifest's late fee amounts on instead of 0.
 - `gym/card-year/README.md`, "Rules that do not exist yet": says that the generator does not follow version 3.
+
+## The whole leg at `76515547` (once, under the lock, 06:19 to 06:32, no suspend in the kernel log)
+
+2,654 tests: 2,568 green, 17 ignored, 69 red. Base: 2,617, of which 2,531 green, 17 ignored, 69 red. The 69 red ones are
+the same by name (58 `settle`, 11 `wire`); none changed state, none is new. 21 names are gone, each renamed to say
+"2 or 3" or the like; 58 names are new, so 37 tests more. `leg-comparison.txt` has the names.
+World targets in that leg: gen 36, check 82, mutate 10, params 115 (3 ignored); unit tests of the package 813 (2 ignored),
+of which 207 under `world::` (counted in green 2).
+B-104 at the head: all five commands exit 65 on both fixtures (`target/l3c-b104-final.log`).
