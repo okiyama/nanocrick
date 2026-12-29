@@ -1,0 +1,29 @@
+Tue Dec 29 04:09:53 AM EST 2026
+
+running 1 test
+== 8 epochs, 1360 records
+  commit 3 cut 73 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 3 cut 74 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 5 cut 109 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 5 cut 110 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  132 calls, 7 syncs of the sinks
+  judge, 731.854549ms: hostile-short:unsynced-image:failed-sync: survives: the engine closes this way into B-072 of BREAKS.md 
+  judge, 683.141454ms: hostile-short:unsynced-image:kill: survives: the engine closes this way into B-072 of BREAKS.md 
+  judge, 940.863474ms: hostile-short:unsynced-image:failed-directory-sync: shows the accepted limit of B-072 of BREAKS.md 
+
+thread 'unsynced::zz_throwaway_probe' (329523) panicked at gym/card-year/tests/proof-errors/unsynced.rs:612:75:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "approvals_per_account = 64 is too small for the busiest account; the smallest sufficient value is 177" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test unsynced::zz_throwaway_probe ... FAILED
+
+failures:
+
+failures:
+    unsynced::zz_throwaway_probe
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 3.27s
+
+
+real	0m18.198s
+user	0m2.500s
+sys	0m0.900s

@@ -1,0 +1,66 @@
+
+running 1 test
+== 19 epochs, 3107 records
+  commit 3 cut 69 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 3 cut 70 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 5 cut 111 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 5 cut 112 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 7 cut 144 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 7 cut 145 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 9 cut 178 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 9 cut 179 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 11 cut 213 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 11 cut 214 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 13 cut 245 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 13 cut 246 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 15 cut 278 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 15 cut 279 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 17 cut 311 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 17 cut 312 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  316 calls, 18 syncs of the sinks
+  judge, 14.264444197s: hostile-short:unsynced-image:failed-sync: survives: the engine closes this way into B-072 of BREAKS.md 
+  judge, 9.125725445s: hostile-short:unsynced-image:kill: survives: the engine closes this way into B-072 of BREAKS.md 
+  judge, 8.280304759s: hostile-short:unsynced-image:failed-directory-sync: shows the accepted limit of B-072 of BREAKS.md 
+== 32 epochs, 4830 records
+  commit 3 cut 68 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 3 cut 69 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 5 cut 102 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 5 cut 103 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 7 cut 136 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 7 cut 137 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 9 cut 176 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 9 cut 177 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 11 cut 210 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 11 cut 211 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 13 cut 243 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 13 cut 244 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 15 cut 274 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 15 cut 275 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 17 cut 306 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 17 cut 307 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 19 cut 338 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 19 cut 339 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 21 cut 370 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 21 cut 371 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 23 cut 404 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 23 cut 405 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 25 cut 436 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 25 cut 437 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+test unsynced::zz_throwaway_probe has been running for over 60 seconds
+  commit 27 cut 471 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 27 cut 472 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 29 cut 504 SyncData /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  commit 29 cut 505 WriteAt /sim/sp.a | disk (Some(Err("invalid")), None) | restart NC-E-SAVEPOINT-INVALID
+  524 calls, 31 syncs of the sinks
+  judge, 19.533067775s: hostile-short:unsynced-image:failed-sync: survives: the engine closes this way into B-072 of BREAKS.md 
+  judge, 19.641936008s: hostile-short:unsynced-image:kill: survives: the engine closes this way into B-072 of BREAKS.md 
+  judge, 19.840649555s: hostile-short:unsynced-image:failed-directory-sync: shows the accepted limit of B-072 of BREAKS.md 
+test unsynced::zz_throwaway_probe ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 121.12s
+
+
+real	3m30.760s
+user	1m40.347s
+sys	0m20.194s
+alldone

@@ -26,9 +26,6 @@ BREAKS.md`, and passes it. So the subject loses at exactly the calls the older e
 
 ## Left for others
 
-- `docs/intent/core/state/decisions/first-commit-after-restore.md`, *Consequences*, `gym/card-year`: "A case that requires
-  the loss of both images fails under this decision." No longer true of the third case, which requires a loss that this
-  decision accepts. Another segment; not edited here.
 - `RESULTS.md`: rows for the new engine are due for `kills`, `barriers`, `sim`, `power` and `errors`, whose cases or
   evaluations changed. `matrix`, `invariants`, `oracle`, `determinism`,
   `engine` and `external` were run at `fast` and `release` (`rest/`); compare their case counts there with the rows of
@@ -40,3 +37,13 @@ BREAKS.md`, and passes it. So the subject loses at exactly the calls the older e
 - Logs in the worktree under `target/b072/`. No suspend in the kernel log from 00:30 on.
 - A first complete round of runs at `c1132333` was green (leg 2,483 / 0 / 17). The commits after it changed floors, comments
   and text; the round was run again at the final head.
+
+## Second round (after INSPECT.md, from 03:50)
+
+- B1 confirmed by a probe without the judge: both images are lost after the first `sync_data` and the header write of commits
+  3 and 5 (stream of the case, 6 commits, 132 calls), 3 to 17 (17 commits) and 3 to 29 (30 commits, 524 calls), every second
+  one, always on `sp.a`; `sp.b` never has a name on the disk. Beyond 30 commits: reasoning.
+- B2: the range is the whole second run. Cost in a release build: 0.7 to 0.9 s for a whole case.
+- New line 1161: the second run reaches the end of the stream over five commits or more. Without it a shorter stream would
+  make the third case pass on the third commit alone.
+- The plants E09, J11 and J02 were built in a clone in the scratch directory; outcomes in `plants-round2.log`.

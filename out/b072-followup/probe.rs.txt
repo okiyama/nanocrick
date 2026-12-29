@@ -1,0 +1,42 @@
+#[test]
+fn zz_throwaway_probe() {
+
+    use nc_gym_card::proof::errors::files::{After, Fault, Injection};
+    for more in [12u32, 24] {
+        let mut fixture = stream_fixture("hostile-short").unwrap();
+        fixture.params.end_date = fixture.params.end_date.wrapping_add(more);
+        fixture.params.approvals_per_account = 512;
+        let dir = super::scratch(&format!("probe-{more}"));
+        let manifest = nc_gym_card::proof::fixtures::make(&fixture, &dir).unwrap();
+        let bytes = std::fs::read(dir.join("ingress.bin")).unwrap();
+        let records: Vec<nanocrick::WireRecord> = bytes.chunks_exact(128).map(nc_abi::bytemuck::pod_read_unaligned).collect();
+        let stream = SweepStream::new("hostile-short", manifest, records.into()).unwrap();
+        let reference = reference(&stream, &Engine, HANG_LIMIT).unwrap();
+        println!("== {} epochs, {} records", reference.baseline.timeline.epochs.len(), stream.records.len());
+        let go = |files: &Files, partition: &'static [usize]| Engine.run(files, &stream, &Order { partition, stop_at: None, limit: HANG_LIMIT });
+        let rename = reference.runs[0].calls[0].iter().enumerate().filter(|(_, c)| c.kind == Kind::Rename).nth(1).unwrap().0;
+        let files = Files::new();
+        files.inject(Some(Injection { call: rename as u64 + 1, fault: Fault::Io, after: After::WorksAgain }));
+        go(&files, &[3]);
+        let whole = files.next_process();
+        go(&whole, &[2, 1]);
+        let calls = whole.calls();
+        let epoch = |b: Option<Vec<u8>>| b.map(|b| validate_bytes(&b).map(|h| h.epoch_id).map_err(|_| "invalid"));
+        let mut commit = 0;
+        for cut in 0..calls.len() {
+            if calls[cut].kind == Kind::DlqSync { commit += 1; }
+            let f = files.next_process();
+            f.kill_after(cut as u64);
+            go(&f, &[2, 1]);
+            let disk = (epoch(f.durable(Path::new("/sim/sp.a"))), epoch(f.durable(Path::new("/sim/sp.b"))));
+            let end = match &go(&f.after_power_cut(), &[1, 1, 1]).ending { Ending::Failed(e) => e.code.to_string(), Ending::Returned(_) => "ok".into(), o => format!("{o:?}") };
+            if end != "ok" { println!("  commit {commit} cut {cut} {:?} {} | disk {disk:?} | restart {end}", calls[cut].kind, calls[cut].path.display()); }
+        }
+        println!("  {} calls, {commit} syncs of the sinks", calls.len());
+        for way in Way::ALL {
+            let at = std::time::Instant::now();
+            let r = run_unsynced(&stream, &reference, way, ENGINE, HANG_LIMIT);
+            println!("  judge, {:?}: {} ", at.elapsed(), r.notes[0]);
+        }
+    }
+}

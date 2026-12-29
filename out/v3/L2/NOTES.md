@@ -68,7 +68,7 @@ No finding was refused. INSPECT-ORACLE N3 (missing @spec citations in oracle tes
 - `model/` in this directory and PLAN.md §3.1 describe how the owed bits move. Do not give them to the oracle's author or to the inspector.
 
 ## G. Findings of L1/INSPECT.md (commit 17de83e3, the last on the branch: the branch was not rewritten to place it after A)
-Taken, 22 of 23, all but 12 and 14 in the inspector's sense word for word or nearly:
+Taken: 22 of 23 (2 to 23), of which 12 and 14 in part:
 - 2 to 7, 9 to 11, 13, 15 to 23: corrected where they stand. 9: the R11 row names `fees`, F11, F19 and F21. 21: "makes two due tests".
 - 8: all seven lines set to `[ ]`. Narrowing them would have dropped a requirement on version 3.
 - 12: the sentence is added to the legend. The lines it lists as complete by reading are not set to `[x]`: nobody has tested them, and this lane marks nothing `[x]`.
@@ -79,3 +79,9 @@ Finding 1 is about the program and not counted as taken. What the text says of i
 - No line said it of the commands `run` and `compare`, so WORLD-368 is new: the case of the inspector, for run, compare, report, check and check-stream. L3c can write its failing test against it.
 Beside the 23: the row of engine-design.md with three cells has four now. The markers of PROOF-935 to 954 and 1110 to 1119 are left `[ ]`: whoever has the recorded passes should set them.
 Not checked by me: that no other `[x]` line is untrue at version 3 (the inspector did not check all either).
+
+## Checks at 17de83e3
+- Ids: 2,090, none twice; every id cited in the card-year documents exists. Only .md files differ from b5b6ad75; the diff over gym/card-year/src, oracle, tests, crates and conformance is empty.
+- Values: EXAMPLES.md.
+- Tests that read the documents, under the machine lock: proof-matrix `a_run_of_slice_and_of_payments_prints_the_digests_the_readme_shows` and proof-core `every_line_of_the_world_leaf_at_scale_release_…` passed on the final README and world-specs.md. proof-errors `the_design_names_a_defective_subject_for_every_assertion` passed at 868b9fe8; it was not run again at 17de83e3 (the lock was held by a gate), but the 15 table rows it reads are the same there, by script.
+- No other test was run.
