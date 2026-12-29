@@ -1,0 +1,262 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling bitflags v2.13.2
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling log v0.4.35
+   Compiling libloading v0.8.9
+   Compiling cc v1.10.0
+   Compiling once_cell v1.21.4
+   Compiling pkg-config v0.3.34
+   Compiling typenum v1.20.1
+   Compiling wayland-sys v0.31.11
+   Compiling dlib v0.5.3
+   Compiling syn v3.0.9
+   Compiling hybrid-array v0.4.15
+   Compiling syn v2.0.119
+   Compiling libc v0.2.191
+   Compiling smallvec v1.16.4
+   Compiling rustix v1.1.6
+   Compiling cfg_aliases v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling linux-raw-sys v0.12.1
+   Compiling const-oid v0.10.2
+   Compiling bytemuck_derive v1.12.1
+   Compiling crc32fast v1.5.4
+   Compiling digest v0.11.3
+   Compiling bytemuck v1.25.2
+   Compiling cpufeatures v0.3.1
+   Compiling sha2 v0.11.1
+   Compiling nanocrick-abi v0.1.0 (/home/julian/Projects/nanocrick/crates/nanocrick-abi)
+   Compiling wayland-backend v0.3.17
+   Compiling foldhash v0.2.0
+   Compiling scoped-tls v1.0.1
+   Compiling nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick/crates/nanocrick-core)
+   Compiling thiserror v2.0.21
+   Compiling downcast-rs v1.2.1
+   Compiling autocfg v1.5.1
+   Compiling equivalent v1.0.3
+   Compiling libm v0.2.16
+   Compiling memchr v2.8.3
+   Compiling zerocopy v0.8.63
+   Compiling num-traits v0.2.19
+   Compiling quick-xml v0.41.0
+   Compiling zerocopy-derive v0.8.63
+   Compiling thiserror-impl v2.0.21
+   Compiling wayland-client v0.31.15
+   Compiling wayland-scanner v0.31.11
+   Compiling hashbrown v0.17.1
+   Compiling arrayvec v0.7.8
+   Compiling indexmap v2.14.2
+   Compiling rustc-hash v1.1.0
+   Compiling naga-types v30.0.1
+   Compiling naga v30.0.1
+   Compiling rustix v0.38.44
+   Compiling bit-vec v0.9.1
+   Compiling thiserror v1.0.69
+   Compiling unicode-width v0.2.3
+   Compiling parking_lot_core v0.9.12
+   Compiling raw-window-handle v0.6.2
+   Compiling ash v0.38.0+1.3.281
+   Compiling codespan-reporting v0.13.1
+   Compiling bit-set v0.10.0
+   Compiling thiserror-impl v1.0.69
+   Compiling spirv v0.4.0+sdk-1.4.341.0
+   Compiling allocator-api2 v0.2.21
+   Compiling half v2.7.1
+   Compiling static_assertions v1.1.0
+   Compiling khronos-egl v6.0.0
+   Compiling linux-raw-sys v0.4.15
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.4.14
+   Compiling wgpu-types v30.0.1
+   Compiling hashbrown v0.16.1
+   Compiling wayland-protocols v0.32.13
+   Compiling polling v3.11.0
+   Compiling wgpu-hal v30.0.1
+   Compiling presser v0.3.1
+   Compiling slab v0.4.12
+   Compiling calloop v0.13.0
+   Compiling parking_lot v0.12.5
+   Compiling ordered-float v5.5.1
+   Compiling version_check v0.9.5
+   Compiling glow v0.17.0
+   Compiling profiling v1.0.18
+   Compiling xcursor v0.3.11
+   Compiling wgpu-naga-bridge v30.0.1
+   Compiling smithay-client-toolkit v0.19.2
+   Compiling ttf-parser v0.25.1
+   Compiling arrayref v0.3.9
+   Compiling strict-num v0.1.1
+   Compiling xkeysym v0.2.1
+   Compiling cursor-icon v1.2.0
+   Compiling renderdoc-sys v1.1.0
+   Compiling getrandom v0.3.4
+   Compiling wayland-csd-frame v0.3.0
+   Compiling owned_ttf_parser v0.25.1
+   Compiling tiny-skia-path v0.11.4
+   Compiling wayland-cursor v0.31.14
+   Compiling wayland-protocols-wlr v0.3.12
+   Compiling ahash v0.8.12
+   Compiling gpu-allocator v0.28.0
+   Compiling calloop-wayland-source v0.3.0
+   Compiling memmap2 v0.9.12
+   Compiling wgpu-core v30.0.1
+   Compiling x11-dl v2.21.0
+   Compiling litrs v1.0.1
+   Compiling ab_glyph_rasterizer v0.1.10
+   Compiling ab_glyph v0.2.32
+   Compiling document-features v0.2.12
+   Compiling tiny-skia v0.11.4
+   Compiling wgpu-core-deps-windows-linux-android v30.0.1
+   Compiling gethostname v1.1.0
+   Compiling winit v0.30.13
+   Compiling wgpu v30.0.1
+   Compiling pin-project-lite v0.2.17
+   Compiling tracing-core v0.1.36
+   Compiling x11rb-protocol v0.13.2
+   Compiling as-raw-xcb-connection v1.0.1
+   Compiling tracing v0.1.44
+   Compiling sctk-adwaita v0.10.1
+   Compiling xkbcommon-dl v0.4.2
+   Compiling wayland-protocols-plasma v0.3.12
+   Compiling smol_str v0.2.2
+   Compiling dpi v0.1.2
+   Compiling percent-encoding v2.3.2
+   Compiling nanocrick v0.1.0 (/home/julian/Projects/nanocrick/crates/nanocrick)
+   Compiling pollster v0.4.0
+   Compiling simd-adler32 v0.3.10
+   Compiling adler2 v2.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling flate2 v1.1.10
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling png v0.18.1
+   Compiling nanocrick-datagen v0.1.0 (/home/julian/Projects/nanocrick/crates/nanocrick-datagen)
+   Compiling nc-cli v0.1.0 (/home/julian/Projects/nanocrick/crates/nanocrick-cli)
+   Compiling nc-conformance v0.1.0 (/home/julian/Projects/nanocrick/conformance/runner)
+   Compiling x11rb v0.13.2
+   Compiling nc-layout v0.1.0 (/home/julian/Projects/nanocrick/conformance/layout)
+   Compiling nc-petri v0.1.0 (/home/julian/Projects/nanocrick/zoo/petri)
+   Compiling nc-ants v0.1.0 (/home/julian/Projects/nanocrick/zoo/ants)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 08s
+  Executable unittests src/lib.rs (target/debug/build/nc-ants/361ef9b957e3de72/out/nc_ants-361ef9b957e3de72)
+  Executable unittests src/main.rs (target/debug/build/nc-ants/415a0559571885a9/out/nc_ants-415a0559571885a9)
+  Executable tests/alloc.rs (target/debug/build/nc-ants/d0025f791418f704/out/alloc-d0025f791418f704)
+  Executable tests/cli.rs (target/debug/build/nc-ants/52bef784a8caaaa3/out/cli-52bef784a8caaaa3)
+  Executable tests/command.rs (target/debug/build/nc-ants/02692d156a14e736/out/command-02692d156a14e736)
+  Executable tests/controls.rs (target/debug/build/nc-ants/4a15a381cbb96e1a/out/controls-4a15a381cbb96e1a)
+  Executable tests/determinism.rs (target/debug/build/nc-ants/a41ae2646b06f768/out/determinism-a41ae2646b06f768)
+  Executable tests/dvr.rs (target/debug/build/nc-ants/0db8d0f642b6f52a/out/dvr-0db8d0f642b6f52a)
+  Executable tests/render.rs (target/debug/build/nc-ants/c04a9be37ab34ae2/out/render-c04a9be37ab34ae2)
+  Executable tests/rules.rs (target/debug/build/nc-ants/642611fd0ab8295e/out/rules-642611fd0ab8295e)
+  Executable tests/source.rs (target/debug/build/nc-ants/a7e397877ebddef6/out/source-a7e397877ebddef6)
+  Executable tests/swap.rs (target/debug/build/nc-ants/4fce94807092b2d8/out/swap-4fce94807092b2d8)
+  Executable tests/window.rs (target/debug/build/nc-ants/73df106e0350d27b/out/window-73df106e0350d27b)
+  Executable unittests src/lib.rs (target/debug/build/nc-conformance/c437565bbc060837/out/nc_conformance-c437565bbc060837)
+  Executable unittests src/main.rs (target/debug/build/nc-conformance/53c95b326e0f7564/out/nc_conformance-53c95b326e0f7564)
+  Executable tests/chain_index.rs (target/debug/build/nc-conformance/c897ec3804d40fd7/out/chain_index-c897ec3804d40fd7)
+  Executable tests/common.rs (target/debug/build/nc-conformance/9134728ec7d984f1/out/common-9134728ec7d984f1)
+  Executable tests/crash.rs (target/debug/build/nc-conformance/f1ca21a2e0b9a84b/out/crash-f1ca21a2e0b9a84b)
+  Executable tests/matrix.rs (target/debug/build/nc-conformance/1b7a7365c93b7f81/out/matrix-1b7a7365c93b7f81)
+  Executable tests/rss.rs (target/debug/build/nc-conformance/802991259dd34e74/out/rss-802991259dd34e74)
+  Executable tests/syscall.rs (target/debug/build/nc-conformance/886134949badecf6/out/syscall-886134949badecf6)
+  Executable unittests src/lib.rs (target/debug/build/nc-layout/01258da229b3a767/out/nc_layout-01258da229b3a767)
+  Executable unittests src/main.rs (target/debug/build/nc-layout/031f3c4463f41086/out/nc_layout-031f3c4463f41086)
+  Executable tests/driver.rs (target/debug/build/nc-layout/8277cb7d72094ce2/out/driver-8277cb7d72094ce2)
+  Executable unittests src/lib.rs (target/debug/build/nc-petri/45e1e023b476c1e2/out/nc_petri-45e1e023b476c1e2)
+  Executable unittests src/main.rs (target/debug/build/nc-petri/33c70823d59a2545/out/nc_petri-33c70823d59a2545)
+  Executable tests/alloc.rs (target/debug/build/nc-petri/00beb535fc39c367/out/alloc-00beb535fc39c367)
+  Executable tests/bitmap.rs (target/debug/build/nc-petri/2ae5cfccb61287fc/out/bitmap-2ae5cfccb61287fc)
+  Executable tests/cli.rs (target/debug/build/nc-petri/6bd512746c88827f/out/cli-6bd512746c88827f)
+  Executable tests/command.rs (target/debug/build/nc-petri/f5f3e7a268ff6b99/out/command-f5f3e7a268ff6b99)
+  Executable tests/determinism.rs (target/debug/build/nc-petri/067d106308b13e1d/out/determinism-067d106308b13e1d)
+  Executable tests/frames.rs (target/debug/build/nc-petri/266f6a632ab6de04/out/frames-266f6a632ab6de04)
+  Executable tests/observe.rs (target/debug/build/nc-petri/51ffcd256cbdd013/out/observe-51ffcd256cbdd013)
+  Executable tests/oracle.rs (target/debug/build/nc-petri/39345df16c31f68b/out/oracle-39345df16c31f68b)
+  Executable tests/png.rs (target/debug/build/nc-petri/db725aec967b7d9b/out/png-db725aec967b7d9b)
+  Executable tests/render.rs (target/debug/build/nc-petri/78d0a5032482fcee/out/render-78d0a5032482fcee)
+  Executable tests/rules.rs (target/debug/build/nc-petri/487ad8bd651f29a6/out/rules-487ad8bd651f29a6)
+  Executable tests/slots.rs (target/debug/build/nc-petri/f85357d3fa1283e9/out/slots-f85357d3fa1283e9)
+  Executable tests/source.rs (target/debug/build/nc-petri/cc6d062094293760/out/source-cc6d062094293760)
+  Executable tests/window.rs (target/debug/build/nc-petri/9cdfe9590aa2794b/out/window-9cdfe9590aa2794b)

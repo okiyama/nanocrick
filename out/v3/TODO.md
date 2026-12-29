@@ -22,3 +22,8 @@ Each item names where it came from and which lane takes it.
 
 - `card-year run` on `cc/v3-pipe` alone accepts a hand-made version 3 manifest without fee amounts and runs it with both at 0. The world lane refuses such a manifest in the reader (B-104). Recheck on the merged tree.
 - `check` at version 3 exits 0 with 0 violations on `fees` on `cc/v3-world` alone while `run` and `compare` exit 1. Recheck on the merged tree.
+
+## For L6 (closing)
+
+- On the line the lines of the suite `errors` (PROOF-935 to 954, 1110 to 1119, 1160, 1161) and PROOF-269, 407, 412 are `[ ]`. Find the gap that keeps each open, or mark it.
+- `src/proof/compare/payments.rs:721` says "both rules versions".
