@@ -738,21 +738,22 @@ fn a_commit_closes_at_sync_dir_after_a_rename_and_at_the_sync_data_after_the_hea
 
 // @spec NC-GYM-CARD-PROOF-434
 #[test]
-fn the_calls_of_a_creation_a_rewrite_and_a_cached_commit_are_those_of_the_commit_table() {
+fn the_calls_of_a_creation_a_replacement_and_a_cached_commit_are_those_of_the_commit_table() {
     let dir = run_dir("commit-table");
     let first = run(&ToyLife { stop_at: Some(3), ..ToyLife::new(&dir) });
     let second = run(&ToyLife::new(&dir));
     let creation = ["sync", "sync", "exists", "open", "set_len", "write_at", "write_at", "header", "sync_data", "rename", "sync_dir"];
-    let rewrite =
-        ["sync", "sync", "exists", "open", "set_len", "set_len", "write_at", "write_at", "start_writeback", "write_at", "sync_data", "header", CLOSING_SYNC];
     let cached = ["sync", "sync", "exists", "open", "write_at", "write_at", "start_writeback", "write_at", "sync_data", "header", CLOSING_SYNC];
     assert_eq!(names(&first.calls, Phase::Commit, 1), creation);
     assert_eq!(names(&first.calls, Phase::Commit, 2), creation);
     assert_eq!(names(&first.calls, Phase::Commit, 3), cached);
-    assert_eq!(names(&second.calls, Phase::Commit, 14), rewrite);
+    assert_eq!(names(&second.calls, Phase::Commit, 14), creation, "a replacement makes the calls of a creation");
     assert_eq!(names(&second.calls, Phase::Commit, 15), cached);
     let files: Vec<&str> = first.calls.iter().filter(|c| c.phase == Phase::Commit && c.epoch_id == 1).map(|c| c.file.as_str()).collect();
     assert_eq!(files[..3], ["egress.bin", "dlq.bin", "sp.a"]);
+    // The replacement names the image twice, to ask whether it exists and to rename onto it, and writes beside it.
+    let written: Vec<&str> = second.calls.iter().filter(|c| c.phase == Phase::Commit && c.epoch_id == 14 && ["open", "set_len", "write_at", "header", "sync_data"].contains(&c.call)).map(|c| c.file.as_str()).collect();
+    assert_eq!(written, ["sp.b.tmp"; 6]);
     // What the probe saw is what reached the file system.
     let below: Vec<&str> = first.log.iter().filter(|l| !l.starts_with("line")).map(String::as_str).collect();
     let seen: Vec<&str> = first.calls.iter().filter(|c| c.file.starts_with("sp.") || c.call == "sync_dir").map(|c| if c.call == CLOSING_SYNC { "sync_data" } else { c.call }).collect();

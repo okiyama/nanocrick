@@ -398,7 +398,7 @@ fn where_the_kills_over_streams_of_rules_version_2_landed_is_told_apart_from_the
         .to_vec();
     for (what, times) in [
         ("a kill landed inside a creation commit", 1),
-        ("a kill landed inside a rewrite commit", 1),
+        ("a kill landed inside a replacement commit", 1),
         ("a kill landed inside a cached commit", 0),
         ("a commit kill landed as after", 0),
         ("a restore kill landed as after", 0),
@@ -492,7 +492,7 @@ fn complete() -> Vec<(LifeRecord, u64)> {
     use KillClass::*;
     vec![
         life("Commit:1:2:-", Commit, Phase::Commit, Some(CommitKind::Creation), 1, 0),
-        life("Commit:3:2:-", Commit, Phase::Commit, Some(CommitKind::Rewrite), 2, 1),
+        life("Commit:3:2:-", Commit, Phase::Commit, Some(CommitKind::Replacement), 2, 1),
         life("Commit:14:2:-", Commit, Phase::Commit, Some(CommitKind::Cached), 3, 1),
         life("Commit:14:after:-", Commit, Phase::After, Some(CommitKind::Cached), 3, 1),
         life("Restore:3:after:-", Restore, Phase::After, None, 3, 1),
@@ -536,7 +536,7 @@ fn the_suite_fails_when_a_class_a_commit_kind_an_after_a_dlq_kill_or_survivor_0_
     }
     // A kill past the end of a commit is not inside one: `after` alone does not reach the kind.
     let mut lives = complete();
-    lives[2].0.commit_kind = Some(CommitKind::Rewrite);
+    lives[2].0.commit_kind = Some(CommitKind::Replacement);
     assert!(!judged(&[run(lives)]).failures.is_empty());
     // A DLQ kill while the committed offset is 0 does not do, and a kill without evidence did not land.
     let mut lives = complete();

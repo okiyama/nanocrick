@@ -78,11 +78,11 @@ fn old_layout_savepoint_restores_through_the_migration_step() {
     let all = (1u64 << 47) - 1;
     assert_eq!((store.da(), store.db()), (&[all][..], &[all][..]), "D_selected and D_other are both full");
 
-    // Epoch 2 goes to B.b, epoch 3 rewrites B.a in place: both now hold layout L.
+    // Epoch 2 creates B.b, epoch 3 replaces B.a: both now hold layout L.
     for (e, file) in [(2u64, file_b(&base)), (3, file_a(&base))] {
         let h = header(e, e * 10, 0, 0);
         let stats = store.commit(&state, &h).unwrap();
-        assert_eq!(stats.slot_pages_written, 47, "epoch {e} rewrites every slot page");
+        assert!(stats.created && stats.slot_pages_written == 47, "epoch {e} writes a whole new image: {stats:?}");
         let bytes = std::fs::read(&file).unwrap();
         let sh = validate_bytes(&bytes).unwrap();
         assert_eq!(sh.layout_version, L);

@@ -133,8 +133,8 @@ fn kill_in(drawn: KillClass, g: u64, d2: u64, d3: u64, survivor: u64, timeline: 
 pub enum CommitKind {
     /// The target file did not exist.
     Creation,
-    /// The first commit of a life, for `g > 2`.
-    Rewrite,
+    /// The first commit of a life, for `g > 2`: the calls of a creation, over an image that exists.
+    Replacement,
     /// In place from the leaf cache.
     Cached,
 }
@@ -144,7 +144,7 @@ impl CommitKind {
     fn name(self) -> &'static str {
         match self {
             CommitKind::Creation => "creation",
-            CommitKind::Rewrite => "rewrite",
+            CommitKind::Replacement => "replacement",
             CommitKind::Cached => "cached",
         }
     }
@@ -155,7 +155,7 @@ pub fn commit_kind(survivor: u64, target: u64) -> CommitKind {
     if target <= 2 {
         CommitKind::Creation
     } else if target == survivor + 1 {
-        CommitKind::Rewrite
+        CommitKind::Replacement
     } else {
         CommitKind::Cached
     }
@@ -288,15 +288,14 @@ fn installs(evidence: &Evidence, before: u64, g: u64, timeline: &Timeline) -> Op
     let kind = commit_kind(before, g);
     match (kind, evidence.call.as_str()) {
         (_, "sync" | "exists" | "open" | "write_at" | "sync_data") => Some(false),
-        (CommitKind::Creation, "set_len" | HEADER) => Some(false),
-        (CommitKind::Creation, "rename" | "sync_dir") => Some(true),
-        (CommitKind::Rewrite, "set_len") => Some(false),
-        (CommitKind::Rewrite | CommitKind::Cached, "start_writeback") => Some(false),
-        (CommitKind::Rewrite | CommitKind::Cached, CLOSING_SYNC) => Some(true),
-        (CommitKind::Rewrite | CommitKind::Cached, HEADER) => {
+        (CommitKind::Creation | CommitKind::Replacement, "set_len" | HEADER) => Some(false),
+        (CommitKind::Creation | CommitKind::Replacement, "rename" | "sync_dir") => Some(true),
+        (CommitKind::Cached, "start_writeback") => Some(false),
+        (CommitKind::Cached, CLOSING_SYNC) => Some(true),
+        (CommitKind::Cached, HEADER) => {
             let (_, _, written) = evidence.write?;
-            // The file was cut before a rewrite; otherwise it held the epoch two back.
-            let old = if kind == CommitKind::Rewrite { [0; 128] } else { timeline.epochs[g as usize - 3].header };
+            // The file held the epoch two back.
+            let old = timeline.epochs[g as usize - 3].header;
             let new = &timeline.epochs[g as usize - 1].header;
             let kept = written.min(128) as usize..;
             Some(new[kept.clone()] == old[kept])
