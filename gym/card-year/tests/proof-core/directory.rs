@@ -607,7 +607,7 @@ fn found(case: &str, ops: &mut Interfering, code: &str, repair: impl Fn(&Path)) 
     assert_eq!((out.as_str(), &read(dir.join("digest.txt"))[..]), ("", &b"earlier"[..]), "{case}");
     assert!(text(dir.join("epochs.tsv")).ends_with("\nchanged\n"), "{case}");
     repair(&dir);
-    for line in ["run --dir {}", "check {}", "compare {}", "report summary {}"] {
+    for line in ["run --dir {}", "check {}", "compare {}", "report summary {}", "export {}"] {
         refused_under_locks(&dir, line, 65, "CARD-E-CHANGED", "card-year run --fresh", case);
     }
     let e = on_dir(&dir, "run --fresh --dir {}");

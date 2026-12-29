@@ -343,7 +343,7 @@ fn export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_na
     std::os::unix::fs::symlink("run", cwd.join("link")).unwrap();
     let before = tree_but_locks(&dir);
     let own = [
-        "ingress.bin", "ingress.manifest", "sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "export.bin.tmp", "egress.bin", "dlq.bin", "epochs.tsv", "digest.txt", "lock", "command.lock",
+        "ingress.bin", "ingress.manifest", "sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "export.bin.tmp", "egress.bin", "dlq.bin", "epochs.tsv", "digest.txt", "lock", "command.lock", "life.lock",
         "images/epoch-4.img", "images/new.img", "compare.tmp/sp.a", "base/ingress.bin", "kill-1-2/kills.txt", "kill-1-2/killed/sp.a", "kill-at-0123456789abcdef/new", "sub/../egress.bin",
     ];
     for out in own {
@@ -362,6 +362,39 @@ fn export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_na
         assert_eq!(e.code, Some(0), "{out}: {e:?}");
         assert!(std::fs::read(cwd.join(out)).unwrap() == plain_image(4), "{out}");
     }
+}
+
+// Each name is tried where nothing has it and where a command that was killed left a file there. Every wrong case is named.
+// @spec NC-GYM-CARD-PROOF-573, NC-GYM-CARD-PROOF-1009
+#[test]
+fn export_refuses_every_temporary_name_of_a_run_directory_whether_or_not_a_file_has_it() {
+    let four = plain_image(4);
+    let (cwd, dir) = run_with("export-temporary-names", &[("sp.a", &four), ("ingress.manifest", b"m")]);
+    record(&dir, &[&four]);
+    // Another run, which the path of the file passes.
+    let other = cwd.join("other");
+    std::fs::create_dir(&other).unwrap();
+    std::fs::write(other.join("ingress.manifest"), b"m").unwrap();
+    let mut wrong = Vec::new();
+    for name in ["sp.a.tmp", "sp.b.tmp", "export.bin.tmp", "digest.txt.tmp", "ingress.bin.tmp", "ingress.manifest.tmp"] {
+        for run in [&dir, &other] {
+            for left in [false, true] {
+                let file = run.join(name);
+                if left {
+                    std::fs::write(&file, b"left by a kill").unwrap();
+                }
+                let before = tree(&cwd);
+                let e = card_year(&cwd, &["export", "run", "--out", file.to_str().unwrap()]);
+                if e.code != Some(64) || tree(&cwd) != before {
+                    wrong.push(format!("{}, left by a kill: {left}: exit {:?}", file.strip_prefix(&cwd).unwrap().display(), e.code));
+                }
+                for made in [file, dir.join("command.lock")] {
+                    let _ = std::fs::remove_file(made);
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 // ---- what `export` takes, and where it writes ----
@@ -510,6 +543,31 @@ fn export_refuses_a_malformed_line_and_passes_over_none() {
         std::fs::remove_file(dir.join("sp.a")).unwrap();
         ends(66, "NC-E-INPUT-MISSING");
     }
+}
+
+// A run that found its files changed says so in `epochs.tsv`. Without a valid image that is said first.
+// @spec NC-GYM-CARD-PROOF-994, NC-GYM-CARD-PROOF-417, NC-GYM-CARD-PROOF-418, NC-GYM-CARD-PROOF-1003
+#[test]
+fn export_refuses_a_directory_marked_as_changed_once_it_has_found_an_image() {
+    let four = plain_image(4);
+    let (cwd, dir) = run_with("export-changed", &[("sp.a", &four), ("export.bin", b"earlier")]);
+    record(&dir, &[&four]);
+    std::fs::write(dir.join("epochs.tsv"), tsv(&dir) + "changed\n").unwrap();
+    let refused = |exit: i32, code: &str, names: &str| {
+        let before = tree_but_locks(&dir);
+        let e = card_year(&cwd, &["export", "run"]);
+        assert_eq!(e.code, Some(exit), "{e:?}");
+        assert!(e.last_error_line().contains(code) && e.last_error_line().contains(names), "{e:?}");
+        assert_eq!(tree_but_locks(&dir), before, "{code}");
+    };
+    refused(65, "CARD-E-CHANGED", "card-year run --fresh");
+    // By its epoch the image is taken as it is.
+    let e = card_year(&cwd, &["export", "run", "--epoch", "4", "--out", "four.img"]);
+    assert_eq!(e.code, Some(0), "{e:?}");
+    std::fs::write(dir.join("sp.a"), turned(&four)).unwrap();
+    refused(65, "NC-E-SAVEPOINT-INVALID", "sp.a");
+    std::fs::remove_file(dir.join("sp.a")).unwrap();
+    refused(66, "NC-E-INPUT-MISSING", "run");
 }
 
 // @spec NC-GYM-CARD-PROOF-1003, NC-GYM-CARD-PROOF-1004, NC-GYM-CARD-PROOF-1005, NC-GYM-CARD-PROOF-1016
