@@ -27,6 +27,6 @@ pub use manifest::{Applied, Derivation, Kind, Manifest, RecordCounts, WorldCount
 pub use model::{ModelAnswer, OracleModel, ReferenceModel, StatementAsked};
 pub use mutate::{mutate, MutationKind};
 pub use params::{
-    ActivityClass, Behaviour, Category, LimitBand, PayerClass, PaymentParams, Rules, UnknownRules, WorldParams, PAYMENT_SETTINGS,
+    ActivityClass, Behaviour, Category, LateFeeParams, LimitBand, PayerClass, PaymentParams, Rules, UnknownRules, WorldParams, PAYMENT_SETTINGS,
 };
 pub use request::{mutation_kinds, MutationRequest, MUTATION_KINDS};

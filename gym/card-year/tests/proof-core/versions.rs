@@ -57,7 +57,7 @@ fn version_2() -> Rules {
 
 /// The constants of `inputs::world()` under this rules version.
 fn constants(rules_version: u32) -> RunConstants {
-    RunConstants::new(&RunParams { accounts: 3, start_day: 21_184, days: 40, approvals: 4, issuers: 2, rules_version, run_tag: 1 }).unwrap()
+    RunConstants::new(&RunParams { accounts: 3, start_day: 21_184, days: 40, approvals: 4, issuers: 2, rules_version, late_fee_first: 0, late_fee_repeat: 0, run_tag: 1 }).unwrap()
 }
 
 // ---- the flags ----

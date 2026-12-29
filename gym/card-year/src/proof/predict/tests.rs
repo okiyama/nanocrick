@@ -84,7 +84,7 @@ fn the_model_has_the_parameters_and_the_run_tag_of_the_manifest() {
 #[test]
 fn the_oracle_is_given_every_parameter_the_rules_version_among_them() {
     for rules_version in [1, 2] {
-        let params = RunParams { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, run_tag: 9 };
+        let params = RunParams { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, late_fee_first: 0, late_fee_repeat: 0, run_tag: 9 };
         assert_eq!(oracle_params(&params), Params { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, run_tag: 9 });
     }
 }

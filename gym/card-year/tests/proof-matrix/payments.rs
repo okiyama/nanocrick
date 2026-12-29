@@ -378,7 +378,7 @@ const DUE: u32 = 21_212;
 const NEXT: u32 = 21_221;
 
 fn small() -> RunConstants {
-    RunConstants::new(&RunParams { accounts: 2, start_day: 21_184, days: 66, approvals: 1, issuers: 1, rules_version: 2, run_tag: 1 }).unwrap()
+    RunConstants::new(&RunParams { accounts: 2, start_day: 21_184, days: 66, approvals: 1, issuers: 1, rules_version: 2, late_fee_first: 0, late_fee_repeat: 0, run_tag: 1 }).unwrap()
 }
 
 fn payment_to(ledger: u32, number: u16) -> WireRecord {

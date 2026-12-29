@@ -900,7 +900,7 @@ fn the_report_decodes_records_with_the_describer_of_the_wire_module() {
 // @spec NC-GYM-CARD-PROOF-226
 #[test]
 fn the_run_constants_locate_slots_as_the_plan_of_these_tests_does() {
-    let params = crate::wire::RunParams { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 1, rules_version: 1, run_tag: 1 };
+    let params = crate::wire::RunParams { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 1, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: 1 };
     let constants = RunConstants::new(&params).unwrap();
     assert_eq!(SlotPlan::slot_count(&constants), Plan.slot_count());
     for slot in 0..SLOTS + 2 {

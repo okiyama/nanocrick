@@ -432,6 +432,31 @@ view! {
     version_1 STATEMENT_FIELDS_1, STATEMENT_RESERVED_1 { first 9 fields, reserved 41..64 }
 }
 
+impl<S: SlotRead> LedgerSlot<S> {
+    /// Version 3: the late fee charged since the last cycle close, cents.
+    pub fn cycle_late_fee(&self) -> u16 {
+        todo!()
+    }
+}
+impl<S: SlotWrite> LedgerSlot<S> {
+    /// Writes `cycle_late_fee`.
+    pub fn set_cycle_late_fee(&mut self, _value: u16) {
+        todo!()
+    }
+}
+impl<S: SlotRead> StatementSlot<S> {
+    /// Version 3: the late fee charged in the cycle, cents.
+    pub fn late_fee(&self) -> u16 {
+        todo!()
+    }
+}
+impl<S: SlotWrite> StatementSlot<S> {
+    /// Writes `late_fee`.
+    pub fn set_late_fee(&mut self, _value: u16) {
+        todo!()
+    }
+}
+
 // @spec NC-GYM-CARD-RULES-WIRE-106
 view! {
     /// APPROVAL, one authorization request (§4.6; WIRE-106). Intake owns `0..32`, settlement `48..64`.

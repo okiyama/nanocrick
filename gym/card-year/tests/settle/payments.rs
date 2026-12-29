@@ -994,11 +994,11 @@ pub(super) fn assert_holds(r: &Run, table: &[u8], want: &[Change]) {
 // @spec NC-GYM-CARD-RULES-SETTLE-065, NC-GYM-CARD-RULES-SETTLE-067, NC-GYM-CARD-RULES-SETTLE-068, NC-GYM-CARD-RULES-STMT-053, NC-GYM-CARD-RULES-STMT-054, NC-GYM-CARD-RULES-STMT-055, NC-GYM-CARD-RULES-STMT-056
 #[test]
 fn the_worked_example_with_a_payment_as_a_stream_through_the_engine_holds_the_values_of_the_rules_at_each_step() {
-    let r = Run::paying(2);
     let paid = hour_of(21_207, 19);
     let once = (paid, true, payment_at(5, 18 * 60 + 30));
     let again = (paid + 2, true, payment_at(6, 20 * 60 + 30));
-    for extra in [vec![once], vec![once, again]] {
+    for (version, extra) in [(2, vec![once]), (2, vec![once, again]), (3, vec![once]), (3, vec![once, again])] {
+        let r = Run::paying(2).at_version(version);
         let (stream, epochs) = paying_stream(&extra);
         let (steps, egress) = run_stream(&r, stream, epochs);
         assert_eq!((steps.len(), egress.len()), (55 * 24 + 1, 1));
@@ -1026,33 +1026,34 @@ fn the_worked_example_with_a_payment_as_a_stream_through_the_engine_holds_the_va
 // @spec NC-GYM-CARD-RULES-STMT-051
 #[test]
 fn a_payment_on_either_side_of_the_due_step_leaves_equal_egress_and_from_the_next_step_on_equal_slots_but_the_mark() {
-    let r = Run::paying(2);
-    let due_step = hour_of(21_208, 0);
-    // A request after the next step that only the freed open-to-buy covers.
-    let request = Leg {
-        sequence_id: 6,
-        timestamp_ns: at(21_208, 1) + 1,
-        amount: 28_000,
-        account_slot: 1,
-        approval_slot: 11,
-        merchant: 77,
-        mcc: 5_411,
-        issuer: 1,
-    };
-    let [(early, egress_early), (late, egress_late)] = [true, false].map(|before| {
-        let extra = [
-            (due_step, before, payment_at(5, 23 * 60 + 30)),
-            (due_step + 2, true, request.auth_decide()),
-            (due_step + 2, true, request.auth_record()),
-        ];
-        let (stream, epochs) = paying_stream(&extra);
-        run_stream(&r, stream, epochs)
-    });
-    assert_eq!(egress_early.len(), 2, "both requests are approved");
-    assert!(egress_early.iter().map(wire::record::to_bytes).eq(egress_late.iter().map(wire::record::to_bytes)));
-    for (a, b) in early.iter().zip(&late).skip(due_step as usize + 1) {
-        assert!(without_marks(&r, &a.after) == without_marks(&r, &b.after), "TICK at {}", a.timestamp_ns);
+    for r in [Run::paying(2), Run::paying(2).at_version(3)] {
+        let due_step = hour_of(21_208, 0);
+        // A request after the next step that only the freed open-to-buy covers.
+        let request = Leg {
+            sequence_id: 6,
+            timestamp_ns: at(21_208, 1) + 1,
+            amount: 28_000,
+            account_slot: 1,
+            approval_slot: 11,
+            merchant: 77,
+            mcc: 5_411,
+            issuer: 1,
+        };
+        let [(early, egress_early), (late, egress_late)] = [true, false].map(|before| {
+            let extra = [
+                (due_step, before, payment_at(5, 23 * 60 + 30)),
+                (due_step + 2, true, request.auth_decide()),
+                (due_step + 2, true, request.auth_record()),
+            ];
+            let (stream, epochs) = paying_stream(&extra);
+            run_stream(&r, stream, epochs)
+        });
+        assert_eq!(egress_early.len(), 2, "both requests are approved");
+        assert!(egress_early.iter().map(wire::record::to_bytes).eq(egress_late.iter().map(wire::record::to_bytes)));
+        for (a, b) in early.iter().zip(&late).skip(due_step as usize + 1) {
+            assert!(without_marks(&r, &a.after) == without_marks(&r, &b.after), "TICK at {}", a.timestamp_ns);
+        }
+        assert_holds(&r, &step_at(&early, due_step + 1).after, &[(3, "past_due", 0), (3, "posted_balance", 20_000)]);
+        assert_holds(&r, &step_at(&late, due_step + 1).after, &[(3, "past_due", 1), (3, "posted_balance", 20_000)]);
     }
-    assert_holds(&r, &step_at(&early, due_step + 1).after, &[(3, "past_due", 0), (3, "posted_balance", 20_000)]);
-    assert_holds(&r, &step_at(&late, due_step + 1).after, &[(3, "past_due", 1), (3, "posted_balance", 20_000)]);
 }

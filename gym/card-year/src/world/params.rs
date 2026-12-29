@@ -181,6 +181,22 @@ impl PaymentParams {
     }
 }
 
+/// The amounts of the late fee (§2.5), in the order of their lines.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LateFeeParams {
+    /// Cents charged when none of the statements searched has a late fee.
+    pub late_fee_first: u32,
+    /// Cents charged when one of them has.
+    pub late_fee_repeat: u32,
+}
+
+impl Default for LateFeeParams {
+    /// The defaults of §2.5.
+    fn default() -> Self {
+        todo!()
+    }
+}
+
 /// All seven behaviours in the order of the table of §2.4, with these weights.
 fn payer_classes(weights: [u32; 7]) -> Vec<PayerClass> {
     Behaviour::ALL.into_iter().zip(weights).map(|(behaviour, weight)| PayerClass { behaviour, weight }).collect()
@@ -205,6 +221,8 @@ pub enum Rules {
     V1,
     /// Version 2.
     V2(PaymentParams),
+    /// Version 3.
+    V3(PaymentParams, LateFeeParams),
     /// Any other number, as a manifest can name it.
     Unknown(UnknownRules),
 }
@@ -223,11 +241,20 @@ impl Rules {
             other => Rules::Unknown(UnknownRules(other)),
         }
     }
+    /// The payment settings, `None` at a version that has none.
+    pub fn payments(&self) -> Option<&PaymentParams> {
+        todo!()
+    }
+    /// The amounts of the late fee, `None` at a version that has none.
+    pub fn late_fees(&self) -> Option<&LateFeeParams> {
+        todo!()
+    }
     /// The number.
     pub fn version(&self) -> u32 {
         match self {
             Rules::V1 => 1,
             Rules::V2(_) => 2,
+            Rules::V3(..) => 3,
             Rules::Unknown(UnknownRules(other)) => *other,
         }
     }
@@ -369,6 +396,10 @@ impl WorldParams {
             burst_permille: 10,
             ..WorldParams::slice()
         }
+    }
+    /// The small world of rules version 3 (§2.5).
+    pub fn fees() -> Self {
+        todo!()
     }
     /// 2 adds the default payment settings where there are none, 1 removes them. 64 for any other value (§2.4, §11).
     // @spec NC-GYM-CARD-WORLD-240, NC-GYM-CARD-WORLD-241, NC-GYM-CARD-WORLD-242, NC-GYM-CARD-WORLD-243

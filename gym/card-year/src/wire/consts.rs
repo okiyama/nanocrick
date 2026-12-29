@@ -3,7 +3,9 @@
 //! `CRC_PRESENT` are the engine's and are used from `nc_abi::{status, dlq, NC_RECFLAG_CRC_PRESENT}`.
 
 /// The rules versions a run can follow: the accepted values of the run parameter `R` (§1, §2.1; WIRE-008, WIRE-124).
-pub const RULES_VERSIONS: core::ops::RangeInclusive<u32> = 1..=2;
+pub const RULES_VERSIONS: core::ops::RangeInclusive<u32> = 1..=3;
+/// Version 3: how many statements before the unpaid one are searched for a late fee (§6.6).
+pub const LATE_FEE_CYCLES: u16 = 6;
 /// Application layout of every data record (`card-year-design.md` §4, HR-20; WIRE-049 to WIRE-051).
 pub const LAYOUT_ID: u8 = 0xA0;
 /// Application profile of the slot table (`card-year-design.md` §4).

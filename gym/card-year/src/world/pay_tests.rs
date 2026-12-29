@@ -645,7 +645,7 @@ fn the_test_helper_encodes_the_known_payment_of_the_rules() {
 #[test]
 fn a_payment_is_encoded_as_one_leg_to_the_ledger_slot_with_account_number_amount_and_time() {
     use crate::wire::record::to_bytes;
-    let run = crate::wire::RunParams { accounts: 2, start_day: JAN_1, days: 31, approvals: 4, issuers: 1, rules_version: 2, run_tag: 1 };
+    let run = crate::wire::RunParams { accounts: 2, start_day: JAN_1, days: 31, approvals: 4, issuers: 1, rules_version: 2, late_fee_first: 0, late_fee_repeat: 0, run_tag: 1 };
     let ids = crate::wire::RunConstants::new(&run).unwrap();
     let payment = |message, at_ns, account, number, amount| {
         let (leg, second) = super::super::encode(&ids, &Event::Payment { message, at_ns, account, number, amount });
