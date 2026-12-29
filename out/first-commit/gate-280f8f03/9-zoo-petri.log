@@ -1,0 +1,284 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+   Compiling nc-petri v0.1.0 (/home/julian/Projects/nanocrick-first-commit/zoo/petri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.38s
+     Running unittests src/lib.rs (target/debug/build/nc-petri/db5cef8e9fed2fbb/out/nc_petri-db5cef8e9fed2fbb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/nc-petri/94c59f0cd3b1f5b2/out/nc_petri-94c59f0cd3b1f5b2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/alloc.rs (target/debug/build/nc-petri/6f3820b97c250c81/out/alloc-6f3820b97c250c81)
+
+running 2 tests
+test on_tick_allocates_nothing_headless_with_hints_and_a_final_copy ... ok
+test with_an_observer_steady_ticks_allocate_nothing_once_the_pool_has_grown ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/bitmap.rs (target/debug/build/nc-petri/fa982326378ac541/out/bitmap-fa982326378ac541)
+
+running 5 tests
+test clearing_the_only_bit_of_a_word_clears_its_summary_bit_and_iteration_skips_the_word ... ok
+test touched_lists_each_index_once_in_order_of_first_touch ... ok
+test the_seed_hint_buffer_holds_64_and_then_overflows ... ok
+test rebuild_reads_the_kind_byte_of_every_cell ... ok
+test set_clear_and_ascending_iteration_match_a_plain_set_with_an_exact_summary ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/cli.rs (target/debug/build/nc-petri/a81ac8638b3a82c4/out/cli-a81ac8638b3a82c4)
+
+running 18 tests
+test cursor_to_cell_maps_like_the_shader_and_rejects_outside_points ... ok
+test defaults_come_from_the_headless_rules_or_the_monitor ... ok
+test spawn_energy_above_energy_cap_exits_64_at_the_run_directory_checks ... ok
+test a_malformed_manifest_exits_65_for_both_commands ... ok
+test a_windowed_fresh_start_needs_a_monitor_in_range_or_size_and_a_small_enough_grid ... ok
+test a_resume_takes_the_manifest_and_never_reads_the_monitor ... ok
+test spawn_energy_defaults_to_four_times_the_half_perimeter_capped ... ok
+test a_fresh_start_creates_the_directory_and_writes_the_manifest ... ok
+test ticks_not_above_the_last_logged_tick_exit_64 ... ok
+test run_files_without_a_manifest_or_a_conflicting_flag_exit_64 ... ok
+test fresh_deletes_exactly_the_run_files_and_frames ... ok
+test usage_errors_exit_64_before_touching_any_file ... ok
+test a_failed_run_prints_no_json_and_exits_with_the_runtime_code ... ok
+test png_rejects_a_valid_savepoint_of_another_profile ... ok
+test the_headless_timelapse_writes_twenty_digit_names_identically_across_runs ... ok
+test png_exits_65_66_and_74_without_writing_on_errors ... ok
+test png_of_a_run_directory_equals_the_headless_png_at_the_epoch_tick ... ok
+test the_headless_json_line_has_every_key_and_the_committed_epoch ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/command.rs (target/debug/build/nc-petri/05351a660eb3ef12/out/command-05351a660eb3ef12)
+
+running 4 tests
+test the_operator_declares_the_petri_layout_profile_and_whole_slot_ownership ... ok
+test malformed_commands_are_rejected_before_any_write ... ok
+test seed_writes_an_empty_or_remains_cell_live_and_leaves_a_live_one ... ok
+test a_seed_beyond_slot_count_is_dead_lettered_by_host_validation ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/determinism.rs (target/debug/build/nc-petri/fb9ef289bdb66bb3/out/determinism-fb9ef289bdb66bb3)
+
+running 4 tests
+test a_run_ended_between_barriers_restarts_to_the_same_state ... ok
+test logs_cut_after_a_due_tick_or_inside_seeds_resume_to_the_uninterrupted_exports ... ok
+test a_run_resumed_after_stop_at_epoch_agrees_with_the_uninterrupted_run ... ok
+test two_fresh_runs_agree_at_every_epoch ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+     Running tests/frames.rs (target/debug/build/nc-petri/04a765dfa97cd3e4/out/frames-04a765dfa97cd3e4)
+
+running 5 tests
+test a_full_queue_loses_the_stream_until_the_observer_discards_and_a_full_frame_resyncs ... ok
+test the_first_frame_is_full_then_deltas_follow_in_tick_order ... ok
+test returned_buffers_are_reused_so_steady_deltas_allocate_no_new_buffer ... ok
+test a_delta_that_would_exceed_four_slot_counts_of_entries_is_lost ... ok
+test the_pool_stays_within_frame_queue_buffers_and_four_slot_counts_of_capacity ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/observe.rs (target/debug/build/nc-petri/bfec8f597e69bc11/out/observe-bfec8f597e69bc11)
+
+running 5 tests
+test colours_are_the_live_colour_dimmed_remains_and_black_otherwise ... ok
+test p_is_ignored_while_the_observer_awaits_a_full_frame ... ok
+test the_observer_keeps_the_colour_mirror_and_writes_timelapse_and_p_pictures_once ... ok
+test the_controls_handle_drives_a_headless_run ... ok
+test the_png_writer_has_two_buffers_the_observer_waits_for_one_and_the_handler_never_waits ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/oracle.rs (target/debug/build/nc-petri/dd1b124e2c2f7bc6/out/oracle-dd1b124e2c2f7bc6)
+
+running 6 tests
+test with_a_queue_bound_of_one_the_stream_loses_resyncs_and_the_mirror_recovers ... ok
+test the_dish_fills_by_exactly_one_cell_per_tick_until_it_is_full ... ok
+test a_mirror_fed_every_published_frame_equals_the_table_after_every_tick ... ok
+test petri_rules_agree_with_the_oracle_with_random_seed_commands ... ok
+test petri_rules_agree_with_the_oracle_without_seeds ... ok
+test petri_rules_agree_with_the_oracle_over_a_long_run_with_plants_and_dormancy ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.35s
+
+     Running tests/png.rs (target/debug/build/nc-petri/581bc53d8cb1ea8f/out/png-581bc53d8cb1ea8f)
+
+running 1 test
+test a_picture_encodes_as_rgb8_without_ancillary_chunks_with_the_bottom_row_last ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/render.rs (target/debug/build/nc-petri/dc5beb2f75df371d/out/render-dc5beb2f75df371d)
+
+running 5 tests
+test an_adapter_lacking_a_capability_or_limit_is_refused_naming_it ... ok
+test the_shaders_scatter_sixteen_words_and_map_colours_in_integers ... ok
+test a_64_by_36_dish_draws_one_pixel_per_cell_from_the_bottom_left ... ok
+test a_128_by_72_surface_scales_the_dish_by_two ... ok
+test a_delta_frame_larger_than_one_chunk_applies_every_entry_in_order ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/rules.rs (target/debug/build/nc-petri/b66ee096f9dd5a98/out/rules-b66ee096f9dd5a98)
+
+running 30 tests
+test a_mover_pays_its_drain_and_may_not_step ... ok
+test a_fertile_mover_splits_onto_a_bone ... ok
+test a_fertile_plant_splits_into_the_first_remains_of_the_clockwise_scan ... ok
+test a_move_wakes_the_dormant_neighbours_of_both_cells_adding_the_slept_ticks ... ok
+test a_mover_pushes_a_bone_into_an_empty_cell_beyond ... ok
+test a_fertile_plant_with_no_remains_neighbour_goes_dormant ... ok
+test a_mover_grazes_a_stronger_stranger_plant ... ok
+test a_mover_steps_into_an_empty_cell_and_does_not_act_again ... ok
+test a_plant_photosynthesises_up_to_the_cap ... ok
+test a_dish_without_empty_cells_spawns_nothing ... ok
+test colour_mutation_has_a_floor_of_two_and_genes_clamp ... ok
+test a_mover_swaps_with_a_bone_whose_beyond_cell_is_full_or_off_grid ... ok
+test a_stronger_mover_kills_a_weaker_stranger ... ok
+test eating_a_corpse_leaves_a_bone ... ok
+test cells_die_by_age_zero_energy_and_starvation_without_drawing ... ok
+test kin_both_fertile_breed_into_a_remains_neighbour ... ok
+test no_child_is_born_with_zero_energy ... ok
+test a_mover_facing_the_edge_reflects_and_stays ... ok
+test a_mover_kills_a_dormant_stranger_plant_whatever_its_energy ... ok
+test drift_picks_an_outward_direction_weighted_by_position ... ok
+test seed_hints_set_bits_and_list_cells_without_touching_them_and_overflow_rebuilds ... ok
+test the_handler_reads_and_writes_whole_cells_only_through_slot_refs_owning_every_byte ... ok
+test live_targets_without_a_breed_kill_or_graze_change_only_the_mover ... ok
+test touched_cells_take_no_turn_and_awake_live_cells_take_one_in_ascending_order ... ok
+test the_spawn_order_sorts_every_cell_by_ring_then_index ... ok
+test the_weather_wakes_exactly_the_drawn_dormant_cells ... ok
+test wobble_turns_one_step_either_way ... ok
+test the_spawn_takes_the_first_empty_cell_in_ring_order_with_the_spawn_stream_and_palette ... ok
+test the_per_ring_empty_counts_equal_a_scan_after_every_tick ... ok
+test a_turn_reads_and_writes_only_cells_within_distance_three ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/slots.rs (target/debug/build/nc-petri/00f564d261253dd9/out/slots-00f564d261253dd9)
+
+running 2 tests
+test cell_slot_is_64_bytes_with_the_designed_offsets ... ok
+test remains_keep_colour_energy_lineage_and_generation_only ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/source.rs (target/debug/build/nc-petri/10eacc9510169f60/out/source-10eacc9510169f60)
+
+running 10 tests
+test a_log_cut_inside_a_frames_seeds_continues_that_frame ... ok
+test seed_records_carry_only_their_command_fields_and_are_hinted ... ok
+test generated_frames_are_paced_on_the_clock_and_replays_are_not ... ok
+test quit_commits_a_checkpoint_after_the_next_tick_and_then_ends_input ... ok
+test frames_are_seeds_then_a_tick_then_a_due_checkpoint_one_tick_per_pull ... ok
+test a_partial_trailing_record_is_truncated ... ok
+test a_one_record_buffer_returns_one_record_and_a_checkpoint_that_does_not_fit_starts_the_next_pull ... ok
+test seek_replays_continues_or_ends_and_a_due_checkpoint_is_completed ... ok
+test checkpoint_requests_add_barriers_and_epochs_count_the_checkpoints_of_the_log ... ok
+test pause_blocks_before_the_next_generated_frame_until_resume ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/window.rs (target/debug/build/nc-petri/958ad8a1fbcfbb18/out/window-958ad8a1fbcfbb18)
+
+running 6 tests
+test the_surface_format_is_a_non_srgb_8_bit_format_or_none ... ok
+test on_a_desktop_the_window_is_fullscreen_on_the_chosen_monitor ... ok
+test a_left_click_queues_a_seed_for_the_cell_under_the_pointer_from_the_viewer_stream ... ok
+test the_window_asks_for_borderless_fullscreen_on_the_chosen_monitor_presented_fifo ... ok
+test the_window_checks_exit_69_naming_what_is_missing_after_the_usage_checks_and_before_any_file ... ok
+test a_window_adapter_below_the_grid_s_buffer_limits_exits_69_naming_the_limit_before_any_file ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests nc_petri
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

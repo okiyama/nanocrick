@@ -1,0 +1,269 @@
+280f8f0340ca6b45d6f0084240dc4e7fa8b90277
+2026-12-29T01:00:03-05:00
+    Updating crates.io index
+   Packaging nanocrick-abi v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-abi)
+warning: ignoring test `application` as `tests/application.rs` is not included in the published package
+warning: ignoring test `c_header` as `tests/c_header.rs` is not included in the published package
+warning: ignoring test `copybooks` as `tests/copybooks.rs` is not included in the published package
+warning: ignoring test `crc` as `tests/crc.rs` is not included in the published package
+warning: ignoring test `layout` as `tests/layout.rs` is not included in the published package
+    Updating crates.io index
+    Packaged 8 files, 58.1KiB (16.8KiB compressed)
+   Packaging nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-core)
+warning: ignoring test `alloc` as `tests/alloc.rs` is not included in the published package
+warning: ignoring test `application` as `tests/application.rs` is not included in the published package
+warning: ignoring test `commit` as `tests/commit.rs` is not included in the published package
+warning: ignoring test `commit_bytes` as `tests/commit_bytes.rs` is not included in the published package
+warning: ignoring test `commit_form` as `tests/commit_form.rs` is not included in the published package
+warning: ignoring test `export` as `tests/export.rs` is not included in the published package
+warning: ignoring test `forms` as `tests/forms.rs` is not included in the published package
+warning: ignoring test `image` as `tests/image.rs` is not included in the published package
+warning: ignoring test `injector` as `tests/injector.rs` is not included in the published package
+warning: ignoring test `migration` as `tests/migration.rs` is not included in the published package
+warning: ignoring test `operator_protocol` as `tests/operator_protocol.rs` is not included in the published package
+warning: ignoring test `phases` as `tests/phases.rs` is not included in the published package
+warning: ignoring test `power_cut` as `tests/power_cut.rs` is not included in the published package
+warning: ignoring test `restore` as `tests/restore.rs` is not included in the published package
+warning: ignoring test `restore_run` as `tests/restore_run.rs` is not included in the published package
+warning: ignoring test `runtime` as `tests/runtime.rs` is not included in the published package
+warning: ignoring test `savepoint_format` as `tests/savepoint_format.rs` is not included in the published package
+warning: ignoring test `sidecar` as `tests/sidecar.rs` is not included in the published package
+warning: ignoring test `slot_access` as `tests/slot_access.rs` is not included in the published package
+warning: ignoring test `slot_ref` as `tests/slot_ref.rs` is not included in the published package
+warning: ignoring test `state_table` as `tests/state_table.rs` is not included in the published package
+warning: ignoring test `storage` as `tests/storage.rs` is not included in the published package
+warning: ignoring test `tick_handler` as `tests/tick_handler.rs` is not included in the published package
+warning: ignoring test `topology` as `tests/topology.rs` is not included in the published package
+warning: ignoring test `validation` as `tests/validation.rs` is not included in the published package
+warning: ignoring test `wasm_build` as `tests/wasm_build.rs` is not included in the published package
+    Updating crates.io index
+    Packaged 19 files, 184.2KiB (53.6KiB compressed)
+   Packaging nanocrick v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick)
+warning: ignoring test `surface` as `tests/surface.rs` is not included in the published package
+warning: ignoring test `wasm_build` as `tests/wasm_build.rs` is not included in the published package
+    Updating crates.io index
+    Packaged 9 files, 36.3KiB (12.5KiB compressed)
+   Packaging nanocrick-datagen v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-datagen)
+warning: ignoring test `a1` as `tests/a1.rs` is not included in the published package
+warning: ignoring test `datagen` as `tests/datagen.rs` is not included in the published package
+warning: ignoring test `emit` as `tests/emit.rs` is not included in the published package
+    Updating crates.io index
+    Packaged 9 files, 29.6KiB (10.6KiB compressed)
+   Packaging nanocrick-dst v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-dst)
+warning: ignoring test `sim` as `tests/sim.rs` is not included in the published package
+warning: ignoring test `ub` as `tests/ub.rs` is not included in the published package
+    Updating crates.io index
+    Packaged 17 files, 114.8KiB (34.2KiB compressed)
+   Packaging nanocrick-ingress v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-ingress)
+warning: ignoring test `cli` as `tests/cli.rs` is not included in the published package
+warning: ignoring test `egress` as `tests/egress.rs` is not included in the published package
+warning: ignoring test `jsonl` as `tests/jsonl.rs` is not included in the published package
+warning: ignoring test `mapping` as `tests/mapping.rs` is not included in the published package
+warning: ignoring test `parquet` as `tests/parquet.rs` is not included in the published package
+warning: ignoring test `restore` as `tests/restore.rs` is not included in the published package
+warning: ignoring test `source_contract` as `tests/source_contract.rs` is not included in the published package
+    Updating crates.io index
+warning: package `pin-project-lite v0.2.17` in Cargo.lock is yanked in registry `crates-io`
+  |
+  = help: consider updating to a version that is not yanked
+warning: package `serde v1.0.229` in Cargo.lock is yanked in registry `crates-io`
+  |
+  = help: consider updating to a version that is not yanked
+warning: package `serde_derive v1.0.229` in Cargo.lock is yanked in registry `crates-io`
+  |
+  = help: consider updating to a version that is not yanked
+warning: package `serde_core v1.0.229` in Cargo.lock is yanked in registry `crates-io`
+  |
+  = help: consider updating to a version that is not yanked
+    Packaged 20 files, 152.9KiB (43.2KiB compressed)
+   Verifying nanocrick-abi v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-abi)
+warning: `package.homepage` is redundant with `package.repository`
+  --> Cargo.toml:29:12
+   |
+29 | homepage = "https://github.com/okiyama/nanocrick"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+44 | repository = "https://github.com/okiyama/nanocrick"
+   |              --------------------------------------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling syn v3.0.9
+   Compiling bytemuck_derive v1.12.1
+   Compiling bytemuck v1.25.2
+   Compiling nanocrick-abi v0.1.0 (/home/julian/Projects/nanocrick-first-commit/target/pkg-My0NW9/package/nanocrick-abi-0.1.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.48s
+   Verifying nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-core)
+warning: `package.homepage` is redundant with `package.repository`
+  --> Cargo.toml:29:12
+   |
+29 | homepage = "https://github.com/okiyama/nanocrick"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+44 | repository = "https://github.com/okiyama/nanocrick"
+   |              --------------------------------------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+    Updating crates.io index
+   Unpacking nanocrick-abi v0.1.0 (registry `/home/julian/Projects/nanocrick-first-commit/target/pkg-My0NW9/package/tmp-registry`)
+   Compiling typenum v1.20.1
+   Compiling const-oid v0.10.2
+   Compiling crc32fast v1.5.4
+   Compiling cfg-if v1.0.5
+   Compiling cpufeatures v0.3.1
+   Compiling nanocrick-abi v0.1.0
+   Compiling hybrid-array v0.4.15
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick-first-commit/target/pkg-My0NW9/package/nanocrick-core-0.1.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.43s
+   Verifying nanocrick v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick)
+warning: `package.homepage` is redundant with `package.repository`
+  --> Cargo.toml:30:12
+   |
+30 | homepage = "https://github.com/okiyama/nanocrick"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+46 | repository = "https://github.com/okiyama/nanocrick"
+   |              --------------------------------------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+    Updating crates.io index
+   Unpacking nanocrick-core v0.1.0 (registry `/home/julian/Projects/nanocrick-first-commit/target/pkg-My0NW9/package/tmp-registry`)
+   Compiling nanocrick-core v0.1.0
+   Compiling nanocrick v0.1.0 (/home/julian/Projects/nanocrick-first-commit/target/pkg-My0NW9/package/nanocrick-0.1.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.23s
+   Verifying nanocrick-datagen v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-datagen)
+warning: `package.homepage` is redundant with `package.repository`
+  --> Cargo.toml:29:12
+   |
+29 | homepage = "https://github.com/okiyama/nanocrick"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+44 | repository = "https://github.com/okiyama/nanocrick"
+   |              --------------------------------------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+    Updating crates.io index
+   Compiling nanocrick-datagen v0.1.0 (/home/julian/Projects/nanocrick-first-commit/target/pkg-My0NW9/package/nanocrick-datagen-0.1.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.65s
+   Verifying nanocrick-dst v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-dst)
+warning: `package.homepage` is redundant with `package.repository`
+  --> Cargo.toml:29:12
+   |
+29 | homepage = "https://github.com/okiyama/nanocrick"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+44 | repository = "https://github.com/okiyama/nanocrick"
+   |              --------------------------------------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Updating crates.io index
+   Unpacking nanocrick-datagen v0.1.0 (registry `/home/julian/Projects/nanocrick-first-commit/target/pkg-My0NW9/package/tmp-registry`)
+   Compiling rand_core v0.10.1
+   Compiling libc v0.2.191
+   Compiling autocfg v1.5.1
+   Compiling getrandom v0.4.3
+   Compiling unarray v0.1.4
+   Compiling regex-syntax v0.8.11
+   Compiling bitflags v2.13.2
+   Compiling chacha20 v0.10.2
+   Compiling rand_xorshift v0.5.0
+   Compiling core_detect v1.0.0
+   Compiling nanocrick-core v0.1.0
+   Compiling nanocrick-datagen v0.1.0
+   Compiling num-traits v0.2.19
+   Compiling rand v0.10.3
+   Compiling proptest v1.12.0
+   Compiling nanocrick-dst v0.1.0 (/home/julian/Projects/nanocrick-first-commit/target/pkg-My0NW9/package/nanocrick-dst-0.1.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.92s
+   Verifying nanocrick-ingress v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-ingress)
+warning: `package.homepage` is redundant with `package.repository`
+  --> Cargo.toml:29:12
+   |
+29 | homepage = "https://github.com/okiyama/nanocrick"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+44 | repository = "https://github.com/okiyama/nanocrick"
+   |              --------------------------------------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+    Updating crates.io index
+   Compiling libc v0.2.191
+   Compiling find-msvc-tools v0.1.15
+   Compiling shlex v2.0.1
+   Compiling libm v0.2.16
+   Compiling num-traits v0.2.19
+   Compiling pkg-config v0.3.34
+   Compiling syn v2.0.119
+   Compiling serde_core v1.0.229
+   Compiling zerocopy v0.8.63
+   Compiling getrandom v0.3.4
+   Compiling zstd-safe v8.2.0
+   Compiling version_check v0.9.5
+   Compiling adler2 v2.0.1
+   Compiling serde v1.0.229
+   Compiling ahash v0.8.12
+   Compiling zmij v1.0.23
+   Compiling simd-adler32 v0.3.10
+   Compiling snap v1.1.2
+   Compiling hashbrown v0.17.1
+   Compiling miniz_oxide v0.9.1
+   Compiling jobserver v0.1.35
+   Compiling cc v1.10.0
+   Compiling num-integer v0.1.47
+   Compiling serde_derive v1.0.229
+   Compiling itoa v1.0.18
+   Compiling once_cell v1.21.4
+   Compiling serde_json v1.0.154
+   Compiling iana-time-zone v0.1.65
+   Compiling equivalent v1.0.3
+   Compiling twox-hash v2.1.5
+   Compiling indexmap v2.14.2
+   Compiling lz4_flex v0.14.0
+   Compiling chrono v0.4.45
+   Compiling num-bigint v0.5.1
+   Compiling flate2 v1.1.10
+   Compiling unsafe-libyaml v0.2.11
+   Compiling zstd-sys v2.1.2+zstd.1.5.7
+   Compiling bytes v1.12.1
+   Compiling ryu v1.0.23
+   Compiling seq-macro v0.3.6
+   Compiling zerocopy-derive v0.8.63
+   Compiling memchr v2.8.3
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling xxhash-rust v0.8.19
+   Compiling zstd v0.14.3
+   Compiling half v2.7.1
+   Compiling parquet v60.1.0
+   Compiling nanocrick-ingress v0.1.0 (/home/julian/Projects/nanocrick-first-commit/target/pkg-My0NW9/package/nanocrick-ingress-0.1.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 25.73s
+   Uploading nanocrick-abi v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-abi)
+warning: aborting upload due to dry run
+   Uploading nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-core)
+warning: aborting upload due to dry run
+   Uploading nanocrick-datagen v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-datagen)
+warning: aborting upload due to dry run
+   Uploading nanocrick v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick)
+warning: aborting upload due to dry run
+   Uploading nanocrick-dst v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-dst)
+warning: aborting upload due to dry run
+   Uploading nanocrick-ingress v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-ingress)
+warning: aborting upload due to dry run
+packaging exit 0

@@ -1,0 +1,121 @@
+424b263df527d6f421740eb0e729524682f3793d
+2026-12-29T01:01:10-05:00
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/proof-core.rs (target/debug/build/nc-gym-card/7ba7d02a42014a79/out/proof_core-7ba7d02a42014a79)
+
+running 4 tests
+test manifests::generate_writes_no_stream_beside_any_result_of_a_run_that_lost_its_manifest ... ok
+test pipeline::a_directory_without_one_newest_valid_image_is_refused_alike_by_export_check_and_report ... ok
+test pipeline::export_check_and_report_make_the_first_refusal_of_one_order ... ok
+test pipeline::an_epochs_file_that_is_no_regular_file_is_refused_unopened_by_every_command_that_reads_it has been running for over 60 seconds
+test pipeline::an_epochs_file_that_is_no_regular_file_is_refused_unopened_by_every_command_that_reads_it ... FAILED
+
+failures:
+
+---- pipeline::an_epochs_file_that_is_no_regular_file_is_refused_unopened_by_every_command_that_reads_it stdout ----
+
+thread 'pipeline::an_epochs_file_that_is_no_regular_file_is_refused_unopened_by_every_command_that_reads_it' (3362493) panicked at gym/card-year/tests/proof-core/pipeline.rs:1189:5:
+[
+    "a FIFO, images true, `export {}`: None it did not end",
+    "a FIFO, images true, `check {}`: None it did not end",
+    "a FIFO, images true, `report summary {}`: None it did not end",
+    "a FIFO, images true, `compare`: None it did not end",
+    "a FIFO, images false, `export {}`: None it did not end",
+    "a FIFO, images false, `check {}`: None it did not end",
+    "a FIFO, images false, `report summary {}`: None it did not end",
+    "a FIFO, images false, `compare`: None it did not end",
+    "a link to a FIFO, images true, `export {}`: None it did not end",
+    "a link to a FIFO, images true, `check {}`: None it did not end",
+    "a link to a FIFO, images true, `report summary {}`: None it did not end",
+    "a link to a FIFO, images true, `compare`: None it did not end",
+    "a link to a FIFO, images false, `export {}`: None it did not end",
+    "a link to a FIFO, images false, `check {}`: None it did not end",
+    "a link to a FIFO, images false, `report summary {}`: None it did not end",
+    "a link to a FIFO, images false, `compare`: None it did not end",
+]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    pipeline::an_epochs_file_that_is_no_regular_file_is_refused_unopened_by_every_command_that_reads_it
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 225 filtered out; finished in 330.34s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-core`

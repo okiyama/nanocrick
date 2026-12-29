@@ -1,0 +1,50 @@
+e2326ba20b64e7e575692cd93a85e2432cb8728ea94d852ca88b8654df72fe0b  /tmp/claude-1000/s/932045526554/scratchpad/land-close-GtRk/bin-new
+run 0
+epochs.tsv | export D | 65 | card-year: CARD-E-FILE-KIND: w/epochs.tsv: a FIFO, not a regular file
+epochs.tsv | export D --epoch 2 | 0 | 
+epochs.tsv | check D | 65 | card-year: CARD-E-FILE-KIND: w/epochs.tsv: a FIFO, not a regular file
+epochs.tsv | report summary D | 65 | card-year: CARD-E-FILE-KIND: w/epochs.tsv: a FIFO, not a regular file
+epochs.tsv | compare D | 65 | card-year: CARD-E-FILE-KIND: w/epochs.tsv: a FIFO, not a regular file
+epochs.tsv | compare D --epochs all | 65 | card-year: CARD-E-FILE-KIND: w/epochs.tsv: a FIFO, not a regular file
+sp.a | export D | 124 | 
+sp.a | export D --epoch 2 | 124 | 
+sp.a | check D | 124 | 
+sp.a | report summary D | 124 | 
+sp.a | compare D | 124 | 
+sp.a | compare D --epochs all | 124 | 
+sp.b | export D | 124 | 
+sp.b | export D --epoch 2 | 124 | 
+sp.b | check D | 124 | 
+sp.b | report summary D | 124 | 
+sp.b | compare D | 124 | 
+sp.b | compare D --epochs all | 124 | 
+egress.bin | export D | 0 | 
+egress.bin | export D --epoch 2 | 0 | 
+egress.bin | check D | 74 | card-year: NC-E-IO: w/egress.bin: not a regular file
+egress.bin | report summary D | 0 | 
+egress.bin | compare D | 124 | 
+egress.bin | compare D --epochs all | 124 | 
+dlq.bin | export D | 0 | 
+dlq.bin | export D --epoch 2 | 0 | 
+dlq.bin | check D | 74 | card-year: NC-E-IO: w/dlq.bin: not a regular file
+dlq.bin | report summary D | 0 | 
+dlq.bin | compare D | 124 | 
+dlq.bin | compare D --epochs all | 124 | 
+images/epoch-2.img | export D | 0 | 
+images/epoch-2.img | export D --epoch 2 | 124 | 
+images/epoch-2.img | check D | 124 | 
+images/epoch-2.img | report summary D | 0 | 
+images/epoch-2.img | compare D | 0 | 
+images/epoch-2.img | compare D --epochs all | 124 | 
+ingress.bin | export D | 0 | 
+ingress.bin | export D --epoch 2 | 0 | 
+ingress.bin | check D | 65 | card-year: CARD-E-FILE-KIND: w/ingress.bin: a FIFO, not a regular file
+ingress.bin | report summary D | 65 | card-year: CARD-E-FILE-KIND: w/ingress.bin: a FIFO, not a regular file
+ingress.bin | compare D | 65 | card-year: CARD-E-FILE-KIND: w/ingress.bin: a FIFO, not a regular file
+ingress.bin | compare D --epochs all | 65 | card-year: CARD-E-FILE-KIND: w/ingress.bin: a FIFO, not a regular file
+ingress.manifest | export D | 0 | 
+ingress.manifest | export D --epoch 2 | 0 | 
+ingress.manifest | check D | 65 | card-year: CARD-E-FILE-KIND: w/ingress.manifest: a FIFO, not a regular file
+ingress.manifest | report summary D | 65 | card-year: CARD-E-FILE-KIND: w/ingress.manifest: a FIFO, not a regular file
+ingress.manifest | compare D | 65 | card-year: CARD-E-FILE-KIND: w/ingress.manifest: a FIFO, not a regular file
+ingress.manifest | compare D --epochs all | 65 | card-year: CARD-E-FILE-KIND: w/ingress.manifest: a FIFO, not a regular file
