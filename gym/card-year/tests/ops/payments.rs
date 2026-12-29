@@ -1,5 +1,5 @@
 // lane: ops
-//! Rules version 2: a `PAYMENT` in `card.edge` (`rules-design.md` §3.4), in `card.network` (§5.6 there),
+//! Rules version 2, and version 3 where it does the same (what it does otherwise is in `overtaken.rs`): a `PAYMENT` in `card.edge` (`rules-design.md` §3.4), in `card.network` (§5.6 there),
 //! in `card.issuer`, in the chain and in the engine, and what version 1 makes of `category_code` 5.
 //! Records and slots are built by hand (`support.rs`), nothing here comes out of `wire`.
 
@@ -14,6 +14,10 @@ const MAX: i64 = 99_999_999;
 /// Five accounts at version 2: AUTH 1 to 5, LEDGER 6 to 10, STATEMENT 11 to 20, APPROVAL 21 to 220.
 fn small() -> World {
     World::small().at(2)
+}
+/// The same accounts at the versions that have a `PAYMENT`: where a requirement speaks of version 2 or higher.
+fn both() -> [World; 2] {
+    [small(), small().at(3)]
 }
 /// Close to the greatest number of accounts the id plan holds: AUTH from 1, LEDGER from 2^30, both to
 /// `2A` = 2,147,483,646.
@@ -90,16 +94,17 @@ fn the_known_payment_record_is_what_these_tests_build_and_card_edge_accepts_it()
 // @spec NC-GYM-CARD-RULES-WIRE-134, NC-GYM-CARD-ENGINE-OPS-007, NC-GYM-CARD-ENGINE-OPS-009
 #[test]
 fn a_well_addressed_payment_is_accepted_at_every_bound_of_every_field_whatever_the_slot_holds() {
-    let w = small();
-    let mut b = Bench::edge(&w);
-    let mut rng = SplitMix64::new(134);
-    for a in 0..5 {
-        for m in [0, 1, 40, 32_768, 65_533, 65_534] {
-            for amount in [1, 2, MAX - 1, MAX] {
-                for ts in [w.open_ns(), w.open_ns() + 1, w.end_ns() - 1] {
-                    let r = edited(&w.payment(a, m, amount), |r| r.timestamp_ns = ts);
-                    for slot in [[0; 64], [0xFF; 64], any_slot(&mut rng)] {
-                        assert_eq!(b.call(&r, &slot).verdict, PASS, "account {a}, number {m}, amount {amount}, time {ts}");
+    for w in both() {
+        let mut b = Bench::edge(&w);
+        let mut rng = SplitMix64::new(134);
+        for a in 0..5 {
+            for m in [0, 1, 40, 32_768, 65_533, 65_534] {
+                for amount in [1, 2, MAX - 1, MAX] {
+                    for ts in [w.open_ns(), w.open_ns() + 1, w.end_ns() - 1] {
+                        let r = edited(&w.payment(a, m, amount), |r| r.timestamp_ns = ts);
+                        for slot in [[0; 64], [0xFF; 64], any_slot(&mut rng)] {
+                            assert_eq!(b.call(&r, &slot).verdict, PASS, "account {a}, number {m}, amount {amount}, time {ts}");
+                        }
                     }
                 }
             }
@@ -110,12 +115,13 @@ fn a_well_addressed_payment_is_accepted_at_every_bound_of_every_field_whatever_t
 // @spec NC-GYM-CARD-RULES-WIRE-132, NC-GYM-CARD-RULES-WIRE-134
 #[test]
 fn payment_number_65_535_is_rejected_and_every_lower_one_is_accepted() {
-    let w = small();
-    let mut b = Bench::edge(&w);
-    for m in 0..=65_534 {
-        assert_eq!(b.verdict(&w.payment(2, m, 12_345)), PASS, "payment_number {m}");
+    for w in both() {
+        let mut b = Bench::edge(&w);
+        for m in 0..=65_534 {
+            assert_eq!(b.verdict(&w.payment(2, m, 12_345)), PASS, "payment_number {m}");
+        }
+        assert_eq!(b.verdict(&w.payment(2, 65_535, 12_345)), REJECT);
     }
-    assert_eq!(b.verdict(&w.payment(2, 65_535, 12_345)), REJECT);
 }
 
 /// Every payment here satisfies `account_slot + A = domain_id`, so that nothing but the range of
@@ -176,29 +182,31 @@ fn a_payment_whose_account_slot_plus_a_is_not_its_domain_is_rejected_also_where_
 // @spec NC-GYM-CARD-RULES-WIRE-130, NC-GYM-CARD-RULES-WIRE-131, NC-GYM-CARD-RULES-WIRE-134
 #[test]
 fn of_all_addresses_and_account_slots_exactly_one_pair_per_account_is_accepted() {
-    let w = small();
-    let mut b = Bench::edge(&w);
-    let mut accepted = Vec::new();
-    for domain in 0..=230 {
-        for account_slot in (0..=230).chain(u32::MAX - 6..=u32::MAX) {
-            if b.verdict(&addressed(&w, domain, account_slot)) == PASS {
-                accepted.push((domain, account_slot));
+    for w in both() {
+        let mut b = Bench::edge(&w);
+        let mut accepted = Vec::new();
+        for domain in 0..=230 {
+            for account_slot in (0..=230).chain(u32::MAX - 6..=u32::MAX) {
+                if b.verdict(&addressed(&w, domain, account_slot)) == PASS {
+                    accepted.push((domain, account_slot));
+                }
             }
         }
+        assert_eq!(accepted, [(6, 1), (7, 2), (8, 3), (9, 4), (10, 5)]);
     }
-    assert_eq!(accepted, [(6, 1), (7, 2), (8, 3), (9, 4), (10, 5)]);
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-133, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
 fn a_payment_with_any_bit_set_in_record_bytes_70_to_127_is_rejected() {
-    let w = small();
-    let mut b = Bench::edge(&w);
-    let good = w.payment(2, 7, 12_345);
-    assert_eq!(b.verdict(&good), PASS, "the unchanged record");
-    for at in 6..64 {
-        for bit in 0..8 {
-            assert_eq!(b.verdict(&edited(&good, |r| r.payload[at] = 1 << bit)), REJECT, "payload byte {at} bit {bit}");
+    for w in both() {
+        let mut b = Bench::edge(&w);
+        let good = w.payment(2, 7, 12_345);
+        assert_eq!(b.verdict(&good), PASS, "the unchanged record");
+        for at in 6..64 {
+            for bit in 0..8 {
+                assert_eq!(b.verdict(&edited(&good, |r| r.payload[at] = 1 << bit)), REJECT, "payload byte {at} bit {bit}");
+            }
         }
     }
 }
@@ -206,11 +214,12 @@ fn a_payment_with_any_bit_set_in_record_bytes_70_to_127_is_rejected() {
 // @spec NC-GYM-CARD-ENGINE-OPS-006, NC-GYM-CARD-RULES-WIRE-068, NC-GYM-CARD-RULES-WIRE-069, NC-GYM-CARD-RULES-WIRE-073, NC-GYM-CARD-RULES-WIRE-074, NC-GYM-CARD-RULES-WIRE-130, NC-GYM-CARD-RULES-WIRE-131, NC-GYM-CARD-RULES-WIRE-132, NC-GYM-CARD-RULES-WIRE-133
 #[test]
 fn a_payment_that_fails_any_one_check_is_rejected_though_the_unbroken_one_is_accepted() {
-    let w = small();
-    let mut b = Bench::edge(&w);
-    assert_eq!(b.verdict(&w.payment(2, 7, 12_345)), PASS, "the unbroken record");
-    for (what, r) in failing(&w) {
-        assert_eq!(b.verdict(&r), REJECT, "{what}");
+    for w in both() {
+        let mut b = Bench::edge(&w);
+        assert_eq!(b.verdict(&w.payment(2, 7, 12_345)), PASS, "the unbroken record");
+        for (what, r) in failing(&w) {
+            assert_eq!(b.verdict(&r), REJECT, "{what}");
+        }
     }
 }
 
@@ -319,13 +328,14 @@ fn what_card_network_writes_for_a_payment_does_not_depend_on_the_other_bytes_of_
 // @spec NC-GYM-CARD-ENGINE-OPS-045, NC-GYM-CARD-ENGINE-OPS-030
 #[test]
 fn forty_three_payments_of_the_greatest_amount_leave_their_sum_above_2_to_the_32() {
-    let w = small();
-    let mut b = Bench::network(&w);
-    let mut slot = [0; 64];
-    for m in 0..43 {
-        slot = b.call(&w.payment(0, m, MAX), &slot).slot;
+    for w in both() {
+        let mut b = Bench::network(&w);
+        let mut slot = [0; 64];
+        for m in 0..43 {
+            slot = b.call(&w.payment(0, m, MAX), &slot).slot;
+        }
+        assert_eq!(slot, with_payments(&[0; 64], 4_299_999_957, 43));
     }
-    assert_eq!(slot, with_payments(&[0; 64], 4_299_999_957, 43));
 }
 
 /// So `payments_window` never exceeds 65,535 × 99,999,999, however long its window is.
@@ -395,14 +405,15 @@ fn a_direct_call_with_a_payment_that_fails_a_check_does_not_panic_and_stays_insi
 // @spec NC-GYM-CARD-ENGINE-OPS-012, NC-GYM-CARD-ENGINE-OPS-013
 #[test]
 fn card_network_passes_a_payment_on_and_leaves_its_scratch_byte_as_it_was() {
-    let w = small();
-    let mut b = Bench::network(&w);
-    for m in [0, 1] {
-        for found in 0..=u8::MAX {
-            let mut r = w.payment(2, m, 1);
-            r.op_scratch[1] = found;
-            let did = b.call(&r, &with_payments(&[0; 64], 0, 1));
-            assert_eq!((did.verdict, did.record.op_scratch[1]), (PASS, found), "number {m}");
+    for w in both() {
+        let mut b = Bench::network(&w);
+        for m in [0, 1] {
+            for found in 0..=u8::MAX {
+                let mut r = w.payment(2, m, 1);
+                r.op_scratch[1] = found;
+                let did = b.call(&r, &with_payments(&[0; 64], 0, 1));
+                assert_eq!((did.verdict, did.record.op_scratch[1]), (PASS, found), "number {m}");
+            }
         }
     }
 }

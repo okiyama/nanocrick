@@ -1,6 +1,6 @@
 // lane: settle
 //! Settlement at rules version 3 (`rules-design.md` §6.6): the late fee, its amount and its place on the statement,
-//! with the harness of `settle.rs` and `settle/payments.rs`. The worked cases F0 to F20 of §10.3 run as streams
+//! with the harness of `settle.rs` and `settle/payments.rs`. The worked cases F0 to F22 of §10.3 run as streams
 //! through the engine; every number of theirs below is typed in from the page.
 //!
 //! `SETTLE` and `STMT` ids are `NC-GYM-CARD-RULES`, `TICK` ids are `NC-GYM-CARD-ENGINE`, unless spelled out.
@@ -42,6 +42,10 @@ pub(super) struct Case {
     pub(super) purchases: Vec<(u32, u32, u32, u32)>,
     /// Account, timestamp, cents; numbered from 0 in this order.
     pub(super) payments: Vec<(u32, u64, i64)>,
+    /// Timestamp, number, cents: payments to account 0 in this order, after those of `payments` at equal times.
+    pub(super) numbered: Vec<(u64, u16, i64)>,
+    /// What is stamped with the second of a TICK at midnight stands before its CHECKPOINT and not after it.
+    pub(super) before_checkpoint: bool,
     /// Neither TICK nor CHECKPOINT after the first and before the second of two timestamps.
     pub(super) silent: Vec<(u64, u64)>,
 }
@@ -55,6 +59,8 @@ pub(super) fn case(days: u32, purchase: u32) -> Case {
         amounts: (FIRST, REPEAT),
         purchases: vec![(0, JAN_1, 0, purchase)],
         payments: vec![],
+        numbered: vec![],
+        before_checkpoint: false,
         silent: vec![],
     }
 }
@@ -125,6 +131,9 @@ impl Case {
             numbers[a as usize] += 1;
             data.push((ts, vec![wire::record::payment(next(), ts, r.ledger(a), r.auth(a), number, cents)]));
         }
+        for &(ts, number, cents) in &self.numbered {
+            data.push((ts, vec![wire::record::payment(next(), ts, r.ledger(0), r.auth(0), number, cents)]));
+        }
         data.sort_by_key(|d| d.0);
         let (mut v, mut epochs, mut ticks) = (Vec::new(), Vec::new(), 0);
         let mut data = data.into_iter().peekable();
@@ -140,6 +149,9 @@ impl Case {
             ticks += 1;
             v.push(wire::record::tick(ticks, ts));
             if ts % DAY_NS == 0 {
+                while let Some((_, records)) = data.next_if(|d| self.before_checkpoint && d.0 == ts) {
+                    v.extend(records);
+                }
                 epochs.push(epochs.len() as u64 + 1);
                 v.push(wire::record::checkpoint(epochs.len() as u64, ts));
             }
@@ -258,6 +270,26 @@ fn f3_a_fee_seven_cycles_ago_no_longer_counts() {
     p.owes(0, midnight(2028, 8, 25), [1, 3_000, 546_000, 454_000]);
     p.shows(midnight(2028, 9, 2), 0, 8, s8);
     p.ends(0, &[&F2_S0_TO_S6[..], &[s7, s8]].concat(), [1, 4_100, 550_100, 449_900]);
+}
+
+// @spec NC-GYM-CARD-RULES-STMT-102
+#[test]
+fn f21_a_fee_two_cycles_ago_brings_the_repeat_amount_over_the_turn_of_the_year() {
+    let p = case(123, 600_000).starting(21_458).paying(&[(noon(11, 20), 10_000), (noon(12, 20), 10_000)]).played();
+    let s0 = ([0, 600_000, 1, 0, 0, 600_000, 6_000, 0], [21_458, 21_459, 21_481]);
+    let s1 = ([600_000, 0, 0, 0, 3_000, 603_000, 9_030, 1], [21_489, 21_490, 21_512]);
+    let s2 = ([603_000, 0, 0, 10_000, 0, 593_000, 5_930, 0], [21_519, 21_520, 21_542]);
+    let s3 = ([593_000, 0, 0, 10_000, 0, 583_000, 5_830, 0], [21_550, 21_551, 21_573]);
+    p.ends(0, &[s0, s1, s2, s3], [1, 4_100, 587_100, 412_900]);
+}
+
+// @spec NC-GYM-CARD-RULES-STMT-104, NC-GYM-CARD-RULES-STMT-105
+#[test]
+fn f22_a_repeat_amount_below_the_first_is_charged_as_given_and_amounts_of_0_charge_nothing() {
+    let p = Case { amounts: (4_100, 3_000), ..case(60, 600_000) }.played();
+    p.ends(0, &[F0_S0, ([600_000, 0, 0, 0, 4_100, 604_100, 10_141, 1], S1_DAYS)], [1, 3_000, 607_100, 392_900]);
+    let p = Case { amounts: (0, 0), ..case(60, 600_000) }.played();
+    p.ends(0, &[F0_S0, ([600_000, 0, 0, 0, 0, 600_000, 6_000, 1], S1_DAYS)], [1, 0, 600_000, 400_000]);
 }
 
 /// S0 of the cases that begin with 30,000 cents.

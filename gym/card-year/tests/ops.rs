@@ -26,6 +26,8 @@ mod issuer;
 mod network;
 #[path = "ops/obligations.rs"]
 mod obligations;
+#[path = "ops/overtaken.rs"]
+mod overtaken;
 #[path = "ops/payments.rs"]
 mod payments;
 #[path = "ops/pipeline.rs"]

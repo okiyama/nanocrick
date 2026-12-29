@@ -22,6 +22,9 @@ mod payments;
 /// Rules version 3.
 #[path = "settle/fees.rs"]
 mod fees;
+/// Payments out of turn at rules version 3.
+#[path = "settle/overtaken.rs"]
+mod overtaken;
 /// Which approvals a step visits.
 #[path = "settle/index.rs"]
 mod index;

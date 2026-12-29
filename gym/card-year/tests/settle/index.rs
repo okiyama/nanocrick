@@ -422,15 +422,15 @@ fn wild_stream(r: &Run, seed: u64) -> (Vec<WireRecord>, Vec<u64>) {
 }
 
 /// What a run shows: the table after each TICK, both sinks, and the visits of each step.
-struct Seen {
-    tables: Vec<(u64, Vec<u8>)>,
-    sinks: [Vec<Vec<u8>>; 2],
+pub(super) struct Seen {
+    pub(super) tables: Vec<(u64, Vec<u8>)>,
+    pub(super) sinks: [Vec<Vec<u8>>; 2],
     visited: Vec<u64>,
-    stop: StopReason,
+    pub(super) stop: StopReason,
 }
 
 /// Runs records with the handler that has the source, or with the one that scans.
-fn run_with(r: &Run, sim: &SimWorld, records: &[WireRecord], epochs: Vec<u64>, noting: bool, shape: (&[usize], usize, usize), stop: Option<u64>) -> Seen {
+pub(super) fn run_with(r: &Run, sim: &SimWorld, records: &[WireRecord], epochs: Vec<u64>, noting: bool, shape: (&[usize], usize, usize), stop: Option<u64>) -> Seen {
     sim.begin_run(epochs, r.table.slot_count());
     let source = SimSource::new(sim, records.to_vec().into());
     let (noted, plain, mut settlement) = if noting {
@@ -474,7 +474,7 @@ fn run_with(r: &Run, sim: &SimWorld, records: &[WireRecord], epochs: Vec<u64>, n
     Seen { tables, sinks: [bytes(&w.egress), bytes(&w.dlq)], visited, stop: report.stop }
 }
 
-const SHAPES: [(&[usize], usize, usize); 7] =
+pub(super) const SHAPES: [(&[usize], usize, usize); 7] =
     [(&[3], 4_096, 1_024), (&[3], 1, 1), (&[2, 1], 7, 1), (&[2, 1], 4_096, 1_024), (&[1, 1, 1], 1, 1), (&[1, 1, 1], 7, 1_024), (&[1, 1, 1], 4_096, 1)];
 
 // @spec NC-GYM-CARD-ENGINE-SETTLE-071, NC-GYM-CARD-ENGINE-SETTLE-077, NC-GYM-CARD-ENGINE-TICK-005, NC-GYM-CARD-ENGINE-TICK-007
