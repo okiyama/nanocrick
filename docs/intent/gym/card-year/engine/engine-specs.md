@@ -4,7 +4,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 
 `assemble`, `check_images`, `check_inputs`, `check_limits`, `create_sinks`, `lock_dir`, `start`, `Options::validate`, `Begun`, their types and the trait `Wrappers` are the items of `engine-design.md` §5.1. An error is an engine `NcError`; "refuse with `NAME` (exit code N)" means that the function returns an error with the code name `NAME` and the exit code N, and that the engine does not run. A *start check* is any check of steps 1 to 11 in `engine-design.md` §5.4. A *plain file* is a regular file that is not reached through a symbolic link and has one name. An image is *valid* when `savepoint::validate_bytes` accepts its bytes. The WORLD slot is slot 0.
 
-`run_constants` is an item of `engine-design.md` §5.1 too. `R` is the rules version the run follows (`rules-design.md` §1), 1, 2 or 3; a line that names no value of `R` holds for all three. A line that names several values of `R` is `[x]` only when it holds at every one of them. `PAYMENT` is the record kind with `category_code` 5 in a run with `R` 2 or higher; in a run with `R` = 1 that code names no record kind. `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` are the run parameters of `rules-design.md` §2.1, which a run with `R` = 3 takes from the lines `late_fee_first` and `late_fee_repeat` of its manifest. `cycles_closed`, `past_due` and `cycle_late_fee` are fields of LEDGER; `late_fee`, `minimum_due` and `due_day` are fields of STATEMENT.
+`run_constants` is an item of `engine-design.md` §5.1 too. `R` is the rules version the run follows (`rules-design.md` §1), 1, 2 or 3; a line that names no value of `R` holds for all three. A line that names several values of `R`, or none, is `[x]` only when it holds at every one it covers. `PAYMENT` is the record kind with `category_code` 5 in a run with `R` 2 or higher; in a run with `R` = 1 that code names no record kind. `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` are the run parameters of `rules-design.md` §2.1, which a run with `R` = 3 takes from the lines `late_fee_first` and `late_fee_repeat` of its manifest. `cycles_closed`, `past_due` and `cycle_late_fee` are fields of LEDGER; `late_fee`, `minimum_due` and `due_day` are fields of STATEMENT.
 
 ## Operators: declarations
 
@@ -17,7 +17,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 ## Operators: `card.edge`
 
 - [x] **NC-GYM-CARD-ENGINE-OPS-006** — If a data record fails any application check that `rules-design.md` §3.4 lists for the run's `R`, then `card.edge` shall return `REJECT`.
-- [x] **NC-GYM-CARD-ENGINE-OPS-007** — When a data record passes every application check that `rules-design.md` §3.4 lists for the run's `R`, `card.edge` shall return `PASS`.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-007** — When a data record passes every application check that `rules-design.md` §3.4 lists for the run's `R`, `card.edge` shall return `PASS`.
 - [x] **NC-GYM-CARD-ENGINE-OPS-008** — `card.edge` shall leave every byte of the record and of the addressed slot unchanged, whichever verdict it returns.
 - [x] **NC-GYM-CARD-ENGINE-OPS-009** — The verdict of `card.edge` on a record shall be the same for any content of the addressed slot.
 - [x] **NC-GYM-CARD-ENGINE-OPS-038** — Where `R` is 1, if a data record has `category_code` 5, then `card.edge` shall return `REJECT`, whatever the rest of the record holds.

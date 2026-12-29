@@ -1,6 +1,6 @@
 # proof — EARS Specs (`NC-GYM-CARD-PROOF`)
 
-Design: `proof-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` deferred.
+Design: `proof-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` deferred. A line that names several rules versions, or none, is `[x]` only when it holds at every one it covers. A `[ ]` line whose condition also covers runs of rules version 1 or 2 may hold for those runs already; its gap may be version 3 alone.
 
 Words used below are those of `proof-design.md` §1.1: *barrier list*, *epoch*, *epoch id*, *interval*, *life*, *survivor*. `s`, `g` and `E` are positions in the barrier list; every epoch in a file, a plan, an option or a printed line is an epoch id. "The probe" is the wrapper around the four seams of the pipeline. `start`, `assemble`, `check_inputs`, `lock_dir`, `Options::validate`, `DirLock` and `Begun` are items of the engine leaf, and so is the term *plain file*. "The kill-run parent" is the process of `card-year run --kill-seed` or `--kill-at` that starts the lives.
 
@@ -428,7 +428,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 
 ### Invariants
 
-- [x] **NC-GYM-CARD-PROOF-174** — When the invariant checker evaluates an image, it shall evaluate each of the invariants V1 to V13 of the rules leaf in the form they have for the rules version of the manifest, whether or not the stream is well formed.
+- [ ] **NC-GYM-CARD-PROOF-174** — When the invariant checker evaluates an image, it shall evaluate each of the invariants V1 to V13 of the rules leaf in the form they have for the rules version of the manifest, whether or not the stream is well formed.
 - [x] **NC-GYM-CARD-PROOF-545** — When the invariant checker evaluates an image, at a clean barrier or not, it shall evaluate `NC-GYM-CARD-RULES-INV-029` (`AUTH.window_next >= AUTH.window_base` for every account) and report a violation under the name `INV-029`.
 - [x] **NC-GYM-CARD-PROOF-175** — When the invariant checker evaluates an image at a clean barrier, it shall evaluate the invariants V14, V15 and V16 of the rules leaf.
 - [ ] **NC-GYM-CARD-PROOF-586** — Where the rules version of the manifest is 2 or higher, when the invariant checker evaluates an image, it shall evaluate the invariants V19 and V20 of the rules leaf.
@@ -460,7 +460,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-186** — Where the stream is well formed, the invariant checker shall report a violation when `recon_breaks` is not 0, when `ticks_ignored` is not 0, or when an approval has a flag set.
 - [x] **NC-GYM-CARD-PROOF-187** — When the invariant checker reports a violation, the report shall name the invariant, the epoch, the slot and the field on the left of the invariant's formula, the expected value and the found value.
 - [x] **NC-GYM-CARD-PROOF-559** — When the invariant checker reports a violation of V17 at an approval, the report shall name the approval's slot id as the slot and `approval_slot` as the field.
-- [x] **NC-GYM-CARD-PROOF-188** — If the invariant checker could not evaluate an invariant that the rules leaf defines for the rules version of the manifest, then its output shall name that invariant as skipped.
+- [ ] **NC-GYM-CARD-PROOF-188** — If the invariant checker could not evaluate an invariant that the rules leaf defines for the rules version of the manifest, then its output shall name that invariant as skipped.
 - [x] **NC-GYM-CARD-PROOF-558** — Where the stream is not well formed, the output of the invariant checker shall name the checks `recon_breaks`, `ticks_ignored` and `approval_flags` as skipped.
 - [x] **NC-GYM-CARD-PROOF-466** — When `card-year check` finds no violated invariant and no other check of it fails, it shall exit 0, also when it reports invariants as skipped.
 - [x] **NC-GYM-CARD-PROOF-189** — When `card-year check` finds a violated invariant, it shall exit 1.
@@ -583,7 +583,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-614** — When `card-year attack oracle` has run the stream `calendar`, it shall require of the pipeline's tables and of the oracle's, each by themselves, that each account that pays its minimum in the first window after every due day, and each that pays one cent less than its minimum in the last window of every due day, was marked past due for each of its statements whose due day lies in the range: 4 for a cycle day of 1 to 5, and 3 for one of 6 to 28.
 - [x] **NC-GYM-CARD-PROOF-615** — When `card-year attack oracle` runs the stream `calendar`, it shall take the due days at which its payments are placed from a table of month lengths in the attack, and not from the oracle or the code of the pipeline.
 - [x] **NC-GYM-CARD-PROOF-616** — When `card-year attack oracle` runs, it shall run the records of `golden` and those of the payment case P0, each at the rules versions 1 and 2, through `card-year run` and require equal egress, equal dead letters and equal slots but for `WORLD.run_tag`, `STATEMENT.flags`, `STATEMENT.minimum_due` and `LEDGER.past_due`.
-- [x] **NC-GYM-CARD-PROOF-649** — When `card-year attack oracle` runs, it shall push the records of `golden` and those of the payment case P0 each through two models of the oracle that differ in `rules_version` alone and require equal outcomes and equal slots but for `STATEMENT.flags`, `STATEMENT.minimum_due` and `LEDGER.past_due`.
+- [x] **NC-GYM-CARD-PROOF-649** — When `card-year attack oracle` runs, it shall push the records of `golden` and those of the payment case P0 each through two models of the oracle, one at rules version 1 and one at rules version 2 with otherwise equal parameters, and require equal outcomes and equal slots but for `STATEMENT.flags`, `STATEMENT.minimum_due` and `LEDGER.past_due`.
 - [x] **NC-GYM-CARD-PROOF-650** — When `card-year attack oracle` has run the payment cases P1 and P2 of `proof-design.md` §9.3, it shall require equal sinks and, at every barrier from 2028-01-26 on, equal slots but for `WORLD.run_tag`, `LEDGER.past_due` and `STATEMENT.flags`.
 - [x] **NC-GYM-CARD-PROOF-236** — Where the scale is `long`, `card-year attack oracle` shall compare every barrier of ten further streams made with the parameters of `golden` and other seeds.
 - [x] **NC-GYM-CARD-PROOF-925** — Where the scale is `long`, `card-year attack oracle` shall compare every barrier of three streams of rules version 2 made with the parameters of `year`: one with the set's own seed and two with seeds that differ from it and from each other.
