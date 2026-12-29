@@ -23,10 +23,12 @@ pub enum Command {
     },
     /// `run`.
     Run(RunArgs),
-    /// `export DIR [--out FILE]`.
+    /// `export DIR [--epoch ID] [--out FILE]`.
     Export {
         /// The run directory.
         dir: PathBuf,
+        /// `--epoch ID`; `None` is the last recorded state.
+        epoch: Option<u64>,
         /// `None`: `DIR/export.bin`.
         out: Option<PathBuf>,
     },
@@ -173,6 +175,8 @@ pub struct ReportArgs {
 pub struct CheckArgs {
     /// What to check.
     pub source: ImageSource,
+    /// `--epoch ID` of a run directory; `None` is the last recorded state.
+    pub epoch: Option<u64>,
     /// `--previous IMAGE`.
     pub previous: Option<PathBuf>,
 }

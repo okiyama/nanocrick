@@ -47,6 +47,7 @@ $ cargo run --release -p nc-gym-card --bin card-year -- check target/card-year/d
 …
 barriers   32 clean, 0 not
 violations 0
+judged     the state at epoch 32, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
 $ cargo run --release -p nc-gym-card --bin card-year -- compare target/card-year/demo --epochs all
 epochs compared: 32   (1, 2, 3, …, 32)
 egress and dead letters are equal over their whole length

@@ -4,8 +4,7 @@
 use super::report_cmd::manifest_file;
 use super::args::{CheckArgs, ImageSource};
 use super::check::{check_image, io_error, kept_epochs, stream_notes_of, transitions, Barrier, CheckInput, Invariant, PaymentNote};
-use super::image::{check_belongs, newest, Image, RunTag, UNTAGGED};
-use super::epochs::Epochs;
+use super::image::{check_belongs, choose, Choice, Image, RunTag, Standing, Wanted, UNTAGGED};
 use super::rundir::EPOCHS;
 use super::{rundir, CommandEnd, ProofError};
 use crate::run::{check_inputs, files, run_constants, Options};
@@ -13,7 +12,7 @@ use crate::wire::RunConstants;
 use crate::world::{Kind, Manifest};
 use nanocrick::{NcError, SavepointHeader};
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
 
 /// The header and the slot region of an image.
@@ -104,8 +103,8 @@ fn accept(image: &Image, manifest: &Manifest, path: &Path, out: &mut dyn Write) 
 }
 
 /// Reads an image the user named: 66 when it does not exist, 65 when it is not valid.
-fn named(path: &Path) -> Result<Image, ProofError> {
-    match Image::read(path)? {
+fn named(path: &Path, manifest: &Manifest) -> Result<Image, ProofError> {
+    match Image::read_for(path, Some(manifest))? {
         Some(Ok(image)) => Ok(image),
         Some(Err(why)) => Err(NcError::new("NC-E-SAVEPOINT-INVALID", format!("{}: {why}", path.display())).into()),
         None => Err(NcError::new("NC-E-INPUT-MISSING", format!("{}: no such file", path.display())).into()),
@@ -116,11 +115,11 @@ fn named(path: &Path) -> Result<Image, ProofError> {
 // @spec NC-GYM-CARD-PROOF-533, NC-GYM-CARD-PROOF-534, NC-GYM-CARD-PROOF-536, NC-GYM-CARD-PROOF-537, NC-GYM-CARD-PROOF-538
 pub fn check(args: &CheckArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
     match &args.source {
-        ImageSource::Dir(dir) => check_dir(dir, args.previous.as_deref(), out),
+        ImageSource::Dir(dir) => check_dir(dir, args.epoch, args.previous.as_deref(), out),
         ImageSource::Image { image, manifest } => {
             let manifest = manifest_file(manifest)?;
             let constants = run_constants(&manifest)?;
-            let checked = named(image)?;
+            let checked = named(image, &manifest)?;
             accept(&checked, &manifest, image, out)?;
             let previous = read_previous(args.previous.as_deref(), &manifest, out)?;
             let subject = Subject {
@@ -133,7 +132,9 @@ pub fn check(args: &CheckArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofE
                 previous: previous.as_ref().map(bytes),
                 others: Vec::new(),
             };
-            judge(&subject, out)
+            let end = judge(&subject, out)?;
+            print(out, &format!("judged     the state at epoch {}, one image alone; the outputs of its run are for compare to judge\n", checked.header.epoch_id))?;
+            Ok(end)
         }
     }
 }
@@ -144,31 +145,45 @@ fn bytes(image: &Image) -> Bytes<'_> {
 
 fn read_previous(path: Option<&Path>, manifest: &Manifest, out: &mut dyn Write) -> Result<Option<Image>, ProofError> {
     let Some(path) = path else { return Ok(None) };
-    let image = named(path)?;
+    let image = named(path, manifest)?;
     accept(&image, manifest, path, out)?;
     Ok(Some(image))
 }
 
-/// The newest valid image of a run directory, against its ingress, its egress and its earlier images. A savepoint
-/// file that is no valid image is named, and an image older than the last recorded epoch is no pass.
-// @spec NC-GYM-CARD-PROOF-720, NC-GYM-CARD-PROOF-721, NC-GYM-CARD-PROOF-722
-fn check_dir(dir: &Path, previous: Option<&Path>, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
+/// The complete records of an output file, links followed: 66 when it does not exist, 74 when it is no regular file.
+// @spec NC-GYM-CARD-PROOF-1014
+fn records_in(path: &Path) -> Result<u64, ProofError> {
+    // Looked at before it is opened: the open of a pipe would wait for a writer.
+    let found = std::fs::metadata(path).map_err(|e| io_error(path, &e))?;
+    if !found.is_file() {
+        return Err(io_error(path, &std::io::Error::other("not a regular file")));
+    }
+    Ok(found.len() / RECORD)
+}
+
+/// Bytes of an egress record and of a dead letter.
+const RECORD: u64 = 128;
+
+/// The egress records an image counts, as far as the file has them. What follows them is a tail the run would cut.
+fn counted_egress(path: &Path, records: u64) -> Result<Vec<u8>, ProofError> {
+    let mut bytes = Vec::new();
+    let file = std::fs::File::open(path).map_err(|e| io_error(path, &e))?;
+    file.take(records.saturating_mul(RECORD)).read_to_end(&mut bytes).map_err(|e| io_error(path, &e))?;
+    Ok(bytes)
+}
+
+/// The last recorded state of a run directory, or the epoch asked for, against its ingress, its egress and its earlier images.
+/// A savepoint file that is no valid image is named, and an image older than the last recorded epoch is no pass.
+// @spec NC-GYM-CARD-PROOF-720, NC-GYM-CARD-PROOF-721, NC-GYM-CARD-PROOF-722, NC-GYM-CARD-PROOF-1011, NC-GYM-CARD-PROOF-1012, NC-GYM-CARD-PROOF-1013, NC-GYM-CARD-PROOF-1015
+fn check_dir(dir: &Path, epoch: Option<u64>, previous: Option<&Path>, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
     let manifest = check_inputs(dir, &Options::default())?;
     let constants = run_constants(&manifest)?;
-    let pair = [files::IMAGE_A, files::IMAGE_B].map(|f| dir.join(f));
-    for path in &pair {
-        if let Some(Err(why)) = Image::read(path)? {
-            print(out, &format!("invalid    {}: {why}\n", path.display()))?;
-        }
+    let Choice { damaged, chosen } = choose(dir, &Wanted { epoch, manifest: Some(&manifest), older: true, by_name: "`--epoch`" })?;
+    for (path, why) in &damaged {
+        print(out, &format!("invalid    {}: {why}\n", path.display()))?;
     }
-    let Some((path, checked)) = newest(dir)? else {
-        let (code, why) = match pair.iter().any(|p| p.exists()) {
-            true => ("NC-E-SAVEPOINT-INVALID", "no savepoint image is valid"),
-            false => ("NC-E-INPUT-MISSING", "no savepoint image"),
-        };
-        return Err(NcError::new(code, format!("{}: {why}", dir.display())).into());
-    };
-    let recorded = Epochs::read(dir)?.epochs.iter().map(|line| line.epoch_id).max();
+    let (path, checked, standing) = chosen?.into_image();
+    let pair = [files::IMAGE_A, files::IMAGE_B].map(|f| dir.join(f));
     accept(&checked, &manifest, &path, out)?;
     let previous = read_previous(previous, &manifest, out)?;
 
@@ -177,7 +192,7 @@ fn check_dir(dir: &Path, previous: Option<&Path>, out: &mut dyn Write) -> Result
     let mut unreadable = None;
     if let Some(epoch) = kept_epochs(dir)?.into_iter().rfind(|&e| e < checked.header.epoch_id) {
         let path = rundir::image_path(dir, epoch);
-        match named(&path) {
+        match named(&path, &manifest) {
             Ok(image) if image.header.epoch_id == epoch => {
                 accept(&image, &manifest, &path, out)?;
                 others.push(image);
@@ -188,15 +203,22 @@ fn check_dir(dir: &Path, previous: Option<&Path>, out: &mut dyn Write) -> Result
         }
     }
     for other in pair.iter().filter(|p| **p != path) {
-        if let Some(Ok(image)) = Image::read(other)? {
+        if let Some(Ok(image)) = Image::read_for(other, Some(&manifest))? {
             accept(&image, &manifest, other, out)?;
             others.push(image);
         }
     }
 
+    let counted = [(files::EGRESS, checked.header.egress_record_offset), (files::DLQ, checked.header.dlq_record_offset)];
+    let mut short = Vec::new();
+    for (name, required) in counted {
+        let found = records_in(&dir.join(name))?;
+        if found < required {
+            short.push(format!("records of {name}: required {required} records, which the image counts, found {found}"));
+        }
+    }
+    let egress = counted_egress(&dir.join(files::EGRESS), checked.header.egress_record_offset)?;
     let notes = stream_notes_of(dir, &constants)?;
-    let path = dir.join(files::EGRESS);
-    let egress = std::fs::read(&path).map_err(|e| io_error(&path, &e))?;
     let subject = Subject {
         constants: &constants,
         well_formed: manifest.kind() == Kind::WellFormed,
@@ -208,11 +230,18 @@ fn check_dir(dir: &Path, previous: Option<&Path>, out: &mut dyn Write) -> Result
         others: others.iter().map(bytes).collect(),
     };
     let mut end = judge(&subject, out)?;
+    end.failed.extend(short);
     end.failed.extend(unreadable);
     let epoch = checked.header.epoch_id;
-    if let Some(recorded) = recorded.filter(|&recorded| recorded > epoch) {
-        end.failed.push(format!("newest valid savepoint: {EPOCHS} records epoch {recorded}, and the image judged is of epoch {epoch}"));
-    }
+    let which = match standing {
+        Standing::Last => format!("the last that {EPOCHS} records"),
+        Standing::Asked => "as asked".into(),
+        Standing::Older(recorded) => {
+            end.failed.push(format!("newest valid savepoint: {EPOCHS} records epoch {recorded}, and the image judged is of epoch {epoch}"));
+            format!("not the last that {EPOCHS} records")
+        }
+    };
+    print(out, &format!("judged     the state at epoch {epoch}, {which}; the contents of {} and {} are for compare to judge\n", files::EGRESS, files::DLQ))?;
     Ok(end)
 }
 

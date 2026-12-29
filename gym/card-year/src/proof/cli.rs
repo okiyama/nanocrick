@@ -22,9 +22,10 @@ usage:
   card-year run [WORLD] [--dir DIR] [TOPOLOGY] [--check-invariants] [--keep-images all|LIST] [--fresh]
   card-year run [WORLD] [--dir DIR] [--check-invariants] --kill-seed K [--kills M]
   card-year run [WORLD] [--dir DIR] [--check-invariants] --kill-at PLAN ...
-  card-year export DIR [--out FILE]
-  card-year report statements|decisions|summary (DIR | IMAGE --manifest FILE) [--account A]
-  card-year check (DIR | IMAGE --manifest FILE) [--previous IMAGE]
+  card-year export DIR [--epoch ID] [--out FILE]
+  card-year report statements|decisions (DIR | IMAGE --manifest FILE) [--account A]
+  card-year report summary (DIR | IMAGE --manifest FILE)
+  card-year check (DIR [--epoch ID] | IMAGE --manifest FILE) [--previous IMAGE]
   card-year compare DIR [--epochs last|all|LIST]
   card-year attack SUITE ... [--scale fast|release|long] [--record] [--case ID]
   card-year attack matrix --write-golden
@@ -34,6 +35,7 @@ usage:
   WORLD     --world slice|year|payments, --rules-version 1|2 and any parameter below, or --fixture NAME;
             default slice, at the rules version of the set
   TOPOLOGY  --partition A,B,...  --batch N  --ring N  --verify-ownership
+  ID        an epoch id; without it export and check take the last state the run recorded, or refuse
   LIST      epoch ids separated by commas
   SEED      16 lowercase hexadecimal digits without a prefix, as a manifest writes them
   K, M      decimal numbers; M is 25 when it is not given
@@ -316,14 +318,15 @@ fn run(mut rest: Reader) -> Result<Command, ProofError> {
 }
 
 fn export(mut rest: Reader) -> Result<Command, ProofError> {
-    let (mut dir, mut out) = (None, None);
+    let (mut dir, mut epoch, mut out) = (None, None, None);
     while let Some(argument) = rest.next() {
         match argument {
+            "--epoch" => once(&mut epoch, argument, number(argument, rest.value(argument)?)?)?,
             "--out" => once(&mut out, argument, rest.value(argument)?.into())?,
             _ => positional("export", argument, &mut dir)?,
         }
     }
-    Ok(Command::Export { dir: required(dir, "export: DIR")?, out })
+    Ok(Command::Export { dir: required(dir, "export: DIR")?, epoch, out })
 }
 
 /// `DIR` without a manifest, `IMAGE` with one.
@@ -335,6 +338,7 @@ fn image_source(command: &str, path: Option<PathBuf>, manifest: Option<PathBuf>)
     })
 }
 
+// @spec NC-GYM-CARD-PROOF-1020
 fn report(mut rest: Reader) -> Result<Command, ProofError> {
     let kind = match rest.next() {
         Some("statements") => ReportKind::Statements,
@@ -351,19 +355,27 @@ fn report(mut rest: Reader) -> Result<Command, ProofError> {
             _ => positional("report", argument, &mut path)?,
         }
     }
+    if kind == ReportKind::Summary && account.is_some() {
+        return Err(ProofError::usage("report summary counts the whole table and has no use for --account"));
+    }
     Ok(Command::Report(ReportArgs { kind, source: image_source("report", path, manifest)?, account }))
 }
 
+// @spec NC-GYM-CARD-PROOF-1017
 fn check(mut rest: Reader) -> Result<Command, ProofError> {
-    let (mut path, mut manifest, mut previous) = (None, None, None);
+    let (mut path, mut manifest, mut epoch, mut previous) = (None, None, None, None);
     while let Some(argument) = rest.next() {
         match argument {
             "--manifest" => once(&mut manifest, argument, rest.value(argument)?.into())?,
+            "--epoch" => once(&mut epoch, argument, number(argument, rest.value(argument)?)?)?,
             "--previous" => once(&mut previous, argument, rest.value(argument)?.into())?,
             _ => positional("check", argument, &mut path)?,
         }
     }
-    Ok(Command::Check(CheckArgs { source: image_source("check", path, manifest)?, previous }))
+    if manifest.is_some() && epoch.is_some() {
+        return Err(ProofError::usage("check: --epoch chooses an image of a run directory, and --manifest gives one image"));
+    }
+    Ok(Command::Check(CheckArgs { source: image_source("check", path, manifest)?, epoch, previous }))
 }
 
 fn compare(mut rest: Reader) -> Result<Command, ProofError> {
@@ -515,7 +527,7 @@ pub fn dispatch(command: Command) -> i32 {
         Command::Mutate(args) => generate_cmd::mutate(&args, out),
         Command::CheckStream { dir } => generate_cmd::check_stream(&dir, out),
         Command::Run(args) => super::run_cmd::run(&args, out),
-        Command::Export { dir, out: to } => super::export_cmd::export(&dir, to.as_deref(), out),
+        Command::Export { dir, epoch, out: to } => super::export_cmd::export(&dir, epoch, to.as_deref(), out),
         Command::Report(args) => super::report_cmd::report(&args, out),
         Command::Check(args) => super::check_cmd::check(&args, out),
         Command::Compare(args) => super::compare_cmd::compare(&args, out),
