@@ -168,6 +168,20 @@ fn a_version_four_world_leaves_out_the_clearings_its_own_draw_names_and_counts_t
     }
 }
 
+// @spec NC-GYM-CARD-WORLD-378
+#[test]
+fn a_purchase_of_a_burst_that_runs_past_midnight_is_never_cleared_by_the_draw_of_its_key_day() {
+    let two = WorldParams { accounts: 6, hour_weights: hours(&[23]), burst_permille: 1000, burst_gap_max_s: 400, ..payments() };
+    let p = at_4(&two, 7, 500);
+    let approved = requests(&p).into_iter().filter(|(x, n)| mixed(x.account, *n));
+    let own_day = |x: &Purchase| Purchase { key_day: (x.time_ms / DAY_MS) as u32, ..*x };
+    let other_by_own_day = approved.filter(|(x, _)| never_cleared(&p, x) != never_cleared(&p, &own_day(x))).count();
+    assert!(other_by_own_day > 20, "{other_by_own_day}");
+    let (want, _) = events_with(&p, &mixed, &varied);
+    let (got, _, _) = hear_once(&p, &mixed, &|a, closing| Some(varied(a, closing)));
+    assert!(got == want, "another world than the one told a second time");
+}
+
 // @spec NC-GYM-CARD-WORLD-249, NC-GYM-CARD-WORLD-250
 #[test]
 fn a_version_one_world_has_no_payment_and_asks_for_no_statement() {
