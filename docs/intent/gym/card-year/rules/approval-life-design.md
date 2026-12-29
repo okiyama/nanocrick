@@ -104,7 +104,13 @@ Without V30, a program that renews the term again and again satisfies the others
 
 A checker needs `HOLD_DAYS` beside the other run parameters. In a run with `R <= 3` it neither evaluates nor names V26 to V30. A checker without an earlier table evaluates neither V29 nor V30.
 
-**What they do not show.** Two wrong programs satisfy all of them: one that lets a hold expire at a step that closes no day, once its term is over, and one that looks for expiries before it posts. The comparison with the oracle finds both, and examples L1 and L4 state the right values.
+**What they do not show.** Some wrong programs satisfy all of them. The comparison with the oracle finds these, and the examples named state the right values:
+
+- one that lets a hold expire at a step that closes no day, once its term is over (L1, L25);
+- one that looks for expiries before it posts (L4, L6, L9);
+- one that writes the second at which the term ended into `settled_s` instead of that of the step (L1, L3);
+- one that posts a late clearing without setting `settled_s` (L5, L25);
+- one that posts a late clearing above the approval without `OVER_CLEARED` (L7, L27). V11 says what the flag implies, not when it has to be set.
 
 For a stream in which every clearing stands after both legs of the approved request it names, for no more than its amount, and before any TICK that expires its approval, no approval has a flag set at any barrier. A well-formed stream (`rules-design.md` §9) is such a stream.
 
