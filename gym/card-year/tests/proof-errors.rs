@@ -22,7 +22,7 @@ use nc_dst::scenario::HANG_LIMIT;
 use nc_gym_card::proof::errors::cases::{reference, stream_fixture, Reference};
 use nc_gym_card::proof::errors::judge::{ASSERTIONS, LIMIT_FAILS, ORACLE};
 use nc_gym_card::proof::errors::{errors, Engine};
-use nc_gym_card::proof::fixtures::make;
+use nc_gym_card::proof::fixtures::{make, Fixture};
 use nc_gym_card::proof::sim::runner::SweepStream;
 use nc_gym_card::proof::sim::tally::CaseResult;
 use nc_gym_card::proof::{Scale, Suite, SuiteContext, SuiteReport};
@@ -49,9 +49,13 @@ struct Made {
 }
 
 fn load(name: &str) -> SweepStream {
-    let fixture = stream_fixture(name).unwrap_or_else(|| panic!("the suite knows no stream {name}"));
-    let dir = scratch(&format!("stream-{name}"));
-    let manifest = make(&fixture, &dir).unwrap();
+    load_in(name, &stream_fixture(name).unwrap_or_else(|| panic!("the suite knows no stream {name}")), name)
+}
+
+/// The stream of a fixture under a name of the suite, made in a directory of its own.
+fn load_in(name: &str, fixture: &Fixture, dir: &str) -> SweepStream {
+    let dir = scratch(&format!("stream-{dir}"));
+    let manifest = make(fixture, &dir).unwrap();
     let bytes = std::fs::read(dir.join("ingress.bin")).unwrap();
     let records: Vec<WireRecord> = bytes.chunks_exact(128).map(bytemuck::pod_read_unaligned).collect();
     SweepStream::new(name, manifest, records.into()).unwrap()
