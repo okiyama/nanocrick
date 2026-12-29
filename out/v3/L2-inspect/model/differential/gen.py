@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the streams: gen.py OUT_DIR [N3 N2 N1 SEED].  Writes in.bin and names.json."""
+"""Builds the streams: gen.py OUT_DIR [N3 N2 N1 SEED] [--random-only].  Writes in.bin and names.json."""
 import sys, os, io, json, random, struct, contextlib
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import streams
@@ -135,8 +135,8 @@ def refused():
     b = dict(A=2, START_DAY=21184, DAYS=31, N=4, I=4, RUN_TAG=1, LATE_FEE_FIRST=3000, LATE_FEE_REPEAT=4100)
     for k, v in (('A', 0), ('START_DAY', 0), ('START_DAY', 60_001), ('START_DAY', 60_000), ('DAYS', 0), ('DAYS', 3661), ('N', 0), ('N', 65_536), ('I', 0), ('I', 65_536), ('RUN_TAG', 0), ('LATE_FEE_FIRST', 65_536), ('LATE_FEE_REPEAT', 65_536), ('LATE_FEE_FIRST', 65_535), ('LATE_FEE_REPEAT', 0)):
         p = Params(2, 21184, 31, 4, 4, 1, 3000, 4100); object.__setattr__(p, k, v); p._C = p.C if 1 <= p.DAYS <= 3660 else 0; yield f'{k} = {v}', p, []
-def everything(n3, n2, n1, seed):
-    fixed = [('worked ' + n, p, r) for n, p, r in worked()] + [('edge ' + n, p, r) for n, p, r in edges()] + [('parameters ' + n, p, r) for n, p, r in refused()]
+def everything(n3, n2, n1, seed, fixed_too=True):
+    fixed = [] if not fixed_too else [('worked ' + n, p, r) for n, p, r in worked()] + [('edge ' + n, p, r) for n, p, r in edges()] + [('parameters ' + n, p, r) for n, p, r in refused()]
     for n, p, r in fixed:
         for R in (1, 2, 3): yield R, n, p, r
     for n, p, r in fixed[-1:]: yield 4, 'parameters R = 4', p, r; yield 0, 'parameters R = 0', p, r
@@ -147,6 +147,6 @@ def write(path, items):
         f.write(struct.pack('<I', len(items)))
         for i, (R, n, p, r) in enumerate(items): f.write(head(i, R, p, len(r))); f.write(b''.join(r))
 if __name__ == '__main__':
-    d = sys.argv[1]; n3, n2, n1, seed = (list(map(int, sys.argv[2:])) + [3000, 800, 800, 1][len(sys.argv) - 2:])
-    items = list(everything(n3, n2, n1, seed)); write(d + '/in.bin', items); json.dump([n for _, n, _, _ in items], open(d + '/names.json', 'w'))
+    fixed_too = '--random-only' not in sys.argv; sys.argv = [x for x in sys.argv if x != '--random-only']; d = sys.argv[1]; n3, n2, n1, seed = (list(map(int, sys.argv[2:])) + [3000, 800, 800, 1][len(sys.argv) - 2:])
+    items = list(everything(n3, n2, n1, seed, fixed_too)); write(d + '/in.bin', items); json.dump([n for _, n, _, _ in items], open(d + '/names.json', 'w'))
     print(len(items), 'streams,', sum(len(r) for *_, r in items), 'records')

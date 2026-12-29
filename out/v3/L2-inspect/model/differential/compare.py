@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 """compare.py DIR [WORKERS]: runs the Python model over DIR/in.bin and holds it against DIR/out.bin of oracle_runner, record by record."""
-import sys, os, json, struct, collections, multiprocessing
+import sys, os, json, struct, collections, multiprocessing, mmap
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from cardrules import *
+from cardrules.model import iso
 from cardrules.records import crc
 from cardrules.model import LAYOUT
 from cardrules.records import DAY_NS
 NL, NS = len(LAYOUT['LEDGER']) + 1, len(LAYOUT['STATEMENT'])
+def load(path):
+    with open(path, 'rb') as f: return mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
 def index(d):
     """(id, in offset, records) for each stream; out offsets come from the runner's own lengths."""
-    b = open(d + '/in.bin', 'rb').read(); n, = struct.unpack_from('<I', b); o = 4; r = []
+    b = load(d + '/in.bin'); n, = struct.unpack_from('<I', b); o = 4; r = []
     for _ in range(n): h = struct.unpack_from('<12I', b, o); r.append((h, o + 48)); o += 48 + 128 * h[9]
     return b, r
 def outs(d, heads):
     """Offsets of the streams in out.bin."""
-    b = open(d + '/out.bin', 'rb').read(); o = 0; pos = []
+    b = load(d + '/out.bin'); o = 0; pos = []
     for h, _ in heads:
         assert struct.unpack_from('<I', b, o)[0] == h[0]; pos.append(o); ok = b[o + 4]; n, = struct.unpack_from('<I', b, o + 5); o += 9
         if not ok: o += n; continue
@@ -43,6 +46,8 @@ def one(h, recs, b, o, cover=None):
         for _ in range(c): s, = struct.unpack_from('<I', b, o); tab[64 * s:64 * s + 64] = b[o + 4:o + 68]; o += 68
         ls = struct.unpack_from('<%dI' % (7 * (A + 1)), b, o); o += 28 * (A + 1)
         dl = isinstance(x, tuple)
+        if cover is not None and dl: cover[f'dead letter, reason {x[1]}'] += 1
+        if cover is not None and len(m.egress) > e0: cover['egress'] += 1
         want = (int(len(m.egress) > e0) | dl << 1 | (x == 'checkpoint') << 2, m.dead[-1][45] if dl else 0, x[1] if dl else 0, crc(r))
         if (fl, op, rs, cr) != want: return f'record {i}: outcome (flags, operator, reason, crc) oracle {(fl, op, rs, cr)}, model {want}', i, per * i
         if tab != m.table:
@@ -77,20 +82,22 @@ def watch(m, r, hist, cover, w):
             d = hi - num; over = min((q for q in seen if q > num), key=lambda q: seen[q][0]); f = seen[over]     # who overtook it first
             cover[f'overtaken, {min(d, 7)}{" or more" if d >= 7 else ""} below'] += 1
             if d <= 5:
-                if f[0] != w: cover['taken out of turn after a later step'] += 1
-                if f[1] != v[0]: cover['taken out of turn after a later cycle close'] += 1
-                if v[1]: cover['taken out of turn while marked past due' + (', with a fee' if v[2] else ', fee 0')] += 1
-                if f[2] != y and f[0]: cover['taken out of turn after a year\'s end'] += 1
+                say = 'taken out of turn' if m.R >= 3 else 'lost, within five numbers,'
+                if f[0] != w: cover[say + ' after a later step'] += 1
+                if f[1] != v[0]: cover[say + ' after a later cycle close'] += 1
+                if v[1]: cover[say + ' while marked past due' + (', with a fee' if v[2] else ', fee 0')] += 1
+                if f[2] != y and f[0]: cover[say + ' after a year\'s end'] += 1
         seen[num] = (w, v[0], y)
     return note
 def work(a):
-    d, lo, hi = a; b, heads = index(d); ob, pos = outs(d, heads); cov = collections.defaultdict(collections.Counter); res = []; cs = collections.defaultdict(collections.Counter)
+    lo, hi = a; b, heads, ob, pos = SHARED; cov = collections.defaultdict(collections.Counter); res = []; cs = collections.defaultdict(collections.Counter)
     for i in range(lo, hi):
         h, o = heads[i]; c = collections.Counter(); diff, n, f = one(h, b[o:o + 128 * h[9]], ob, pos[i], c); cov[h[6]].update(c); cs[h[6]].update(c.keys()); res.append((i, h[6], diff, n, f))
     return res, dict(cov), dict(cs)
 if __name__ == '__main__':
     d = sys.argv[1]; k = int(sys.argv[2]) if len(sys.argv) > 2 else 6; names = json.load(open(d + '/names.json')); n = len(names); step = max(1, n // 60)
-    with multiprocessing.Pool(k) as pool: parts = pool.map(work, [(d, i, min(n, i + step)) for i in range(0, n, step)], chunksize=1)
+    b, heads = index(d); ob, pos = outs(d, heads); SHARED = b, heads, ob, pos                  # inherited by the forked workers
+    with multiprocessing.get_context('fork').Pool(k) as pool: parts = pool.map(work, [(i, min(n, i + step)) for i in range(0, n, step)], chunksize=1)
     tot = collections.defaultdict(lambda: [0, 0, 0, 0]); cov = collections.defaultdict(collections.Counter); cs = collections.defaultdict(collections.Counter); diffs = []
     for res, c, s in parts:
         for R in c: cov[R].update(c[R]); cs[R].update(s[R])
