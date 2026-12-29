@@ -74,6 +74,20 @@ fn w19(hold_days: u32, records: &[WireRecord]) -> Option<Finding> {
     findings_at(version_4(hold_days), records).into_iter().find(|f| f.0 == 19)
 }
 
+/// No reader accepts such a manifest (`NC-GYM-CARD-WORLD-385`); a caller that builds one by hand is told what is wrong.
+#[test]
+fn a_term_that_no_manifest_can_state_is_refused_and_not_judged() {
+    let bytes = file_bytes(&unnumbered());
+    let mut m = manifest(&bytes, counts(&unnumbered()));
+    let path = scratch("holds-no-term");
+    std::fs::write(&path, &bytes).unwrap();
+    for hold_days in [0, 3_661, u32::MAX] {
+        m.params.rules = version_4(hold_days);
+        let e = world::check(&path, &m).unwrap_err();
+        assert!(e.exit == 65 && e.message.contains("HOLD_DAYS"), "{hold_days} days: {e}");
+    }
+}
+
 // @spec NC-GYM-CARD-WORLD-388, NC-GYM-CARD-WORLD-106
 #[test]
 fn w19_is_reported_for_a_clearing_behind_the_tick_that_ends_its_term_and_not_before_it() {

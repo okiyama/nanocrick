@@ -92,7 +92,7 @@ fn missing_directories(dir: &Path) -> Vec<PathBuf> {
 
 /// Steps 1 to 3 of §5.4 for accepted parameters and a directory without a manifest.
 fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files: &mut dyn Files) -> Result<Manifest, WorldError> {
-    // Neither the tag nor a late fee amount nor the term of a hold influences a record that is encoded here; the real tag needs the finished manifest.
+    // Neither the tag nor a late fee amount nor the term of a hold influences how a record is encoded; the real tag needs the finished manifest.
     let (late_fee_first, late_fee_repeat) = params.rules.late_fees().map_or((0, 0), |fees| (fees.late_fee_first, fees.late_fee_repeat));
     let run = RunParams {
         accounts: params.accounts,
@@ -100,10 +100,10 @@ fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files
         days: params.days(),
         approvals: params.approvals_per_account,
         issuers: params.issuers,
-        rules_version: params.rules.wire_version(),
+        rules_version: params.rules.version(),
         late_fee_first,
         late_fee_repeat,
-        hold_days: 0,
+        hold_days: params.rules.holds().map_or(0, |holds| holds.hold_days),
         run_tag: 1,
     };
     let ids = RunConstants::new(&run).map_err(|e| WorldError::new(70, format!("the rules refuse accepted parameters: {e}")))?;

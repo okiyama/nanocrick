@@ -82,10 +82,10 @@ impl<'a> Index<'a> {
             days: params.days(),
             approvals: params.approvals_per_account,
             issuers: params.issuers,
-            rules_version: params.rules.wire_version(),
+            rules_version: params.rules.version(),
             late_fee_first: 0,
             late_fee_repeat: 0,
-            hold_days: 0,
+            hold_days: params.rules.holds().map_or(0, |holds| holds.hold_days),
             run_tag: 1,
         })
         .map_err(|e| WorldError::new(65, format!("the base's parameters are not accepted: {e}")))?;

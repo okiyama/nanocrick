@@ -90,6 +90,15 @@ fn the_targets_of_clearing_after_expiry_follow_the_term_of_the_manifest() {
     }
 }
 
+/// `mutate` reads its base's manifest, so only a caller inside the crate can come with such a term.
+#[test]
+fn a_base_with_a_term_that_no_manifest_can_state_is_refused() {
+    for hold_days in [0, 3_661] {
+        let e = mutated(&with_term(hold_days), &request(1, &[(46, 1)])).expect_err("no such term");
+        assert!(e.exit == 65 && e.message.contains("HOLD_DAYS"), "{hold_days} days: {e}");
+    }
+}
+
 // @spec NC-GYM-CARD-WORLD-390, NC-GYM-CARD-WORLD-391, NC-GYM-CARD-WORLD-231
 #[test]
 fn clearing_after_expiry_touches_the_clearing_alone() {

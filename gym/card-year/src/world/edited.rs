@@ -62,7 +62,7 @@ pub(crate) fn describe_edited(
     let base_kind = base_kind_of(base, label)?;
     let records = match counts {
         RecordCountChoice::Base => base.records.clone(),
-        RecordCountChoice::File => count_records(stream, base.params.rules.wire_version()).map_err(|e| unreadable("the edited stream", &e))?,
+        RecordCountChoice::File => count_records(stream, base.params.rules.version()).map_err(|e| unreadable("the edited stream", &e))?,
     };
     Ok(Manifest {
         records,

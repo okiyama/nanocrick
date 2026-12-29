@@ -34,7 +34,7 @@ pub struct Broken {
 /// 66, 74 (§7; WORLD-106 to WORLD-129, WORLD-223 to WORLD-225, WORLD-281 to WORLD-286, WORLD-312, WORLD-388, WORLD-389).
 ///
 /// A manifest the reader would refuse, which only a caller that builds one by hand can have, is 65 when
-/// its parameters give no slot plan or no boundaries.
+/// the rules refuse its parameters, a term of a hold outside 1 to 3,660 days among them, or they give no boundaries.
 // @spec NC-GYM-CARD-WORLD-106, NC-GYM-CARD-WORLD-107, NC-GYM-CARD-WORLD-108, NC-GYM-CARD-WORLD-109, NC-GYM-CARD-WORLD-110, NC-GYM-CARD-WORLD-210, NC-GYM-CARD-WORLD-211
 pub fn check(ingress: &Path, manifest: &Manifest) -> Result<Vec<Broken>, WorldError> {
     let failed = |e: std::io::Error| {
@@ -142,10 +142,10 @@ impl<'a> Checker<'a> {
             issuers: params.issuers,
             // A version this program does not know is judged by the kinds and the slot plan of version 1.
             // The late fee amounts show in no property, so their values do not matter here.
-            rules_version: if matches!(params.rules, Rules::Unknown(_)) { 1 } else { params.rules.wire_version() }, // @spec NC-GYM-CARD-WORLD-312, NC-GYM-CARD-WORLD-362
+            rules_version: if matches!(params.rules, Rules::Unknown(_)) { 1 } else { params.rules.version() }, // @spec NC-GYM-CARD-WORLD-312, NC-GYM-CARD-WORLD-362
             late_fee_first: 0,
             late_fee_repeat: 0,
-            hold_days: 0,
+            hold_days: params.rules.holds().map_or(0, |holds| holds.hold_days),
             run_tag: 1, // no id and no time depends on it
         })
         .map_err(|e| refuse(e.message))?;

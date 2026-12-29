@@ -2,7 +2,7 @@
 //! The parameters of the world (`world-design.md` §2, §11).
 
 use super::WorldError;
-use crate::wire::{format_date, months_touched, parse_date, APPROVALS_RANGE, DAYS_RANGE, DAY_S, ISSUERS_RANGE, MAX_AMOUNT, MAX_CYCLE_DAY, MAX_SLOT_COUNT, RULES_VERSIONS};
+use crate::wire::{format_date, months_touched, parse_date, APPROVALS_RANGE, DAYS_RANGE, DAY_S, ISSUERS_RANGE, MAX_AMOUNT, MAX_CYCLE_DAY, MAX_SLOT_COUNT};
 use std::fmt::Display;
 use std::ops::RangeInclusive;
 
@@ -339,14 +339,6 @@ impl Rules {
             Rules::V3(..) => 3,
             Rules::V4(..) => 4,
             Rules::Unknown(UnknownRules(other)) => *other,
-        }
-    }
-    /// The version to name to [`crate::wire`] for record kinds, ids and times. An accepted version above those `wire`
-    /// follows changes none of them, so the highest one `wire` follows stands for it.
-    pub(super) fn wire_version(&self) -> u32 {
-        match self {
-            Rules::Unknown(_) => self.version(),
-            _ => self.version().min(*RULES_VERSIONS.end()),
         }
     }
 }
