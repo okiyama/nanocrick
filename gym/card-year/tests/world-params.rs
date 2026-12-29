@@ -4,7 +4,7 @@
 
 use nc_gym_card::wire::{RecordClass, RecordKind};
 use nc_gym_card::world::{
-    check, generate, generate_with, manifest_for_edited, mutate, ActivityClass, Applied, Category, Derivation, Kind, LimitBand, Manifest, ModelAnswer,
+    check, generate, generate_with, manifest_for_edited, mutate, ActivityClass, Applied, Category, Derivation, Kind, LateFeeParams, LimitBand, Manifest, ModelAnswer,
     MutationRequest, OracleModel, PaymentParams, RecordCountChoice, RecordCounts, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError, WorldParams,
 };
 use sha2::{Digest, Sha256};
@@ -1491,26 +1491,41 @@ fn generate_again_succeeds_and_changes_nothing_even_when_the_manifests_counts_ar
 // @spec NC-GYM-CARD-WORLD-084, NC-GYM-CARD-WORLD-085, NC-GYM-CARD-WORLD-086, NC-GYM-CARD-WORLD-087, NC-GYM-CARD-WORLD-089, NC-GYM-CARD-WORLD-210
 #[test]
 fn generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file() {
-    let root = scratch("targets");
-    let own = make(&small(), &root.join("own")).unwrap();
+    let own_fees = LateFeeParams { late_fee_first: 2_345, late_fee_repeat: 1_234 };
+    for rules in [Rules::V1, Rules::V2(pay::defaults()), Rules::V3(pay::defaults(), own_fees)] {
+        refuses_all_but_the_stream_of(&WorldParams { rules, ..small() });
+    }
+}
+
+fn refuses_all_but_the_stream_of(requested: &WorldParams) {
+    let version = requested.rules.version();
+    let root = scratch(&format!("targets-{version}"));
+    let write = |dir: &Path| generate_with(requested, dir, &mut pay::SameStatement::default());
+    let own = write(&root.join("own")).unwrap();
     let stream = std::fs::read(root.join("own/ingress.bin")).unwrap();
     let text = own.to_bytes();
     let dir = root.join("t");
     let refuses = |exit: i32, what: &str| {
         let before = snapshot(&dir);
-        let message = refused(make(&small(), &dir), exit, what);
-        assert_eq!(snapshot(&dir), before, "{what}");
+        let message = refused(write(&dir), exit, &format!("version {version}: {what}"));
+        assert_eq!(snapshot(&dir), before, "version {version}: {what}");
         assert!(exit != 64 || message.contains(dir.to_str().unwrap()), "{what}: {message}");
     };
     write_target(&dir, &text[..text.len() - 1], &stream);
     refuses(65, "a manifest that does not parse");
     let edited = Derivation::Edited { base_ingress_sha256: own.ingress_sha256, base_kind: Kind::WellFormed, label: "x".into() };
+    let mutated = Derivation::Mutated {
+        base_ingress_sha256: own.ingress_sha256,
+        request: one_tick(),
+        applied: vec![Applied { kind: "corrupt_tick".into(), application: 0, position: 3 }],
+    };
     for (what, other) in [
-        ("another seed", Manifest { params: WorldParams { seed: 1, ..small() }, ..own.clone() }),
-        ("another weight", Manifest { params: WorldParams { clearing_lag_weights: vec![1], ..small() }, ..own.clone() }),
+        ("another seed", Manifest { params: WorldParams { seed: 1, ..requested.clone() }, ..own.clone() }),
+        ("another weight", Manifest { params: WorldParams { clearing_lag_weights: vec![1], ..requested.clone() }, ..own.clone() }),
         ("another generator version", Manifest { generator_version: 2, ..own.clone() }),
-        ("another rules version", Manifest { params: WorldParams { rules: Rules::of(4), ..small() }, ..own.clone() }),
-        ("another kind", Manifest { derivation: edited, ..own.clone() }),
+        ("another rules version", Manifest { params: WorldParams { rules: Rules::of(4), ..requested.clone() }, ..own.clone() }),
+        ("the kind edited", Manifest { derivation: edited, ..own.clone() }),
+        ("the kind mutated", Manifest { derivation: mutated, ..own.clone() }),
     ] {
         write_target(&dir, &other.to_bytes(), &stream);
         refuses(64, what);
