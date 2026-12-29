@@ -752,6 +752,80 @@ fn a_window_sum_that_wraps_its_six_bytes_does_not_reach_the_payment_number() {
     pay(before, 8, 900, after, "2^48 - 1 and 900 cents");
 }
 
+// ---- rules version 3 ------------------------------------------------------------------------
+
+/// Pushes a payment of account 1 to a version 3 model whose LEDGER slot 5 has 0x6B in every byte but
+/// 32 to 39, and compares the whole table. Before and after: `payments_window`, `payments_owed`,
+/// `payment_next`.
+fn pay_3(before: (u64, u64, u16), number: u16, amount: i64, after: (u64, u64, u16)) {
+    let ledger = |(window, owed, next): (u64, u64, u16)| {
+        let mut slot = [0x6B; 64];
+        slot[32..38].copy_from_slice(&six_bytes(window, owed));
+        slot[38..40].copy_from_slice(&next.to_le_bytes());
+        slot
+    };
+    let mut model = Model::new(&Params {
+        rules_version: 3,
+        ..params(&SMALL)
+    })
+    .expect("accepted parameters");
+    model.table.fill(0xA5);
+    model.table[5 * 64..6 * 64].copy_from_slice(&ledger(before));
+    let record = payment(&SMALL, 1, number, amount);
+    let name = format!("payment {number} on {before:?}");
+    assert_eq!(model.push(&record), DROPPED, "{name}");
+    assert_holds(&model, 5, ledger(after), &name);
+}
+
+// @spec NC-GYM-CARD-RULES-AUTH-049, NC-GYM-CARD-RULES-AUTH-050, NC-GYM-CARD-RULES-AUTH-055
+// @spec NC-GYM-CARD-RULES-AUTH-056, NC-GYM-CARD-RULES-AUTH-057, NC-GYM-CARD-RULES-AUTH-073
+// @spec NC-GYM-CARD-RULES-AUTH-074, NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-148
+#[test]
+fn a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers() {
+    // The highest number taken is 99, so 98 to 94 have the bits 0 to 4.
+    for owed in 0..32 {
+        let owed_numbers: Vec<u16> = (0..5)
+            .filter(|k| owed >> k & 1 == 1)
+            .map(|k| 98 - k)
+            .collect();
+        for window in [0, 1_000, 0xFFFF_FFFF, 6_553_499_934_465 - 900] {
+            let before = (window, owed, 100);
+            for number in [0, 92, 93, 99] {
+                pay_3(before, number, 900, before);
+            }
+            for number in 94..=98 {
+                let bit = 1 << (98 - number);
+                let after = if owed_numbers.contains(&number) {
+                    (window + 900, owed - bit, 100)
+                } else {
+                    before
+                };
+                pay_3(before, number, 900, after);
+            }
+            for number in (100..=107).chain([65_534]) {
+                // Owed after it: of the five numbers below it, those passed over and those still owed.
+                let owed_after = (1..=5)
+                    .filter(|below| {
+                        let lower = number - below;
+                        lower >= 100 || owed_numbers.contains(&lower)
+                    })
+                    .map(|below| 1 << (below - 1))
+                    .sum();
+                pay_3(before, number, 900, (window + 900, owed_after, number + 1));
+            }
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-021, NC-GYM-CARD-RULES-WIRE-148
+#[test]
+fn a_window_sum_that_wraps_its_43_bits_does_not_reach_the_owed_numbers() {
+    // Out of reach of any stream; the line on wrapping covers it all the same.
+    let widest = (1 << 43) - 1;
+    pay_3((widest, 0b00101, 100), 100, 900, (899, 0b01010, 101));
+    pay_3((widest, 0b00101, 100), 98, 900, (899, 0b00100, 100));
+}
+
 // @spec NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-RULES-WIRE-008
 #[test]
 fn the_plan_of_a_table_does_not_depend_on_the_rules_version() {
