@@ -1,0 +1,37 @@
+# L2: text of the two fold-ins of rules version 3
+
+Worktree /home/julian/Projects/nanocrick-v3-text, branch cc/v3-text from b5b6ad75. Scratch: /tmp/claude-1000/s/932045526554/scratchpad/l2-text.kTD8
+
+## Model
+`model.py` (written from rules-design.md, not from the program or the oracle) and `lines.py` (reads the worked-example
+requirement lines, builds each stream from the words of the line, compares every stated value). On the text of b5b6ad75:
+51 version 3 lines, 1,046 values, 0 differences.
+
+## A. Inspection findings
+Taken:
+- B1: the general sentence of §10.3 now holds for the ordinary days alone; a table gives the days of S0 and S1 for F10, F11, F17, F18, F19 and F21 (the inspector's wording pointed to the lines instead; the table keeps the rules text complete in itself). PROOF-1070 may stay as it is.
+- N1: STMT-088 says "directly after the TICK and the CHECKPOINT at".
+- N7: SETTLE-091 in the inspector's words. N8: SETTLE-072 and 074 stay and name F6 and F0. N9: clause dropped.
+- N10: §12.2 says that `measure` runs `slice` or `year` and no version 3 stream. PROOF-642 is right as it stands.
+- N11: §10.3 says that END_OF_STREAM changes no value.
+- "Left unsaid" item 1: one sentence in engine-design.md §5.4 on images without a tag.
+- INSPECT-ORACLE N1: case F21, line STMT-102. INSPECT-ORACLE N2: PROOF-1065 names the run parameters as oracle/src/plan.rs prints them.
+With the phrase of fold-in 2: N2.
+Already in the text at b5b6ad75, checked by reading, nothing to do: N3 (§6.4, dates of credits), N4 (§13, "safe harbor"), N5 (§15, cut-off).
+N6 (1026.10(c)): the clause was named already; its sentence is rewritten with fold-in 1.
+No finding was refused. INSPECT-ORACLE N3 (missing @spec citations in oracle tests) is code and for a later lane.
+
+## B. Overtaken payments: choices made in the text
+- Words: "taken" keeps its meaning (added to the window's sum) and gets a second way, "taken out of turn". "Credited late" is not used: §6.5 says that no credited payment is credited late in the sense of Regulation Z, and one word for two things would mislead.
+- The rules give the meaning of the five bits (one bit per number, set exactly when the account has had no accepted PAYMENT with that number) and what follows from it, no formula. engine-design.md §3.2 has the shift; the oracle's author must not be given that section (§9.1 of the proof design already keeps the engine leaf from them).
+- A slot whose owed bit stands for a number below 0 is outside the rules (like past_due 2); V22 judges it.
+- V22 defines "taken" from the stream alone; no new invariant id.
+- At R = 2 the five bits belong to payments_window (48 bits), so no sentence about version 2 changed.
+- Interface (engine-design §5.1): `payments_window(rules_version)` and `set_payments_window(value, rules_version)` take the version, so the compiler shows every place that reads the field; `payments_owed()`, `set_payments_owed()`; `Field` gets `bits`. For the engine lane: callers today are src/ops/network.rs, src/settle/settlement.rs, src/proof/digest.rs, src/proof/check.rs, and tests.
+- compare names a difference in the six bytes: `payments_window` when the low 43 bits differ, else `payments_owed`; `bytes 32..38` both times.
+
+## C. The phrase on a statement
+- Clause and comment 7(b)(11)-4 read in the registered files (s7.xml, supI.xml; SHA-256 equal to those of card-year-design.md §8.2): "the highest fee and an indication that the fee imposed could be lower"; "up to $8" complies.
+- FORK 1, place: after `fees this year <cents>`, before ` PAST_DUE`. Recommended: the first `late fee` on the line stays the charged one. Other reading: directly after the minimum. Cheap to change (one format string, the lines of the worked examples).
+- FORK 2, form of the amount: plain cents like every other amount; `late fee up to 0` when both amounts are 0.
+- The text says that the place beside the due date asked for by 1026.7(b)(13) is not claimed.
