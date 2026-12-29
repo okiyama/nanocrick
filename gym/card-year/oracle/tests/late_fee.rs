@@ -1,5 +1,5 @@
 // lane: a6-oracle
-//! Rules version 3 seen through the oracle's public interface: the worked cases F0 to F20 of
+//! Rules version 3 seen through the oracle's public interface: the worked cases F0 to F22 of
 //! `rules-design.md` §10.3 with their numbers written out, the two fee amounts as run parameters
 //! (§2.1), a payment at version 3 (§3.4, §5.6), and version 3 beside version 2 on pseudo-random years
 //! (§1). The rule itself, on hand-built tables, is tested in `src/settle/tests/late_fee.rs`.
@@ -30,7 +30,7 @@ fn dead(reason: u16, op_index: u8) -> Outcome {
     }
 }
 
-/// `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` of every worked case but F14 and F20.
+/// `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` of every worked case but F14, F20 and F22.
 const FEES: [u32; 2] = [3_000, 4_100];
 
 fn params(world: &World, rules_version: u32, fees: [u32; 2]) -> Params {
@@ -391,7 +391,7 @@ fn totals_to_date(model: &Model, world: &World) -> Vec<u32> {
         .collect()
 }
 
-// ---- F0 to F20 ------------------------------------------------------------------------------------
+// ---- F0 to F22 ------------------------------------------------------------------------------------
 
 // @spec NC-GYM-CARD-RULES-SETTLE-077, NC-GYM-CARD-RULES-SETTLE-078, NC-GYM-CARD-RULES-STMT-065
 // @spec NC-GYM-CARD-RULES-STMT-066, NC-GYM-CARD-RULES-STMT-078, NC-GYM-CARD-RULES-STMT-062
@@ -930,6 +930,145 @@ fn f20_with_a_repeat_amount_of_0_the_first_fee_comes_back_after_six_cycles_witho
     check_one(&run, "F20", &statements, &views);
 }
 
+// @spec NC-GYM-CARD-RULES-STMT-102, NC-GYM-CARD-RULES-SETTLE-069, NC-GYM-CARD-RULES-STMT-064
+#[test]
+fn f21_a_fee_on_a_statement_of_the_year_before_makes_the_next_one_a_repeat() {
+    let run = Run {
+        // The 20th of November and of December 2028.
+        payments: ten_thousand_at_noon_on(&TURN_OF_THE_YEAR, &[21_508, 21_538]),
+        ..run(TURN_OF_THE_YEAR, 600_000)
+    };
+    let statements = [
+        s0(600_000, 6_000, [21_458, 21_459, 21_481]),
+        later(
+            600_000,
+            0,
+            3_000,
+            603_000,
+            9_030,
+            [21_489, 21_490, 21_512],
+            1,
+        ),
+        later(
+            603_000,
+            10_000,
+            0,
+            593_000,
+            5_930,
+            [21_519, 21_520, 21_542],
+            0,
+        ),
+        later(
+            593_000,
+            10_000,
+            0,
+            583_000,
+            5_830,
+            [21_550, 21_551, 21_573],
+            0,
+        ),
+    ];
+    let views = [
+        (21_482, books(603_000, 1, 1, 3_000), 397_000),
+        (21_490, books(603_000, 2, 0, 0), 397_000),
+        (21_513, paid(books(593_000, 2, 0, 0), 1, 10_000), 407_000),
+        (21_543, paid(books(583_000, 3, 0, 0), 2, 10_000), 417_000),
+        (21_551, paid(books(583_000, 4, 0, 0), 2, 0), 417_000),
+        // 25 January 2029: the only fee among the four statements stands on one that closed in 2028.
+        (21_574, paid(books(587_100, 4, 1, 4_100), 2, 0), 412_900),
+        (21_581, paid(books(587_100, 4, 1, 4_100), 2, 0), 412_900),
+    ];
+    let model = check_one(&run, "F21", &statements, &views);
+    assert_eq!(totals_to_date(&model, &run.world), [0, 3_000, 3_000, 0]);
+}
+
+// @spec NC-GYM-CARD-RULES-STMT-104, NC-GYM-CARD-RULES-STMT-105, NC-GYM-CARD-RULES-SETTLE-091
+#[test]
+fn f22_the_repeat_amount_may_be_the_smaller_one_and_both_may_be_0() {
+    let repeat_is_less = Run {
+        fees: [4_100, 3_000],
+        ..run(TWO_MONTHS, 600_000)
+    };
+    let model = check_two_cycles(
+        "F22",
+        &repeat_is_less,
+        [
+            s0(600_000, 6_000, MONTHS[0]),
+            later(600_000, 0, 4_100, 604_100, 10_141, MONTHS[1], 1),
+        ],
+        (books(604_100, 1, 1, 4_100), 395_900),
+        (books(604_100, 2, 0, 0), 395_900),
+        (books(607_100, 2, 1, 3_000), 392_900),
+    );
+    assert_eq!(totals_to_date(&model, &TWO_MONTHS), [0, 4_100]);
+    let free = Run {
+        fees: [0, 0],
+        ..run(TWO_MONTHS, 600_000)
+    };
+    let model = check_two_cycles(
+        "F22 with both amounts 0",
+        &free,
+        [
+            s0(600_000, 6_000, MONTHS[0]),
+            later(600_000, 0, 0, 600_000, 6_000, MONTHS[1], 1),
+        ],
+        (books(600_000, 1, 1, 0), 400_000),
+        (books(600_000, 2, 0, 0), 400_000),
+        (books(600_000, 2, 1, 0), 400_000),
+    );
+    assert_eq!(totals_to_date(&model, &TWO_MONTHS), [0, 0]);
+}
+
+// @spec NC-GYM-CARD-PROOF-1067, NC-GYM-CARD-PROOF-598
+#[test]
+fn at_version_3_the_last_statement_asks_for_the_late_fee_as_well() {
+    // F0 on 2 February: 1% of 603,000 is 6,030, and the fee is 3,000.
+    let run = run(TWO_MONTHS, 600_000);
+    let mut f0 = model(&TWO_MONTHS, 3, FEES);
+    for record in run.records() {
+        f0.push(&record);
+        if record == control(TICK, 769, TWO_MONTHS.at(second_of(&TWO_MONTHS, 21_216))) {
+            break;
+        }
+    }
+    let last = LastStatement {
+        cycle: 1,
+        closing_day: 21_215,
+        due_day: 21_238,
+        new_balance: 603_000,
+        minimum_due: 9_030,
+    };
+    assert_eq!(f0.last_statement(0), Some(last));
+
+    // On pseudo-random years: the field of the slot, whatever the fee does to it.
+    let world = year(12, YEARS[0]);
+    let mut random = model(&world, 3, FEES);
+    let mut raised = 0;
+    random_year(&world, 11, false, |record| {
+        random.push(record);
+        if record[22] != TICK {
+            return;
+        }
+        let table = random.slots();
+        for a in 0..world.accounts {
+            let cut = u32::from(u16_at(&slot(&table, world.ledger(a)), 24));
+            let Some(last) = random.last_statement(a) else {
+                assert_eq!(cut, 0);
+                continue;
+            };
+            let shown = slot(&table, world.statement(a, cut - 1));
+            assert_eq!(last.minimum_due, u32_at(&shown, 44));
+            let balance = i64_at(&shown, 16);
+            let without_fee = (balance / 100).max(2_500).min(balance.max(0));
+            raised += u32::from(i64::from(last.minimum_due) > without_fee);
+        }
+    });
+    assert!(
+        raised >= 20,
+        "{raised} answers with a minimum above that of the balance alone"
+    );
+}
+
 // ---- the run parameters ---------------------------------------------------------------------------
 
 /// The parameters of §2.1 that occur as whole words in the message of a refusal.
@@ -978,6 +1117,7 @@ fn version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-141, NC-GYM-CARD-RULES-WIRE-142, NC-GYM-CARD-RULES-WIRE-009
+// @spec NC-GYM-CARD-PROOF-1065
 #[test]
 fn at_version_3_an_amount_above_65_535_is_refused_by_name() {
     // 65,536 and 68,536 are 0 and 3,000 in sixteen bits.
@@ -988,10 +1128,9 @@ fn at_version_3_an_amount_above_65_535_is_refused_by_name() {
             let repeat = params(&SMALL, 3, [other, amount]);
             assert_eq!(named_in_refusal(repeat), ["LATE_FEE_REPEAT"], "{amount}");
         }
-        // Both wrong: refused for a late fee amount, whichever is named.
-        let names = named_in_refusal(params(&SMALL, 3, [amount, amount]));
-        assert!(!names.is_empty(), "{amount}");
-        assert!(names.iter().all(|name| name.starts_with("LATE_FEE_")));
+        // Both wrong: the first is named.
+        let both = params(&SMALL, 3, [amount, 65_536]);
+        assert_eq!(named_in_refusal(both), ["LATE_FEE_FIRST"], "{amount}");
     }
 }
 
@@ -1020,7 +1159,7 @@ fn at_version_3_every_other_parameter_is_judged_as_at_version_2() {
     }
 }
 
-// @spec NC-GYM-CARD-RULES-WIRE-144, NC-GYM-CARD-RULES-WIRE-147
+// @spec NC-GYM-CARD-RULES-WIRE-144, NC-GYM-CARD-RULES-WIRE-147, NC-GYM-CARD-PROOF-1066
 #[test]
 fn at_versions_1_and_2_the_two_amounts_change_nothing_whatever_they_hold() {
     // The stream of F2: missed minimums, and payments that version 1 rejects.
@@ -1107,8 +1246,7 @@ fn a_payment_is_judged_and_taken_at_version_3_as_at_version_2() {
         for (number, amount) in numbers.iter().zip([1, 10, 100]) {
             assert_eq!(model.push(&numbered(*number, amount)), NOTHING);
         }
-        let expected = LedgerSlot {
-            payments_window,
+        let mut expected = LedgerSlot {
             payment_next,
             ..LedgerSlot::default()
         };
