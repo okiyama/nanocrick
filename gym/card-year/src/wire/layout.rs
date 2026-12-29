@@ -460,16 +460,16 @@ view! {
         /// Number of postings in `cycle_purchases`.
         cycle_purchase_count / set_cycle_purchase_count: u16 @ 26,
         payments_window / set_payments_window: u64 as u48 (0..48) @ 32 in 2..3,
-        payments_window / set_payments_window: u64 as u48 (0..PAYMENTS_WINDOW_BITS) @ 32 in 3..4,
-        payments_owed / set_payments_owed: u64 as u48 (PAYMENTS_WINDOW_BITS..48) @ 32 in 3..4,
+        payments_window / set_payments_window: u64 as u48 (0..PAYMENTS_WINDOW_BITS) @ 32 in 3..5,
+        payments_owed / set_payments_owed: u64 as u48 (PAYMENTS_WINDOW_BITS..48) @ 32 in 3..5,
         /// From version 2 on: one more than the highest payment number taken; 0 before the first. Intake's.
-        payment_next / set_payment_next: u16 @ 38 in 2..4,
+        payment_next / set_payment_next: u16 @ 38 in 2..5,
         /// From version 2 on: payments credited since the last cycle close.
-        cycle_payments / set_cycle_payments: i64 @ 48 in 2..4,
+        cycle_payments / set_cycle_payments: i64 @ 48 in 2..5,
         /// From version 2 on: 1 when the last statement failed its due test ([`crate::wire::ACCOUNT_IS_PAST_DUE`]).
-        past_due / set_past_due: u8 @ 56 in 2..4,
-        /// Version 3: the late fee charged since the last cycle close, cents.
-        cycle_late_fee / set_cycle_late_fee: u16 @ 58 in 3..4,
+        past_due / set_past_due: u8 @ 56 in 2..5,
+        /// From version 3 on: the late fee charged since the last cycle close, cents.
+        cycle_late_fee / set_cycle_late_fee: u16 @ 58 in 3..5,
     }
 }
 const LEDGER: [Layout; 3] = [
@@ -501,13 +501,13 @@ view! {
         /// 1 once cut ([`crate::wire::STATEMENT_IS_CUT`]).
         status / set_status: u8 @ 40,
         /// From version 2 on: bits of [`crate::wire::statement_flags`].
-        flags / set_flags: u8 @ 41 in 2..4,
-        /// Version 3: the late fee charged in the cycle, cents.
-        late_fee / set_late_fee: u16 @ 42 in 3..4,
+        flags / set_flags: u8 @ 41 in 2..5,
+        /// From version 3 on: the late fee charged in the cycle, cents.
+        late_fee / set_late_fee: u16 @ 42 in 3..5,
         /// From version 2 on: the least amount to be credited after the cut and by `due_day`, cents.
-        minimum_due / set_minimum_due: u32 @ 44 in 2..4,
+        minimum_due / set_minimum_due: u32 @ 44 in 2..5,
         /// From version 2 on: payments credited in the cycle.
-        payments / set_payments: i64 @ 48 in 2..4,
+        payments / set_payments: i64 @ 48 in 2..5,
     }
 }
 const STATEMENT: [Layout; 3] = [
@@ -651,11 +651,12 @@ macro_rules! payload_reserved_is_zero {
 }
 payload_reserved_is_zero!(AccountOpenPayload: ACCOUNT_OPEN, LegPayload: LEG, PaymentPayload: PAYMENT);
 
-/// The layout of a slot kind at a rules version. Any version but 2 and 3 has that of version 1.
+/// The layout of a slot kind at a rules version. Any version but 2, 3 and 4 has that of version 1.
 const fn layout(kind: SlotKind, rules_version: u32) -> &'static Layout {
     let by_version = match rules_version {
         2 => 1,
-        3 => 2,
+        // Version 4 has no byte of its own.
+        3 | 4 => 2,
         _ => 0,
     };
     match kind {
@@ -668,12 +669,12 @@ const fn layout(kind: SlotKind, rules_version: u32) -> &'static Layout {
 }
 
 /// The fields of a slot kind at a rules version, in offset order and, where two share their bytes, in the order of their bits.
-/// Any version but 2 and 3 has those of version 1.
+/// Any version but 2, 3 and 4 has those of version 1.
 pub const fn fields(kind: SlotKind, rules_version: u32) -> &'static [Field] {
     layout(kind, rules_version).fields
 }
 
-/// The reserved ranges of a slot kind at a rules version. Any version but 2 and 3 has those of version 1 (§4; `NC-GYM-CARD-RULES-INV-013`).
+/// The reserved ranges of a slot kind at a rules version. Any version but 2, 3 and 4 has those of version 1 (§4; `NC-GYM-CARD-RULES-INV-013`).
 /// This is what says which bytes of a slot are reserved; the slot views have no `reserved_is_zero()`.
 pub const fn reserved(kind: SlotKind, rules_version: u32) -> &'static [Range<usize>] {
     layout(kind, rules_version).reserved

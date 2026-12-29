@@ -143,6 +143,7 @@ impl<'a> Checker<'a> {
             rules_version: if matches!(params.rules, Rules::Unknown(_)) { 1 } else { params.rules.version() }, // @spec NC-GYM-CARD-WORLD-312, NC-GYM-CARD-WORLD-362
             late_fee_first: 0,
             late_fee_repeat: 0,
+            hold_days: 0,
             run_tag: 1, // no id and no time depends on it
         })
         .map_err(|e| refuse(e.message))?;

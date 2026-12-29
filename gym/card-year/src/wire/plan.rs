@@ -1,7 +1,7 @@
 // lane: wire
 //! The run parameters, the constants derived from them, and the id plan (`rules-design.md` §2.1, §2.2, §2.4).
 
-use super::consts::{APPROVALS_RANGE, DAYS_RANGE, DAY_NS, ISSUERS_RANGE, LATE_FEE_RANGE, MAX_SLOT_COUNT, RULES_VERSIONS, SECOND_NS, START_DAY_RANGE};
+use super::consts::{APPROVALS_RANGE, DAYS_RANGE, DAY_NS, HOLD_DAYS_RANGE, ISSUERS_RANGE, LATE_FEE_RANGE, MAX_SLOT_COUNT, RULES_VERSIONS, SECOND_NS, START_DAY_RANGE};
 use super::date::months_touched;
 use core::ops::Range;
 
@@ -18,12 +18,14 @@ pub struct RunParams {
     pub approvals: u32,
     /// `I`: number of issuers.
     pub issuers: u32,
-    /// `R`: the rules version the run follows, 1 to 3.
+    /// `R`: the rules version the run follows, 1 to 4.
     pub rules_version: u32,
-    /// `LATE_FEE_FIRST`, cents; judged and used at version 3 only.
+    /// `LATE_FEE_FIRST`, cents; judged and used from version 3 on.
     pub late_fee_first: u32,
-    /// `LATE_FEE_REPEAT`, cents; judged and used at version 3 only.
+    /// `LATE_FEE_REPEAT`, cents; judged and used from version 3 on.
     pub late_fee_repeat: u32,
+    /// `HOLD_DAYS`, days; judged and used from version 4 on.
+    pub hold_days: u32,
     /// `RUN_TAG`: not 0; derived from the manifest by `run::run_tag`.
     pub run_tag: u64,
 }
@@ -41,12 +43,13 @@ impl RunParams {
             rules_version: 1,
             late_fee_first: 0,
             late_fee_repeat: 0,
+            hold_days: 0,
             run_tag,
         }
     }
 }
 
-/// The amounts of a late fee at rules version 3, cents (§2.1, §6.6).
+/// The amounts of a late fee from rules version 3 on, cents (§2.1, §6.6).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LateFees {
     /// `LATE_FEE_FIRST`: the amount when none of the statements searched has a late fee.
@@ -67,11 +70,11 @@ impl LateFees {
     }
 }
 
-/// A run parameter outside its accepted range (§2.1, §2.4; WIRE-001 to WIRE-007, WIRE-141, WIRE-142).
+/// A run parameter outside its accepted range (§2.1, §2.4; WIRE-001 to WIRE-007, WIRE-141, WIRE-142, LIFE-001).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ParamError {
     /// The rules' name of what is out of range: `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`,
-    /// `LATE_FEE_REPEAT`, `RUN_TAG` or `slot_count`.
+    /// `LATE_FEE_REPEAT`, `HOLD_DAYS`, `RUN_TAG` or `slot_count`.
     pub name: &'static str,
     /// The refusal in words, the name included.
     pub message: String,
@@ -204,24 +207,36 @@ impl RunConstants {
     // @spec NC-GYM-CARD-ENGINE-RUN-204
     #[inline]
     pub const fn late_fees(&self) -> Option<LateFees> {
-        if self.params.rules_version == 3 {
+        if self.params.rules_version >= 3 {
             // `new` refused what does not fit.
             Some(LateFees { first: self.params.late_fee_first as u16, repeat: self.params.late_fee_repeat as u16 })
         } else {
             None
         }
     }
+    /// The term of a hold in days, `None` at a rules version without one (`approval-life-design.md` §3).
+    // @spec NC-GYM-CARD-ENGINE-RUN-209, NC-GYM-CARD-RULES-LIFE-005
+    #[inline]
+    pub const fn hold_days(&self) -> Option<u32> {
+        if self.params.rules_version >= 4 {
+            Some(self.params.hold_days)
+        } else {
+            None
+        }
+    }
     /// Checks the parameters and derives the constants (§2.1, §2.4; WIRE-001 to WIRE-010, WIRE-030).
-    /// The first refusal in the order `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`, `LATE_FEE_REPEAT`, `RUN_TAG`,
-    /// `slot_count` is returned. The amounts of the late fee are judged at version 3 alone.
-    // @spec NC-GYM-CARD-RULES-WIRE-001, NC-GYM-CARD-RULES-WIRE-002, NC-GYM-CARD-RULES-WIRE-003, NC-GYM-CARD-RULES-WIRE-004, NC-GYM-CARD-RULES-WIRE-005, NC-GYM-CARD-RULES-WIRE-006, NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-010, NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-RULES-WIRE-141, NC-GYM-CARD-RULES-WIRE-142, NC-GYM-CARD-RULES-WIRE-144, NC-GYM-CARD-ENGINE-RUN-202, NC-GYM-CARD-ENGINE-RUN-203
+    /// The first refusal in the order `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`, `LATE_FEE_REPEAT`, `HOLD_DAYS`,
+    /// `RUN_TAG`, `slot_count` is returned. The amounts of the late fee are judged from version 3 on, the term of a hold from version 4 on.
+    // @spec NC-GYM-CARD-RULES-WIRE-001, NC-GYM-CARD-RULES-WIRE-002, NC-GYM-CARD-RULES-WIRE-003, NC-GYM-CARD-RULES-WIRE-004, NC-GYM-CARD-RULES-WIRE-005, NC-GYM-CARD-RULES-WIRE-006, NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-010, NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-RULES-WIRE-141, NC-GYM-CARD-RULES-WIRE-142, NC-GYM-CARD-RULES-WIRE-144, NC-GYM-CARD-ENGINE-RUN-202, NC-GYM-CARD-ENGINE-RUN-203, NC-GYM-CARD-ENGINE-RUN-207, NC-GYM-CARD-ENGINE-RUN-208, NC-GYM-CARD-RULES-LIFE-001, NC-GYM-CARD-RULES-LIFE-002
     pub fn new(params: &RunParams) -> Result<RunConstants, ParamError> {
         let p = *params;
         let refuse = |name, message| Err(ParamError { name, message });
         if p.accounts < 1 {
             return refuse("A", "A, the number of accounts, must be at least 1, got 0".to_string());
         }
-        let amounts = if p.rules_version == 3 { [p.late_fee_first, p.late_fee_repeat] } else { [0, 0] };
+        let amounts = if p.rules_version >= 3 { [p.late_fee_first, p.late_fee_repeat] } else { [0, 0] };
+        // Below version 4 the field is not read, so an accepted value stands in for it.
+        let hold_days = if p.rules_version >= 4 { p.hold_days } else { *HOLD_DAYS_RANGE.start() };
         for (name, value, range) in [
             ("START_DAY", p.start_day, START_DAY_RANGE),
             ("DAYS", p.days, DAYS_RANGE),
@@ -230,6 +245,7 @@ impl RunConstants {
             ("R", p.rules_version, RULES_VERSIONS),
             ("LATE_FEE_FIRST", amounts[0], LATE_FEE_RANGE),
             ("LATE_FEE_REPEAT", amounts[1], LATE_FEE_RANGE),
+            ("HOLD_DAYS", hold_days, HOLD_DAYS_RANGE),
         ] {
             if !range.contains(&value) {
                 return refuse(name, format!("{name} must lie in {} ..= {}, got {value}", range.start(), range.end()));

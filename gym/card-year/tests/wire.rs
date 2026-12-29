@@ -12,10 +12,10 @@ use std::ops::Range;
 
 // ---------------------------------------------------------------- helpers
 
-const SLICE: RunParams = RunParams { accounts: 1_000, start_day: 21_184, days: 31, approvals: 256, issuers: 4, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: 9 };
+const SLICE: RunParams = RunParams { accounts: 1_000, start_day: 21_184, days: 31, approvals: 256, issuers: 4, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0, run_tag: 9 };
 
 /// A plan small enough to write down: A = 3, C = 2 (31 January and 1 February 2028), N = 4, 25 slots.
-const SMALL: RunParams = RunParams { accounts: 3, start_day: 21_214, days: 2, approvals: 4, issuers: 2, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: 1 };
+const SMALL: RunParams = RunParams { accounts: 3, start_day: 21_214, days: 2, approvals: 4, issuers: 2, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0, run_tag: 1 };
 
 fn constants(p: RunParams) -> RunConstants {
     RunConstants::new(&p).unwrap_or_else(|e| panic!("{p:?} refused: {e}"))
@@ -216,7 +216,7 @@ fn every_combination_of_accepted_ends_is_accepted() {
             for approvals in [1, 65_535] {
                 for issuers in [1, 65_535] {
                     for run_tag in [1, u64::MAX] {
-                        let p = RunParams { accounts: 1, start_day, days, approvals, issuers, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag };
+                        let p = RunParams { accounts: 1, start_day, days, approvals, issuers, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0, run_tag };
                         assert_eq!(*constants(p).params(), p);
                     }
                 }
@@ -227,7 +227,7 @@ fn every_combination_of_accepted_ends_is_accepted() {
 
 #[test]
 fn of_several_refused_parameters_the_first_in_the_rules_order_is_named() {
-    let mut p = RunParams { accounts: 0, start_day: 0, days: 0, approvals: 0, issuers: 0, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: 0 };
+    let mut p = RunParams { accounts: 0, start_day: 0, days: 0, approvals: 0, issuers: 0, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0, run_tag: 0 };
     assert_eq!(refused_name(p), "A");
     p.accounts = u32::MAX;
     assert_eq!(refused_name(p), "START_DAY");
@@ -288,7 +288,7 @@ fn counting_months_never_panics() {
 fn the_slice_defaults_are_those_of_the_rules_and_give_the_constants_of_january_2028() {
     let p = RunParams::slice(7);
     assert_eq!((p.accounts, p.start_day, p.days, p.approvals, p.issuers, p.run_tag), (1_000, 21_184, 31, 256, 4, 7));
-    assert_eq!((p.rules_version, p.late_fee_first, p.late_fee_repeat), (1, 0, 0));
+    assert_eq!((p.rules_version, p.late_fee_first, p.late_fee_repeat, p.hold_days), (1, 0, 0, 0));
     let c = constants(p);
     assert_eq!((c.accounts(), c.statements(), c.approvals(), c.slot_count()), (1_000, 1, 256, 259_001));
     assert_eq!(c.open_ns(), 1_830_211_200_000_000_000);
@@ -325,34 +325,39 @@ fn the_run_tag_changes_no_constant_but_itself() {
 // Getter only: what a manifest, a report or an output records is tested where it is written.
 #[test]
 fn the_rules_version_a_run_records_is_its_parameter_r() {
-    for r in [1, 2, 3] {
-        let c = constants(RunParams { rules_version: r, ..SLICE });
+    for r in [1, 2, 3, 4] {
+        let c = constants(RunParams { rules_version: r, hold_days: 7, ..SLICE });
         assert_eq!((c.rules_version(), c.params().rules_version), (r, r));
     }
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-124
 #[test]
-fn a_rules_version_of_1_to_3_is_accepted_and_every_other_is_refused() {
-    let ends = RunParams { accounts: 1, start_day: 60_000, days: 3_660, approvals: 65_535, issuers: 65_535, rules_version: 2, late_fee_first: 0, late_fee_repeat: 0, run_tag: u64::MAX };
+fn a_rules_version_of_1_to_4_is_accepted_and_every_other_is_refused() {
+    let ends = RunParams { accounts: 1, start_day: 60_000, days: 3_660, approvals: 65_535, issuers: 65_535, rules_version: 2, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0, run_tag: u64::MAX };
     for p in [SLICE, SMALL, LARGEST, ends] {
-        for r in [1, 2, 3] {
-            let p = RunParams { rules_version: r, ..p };
+        for r in [1, 2, 3, 4] {
+            let p = RunParams { rules_version: r, hold_days: 7, ..p };
             assert_eq!(*constants(p).params(), p);
         }
-        for r in [0, 4, 5, 257, 65_537, 65_538, 65_539, 1 << 31, u32::MAX] {
-            assert_eq!(refused_name(RunParams { rules_version: r, ..p }), "R", "{r}");
+        for r in [0, 5, 6, 257, 65_537, 65_538, 65_539, 65_540, 1 << 31, u32::MAX] {
+            assert_eq!(refused_name(RunParams { rules_version: r, hold_days: 7, ..p }), "R", "{r}");
         }
     }
     // Its place among several refused parameters: after I, before RUN_TAG.
-    assert_eq!(refused_name(RunParams { issuers: 0, rules_version: 4, run_tag: 0, ..SLICE }), "I");
-    assert_eq!(refused_name(RunParams { rules_version: 4, run_tag: 0, ..SLICE }), "R");
+    assert_eq!(refused_name(RunParams { issuers: 0, rules_version: 5, run_tag: 0, ..SLICE }), "I");
+    assert_eq!(refused_name(RunParams { rules_version: 5, run_tag: 0, ..SLICE }), "R");
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-141, NC-GYM-CARD-RULES-WIRE-142, NC-GYM-CARD-ENGINE-RUN-202
 #[test]
-fn at_version_3_a_late_fee_amount_above_65535_is_refused_by_its_name() {
-    let fees = |first, repeat| RunParams { rules_version: 3, late_fee_first: first, late_fee_repeat: repeat, ..SLICE };
+fn from_version_3_on_a_late_fee_amount_above_65535_is_refused_by_its_name() {
+    late_fee_amounts(3, 0);
+    late_fee_amounts(4, 7);
+}
+
+fn late_fee_amounts(rules_version: u32, hold_days: u32) {
+    let fees = |first, repeat| RunParams { rules_version, late_fee_first: first, late_fee_repeat: repeat, hold_days, ..SLICE };
     for (first, repeat) in [(0, 0), (0, 65_535), (65_535, 0), (65_535, 65_535), (3_000, 4_100), (4_100, 3_000)] {
         let c = constants(fees(first, repeat));
         assert_eq!(*c.params(), fees(first, repeat));
@@ -367,38 +372,50 @@ fn at_version_3_a_late_fee_amount_above_65535_is_refused_by_its_name() {
     }
 }
 
-// @spec NC-GYM-CARD-ENGINE-RUN-202
+// @spec NC-GYM-CARD-ENGINE-RUN-202, NC-GYM-CARD-ENGINE-RUN-207
 #[test]
-fn the_late_fee_amounts_are_judged_after_the_rules_version_and_before_the_tag_and_the_slot_count() {
-    // `slot_count` is far above its limit, and every parameter but the two amounts is mended in turn.
-    let mut p = RunParams {
+fn the_late_fee_amounts_and_the_term_are_judged_after_the_rules_version_and_before_the_tag_and_the_slot_count() {
+    // `slot_count` is far above its limit, and one parameter after the other is mended.
+    let refused = RunParams {
         accounts: 0,
         start_day: 0,
         days: 0,
         approvals: 0,
         issuers: 0,
-        rules_version: 4,
+        rules_version: 5,
         late_fee_first: 65_536,
         late_fee_repeat: 65_536,
+        hold_days: 0,
         run_tag: 0,
     };
-    let mends: [(&str, fn(&mut RunParams)); 10] = [
+    let mends: [(&str, fn(&mut RunParams)); 11] = [
         ("A", |p| p.accounts = u32::MAX),
         ("START_DAY", |p| p.start_day = 1),
         ("DAYS", |p| p.days = 1),
         ("N", |p| p.approvals = 65_535),
         ("I", |p| p.issuers = 1),
-        ("R", |p| p.rules_version = 3),
+        ("R", |_| {}),
         ("LATE_FEE_FIRST", |p| p.late_fee_first = 65_535),
         ("LATE_FEE_REPEAT", |p| p.late_fee_repeat = 65_535),
+        ("HOLD_DAYS", |p| p.hold_days = 1),
         ("RUN_TAG", |p| p.run_tag = 1),
         ("slot_count", |p| p.accounts = 1),
     ];
-    for (name, mend) in mends {
-        assert_eq!(refused_name(p), name);
-        mend(&mut p);
+    // Version 3 has no term, so its `hold_days` of 0 is passed over.
+    for r in [3, 4] {
+        let mut p = refused;
+        for (name, mend) in mends {
+            if (r, name) == (3, "HOLD_DAYS") {
+                continue;
+            }
+            assert_eq!(refused_name(p), name, "version {r}");
+            mend(&mut p);
+            if name == "R" {
+                p.rules_version = r;
+            }
+        }
+        constants(p);
     }
-    constants(p);
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-144, NC-GYM-CARD-ENGINE-RUN-203, NC-GYM-CARD-ENGINE-RUN-204
@@ -418,11 +435,62 @@ fn at_versions_1_and_2_any_late_fee_amounts_are_accepted_and_no_late_fee_exists(
     }
 }
 
+// @spec NC-GYM-CARD-RULES-LIFE-001, NC-GYM-CARD-RULES-LIFE-002, NC-GYM-CARD-RULES-LIFE-005, NC-GYM-CARD-ENGINE-RUN-207, NC-GYM-CARD-ENGINE-RUN-208, NC-GYM-CARD-ENGINE-RUN-209
+#[test]
+fn x2_the_run_parameters_at_their_bounds_are_accepted_or_refused_as_the_examples_say() {
+    let examples = RunParams { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 4, late_fee_first: 3_000, late_fee_repeat: 4_100, ..SLICE };
+    let at = |rules_version, hold_days| RunParams { rules_version, hold_days, ..examples };
+    assert_eq!(refused_name(at(4, 0)), "HOLD_DAYS");
+    assert_eq!(constants(at(4, 1)).hold_days(), Some(1));
+    assert_eq!(constants(at(4, 3_660)).hold_days(), Some(3_660));
+    assert_eq!(refused_name(at(4, 3_661)), "HOLD_DAYS");
+    assert_eq!(constants(at(3, 0)).hold_days(), None);
+    assert_eq!(constants(at(1, 3_661)).hold_days(), None);
+    assert_eq!(refused_name(at(5, 7)), "R");
+}
+
+// @spec NC-GYM-CARD-RULES-LIFE-001, NC-GYM-CARD-RULES-LIFE-002, NC-GYM-CARD-ENGINE-RUN-207, NC-GYM-CARD-ENGINE-RUN-209
+#[test]
+fn at_version_4_every_term_of_1_to_3660_days_is_accepted_and_every_other_is_refused_by_its_name() {
+    let ends = RunParams { accounts: 1, start_day: 60_000, days: 3_660, approvals: 65_535, issuers: 65_535, late_fee_first: 65_535, late_fee_repeat: 65_535, run_tag: u64::MAX, ..SLICE };
+    for hold_days in 1..=3_660 {
+        for p in [SLICE, SMALL, LARGEST, ends] {
+            let p = RunParams { rules_version: 4, hold_days, ..p };
+            let c = constants(p);
+            assert_eq!((*c.params(), c.hold_days()), (p, Some(hold_days)));
+        }
+    }
+    for hold_days in [0, 3_661, 65_536, 65_537, 1 << 31, u32::MAX] {
+        let p = RunParams { rules_version: 4, hold_days, ..SLICE };
+        assert_eq!(refused_name(p), "HOLD_DAYS", "{hold_days}");
+        assert_eq!(refused_name(RunParams { run_tag: 0, ..p }), "HOLD_DAYS", "{hold_days}");
+        let e = RunConstants::new(&p).unwrap_err();
+        assert!(e.message.contains("HOLD_DAYS"), "{e}");
+    }
+}
+
+// @spec NC-GYM-CARD-RULES-LIFE-005, NC-GYM-CARD-ENGINE-RUN-208, NC-GYM-CARD-ENGINE-RUN-209
+#[test]
+fn below_version_4_any_term_is_accepted_and_no_term_exists() {
+    for r in [1, 2, 3] {
+        let plain = constants(RunParams { rules_version: r, ..SLICE });
+        assert_eq!(plain.hold_days(), None);
+        for hold_days in [1, 7, 3_660, 3_661, 1 << 31, u32::MAX] {
+            let p = RunParams { rules_version: r, hold_days, ..SLICE };
+            let c = constants(p);
+            assert_eq!((*c.params(), c.hold_days()), (p, None), "version {r}");
+            assert_eq!((c.statements(), c.slot_count(), c.run_tag(), c.late_fees()), (plain.statements(), plain.slot_count(), plain.run_tag(), plain.late_fees()));
+        }
+        // The refusals of these versions do not mention the term.
+        assert_eq!(refused_name(RunParams { rules_version: r, hold_days: u32::MAX, run_tag: 0, ..SLICE }), "RUN_TAG");
+    }
+}
+
 // @spec NC-GYM-CARD-RULES-WIRE-012, NC-GYM-CARD-RULES-WIRE-124
 #[test]
 fn the_rules_version_changes_no_constant_but_itself() {
-    for (p, r) in [(SMALL, 2), (SMALL, 3), (SLICE, 2), (SLICE, 3)] {
-        let (a, b) = (constants(p), constants(RunParams { rules_version: r, late_fee_first: 3_000, late_fee_repeat: 4_100, ..p }));
+    for (p, r) in [(SMALL, 2), (SMALL, 3), (SMALL, 4), (SLICE, 2), (SLICE, 3), (SLICE, 4)] {
+        let (a, b) = (constants(p), constants(RunParams { rules_version: r, late_fee_first: 3_000, late_fee_repeat: 4_100, hold_days: 7, ..p }));
         assert_eq!((a.run_tag(), a.statements(), a.slot_count()), (b.run_tag(), b.statements(), b.slot_count()));
         assert_eq!((a.open_ns(), a.start_ns(), a.end_ns()), (b.open_ns(), b.start_ns(), b.end_ns()));
         for s in 0..=a.slot_count() as u32 {
@@ -619,7 +687,7 @@ fn the_ranges_of_the_five_kinds_cover_the_table_without_gap_or_overlap() {
 }
 
 /// `slot_count = 2^32 − 2`, two below the first refused value: 2 + C + N = 9,241.
-const LARGEST: RunParams = RunParams { accounts: 464_773, start_day: 21_184, days: 31, approvals: 9_238, issuers: 65_535, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: 1 };
+const LARGEST: RunParams = RunParams { accounts: 464_773, start_day: 21_184, days: 31, approvals: 9_238, issuers: 65_535, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0, run_tag: 1 };
 
 // @spec NC-GYM-CARD-RULES-WIRE-029, NC-GYM-CARD-RULES-WIRE-031
 #[test]
@@ -1077,7 +1145,7 @@ fn a_built_payment_passes_the_engines_host_checks() {
 // @spec NC-GYM-CARD-RULES-WIRE-127, NC-GYM-CARD-RULES-WIRE-070, NC-GYM-CARD-RULES-WIRE-129
 // Kind only, for WIRE-070 and WIRE-129: the dead letter is tested with the operators.
 #[test]
-fn code_5_is_a_payment_at_versions_2_and_3_and_no_kind_at_any_other() {
+fn code_5_is_a_payment_at_versions_2_to_4_and_no_kind_at_any_other() {
     for code in 0..=u16::MAX {
         let want = match code {
             1 => Some(RecordKind::AccountOpen),
@@ -1087,12 +1155,12 @@ fn code_5_is_a_payment_at_versions_2_and_3_and_no_kind_at_any_other() {
             5 => Some(RecordKind::Payment),
             _ => None,
         };
-        for r in [2, 3] {
+        for r in [2, 3, 4] {
             assert_eq!(RecordKind::from_code(code, r), want, "{code} at version {r}");
         }
     }
-    assert_eq!(RecordKind::all(3), RecordKind::all(2));
-    for r in [0, 1, 4, u32::MAX] {
+    assert_eq!([3, 4].map(RecordKind::all), [RecordKind::all(2); 2]);
+    for r in [0, 1, 5, u32::MAX] {
         assert_eq!(RecordKind::from_code(5, r), None, "version {r}");
         assert_eq!(RecordKind::all(r), RecordKind::all(1), "version {r}");
     }
@@ -1120,12 +1188,12 @@ fn a_record_of_code_5_is_classed_by_its_status_first_and_by_the_rules_version_th
             0xFE => Some(RecordClass::EndOfStream),
             _ => None,
         };
-        for v in [2, 3] {
+        for v in [2, 3, 4] {
             assert_eq!(record::classify(&r, v), control.unwrap_or(RecordClass::Data(RecordKind::Payment)), "status {status:#04x}, version {v}");
         }
         assert_eq!(record::classify(&r, 1), control.unwrap_or(RecordClass::Other), "status {status:#04x}");
         let r = WireRecord { category_code: 6, ..r };
-        for v in [2, 3] {
+        for v in [2, 3, 4] {
             assert_eq!(record::classify(&r, v), control.unwrap_or(RecordClass::Other), "status {status:#04x}, version {v}");
         }
     }
@@ -1137,7 +1205,7 @@ fn a_payment_is_described_with_its_amount_slots_and_number_and_at_version_1_as_a
     let r = record::payment(1_234, 77, 1_042, 42, 678, 4_321);
     let line = record::describe(&r, 2);
     assert_eq!(line, "PAYMENT 4321 cents, slot 1042, account slot 42, payment number 678, message 1234 at 77 ns, status 0x01");
-    assert_eq!(record::describe(&r, 3), line);
+    assert_eq!([3, 4].map(|v| record::describe(&r, v)), [line.clone(), line]);
     assert_eq!(record::describe(&r, 1), "UNKNOWN code 5, slot 1042, message 1234 at 77 ns, status 0x01");
     let mut g = SplitMix64::new(6);
     for _ in 0..1_000 {
@@ -1287,10 +1355,10 @@ fn rows(kind: SlotKind, rules_version: u32) -> &'static [Row] {
         SlotKind::World => WORLD,
         SlotKind::Auth => AUTH,
         SlotKind::Ledger if rules_version == 2 => LEDGER_2,
-        SlotKind::Ledger if rules_version == 3 => LEDGER_3,
+        SlotKind::Ledger if matches!(rules_version, 3 | 4) => LEDGER_3,
         SlotKind::Ledger => LEDGER,
         SlotKind::Statement if rules_version == 2 => STATEMENT_2,
-        SlotKind::Statement if rules_version == 3 => STATEMENT_3,
+        SlotKind::Statement if matches!(rules_version, 3 | 4) => STATEMENT_3,
         SlotKind::Statement => STATEMENT,
         SlotKind::Approval => APPROVAL,
     }
@@ -1531,6 +1599,15 @@ fn a_ledger_slot_of_version_3_is_laid_out_as_the_rules_say() {
         payments_owed set_payments_owed u8,
         payment_next set_payment_next u16, cycle_payments set_cycle_payments i64, past_due set_past_due u8, cycle_late_fee set_cycle_late_fee u16,
     );
+    let mut g = SplitMix64::new(0xC5);
+    for _ in 0..64 {
+        let (before, value): ([u8; 64], u64) = (random_bytes(&mut g), g.next());
+        assert_eq!(LedgerSlot(&before).payments_window(4), LedgerSlot(&before).payments_window(3));
+        let (mut at_3, mut at_4) = (before, before);
+        LedgerSlot(&mut at_3).set_payments_window(value, 3);
+        LedgerSlot(&mut at_4).set_payments_window(value, 4);
+        assert_eq!(at_4, at_3);
+    }
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-105
@@ -1556,11 +1633,15 @@ fn the_reserved_bytes_of_ledger_and_statement_are_those_of_the_rules_version() {
     for kind in [SlotKind::World, SlotKind::Auth, SlotKind::Approval] {
         assert_eq!((fields(kind, 3), reserved(kind, 3)), (fields(kind, 1), reserved(kind, 1)), "{kind:?}");
     }
+    // Version 4 has no byte of its own.
+    for kind in SlotKind::ALL {
+        assert_eq!((fields(kind, 4), reserved(kind, 4)), (fields(kind, 3), reserved(kind, 3)), "{kind:?}");
+    }
     for (kind, name) in [(SlotKind::Ledger, "payments_owed"), (SlotKind::Ledger, "cycle_late_fee"), (SlotKind::Statement, "late_fee")] {
-        assert_eq!([0, 1, 2, 4, u32::MAX].map(|r| field(kind, name, r)), [None; 5], "{name}");
+        assert_eq!([0, 1, 2, 5, u32::MAX].map(|r| field(kind, name, r)), [None; 5], "{name}");
         assert!(field(kind, name, 3).is_some(), "{name}");
     }
-    for r in [0, 1, 4, u32::MAX] {
+    for r in [0, 1, 5, u32::MAX] {
         assert_eq!(reserved(SlotKind::Ledger, r), [28..64], "version {r}");
         assert_eq!(reserved(SlotKind::Statement, r), [41..64], "version {r}");
         for kind in SlotKind::ALL {
@@ -1621,7 +1702,7 @@ fn the_two_payloads_are_laid_out_as_the_rules_say() {
 // @spec NC-GYM-CARD-RULES-WIRE-102, NC-GYM-CARD-RULES-WIRE-103, NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-105, NC-GYM-CARD-RULES-WIRE-106
 #[test]
 fn a_byte_of_a_slot_is_named_by_its_field_or_as_reserved() {
-    for (kind, version) in SlotKind::ALL.into_iter().flat_map(|k| [(k, 1), (k, 2), (k, 3)]) {
+    for (kind, version) in SlotKind::ALL.into_iter().flat_map(|k| [(k, 1), (k, 2), (k, 3), (k, 4)]) {
         let table: Vec<Row> = fields(kind, version).iter().map(|f| (f.name, f.offset, f.width, f.signed)).collect();
         assert_eq!(table, rows(kind, version), "{kind:?} at version {version}");
         for (f, r) in fields(kind, version).iter().zip(rows(kind, version)) {
@@ -1645,7 +1726,7 @@ fn a_byte_of_a_slot_is_named_by_its_field_or_as_reserved() {
 // @spec NC-GYM-CARD-RULES-WIRE-102, NC-GYM-CARD-RULES-WIRE-103, NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-105, NC-GYM-CARD-RULES-WIRE-106
 #[test]
 fn a_field_is_found_by_name_read_with_its_sign_and_written_at_its_width() {
-    for (kind, version) in SlotKind::ALL.into_iter().flat_map(|k| [(k, 1), (k, 2), (k, 3)]) {
+    for (kind, version) in SlotKind::ALL.into_iter().flat_map(|k| [(k, 1), (k, 2), (k, 3), (k, 4)]) {
         for row in rows(kind, version) {
             let (&(name, at, width, signed), bits) = (row, bits(rows(kind, version), row));
             let f = field(kind, name, version).unwrap_or_else(|| panic!("{kind:?} has no {name}"));
@@ -1687,11 +1768,12 @@ fn entry_i_of_the_decision_log_is_bits_4i_to_4i_plus_3() {
     assert_eq!(LOG_ENTRIES, 16);
 }
 
-// @spec NC-GYM-CARD-RULES-WIRE-108, NC-GYM-CARD-RULES-WIRE-109, NC-GYM-CARD-RULES-WIRE-110, NC-GYM-CARD-RULES-WIRE-111
+// @spec NC-GYM-CARD-RULES-WIRE-108, NC-GYM-CARD-RULES-WIRE-109, NC-GYM-CARD-RULES-WIRE-110, NC-GYM-CARD-RULES-WIRE-111, NC-GYM-CARD-RULES-LIFE-007, NC-GYM-CARD-RULES-LIFE-008
+// Codes only, for LIFE-007 and LIFE-008: that a run holds no other value is tested with settlement.
 #[test]
 fn codes_states_and_bits_have_the_values_and_names_of_the_rules() {
-    assert_eq!([state::PENDING, state::OPEN, state::CLEARED, state::DECLINED], [0, 1, 2, 3]);
-    assert_eq!([0, 1, 2, 3, 4, 255].map(state::name), ["PENDING", "OPEN", "CLEARED", "DECLINED", "?", "?"]);
+    assert_eq!([state::PENDING, state::OPEN, state::CLEARED, state::DECLINED, state::EXPIRED], [0, 1, 2, 3, 4]);
+    assert_eq!([0, 1, 2, 3, 4, 5, 255].map(state::name), ["PENDING", "OPEN", "CLEARED", "DECLINED", "EXPIRED", "?", "?"]);
     assert_eq!(
         [response::NONE, response::APPROVED, response::DECLINED_FUNDS, response::DECLINED_NOT_OPEN, response::DECLINED_NO_ROUTE, response::UNLOGGED],
         [0, 1, 2, 3, 4, 15]
@@ -1701,7 +1783,7 @@ fn codes_states_and_bits_have_the_values_and_names_of_the_rules() {
         ["APPROVED", "DECLINED_FUNDS", "DECLINED_NOT_OPEN", "DECLINED_NO_ROUTE", "UNLOGGED", "?"]
     );
     assert_eq!((legs::AUTH_RECORD, legs::CLEARING), (0b01, 0b10));
-    assert_eq!((wire::flags::NO_APPROVAL, wire::flags::OVER_CLEARED), (0b01, 0b10));
+    assert_eq!((wire::flags::NO_APPROVAL, wire::flags::OVER_CLEARED, wire::flags::AFTER_END), (0b001, 0b010, 0b100));
     assert_eq!(response::name(0), "NONE");
     assert_eq!((ACCOUNT_IS_OPEN, STATEMENT_IS_CUT), (1, 1));
     assert_eq!((MAX_AMOUNT, MAX_CYCLE_DAY, LAYOUT_ID, PROFILE_ID), (99_999_999, 28, 0xA0, 0x8020));

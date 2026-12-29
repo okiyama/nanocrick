@@ -79,7 +79,7 @@ fn manifest_2() -> Manifest {
 }
 
 /// The rules versions this program has no rules for: both neighbours of the known ones, and far away.
-const UNKNOWN: [u32; 4] = [0, 4, 99, u32::MAX];
+const UNKNOWN: [u32; 4] = [0, 5, 99, u32::MAX];
 
 fn manifest_of(rules_version: u32) -> Manifest {
     let mut m = manifest();
@@ -159,7 +159,7 @@ fn the_run_tag_of_a_manifest_comes_from_the_hash_of_its_lines_before_the_last() 
 fn the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines() {
     let mut m = manifest();
     let c = run_constants(&m).unwrap();
-    let want = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: run_tag(&m) };
+    let want = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0, run_tag: run_tag(&m) };
     assert_eq!(*c.params(), want);
     assert_eq!((c.statements(), c.slot_count()), (1, 16));
     // 2028-01-31 to 2028-03-01: 31 days that touch three months.
@@ -209,7 +209,7 @@ fn parameters_the_rules_refuse_give_the_manifest_error() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-146
 #[test]
-fn a_rules_version_that_is_none_of_1_2_and_3_gives_the_manifest_error() {
+fn a_rules_version_without_rules_gives_the_manifest_error() {
     for version in UNKNOWN {
         let e = run_constants(&manifest_of(version)).unwrap_err();
         assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65), "{version}: {e}");
@@ -455,7 +455,7 @@ fn the_tick_function_is_called_once_with_a_settlement_under_version_2() {
 }
 
 fn settlement_is_wrapped_once(m: &Manifest, rules_version: u32) {
-    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version, late_fee_first: 0, late_fee_repeat: 0, run_tag: run_tag(m) };
+    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0, run_tag: run_tag(m) };
     let want = Settlement::new(RunConstants::new(&days).unwrap());
     let (calls, ticks) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
     let (counted, seen) = (calls.clone(), ticks.clone());

@@ -84,6 +84,7 @@ impl<'a> Index<'a> {
             rules_version: params.rules.version(),
             late_fee_first: 0,
             late_fee_repeat: 0,
+            hold_days: 0,
             run_tag: 1,
         })
         .map_err(|e| WorldError::new(65, format!("the base's parameters are not accepted: {e}")))?;

@@ -3,10 +3,12 @@
 //! `CRC_PRESENT` are the engine's and are used from `nc_abi::{status, dlq, NC_RECFLAG_CRC_PRESENT}`.
 
 /// The rules versions a run can follow: the accepted values of the run parameter `R` (§1, §2.1; WIRE-008, WIRE-124).
-pub const RULES_VERSIONS: core::ops::RangeInclusive<u32> = 1..=3;
-/// Accepted values of `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` at version 3, cents (§2.1; WIRE-141, WIRE-142).
+pub const RULES_VERSIONS: core::ops::RangeInclusive<u32> = 1..=4;
+/// Accepted values of `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` from version 3 on, cents (§2.1; WIRE-141, WIRE-142).
 pub const LATE_FEE_RANGE: core::ops::RangeInclusive<u32> = 0..=65_535;
-/// Version 3: how many statements before the unpaid one are searched for a late fee (§6.6).
+/// Accepted values of `HOLD_DAYS` from version 4 on (`approval-life-design.md` §3; LIFE-001, LIFE-002).
+pub const HOLD_DAYS_RANGE: core::ops::RangeInclusive<u32> = 1..=3_660;
+/// From version 3 on: how many statements before the unpaid one are searched for a late fee (§6.6).
 pub const LATE_FEE_CYCLES: u16 = 6;
 /// Application layout of every data record (`card-year-design.md` §4, HR-20; WIRE-049 to WIRE-051).
 pub const LAYOUT_ID: u8 = 0xA0;
@@ -67,8 +69,8 @@ pub mod response {
     }
 }
 
-/// Values of `APPROVAL.state` (§4.6; WIRE-108).
-// @spec NC-GYM-CARD-RULES-WIRE-108
+/// Values of `APPROVAL.state` (§4.6; WIRE-108, LIFE-007).
+// @spec NC-GYM-CARD-RULES-WIRE-108, NC-GYM-CARD-RULES-LIFE-007
 pub mod state {
     /// No outcome yet.
     pub const PENDING: u8 = 0;
@@ -78,6 +80,8 @@ pub mod state {
     pub const CLEARED: u8 = 2;
     /// Declined; final.
     pub const DECLINED: u8 = 3;
+    /// The hold ended because its term ran out; final. From rules version 4 on.
+    pub const EXPIRED: u8 = 4;
 
     /// The name of a state for output, `"?"` for a value the rules do not define.
     pub const fn name(state: u8) -> &'static str {
@@ -86,6 +90,7 @@ pub mod state {
             OPEN => "OPEN",
             CLEARED => "CLEARED",
             DECLINED => "DECLINED",
+            EXPIRED => "EXPIRED",
             _ => "?",
         }
     }
@@ -100,13 +105,15 @@ pub mod legs {
     pub const CLEARING: u8 = 1 << 1;
 }
 
-/// Bits of `APPROVAL.flags` (§4.6; WIRE-111).
-// @spec NC-GYM-CARD-RULES-WIRE-111
+/// Bits of `APPROVAL.flags` (§4.6; WIRE-111, LIFE-008).
+// @spec NC-GYM-CARD-RULES-WIRE-111, NC-GYM-CARD-RULES-LIFE-008
 pub mod flags {
     /// Posted without a confirmed approval.
     pub const NO_APPROVAL: u8 = 1 << 0;
     /// Posted above the approved amount.
     pub const OVER_CLEARED: u8 = 1 << 1;
+    /// Posted after the hold had expired. From rules version 4 on.
+    pub const AFTER_END: u8 = 1 << 2;
 }
 
 /// `AUTH.status` of an open account; 0 is "not open" (§4.3, HR-21).

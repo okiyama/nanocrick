@@ -43,6 +43,8 @@ pub fn run_constants(manifest: &Manifest) -> Result<RunConstants, NcError> {
         rules_version: manifest.rules_version(),
         late_fee_first,
         late_fee_repeat,
+        // No manifest states a term here, so `RunConstants::new` refuses one of version 4.
+        hold_days: 0,
         run_tag: run_tag(manifest),
     };
     RunConstants::new(&params).map_err(|e| refusal(MANIFEST, e.message))

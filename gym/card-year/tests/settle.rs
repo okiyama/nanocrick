@@ -118,7 +118,7 @@ struct Run {
 
 impl Run {
     fn new(accounts: u32, start_day: u32, days: u32, approvals: u32) -> Run {
-        let params = RunParams { accounts, start_day, days, approvals, issuers: 4, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: TAG };
+        let params = RunParams { accounts, start_day, days, approvals, issuers: 4, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0, run_tag: TAG };
         let mut months: Vec<_> = (start_day..start_day + days).map(|d| (calendar(d).0, calendar(d).1)).collect();
         months.dedup();
         let statements = months.len() as u32;
