@@ -1606,7 +1606,7 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-075 `card-year export` quietly exports an older epoch when the newest image is damaged
 
 - Class: harness
-- Status: open
+- Status: fixed
 - Claim: every sentence that rests on an exported state of a finished run
 - Found by: a person flipping bits, revision `96926b4`
 - Reproduce: `card-year run --fixture short --dir d; card-year export d`, flip bit 0 of byte 5000 of `d/sp.a`,
@@ -1614,24 +1614,66 @@ that command and a line it printed; where none does, the reproduction says so.
 - What happened: expected, epoch 9 or a refusal. Observed, exit 0 and nothing on standard error; the line on standard output
   says epoch 8, and the correct `export.bin` of epoch 9 has been replaced
 - Root cause: B-027 in a third command: it takes the newest image that is valid, not the last epoch the run recorded.
-  NC-GYM-CARD-PROOF-009 permits it
-- Fix: none yet
-- Guard: none yet
+  NC-GYM-CARD-PROOF-009 permitted it. A second way: with the epoch id in the last line of `epochs.tsv` changed from 9 to 1
+  and the image of epoch 9 damaged, epoch 8 passed for the last
+- Fix: `aa7a6af`: `export` writes the last recorded state, or refuses with `CARD-E-NOT-LAST` (65) and leaves every file as
+  it was; `--epoch ID` takes an older image by name (NC-GYM-CARD-PROOF-009, 1000 to 1005, 1016, 1021). `d795b67`: a line
+  whose epoch id, offsets or root are not those of its own header is malformed for every reader (NC-GYM-CARD-PROOF-023,
+  1022)
+- Guard: `gym/card-year/tests/proof-core/files.rs`:
+  `export_refuses_an_image_that_is_not_the_last_recorded_state_and_leaves_the_earlier_export`,
+  `export_takes_the_image_of_the_greatest_line_wherever_it_stands_and_beside_an_unfinished_life_line`,
+  `export_refuses_a_malformed_line_and_passes_over_none`,
+  `a_line_whose_epoch_id_offsets_or_root_are_not_those_of_its_header_is_malformed`,
+  `a_line_that_differs_from_the_image_in_any_one_header_byte_is_not_its_line`,
+  `export_of_an_epoch_by_name_takes_that_image_whatever_is_recorded`
 
 ## B-076 `card-year export` destroys files that are not its own
 
 - Class: harness
-- Status: open
+- Status: mitigated (fixed for every name that the search of `--out` finds; open where a mount or a link of `/proc` makes the
+  text of a path lead elsewhere than the system goes, and for a run that neither path leads to, proof-design.md §13.2)
 - Claim: none
 - Found by: two people attacking from outside, revision `96926b4`
 - Reproduce: `card-year run --fixture short --dir d`, then each of: `echo x > notes.tmp; card-year export d --out notes`
   (`notes.tmp` is gone, exit 0); `mkdir y; card-year export d --out y` (74, and `y.tmp` stays); with a second finished run
   `e`, `card-year export d --out e/egress.bin; card-year run --dir e` (exit 0 twice, a wrong digest)
-- What happened: expected, a refusal or an untouched file
+  Ways that the first fix left open, each with `echo precious >` the named file first and `d` a finished run:
+  - a link in a directory of the run: `mkdir cold; ln -s ../../cold/f d/images/epoch-1.img; card-year export d --out cold/f`
+    (`d` run with `--keep-images 2`), and a link in a directory that a link of the run leads to;
+  - a run that the path enters and leaves by `..`: with that link in a second run `e`,
+    `card-year export d --out e/../cold/f`;
+  - a run in the place of another run's own directory: `mkdir o; cp d/ingress.manifest o/; cp -a d o/images`, then
+    `card-year export o/images --out o/images/epoch-1.img`;
+  - a link of the run to a directory that holds it: `mkdir s; cp -a d s/run; mkdir -p s/run/images s/run/sub`,
+    `ln -s ../../../s s/run/images/up`, then `card-year export s/run --out s/run/sub/kept`.
+
+  Still open, exit 0 and the file replaced: with `mkdir -p cold far/deep/d far/deep/cold` and
+  `ln -s ../../cold/f d/images/l`, in `unshare --user --map-root-user --mount sh`:
+  `mount --bind d far/deep/d; card-year export far/deep/d --out cold/f`. Without the mount,
+  `card-year export d --out cold/f` is refused. The same where `DIR` goes through `/proc`: with `mkdir -p c/run` and an
+  absolute link in `d/images` to `cold/f`, in another such namespace `mount --bind d c/run; echo $$ > pid; sleep 20`, and
+  outside it `card-year export "/proc/$(cat pid)/root$PWD/c/run" --out cold/f`
+- What happened: expected, a refusal or an untouched file. Observed, exit 0 and the file replaced, but for the 74 above
 - Root cause: the temporary file is named by adding `.tmp` to the target and is opened whether or not it exists; the target is
-  not looked at before
-- Fix: none yet
-- Guard: none yet
+  not looked at before. Then: only the names at the top of a run directory were followed, and only those of `DIR`
+- Fix: `aa7a6af`: a temporary file of its own, made only where nothing has the name and removed on failure; the target is
+  judged before anything is written (NC-GYM-CARD-PROOF-1006 to 1008, 1010, 1023). `d795b67`, `cb1bcd8`, `417abed`,
+  `6157d50`: `--out` refuses every name that `DIR`, or a run directory that the path of the file passes, reaches through
+  links and directories, and ends with 74 where it cannot see one (NC-GYM-CARD-PROOF-573, 1009, 1140 to 1142)
+- Guard: `gym/card-year/tests/proof-core/files.rs`:
+  `export_touches_no_file_but_its_target_and_leaves_nothing_after_a_refused_one`,
+  `the_temporary_file_takes_the_first_free_name_and_follows_no_link_there`,
+  `an_export_that_fails_at_any_step_leaves_no_temporary_file_and_the_earlier_target`,
+  `of_two_exports_to_one_file_at_once_the_last_rename_decides_and_the_file_is_whole`,
+  `export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one`,
+  `a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to`,
+  `export_replaces_no_name_that_a_run_reaches_through_links_and_directories_in_any_order`,
+  `export_judges_a_run_for_exactly_the_paths_that_the_system_looks_a_part_up_in_it_for`,
+  `export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name`,
+  `export_into_dir_is_refused_where_a_link_of_dir_leads_to_a_directory_that_holds_it`,
+  `export_ends_with_an_error_where_it_cannot_read_what_a_run_reaches`,
+  `export_knows_a_directory_again_at_another_path`
 
 ## B-077 A refused command leaves a directory, a lock file, a stream or empty sinks behind
 
@@ -1701,8 +1743,9 @@ that command and a line it printed; where none does, the reproduction says so.
 - Root cause: every file was opened by its name without a look at what stood there, and `digest.txt` was written in place.
 - Fix: `7e71dc5`, `9ea28e7`: before a lock is taken, every name that `run` will open is judged: a written file must be regular, no link and
   without a second name, else `CARD-E-FILE-KIND`. `digest.txt` is written beside itself and renamed. The rule holds for
-  `run` and `life`; a FIFO at a name that `check`, `report` or `compare` reads can still hold those. A file exchanged
-  between the look and the opening is not noticed.
+  `run` and `life`; a FIFO at the name of a savepoint file or a kept image can still hold `export`, `check`, `report`
+  and `compare`, and one at the name of a sink `compare` (B-103 for `epochs.tsv`). A file exchanged between the look and
+  the opening is not noticed.
 - Guard: `gym/card-year/tests/proof-core/directory.rs`:
   `a_file_that_run_writes_must_be_a_plain_file_or_nothing_is_touched`,
   `without_a_manifest_the_files_of_the_stream_to_be_made_are_judged_as_well`,
@@ -1748,8 +1791,12 @@ that command and a line it printed; where none does, the reproduction says so.
 - Root cause: Rust aborts the process when an allocation fails, and nothing asked for the memory in a way that can be refused.
 - Fix: at the same three places `check_limits` reserves a lower bound of what the run allocates with `Vec::try_reserve_exact`, gives it back, and refuses with `CARD-E-MEMORY`, exit 74, and the number of bytes. The bound is never above what a completing run allocates (held by a test over four settings). A run with more than the bound and less than its need still aborts (§13.2), also after `--fresh` has removed the old results. The first form of the check made some runs abort that had completed without it: it freed one block below 32 MiB, after which glibc keeps later large blocks on the heap (16 accounts, 4,095 approvals, one stage, `ulimit -v` 49000 and 50000: 134 instead of 0). The check reserves small blocks there, and in that world the exit codes equal those of the program without the check at every limit tried from 48000 to 53000 KiB, with one stage and with three.
 - Guard: `a_run_whose_memory_cannot_be_had_is_refused_with_the_bytes_it_needs_and_runs_once_the_limit_is_gone`, `the_sum_is_never_above_what_a_completed_run_has_allocated`, `the_check_does_not_change_how_the_allocator_gives_back_later_blocks`, `a_resume_is_checked_like_a_first_start_and_only_after_its_images_and_sinks` (`tests/limits.rs`)
-- Still open: an image file larger than memory still aborts `export`, `check` and `report` in the same way
-  (`truncate -s 2T D/sp.a; card-year export D`).
+- Image files: one larger than memory aborted `export`, `check`, `report` and `compare` in the same way
+  (`truncate -s 2T D/sp.a; card-year export D`). Since `aa7a6af` they check the header page first, take a file of another
+  length than it gives for no valid image, and ask for the memory in a way that can be refused (NC-GYM-CARD-PROOF-1018,
+  1019): `a_file_of_any_other_length_than_its_header_gives_is_no_image_and_is_not_read`,
+  `a_table_that_does_not_fit_in_memory_is_a_named_refusal_and_a_foreign_one_is_foreign_before_that`
+  (`tests/proof-core/files.rs`). `run` ends with 74 and `NC-E-IO`, and names the file
 
 ## B-083 A digit changed in the manifest before the first run gave the run another digest, and every check passed
 
@@ -1798,15 +1845,22 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-085 `card-year check` says "violations 0" about less than it was given
 
 - Class: harness
-- Status: open
+- Status: fixed
 - Claim: every sentence that rests on `card-year check` of a finished run
 - Found by: three people attacking from outside, revision `96926b4`
 - Reproduce: `card-year run --fixture hostile-short --dir d; rm d/dlq.bin; card-year check d`: exit 0, `violations 0`. The same
-  after `rm d/sp.a d/epochs.tsv` in a finished run of `short`, about epoch 8 of 9
+  after `rm d/sp.a d/epochs.tsv` in a finished run of `short`, about epoch 8 of 9; with the `epochs.tsv` of another run; and
+  with `d/sp.a` damaged and the last LF of `d/epochs.tsv` turned
 - What happened: expected, a refusal, or a last line that says what was judged
 - Root cause: the command judges one image and says nothing about the outputs or about a later epoch it cannot see
-- Fix: none yet
-- Guard: none yet
+- Fix: `aa7a6af`, `83a8301`, `d795b67`: `check` and `report` take the last recorded state or say why they cannot; `check`
+  requires both output files and ends with a line `judged` (NC-GYM-CARD-PROOF-1000, 1002, 1011 to 1015, 1021, 1022, 1024). A
+  last image that is gone together with every line of its epoch leaves no trace and is not noticed (proof-design.md §13.2)
+- Guard: `gym/card-year/tests/proof-check.rs`:
+  `check_and_report_refuse_an_image_that_nothing_shows_to_be_the_last_recorded_state`,
+  `check_judges_the_epoch_asked_for_whatever_is_recorded_and_says_which_state_it_judged`,
+  `check_requires_both_output_files_and_the_records_the_image_counts`;
+  `gym/card-year/tests/proof-core/files.rs`: `images_are_read_again_while_the_evidence_changes_and_five_times_at_most`
 
 ## B-086 `attack kills` failed on a loaded machine because a sound life took longer than 60 seconds
 
@@ -1871,15 +1925,16 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-089 `card-year report summary` ignores `--account`
 
 - Class: harness
-- Status: open
+- Status: fixed
 - Claim: none
 - Found by: a person attacking from outside, revision `96926b4`
 - Reproduce: `card-year run --fixture short --dir d; card-year report summary d --account 2`: exit 0 and the summary of all
   accounts, without a word
 - What happened: expected, a usage error that names the option
 - Root cause: options are parsed for all reports together and only some of them are read
-- Fix: none yet
-- Guard: none yet
+- Fix: `aa7a6af`: `--account` beside `summary` is a usage error that names the option (NC-GYM-CARD-PROOF-1020)
+- Guard: `gym/card-year/tests/proof-core/args.rs`:
+  `a_summary_of_one_account_is_refused_by_the_name_of_the_option_before_a_file_is_read`
 
 ## B-090 `attack sim` fails on a loaded machine because no record was handed out during any stall of one length
 
@@ -2055,7 +2110,7 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-098 `card-year export --out` writes over temporary files of its own run directory
 
 - Class: harness
-- Status: open
+- Status: fixed
 - Claim: `card-year export` writes no file that the design names for a run directory, except `export.bin`
   (NC-GYM-CARD-PROOF-573)
 - Found by: inspection of the merged tree by reading, then run at `f37b083`
@@ -2065,11 +2120,14 @@ that command and a line it printed; where none does, the reproduction says so.
 - What happened: expected, exit 64 and no file. Observed, exit 0 each time for `digest.txt.tmp`, `export.bin.tmp`,
   `ingress.bin.tmp` and `ingress.manifest.tmp`, and an export of 114,688 bytes written under the name. `--out d/digest.txt`
   and `--out d/life.lock` are refused with 64
-- Root cause: `OWN_FILES` in `gym/card-year/src/proof/export_cmd.rs` lacks these four names of proof design §2.1. The list
-  of names in `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name`, the test of the line, lacks
-  them too, and `life.lock`, so it passes
-- Fix: none yet
-- Guard: none yet
+- Root cause: `gym/card-year/src/proof/export_cmd.rs` had a list of its own of the files of a run directory, which lacked these
+  four names of proof design §2.1 when `run` began to write two of them. The list of names in
+  `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name`, the test of the line, lacked them too, and
+  `life.lock`, so it passed
+- Fix: `aa7a6af` for `export.bin.tmp`. `f29f73c` for the other three: the results are taken from the list that `--fresh`
+  removes, so a result added there is refused here (NC-GYM-CARD-PROOF-573, NC-GYM-CARD-PROOF-1009)
+- Guard: `gym/card-year/tests/proof-core/files.rs`:
+  `export_refuses_every_temporary_name_of_a_run_directory_whether_or_not_a_file_has_it`
 
 ## B-099 A kill run made in `killed/` stops every later kill run of the directory around it
 
@@ -2118,10 +2176,47 @@ that command and a line it printed; where none does, the reproduction says so.
 - Fix: none yet
 - Guard: none yet
 
+## B-102 An `export` that was killed inside `killed/` stops every later kill run of the directory around it
+
+- Class: harness
+- Status: open
+- Claim: none
+- Found by: trying the export's temporary file against the foreign-file check of a kill run, at `f29f73c`
+- Reproduce: `card-year run --fixture short --dir d --kill-seed 7 --kills 1`;
+  `card-year run --fixture short --dir d/kill-7-1/killed`;
+  `(ulimit -f 20; card-year export d/kill-7-1/killed)`, which the system ends in the middle of the file (153); then the
+  first command again
+- What happened: expected, the old directory removed and the kill run made. Observed, exit 65,
+  `CARD-E-FOREIGN-FILE: .../d/kill-7-1/killed/card-year-export-<pid>-0.tmp: no command of card-year makes this`, although
+  `card-year export` made it. Nothing is lost, and removing the file by hand lets the run go on
+- Root cause: `export` writes under a temporary name of its own (NC-GYM-CARD-PROOF-1006), which the names allowed in
+  `reference/` and `killed/` (NC-GYM-CARD-PROOF-998) leave out
+- Fix: none yet
+- Guard: none yet
+
+## B-103 `export` waits for ever on a FIFO named `epochs.tsv` and holds `command.lock`
+
+- Class: harness
+- Status: mitigated (fixed for `epochs.tsv`; open for `sp.a`, `sp.b`, the images in `images/` and the sinks of `compare`)
+- Claim: none; `run` refuses such a file (NC-GYM-CARD-PROOF-985)
+- Found by: inspection, by hand at `47d6d76`
+- Reproduce: `card-year run --fixture short --dir d; rm d/epochs.tsv; mkfifo d/epochs.tsv; timeout 5 card-year export d`;
+  the same with `check d`, `report summary d` and `compare d`. Still open: the same with `sp.a` in the place of
+  `epochs.tsv`, and `compare d` with `egress.bin` or `dlq.bin`
+- What happened: expected, a refusal that names the file. Observed, 124 from `timeout` for each of the four commands;
+  meanwhile `export` and `compare` hold `command.lock`, so every other command that takes it is refused with 75. Nothing is
+  lost, and ending the command frees the directory
+- Root cause: only `run` and `life` look at what stands at a name before they open it. The open of a FIFO waits for a writer
+- Fix: `1898012`: every command that reads `epochs.tsv` looks at it first and refuses what is no regular file with
+  `CARD-E-FILE-KIND` (65), links followed (NC-GYM-CARD-PROOF-1155). The files of images are not looked at
+- Guard: `gym/card-year/tests/proof-core/pipeline.rs`:
+  `an_epochs_file_that_is_no_regular_file_is_refused_unopened_by_every_command_that_reads_it`
+
 ## Surviving mutants
 
 None of the suite's mutants survives. The run of `card-year attack mutants` at `8bbba11`, over the mutants of both rules
-versions, ended with 52 killed, 0 survived and 0 broken. An earlier run, over the 28 mutants the list held then, killed
+versions, ended with 52 killed, 0 survived and 0 broken. Two runs of the same 52 at `e95ce4820f36`, one at `--scale release`
+and one at `--scale fast`, ended in the same way (`RESULTS.md`). An earlier run, over the 28 mutants the list held then, killed
 28 of 28. Two mutants of the settlement, M-SETTLE-ORDER and M-SETTLE-MEMORY, had to follow the settlement index, which
 changed the code they are planted in; `8bbba11` holds them in their new form.
 

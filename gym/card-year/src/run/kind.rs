@@ -43,6 +43,15 @@ pub(crate) fn input(path: &Path) -> Result<(), NcError> {
     }
 }
 
+/// Whether there is a file to read: regular once links are followed, under any number of names. A link that leads nowhere is none.
+pub(crate) fn readable(path: &Path) -> Result<bool, NcError> {
+    match std::fs::metadata(path) {
+        Ok(found) => require_file(path, &found).map(|()| true),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(NcError::io(path.display(), e)),
+    }
+}
+
 /// A regular file that is not reached through a link, or nothing.
 pub(crate) fn unlinked(path: &Path) -> Result<Option<Metadata>, NcError> {
     let found = entry(path)?;

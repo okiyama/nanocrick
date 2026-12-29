@@ -23,10 +23,12 @@ pub enum Command {
     },
     /// `run`.
     Run(RunArgs),
-    /// `export DIR [--out FILE]`.
+    /// `export DIR [--epoch ID] [--out FILE]`.
     Export {
         /// The run directory.
         dir: PathBuf,
+        /// `--epoch ID`; `None` is the last recorded state.
+        epoch: Option<u64>,
         /// `None`: `DIR/export.bin`.
         out: Option<PathBuf>,
     },
@@ -135,7 +137,7 @@ pub struct RunArgs {
 /// `DIR` or `IMAGE --manifest FILE`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ImageSource {
-    /// A run directory: its newest valid image.
+    /// A run directory: its last recorded state, or a refusal.
     Dir(PathBuf),
     /// An image or export outside a run directory.
     Image {
@@ -173,6 +175,8 @@ pub struct ReportArgs {
 pub struct CheckArgs {
     /// What to check.
     pub source: ImageSource,
+    /// `--epoch ID` of a run directory; `None` is the last recorded state.
+    pub epoch: Option<u64>,
     /// `--previous IMAGE`.
     pub previous: Option<PathBuf>,
 }

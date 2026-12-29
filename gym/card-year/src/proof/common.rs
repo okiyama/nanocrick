@@ -47,6 +47,8 @@ pub mod code {
     pub const IMAGES_LOST: &str = "CARD-E-IMAGES-LOST";
     /// `--fresh` would have to remove something no command of this program makes; exit 65.
     pub const FOREIGN_FILE: &str = "CARD-E-FOREIGN-FILE";
+    /// Of `export`, `check` and `report`: the newest valid image is not shown to be the last recorded state; exit 65.
+    pub const NOT_LAST: &str = "CARD-E-NOT-LAST";
 }
 
 impl std::fmt::Display for ProofError {

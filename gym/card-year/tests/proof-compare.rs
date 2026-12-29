@@ -325,13 +325,18 @@ fn a_header_changed_in_a_resealed_image_or_in_epochs_tsv_is_reported_by_epoch_an
     let dir = finished("header-line", "short");
     let path = dir.join("epochs.tsv");
     let zeroed = |l: &str| match l.rsplit_once('\t') {
-        Some((rest, _)) if l.starts_with("epoch") => format!("{rest}\t{}\n", "0".repeat(256)),
+        // The magic, which no other field of the line repeats.
+        Some((rest, header)) if l.starts_with("epoch") => format!("{rest}\t{}{}\n", "0".repeat(16), &header[16..]),
         _ => format!("{l}\n"),
     };
-    let lines: String = std::fs::read_to_string(&path).unwrap().lines().map(zeroed).collect();
-    std::fs::write(&path, lines).unwrap();
+    let whole = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, whole.lines().map(zeroed).collect::<String>()).unwrap();
     let e = compare_epochs(&dir, "all");
     assert!(e.code == 1 && e.text.contains("epoch 1: magic"), "{}: {}", e.code, e.text);
+    // A line that disagrees with its own header is evidence of nothing.
+    std::fs::write(&path, whole.replace("epoch\tclosed\t0\t9\t", "epoch\tclosed\t0\t1\t")).unwrap();
+    let e = compare_epochs(&dir, "8");
+    assert!(e.code == 65 && e.text.contains("CARD-E-EVIDENCE"), "{}: {}", e.code, e.text);
 }
 
 // @spec NC-GYM-CARD-PROOF-733, NC-GYM-CARD-PROOF-734

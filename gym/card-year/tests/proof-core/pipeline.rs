@@ -1,6 +1,7 @@
 // lane: proof-core
 //! The binary over whole streams. Every test here waits for the sibling lanes. The streams are the fixtures
 //! `short` (9 epochs, well formed) and `hostile-short`; each is made and run once and copied for every test.
+use crate::directory::append;
 use crate::support::*;
 use nanocrick::abi::{record_crc32, status};
 use nanocrick::{savepoint, StateTable, WireRecord};
@@ -789,6 +790,7 @@ fn a_refused_run_names_its_reason_last_and_leaves_every_file_as_it_was() {
         (SHORT, |d| lose(d, &["ingress.manifest", "sp.a", "sp.b"]), "run --dir {} --fixture short", 65, &["CARD-E-STREAM-LOST"]),
         (SHORT, |d| lose(d, &["ingress.manifest", "sp.a", "epochs.tsv"]), "run --dir {} --fixture short", 65, &["CARD-E-STREAM-LOST"]),
         (SHORT, |d| std::fs::write(d.join("epochs.tsv"), "format 2\n").unwrap(), "run --dir {}", 65, &["CARD-E-EVIDENCE"]),
+        (SHORT, |d| std::fs::write(d.join("epochs.tsv"), text(d.join("epochs.tsv")).replace("epoch\tclosed\t0\t9\t", "epoch\tclosed\t0\t1\t")).unwrap(), "run --dir {}", 65, &["CARD-E-EVIDENCE"]),
         (SHORT, |d| lose(d, &["sp.a", "sp.b"]), "run --dir {}", 65, &["CARD-E-IMAGES-LOST", "sp.a", "sp.b", "card-year run --fresh"]),
         (SHORT, |d| flip(d.join("ingress.bin"), 200), "run --dir {}", 65, &["CARD-E-INGRESS-MISMATCH"]),
         (SHORT, |d| lose(d, &["ingress.bin"]), "run --dir {}", 66, &["NC-E-INPUT-MISSING"]),
@@ -888,6 +890,44 @@ fn report_check_and_compare_refuse_the_image_of_another_run_in_a_run_directory()
         let e = on_dir(&dir, line);
         assert_eq!(e.code, Some(65), "`{line}`: {e:?}");
         assert!(e.last_error_line().contains("CARD-E-IMAGE-FOREIGN"), "`{line}`: {e:?}");
+    }
+    // One foreign image beside the last recorded one: known by its run tag, or, of a later epoch, by its slot count.
+    let run = &finished(SHORT).0;
+    let [_, older] = newer_and_older(run);
+    let foreign = [("sp.a", read(finished(HOSTILE).0.join("sp.a"))), ("sp.b", read(finished(HOSTILE).0.join("sp.b"))), ("slot count", plain_image(40))];
+    for (what, image) in foreign {
+        let dir = copy(run, "one-foreign-image");
+        std::fs::write(dir.join(older), image).unwrap();
+        for line in ["report summary {}", "report statements {}", "check {}", "check {} --epoch 9"] {
+            let e = on_dir(&dir, line);
+            assert_eq!(e.code, Some(65), "{what}, `{line}`: {e:?}");
+            assert!(e.last_error_line().contains("CARD-E-IMAGE-FOREIGN"), "{what}, `{line}`: {e:?}");
+        }
+    }
+}
+
+// The command stands between its first reading of `epochs.tsv` and the older image while the run records epoch 9.
+// @spec NC-GYM-CARD-PROOF-1024
+#[test]
+fn a_command_beside_a_run_that_records_an_epoch_meanwhile_reads_the_images_again() {
+    let run = &finished(SHORT).0;
+    let [_, older] = newer_and_older(run);
+    for line in ["export {}", "check {}", "report summary {}"] {
+        let dir = copy(run, "recorded-meanwhile");
+        let whole = text(dir.join("epochs.tsv"));
+        let earlier: String = whole.split_inclusive('\n').filter(|l| !(l.starts_with("epoch\t") && l.split('\t').nth(3) == Some("9"))).collect();
+        assert_ne!(earlier, whole);
+        std::fs::write(dir.join("epochs.tsv"), earlier).unwrap();
+        std::fs::remove_file(dir.join(older)).unwrap();
+        mkfifo(&dir.join(older));
+        let args: Vec<String> = line.split(' ').map(|a| a.replace("{}", dir.to_str().unwrap())).collect();
+        let stopped = Stopped::at_fifo(Command::new(EXE).args(&args), &dir.join(older), true);
+        std::fs::write(dir.join("epochs.tsv"), &whole).unwrap();
+        std::fs::copy(run.join(older), dir.join("whole")).unwrap();
+        std::fs::rename(dir.join("whole"), dir.join(older)).unwrap();
+        let e = stopped.go_on();
+        assert_eq!(e.code, Some(0), "`{line}`: {e:?}");
+        assert!(!e.out.contains("epoch 8") && !e.out.contains("no valid image") && !e.out.contains("not a valid"), "`{line}`: {e:?}");
     }
 }
 
@@ -997,6 +1037,198 @@ fn a_report_of_a_sound_run_holds_nothing_but_the_report_of_its_newest_image() {
         }
         let _ = std::fs::remove_file(dir.join(older));
     }
+}
+
+/// Lines to append to a sound `epochs.tsv` and the code name with which they are refused.
+const MARKED: [(&[u8], &str); 5] = [
+    (b"changed\n", "CARD-E-CHANGED"),
+    (b"nonsense\n", "CARD-E-EVIDENCE"),
+    // The one that stands first decides, but what is no text is malformed wherever it stands.
+    (b"changed\nnonsense\n", "CARD-E-CHANGED"),
+    (b"nonsense\nchanged\n", "CARD-E-EVIDENCE"),
+    (b"changed\n\xff\n", "CARD-E-EVIDENCE"),
+];
+
+const SPEAKERS: [&str; 3] = ["export {}", "check {}", "report summary {}"];
+
+/// Runs a command that has to end with `code` and, when it refuses, with `word` and every file as it was.
+fn ends(dir: &Path, line: &str, code: i32, word: &str, case: &str) {
+    let before = tree_but_locks(dir);
+    let e = on_dir(dir, line);
+    assert_eq!(e.code, Some(code), "{case}, `{line}`: {e:?}");
+    if code > 1 {
+        assert!(e.last_error_line().contains(word), "{case}, `{line}`: {e:?}");
+        assert!(tree_but_locks(dir) == before, "{case}, `{line}`: a file was created, changed or removed");
+    }
+}
+
+// Whatever `epochs.tsv` holds, a command that has no image to speak of says that.
+// @spec NC-GYM-CARD-PROOF-417, NC-GYM-CARD-PROOF-418, NC-GYM-CARD-PROOF-994, NC-GYM-CARD-PROOF-1016, NC-GYM-CARD-PROOF-1022, NC-GYM-CARD-PROOF-1154
+#[test]
+fn a_directory_without_one_newest_valid_image_is_refused_alike_by_export_check_and_report() {
+    let run = &finished(SHORT).0;
+    let damages: [(&str, Prepare, i32, &str); 3] = [
+        ("no image", |d| lose(d, &["sp.a", "sp.b"]), 66, "NC-E-INPUT-MISSING"),
+        ("none valid", |d| ["sp.a", "sp.b"].iter().for_each(|f| std::fs::write(d.join(f), b"").unwrap()), 65, "NC-E-SAVEPOINT-INVALID"),
+        ("one epoch twice", |d| std::fs::copy(d.join("sp.a"), d.join("sp.b")).map(|_| ()).unwrap(), 70, "NC-E-INVARIANT"),
+    ];
+    for (name, damage, code, word) in damages {
+        for (marks, _) in [(&b""[..], "")].into_iter().chain(MARKED) {
+            let dir = copy(run, "no-newest");
+            damage(&dir);
+            append(dir.join("epochs.tsv"), marks);
+            for line in SPEAKERS {
+                ends(&dir, line, code, word, &format!("{name}, {}", marks.escape_ascii()));
+            }
+        }
+    }
+}
+
+// The other steps of the order: each state is one the commands refuse, or answer with exit 1 or 0, when `epochs.tsv` is sound.
+// @spec NC-GYM-CARD-PROOF-009, NC-GYM-CARD-PROOF-536, NC-GYM-CARD-PROOF-537, NC-GYM-CARD-PROOF-721, NC-GYM-CARD-PROOF-743, NC-GYM-CARD-PROOF-745, NC-GYM-CARD-PROOF-746
+// @spec NC-GYM-CARD-PROOF-994, NC-GYM-CARD-PROOF-1001, NC-GYM-CARD-PROOF-1011, NC-GYM-CARD-PROOF-1014, NC-GYM-CARD-PROOF-1016, NC-GYM-CARD-PROOF-1022, NC-GYM-CARD-PROOF-1154
+#[test]
+fn export_check_and_report_make_the_first_refusal_of_one_order() {
+    let run = &finished(SHORT).0;
+    let foreign = |d: &Path, from: [&str; 2]| ["sp.a", "sp.b"].iter().zip(from).for_each(|(to, from)| std::fs::copy(finished(HOSTILE).0.join(from), d.join(to)).map(|_| ()).unwrap());
+    // How a directory with a sound `epochs.tsv` answers each command, and whether that comes before the lines of `epochs.tsv`.
+    type Answer = (i32, &'static str, bool);
+    const DONE: Answer = (0, "", false);
+    const OLDER: Answer = (1, "", false);
+    const FOREIGN: Answer = (65, "CARD-E-IMAGE-FOREIGN", true);
+    const NOT_LAST: Answer = (65, "CARD-E-NOT-LAST", false);
+    type Change<'a> = &'a dyn Fn(&Path);
+    let states: [(&str, Change<'_>, [Answer; 3]); 9] = [
+        ("sound", &|_| (), [DONE; 3]),
+        ("the older file damaged", &|d| std::fs::write(d.join(newer_and_older(run)[1]), b"").unwrap(), [DONE; 3]),
+        ("an older image alone", &|d| lose(d, &newer_and_older(run)[..1]), [NOT_LAST, OLDER, OLDER]),
+        ("images of another run", &|d| foreign(d, ["sp.a", "sp.b"]), [NOT_LAST, FOREIGN, FOREIGN]),
+        (
+            "an image of another run and one that cannot be read",
+            &|d| {
+                foreign(d, ["sp.a", "sp.b"]);
+                lose(d, &["sp.b"]);
+                std::fs::create_dir(d.join("sp.b")).unwrap();
+            },
+            [(74, "NC-E-IO", true); 3],
+        ),
+        ("one epoch of another run twice", &|d| foreign(d, ["sp.a", "sp.a"]), [(70, "NC-E-INVARIANT", true), FOREIGN, FOREIGN]),
+        // By its header the file is known as foreign before its slots are looked at.
+        (
+            "a damaged file with the header of another world alone",
+            &|d| {
+                lose(d, &["sp.a", "sp.b"]);
+                std::fs::write(d.join("sp.a"), plain_image(40)).unwrap();
+                flip(d.join("sp.a"), 4_096 + 70);
+            },
+            [(65, "NC-E-SAVEPOINT-INVALID", true), FOREIGN, FOREIGN],
+        ),
+        ("no dead letters", &|d| lose(d, &["dlq.bin"]), [DONE, (66, "dlq.bin", false), DONE]),
+        ("an older image and no egress", &|d| lose(d, &[newer_and_older(run)[0], "egress.bin"]), [NOT_LAST, (66, "egress.bin", false), OLDER]),
+    ];
+    for (state, change, answers) in states {
+        for (marks, mark) in [(&b""[..], "")].into_iter().chain(MARKED) {
+            let dir = copy(run, "order-of-refusals");
+            change(&dir);
+            append(dir.join("epochs.tsv"), marks);
+            for (line, (code, word, first)) in SPEAKERS.into_iter().zip(answers) {
+                let (code, word) = if mark.is_empty() || first { (code, word) } else { (65, mark) };
+                ends(&dir, line, code, word, &format!("{state}, {}", marks.escape_ascii()));
+            }
+        }
+    }
+}
+
+// The command waits at the FIFO in the place of `sp.b` until the test has opened it, and reads its end once the test has
+// closed it; in between `epochs.tsv` gets one more sound line, in every try. The other image is of another run.
+// @spec NC-GYM-CARD-PROOF-1024, NC-GYM-CARD-PROOF-1154
+#[test]
+fn a_run_that_keeps_working_is_said_before_what_is_wrong_with_its_images() {
+    use std::os::unix::fs::OpenOptionsExt;
+    const O_NONBLOCK: i32 = 0o4000;
+    for line in SPEAKERS {
+        let dir = copy(&finished(SHORT).0, "keeps-working");
+        std::fs::copy(finished(HOSTILE).0.join("sp.a"), dir.join("sp.a")).unwrap();
+        lose(&dir, &["sp.b"]);
+        mkfifo(&dir.join("sp.b"));
+        let args: Vec<String> = line.split(' ').map(|a| a.replace("{}", dir.to_str().unwrap())).collect();
+        let mut child = Command::new(EXE).args(&args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().unwrap();
+        for _ in 0..60_000 {
+            if child.try_wait().unwrap().is_some() {
+                break;
+            }
+            // Fails while nobody reads.
+            if let Ok(end) = std::fs::File::options().write(true).custom_flags(O_NONBLOCK).open(dir.join("sp.b")) {
+                append(dir.join("epochs.tsv"), b"life\t1\t9\t1\n");
+                drop(end);
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let _ = child.kill();
+        let o = child.wait_with_output().unwrap();
+        let err = String::from_utf8(o.stderr).unwrap();
+        assert!(o.status.code() == Some(75) && err.contains("CARD-E-LOCKED"), "`{line}`: {:?} {err}", o.status);
+    }
+}
+
+// The open of a FIFO waits for a writer, so a command that opened it would not end; it is killed after a time.
+// @spec NC-GYM-CARD-PROOF-1154, NC-GYM-CARD-PROOF-1155
+#[test]
+fn an_epochs_file_that_is_no_regular_file_is_refused_unopened_by_every_command_that_reads_it() {
+    let run = &finished(SHORT).0;
+    let end = |dir: &Path, line: &str| {
+        let args: Vec<String> = line.split(' ').map(|a| a.replace("{}", dir.to_str().unwrap())).collect();
+        let mut child = Command::new(EXE).args(&args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().unwrap();
+        for _ in 0..2_000 {
+            if child.try_wait().unwrap().is_some() {
+                let o = child.wait_with_output().unwrap();
+                return (o.status.code(), String::from_utf8(o.stderr).unwrap());
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        child.kill().unwrap();
+        child.wait().unwrap();
+        (None, "it did not end".into())
+    };
+    let mut wrong = vec![];
+    let kinds: [(&str, Prepare, i32, &str); 5] = [
+        ("a FIFO", |p| mkfifo(p), 65, "CARD-E-FILE-KIND"),
+        ("a link to a FIFO", |p| { mkfifo(&p.with_file_name("pipe")); std::os::unix::fs::symlink("pipe", p).unwrap() }, 65, "CARD-E-FILE-KIND"),
+        ("a link to a character device", |p| std::os::unix::fs::symlink("/dev/null", p).unwrap(), 65, "CARD-E-FILE-KIND"),
+        ("a directory", |p| std::fs::create_dir(p).unwrap(), 74, "NC-E-IO"),
+        // What only reads the file may find it under another name.
+        ("a link to the file", |p| { std::fs::write(p.with_file_name("elsewhere"), read(finished(SHORT).0.join("epochs.tsv"))).unwrap(); std::os::unix::fs::symlink("elsewhere", p).unwrap() }, 0, ""),
+    ];
+    for (kind, put, code, word) in kinds {
+        for images in [true, false] {
+            let dir = copy(run, "epochs-kind");
+            lose(&dir, &["epochs.tsv"]);
+            put(&dir.join("epochs.tsv"));
+            if !images {
+                lose(&dir, &["sp.a", "sp.b"]);
+            }
+            for line in SPEAKERS {
+                let (code, word) = if images { (code, word) } else { (66, "no savepoint image") };
+                let (found, err) = end(&dir, line);
+                if found != Some(code) || !err.contains(word) || (images && code > 1 && !err.contains("epochs.tsv")) {
+                    wrong.push(format!("{kind}, images {images}, `{line}`: {found:?} {err}"));
+                }
+            }
+            if images || code > 1 {
+                let (found, err) = end(&dir, "compare {}");
+                if found != Some(code) || !err.contains(word) {
+                    wrong.push(format!("{kind}, images {images}, `compare`: {found:?} {err}"));
+                }
+            }
+            for line in ["export {} --epoch 9", "check {} --epoch 9"].into_iter().filter(|_| images) {
+                let (found, err) = end(&dir, line);
+                if found != Some(0) {
+                    wrong.push(format!("{kind}, `{line}`: {found:?} {err}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 // The pipeline's own lock: a run beside another one that holds it.
@@ -1289,6 +1521,9 @@ fn a_second_line_with_another_state_root_fails_the_next_run() {
     let agreeing = line.join("\t");
     let root = &line[7];
     line[7] = format!("{}{}", if root.starts_with('0') { '1' } else { '0' }, &root[1..]);
+    // The header of the line holds the same root, at byte 64.
+    let root = line[7].clone();
+    line[8].replace_range(128..192, &root);
     let append = |l: &str| std::fs::write(dir.join("epochs.tsv"), text(dir.join("epochs.tsv")) + l + "\n").unwrap();
     append(&agreeing);
     assert_eq!(on_dir(&dir, "run --dir {}").code, Some(0), "a second line that agrees is no failure");

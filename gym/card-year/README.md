@@ -40,13 +40,14 @@ The digest is the same. The survivor is the savepoint epoch the next process res
 
 What a run survives is the death of its process, not a loss of power (B-072, B-095): the same command given again resumes and ends in the same digest. That holds for `kill -9`, and also when the process ends itself or the system ends it. A file-size limit (`ulimit -f`) ends it with the signal SIGXFSZ, which is a kill like any other. Before it begins, a run asks for the threads and for the least memory it will need, and is refused with exit code 74 and the name `CARD-E-THREADS` or `CARD-E-MEMORY` when it cannot have them. Memory that runs out later still aborts the process. A resumed run needs room on the disk for a third savepoint image, as large as `sp.a`, while it makes its first commit; without it the run ends with exit code 74 and `NC-E-IO`, and both savepoints stay as they were. A command whose standard output cannot be written ends with 74 before it works; one started with standard output closed (`>&-`) cannot tell and prints nothing.
 
-**3. Ask whether the result is right.** `check` evaluates the account invariants on the last committed state. `compare` holds the run against the independent oracle: every slot at every savepoint, and both output files. `check` judges one savepoint, the newest valid one it finds: it does not say so when the dead-letter file or a later savepoint is missing (B-085).
+**3. Ask whether the result is right.** `check` evaluates the account invariants on the last committed state. `compare` holds the run against the independent oracle: every slot at every savepoint, and both output files. `check` judges one savepoint, the last one that the run recorded, and its last line says which that is. It does not pass when that savepoint is damaged or missing, or when an output file is missing; only when the savepoint is gone together with every line that recorded it does it judge the one before and call it the last.
 
 ```console
 $ cargo run --release -p nc-gym-card --bin card-year -- check target/card-year/demo
 …
 barriers   32 clean, 0 not
 violations 0
+judged     the state at epoch 32, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
 $ cargo run --release -p nc-gym-card --bin card-year -- compare target/card-year/demo --epochs all
 epochs compared: 32   (1, 2, 3, …, 32)
 egress and dead letters are equal over their whole length
@@ -152,9 +153,9 @@ The bare engine also accepts a swapped stream, two processes on one directory, l
 - **B-013, B-074, B-093**: a run directory is safe only while no other program changes it. Most changes are found; an exchange during the start checks, bytes altered without a change of length, and a cut at one particular moment are not, and the digest printed with exit 0 can then be wrong.
 - **B-021**: a program that calls `start` without the expected counts gets weaker checks than `card-year run`.
 - **B-080, B-081, B-082**: a closed standard output is not reported, and a thread or memory refused after the first check still ends the process with a panic or an abort.
-- **B-075, B-076, B-098**: `export` takes an older savepoint without a word when the newest is damaged, and can overwrite files that are not its own, among them four temporary files of the run directory it reads.
-- **B-085, B-089**: `check` does not say what it did not judge, and `report summary` ignores `--account`.
-- **B-099, B-100**: a kill run made by hand inside the `killed/` directory of another one stops the outer one from being repeated, with exit 65, until it is removed; and a kill run given a time limit it cannot read exits 64 only after it has written files.
+- **B-076**: `export --out` refuses the files of the run directories it knows of, but not in every case. It can still overwrite one where a mount, or a link of `/proc`, makes a path lead elsewhere than its text says, and one of a run directory that neither the exported directory's path nor the file's leads to.
+- **B-099, B-100, B-102**: a kill run made by hand inside the `killed/` directory of another one, or the temporary file of an `export` killed there, stops the outer one from being repeated, with exit 65, until it is removed; and a kill run given a time limit it cannot read exits 64 only after it has written files.
+- **B-103**: a FIFO in the place of a savepoint file or a kept image makes each of `export`, `check`, `report` and `compare` that reads the file wait for ever, and one in the place of an output file `compare`. `run` refuses such files, and every command that reads `epochs.tsv` refuses one of that name.
 - **B-037**: a wrong count of one kind in a manifest, under a recomputed identity, passes `check-stream`.
 
 **In the suites and the oracle**
