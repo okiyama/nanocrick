@@ -7,6 +7,10 @@
 
 use super::payments::assert_holds;
 use super::*;
+use nc_gym_card::proof::fixtures::fixture;
+use nc_gym_card::run::{assemble, Options, Seams, Topology};
+use nc_gym_card::world::{self, params::LateFeeParams, params::PaymentParams, params::Rules};
+use std::path::Path;
 
 const LIMIT: u32 = 1_000_000;
 const FIRST: u32 = 3_000;
@@ -290,6 +294,46 @@ fn f22_a_repeat_amount_below_the_first_is_charged_as_given_and_amounts_of_0_char
     p.ends(0, &[F0_S0, ([600_000, 0, 0, 0, 4_100, 604_100, 10_141, 1], S1_DAYS)], [1, 3_000, 607_100, 392_900]);
     let p = Case { amounts: (0, 0), ..case(60, 600_000) }.played();
     p.ends(0, &[F0_S0, ([600_000, 0, 0, 0, 0, 600_000, 6_000, 1], S1_DAYS)], [1, 0, 600_000, 400_000]);
+}
+
+/// F0 to its end by the pipeline of `assemble`, whose constants come from a manifest.
+// @spec NC-GYM-CARD-ENGINE-RUN-200
+#[test]
+fn assemble_hands_the_amounts_of_the_manifest_to_settlement_each_in_its_place() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("settle-fees");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut manifest = world::generate(&fixture("golden").expect("a fixture").params, &dir).expect("a manifest");
+    let c = case(60, 600_000);
+    let p = &mut manifest.params;
+    (p.accounts, p.start_date, p.end_date, p.approvals_per_account, p.issuers) = (2, c.start, c.start + c.days - 1, 4, 4);
+    for (late_fee_first, late_fee_repeat, balance) in [(3_000, 4_100, 607_100), (4_100, 3_000, 607_100), (0, 4_100, 600_000), (65_535, 1, 606_001)] {
+        manifest.params.rules = Rules::V3(PaymentParams::default(), LateFeeParams { late_fee_first, late_fee_repeat });
+        let r = c.run();
+        let (records, epochs) = c.records(&r);
+        let sim = SimWorld::new();
+        sim.begin_run(epochs, r.table.slot_count());
+        let seams = Seams {
+            source: SimSource::new(&sim, records.into()),
+            egress: SimSink::new(&sim, SinkKind::Egress),
+            dlq: SimSink::new(&sim, SinkKind::Dlq),
+            storage: SimStorage::new(&sim),
+        };
+        let table = Arc::new(Mutex::new(Vec::new()));
+        let seen = table.clone();
+        let wrap = |mut settlement: Settlement| {
+            Ok(move |id: u64, ts: u64, table: &StateTable| {
+                settlement.on_tick(id, ts, table);
+                *seen.lock().unwrap() = table.as_bytes().to_vec();
+            })
+        };
+        assemble(&manifest, &Options { topology: Topology::default(), stop_at_epoch: None }, Path::new("/settle-fees/sp"), seams, wrap).unwrap().run().unwrap();
+        // The first amount on S1, the repeat amount in the ledger; each at most the minimum missed, 6,000 for S0.
+        let (l, s1, first) = (r.ledger(0), r.statement(0, 1), late_fee_first.min(6_000));
+        let last = if first == 0 { 0 } else { late_fee_repeat };
+        let table = table.lock().unwrap();
+        assert_holds(&r, &table, &[(s1, "late_fee", first.into()), (l, "cycle_late_fee", last.into()), (l, "posted_balance", balance)]);
+    }
 }
 
 /// S0 of the cases that begin with 30,000 cents.
