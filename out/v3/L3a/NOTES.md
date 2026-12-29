@@ -1,6 +1,6 @@
 # Lane L3a, the oracle at rules version 3: notes
 
-Worktree `/home/julian/Projects/nanocrick-v3-oracle`, branch `cc/v3-oracle`, base `17de83e3`. Only `gym/card-year/oracle/**` is edited.
+Worktree `/home/julian/Projects/nanocrick-v3-oracle`, branch `cc/v3-oracle`, base `17de83e3`, with `cc/v3` at `01bd6217` merged in. Only `gym/card-year/oracle/**` is edited. SETTLE-092 no longer names `payment_next`; the tests that hold that field across a step now cite SETTLE-063 for it, and no expected value changed.
 
 ## Findings against the text, and the readings taken
 

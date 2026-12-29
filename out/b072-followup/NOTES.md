@@ -47,3 +47,5 @@ BREAKS.md`, and passes it. So the subject loses at exactly the calls the older e
 - New line 1161: the second run reaches the end of the stream over five commits or more. Without it a shorter stream would
   make the third case pass on the third commit alone.
 - The plants E09, J11 and J02 were built in a clone in the scratch directory; outcomes in `plants-round2.log`.
+- Final round at `6c4f36f7` (04:54 to 05:11, no suspend): `final/`; the logs of the earlier head are in `final-at-9889cea3/`.
+  `sim`, `power`, `kills` and `barriers` were not run again: neither they nor the engine changed after `9889cea3`.

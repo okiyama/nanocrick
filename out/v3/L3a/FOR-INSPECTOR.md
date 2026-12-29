@@ -1,6 +1,6 @@
 # For the inspector of lane L3a (the oracle)
 
-Branch `cc/v3-oracle`, base `17de83e3`, worktree `/home/julian/Projects/nanocrick-v3-oracle`. Only `gym/card-year/oracle/**` differs.
+Branch `cc/v3-oracle`, base `17de83e3` (`cc/v3` at `01bd6217` merged in), worktree `/home/julian/Projects/nanocrick-v3-oracle`. Only `gym/card-year/oracle/**` differs.
 
 ## What changed
 

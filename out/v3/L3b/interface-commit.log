@@ -1,0 +1,1536 @@
+Tue Dec 29 05:15:39 AM EST 2026
+     Running tests/wire.rs (x)
+
+running 85 tests
+test a_built_payment_passes_the_engines_host_checks ... ok
+test a_number_of_days_outside_1_to_3660_is_refused_and_both_ends_are_accepted ... ok
+test a_number_of_issuers_outside_1_to_65535_is_refused_and_both_ends_are_accepted ... ok
+test a_number_of_approvals_outside_1_to_65535_is_refused_and_both_ends_are_accepted ... ok
+test a_48_bit_load_or_store_touches_its_six_bytes_and_no_other_wherever_they_start ... ok
+test a_description_is_one_line_and_names_kind_and_amount_of_any_record ... ok
+test a_leg_is_read_from_any_bytes_with_its_amount_as_the_integer_the_record_holds ... ok
+test a_payment_is_built_with_every_byte_at_its_place ... ok
+test a_ledger_slot_of_version_2_is_laid_out_as_the_rules_say ... ok
+test a_ledger_slot_of_version_3_is_laid_out_as_the_rules_say ... FAILED
+test a_byte_of_a_slot_is_named_by_its_field_or_as_reserved ... FAILED
+test a_ledger_slot_is_laid_out_as_the_rules_say ... ok
+test a_field_is_found_by_name_read_with_its_sign_and_written_at_its_width ... FAILED
+test a_posted_balance_below_zero_is_read_back_with_its_sign ... ok
+test a_payment_is_described_with_its_amount_slots_and_number_and_at_version_1_as_an_unknown_code ... FAILED
+test a_record_is_classed_by_its_status_then_by_its_code_whatever_its_crc ... ok
+test a_run_tag_of_zero_is_refused_and_every_other_kind_of_value_is_accepted ... ok
+test a_repeated_late_fee_is_looked_for_in_six_statements ... ok
+test a_record_of_code_5_is_classed_by_its_status_first_and_by_the_rules_version_then ... FAILED
+test a_slot_count_that_would_wrap_to_a_small_number_is_refused ... ok
+test a_slot_is_in_the_block_of_its_own_account_and_of_no_other ... ok
+test a_start_day_outside_1_to_60000_is_refused_and_both_ends_are_accepted ... ok
+test a_record_is_sealed_when_bit_0_of_the_flags_is_set_and_the_crc_matches ... ok
+test a_stored_second_counts_whole_seconds_from_the_day_before_the_range ... ok
+test accounts_go_round_the_issuers_starting_at_1 ... ok
+test a_rules_version_of_1_to_3_is_accepted_and_every_other_is_refused ... ok
+test an_account_opening_is_built_with_every_byte_at_its_place ... ok
+test at_version_3_a_late_fee_amount_above_65535_is_refused_by_its_name ... FAILED
+test at_versions_1_and_2_any_late_fee_amounts_are_accepted_and_no_late_fee_exists ... FAILED
+test code_5_is_a_payment_at_versions_2_and_3_and_no_kind_at_any_other ... FAILED
+test counting_months_never_panics ... ok
+test a_small_table_holds_world_auth_ledger_statement_and_approval_slots_in_that_order ... ok
+test codes_states_and_bits_have_the_values_and_names_of_the_rules ... ok
+test control_records_hold_their_status_number_time_and_crc_and_zeros ... ok
+test a_statement_slot_of_version_3_is_laid_out_as_the_rules_say ... FAILED
+test an_auth_slot_names_its_account_and_every_other_slot_names_none ... ok
+test any_128_bytes_are_a_record_and_come_back_unchanged ... ok
+test a_statement_slot_is_laid_out_as_the_rules_say ... ok
+test dates_that_do_not_exist_have_no_epoch_day ... ok
+test entry_i_of_the_decision_log_is_bits_4i_to_4i_plus_3 ... ok
+test every_combination_of_accepted_ends_is_accepted ... ok
+test every_envelope_field_is_read_from_its_bytes_and_written_back ... ok
+test of_several_refused_parameters_the_first_in_the_rules_order_is_named ... ok
+test every_built_record_passes_the_engines_host_checks ... ok
+test ids_at_the_top_of_the_largest_table_are_exact ... ok
+test ids_of_accounts_outside_the_plan_do_not_panic ... ok
+test a_statement_slot_of_version_2_is_laid_out_as_the_rules_say ... ok
+test an_auth_slot_is_laid_out_as_the_rules_say ... ok
+test an_approval_slot_is_laid_out_as_the_rules_say ... ok
+test run_parameters_have_no_default_and_a_tag_of_zero_does_not_stand_for_one ... ok
+test stored_seconds_of_the_longest_and_latest_run_fit_and_no_timestamp_panics ... ok
+test the_crc_of_the_known_answer_payment_is_computed_from_its_bytes ... ok
+test the_engines_dead_letter_form_changes_the_reason_and_the_operator_index_only ... ok
+test the_engines_egress_form_of_the_known_answer_record_is_the_one_the_rules_give ... ok
+test slot_ids_know_their_kind_and_account_and_kinds_their_names ... ok
+test the_day_of_a_timestamp_is_the_truncated_quotient_for_every_u64 ... ok
+test the_known_answer_payment_is_encoded_byte_for_byte ... ok
+test the_known_answer_record_is_encoded_byte_for_byte ... ok
+test the_constants_of_version_2_are_those_of_the_rules ... ok
+test the_greatest_number_of_accounts_a_table_can_hold_is_accepted_and_one_more_is_refused ... ok
+test the_four_kinds_have_their_codes_and_every_other_code_is_none ... ok
+test the_named_days_have_the_day_of_month_the_rules_give ... ok
+test the_late_fee_amounts_are_judged_after_the_rules_version_and_before_the_tag_and_the_slot_count ... FAILED
+test the_public_bounds_and_units_are_those_of_the_rules ... ok
+test the_ranges_of_the_five_kinds_cover_the_table_without_gap_or_overlap ... ok
+test the_reserved_bytes_of_ledger_and_statement_are_those_of_the_rules_version ... FAILED
+test the_rules_version_a_run_records_is_its_parameter_r ... ok
+test the_run_tag_changes_no_constant_but_itself ... ok
+test the_statements_per_account_are_the_calendar_months_the_range_touches ... ok
+test the_three_legs_differ_in_their_code_and_in_the_slot_they_are_addressed_to ... ok
+test the_slice_defaults_are_those_of_the_rules_and_give_the_constants_of_january_2028 ... ok
+test the_slots_of_the_slice_are_those_of_the_formulas ... ok
+test the_payments_of_a_window_stand_in_six_bytes_and_may_exceed_32_bits ... ok
+test dates_agree_with_a_day_by_day_calendar_over_every_day_a_run_can_hold ... ok
+test zero_accounts_are_refused_and_one_is_accepted ... ok
+test the_two_payloads_are_laid_out_as_the_rules_say ... ok
+test the_unchecked_slot_count_is_exact_or_saturates ... ok
+test the_payload_of_a_payment_is_laid_out_as_the_rules_say ... ok
+test the_world_slot_is_laid_out_as_the_rules_say ... ok
+test every_u32_day_has_a_date_that_leads_back_to_it ... ok
+test the_rules_version_changes_no_constant_but_itself ... ok
+test the_statements_per_account_agree_with_a_count_over_the_calendar ... ok
+test dates_are_written_and_read_as_yyyy_mm_dd_and_as_nothing_else ... ok
+test sealing_writes_the_crc_of_the_rules ... ok
+test account_and_request_number_come_from_the_approval_slot_by_division ... ok
+
+failures:
+
+---- a_ledger_slot_of_version_3_is_laid_out_as_the_rules_say stdout ----
+
+thread 'a_ledger_slot_of_version_3_is_laid_out_as_the_rules_say' (1391245) panicked at gym/card-year/src/wire/layout.rs:445:9:
+not yet implemented
+
+---- a_byte_of_a_slot_is_named_by_its_field_or_as_reserved stdout ----
+
+thread 'a_byte_of_a_slot_is_named_by_its_field_or_as_reserved' (1391240) panicked at gym/card-year/tests/wire.rs:1605:9:
+assertion `left == right` failed: Ledger at version 3
+  left: [("posted_balance", 0, 8, true), ("confirmed_holds", 8, 8, true), ("cycle_purchases", 16, 8, true), ("cycles_closed", 24, 2, false), ("cycle_purchase_count", 26, 2, false)]
+ right: [("posted_balance", 0, 8, true), ("confirmed_holds", 8, 8, true), ("cycle_purchases", 16, 8, true), ("cycles_closed", 24, 2, false), ("cycle_purchase_count", 26, 2, false), ("payments_window", 32, 6, false), ("payment_next", 38, 2, false), ("cycle_payments", 48, 8, true), ("past_due", 56, 1, false), ("cycle_late_fee", 58, 2, false)]
+
+---- a_field_is_found_by_name_read_with_its_sign_and_written_at_its_width stdout ----
+
+thread 'a_field_is_found_by_name_read_with_its_sign_and_written_at_its_width' (1391242) panicked at gym/card-year/tests/wire.rs:1626:66:
+Ledger has no payments_window
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_payment_is_described_with_its_amount_slots_and_number_and_at_version_1_as_an_unknown_code stdout ----
+
+thread 'a_payment_is_described_with_its_amount_slots_and_number_and_at_version_1_as_an_unknown_code' (1391252) panicked at gym/card-year/tests/wire.rs:1139:5:
+assertion `left == right` failed
+  left: "UNKNOWN code 5, slot 1042, message 1234 at 77 ns, status 0x01"
+ right: "PAYMENT 4321 cents, slot 1042, account slot 42, payment number 678, message 1234 at 77 ns, status 0x01"
+
+---- a_record_of_code_5_is_classed_by_its_status_first_and_by_the_rules_version_then stdout ----
+
+thread 'a_record_of_code_5_is_classed_by_its_status_first_and_by_the_rules_version_then' (1391256) panicked at gym/card-year/tests/wire.rs:1123:13:
+assertion `left == right` failed: status 0x00, version 3
+  left: Other
+ right: Data(Payment)
+
+---- at_version_3_a_late_fee_amount_above_65535_is_refused_by_its_name stdout ----
+
+thread 'at_version_3_a_late_fee_amount_above_65535_is_refused_by_its_name' (1391275) panicked at gym/card-year/src/wire/plan.rs:192:9:
+not yet implemented
+
+---- at_versions_1_and_2_any_late_fee_amounts_are_accepted_and_no_late_fee_exists stdout ----
+
+thread 'at_versions_1_and_2_any_late_fee_amounts_are_accepted_and_no_late_fee_exists' (1391276) panicked at gym/card-year/src/wire/plan.rs:192:9:
+not yet implemented
+
+---- code_5_is_a_payment_at_versions_2_and_3_and_no_kind_at_any_other stdout ----
+
+thread 'code_5_is_a_payment_at_versions_2_and_3_and_no_kind_at_any_other' (1391277) panicked at gym/card-year/tests/wire.rs:1090:13:
+assertion `left == right` failed: 5 at version 3
+  left: None
+ right: Some(Payment)
+
+---- a_statement_slot_of_version_3_is_laid_out_as_the_rules_say stdout ----
+
+thread 'a_statement_slot_of_version_3_is_laid_out_as_the_rules_say' (1391266) panicked at gym/card-year/src/wire/layout.rs:462:9:
+not yet implemented
+
+---- the_late_fee_amounts_are_judged_after_the_rules_version_and_before_the_tag_and_the_slot_count stdout ----
+
+thread 'the_late_fee_amounts_are_judged_after_the_rules_version_and_before_the_tag_and_the_slot_count' (1391306) panicked at gym/card-year/tests/wire.rs:397:9:
+assertion `left == right` failed
+  left: "RUN_TAG"
+ right: "LATE_FEE_FIRST"
+
+---- the_reserved_bytes_of_ledger_and_statement_are_those_of_the_rules_version stdout ----
+
+thread 'the_reserved_bytes_of_ledger_and_statement_are_those_of_the_rules_version' (1391312) panicked at gym/card-year/tests/wire.rs:1533:5:
+assertion `left == right` failed
+  left: [28..64]
+ right: [28..32, 40..48, 57..58, 60..64]
+
+
+failures:
+    a_byte_of_a_slot_is_named_by_its_field_or_as_reserved
+    a_field_is_found_by_name_read_with_its_sign_and_written_at_its_width
+    a_ledger_slot_of_version_3_is_laid_out_as_the_rules_say
+    a_payment_is_described_with_its_amount_slots_and_number_and_at_version_1_as_an_unknown_code
+    a_record_of_code_5_is_classed_by_its_status_first_and_by_the_rules_version_then
+    a_statement_slot_of_version_3_is_laid_out_as_the_rules_say
+    at_version_3_a_late_fee_amount_above_65535_is_refused_by_its_name
+    at_versions_1_and_2_any_late_fee_amounts_are_accepted_and_no_late_fee_exists
+    code_5_is_a_payment_at_versions_2_and_3_and_no_kind_at_any_other
+    the_late_fee_amounts_are_judged_after_the_rules_version_and_before_the_tag_and_the_slot_count
+    the_reserved_bytes_of_ledger_and_statement_are_those_of_the_rules_version
+
+test result: FAILED. 74 passed; 11 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/settle.rs (x)
+
+running 126 tests
+test a_late_record_and_its_clearing_in_one_window_confirm_first_and_then_clear_without_a_flag ... ok
+test a_posted_approval_is_never_posted_again_and_an_open_one_waits_without_a_write ... ok
+test a_clearing_for_an_account_that_is_not_open_is_posted_and_makes_its_open_to_buy_negative ... ok
+test a_record_that_arrives_windows_after_its_approval_creates_the_full_hold_whatever_the_open_to_buy ... ok
+test a_foreign_run_tag_is_overwritten_and_changes_nothing_else_about_the_tick ... ok
+test a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold ... ok
+test a_first_statement_is_cut_with_zero_balances_and_a_previous_balance_of_zero ... ok
+test a_clearing_of_a_declined_approval_is_posted_and_flagged_and_the_approval_stays_declined ... ok
+test an_account_that_is_not_open_closes_no_cycle ... ok
+test an_approval_cleared_before_its_decision_and_record_keeps_state_flag_and_posting_when_they_arrive ... ok
+test an_approved_request_with_its_record_opens_and_holds_the_recorded_amount ... ok
+test an_ignored_tick_leaves_the_window_open_and_the_next_effective_one_settles_it_whatever_the_records_times ... ok
+test a_step_closes_exactly_the_days_between_the_last_step_and_its_own_day ... ok
+test a_request_without_its_record_or_without_a_response_stays_pending_and_its_ledger_is_untouched ... ok
+test equal_sums_count_no_break_also_when_single_requests_disagree_or_were_declined ... ok
+test both_ends_of_the_range_are_effective_and_the_last_timestamp_is_compared_unsigned ... ok
+test a_window_that_is_not_within_the_accounts_block_panics_before_any_byte_changes ... ok
+test every_due_approval_of_a_loaded_table_is_settled_into_the_books_of_its_own_account ... ok
+test every_stored_sum_wraps_at_the_width_of_its_field ... ok
+test each_statement_carries_the_postings_since_the_one_before_and_later_ones_stay_on_the_ledger ... ok
+test a_tick_outside_the_range_or_not_after_the_last_effective_one_changes_only_the_tag_and_the_ignored_count ... ok
+test fees::a_close_moves_the_fee_from_the_ledger_onto_the_statement_whatever_the_mark ... FAILED
+test an_account_whose_provisional_holds_differ_from_its_approved_records_counts_one_break ... ok
+test a_handler_that_has_settled_other_tables_leaves_what_a_new_one_leaves ... ok
+test a_clearing_of_a_pending_approval_clears_it_with_no_approval_alone ... ok
+test an_account_opened_in_a_window_that_closes_several_days_closes_its_cycle_also_on_a_day_before_its_opening ... ok
+test fees::at_version_2_the_bytes_of_version_3_are_neither_read_nor_written ... FAILED
+test every_other_code_declines_without_a_hold ... ok
+test a_window_that_starts_at_request_65530_reads_its_entries_and_no_request_below_it ... ok
+test fees::a_fee_after_the_last_close_of_the_range_stays_in_the_ledger ... FAILED
+test fees::a_fee_reaches_the_greatest_balance_and_wraps_only_beyond_the_64_bits ... FAILED
+test fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none ... FAILED
+test fees::an_amount_of_zero_charges_nothing_and_leaves_the_mark ... FAILED
+test fees::a_passed_test_in_a_step_that_closes_no_cycle_depends_on_no_statement_but_the_last ... FAILED
+test a_later_statement_copies_the_ledger_and_takes_its_previous_balance_from_the_statement_before ... ok
+test fees::f13_a_payment_of_the_minimum_in_the_window_that_spans_the_due_day_avoids_the_fee ... FAILED
+test fees::f16_a_fee_of_the_account_before_is_not_one_of_this_account ... FAILED
+test fees::f15_a_capped_fee_counts_as_a_fee ... FAILED
+test fees::f17_a_step_that_closes_two_cycles_puts_the_fee_on_the_first_statement_alone ... FAILED
+test fees::f12_a_fee_charged_in_the_step_that_closes_the_cycle_stands_on_that_statement ... FAILED
+test fees::f14_a_first_amount_of_zero_marks_the_account_charges_nothing_and_counts_for_nothing ... FAILED
+test fees::f0_and_f1_a_missed_minimum_costs_the_first_amount_and_one_a_cycle_later_the_repeat_amount ... FAILED
+test fees::a_stream_in_which_no_minimum_is_missed_gives_the_same_run_at_versions_2_and_3 ... FAILED
+test fees::f10_a_due_day_on_the_28th_of_february_is_followed_by_the_1st_of_march_or_by_the_29th ... FAILED
+test fees::f4_a_fee_is_no_greater_than_the_minimum_that_was_missed ... FAILED
+test fees::f6_one_cent_short_costs_the_whole_minimum_and_not_the_cent ... FAILED
+test fees::f18_a_statement_whose_due_day_comes_after_the_next_close_brings_no_fee ... FAILED
+test fees::f11_the_look_back_over_six_cycles_does_not_stop_at_the_end_of_the_year ... FAILED
+test fees::on_random_tables_version_3_adds_the_late_fee_to_the_step_of_version_2_and_writes_only_the_bytes_the_rules_name ... FAILED
+test fees::f5_a_fee_on_a_small_balance_is_no_greater_than_the_balance ... FAILED
+test fees::on_a_day_that_is_due_day_and_closing_day_the_new_statement_carries_the_fee ... FAILED
+test fees::f7_an_account_that_owes_nothing_misses_no_minimum ... FAILED
+test fees::the_fee_is_the_lesser_of_the_amount_and_the_missed_minimum_in_all_its_32_bits ... FAILED
+test fees::the_minimum_payment_of_version_3_is_one_percent_and_the_fee_but_at_least_2500_cents_and_at_most_the_balance ... FAILED
+test fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows ... FAILED
+test fees::f9_a_payment_on_the_second_of_the_due_step_or_after_it_leaves_the_fee_as_it_is ... FAILED
+test index::a_due_approval_that_was_not_handed_over_panics_with_its_slot_and_the_tick_before_any_byte_changes ... ok
+test a_cycle_close_after_the_last_statement_slot_is_skipped_and_only_more_statements_than_slots_panic ... ok
+test index::a_step_visits_the_windows_and_the_addressed_approvals_each_once_and_no_others ... ok
+test fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee ... FAILED
+test index::an_approval_that_stays_due_keeps_the_steps_scanning ... ok
+test index::a_dead_lettered_tick_between_a_leg_and_the_next_tick_loses_no_slot ... ok
+test index::legs_pulled_together_with_several_ticks_are_settled_by_the_tick_that_follows_each ... ok
+test index::a_stream_without_ticks_costs_one_scan_and_no_more_room ... ok
+test fees::f8_a_payment_one_second_before_the_end_of_the_due_day_avoids_the_fee ... FAILED
+test index::slots_noted_before_ignored_ticks_wait_for_the_next_effective_one ... ok
+test index::the_first_effective_tick_scans_and_a_handler_without_a_source_always_does ... ok
+test index::a_slot_that_finds_no_room_makes_the_steps_scan_until_its_pull_is_past ... ok
+test index::the_noting_source_answers_as_the_source_it_wraps ... ok
+test more_statements_than_slots_panics_also_when_the_step_closes_no_cycle ... ok
+test index::windows_of_no_one_and_all_requests_are_visited_as_wide_as_they_are ... ok
+test one_midnight_step_closes_the_window_confirms_posts_cuts_the_statement_and_then_derives_the_open_to_buy ... ok
+test fees::f19_with_cycle_day_28_the_fees_of_f11_stand_on_statements_that_close_on_the_28th ... FAILED
+test index::a_run_resumed_from_an_image_with_due_approvals_settles_them_at_its_first_tick ... ok
+test payments::a_close_moves_the_credits_and_the_mark_from_the_ledger_onto_the_statement ... FAILED
+test payments::a_ledger_without_payments_postings_closes_and_due_day_keeps_every_byte ... ok
+test fees::with_both_amounts_zero_a_stream_with_missed_minimums_gives_the_same_run_at_versions_2_and_3 ... FAILED
+test payments::a_mark_outlives_the_payment_that_follows_it_and_ends_at_the_next_close ... FAILED
+test payments::a_payment_is_credited_whatever_the_status_the_balance_and_the_number_of_statements ... FAILED
+test fees::f20_with_a_repeat_amount_of_zero_the_first_amount_comes_back_after_six_cycles_without_a_fee ... FAILED
+test one_step_that_closes_three_cycles_cuts_them_in_order_with_all_its_postings_on_the_first ... ok
+test payments::a_payment_credited_a_step_after_the_due_day_changes_nothing_but_the_mark ... FAILED
+test payments::a_step_credits_the_payments_of_its_window_once_and_a_credit_balance_raises_the_open_to_buy_above_the_limit ... FAILED
+test payments::an_account_is_marked_exactly_when_the_credits_up_to_the_end_of_the_due_day_are_below_the_minimum ... FAILED
+test payments::at_version_1_a_closed_due_day_with_a_minimum_that_nobody_paid_marks_nothing ... FAILED
+test payments::a_step_that_closes_a_due_day_and_two_cycles_puts_its_payments_and_the_mark_on_the_first_statement_alone ... FAILED
+test payments::a_statement_whose_due_day_follows_the_next_close_is_not_tested_also_when_one_step_closes_both_days ... FAILED
+test payments::each_statement_carries_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger ... FAILED
+test payments::every_account_of_a_loaded_table_is_credited_with_all_48_bits_of_its_payments ... FAILED
+test payments::no_statement_but_the_last_is_tested_and_an_account_without_one_is_not ... FAILED
+test fees::f2_a_fee_six_cycles_ago_still_brings_the_repeat_amount_and_so_does_a_repeat_fee ... FAILED
+test payments::on_a_day_that_is_due_day_and_closing_day_the_due_test_comes_first_and_the_new_statement_carries_the_mark ... FAILED
+test payments::on_random_tables_version_2_adds_the_payments_to_the_step_of_version_1_and_writes_only_the_bytes_the_rules_name ... FAILED
+test payments::only_the_step_that_closes_the_due_day_tests_it ... FAILED
+test payments::the_credit_of_the_last_payment_an_account_can_make_reaches_the_bounds_of_balance_and_credits_exactly ... FAILED
+test payments::the_credited_sums_wrap_at_the_width_of_their_fields ... FAILED
+test payments::the_minimum_payment_is_one_percent_but_at_least_2500_cents_and_at_most_the_balance_and_the_greatest_amount ... FAILED
+test payments::the_worked_example_with_a_payment_settles_hour_by_hour_on_a_table_filled_as_intake_fills_it ... FAILED
+test requests_from_the_seventeenth_of_a_window_on_are_unlogged ... ok
+test responses_below_window_base_and_from_window_next_on_stay ... ok
+test payments::a_payment_on_either_side_of_the_due_step_leaves_equal_egress_and_from_the_next_step_on_equal_slots_but_the_mark ... FAILED
+test the_first_tick_at_start_ns_writes_four_world_fields_and_closes_no_day ... ok
+test the_handler_asserts_its_bounds_in_every_build_and_only_the_two_checks_on_the_index_in_debug_builds ... ok
+test the_open_to_buy_of_every_account_is_derived_from_limit_balance_and_holds_and_not_from_its_old_value ... ok
+test the_response_is_written_whatever_the_legs_and_the_state_of_the_approval ... ok
+test the_settled_second_counts_from_the_day_before_the_range_and_is_truncated ... ok
+test payments::one_midnight_step_posts_credits_tests_the_due_day_cuts_the_statement_and_then_derives_the_open_to_buy ... FAILED
+test the_source_of_the_handler_names_nothing_that_allocates_but_the_two_buffers_and_their_queue ... FAILED
+test the_sum_compared_with_the_provisional_holds_does_not_wrap_at_32_bits ... ok
+test the_source_of_the_handler_names_no_clock_and_no_io ... ok
+test the_sum_covers_all_sixteen_log_entries_but_no_request_beyond_the_accounts_block ... ok
+test the_window_close_copies_each_log_entry_and_writes_unlogged_for_an_empty_one ... ok
+test the_worked_example_as_a_stream_through_the_engine_holds_the_values_of_the_rules_at_each_step ... ok
+test the_worked_example_settles_hour_by_hour_on_a_table_filled_as_intake_fills_it ... ok
+test two_ticks_one_nanosecond_apart_are_both_effective_and_so_is_one_after_weeks ... ok
+test the_tick_id_changes_no_byte ... ok
+test fees::f3_a_fee_seven_cycles_ago_no_longer_counts ... FAILED
+test payments::the_worked_example_with_a_payment_as_a_stream_through_the_engine_holds_the_values_of_the_rules_at_each_step ... FAILED
+test index::on_random_tables_a_handler_with_a_source_leaves_the_table_of_the_one_that_scans ... ok
+test fees::at_versions_1_and_2_the_two_new_fields_stay_zero_and_the_amounts_change_nothing ... FAILED
+test the_due_day_is_the_first_fixed_day_of_the_month_at_least_21_days_after_the_cut ... ok
+test payments::at_version_1_the_bytes_of_version_2_are_neither_read_nor_written ... ok
+test index::over_wild_streams_every_partition_batch_and_ring_leaves_the_tables_and_sinks_of_the_scan ... ok
+test on_random_tables_the_handler_panics_on_its_two_bounds_alone_and_writes_only_the_bytes_the_rules_name ... ok
+test index::in_the_pipeline_of_assemble_no_step_but_the_first_visits_more_than_its_windows_and_its_pulls ... ok
+test over_the_leap_year_2028_every_cycle_day_closes_once_a_month_with_its_due_day ... ok
+
+failures:
+
+---- fees::a_close_moves_the_fee_from_the_ledger_onto_the_statement_whatever_the_mark stdout ----
+
+thread 'fees::a_close_moves_the_fee_from_the_ledger_onto_the_statement_whatever_the_mark' (1391408) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 7 STATEMENT.flags: 238, expected 0
+slot 7 STATEMENT.minimum_due: 4008636142, expected 3000
+slot 7 STATEMENT.payments: -1229782938247303442, expected 0
+slot 7 STATEMENT: bytes [41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55] differ
+
+---- fees::at_version_2_the_bytes_of_version_3_are_neither_read_nor_written stdout ----
+
+thread 'fees::at_version_2_the_bytes_of_version_3_are_neither_read_nor_written' (1391419) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 1 AUTH.open_to_buy: -473270067855553342, expected -473253127748767684
+slot 1 AUTH: bytes [8, 9, 10, 11, 12, 13] differ
+slot 2 AUTH.open_to_buy: 1168134119552856193, expected 1168229246741712163
+slot 2 AUTH: bytes [8, 9, 10, 11, 12, 13] differ
+slot 3 AUTH.open_to_buy: -6285049818426205094, expected -6285012267300232060
+slot 3 AUTH: bytes [8, 9, 10, 11, 12, 13] differ
+slot 4 LEDGER.posted_balance: -2475209069004239668, expected -2475226009111025326
+slot 4 LEDGER.payments_window: 16940106785658, expected 0
+slot 4 LEDGER.cycle_payments: 5971033205604860891, expected 5971050145711646549
+slot 4 LEDGER: bytes [0, 1, 2, 3, 4, 5, 32, 33, 34, 35, 36, 37, 48, 49, 50, 51, 52, 53] differ
+slot 5 LEDGER.posted_balance: 2529790121113134446, expected 2529694993924278476
+slot 5 LEDGER.payments_window: 95127188855970, expected 0
+slot 5 LEDGER.cycle_payments: 8195148809625945155, expected 8195243936814801125
+slot 5 LEDGER: bytes [0, 1, 2, 3, 4, 5, 32, 33, 34, 35, 36, 37, 48, 49, 50, 51, 52, 53] differ
+slot 6 LEDGER.posted_balance: -4670662459306722733, expected -4670700010432695767
+slot 6 LEDGER.payments_window: 37551125973034, expected 0
+slot 6 LEDGER.cycle_payments: 3425475961356051275, expected 3425513512482024309
+slot 6 LEDGER: bytes [0, 1, 2, 3, 4, 5, 32, 33, 34, 35, 36, 37, 48, 49, 50, 51, 52, 53] differ
+
+---- fees::a_fee_after_the_last_close_of_the_range_stays_in_the_ledger stdout ----
+
+thread 'fees::a_fee_after_the_last_close_of_the_range_stays_in_the_ledger' (1391409) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 300000, expected 297000
+slot 2 AUTH: bytes [8, 9] differ
+slot 5 LEDGER.posted_balance: 700000, expected 703000
+slot 5 LEDGER.past_due: 0, expected 1
+slot 5 LEDGER: bytes [0, 1, 56, 58, 59] differ
+
+---- fees::a_fee_reaches_the_greatest_balance_and_wraps_only_beyond_the_64_bits stdout ----
+
+thread 'fees::a_fee_reaches_the_greatest_balance_and_wraps_only_beyond_the_64_bits' (1391410) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: -99720884, expected -99786419
+slot 2 AUTH: bytes [8, 10] differ
+slot 5 LEDGER.posted_balance: 100720884, expected 100786419
+slot 5 LEDGER.past_due: 0, expected 1
+slot 5 LEDGER: bytes [0, 2, 56, 58, 59] differ
+
+---- fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none stdout ----
+
+thread 'fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none' (1391411) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 300000, expected 297500
+slot 2 AUTH: bytes [8, 9] differ
+slot 5 LEDGER.posted_balance: 700000, expected 702500
+slot 5 LEDGER.past_due: 0, expected 1
+slot 5 LEDGER: bytes [0, 1, 56, 58, 59] differ
+
+---- fees::an_amount_of_zero_charges_nothing_and_leaves_the_mark stdout ----
+
+thread 'fees::an_amount_of_zero_charges_nothing_and_leaves_the_mark' (1391416) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 5 LEDGER.past_due: 0, expected 1
+slot 5 LEDGER: bytes [56] differ
+
+---- fees::a_passed_test_in_a_step_that_closes_no_cycle_depends_on_no_statement_but_the_last stdout ----
+
+thread 'fees::a_passed_test_in_a_step_that_closes_no_cycle_depends_on_no_statement_but_the_last' (1391414) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 300000, expected 302500
+slot 2 AUTH: bytes [8, 9] differ
+slot 5 LEDGER.posted_balance: 700000, expected 697500
+slot 5 LEDGER.payments_window: 2500, expected 0
+slot 5 LEDGER.cycle_payments: 0, expected 2500
+slot 5 LEDGER: bytes [0, 1, 32, 33, 48, 49] differ
+
+---- fees::f13_a_payment_of_the_minimum_in_the_window_that_spans_the_due_day_avoids_the_fee stdout ----
+
+thread 'fees::f13_a_payment_of_the_minimum_in_the_window_that_spans_the_due_day_avoids_the_fee' (1391425) panicked at gym/card-year/tests/settle.rs:1718:5:
+every record is accepted
+
+---- fees::f16_a_fee_of_the_account_before_is_not_one_of_this_account stdout ----
+
+thread 'fees::f16_a_fee_of_the_account_before_is_not_one_of_this_account' (1391438) panicked at gym/card-year/tests/settle.rs:1718:5:
+every record is accepted
+
+---- fees::f15_a_capped_fee_counts_as_a_fee stdout ----
+
+thread 'fees::f15_a_capped_fee_counts_as_a_fee' (1391432) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 3 past_due
+  left: 0
+ right: 1
+
+---- fees::f17_a_step_that_closes_two_cycles_puts_the_fee_on_the_first_statement_alone stdout ----
+
+thread 'fees::f17_a_step_that_closes_two_cycles_puts_the_fee_on_the_first_statement_alone' (1391441) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 5 minimum_due
+  left: 0
+ right: 6000
+
+---- fees::f12_a_fee_charged_in_the_step_that_closes_the_cycle_stands_on_that_statement stdout ----
+
+thread 'fees::f12_a_fee_charged_in_the_step_that_closes_the_cycle_stands_on_that_statement' (1391424) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 6 late_fee
+  left: 0
+ right: 3000
+
+---- fees::f14_a_first_amount_of_zero_marks_the_account_charges_nothing_and_counts_for_nothing stdout ----
+
+thread 'fees::f14_a_first_amount_of_zero_marks_the_account_charges_nothing_and_counts_for_nothing' (1391426) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 3 past_due
+  left: 0
+ right: 1
+
+---- fees::f0_and_f1_a_missed_minimum_costs_the_first_amount_and_one_a_cycle_later_the_repeat_amount stdout ----
+
+thread 'fees::f0_and_f1_a_missed_minimum_costs_the_first_amount_and_one_a_cycle_later_the_repeat_amount' (1391421) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 5 minimum_due
+  left: 0
+ right: 6000
+
+---- fees::a_stream_in_which_no_minimum_is_missed_gives_the_same_run_at_versions_2_and_3 stdout ----
+
+thread 'fees::a_stream_in_which_no_minimum_is_missed_gives_the_same_run_at_versions_2_and_3' (1391415) panicked at gym/card-year/tests/settle/fees.rs:855:9:
+the tables after the TICK at 1830384000000000000
+
+---- fees::f10_a_due_day_on_the_28th_of_february_is_followed_by_the_1st_of_march_or_by_the_29th stdout ----
+
+thread 'fees::f10_a_due_day_on_the_28th_of_february_is_followed_by_the_1st_of_march_or_by_the_29th' (1391422) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 3 past_due
+  left: 0
+ right: 1
+
+---- fees::f4_a_fee_is_no_greater_than_the_minimum_that_was_missed stdout ----
+
+thread 'fees::f4_a_fee_is_no_greater_than_the_minimum_that_was_missed' (1391489) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 3 past_due
+  left: 0
+ right: 1
+
+---- fees::f6_one_cent_short_costs_the_whole_minimum_and_not_the_cent stdout ----
+
+thread 'fees::f6_one_cent_short_costs_the_whole_minimum_and_not_the_cent' (1391515) panicked at gym/card-year/tests/settle.rs:1718:5:
+every record is accepted
+
+---- fees::f18_a_statement_whose_due_day_comes_after_the_next_close_brings_no_fee stdout ----
+
+thread 'fees::f18_a_statement_whose_due_day_comes_after_the_next_close_brings_no_fee' (1391463) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 5 minimum_due
+  left: 0
+ right: 6000
+
+---- fees::f11_the_look_back_over_six_cycles_does_not_stop_at_the_end_of_the_year stdout ----
+
+thread 'fees::f11_the_look_back_over_six_cycles_does_not_stop_at_the_end_of_the_year' (1391423) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 3 past_due
+  left: 0
+ right: 1
+
+---- fees::on_random_tables_version_3_adds_the_late_fee_to_the_step_of_version_2_and_writes_only_the_bytes_the_rules_name stdout ----
+
+thread 'fees::on_random_tables_version_3_adds_the_late_fee_to_the_step_of_version_2_and_writes_only_the_bytes_the_rules_name' (1391543) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 8561069242804682686, expected 8561069242804679916
+slot 2 AUTH: bytes [8, 9] differ
+slot 5 LEDGER.posted_balance: 7333, expected 10103
+slot 5 LEDGER.past_due: 11, expected 1
+slot 5 LEDGER: bytes [0, 1, 56, 58, 59] differ
+
+---- fees::f5_a_fee_on_a_small_balance_is_no_greater_than_the_balance stdout ----
+
+thread 'fees::f5_a_fee_on_a_small_balance_is_no_greater_than_the_balance' (1391514) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 3 past_due
+  left: 0
+ right: 1
+
+---- fees::on_a_day_that_is_due_day_and_closing_day_the_new_statement_carries_the_fee stdout ----
+
+thread 'fees::on_a_day_that_is_due_day_and_closing_day_the_new_statement_carries_the_fee' (1391539) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 1 AUTH.open_to_buy: 20000, expected 18000
+slot 1 AUTH: bytes [8, 9] differ
+slot 3 LEDGER.posted_balance: 30000, expected 32000
+slot 3 LEDGER: bytes [0, 1] differ
+slot 6 STATEMENT.new_balance: 30000, expected 32000
+slot 6 STATEMENT.flags: 0, expected 1
+slot 6 STATEMENT.minimum_due: 0, expected 2500
+slot 6 STATEMENT: bytes [16, 17, 41, 42, 43, 44, 45] differ
+
+---- fees::f7_an_account_that_owes_nothing_misses_no_minimum stdout ----
+
+thread 'fees::f7_an_account_that_owes_nothing_misses_no_minimum' (1391531) panicked at gym/card-year/tests/settle.rs:1718:5:
+every record is accepted
+
+---- fees::the_fee_is_the_lesser_of_the_amount_and_the_missed_minimum_in_all_its_32_bits stdout ----
+
+thread 'fees::the_fee_is_the_lesser_of_the_amount_and_the_missed_minimum_in_all_its_32_bits' (1391547) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 300000, expected 297001
+slot 2 AUTH: bytes [8, 9] differ
+slot 5 LEDGER.posted_balance: 700000, expected 702999
+slot 5 LEDGER.past_due: 0, expected 1
+slot 5 LEDGER: bytes [0, 1, 56, 58, 59] differ
+
+---- fees::the_minimum_payment_of_version_3_is_one_percent_and_the_fee_but_at_least_2500_cents_and_at_most_the_balance stdout ----
+
+thread 'fees::the_minimum_payment_of_version_3_is_one_percent_and_the_fee_but_at_least_2500_cents_and_at_most_the_balance' (1391552) panicked at gym/card-year/tests/settle/fees.rs:682:5:
+assertion `left == right` failed
+  left: [-1, 0, 2500]
+ right: [-1, 2500, 0]
+
+---- fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows stdout ----
+
+thread 'fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows' (1391546) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 300000, expected 297000
+slot 2 AUTH: bytes [8, 9] differ
+slot 5 LEDGER.posted_balance: 700000, expected 703000
+slot 5 LEDGER.past_due: 0, expected 1
+slot 5 LEDGER: bytes [0, 1, 56, 58, 59] differ
+
+---- fees::f9_a_payment_on_the_second_of_the_due_step_or_after_it_leaves_the_fee_as_it_is stdout ----
+
+thread 'fees::f9_a_payment_on_the_second_of_the_due_step_or_after_it_leaves_the_fee_as_it_is' (1391534) panicked at gym/card-year/tests/settle.rs:1718:5:
+every record is accepted
+
+---- fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee stdout ----
+
+thread 'fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee' (1391553) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 300000, expected 297000
+slot 2 AUTH: bytes [8, 9] differ
+slot 5 LEDGER.posted_balance: 700000, expected 703000
+slot 5 LEDGER.past_due: 0, expected 1
+slot 5 LEDGER: bytes [0, 1, 56, 58, 59] differ
+
+---- fees::f8_a_payment_one_second_before_the_end_of_the_due_day_avoids_the_fee stdout ----
+
+thread 'fees::f8_a_payment_one_second_before_the_end_of_the_due_day_avoids_the_fee' (1391533) panicked at gym/card-year/tests/settle.rs:1718:5:
+every record is accepted
+
+---- fees::f19_with_cycle_day_28_the_fees_of_f11_stand_on_statements_that_close_on_the_28th stdout ----
+
+thread 'fees::f19_with_cycle_day_28_the_fees_of_f11_stand_on_statements_that_close_on_the_28th' (1391469) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 5 minimum_due
+  left: 0
+ right: 6000
+
+---- payments::a_close_moves_the_credits_and_the_mark_from_the_ledger_onto_the_statement stdout ----
+
+thread 'payments::a_close_moves_the_credits_and_the_mark_from_the_ledger_onto_the_statement' (1391700) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 7 STATEMENT.flags: 238, expected 0
+slot 7 STATEMENT.minimum_due: 4008636142, expected 3000
+slot 7 STATEMENT.payments: -1229782938247303442, expected 0
+slot 7 STATEMENT: bytes [41, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55] differ
+
+---- fees::with_both_amounts_zero_a_stream_with_missed_minimums_gives_the_same_run_at_versions_2_and_3 stdout ----
+
+thread 'fees::with_both_amounts_zero_a_stream_with_missed_minimums_gives_the_same_run_at_versions_2_and_3' (1391554) panicked at gym/card-year/tests/settle/fees.rs:855:9:
+the tables after the TICK at 1830384000000000000
+
+---- payments::a_mark_outlives_the_payment_that_follows_it_and_ends_at_the_next_close stdout ----
+
+thread 'payments::a_mark_outlives_the_payment_that_follows_it_and_ends_at_the_next_close' (1391712) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 4 LEDGER.past_due: 0, expected 1
+slot 4 LEDGER: bytes [56] differ
+
+---- payments::a_payment_is_credited_whatever_the_status_the_balance_and_the_number_of_statements stdout ----
+
+thread 'payments::a_payment_is_credited_whatever_the_status_the_balance_and_the_number_of_statements' (1391724) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 1 AUTH.open_to_buy: 700, expected 1100
+slot 1 AUTH: bytes [8, 9] differ
+slot 3 LEDGER.posted_balance: -700, expected -1100
+slot 3 LEDGER.payments_window: 400, expected 0
+slot 3 LEDGER.cycle_payments: 0, expected 400
+slot 3 LEDGER: bytes [0, 1, 32, 33, 48, 49] differ
+
+---- fees::f20_with_a_repeat_amount_of_zero_the_first_amount_comes_back_after_six_cycles_without_a_fee stdout ----
+
+thread 'fees::f20_with_a_repeat_amount_of_zero_the_first_amount_comes_back_after_six_cycles_without_a_fee' (1391474) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 5 minimum_due
+  left: 0
+ right: 6000
+
+---- payments::a_payment_credited_a_step_after_the_due_day_changes_nothing_but_the_mark stdout ----
+
+thread 'payments::a_payment_credited_a_step_after_the_due_day_changes_nothing_but_the_mark' (1391713) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 41000, expected 44000
+slot 2 AUTH: bytes [8, 9] differ
+slot 4 LEDGER.posted_balance: 9000, expected 6000
+slot 4 LEDGER.payments_window: 3000, expected 0
+slot 4 LEDGER.cycle_payments: 0, expected 3000
+slot 4 LEDGER: bytes [0, 1, 32, 33, 48, 49] differ
+
+---- payments::a_step_credits_the_payments_of_its_window_once_and_a_credit_balance_raises_the_open_to_buy_above_the_limit stdout ----
+
+thread 'payments::a_step_credits_the_payments_of_its_window_once_and_a_credit_balance_raises_the_open_to_buy_above_the_limit' (1391731) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 20000, expected 30000
+slot 2 AUTH: bytes [8, 9] differ
+slot 4 LEDGER.posted_balance: 30000, expected 20000
+slot 4 LEDGER.payments_window: 10000, expected 0
+slot 4 LEDGER.cycle_payments: 0, expected 10000
+slot 4 LEDGER: bytes [0, 1, 32, 33, 48, 49] differ
+
+---- payments::an_account_is_marked_exactly_when_the_credits_up_to_the_end_of_the_due_day_are_below_the_minimum stdout ----
+
+thread 'payments::an_account_is_marked_exactly_when_the_credits_up_to_the_end_of_the_due_day_are_below_the_minimum' (1391746) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 4 LEDGER.past_due: 0, expected 1
+slot 4 LEDGER: bytes [56] differ
+
+---- payments::at_version_1_a_closed_due_day_with_a_minimum_that_nobody_paid_marks_nothing stdout ----
+
+thread 'payments::at_version_1_a_closed_due_day_with_a_minimum_that_nobody_paid_marks_nothing' (1391748) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 4 LEDGER.past_due: 0, expected 1
+slot 4 LEDGER: bytes [56] differ
+
+---- payments::a_step_that_closes_a_due_day_and_two_cycles_puts_its_payments_and_the_mark_on_the_first_statement_alone stdout ----
+
+thread 'payments::a_step_that_closes_a_due_day_and_two_cycles_puts_its_payments_and_the_mark_on_the_first_statement_alone' (1391732) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 1 AUTH.open_to_buy: 19900, expected 22399
+slot 1 AUTH: bytes [8, 9] differ
+slot 2 LEDGER.posted_balance: 30100, expected 27601
+slot 2 LEDGER.payments_window: 2499, expected 0
+slot 2 LEDGER: bytes [0, 1, 32, 33] differ
+slot 4 STATEMENT.new_balance: 30100, expected 27601
+slot 4 STATEMENT.flags: 0, expected 1
+slot 4 STATEMENT.minimum_due: 0, expected 2500
+slot 4 STATEMENT.payments: 0, expected 2499
+slot 4 STATEMENT: bytes [16, 17, 41, 44, 45, 48, 49] differ
+slot 5 STATEMENT.previous_balance: 30100, expected 27601
+slot 5 STATEMENT.new_balance: 30100, expected 27601
+slot 5 STATEMENT.minimum_due: 0, expected 2500
+slot 5 STATEMENT: bytes [0, 1, 16, 17, 44, 45] differ
+
+---- payments::a_statement_whose_due_day_follows_the_next_close_is_not_tested_also_when_one_step_closes_both_days stdout ----
+
+thread 'payments::a_statement_whose_due_day_follows_the_next_close_is_not_tested_also_when_one_step_closes_both_days' (1391729) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 4 STATEMENT.minimum_due: 0, expected 2500
+slot 4 STATEMENT: bytes [44, 45] differ
+
+---- payments::each_statement_carries_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger stdout ----
+
+thread 'payments::each_statement_carries_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger' (1391772) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 1 AUTH.open_to_buy: -40000, expected -39000
+slot 1 AUTH: bytes [8, 9] differ
+slot 2 LEDGER.posted_balance: 90000, expected 89000
+slot 2 LEDGER.payments_window: 1000, expected 0
+slot 2 LEDGER.cycle_payments: 0, expected 1000
+slot 2 LEDGER: bytes [0, 1, 32, 33, 48, 49] differ
+
+---- payments::every_account_of_a_loaded_table_is_credited_with_all_48_bits_of_its_payments stdout ----
+
+thread 'payments::every_account_of_a_loaded_table_is_credited_with_all_48_bits_of_its_payments' (1391773) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 1 AUTH.open_to_buy: 0, expected 4299999957
+slot 1 AUTH: bytes [8, 9, 10, 12] differ
+slot 2 AUTH.open_to_buy: 0, expected 4294967296
+slot 2 AUTH: bytes [12] differ
+slot 3 AUTH.open_to_buy: 0, expected 1
+slot 3 AUTH: bytes [8] differ
+slot 4 AUTH.open_to_buy: 0, expected 281474976710655
+slot 4 AUTH: bytes [8, 9, 10, 11, 12, 13] differ
+slot 6 LEDGER.posted_balance: 0, expected -4299999957
+slot 6 LEDGER.payments_window: 4299999957, expected 0
+slot 6 LEDGER.cycle_payments: 0, expected 4299999957
+slot 6 LEDGER: bytes [0, 1, 2, 3, 4, 5, 6, 7, 32, 33, 34, 36, 48, 49, 50, 52] differ
+slot 7 LEDGER.posted_balance: 0, expected -4294967296
+slot 7 LEDGER.payments_window: 4294967296, expected 0
+slot 7 LEDGER.cycle_payments: 0, expected 4294967296
+slot 7 LEDGER: bytes [4, 5, 6, 7, 36, 52] differ
+slot 8 LEDGER.posted_balance: 0, expected -1
+slot 8 LEDGER.payments_window: 1, expected 0
+slot 8 LEDGER.cycle_payments: 0, expected 1
+slot 8 LEDGER: bytes [0, 1, 2, 3, 4, 5, 6, 7, 32, 48] differ
+slot 9 LEDGER.posted_balance: 0, expected -281474976710655
+slot 9 LEDGER.payments_window: 281474976710655, expected 0
+slot 9 LEDGER.cycle_payments: 0, expected 281474976710655
+slot 9 LEDGER: bytes [0, 6, 7, 32, 33, 34, 35, 36, 37, 48, 49, 50, 51, 52, 53] differ
+
+---- payments::no_statement_but_the_last_is_tested_and_an_account_without_one_is_not stdout ----
+
+thread 'payments::no_statement_but_the_last_is_tested_and_an_account_without_one_is_not' (1391776) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 4 LEDGER.past_due: 0, expected 1
+slot 4 LEDGER: bytes [56] differ
+slot 6 LEDGER.past_due: 0, expected 1
+slot 6 LEDGER: bytes [56] differ
+
+---- fees::f2_a_fee_six_cycles_ago_still_brings_the_repeat_amount_and_so_does_a_repeat_fee stdout ----
+
+thread 'fees::f2_a_fee_six_cycles_ago_still_brings_the_repeat_amount_and_so_does_a_repeat_fee' (1391475) panicked at gym/card-year/tests/settle.rs:1718:5:
+every record is accepted
+
+---- payments::on_a_day_that_is_due_day_and_closing_day_the_due_test_comes_first_and_the_new_statement_carries_the_mark stdout ----
+
+thread 'payments::on_a_day_that_is_due_day_and_closing_day_the_due_test_comes_first_and_the_new_statement_carries_the_mark' (1391779) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 6 STATEMENT.flags: 0, expected 1
+slot 6 STATEMENT.minimum_due: 0, expected 2500
+slot 6 STATEMENT: bytes [41, 44, 45] differ
+
+---- payments::on_random_tables_version_2_adds_the_payments_to_the_step_of_version_1_and_writes_only_the_bytes_the_rules_name stdout ----
+
+thread 'payments::on_random_tables_version_2_adds_the_payments_to_the_step_of_version_1_and_writes_only_the_bytes_the_rules_name' (1391784) panicked at gym/card-year/src/settle/settlement.rs:212:13:
+account 2: window_base 2 <= window_next 52404 <= N = 5 does not hold
+
+thread 'payments::on_random_tables_version_2_adds_the_payments_to_the_step_of_version_1_and_writes_only_the_bytes_the_rules_name' (1391784) panicked at gym/card-year/src/settle/settlement.rs:212:13:
+account 2: window_base 2 <= window_next 52404 <= N = 5 does not hold
+
+thread 'payments::on_random_tables_version_2_adds_the_payments_to_the_step_of_version_1_and_writes_only_the_bytes_the_rules_name' (1391784) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 1 AUTH.open_to_buy: -508898684018154262, expected -508898684018151116
+slot 1 AUTH: bytes [8, 9] differ
+slot 2 AUTH.open_to_buy: -7506104795624461721, expected -7506104795624459756
+slot 2 AUTH: bytes [8, 9] differ
+slot 3 AUTH.open_to_buy: 7949199547030538982, expected 7949331430038110416
+slot 3 AUTH: bytes [8, 9, 10, 11, 12, 13] differ
+slot 4 LEDGER.posted_balance: 8391180970116173760, expected 8391180970116170614
+slot 4 LEDGER.payments_window: 3146, expected 0
+slot 4 LEDGER.cycle_payments: 331, expected 3477
+slot 4 LEDGER: bytes [0, 1, 32, 33, 48, 49] differ
+slot 5 LEDGER.posted_balance: -3734099656534638493, expected -3734099656534640458
+slot 5 LEDGER.payments_window: 1965, expected 0
+slot 5 LEDGER.cycle_payments: 452, expected 2417
+slot 5 LEDGER: bytes [0, 1, 32, 33, 48, 49] differ
+slot 6 LEDGER.posted_balance: -2191029593430374427, expected -2191161476437945861
+slot 6 LEDGER.payments_window: 131883007571434, expected 0
+slot 6 LEDGER.cycle_payments: 4355618980581487362, expected 4355750863589058796
+slot 6 LEDGER: bytes [0, 1, 2, 3, 4, 5, 32, 33, 34, 35, 36, 37, 48, 49, 50, 51, 52, 53] differ
+
+thread 'payments::on_random_tables_version_2_adds_the_payments_to_the_step_of_version_1_and_writes_only_the_bytes_the_rules_name' (1391784) panicked at gym/card-year/tests/settle/payments.rs:797:9:
+assertion `left == right` failed: case 1: TICK at 1834185142713787869 after 0
+  left: true
+ right: false
+
+---- payments::only_the_step_that_closes_the_due_day_tests_it stdout ----
+
+thread 'payments::only_the_step_that_closes_the_due_day_tests_it' (1391790) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 4 LEDGER.past_due: 0, expected 1
+slot 4 LEDGER: bytes [56] differ
+
+---- payments::the_credit_of_the_last_payment_an_account_can_make_reaches_the_bounds_of_balance_and_credits_exactly stdout ----
+
+thread 'payments::the_credit_of_the_last_payment_an_account_can_make_reaches_the_bounds_of_balance_and_credits_exactly' (1391792) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 6553399984466, expected 6553499984465
+slot 2 AUTH: bytes [8, 9, 10, 11] differ
+slot 4 LEDGER.posted_balance: -6553399934466, expected -6553499934465
+slot 4 LEDGER.payments_window: 99999999, expected 0
+slot 4 LEDGER.cycle_payments: 6553399934466, expected 6553499934465
+slot 4 LEDGER: bytes [0, 1, 2, 3, 32, 33, 34, 35, 48, 49, 50, 51] differ
+
+---- payments::the_credited_sums_wrap_at_the_width_of_their_fields stdout ----
+
+thread 'payments::the_credited_sums_wrap_at_the_width_of_their_fields' (1391796) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 1 AUTH.open_to_buy: 9223372036854775806, expected -9223372036854775805
+slot 1 AUTH: bytes [8, 9, 10, 11, 12, 13, 14, 15] differ
+slot 3 LEDGER.posted_balance: -9223372036854775806, expected 9223372036854775805
+slot 3 LEDGER.payments_window: 5, expected 0
+slot 3 LEDGER.cycle_payments: 9223372036854775807, expected -9223372036854775804
+slot 3 LEDGER: bytes [0, 1, 2, 3, 4, 5, 6, 7, 32, 48, 49, 50, 51, 52, 53, 54, 55] differ
+
+---- payments::the_minimum_payment_is_one_percent_but_at_least_2500_cents_and_at_most_the_balance_and_the_greatest_amount stdout ----
+
+thread 'payments::the_minimum_payment_is_one_percent_but_at_least_2500_cents_and_at_most_the_balance_and_the_greatest_amount' (1391797) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 3 STATEMENT.minimum_due: 77, expected 0
+slot 3 STATEMENT: bytes [44] differ
+
+---- payments::the_worked_example_with_a_payment_settles_hour_by_hour_on_a_table_filled_as_intake_fills_it stdout ----
+
+thread 'payments::the_worked_example_with_a_payment_settles_hour_by_hour_on_a_table_filled_as_intake_fills_it' (1391799) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 5 STATEMENT.minimum_due: 0, expected 2500
+slot 5 STATEMENT: bytes [44, 45] differ
+
+---- payments::a_payment_on_either_side_of_the_due_step_leaves_equal_egress_and_from_the_next_step_on_equal_slots_but_the_mark stdout ----
+
+thread 'payments::a_payment_on_either_side_of_the_due_step_leaves_equal_egress_and_from_the_next_step_on_equal_slots_but_the_mark' (1391726) panicked at gym/card-year/tests/settle.rs:1718:5:
+every record is accepted
+
+---- payments::one_midnight_step_posts_credits_tests_the_due_day_cuts_the_statement_and_then_derives_the_open_to_buy stdout ----
+
+thread 'payments::one_midnight_step_posts_credits_tests_the_due_day_cuts_the_statement_and_then_derives_the_open_to_buy' (1391788) panicked at gym/card-year/tests/settle.rs:256:9:
+the table is not as expected:
+slot 1 AUTH.open_to_buy: 13000, expected 47501
+slot 1 AUTH: bytes [8, 9] differ
+slot 2 AUTH.open_to_buy: 41000, expected 43500
+slot 2 AUTH: bytes [8, 9] differ
+slot 3 AUTH.open_to_buy: 41000, expected 43499
+slot 3 AUTH: bytes [8, 9] differ
+slot 4 LEDGER.posted_balance: 37000, expected 2499
+slot 4 LEDGER.payments_window: 34501, expected 0
+slot 4 LEDGER.cycle_payments: 1000, expected 0
+slot 4 LEDGER.past_due: 1, expected 0
+slot 4 LEDGER: bytes [0, 1, 32, 33, 48, 49, 56] differ
+slot 5 LEDGER.posted_balance: 9000, expected 6500
+slot 5 LEDGER.payments_window: 2500, expected 0
+slot 5 LEDGER.cycle_payments: 0, expected 2500
+slot 5 LEDGER: bytes [0, 1, 32, 33, 48, 49] differ
+slot 6 LEDGER.posted_balance: 9000, expected 6501
+slot 6 LEDGER.payments_window: 2499, expected 0
+slot 6 LEDGER.cycle_payments: 0, expected 2499
+slot 6 LEDGER.past_due: 0, expected 1
+slot 6 LEDGER: bytes [0, 1, 32, 33, 48, 49, 56] differ
+slot 8 STATEMENT.new_balance: 37000, expected 2499
+slot 8 STATEMENT.flags: 0, expected 1
+slot 8 STATEMENT.minimum_due: 0, expected 2499
+slot 8 STATEMENT.payments: 0, expected 35501
+slot 8 STATEMENT: bytes [16, 17, 41, 44, 45, 48, 49] differ
+
+---- the_source_of_the_handler_names_nothing_that_allocates_but_the_two_buffers_and_their_queue stdout ----
+
+thread 'the_source_of_the_handler_names_nothing_that_allocates_but_the_two_buffers_and_their_queue' (1391827) panicked at gym/card-year/tests/settle.rs:1312:9:
+the source names `repeat`
+
+---- fees::f3_a_fee_seven_cycles_ago_no_longer_counts stdout ----
+
+thread 'fees::f3_a_fee_seven_cycles_ago_no_longer_counts' (1391476) panicked at gym/card-year/tests/settle.rs:1718:5:
+every record is accepted
+
+---- payments::the_worked_example_with_a_payment_as_a_stream_through_the_engine_holds_the_values_of_the_rules_at_each_step stdout ----
+
+thread 'payments::the_worked_example_with_a_payment_as_a_stream_through_the_engine_holds_the_values_of_the_rules_at_each_step' (1391798) panicked at gym/card-year/tests/settle.rs:1718:5:
+every record is accepted
+
+---- fees::at_versions_1_and_2_the_two_new_fields_stay_zero_and_the_amounts_change_nothing stdout ----
+
+thread 'fees::at_versions_1_and_2_the_two_new_fields_stay_zero_and_the_amounts_change_nothing' (1391420) panicked at gym/card-year/tests/settle/fees.rs:833:5:
+assertion `left == right` failed
+  left: []
+ right: [3, 6, 7]
+
+
+failures:
+    fees::a_close_moves_the_fee_from_the_ledger_onto_the_statement_whatever_the_mark
+    fees::a_fee_after_the_last_close_of_the_range_stays_in_the_ledger
+    fees::a_fee_reaches_the_greatest_balance_and_wraps_only_beyond_the_64_bits
+    fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none
+    fees::a_passed_test_in_a_step_that_closes_no_cycle_depends_on_no_statement_but_the_last
+    fees::a_stream_in_which_no_minimum_is_missed_gives_the_same_run_at_versions_2_and_3
+    fees::an_amount_of_zero_charges_nothing_and_leaves_the_mark
+    fees::at_version_2_the_bytes_of_version_3_are_neither_read_nor_written
+    fees::at_versions_1_and_2_the_two_new_fields_stay_zero_and_the_amounts_change_nothing
+    fees::f0_and_f1_a_missed_minimum_costs_the_first_amount_and_one_a_cycle_later_the_repeat_amount
+    fees::f10_a_due_day_on_the_28th_of_february_is_followed_by_the_1st_of_march_or_by_the_29th
+    fees::f11_the_look_back_over_six_cycles_does_not_stop_at_the_end_of_the_year
+    fees::f12_a_fee_charged_in_the_step_that_closes_the_cycle_stands_on_that_statement
+    fees::f13_a_payment_of_the_minimum_in_the_window_that_spans_the_due_day_avoids_the_fee
+    fees::f14_a_first_amount_of_zero_marks_the_account_charges_nothing_and_counts_for_nothing
+    fees::f15_a_capped_fee_counts_as_a_fee
+    fees::f16_a_fee_of_the_account_before_is_not_one_of_this_account
+    fees::f17_a_step_that_closes_two_cycles_puts_the_fee_on_the_first_statement_alone
+    fees::f18_a_statement_whose_due_day_comes_after_the_next_close_brings_no_fee
+    fees::f19_with_cycle_day_28_the_fees_of_f11_stand_on_statements_that_close_on_the_28th
+    fees::f20_with_a_repeat_amount_of_zero_the_first_amount_comes_back_after_six_cycles_without_a_fee
+    fees::f2_a_fee_six_cycles_ago_still_brings_the_repeat_amount_and_so_does_a_repeat_fee
+    fees::f3_a_fee_seven_cycles_ago_no_longer_counts
+    fees::f4_a_fee_is_no_greater_than_the_minimum_that_was_missed
+    fees::f5_a_fee_on_a_small_balance_is_no_greater_than_the_balance
+    fees::f6_one_cent_short_costs_the_whole_minimum_and_not_the_cent
+    fees::f7_an_account_that_owes_nothing_misses_no_minimum
+    fees::f8_a_payment_one_second_before_the_end_of_the_due_day_avoids_the_fee
+    fees::f9_a_payment_on_the_second_of_the_due_step_or_after_it_leaves_the_fee_as_it_is
+    fees::on_a_day_that_is_due_day_and_closing_day_the_new_statement_carries_the_fee
+    fees::on_random_tables_version_3_adds_the_late_fee_to_the_step_of_version_2_and_writes_only_the_bytes_the_rules_name
+    fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows
+    fees::the_fee_is_the_lesser_of_the_amount_and_the_missed_minimum_in_all_its_32_bits
+    fees::the_minimum_payment_of_version_3_is_one_percent_and_the_fee_but_at_least_2500_cents_and_at_most_the_balance
+    fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee
+    fees::with_both_amounts_zero_a_stream_with_missed_minimums_gives_the_same_run_at_versions_2_and_3
+    payments::a_close_moves_the_credits_and_the_mark_from_the_ledger_onto_the_statement
+    payments::a_mark_outlives_the_payment_that_follows_it_and_ends_at_the_next_close
+    payments::a_payment_credited_a_step_after_the_due_day_changes_nothing_but_the_mark
+    payments::a_payment_is_credited_whatever_the_status_the_balance_and_the_number_of_statements
+    payments::a_payment_on_either_side_of_the_due_step_leaves_equal_egress_and_from_the_next_step_on_equal_slots_but_the_mark
+    payments::a_statement_whose_due_day_follows_the_next_close_is_not_tested_also_when_one_step_closes_both_days
+    payments::a_step_credits_the_payments_of_its_window_once_and_a_credit_balance_raises_the_open_to_buy_above_the_limit
+    payments::a_step_that_closes_a_due_day_and_two_cycles_puts_its_payments_and_the_mark_on_the_first_statement_alone
+    payments::an_account_is_marked_exactly_when_the_credits_up_to_the_end_of_the_due_day_are_below_the_minimum
+    payments::at_version_1_a_closed_due_day_with_a_minimum_that_nobody_paid_marks_nothing
+    payments::each_statement_carries_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger
+    payments::every_account_of_a_loaded_table_is_credited_with_all_48_bits_of_its_payments
+    payments::no_statement_but_the_last_is_tested_and_an_account_without_one_is_not
+    payments::on_a_day_that_is_due_day_and_closing_day_the_due_test_comes_first_and_the_new_statement_carries_the_mark
+    payments::on_random_tables_version_2_adds_the_payments_to_the_step_of_version_1_and_writes_only_the_bytes_the_rules_name
+    payments::one_midnight_step_posts_credits_tests_the_due_day_cuts_the_statement_and_then_derives_the_open_to_buy
+    payments::only_the_step_that_closes_the_due_day_tests_it
+    payments::the_credit_of_the_last_payment_an_account_can_make_reaches_the_bounds_of_balance_and_credits_exactly
+    payments::the_credited_sums_wrap_at_the_width_of_their_fields
+    payments::the_minimum_payment_is_one_percent_but_at_least_2500_cents_and_at_most_the_balance_and_the_greatest_amount
+    payments::the_worked_example_with_a_payment_as_a_stream_through_the_engine_holds_the_values_of_the_rules_at_each_step
+    payments::the_worked_example_with_a_payment_settles_hour_by_hour_on_a_table_filled_as_intake_fills_it
+    the_source_of_the_handler_names_nothing_that_allocates_but_the_two_buffers_and_their_queue
+
+test result: FAILED. 67 passed; 59 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.97s
+
+     Running tests/ops.rs (x)
+
+running 126 tests
+test declarations::the_allocation_scan_finds_a_planted_call_and_a_planted_word ... ok
+test declarations::card_edge_declares_no_slot_byte_and_no_scratch_byte ... ok
+test declarations::the_chain_is_edge_then_network_then_issuer ... ok
+test declarations::every_operator_declares_abi_version_1_layout_a0_and_profile_8020 ... ok
+test declarations::card_network_declares_slot_bytes_32_to_39_and_scratch_byte_1 ... ok
+test declarations::card_issuer_declares_slot_bytes_0_to_31_and_no_scratch_byte ... ok
+test declarations::a_batch_through_card_edge_stops_at_the_first_rejection_as_the_engine_s_default_does ... ok
+test edge::a_decision_leg_addressed_to_another_account_than_it_names_is_rejected ... ok
+test edge::a_record_without_crc_present_is_rejected_whatever_its_crc_field_holds ... ok
+test declarations::no_operator_source_mentions_apply_batch ... ok
+test edge::a_record_stamped_before_open_ns_or_from_end_ns_on_is_rejected ... ok
+test edge::a_record_leg_or_a_clearing_addressed_to_any_slot_that_is_no_approval_slot_is_rejected ... ok
+test edge::an_amount_or_limit_below_1_or_above_99_999_999_is_rejected ... ok
+test edge::a_payment_leg_whose_approval_slot_is_no_approval_slot_is_rejected ... ok
+test edge::an_opening_with_a_cycle_day_of_0_or_above_28_is_rejected ... ok
+test edge::any_bit_in_secondary_value_is_rejected ... ok
+test edge::a_record_leg_or_a_clearing_addressed_to_another_approval_than_it_names_is_rejected ... ok
+test declarations::neither_an_operator_nor_a_function_it_calls_names_a_way_to_allocate ... FAILED
+test edge::a_well_addressed_record_is_accepted_at_every_bound_of_every_field ... ok
+test edge::the_known_answer_record_is_accepted_in_the_world_of_the_slice ... ok
+test edge::an_opening_with_any_bit_set_in_record_bytes_65_to_127_is_rejected ... ok
+test edge::slot_ids_close_to_2_to_the_32_are_judged_without_a_wrap ... ok
+test edge::the_smallest_world_has_one_acceptable_address_per_kind ... ok
+test edge::the_time_bounds_hold_at_the_least_and_the_greatest_accepted_range ... ok
+test edge::a_payment_leg_whose_account_slot_is_no_auth_slot_is_rejected ... ok
+test edge::an_opening_or_a_decision_leg_addressed_to_any_slot_that_is_no_auth_slot_is_rejected ... ok
+test intake::a_closed_account_gives_code_3_also_above_what_is_left ... ok
+test intake::a_decided_request_moves_window_next_to_the_greater_of_its_value_and_n_plus_1_whatever_the_code ... ok
+test intake::a_record_leg_with_another_issuer_is_applied_as_if_the_issuer_matched ... ok
+test intake::a_repeated_opening_changes_nothing_whatever_its_limit_and_cycle_day ... ok
+test intake::a_request_beyond_the_sixteen_log_entries_only_moves_window_next_and_is_not_emitted ... ok
+test intake::a_request_number_below_window_base_changes_nothing_and_is_not_emitted ... ok
+test intake::a_negative_open_to_buy_declines_every_amount ... ok
+test edge::a_payment_leg_with_any_bit_set_in_record_bytes_80_to_127_is_rejected ... ok
+test intake::a_request_with_a_log_entry_changes_nothing_and_is_not_emitted_again ... ok
+test intake::a_first_clearing_writes_its_fields_whatever_the_state_the_response_and_the_record_bit ... ok
+test intake::a_wrong_issuer_gives_code_4_also_on_a_closed_account_and_above_what_is_left ... ok
+test intake::a_first_record_leg_writes_its_fields_whatever_the_state_the_response_and_the_clearing_bit ... ok
+test intake::an_account_that_is_not_open_logs_requests_by_the_same_table ... ok
+test intake::an_amount_is_approved_up_to_and_including_what_is_left_and_declined_with_code_2_above ... ok
+test intake::an_approval_holds_the_whole_amount_and_a_decline_holds_no_part_of_it ... ok
+test intake::an_approval_adds_its_amount_to_the_holds_and_is_emitted_and_a_decline_does_neither ... ok
+test intake::an_approved_request_is_emitted_once_also_when_it_is_repeated_after_its_window ... ok
+test intake::an_opening_adds_the_limit_to_the_open_to_buy_the_account_already_has ... ok
+test intake::a_second_record_leg_changes_nothing_whatever_it_carries ... ok
+test intake::an_opening_leaves_the_window_the_log_and_the_holds_as_they_are ... ok
+test intake::an_opening_sets_status_cycle_day_and_limit_and_is_not_emitted ... ok
+test intake::neither_sequence_id_nor_timestamp_changes_what_a_decision_leg_or_an_opening_does ... ok
+test edge::a_payment_leg_is_accepted_exactly_when_its_approval_slot_lies_in_the_block_of_its_account ... ok
+test intake::the_order_of_the_two_legs_of_a_request_changes_neither_the_answer_nor_the_slots ... ok
+test intake::no_decision_leg_changes_status_cycle_day_window_base_open_to_buy_or_limit ... ok
+test intake::the_stored_second_counts_whole_seconds_from_open_ns_and_is_truncated ... ok
+test intake::the_response_code_goes_into_the_request_s_own_log_entry_and_into_no_other ... ok
+test intake::the_request_number_comes_from_the_approval_slot_id_for_every_request_of_every_account ... ok
+test intake::a_second_presentment_changes_nothing_whatever_its_amount ... ok
+test issuer::a_clearing_writes_its_three_fields_once_for_any_slot ... ok
+test issuer::a_record_leg_writes_its_five_fields_once_for_any_slot ... ok
+test intake::no_decision_leaves_a_log_entry_other_than_0_to_4 ... ok
+test issuer::an_opening_writes_status_cycle_day_limit_and_open_to_buy_of_a_closed_account_and_nothing_else ... ok
+test edge::the_verdict_of_card_edge_does_not_depend_on_the_slot ... ok
+test issuer::sums_wrap_at_the_width_of_the_field_they_are_stored_in ... ok
+test issuer::the_routing_test_passes_on_scratch_value_1_and_fails_on_every_other ... ok
+test issuer::the_window_of_the_decision_log_is_not_cut_off_where_window_base_plus_16_passes_65_535 ... ok
+test issuer::what_is_left_is_an_exact_difference_even_next_to_the_least_open_to_buy ... ok
+test issuer::openings_record_legs_and_clearings_are_dropped_whether_or_not_they_change_the_slot ... ok
+test network::a_decision_leg_with_the_account_s_issuer_gets_route_result_1 ... ok
+test edge::card_edge_changes_no_byte_of_record_or_slot_whichever_verdict_it_returns ... ok
+test issuer::slot_bytes_32_to_63_neither_matter_nor_change ... ok
+test network::the_route_result_does_not_depend_on_the_slot ... ok
+test network::the_route_result_replaces_whatever_the_scratch_byte_held ... ok
+test issuer::a_decision_leg_changes_the_slot_and_is_answered_as_the_two_tables_say_for_any_slot ... ok
+test network::card_network_passes_every_record_and_changes_no_slot_byte ... ok
+test obligations::an_operator_that_has_handled_records_answers_as_a_new_one ... ok
+test issuer::a_record_of_no_known_kind_is_dropped_and_changes_nothing ... ok
+test obligations::no_operator_depends_on_the_epoch ... ok
+test issuer::card_issuer_ignores_the_issuer_field_of_a_decision_leg ... ok
+test payments::a_direct_call_with_number_65_535_neither_panics_nor_stores_a_saturated_successor ... ok
+test payments::a_number_below_payment_next_changes_nothing_whatever_its_amount_and_the_number_itself_is_taken ... ok
+test payments::a_direct_call_with_a_payment_that_fails_a_check_does_not_panic_and_stays_inside_bytes_32_to_39 ... ok
+test intake::an_accepted_leg_changes_only_the_bytes_the_rules_list_for_its_kind ... ok
+test payments::a_payment_to_a_slot_that_is_no_ledger_slot_is_rejected_also_when_its_account_slot_agrees ... ok
+test payments::a_payment_to_an_account_that_is_not_open_or_has_no_statement_is_taken_like_any_other ... ok
+test payments::a_payment_that_fails_any_one_check_is_rejected_though_the_unbroken_one_is_accepted ... ok
+test payments::a_payment_with_any_bit_set_in_record_bytes_70_to_127_is_rejected ... ok
+test payments::a_payment_whose_account_slot_plus_a_is_not_its_domain_is_rejected_also_where_the_sum_passes_32_bits ... ok
+test payments::a_well_addressed_payment_is_accepted_at_every_bound_of_every_field_whatever_the_slot_holds ... ok
+test obligations::no_operator_changes_a_record_byte_except_the_route_result ... ok
+test payments::at_version_1_card_network_called_directly_changes_no_slot_byte_for_category_code_5 ... ok
+test payments::a_payment_changes_bytes_32_to_39_of_its_slot_and_no_others_and_is_never_emitted ... ok
+test edge::a_payment_leg_whose_address_agrees_with_itself_is_accepted_only_on_real_auth_and_approval_slots ... ok
+test payments::an_account_can_make_65_535_payments_and_after_the_last_none_is_taken ... ok
+test payments::card_network_passes_a_payment_on_and_leaves_its_scratch_byte_as_it_was ... ok
+test obligations::no_operator_panics_when_every_field_of_a_leg_is_at_an_extreme ... ok
+test payments::at_version_2_no_operator_depends_on_the_epoch_or_on_earlier_records_or_changes_a_record ... ok
+test payments::forty_three_payments_of_the_greatest_amount_leave_their_sum_above_2_to_the_32 ... ok
+test payments::in_the_engine_a_payment_reaches_its_ledger_slot_or_the_dead_letters_with_reason_11_and_never_egress ... ok
+test payments::card_issuer_drops_category_code_5_and_changes_no_slot_byte_at_either_version ... ok
+test payments::in_the_engine_at_version_1_every_payment_is_a_dead_letter_with_reason_11_and_no_ledger_slot_changes ... ok
+test edge::every_category_code_but_1_to_4_is_rejected ... ok
+test network::a_record_that_is_no_decision_leg_keeps_its_scratch_byte_whatever_its_category ... ok
+test edge::no_merchant_and_no_merchant_category_is_a_reason_to_reject ... ok
+test payments::card_network_takes_a_payment_in_exactly_as_the_table_says_for_any_slot ... ok
+test edge::no_issuer_is_a_reason_to_reject ... ok
+test payments::payments_of_one_window_add_up_in_ascending_order_also_with_gaps_and_equal_timestamps ... ok
+test payments::the_known_payment_record_is_what_these_tests_build_and_card_edge_accepts_it ... ok
+test payments::the_payment_counters_of_two_accounts_do_not_touch_each_other ... ok
+test payments::the_sum_of_a_window_wraps_at_48_bits_and_leaves_the_number_beside_it_alone ... ok
+test payments::version_1_rejects_category_code_5_whatever_the_rest_of_the_record_holds ... ok
+test payments::no_data_record_at_version_2_changes_what_only_a_tick_may_change ... ok
+test pipeline::egress_holds_each_approved_decision_leg_once_in_stream_order_and_nothing_else ... ok
+test payments::card_network_changes_no_slot_byte_for_any_category_code_but_5_at_version_2 ... ok
+test payments::of_all_addresses_and_account_slots_exactly_one_pair_per_account_is_accepted ... ok
+test payments::what_card_network_writes_for_a_payment_does_not_depend_on_the_other_bytes_of_the_slot ... ok
+test pipeline::the_dead_letters_hold_each_rejected_record_with_reason_11_and_index_0_and_no_accepted_one ... ok
+test pipeline::the_table_after_the_stream_holds_the_accepted_legs_and_no_trace_of_the_rejected_ones ... ok
+test pipeline::the_approved_known_answer_record_reaches_egress_with_the_known_status_and_crc ... ok
+test payments::payment_number_65_535_is_rejected_and_every_lower_one_is_accepted ... ok
+test pipeline::no_approval_slot_is_named_by_two_egress_records_over_a_stream_with_repeats_and_windows ... ok
+test payments::a_record_of_no_known_kind_is_dropped_by_card_issuer_and_changes_nothing_at_version_2 ... ok
+test network::a_decision_leg_with_any_other_issuer_gets_route_result_2 ... ok
+test payments::every_category_code_but_1_to_5_is_rejected_at_version_2 ... ok
+test payments::ownership_verification_reports_nothing_over_any_stream_with_payments_in_any_partition ... ok
+test pipeline::ownership_verification_reports_nothing_over_any_stream_in_any_partition ... ok
+test payments::no_operator_panics_on_any_record_and_any_slot_at_version_2 ... ok
+test obligations::no_operator_panics_on_any_record_and_any_slot ... ok
+test payments::no_operator_treats_a_record_of_another_category_differently_at_version_2 ... ok
+
+failures:
+
+---- declarations::neither_an_operator_nor_a_function_it_calls_names_a_way_to_allocate stdout ----
+
+thread 'declarations::neither_an_operator_nor_a_function_it_calls_names_a_way_to_allocate' (1392144) panicked at gym/card-year/tests/ops/declarations.rs:176:13:
+network.rs calls checked_sub, which this scan does not know
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    declarations::neither_an_operator_nor_a_function_it_calls_names_a_way_to_allocate
+
+test result: FAILED. 125 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.93s
+
+     Running tests/alloc.rs (x)
+
+running 6 tests
+test scale_release_no_operator_and_no_tick_of_the_handler_allocates_in_any_case ... ignored, scale release
+test d23_to_d27_a_faulty_counter_fails_the_run_before_its_first_case ... ok
+test d22_a_run_that_leaves_a_case_out_fails_and_names_the_case ... ok
+test d29_a_case_that_panics_is_a_failed_case_and_the_next_one_runs ... ok
+test no_operator_and_no_tick_of_the_handler_allocates_in_any_case_from_the_first_call_on ... ok
+test each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 21.63s
+
+     Running tests/proof-evidence.rs (x)
+
+running 117 tests
+test evidence::a_suite_that_plans_no_fault_has_dashes_for_planned_and_landed ... ok
+test evidence::an_entry_left_out_or_with_a_heading_of_another_form_is_reported ... ok
+test evidence::a_suite_that_fails_as_a_whole_or_could_not_run_never_reads_as_a_pass ... ok
+test evidence::a_row_has_the_columns_of_the_table_and_ends_with_the_verdict_of_the_suite ... ok
+test evidence::a_status_or_a_class_outside_its_list_is_reported ... ok
+test evidence::an_entry_without_one_of_its_nine_fields_is_reported ... ok
+test evidence::a_mutant_in_bold_is_a_listed_survivor_unless_its_item_says_that_it_was_killed ... ok
+test evidence::a_behaviour_of_the_engine_without_an_entry_and_a_closed_entry_for_altered_sinks_are_reported ... ok
+test evidence::breaks_md_has_an_entry_for_each_behaviour_of_the_engine_that_is_unsafe_on_its_own ... ok
+test evidence::the_command_measure_replaces_its_section_and_keeps_the_attack_runs ... ignored, run by hand: `measure` takes hours in a debug build
+test evidence::an_interrupted_write_cannot_lose_the_file ... ok
+test evidence::the_ids_under_surviving_mutants_are_read_from_their_section_alone ... ok
+test evidence::the_row_of_a_report_sums_its_faults_and_its_evaluations ... ok
+test external::a_directory_whose_images_exist_and_are_all_invalid_fails_the_run ... ok
+test evidence::measurements_are_added_to_a_file_without_them_and_make_a_file_that_is_missing ... ok
+test external::a_failure_of_a_run_fails_the_suite_with_floors_and_without ... ok
+test external::a_kill_that_came_too_late_does_not_land_and_the_run_goes_on_from_an_empty_directory ... ok
+test external::a_last_life_that_exits_1_did_not_finish_whatever_digest_is_on_disk ... ok
+test external::a_last_life_without_a_line_of_its_restore_fails_the_run ... ok
+test evidence::a_row_goes_below_the_last_one_and_the_file_and_the_section_are_made_when_missing ... ok
+test evidence::writing_the_measurements_replaces_their_section_and_no_other_byte ... ok
+test external::a_life_that_failed_before_its_kill_fails_the_run_and_nothing_is_removed ... ok
+test external::a_life_that_outran_its_kill_is_checked_before_the_directory_is_emptied ... ok
+test external::a_life_that_replays_from_record_0_fails_the_run_although_its_digest_is_right ... ok
+test external::a_life_that_resumes_above_record_0_where_no_image_was_left_fails_the_run ... ok
+test external::a_life_whose_first_epoch_is_not_the_one_after_the_survivor_fails_the_run ... ok
+test external::a_run_fails_after_ten_times_its_planned_number_of_draws ... ok
+test external::a_run_ends_at_its_first_failed_check ... ok
+test external::a_kill_from_outside_ends_the_whole_process_group_of_a_life_with_signal_9 ... ok
+test external::a_run_whose_evidence_cannot_be_read_after_its_third_kill_fails_with_the_error_and_the_three_kills ... ok
+test external::a_run_whose_kills_all_landed_before_the_first_commit_fails ... ok
+test external::a_run_that_an_error_ended_is_a_failed_case_whose_directory_is_kept_and_the_other_runs_are_made ... ok
+test external::a_surviving_header_that_differs_in_any_of_its_four_fields_fails_the_run ... ok
+test external::a_survivor_that_the_reference_never_committed_fails_the_run ... ok
+test external::each_assertion_of_a_right_run_is_evaluated_in_exactly_the_cases_that_meet_its_condition ... ok
+test external::every_scale_makes_two_runs_of_ten_kills_over_hostile_and_over_dense ... ok
+test external::a_run_that_panics_is_a_failed_case_with_the_message_whose_directory_is_kept_and_the_other_runs_are_made ... ok
+test external::clearing_a_run_directory_leaves_the_ingress_and_its_manifest_and_nothing_else ... ok
+test external::the_delays_of_a_seed_repeat_and_lie_below_the_length_of_the_uninterrupted_run ... ok
+test external::the_last_life_has_to_reach_the_end_with_the_digest_of_the_uninterrupted_run ... ok
+test external::the_directory_of_a_failed_run_is_kept_and_that_of_a_passed_one_is_not ... ok
+test external::the_printed_result_says_not_replayable_whether_it_passed_or_failed ... ok
+test external::the_report_counts_planned_and_landed_kills_and_names_the_draws_that_came_too_late ... ok
+test external::the_runs_and_their_lives_follow_one_another_on_one_thread ... ok
+test external::the_suite_passes_over_real_processes ... ignored, run by hand: the suite `external` is in no fast tier
+test external::the_table_of_floors_has_a_row_for_each_conditional_assertion_of_the_suite ... ok
+test external::the_suite_fails_when_any_of_its_assertions_was_never_evaluated ... ok
+test external::two_damaged_images_on_disk_are_told_from_no_image ... ok
+test mutants::a_cargo_that_cannot_be_started_is_not_available ... ok
+test mutants::a_case_that_is_ignored_or_commented_out_is_told_from_one_that_runs ... ok
+test mutants::a_copy_that_does_not_compile_is_reported_with_the_first_error ... ok
+test evidence::the_measurements_of_the_slice_and_of_the_year_are_two_sections_and_writing_one_keeps_the_other ... ok
+test evidence::a_revision_is_twelve_digits_with_a_plus_for_a_changed_tree ... ok
+test external::a_life_that_ended_before_its_kill_is_told_from_one_that_was_killed ... ok
+test mutants::a_list_that_leaves_something_out_or_covers_something_unknown_is_noticed ... ok
+test mutants::a_mutant_no_test_notices_survives_fails_the_suite_and_does_not_stop_it ... ok
+test mutants::a_mutant_that_only_another_test_notices_is_killed_elsewhere_and_fails_the_suite ... ok
+test mutants::a_mutant_that_cannot_be_applied_or_compiled_is_broken_and_fails_the_suite ... ok
+test mutants::a_mutant_whose_named_test_does_not_run_is_broken_and_not_a_survivor ... ok
+test mutants::a_failure_that_is_not_the_named_tests_kills_no_mutant ... ok
+test mutants::a_mutant_whose_named_test_fails_is_killed_and_the_tier_is_not_run_on_it ... ok
+test mutants::a_run_that_left_a_mutant_out_or_had_none_does_not_pass ... ok
+test mutants::a_mutant_whose_named_test_ran_into_its_limit_is_killed_by_a_hang ... ok
+test mutants::a_named_test_that_does_not_pass_on_the_unmutated_copy_ends_the_suite_before_any_mutant ... ok
+test mutants::a_survivor_that_breaks_md_does_not_list_is_said_to_be_missing_there ... ok
+test mutants::a_settlement_with_a_memory_is_listed_against_a_test_of_the_kill_schedule ... ok
+test mutants::a_target_directory_that_cannot_be_removed_breaks_the_mutant_applied_or_those_that_remain ... ok
+test mutants::an_unmutated_copy_that_fails_ends_the_suite_before_any_mutant ... ok
+test mutants::an_error_or_a_panic_on_one_mutant_makes_it_broken_and_the_next_one_is_tried ... ok
+test mutants::attack_mutants_outside_a_git_repository_says_so_before_it_copies_or_builds_anything ... ok
+test mutants::a_failed_baseline_is_reported_with_the_first_panic_line_of_each_failed_test ... ok
+test mutants::cargo_is_called_in_the_copy_with_the_named_test_alone_or_with_the_whole_fast_tier ... ok
+test mutants::every_entry_changes_the_file_that_holds_what_it_covers ... ok
+test evidence::attack_with_record_appends_one_row_per_suite_and_without_it_none ... ok
+test mutants::every_payment_case_the_list_names_is_a_test_that_runs ... ok
+test mutants::no_build_of_the_copy_outlives_the_mutant_it_was_made_with_wherever_cargo_keeps_it ... ok
+test mutants::no_mutant_is_tried_on_a_copy_that_could_not_be_put_back ... ok
+test mutants::no_two_entries_of_the_list_make_the_same_change ... ok
+test mutants::the_copy_holds_the_sources_without_the_build_and_the_mutants_touch_only_it ... ok
+test evidence::a_fixed_break_without_an_existing_test_as_its_guard_is_reported ... ok
+test mutants::the_exchange_of_two_decline_codes_is_listed_against_the_oracle_with_the_silence_of_the_checker ... ok
+test mutants::attack_mutants_reports_every_mutant_and_removes_the_copy_when_cargo_can_no_longer_be_started ... ok
+test mutants::the_list_covers_each_operator_each_settlement_section_each_check_of_run_and_the_harness ... ok
+test mutants::the_list_holds_each_payment_mutant_of_the_design_with_the_case_named_there_as_its_test ... ok
+test mutants::the_list_is_read_entry_by_entry_and_a_malformed_one_is_refused ... ok
+test mutants::the_operators_and_the_sections_5_6_and_6_1_to_6_5_of_the_rules_are_required_and_each_has_an_entry ... ok
+test mutants::attack_mutants_exits_0_1_or_2_and_leaves_the_workspace_as_it_was ... ok
+test evidence::rerun_sh_builds_in_release_mode_and_writes_the_measurements_of_results_md ... ok
+test mutants::the_payment_credited_after_the_cut_is_listed_with_the_silence_of_the_checker ... ok
+test mutants::the_payment_mutants_and_the_two_with_a_repaired_fragment_are_killed ... ignored, run by hand: a part of `attack mutants`, which is in no fast tier
+test mutants::the_invariants_hold_over_the_payment_case_p6 ... ok
+test evidence::every_entry_of_breaks_md_has_its_fields_a_known_class_and_status_and_a_guard_when_fixed ... ok
+test mutants::the_silence_of_the_checker_over_a_blind_spot_has_to_be_shown_by_a_test_that_ran ... ok
+test mutants::without_cargo_no_mutant_is_tried_and_the_exit_code_is_2 ... ok
+test tiers::a_failed_case_makes_attack_exit_1_and_prints_the_command_that_runs_it_alone ... ok
+test evidence::rows_and_sections_written_at_the_same_time_are_all_in_the_file_afterwards ... ok
+test tiers::a_suite_required_only_by_an_ignored_test_or_two_calls_away_is_reported_as_not_run ... ok
+test mutants::the_payment_case_p6_of_the_silent_test_has_the_values_the_design_states ... ok
+test tiers::attack_all_runs_all_ten_suites_and_prints_a_report_of_each_whatever_the_ones_before_did ... ok
+test tiers::attack_all_stands_for_every_suite_but_external_and_mutants ... ok
+test tiers::attack_runs_at_the_scale_release_unless_told_otherwise ... ok
+test tiers::a_suite_that_fails_as_a_whole_makes_attack_exit_1 ... ok
+test tiers::each_suite_of_the_fast_tier_but_determinism_gives_its_cases_to_the_pool ... ok
+test tiers::every_suite_of_the_fast_tier_gives_its_cases_to_the_pool ... ok
+test mutants::the_invariants_hold_over_a_stream_with_both_decline_codes ... ok
+test tiers::the_pool_runs_cases_on_more_than_one_thread_where_there_is_more_than_one_core ... ok
+test mutants::attack_mutants_fails_on_a_broken_a_killed_elsewhere_and_a_not_silent_mutant ... ok
+test tiers::one_case_runs_alone_and_the_cases_left_out_do_not_fail_it ... ok
+test mutants::every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exists_and_runs ... ok
+test mutants::the_real_cargo_builds_into_the_copy_whatever_its_configuration_says ... ok
+test evidence::rerun_sh_measures_the_engine_as_it_is_when_every_file_time_calls_the_old_build_current ... ok
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... ok
+test external::without_the_uninterrupted_run_of_a_stream_each_run_over_it_is_a_failed_case_and_the_suite_reports ... ok
+test mutants::the_output_of_cargo_tells_passed_failed_nothing_ran_and_out_of_time_apart ... ok
+test tiers::a_failed_round_of_two_processes_started_at_once_is_marked_not_replayable ... ok
+test mutants::the_real_cargo_builds_each_mutant_and_none_answers_for_another ... ok
+test external::one_case_alone_runs_alone_and_an_unknown_case_is_a_usage_error ... ok
+
+test result: ok. 114 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.45s
+
+     Running tests/proof-matrix.rs (x)
+
+running 87 tests
+test a_cell_is_assembled_with_its_own_partition_batch_ring_and_verification ... ok
+test a_cell_that_differs_in_one_output_fails_by_the_name_of_that_output ... ok
+test a_name_that_is_no_fixture_has_none ... ok
+test a_changed_ingress_is_reported_alone_and_the_outputs_are_not_looked_at ... ok
+test a_cell_or_an_oracle_that_ends_with_an_error_leaves_every_golden_and_the_command_exits_1 ... ok
+test a_stream_with_one_cell_too_few_or_too_many_fails_the_suite ... ok
+test a_golden_is_five_files_of_one_lowercase_hexadecimal_value_and_a_line_feed ... ok
+test a_well_formed_fixture_has_no_base ... ok
+test dense_hostile_is_dense_with_two_hundred_corrupted_records ... ok
+test a_mutated_fixture_keeps_its_base_inside_its_own_directory_and_writes_nowhere_else ... ok
+test a_run_in_memory_witnesses_the_topology_it_was_asked_for ... ok
+test each_scale_of_determinism_adds_a_stream_to_the_one_before ... ok
+test each_scale_of_the_matrix_adds_streams_to_the_one_before ... ok
+test every_mutation_kind_has_a_fixture_of_its_own_with_three_applications_over_golden ... ok
+test every_stream_a_suite_names_is_a_fixture ... ok
+test dense_has_a_window_that_overflows_the_largest_batch_and_the_largest_ring ... ok
+test golden_and_short_have_two_merkle_chunks_or_more_and_a_zero_tail ... ok
+test determinism_runs_the_one_case_named_and_refuses_an_id_that_names_none ... ok
+test golden_and_short_hold_a_record_of_every_kind ... ok
+test golden_short_and_dense_are_the_slice_with_exactly_their_own_parameters_changed ... ok
+test goldens_are_written_when_all_cells_and_the_oracle_agree_however_the_old_ones_differ ... ok
+test goldens_that_cannot_all_be_written_leave_every_old_one_and_the_command_exits_1 ... ok
+test hostile_and_hostile_short_apply_every_mutation_kind_in_one_request_under_seed_one ... ok
+test a_new_golden_has_every_cell_of_its_scale_and_the_verdict_of_the_oracle_at_every_barrier ... ok
+test no_source_file_but_the_matrix_uses_the_function_that_writes_goldens ... ok
+test one_cell_or_the_oracle_in_disagreement_over_one_stream_leaves_every_golden_as_it_was ... ok
+test golden_and_short_reach_the_coverage_floor_of_a_well_formed_stream ... ok
+test hostile_and_hostile_short_reach_the_coverage_floor_of_a_mutated_stream ... ok
+test payments::a_kind_under_the_prefix_of_the_other_version_names_no_fixture ... ok
+test payments::a_payment_is_overtaken_by_a_number_its_own_account_has_taken_and_only_if_it_is_accepted ... ok
+test payments::a_payment_is_seen_only_with_the_status_of_a_data_record_as_the_wire_module_writes_it ... ok
+test payments::both_streams_of_version_two_are_in_the_list_of_names ... ok
+test payments::determinism_runs_payments_at_every_scale ... ok
+test payments::every_kind_that_only_version_two_has_gets_a_fixture_with_three_applications_over_payments ... ok
+test payments::hostile_payments_applies_every_kind_of_version_two_once_in_one_request_under_seed_one ... ok
+test a_case_of_determinism_that_ends_with_an_error_fails_and_the_others_run ... ok
+test payments::no_source_file_of_the_program_names_a_committed_text ... ok
+test payments::only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts ... ok
+test a_run_of_three_stages_that_differs_from_process_to_process_fails_its_own_case_and_no_other ... ok
+test determinism_passes_at_the_fast_scale ... ok
+test a_run_of_payments_and_the_reports_over_it_print_the_committed_texts ... ok
+test a_run_of_golden_and_the_reports_over_it_print_the_committed_texts ... ok
+test payments::hostile_payments_has_a_dead_lettered_payment_and_an_overtaken_one ... ok
+test golden_and_hostile_give_the_committed_goldens ... ok
+test payments::payments_is_the_set_it_is_built_over_with_nothing_changed ... ok
+test payments::the_fixtures_of_version_two_are_built_over_the_set_payments_of_the_world_leaf ... ok
+test payments::the_floor_places_a_payment_by_the_step_that_credits_it_and_only_beside_a_statement_that_asks ... ok
+test payments::the_floor_reads_what_a_due_test_found_and_skips_statements_that_ask_for_nothing ... ok
+test payments::the_floor_sees_a_credit_balance_at_any_barrier_and_both_places_of_the_mark_at_the_end ... ok
+test payments::the_floor_tells_a_percentage_from_a_whole_balance_and_both_from_the_fixed_minimum ... ok
+test payments::the_matrix_runs_over_hostile_payments_at_every_scale_and_over_payments_from_release_on ... ok
+test payments::the_streams_of_version_one_stay_in_both_suites_as_they_were ... ok
+test payments::payments_covers_the_leap_day_and_ends_after_a_third_cycle_close ... ok
+test payments::payments_holds_a_record_of_every_kind_of_version_two ... ok
+test streams_with_committed_goldens_are_held_to_them_and_every_other_to_a_separate_run ... ok
+test payments::payments_has_two_payments_in_one_window_a_credit_balance_and_a_mark_in_both_places ... ok
+test payments::payments_has_due_tests_that_find_the_minimum_less_and_nothing ... ok
+test the_fast_matrix_is_four_default_cells_sixteen_corner_cells_and_one_verified_stage ... ok
+test payments::payments_has_a_minimum_that_is_a_percentage_and_one_that_is_the_whole_balance ... ok
+test the_fixtures_are_built_over_the_slice_of_the_world_leaf_and_their_parameters_are_accepted ... ok
+test the_full_matrix_is_every_combination_of_its_axes_with_one_ring_capacity_for_the_single_stage ... ok
+test payments::writing_the_goldens_changes_the_five_files_and_no_text_beside_them ... ok
+test the_goldens_are_kept_in_the_fixtures_directory_of_the_package ... ok
+test the_goldens_of_golden_and_hostile_are_committed ... ok
+test payments::payments_has_payments_on_both_sides_of_a_due_day_and_of_a_cut ... ok
+test the_command_generate_locks_the_run_directory_alone_and_makes_nothing_beside_it ... ok
+test the_generator_repeats_itself_for_one_seed_and_not_for_two ... ok
+test the_first_statements_of_short_are_cut_in_epoch_six ... ok
+test the_command_run_prints_the_topology_it_was_given_and_nothing_of_the_engines_default_one ... ok
+test the_partitions_that_run_as_processes_are_one_two_and_three_stages ... ok
+test two_generations_that_differ_in_one_byte_of_either_file_are_told_apart ... ok
+test two_kill_lists_agree_byte_for_byte_and_empty_ones_do_not_count ... ok
+test two_processes_agree_when_only_the_life_number_differs_and_disagree_over_anything_else ... ok
+test two_processes_that_committed_nothing_prove_nothing ... ok
+test two_seeds_whose_streams_are_equal_fail_even_if_their_manifests_differ ... ok
+test payments::a_cell_and_a_process_over_hostile_payments_agree_with_a_separate_run ... ok
+test the_ingress_of_the_named_fixtures_of_rules_version_1_has_the_hashes_held_here ... ok
+test the_matrix_runs_the_one_case_named_and_refuses_an_id_that_names_none ... ok
+test payments::two_processes_over_payments_agree ... ok
+test payments::a_cell_and_a_process_over_payments_agree_with_a_separate_run_from_release_on ... ok
+test a_missing_golden_fails_every_case_of_its_stream_and_no_other has been running for over 60 seconds
+test a_run_of_slice_and_of_payments_prints_the_digests_the_readme_shows has been running for over 60 seconds
+test a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others_are_tried has been running for over 60 seconds
+test whichever_file_of_a_golden_is_missing_a_case_of_its_stream_fails_and_names_it ... ok
+test a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others_are_tried ... ok
+test the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here has been running for over 60 seconds
+test the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary has been running for over 60 seconds
+test the_matrix_without_write_golden_leaves_the_committed_goldens_alone has been running for over 60 seconds
+test a_missing_golden_fails_every_case_of_its_stream_and_no_other ... ok
+test the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here ... ok
+test the_matrix_without_write_golden_leaves_the_committed_goldens_alone ... ok
+test the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary ... ok
+test a_run_of_slice_and_of_payments_prints_the_digests_the_readme_shows ... ok
+
+test result: ok. 87 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 153.52s
+
+     Running tests/proof-core.rs (x)
+
+running 230 tests
+test args::an_attack_on_no_suite_or_with_flags_that_contradict_each_other_is_a_usage_error ... ok
+test args::a_summary_of_one_account_is_refused_by_the_name_of_the_option_before_a_file_is_read ... ok
+test args::every_command_and_flag_is_read_into_its_field ... ok
+test args::a_value_another_leaf_reads_is_a_usage_error_when_it_is_malformed ... ok
+test args::a_flag_that_takes_one_value_is_refused_when_it_is_given_twice ... ok
+test args::fresh_together_with_explicit_kill_plans_is_refused ... ok
+test args::a_command_line_outside_the_grammar_is_a_usage_error ... ok
+test args::a_seed_of_a_stream_is_16_lowercase_hexadecimal_digits_and_nothing_else ... ok
+test args::flags_whose_values_other_leaves_read_are_read_into_their_fields ... ok
+test args::the_default_directory_name_hashes_the_parameter_version_and_mutation_lines ... ok
+test args::an_attack_on_one_case_is_not_recorded ... ok
+test args::a_refused_mutation_request_leaves_no_directory_and_no_lock_file ... ok
+test checks::a_barrier_list_shorter_or_longer_than_promised_fails ... ok
+test args::the_flags_of_attack_and_life_are_read_into_their_fields ... ok
+test checks::a_failed_check_exits_1_before_an_unavailable_part_exits_2 ... ok
+test checks::a_fixture_names_a_mutated_stream_only_by_the_same_seed_kinds_and_counts ... ok
+test checks::a_directory_that_lost_its_stream_is_told_from_one_that_never_had_one ... ok
+test args::refused_options_leave_no_directory_no_stream_and_no_lock_file ... ok
+test args::the_usage_text_names_every_command_and_neither_life_nor_pause_at ... ok
+test args::refused_world_parameters_leave_no_directory_and_no_lock_file ... ok
+test checks::a_suite_that_ends_with_an_error_is_named_and_the_suites_after_it_still_run ... ok
+test args::fresh_together_with_a_seeded_kill_run_is_refused_in_either_order ... ok
+test args::a_mutation_of_a_directory_into_itself_is_refused_before_a_lock_is_taken ... ok
+test checks::a_variable_that_cannot_be_read_refuses_the_command_before_the_evidence_is_touched ... ok
+test checks::a_well_formed_stream_expects_the_manifests_numbers_and_a_mutated_one_the_oracles ... ok
+test checks::an_edited_stream_keeps_the_promise_of_a_well_formed_base_only_while_its_count_is_one ... ok
+test checks::an_epoch_line_without_an_image_is_refused_and_sinks_without_an_epoch_line_are_not ... ok
+test checks::an_error_keeps_its_exit_code_and_ends_stderr_with_one_line_of_code_name_and_message ... ok
+test checks::every_failed_end_check_becomes_a_failed_check_with_the_value_required_and_found ... ok
+test checks::every_suite_asked_for_runs_in_order_also_after_one_that_did_not_pass ... ok
+test checks::flags_must_ask_for_the_parameters_and_the_kind_of_the_manifest_or_for_nothing ... ok
+test checks::kept_images_are_selected_by_epoch_id_and_an_id_that_is_no_barrier_is_refused ... ok
+test checks::only_the_error_of_an_untagged_image_gains_the_way_to_start_over ... ok
+test checks::records_in_must_equal_the_sum_of_the_four_fates ... ok
+test args::a_mutation_refused_by_the_world_itself_leaves_at_most_an_empty_command_lock ... ok
+test checks::the_epochs_committed_must_be_the_barriers_after_the_resume_point ... ok
+test checks::the_exports_sink_offsets_must_equal_the_record_counts_of_the_files ... ok
+test checks::the_images_kept_are_the_selected_ones_with_a_file ... ok
+test checks::two_lines_of_one_epoch_must_agree_in_every_field_but_the_mark_and_the_life ... ok
+test checks::the_source_of_run_calls_start_and_no_source_of_the_lane_builds_a_pipeline_of_its_own ... ok
+test args::a_request_refused_by_the_world_itself_leaves_at_most_an_empty_command_lock ... ok
+test checks::a_second_attack_in_the_same_directory_leaves_the_first_to_finish ... ok
+test checks::a_suite_whose_lock_is_held_is_not_run_and_its_scratch_directory_is_left_alone ... ok
+test checks::whatever_moment_a_replay_was_killed_at_the_older_or_the_newer_evidence_is_whole_after_a_refusal ... ok
+test args::a_usage_error_of_the_binary_exits_64_and_creates_or_changes_no_file ... ok
+test args::generate_and_run_without_dir_name_one_directory_under_the_current_one ... ok
+test args::generate_and_run_of_a_mutated_fixture_without_dir_name_one_directory ... ok
+test directory::a_comparison_made_before_the_files_are_read_would_accept_a_wrong_digest ... ok
+test directory::a_file_that_cannot_be_read_at_the_end_exits_74_and_leaves_no_mark ... ok
+test directory::a_fresh_run_removes_a_link_at_the_name_of_a_result_and_leaves_what_it_names ... ok
+test directory::a_directory_put_in_the_place_of_the_runs_own_gets_no_mark ... ok
+test directory::a_fresh_run_removes_every_file_that_a_killed_command_can_leave ... ok
+test directory::a_directory_at_the_name_of_a_file_is_an_io_error_before_anything_is_changed ... ok
+test directory::a_life_whose_newest_image_is_damaged_after_its_last_commit_ends_with_65 ... ok
+test directory::a_world_that_cannot_be_made_is_refused_before_a_directory_or_a_lock_file_exists ... ok
+test directory::a_world_too_large_for_the_oracles_table_exits_70_before_a_directory_exists ... ok
+test directory::a_sink_cut_below_the_last_image_is_not_filled_up_by_a_life_that_dies_before_its_next_commit ... ok
+test directory::a_fresh_run_refuses_what_no_command_of_this_program_makes_and_removes_nothing ... ok
+test directory::an_epoch_to_keep_that_the_new_stream_cannot_have_is_refused_before_a_directory_exists ... ok
+test directory::an_unknown_epoch_of_a_mutated_fixture_is_refused_beside_its_complete_stream ... ok
+test directory::bytes_appended_to_egress_under_a_living_run_or_life_end_it_with_65 ... ok
+test directory::changed_files_win_over_a_missing_image ... ok
+test directory::compare_removes_every_file_that_a_killed_comparison_can_leave ... ok
+test checks::a_process_that_outlives_a_killed_attack_keeps_the_next_one_out_until_it_is_gone ... ok
+test directory::no_stream_is_made_beside_anything_a_run_left ... ok
+test directory::compare_refuses_a_scratch_directory_with_something_no_command_makes_and_removes_nothing ... ok
+test directory::a_kill_run_refuses_a_directory_with_something_no_kill_run_makes_and_removes_nothing ... ok
+test directory::the_digest_is_written_beside_its_file_and_then_renamed ... ok
+test directory::no_image_counts_a_damaged_sink_so_a_run_killed_after_the_damage_resumes_to_the_right_digest ... ok
+test directory::the_mark_is_written_through_no_link_and_waits_for_no_fifo ... ok
+test files::a_case_that_panics_is_an_error_with_its_message_and_the_other_cases_keep_their_results ... ok
+test files::a_command_killed_with_sigkill_leaves_no_lock_behind ... ok
+test directory::without_a_manifest_the_files_of_the_stream_to_be_made_are_judged_as_well ... ok
+test files::a_file_with_another_first_line_or_a_malformed_line_is_refused_and_a_partial_one_ignored ... ok
+test files::a_held_command_lock_refuses_a_second_holder_at_once_with_75 ... ok
+test directory::a_file_changed_after_the_digest_was_made_and_before_it_is_printed_costs_the_digest ... ok
+test files::a_line_whose_epoch_id_offsets_or_root_are_not_those_of_its_header_is_malformed ... ok
+test files::a_link_in_the_place_of_the_images_is_removed_and_what_it_names_is_not ... ok
+test files::a_line_that_differs_from_the_image_in_any_one_header_byte_is_not_its_line ... ok
+test directory::a_comparison_killed_early_or_late_never_stands_in_the_way_of_a_fresh_run ... ok
+test files::a_file_of_any_other_length_than_its_header_gives_is_no_image_and_is_not_read ... ok
+test files::a_linked_stream_shares_the_ingress_and_copies_the_manifest ... ok
+test files::a_sink_is_counted_and_hashed_and_dead_letters_are_counted_by_reason_whatever_their_crc ... ok
+test files::a_table_that_does_not_fit_in_memory_is_a_named_refusal_and_a_foreign_one_is_foreign_before_that ... ok
+test files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to ... ok
+test files::an_epoch_line_takes_its_values_and_its_header_bytes_from_the_savepoint_header ... ok
+test files::an_image_is_read_slot_by_slot_and_exports_to_the_bytes_of_the_engine ... ok
+test files::an_ingress_that_is_not_the_one_its_manifest_describes_is_refused ... ok
+test files::cases_of_a_suite_come_back_in_order_and_a_panic_reaches_the_caller ... ok
+test files::epochs_tsv_is_removed_after_every_other_file_and_the_directory_synced_after_that ... ok
+test files::a_link_under_the_name_to_write_is_replaced_and_what_it_leads_to_is_left_alone ... ok
+test files::a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to ... ok
+test files::export_holds_the_command_lock_while_it_works ... ok
+test files::an_export_that_fails_at_any_step_leaves_no_temporary_file_and_the_earlier_target ... ok
+test files::export_follows_a_chain_of_links_as_far_as_the_system_does ... ok
+test files::export_into_dir_is_refused_where_a_link_of_dir_leads_to_a_directory_that_holds_it ... ok
+test files::export_knows_a_directory_again_at_another_path ... ok
+test files::export_ends_with_an_error_where_it_cannot_read_what_a_run_reaches ... ok
+test directory::the_directory_of_the_kept_images_and_what_run_opens_in_it_are_judged_when_it_will_be_used ... ok
+test files::export_out_of_dir_is_refused_where_the_run_around_it_reaches_the_file_through_dir ... ok
+test files::export_refuses_a_directory_marked_as_changed_once_it_has_found_an_image ... ok
+test files::export_of_an_epoch_by_name_takes_that_image_whatever_is_recorded ... ok
+test files::export_refuses_a_malformed_line_and_passes_over_none ... ok
+test files::export_refuses_every_temporary_name_of_a_run_directory_whether_or_not_a_file_has_it ... ok
+test directory::a_kill_run_removes_everything_that_an_earlier_one_can_leave_and_a_link_without_what_it_names ... ok
+test files::export_replaces_no_file_of_a_run_that_lies_inside_the_exported_directory ... ok
+test directory::a_file_that_run_writes_must_be_a_plain_file_or_nothing_is_touched ... ok
+test files::export_takes_no_name_of_a_kill_directory_that_does_not_exist_yet ... ok
+test files::export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one ... ok
+test files::export_touches_no_file_but_its_target_and_leaves_nothing_after_a_refused_one ... ok
+test files::export_takes_the_image_of_the_greatest_line_wherever_it_stands_and_beside_an_unfinished_life_line ... ok
+test files::hexadecimal_text_is_lowercase_and_reads_back ... ok
+test files::images_are_read_again_while_the_evidence_changes_and_five_times_at_most ... ok
+test files::life_and_epoch_lines_have_the_form_of_the_design_and_read_back_as_written ... ok
+test files::export_refuses_an_image_that_is_not_the_last_recorded_state_and_leaves_the_earlier_export ... ok
+test files::starting_over_removes_every_result_and_keeps_the_stream_its_base_and_past_kill_runs ... ok
+test files::the_appender_begins_an_empty_file_with_its_format_and_cuts_a_partial_last_line ... ok
+test files::the_digest_of_three_byte_strings_is_the_known_one ... ok
+test files::the_files_of_a_run_directory_have_the_names_of_the_design ... ok
+test files::the_temporary_file_takes_the_first_free_name_and_follows_no_link_there ... ok
+test files::the_text_of_a_run_has_the_lines_of_the_design_in_their_order_and_form ... ok
+test files::the_text_of_a_run_of_rules_version_2_has_three_lines_more_at_their_places ... ok
+test inputs::a_run_directory_that_does_not_exist_is_a_missing_input_and_is_not_created ... ok
+test inputs::an_image_belongs_to_a_manifest_by_its_slot_count_its_profile_and_its_run_tag ... ok
+test files::of_two_exports_to_one_file_at_once_the_last_rename_decides_and_the_file_is_whole ... ok
+test files::export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name ... ok
+test inputs::the_counts_of_the_text_are_read_from_the_slots_of_an_image ... ok
+test inputs::reports_print_an_entry_per_cut_statement_and_per_recorded_request_of_the_account_asked_for ... ok
+test manifests::a_damaged_line_rules_version_is_damage_and_no_unknown_version ... ok
+test inputs::report_and_check_refuse_a_foreign_image_and_say_when_one_carries_no_tag ... ok
+test manifests::a_digit_changed_in_the_manifest_before_the_first_run_is_refused_by_every_command_that_reads_the_directory ... ok
+test manifests::a_manifest_that_leads_to_no_file_is_none ... ok
+test directory::an_export_of_another_state_than_the_last_commit_costs_the_digest ... ok
+test manifests::a_damaged_manifest_of_the_base_of_a_mutated_fixture_is_named ... ok
+test files::export_replaces_no_name_that_a_run_reaches_through_links_and_directories_in_any_order ... ok
+test manifests::mutate_names_a_damaged_manifest_of_its_base_and_of_its_target ... ok
+test manifests::mutate_writes_no_stream_beside_the_results_of_a_run_and_judges_its_base_first ... ok
+test manifests::report_and_check_name_a_damaged_manifest_file ... ok
+test files::export_writes_the_newest_valid_image_and_tells_a_missing_image_from_an_invalid_one ... ok
+test pipeline::a_broken_input_is_reported_as_check_inputs_reports_it_before_anything_else_is_judged ... ok
+test pipeline::a_commit_that_fails_leaves_no_epoch_line ... ok
+test pipeline::a_command_beside_a_run_that_records_an_epoch_meanwhile_reads_the_images_again ... ok
+test files::export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name ... ok
+test manifests::generate_over_a_finished_run_of_the_requested_stream_succeeds_and_changes_nothing ... ok
+test manifests::the_target_of_a_mutated_fixture_is_judged_before_its_base_is_made ... ok
+test pipeline::a_directory_with_a_manifest_runs_its_own_stream_and_accepts_flags_that_name_it ... ok
+test pipeline::a_finished_run_exits_0_and_its_text_is_what_its_files_say ... ok
+test manifests::run_makes_the_stream_beside_evidence_without_an_epoch_and_beside_no_other_leftover ... ok
+test pipeline::a_finished_run_over_a_mutated_stream_prints_what_its_files_say ... ok
+test pipeline::a_directory_with_a_mutated_stream_accepts_flags_that_name_it ... ok
+test manifests::generate_writes_no_stream_beside_any_result_of_a_run_that_lost_its_manifest ... ok
+test files::export_judges_a_run_for_exactly_the_paths_that_the_system_looks_a_part_up_in_it_for ... ok
+test directory::usage_errors_come_before_kinds_kinds_before_locks_and_locks_before_what_the_directory_holds ... ok
+test pipeline::a_fresh_run_begins_at_record_0_with_nothing_of_the_earlier_one_left ... ok
+test pipeline::a_fresh_run_that_is_refused_has_removed_nothing ... ok
+test pipeline::a_fixture_is_the_stream_of_its_name ... ok
+test pipeline::a_life_runs_while_another_process_holds_the_command_lock ... ok
+test pipeline::a_fresh_run_of_a_mutated_stream_begins_at_record_0_and_keeps_its_base ... ok
+test pipeline::a_mutated_stream_is_refused_for_flags_that_ask_for_its_base_or_for_other_mutations ... ok
+test pipeline::a_fresh_run_of_a_directory_that_holds_nothing_makes_the_stream_like_a_plain_one ... ok
+test pipeline::a_plain_run_is_refused_while_the_pipelines_lock_is_held ... ok
+test pipeline::a_fresh_run_removes_the_scratch_directory_of_a_comparison_that_was_killed ... ok
+test pipeline::a_directory_without_one_newest_valid_image_is_refused_alike_by_export_check_and_report ... ok
+test pipeline::a_link_turned_before_the_removals_of_a_fresh_run_costs_no_other_directory_a_file ... ok
+test pipeline::a_report_without_a_valid_image_names_every_damaged_file_and_is_refused ... ok
+test pipeline::a_report_beside_a_torn_file_of_an_epoch_that_was_not_committed_names_the_file_and_passes ... ok
+test pipeline::a_report_of_a_sound_run_holds_nothing_but_the_report_of_its_newest_image ... ok
+test pipeline::a_link_turned_during_a_run_leads_its_results_nowhere_else ... ok
+test pipeline::a_restored_epoch_is_copied_and_epochs_of_the_past_make_the_run_incomplete ... ok
+test pipeline::a_restored_epoch_without_a_line_gets_one_from_the_life_that_restores_it ... ok
+test pipeline::a_run_after_which_no_image_exists_prints_no_digest_and_exits_1 ... ok
+test pipeline::a_report_of_an_older_epoch_than_the_last_committed_names_both_and_fails ... ok
+test pipeline::a_kill_run_removes_no_result_of_the_directory_it_was_given ... ok
+test pipeline::a_mutated_fixture_keeps_its_base_inside_its_directory ... ok
+test pipeline::a_run_that_cannot_copy_an_image_ends_with_74_at_once ... ok
+test pipeline::a_run_that_keeps_working_is_said_before_what_is_wrong_with_its_images ... ok
+test pipeline::a_run_records_its_resume_point_and_every_commit_with_the_header_it_wrote ... ok
+test pipeline::an_epoch_to_keep_that_is_no_barrier_ends_the_run_before_the_engine_starts ... ok
+test pipeline::a_resumed_run_over_a_mutated_stream_prints_the_same_text_but_for_the_line_start ... ok
+test pipeline::a_second_line_with_another_state_root_fails_the_next_run ... ok
+test pipeline::check_stream_accepts_a_generated_stream_and_names_the_properties_a_changed_one_breaks ... ok
+test pipeline::check_stream_prints_the_id_of_every_broken_property_and_exits_1 ... ok
+test pipeline::every_such_command_refuses_a_directory_whose_command_lock_is_held ... ok
+test pipeline::a_run_resumed_after_a_kill_prints_the_same_text_but_for_the_line_start ... ok
+test pipeline::every_command_that_works_on_a_directory_holds_its_command_lock_meanwhile ... ok
+test pipeline::a_directory_without_a_manifest_gets_the_stream_the_flags_name_whatever_unfinished_files_it_holds ... ok
+test pipeline::mutate_fills_its_target_and_neither_takes_nor_minds_a_lock_in_its_base ... ok
+test pipeline::mutate_holds_the_command_lock_of_its_target_meanwhile ... ok
+test pipeline::report_check_and_compare_refuse_a_broken_stream_before_they_read_the_run ... ok
+test pipeline::a_stream_that_lost_a_checkpoint_passes_by_the_oracles_numbers ... ok
+test pipeline::an_edited_stream_whose_barriers_were_silenced_fails_and_still_leaves_its_export_and_digest ... ok
+test pipeline::a_refused_run_names_its_reason_last_and_leaves_every_file_as_it_was ... ok
+test pipeline::the_pipelines_lock_is_held_during_every_removal_and_released_before_start ... ok
+test pipeline::sinks_left_by_a_kill_before_the_first_commit_do_not_stop_the_next_run ... ok
+test pipeline::report_check_and_compare_refuse_the_image_of_another_run_in_a_run_directory ... ok
+test versions::a_fixture_excludes_the_flag_rules_version_in_either_order ... ok
+test pipeline::kept_images_are_complete_copies_of_the_selected_epochs_put_in_place_by_a_rename ... ok
+test versions::a_payment_flag_given_twice_or_without_a_value_is_a_usage_error ... ok
+test versions::a_rules_version_that_differs_from_the_manifest_is_another_stream ... ok
+test versions::a_rules_version_that_is_none_of_1_2_and_3_is_a_usage_error_about_that_flag ... ok
+test versions::a_statement_of_version_1_says_nothing_of_payments_whatever_their_bytes_hold ... ok
+test versions::a_statement_of_version_2_goes_on_with_its_payments_its_minimum_and_the_mark_of_bit_0 ... ok
+test versions::a_payment_flag_at_version_1_is_refused_as_such_before_anything_exists ... ok
+test pipeline::no_command_without_fresh_removes_a_result_of_the_directory_it_was_given ... ok
+test pipeline::a_run_that_cannot_append_to_epochs_tsv_ends_with_74_at_once ... ok
+test pipeline::the_counts_follow_the_export_and_nothing_else ... ok
+test versions::payment_settings_are_read_under_version_2_wherever_the_version_stands ... ok
+test versions::every_command_refuses_a_run_directory_of_an_unknown_rules_version ... ok
+test versions::report_and_check_name_the_unknown_version_of_a_manifest_file_that_has_the_lines_of_version_2 ... ok
+test versions::every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2 ... ok
+test versions::run_with_a_rules_version_refuses_a_directory_that_holds_another_stream ... ok
+test versions::report_and_check_refuse_a_manifest_file_of_an_unknown_rules_version_whatever_the_image_is ... ok
+test versions::run_with_rules_version_2_refuses_a_directory_that_holds_a_stream_of_version_1 ... ok
+test versions::the_breaks_that_must_be_recorded_include_an_image_of_epoch_0_resumed ... ok
+test versions::the_counts_of_version_1_have_no_payment_lines_whatever_their_bytes_hold ... ok
+test versions::the_default_directory_name_of_version_2_hashes_the_version_line_too ... ok
+test versions::the_flag_rules_version_alone_names_the_set_slice_and_its_place_on_the_line_does_not_matter ... ok
+test versions::the_payment_counts_of_version_2_are_sums_over_cut_statements_and_ledgers ... ok
+test versions::the_usage_text_names_the_version_flag_the_three_sets_and_every_payment_flag ... ok
+test versions::every_line_of_the_world_leaf_at_scale_release_has_an_ignored_test_that_the_release_filter_finds ... ok
+test versions::rules_version_1_names_the_stream_that_the_set_slice_has_without_the_flag ... ok
+test pipeline::an_epochs_file_that_is_no_regular_file_is_refused_unopened_by_every_command_that_reads_it ... ok
+test versions::run_without_a_directory_and_without_a_stream_flag_works_in_the_directory_of_slice ... ok
+test pipeline::export_check_and_report_make_the_first_refusal_of_one_order ... ok
+test checks::a_suite_that_cannot_get_at_the_results_file_prints_its_report_and_exits_75 ... ok
+test checks::a_mistyped_case_removes_nothing_of_any_suite ... ok
+test versions::generate_and_run_make_a_stream_of_the_version_asked_for_or_else_of_the_set ... ok
+test versions::a_finished_run_of_version_2_prints_what_its_files_say_and_the_digest_of_version_1 ... ok
+test checks::a_suite_whose_scratch_directory_something_still_works_in_is_not_run_and_nothing_is_touched ... ok
+test pipeline::without_a_world_flag_generate_and_run_make_the_default_world ... ok
+
+test result: ok. 230 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.30s
+
+Tue Dec 29 05:19:33 AM EST 2026

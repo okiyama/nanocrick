@@ -1,0 +1,54 @@
+## base
+  hostile-short:unsynced-image:failed-sync: survives: the engine closes this way into B-072 of BREAKS.md
+exit 0
+  hostile-short:unsynced-image:kill: survives: the engine closes this way into B-072 of BREAKS.md
+exit 0
+  hostile-short:unsynced-image:failed-directory-sync: shows the accepted limit of B-072 of BREAKS.md
+exit 0
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 4.47s
+## E09
+suite errors, scale release: FAILED
+  hostile-short:unsynced-image:failed-sync: failed: both images are lost after the calls {88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108}, required after none
+  FAILED hostile-short:unsynced-image:failed-sync: survives-the-cut: failed: both images are lost after the calls {88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108}, required after none; card-year attack errors --scale release --case hostile-short:unsynced-image:failed-sync
+exit 1
+suite errors, scale release: FAILED
+  hostile-short:unsynced-image:kill: failed: both images are lost after the calls {88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108}, required after none
+  FAILED hostile-short:unsynced-image:kill: survives-the-cut: failed: both images are lost after the calls {88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108}, required after none; card-year attack errors --scale release --case hostile-short:unsynced-image:kill
+exit 1
+suite errors, scale release: FAILED
+  hostile-short:unsynced-image:failed-directory-sync: failed: both images are lost after the calls {73, 74, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128}, required after exactly {73, 74, 108, 109}
+  FAILED hostile-short:unsynced-image:failed-directory-sync: loses-both-images: failed: both images are lost after the calls {73, 74, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128}, required after exactly {73, 74, 108, 109}; card-year attack errors --scale release --case 
+exit 1
+test unsynced::a_kill_between_the_rename_and_the_directory_sync_is_healed_by_the_start_of_the_next_run ... FAILED
+test unsynced::a_second_run_that_overwrites_the_older_image_in_place_turns_every_case_red ... FAILED
+test unsynced::two_ways_leave_an_image_at_every_cut_and_a_failed_directory_sync_loses_both_at_every_second_commit_from_the_third ... FAILED
+test unsynced::an_engine_that_makes_the_restored_image_durable_turns_the_accepted_limit_red_and_the_report_says_so ... FAILED
+test unsynced::syncing_the_restored_image_and_the_directory_does_not_close_the_way_of_the_failed_directory_sync ... FAILED
+test unsynced::a_second_run_that_leaves_out_a_sync_of_an_image_turns_the_cases_of_survival_red ... FAILED
+test unsynced::a_second_run_that_loses_more_or_less_after_its_third_commit_turns_the_accepted_limit_red ... FAILED
+assertion `left == right` failed: hostile-short:unsynced-image:failed-sync: failed: both images are lost after the calls {34, 35, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108}, required after none
+["hostile-short:unsynced-image:failed-sync: survives-the-cut: failed: both images are lost after the calls {88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108}, required after none"], ["hostile-short:unsynced-image:failed-sync: failed: both images are lost after the calls {88, 89, 90, 91,
+["hostile-short:unsynced-image:failed-sync: survives-the-cut: failed: both images are lost after the calls {93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113}, required after none"], ["hostile-short:unsynced-image:failed-sync: failed: both images are lost after the calls {93, 94, 95
+["hostile-short:unsynced-image:failed-directory-sync: loses-both-images: failed: both images are lost after the calls {76, 77, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131}, required after exactly {76, 77, 111, 112}"], ["hostile-short:unsynced-image:failed-directory-sync
+hostile-short:unsynced-image:failed-sync: failed: both images are lost after the calls {71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107}, required after none
+hostile-short:unsynced-image:failed-directory-sync: failed: a commit of the second run that is to overwrite the only durable image is not in place, hostile-short:unsynced-image:failed-directory-sync: failed: both images are lost after the calls {73, 74, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 1
+test result: FAILED. 6 passed; 7 failed; 0 ignored; 0 measured; 63 filtered out; finished in 4.58s
+## J11
+  hostile-short:unsynced-image:failed-sync: survives: the engine closes this way into B-072 of BREAKS.md
+exit 0
+  hostile-short:unsynced-image:kill: survives: the engine closes this way into B-072 of BREAKS.md
+exit 0
+  hostile-short:unsynced-image:failed-directory-sync: shows the accepted limit of B-072 of BREAKS.md
+exit 0
+test unsynced::a_second_run_that_loses_more_or_less_after_its_third_commit_turns_the_accepted_limit_red ... FAILED
+[], ["hostile-short:unsynced-image:failed-directory-sync: shows the accepted limit of B-072 of BREAKS.md"]
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 63 filtered out; finished in 4.46s
+## J02
+  hostile-short:unsynced-image:failed-sync: survives: the engine closes this way into B-072 of BREAKS.md
+exit 0
+  hostile-short:unsynced-image:kill: survives: the engine closes this way into B-072 of BREAKS.md
+exit 0
+  hostile-short:unsynced-image:failed-directory-sync: shows the accepted limit of B-072 of BREAKS.md
+exit 0
+test unsynced::two_ways_leave_an_image_at_every_cut_and_a_failed_directory_sync_loses_both_at_every_second_commit_from_the_third ... FAILED
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 63 filtered out; finished in 9.28s
