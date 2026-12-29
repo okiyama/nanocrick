@@ -1,8 +1,8 @@
 // lane: oracle-intake
-//! The card year's independent oracle (`docs/intent/gym/card-year/rules/rules-design.md`): a second
-//! implementation of the payment rules, written from the rules leaf alone. It depends on no crate and
-//! shares no code with the program it judges. Its interface is `proof-design.md` §9.1; its behaviour is
-//! the rules leaf's.
+//! The card year's independent oracle (`docs/intent/gym/card-year/rules/`, `rules-design.md` and for
+//! version 4 `approval-life-design.md`): a second implementation of the payment rules, written from the
+//! rules leaf alone. It depends on no crate and shares no code with the program it judges. Its interface
+//! is `proof-design.md` §9.1; its behaviour is the rules leaf's.
 //!
 //! Short ids: `PROOF-204` is `NC-GYM-CARD-PROOF-204`.
 
@@ -31,6 +31,9 @@ pub struct Params {
     /// `LATE_FEE_REPEAT` (version 3): cents charged for a missed minimum payment when one was. Not read
     /// at versions 1 and 2.
     pub late_fee_repeat: u32,
+    /// `HOLD_DAYS` (version 4): days a hold may last, counted from the step that confirmed the
+    /// approval. Not read at versions 1 to 3.
+    pub hold_days: u32,
 }
 
 /// Reason and operator index of a dead-lettered record (`rules-design.md` §3.3, §3.4; PROOF-209).

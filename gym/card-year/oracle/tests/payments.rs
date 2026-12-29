@@ -43,6 +43,7 @@ fn params(world: &World, rules_version: u32) -> Params {
         run_tag: 0xFEED_0000_0000_0002,
         late_fee_first: 3_000,
         late_fee_repeat: 4_100,
+        hold_days: 7,
     }
 }
 fn model(world: &World, rules_version: u32) -> Model {
@@ -150,7 +151,7 @@ fn any_other_rules_version_is_refused_by_name_whatever_else_is_wrong() {
         named_parameters(&message)
     };
     // 257 and 65,538 are 1 and 2 in fewer bits.
-    for rules_version in [0, 4, 257, 65_538, u32::MAX] {
+    for rules_version in [0, 5, 257, 65_538, u32::MAX] {
         let bad = params(&SMALL, rules_version);
         assert_eq!(refusal(bad), ["rules_version"]);
         assert_eq!(refusal(Params { run_tag: 0, ..bad }), ["rules_version"]);

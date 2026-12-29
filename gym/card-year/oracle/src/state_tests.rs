@@ -33,6 +33,7 @@ fn params(world: &World) -> Params {
         run_tag: 1,
         late_fee_first: 3_000,
         late_fee_repeat: 4_100,
+        hold_days: 7,
     }
 }
 
@@ -78,6 +79,7 @@ fn the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one(
         run_tag: u64::MAX,
         late_fee_first: 3_000,
         late_fee_repeat: 4_100,
+        hold_days: 7,
     };
     // `1 + A × (2 + C + N)` with C = 1. No product of an accepted width equals 2^32 - 2, so the bound
     // itself is out of reach; 464,773 × 9,241 comes one slot short of it.
@@ -826,7 +828,7 @@ fn a_window_sum_that_wraps_its_43_bits_does_not_reach_the_owed_numbers() {
     pay_3((widest, 0b00101, 100), 98, 900, (899, 0b00100, 100));
 }
 
-// @spec NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-RULES-WIRE-008
+// @spec NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-LIFE-002
 #[test]
 fn the_plan_of_a_table_does_not_depend_on_the_rules_version() {
     let largest = Params {
@@ -839,12 +841,71 @@ fn the_plan_of_a_table_does_not_depend_on_the_rules_version() {
         run_tag: 1,
         late_fee_first: 3_000,
         late_fee_repeat: 4_100,
+        hold_days: 7,
     };
-    let plan = Plan::derive(&largest).expect("within the bound");
-    assert_eq!((plan.statements, plan.slot_count), (1, 4_294_967_294));
+    for rules_version in 1..=4 {
+        let plan = Plan::derive(&Params {
+            rules_version,
+            ..largest
+        })
+        .expect("within the bound");
+        assert_eq!((plan.statements, plan.slot_count), (1, 4_294_967_294));
+    }
     let refused = Params {
-        rules_version: 4,
+        rules_version: 5,
         ..largest
     };
     assert!(Plan::derive(&refused).is_err());
+}
+
+// @spec NC-GYM-CARD-RULES-LIFE-017, NC-GYM-CARD-RULES-LIFE-011
+#[test]
+fn a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request() {
+    // The stream of L26, whose process stops after the CHECKPOINT of 5 January 00:00.
+    let run = Params {
+        rules_version: 4,
+        ..params(&EXAMPLE)
+    };
+    let mut first = Model::new(&run).expect("accepted parameters");
+    let mut second: Option<Model> = None;
+    let at = |day: u64, hour: u64| EXAMPLE.at((day - 1) * 86_400 + hour * 3_600);
+    first.push(&open(&EXAMPLE, 0, 50_000, 28));
+    let mut ends = Vec::new();
+    for hour in 0..=31 * 24 {
+        let (day, hour) = (1 + hour / 24, hour % 24);
+        let mut records = vec![control(TICK, 1, at(day, hour))];
+        if hour == 0 {
+            records.push(control(CHECKPOINT, day, at(day, hour)));
+        }
+        for (n, asked_on, amount) in [(0, 1, 10_000), (1, 5, 20_000)] {
+            if (day, hour) == (asked_on, 9) {
+                let noted = at(day, hour) + 1_800 * SECOND_NS;
+                records.push(leg_at(&EXAMPLE, DECIDE, 0, n, amount, noted));
+                records.push(leg_at(&EXAMPLE, RECORD, 0, n, amount, noted));
+            }
+        }
+        for record in &records {
+            let outcome = first.push(record);
+            if let Some(second) = &mut second {
+                assert_eq!(second.push(record), outcome);
+                assert!(second.table == first.table, "{day} January, {hour}:00");
+            }
+        }
+        if (day, hour) == (5, 0) {
+            let mut resumed = Model::new(&run).expect("accepted parameters");
+            resumed.table = first.slots();
+            resumed.last_checkpoint = first.last_checkpoint;
+            second = Some(resumed);
+        }
+        let ended = [7, 8].map(|id| slot(&first.table, id)[48] == 4);
+        if ends.last().is_none_or(|&(_, _, before)| before != ended) {
+            ends.push((day, hour, ended));
+        }
+    }
+    let wanted = [
+        (1, 0, [false, false]),
+        (9, 0, [true, false]),
+        (13, 0, [true, true]),
+    ];
+    assert_eq!(ends, wanted);
 }

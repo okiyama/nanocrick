@@ -32,6 +32,7 @@ fn model(world: &World, rules_version: u32) -> Model {
         run_tag: 0xFEED_BEEF_0123_4567,
         late_fee_first: 3_000,
         late_fee_repeat: 4_100,
+        hold_days: 7,
     };
     Model::new(&params).expect("accepted parameters")
 }

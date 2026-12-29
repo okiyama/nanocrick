@@ -1,6 +1,6 @@
 // lane: a6-oracle
 //! The invariants V19 to V25 of `rules-design.md` §7, with V2 to V4 that count the money, on the
-//! oracle's own tables at every barrier of pseudo-random years at rules versions 2 and 3. Payments come
+//! oracle's own tables at every barrier of pseudo-random years at rules versions 2 to 4. Payments come
 //! late, twice, never and out of turn, TICKs are missing, and CHECKPOINTs stand anywhere. Each invariant
 //! is written from its line and asks the model for nothing but its table.
 
@@ -228,6 +228,7 @@ fn pseudo_random_year(
         run_tag: 9,
         late_fee_first: fees[0],
         late_fee_repeat: fees[1],
+        hold_days: 7,
     })
     .expect("accepted parameters");
     let accounts = YEAR.accounts as usize;
@@ -367,6 +368,20 @@ fn every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25() {
     assert!(reached.barriers >= 5_000 && reached.barriers - reached.clean >= 1_000);
     assert!(reached.out_of_turn >= 1_000 && reached.lost >= 300 && reached.repeated >= 300);
     assert!(reached.in_turn >= 1_000 && reached.marks >= 200 && reached.fees >= 100);
+}
+
+// @spec NC-GYM-CARD-RULES-INV-030, NC-GYM-CARD-RULES-INV-031, NC-GYM-CARD-RULES-INV-032
+// @spec NC-GYM-CARD-RULES-INV-033, NC-GYM-CARD-RULES-INV-034, NC-GYM-CARD-RULES-INV-036
+// @spec NC-GYM-CARD-RULES-INV-037
+#[test]
+fn every_barrier_of_pseudo_random_years_at_version_4_holds_v19_to_v25() {
+    let mut reached = Reached::default();
+    for seed in 0..6 {
+        pseudo_random_year(200 + seed, 4, [3_000, 4_100], &mut reached);
+    }
+    println!("version 4: {reached:?}");
+    assert!(reached.barriers >= 750 && reached.marks >= 25 && reached.fees >= 10);
+    assert!(reached.out_of_turn >= 150);
 }
 
 // @spec NC-GYM-CARD-RULES-INV-030, NC-GYM-CARD-RULES-INV-031, NC-GYM-CARD-RULES-INV-032
