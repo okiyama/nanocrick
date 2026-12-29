@@ -1,6 +1,6 @@
 # Rules version 4, expiry of an approval: for the inspector
 
-Branch `cc/v4-text`, base `0df5b169`, head `1b6ad50c`, seven commits, not pushed. Worktree `/home/julian/Projects/nanocrick-v4-text`. Documents and Python only; nothing outside `docs/intent/gym/card-year/` and `gym/card-year/third-model/approval-life/`. Source: `origin/claude/sk-approval-life` at `2d4b60e3`.
+Branch `cc/v4-text`, base `0df5b169`, head `929f68be`, twelve commits, not pushed. The sections up to *Not verified* describe `1b6ad50c`; *After inspection* at the end says what changed since and gives the present numbers. Worktree `/home/julian/Projects/nanocrick-v4-text`. Documents and Python only; nothing outside `docs/intent/gym/card-year/` and `gym/card-year/third-model/approval-life/`. Source: `origin/claude/sk-approval-life` at `2d4b60e3`.
 
 Read in this order: `rules/approval-life-design.md` (§5, §6), `rules/approval-life-examples.md` (L1, L4, L25 to L30), `rules/approval-life-specs.md`, `decisions/approval-life.md`, then the paragraphs on version 4 in the engine, world and proof designs.
 
@@ -91,3 +91,87 @@ PROOF-201 (each of V1 to V25 is attacked) was left; PROOF-1202 does it for V26 t
 - The Mastercard rules were not opened; the design marks them as read in summary. The comments to Regulation Z are cited as the source had them and were not opened again.
 - The two models come from one source branch and were both edited here, so their agreement is weaker evidence than two strangers would give.
 - The prose of the 45 proof lines was checked against the design by reading, not by a second reader.
+
+# After inspection
+
+`INSPECT.md` found `1b6ad50c` not fit. Five commits since: 5ea66055, 608307da, ec02b9d3, 9d36661f, 929f68be. The inspector's model was not opened.
+
+**1. The contradiction** (5ea66055). `RULES-SETTLE-057` now ends "only as a SETTLE or STMT line or, where `R` is 4 or higher, a LIFE line states". It is the 109th changed line of versions 1 to 3; its marker stays `[x]`. The search for the same form ("only as", "line states", "no other", "nothing else", "no byte", "unchanged", "only when", "exactly", "never") over the four specs files and the designs found no second contradiction. Read against LIFE-009 to 026:
+
+- `SETTLE-031`, `-045`, `-046`, `-049`, `STMT-015`, `WIRE-114`: hold; they speak of an approval that is not open, of bytes that expiry does not write, or of the cycle close alone.
+- `SETTLE-009`, `-048`, `-058`, `WIRE-108`, `-111`, `INV-011`, `-018`, `-024`: would contradict, and are already bounded to `R` 3 or lower.
+- `ENGINE-TICK-001` ("exactly as `rules-design.md` §6.1 to §6.6 prescribe"): holds, because §6.3 there names the expiry rule. Left.
+- `ENGINE-TICK-024`: its byte ranges hold what expiry writes.
+- `ENGINE-SETTLE-070` and `-086` ("visit exactly the approvals ..."): hold only if the look for expiries is no visit. The design said so and the specs did not; the head of that section of `engine-specs.md` now does.
+- `rules-design.md` §6.3 ("changes no byte that neither §6 nor, in version 4, `approval-life-design.md` §5 names") and `engine-design.md` §4.3: hold.
+- World and proof files: no line of this form about slots.
+
+**2. The silence and the two readings** (608307da). The look skips an approval to which the confirm or the post rule applies, also an open one past its term: `engine-design.md` §4.1, `ENGINE-SETTLE-087` (which now also says "in a build without debug assertions", since the other build stops first). The second of the step decides: said in `approval-life-design.md` §5 directly after the rule, in HR-L2, and in row R7 of `proof-design.md` §13.1. Small findings done with it: W6 for mutation kind 46, byte 51, and "is expected to add less" for the cost of the look.
+
+**3. "4 or higher"** (ec02b9d3). ENGINE-OPS-055, TICK-031 to 033, SETTLE-087 and 088, RUN-205, 206, 207, 209; PROOF-206, 1194, 1196 to 1198, 1200, 1205, 1234. RUN-206 was not in the inspector's list. `PROOF-1217`, and `WORLD-397` to `-402`, are cited one by one. The world lines that name version 4 alone stay: that leaf lists versions one by one, as the inspector notes.
+
+**4. Misreadings** (9d36661f, 929f68be).
+
+- **L31**, new: a step at noon closes the day before. By hand: confirmed at 2 Jan 10:00 (208,800), terms end at 813,600, the step is 820,800, the closed day ended at 777,600. It tells the step's second from the day's end, ends two holds in one step, and shows that `settled_s` is not midnight.
+- **L32**, new: slot 7 gets its record leg two days late, so slot 8 ends first. One more misreading, found here, passed every example until then: a look that stops at the account's first hold still within its term.
+- `approval-life-design.md` §6 lists the wrong programs that pass the invariants always or mostly, each with its examples.
+- `proof-design.md` §8 has a table of eight planted images; `PROOF-1233` runs it. All eight were planted in model A over all barriers of their streams: no invariant speaks, and the values in the column "Right" are the model's.
+- `PROOF-1236`, new: the oracle suite requires the values of L31 at the barrier of 9 January 12:00. `PROOF-1207` counts 33 streams. Six mutants were added to §11.2.
+- §13.2 says what is not shown: that the invariants notice every wrong expiry; a generated step off midnight; a look with a bounded memory (the last row of the inspector's table in section 5).
+
+No invariant was added. One could tie `purchase_count` to the number of posted approvals, but that gap is as old as version 1.
+
+The inspector's eight, and what catches each now:
+
+| Misreading | Example | Mutant in §11.2 | Row of the table in §8 |
+|---|---|---|---|
+| A hold ends at any step | L1, L25 | L25 | L1 |
+| Expiry before posting | L4, L6, L9 | L4 | L4 |
+| A late clearing keeps `settled_s` | L5, L25 | L5 | L5 |
+| A late clearing without `OVER_CLEARED` | L7, L27 | L7 | L7 |
+| `settled_s` is the end of the term | L1, L3 | none; the stated values of L1 | L1 |
+| The end of the closed day decides | L31 | L31 | L31 |
+| A late clearing not counted | L5 | L5 | L5 |
+| `settled_s` is midnight | L10, L31 | L10 | L10 |
+
+One hold per account and step: L31, its mutant and its row.
+
+`INSPECT.md` does not name its other 23, only that an invariant reports each. They are therefore not listed here one by one. The list below is that of `check.py misreadings 200`, which also has 31, chosen independently and including the nine above. Each breaks at least one example, and the command now fails when one does not. Counts are streams among the first 40 that the misreading changed.
+
+| Misreading planted in model B | Examples | Invariants that speak |
+|---|---|---|
+| the term ends after equality, not at it | L2 L19 L22 L30 | LIFE-029 36 |
+| the term runs from the request | L23 | LIFE-032 33 |
+| the term counts days, not seconds | L1 L3 L4 L5 and 13 more | LIFE-032 36 |
+| the term is compared with the end of the last closed day | L31 | silent |
+| the term is always 7 days | L20 L29 L30 | LIFE-029 40 |
+| one hold per account and step ends | L31 | LIFE-029 28 |
+| one hold per step ends | L31 | LIFE-029 35 |
+| the look stops at an account's first hold within its term | L32 | LIFE-029 7 |
+| an approval without a request record expires | L15 | LIFE-027 19, LIFE-031 40 |
+| a declined approval expires | L14 | LIFE-027 4, LIFE-028 39, LIFE-030 33, LIFE-031 40 |
+| expiry at any step, not only one that closes a day | L1 L3 L4 L5 and 13 more | silent |
+| nothing expires | L1 L2 L3 L5 and 21 more | LIFE-029 40 |
+| expiry in version 3 too | L21 | INV-011 5, INV-018 33, WIRE-108 34, WIRE-111 22 |
+| expiry leaves settled_s | L1 L2 L3 L5 and 17 more | LIFE-032 40 |
+| expiry sets settled_s to the end of the term | L1 L3 L5 L10 and 13 more | silent |
+| expiry sets settled_s to midnight, not to the step's second | L10 L31 | LIFE-032 19 |
+| expiry sets AFTER_END | L1 L2 L3 L5 and 17 more | LIFE-030 40 |
+| the step's open_to_buy leaves out the release | L1 L2 L3 L5 and 17 more | INV-014 34 |
+| expiry counts as a purchase | L1 L2 L3 L5 and 21 more | silent |
+| expiry does not release the hold on LEDGER | L1 L2 L3 L5 and 21 more | INV-001 40 |
+| expiry leaves the hold in the slot | L1 L2 L3 L5 and 21 more | INV-001 40, INV-008 40, LIFE-031 40 |
+| expiry comes before the posting | L4 L6 L9 | silent |
+| a clearing after the expiry makes the approval CLEARED | L5 L7 L8 L12 and 4 more | LIFE-028 35, LIFE-030 40 |
+| a clearing after the expiry is not posted | L5 L7 L8 L12 and 4 more | INV-016 40 |
+| a clearing after the expiry carries no AFTER_END | L5 L7 L8 L12 and 4 more | LIFE-030 40 |
+| a clearing after the expiry never carries OVER_CLEARED | L7 L27 | silent |
+| a clearing after the expiry leaves settled_s | L5 L7 L8 L12 and 4 more | silent |
+| a clearing after the expiry is no purchase of the cycle's count | L5 L7 L8 L12 and 4 more | silent |
+| a clearing after the expiry is posted up to the approved amount | L7 L27 | INV-009 32 |
+| a clearing after the expiry sets NO_APPROVAL | L5 L7 L8 L12 and 4 more | LIFE-027 12, LIFE-031 40 |
+| a clearing after the expiry takes its amount off the holds | L5 L7 L8 L12 and 4 more | INV-001 40, WIRE-023 40 |
+
+**5. Runs at `929f68be`.** `examples`: 34 of 34, 1,342 values, both models. `compare 2000`: 2,500 streams, 0 differences, 0 violated invariants. `vectors`: 240 of 240; regenerated, byte for byte the same file, because the models and streams did not change. `misreadings 200`: 31 of 31. Citations: 131 new lines, every one cited, no dangling id, no duplicate, no marker of an old line changed.
+
+**Still open.** Nothing of *Not verified* above has changed: no Rust, `expiry` never generated, sources not opened. The README and the step number in `world-design.md` §8.3 stand as listed. The inspector has not seen L31 and L32 as they are written here.

@@ -10,3 +10,5 @@ Worktree /home/julian/Projects/nanocrick-v4-text, branch cc/v4-text, base 0df5b1
 - Next free: PROOF-1236, WORLD-405, ENGINE-OPS-056, ENGINE-RUN-210, ENGINE-TICK-035, ENGINE-SETTLE-089, LIFE-038, V31, W20, mutation kind 47, draw concern 13.
 - `vectors.json` is 4.2 MB, about the size it had on the source branch.
 - Forks, claims to check and what is not verified: FOR-INSPECTOR.md.
+
+After the inspection: 5ea66055, 608307da, ec02b9d3, 9d36661f, 929f68be. New lines are now 131 (PROOF-1236 added), next free PROOF-1237. Changed old lines 109 (RULES-SETTLE-057 added). Examples 34. See *After inspection* in FOR-INSPECTOR.md.

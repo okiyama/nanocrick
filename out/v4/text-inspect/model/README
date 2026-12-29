@@ -1,16 +1,18 @@
 Card-year rules, versions 1 to 4, in Python 3 (standard library only).
 Versions 1 to 3: written from rules-design.md and rules-specs.md at 17de83e3 alone (copied from out/v3/L2-inspect/model).
-Version 4: written from approval-life-design.md and approval-life-specs.md at 1b6ad50c alone. Neither saw any Rust, model_a.py, model_b.py,
+Version 4: written from approval-life-design.md and approval-life-specs.md at 1b6ad50c, brought to 929f68be. Neither saw any Rust, model_a.py, model_b.py,
 invariants.py or check.py of gym/card-year/third-model/approval-life.
   cardrules/         model.py (slots, acceptance, intake, settlement; Params has HOLD_DAYS), records.py (128-byte codec),
                      invariants.py (Checker: V1 to V30). Model(R, p, mutate): `mutate` names planted misreadings, "x-..." are those of version 4
   stated.py [docs]   every stated value of versions 1 to 3
-  stated_v4.py [docs] [--mutate NAME]   the 32 examples of approval-life-examples.md
+  stated_v4.py [docs] [--mutate NAME]   the 34 examples of approval-life-examples.md
   vectors_v4.py FILE [--mutants]        the 240 vectors of vectors.json
   random_v4.py [STREAMS SEED] [--mutants K]   random streams: V1 to V30, resumption from the table alone, version 3 against version 4 (2,000 and 300: about 5 min)
   mutants_v4.py      which example notices which planted misreading
   planted_v4.py      the table of planted images of proof-design 9.5, and PROOF-1233
-  proposed_v4.py     example L31 as INSPECT.md proposes it
+  unnoticed_v4.py    the table of unnoticed expiries of proof-design 8 (PROOF-1233)
+  barrier_catch_v4.py   per misreading: the examples that catch it at the barriers PROOF-1209 asks for, and the invariants heard
+  proposed_v4.py     example L31 as INSPECT.md proposed it; the text's own L31 replaces it
   edges.py, engine_formula.py, proof_checks.py, differential/   as they were for version 3
 To judge the Rust oracle at version 4 (not done, no such oracle exists yet): differential/ carries 12 u32 per stream and no HOLD_DAYS.
 Add a 13th u32 for it in gen.py `head`, in the header read of compare.py and in oracle_runner.rs (Params.hold_days), then let gen.py take

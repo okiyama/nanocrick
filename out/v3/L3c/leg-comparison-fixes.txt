@@ -1,0 +1,104 @@
+base: 2697 {'green': 2680, 'ignored': 17}
+new:  2735 {'green': 2718, 'ignored': 17}
+
+red or unclear now and not red at the base: 0
+
+red at the base and green now: 0
+
+red at the base and absent now: 0
+
+red at both: 0
+
+at the base and no longer there (green or ignored then): 25
+   nc-gym-card: src/lib.rs world::edited::tests::an_edited_manifest_of_a_version_2_base_copies_both_payment_counts_of_the_world
+   nc-gym-card: src/lib.rs world::edited::tests::an_edited_manifest_of_a_version_2_base_is_written_beside_the_stream_and_read_again
+   nc-gym-card: src/lib.rs world::edited::tests::file_counts_of_a_version_2_base_take_code_5_for_a_payment_and_6_for_no_kind
+   nc-gym-card: src/lib.rs world::mutate::tests::payments::a_mutated_version_2_manifest_copies_both_payment_counts_of_the_world_and_counts_the_records_anew
+   nc-gym-card: src/lib.rs world::mutate::tests::payments::a_version_2_stream_with_all_45_kinds_applied_holds_a_dead_letter_of_each_reason_from_1_to_11
+   nc-gym-card: src/lib.rs world::mutate::tests::payments::at_version_2_an_unknown_kind_is_0_or_6_or_65535_and_never_the_code_of_a_payment
+   nc-gym-card: src/lib.rs world::mutate::tests::payments::mutate_accepts_a_base_of_rules_version_2_and_writes_its_stream_and_manifest
+   nc-gym-card: src/lib.rs world::mutate::tests::payments::version_1_has_the_first_33_kinds_version_2_all_45_and_no_other_version_any
+   nc-gym-card: tests/world-check.rs payments::a_data_record_of_category_5_is_counted_as_a_payment_at_version_2_and_as_other_elsewhere
+   nc-gym-card: tests/world-check.rs payments::a_generated_stream_with_payments_breaks_no_property
+   nc-gym-card: tests/world-check.rs payments::arbitrary_bytes_under_a_version_2_manifest_are_judged_without_a_panic
+   nc-gym-card: tests/world-check.rs payments::w11_w13_w14_w17_and_w18_pass_over_a_record_of_no_known_kind_at_version_2
+   nc-gym-card: tests/world-check.rs payments::w17_and_w18_are_reported_at_version_2_only
+   nc-gym-card: tests/world-gen.rs a_version_two_file_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick
+   nc-gym-card: tests/world-params.rs pay::a_generated_version_2_manifest_counts_the_payments_written_and_those_beyond_the_range
+   nc-gym-card: tests/world-params.rs pay::a_version_2_line_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canonical_itself
+   nc-gym-card: tests/world-params.rs pay::a_version_2_manifest_of_every_kind_is_read_to_its_values_and_identified_by_the_hash_of_its_text
+   nc-gym-card: tests/world-params.rs pay::a_version_2_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65
+   nc-gym-card: tests/world-params.rs pay::a_version_2_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65
+   nc-gym-card: tests/world-params.rs pay::every_manifest_value_has_a_text_with_the_ten_lines_at_version_2_and_with_none_of_them_at_any_other
+   nc-gym-card: tests/world-params.rs pay::generate_keeps_a_finished_stream_of_the_requested_rules_version_be_it_1_or_2
+   nc-gym-card: tests/world-params.rs pay::generate_refuses_a_target_of_another_rules_version_or_other_payment_settings_with_exit_64
+   nc-gym-card: tests/world-params.rs pay::rules_of_a_number_are_version_1_version_2_with_the_defaults_or_unknown_with_that_number
+   nc-gym-card: tests/world-params.rs pay::rules_version_1_removes_the_payment_settings_and_changes_nothing_else
+   nc-gym-card: tests/world-params.rs pay::the_slice_has_rules_version_1_and_the_sets_year_and_payments_have_2
+
+new: 63
+   nc-gym-card: src/lib.rs world::edited::tests::an_edited_manifest_of_a_version_2_or_3_base_copies_both_payment_counts_of_the_world_and_the_parameters
+   nc-gym-card: src/lib.rs world::edited::tests::an_edited_manifest_of_a_version_2_or_3_base_is_written_beside_the_stream_and_read_again
+   nc-gym-card: src/lib.rs world::edited::tests::file_counts_of_a_version_2_or_3_base_take_code_5_for_a_payment_and_6_for_no_kind
+   nc-gym-card: src/lib.rs world::model::tests::the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_world_and_none_below_it
+   nc-gym-card: src/lib.rs world::mutate::tests::payments::a_mutated_version_2_or_3_manifest_copies_both_payment_counts_of_the_world_and_counts_the_records_anew
+   nc-gym-card: src/lib.rs world::mutate::tests::payments::a_version_2_or_3_stream_with_all_45_kinds_applied_holds_a_dead_letter_of_each_reason_from_1_to_11
+   nc-gym-card: src/lib.rs world::mutate::tests::payments::at_versions_2_and_3_an_unknown_kind_is_0_or_6_or_65535_and_never_the_code_of_a_payment
+   nc-gym-card: src/lib.rs world::mutate::tests::payments::mutate_accepts_a_base_of_rules_version_2_or_3_and_writes_its_stream_and_manifest
+   nc-gym-card: src/lib.rs world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_all_45_and_no_other_version_any
+   nc-gym-card: tests/world-check.rs a_stream_without_a_record_of_code_5_is_judged_at_all_three_versions_and_one_with_such_a_record_at_its_own
+   nc-gym-card: tests/world-check.rs payments::a_data_record_of_category_5_is_counted_as_a_payment_at_versions_2_and_3_and_as_other_elsewhere
+   nc-gym-card: tests/world-check.rs payments::a_generated_stream_with_payments_breaks_no_property_at_version_2_or_3
+   nc-gym-card: tests/world-check.rs payments::arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic
+   nc-gym-card: tests/world-check.rs payments::w11_w13_w14_w17_and_w18_pass_over_a_record_of_no_known_kind_at_versions_2_and_3
+   nc-gym-card: tests/world-check.rs payments::w17_and_w18_are_reported_at_versions_2_and_3_only
+   nc-gym-card: tests/world-gen.rs a_version_two_or_three_file_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick
+   nc-gym-card: tests/world-gen.rs fees::generate_gives_its_oracle_the_rules_version_and_the_late_fee_amounts
+   nc-gym-card: tests/world-gen.rs fees::the_set_fees_has_the_digest_and_the_identity_held_for_this_generator_version
+   nc-gym-card: tests/world-gen.rs fees::the_set_fees_holds_a_fee_although_the_minimum_was_paid_after_the_due_day
+   nc-gym-card: tests/world-gen.rs fees::the_set_fees_holds_a_fee_for_one_cent_too_little
+   nc-gym-card: tests/world-gen.rs fees::the_set_fees_holds_a_first_fee_capped_by_the_minimum
+   nc-gym-card: tests/world-gen.rs fees::the_set_fees_holds_a_first_fee_in_full
+   nc-gym-card: tests/world-gen.rs fees::the_set_fees_holds_a_first_fee_seven_cycles_after_the_last_one
+   nc-gym-card: tests/world-gen.rs fees::the_set_fees_holds_a_minimum_met_to_the_cent_without_a_fee
+   nc-gym-card: tests/world-gen.rs fees::the_set_fees_holds_a_repeat_fee_capped_by_the_minimum
+   nc-gym-card: tests/world-gen.rs fees::the_set_fees_holds_a_repeat_fee_in_full
+   nc-gym-card: tests/world-gen.rs fees::the_set_fees_holds_a_repeat_fee_six_cycles_after_the_last_one
+   nc-gym-card: tests/world-gen.rs fees::the_set_fees_holds_an_account_with_fees_in_two_calendar_years
+   nc-gym-card: tests/world-gen.rs fees::under_equal_answers_of_the_model_versions_2_and_3_and_every_two_amounts_give_one_file
+   nc-gym-card: tests/world-mutate.rs every_kind_once_breaks_on_a_version_3_stream_what_the_design_names_and_draws_every_reason
+   nc-gym-card: tests/world-mutate.rs one_request_over_equal_streams_of_versions_2_and_3_gives_one_file
+   nc-gym-card: tests/world-mutate.rs payment_numbers_exchanged_leaves_one_accepted_payment_directly_below_the_highest_number_before_it
+   nc-gym-card: tests/world-params.rs fees::a_late_fee_amount_at_any_version_but_3_is_exit_64_names_the_amount_and_changes_nothing
+   nc-gym-card: tests/world-params.rs fees::a_late_fee_amount_that_is_not_in_the_manifests_text_form_is_exit_64_and_changes_nothing
+   nc-gym-card: tests/world-params.rs fees::a_manifest_of_another_version_with_a_line_of_an_amount_is_exit_65_whatever_its_value
+   nc-gym-card: tests/world-params.rs fees::a_manifest_that_says_version_3_with_the_lines_of_version_1_or_2_alone_is_exit_65
+   nc-gym-card: tests/world-params.rs fees::a_version_3_manifest_is_the_version_2_text_with_the_two_amounts_after_the_last_payment_setting
+   nc-gym-card: tests/world-params.rs fees::a_version_3_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65
+   nc-gym-card: tests/world-params.rs fees::a_version_3_manifest_with_a_line_behind_or_before_its_identity_that_belongs_elsewhere_is_exit_65
+   nc-gym-card: tests/world-params.rs fees::a_version_3_manifest_with_an_amount_above_65535_or_none_at_all_is_exit_65
+   nc-gym-card: tests/world-params.rs fees::an_amount_above_65535_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds
+   nc-gym-card: tests/world-params.rs fees::any_two_amounts_of_0_to_65535_are_accepted_and_read_back_whichever_is_the_larger
+   nc-gym-card: tests/world-params.rs fees::at_version_3_every_payment_setting_and_both_amounts_can_be_set_each_alone
+   nc-gym-card: tests/world-params.rs fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file
+   nc-gym-card: tests/world-params.rs fees::rules_version_2_removes_the_amounts_of_version_3_and_keeps_its_payment_settings
+   nc-gym-card: tests/world-params.rs fees::rules_version_3_changes_nothing_of_parameters_that_have_it
+   nc-gym-card: tests/world-params.rs fees::rules_version_3_gives_the_default_amounts_keeps_payment_settings_and_changes_nothing_else
+   nc-gym-card: tests/world-params.rs fees::the_amounts_are_judged_in_line_order_after_the_payment_settings_and_before_the_joined_rules
+   nc-gym-card: tests/world-params.rs fees::the_default_amounts_are_those_of_the_design
+   nc-gym-card: tests/world-params.rs fees::the_parameter_lines_of_version_3_go_on_to_the_repeat_amount
+   nc-gym-card: tests/world-params.rs fees::the_payment_settings_belong_to_versions_2_and_3_and_the_late_fee_amounts_to_version_3_alone
+   nc-gym-card: tests/world-params.rs fees::the_set_fees_is_the_small_world_of_twelve_cycles_that_the_design_describes
+   nc-gym-card: tests/world-params.rs pay::a_generated_version_2_or_3_manifest_counts_the_payments_written_and_those_beyond_the_range
+   nc-gym-card: tests/world-params.rs pay::a_version_2_or_3_line_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canonical_itself
+   nc-gym-card: tests/world-params.rs pay::a_version_2_or_3_manifest_of_every_kind_is_read_to_its_values_and_identified_by_the_hash_of_its_text
+   nc-gym-card: tests/world-params.rs pay::a_version_2_or_3_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65
+   nc-gym-card: tests/world-params.rs pay::a_version_2_or_3_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65
+   nc-gym-card: tests/world-params.rs pay::every_manifest_value_has_a_text_with_the_lines_of_its_version_and_with_none_of_another
+   nc-gym-card: tests/world-params.rs pay::generate_keeps_a_finished_stream_of_the_requested_rules_version_be_it_1_2_or_3
+   nc-gym-card: tests/world-params.rs pay::generate_refuses_a_target_of_another_rules_version_or_other_settings_of_its_version_with_exit_64
+   nc-gym-card: tests/world-params.rs pay::rules_of_a_number_are_version_1_version_2_or_3_with_the_defaults_or_unknown_with_that_number
+   nc-gym-card: tests/world-params.rs pay::rules_version_1_removes_the_payment_settings_and_the_late_fee_amounts_and_changes_nothing_else
+   nc-gym-card: tests/world-params.rs pay::the_slice_has_rules_version_1_the_sets_year_and_payments_have_2_and_the_set_fees_has_3
+
+green at the base and ignored now: 0

@@ -203,7 +203,7 @@ class Model:
     def tick(m, S):
         w = m.world; w.run_tag = m.p.RUN_TAG
         if not (m.START_NS <= S <= m.END_NS and S > w.last_settle_ns): w.ticks_ignored += 1; return
-        A, C, N, R = m.p.A, m.C, m.p.N, m.R; m.released = {}
+        A, C, N, R = m.p.A, m.C, m.p.N, m.R; m.released = {}; m.stopped = set()
         p = w.last_settle_ns or m.START_NS; closes = S // DAY_NS > p // DAY_NS
         for a in range(A):
             s, l = m.auth(a), m.ledger(a)
@@ -283,10 +283,14 @@ class Model:
         if 'x-one step a day late' in mu: term += 86400
         if 'x-a day early' in mu: term -= 86400
         if 'x-seven always' in mu: term = 7 * 86400
-        if not (age > term if 'x-equality stands' in mu else age >= term): return
+        acct = (q.o // 64 - m.p.approval(0, 0)) // m.p.N
+        if 'x-stops at the first hold within its term' in mu and acct in m.stopped: return
+        if not (age > term if 'x-equality stands' in mu else age >= term): m.stopped.add(acct); return
         if 'x-renew once' in mu and q.settled_s < now - 1 and not m.renewed.get(id_of(q)): m.renewed[id_of(q)] = 1; q.settled_s = now; return
         a = (q.o // 64 - m.p.approval(0, 0)) // m.p.N
         if 'x-one a step' in mu and a in m.released: return
+        if 'x-one a step in the table' in mu and m.released: return
+        if 'x-expiry counts as a purchase' in mu: l.cycle_purchase_count += 1
         m.released[a] = m.released.get(a, 0) + q.hold
         if 'x-hold not released from ledger' not in mu: l.confirmed_holds -= q.hold
         if 'x-released twice' in mu: l.confirmed_holds -= q.hold

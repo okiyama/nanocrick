@@ -1,0 +1,53 @@
+# the inspector's 12 missed plants and four of mine, at version 3 only and at version 2 only; 2026-12-29T09:11:07-05:00
+
+## none-oldsource
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 9.93s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.52s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.46s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.75s
+
+## 052-tag-2
+-            run_tag: 1,
++            run_tag: if params.rules.version() == 2 { 2 } else { 1 },
+test world::model::tests::the_generators_oracle_is_built_from_the_run_parameters_with_run_tag_one ... FAILED
+test result: FAILED. 206 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 15.55s
+thread 'world::model::tests::the_generators_oracle_is_built_from_the_run_parameters_with_run_tag_one' (3885636) panicked at gym/card-year/src/world/model_tests.rs:30:5:
+assertion `left == right` failed: WORLD.run_tag after the first TICK
+  left: [2, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 0, 0, 0, 0, 0, 0, 0]
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 34.73s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.43s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.24s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.73s
+
+## 052-tag-3
+-            run_tag: 1,
++            run_tag: if params.rules.version() == 3 { 2 } else { 1 },
+test world::model::tests::the_generators_oracle_is_built_from_the_run_parameters_with_run_tag_one ... FAILED
+test result: FAILED. 206 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 9.99s
+thread 'world::model::tests::the_generators_oracle_is_built_from_the_run_parameters_with_run_tag_one' (3886745) panicked at gym/card-year/src/world/model_tests.rs:30:5:
+assertion `left == right` failed: WORLD.run_tag after the first TICK
+  left: [2, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 0, 0, 0, 0, 0, 0, 0]
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 15.23s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.87s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.53s
+
+## 085-generator-2
+-            && found.generator_version == GENERATOR_VERSION
++            && (found.generator_version == GENERATOR_VERSION || params.rules.version() == 2)
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 16.58s
+test generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file ... FAILED
+test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 22.82s
+thread 'generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file' (3888029) panicked at gym/card-year/tests/world-params.rs:1510:23:
+version 2: another generator version: Manifest { generator_version: 2, params: WorldParams { rules: V2(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { b
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.28s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.25s
+
+## 085-generator-3
+-            && found.generator_version == GENERATOR_VERSION
++            && (found.generator_version == GENERATOR_VERSION || params.rules.version() == 3)
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.22s

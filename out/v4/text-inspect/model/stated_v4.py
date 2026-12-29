@@ -33,6 +33,7 @@ def run_example(name, body, mutate=()):
     for t in ticks:
         ev.append((t, 0, tick(t + (900_000_000 if t == late else 0))))
         if t % DAY_NS == 0: ev.append((t, 1, 'C'))
+    for x in re.findall(r'The TICK of (\d+ \w{3} \d\d:\d\d) has a CHECKPOINT after it', run): ev.append((when(x, p), 1, 'C'))
     expect = {}
     for t, what, outcome in re.findall(r'^\| (\d[^|]*?) \| (`(?:AUTH|CLEAR)[^|]*?) \| ([^|]*?) \|$', body, re.M):
         t = when(t, p); s = re.search(r'slot (\d+), ([\d,]+)', what); a, n = divmod(int(s.group(1)) - p.approval(0, 0), 4); x = num(s.group(2)); rs = []
