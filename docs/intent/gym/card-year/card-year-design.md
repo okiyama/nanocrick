@@ -116,7 +116,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Settlement between parties | absent (clearing positions) | — |
 | Posting and holds | built | per account, at each settlement step |
 | Payment by the cardholder | simplified (version 2) | one leg to the account's books, credited at the next settlement step; received until the end of the UTC day; more than is owed becomes a credit balance |
-| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark; no interest and no fees |
+| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, and in version 3 the late fee; no interest and no other fees |
 | Disputes | absent (disputes) | irregular clearings are posted and flagged |
 
 ## 6. Landing Order

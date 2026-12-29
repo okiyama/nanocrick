@@ -25,6 +25,12 @@ pub struct Params {
     pub rules_version: u32,
     /// `RUN_TAG`.
     pub run_tag: u64,
+    /// `LATE_FEE_FIRST` (version 3): cents charged for a missed minimum payment when no late fee was
+    /// charged in the six cycles before. Not read at versions 1 and 2.
+    pub late_fee_first: u32,
+    /// `LATE_FEE_REPEAT` (version 3): cents charged for a missed minimum payment when one was. Not read
+    /// at versions 1 and 2.
+    pub late_fee_repeat: u32,
 }
 
 /// Reason and operator index of a dead-lettered record (`rules-design.md` §3.3, §3.4; PROOF-209).
