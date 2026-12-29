@@ -25,3 +25,7 @@ From the closure check of the text (`text-inspect/INSPECT-2.md`), fit to build o
 
 - `nc-gym-card` does not compile on `cc/v4-oracle`: at least 11 `Params` initializers in the pipeline's files lack `hold_days` (list in `oracle/NOTES.md`). The pipeline lane of version 4 repairs them; until then the oracle branch merges only together with it.
 - The oracle cannot hold LIFE-003, 004, 034 to 036.
+
+## For the proof lanes of version 4
+
+- PROOF-1065 and PROOF-1205 still overlap other refusals of `Model::new`: at `R` = 4 with `run_tag` 0 and `hold_days` 0 the oracle names `RUN_TAG`, though PROOF-1205 applies to the letter. One sentence would end the family: the first bad parameter in the order of `rules-design.md` §2.1 is named. (Oracle lane, after judging.)

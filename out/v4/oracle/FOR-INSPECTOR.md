@@ -51,3 +51,14 @@ Result with 20,000 streams, seed 1 (`logs/bytes.log`), no difference in any part
 | base at version 3, new at version 4, term longer than the run | 5,000 streams; 3,268,370 records; 657,735 tables |
 
 In the first part 25,250 approvals were still open at the end of the run after more than eight days, so an expiry at version 3 would have had something to end.
+
+## After the judgement: `2baddcc2`
+
+`cc/v4-text` (`b3d2b4b3`) is merged. No rule of the oracle changed, only a citation comment in `src/plan.rs`; the byte equality was not run again. 298 tests, green in debug and release. `logs/plants.log` and the two final logs are of this state: control green, 38 plants, 38 red (the counts above are those of `68d47639`).
+
+- `an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount` (LIFE-010, 012, 013): a hand-built table, which no stream produces. Plant 35 releases the request amount and turns this test alone red.
+- `an_unknown_rules_version_is_named_before_a_bad_amount_and_a_bad_term` (PROOF-597): plants 37 and 38.
+- `at_version_4_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad` (PROOF-1065): plant 36.
+- `at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name` (PROOF-1205) now also runs with both amounts at their bounds.
+
+Still open in the text: `R = 4`, `run_tag = 0`, `hold_days = 0` meets PROOF-1205 to the letter, and the oracle names `RUN_TAG`, the first in the order of the rules. The same holds for the other older parameters and for PROOF-1065.
