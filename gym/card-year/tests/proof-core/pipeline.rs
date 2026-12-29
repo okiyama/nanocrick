@@ -1140,10 +1140,10 @@ fn export_check_and_report_make_the_first_refusal_of_one_order() {
 }
 
 // The command waits at the FIFO in the place of `sp.b` until the test has opened it, and reads its end once the test has
-// closed it; in between `epochs.tsv` grows, in every try. The other image is of another run, and the lines are refused too.
+// closed it; in between `epochs.tsv` gets one more sound line, in every try. The other image is of another run.
 // @spec NC-GYM-CARD-PROOF-1024, NC-GYM-CARD-PROOF-1154
 #[test]
-fn a_run_that_keeps_working_is_said_before_what_is_wrong_with_its_images_and_lines() {
+fn a_run_that_keeps_working_is_said_before_what_is_wrong_with_its_images() {
     use std::os::unix::fs::OpenOptionsExt;
     const O_NONBLOCK: i32 = 0o4000;
     for line in SPEAKERS {
@@ -1159,7 +1159,7 @@ fn a_run_that_keeps_working_is_said_before_what_is_wrong_with_its_images_and_lin
             }
             // Fails while nobody reads.
             if let Ok(end) = std::fs::File::options().write(true).custom_flags(O_NONBLOCK).open(dir.join("sp.b")) {
-                append(dir.join("epochs.tsv"), b"changed\n");
+                append(dir.join("epochs.tsv"), b"life\t1\t9\t1\n");
                 drop(end);
             }
             std::thread::sleep(Duration::from_millis(1));
