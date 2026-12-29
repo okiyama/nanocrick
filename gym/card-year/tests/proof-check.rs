@@ -1,6 +1,7 @@
 // lane: proof-check
 //! `card-year check`, `run --check-invariants` and the suite `invariants` on real runs (`proof-design.md` §8).
-//! The invariants themselves are tested on hand-built tables in `src/proof/check/tests.rs`.
+//! The invariants themselves are tested on hand-built tables in `src/proof/check/tests.rs`; those of rules version 3 in
+//! `late_fees` and `overtaken` on the worked examples of `rules-design.md` §10.3 and §10.4.
 
 use nanocrick::abi::SavepointHeader;
 use nanocrick::savepoint::{image, validate_bytes, CommitHeader};
@@ -10,6 +11,13 @@ use nc_gym_card::proof::{Scale, SuiteContext};
 use nc_gym_card::world::{generate, WorldParams};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+
+#[path = "proof-check/late_fees.rs"]
+mod late_fees;
+#[path = "proof-check/overtaken.rs"]
+mod overtaken;
+#[path = "version-3/mod.rs"]
+mod version_3;
 
 const EXE: &str = env!("CARGO_BIN_EXE_card-year");
 /// Epochs of the fixture `short` (`proof-design.md` §3).

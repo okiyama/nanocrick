@@ -701,22 +701,23 @@ fn a_payment_that_fails_any_check_of_the_host_or_the_application_is_not_accepted
     (unsealed.record_flags, unsealed.record_crc32) = (0, 0);
     bad.push(("no CRC", unsealed));
     let good = pay(0, 1, 2_500, START + DAY);
-    for (what, record) in bad {
-        assert!(oracle(2).push(wire_record::to_bytes(&record)).dead_letter.is_some(), "{what}: the oracle accepts it");
+    for ((what, record), rules_version) in bad.iter().flat_map(|bad| [(bad, 2), (bad, 3)]) {
+        assert!(oracle(rules_version).push(wire_record::to_bytes(record)).dead_letter.is_some(), "{what}: the oracle accepts it at version {rules_version}");
         // The refused one does not take the number from the one that follows.
         let expected = [PaymentNote { position: 1, account: 0, number: 1, amount: 2_500, taken: true }];
-        assert_eq!(noted(&[record, good], 2).payments, expected, "{what}");
+        assert_eq!(noted(&[*record, good], rules_version).payments, expected, "{what}, version {rules_version}");
     }
 }
 
 // @spec NC-GYM-CARD-PROOF-590, NC-GYM-CARD-RULES-INV-033
 #[test]
-fn payments_at_the_ends_of_every_range_are_accepted_and_the_taken_ones_have_the_highest_number_so_far() {
+fn payments_at_the_ends_of_every_range_are_accepted_and_taken_by_their_numbers() {
     let at = START + DAY;
     let records = [
         pay(0, 0, 1, START - DAY),
         pay(0, 5, 99_999_999, START + RANGE - 1),
-        // Of 5, 3, 4 and 5 again only the first is taken; the other account counts by itself.
+        // Of 5, 3, 4 and 5 again version 2 takes the first alone, version 3 all but the repeat; the other account
+        // counts by itself.
         pay(0, 3, 10, at),
         pay(1, 3, 11, at),
         pay(0, 4, 12, at),
@@ -725,24 +726,26 @@ fn payments_at_the_ends_of_every_range_are_accepted_and_the_taken_ones_have_the_
         pay(1, 65_534, 15, at),
         pay(0, 6, 16, at),
     ];
-    let mut model = oracle(2);
-    assert!(records.iter().all(|r| model.push(wire_record::to_bytes(r)).dead_letter.is_none()));
-    let note = |(position, (account, number, amount, taken))| PaymentNote { position, account, number, amount, taken };
-    let expected: Vec<_> = (0..)
-        .zip([
-            (0, 0, 1, true),
-            (0, 5, 99_999_999, true),
-            (0, 3, 10, false),
-            (1, 3, 11, true),
-            (0, 4, 12, false),
-            (0, 5, 13, false),
-            (1, 65_534, 14, true),
-            (1, 65_534, 15, false),
-            (0, 6, 16, true),
-        ])
-        .map(note)
-        .collect();
-    assert_eq!(noted(&records, 2).payments, expected);
+    for (rules_version, out_of_turn) in [(2, false), (3, true)] {
+        let mut model = oracle(rules_version);
+        assert!(records.iter().all(|r| model.push(wire_record::to_bytes(r)).dead_letter.is_none()));
+        let note = |(position, (account, number, amount, taken))| PaymentNote { position, account, number, amount, taken };
+        let expected: Vec<_> = (0..)
+            .zip([
+                (0, 0, 1, true),
+                (0, 5, 99_999_999, true),
+                (0, 3, 10, out_of_turn),
+                (1, 3, 11, true),
+                (0, 4, 12, out_of_turn),
+                (0, 5, 13, false),
+                (1, 65_534, 14, true),
+                (1, 65_534, 15, false),
+                (0, 6, 16, true),
+            ])
+            .map(note)
+            .collect();
+        assert_eq!(noted(&records, rules_version).payments, expected, "version {rules_version}");
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-590
@@ -750,12 +753,18 @@ fn payments_at_the_ends_of_every_range_are_accepted_and_the_taken_ones_have_the_
 fn a_payment_counts_until_the_first_accepted_end_of_stream() {
     let (pay, end) = (|n| pay(0, n, 100, START + DAY), end_of_stream(START + RANGE));
     let mut partial = bytes_of(&[pay(0), stale(end), pay(1), end, pay(2), end, pay(3)]);
-    let constants = RunConstants::new(&parameters(2)).unwrap();
-    let numbers = |bytes: &[u8]| stream_notes(&mut &*bytes, &constants).unwrap().payments.iter().map(|p| (p.position, p.number)).collect::<Vec<_>>();
-    assert_eq!(numbers(&partial), [(0, 0), (2, 1)]);
+    let numbers = |bytes: &[u8], rules_version| {
+        let constants = RunConstants::new(&parameters(rules_version)).unwrap();
+        stream_notes(&mut &*bytes, &constants).unwrap().payments.iter().map(|p| (p.position, p.number)).collect::<Vec<_>>()
+    };
+    for rules_version in [2, 3] {
+        assert_eq!(numbers(&partial, rules_version), [(0, 0), (2, 1)]);
+    }
     // The bytes of a partial record are no payment.
     partial.truncate(2 * 128 + 127);
-    assert_eq!(numbers(&partial), [(0, 0)]);
+    for rules_version in [2, 3] {
+        assert_eq!(numbers(&partial, rules_version), [(0, 0)]);
+    }
 }
 
 /// The barriers of the notes are those of [`clean_barriers`], and a payment after the TICK makes one unclean.
@@ -764,11 +773,11 @@ fn a_payment_counts_until_the_first_accepted_end_of_stream() {
 fn the_notes_hold_the_barriers_as_well_and_version_1_has_no_payment() {
     let paid = pay(0, 0, 100, START);
     let records = [paid, tick(START), checkpoint(1), paid, checkpoint(2)];
-    for rules_version in [1, 2] {
+    for rules_version in [1, 2, 3] {
         let notes = noted(&records, rules_version);
         let barrier = |epoch_id, clean| Barrier { epoch_id, clean };
         assert_eq!(notes.barriers, BTreeMap::from([(2, barrier(1, true)), (4, barrier(2, false))]));
-        assert_eq!(notes.payments.len(), if rules_version == 2 { 2 } else { 0 });
+        assert_eq!(notes.payments.len(), if rules_version == 1 { 0 } else { 2 });
     }
 }
 
