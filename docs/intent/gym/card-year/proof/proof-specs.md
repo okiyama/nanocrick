@@ -1020,7 +1020,7 @@ The *allocation test* is the test binary `tests/alloc.rs` of `nc-gym-card`, and 
 
 ## 7. The late fee (rules version 3)
 
-The *default fee amounts* are `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100 cents. A *worked example* is a case F0 to F22 of `rules-design.md` §10.3; `proof-design.md` §9.4 calls it a fee case. The *cases of overtaken payments* are T1, T2, T3a, T3b, T4, T5, T6a, T6b, T7, T8, T9a, T9b, T10, T11 and T12 of `rules-design.md` §10.4. `LEDGER.payments_owed` is the bits 43 to 47 of the `u48` at byte 32 of a LEDGER slot at rules version 3, and `LEDGER.payments_window` there the bits 0 to 42.
+The *default fee amounts* are `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100 cents. A *worked example* is a case F0 to F22 of `rules-design.md` §10.3; `proof-design.md` §9.4 calls it a fee case. The *cases of overtaken payments* are T1, T2, T3a, T3b, T4, T5, T6a, T6b, T7, T8, T9a, T9b, T10, T11, T12, T13 and T14 of `rules-design.md` §10.4. `LEDGER.payments_owed` is the bits 43 to 47 of the `u48` at byte 32 of a LEDGER slot at rules version 3, and `LEDGER.payments_window` there the bits 0 to 42.
 
 ### Commands and texts
 
@@ -1080,7 +1080,7 @@ The *default fee amounts* are `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100
 
 ### Overtaken payments
 
-- [x] **NC-GYM-CARD-PROOF-1180** — When `card-year attack oracle` runs, at every scale, it shall run the 15 streams of the cases of overtaken payments of `rules-design.md` §10.4 through `card-year run` and through the oracle, require equal sinks and, at every barrier, equal slots for each, and fail when it ran another number of them.
+- [x] **NC-GYM-CARD-PROOF-1180** — When `card-year attack oracle` runs, at every scale, it shall run the 17 streams of the cases of overtaken payments of `rules-design.md` §10.4 through `card-year run` and through the oracle, require equal sinks and, at every barrier, equal slots for each, and fail when it ran another number of them.
 - [x] **NC-GYM-CARD-PROOF-1181** — When `card-year attack oracle` runs a case of overtaken payments of `rules-design.md` §10.4, it shall require of the pipeline and of the oracle, each by itself, every slot value that §10.4 states for the case and that stands in an image at a barrier (savepoint) of the stream: a value stated after a payment or a TICK at the first barrier after it unless a later record has changed it by then, a statement at every barrier after its cut, and a value of the end of the run at the last barrier.
 - [x] **NC-GYM-CARD-PROOF-1182** — When one of the slot values that NC-GYM-CARD-PROOF-1181 asks for is changed by one in the values read from the pipeline alone, or from the oracle alone, a test shall require, for each value and each of the two, that the check of the stated values fails and names the case, the field and both values.
 - [ ] **NC-GYM-CARD-PROOF-1183** — When `card-year attack oracle` runs a case of overtaken payments of `rules-design.md` §10.4, it shall require that the invariant checker reports no violation at any barrier of the run.
