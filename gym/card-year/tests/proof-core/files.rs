@@ -1384,11 +1384,11 @@ fn images_are_read_again_while_the_evidence_changes_and_five_times_at_most() {
 
 // ---- locks ----
 
-/// A directory with an image, and the FIFO that `export` reads in place of `epochs.tsv`.
+/// A directory with an image, and the FIFO that `export` reads in place of the other one.
 fn export_through_a_fifo(name: &str) -> (PathBuf, PathBuf) {
     let dir = scratch(name);
     std::fs::write(dir.join("sp.a"), plain_image(4)).unwrap();
-    let fifo = dir.join("epochs.tsv");
+    let fifo = dir.join("sp.b");
     mkfifo(&fifo);
     (dir, fifo)
 }
