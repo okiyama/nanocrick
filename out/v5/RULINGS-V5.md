@@ -1,0 +1,21 @@
+# Rules version 5 (request limit, the mid-year rule): what is settled
+
+Source of the rulings: `out/rulings/RULINGS-LIST.md` items 2.2, 2.6, 4.1 (the order of declines only) and 5, all accepted by Julian on 28 December 2026 ("Go ahead with your recommendations"). "Working" marks a reading by the coordinator that Julian has not seen; each is to be listed for him.
+
+## Ruled
+
+- The request limit is **rules version 5**, one version for the area. It lands after expiry (4) and before stand-in (6).
+- Taken with these conditions (2.2): new requirement ids in a facet of its own (`LIMIT`; the facet `SWITCH` keeps its name); where the provisional text says "version 3" for the old version it says "the version before"; R4 ("a savepoint survives a changed pipeline") is worded as "attested" wherever it is claimed; a test on the assembled chain shows that a life of the old version has three operators; a hold that is open at the change and expires after it is a floor; the successor manifest stays the named next step and is not built.
+- M1 limit requests, not money. M2 the limit begins by a record per account, not on a date. M3 one manifest for the year. M4 the new rule may touch edge, issuer and settlement by a few lines. M6 a leg repeated from before the limit may use it up. M7 a program may refuse a harmless change after any record of kind 6. M8 a pass has every floor, every kill kind and all five runs that must differ. M9 a year-long stream has a hold and a late fee at its July change. M10 the refusals are switched off in all runs of a comparison.
+- Numbers (5): record kind 6 is `LIMIT_SET`; response code 5 is the limit's decline (stand-in later takes 6 and 7); invariants are named VL1 to VL5, not V26 to V30 (expiry holds V26 to V30); house rules are HR-M; requirement ids that collided with interest move to the facet `LIMIT`.
+- The order of the decline tests is the one of 4.1: route, credential, open account, presentation, request limit, credential control, funds. Version 5 has only those of them that exist (presentation and credential control do not yet).
+- LEDGER `40..48`: the limit writes only AUTH there, but its operator mask covers those bytes on every slot kind, so a test must show it writes AUTH only.
+- The recorded digests, pins and texts of versions 1 to 4 do not move.
+- Every corrected text gets one fresh inspection before code.
+
+## Working (coordinator's readings)
+
+- Version 5 stands on version 4 as `cc/v4` has it at `7c39fd22` (late fee, overtaken payments, expiry of a hold with `HOLD_DAYS`, V26 to V30), not on the older base the provisional branch `origin/claude/sk-mid-year-rule` (`5835ebf`) was written against. "After expiry the second half-year must also find holds that fall due" (2.6): the text must say what happens to a hold approved under the old version that expires after the change, with a worked example.
+- The pair "limit and stand-in" (count the request, and let the network's answer stand) is written when stand-in lands, not now.
+- Requirement numbers outside the facet `LIMIT` are the next free ones on the base. Version 3's and version 4's remaining lanes add no new numbers; if one does, it takes numbers after version 5's.
+- Break numbers follow `BREAKS.md` on the branch (its test forbids gaps); the coordinator renumbers at merges.
