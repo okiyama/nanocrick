@@ -804,7 +804,8 @@ fn the_oracle_gives_every_value_stated_for_every_worked_example() {
     println!("{values} values and {relations} relations at {barriers} barriers");
 }
 
-// Each value alone where it is seen first and last, and at every barrier together with the others of its field.
+// Each value at every barrier together with the others of its field, and alone where it is seen first and last. Of the
+// changes made alone only what the case states of that barrier is judged, because each judgement of a whole case is slow.
 // @spec NC-GYM-CARD-PROOF-1072, NC-GYM-CARD-PROOF-1182
 #[test]
 fn a_program_that_misses_any_stated_value_by_one_fails_the_case_by_name() {
@@ -837,10 +838,13 @@ fn a_program_that_misses_any_stated_value_by_one_fails_the_case_by_name() {
                 ends.entry((slot, field)).or_insert([(epoch, value); 2])[1] = (epoch, value);
             }
             let mut outputs = sound.clone();
+            let mut one = WorkedCase { id: case.id, stream: case.stream.clone(), stated: vec![], related: vec![] };
             for ((slot, field), ends) in ends {
                 for (epoch, value) in ends {
+                    one.stated = case.stated.iter().filter(|s| s.epoch_id == epoch).copied().collect();
+                    one.related = case.related.iter().filter(|r| r.epoch_id == epoch).copied().collect();
                     by_one(&case, &mut outputs, epoch, slot, field);
-                    let found = value_failures(&case, program, &outputs);
+                    let found = value_failures(&one, program, &outputs);
                     assert!(found.contains(&line(program, (epoch, slot, field, value))), "{}: {found:?}", line(program, (epoch, slot, field, value)));
                     by_one(&case, &mut outputs, epoch, slot, field);
                 }
