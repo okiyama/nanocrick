@@ -11,8 +11,16 @@ mod expected;
 // @spec NC-GYM-CARD-WORLD-052
 #[test]
 fn the_generators_oracle_is_built_from_the_run_parameters_with_run_tag_one() {
-    let p = WorldParams { end_date: small().start_date + 35, issuers: 3, ..small() }; // two months: C = 2
-    let mut oracle = OracleModel::new(&p).unwrap();
+    let one = WorldParams { end_date: small().start_date + 35, issuers: 3, ..small() }; // two months: C = 2
+    let two = WorldParams { rules: payments().rules, ..one.clone() };
+    let three = at_3(&two, 2_345, 1_234);
+    for p in [one, two, three] {
+        is_built_from_the_run_parameters(&p);
+    }
+}
+
+fn is_built_from_the_run_parameters(p: &WorldParams) {
+    let mut oracle = OracleModel::new(p).unwrap();
     assert_eq!(oracle.model.slot_count(), 1 + 7 * (2 + 2 + 300));
     let start_ns = u64::from(p.start_date) * DAY_MS * MS_NS;
     let quiet = ModelAnswer { egress: false, dead_lettered: false };
@@ -21,10 +29,10 @@ fn the_generators_oracle_is_built_from_the_run_parameters_with_run_tag_one() {
     assert_eq!(oracle.push(&record(1, start_ns, 0, 0, 0xFC, 0, 0, &[])), quiet);
     assert_eq!(oracle.model.slots()[..8], 1u64.to_le_bytes(), "WORLD.run_tag after the first TICK");
     let first_approval = 1 + 7 * (2 + 2) + 5 * 300;
-    let decide = record(2, end_ms(&p) * MS_NS - 1, auth(5), 2, 1, 0xA0, 100_000, &leg_payload(auth(5), first_approval, 1, 5411, 3));
+    let decide = record(2, end_ms(p) * MS_NS - 1, auth(5), 2, 1, 0xA0, 100_000, &leg_payload(auth(5), first_approval, 1, 5411, 3));
     assert_eq!(oracle.push(&decide), ModelAnswer { egress: true, dead_lettered: false });
     // The same leg stamped at the end of the range is malformed.
-    let late = record(3, end_ms(&p) * MS_NS, auth(5), 2, 1, 0xA0, 1, &leg_payload(auth(5), first_approval + 1, 1, 5411, 3));
+    let late = record(3, end_ms(p) * MS_NS, auth(5), 2, 1, 0xA0, 1, &leg_payload(auth(5), first_approval + 1, 1, 5411, 3));
     assert_eq!(oracle.push(&late), ModelAnswer { egress: false, dead_lettered: true });
 }
 

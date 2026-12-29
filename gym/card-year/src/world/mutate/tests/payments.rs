@@ -504,7 +504,7 @@ fn mutate_accepts_a_base_of_rules_version_2_or_3_and_writes_its_stream_and_manif
     }
     // The amounts of the base stand in the text, each in its own line.
     let text = std::fs::read_to_string(scratch_path("version-3").join("target/ingress.manifest")).expect("the manifest");
-    assert!(text.contains("\npayment_edge_permille = 100\nlate_fee_first = 3000\nlate_fee_repeat = 4100\nstatements_per_account"), "{text}");
+    assert!(text.contains("\npayment_edge_permille = 100\nlate_fee_first = 2345\nlate_fee_repeat = 1234\nstatements_per_account"), "{text}");
 }
 
 fn writes_stream_and_manifest(base: Base) {

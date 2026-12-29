@@ -314,7 +314,7 @@ fn an_edited_manifest_of_a_version_2_or_3_base_is_written_beside_the_stream_and_
         is_written_and_read_again(&base);
     }
     let text = std::fs::read_to_string(scratch_path("edited-version-3").join("ingress.manifest")).expect("the manifest");
-    assert!(text.contains("\nlate_fee_first = 3000\nlate_fee_repeat = 4100\n"), "{text}");
+    assert!(text.contains("\nlate_fee_first = 2345\nlate_fee_repeat = 1234\n"), "{text}");
 }
 
 fn is_written_and_read_again(base: &Base) {

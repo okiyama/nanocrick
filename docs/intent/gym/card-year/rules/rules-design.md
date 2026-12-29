@@ -942,6 +942,11 @@ Every case below is a run of its own at version 3, with the parameters and recor
 | T12 | 10 Jan 12:10 | 5 | 2,500 | taken | 2,500 | 31 (4, 3, 2, 1, 0) | 6 |
 |  | 10 Jan 12:20 | 3 | 1,000 | taken out of turn | 3,500 | 29 (4, 2, 1, 0) | 6 |
 |  | 10 Jan 12:30 | 4 | 1,000 | taken out of turn | 4,500 | 28 (2, 1, 0) | 6 |
+| T13 | 10 Jan 12:10 | 9 | 1,000 | taken | 1,000 | 31 (8, 7, 6, 5, 4) | 10 |
+|  | 10 Jan 12:20 | 2 | 2,000 | lost | 1,000 | 31 (8, 7, 6, 5, 4) | 10 |
+|  | 10 Jan 12:30 | 0 | 4,000 | lost | 1,000 | 31 (8, 7, 6, 5, 4) | 10 |
+| T14 | 10 Jan 12:10 | 3 | 1,000 | taken | 1,000 | 7 (2, 1, 0) | 4 |
+|  | 10 Jan 12:20 | 0 | 6,000 | taken out of turn | 7,000 | 3 (2, 1) | 4 |
 
 **T1, one place behind.** Both payments are credited, and the minimum of 6,000 is met. In a run with `R = 2` payment 0 has no effect: 1,000 is credited, and the due test of 24 January fails.
 
@@ -967,6 +972,10 @@ Every case below is a run of its own at version 3, with the parameters and recor
 
 **T12, the numbers 5, 3 and 4** in one window: all three are taken, 4,500 in total, and 2, 1 and 0 stay owed. With `R = 2` only 5 is taken, 2,500.
 
+**T13, far out of reach.** 2 is seven below 9 and 0 is nine below. Both are lost, as a number six below is. This leaves the minimum missed; with the two it would be met.
+
+**T14, three places behind.** 0 is three below 3, in the middle of the reach. It is taken, and 2 and 1 stay owed.
+
 LEDGER slot 3 after the TICKs that credit these payments, and after those that close a due day in T6, with `payments_window` 0 each time:
 
 | Case | TICK | `cycle_payments` | `posted_balance` | `payments_owed` | `past_due` | `cycle_late_fee` |
@@ -990,6 +999,8 @@ LEDGER slot 3 after the TICKs that credit these payments, and after those that c
 | T10 | 10 Jan 13:00 | 7,000 | 593,000 | 0 | 0 | 0 |
 | T11 | 10 Jan 13:00 | 7,000 | 593,000 | 14 | 0 | 0 |
 | T12 | 10 Jan 13:00 | 4,500 | 25,500 | 28 | 0 | 0 |
+| T13 | 10 Jan 13:00 | 1,000 | 599,000 | 31 | 0 | 0 |
+| T14 | 10 Jan 13:00 | 7,000 | 593,000 | 3 | 0 | 0 |
 
 In T4 the table gives the last of seven such steps; each credits 1,000. S1 as it is cut on 2 February, and LEDGER slot 3 after the TICK at `END_NS`, with `payments_window` and `cycle_payments` 0:
 
@@ -1010,8 +1021,10 @@ In T4 the table gives the last of seven such steps; each credits 1,000. S1 as it
 | T10 | 7,000 | 0 | 593,000 | 5,930 | 0 | 0 | 2 | 1 | 3,000 | 596,000 |
 | T11 | 7,000 | 0 | 593,000 | 5,930 | 0 | 14 | 65,535 | 1 | 3,000 | 596,000 |
 | T12 | 4,500 | 0 | 25,500 | 2,500 | 0 | 28 | 6 | 1 | 2,500 | 28,000 |
+| T13 | 1,000 | 3,000 | 602,000 | 9,020 | 1 | 31 | 10 | 1 | 4,100 | 606,100 |
+| T14 | 7,000 | 0 | 593,000 | 5,930 | 0 | 3 | 4 | 1 | 3,000 | 596,000 |
 
-The fee at the end of each run is that for S1, which nobody pays. Only T3b and T6b have an earlier fee on S1, so only they are charged the repeat amount.
+The fee at the end of each run is that for S1, which nobody pays. Only T3b, T6b and T13 have an earlier fee on S1, so only they are charged the repeat amount.
 
 ## 11. House Rules
 

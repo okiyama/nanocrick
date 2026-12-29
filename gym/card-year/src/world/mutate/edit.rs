@@ -163,7 +163,7 @@ impl<'a> Edits<'a> {
             // @spec NC-GYM-CARD-WORLD-164
             K::UnknownKind => {
                 let at = drawn_leg(draws);
-                let above = if plan.rules_version() == 2 { 6 } else { 5 };
+                let above = RecordKind::all(plan.rules_version()).last().map_or(1, |highest| highest.code() + 1);
                 let code = offer(draws, [0, above, u16::MAX]);
                 self.change(at, |r| r.category_code = code);
             }

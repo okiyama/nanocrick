@@ -227,15 +227,43 @@ fn at_3(m: &Manifest) -> Option<Manifest> {
     Some(Manifest { params: WorldParams { rules, ..m.params.clone() }, ..m.clone() })
 }
 
-/// What `check` finds in these bytes under this manifest. A manifest of version 2 is tried at version 3 as well, and the
-/// findings have to be the same, so what a test says of version 2 holds at both.
+/// The manifest of rules version 1 at version 2, for a stream without a data record of `category_code` 5. That code is all
+/// that the properties W1 to W16 treat otherwise at version 2 (§7), and W17 and W18 judge payments alone, so the findings
+/// are those of version 1.
+fn at_2(bytes: &[u8], m: &Manifest) -> Option<Manifest> {
+    let code_5 = |r: &&[u8]| !is_control(r[22]) && r[20..22] == [5, 0];
+    if m.params.rules != Rules::V1 || bytes.chunks_exact(128).any(|r| code_5(&r)) {
+        return None;
+    }
+    let mut params = m.params.clone();
+    params.set_rules_version(2).unwrap();
+    Some(Manifest { params, ..m.clone() })
+}
+
+/// What `check` finds in these bytes under this manifest. A manifest of version 1 is tried at version 2 as well where
+/// [`at_2`] allows it, and one of version 2 at version 3. The findings have to be the same, so what a test says of the
+/// lowest of these versions holds at the others.
 // @spec NC-GYM-CARD-WORLD-362
 fn check_bytes(name: &str, bytes: &[u8], manifest: &Manifest) -> Vec<Finding> {
     let found = check_bytes_once(name, bytes, manifest);
-    if let Some(three) = at_3(manifest) {
+    let two = at_2(bytes, manifest);
+    if let Some(two) = &two {
+        assert_eq!(check_bytes_once(name, bytes, two), found, "version 2 is judged otherwise than version 1");
+    }
+    if let Some(three) = at_3(two.as_ref().unwrap_or(manifest)) {
         assert_eq!(check_bytes_once(name, bytes, &three), found, "version 3 is judged otherwise than version 2");
     }
     found
+}
+
+// A guard of the harness: without it the tests of this file would say nothing of versions 2 and 3.
+#[test]
+fn a_stream_without_a_record_of_code_5_is_judged_at_all_three_versions_and_one_with_such_a_record_at_its_own() {
+    let bytes = file_bytes(&clean());
+    let two = at_2(&bytes, &manifest(&bytes, counts(&clean()))).expect("no data record of code 5");
+    assert_eq!((two.rules_version(), at_3(&two).map(|m| m.rules_version())), (2, Some(3)));
+    let bytes = file_bytes(&edited(|r| r[21].category_code = 5));
+    assert_eq!(at_2(&bytes, &manifest(&bytes, RecordCounts::default())), None);
 }
 
 /// Every call has a file of its own: the tests run side by side.
