@@ -1,0 +1,87 @@
+start 13:29:32
+#### dev answered-gets-the-second
+test expiry::a_step_that_only_answers_a_request_leaves_its_settled_second_and_the_ledger_as_they_are ... FAILED
+test expiry::l15_a_decision_without_its_record_leg_stays_pending ... FAILED
+test expiry::a_run_in_which_no_approval_expires_is_that_of_version_3 ... FAILED
+test expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text ... FAILED
+test expiry::over_months_with_missing_ticks_and_late_legs_every_step_is_that_of_the_text_and_every_barrier_keeps_the_invariants ... FAILED
+test the_handler_asserts_its_bounds_in_every_build_and_only_the_two_checks_on_the_index_in_debug_builds ... FAILED
+test the_source_of_the_handler_names_no_clock_and_no_io ... FAILED
+test the_source_of_the_handler_names_nothing_that_allocates_but_the_two_buffers_and_their_queue ... FAILED
+test result: FAILED. 194 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.05s
+#### dev ledger-touched-at-a-closed-day
+test expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text ... FAILED
+test fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none ... FAILED
+test fees::f16_a_fee_of_the_account_before_is_not_one_of_this_account ... FAILED
+test fees::f21_a_fee_two_cycles_ago_brings_the_repeat_amount_over_the_turn_of_the_year ... FAILED
+test fees::f6_one_cent_short_costs_the_whole_minimum_and_not_the_cent ... FAILED
+test fees::f7_an_account_that_owes_nothing_misses_no_minimum ... FAILED
+test fees::f8_a_payment_one_second_before_the_end_of_the_due_day_avoids_the_fee ... FAILED
+test fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows ... FAILED
+test fees::f9_a_payment_on_the_second_of_the_due_step_or_after_it_leaves_the_fee_as_it_is ... FAILED
+test fees::f2_a_fee_six_cycles_ago_still_brings_the_repeat_amount_and_so_does_a_repeat_fee ... FAILED
+test fees::f3_a_fee_seven_cycles_ago_no_longer_counts ... FAILED
+test overtaken::owed_numbers_survive_a_due_test_a_cycle_close_and_an_ignored_tick ... FAILED
+test overtaken::t10_no_number_is_taken_twice ... FAILED
+test overtaken::t11_the_last_numbers_there_are ... FAILED
+test overtaken::t1_a_payment_one_place_behind_is_credited ... FAILED
+test overtaken::t12_the_numbers_5_3_and_4_in_one_window_are_all_credited ... FAILED
+test overtaken::t2_five_numbers_behind_are_reached_and_the_sixth_is_lost ... FAILED
+test overtaken::t3a_the_reach_counts_numbers_and_not_payments ... FAILED
+test overtaken::t3b_one_number_more_and_the_payment_is_lost_and_the_minimum_missed ... FAILED
+test overtaken::t4_a_number_that_never_comes_moves_out_of_reach ... FAILED
+test overtaken::t5_gaps_of_different_age_are_filled_in_any_order ... FAILED
+test overtaken::t6a_an_overtaken_payment_in_time_avoids_the_fee ... FAILED
+test overtaken::t6b_an_overtaken_payment_after_the_due_step_is_credited_and_takes_no_fee_back ... FAILED
+test overtaken::t7_a_number_stays_owed_through_every_step_and_checkpoint_between ... FAILED
+test overtaken::t8_an_overtaken_payment_on_the_other_side_of_a_checkpoint_is_credited ... FAILED
+test overtaken::t9a_two_owed_numbers_come_the_lower_first ... FAILED
+test overtaken::t9b_two_owed_numbers_come_the_higher_first ... FAILED
+test the_handler_asserts_its_bounds_in_every_build_and_only_the_two_checks_on_the_index_in_debug_builds ... FAILED
+test the_source_of_the_handler_names_no_clock_and_no_io ... FAILED
+test the_source_of_the_handler_names_nothing_that_allocates_but_the_two_buffers_and_their_queue ... FAILED
+test result: FAILED. 172 passed; 30 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.25s
+#### dev young-hold-refreshed
+test expiry::l11_the_first_request_after_the_expiry_finds_the_released_credit ... FAILED
+test expiry::l10_an_expiry_carries_the_second_of_the_late_step_that_found_it ... FAILED
+test expiry::l13_the_term_runs_from_the_step_that_confirms_a_late_record_leg ... FAILED
+test expiry::l16_an_expiry_in_the_step_that_closes_the_cycle_leaves_no_trace_on_the_statement ... FAILED
+test expiry::l12_a_late_clearing_takes_the_open_to_buy_below_zero_when_the_credit_was_spent ... FAILED
+test expiry::l1_a_hold_ends_at_the_first_day_boundary_after_its_term_and_not_at_the_hour_of_the_term ... FAILED
+test expiry::l17_a_late_clearing_is_a_purchase_of_the_cycle_in_which_it_is_posted ... FAILED
+test expiry::l23_a_request_confirmed_days_late_has_its_whole_term_before_it ... FAILED
+test expiry::l22_the_term_is_counted_in_stored_seconds ... FAILED
+test expiry::a_run_in_which_no_approval_expires_is_that_of_version_3 ... FAILED
+test expiry::l18_a_term_spans_the_29th_of_february ... FAILED
+test expiry::l19_a_term_spans_the_end_of_the_year ... FAILED
+test expiry::l24_the_last_tick_of_the_range_expires_like_any_other ... FAILED
+test expiry::l26_a_hold_ends_in_a_process_that_never_saw_its_records ... FAILED
+test expiry::l25_between_the_term_and_the_day_boundary_a_clearing_is_in_time ... FAILED
+test expiry::l27_a_late_clearing_above_the_credit_limit_is_posted_in_full ... FAILED
+test expiry::l29_a_term_longer_than_the_run_never_ends ... FAILED
+test expiry::l2_a_hold_confirmed_at_midnight_ends_exactly_its_term_later ... FAILED
+test expiry::l31_a_step_at_noon_that_closes_a_day_ends_every_hold_whose_term_is_over_by_then ... FAILED
+test expiry::l3_a_hold_one_hour_short_of_its_term_at_midnight_waits_for_the_next_one ... FAILED
+test expiry::l32_a_later_request_can_end_before_an_earlier_one ... FAILED
+test expiry::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time ... FAILED
+test expiry::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked ... FAILED
+test expiry::one_step_ends_every_hold_that_is_past_its_term_and_leaves_the_younger_ones_in_any_order ... FAILED
+test expiry::l7_a_late_clearing_above_the_approved_amount_has_both_marks ... FAILED
+test expiry::l9_a_late_step_posts_before_it_looks_for_expiries ... FAILED
+test expiry::l28_an_expiry_and_a_late_fee_meet_in_one_step ... FAILED
+test expiry::l6_the_second_of_two_clearings_around_the_expiry_has_no_effect ... FAILED
+test expiry::l8_a_late_clearing_below_the_approved_amount_has_one_mark ... FAILED
+test expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text ... FAILED
+test expiry::x1_version_4_knows_no_new_record ... FAILED
+test expiry::over_months_with_missing_ticks_and_late_legs_every_step_is_that_of_the_text_and_every_barrier_keeps_the_invariants ... FAILED
+test expiry::over_months_in_which_every_clearing_is_in_time_and_within_the_approval_no_approval_has_a_flag ... FAILED
+test expiry::l30_the_longest_term_ends_at_the_last_tick_of_the_longest_range ... FAILED
+test the_handler_asserts_its_bounds_in_every_build_and_only_the_two_checks_on_the_index_in_debug_builds ... FAILED
+test the_source_of_the_handler_names_no_clock_and_no_io ... FAILED
+test the_source_of_the_handler_names_nothing_that_allocates_but_the_two_buffers_and_their_queue ... FAILED
+test result: FAILED. 165 passed; 37 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.33s
+
+real	0m36.793s
+user	4m11.079s
+sys	0m23.564s
+end 13:30:09 status 0

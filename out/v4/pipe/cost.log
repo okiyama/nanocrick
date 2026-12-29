@@ -1,0 +1,57 @@
+start 12:16:24
+directory  cost/g
+identity   a686316cba6b7b085fd84e108d4c0b53ba086136f3d667fbc24b72a9f10c3378
+stream     766032 records, 98052096 bytes
+total 95772
+drwxrwxr-x 2 julian julian     4096 Dec 29 12:17 .
+drwxrwxr-x 3 julian julian     4096 Dec 29 12:16 ..
+-rw-rw-r-- 1 julian julian        0 Dec 29 12:16 command.lock
+-rw-rw-r-- 1 julian julian 98052096 Dec 29 12:17 ingress.bin
+-rw-rw-r-- 1 julian julian     1775 Dec 29 12:17 ingress.manifest
+== version 3 run 1
+identity   a686316cba6b7b085fd84e108d4c0b53ba086136f3d667fbc24b72a9f10c3378
+rules      2
+stream     766032 records, 367 epochs, 8785 ticks
+start      fresh
+responses  NONE:0 APPROVED:238391 DECLINED_FUNDS:13728 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:693
+states     PENDING:0 OPEN:1037 CLEARED:237354 DECLINED:14421
+flags      NO_APPROVAL:1094 OVER_CLEARED:0
+statements 12000 cut
+balances   284785545 posted, 7247124 held
+world      recon_breaks:0 ticks_ignored:0
+egress     238391 records  2935a77707a3bf4f36794148b8b2e49ff3453acf0ef99d1f23fda506dd73a981
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 367, 132038656 bytes  da77b93b8dd3eeea0677b1e9dc540f362b91dbf9609809ed46fb856ba5070412
+digest     9bcf397279b31621dc77591f48d60fbdda634883acba8508fa6e356136682b50
+failed: EgressRecords: required 239448, found 238391
+
+real	4m44.882s
+user	0m42.762s
+sys	0m14.405s
+== version 4 run 1
+identity   a686316cba6b7b085fd84e108d4c0b53ba086136f3d667fbc24b72a9f10c3378
+rules      2
+stream     766032 records, 367 epochs, 8785 ticks
+start      fresh
+responses  NONE:0 APPROVED:238468 DECLINED_FUNDS:13651 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:693
+states     PENDING:0 OPEN:997 CLEARED:237429 DECLINED:14344 ?:42
+flags      NO_APPROVAL:1019 OVER_CLEARED:0
+statements 12000 cut
+balances   284785545 posted, 7020564 held
+world      recon_breaks:0 ticks_ignored:0
+egress     238468 records  bc0562812d97186fc2d269fbdcf8ae2927376a79c2cd6a0fa813231321eabd80
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 367, 132038656 bytes  2459a8005d6e002e0cbed1457e1d2b2ec9eaacad04a89a8b64ef833bcac175b0
+digest     5e4f56ac6653a42ac27af3d80b53ffb7b1b6040311170984e9e4e9d20af0c69f
+failed: EgressRecords: required 239448, found 238468
+
+real	3m5.680s
+user	0m42.899s
+sys	0m11.404s
+== version 3 run 2
+Terminated
+
+real	9m35.909s
+user	2m39.306s
+sys	0m26.193s
+end 12:26:00 status 143

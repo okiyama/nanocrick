@@ -1,0 +1,18 @@
+start 12:45:45
+
+running 1 test
+round 0, version 3: 366 steps at midnight took 38.002103ms
+round 0, version 4: 366 steps at midnight took 7.456078559s
+round 1, version 3: 366 steps at midnight took 37.863319ms
+round 1, version 4: 366 steps at midnight took 7.474270519s
+round 2, version 3: 366 steps at midnight took 38.535064ms
+round 2, version 4: 366 steps at midnight took 7.454918388s
+test index::scratch_cost_of_the_look ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 202 filtered out; finished in 24.45s
+
+
+real	0m24.452s
+user	0m23.957s
+sys	0m0.484s
+end 12:46:09 status 0

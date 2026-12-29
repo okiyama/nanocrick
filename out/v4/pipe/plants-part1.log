@@ -1,0 +1,140 @@
+start 12:28:44
+#### rel due-ones-expire-too
+== settle
+test expiry::a_due_approval_that_nobody_noted_is_neither_settled_nor_expired_by_a_step_that_closes_a_day ... FAILED
+test result: FAILED. 201 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.48s
+#### rel expiry-before-post
+== settle
+test expiry::a_clearing_that_waits_at_the_expiring_step_is_posted_first_and_leaves_no_hold_to_end ... FAILED
+test expiry::a_due_approval_that_nobody_noted_is_neither_settled_nor_expired_by_a_step_that_closes_a_day ... FAILED
+test expiry::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time ... FAILED
+test expiry::l6_the_second_of_two_clearings_around_the_expiry_has_no_effect ... FAILED
+test expiry::l9_a_late_step_posts_before_it_looks_for_expiries ... FAILED
+test expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text ... FAILED
+test expiry::over_months_with_missing_ticks_and_late_legs_every_step_is_that_of_the_text_and_every_barrier_keeps_the_invariants ... FAILED
+test expiry::over_months_in_which_every_clearing_is_in_time_and_within_the_approval_no_approval_has_a_flag ... FAILED
+test result: FAILED. 194 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.31s
+#### rel last-approval-left-out
+== settle
+test expiry::a_step_that_closes_a_day_ends_holds_that_no_record_and_no_visit_named ... FAILED
+test expiry::one_step_ends_every_hold_that_is_past_its_term_and_leaves_the_younger_ones_in_any_order ... FAILED
+test expiry::only_a_step_that_closes_a_day_ends_a_hold_however_old_it_is ... FAILED
+test expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text ... FAILED
+test result: FAILED. 198 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.43s
+#### dev age-from-the-request
+== ops
+test result: ok. 140 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.88s
+== settle
+test expiry::a_clearing_of_an_expired_approval_is_posted_in_full_and_marked_by_the_approved_amount ... FAILED
+test expiry::a_hold_confirmed_after_the_step_by_its_own_second_neither_panics_nor_ends ... FAILED
+test expiry::a_hold_ends_at_the_first_closed_day_at_which_its_age_in_seconds_is_the_term_and_changes_five_fields ... FAILED
+test expiry::a_step_that_only_answers_a_request_leaves_its_settled_second_and_the_ledger_as_they_are ... FAILED
+test expiry::an_approval_does_not_expire_in_the_step_that_confirms_it_however_many_days_that_step_closes ... FAILED
+test expiry::a_step_that_closes_a_day_ends_holds_that_no_record_and_no_visit_named ... FAILED
+test expiry::l23_a_request_confirmed_days_late_has_its_whole_term_before_it ... FAILED
+test expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text ... FAILED
+test expiry::one_step_ends_every_hold_that_is_past_its_term_and_leaves_the_younger_ones_in_any_order ... FAILED
+test expiry::only_a_step_that_closes_a_day_ends_a_hold_however_old_it_is ... FAILED
+test expiry::over_months_with_missing_ticks_and_late_legs_every_step_is_that_of_the_text_and_every_barrier_keeps_the_invariants ... FAILED
+test index::on_random_tables_a_handler_with_a_source_leaves_the_table_of_the_one_that_scans ... FAILED
+test result: FAILED. 190 passed; 12 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.53s
+== wire
+test result: ok. 88 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+#### dev declined-expires
+== ops
+test result: ok. 140 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.73s
+== settle
+test expiry::l11_the_first_request_after_the_expiry_finds_the_released_credit ... FAILED
+test expiry::l14_a_declined_request_does_not_expire ... FAILED
+test expiry::l27_a_late_clearing_above_the_credit_limit_is_posted_in_full ... FAILED
+test expiry::no_approval_that_is_not_open_expires ... FAILED
+test expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text ... FAILED
+test expiry::over_months_with_missing_ticks_and_late_legs_every_step_is_that_of_the_text_and_every_barrier_keeps_the_invariants ... FAILED
+test result: FAILED. 196 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.61s
+== wire
+test result: ok. 88 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+#### dev due-ones-expire-too
+== ops
+test result: ok. 140 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.02s
+== settle
+test result: ok. 202 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.94s
+== wire
+test result: ok. 88 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+#### dev end-of-the-closed-day
+== ops
+test result: ok. 140 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.91s
+== settle
+test expiry::a_hold_ends_at_the_first_closed_day_at_which_its_age_in_seconds_is_the_term_and_changes_five_fields ... FAILED
+test expiry::l10_an_expiry_carries_the_second_of_the_late_step_that_found_it ... FAILED
+test expiry::l31_a_step_at_noon_that_closes_a_day_ends_every_hold_whose_term_is_over_by_then ... FAILED
+test expiry::only_a_step_that_closes_a_day_ends_a_hold_however_old_it_is ... FAILED
+test expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text ... FAILED
+test expiry::over_months_with_missing_ticks_and_late_legs_every_step_is_that_of_the_text_and_every_barrier_keeps_the_invariants ... FAILED
+test result: FAILED. 196 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.54s
+== wire
+test result: ok. 88 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+#### dev every-tick
+== ops
+test result: ok. 140 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.67s
+== settle
+test expiry::a_clearing_of_an_expired_approval_is_posted_in_full_and_marked_by_the_approved_amount ... FAILED
+test expiry::a_step_that_closes_a_day_ends_holds_that_no_record_and_no_visit_named ... FAILED
+test expiry::l13_the_term_runs_from_the_step_that_confirms_a_late_record_leg ... FAILED
+test expiry::l16_an_expiry_in_the_step_that_closes_the_cycle_leaves_no_trace_on_the_statement ... FAILED
+test expiry::l12_a_late_clearing_takes_the_open_to_buy_below_zero_when_the_credit_was_spent ... FAILED
+test expiry::l11_the_first_request_after_the_expiry_finds_the_released_credit ... FAILED
+test expiry::l20_the_shortest_term_is_one_day ... FAILED
+test expiry::l1_a_hold_ends_at_the_first_day_boundary_after_its_term_and_not_at_the_hour_of_the_term ... FAILED
+test expiry::l18_a_term_spans_the_29th_of_february ... FAILED
+test expiry::l23_a_request_confirmed_days_late_has_its_whole_term_before_it ... FAILED
+test expiry::l24_the_last_tick_of_the_range_expires_like_any_other ... FAILED
+test expiry::l25_between_the_term_and_the_day_boundary_a_clearing_is_in_time ... FAILED
+test expiry::l26_a_hold_ends_in_a_process_that_never_saw_its_records ... FAILED
+test expiry::l28_an_expiry_and_a_late_fee_meet_in_one_step ... FAILED
+test expiry::l32_a_later_request_can_end_before_an_earlier_one ... FAILED
+test expiry::l3_a_hold_one_hour_short_of_its_term_at_midnight_waits_for_the_next_one ... FAILED
+test expiry::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time ... FAILED
+test expiry::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked ... FAILED
+test expiry::l6_the_second_of_two_clearings_around_the_expiry_has_no_effect ... FAILED
+test expiry::only_a_step_that_closes_a_day_ends_a_hold_however_old_it_is ... FAILED
+test expiry::over_months_with_missing_ticks_and_late_legs_every_step_is_that_of_the_text_and_every_barrier_keeps_the_invariants ... FAILED
+test expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text ... FAILED
+test result: FAILED. 180 passed; 22 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.39s
+== wire
+test result: ok. 88 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+#### dev expiry-after-open-to-buy
+== ops
+test result: ok. 140 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.47s
+== settle
+test expiry::a_hold_ends_at_the_first_closed_day_at_which_its_age_in_seconds_is_the_term_and_changes_five_fields ... FAILED
+test expiry::an_approval_does_not_expire_in_the_step_that_confirms_it_however_many_days_that_step_closes ... FAILED
+test expiry::l11_the_first_request_after_the_expiry_finds_the_released_credit ... FAILED
+test expiry::l12_a_late_clearing_takes_the_open_to_buy_below_zero_when_the_credit_was_spent ... FAILED
+test expiry::l10_an_expiry_carries_the_second_of_the_late_step_that_found_it ... FAILED
+test expiry::l16_an_expiry_in_the_step_that_closes_the_cycle_leaves_no_trace_on_the_statement ... FAILED
+test expiry::l13_the_term_runs_from_the_step_that_confirms_a_late_record_leg ... FAILED
+test expiry::l20_the_shortest_term_is_one_day ... FAILED
+test expiry::l1_a_hold_ends_at_the_first_day_boundary_after_its_term_and_not_at_the_hour_of_the_term ... FAILED
+test expiry::l18_a_term_spans_the_29th_of_february ... FAILED
+test expiry::l23_a_request_confirmed_days_late_has_its_whole_term_before_it ... FAILED
+test expiry::l24_the_last_tick_of_the_range_expires_like_any_other ... FAILED
+test expiry::l22_the_term_is_counted_in_stored_seconds ... FAILED
+test expiry::l19_a_term_spans_the_end_of_the_year ... FAILED
+test expiry::l25_between_the_term_and_the_day_boundary_a_clearing_is_in_time ... FAILED
+test expiry::l26_a_hold_ends_in_a_process_that_never_saw_its_records ... FAILED
+test expiry::l28_an_expiry_and_a_late_fee_meet_in_one_step ... FAILED
+test expiry::l2_a_hold_confirmed_at_midnight_ends_exactly_its_term_later ... FAILED
+test expiry::l31_a_step_at_noon_that_closes_a_day_ends_every_hold_whose_term_is_over_by_then ... FAILED
+test expiry::l32_a_later_request_can_end_before_an_earlier_one ... FAILED
+test expiry::l3_a_hold_one_hour_short_of_its_term_at_midnight_waits_for_the_next_one ... FAILED
+test expiry::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked ... FAILED
+test expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text ... FAILED
+test expiry::one_step_ends_every_hold_that_is_past_its_term_and_leaves_the_younger_ones_in_any_order ... FAILED
+test expiry::only_a_step_that_closes_a_day_ends_a_hold_however_old_it_is ... FAILED
+test expiry::over_months_with_missing_ticks_and_late_legs_every_step_is_that_of_the_text_and_every_barrier_keeps_the_invariants ... FAILED
+test expiry::l30_the_longest_term_ends_at_the_last_tick_of_the_longest_range ... FAILED
+test result: FAILED. 175 passed; 27 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.39s
+== wire
+test result: ok. 88 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+#### dev expiry-before-post
+== ops
