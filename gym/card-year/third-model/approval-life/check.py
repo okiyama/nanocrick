@@ -4,8 +4,9 @@ python3 check.py compare [N]     N hostile and N // 4 regular streams: the addre
                                  after every control record, egress and dead letters at the end, the invariants at every
                                  CHECKPOINT; on regular streams also LIFE-037; on every stream LIFE-006: with R 3 and with a
                                  term of 3,660 days at R 4 both models give the same outcome
-python3 check.py misreadings [N] wrong readings planted in model_b: how many of N streams show each as a difference between
-                                 the models, and in how many the invariants alone reject the wrong table
+python3 check.py misreadings [N] wrong readings planted in model_b: in how many of N streams each differs from model_a, in how
+                                 many of the first 40 of these the invariants reject the wrong table, and which worked
+                                 examples it breaks; fails when one breaks no example
 python3 check.py examples        both models against ../../../../docs/intent/gym/card-year/rules/approval-life-examples.md
 python3 check.py write [N]       writes vectors.json from the first N streams on which both models agree
 python3 check.py vectors         both models against vectors.json
@@ -110,16 +111,30 @@ def compare(n):
     return not diffs and not bad
 
 
+GATE, MARK = "R >= 4 and closes_day and", "            self.s(h, 48, 1, EXPIRED)\n"
 TERM = "now - self.g(h, 60, 4) >= self.p.hold_days"
+NOW = "            self.s(h, 52, 4, 0)\n            self.s(h, 60, 4, now)\n\n"
 W = [  # what is misread, then pairs of text of model_b.py and text put in its place
     ("the term ends after equality, not at it", (TERM, "now - self.g(h, 60, 4) > self.p.hold_days")),
     ("the term runs from the request", (TERM, "now - self.g(h, 8, 4) >= self.p.hold_days")),
     ("the term counts days, not seconds", (TERM + " * 86_400", "now // 86_400 - self.g(h, 60, 4) // 86_400 >= self.p.hold_days")),
+    ("the term is compared with the end of the last closed day", (TERM, "now // 86_400 * 86_400 - self.g(h, 60, 4) >= self.p.hold_days")),
+    ("the term is always 7 days", (TERM, "now - self.g(h, 60, 4) >= 7")),
+    ("one hold per account and step ends", (GATE, GATE + " self.__dict__.get('last') != (led, now) and"), (MARK, MARK + "            self.last = (led, now)\n")),
+    ("one hold per step ends", (GATE, GATE + " self.__dict__.get('last') != now and"), (MARK, MARK + "            self.last = now\n")),
+    ("the look stops at an account's first hold within its term", (GATE, GATE + " not (self.g(h, 48, 1) == OPEN and now - self.g(h, 60, 4) < self.p.hold_days * 86_400 and self.__dict__.update(stop=(led, now))) and self.__dict__.get('stop') != (led, now) and")),
+    ("an approval without a request record expires", (GATE + " self.g(h, 48, 1) == OPEN", GATE + " any(self.slot(h)) and self.g(h, 48, 1) in (PENDING, OPEN)")),
+    ("a declined approval expires", (GATE + " self.g(h, 48, 1) == OPEN", GATE + " self.g(h, 48, 1) in (OPEN, DECLINED)")),
     ("expiry at any step, not only one that closes a day", ("R >= 4 and closes_day and", "R >= 4 and")),
     ("nothing expires", ("R >= 4 and closes_day and", "False and")),
     ("expiry in version 3 too", ("R >= 4 and closes_day and", "R >= 3 and closes_day and")),
     ("expiry leaves settled_s", ("            self.s(h, 52, 4, 0)\n            self.s(h, 60, 4, now)\n\n", "            self.s(h, 52, 4, 0)\n\n")),
     ("expiry sets settled_s to the end of the term", ("            self.s(h, 52, 4, 0)\n            self.s(h, 60, 4, now)\n\n", "            self.s(h, 52, 4, 0)\n            self.add(h, 60, 4, self.p.hold_days * 86_400)\n\n")),
+    ("expiry sets settled_s to midnight, not to the step's second", (NOW, "            self.s(h, 52, 4, 0)\n            self.s(h, 60, 4, now // 86_400 * 86_400)\n\n")),
+    ("expiry sets AFTER_END", (NOW, NOW[:-1] + "            self.s(h, 50, 1, 4)\n\n")),
+    ("the step's open_to_buy leaves out the release", (NOW, NOW[:-1] + "            self.late = {**self.__dict__.get('late', {}), led: self.__dict__.get('late', {}).get(led, 0) + self.g(h, 4, 4)}\n\n"),
+     ("- self.g(led, 8, 8, True))\n", "- self.g(led, 8, 8, True) - self.__dict__.setdefault('late', {}).pop(led, 0))\n")),
+    ("expiry counts as a purchase", (NOW, NOW[:-1] + "            self.add(led, 26, 2, 1)\n\n")),
     ("expiry does not release the hold on LEDGER", ("            self.add(led, 8, 8, -self.g(h, 52, 4))\n            self.s(h, 48, 1, EXPIRED)", "            self.s(h, 48, 1, EXPIRED)")),
     ("expiry leaves the hold in the slot", ("            self.s(h, 48, 1, EXPIRED)\n            self.s(h, 52, 4, 0)\n", "            self.s(h, 48, 1, EXPIRED)\n")),
     ("expiry comes before the posting", ("        self.post(h, led, now)\n", "        if (R >= 4 and closes_day and self.g(h, 48, 1) == OPEN and now - self.g(h, 60, 4) >= self.p.hold_days * 86_400):\n            self.add(led, 8, 8, -self.g(h, 52, 4)); self.s(h, 48, 1, EXPIRED); self.s(h, 52, 4, 0); self.s(h, 60, 4, now)\n        self.post(h, led, now)\n")),
@@ -128,6 +143,9 @@ W = [  # what is misread, then pairs of text of model_b.py and text put in its p
     ("a clearing after the expiry carries no AFTER_END", ("6 if clr > req else 4", "2 if clr > req else 0")),
     ("a clearing after the expiry never carries OVER_CLEARED", ("6 if clr > req else 4", "4")),
     ("a clearing after the expiry leaves settled_s", ("            self.s(h, 50, 1, 6 if clr > req else 4)", "            self.s(h, 50, 1, 6 if clr > req else 4); return")),
+    ("a clearing after the expiry is no purchase of the cycle's count", ("            self.s(h, 50, 1, 6 if clr > req else 4)", "            self.s(h, 50, 1, 6 if clr > req else 4); self.add(led, 26, 2, -1)")),
+    ("a clearing after the expiry is posted up to the approved amount", ("        self.s(h, 56, 4, clr)\n", "        clr = min(clr, req) if state == EXPIRED else clr\n        self.s(h, 56, 4, clr)\n")),
+    ("a clearing after the expiry sets NO_APPROVAL", ("6 if clr > req else 4", "7 if clr > req else 5")),
     ("a clearing after the expiry takes its amount off the holds", ("            self.s(h, 50, 1, 6 if clr > req else 4)", "            self.s(h, 50, 1, 6 if clr > req else 4); self.add(led, 8, 8, -req)")),
 ]
 
@@ -150,10 +168,11 @@ def misreadings(n):
         mod = plant(pairs)
         hit = [c for c in cases if differ(new_a(c[1]), new_b(c[1], mod), c[2]) is not None]
         inv = collections.Counter(v for c in hit[:40] for v in judged(c[1], c[2], onto=lambda d: new_b(d, mod)))
-        missed += not hit
-        print(f"{len(hit):6} of {len(cases)}  {what}  (first: {hit[0][0] if hit else 'none'}; invariants, first "
-              f"{min(40, len(hit))}: {', '.join(f'{k} {v}' for k, v in sorted(inv.items())) or 'silent'})", flush=True)
-    print(len(W) - missed, "of", len(W), "misreadings exposed")
+        shown = [s.split(":")[0] for s in sections() if not s.startswith("X2") and example(s, lambda d: new_b(d, mod))[1]]
+        missed += not hit or not shown
+        print(f"{len(hit):6} of {len(cases)}  {what}  (invariants, first {min(40, len(hit))}: "
+              f"{', '.join(f'{k} {v}' for k, v in sorted(inv.items())) or 'silent'}; examples: {' '.join(shown) or 'none'})", flush=True)
+    print(len(W) - missed, "of", len(W), "misreadings exposed by a stream and by an example")
     return not missed
 
 
@@ -220,6 +239,8 @@ def example(sec, make):
     late = when(late.group(1)) if late else None
     only = re.search(r"The only TICKs are those of (.*?), each", line)
     only = {when(s) for s in re.findall(WHEN, only.group(1))} if only else None
+    noon = re.search(r"The TICK of (.*?) has a CHECKPOINT after it", line)
+    noon = when(noon.group(1)) if noon else None
     stop = re.search(r"The process ends after the CHECKPOINT of (.*?),", line)
     stop = when(stop.group(1)) if stop else None
     split = next(i for i, r in enumerate(rows) if r[0] == "After the TICK")
@@ -261,7 +282,7 @@ def example(sec, make):
             i += 1
         if t in only if only else not gap[0] < t < gap[1]:
             m.push(TICK(t + (900_000_000 if t == late else 0)))
-            if t % DAY_NS == 0:
+            if t % DAY_NS == 0 or t == noon:
                 epoch += 1
                 m.push(CHECKPOINT(epoch))
             if t == stop:
