@@ -1,0 +1,19 @@
+### card-year line 0a9ee75c, old engine
+suite errors, scale release: passed
+  cases: 1 passed, 0 failed
+  assertion loses-both-images: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion no-hang: evaluated in 1 cases, no floor for a single case, failed in 0
+  hostile-short:unsynced-image:failed-sync: shows B-072 of BREAKS.md
+exit 0
+suite errors, scale release: passed
+  cases: 1 passed, 0 failed
+  assertion loses-both-images: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion no-hang: evaluated in 1 cases, no floor for a single case, failed in 0
+  hostile-short:unsynced-image:kill: shows B-072 of BREAKS.md
+exit 0
+suite errors, scale release: passed
+  cases: 1 passed, 0 failed
+  assertion loses-both-images: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion no-hang: evaluated in 1 cases, no floor for a single case, failed in 0
+  hostile-short:unsynced-image:failed-directory-sync: shows B-072 of BREAKS.md
+exit 0

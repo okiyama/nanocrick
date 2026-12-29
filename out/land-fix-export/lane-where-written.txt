@@ -1,0 +1,17 @@
+bb4fb32dfe4942e858ebe3ca00fc24f84c86a18ea7925c8804fb0894d848509c  /tmp/claude-1000/s/932045526554/scratchpad/land/fixed-bin
+run: exit 0
+that process sees d at c/run; the file belongs in d
+1. --out through /proc/<pid>/root, a file named precious there in the caller's c/run
+epoch 9, 114688 bytes, /proc/2046974/root/tmp/claude-1000/s/932045526554/scratchpad/land/l2/c/run/mine.img
+  exit 0; d: -, c/run: 114688
+2. the default file, DIR through /proc/<pid>/root
+epoch 9, 114688 bytes, /proc/2046974/root/tmp/claude-1000/s/932045526554/scratchpad/land/l2/c/run/export.bin
+  exit 0; d: -, c/run: 114688
+3. FILE is a directory where the system goes
+epoch 9, 114688 bytes, /proc/2046974/root/tmp/claude-1000/s/932045526554/scratchpad/land/l2/c/run/sub
+wc: 'standard input': Is a directory
+  exit 0; d: 0
+-, c/run: 114688
+4. a relative FILE below a later mount: the file belongs in g, the mount is of empty
+epoch 9, 114688 bytes, mine.img
+  exit 0; g: 0, empty: 1

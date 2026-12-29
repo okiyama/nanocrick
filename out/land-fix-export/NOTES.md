@@ -22,3 +22,19 @@ No conflict, but wrong as merged:
 - NC-GYM-CARD-PROOF-994 (line: "every command that reads `epochs.tsv` exits 65, `CARD-E-CHANGED`") contradicted 417 and 418 (lane: without a valid image 66 or 65 first) and the lane's design ("whatever `epochs.tsv` holds"). 994 now says that `export`, `check` and `report` do so where `--epoch` is not given and a valid image exists, as 1022 does for malformed lines. Design §2 has a sentence for it. Code unchanged.
 
 Checks: no requirement id twice in any card-year spec file; no id new on both sides (line 82 + 22 new, lane 28 new, disjoint); none lost; only 573 and 994 differ from both sides. No section number twice; the line added §6.6, the lane none.
+
+## After the merge
+
+Merge commit 12e668f2, card-year suites in a scratch clone, 21:51 to 22:04: 2514 passed, 0 failed, 17 ignored, the mount test ran (`target/logs/merge-suite.log`).
+
+- **B-098.** On the merge commit `export.bin.tmp` was refused already (the lane's list had it); `digest.txt.tmp`, `ingress.bin.tmp` and `ingress.manifest.tmp` were written, exit 0. Order: design §2.1 rule 1 and PROOF-573; tests `80ad2f92`, 1 failed (12 cases, those three names) and 9 passed at that commit, log `target/logs/tests-red.log`; code `f29f73c5`; 573 `[x]` in `47d6d768`. `export_cmd.rs` no longer lists the results itself: it takes `rundir::RESULT_FILES`, the list of `--fresh`.
+- The lane's text had left the generator's two temporary names out of 573. They are in now, because B-098 asks for 64. To undo: the two names in `STREAM_AND_LOCKS`, in 573, in design §2.1 and in the test.
+- PROOF-994 reworded (above), with a test for `export` and `export` added to the commands of the line's own test.
+- `BREAKS.md`: B-075, B-085, B-089, B-098 `fixed`; B-076 `mitigated (...)`; B-082 corrected, still `mitigated`; new B-102, open: an `export` killed inside `kill-…/killed/` leaves its temporary file, and the next kill run refuses it with `CARD-E-FOREIGN-FILE`. It comes from the merge of the lane's temporary name with the line's check. Reproduced, not repaired.
+- `README.md`: the paragraph on `check`, the list of open breaks. `AGENTS.md`: the clause on the mount test. `proof-design.md` §13.2, row "R9, in part". `BREAKS.md`, "Surviving mutants": the two runs at `e95ce4820f36`, both rows read in `RESULTS.md` (52 of 52 killed each). The mutants suite was not run on the merged tree.
+
+Reproductions, both builds: `breaks-fixed.txt`, `breaks-merged.txt` (they differ in the three names of B-098, and in paths and process ids).
+
+Forks, each cheap to reverse: the generator's temporary names are refused; B-076 `mitigated`, not `fixed` (losses in §13.2 remain); 994 follows the lane's 417 and 418; B-102 recorded and not repaired.
+
+proof-core at the code of f29f73c5: 227 passed, 0 failed.

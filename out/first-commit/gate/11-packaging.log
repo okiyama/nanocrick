@@ -1,5 +1,5 @@
-fbea62d62fb555cfd33a0a32c044b4fa0416300a
-2026-12-28T21:41:06-05:00
+56069788f7db1ede5d2e60cda972763749b09b53
+2026-12-28T22:16:50-05:00
     Updating crates.io index
    Packaging nanocrick-abi v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-abi)
 warning: ignoring test `application` as `tests/application.rs` is not included in the published package
@@ -66,13 +66,13 @@ warning: ignoring test `source_contract` as `tests/source_contract.rs` is not in
 warning: package `pin-project-lite v0.2.17` in Cargo.lock is yanked in registry `crates-io`
   |
   = help: consider updating to a version that is not yanked
+warning: package `serde_derive v1.0.229` in Cargo.lock is yanked in registry `crates-io`
+  |
+  = help: consider updating to a version that is not yanked
 warning: package `serde v1.0.229` in Cargo.lock is yanked in registry `crates-io`
   |
   = help: consider updating to a version that is not yanked
 warning: package `serde_core v1.0.229` in Cargo.lock is yanked in registry `crates-io`
-  |
-  = help: consider updating to a version that is not yanked
-warning: package `serde_derive v1.0.229` in Cargo.lock is yanked in registry `crates-io`
   |
   = help: consider updating to a version that is not yanked
     Packaged 20 files, 152.9KiB (43.2KiB compressed)
@@ -90,13 +90,13 @@ warning: `package.homepage` is redundant with `package.repository`
 help: consider removing `package.homepage`
 warning: `nanocrick-abi` (manifest) generated 1 warning
    Compiling proc-macro2 v1.0.107
-   Compiling quote v1.0.47
    Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
    Compiling syn v3.0.9
    Compiling bytemuck_derive v1.12.1
    Compiling bytemuck v1.25.2
-   Compiling nanocrick-abi v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/tmp.oq1LWwbmUW/package/nanocrick-abi-0.1.0)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.99s
+   Compiling nanocrick-abi v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/tmp.sK3AMGe8Ro/package/nanocrick-abi-0.1.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.16s
    Verifying nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-core)
 warning: `package.homepage` is redundant with `package.repository`
   --> Cargo.toml:29:12
@@ -111,20 +111,20 @@ warning: `package.homepage` is redundant with `package.repository`
 help: consider removing `package.homepage`
 warning: `nanocrick-core` (manifest) generated 1 warning
     Updating crates.io index
-   Unpacking nanocrick-abi v0.1.0 (registry `/tmp/claude-1000/s/932045526554/scratchpad/tmp.oq1LWwbmUW/package/tmp-registry`)
+   Unpacking nanocrick-abi v0.1.0 (registry `/tmp/claude-1000/s/932045526554/scratchpad/tmp.sK3AMGe8Ro/package/tmp-registry`)
    Compiling typenum v1.20.1
+   Compiling const-oid v0.10.2
    Compiling crc32fast v1.5.4
    Compiling cfg-if v1.0.5
-   Compiling const-oid v0.10.2
    Compiling cpufeatures v0.3.1
    Compiling nanocrick-abi v0.1.0
    Compiling hybrid-array v0.4.15
-   Compiling block-buffer v0.12.1
    Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
    Compiling digest v0.11.3
    Compiling sha2 v0.11.1
-   Compiling nanocrick-core v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/tmp.oq1LWwbmUW/package/nanocrick-core-0.1.0)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 17.68s
+   Compiling nanocrick-core v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/tmp.sK3AMGe8Ro/package/nanocrick-core-0.1.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.77s
    Verifying nanocrick v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick)
 warning: `package.homepage` is redundant with `package.repository`
   --> Cargo.toml:30:12
@@ -139,10 +139,10 @@ warning: `package.homepage` is redundant with `package.repository`
 help: consider removing `package.homepage`
 warning: `nanocrick` (manifest) generated 1 warning
     Updating crates.io index
-   Unpacking nanocrick-core v0.1.0 (registry `/tmp/claude-1000/s/932045526554/scratchpad/tmp.oq1LWwbmUW/package/tmp-registry`)
+   Unpacking nanocrick-core v0.1.0 (registry `/tmp/claude-1000/s/932045526554/scratchpad/tmp.sK3AMGe8Ro/package/tmp-registry`)
    Compiling nanocrick-core v0.1.0
-   Compiling nanocrick v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/tmp.oq1LWwbmUW/package/nanocrick-0.1.0)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.05s
+   Compiling nanocrick v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/tmp.sK3AMGe8Ro/package/nanocrick-0.1.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.90s
    Verifying nanocrick-datagen v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-datagen)
 warning: `package.homepage` is redundant with `package.repository`
   --> Cargo.toml:29:12
@@ -157,8 +157,8 @@ warning: `package.homepage` is redundant with `package.repository`
 help: consider removing `package.homepage`
 warning: `nanocrick-datagen` (manifest) generated 1 warning
     Updating crates.io index
-   Compiling nanocrick-datagen v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/tmp.oq1LWwbmUW/package/nanocrick-datagen-0.1.0)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 21.02s
+   Compiling nanocrick-datagen v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/tmp.sK3AMGe8Ro/package/nanocrick-datagen-0.1.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.36s
    Verifying nanocrick-dst v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-dst)
 warning: `package.homepage` is redundant with `package.repository`
   --> Cargo.toml:29:12
@@ -173,24 +173,24 @@ warning: `package.homepage` is redundant with `package.repository`
 help: consider removing `package.homepage`
 warning: `nanocrick-dst` (manifest) generated 1 warning
     Updating crates.io index
-   Unpacking nanocrick-datagen v0.1.0 (registry `/tmp/claude-1000/s/932045526554/scratchpad/tmp.oq1LWwbmUW/package/tmp-registry`)
-   Compiling rand_core v0.10.1
+   Unpacking nanocrick-datagen v0.1.0 (registry `/tmp/claude-1000/s/932045526554/scratchpad/tmp.sK3AMGe8Ro/package/tmp-registry`)
    Compiling libc v0.2.191
+   Compiling rand_core v0.10.1
    Compiling getrandom v0.4.3
    Compiling autocfg v1.5.1
-   Compiling bitflags v2.13.2
-   Compiling core_detect v1.0.0
-   Compiling regex-syntax v0.8.11
-   Compiling rand_xorshift v0.5.0
-   Compiling chacha20 v0.10.2
-   Compiling unarray v0.1.4
-   Compiling nanocrick-core v0.1.0
-   Compiling nanocrick-datagen v0.1.0
    Compiling num-traits v0.2.19
    Compiling rand v0.10.3
+   Compiling chacha20 v0.10.2
+   Compiling rand_xorshift v0.5.0
+   Compiling unarray v0.1.4
+   Compiling regex-syntax v0.8.11
+   Compiling bitflags v2.13.2
+   Compiling core_detect v1.0.0
+   Compiling nanocrick-core v0.1.0
    Compiling proptest v1.12.0
-   Compiling nanocrick-dst v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/tmp.oq1LWwbmUW/package/nanocrick-dst-0.1.0)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 36.16s
+   Compiling nanocrick-datagen v0.1.0
+   Compiling nanocrick-dst v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/tmp.sK3AMGe8Ro/package/nanocrick-dst-0.1.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 17.41s
    Verifying nanocrick-ingress v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-ingress)
 warning: `package.homepage` is redundant with `package.repository`
   --> Cargo.toml:29:12
@@ -206,54 +206,54 @@ help: consider removing `package.homepage`
 warning: `nanocrick-ingress` (manifest) generated 1 warning
     Updating crates.io index
    Compiling libc v0.2.191
+   Compiling libm v0.2.16
    Compiling find-msvc-tools v0.1.15
    Compiling shlex v2.0.1
-   Compiling libm v0.2.16
    Compiling num-traits v0.2.19
    Compiling pkg-config v0.3.34
+   Compiling jobserver v0.1.35
+   Compiling cc v1.10.0
    Compiling syn v2.0.119
-   Compiling serde_core v1.0.229
+   Compiling zstd-sys v2.1.2+zstd.1.5.7
    Compiling zerocopy v0.8.63
-   Compiling getrandom v0.3.4
+   Compiling serde_core v1.0.229
+   Compiling zerocopy-derive v0.8.63
    Compiling zstd-safe v8.2.0
    Compiling version_check v0.9.5
-   Compiling hashbrown v0.17.1
+   Compiling getrandom v0.3.4
    Compiling ahash v0.8.12
-   Compiling adler2 v2.0.1
-   Compiling serde v1.0.229
-   Compiling zmij v1.0.23
-   Compiling jobserver v0.1.35
-   Compiling simd-adler32 v0.3.10
-   Compiling cc v1.10.0
    Compiling snap v1.1.2
+   Compiling adler2 v2.0.1
+   Compiling hashbrown v0.17.1
+   Compiling serde v1.0.229
+   Compiling simd-adler32 v0.3.10
+   Compiling zmij v1.0.23
    Compiling miniz_oxide v0.9.1
-   Compiling serde_derive v1.0.229
    Compiling num-integer v0.1.47
+   Compiling serde_derive v1.0.229
    Compiling equivalent v1.0.3
    Compiling twox-hash v2.1.5
-   Compiling iana-time-zone v0.1.65
    Compiling itoa v1.0.18
    Compiling once_cell v1.21.4
    Compiling serde_json v1.0.154
+   Compiling iana-time-zone v0.1.65
    Compiling chrono v0.4.45
    Compiling lz4_flex v0.14.0
-   Compiling num-bigint v0.5.1
    Compiling indexmap v2.14.2
-   Compiling zstd-sys v2.1.2+zstd.1.5.7
+   Compiling num-bigint v0.5.1
+   Compiling zstd v0.14.3
    Compiling flate2 v1.1.10
-   Compiling zerocopy-derive v0.8.63
+   Compiling half v2.7.1
+   Compiling bytes v1.12.1
    Compiling seq-macro v0.3.6
    Compiling ryu v1.0.23
-   Compiling bytes v1.12.1
    Compiling memchr v2.8.3
    Compiling unsafe-libyaml v0.2.11
    Compiling serde_yaml v0.9.34+deprecated
-   Compiling xxhash-rust v0.8.19
-   Compiling zstd v0.14.3
-   Compiling half v2.7.1
    Compiling parquet v60.1.0
-   Compiling nanocrick-ingress v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/tmp.oq1LWwbmUW/package/nanocrick-ingress-0.1.0)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 06s
+   Compiling xxhash-rust v0.8.19
+   Compiling nanocrick-ingress v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/tmp.sK3AMGe8Ro/package/nanocrick-ingress-0.1.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 45.77s
    Uploading nanocrick-abi v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-abi)
 warning: aborting upload due to dry run
    Uploading nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-core)
@@ -267,4 +267,4 @@ warning: aborting upload due to dry run
    Uploading nanocrick-ingress v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-ingress)
 warning: aborting upload due to dry run
 EXIT 0
-2026-12-28T21:42:13-05:00
+2026-12-28T22:17:35-05:00

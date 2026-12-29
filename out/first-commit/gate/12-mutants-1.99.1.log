@@ -1,0 +1,13 @@
+56069788f7db1ede5d2e60cda972763749b09b53
+2026-12-28T22:52:13-05:00
+cargo 1.99.1 (5f94df478 2026-08-27)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running tests/proof-evidence.rs (target/t1991/debug/deps/proof_evidence-59f7f0f1bf6407ae)
+
+running 1 test
+test mutants::the_real_cargo_builds_each_mutant_and_none_answers_for_another ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 111 filtered out; finished in 1.45s
+
+EXIT 0
+2026-12-28T22:52:15-05:00

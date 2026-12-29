@@ -1,0 +1,99 @@
+ 
+0 command.lock
+853 digest.txt
+0 dlq.bin
+53632 egress.bin
+3159 epochs.tsv
+114688 export.bin
+4096 images
+173824 ingress.bin
+1393 ingress.manifest
+0 lock
+114688 sp.a
+114688 sp.b
+## B-098
+exit 64: card-year export d --out d/digest.txt.tmp | card-year: --out d/digest.txt.tmp names a file that a run directory needs
+exit 64: card-year export d --out d/export.bin.tmp | card-year: --out d/export.bin.tmp names a file that a run directory needs
+exit 64: card-year export d --out d/ingress.bin.tmp | card-year: --out d/ingress.bin.tmp names a file that a run directory needs
+exit 64: card-year export d --out d/ingress.manifest.tmp | card-year: --out d/ingress.manifest.tmp names a file that a run directory needs
+exit 64: card-year export d --out d/digest.txt | card-year: --out d/digest.txt names a file that a run directory needs
+d/digest.txt
+exit 64: card-year export d --out d/life.lock | card-year: --out d/life.lock names a file that a run directory needs
+## B-075
+cd755e39ee0f98ba
+exit 65: card-year export d | card-year: CARD-E-NOT-LAST: d/sp.b: the newest valid image is of epoch 8, and epochs.tsv records epoch 9; `card-year run` goes on from this image, and `--epoch` takes it as it is; d/sp.a is no valid image
+cd755e39ee0f98ba
+## B-076
+exit 0: card-year export d --out notes | 
+x
+exit 64: card-year export d --out y | card-year: y exists and is no plain file
+y
+exit 64: card-year export d --out e/egress.bin | card-year: --out e/egress.bin names a file that a run directory needs
+exit 0: card-year run --dir e | 
+digest     f689d4018e4ba7773bbf9e3b646127f28337d318259eab7d3b8f78936b4e48b8
+## B-076 links
+exit 64: card-year export d --out cold/epoch-1.img | card-year: --out cold/epoch-1.img names a file that a run directory needs
+## B-076 outer
+exit 64: card-year export outer/images --out outer/images/epoch-1.img | card-year: --out outer/images/epoch-1.img names a file that a run directory needs
+precious
+## B-076 up
+exit 64: card-year export store/run --out store/run/sub/kept | card-year: --out store/run/sub/kept names a file that a run directory needs
+precious
+## B-076 dotdot
+exit 64: card-year export d --out e/../cold/epoch-1.img | card-year: --out e/../cold/epoch-1.img names a file that a run directory needs
+## B-076 mounts, accepted
+exit 0: unshare --user --map-root-user --mount sh -c mount --bind d far/deep/d; exec /tmp/claude-1000/s/932045526554/scratchpad/land/fixed-bin export far/deep/d --out cold/f | 
+0000000   N   C   R   K   S   V   P   T 001
+exit 64: card-year export d --out cold/f | card-year: --out cold/f names a file that a run directory needs
+precious
+## B-082
+exit 65: card-year export d | card-year: CARD-E-NOT-LAST: d/sp.b: the newest valid image is of epoch 8, and epochs.tsv records epoch 9; `card-year run` goes on from this image, and `--epoch` takes it as it is; d/sp.a is no valid image
+exit 1: card-year check d | failed: newest valid savepoint: epochs.tsv records epoch 9, and the image judged is of epoch 8
+exit 1: card-year report summary d | failed: image reported: required epoch 9, the last that epochs.tsv records, found epoch 8
+exit 0: card-year compare d | 
+exit 74: card-year run --dir d | card-year: NC-E-IO: /tmp/claude-1000/s/932045526554/scratchpad/land/w1/d/sp.a: 2199023255552 bytes: memory allocation failed because the memory allocator returned an error
+## B-085
+exit 0: card-year run --fixture hostile-short --dir h | 
+exit 66: card-year check h | card-year: NC-E-INPUT-MISSING: h/dlq.bin: No such file or directory (os error 2)
+exit 65: card-year check d | card-year: CARD-E-NOT-LAST: d/sp.b: the newest valid image is of epoch 8, and epochs.tsv records none; `card-year run` goes on from this image, and `--epoch` takes it as it is
+exit 66: card-year check d | card-year: NC-E-INPUT-MISSING: d/dlq.bin: No such file or directory (os error 2)
+exit 0: card-year check d | 
+judged     the state at epoch 9, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+last epoch 9
+exit 0: card-year check d | 
+judged     the state at epoch 8, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+## B-089
+exit 64: card-year report summary d --account 2 | card-year: report summary counts the whole table and has no use for --account
+## killed export in killed/
+exit 0: card-year run --fixture short --dir d --kill-seed 7 --kills 1 | 
+digest.txt
+kills.txt
+life-0.tsv
+exit 0: card-year run --fixture short --dir d/kill-7-1/killed | 
+./breaks.sh: line 34: 1755093 File size limit exceeded"$B" export d/kill-7-1/killed
+export ended 153
+card-year-export-1755093-0.tmp
+command.lock
+digest.txt
+dlq.bin
+egress.bin
+epochs.tsv
+export.bin
+ingress.bin
+ingress.manifest
+lock
+sp.a
+sp.b
+exit 65: card-year run --fixture short --dir d --kill-seed 7 --kills 1 | card-year: CARD-E-FOREIGN-FILE: /tmp/claude-1000/s/932045526554/scratchpad/land/w1/d/kill-7-1/killed/card-year-export-1755093-0.tmp: no command of card-year makes this, and the command would remove it; nothing was removed
+card-year-export-1755093-0.tmp
+command.lock
+digest.txt
+dlq.bin
+egress.bin
+epochs.tsv
+export.bin
+ingress.bin
+ingress.manifest
+lock
+sp.a
+sp.b

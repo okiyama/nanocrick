@@ -88,3 +88,5 @@ All eight findings of `INSPECT.md` were checked against the clauses read earlier
 
 - Finding 4: "most purchases made in person" is not the clause's test; the text says that the place may be omitted for some purchases, such as an internet or telephone order.
 - Finding 7: "None of the sources published since the vacatur" would include the eCFR issue, which prints amounts; the text says that none of the registry's sources says which amounts have been in force since the vacatur.
+
+Test run at `40f5ece7`, under the lock, 2026-12-28 22:36:54 to 2026-12-28 22:50:28: EXIT 0, 35 result lines, 2481 passed, 0 failed, 17 ignored. Log: `target/rules-cite-tests-2.log`.

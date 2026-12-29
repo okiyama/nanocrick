@@ -27,11 +27,11 @@ does. What a consumer must change when it moves its pin:
 - Expect CommitStats::created to be true also when a commit replaced an existing file, not only when the target was
   absent.
 - Leave room for three images on the disk, not two, whenever a run may start from a savepoint. Without it the first
-  commit after the restart fails with NC-E-IO, both images stay as they were, nothing is lost, and every restart ends the
-  same way until there is room.
-- Expect the replaced image to be a new file: mode and owner are those of a newly created file, a symbolic link at B.a or
-  B.b becomes a plain file, another hard link keeps the old image. The process must be allowed to create files in the
-  directory. An image mounted as a single file cannot be replaced (NC-E-IO): mount its directory.
+  commit after the restart fails with NC-E-IO, both images stay as they were, nothing is lost, and every restart ends
+  the same way until there is room.
+- Expect the replaced image to be a new file: mode and owner are those of a newly created file, a symbolic link at B.a
+  or B.b becomes a plain file, another hard link keeps the old image. The process must be allowed to create files in
+  the directory. An image mounted as a single file cannot be replaced (NC-E-IO): mount its directory.
 - An own Storage must let rename replace an existing file, in one step.
 
 The kill predictor and schedule of the card year know the new form of the first commit (NC-GYM-CARD-PROOF-147, 283, 486,
