@@ -9,7 +9,7 @@ use super::index::{run_with, SHAPES};
 use super::payments::assert_holds;
 use super::*;
 use nc_gym_card::proof::fixtures::fixture;
-use nc_gym_card::run::{assemble, Options, Seams, Topology};
+use nc_gym_card::run::{assemble, run_constants, Options, Seams, Topology};
 use nc_gym_card::world::{self, params::LateFeeParams, params::PaymentParams, params::Rules};
 use std::path::Path;
 
@@ -319,6 +319,22 @@ fn a_run_resumed_after_a_fee_charges_the_repeat_amount_at_the_next_missed_minimu
                 assert_holds(&r, table, &[(r.ledger(0), "cycle_late_fee", 4_100), (r.ledger(0), "posted_balance", balance)]);
             }
         }
+    }
+}
+
+/// The same parameters with amounts that fit are accepted: `assemble_hands_the_amounts_…`.
+// @spec NC-GYM-CARD-ENGINE-RUN-149
+#[test]
+fn a_manifest_with_a_late_fee_amount_above_65535_gives_no_run_constants() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("settle-fee-amounts");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut manifest = world::generate(&fixture("golden").expect("a fixture").params, &dir).expect("a manifest");
+    for (late_fee_first, late_fee_repeat, name) in [(65_536, 0, "LATE_FEE_FIRST"), (0, 65_536, "LATE_FEE_REPEAT"), (u32::MAX, u32::MAX, "LATE_FEE_FIRST")] {
+        manifest.params.rules = Rules::V3(PaymentParams::default(), LateFeeParams { late_fee_first, late_fee_repeat });
+        let e = run_constants(&manifest).unwrap_err();
+        assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65), "{e}");
+        assert!(e.to_string().contains(name), "{e}");
     }
 }
 
