@@ -46,9 +46,9 @@ fn version_2() -> Rules {
     })
 }
 
-/// Every kind of version this program does not follow as 2.
+/// Every kind of version that has no payments.
 fn other_versions() -> [Rules; 4] {
-    [Rules::V1, Rules::of(0), Rules::of(3), Rules::of(u32::MAX)]
+    [Rules::V1, Rules::of(0), Rules::of(4), Rules::of(u32::MAX)]
 }
 
 fn pay_params(rules: Rules) -> WorldParams {
@@ -586,7 +586,7 @@ fn w17_and_w18_are_reported_at_version_2_only() {
 
 // @spec NC-GYM-CARD-WORLD-312, NC-GYM-CARD-WORLD-113, NC-GYM-CARD-WORLD-121
 #[test]
-fn a_payment_is_a_record_of_no_known_kind_at_every_version_but_2() {
+fn a_payment_is_a_record_of_no_known_kind_at_every_version_but_2_and_3() {
     for rules in other_versions() {
         assert_eq!(findings_under(rules.clone(), &clean_payments()), vec![at(3, 17), at(9, 17)], "{rules:?}");
         // W15 passes over it, W11 and W16 do not look at it.
@@ -602,7 +602,7 @@ fn a_payment_is_a_record_of_no_known_kind_at_every_version_but_2() {
 // @spec NC-GYM-CARD-WORLD-312
 #[test]
 fn a_stream_of_an_unknown_rules_version_is_judged_as_one_of_version_1() {
-    for version in [0, 3, u32::MAX] {
+    for version in [0, 4, u32::MAX] {
         assert_eq!(findings_with("unknown-version", |m| m.params.rules = Rules::of(version)), vec![], "version {version}");
         let plan = findings_with("unknown-version", |m| (m.params.rules, m.slot_count) = (Rules::of(version), 23));
         assert_eq!(plan, vec![W16], "version {version}");

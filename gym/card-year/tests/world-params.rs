@@ -1498,7 +1498,7 @@ fn generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_ch
         ("another seed", Manifest { params: WorldParams { seed: 1, ..small() }, ..own.clone() }),
         ("another weight", Manifest { params: WorldParams { clearing_lag_weights: vec![1], ..small() }, ..own.clone() }),
         ("another generator version", Manifest { generator_version: 2, ..own.clone() }),
-        ("another rules version", Manifest { params: WorldParams { rules: Rules::of(3), ..small() }, ..own.clone() }),
+        ("another rules version", Manifest { params: WorldParams { rules: Rules::of(4), ..small() }, ..own.clone() }),
         ("another kind", Manifest { derivation: edited, ..own.clone() }),
     ] {
         write_target(&dir, &other.to_bytes(), &stream);

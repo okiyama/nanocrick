@@ -64,7 +64,7 @@ fn a_digit_changed_in_the_manifest_before_the_first_run_is_refused_by_every_comm
 fn a_damaged_line_rules_version_is_damage_and_no_unknown_version() {
     let dir = copied(&finished(SHORT).0, "version");
     let good = text(dir.join("ingress.manifest"));
-    std::fs::write(dir.join("ingress.manifest"), good.replace("\nrules_version = 1\n", "\nrules_version = 3\n")).unwrap();
+    std::fs::write(dir.join("ingress.manifest"), good.replace("\nrules_version = 1\n", "\nrules_version = 4\n")).unwrap();
     for line in ["run --dir {}", "compare {}", "report summary {}", "check {}", "check-stream {}", "generate --fixture short --dir {}"] {
         refuses(&dir, line, &DAMAGED);
         assert!(!on_dir(&dir, line).last_error_line().contains("rules_version"), "{line}");

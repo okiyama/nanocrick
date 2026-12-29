@@ -103,9 +103,9 @@ fn generate_and_run_make_a_stream_of_the_version_asked_for_or_else_of_the_set() 
 
 // @spec NC-GYM-CARD-PROOF-577
 #[test]
-fn a_rules_version_that_is_neither_1_nor_2_is_a_usage_error_about_that_flag() {
+fn a_rules_version_that_is_none_of_1_2_and_3_is_a_usage_error_about_that_flag() {
     for command in ["generate", "run"] {
-        for value in ["0", "3", "12", "x", "''", "01", "+1", "-1", "1,2", "4294967297"] {
+        for value in ["0", "4", "12", "x", "''", "01", "+1", "-1", "1,2", "4294967297"] {
             let (exit, message) = choice(&format!("{command} --rules-version {value}")).unwrap_err();
             // An unknown flag is refused with 64 too, and with its name.
             assert!(exit == 64 && message.contains("--rules-version") && !message.contains("unexpected"), "{command} {value:?}: {exit} {message}");
@@ -115,7 +115,7 @@ fn a_rules_version_that_is_neither_1_nor_2_is_a_usage_error_about_that_flag() {
             assert!(exit == 64 && message.contains("--rules-version") && !message.contains("unexpected"), "{command} {line}: {exit} {message}");
         }
     }
-    refused_before_anything_exists("version-3", &["generate --rules-version 3 --dir d", "run --rules-version 3 --dir d", "generate --rules-version 0"]);
+    refused_before_anything_exists("version-4", &["generate --rules-version 4 --dir d", "run --rules-version 4 --dir d", "generate --rules-version 0"]);
 }
 
 // @spec NC-GYM-CARD-PROOF-647
@@ -294,8 +294,8 @@ fn set_version(manifest: PathBuf, version: u32) {
 #[test]
 fn every_command_refuses_a_run_directory_of_an_unknown_rules_version() {
     // The scratch of a `compare` that was killed counts as well: nothing is removed before the refusal.
-    let third: Prepare = |d| {
-        set_version(d.join("ingress.manifest"), 3);
+    let fourth: Prepare = |d| {
+        set_version(d.join("ingress.manifest"), 4);
         std::fs::create_dir_all(d.join("compare.tmp")).unwrap();
         std::fs::write(d.join("compare.tmp/left"), "left by a killed compare").unwrap();
     };
@@ -313,7 +313,7 @@ fn every_command_refuses_a_run_directory_of_an_unknown_rules_version() {
         "check {}",
     ];
     for line in lines {
-        refused_rows("unknown-version", &[(SHORT, third, line, 65, &["CARD-E-MANIFEST"])]);
+        refused_rows("unknown-version", &[(SHORT, fourth, line, 65, &["CARD-E-MANIFEST"])]);
     }
 }
 
@@ -330,7 +330,7 @@ fn relabelled_version_2(version: u32) -> String {
 fn every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2() {
     let rows: [(Prepare, &str); 3] = [
         (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(0)).unwrap(), "rules_version is 0,"),
-        (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(3)).unwrap(), "rules_version is 3,"),
+        (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(4)).unwrap(), "rules_version is 4,"),
         (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(u32::MAX)).unwrap(), "rules_version is 4294967295,"),
     ];
     for (prepare, named) in rows {
@@ -350,7 +350,7 @@ fn report_and_check_refuse_a_manifest_file_of_an_unknown_rules_version_whatever_
         ("no image", |d| std::fs::write(d.join("i.img"), "no image").unwrap()),
     ];
     for (image, prepare) in images {
-        for version in [0, 3] {
+        for version in [0, 4] {
             let dir = beside("unknown-version-file", |t| t, 25);
             set_version(dir.join("m"), version);
             prepare(&dir);
@@ -369,7 +369,7 @@ fn report_and_check_refuse_a_manifest_file_of_an_unknown_rules_version_whatever_
 // @spec NC-GYM-CARD-PROOF-666
 #[test]
 fn report_and_check_name_the_unknown_version_of_a_manifest_file_that_has_the_lines_of_version_2() {
-    for version in [0, 3, u32::MAX] {
+    for version in [0, 4, u32::MAX] {
         let dir = beside("unknown-version-of-2", |t| t, 25);
         std::fs::write(dir.join("m"), relabelled_version_2(version)).unwrap();
         let before = tree(&dir);

@@ -188,7 +188,7 @@ fn version_1_has_the_first_33_kinds_version_2_all_45_and_no_other_version_any() 
     assert_eq!(mutation_kinds(1).len(), 33);
     assert_eq!((mutation_kinds(1)[0], mutation_kinds(1)[32]), ("duplicate_leg", "drop_opening"));
     assert_eq!(mutation_kinds(2), [mutation_kinds(1), &added[..]].concat());
-    for version in [0, 3, 4, 258, u32::MAX] {
+    for version in [0, 4, 5, 258, 259, u32::MAX] {
         assert!(mutation_kinds(version).is_empty(), "version {version}");
     }
 }
@@ -473,9 +473,9 @@ fn a_payment_kind_over_a_version_1_base_is_refused_with_64_after_base_and_target
 
 // @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-134
 #[test]
-fn a_base_of_a_rules_version_other_than_1_and_2_is_refused_with_65() {
+fn a_base_of_a_rules_version_other_than_1_2_and_3_is_refused_with_65() {
     let (dir, base) = with_base("rules-versions");
-    for version in [0, 3, u32::MAX] {
+    for version in [0, 4, u32::MAX] {
         let mut manifest = base.manifest.clone();
         manifest.params.rules = Rules::of(version);
         let name = format!("rules-{version}");

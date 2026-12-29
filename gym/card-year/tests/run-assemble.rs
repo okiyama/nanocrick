@@ -79,7 +79,7 @@ fn manifest_2() -> Manifest {
 }
 
 /// The rules versions this program has no rules for: both neighbours of the known ones, and far away.
-const UNKNOWN: [u32; 4] = [0, 3, 99, u32::MAX];
+const UNKNOWN: [u32; 4] = [0, 4, 99, u32::MAX];
 
 fn manifest_of(rules_version: u32) -> Manifest {
     let mut m = manifest();
@@ -209,7 +209,7 @@ fn parameters_the_rules_refuse_give_the_manifest_error() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-146
 #[test]
-fn a_rules_version_that_is_neither_1_nor_2_gives_the_manifest_error() {
+fn a_rules_version_that_is_none_of_1_2_and_3_gives_the_manifest_error() {
     for version in UNKNOWN {
         let e = run_constants(&manifest_of(version)).unwrap_err();
         assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65), "{version}: {e}");

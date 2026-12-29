@@ -962,7 +962,7 @@ fn a_manifest_is_the_requested_one_by_kind_base_versions_parameters_seed_kinds_a
         requested(&m)
     };
     assert!(!change(&|m| m.generator_version = 2));
-    assert!(!change(&|m| m.params.rules = Rules::of(3)));
+    assert!(!change(&|m| m.params.rules = Rules::of(4)));
     assert!(!change(&|m| m.params.prompt_max_s += 1));
     let derived = |edit: &dyn Fn(&mut [u8; 32], &mut MutationRequest)| {
         change(&|m| match &mut m.derivation {
@@ -1140,7 +1140,7 @@ fn a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_wi
     };
     let bases = [
         ("generator", bytes.clone(), with(&|m| m.generator_version = 2)),
-        ("rules", bytes.clone(), with(&|m| m.params.rules = Rules::of(3))),
+        ("rules", bytes.clone(), with(&|m| m.params.rules = Rules::of(4))),
         ("edited", bytes.clone(), with(&|m| m.derivation = edited.clone())),
         ("flipped", flipped, base.manifest.clone()),
         ("cut", bytes[..bytes.len() - 128].to_vec(), base.manifest.clone()),

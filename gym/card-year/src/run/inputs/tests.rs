@@ -197,7 +197,7 @@ fn a_stream_that_cannot_be_read_is_an_io_error() {
 // @spec NC-GYM-CARD-ENGINE-RUN-036
 #[test]
 fn a_manifest_of_another_rules_version_is_refused() {
-    for rules_version in [0, 3] {
+    for rules_version in [0, 4] {
         let mut m = manifest(&[]);
         m.params.rules = Rules::of(rules_version);
         let e = check_lines(&m, 1, 15).unwrap_err();
