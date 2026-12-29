@@ -44,3 +44,5 @@ Each item names where it came from and which lane takes it.
 - Joined step: plant "a payment seven or more behind is credited" in both programs and require that V22 of the checker reports it (PROOF-1063). The comparison alone cannot see a defect both programs share where the text states no value; the follow-up on `cc/v3-compare` adds the stated examples.
 - PROOF-1072, 1079, 1081, 1182: only the author's plants defend them; the whole-diff inspection (L6) plants against them itself.
 - The inspector ran `pkill -f 'python3 last.py'` without listing matches first (about 13:30). No lane reported a lost process; told to Julian.
+- The independent model's script `out/v3/L2-inspect/model/.../stated.py` has a fixed list at line 165 (`T3b, T6b`) that lacks T13, so it exits 1 on the text as it now stands; with T13 added it agrees 3,023 of 3,023 (closure check, `L4b/INSPECT-2.md`). The model was left unchanged. Whoever next uses it adds T13 there and says so.
+- Completeness of the stated values (PROOF-1070): a new sentence of the text entered in neither list, or a value removed from both, goes unnoticed. Defended for today's text only.
