@@ -7,7 +7,7 @@ use super::{WorldError, WorldParams};
 pub trait ReferenceModel {
     /// Takes the next record of the stream, control records included.
     fn push(&mut self, record: &[u8; 128]) -> ModelAnswer;
-    /// The statement the account cut last, as of the last push; `None` without one. Asked at rules versions 2 and 3 only.
+    /// The statement the account cut last, as of the last push; `None` without one. Asked at rules versions 2, 3 and 4 only.
     fn last_statement(&self, account: u32) -> Option<StatementAsked>;
 }
 
@@ -41,7 +41,7 @@ pub struct OracleModel {
 impl OracleModel {
     /// A model of the state before the first record. 70 when the oracle refuses parameters that
     /// `WorldParams::validate` accepts (WORLD-207).
-    // @spec NC-GYM-CARD-WORLD-052, NC-GYM-CARD-WORLD-207, NC-GYM-CARD-WORLD-349
+    // @spec NC-GYM-CARD-WORLD-052, NC-GYM-CARD-WORLD-207, NC-GYM-CARD-WORLD-349, NC-GYM-CARD-WORLD-387
     pub fn new(params: &WorldParams) -> Result<OracleModel, WorldError> {
         let (late_fee_first, late_fee_repeat) = params.rules.late_fees().map_or((0, 0), |fees| (fees.late_fee_first, fees.late_fee_repeat));
         let run = nc_gym_card_oracle::Params {
@@ -54,7 +54,7 @@ impl OracleModel {
             run_tag: 1,
             late_fee_first,
             late_fee_repeat,
-            hold_days: 0,
+            hold_days: params.rules.holds().map_or(0, |holds| holds.hold_days),
         };
         let model = nc_gym_card_oracle::Model::new(&run)
             .map_err(|e| WorldError::new(70, format!("the oracle refuses parameters the generator accepts: {e}")))?;

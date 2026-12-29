@@ -21,17 +21,17 @@ use std::fs::File;
 use std::io::{BufReader, ErrorKind, Read};
 use std::path::Path;
 
-/// A well-formed property by its number in §7, 1 to 18, and the position of §7.1.
+/// A well-formed property by its number in §7, 1 to 19, and the position of §7.1.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Broken {
-    /// 1 to 18 for W1 to W18.
+    /// 1 to 19 for W1 to W19.
     pub property: u8,
     /// `None` for W1 and W16 (WORLD-110, WORLD-224).
     pub position: Option<u64>,
 }
 
 /// Every property the stream file `ingress` breaks, in ascending order; empty means well formed.
-/// 66, 74 (§7; WORLD-106 to WORLD-129, WORLD-223 to WORLD-225, WORLD-281 to WORLD-286, WORLD-312).
+/// 66, 74 (§7; WORLD-106 to WORLD-129, WORLD-223 to WORLD-225, WORLD-281 to WORLD-286, WORLD-312, WORLD-388, WORLD-389).
 ///
 /// A manifest the reader would refuse, which only a caller that builds one by hand can have, is 65 when
 /// its parameters give no slot plan or no boundaries.
@@ -94,6 +94,8 @@ struct Request {
     payload: [u8; 64],
     /// A clearing has named it.
     cleared: bool,
+    /// TICKs before its first leg, which is the boundary of the TICK that confirms it (W19).
+    ticks: u64,
 }
 
 /// What the properties need to know of the records judged so far.
@@ -104,7 +106,7 @@ struct Checker<'a> {
     /// `k` of the last boundary.
     last_boundary: u64,
     /// Entry `p - 1` is property `p`.
-    broken: [Option<Broken>; 18],
+    broken: [Option<Broken>; 19],
 
     counts: RecordCounts,
     /// The two records before this one, latest first.
@@ -140,7 +142,7 @@ impl<'a> Checker<'a> {
             issuers: params.issuers,
             // A version this program does not know is judged by the kinds and the slot plan of version 1.
             // The late fee amounts show in no property, so their values do not matter here.
-            rules_version: if matches!(params.rules, Rules::Unknown(_)) { 1 } else { params.rules.version() }, // @spec NC-GYM-CARD-WORLD-312, NC-GYM-CARD-WORLD-362
+            rules_version: if matches!(params.rules, Rules::Unknown(_)) { 1 } else { params.rules.wire_version() }, // @spec NC-GYM-CARD-WORLD-312, NC-GYM-CARD-WORLD-362
             late_fee_first: 0,
             late_fee_repeat: 0,
             hold_days: 0,
@@ -164,7 +166,7 @@ impl<'a> Checker<'a> {
             period_ns,
             last_boundary: (plan.end_ns() - plan.start_ns()) / period_ns,
             plan,
-            broken: [None; 18],
+            broken: [None; 19],
             counts: RecordCounts::default(),
             before: [None, None],
             last_place: None,
@@ -348,7 +350,7 @@ impl<'a> Checker<'a> {
             // A number from `N` on lies in no account's block, so it never holds.
             self.expect(self.plan.request_in_block(account, leg.approval_slot) == Some(expected), 10, i);
         }
-        let request = Request { timestamp_ns: r.timestamp_ns, amount: r.primary_value, payload: r.payload, cleared: false };
+        let request = Request { timestamp_ns: r.timestamp_ns, amount: r.primary_value, payload: r.payload, cleared: false, ticks: self.counts.tick };
         self.requests.insert(leg.approval_slot, request);
     }
 
@@ -392,18 +394,22 @@ impl<'a> Checker<'a> {
         self.expect(holds, 13, i);
     }
 
-    /// W14, for one `CLEARING` leg.
-    // @spec NC-GYM-CARD-WORLD-127, NC-GYM-CARD-WORLD-225
+    /// W14 and W19, for one `CLEARING` leg.
+    // @spec NC-GYM-CARD-WORLD-127, NC-GYM-CARD-WORLD-225, NC-GYM-CARD-WORLD-388, NC-GYM-CARD-WORLD-389
     fn clearing(&mut self, r: &WireRecord, i: u64) {
         // A request whose own message holds this leg counts as earlier (§7.1).
-        let holds = self.requests.get_mut(&Leg::read(r).approval_slot).is_some_and(|q| {
+        let request = self.requests.get_mut(&Leg::read(r).approval_slot);
+        // The TICK of boundary `b` has passed once there were `b + 1` of them, whatever their stamps say.
+        let end = request.as_ref().and_then(|q| self.params.term_boundary(q.ticks)).filter(|b| *b <= self.last_boundary);
+        let holds = request.is_some_and(|q| {
             let first = !std::mem::replace(&mut q.cleared, true);
             first && q.timestamp_ns < r.timestamp_ns && q.amount == r.primary_value && q.payload == r.payload
         });
         self.expect(holds, 14, i);
+        self.expect(end.is_none_or(|b| self.counts.tick <= b), 19, i);
     }
 
-    /// W17 and W18, for one `PAYMENT` leg, a kind that only rules versions 2 and 3 have. A leg whose `account_slot` is
+    /// W17 and W18, for one `PAYMENT` leg, a kind that rules version 1 does not have. A leg whose `account_slot` is
     /// no AUTH slot is left to W11.
     // @spec NC-GYM-CARD-WORLD-283, NC-GYM-CARD-WORLD-284, NC-GYM-CARD-WORLD-285, NC-GYM-CARD-WORLD-286
     fn payment(&mut self, r: &WireRecord, i: u64) {

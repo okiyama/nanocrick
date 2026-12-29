@@ -9,6 +9,7 @@ use nc_datagen::{splitmix64_once, SplitMix64};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
+pub mod holds;
 pub mod payments;
 
 /// The keyed stream of `world-design.md` §3.1, concern 9, written out.
@@ -221,7 +222,7 @@ fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
         }
         13 => {
             let leg = t + d.below(x.legs(t) as u64) as usize;
-            let above = if [2, 3].contains(&x.of.manifest.rules_version()) { 6 } else { 5 };
+            let above = if [2, 3, 4].contains(&x.of.manifest.rules_version()) { 6 } else { 5 };
             let v = [0, above, 65_535][d.below(3) as usize];
             x.change(leg, |r| r.category_code = v);
         }
@@ -324,6 +325,7 @@ fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
             x.change(t, |r| r.primary_value += more);
         }
         33 => x.places[t].clear(),
+        46 => holds::edit(x, t),
         _ => payments::edit(k, x, t, d),
     }
 }
@@ -358,15 +360,16 @@ fn all_kinds() -> Vec<(usize, u32)> {
     (1..=33).map(|k| (k, 1)).collect()
 }
 
-/// `mutate_records` on the base. A base of version 2 is mutated at version 3 as well, with the same outcome, so what a
-/// test says of version 2 holds at both.
-// @spec NC-GYM-CARD-WORLD-363
+/// `mutate_records` on the base. A base of version 2 is mutated at versions 3 and 4 as well, with the same outcome, so what a
+/// test says of version 2 holds at each.
+// @spec NC-GYM-CARD-WORLD-363, NC-GYM-CARD-WORLD-393
 #[track_caller]
 fn mutated(base: &Base, request: &MutationRequest) -> Result<MutatedStream, WorldError> {
     let params = &base.manifest.params;
     let found = mutate_records(&base.records, params, request);
     if params.rules.version() == 2 {
         assert!(mutate_records(&base.records, &at_3(params), request) == found, "version 3 is mutated otherwise: {request:?}");
+        assert!(mutate_records(&base.records, &at_4(params), request) == found, "version 4 is mutated otherwise: {request:?}");
     }
     found
 }
@@ -975,7 +978,7 @@ fn a_manifest_is_the_requested_one_by_kind_base_versions_parameters_seed_kinds_a
         requested(&m)
     };
     assert!(!change(&|m| m.generator_version = 2));
-    assert!(!change(&|m| m.params.rules = Rules::of(4)));
+    assert!(!change(&|m| m.params.rules = Rules::of(5)));
     assert!(!change(&|m| m.params.prompt_max_s += 1));
     let derived = |edit: &dyn Fn(&mut [u8; 32], &mut MutationRequest)| {
         change(&|m| match &mut m.derivation {
@@ -1136,7 +1139,7 @@ fn a_target_that_holds_another_manifest_is_refused_with_64() {
 // @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-134
 #[test]
 fn a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65() {
-    for base in [small(), paid(), at_version_3(paid())] {
+    for base in [small(), paid(), at_version_3(paid()), at_version_4(paid())] {
         refuses_what_is_not_this_base(&base);
     }
 }
@@ -1160,7 +1163,7 @@ fn refuses_what_is_not_this_base(base: &Base) {
     };
     let bases = [
         ("generator", bytes.clone(), with(&|m| m.generator_version = 2)),
-        ("rules", bytes.clone(), with(&|m| m.params.rules = Rules::of(4))),
+        ("rules", bytes.clone(), with(&|m| m.params.rules = Rules::of(5))),
         ("edited", bytes.clone(), with(&|m| m.derivation = edited.clone())),
         ("flipped", flipped, base.manifest.clone()),
         ("cut", bytes[..bytes.len() - 128].to_vec(), base.manifest.clone()),

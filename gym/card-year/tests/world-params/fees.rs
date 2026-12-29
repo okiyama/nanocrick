@@ -1,13 +1,14 @@
 // lane: world-params
-//! Rules version 3 (`world-design.md` §2.5, §6.1): the late fee amounts, the set `fees`, the two further lines of the
+//! What rules version 3 adds (`world-design.md` §2.5, §6.1): the late fee amounts, the set `fees`, the two further lines of the
 //! manifest, and what the reader and the commands do with a manifest of version 3 that lacks a line.
 
+use super::holds::default_holds;
 use super::pay::{after, defaults, payers, text_of, text_with_additions, without, ADDED, PAYMENT_LINES};
 use super::*;
 use nc_gym_card::world::{LateFeeParams, PayerClass};
 use std::process::Output;
 
-/// The names of the two lines that only rules version 3 has.
+/// The names of the two lines that rules versions 3 and 4 have and no other version.
 pub(super) const FEE_NAMES: [&str; 2] = ["late_fee_first", "late_fee_repeat"];
 
 /// The defaults of §2.5.
@@ -22,7 +23,7 @@ late_fee_repeat = 4100
 ";
 
 /// The printed manifest with the lines of version 3, under any rules version.
-fn text_with_fees(rules_version: &str) -> String {
+pub(super) fn text_with_fees(rules_version: &str) -> String {
     after(&text_with_additions(rules_version), "payment_edge_permille", FEE_LINES)
 }
 
@@ -42,8 +43,13 @@ fn with_fees(late_fee_first: u32, late_fee_repeat: u32) -> WorldParams {
     WorldParams { rules: Rules::V3(defaults(), LateFeeParams { late_fee_first, late_fee_repeat }), ..slice_literal() }
 }
 
+/// As [`with_fees`], at version 4 with the default hold settings.
+fn with_fees_at_4(late_fee_first: u32, late_fee_repeat: u32) -> WorldParams {
+    WorldParams { rules: Rules::V4(defaults(), LateFeeParams { late_fee_first, late_fee_repeat }, default_holds()), ..slice_literal() }
+}
+
 /// Payment settings of which none has its default value.
-fn own_payments() -> PaymentParams {
+pub(super) fn own_payments() -> PaymentParams {
     PaymentParams {
         payer_classes: payers([1; 7]),
         payment_lead_weights: vec![5, 6],
@@ -94,23 +100,25 @@ fn the_default_amounts_are_those_of_the_design() {
 
 // @spec NC-GYM-CARD-WORLD-303
 #[test]
-fn the_payment_settings_belong_to_versions_2_and_3_and_the_late_fee_amounts_to_version_3_alone() {
+fn the_payment_settings_belong_to_versions_2_to_4_the_late_fee_amounts_to_versions_3_and_4_and_the_hold_settings_to_version_4_alone() {
     let (payments, fees) = (own_payments(), LateFeeParams { late_fee_first: 1, late_fee_repeat: 2 });
+    let holds = HoldParams { hold_days: 3, uncleared_permille: 4 };
     for (rules, has) in [
-        (Rules::V1, (None, None)),
-        (Rules::V2(payments.clone()), (Some(&payments), None)),
-        (Rules::V3(payments.clone(), fees.clone()), (Some(&payments), Some(&fees))),
-        (Rules::of(4), (None, None)),
-        (Rules::of(0), (None, None)),
+        (Rules::V1, (None, None, None)),
+        (Rules::V2(payments.clone()), (Some(&payments), None, None)),
+        (Rules::V3(payments.clone(), fees.clone()), (Some(&payments), Some(&fees), None)),
+        (Rules::V4(payments.clone(), fees.clone(), holds.clone()), (Some(&payments), Some(&fees), Some(&holds))),
+        (Rules::of(5), (None, None, None)),
+        (Rules::of(0), (None, None, None)),
     ] {
-        assert_eq!((rules.payments(), rules.late_fees()), has, "{rules:?}");
+        assert_eq!((rules.payments(), rules.late_fees(), rules.holds()), has, "{rules:?}");
     }
 }
 
 // @spec NC-GYM-CARD-WORLD-341
 #[test]
 fn rules_version_3_gives_the_default_amounts_keeps_payment_settings_and_changes_nothing_else() {
-    for (before, payments) in [(Rules::V1, defaults()), (Rules::V2(own_payments()), own_payments()), (Rules::of(4), defaults())] {
+    for (before, payments) in [(Rules::V1, defaults()), (Rules::V2(own_payments()), own_payments()), (Rules::of(5), defaults())] {
         let mut p = WorldParams { rules: before, ..small() };
         assert_eq!(p.set_rules_version(3), Ok(()));
         assert_eq!(p, WorldParams { rules: Rules::V3(payments, default_fees()), ..small() });
@@ -138,8 +146,8 @@ fn rules_version_2_removes_the_amounts_of_version_3_and_keeps_its_payment_settin
 
 // @spec NC-GYM-CARD-WORLD-344
 #[test]
-fn a_late_fee_amount_at_any_version_but_3_is_exit_64_names_the_amount_and_changes_nothing() {
-    for rules in [Rules::V1, Rules::V2(defaults()), Rules::of(0), Rules::of(4)] {
+fn a_late_fee_amount_at_any_version_but_3_and_4_is_exit_64_names_the_amount_and_changes_nothing() {
+    for rules in [Rules::V1, Rules::V2(defaults()), Rules::of(0), Rules::of(5)] {
         for name in FEE_NAMES {
             for value in ["3000", "4100", "0", "", "nonsense"] {
                 let own = WorldParams { rules: rules.clone(), ..small() };
@@ -190,7 +198,12 @@ fn an_amount_above_65535_is_exit_64_and_named_by_validate_and_generate_whatever_
     let held = scratch("refused-fees-held");
     write_target(&held, b"no manifest", b"");
     for value in [65_536, 65_537, 1 << 31, u32::MAX] {
-        for (params, name, other) in [(with_fees(value, 1), "late_fee_first", "late_fee_repeat"), (with_fees(1, value), "late_fee_repeat", "late_fee_first")] {
+        for (params, name, other) in [
+            (with_fees(value, 1), "late_fee_first", "late_fee_repeat"),
+            (with_fees(1, value), "late_fee_repeat", "late_fee_first"),
+            (with_fees_at_4(value, 1), "late_fee_first", "late_fee_repeat"),
+            (with_fees_at_4(1, value), "late_fee_repeat", "late_fee_first"),
+        ] {
             for result in [
                 params.validate(),
                 generate(&params, &dir).map(|_| ()),
@@ -211,10 +224,11 @@ fn any_two_amounts_of_0_to_65535_are_accepted_and_read_back_whichever_is_the_lar
     let values = [0, 1, 2_499, 2_500, 3_000, 4_100, 65_534, 65_535];
     for first in values {
         for repeat in values {
-            let params = with_fees(first, repeat);
-            assert_eq!(params.validate(), Ok(()), "{first}, {repeat}");
-            let m = Manifest { params, ..manifest_3() };
-            assert_eq!(Manifest::parse(&m.to_bytes()), Ok(m), "{first}, {repeat}");
+            for params in [with_fees(first, repeat), with_fees_at_4(first, repeat)] {
+                assert_eq!(params.validate(), Ok(()), "{first}, {repeat}");
+                let m = Manifest { params, ..manifest_3() };
+                assert_eq!(Manifest::parse(&m.to_bytes()), Ok(m), "{first}, {repeat}");
+            }
         }
     }
 }
@@ -268,7 +282,7 @@ fn the_parameter_lines_of_version_3_go_on_to_the_repeat_amount() {
 
 /// Asserts that the reader refuses this text, the hash of which is right, and for another reason than the hash.
 #[track_caller]
-fn refused_text(what: &str, text: &str) {
+pub(super) fn refused_text(what: &str, text: &str) {
     let e = Manifest::parse(stated(text).as_bytes()).expect_err(what);
     assert_eq!((e.exit, e.code), (65, Some("CARD-E-MANIFEST")), "{what}: {e:?}");
     assert!(!e.message.contains(DAMAGED), "{what}: {e:?}");
@@ -298,7 +312,7 @@ fn a_version_3_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit
 // @spec NC-GYM-CARD-WORLD-359, NC-GYM-CARD-WORLD-339
 #[test]
 fn a_manifest_of_another_version_with_a_line_of_an_amount_is_exit_65_whatever_its_value() {
-    for version in ["1", "2", "0", "4", "4294967295"] {
+    for version in ["1", "2", "0", "5", "4294967295"] {
         let base = if version == "2" { text_with_additions("2") } else { with(SLICE_MANIFEST, "rules_version", version) };
         // Where version 3 has the lines, as far as this version has a line there.
         let before = if version == "2" { "payment_edge_permille" } else { "prompt_max_s" };
@@ -347,13 +361,13 @@ fn a_version_3_manifest_with_a_line_behind_or_before_its_identity_that_belongs_e
 
 // ------------------------------------------------------------------------- the commands over such a manifest
 
-fn card_year(dir: &Path, line: &str) -> Output {
+pub(super) fn card_year(dir: &Path, line: &str) -> Output {
     let arguments = line.split(' ').map(|a| a.replace("{}", dir.to_str().unwrap()));
     Command::new(env!("CARGO_BIN_EXE_card-year")).args(arguments).output().unwrap()
 }
 
 /// Every file below `dir` but the lock files, with its bytes, inode and time of change.
-fn files_but_locks(dir: &Path) -> BTreeMap<PathBuf, (Vec<u8>, u64, i64, i64)> {
+pub(super) fn files_but_locks(dir: &Path) -> BTreeMap<PathBuf, (Vec<u8>, u64, i64, i64)> {
     let mut found = BTreeMap::new();
     for entry in std::fs::read_dir(dir).unwrap() {
         let path = entry.unwrap().path();

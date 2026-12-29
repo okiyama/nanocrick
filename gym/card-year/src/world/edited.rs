@@ -51,7 +51,7 @@ pub(crate) fn manifest_for_edited_with(
 
 /// The manifest of an edited stream with these facts, whose bytes `stream` gives (§8.4). 64 for the label,
 /// then 65 for the base, before `stream` is read; 74 when it cannot be read.
-// @spec NC-GYM-CARD-WORLD-187, NC-GYM-CARD-WORLD-190, NC-GYM-CARD-WORLD-193, NC-GYM-CARD-WORLD-194
+// @spec NC-GYM-CARD-WORLD-187, NC-GYM-CARD-WORLD-190, NC-GYM-CARD-WORLD-193, NC-GYM-CARD-WORLD-194, NC-GYM-CARD-WORLD-394
 pub(crate) fn describe_edited(
     base: &Manifest,
     label: &str,
@@ -62,7 +62,7 @@ pub(crate) fn describe_edited(
     let base_kind = base_kind_of(base, label)?;
     let records = match counts {
         RecordCountChoice::Base => base.records.clone(),
-        RecordCountChoice::File => count_records(stream, base.rules_version()).map_err(|e| unreadable("the edited stream", &e))?,
+        RecordCountChoice::File => count_records(stream, base.params.rules.wire_version()).map_err(|e| unreadable("the edited stream", &e))?,
     };
     Ok(Manifest {
         records,

@@ -26,7 +26,7 @@ use nanocrick::WireRecord;
 use nc_datagen::SplitMix64;
 use nc_gym_card::wire::{self, record, AccountOpenPayload, Leg, LegPayload, DAY_NS, MAX_AMOUNT, SECOND_NS};
 use nc_gym_card::world::{
-    self, ActivityClass, Applied, Category, Derivation, Kind, LateFeeParams, LimitBand, Manifest, MutationRequest, RecordCounts, Rules, WorldCounts, WorldParams,
+    self, ActivityClass, Applied, Category, Derivation, HoldParams, Kind, LateFeeParams, LimitBand, Manifest, MutationRequest, RecordCounts, Rules, WorldCounts, WorldParams,
 };
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -34,6 +34,8 @@ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 #[path = "world-check/payments.rs"]
 mod payments;
+#[path = "world-check/holds.rs"]
+mod holds;
 
 const TICK: u8 = 0xFC;
 const END: u8 = 0xFE;
@@ -188,6 +190,7 @@ fn manifest(bytes: &[u8], records: RecordCounts) -> Manifest {
             clearings_beyond_range: 0,
             payments: 0,
             payments_beyond_range: 0,
+            approvals_never_cleared: 0,
         },
         records,
         ingress_bytes: bytes.len() as u64,
@@ -227,6 +230,15 @@ fn at_3(m: &Manifest) -> Option<Manifest> {
     Some(Manifest { params: WorldParams { rules, ..m.params.clone() }, ..m.clone() })
 }
 
+/// The manifest of rules version 3 at version 4 with a term that ends beyond every range of this file, so W19, which has
+/// tests of its own, says nothing. The count that only version 4 has is not judged.
+fn at_4(m: &Manifest) -> Option<Manifest> {
+    let Rules::V3(payments, fees) = &m.params.rules else { return None };
+    let rules = Rules::V4(payments.clone(), fees.clone(), HoldParams { hold_days: 3_660, uncleared_permille: 0 });
+    let world = WorldCounts { approvals_never_cleared: 77, ..m.world.clone() };
+    Some(Manifest { params: WorldParams { rules, ..m.params.clone() }, world, ..m.clone() })
+}
+
 /// The manifest of rules version 1 at version 2, for a stream without a data record of `category_code` 5. That code is all
 /// that the properties W1 to W16 treat otherwise at version 2 (§7), and W17 and W18 judge payments alone, so the findings
 /// are those of version 1.
@@ -241,7 +253,7 @@ fn at_2(bytes: &[u8], m: &Manifest) -> Option<Manifest> {
 }
 
 /// What `check` finds in these bytes under this manifest. A manifest of version 1 is tried at version 2 as well where
-/// [`at_2`] allows it, and one of version 2 at version 3. The findings have to be the same, so what a test says of the
+/// [`at_2`] allows it, and one of version 2 at versions 3 and 4. The findings have to be the same, so what a test says of the
 /// lowest of these versions holds at the others.
 // @spec NC-GYM-CARD-WORLD-362
 fn check_bytes(name: &str, bytes: &[u8], manifest: &Manifest) -> Vec<Finding> {
@@ -252,16 +264,19 @@ fn check_bytes(name: &str, bytes: &[u8], manifest: &Manifest) -> Vec<Finding> {
     }
     if let Some(three) = at_3(two.as_ref().unwrap_or(manifest)) {
         assert_eq!(check_bytes_once(name, bytes, &three), found, "version 3 is judged otherwise than version 2");
+        let four = at_4(&three).expect("a manifest of version 3");
+        assert_eq!(check_bytes_once(name, bytes, &four), found, "version 4 is judged otherwise than version 3");
     }
     found
 }
 
-// A guard of the harness: without it the tests of this file would say nothing of versions 2 and 3.
+// A guard of the harness: without it the tests of this file would say nothing of versions 2, 3 and 4.
 #[test]
-fn a_stream_without_a_record_of_code_5_is_judged_at_all_three_versions_and_one_with_such_a_record_at_its_own() {
+fn a_stream_without_a_record_of_code_5_is_judged_at_all_four_versions_and_one_with_such_a_record_at_its_own() {
     let bytes = file_bytes(&clean());
     let two = at_2(&bytes, &manifest(&bytes, counts(&clean()))).expect("no data record of code 5");
-    assert_eq!((two.rules_version(), at_3(&two).map(|m| m.rules_version())), (2, Some(3)));
+    let three = at_3(&two).expect("a manifest of version 2");
+    assert_eq!((two.rules_version(), three.rules_version(), at_4(&three).map(|m| m.rules_version())), (2, 3, Some(4)));
     let bytes = file_bytes(&edited(|r| r[21].category_code = 5));
     assert_eq!(at_2(&bytes, &manifest(&bytes, RecordCounts::default())), None);
 }
