@@ -4,136 +4,136 @@ node: card-year
 
 # Decision: Where the Card Year Does Less than Regulation Z
 
-**Status: draft for decision. No option here is chosen or built until Julian chooses it.**
+## Context
 
-## 1. Context
+The card year takes its statement dates and the crediting of payments from Regulation Z (12 CFR Part 1026). In some places it does less than a clause asks, or takes a side where the text leaves a doubt. `../rules/rules-design.md` names each place where it occurs. This document decides which of them are repaired, and which are stated and left.
 
-The card year takes its statement dates, the crediting of payments and the shape of its late fee from Regulation Z (12 CFR Part 1026). In some places it does less than a clause asks, or takes a side where the text leaves a doubt. `../rules/rules-design.md` names each of these places where it occurs. This document asks what to do about those whose repair would change an outcome, a byte or a line of output.
+If a gap is left without a word, a reader takes the card year for more than it is. If one is repaired without need, an outcome changes, and the few free bytes of a slot are gone before interest arrives.
+
+Rules versions 1 and 2 exist. The late fee is to come with rules version 3, which is not built. Gaps 3, 5 and 6 concern that fee, and gap 1 is to be repaired together with it. They are decided here because the design of version 3 depends on them.
 
 All clauses are those of the eCFR issue of 2026-12-22, with the official comments of Supplement I (`../card-year-design.md` §8).
 
-| # | Clause | Reached by | Effect today |
+| # | Clause | Reached by | Effect in version 2 |
 |---|---|---|---|
-| 1 | 1026.10(a), a payment is credited as of its receipt | hostile streams only | a payment is lost for good |
+| 1 | 1026.10(a), a payment is credited as of its receipt | hostile streams only | an overtaken payment is lost for good |
 | 2 | 1026.11(a)(2), (3), refund of a credit balance | the named set `year` | a credit is carried without limit |
-| 3 | 1026.7(b)(11)(i)(B), the statement names the possible late fee | every version 3 statement | the amount is not shown |
-| 4 | 1026.10(b)(2)(ii), earliest cut-off | every run with payments | met or not, depending on a place that is not named |
-| 5 | 1026.10(c), reversal of a charge caused by late crediting | hostile streams only | the fee stays |
-| 6 | 1026.52(b)(1)(ii), amounts of a late fee | every version 3 run by default | $30 and $41, not printed today and in force only by inference |
-| 7 | 1026.7(b)(2), (3), (9), (12), contents of a statement | every statement | parts are missing |
+| 3 | 1026.7(b)(11)(i)(B), the statement names the possible late fee | nothing until a late fee exists | none |
+| 4 | 1026.10(b)(2)(ii), earliest cut-off | every run with payments | kept or not, depending on the place where payments are received |
+| 5 | 1026.10(c), reversal of a charge caused by late crediting | nothing until a late fee exists, then hostile streams only | none |
+| 6 | 1026.52(b)(1)(ii), amounts of a late fee | nothing until a late fee exists | none |
+| 7 | 1026.7(b)(2), (3), (9), (12), contents of a statement | every statement, at version 1 as well | parts are missing |
 
-## 2. Criteria
+## Decision Elements
 
-- **K1, no money disappears.** The card year claims that no cent is lost or altered. A rule that loses one is worse than a line missing from a statement.
-- **K2, earlier rules versions keep every byte.** A changed outcome takes a new rules version.
-- **K3, room.** LEDGER has 17 free bytes and STATEMENT 8, and interest has claims on both (`../rules/rules-design.md` §12). A payment is handled at intake by an operator that owns only LEDGER `32..40`, and those bytes are full.
-- **K4, a repair can be attacked.** A repair no stream can exercise proves nothing.
+**Gate**
 
-## 3. The Questions
+- **G1, an operator writes only bytes of its own** (inherited). A mask holds for a byte range on every slot kind, and the masks of two operators share no byte (`../engine/engine-design.md` §3). A payment is taken in by `card.network`, which owns `32..40`.
 
-### Question 1. Should a payment that a higher number overtook be credited?
+**Weighted criteria**
 
-**The clause.** 1026.10(a): a payment is credited as of the date of receipt, except where a delay causes no charge. The exception covers a delay, not a payment that is never credited.
+- **C1, no money disappears**: major. The card year claims that no cent is lost or altered. A rule that loses one is worse than a line missing from a statement.
+- **C2, an outcome rests on what can be checked**: major. Another program can derive it from the stream, and no field that may be wrong without notice decides about money (tenets: bit-exact determinism over runtime ergonomics; local deterministic proof over cloud-scale evidence).
+- **C3, room**: moderate. In version 2, 19 bytes of LEDGER and 10 of STATEMENT are free. The late fee and interest have claims on both (`../rules/rules-design.md` §12).
+- **C4, a repair can be attacked**: moderate. A repair that no stream can exercise proves nothing.
+- **C5, no figure passes for law that is not shown to be law**: moderate.
 
-**Today.** An account's payments carry ascending numbers, and LEDGER remembers the highest one taken. A lower number that arrives later has no effect, because it cannot be told from a repeat. Of two payments whose order is exchanged, the first number is lost. Example at version 3: payment 1 of 100 cents on 10 January and payment 0 of 600,000 cents on 12 January, due day 24 January. On 25 January the account owes 602,900 cents, is past due and has been charged 3,000. The generator numbers payments in stream order, so no well-formed stream holds such a pair. The mutation `payment_numbers_exchanged` makes one.
+A changed outcome takes a new rules version whichever option is chosen, so that earlier versions keep every byte.
 
-| Option | What it means | Cost |
-|---|---|---|
-| A. Leave it | The gap stays stated in the rules | K1 is broken in hostile streams, and only the stream shows it |
-| B. Remember the last 32 numbers | A `u32` map beside the highest number; a lower number not yet taken is credited | Four bytes of LEDGER, `28..32`, move to the operator that takes payments. A payment overtaken by more than 32 numbers is still lost. A new rules version |
-| C. A slot for each payment | Every payment is recorded, and a repeat is recognised by its slot | A new slot kind and a larger table. It also gives Question 7 the single payments of a statement |
+## Options in the Domain
 
-**Recommended: B**, in the next rules version that touches payments, and A until then. It ends the loss for every reordering a stream is likely to hold, for four bytes. Interest has a use for the same bytes (the last day accrued), which also fits `60..64`.
+### 1. A payment that a higher number overtook
 
-### Question 2. Should a credit balance be refunded?
+1026.10(a) asks that a payment be credited as of the date of receipt, except where a delay causes no charge. The exception covers a delay, not a payment that is never credited.
 
-**The clause.** 1026.11(a)(2): refund within seven business days of a written request. 1026.11(a)(3): a good faith effort to refund what remains in the account for more than six months. Both concern a credit balance above $1.
+An account's payments carry ascending numbers, and LEDGER remembers the highest one taken. A lower number that arrives later has no effect, because it cannot be told from a repeat. An account that owes 600,000 cents, with 6,000 due on 24 January, receives payment 1 of 100 cents on 10 January and payment 0 of 600,000 cents on 12 January. On 25 January it owes 599,900 cents and is past due. The generator numbers payments in stream order, so no well-formed stream holds such a pair; the mutation `payment_numbers_exchanged` makes one.
 
-**Today.** A credit balance is carried until purchases use it up. In the set `year` with its default seed, 225 of 1,000 accounts are in credit by more than $1 at some time, and one, account 75, stays so without a break for 186 days, from 19 April 2028. That is more than six months.
+- **A. Leave it and state it.** Fails C1, though in hostile streams only.
+- **B. A map of the last 32 numbers.** Four bytes at LEDGER `28..32`. *Eliminated by G1*: on AUTH the same bytes are `holds_window`, which `card.issuer` writes.
+- **C. The last five numbers, in the payment's own bytes.** `payments_window` has 48 bits, and its sum stays below `2^43` (`../rules/rules-design.md` §2.3), so five bits of LEDGER `32..38` are free. Bit `k`, from 0 to 4, says that payment `payment_next − 2 − k` is still owed. Strong on C1 for every overtaking by at most five numbers, and on C3, since it takes no free byte. Strong on C4: the mutation above exercises it. A well-formed stream leaves all five bits 0.
+- **D. A slot for each payment.** Strong on C1 without a limit. Weak on C3: a new slot kind and a larger table. It would also give a statement its single payments (gap 7).
 
-| Option | What it means | Cost |
-|---|---|---|
-| A. No refund | The gap stays stated | An ordinary year contains a case the regulation speaks to |
-| B. Refund by settlement | The step that cuts a statement refunds a credit that has stood on enough statements in a row | A rule for counting six months; a place for the refund on LEDGER and STATEMENT, since the new balance no longer follows from purchases, payments and fee |
-| C. Refund on request | A new record kind, and a deadline in business days | A calendar of business days, beside the cost of B |
+### 2. Refund of a credit balance
 
-**Recommended: B, with the rest of the account (area 6)**, whose bytes are being shared out in any case. Comment 11(a)-1 allows an earlier refund, so the rule may count statements and err on the early side. C adds a calendar for little that B does not test.
+1026.11(a) speaks of a credit balance above $1. (a)(2) asks for a refund within seven business days of a written request, (a)(3) for a good faith effort to refund what remains for more than six months.
 
-### Question 3. Should the text of a version 3 statement name the late fee that may be charged?
+A credit balance is carried until purchases use it up. The ordinary set `year` reaches the case: with its default seed 225 of 1,000 accounts are in credit by more than $1 at some time, and account 75 stays so without a break for 186 days, from 19 April to 23 October 2028.
 
-**The clause.** 1026.7(b)(11)(i)(B): each statement gives the amount of any late fee that may be imposed. Where the amount can vary, the issuer may state the range, or the highest fee with an indication that it could be lower.
+- **A. No refund, stated.** Passes C1: the balance stays on the ledger and on every statement cut meanwhile. Costs nothing.
+- **B. Refund by settlement.** The step that cuts a statement refunds a credit that has stood on enough statements in a row; comment 11(a)-1 allows an earlier refund. Weak on C3: the new balance no longer follows from purchases and payments, so the refund needs a place on LEDGER and STATEMENT.
+- **C. Refund on request.** A record kind and a calendar of business days, beside the cost of B.
 
-**Today.** The two amounts are run parameters. No slot holds them and no line of output shows them. The totals of fees already appear when a program shows a statement as text (`STMT-063`, `STMT-064`).
+### 3. The possible late fee on a statement
 
-| Option | What it means | Cost |
-|---|---|---|
-| A. Leave it out | The gap stays stated | — |
-| B. Show it as text | One line on the text form, such as "late fee up to $41.00", with the higher of the two run parameters | One requirement line and one line of output; no slot byte and no digest changes |
-| C. Store it on STATEMENT | Two bytes of the last eight | Room that interest needs, for a value that is the same on every statement of a run |
+1026.7(b)(11)(i)(B) asks each statement for the amount of any late fee that may be imposed. Where the amount can vary, the range will do, or the highest fee with an indication that it could be lower.
 
-**Recommended: B.** It is cheapest before the text form of version 3 is fixed by golden files.
+Versions 1 and 2 have no late fee, so there is nothing to name. In version 3 the two amounts are to be run parameters, which no slot holds.
 
-### Question 4. Where is the place at which payments are received?
+- **A. Leave it out.** A gap that a reader of a statement notices at once.
+- **B. A line of the statement's text form**, such as "late fee up to $41.00", with the higher of the two parameters. No slot byte and no digest depends on it.
+- **C. Two bytes of STATEMENT.** Weak on C3, for a value that is the same on every statement of a run.
 
-**The clause.** 1026.10(b)(2)(ii): a cut-off may be no earlier than 5 p.m. on the due date at the location the creditor specifies for receiving payments.
+### 4. The place where payments are received
 
-**Today.** The cut-off is 00:00 UTC, and no place is named. That is 19:00 in Eastern and 16:00 in Pacific standard time.
+1026.10(b)(2)(ii) allows a cut-off no earlier than 5 p.m. on the due date at the location the creditor specifies for receiving payments. The cut-off is 00:00 UTC, which is 19:00 in Eastern and 16:00 in Pacific standard time.
 
-| Option | What it means | Cost |
-|---|---|---|
-| A. Name a place that keeps UTC | One house rule: the issuers receive payments at a place whose clock is UTC | None in bytes. The place is an invention, like the issuers |
-| B. Leave it unnamed | The rules keep saying where the bound is met and where not | The clause is neither met nor broken |
-| C. A later cut-off | Payments count until 01:00 UTC of the next day, 17:00 Pacific standard time | The due test no longer falls on the day boundary; new outcomes for payments near it; a new rules version |
+- **A. A place that keeps UTC.** The clause is kept. The place is an invention, like the issuers, and changes no outcome.
+- **B. No place named.** The clause is neither kept nor broken.
+- **C. A cut-off at 01:00 UTC**, 17:00 in Pacific standard time. The due test leaves the day boundary, and payments near it have new outcomes.
 
-**Recommended: A.** Days are already UTC throughout (HR-1), and the sentence settles the clause.
+### 5. A payment that is stamped in time and stands late
 
-### Question 5. Should a late fee be taken back when a payment was credited too late?
+1026.10(c) asks an issuer that credited a payment too late to avoid a charge to credit the charge back during the next billing cycle.
 
-**The clause.** 1026.10(c): when an issuer fails to credit a payment in time to avoid a charge, it credits the charge back during the next billing cycle.
+A payment is received when it stands in the stream, not when its stamp says. One stamped 24 January 23:59:59 that stands after the TICK of 25 January 00:00 is late. In version 2 it leaves a past-due mark, and there is no charge to credit back; in version 3 it can cost a late fee. Whether the clause then applies depends on what the stamp means. Read as the moment the payment reached the issuer, or as the moment the cardholder authorized it on the issuer's web site (comment 10(a)-2, 2.iv), it would make the fee one to be credited back. A well-formed stream has no such payment.
 
-**Today.** A payment is received when it stands in the stream, not when its stamp says. A payment stamped 24 January 23:59:59 that stands after the TICK of 25 January 00:00 is late, and the fee it brings stays. Whether the clause applies depends on what the stamp means. Read as the moment the payment reached the issuer, or as the moment the cardholder authorized it on the issuer's web site (comment 10(a)-2, 2.iv), it makes the fee one that must be reversed. A well-formed stream has no such payment.
+- **A. Position is receipt, and a fee stays.** Strong on C2: every leg goes by position.
+- **B. The fee is taken back.** Weak on C2: money would depend on a stamp that nothing can check. Weak on C3: LEDGER would need the due day and a sum of such payments.
 
-| Option | What it means | Cost |
-|---|---|---|
-| A. Position is receipt | As the rules say today; no payment that is credited is credited late | The stamp of a payment means nothing for its account |
-| B. Reverse the fee | A payment stamped on or before the due day, and standing after it, takes the fee back when it completes the minimum | LEDGER needs a sum of such payments; a false stamp would earn a reversal; a new rules version |
+### 6. The default amounts of the late fee
 
-**Recommended: A.** Every leg goes by position, and B would make one of them trust a stamp nobody can check. The other case the clause reaches, an overtaken payment, is settled by Question 1.
+1026.52(b)(1)(ii) prints a safe harbor of $8 for a late fee, and of $32 and $43 for an issuer with fewer than one million open accounts. A court stayed the rule that wrote these figures on 10 May 2024, before it took effect, and vacated it on 15 April 2025. The text before it had $30, and $41 for a repeat. The same court called those the current safe harbor on 6 December 2024, before the vacatur. That they are in force is therefore an inference; no official text read here that was published since the vacatur states the amounts. An issuer that bases its fee on its costs may charge another amount ((b)(1)(i)).
 
-### Question 6. Which default amounts should the late fee have?
+- **A. 3,000 and 4,100 cents.** Passes C5 when labelled as chosen. Strong on C4: the first and the repeat amount differ, so a default run tests the span of six cycles between them.
+- **B. 800 and 800.** Weak on C5, a figure of a vacated rule, and on C4, since the two amounts no longer differ.
+- **C. 3,200 and 4,300.** Weak on C5, for the same reason.
 
-**The clause.** 1026.52(b)(1)(ii) prints a safe harbor of $8, and of $32 and $43 for an issuer with fewer than one million open accounts. A court stayed the rule that wrote these figures before it took effect, and vacated it on 15 April 2025. The text before it had $30 and $41, which the same court called the current safe harbor on 6 December 2024. No official text published since the vacatur says which amounts are in force (`../rules/rules-design.md` §13). A higher fee is allowed in every case to an issuer that bases it on its costs ((b)(1)(i)).
+### 7. The rest of the statement
 
-**Today.** 3,000 and 4,100 cents.
+(b)(2) with 1026.8(a)(1)(ii) asks for the seller's name and the place of each purchase. (b)(3) asks for each credit with its amount and, once a delay in crediting can cause a charge, its date. (b)(9) asks for an address for notices of billing errors, (b)(12) for a warning about minimum payments with estimates. The card year has a merchant's number, the payments of a cycle as one sum, and neither address nor warning.
 
-| Option | What it means | Cost |
-|---|---|---|
-| A. Keep 3,000 and 4,100 | The text before the vacated rule | Rests on the inference that the vacatur restored it |
-| B. 800 and 800 | The printed safe harbor for a large issuer | A figure of a vacated rule; first and repeat fee no longer differ, so the default run stops testing the six cycles |
-| C. 3,200 and 4,300 | The printed safe harbor for a smaller issuer | A figure of a vacated rule |
+- **A. Leave them out and list each omission.** None of them moves money, so C1 is untouched.
+- **B. Add the single payments.** A slot for each payment, as in option D of gap 1.
+- **C. Add everything.** Merchant names in the generator, estimates by Appendix M1 and fixed text: an area of its own, most of it presentation.
 
-**Recommended: A.** It takes no figure from a vacated rule and keeps the repeat amount under test. The amounts are parameters, so B and C can be run at any time.
+## Selection
 
-### Question 7. Should the statement carry what 1026.7(b) still asks for?
+| # | Gap | Decision | Takes effect |
+|---|---|---|---|
+| 1 | An overtaken payment | **C.** It is credited, with five bits in LEDGER `32..38` | with version 3; not built |
+| 2 | Refund of a credit balance | **A, for now.** It is not refunded, and the rules say so | version 2, as it is |
+| 3 | The possible late fee on a statement | **B.** The text form names the higher parameter | with version 3; not built |
+| 4 | The place where payments are received | **A.** A place that keeps UTC | version 2; no outcome changes |
+| 5 | A payment stamped in time that stands late | **A.** Position in the stream is the moment of receipt; no fee is credited back | version 2, as it is; for the fee, with version 3 |
+| 6 | The default late fees | **A.** 3,000 and 4,100 cents | with version 3; not built |
+| 7 | Seller names, single payments, the address for billing errors, the repayment warning | **A.** They are left out, and the rules list each | versions 1 and 2, as they are |
 
-**The clauses.** (b)(2) with 1026.8(a)(1)(ii): the seller's name and place for each purchase. (b)(3): each credit with its amount and, once a delay can cost a charge, its date. (b)(9): an address for billing errors. (b)(12): the warning about minimum payments, with estimates.
+The decision turns on C1. An overtaken payment is the one gap in which money disappears, so a sentence in the rules is not an answer to it. In every other gap nothing is lost, and stating it is honest and costs nothing, except where the repair costs as little as the statement: the place of receipt is one house rule, and the possible fee is one line of output.
 
-**Today.** Purchases have a merchant's number. Payments appear as one sum. The address and the warning do not exist.
+Gap 1 joins version 3 and gets no version of its own, because version 3 is not built and every version has to be kept for good. Until then versions 1 and 2 stay as they are, and in version 2 an overtaken payment is lost.
 
-| Option | What it means | Cost |
-|---|---|---|
-| A. Leave them out | The rules list what is missing and claim no complete statement | — |
-| B. Add the single payments | A slot for each payment, as in Question 1 C | A larger table |
-| C. Add all of it | Merchant names in the generator, estimates by Appendix M1, fixed text | An area of its own, most of it presentation |
+**What it obliges**
 
-**Recommended: A.** None of it moves money. The estimates of (b)(12) become worth computing when interest exists, and belong to that area.
+- `../rules/rules-design.md` states every gap that version 1 or 2 has: §6.4 what a statement leaves out, §6.5 and §11 the overtaken payment, the credit balance, the moment of receipt and the place.
+- Version 3 credits a payment whose bit is set and then clears the bit, so that a repeat still has no effect. The settlement step credits the sum alone and keeps the bits. A pinned hostile stream shows the credit.
+- The rules of version 3 say that a payment overtaken by more than five numbers is still lost.
+- The late-fee amounts are described as chosen for the card year, never as the regulation's current figures.
+- With the late fee, (b)(3) asks for the date of each credit as well, and the rules of version 3 add that to the list of what a statement leaves out.
 
-## 4. What Only Julian Can Decide
+**What it forecloses.** The five highest bits of `payments_window` are taken; no later rule can widen the sum or use them for something else.
 
-1. **Credit an overtaken payment, by remembering the last 32 numbers, in the next rules version that touches payments?** Recommended: yes.
-2. **Refund a credit balance that has stood for about six months, together with the rest of the account?** Recommended: yes, without refunds on request.
-3. **Show the highest possible late fee on the text of a version 3 statement?** Recommended: yes, before its golden files exist.
-4. **Say that the issuers receive payments at a place that keeps UTC?** Recommended: yes.
-5. **Keep position in the stream as the moment of receipt, with no reversal of a fee?** Recommended: yes.
-6. **Keep $30 and $41 as default late fees?** Recommended: yes, until an official text states the amounts in force.
-7. **Leave seller names, single payments, the billing-error address and the repayment warning off the statement for now?** Recommended: yes.
+**What would reopen it**
+
+- Interest lands. The refund of gap 2 is then weighed again, with the bytes that are left. Whether a statement shows the estimates of (b)(12) is decided with that area too.
+- An official text states the late-fee amounts in force.
+- An area gives every payment a slot of its own. Gap 1 would then have no limit of five, and the statement could list its payments.
