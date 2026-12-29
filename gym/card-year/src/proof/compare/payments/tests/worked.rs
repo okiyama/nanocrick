@@ -8,7 +8,8 @@ use super::super::stated::{self, T8_SAVEPOINT};
 use super::super::worked::{fee_cases, overtaken_cases, savepoint_failures, value_failures, Related, WorkedCase};
 use super::*;
 use crate::wire::parse_date;
-use std::collections::HashSet;
+use std::collections::BTreeSet;
+use std::sync::OnceLock;
 
 pub(super) const FEE_IDS: [&str; 28] = [
     "F0", "F2", "F3", "F4", "F5", "F6", "F7", "F7-without-payment", "F8", "F9", "F9-at-midnight", "F10-2027", "F10-2028", "F11", "F12", "F13", "F14",
@@ -20,13 +21,19 @@ fn all() -> Vec<WorkedCase> {
     fee_cases().into_iter().chain(overtaken_cases()).collect()
 }
 
+/// The cases, made once: the tests of the tables ask for one of them at every row.
+fn made() -> &'static [WorkedCase] {
+    static MADE: OnceLock<Vec<WorkedCase>> = OnceLock::new();
+    MADE.get_or_init(all)
+}
+
 fn worked(id: &str) -> WorkedCase {
-    all().into_iter().find(|c| c.id == id).unwrap_or_else(|| panic!("no case {id}"))
+    made().iter().find(|c| c.id == id).unwrap_or_else(|| panic!("no case {id}")).clone()
 }
 
 /// The CHECKPOINTs in the stream of a worked example.
 pub(super) fn savepoints(id: &str) -> Option<usize> {
-    let case = all().into_iter().find(|c| c.id == id)?;
+    let case = made().iter().find(|c| c.id == id)?;
     Some(case.stream.records.iter().filter(|r| r.status_flag == CHECKPOINT).count())
 }
 
@@ -302,7 +309,7 @@ fn january(time: &str) -> (u64, u64) {
 fn the_fee_cases_hold_every_value_of_the_table_of_the_ends() {
     let rows = table(RULES, "**The end of each run.**");
     assert_eq!(rows.len(), 24);
-    let mut cases = HashSet::new();
+    let mut cases = BTreeSet::new();
     for row in rows {
         let (ids, ledger): (&[&str], u32) = match row[0].as_str() {
             "F0, F1" => (&["F0"], 3),
@@ -828,7 +835,7 @@ fn a_program_that_misses_any_stated_value_by_one_fails_the_case_by_name() {
                 let mut outputs = sound.clone();
                 let changed: BTreeSet<(u64, u32)> = of_field.iter().map(|p| (p.0, p.1)).collect();
                 changed.iter().for_each(|&(epoch, slot)| by_one(&case, &mut outputs, epoch, slot, field));
-                let found: HashSet<String> = value_failures(&case, program, &outputs).into_iter().collect();
+                let found: BTreeSet<String> = value_failures(&case, program, &outputs).into_iter().collect();
                 for place in of_field {
                     assert!(found.contains(&line(program, place)), "{} is not among {} failures", line(program, place), found.len());
                 }
