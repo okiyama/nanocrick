@@ -61,6 +61,7 @@ impl Message {
 pub(super) struct Index<'a> {
     pub base: &'a [WireRecord],
     pub plan: RunConstants,
+    params: &'a WorldParams,
     messages: Vec<Message>,
     ticks: Vec<usize>,
     checkpoints: Vec<usize>,
@@ -73,7 +74,7 @@ pub(super) struct Index<'a> {
 impl<'a> Index<'a> {
     /// Reads a well-formed base. 65 where the stream lacks the structure the targets and places rely on:
     /// its manifest vouches for its bytes, not for their meaning.
-    pub(super) fn new(base: &'a [WireRecord], params: &WorldParams) -> Result<Index<'a>, WorldError> {
+    pub(super) fn new(base: &'a [WireRecord], params: &'a WorldParams) -> Result<Index<'a>, WorldError> {
         // The tag influences no id and no time (`rules-design.md` §2.1).
         let plan = RunConstants::new(&RunParams {
             accounts: params.accounts,
@@ -81,7 +82,7 @@ impl<'a> Index<'a> {
             days: params.days(),
             approvals: params.approvals_per_account,
             issuers: params.issuers,
-            rules_version: params.rules.version(),
+            rules_version: params.rules.wire_version(),
             late_fee_first: 0,
             late_fee_repeat: 0,
             run_tag: 1,
@@ -90,6 +91,7 @@ impl<'a> Index<'a> {
         let mut index = Index {
             base,
             plan,
+            params,
             messages: Vec::new(),
             ticks: Vec::new(),
             checkpoints: Vec::new(),
@@ -171,6 +173,19 @@ impl<'a> Index<'a> {
     /// The next CHECKPOINT of the base after `at`, which is before the last one.
     pub(super) fn next_checkpoint(&self, at: usize) -> usize {
         self.checkpoints[self.checkpoints.partition_point(|&c| c <= at)]
+    }
+
+    /// The TICK at which the hold of the request that this clearing names would expire; `None` where that is the last TICK or
+    /// none of the range, and at a rules version whose holds do not expire.
+    fn term_tick(&self, clearing: &Message) -> Option<usize> {
+        let request = *self.requests.get(&(clearing.account, clearing.number))?;
+        let confirmed = self.ticks.partition_point(|&t| t <= request);
+        let end = usize::try_from(self.params.term_boundary(confirmed as u64)?).ok()?;
+        self.ticks.get(end).copied().filter(|tick| Some(tick) != self.ticks.last())
+    }
+    /// [`Index::term_tick`] of the clearing at `at`.
+    pub(super) fn expiry_tick(&self, at: usize) -> Option<usize> {
+        self.term_tick(&self.messages[self.messages.binary_search_by_key(&at, |m| m.first).ok()?])
     }
 
     /// The first CHECKPOINT of the base.
@@ -265,6 +280,8 @@ impl<'a> Index<'a> {
             K::PaymentFlood => {
                 messages(&|m| m.is(Payment) && m.number + u32::from(FLOOD) <= u32::from(MAX_PAYMENT_NUMBER))
             }
+            // @spec NC-GYM-CARD-WORLD-391, NC-GYM-CARD-WORLD-392
+            K::ClearingAfterExpiry => messages(&|m| m.is(Clearing) && self.term_tick(m).is_some()),
         }
     }
 

@@ -123,8 +123,10 @@ fn clearing_after_expiry_breaks_what_the_design_names_and_nothing_else() {
             std::fs::write(&file, &bytes).expect("stream");
             let manifest = mutated_manifest(&base.manifest, &asked, &stream, FileFacts { bytes: bytes.len() as u64, sha256: sha256(&bytes) });
             let broken: Vec<u8> = check(&file, &manifest).expect("check").iter().map(|b| b.property).collect();
-            // The message numbers no longer rise, which W10 notes as well.
-            assert_eq!(broken, [4, 5, 6, 10, 19], "seed {seed}, count {count}");
+            // No message stands between 22 or 34 and its TICK. The other two pass one, so the message numbers no longer rise.
+            let passes = stream.applied.iter().any(|a| [12, 21].contains(&a.position));
+            let expected: &[u8] = if passes { &[4, 5, 6, 10, 19] } else { &[4, 5, 6, 19] };
+            assert_eq!(broken, expected, "seed {seed}, count {count}");
             assert!(BREAKS[45].iter().all(|w| broken.contains(w)));
             assert_eq!(dead_letters(&base, &stream.records), BTreeSet::new(), "the rules accept every record");
         }

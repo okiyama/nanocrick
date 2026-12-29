@@ -187,7 +187,7 @@ const HOLD_BREAKS: [&[u8]; 1] = [&[4, 5, 6, 19]];
 /// `ingress_sha256` of the parameter set `expiry` with every kind of rules version 4 once under mutation seed 1, by
 /// generator version. The digest of a version is entered here once
 /// `every_kind_once_breaks_on_a_version_4_stream_what_the_design_names_and_draws_every_reason` passes on that stream.
-const MUTATED_EXPIRY: &[(u32, &str)] = &[];
+const MUTATED_EXPIRY: &[(u32, &str)] = &[(1, "b4f4161514d74eab569c204356ef72eb973f0961517b74c3896f25d0a1ca5200")];
 
 // @spec NC-GYM-CARD-WORLD-151, NC-GYM-CARD-WORLD-232, NC-GYM-CARD-WORLD-394
 #[test]

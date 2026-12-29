@@ -4,12 +4,11 @@
 use super::draw::{Concern, Draws};
 use super::files::{inspect_target, read_stream, write_manifest, FileFacts, Files, OsFiles, StreamWriter, Target};
 use super::{
-    Applied, Derivation, Kind, Manifest, MutationRequest, RecordCounts, WorldError, WorldParams, GENERATOR_VERSION,
+    Applied, Derivation, Kind, Manifest, MutationRequest, RecordCounts, Rules, WorldError, WorldParams, GENERATOR_VERSION,
     MUTATION_KINDS,
 };
 use crate::run::files::{INGRESS, MANIFEST};
 use crate::wire::record::from_bytes;
-use crate::wire::RULES_VERSIONS;
 use nanocrick::WireRecord;
 use std::path::Path;
 
@@ -115,11 +114,13 @@ pub enum MutationKind {
     PaymentBeforeStatement = 44,
     /// `payment_flood`.
     PaymentFlood = 45,
+    /// `clearing_after_expiry`, the kind that only rules version 4 has.
+    ClearingAfterExpiry = 46,
 }
 
 impl MutationKind {
     /// The kinds in table order.
-    pub const ALL: [MutationKind; 45] = [MutationKind::DuplicateLeg, MutationKind::DuplicateMessage, MutationKind::DropLeg, MutationKind::SwapLegs, MutationKind::SwapMessages, MutationKind::SplitByTick, MutationKind::SplitByCheckpoint, MutationKind::CorruptRecord, MutationKind::CorruptTick, MutationKind::CorruptCheckpoint, MutationKind::ClearCrcFlag, MutationKind::AmountOutOfRange, MutationKind::UnknownKind, MutationKind::WrongSlotKind, MutationKind::SlotOutOfPlan, MutationKind::WrongAccount, MutationKind::RequestNumberRepeated, MutationKind::RequestNumberBeyondLog, MutationKind::RequestNumberForeign, MutationKind::OrphanClearing, MutationKind::EarlyClearing, MutationKind::BadTimestamp, MutationKind::StatusAlert, MutationKind::StatusPoison, MutationKind::StatusUnknown, MutationKind::ReservedNonzero, MutationKind::LayoutUnknown, MutationKind::LayoutCatalogue, MutationKind::CheckpointRepeated, MutationKind::ControlNonzero, MutationKind::WrongIssuer, MutationKind::ClearingAboveApproval, MutationKind::DropOpening, MutationKind::PaymentRepeated, MutationKind::PaymentNumbersExchanged, MutationKind::PaymentNumberAhead, MutationKind::PaymentNumberUnusable, MutationKind::PaymentAmountOutOfRange, MutationKind::PaymentWrongAccount, MutationKind::PaymentBadTimestamp, MutationKind::PaymentAfterTick, MutationKind::PaymentBeforeOpening, MutationKind::PaymentWithoutOpening, MutationKind::PaymentBeforeStatement, MutationKind::PaymentFlood];
+    pub const ALL: [MutationKind; 46] = [MutationKind::DuplicateLeg, MutationKind::DuplicateMessage, MutationKind::DropLeg, MutationKind::SwapLegs, MutationKind::SwapMessages, MutationKind::SplitByTick, MutationKind::SplitByCheckpoint, MutationKind::CorruptRecord, MutationKind::CorruptTick, MutationKind::CorruptCheckpoint, MutationKind::ClearCrcFlag, MutationKind::AmountOutOfRange, MutationKind::UnknownKind, MutationKind::WrongSlotKind, MutationKind::SlotOutOfPlan, MutationKind::WrongAccount, MutationKind::RequestNumberRepeated, MutationKind::RequestNumberBeyondLog, MutationKind::RequestNumberForeign, MutationKind::OrphanClearing, MutationKind::EarlyClearing, MutationKind::BadTimestamp, MutationKind::StatusAlert, MutationKind::StatusPoison, MutationKind::StatusUnknown, MutationKind::ReservedNonzero, MutationKind::LayoutUnknown, MutationKind::LayoutCatalogue, MutationKind::CheckpointRepeated, MutationKind::ControlNonzero, MutationKind::WrongIssuer, MutationKind::ClearingAboveApproval, MutationKind::DropOpening, MutationKind::PaymentRepeated, MutationKind::PaymentNumbersExchanged, MutationKind::PaymentNumberAhead, MutationKind::PaymentNumberUnusable, MutationKind::PaymentAmountOutOfRange, MutationKind::PaymentWrongAccount, MutationKind::PaymentBadTimestamp, MutationKind::PaymentAfterTick, MutationKind::PaymentBeforeOpening, MutationKind::PaymentWithoutOpening, MutationKind::PaymentBeforeStatement, MutationKind::PaymentFlood, MutationKind::ClearingAfterExpiry];
 
     /// The kind number of §8.3, from 1.
     pub const fn number(self) -> u8 {
@@ -180,7 +181,7 @@ pub(crate) fn read_base(base_dir: &Path) -> Result<(Manifest, Vec<WireRecord>), 
     if base.kind() != Kind::WellFormed {
         return refuse("is not of kind well-formed");
     }
-    if base.generator_version != GENERATOR_VERSION || !RULES_VERSIONS.contains(&base.rules_version()) {
+    if base.generator_version != GENERATOR_VERSION || matches!(base.params.rules, Rules::Unknown(_)) {
         return refuse("has another generator or rules version than this program");
     }
     let (bytes, facts) = read_stream(&base_dir.join(INGRESS))?;

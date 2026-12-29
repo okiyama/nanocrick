@@ -135,19 +135,19 @@ fn w19_goes_by_the_number_of_the_ticks_and_not_by_a_stamp() {
 
 // @spec NC-GYM-CARD-WORLD-388
 #[test]
-fn w19_counts_the_term_from_the_first_leg_of_the_request() {
-    // The second leg of a0 n1 stands behind TICK 2, in the message of the first. A term of one day ends at TICK 4 from the first
-    // leg, which TICK 2 follows, and would end at TICK 6 from the second one, which TICK 3 follows.
+fn w19_counts_the_term_from_the_nearest_earlier_request() {
+    // The second leg of a0 n1 stands behind TICK 2 and is a request of its own there, the nearest one before the clearing (§7.1).
+    // TICK 3 follows it, so a term of one day ends at 60 h, TICK 6. From the first leg, which TICK 2 follows, it would be TICK 4.
     let mut r = unnumbered();
     let second = r.remove(9);
     let behind = tick(&r, 2) + 2;
     r.insert(behind, second);
-    let place = tick(&r, 4) + 2;
-    r.insert(place, Leg { sequence_id: 2_000, ..leg_of(0, 1, 4 * HALF_DAY + SEC) }.clearing());
-    let mut r = numbered(r);
-    r[behind].sequence_id = r[8].sequence_id;
-    record::reseal(&mut r[behind]);
-    assert_eq!(w19(1, &r), Some(at(19, place as u64)));
+    for k in 4..8 {
+        let mut r = r.clone();
+        let place = tick(&r, k) + 1 + usize::from(k % 2 == 0);
+        r.insert(place, Leg { sequence_id: 2_000, ..leg_of(0, 1, k as u64 * HALF_DAY + SEC) }.clearing());
+        assert_eq!(w19(1, &numbered(r)), (k >= 6).then_some(at(19, place as u64)), "behind TICK {k}");
+    }
 }
 
 // @spec NC-GYM-CARD-WORLD-388, NC-GYM-CARD-WORLD-110

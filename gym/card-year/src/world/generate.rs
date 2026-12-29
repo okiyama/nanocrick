@@ -92,7 +92,7 @@ fn missing_directories(dir: &Path) -> Vec<PathBuf> {
 
 /// Steps 1 to 3 of §5.4 for accepted parameters and a directory without a manifest.
 fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files: &mut dyn Files) -> Result<Manifest, WorldError> {
-    // Neither the tag nor a late fee amount influences a record that is encoded here; the real tag needs the finished manifest.
+    // Neither the tag nor a late fee amount nor the term of a hold influences a record that is encoded here; the real tag needs the finished manifest.
     let (late_fee_first, late_fee_repeat) = params.rules.late_fees().map_or((0, 0), |fees| (fees.late_fee_first, fees.late_fee_repeat));
     let run = RunParams {
         accounts: params.accounts,
@@ -100,7 +100,7 @@ fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files
         days: params.days(),
         approvals: params.approvals_per_account,
         issuers: params.issuers,
-        rules_version: params.rules.version(),
+        rules_version: params.rules.wire_version(),
         late_fee_first,
         late_fee_repeat,
         run_tag: 1,
@@ -226,7 +226,7 @@ pub(crate) trait Listener {
     /// Takes the next event. For a request the answer is whether the model put its `AUTH_DECIDE` leg in
     /// egress; the answer to any other event is not looked at.
     fn tell(&mut self, event: &Event) -> Result<bool, WorldError>;
-    /// The statement the account cut last, as of the last event. Asked at rules versions 2 and 3 only.
+    /// The statement the account cut last, as of the last event. Asked at rules versions 2, 3 and 4 only.
     fn statement(&mut self, account: u32) -> Option<StatementAsked>;
 }
 
@@ -270,6 +270,13 @@ fn clearing_ms(params: &WorldParams, attempt: &Attempt, merchant: &Merchant) -> 
     day.wrapping_mul(DAY_MS).wrapping_add(u64::from(merchant.submission_s).wrapping_mul(1000))
 }
 
+/// Whether nobody ever submits a clearing for this attempt, should it be approved (§4.4).
+// @spec NC-GYM-CARD-WORLD-378
+fn is_never_cleared(params: &WorldParams, attempt: &Attempt) -> bool {
+    let key = [u64::from(attempt.account), u64::from(attempt.key_day), u64::from(attempt.candidate)];
+    params.rules.holds().is_some_and(|holds| Draws::new(params.seed, Concern::Uncleared, &key).chance(holds.uncleared_permille))
+}
+
 /// Tells the listener the world in stream order (§4.4, §5). The first error of the listener ends the call.
 /// `params` must be accepted ones.
 ///
@@ -280,6 +287,7 @@ fn clearing_ms(params: &WorldParams, attempt: &Attempt, merchant: &Merchant) -> 
 // @spec NC-GYM-CARD-WORLD-066, NC-GYM-CARD-WORLD-067, NC-GYM-CARD-WORLD-068, NC-GYM-CARD-WORLD-069, NC-GYM-CARD-WORLD-070
 // @spec NC-GYM-CARD-WORLD-071, NC-GYM-CARD-WORLD-072, NC-GYM-CARD-WORLD-073, NC-GYM-CARD-WORLD-249, NC-GYM-CARD-WORLD-250
 // @spec NC-GYM-CARD-WORLD-253, NC-GYM-CARD-WORLD-269, NC-GYM-CARD-WORLD-271, NC-GYM-CARD-WORLD-272
+// @spec NC-GYM-CARD-WORLD-379, NC-GYM-CARD-WORLD-386
 pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<WorldCounts, WorldError> {
     let accounts: Vec<Account> = (0..params.accounts).map(|a| account(params, a)).collect();
     let merchants: Vec<Merchant> = (0..params.merchants).map(|m| merchant(params, m)).collect();
@@ -350,6 +358,10 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
                         continue;
                     }
                     counts.requests_expected_approved += 1;
+                    if is_never_cleared(params, &attempt) {
+                        counts.approvals_never_cleared += 1;
+                        continue;
+                    }
                     let at_ms = clearing_ms(params, &attempt, shop);
                     if at_ms < end {
                         let content = Content::Clearing { number: n, attempt };

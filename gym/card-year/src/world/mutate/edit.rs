@@ -299,6 +299,13 @@ impl<'a> Edits<'a> {
             K::PaymentWithoutOpening => self.place(target.partner.unwrap_or(at), Vec::new()),
             // @spec NC-GYM-CARD-WORLD-300
             K::PaymentBeforeStatement => self.move_before(index.first_checkpoint() + 1, at),
+            // @spec NC-GYM-CARD-WORLD-390
+            K::ClearingAfterExpiry => {
+                // Every target has this TICK: that is what makes it one.
+                if let Some(tick) = index.expiry_tick(at) {
+                    self.move_before(tick + 1, at);
+                }
+            }
             // @spec NC-GYM-CARD-WORLD-301
             K::PaymentFlood => {
                 let (class, payment) = self.base(at);

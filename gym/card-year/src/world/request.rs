@@ -5,8 +5,8 @@
 use super::WorldError;
 
 /// The kinds of §8.3 by name, in table order: kind number `k` is entry `k - 1`. The first 33 are those of
-/// rules version 1.
-pub const MUTATION_KINDS: [&str; 45] = [
+/// rules version 1, the first 45 those of versions 2 and 3.
+pub const MUTATION_KINDS: [&str; 46] = [
     "duplicate_leg",
     "duplicate_message",
     "drop_leg",
@@ -52,14 +52,16 @@ pub const MUTATION_KINDS: [&str; 45] = [
     "payment_without_opening",
     "payment_before_statement",
     "payment_flood",
+    "clearing_after_expiry",
 ];
 
-/// The kinds a stream of this rules version has: the first 33 for 1, all for 2 and 3, none for another value.
+/// The kinds a stream of this rules version has: the first 33 for 1, the first 45 for 2 and 3, all for 4, none for another value.
 // @spec NC-GYM-CARD-WORLD-287
 pub fn mutation_kinds(rules_version: u32) -> &'static [&'static str] {
     match rules_version {
         1 => &MUTATION_KINDS[..33],
-        2 | 3 => &MUTATION_KINDS,
+        2 | 3 => &MUTATION_KINDS[..45],
+        4 => &MUTATION_KINDS,
         _ => &[],
     }
 }

@@ -61,7 +61,8 @@ fn generate_gives_its_oracle_the_term_of_its_parameters() {
 // ---- the set `expiry`
 
 /// `ingress_sha256` and stream identity of the set `expiry`, by generator version (`world-design.md` §3.4).
-const EXPIRY_STREAM: &[(u32, &str, &str)] = &[];
+const EXPIRY_STREAM: &[(u32, &str, &str)] =
+    &[(1, "c7bbd2d91f97245376b2799404496aa1afbaa3d3458c4454ce4ae0d5216c7697", "4b403aa9c9f91e95e1e6901919f69fbc60685b363de27ca0fa1c9e88a3f60f4d")];
 
 /// The stream of the set `expiry`, made once for the tests of this file.
 fn expiry_stream() -> &'static (Manifest, Vec<Rec>, PathBuf) {
@@ -142,9 +143,9 @@ const EXPIRED: u8 = 4;
 /// The term of the set.
 const TERM_S: u64 = 259_200;
 
-/// The stored second (`rules-design.md` §2) of an instant: whole seconds since one period before the range.
+/// The stored second (`rules-design.md` §2) of an instant: whole seconds since one day before the range.
 fn stored(at_ns: u64) -> u64 {
-    (at_ns - (u64::from(JAN_1) * DAY_NS - 14_400 * 1_000_000_000)) / 1_000_000_000
+    (at_ns - (u64::from(JAN_1) - 1) * DAY_NS) / 1_000_000_000
 }
 
 /// The stored second of the TICK that ends this day.

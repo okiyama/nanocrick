@@ -114,11 +114,11 @@ pub fn at_version_3(mut of: Base) -> Base {
     of
 }
 
-/// The parameters of a base of version 2 at version 4: those of [`at_3`], a term of two days and a share never cleared that
-/// is not the default either.
+/// The parameters of a base of version 2 at version 4: those of [`at_3`], a term of two days, a share never cleared that is
+/// not the default either, and clearing lags that such a term covers.
 pub fn at_4(p: &WorldParams) -> WorldParams {
     let Rules::V3(payments, fees) = at_3(p).rules else { unreachable!() };
-    WorldParams { rules: Rules::V4(payments, fees, HoldParams { hold_days: 2, uncleared_permille: 333 }), ..p.clone() }
+    WorldParams { rules: Rules::V4(payments, fees, HoldParams { hold_days: 2, uncleared_permille: 333 }), clearing_lag_weights: vec![1, 1], ..p.clone() }
 }
 
 /// The base `of` version 2 at version 4, with approvals never cleared: the same records under another manifest.
