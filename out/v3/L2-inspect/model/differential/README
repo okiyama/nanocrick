@@ -22,3 +22,4 @@ Another program than the oracle (the pipeline, say): write a runner with the sam
   out.bin  each: u32 id, u8 accepted; refused: u32 length, message; accepted: u32 slot_count, then for each record
            u8 flags (1 egress, 2 dead letter, 4 checkpoint), u8 dlq_op_index, u16 dlq_reason, u32 record CRC, u32 n, n x (u32 slot, 64 bytes) that changed,
            (A + 1) x 7 u32 last_statement (present, cycle, closing_day, due_day, minimum_due, new_balance low, high)
+  plants_16b76b08.py, run_plants.sh   the 24 defects tried on 16b76b08, as text replacements (the scratch paths in them must be set anew)

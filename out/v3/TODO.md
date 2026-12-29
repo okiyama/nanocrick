@@ -1,0 +1,24 @@
+# Version 3: carried forward from inspections
+
+Each item names where it came from and which lane takes it.
+
+## For L4a (check, report) — from `L3b/INSPECT.md` and `L3b/NOTES.md`
+
+- `src/proof/check.rs:276` and `:285` treat payments as 0 at version 3, so `check` reports false V2, V3 and V4 breaks (seen in a run).
+- `minimum_payment` in the checker ignores the fee.
+- V22 needs the owed numbers and the highest number taken; V24 and V25 are missing; the fee in V2/V4.
+- Thirteen places in `src/proof` test `== 2` (list in `L3b/NOTES.md`); `arrived_payments` and `check.rs:266` merely compile at version 3.
+- The command line: `--world fees`, `--rules-version 3`, the late-fee flags (`L3c` report: `proof/cli.rs`).
+
+## For L4b / L5 (comparison, fixtures, attacks)
+
+- No comparison with the oracle at version 3 has been made anywhere yet, nor a `card-year run` with a non-zero fee.
+- `tests/alloc.rs` has no version 3 stream. The L3b inspector added five in a clone and counted 0 allocations; put such streams into the repository's test.
+- The fee look-back test stops at cycle 12: a plant that shortens the look back from cycle 13 on passes. The code is right; add a longer case (`L3b/INSPECT.md`, missed plant).
+- Stream lists and mutants of version 3.
+- README: says the generator lacks version 3 (`L3c` report).
+
+## After the three L3 lanes are merged together
+
+- `card-year run` on `cc/v3-pipe` alone accepts a hand-made version 3 manifest without fee amounts and runs it with both at 0. The world lane refuses such a manifest in the reader (B-104). Recheck on the merged tree.
+- `check` at version 3 exits 0 with 0 violations on `fees` on `cc/v3-world` alone while `run` and `compare` exit 1. Recheck on the merged tree.

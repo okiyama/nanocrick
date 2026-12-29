@@ -104,7 +104,7 @@ def rand(rnd, R):
         times = []
         for _ in range(rnd.choice((0, 3, 8, 14, 25))): times.append(min(t1 - 1, max(t0 - DAY_NS, rnd.choice(near) if near and rnd.random() < .5 else rnd.randrange(t0, t1))))
         if times and rnd.random() < .4: times += [rnd.choice(times)] * rnd.randint(1, 6)            # several in one window
-        times.sort(); hi = rnd.choice((-1, -1, -1, 0, 4, 65_520)); mode = rnd.choice(('in order', 'mixed', 'mixed', 'blocks', 'gaps')); pend = []; seen = []
+        times.sort(); hi = rnd.choice((-1, -1, -1, 0, 4, 250, 65_520)); mode = rnd.choice(('in order', 'mixed', 'mixed', 'blocks', 'gaps')); pend = []; seen = []
         for t in times:
             if mode == 'in order': n = max(hi, 0) if seen and rnd.random() < .15 else hi + 1
             elif mode == 'blocks':

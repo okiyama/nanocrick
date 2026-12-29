@@ -7,4 +7,5 @@ Written from rules-design.md and rules-specs.md at 17de83e3 alone, without sight
       records come from cardrules.records: tick, checkpoint, account_open, auth_decide, payment(p, a, number, ts, amount)
   python3 -B stated.py [docs dir]   reruns every stated value, prints the count that agrees and each that does not (11 s)
   python3 -B edges.py               the inspector's own cases and 1,500 random streams under the invariants (2 min)
+  differential/  runs the model against the Rust oracle, or another program, record by record (README there)
   python3 -B engine_formula.py, proof_checks.py   phase 2: the engine's shift formula, and what the proof leaf says of version 3 (15 s, 1 min)
