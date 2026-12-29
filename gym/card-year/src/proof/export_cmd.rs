@@ -14,24 +14,14 @@ use std::io::{ErrorKind, Write};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
+/// The files of a run directory that are no results: the stream, the temporary files of the generator, and the locks.
+const STREAM_AND_LOCKS: [&str; 7] = [files::INGRESS, files::MANIFEST, "ingress.bin.tmp", "ingress.manifest.tmp", files::LOCK, rundir::COMMAND_LOCK, rundir::LIFE_LOCK];
+
 /// Every file that the design names for a run directory (§2.1, `../engine/engine-design.md` §5.3) but `export.bin`,
-/// the export's own.
-const OWN_FILES: [&str; 14] = [
-    files::INGRESS,
-    files::MANIFEST,
-    files::IMAGE_A,
-    files::IMAGE_B,
-    "sp.a.tmp",
-    "sp.b.tmp",
-    "export.bin.tmp",
-    files::EGRESS,
-    files::DLQ,
-    files::LOCK,
-    rundir::EPOCHS,
-    rundir::DIGEST,
-    rundir::COMMAND_LOCK,
-    rundir::LIFE_LOCK,
-];
+/// the export's own. The results are those that `--fresh` removes, so that no second list of them has to follow the first.
+fn own_files() -> impl Iterator<Item = &'static str> {
+    STREAM_AND_LOCKS.into_iter().chain(rundir::RESULT_FILES).filter(|name| *name != rundir::EXPORT)
+}
 
 /// The directories of a run directory that hold other files of it, but the kill directories.
 const OWN_DIRECTORIES: [&str; 3] = [rundir::IMAGES, super::fixtures::BASE_DIR, rundir::COMPARE_SCRATCH];
@@ -170,7 +160,7 @@ impl Reached {
     /// `spared` is a directory whose names the run does not reach by finding it in a directory that it lists. The directories that the
     /// run has by name are never spared: what is in them is its own.
     fn add_run(&mut self, run: &Path, name: &OsStr, spared: Option<Identity>) {
-        for own in OWN_FILES.iter().chain(&OWN_DIRECTORIES) {
+        for own in own_files().chain(OWN_DIRECTORIES) {
             self.add(run, OsStr::new(own), None);
         }
         for kill in self.list(run).iter().map(OsString::as_os_str).chain([name]).filter(|name| is_kill_directory(&name.to_string_lossy())) {
