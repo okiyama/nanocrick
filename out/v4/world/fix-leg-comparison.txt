@@ -1,0 +1,27 @@
+base: 2848 {'green': 2831, 'ignored': 17}
+new:  2851 {'green': 2834, 'ignored': 17}
+
+red or unclear now and not red at the base: 0
+
+red at the base and green now: 0
+
+red at the base and absent now: 0
+
+red at both: 0
+
+at the base and no longer there (green or ignored then): 4
+   nc-gym-card: src/lib.rs world::model::tests::the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_world_and_none_below_it
+   nc-gym-card: tests/world-check.rs payments::a_data_record_of_category_5_is_counted_as_a_payment_at_versions_2_and_3_and_as_other_elsewhere
+   nc-gym-card: tests/world-check.rs payments::a_payment_is_a_record_of_no_known_kind_at_every_version_but_2_and_3
+   nc-gym-card: tests/world-check.rs payments::w17_and_w18_are_reported_at_versions_2_and_3_only
+
+new: 7
+   nc-gym-card: src/lib.rs world::model::tests::the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_or_four_world_and_none_below_it
+   nc-gym-card: src/lib.rs world::mutate::tests::holds::a_finished_target_that_differs_in_one_setting_of_versions_3_and_4_alone_is_refused_with_64
+   nc-gym-card: src/lib.rs world::mutate::tests::holds::clearing_after_expiry_draws_its_targets_under_its_number_46
+   nc-gym-card: tests/world-check.rs holds::w19_is_reported_beside_w14_for_a_late_clearing_that_does_not_match_its_request
+   nc-gym-card: tests/world-check.rs payments::a_data_record_of_category_5_is_counted_as_a_payment_at_versions_2_3_and_4_and_as_other_elsewhere
+   nc-gym-card: tests/world-check.rs payments::a_payment_is_a_record_of_no_known_kind_at_every_version_but_2_3_and_4
+   nc-gym-card: tests/world-check.rs payments::w17_and_w18_are_reported_at_versions_2_3_and_4_only
+
+green at the base and ignored now: 0
