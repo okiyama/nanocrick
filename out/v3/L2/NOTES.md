@@ -41,7 +41,7 @@ No finding was refused. INSPECT-ORACLE N3 (missing @spec citations in oracle tes
 - proof-design.md §9.4 counts 28 fee streams (26 from F0 to F22, two wide ones) and the 15 streams apart from them. 14 mutants in §11.2.
 
 ## E. Requirement lines
-- LINES-DONE.md lists them. In step E no marker changed. No line that was `[x]` became false because of the program: RULES-WIRE-138 and ENGINE-OPS-030 needed narrowing to version 2 and keep `[x]`.
+- LINES-DONE.md lists them. In step E no marker changed. No line that was `[x]` became false because of the program: RULES-WIRE-138 needed narrowing to version 2 and keeps `[x]`; ENGINE-OPS-030 did too until section H.
 - ENGINE-OPS-050 was not in LINES.md and was false with fold-in 1 (it named PAYMENT among the records treated alike at versions 2 and 3). It now excepts a payment that finds `payment_next` below its number, or the six bytes at 2^43 or above.
 - PROOF ids start at 1170; 1154 to 1169 are reserved for others.
 - No new break was found.
@@ -85,3 +85,10 @@ Not checked by me: that no other `[x]` line is untrue at version 3 (the inspecto
 - Values: EXAMPLES.md.
 - Tests that read the documents, under the machine lock: proof-matrix `a_run_of_slice_and_of_payments_prints_the_digests_the_readme_shows` and proof-core `every_line_of_the_world_leaf_at_scale_release_…` passed on the final README and world-specs.md. proof-errors `the_design_names_a_defective_subject_for_every_assertion` passed at 868b9fe8; it was not run again at 17de83e3 (the lock was held by a gate), but the 15 table rows it reads are the same there, by script.
 - No other test was run.
+
+## H. Findings of L2-inspect/INSPECT.md (all ten taken; its model/ not opened)
+- 1: one legend, word for word the same in the four files. A line that names no version covers every version. It is `[x]` when it holds at every version the program follows and no gap at another is known. Which versions those are stands in one place, the README (*Rules that do not exist yet*), which has to change anyway when version 3 lands. So the legends need no later edit, and the lines OPS-007, PROOF-174, 188 and WORLD-052, 109, 199, 232 stay open rightly: their gap is known. The inspector's sentence ("covers every version the program accepts today") would have closed them again, or have been false of them. The rules leaf lost its statement that an open line covering R 1 or 2 holds there; the common sentence says "may already hold".
+- 2: OPS-030 names both widths. It names version 3 now, so it is `[ ]`.
+- 3: PROOF-1176 as corrected. 5, 7, 8, 9 as corrected ("every version, as it is" in 9).
+- 4: also in card-year-design.md, proof-design.md (floor of `hostile-fees`) and the decision, which had the same looseness.
+- 6: as corrected. 10: dropped from SETTLE-092, kept in SETTLE-063, which covers version 2 as well.

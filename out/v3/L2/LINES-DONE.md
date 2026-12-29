@@ -1,6 +1,6 @@
 # Lines changed and added by L2 (b5b6ad75 to the head of cc/v3-text)
 
-Ids stand after `NC-GYM-CARD-`. All added lines are `[ ]`. No id removed. Seven markers went from `[x]` to `[ ]`: each line is meant for version 3 too, and the program is what is missing. Two `[x]` lines were narrowed to version 2 (WIRE-138, OPS-030) and one to versions 1 and 2 (PROOF-649); they keep `[x]`.
+Ids stand after `NC-GYM-CARD-`. All added lines are `[ ]`. No id removed. Eight markers went from `[x]` to `[ ]`: each line is meant for version 3 too, and the program is what is missing. One `[x]` line was narrowed to version 2 (WIRE-138) and one to versions 1 and 2 (PROOF-649); they keep `[x]`.
 
 ## Changed (41)
 
@@ -28,7 +28,7 @@ Ids stand after `NC-GYM-CARD-`. All added lines are `[ ]`. No id removed. Seven 
 | RULES-INV | RULES-INV-033 | `[ ]` | V22: second way to be taken, owed bits |
 | ENGINE-OPS | ENGINE-OPS-045 | `[ ]` | payments_window is bits 0 to 42 at R >= 3 |
 | ENGINE-OPS | ENGINE-OPS-050 | `[ ]` | was false with an overtaken payment; exception added |
-| ENGINE-OPS | ENGINE-OPS-030 | `[x]` | narrowed to R = 2, keeps [x] |
+| ENGINE-OPS | ENGINE-OPS-030 | `[x] to [ ]` | names 48 bits at R = 2 and 43 at R = 3; version 3 missing in the program |
 | ENGINE-OPS | ENGINE-OPS-048 | `[ ]` | also payments_owed |
 | ENGINE-TICK | ENGINE-TICK-020 | `[ ]` | payments_window is bits 0 to 42 at R >= 3 |
 | ENGINE-TICK | ENGINE-TICK-021 | `[ ]` | payments_window is bits 0 to 42 at R >= 3 |
@@ -113,4 +113,6 @@ Ids stand after `NC-GYM-CARD-`. All added lines are `[ ]`. No id removed. Seven 
 | WORLD | WORLD-367 | exchange of two payment numbers |
 | WORLD | WORLD-368 | every command refuses with 65 a version 3 manifest without its payment or fee lines (L1 1) |
 
-The legends at the head of all four spec files say when a line for several versions is `[x]`; the one of proof is new, the others are extended.
+The legend on markers is the same sentence in all four spec files.
+
+Changed in meaning after 17de83e3: ENGINE-OPS-030 (width 43 bits at R = 3, now open), PROOF-1176 (narrower condition), RULES-SETTLE-092 (says nothing of `payment_next` any more; SETTLE-063 does).
