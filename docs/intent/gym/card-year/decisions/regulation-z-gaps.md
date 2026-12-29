@@ -19,7 +19,7 @@ All clauses are those of the eCFR issue of 2026-12-22, with the official comment
 | 3 | 1026.7(b)(11)(i)(B), the statement names the possible late fee | every version 3 statement | the amount is not shown |
 | 4 | 1026.10(b)(2)(ii), earliest cut-off | every run with payments | met or not, depending on a place that is not named |
 | 5 | 1026.10(c), reversal of a charge caused by late crediting | hostile streams only | the fee stays |
-| 6 | 1026.52(b)(1)(ii), amounts of a late fee | every version 3 run by default | $30 and $41, neither printed today nor shown to be in force |
+| 6 | 1026.52(b)(1)(ii), amounts of a late fee | every version 3 run by default | $30 and $41, not printed today and in force only by inference |
 | 7 | 1026.7(b)(2), (3), (9), (12), contents of a statement | every statement | parts are missing |
 
 ## 2. Criteria
@@ -68,7 +68,7 @@ All clauses are those of the eCFR issue of 2026-12-22, with the official comment
 | Option | What it means | Cost |
 |---|---|---|
 | A. Leave it out | The gap stays stated | — |
-| B. Show it as text | One line on the text form, such as "late fee up to $41.00", taken from the run parameters | One requirement line and one line of output; no slot byte and no digest changes |
+| B. Show it as text | One line on the text form, such as "late fee up to $41.00", with the higher of the two run parameters | One requirement line and one line of output; no slot byte and no digest changes |
 | C. Store it on STATEMENT | Two bytes of the last eight | Room that interest needs, for a value that is the same on every statement of a run |
 
 **Recommended: B.** It is cheapest before the text form of version 3 is fixed by golden files.
@@ -91,7 +91,7 @@ All clauses are those of the eCFR issue of 2026-12-22, with the official comment
 
 **The clause.** 1026.10(c): when an issuer fails to credit a payment in time to avoid a charge, it credits the charge back during the next billing cycle.
 
-**Today.** A payment is received when it stands in the stream, not when its stamp says. A payment stamped 24 January 23:59:59 that stands after the TICK of 25 January 00:00 is late, and the fee it brings stays. Whether the clause applies depends on what the stamp means. Read as the moment the payment reached the issuer (comment 10(a)-2), it makes the fee one that must be reversed. A well-formed stream has no such payment.
+**Today.** A payment is received when it stands in the stream, not when its stamp says. A payment stamped 24 January 23:59:59 that stands after the TICK of 25 January 00:00 is late, and the fee it brings stays. Whether the clause applies depends on what the stamp means. Read as the moment the payment reached the issuer, or as the moment the cardholder authorized it on the issuer's web site (comment 10(a)-2, 2.iv), it makes the fee one that must be reversed. A well-formed stream has no such payment.
 
 | Option | What it means | Cost |
 |---|---|---|
@@ -102,7 +102,7 @@ All clauses are those of the eCFR issue of 2026-12-22, with the official comment
 
 ### Question 6. Which default amounts should the late fee have?
 
-**The clause.** 1026.52(b)(1)(ii) prints a safe harbor of $8, and of $32 and $43 for an issuer with fewer than one million open accounts. A court vacated the rule that wrote these figures on 15 April 2025. The text before it had $30 and $41. No official text read says which amounts are in force (`../rules/rules-design.md` §13). A higher fee is allowed in every case to an issuer that bases it on its costs ((b)(1)(i)).
+**The clause.** 1026.52(b)(1)(ii) prints a safe harbor of $8, and of $32 and $43 for an issuer with fewer than one million open accounts. A court stayed the rule that wrote these figures before it took effect, and vacated it on 15 April 2025. The text before it had $30 and $41, which the same court called the current safe harbor on 6 December 2024. No official text published since the vacatur says which amounts are in force (`../rules/rules-design.md` §13). A higher fee is allowed in every case to an issuer that bases it on its costs ((b)(1)(i)).
 
 **Today.** 3,000 and 4,100 cents.
 
