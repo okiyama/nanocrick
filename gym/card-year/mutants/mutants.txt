@@ -462,7 +462,7 @@ covers rules-6.5
 file gym/card-year/src/settle/settlement.rs
 test nc-gym-card proof-compare payment_case_p10_holds_of_the_program_a_user_runs
 find
-|        ledger.set_payments_window(0);
+|        ledger.set_payments_window(0, self.k.rules_version());
 replace
 
 # The payments of a window are summed in 32 bits.
@@ -471,9 +471,9 @@ covers rules-5.6
 file gym/card-year/src/ops/network.rs
 test nc-gym-card proof-compare payment_case_p14_holds_of_the_program_a_user_runs
 find
-|ledger.set_payments_window(ledger.payments_window().wrapping_add(rec.primary_value as u64));
+|ledger.set_payments_window(ledger.payments_window(rules_version).wrapping_add(rec.primary_value as u64), rules_version);
 replace
-|ledger.set_payments_window(u64::from((ledger.payments_window() as u32).wrapping_add(rec.primary_value as u32)));
+|ledger.set_payments_window(u64::from((ledger.payments_window(rules_version) as u32).wrapping_add(rec.primary_value as u32)), rules_version);
 
 # Payments are credited after the cycle closes of the step. No invariant sees it.
 mutant M-PAY-CREDIT-AFTER-CLOSE
@@ -588,9 +588,9 @@ covers rules-6.5
 file gym/card-year/src/settle/settlement.rs
 test nc-gym-card proof-compare payment_case_p2_holds_of_the_program_a_user_runs
 find
-|        ledger.set_payments_window(0);
+|        ledger.set_payments_window(0, self.k.rules_version());
 replace
-|        ledger.set_payments_window(0);
+|        ledger.set_payments_window(0, self.k.rules_version());
 |        ledger.set_past_due(0);
 
 # The mark is neither copied to the next statement nor cleared.
@@ -650,7 +650,7 @@ covers rules-6.5
 file gym/card-year/src/settle/settlement.rs
 test nc-gym-card proof-compare payment_case_p15_holds_of_the_program_a_user_runs
 find
-|(balance / MINIMUM_PAYMENT_DIVISOR).max(MINIMUM_PAYMENT_FLOOR)
+|(balance / MINIMUM_PAYMENT_DIVISOR + i64::from(late_fee)).max(MINIMUM_PAYMENT_FLOOR)
 replace
 |MINIMUM_PAYMENT_FLOOR
 

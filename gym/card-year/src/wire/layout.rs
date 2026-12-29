@@ -184,14 +184,27 @@ field_type!(u32, load_u32, store_u32, u32);
 field_type!(u64, load_u64, store_u64, u64);
 field_type!(i64, load_u64, store_u64, u64);
 
-/// Load, store and width of a field: those of its Rust type, or of a 48-bit integer held in a `u64`.
-macro_rules! field_load {
-    ($slot:expr, $offset:expr, $t:ident) => { <$t as FieldType>::load($slot, $offset) };
-    ($slot:expr, $offset:expr, $t:ident u48) => { SlotRead::load_u48($slot, $offset) };
+/// The accessors and the width of a field. The six bytes of a 48-bit integer mean different things at different rules
+/// versions, so its accessors take the version and are written out below the view.
+macro_rules! field_reader {
+    ($(#[$meta:meta])* $get:ident: $t:ident @ $offset:literal) => {
+        $(#[$meta])*
+        #[inline(always)]
+        pub fn $get(&self) -> $t {
+            <$t as FieldType>::load(&self.0, $offset)
+        }
+    };
+    ($(#[$meta:meta])* $get:ident: $t:ident u48 @ $offset:literal) => {};
 }
-macro_rules! field_store {
-    ($slot:expr, $offset:expr, $value:expr, $t:ident) => { <$t as FieldType>::store($slot, $offset, $value) };
-    ($slot:expr, $offset:expr, $value:expr, $t:ident u48) => { SlotWrite::store_u48($slot, $offset, $value) };
+macro_rules! field_writer {
+    ($get:ident / $set:ident: $t:ident @ $offset:literal) => {
+        #[doc = concat!("Writes `", stringify!($get), "`.")]
+        #[inline(always)]
+        pub fn $set(&mut self, value: $t) {
+            <$t as FieldType>::store(&mut self.0, $offset, value)
+        }
+    };
+    ($get:ident / $set:ident: $t:ident u48 @ $offset:literal) => {};
 }
 macro_rules! field_width {
     ($t:ident) => { core::mem::size_of::<$t>() };
@@ -291,23 +304,11 @@ macro_rules! view {
         pub struct $view<S>(pub S);
 
         impl<S: SlotRead> $view<S> {
-            $(
-                $(#[$fmeta])*
-                #[inline(always)]
-                pub fn $get(&self) -> $t {
-                    field_load!(&self.0, $offset, $t $($wide)?)
-                }
-            )*
+            $( field_reader! { $(#[$fmeta])* $get: $t $($wide)? @ $offset } )*
         }
 
         impl<S: SlotWrite> $view<S> {
-            $(
-                #[doc = concat!("Writes `", stringify!($get), "`.")]
-                #[inline(always)]
-                pub fn $set(&mut self, value: $t) {
-                    field_store!(&mut self.0, $offset, value, $t $($wide)?)
-                }
-            )*
+            $( field_writer! { $get / $set: $t $($wide)? @ $offset } )*
         }
 
         #[doc = concat!("The fields of [`", stringify!($view), "`] in offset order.")]
@@ -385,8 +386,6 @@ view! {
         cycles_closed / set_cycles_closed: u16 @ 24,
         /// Number of postings in `cycle_purchases`.
         cycle_purchase_count / set_cycle_purchase_count: u16 @ 26,
-        /// Version 2: sum of the payments taken in this window, below `2^48`. Bytes `32..38`; writing it leaves
-        /// `payment_next` alone.
         payments_window / set_payments_window: u64 as u48 @ 32,
         /// Version 2: one more than the highest payment number taken; 0 before the first. Intake's.
         payment_next / set_payment_next: u16 @ 38,
@@ -432,13 +431,26 @@ view! {
     version_1 STATEMENT_FIELDS_1, STATEMENT_RESERVED_1 { first 9 fields, reserved 41..64 }
 }
 
+/// First of the six bytes that hold `payments_window` (§4.4; WIRE-138).
+const PAYMENTS_AT: usize = 32;
+
 impl<S: SlotRead> LedgerSlot<S> {
+    /// From version 2 on: sum of the payments taken in this window, below `2^48`. Bytes `32..38`.
+    #[inline(always)]
+    pub fn payments_window(&self, _rules_version: u32) -> u64 {
+        self.0.load_u48(PAYMENTS_AT)
+    }
     /// Version 3: the late fee charged since the last cycle close, cents.
     pub fn cycle_late_fee(&self) -> u16 {
         todo!()
     }
 }
 impl<S: SlotWrite> LedgerSlot<S> {
+    /// Writes `payments_window`. Leaves `payment_next` in the two bytes above it alone.
+    #[inline(always)]
+    pub fn set_payments_window(&mut self, value: u64, _rules_version: u32) {
+        self.0.store_u48(PAYMENTS_AT, value)
+    }
     /// Writes `cycle_late_fee`.
     pub fn set_cycle_late_fee(&mut self, _value: u16) {
         todo!()

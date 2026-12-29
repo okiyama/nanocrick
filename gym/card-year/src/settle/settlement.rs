@@ -275,13 +275,13 @@ impl<'a> Step<'a> {
     fn credit_payments(&self, account: u32) {
         let mut ledger = self.ledger(account);
         // Below 2^48, so the cast keeps the value.
-        let paid = ledger.payments_window() as i64;
+        let paid = ledger.payments_window(self.k.rules_version()) as i64;
         if paid == 0 {
             return;
         }
         ledger.set_posted_balance(ledger.posted_balance().wrapping_sub(paid));
         ledger.set_cycle_payments(ledger.cycle_payments().wrapping_add(paid));
-        ledger.set_payments_window(0);
+        ledger.set_payments_window(0, self.k.rules_version());
     }
 
     /// The due tests of one closed day (§6.5): marks each account whose last statement is due on it and whose
@@ -412,21 +412,21 @@ fn post(approval: &mut ApprovalSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRe
 // @spec NC-GYM-CARD-RULES-STMT-036, NC-GYM-CARD-RULES-STMT-037, NC-GYM-CARD-RULES-STMT-040, NC-GYM-CARD-RULES-STMT-041, NC-GYM-CARD-RULES-STMT-042, NC-GYM-CARD-RULES-STMT-043, NC-GYM-CARD-RULES-STMT-044
 fn close_payments(statement: &mut StatementSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRef<'_>>) {
     statement.set_payments(ledger.cycle_payments());
-    statement.set_minimum_due(minimum_payment(statement.new_balance()));
+    statement.set_minimum_due(minimum_payment(statement.new_balance(), 0));
     statement.set_flags(if ledger.past_due() == ACCOUNT_IS_PAST_DUE { statement_flags::PAST_DUE } else { 0 });
     ledger.set_cycle_payments(0);
     ledger.set_past_due(0);
 }
 
-/// The minimum payment for a statement's new balance (§6.5): the greater of the floor and 1%, but never above
-/// the balance or the greatest amount of one payment, and 0 when nothing is owed.
+/// The minimum payment for a statement's new balance (§6.5): the greater of the floor and 1% with the late fee
+/// on the statement, which is 0 below version 3, but never above the balance or the greatest amount of one payment, and 0 when nothing is owed.
 // @spec NC-GYM-CARD-RULES-STMT-038, NC-GYM-CARD-RULES-STMT-039
-fn minimum_payment(balance: i64) -> u32 {
+fn minimum_payment(balance: i64, late_fee: u16) -> u32 {
     if balance <= 0 {
         return 0;
     }
     // At most `MAX_AMOUNT`, so the cast keeps the value.
-    (balance / MINIMUM_PAYMENT_DIVISOR).max(MINIMUM_PAYMENT_FLOOR).min(balance).min(MAX_AMOUNT) as u32
+    (balance / MINIMUM_PAYMENT_DIVISOR + i64::from(late_fee)).max(MINIMUM_PAYMENT_FLOOR).min(balance).min(MAX_AMOUNT) as u32
 }
 
 /// The first day at least 21 days after the cut that falls on the account's due day of the month (§6.4).

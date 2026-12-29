@@ -1300,9 +1300,10 @@ fn row_of(rows: &[Row], byte: usize) -> Option<&Row> {
 
 /// Holds the accessors of a view against the rows of its requirement line, over image bytes, over mutable
 /// bytes and over the engine's `SlotRef`. Naming every accessor here also requires that none is missing. A
-/// field of six bytes is held in a `u64`; its writer takes the low 48 bits.
+/// field of six bytes is held in a `u64`; its writer takes the low 48 bits. A type followed by `(R)` marks accessors
+/// that take the rules version.
 macro_rules! check_accessors {
-    ($view:ident, $rows:expr, $($get:ident $set:ident $t:ty),* $(,)?) => {{
+    ($view:ident, $rows:expr, $($get:ident $set:ident $t:ident $(($version:literal))?),* $(,)?) => {{
         let rows: &[Row] = $rows;
         let names = [$(stringify!($get)),*];
         assert_eq!(names.to_vec(), rows.iter().map(|r| r.0).collect::<Vec<_>>(), "fields of {}", stringify!($view));
@@ -1319,21 +1320,21 @@ macro_rules! check_accessors {
                     <$t>::from_le_bytes(wide)
                 };
                 let old = value_in(&before);
-                assert_eq!($view(&before).$get(), old, "{name} read");
+                assert_eq!($view(&before).$get($($version)?), old, "{name} read");
 
                 let value = g.next() as $t;
                 let mut want = before;
                 want[at..at + width].copy_from_slice(&value.to_le_bytes()[..width]);
                 let mut bytes = before;
-                $view(&mut bytes).$set(value);
+                $view(&mut bytes).$set(value $(, $version)?);
                 assert_eq!(bytes, want, "{name} written");
-                assert_eq!($view(&mut bytes).$get(), value_in(&want), "{name} read back");
+                assert_eq!($view(&mut bytes).$get($($version)?), value_in(&want), "{name} read back");
 
                 let table = StateTable::new(3);
                 table.write_slot(1, &before);
                 let mut view = $view(table.slot(1));
-                assert_eq!(view.$get(), old, "{name} read through a SlotRef");
-                view.$set(value);
+                assert_eq!(view.$get($($version)?), old, "{name} read through a SlotRef");
+                view.$set(value $(, $version)?);
                 assert_eq!(table.read_slot(1), want, "{name} written through a SlotRef");
                 assert_eq!((table.read_slot(0), table.read_slot(2)), ([0; 64], [0; 64]));
             })*
@@ -1410,7 +1411,7 @@ fn a_statement_slot_is_laid_out_as_the_rules_say() {
 fn a_ledger_slot_of_version_2_is_laid_out_as_the_rules_say() {
     check_accessors!(
         LedgerSlot, LEDGER_2, posted_balance set_posted_balance i64, confirmed_holds set_confirmed_holds i64, cycle_purchases set_cycle_purchases i64,
-        cycles_closed set_cycles_closed u16, cycle_purchase_count set_cycle_purchase_count u16, payments_window set_payments_window u64,
+        cycles_closed set_cycles_closed u16, cycle_purchase_count set_cycle_purchase_count u16, payments_window set_payments_window u64 (2),
         payment_next set_payment_next u16, cycle_payments set_cycle_payments i64, past_due set_past_due u8,
     );
 }
@@ -1447,16 +1448,16 @@ fn the_payments_of_a_window_stand_in_six_bytes_and_may_exceed_32_bits() {
             let mut want = [around; 64];
             want[32..38].copy_from_slice(&bytes);
             let mut b = [around; 64];
-            LedgerSlot(&mut b).set_payments_window(value);
+            LedgerSlot(&mut b).set_payments_window(value, 2);
             assert_eq!(b, want, "{value}: the neighbours of bytes 32 to 37 keep their {around:#04x}");
-            assert_eq!(LedgerSlot(&b).payments_window(), value & 0xFFFF_FFFF_FFFF);
+            assert_eq!(LedgerSlot(&b).payments_window(2), value & 0xFFFF_FFFF_FFFF);
             assert_eq!(LedgerSlot(&b).payment_next(), u16::from_le_bytes([around; 2]));
         }
     }
     let mut b = [0u8; 64];
     for _ in 0..43 {
-        let sum = LedgerSlot(&b).payments_window() + 99_999_999;
-        LedgerSlot(&mut b).set_payments_window(sum);
+        let sum = LedgerSlot(&b).payments_window(2) + 99_999_999;
+        LedgerSlot(&mut b).set_payments_window(sum, 2);
     }
     assert_eq!(b[32..38], [0xD5, 0xCA, 0x4C, 0x00, 0x01, 0x00]);
 }
@@ -1506,7 +1507,7 @@ fn a_posted_balance_below_zero_is_read_back_with_its_sign() {
 fn a_ledger_slot_of_version_3_is_laid_out_as_the_rules_say() {
     check_accessors!(
         LedgerSlot, LEDGER_3, posted_balance set_posted_balance i64, confirmed_holds set_confirmed_holds i64, cycle_purchases set_cycle_purchases i64,
-        cycles_closed set_cycles_closed u16, cycle_purchase_count set_cycle_purchase_count u16, payments_window set_payments_window u64,
+        cycles_closed set_cycles_closed u16, cycle_purchase_count set_cycle_purchase_count u16, payments_window set_payments_window u64 (3),
         payment_next set_payment_next u16, cycle_payments set_cycle_payments i64, past_due set_past_due u8, cycle_late_fee set_cycle_late_fee u16,
     );
 }

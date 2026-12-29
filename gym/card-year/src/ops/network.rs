@@ -36,11 +36,11 @@ impl CardNetwork {
 /// bits and stored modulo `2^48`. A record that `card.edge` rejects is not told apart here: it gets the same
 /// wrapping arithmetic, inside the same bytes.
 // @spec NC-GYM-CARD-ENGINE-OPS-039, NC-GYM-CARD-ENGINE-OPS-041, NC-GYM-CARD-ENGINE-OPS-045, NC-GYM-CARD-ENGINE-OPS-047, NC-GYM-CARD-RULES-AUTH-049, NC-GYM-CARD-RULES-AUTH-050, NC-GYM-CARD-RULES-AUTH-051, NC-GYM-CARD-RULES-AUTH-053, NC-GYM-CARD-RULES-AUTH-054, NC-GYM-CARD-RULES-WIRE-126, NC-GYM-CARD-RULES-SETTLE-065
-fn take_in(rec: &WireRecord, slot: SlotRef<'_>) {
+fn take_in(rec: &WireRecord, slot: SlotRef<'_>, rules_version: u32) {
     let number = PaymentPayload(&rec.payload).payment_number();
     let mut ledger = LedgerSlot(slot);
     if number >= ledger.payment_next() {
-        ledger.set_payments_window(ledger.payments_window().wrapping_add(rec.primary_value as u64));
+        ledger.set_payments_window(ledger.payments_window(rules_version).wrapping_add(rec.primary_value as u64), rules_version);
         ledger.set_payment_next(number.wrapping_add(1));
     }
 }
@@ -67,7 +67,7 @@ impl Operator for CardNetwork {
             let agrees = self.constants.account_of_auth(leg.account_slot()).is_some_and(|a| self.constants.issuer_of(a) == leg.issuer());
             rec.op_scratch[ROUTE_SCRATCH] = if agrees { ROUTE_AGREES } else { ROUTE_DIFFERS };
         } else if RecordKind::from_code(rec.category_code, self.constants.rules_version()) == Some(RecordKind::Payment) {
-            take_in(rec, slot);
+            take_in(rec, slot, self.constants.rules_version());
         }
         PASS
     }

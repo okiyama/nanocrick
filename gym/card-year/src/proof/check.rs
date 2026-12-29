@@ -263,7 +263,7 @@ fn books(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
         f.equal(Invariant::V(15), auth_id, "holds_window", 0, auth.holds_window().into());
         f.equal(Invariant::V(15), auth_id, "window_base", auth.window_next().into(), auth.window_base().into());
         if c.rules_version() == 2 {
-            f.equal(Invariant::V(21), ledger_id, "payments_window", 0, ledger.payments_window().into());
+            f.equal(Invariant::V(21), ledger_id, "payments_window", 0, ledger.payments_window(c.rules_version()).into());
         }
     }
     let (base, next) = (auth.window_base(), auth.window_next());
@@ -431,7 +431,7 @@ fn arrived_payments(input: &CheckInput<'_>, payments: &[PaymentNote], f: &mut Fi
         let ledger = LedgerSlot(slot(input.slots, id));
         f.equal(v22, id, "payment_next", next, ledger.payment_next().into());
         let waiting = sum - cycle_payments(input, account) - statement_payments(input, account);
-        f.equal(v22, id, "payments_window", waiting, ledger.payments_window().into());
+        f.equal(v22, id, "payments_window", waiting, ledger.payments_window(c.rules_version()).into());
     }
 }
 
