@@ -9,7 +9,7 @@ A=$(bin proof_core); B=$(bin proof_check); [ -x "$A" ] && [ -x "$B" ] || exit 1
 exec 9> /home/julian/Projects/machine.lock; flock 9
 cd gym/card-year; echo "at $(git rev-parse --short HEAD), $(date -Is); proof-core and proof-check, whole" > "$R"
 for p in none evidence-first-with-manifest evidence-first-without evidence-before-twice evidence-before-none-valid header-of-another-run-passed-over twice-before-foreign \
-  not-last-before-evidence evidence-ignored-for-an-older-image changed-wins malformed-wins kind-not-judged links-refused kind-before-the-images sinks-first; do
+  not-last-before-evidence evidence-ignored-for-an-older-image changed-wins malformed-wins kind-not-judged links-refused kind-before-the-images sinks-first locked-after-the-images unreadable-is-no-valid-image; do
   : > "$L/$p.log"; for b in "$A" "$B"; do NC_PLANT=$p timeout 900 "$b" >> "$L/$p.log" 2>&1; done
   echo "$p: $(grep -a '^test result' "$L/$p.log" | sed 's/test result: //; s/; 0 ignored.*//' | tr '\n' ' ')| $(grep -aE '^test .* \.\.\. FAILED' "$L/$p.log" | sed 's/^test //; s/ \.\.\. FAILED//' | sort | tr '\n' ' ')" | tee -a "$R"
 done

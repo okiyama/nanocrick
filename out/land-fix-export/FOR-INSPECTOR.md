@@ -124,3 +124,17 @@ Not verified: the GnuCOBOL checks (`cobc` is missing here, so they are unavailab
 ## The line has moved
 
 `cc/card-year` went from 0a9ee75c to 40f5ece7 during this work, by four commits that change texts only (`card-year-design.md`, `rules-design.md`, two decision documents, one line of `README.md`). They are not in this branch, and the runs above do not cover them. `git merge-tree --write-tree cc/land-fix-export cc/card-year` finds no conflict; no requirement id that both sides added or changed, and no break number above B-101 on the line. The three-dot diff shows this branch's side alone.
+
+## Second pass: what changed after `47d6d768`
+
+`git diff 47d6d768 cc/land-fix-export`; without the merged line: `git diff 47d6d768 1898012b` and `git diff 0954fdbd cc/land-fix-export`. NOTES.md, *After the first inspection*, says finding by finding what was done. Where the sections above differ from this one (994, the `[x]` count, "the line has moved"), this one holds: `cc/card-year` at 40f5ece7 is merged.
+
+- One order of refusals for `export`, `check` and `report` without `--epoch`: design §2, *Which refusal comes first*, NC-GYM-CARD-PROOF-1154, and 14 lines that yield to it. No code changed for it; the test passed on the code as it was.
+- `epochs.tsv` is looked at before it is opened, by every command that reads it: NC-GYM-CARD-PROOF-1155, `kind::readable` in `src/run/kind.rs`, `Epochs::read`. B-103, `mitigated`: images and the sinks of `compare` are still opened unseen.
+- `world-specs.md`, the names `--fresh` removes; a comment in `args.rs`.
+
+What I would attack now: a pair of lines that still contradict each other (I went through the lines on `export`, `check` and `report`, by reading alone); 1012, 1003 to 1005 against 536 and 537 where `--epoch` is given, which 1154 leaves out; other callers of `Epochs::read` that relied on opening something other than a regular file (`/dev/stdin`, a process substitution); the table of §2.1, which judges `epochs.tsv` more strictly for `run` than for the readers.
+
+Plants of this pass: `close/plants-close.py`, `close/run-plants.sh`, results `close/plants-result.txt` (14 plants, each caught; the unplanted build passes) and `close/plants-result-2.txt`. The inspector's plant is `evidence-first-with-manifest`: three tests fail.
+
+Runs of this pass, at the head `ef62be98`: `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast`, 02:13 to 02:25 on 29 December, 2519 passed, 0 failed, 17 ignored (`close/card-year.log`); no suspend; the mount test ran. Not the whole gate: `git diff --stat 47d6d768 ef62be98` names only `gym/card-year` and `docs`. The tests before the code of 1155: `close/red.log`. The last two plants, for the first two steps of the order: `close/plants-result-2.txt`, both caught. To rerun the plants: `close/run-plants.sh SCRATCH-CLONE LOGDIR`.

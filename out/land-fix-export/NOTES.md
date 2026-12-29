@@ -113,3 +113,29 @@ Not verified: the GnuCOBOL checks (`cobc` is missing here, so they are unavailab
 ## The line has moved
 
 `cc/card-year` went from 0a9ee75c to 40f5ece7 during this work, by four commits that change texts only (`card-year-design.md`, `rules-design.md`, two decision documents, one line of `README.md`). They are not in this branch, and the runs above do not cover them. `git merge-tree --write-tree cc/land-fix-export cc/card-year` finds no conflict; no requirement id that both sides added or changed, and no break number above B-101 on the line. The three-dot diff shows this branch's side alone.
+
+# After the first inspection (`INSPECT.md`)
+
+Commits `fd5957c6` (design and lines), `424b263d` (tests), `1898012b` (code), `0954fdbd` (merge of cc/card-year at 40f5ece7), `09cdd4d7` (BREAKS.md, README.md), `c2e7470a` (two older tests).
+
+| Finding | Done |
+|---|---|
+| 1 | `proof-design.md` §2.2 step 5, §2.1 (the line `changed`) and the decision table say that `export`, `check` and `report` first say what is wrong with the images |
+| 2, 4 | One order: design §2, *Which refusal comes first*, and new NC-GYM-CARD-PROOF-1154. Lines 009, 418, 536, 537, 721, 743, 745, 746, 994, 1001, 1011, 1014, 1016, 1022 yield to it. 417 needs no exception: no other refusal of a readable directory without images comes earlier but 1024. 1016 also says that it goes before 1003, 1004, 1005 and 1012 |
+| 3 | `a_directory_without_one_newest_valid_image_is_refused_alike_by_export_check_and_report` with five endings of `epochs.tsv`; new `export_check_and_report_make_the_first_refusal_of_one_order`, eight states by six endings by three commands |
+| 5, B-102 | left as they are |
+| 6 | B-103. `export`, `check`, `report` and `compare` all waited for ever; `export` and `compare` hold `command.lock`. Repaired for `epochs.tsv` (NC-GYM-CARD-PROOF-1155, `kind::readable`). Images, and the sinks of `compare`, still open: `close/fifo-after.txt` |
+| 7 | `world-specs.md`: 13 names, those of `rundir::RESULTS`, which `generate` and `mutate` use too; the test's list had 11 and now has 13 |
+| 8 | comment in `args.rs` |
+
+The order: unreadable image 74; `CARD-E-LOCKED` 75; `CARD-E-IMAGE-FOREIGN` (`check`, `report`); one epoch twice 70; no valid image 66 or 65; `epochs.tsv`: kind, then malformed or `changed`; `CARD-E-NOT-LAST`, or exit 1 for an older image; a sink missing (`check`).
+
+Found while running the cases for a malformed line: with both kinds in the file, the line that stands first decides, but bytes that are no UTF-8 decide wherever they stand. 023, 994 and 1022 now say so. That the text check goes over the whole file first is an accident of the code, harmless, and stated rather than changed.
+
+The order test passed on the code as it was (`close/red.log`, at 424b263d): the order was right, only the texts were not. The FIFO test failed there, 16 cases, each "did not end".
+
+`c2e7470a`: `export_holds_the_command_lock_while_it_works` and `a_command_killed_with_sigkill_leaves_no_lock_behind` stopped `export` at a FIFO named `epochs.tsv`, which is refused now. They use `sp.b` instead. So 1898012b to 09cdd4d7 fail these two tests. Whoever closes the rest of B-103 has to find those tests, and `a_command_beside_a_run_that_records_an_epoch_meanwhile_reads_the_images_again`, another place to stop.
+
+`549261b0` and `ef62be98`: the first two steps of the order also have tests: a row with an image that cannot be read, and `a_run_that_keeps_working_is_said_before_what_is_wrong_with_its_images`. The first form of that test failed (`close/card-year-549261b0-one-failed.log`, the only failure of 2519): it let `epochs.tsv` grow by lines `changed`, and `choose` takes two readings that refuse the file in the same words for the same, so the command said `CARD-E-CHANGED`. 1024 said "if `epochs.tsv` differs"; it and the design now say when two readings are the same. No code changed. The test in its present form passed 20 times of 20 alone.
+
+The plants ran at `c2e7470a` (`close/plants-result.txt`, 14, each caught); two more, for the first two steps, at `ef62be98` (`close/plants-result-2.txt`).

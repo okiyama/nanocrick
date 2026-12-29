@@ -1,0 +1,93 @@
+
+running 1 test
+first: call 54 is CallMade { kind: SyncDir, path: "/sim", offset: 0, len: 0 }
+Failed(NcError { code: "NC-E-IO", exit_code: 74, detail: "/sim/sp.b: injected: input/output error [call 54]", op_index: None, sequence_id: None, violation: None, report: Some(RunReport { records_in: 209, records_out: 68, records_dlq: 8, records_dropped: 118, records_control: 15, epochs_committed: 1, last_epoch: 1, stop: Error }), after_restore: true })
+  0 OpenRead /sim/sp.a off 0 len 0 | disk a Some(Ok(1)) b None
+  1 Len /sim/sp.a off 0 len 0 | disk a Some(Ok(1)) b None
+  2 ReadAt /sim/sp.a off 0 len 0 | disk a Some(Ok(1)) b None
+  3 OpenRead /sim/sp.b off 0 len 0 | disk a Some(Ok(1)) b None
+  4 Len /sim/sp.b off 0 len 0 | disk a Some(Ok(1)) b None
+  5 ReadAt /sim/sp.b off 0 len 0 | disk a Some(Ok(1)) b None
+  6 Exists /sim/egress.bin off 0 len 0 | disk a Some(Ok(1)) b None
+  7 Exists /sim/dlq.bin off 0 len 0 | disk a Some(Ok(1)) b None
+  8 SyncDir /sim off 0 len 0 | disk a Some(Ok(1)) b None
+  9 Remove /sim/sp.a.tmp off 0 len 0 | disk a Some(Ok(1)) b None
+ 10 Remove /sim/sp.b.tmp off 0 len 0 | disk a Some(Ok(1)) b None
+ 11 OpenRead /sim/sp.a off 0 len 0 | disk a Some(Ok(1)) b None
+ 12 Len /sim/sp.a off 0 len 0 | disk a Some(Ok(1)) b None
+ 13 ReadAt /sim/sp.a off 0 len 0 | disk a Some(Ok(1)) b None
+ 14 OpenRead /sim/sp.b off 0 len 0 | disk a Some(Ok(1)) b None
+ 15 Len /sim/sp.b off 0 len 0 | disk a Some(Ok(1)) b None
+ 16 ReadAt /sim/sp.b off 0 len 0 | disk a Some(Ok(1)) b None
+ 17 EgressLen /sim/egress.bin off 0 len 0 | disk a Some(Ok(1)) b None
+ 18 DlqLen /sim/dlq.bin off 0 len 0 | disk a Some(Ok(1)) b None
+ 19 EgressTruncate /sim/egress.bin off 0 len 0 | disk a Some(Ok(1)) b None
+ 20 DlqTruncate /sim/dlq.bin off 0 len 0 | disk a Some(Ok(1)) b None
+ 21 DlqPush /sim/dlq.bin off 1024 len 128 | disk a Some(Ok(1)) b None
+ 22 EgressPush /sim/egress.bin off 8704 len 2432 | disk a Some(Ok(1)) b None
+ 23 EgressPush /sim/egress.bin off 11136 len 640 | disk a Some(Ok(1)) b None
+ 24 DlqPush /sim/dlq.bin off 1152 len 128 | disk a Some(Ok(1)) b None
+ 25 EgressPush /sim/egress.bin off 11776 len 640 | disk a Some(Ok(1)) b None
+ 26 EgressPush /sim/egress.bin off 12416 len 2944 | disk a Some(Ok(1)) b None
+ 27 DlqPush /sim/dlq.bin off 1280 len 128 | disk a Some(Ok(1)) b None
+ 28 EgressPush /sim/egress.bin off 15360 len 512 | disk a Some(Ok(1)) b None
+ 29 DlqPush /sim/dlq.bin off 1408 len 128 | disk a Some(Ok(1)) b None
+ 30 EgressSync /sim/egress.bin off 0 len 0 | disk a Some(Ok(1)) b None
+ 31 DlqSync /sim/dlq.bin off 0 len 0 | disk a Some(Ok(1)) b None
+ 32 Exists /sim/sp.a off 0 len 0 | disk a Some(Ok(1)) b None
+ 33 OpenCreate /sim/sp.a.tmp off 0 len 0 | disk a Some(Ok(1)) b None
+ 34 SetLen /sim/sp.a.tmp off 0 len 0 | disk a Some(Ok(1)) b None
+ 35 WriteAt /sim/sp.a.tmp off 4096 len 106496 | disk a Some(Ok(1)) b None
+ 36 WriteAt /sim/sp.a.tmp off 110592 len 4096 | disk a Some(Ok(1)) b None
+ 37 WriteAt /sim/sp.a.tmp off 0 len 4096 | disk a Some(Ok(1)) b None
+ 38 SyncData /sim/sp.a.tmp off 0 len 0 | disk a Some(Ok(1)) b None
+ 39 Rename /sim/sp.a off 0 len 0 | disk a Some(Ok(1)) b None
+ 40 SyncDir /sim off 0 len 0 | disk a Some(Ok(4)) b None
+ 41 EgressPush /sim/egress.bin off 15872 len 128 | disk a Some(Ok(4)) b None
+ 42 EgressPush /sim/egress.bin off 16000 len 2304 | disk a Some(Ok(4)) b None
+ 43 DlqPush /sim/dlq.bin off 1536 len 128 | disk a Some(Ok(4)) b None
+ 44 EgressPush /sim/egress.bin off 18304 len 7424 | disk a Some(Ok(4)) b None
+ 45 DlqPush /sim/dlq.bin off 1664 len 256 | disk a Some(Ok(4)) b None
+ 46 EgressPush /sim/egress.bin off 25728 len 128 | disk a Some(Ok(4)) b None
+ 47 EgressSync /sim/egress.bin off 0 len 0 | disk a Some(Ok(4)) b None
+ 48 DlqSync /sim/dlq.bin off 0 len 0 | disk a Some(Ok(4)) b None
+ 49 Exists /sim/sp.b off 0 len 0 | disk a Some(Ok(4)) b None
+ 50 OpenRewrite /sim/sp.b off 0 len 0 | disk a Some(Ok(4)) b None
+ 51 WriteAt /sim/sp.b off 4096 len 53248 | disk a Some(Ok(4)) b None
+ 52 WriteAt /sim/sp.b off 57344 len 53248 | disk a Some(Ok(4)) b None
+ 53 StartWriteback /sim/sp.b off 0 len 0 | disk a Some(Ok(4)) b None
+ 54 WriteAt /sim/sp.b off 110592 len 4096 | disk a Some(Ok(4)) b None
+ 55 SyncData /sim/sp.b off 0 len 0 | disk a Some(Ok(4)) b None
+ 56 WriteAt /sim/sp.b off 0 len 4096 | disk a Some(Ok(4)) b None
+ 57 SyncData /sim/sp.b off 0 len 0 | disk a Some(Ok(4)) b None
+ 58 EgressPush /sim/egress.bin off 25856 len 128 | disk a Some(Ok(4)) b None
+ 59 EgressPush /sim/egress.bin off 25984 len 384 | disk a Some(Ok(4)) b None
+ 60 EgressPush /sim/egress.bin off 26368 len 2048 | disk a Some(Ok(4)) b None
+ 61 EgressPush /sim/egress.bin off 28416 len 512 | disk a Some(Ok(4)) b None
+ 62 EgressPush /sim/egress.bin off 28928 len 2688 | disk a Some(Ok(4)) b None
+ 63 EgressPush /sim/egress.bin off 31616 len 256 | disk a Some(Ok(4)) b None
+ 64 DlqPush /sim/dlq.bin off 1920 len 128 | disk a Some(Ok(4)) b None
+ 65 EgressSync /sim/egress.bin off 0 len 0 | disk a Some(Ok(4)) b None
+ 66 DlqSync /sim/dlq.bin off 0 len 0 | disk a Some(Ok(4)) b None
+ 67 Exists /sim/sp.a off 0 len 0 | disk a Some(Ok(4)) b None
+ 68 OpenRewrite /sim/sp.a off 0 len 0 | disk a Some(Ok(4)) b None
+ 69 WriteAt /sim/sp.a off 4096 len 53248 | disk a Some(Ok(4)) b None
+ 70 WriteAt /sim/sp.a off 57344 len 53248 | disk a Some(Ok(4)) b None
+ 71 StartWriteback /sim/sp.a off 0 len 0 | disk a Some(Ok(4)) b None
+ 72 WriteAt /sim/sp.a off 110592 len 4096 | disk a Some(Ok(4)) b None
+ 73 SyncData /sim/sp.a off 0 len 0 | disk a Some(Err("invalid")) b None
+ 74 WriteAt /sim/sp.a off 0 len 4096 | disk a Some(Err("invalid")) b None
+ 75 SyncData /sim/sp.a off 0 len 0 | disk a Some(Ok(6)) b None
+ 76 EgressPush /sim/egress.bin off 31872 len 1152 | disk a Some(Ok(6)) b None
+ 77 EgressPush /sim/egress.bin off 33024 len 2048 | disk a Some(Ok(6)) b None
+ 78 EgressPush /sim/egress.bin off 35072 len 2176 | disk a Some(Ok(6)) b None
+ 79 DlqPush /sim/dlq.bin off 2048 len 256 | disk a Some(Ok(6)) b None
+ 80 EgressPush /sim/egress.bin off 37248 len 1024 | disk a Some(Ok(6)) b None
+ 81 EgressPush /sim/egress.bin off 38272 len 2304 | disk a Some(Ok(6)) b None
+ 82 DlqPush /sim/dlq.bin off 2304 len 256 | disk a Some(Ok(6)) b None
+ 83 EgressPush /sim/egress.bin off 40576 len 128 | disk a Some(Ok(6)) b None
+ 84 EgressSync /sim/egress.bin off 0 len 0 | disk a Some(Ok(6)) b None
+test unsynced::zz_throwaway_probe ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 73 filtered out; finished in 2.58s
+

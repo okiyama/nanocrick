@@ -75,8 +75,8 @@ warning: `package.homepage` is redundant with `package.repository`
   = note: `cargo::redundant_homepage` is set to `warn` by default
 help: consider removing `package.homepage`
 warning: `nc-cli` (manifest) generated 1 warning
-   Compiling nc-gym-card v0.1.0 (/home/julian/Projects/nanocrick-land-fix-export/gym/card-year)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.91s
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
   Executable unittests src/lib.rs (target/debug/build/nc-gym-card/438c01df985d21a3/out/nc_gym_card-438c01df985d21a3)
   Executable unittests src/main.rs (target/debug/build/nc-gym-card/45f7aad0594c2c6c/out/card_year-45f7aad0594c2c6c)
   Executable tests/alloc.rs (target/debug/build/nc-gym-card/bee32b31ea74ac34/out/alloc-bee32b31ea74ac34)

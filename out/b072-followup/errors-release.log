@@ -1,0 +1,229 @@
+suite errors, scale release: passed
+  cases: 10049 passed, 0 failed
+  fault dlq-len io, keeps failing: 12 planned, 12 landed
+  fault dlq-len io, one stage: 8 planned, 8 landed
+  fault dlq-len io, several stages: 16 planned, 16 landed
+  fault dlq-len io, works again: 12 planned, 12 landed
+  fault dlq-push full, keeps failing: 77 planned, 77 landed
+  fault dlq-push full, one stage: 40 planned, 40 landed
+  fault dlq-push full, several stages: 114 planned, 114 landed
+  fault dlq-push full, works again: 77 planned, 77 landed
+  fault dlq-push io, keeps failing: 77 planned, 77 landed
+  fault dlq-push io, one stage: 40 planned, 40 landed
+  fault dlq-push io, several stages: 114 planned, 114 landed
+  fault dlq-push io, works again: 77 planned, 77 landed
+  fault dlq-push late, keeps failing: 77 planned, 77 landed
+  fault dlq-push late, one stage: 40 planned, 40 landed
+  fault dlq-push late, several stages: 114 planned, 114 landed
+  fault dlq-push late, works again: 77 planned, 77 landed
+  fault dlq-push short, keeps failing: 77 planned, 77 landed
+  fault dlq-push short, one stage: 40 planned, 40 landed
+  fault dlq-push short, several stages: 114 planned, 114 landed
+  fault dlq-push short, works again: 77 planned, 77 landed
+  fault dlq-sync full, keeps failing: 92 planned, 92 landed
+  fault dlq-sync full, one stage: 48 planned, 48 landed
+  fault dlq-sync full, several stages: 136 planned, 136 landed
+  fault dlq-sync full, works again: 92 planned, 92 landed
+  fault dlq-sync io, keeps failing: 92 planned, 92 landed
+  fault dlq-sync io, one stage: 48 planned, 48 landed
+  fault dlq-sync io, several stages: 136 planned, 136 landed
+  fault dlq-sync io, works again: 92 planned, 92 landed
+  fault dlq-sync late, keeps failing: 92 planned, 92 landed
+  fault dlq-sync late, one stage: 48 planned, 48 landed
+  fault dlq-sync late, several stages: 136 planned, 136 landed
+  fault dlq-sync late, works again: 92 planned, 92 landed
+  fault dlq-truncate full, keeps failing: 12 planned, 12 landed
+  fault dlq-truncate full, one stage: 8 planned, 8 landed
+  fault dlq-truncate full, several stages: 16 planned, 16 landed
+  fault dlq-truncate full, works again: 12 planned, 12 landed
+  fault dlq-truncate io, keeps failing: 12 planned, 12 landed
+  fault dlq-truncate io, one stage: 8 planned, 8 landed
+  fault dlq-truncate io, several stages: 16 planned, 16 landed
+  fault dlq-truncate io, works again: 12 planned, 12 landed
+  fault dlq-truncate late, keeps failing: 12 planned, 12 landed
+  fault dlq-truncate late, one stage: 8 planned, 8 landed
+  fault dlq-truncate late, several stages: 16 planned, 16 landed
+  fault dlq-truncate late, works again: 12 planned, 12 landed
+  fault egress-len io, keeps failing: 12 planned, 12 landed
+  fault egress-len io, one stage: 8 planned, 8 landed
+  fault egress-len io, several stages: 16 planned, 16 landed
+  fault egress-len io, works again: 12 planned, 12 landed
+  fault egress-push full, keeps failing: 440 planned, 440 landed
+  fault egress-push full, one stage: 224 planned, 224 landed
+  fault egress-push full, several stages: 656 planned, 656 landed
+  fault egress-push full, works again: 440 planned, 440 landed
+  fault egress-push io, keeps failing: 440 planned, 440 landed
+  fault egress-push io, one stage: 224 planned, 224 landed
+  fault egress-push io, several stages: 656 planned, 656 landed
+  fault egress-push io, works again: 440 planned, 440 landed
+  fault egress-push late, keeps failing: 440 planned, 440 landed
+  fault egress-push late, one stage: 224 planned, 224 landed
+  fault egress-push late, several stages: 656 planned, 656 landed
+  fault egress-push late, works again: 440 planned, 440 landed
+  fault egress-push short, keeps failing: 440 planned, 440 landed
+  fault egress-push short, one stage: 224 planned, 224 landed
+  fault egress-push short, several stages: 656 planned, 656 landed
+  fault egress-push short, works again: 440 planned, 440 landed
+  fault egress-sync full, keeps failing: 92 planned, 92 landed
+  fault egress-sync full, one stage: 48 planned, 48 landed
+  fault egress-sync full, several stages: 136 planned, 136 landed
+  fault egress-sync full, works again: 92 planned, 92 landed
+  fault egress-sync io, keeps failing: 92 planned, 92 landed
+  fault egress-sync io, one stage: 48 planned, 48 landed
+  fault egress-sync io, several stages: 136 planned, 136 landed
+  fault egress-sync io, works again: 92 planned, 92 landed
+  fault egress-sync late, keeps failing: 92 planned, 92 landed
+  fault egress-sync late, one stage: 48 planned, 48 landed
+  fault egress-sync late, several stages: 136 planned, 136 landed
+  fault egress-sync late, works again: 92 planned, 92 landed
+  fault egress-truncate full, keeps failing: 12 planned, 12 landed
+  fault egress-truncate full, one stage: 8 planned, 8 landed
+  fault egress-truncate full, several stages: 16 planned, 16 landed
+  fault egress-truncate full, works again: 12 planned, 12 landed
+  fault egress-truncate io, keeps failing: 12 planned, 12 landed
+  fault egress-truncate io, one stage: 8 planned, 8 landed
+  fault egress-truncate io, several stages: 16 planned, 16 landed
+  fault egress-truncate io, works again: 12 planned, 12 landed
+  fault egress-truncate late, keeps failing: 12 planned, 12 landed
+  fault egress-truncate late, one stage: 8 planned, 8 landed
+  fault egress-truncate late, several stages: 16 planned, 16 landed
+  fault egress-truncate late, works again: 12 planned, 12 landed
+  fault exists io, keeps failing: 104 planned, 104 landed
+  fault exists io, one stage: 56 planned, 56 landed
+  fault exists io, several stages: 152 planned, 152 landed
+  fault exists io, works again: 104 planned, 104 landed
+  fault len io, keeps failing: 24 planned, 24 landed
+  fault len io, one stage: 16 planned, 16 landed
+  fault len io, several stages: 32 planned, 32 landed
+  fault len io, works again: 24 planned, 24 landed
+  fault open-create full, keeps failing: 24 planned, 24 landed
+  fault open-create full, one stage: 16 planned, 16 landed
+  fault open-create full, several stages: 32 planned, 32 landed
+  fault open-create full, works again: 24 planned, 24 landed
+  fault open-create io, keeps failing: 24 planned, 24 landed
+  fault open-create io, one stage: 16 planned, 16 landed
+  fault open-create io, several stages: 32 planned, 32 landed
+  fault open-create io, works again: 24 planned, 24 landed
+  fault open-create late, keeps failing: 24 planned, 24 landed
+  fault open-create late, one stage: 16 planned, 16 landed
+  fault open-create late, several stages: 32 planned, 32 landed
+  fault open-create late, works again: 24 planned, 24 landed
+  fault open-read io, keeps failing: 48 planned, 48 landed
+  fault open-read io, one stage: 24 planned, 24 landed
+  fault open-read io, several stages: 72 planned, 72 landed
+  fault open-read io, works again: 48 planned, 48 landed
+  fault open-rewrite io, keeps failing: 64 planned, 64 landed
+  fault open-rewrite io, one stage: 36 planned, 36 landed
+  fault open-rewrite io, several stages: 92 planned, 92 landed
+  fault open-rewrite io, works again: 64 planned, 64 landed
+  fault read-at io, keeps failing: 24 planned, 24 landed
+  fault read-at io, one stage: 16 planned, 16 landed
+  fault read-at io, several stages: 32 planned, 32 landed
+  fault read-at io, works again: 24 planned, 24 landed
+  fault remove full, keeps failing: 24 planned, 24 landed
+  fault remove full, one stage: 16 planned, 16 landed
+  fault remove full, several stages: 32 planned, 32 landed
+  fault remove full, works again: 24 planned, 24 landed
+  fault remove io, keeps failing: 24 planned, 24 landed
+  fault remove io, one stage: 16 planned, 16 landed
+  fault remove io, several stages: 32 planned, 32 landed
+  fault remove io, works again: 24 planned, 24 landed
+  fault remove late, keeps failing: 24 planned, 24 landed
+  fault remove late, one stage: 16 planned, 16 landed
+  fault remove late, several stages: 32 planned, 32 landed
+  fault remove late, works again: 24 planned, 24 landed
+  fault rename full, keeps failing: 16 planned, 16 landed
+  fault rename full, one stage: 8 planned, 8 landed
+  fault rename full, several stages: 24 planned, 24 landed
+  fault rename full, works again: 16 planned, 16 landed
+  fault rename io, keeps failing: 16 planned, 16 landed
+  fault rename io, one stage: 8 planned, 8 landed
+  fault rename io, several stages: 24 planned, 24 landed
+  fault rename io, works again: 16 planned, 16 landed
+  fault rename late, keeps failing: 16 planned, 16 landed
+  fault rename late, one stage: 8 planned, 8 landed
+  fault rename late, several stages: 24 planned, 24 landed
+  fault rename late, works again: 16 planned, 16 landed
+  fault set-len full, keeps failing: 16 planned, 16 landed
+  fault set-len full, one stage: 8 planned, 8 landed
+  fault set-len full, several stages: 24 planned, 24 landed
+  fault set-len full, works again: 16 planned, 16 landed
+  fault set-len io, keeps failing: 16 planned, 16 landed
+  fault set-len io, one stage: 8 planned, 8 landed
+  fault set-len io, several stages: 24 planned, 24 landed
+  fault set-len io, works again: 16 planned, 16 landed
+  fault set-len late, keeps failing: 16 planned, 16 landed
+  fault set-len late, one stage: 8 planned, 8 landed
+  fault set-len late, several stages: 24 planned, 24 landed
+  fault set-len late, works again: 16 planned, 16 landed
+  fault start-writeback io, keeps failing: 64 planned, 64 landed
+  fault start-writeback io, one stage: 36 planned, 36 landed
+  fault start-writeback io, several stages: 92 planned, 92 landed
+  fault start-writeback io, works again: 64 planned, 64 landed
+  fault sync-data full, keeps failing: 144 planned, 144 landed
+  fault sync-data full, one stage: 76 planned, 76 landed
+  fault sync-data full, several stages: 212 planned, 212 landed
+  fault sync-data full, works again: 144 planned, 144 landed
+  fault sync-data io, keeps failing: 144 planned, 144 landed
+  fault sync-data io, one stage: 76 planned, 76 landed
+  fault sync-data io, several stages: 212 planned, 212 landed
+  fault sync-data io, works again: 144 planned, 144 landed
+  fault sync-data late, keeps failing: 144 planned, 144 landed
+  fault sync-data late, one stage: 76 planned, 76 landed
+  fault sync-data late, several stages: 212 planned, 212 landed
+  fault sync-data late, works again: 144 planned, 144 landed
+  fault sync-dir full, keeps failing: 28 planned, 28 landed
+  fault sync-dir full, one stage: 16 planned, 16 landed
+  fault sync-dir full, several stages: 40 planned, 40 landed
+  fault sync-dir full, works again: 28 planned, 28 landed
+  fault sync-dir io, keeps failing: 28 planned, 28 landed
+  fault sync-dir io, one stage: 16 planned, 16 landed
+  fault sync-dir io, several stages: 40 planned, 40 landed
+  fault sync-dir io, works again: 28 planned, 28 landed
+  fault sync-dir late, keeps failing: 28 planned, 28 landed
+  fault sync-dir late, one stage: 16 planned, 16 landed
+  fault sync-dir late, several stages: 40 planned, 40 landed
+  fault sync-dir late, works again: 28 planned, 28 landed
+  fault write-at full, keeps failing: 304 planned, 304 landed
+  fault write-at full, one stage: 152 planned, 152 landed
+  fault write-at full, several stages: 456 planned, 456 landed
+  fault write-at full, works again: 304 planned, 304 landed
+  fault write-at io, keeps failing: 304 planned, 304 landed
+  fault write-at io, one stage: 152 planned, 152 landed
+  fault write-at io, several stages: 456 planned, 456 landed
+  fault write-at io, works again: 304 planned, 304 landed
+  fault write-at late, keeps failing: 304 planned, 304 landed
+  fault write-at late, one stage: 152 planned, 152 landed
+  fault write-at late, several stages: 456 planned, 456 landed
+  fault write-at late, works again: 304 planned, 304 landed
+  fault write-at short, keeps failing: 304 planned, 304 landed
+  fault write-at short, one stage: 152 planned, 152 landed
+  fault write-at short, several stages: 456 planned, 456 landed
+  fault write-at short, works again: 304 planned, 304 landed
+  assertion adapter-passes-on: evaluated in 6 cases, floor 6, failed in 0
+  assertion counted-output-synced: evaluated in 10032 cases, floor 10032, failed in 0
+  assertion invariants: evaluated in 10032 cases, floor 10032, failed in 0
+  assertion limit-fails: evaluated in 4 cases, floor 4, failed in 0
+  assertion limit-recovers: evaluated in 4 cases, floor 4, failed in 0
+  assertion loses-both-images: evaluated in 1 cases, floor 1, failed in 0
+  assertion no-call-after: evaluated in 10032 cases, floor 10032, failed in 0
+  assertion no-hang: evaluated in 10039 cases, floor 10039, failed in 0
+  assertion no-panic: evaluated in 10032 cases, floor 10032, failed in 0
+  assertion oracle-agrees: evaluated in 4 cases, floor 4, failed in 0
+  assertion outputs-durable: evaluated in 10032 cases, floor 10032, failed in 0
+  assertion outputs-equal: evaluated in 10032 cases, floor 10032, failed in 0
+  assertion reports-the-error: evaluated in 10032 cases, floor 10032, failed in 0
+  assertion restart-finishes: evaluated in 10032 cases, floor 10032, failed in 0
+  assertion resumes-from-predicted: evaluated in 10032 cases, floor 10032, failed in 0
+  assertion survives-the-cut: evaluated in 2 cases, floor 2, failed in 0
+  lives that resumed above the first record: 9552
+  lives that started at record 0: 480
+  hostile-short:unsynced-image:failed-sync: survives: the engine closes this way into B-072 of BREAKS.md
+  hostile-short:unsynced-image:kill: survives: the engine closes this way into B-072 of BREAKS.md
+  hostile-short:unsynced-image:failed-directory-sync: shows the accepted limit of B-072 of BREAKS.md
+  hostile-short: 2604 cases of an injected error
+  hostile-short-v2: 2548 cases of an injected error
+  short: 2440 cases of an injected error
+  short-v2: 2440 cases of an injected error
+  9552 cases left a valid image whose counted records were looked for
+exit 0
