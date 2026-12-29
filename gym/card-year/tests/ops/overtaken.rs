@@ -260,7 +260,9 @@ fn the_operators_do_at_version_3_what_they_do_at_version_2_but_for_payments_out_
             for code in 0..=u16::MAX {
                 for base in [three.payment(2, 0, 100), three.leg(AUTH_DECIDE, 2, 7, 100)] {
                     let r = edited(&base, |r| r.category_code = code);
-                    assert_eq!(at_3.call(&r, &[0; 64]), at_2.call(&r, &[0; 64]), "{name}, category_code {code}");
+                    // As a payment, the leg has a number other than 0 too.
+                    let slot = with_payments(&[0; 64], 0, u16::from_le_bytes([r.payload[4], r.payload[5]]));
+                    assert_eq!(at_3.call(&r, &slot), at_2.call(&r, &slot), "{name}, category_code {code}");
                 }
             }
         }

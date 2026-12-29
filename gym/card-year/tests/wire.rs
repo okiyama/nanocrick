@@ -1239,6 +1239,7 @@ const LEDGER_3: &[Row] = &[
     ("cycles_closed", 24, 2, false),
     ("cycle_purchase_count", 26, 2, false),
     ("payments_window", 32, 6, false),
+    ("payments_owed", 32, 6, false),
     ("payment_next", 38, 2, false),
     ("cycle_payments", 48, 8, true),
     ("past_due", 56, 1, false),
@@ -1323,8 +1324,8 @@ fn row_of(rows: &[Row], byte: usize) -> Option<&Row> {
 
 /// Holds the accessors of a view against the rows of its requirement line, over image bytes, over mutable
 /// bytes and over the engine's `SlotRef`. Naming every accessor here also requires that none is missing. A
-/// field is held in the least type that has its bits, and its writer takes as many low bits of a value. A type followed by `(R)` marks accessors
-/// that take the rules version.
+/// field is held in the least type that has its bits, and its writer takes as many low bits of a value. A type
+/// followed by `(R)` marks accessors that take the rules version.
 macro_rules! check_accessors {
     ($view:ident, $rows:expr, $($get:ident $set:ident $t:ident $(($version:literal))?),* $(,)?) => {{
         let rows: &[Row] = $rows;

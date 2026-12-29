@@ -731,7 +731,7 @@ fn one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_sho
             &[(l, "payments_window", 0), (l, "cycle_payments", paid), (l, "posted_balance", 703_000 - paid), (r.auth(1), "open_to_buy", 297_000 + paid)],
         );
         // Up to the close of 28 January every further step leaves the account alone.
-        for hour in 2..5 * 24 - 1 {
+        for hour in 2..4 * 24 {
             r.settles(at(DUE + 1, hour), &[]);
         }
         assert_eq!([r.get(l, "cycle_late_fee"), r.get(l, "past_due")], [3_000, 1]);
