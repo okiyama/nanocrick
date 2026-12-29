@@ -369,6 +369,31 @@ fn a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others(
     }
 }
 
+// @spec NC-GYM-CARD-RULES-LIFE-010, NC-GYM-CARD-RULES-LIFE-012, NC-GYM-CARD-RULES-LIFE-013
+#[test]
+fn an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount() {
+    // Only a hand-built table reaches this: the confirm rule sets the hold to the request amount, and
+    // no rule changes either of them while the approval is open.
+    let s = jan(20, 0);
+    let request_amount = 30_000;
+    for hold in [0, 1, 12_345, 29_999, 30_001, MAX_AMOUNT] {
+        let mut got = version_4(1, 2, 7);
+        got.set(0, LAST_SETTLE_NS, (s - HOUR).into());
+        got.open_account(0, 5, 50_000);
+        held(&mut got, 0, 0, hold, 100_000);
+        held(&mut got, 0, 1, 700, stored(s) - 5); // stays
+        let slot = got.approval(0, 0);
+        got.set(slot, REQUEST_AMOUNT, request_amount);
+        let mut want = got.clone();
+        got.tick(s);
+        want.put(slot, &[(STATE, EXPIRED), (HOLD, 0), (SETTLED_S, stored(s))]);
+        want.set(want.ledger(0), CONFIRMED_HOLDS, 700);
+        want.finish(s, 1);
+        assert_table(&got, &want, &format!("a hold of {hold} cents"));
+        assert_eq!(got.get(1, OPEN_TO_BUY), 50_000 - 700);
+    }
+}
+
 // @spec NC-GYM-CARD-RULES-LIFE-019, NC-GYM-CARD-RULES-LIFE-015, NC-GYM-CARD-RULES-LIFE-025
 #[test]
 fn only_an_open_approval_ends_and_every_other_state_keeps_its_bytes() {

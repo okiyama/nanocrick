@@ -1542,15 +1542,59 @@ fn at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name() {
     // 65,543 is 7 in sixteen bits, 263 in eight.
     for hold_days in [0, 3_661, 65_543, 86_400, 604_800, 1 << 31, u32::MAX] {
         for world in [SMALL, EXAMPLE, SLICE] {
-            let refused = params(&world, 4, hold_days);
-            assert_eq!(named_in_refusal(refused), ["HOLD_DAYS"], "{hold_days}");
+            // Neither amount is above 65,535.
+            for fees in [[0, 0], [3_000, 4_100], [65_535, 65_535]] {
+                let refused = Params {
+                    late_fee_first: fees[0],
+                    late_fee_repeat: fees[1],
+                    ..params(&world, 4, hold_days)
+                };
+                assert_eq!(named_in_refusal(refused), ["HOLD_DAYS"], "{refused:?}");
+            }
         }
     }
 }
 
-// @spec NC-GYM-CARD-RULES-WIRE-009, NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-RULES-WIRE-141
-// @spec NC-GYM-CARD-RULES-WIRE-142, NC-GYM-CARD-PROOF-207, NC-GYM-CARD-PROOF-597
-// @spec NC-GYM-CARD-PROOF-1065
+// @spec NC-GYM-CARD-PROOF-1065, NC-GYM-CARD-RULES-WIRE-141, NC-GYM-CARD-RULES-WIRE-142
+#[test]
+fn at_version_4_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad() {
+    // 65,536 is 0 in sixteen bits.
+    for hold_days in [7, 0, 3_661, u32::MAX] {
+        for amount in [65_536, u32::MAX] {
+            for (first, repeat, name) in [
+                (amount, 4_100, "LATE_FEE_FIRST"),
+                (3_000, amount, "LATE_FEE_REPEAT"),
+                (amount, amount, "LATE_FEE_FIRST"),
+            ] {
+                let refused = Params {
+                    late_fee_first: first,
+                    late_fee_repeat: repeat,
+                    ..params(&SMALL, 4, hold_days)
+                };
+                assert_eq!(named_in_refusal(refused), [name], "{refused:?}");
+            }
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-597
+#[test]
+fn an_unknown_rules_version_is_named_before_a_bad_amount_and_a_bad_term() {
+    // 260 is 4 in eight bits, 65,540 in sixteen.
+    for rules_version in [0, 5, 260, 65_540, u32::MAX] {
+        for hold_days in [7, 0, 3_661, u32::MAX] {
+            for amount in [3_000, 65_536] {
+                let refused = Params {
+                    late_fee_first: amount,
+                    ..params(&SMALL, rules_version, hold_days)
+                };
+                assert_eq!(named_in_refusal(refused), ["rules_version"], "{refused:?}");
+            }
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-009, NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-PROOF-207
 #[test]
 fn at_version_4_every_other_parameter_is_judged_as_at_version_3() {
     let good = params(&SMALL, 4, 7);
@@ -1565,8 +1609,6 @@ fn at_version_4_every_other_parameter_is_judged_as_at_version_3() {
     assert_eq!(with(|p| p.approvals = 65_536), ["N"]);
     assert_eq!(with(|p| p.issuers = 0), ["I"]);
     assert_eq!(with(|p| p.run_tag = 0), ["RUN_TAG"]);
-    assert_eq!(with(|p| p.late_fee_first = 65_536), ["LATE_FEE_FIRST"]);
-    assert_eq!(with(|p| p.late_fee_repeat = 65_536), ["LATE_FEE_REPEAT"]);
     assert_eq!(with(|p| p.accounts = u32::MAX), ["A", "N"]);
     // Of several the first in the order of the rules is named, and the size of the table comes last.
     let with_no_term = |change: fn(&mut Params)| {
@@ -1575,18 +1617,7 @@ fn at_version_4_every_other_parameter_is_judged_as_at_version_3() {
         named_in_refusal(bad)
     };
     assert_eq!(with_no_term(|p| p.run_tag = 0), ["RUN_TAG"]);
-    assert_eq!(
-        with_no_term(|p| p.late_fee_repeat = 65_536),
-        ["LATE_FEE_REPEAT"]
-    );
     assert_eq!(with_no_term(|p| p.accounts = u32::MAX), ["HOLD_DAYS"]);
-    // 260 is 4 in eight bits, 65,540 in sixteen. The version is judged first of all.
-    for rules_version in [0, 5, 260, 65_540, u32::MAX] {
-        for hold_days in [0, 7, 3_661] {
-            let bad = params(&SMALL, rules_version, hold_days);
-            assert_eq!(named_in_refusal(bad), ["rules_version"]);
-        }
-    }
 }
 
 // @spec NC-GYM-CARD-RULES-LIFE-005, NC-GYM-CARD-PROOF-1206

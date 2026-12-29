@@ -39,7 +39,7 @@ impl Plan {
     // @spec NC-GYM-CARD-RULES-WIRE-030, NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-PROOF-597
     // @spec NC-GYM-CARD-RULES-WIRE-141, NC-GYM-CARD-RULES-WIRE-142, NC-GYM-CARD-RULES-WIRE-144
     // @spec NC-GYM-CARD-RULES-LIFE-001, NC-GYM-CARD-RULES-LIFE-002, NC-GYM-CARD-RULES-LIFE-005
-    // @spec NC-GYM-CARD-PROOF-1205, NC-GYM-CARD-PROOF-1206
+    // @spec NC-GYM-CARD-PROOF-1065, NC-GYM-CARD-PROOF-1205, NC-GYM-CARD-PROOF-1206
     pub(crate) fn derive(params: &Params) -> Result<Plan, String> {
         if !(1..=4).contains(&params.rules_version) {
             return Err(format!(
