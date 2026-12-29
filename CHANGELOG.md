@@ -71,6 +71,11 @@ The first release: the reference implementation packaged as a library.
   - **API.** `CommitStats::truncated` is removed: drop any use of it, in struct literals and in
     patterns too. `CommitStats::created` is now also true when the commit replaced an existing
     file, not only when the target was absent.
+  - **`nanocrick-dst`.** In the first commit of a restarted run aim faults at `Point::TmpWritten`,
+    `TmpSynced`, `Renamed` or `DirSynced`. `PayloadPartial`, `HeaderWritten` and `Synced` do not
+    occur in it, and a trigger that names one there does not fire. The indices of `Trigger::Op`
+    shift from that commit on. `scenario::order_violations` reports a new kind of violation: a
+    commit in place that does not follow a completed commit to the other image in the same run.
   - An own `Storage` must let `rename` replace an existing file, in one step; a restart now relies
     on it.
 - `NC-CORE-RT-083` (tick handlers): the determinism contract now states explicitly that derived memory a handler keeps between calls (an index of slots, a spatial grid) must equal a rebuild from the table at the start of every call, and that a hint naming slots to re-read may only change when that memory is updated. No code change; `zoo/petri` relies on it.
