@@ -32,14 +32,15 @@ Commits, oldest first:
   - `model_tests.rs`: a first fee of 0 leaves the second missed due test with a first fee again, by rules-design 6.6;
   - `world-gen/fees.rs`: for the same reason the amounts (0, 2,900) give the stream of (0, 0);
   - `mutate/tests.rs`: the expected code of `unknown_kind` was still 5, not 6, at version 3.
-  The failing-tests commit `18786f6e` already holds the corrected expectations. `red-B-version-3.log` was made with the
-  uncorrected ones. So those three tests, in their present form, were not seen red against the base source.
+  The failing-tests commit `18786f6e` already holds the corrected expectations; `red-B-version-3.log` was made with the
+  uncorrected ones. `red-C-corrected-tests.log` shows the three corrected tests at `18786f6e`.
 - The pin was taken from the generator's own output. What supports it is the second telling of the same test: the file is
   compared with an independently written expected stream under the oracle's answers.
 - In `plants.log`, `every_command_over_a_directory_...` started the binary of plant 10 for every plant. It counts for none
   of plants 1 to 9 there. The end of the log has that test again for plants 2 and 10, each with its own binary.
 - While preparing that rerun my script wrote two plants into the worktree by mistake. They were removed with
-  `git checkout` before the whole leg started; the leg's log begins with head and `git status`.
+  `git checkout` before the whole leg started. `target/l3c-leg.log` begins with the head; the `git status` run right
+  after it printed nothing.
 
 ## What to attack
 

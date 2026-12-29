@@ -218,7 +218,8 @@ One defect at a time in a copy of the sources, then wire, settle, ops. Tests tha
     ops/overtaken::in_the_engine_every_partition_leaves_the_table_of_the_rules_and_ownership_holds
     ops/overtaken::long_streams_of_numbers_near_the_highest_leave_what_a_list_of_the_numbers_says
     ops/payments::in_the_engine_a_payment_reaches_its_ledger_slot_or_the_dead_letters_with_reason_11_and_never_egress
-21-late-payments-at-version-2 0
+21-late-payments-at-version-2 0 at a6496e70 and its fixes; the test was then widened (1f516f54) and the plant run again (ops alone):
+    ops/payments::a_number_below_payment_next_changes_nothing_whatever_its_amount_and_the_number_itself_is_taken
 22-marks-unwritten-at-close 7
     settle/fees::on_random_tables_version_3_adds_the_late_fee_to_the_step_of_version_2_and_writes_only_the_bytes_the_rules_name
     settle/overtaken::owed_numbers_survive_a_due_test_a_cycle_close_and_an_ignored_tick

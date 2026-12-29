@@ -68,3 +68,20 @@ New in `check`: V24, V25, the reserved bytes 58..60 and 42..44, the fee in V2 an
 WIRE-013, 143, ENGINE-RUN-144, 147, 201, 036, 037, 004, 113: a version 3 manifest is written, read and given its identity by the world lane
 (at this branch's base `Manifest` puts neither the payments lines nor the amounts of version 3 under the identity); the lines need a test at version 3 after the merge.
 STMT-063, 064, 075, 101, 103, 106 to 108: statement as text. INV lines: the checker.
+
+## Result at the head `1f516f54`
+
+- Whole leg (`leg.log`, 06:33 to 06:47, no suspend, clean tree): 2,637 passed, 0 failed, 17 ignored. Base: 2,531, 69, 17.
+- By name (`names.py`, `names.txt`): every test green at the base is green; the 69 red ones are green; 37 new names; none gone.
+- `git diff 17de83e3 HEAD` is empty for `crates`, `conformance`, `gym/card-year/fixtures`, `gym/card-year/oracle`, `gym/card-year/src/world`; no pinned value was edited.
+- Plants (`plants.txt`): 22 defects one at a time against `wire`, `settle`, `ops`. 21 caught at once; 21 (late payments taken at version 2)
+  went through, because only a window of 2^43 cents or more, which no stream reaches, shows it. The test of AUTH-051 now has such a window and catches it.
+- The first run of the tests against the code found four mistakes in tests: the hour range above, a missing row `payments_owed` in the table of
+  `tests/wire.rs` (three tests), and a leg turned into a payment out of turn in `tests/ops/overtaken.rs`. No mistake in the code was found that way but the two calls the source scans refuse (`121a99e0`).
+
+## Not verified
+
+- No comparison with the oracle at version 3; nothing runs `card-year run` at version 3 (no version 3 manifest on this branch).
+- Release build, the attack suites, `kill -9` at version 3.
+- The clippy or lint state of the branch was not looked at.
+- `red-step-B.log` was taken with the binaries of `151f079f`; its two source scans read later sources and say nothing about that commit.

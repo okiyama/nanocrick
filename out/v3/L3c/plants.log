@@ -236,3 +236,20 @@ test payment_numbers_exchanged_leaves_one_accepted_payment_directly_below_the_hi
 test one_request_over_equal_streams_of_versions_2_and_3_gives_one_file ... FAILED
 test result: FAILED. 7 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.48s
 2026-12-29T05:32:21-05:00
+
+# the command test again, each plant with its own card-year binary (in the runs above every plant's
+# every_command_over_a_directory... started the binary of plant 10); 2026-12-29T06:47:10-05:00
+## plant 2
+test fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file ... FAILED
+thread 'fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file' (2496307) panicked at gym/card-year/tests/world-params/fees.rs:390:17:
+assertion `left == right` failed: run --dir {} with the lines of version 2, a run before: false: Output { status: ExitStatus(unix_wait_status(0, "exit status: 0")), stdout: "identity   3cfd62571826cdba6649c89f99329c1db371d9cd11108158b18c88aec3b998a1\nstream   
+  left: Some(0)
+ right: Some(65)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 117 filtered out; finished in 0.10s
+## plant 10
+test fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file ... FAILED
+thread 'fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file' (2496340) panicked at gym/card-year/tests/world-params/fees.rs:390:17:
+assertion `left == right` failed: run --dir {} with the lines of version 1, a run before: false: Output { status: ExitStatus(unix_wait_status(0, "exit status: 0")), stdout: "identity   4395778c7047735742c5aad679df04a33eed34b999e9a196ee391ccb7a1a448c\nstream   
+  left: Some(0)
+ right: Some(65)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 117 filtered out; finished in 0.05s
