@@ -1122,7 +1122,7 @@ The *default fee amounts* are `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100
 
 ## 8. The expiry of an approval (rules version 4)
 
-An *expiry stream* is the stream of one of the examples L1 to L30 and X1 of `../rules/approval-life-examples.md`; `proof-design.md` §9.5 calls it an expiry case. A line of this file about rules version 3 or higher holds for these streams too.
+An *expiry stream* is the stream of one of the examples L1 to L32 and X1 of `../rules/approval-life-examples.md`; `proof-design.md` §9.5 calls it an expiry case. A line of this file about rules version 3 or higher holds for these streams too.
 
 ### Commands and texts
 
@@ -1143,14 +1143,15 @@ An *expiry stream* is the stream of one of the examples L1 to L30 and X1 of `../
 - [ ] **NC-GYM-CARD-PROOF-1202** — When an image that the table of planted expiries in `proof-design.md` §9.5 names is given the planted values there, with `LEDGER.confirmed_holds` and `AUTH.open_to_buy` moved to match a hold that is planted or taken away, and is checked outside a run directory, with the earlier image that the table names or, where it names none, without one, a test shall require for each row that the invariant checker reports the invariant of that row and no other.
 - [ ] **NC-GYM-CARD-PROOF-1203** — When `card-year attack invariants` runs, it shall evaluate the invariants at every barrier of `expiry` and `hostile-expiry`, at every scale, and where the scale is `release` or `long` also at every barrier of `hostile-expiry-clearing_after_expiry`.
 - [ ] **NC-GYM-CARD-PROOF-1204** — When `card-year attack oracle` runs an expiry stream of `proof-design.md` §9.5, it shall require that the invariant checker reports no violation at any barrier of the run.
-- [ ] **NC-GYM-CARD-PROOF-1233** — When the images of the example L1 of `approval-life-examples.md` are changed as if the hold had expired at the step of 2028-01-08T10:00Z, or those of L4 as if the hold had expired before its clearing was posted, a test shall require, for each of the two, that the invariant checker reports no violation and that `card-year compare` reports a difference in slot 7.
+- [ ] **NC-GYM-CARD-PROOF-1233** — When the images of an expiry stream are given the planted values that a row of the table of unnoticed expiries in `proof-design.md` §8 names, with `LEDGER.confirmed_holds` and `AUTH.open_to_buy` moved to match a hold that is planted, a test shall require, for each row, that the invariant checker reports no violation at any barrier and that `card-year compare` reports a difference in each slot that the row names.
+- [ ] **NC-GYM-CARD-PROOF-1236** — When `card-year attack oracle` runs the example L31 of `approval-life-examples.md`, it shall require of the pipeline and of the oracle, each by itself, that at the barrier of 2028-01-09T12:00Z the slots 7 and 8 both hold `state` 4 (`EXPIRED`) and `settled_s` 820,800.
 
 ### The oracle and the expiry cases
 
 - [ ] **NC-GYM-CARD-PROOF-1205** — If `Model::new` of `nc-gym-card-oracle` is given a `rules_version` of 4 or higher and a `hold_days` outside `1 ..= 3,660`, then it shall return an error that names the run parameter `HOLD_DAYS`.
 - [ ] **NC-GYM-CARD-PROOF-1206** — Where `rules_version` is 1, 2 or 3, two models of `nc-gym-card-oracle` that differ only in `hold_days`, 0 and values above 3,660 included, shall both be created and give equal outcomes and equal slots for the same records.
 - [ ] **NC-GYM-CARD-PROOF-1234** — Where the rules version of the manifest is 4 or higher, when `card-year compare` runs, it shall give the model as `hold_days` the value of the manifest's line `hold_days`.
-- [ ] **NC-GYM-CARD-PROOF-1207** — When `card-year attack oracle` runs, at every scale, it shall run the 31 expiry streams that `proof-design.md` §9.5 lists, those of the examples L1 to L30 and X1 of `approval-life-examples.md`, and fail when it ran another number of them.
+- [ ] **NC-GYM-CARD-PROOF-1207** — When `card-year attack oracle` runs, at every scale, it shall run the 33 expiry streams that `proof-design.md` §9.5 lists, those of the examples L1 to L32 and X1 of `approval-life-examples.md`, and fail when it ran another number of them.
 - [ ] **NC-GYM-CARD-PROOF-1208** — When `card-year attack oracle` runs an expiry stream of `proof-design.md` §9.5, it shall run it through `card-year run` and through the oracle and require equal sinks and, at every barrier, equal slots.
 - [ ] **NC-GYM-CARD-PROOF-1209** — When `card-year attack oracle` runs an expiry stream of `proof-design.md` §9.5, it shall require of the pipeline's images alone every slot value that `approval-life-examples.md` states for the example and that stands in an image at a barrier of the stream, at the barriers that `proof-design.md` §9.4 gives for a value stated after a TICK, for a statement and for the end of a run.
 - [ ] **NC-GYM-CARD-PROOF-1210** — When `card-year attack oracle` runs an expiry stream of `proof-design.md` §9.5, it shall require of the oracle's tables alone the slot values that NC-GYM-CARD-PROOF-1209 requires of the pipeline's images.

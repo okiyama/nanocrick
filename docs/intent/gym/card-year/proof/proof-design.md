@@ -981,7 +981,18 @@ Nor does any invariant see a payment credited after the cycle close of its step 
 
 A wrong past-due mark is seen, but not in every image by itself. V20 is exact at the barrier whose last settlement step ended the due day. At a later barrier, once a late payment has reached the minimum, one table fits both a mark and none, and V23, which compares two barriers, finds a mark that was lost. From version 3 on V25 finds it in the one table as well, unless the late fee was 0 or was lost with the mark.
 
-Some wrong expiries pass V1 to V30; `../rules/approval-life-design.md` §6 lists them. Two of them move the expiry itself: one to a step that ends no day, once the term is over, and one to before the step posts. A test plants both, L1 with the expiry at 8 January 10:00 and L4 with the clearing flagged as late, and requires silence from the checker and a report from the comparison (`NC-GYM-CARD-PROOF-1233`).
+Some wrong expiries pass V1 to V30; `../rules/approval-life-design.md` §6 lists them. A test plants the *unnoticed expiries* of this table and requires silence from the checker at every barrier and a report from the comparison (`NC-GYM-CARD-PROOF-1233`):
+
+| Example | Planted at the barriers | Right | Planted | The wrong rule behind it |
+|---|---|---|---|---|
+| L1 | from 9 January on | slot 7: `settled_s` 777,600 | 727,200, the second of 8 January 10:00 | a hold ends at a step that closes no day, or `settled_s` is the end of the term |
+| L4 | from 9 January on | slot 7: `CLEARED`, `flags` 0 | `EXPIRED`, `flags` 4 | expiries are looked for before the step posts |
+| L31 | 9 January 12:00 alone | slots 7 and 8: `EXPIRED`, `hold` 0, `settled_s` 820,800 | `OPEN`, `hold` 30,000 and 10,000, `settled_s` 208,800 | the end of the closed day decides |
+| L31 | 9 January 12:00 alone | slot 8: `EXPIRED`, `hold` 0, `settled_s` 820,800 | `OPEN`, `hold` 10,000, `settled_s` 208,800 | a step ends one hold of an account |
+| L10 | from 11 January on | slot 7: `settled_s` 882,000 | 864,000 | `settled_s` is the midnight before the step |
+| L5 | from 10 January on | slot 7: `settled_s` 781,200 | 777,600 | a late clearing leaves `settled_s` |
+| L7 | from 10 January on | slot 7: `flags` 6 | 4 | a late clearing has no `OVER_CLEARED` |
+| L5 | 10 January alone | slot 3: `cycle_purchase_count` 1 | 0 | a late clearing is not counted |
 
 - `card-year run --check-invariants` checks each image when its commit closes, reading it back from disk, so what is checked is what was committed and not the live table. For V18 the earlier image is the one checked before in the same process. The first check of a process has none in memory and takes the latest earlier one the directory holds, as `card-year check` does, so the step from the epoch a life resumed from to the first it commits is judged like any other. When that image is of another run, `run` ends with `CARD-E-IMAGE-FOREIGN` (65). A violation is recorded, the run continues, and `run` exits 1 at its end with the first violating epoch. The line `skipped` names the invariants that were evaluated at fewer epochs than were checked: V18, and at rules version 4 V29 and V30 (`NC-GYM-CARD-PROOF-1200`), when the first epoch of the stream is among them, which has no earlier one, V14 to V16 when a barrier is not clean, and over a stream that is not well formed the three checks that need one, with 0. The line `checked` gives how many of the `E` epochs were checked. When that is fewer than `E`, as over a directory whose run was resumed or already finished, `run` exits 2 and the line says so. In a kill run the epochs checked by all lives count together: each life reports the epochs whose invariants it checked, and what it skipped at each, on standard error, in lines the parent parses.
 - `card-year check` does the same for a run directory, or for an exported or kept image.
@@ -1273,11 +1284,11 @@ For V24 the test takes the image of F2 at the barrier of 2 September and gives S
 
 ### 9.5 Expiry
 
-**Expiry cases.** The worked examples L1 to L30 and X1 of `../rules/approval-life-examples.md` are cases of `attack oracle`, at every scale. Each example is one stream, so the suite has **31 expiry streams**, and it fails when it ran another number (`NC-GYM-CARD-PROOF-1207`). L21 runs at rules version 3, all others at version 4. X2 has no stream: its rows are given to `RunConstants::new` of the pipeline and to `Model::new` of the oracle, and each has to accept and to refuse what the row says (`NC-GYM-CARD-PROOF-1212`).
+**Expiry cases.** The worked examples L1 to L32 and X1 of `../rules/approval-life-examples.md` are cases of `attack oracle`, at every scale. Each example is one stream, so the suite has **33 expiry streams**, and it fails when it ran another number (`NC-GYM-CARD-PROOF-1207`). L21 runs at rules version 3, all others at version 4. X2 has no stream: its rows are given to `RunConstants::new` of the pipeline and to `Model::new` of the oracle, and each has to accept and to refuse what the row says (`NC-GYM-CARD-PROOF-1212`).
 
-- **Streams.** The attack writes each stream itself, as for the fee cases of §9.4, with a manifest of kind `edited` that states the example's `hold_days` and an `uncleared_permille` of 0. L9, L10, L23 and L30 have fewer CHECKPOINTs than days, so `run` takes its expected counts from the oracle (§2.2).
+- **Streams.** The attack writes each stream itself, as for the fee cases of §9.4, with a manifest of kind `edited` that states the example's `hold_days` and an `uncleared_permille` of 0. L9, L10, L23 and L30 have fewer CHECKPOINTs than days, and L31 has one at noon in the place of one at midnight, so `run` takes its expected counts from the oracle (§2.2).
 - **Pipeline and oracle.** `card-year run` and the oracle must agree on both sinks and, at every barrier, on every slot (`NC-GYM-CARD-PROOF-1208`). No invariant may be violated at any barrier (`NC-GYM-CARD-PROOF-1204`).
-- **The stated values.** The pipeline (`NC-GYM-CARD-PROOF-1209`) and the oracle (`NC-GYM-CARD-PROOF-1210`) are each held by themselves to every slot value that the example states and that stands in an image at a barrier of its stream. Which barrier a value belongs to is decided as in §9.4, and the attack holds the values as constants, taken from neither program. A value that only stands between two barriers, such as the hold of L25 at 8 January 10:00, is held by the unit tests of settlement (`../engine/engine-design.md` §4).
+- **The stated values.** The pipeline (`NC-GYM-CARD-PROOF-1209`) and the oracle (`NC-GYM-CARD-PROOF-1210`) are each held by themselves to every slot value that the example states and that stands in an image at a barrier of its stream. Which barrier a value belongs to is decided as in §9.4, and the attack holds the values as constants, taken from neither program. A value that only stands between two barriers, such as the hold of L25 at 8 January 10:00, is held by the unit tests of settlement (`../engine/engine-design.md` §4). L31 is the one stream that tells the second of the step from the end of the closed day, so its values are asked for by a line of their own (`NC-GYM-CARD-PROOF-1236`).
 - **Restarts.** Each stream is also stopped by `card-year life --stop-at-epoch` after the commit of its fifth epoch, L30 after that of its second, and finished by `card-year run`. Sinks, digest and the tables at every later barrier must be those of the uninterrupted run (`NC-GYM-CARD-PROOF-1213`). For L26 this is the stop that the example describes. The process that ends the hold has then seen neither the request nor the step that confirmed it.
 
 **Versions 3 and 4.** As long as nothing expires, the two versions give one table (`NC-GYM-CARD-RULES-LIFE-006`). The suite runs the records of L1 and those of fee case F0 (§9.4) at version 3 and at version 4 with a term of 3,660 days. Pipeline and oracle each have to give equal tables and sinks, but for `WORLD.run_tag` in the pipeline's (`NC-GYM-CARD-PROOF-1214`). `compare` gives the model the term that the manifest states (`NC-GYM-CARD-PROOF-1234`).
@@ -1450,6 +1461,12 @@ The expiry has these mutants, made in settlement (`NC-GYM-CARD-PROOF-1231`). "L"
 | A hold expires at any step once its term is over | L25 |
 | The term is a constant of 7 days | L20 |
 | The step looks for expiries before it posts | L4 |
+| The term is compared with the end of the last closed day | L31 |
+| A step ends one hold of an account and leaves the others | L31 |
+| The look stops at the account's first hold that is still within its term | L32 |
+| An expiry writes the midnight before the step into `settled_s` | L10 |
+| A clearing after the expiry leaves `settled_s` | L5 |
+| A clearing after the expiry is left out of `cycle_purchase_count` | L5 |
 | The step looks only at approvals that a record or the confirm rule has named | L1 |
 | An expiry leaves `settled_s` as it was | L1 |
 | An expiry leaves `LEDGER.confirmed_holds` as it was | L1 |
@@ -1722,7 +1739,9 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | The expiry under storage faults, lost writes, failed calls, exhaustive kills, the engine attacks and kills from outside | `sim`, `power`, `errors`, `barriers`, `engine` and `external` run no version-4 stream, and `matrix` and `determinism` run one from the scale `release` on, so none in the merge gate. A commit does not look at what a slot means, but these suites do not show it for an expired approval |
 | — | `Settlement` allocates no heap memory while it looks for holds at their end | **Not attacked**. The streams of §11.4 have rules version 1 or 2 |
 | — | The cost of looking at every approval once a day, over a full-size year | **Not measured**. `expiry` is small, and `year` is a version-2 stream |
-| — | The invariants notice an expiry at a step that ends no day, or one made before the step posted | **False**, shown by the test of §8. The comparison with the oracle finds both, and the cases L4 and L25 state the values |
+| — | The invariants notice every wrong expiry | **False**, shown by the test of §8 for eight kinds: a hold that ends at a step that closes no day, an expiry before the posting, the end of the closed day in the place of the step's second, one hold per account and step at a step off midnight, a wrong `settled_s` at the expiry and at a late clearing, and a late clearing without `OVER_CLEARED` or without its count. The comparison with the oracle finds each, and the expiry cases state the values |
+| — | A generated stream has a step off midnight that closes a day | **Not claimed**. `expiry` has a TICK at every midnight, and `hostile-expiry` loses one only where a mutation damages or drops it. That the second of the step decides, and that one such step ends several holds of an account, is attacked by L31 alone |
+| — | A look for expiries that remembers a bounded number of holds is found | **Not attacked**. No version-4 stream has more than 24 × 256 approvals |
 | — | A well-formed stream shows anything about a clearing after an expiry | **False**: the world leaf refuses a term shorter than the longest lag. Only mutated streams and streams written by hand hold one |
 | — | The term agrees with the rules of a card network | Not claimed. It is a house rule (`../rules/approval-life-design.md` §8) |
 | — | The year-to-date total on every statement line | Attacked only where §10.3 of the rules leaf states a total. No slot holds it, so neither the oracle nor an invariant judges it elsewhere |

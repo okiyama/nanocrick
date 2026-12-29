@@ -104,13 +104,19 @@ Without V30, a program that renews the term again and again satisfies the others
 
 A checker needs `HOLD_DAYS` beside the other run parameters. In a run with `R <= 3` it neither evaluates nor names V26 to V30. A checker without an earlier table evaluates neither V29 nor V30.
 
-**What they do not show.** Some wrong programs satisfy all of them. The comparison with the oracle finds these, and the examples named state the right values:
+**What they do not show.** Some wrong programs satisfy all of them, in every run or in most. The comparison with the oracle finds these, and the examples named state the right values:
 
-- one that lets a hold expire at a step that closes no day, once its term is over (L1, L25);
-- one that looks for expiries before it posts (L4, L6, L9);
-- one that writes the second at which the term ended into `settled_s` instead of that of the step (L1, L3);
-- one that posts a late clearing without setting `settled_s` (L5, L25);
-- one that posts a late clearing above the approval without `OVER_CLEARED` (L7, L27). V11 says what the flag implies, not when it has to be set.
+| Wrong program | Examples |
+|---|---|
+| A hold ends at a step that closes no day, once its term is over | L1, L25 |
+| The term is compared with the end of the last closed day and not with the second of the step | L31 alone |
+| Expiries are looked for before the step posts | L4, L6, L9 |
+| An expiry writes the second at which the term ended into `settled_s` | L1, L3 |
+| An expiry writes the midnight before the step into `settled_s`. V29 sees it only where that midnight lies before the end of the term | L10, L31 |
+| A step ends one hold of an account and leaves the others. V26 sees it only where the step stands at midnight or a day is closed in between | L31 |
+| A late clearing leaves `settled_s` | L5, L25 |
+| A late clearing above the approval has no `OVER_CLEARED`. V11 says what the flag implies, not when it has to be set | L7, L27 |
+| A late clearing is left out of `cycle_purchase_count`, or an expiry is counted there. No invariant reads the counts of purchases, at any version | L5, L1 |
 
 For a stream in which every clearing stands after both legs of the approved request it names, for no more than its amount, and before any TICK that expires its approval, no approval has a flag set at any barrier. A well-formed stream (`rules-design.md` §9) is such a stream.
 

@@ -1,6 +1,6 @@
 # rules — Worked Examples of an Approval's Expiry
 
-Specs: `approval-life-specs.md`. Design: `approval-life-design.md`. L1 to L30 are runs in which a hold reaches the end of its term, is cleared around it, or does neither. X1 and X2 are refusals. Every value follows from the requirement lines; no example adds a rule.
+Specs: `approval-life-specs.md`. Design: `approval-life-design.md`. L1 to L32 are runs in which a hold reaches the end of its term, is cleared around it, or does neither. X1 and X2 are refusals. Every value follows from the requirement lines; no example adds a rule.
 
 **The run of every example**, unless its line "Run" says otherwise:
 
@@ -514,6 +514,50 @@ Run: `R = 4`, `HOLD_DAYS = 3,660`, `DAYS = 3,660`. The only TICKs are those of 1
 | 8 Jan 2038 00:00 | 247 | 4 `EXPIRED` | 1 | 0 | 0 | 0 | 316,310,400 | 0 | 0 | 0 | 0 | 50,000 |
 
 The request stands in the window before the range and is confirmed by the TICK at `START_NS`. Its term of 316,224,000 seconds ends with the last TICK of the longest range a run can have. No later request can see the end of such a term.
+
+## L31: the step that closes a day stands at noon
+
+Run: `R = 4`. No TICK after 8 Jan 23:00 and before 9 Jan 12:00. The TICK of 9 Jan 12:00 has a CHECKPOINT after it.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 2 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 7, 30,000 | approved, emitted |
+| 2 Jan 09:40 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 8, 10,000 | approved, emitted |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 Jan 10:00 | 7 | 1 `OPEN` | 1 | 30,000 | 0 | 0 | 208,800 | 0 | 40,000 | 0 | 0 | 10,000 |
+| 2 Jan 10:00 | 8 | 1 `OPEN` | 1 | 10,000 | 0 | 0 | 208,800 | 0 | 40,000 | 0 | 0 | 10,000 |
+| 8 Jan 23:00 | 7 | 1 `OPEN` | 1 | 30,000 | 0 | 0 | 208,800 | 0 | 40,000 | 0 | 0 | 10,000 |
+| 8 Jan 23:00 | 8 | 1 `OPEN` | 1 | 10,000 | 0 | 0 | 208,800 | 0 | 40,000 | 0 | 0 | 10,000 |
+| 9 Jan 12:00 | 7 | 4 `EXPIRED` | 1 | 0 | 0 | 0 | 820,800 | 0 | 0 | 0 | 0 | 50,000 |
+| 9 Jan 12:00 | 8 | 4 `EXPIRED` | 1 | 0 | 0 | 0 | 820,800 | 0 | 0 | 0 | 0 | 50,000 |
+
+Both terms end at 9 Jan 10:00, second 813,600. The step of 12:00 stands two hours after that and closes 8 January. That day ended at second 777,600, ten hours before the terms did. What counts is the second of the step, so both holds end here, both in the same step, and both carry its second and not that of midnight.
+
+## L32: the later request number ends first
+
+Run: `R = 4`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE` alone: slot 7, 10,000 | approved, emitted |
+| 1 Jan 09:40 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 8, 20,000 | approved, emitted |
+| 3 Jan 09:30 | `AUTH_RECORD` alone: slot 7, 10,000 | dropped |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 Jan 10:00 | 7 | 0 `PENDING` | 1 | 0 | 0 | 0 | 0 | 0 | 20,000 | 0 | 0 | 30,000 |
+| 1 Jan 10:00 | 8 | 1 `OPEN` | 1 | 20,000 | 0 | 0 | 122,400 | 0 | 20,000 | 0 | 0 | 30,000 |
+| 3 Jan 10:00 | 7 | 1 `OPEN` | 1 | 10,000 | 0 | 0 | 295,200 | 0 | 30,000 | 0 | 0 | 20,000 |
+| 9 Jan 00:00 | 7 | 1 `OPEN` | 1 | 10,000 | 0 | 0 | 295,200 | 0 | 10,000 | 0 | 0 | 40,000 |
+| 9 Jan 00:00 | 8 | 4 `EXPIRED` | 1 | 0 | 0 | 0 | 777,600 | 0 | 10,000 | 0 | 0 | 40,000 |
+| 10 Jan 00:00 | 7 | 1 `OPEN` | 1 | 10,000 | 0 | 0 | 295,200 | 0 | 10,000 | 0 | 0 | 40,000 |
+| 11 Jan 00:00 | 7 | 4 `EXPIRED` | 1 | 0 | 0 | 0 | 950,400 | 0 | 0 | 0 | 0 | 50,000 |
+
+`WORLD.recon_breaks` is 1 at the end of the run.
+
+Request numbers do not order the terms. A step that stops at the account's first hold still within its term misses the second one on 9 January.
 
 ## X1: no new record
 
