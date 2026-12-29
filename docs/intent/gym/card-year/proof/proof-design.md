@@ -403,11 +403,11 @@ Version-2 streams have no goldens. The oracle judges them at every barrier, and 
 | `external` | `hostile`, `dense`, the same at every scale; not part of `all` | — | — |
 | `mutants` | — | — | the workspace |
 
-**Version-3 streams in the suites.** They join where the late fee can go wrong in a way that no stream of version 2 shows:
+**Version-3 streams in the suites.** They join where the late fee or an owed payment number can go wrong in a way that no stream of version 2 shows:
 
 | Suite | `fast` | `release` adds |
 |---|---|---|
-| `oracle` | `fees`, `hostile-fees`, every barrier; the fee cases, `calendar-fees` and the comparisons of versions 2 and 3 (§9.4) | — |
+| `oracle` | `fees`, `hostile-fees`, every barrier; the fee cases, the cases of overtaken payments, `calendar-fees` and the comparisons of versions 2 and 3 (§9.4) | — |
 | `invariants` | `fees`, `hostile-fees` | — |
 | `kills` | the stream of fee case F0: the fixed plans and `F0-aimed` (§9.4) | — |
 | `matrix` | — | `fees` in full |
@@ -1144,7 +1144,7 @@ A cycle day of 1 to 5 has its due day in the month of the cut, and all four lie 
 
 ### 9.4 Late fees
 
-**Fee cases.** The worked examples F0 to F21 of `../rules/rules-design.md` §10.3 are cases of `attack oracle`, at every scale. That section gives each its records, run parameters and values, and a case adds nothing to it. F1 continues the run of F0, so the two are one stream. Every variant the section describes is a case too: both ranges of F10, F7 without its payment, and F9 with the payment stamped 25 January 00:00:00. That makes 24 streams. With the two of `wide-minimum` and `wide-amount` below the suite has **26 fee streams**, and it fails when it ran another number.
+**Fee cases.** The worked examples F0 to F22 of `../rules/rules-design.md` §10.3 are cases of `attack oracle`, at every scale. That section gives each its records, run parameters and values, and a case adds nothing to it. F1 continues the run of F0, so the two are one stream. Every variant the section describes is a case too: both ranges of F10, F7 without its payment, F9 with the payment stamped 25 January 00:00:00, and F22 with both amounts 0. That makes 26 streams. With the two of `wide-minimum` and `wide-amount` below the suite has **28 fee streams**, and it fails when it ran another number.
 
 - **Streams.** The attack writes each stream itself, as for the payment cases of §9.3, with a manifest of kind `edited` that states the case's two fee amounts. F12, F13, F17 and F18 have fewer CHECKPOINTs than days, so `run` takes its expected counts from the oracle (§2.2).
 - **Pipeline and oracle.** `card-year run` and the oracle must agree on both sinks and, at every barrier, on every slot. No invariant may be violated at any barrier.
@@ -1156,6 +1156,8 @@ A cycle day of 1 to 5 has its due day in the month of the cut, and all four lie 
 
   A value that exists only between two barriers, such as `open_to_buy` while a hold stands, is not judged here: no image has it. The unit tests of settlement hold those (`../engine/engine-design.md` §4).
 - **The year-to-date totals** are in no slot, so no comparison of tables sees them. Where §10.3 states one, the line that `card-year report statements` prints for that statement must show it. For F16, the case with two accounts, it must show 3,000 on S1 of account 0 and 0 on S1 of account 1: a total belongs to one account.
+
+- **The possible late fee** is on the line of every statement and in no slot either. For F0 and both streams of F22, §10.3 writes out lines, whole or by their ends; those that `card-year report statements` prints must agree with them.
 
 **`wide-minimum` and `wide-amount`.** In the cases above no minimum and no amount needs more than 14 bits, while `late_fee` is a `u16` and `minimum_due` a `u32`. These two cases have the records of F16 without its payment, 60 days, credit limits of 20,000,000, a purchase of 9,997,000 on account 0 and one of 6,553,600 on account 1. `wide-minimum` has the default fee amounts, `wide-amount` has 65,535 for both:
 
@@ -1176,6 +1178,10 @@ The low 16 bits of 65,536 are 0, so a program that caps with them charges accoun
 | the second | 1,000 + 2,500 = 3,500 | 3,500: the repeat amount, capped |
 | the third | 1,010 + 3,500 = 4,510 | 4,100 |
 | the fourth, for a cycle day of 1 to 5 only | 1,026 + 4,100 = 5,126 | 4,100, still on the ledger at the end |
+
+**Overtaken payments.** The worked examples T1 to T12 of `../rules/rules-design.md` §10.4 are cases of `attack oracle` as well, at every scale: with the two forms of T3, T6 and T9 **15 streams**, and the suite fails when it ran another number. T12 has the payments of P11 (§9.3) under version 3. All that is said above of the streams, of pipeline and oracle and of the stated values holds for them too. §10.4 states many values for the moment between two payments; at a barrier only those can be seen that still stand there, and unit tests of `card.network` hold the others. T8 has its barrier between the two payments, so its image of epoch 11 holds a sum and an owed number together.
+
+Each of the 15 streams is also stopped after the commit of 11 January, which is epoch 11, by `card-year life --stop-at-epoch`, and finished by `card-year run`; sinks, tables at every later barrier and digest must be those of the uninterrupted run. In T7 and T8 the owed number is then known from the image alone.
 
 **Versions 2 and 3.** As long as each account's payment numbers come in order with none left out, the two versions agree without a missed minimum (`NC-GYM-CARD-RULES-WIRE-145`), and so they do when both fee amounts are 0 (`NC-GYM-CARD-RULES-WIRE-146`). A stream with an overtaken payment or a number left out is not compared across the two. The suite runs the records of F8 at both versions, and those of P0 (§9.3) at version 2 and at version 3 with both amounts 0. Pipeline and oracle each have to give equal tables and sinks, but for `WORLD.run_tag` in the pipeline's, as in §9.3.
 
@@ -1202,6 +1208,9 @@ The stream is one of the streams of `attack kills`, so the run of explicit plans
 | Equality of versions 2 and 3 | P0 at version 3 with the default amounts |
 | `F0-aimed` | the mutant that remembers; a last LEDGER slot with only `cycle_late_fee` wrong, and one with only `posted_balance` wrong, which is what that mutant leaves; a killed run with another egress |
 | No invariant violated in a fee case | an image of F0 with a fee one cent higher |
+| The stated values of a case of overtaken payments | each stated value in turn, changed by one in the values read; `payments_owed` with each of its five bits turned over |
+| The lines with the possible late fee | a printed line that names the lesser of the two amounts, and one without the words `late fee up to` |
+| V22 on `payments_owed` | an image of `hostile-fees` with one of the five bits turned over, for each of the five; one in which a payment taken out of turn is missing from the balance and its bit is still set |
 | `matrix` and `determinism` over `fees` | an output of `fees` with one `late_fee` changed |
 
 A single changed field violates several invariants at once and says little about V24 and V25. So a test also writes into images what a wrong program would have left, with every sum right: `cycle_late_fee` of the account is replaced, and `posted_balance` and `open_to_buy` move by the difference. Each image is judged without an earlier one. The days are those of 2028. The checker must report V25 and nothing else:
@@ -1321,6 +1330,25 @@ The late fee has these mutants, made in settlement but for the three of the repo
 | The report adds up the fees of all accounts | F16 |
 | The cap is read from the low 16 bits of the minimum | `wide-minimum` |
 | A fee amount is read as a signed 16-bit number | `wide-amount` |
+
+Payments out of turn have these mutants, made in `card.network`, but for the first two, which are made in settlement, and the last two, which are made in the report. "T" names a case of §9.4 on overtaken payments:
+
+| Mutant | Caught by |
+|---|---|
+| The step credits all 48 bits, so an owed number becomes money | T7 |
+| The step clears the owed numbers with the window | T7 |
+| The reach is four numbers | T2 |
+| The number one below the five is taken as well | T2 |
+| A payment taken out of turn leaves its bit set, so a repeat is credited again | T10 |
+| A payment taken out of turn lowers `payment_next` to its own number | T1 |
+| Owed numbers do not move when a payment is taken | T4 |
+| Owed numbers are forgotten when a payment is taken in turn | T5 |
+| The numbers just passed over are not marked | T1 |
+| The number that was the highest is marked as owed | T5 |
+| The operator writes the owed numbers to the slot and decides from a copy in its own memory | T8, stopped and resumed. T8 without a stop is run on it as well and is expected to pass |
+| A payment is taken out of turn at `R = 2` | P11 |
+| The report names the first amount as the possible late fee | F0 |
+| The report names the repeat amount as the possible late fee | F22 |
 
 **Each mutant is built from nothing.** Cargo decides by file times whether a build is current. Where the wall clock of a machine steps back, a source just written can be older than the last build, and the program of the last mutant would answer for this one: a mutant that no test notices could be listed as killed. So the runner removes the copy's target directory, whole, after it has applied a mutant and again after it has put the source back. It relies on nothing inside that directory, because how Cargo arranges its intermediate output is internal to Cargo and differs between its releases. Every call of Cargo gets the directory `target` of the copy both as its target directory (`CARGO_TARGET_DIR`) and as the directory for intermediate output (`CARGO_BUILD_BUILD_DIR`), and these variables take precedence over Cargo's configuration files. So no setting of the user can keep a build where the removal does not reach it, and no mutant's program stays behind in the user's own build. A removal that fails is an error like any other: the mutant just applied is broken, and when it fails after the source was put back, so are the mutants that remain. The price is one debug build of the dependency tree for each mutant.
 
@@ -1467,8 +1495,8 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | R5 | Money is conserved, per account, at every barrier, payments included | §8, §9 |
 | R7 | Every approval ends in at most one final state and never leaves it, for the message kinds the rules define | V18 in §8, §9 over `hostile` |
 | R8, in part | A payment is credited exactly once, by the step that ends its window; each statement asks for the minimum of the rules leaf; an account is marked past due exactly when the credits have not reached that minimum by the step that closes the due day | §9 over `payments` and `hostile-payments`; the cases and `calendar` of §9.3, for every cycle day and each branch of the minimum but its upper bound; V19 to V23 in §8; kills over both streams in §5 |
-| R8, in part | At rules version 3 each missed minimum costs one late fee, of the first or the repeat amount and never above that minimum, posted by the step that closes the due day and shown on the statement of its cycle with the total of the calendar year | the fee cases and `calendar-fees` of §9.4, `fees` and `hostile-fees` in §9; V24 and V25 in §8; `F0-aimed` in §5 |
-| R8, in part | At rules version 3 a payment that arrives after a higher number is credited once, by the step that ends its own window, when its number is at most five below the highest | `hostile-fees` in §9 and V22 over it in §8 |
+| R8, in part | At rules version 3 each missed minimum costs one late fee, of the first or the repeat amount and never above that minimum, posted by the step that closes the due day and shown on the statement of its cycle with the total of the calendar year and the most that a late payment can cost | the fee cases and `calendar-fees` of §9.4, `fees` and `hostile-fees` in §9; V24 and V25 in §8; `F0-aimed` in §5 |
+| R8, in part | At rules version 3 a payment that arrives after a higher number is credited once, by the step that ends its own window, when its number is at most five below the highest | the cases T1 to T12 of §9.4, stopped and resumed as well; `hostile-fees` in §9 and V22 over it in §8 |
 | R9 | One seed gives one output | §11.1 |
 | R10 | A malformed record of the kinds the mutations produce reaches the dead letters with the right reason, in order, without a crash | §9 over `hostile`, N3, N9 |
 | R11 | Year rollover, 29 February, and more than one statement per account | `calendar` in §9.3 and `payments` in §3 at every scale; at the scale `long` only, `year` against the oracle at every barrier, for three seeds (§9.2), and `year` under kills, with the last barrier compared |

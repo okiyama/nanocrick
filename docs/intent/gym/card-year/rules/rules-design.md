@@ -838,6 +838,22 @@ The fee charged on 25 December 2028 counts for 2029, because S3 closes in 2029. 
 
 S3 is due on 21,573 (24 January 2029). The TICK at 25 Jan 2029 00:00 tests it with the current cycle 4: S1 is one of the statements 0 to 3 and has a fee, so the repeat amount applies: `cycle_late_fee` 4,100, `posted_balance` 587,100. A program that looks back only over statements that close in the same calendar year finds no fee and charges 3,000.
 
+**F22, the late fee that a statement names.** `DAYS = 60`, `LATE_FEE_FIRST = 4,100`, `LATE_FEE_REPEAT = 3,000`, purchase 600,000, no payment. The TICK at 25 Jan 00:00 charges 4,100. S1 has `late_fee` 4,100, `new_balance` 604,100 and `minimum_due` 10,141. The TICK at 25 Feb 00:00 charges the repeat amount: `cycle_late_fee` 3,000, `posted_balance` 607,100. In the card year's text form (`../proof/proof-design.md` §2) the two statements are these lines, whose last amount is the greater of the two amounts and not the one that comes next:
+
+```
+statement account 0 cycle 0 closed 2028-01-01 due 2028-01-24 previous 0 purchases 600000 in 1 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, fees this year 0, late fee up to 4100
+statement account 0 cycle 1 closed 2028-02-01 due 2028-02-24 previous 600000 purchases 0 in 0 postings, new balance 604100, payments 0, minimum due 10141, late fee 4100, fees this year 4100, late fee up to 4100 PAST_DUE
+```
+
+With both amounts 0 and everything else the same, no fee is charged, S1 has `late_fee` 0, `new_balance` 600,000, `minimum_due` 6,000 and `flags` 1, and the lines are:
+
+```
+statement account 0 cycle 0 closed 2028-01-01 due 2028-01-24 previous 0 purchases 600000 in 1 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, fees this year 0, late fee up to 0
+statement account 0 cycle 1 closed 2028-02-01 due 2028-02-24 previous 600000 purchases 0 in 0 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, fees this year 0, late fee up to 0 PAST_DUE
+```
+
+In F0, where the repeat amount is the greater, the line of S0 ends with `late fee 0, fees this year 0, late fee up to 4100`, and that of S1 with `late fee 3000, fees this year 3000, late fee up to 4100 PAST_DUE`.
+
 **The end of each run.** Every case but F7, F8, F17, F18 and F19 ends after a failed due test of its last statement. LEDGER of the account after the TICK at `END_NS`, with `cycle_purchases`, `cycle_payments` and `payments_window` 0 in every case:
 
 | Case | `past_due` | `cycle_late_fee` | `posted_balance` |
@@ -864,8 +880,138 @@ S3 is due on 21,573 (24 January 2029). The TICK at 25 Jan 2029 00:00 tests it wi
 | F19 | 0 | 0 | 611,200 |
 | F20 | 1 | 0 | 606,000 |
 | F21 | 1 | 4,100 | 587,100 |
+| F22 | 1 | 3,000 | 607,100 |
+| F22, both amounts 0 | 1 | 0 | 600,000 |
 
 In F2 the due test of S7 fails too. The fee of S1 is out of the range, but that of S7, itself a repeat fee, is in it, so S8 has `late_fee` 4,100, `new_balance` 561,200, `minimum_due` 9,712 and `flags` 1. A program that counts only fees at the first amount charges 3,000 here.
+
+### 10.4 Overtaken payments
+
+Every case below is a run of its own at version 3, with the parameters and records of §10.3 and `DAYS = 60`: the default fee amounts, a purchase of 600,000 (30,000 in T12), and payments to account 0 as listed. S0 is cut on 2 January with `minimum_due` 6,000 (2,500 in T12), due on 24 January. A payment stands in the stream after every TICK and CHECKPOINT with a timestamp at or before its own, unless the case says otherwise. LEDGER slot 3 directly after each payment, all in January 2028; the column `payments_owed` gives the value and in parentheses the numbers whose bits are 1:
+
+| Case | Time | Number | Amount | Outcome | `payments_window` | `payments_owed` | `payment_next` |
+|---|---|---|---|---|---|---|---|
+| T1 | 10 Jan 12:10 | 1 | 1,000 | taken | 1,000 | 1 (0) | 2 |
+|  | 10 Jan 12:20 | 0 | 6,000 | taken out of turn | 7,000 | 0 | 2 |
+| T2 | 10 Jan 12:10 | 6 | 1,000 | taken | 1,000 | 31 (5, 4, 3, 2, 1) | 7 |
+|  | 10 Jan 12:20 | 5 | 2,000 | taken out of turn | 3,000 | 30 (4, 3, 2, 1) | 7 |
+|  | 10 Jan 12:30 | 1 | 4,000 | taken out of turn | 7,000 | 14 (4, 3, 2) | 7 |
+|  | 10 Jan 12:40 | 0 | 8,000 | lost | 7,000 | 14 (4, 3, 2) | 7 |
+| T3a | 10 Jan 12:10 | 9 | 1,000 | taken | 1,000 | 31 (8, 7, 6, 5, 4) | 10 |
+|  | 10 Jan 12:20 | 15 | 2,000 | taken | 3,000 | 31 (14, 13, 12, 11, 10) | 16 |
+|  | 10 Jan 12:30 | 10 | 4,000 | taken out of turn | 7,000 | 15 (14, 13, 12, 11) | 16 |
+| T3b | 10 Jan 12:10 | 9 | 1,000 | taken | 1,000 | 31 (8, 7, 6, 5, 4) | 10 |
+|  | 10 Jan 12:20 | 16 | 2,000 | taken | 3,000 | 31 (15, 14, 13, 12, 11) | 17 |
+|  | 10 Jan 12:30 | 10 | 4,000 | lost | 3,000 | 31 (15, 14, 13, 12, 11) | 17 |
+| T4 | 10 Jan 12:10 | 0 | 1,000 | taken | 1,000 | 0 | 1 |
+|  | 11 Jan 12:10 | 2 | 1,000 | taken | 1,000 | 1 (1) | 3 |
+|  | 12 Jan 12:10 | 3 | 1,000 | taken | 1,000 | 2 (1) | 4 |
+|  | 13 Jan 12:10 | 4 | 1,000 | taken | 1,000 | 4 (1) | 5 |
+|  | 14 Jan 12:10 | 5 | 1,000 | taken | 1,000 | 8 (1) | 6 |
+|  | 15 Jan 12:10 | 6 | 1,000 | taken | 1,000 | 16 (1) | 7 |
+|  | 16 Jan 12:10 | 7 | 1,000 | taken | 1,000 | 0 | 8 |
+| T5 | 10 Jan 12:10 | 0 | 1,000 | taken | 1,000 | 0 | 1 |
+|  | 10 Jan 12:11 | 2 | 2,000 | taken | 3,000 | 1 (1) | 3 |
+|  | 10 Jan 12:12 | 5 | 4,000 | taken | 7,000 | 11 (4, 3, 1) | 6 |
+|  | 10 Jan 12:13 | 1 | 8,000 | taken out of turn | 15,000 | 3 (4, 3) | 6 |
+|  | 10 Jan 12:14 | 4 | 16,000 | taken out of turn | 31,000 | 2 (3) | 6 |
+|  | 10 Jan 12:15 | 3 | 32,000 | taken out of turn | 63,000 | 0 | 6 |
+| T6a | 10 Jan 12:10 | 1 | 1,000 | taken | 1,000 | 1 (0) | 2 |
+|  | 24 Jan 23:59:59 | 0 | 6,000 | taken out of turn | 6,000 | 0 | 2 |
+| T6b | 10 Jan 12:10 | 1 | 1,000 | taken | 1,000 | 1 (0) | 2 |
+|  | 25 Jan 00:00:01 | 0 | 6,000 | taken out of turn | 6,000 | 0 | 2 |
+| T7 | 10 Jan 12:10 | 1 | 1,000 | taken | 1,000 | 1 (0) | 2 |
+|  | 11 Jan 09:10 | 0 | 6,000 | taken out of turn | 6,000 | 0 | 2 |
+| T8 | 11 Jan 00:00 | 1 | 1,000 | taken | 1,000 | 1 (0) | 2 |
+|  | 11 Jan 00:30 | 0 | 6,000 | taken out of turn | 7,000 | 0 | 2 |
+| T9a | 10 Jan 12:10 | 2 | 1,000 | taken | 1,000 | 3 (1, 0) | 3 |
+|  | 10 Jan 12:20 | 0 | 2,000 | taken out of turn | 3,000 | 1 (1) | 3 |
+|  | 10 Jan 12:30 | 1 | 3,000 | taken out of turn | 6,000 | 0 | 3 |
+| T9b | 10 Jan 12:10 | 2 | 1,000 | taken | 1,000 | 3 (1, 0) | 3 |
+|  | 10 Jan 12:20 | 1 | 3,000 | taken out of turn | 4,000 | 2 (0) | 3 |
+|  | 10 Jan 12:30 | 0 | 2,000 | taken out of turn | 6,000 | 0 | 3 |
+| T10 | 10 Jan 12:10 | 1 | 1,000 | taken | 1,000 | 1 (0) | 2 |
+|  | 10 Jan 12:20 | 0 | 6,000 | taken out of turn | 7,000 | 0 | 2 |
+|  | 10 Jan 12:30 | 0 | 6,000 | repeat, nothing | 7,000 | 0 | 2 |
+|  | 10 Jan 12:40 | 0 | 9,000 | repeat, nothing | 7,000 | 0 | 2 |
+|  | 10 Jan 12:50 | 1 | 1,000 | repeat, nothing | 7,000 | 0 | 2 |
+| T11 | 10 Jan 12:10 | 65,534 | 1,000 | taken | 1,000 | 31 (65,533, 65,532, 65,531, 65,530, 65,529) | 65,535 |
+|  | 10 Jan 12:20 | 65,533 | 2,000 | taken out of turn | 3,000 | 30 (65,532, 65,531, 65,530, 65,529) | 65,535 |
+|  | 10 Jan 12:30 | 65,529 | 4,000 | taken out of turn | 7,000 | 14 (65,532, 65,531, 65,530) | 65,535 |
+|  | 10 Jan 12:40 | 65,528 | 8,000 | lost | 7,000 | 14 (65,532, 65,531, 65,530) | 65,535 |
+| T12 | 10 Jan 12:10 | 5 | 2,500 | taken | 2,500 | 31 (4, 3, 2, 1, 0) | 6 |
+|  | 10 Jan 12:20 | 3 | 1,000 | taken out of turn | 3,500 | 29 (4, 2, 1, 0) | 6 |
+|  | 10 Jan 12:30 | 4 | 1,000 | taken out of turn | 4,500 | 28 (2, 1, 0) | 6 |
+
+**T1, one place behind.** Both payments are credited, and the minimum of 6,000 is met. In a run with `R = 2` payment 0 has no effect: 1,000 is credited, and the due test of 24 January fails.
+
+**T2, the reach of five numbers.** After payment 6 the numbers 5 to 1 are owed. 5 is the nearest and 1 the farthest that can still be taken. 0 is six below 6 and is lost.
+
+**T3a and T3b, numbers and not payments.** No payment 11 to 14 comes, nor 15 in T3b. After 15 payment 10 is still taken; after 16 it is lost. In T3b this leaves the minimum missed.
+
+**T4, a number that never comes.** Number 1 is left out. It is owed until payment 7 is taken, one place further with each payment, and then has no bit any more.
+
+**T5, gaps of different age.** Payment 5 passes over 3 and 4 while 1 is still owed from before. The three then come in the order 1, 4, 3.
+
+**T6a and T6b, on both sides of the due day.** In T6a payment 0 is credited by the step that closes the due day: 7,000 >= 6,000, no fee. In T6b it stands one second after that step, which has found 1,000, set the mark and charged 3,000. The payment is credited in full by the next step, and the mark and the fee stay. They would not have come about had payment 0 stood before payment 1.
+
+**T7, across settlement steps.** Payment 1 is credited at 13:00 on 10 January. Number 0 stays owed through that step, through every later one up to that of 11 January 09:00, and through the CHECKPOINT between them.
+
+**T8, a restart between the two.** Payment 1 stands directly after the TICK at 11 Jan 00:00 and before its CHECKPOINT. The savepoint of that CHECKPOINT therefore holds `payments_window` 1,000 and `payments_owed` 1 together. As one integer of 48 bits the six bytes from 32 on are 2^43 + 1,000 = 8,796,093,023,208, that is `e8 03 00 00 00 08`; the bytes 38 and 39 are `02 00`. A run that is stopped there and resumed takes payment 0 at 00:30 as the uninterrupted one does.
+
+**T9a and T9b, two owed numbers in either order.** The end is the same.
+
+**T10, repeats.** Neither the number that was taken out of turn nor the highest one is taken again, with whatever amount.
+
+**T11, the last numbers.** 65,534 is the greatest payment number, so `payment_next` ends at 65,535. The five below it are owed; 65,528 is six below.
+
+**T12, the numbers 5, 3 and 4** in one window: all three are taken, 4,500 in total, and 2, 1 and 0 stay owed. With `R = 2` only 5 is taken, 2,500.
+
+LEDGER slot 3 after the TICKs that credit these payments, and after those that close a due day in T6, with `payments_window` 0 each time:
+
+| Case | TICK | `cycle_payments` | `posted_balance` | `payments_owed` | `past_due` | `cycle_late_fee` |
+|---|---|---|---|---|---|---|
+| T1 | 10 Jan 13:00 | 7,000 | 593,000 | 0 | 0 | 0 |
+| T2 | 10 Jan 13:00 | 7,000 | 593,000 | 14 | 0 | 0 |
+| T3a | 10 Jan 13:00 | 7,000 | 593,000 | 15 | 0 | 0 |
+| T3b | 10 Jan 13:00 | 3,000 | 597,000 | 31 | 0 | 0 |
+| T4 | 16 Jan 13:00 | 7,000 | 593,000 | 0 | 0 | 0 |
+| T5 | 10 Jan 13:00 | 63,000 | 537,000 | 0 | 0 | 0 |
+| T6a | 10 Jan 13:00 | 1,000 | 599,000 | 1 | 0 | 0 |
+| T6a | 25 Jan 00:00 | 7,000 | 593,000 | 0 | 0 | 0 |
+| T6b | 10 Jan 13:00 | 1,000 | 599,000 | 1 | 0 | 0 |
+| T6b | 25 Jan 00:00 | 1,000 | 602,000 | 1 | 1 | 3,000 |
+| T6b | 25 Jan 01:00 | 7,000 | 596,000 | 0 | 1 | 3,000 |
+| T7 | 10 Jan 13:00 | 1,000 | 599,000 | 1 | 0 | 0 |
+| T7 | 11 Jan 10:00 | 7,000 | 593,000 | 0 | 0 | 0 |
+| T8 | 11 Jan 01:00 | 7,000 | 593,000 | 0 | 0 | 0 |
+| T9a | 10 Jan 13:00 | 6,000 | 594,000 | 0 | 0 | 0 |
+| T9b | 10 Jan 13:00 | 6,000 | 594,000 | 0 | 0 | 0 |
+| T10 | 10 Jan 13:00 | 7,000 | 593,000 | 0 | 0 | 0 |
+| T11 | 10 Jan 13:00 | 7,000 | 593,000 | 14 | 0 | 0 |
+| T12 | 10 Jan 13:00 | 4,500 | 25,500 | 28 | 0 | 0 |
+
+In T4 the table gives the last of seven such steps; each credits 1,000. S1 as it is cut on 2 February, and LEDGER slot 3 after the TICK at `END_NS`, with `payments_window` and `cycle_payments` 0:
+
+| Case | S1 `payments` | S1 `late_fee` | S1 `new_balance` | S1 `minimum_due` | S1 `flags` | `payments_owed` | `payment_next` | `past_due` | `cycle_late_fee` | `posted_balance` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| T1 | 7,000 | 0 | 593,000 | 5,930 | 0 | 0 | 2 | 1 | 3,000 | 596,000 |
+| T2 | 7,000 | 0 | 593,000 | 5,930 | 0 | 14 | 7 | 1 | 3,000 | 596,000 |
+| T3a | 7,000 | 0 | 593,000 | 5,930 | 0 | 15 | 16 | 1 | 3,000 | 596,000 |
+| T3b | 3,000 | 3,000 | 600,000 | 9,000 | 1 | 31 | 17 | 1 | 4,100 | 604,100 |
+| T4 | 7,000 | 0 | 593,000 | 5,930 | 0 | 0 | 8 | 1 | 3,000 | 596,000 |
+| T5 | 63,000 | 0 | 537,000 | 5,370 | 0 | 0 | 6 | 1 | 3,000 | 540,000 |
+| T6a | 7,000 | 0 | 593,000 | 5,930 | 0 | 0 | 2 | 1 | 3,000 | 596,000 |
+| T6b | 7,000 | 3,000 | 596,000 | 8,960 | 1 | 0 | 2 | 1 | 4,100 | 600,100 |
+| T7 | 7,000 | 0 | 593,000 | 5,930 | 0 | 0 | 2 | 1 | 3,000 | 596,000 |
+| T8 | 7,000 | 0 | 593,000 | 5,930 | 0 | 0 | 2 | 1 | 3,000 | 596,000 |
+| T9a | 6,000 | 0 | 594,000 | 5,940 | 0 | 0 | 3 | 1 | 3,000 | 597,000 |
+| T9b | 6,000 | 0 | 594,000 | 5,940 | 0 | 0 | 3 | 1 | 3,000 | 597,000 |
+| T10 | 7,000 | 0 | 593,000 | 5,930 | 0 | 0 | 2 | 1 | 3,000 | 596,000 |
+| T11 | 7,000 | 0 | 593,000 | 5,930 | 0 | 14 | 65,535 | 1 | 3,000 | 596,000 |
+| T12 | 4,500 | 0 | 25,500 | 2,500 | 0 | 28 | 6 | 1 | 2,500 | 28,000 |
+
+The fee at the end of each run is that for S1, which nobody pays. Only T3b and T6b have an earlier fee on S1, so only they are charged the repeat amount.
 
 ## 11. House Rules
 
