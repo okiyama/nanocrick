@@ -1191,9 +1191,10 @@ fn an_epochs_file_that_is_no_regular_file_is_refused_unopened_by_every_command_t
         (None, "it did not end".into())
     };
     let mut wrong = vec![];
-    let kinds: [(&str, Prepare, i32, &str); 4] = [
+    let kinds: [(&str, Prepare, i32, &str); 5] = [
         ("a FIFO", |p| mkfifo(p), 65, "CARD-E-FILE-KIND"),
         ("a link to a FIFO", |p| { mkfifo(&p.with_file_name("pipe")); std::os::unix::fs::symlink("pipe", p).unwrap() }, 65, "CARD-E-FILE-KIND"),
+        ("a link to a character device", |p| std::os::unix::fs::symlink("/dev/null", p).unwrap(), 65, "CARD-E-FILE-KIND"),
         ("a directory", |p| std::fs::create_dir(p).unwrap(), 74, "NC-E-IO"),
         // What only reads the file may find it under another name.
         ("a link to the file", |p| { std::fs::write(p.with_file_name("elsewhere"), read(finished(SHORT).0.join("epochs.tsv"))).unwrap(); std::os::unix::fs::symlink("elsewhere", p).unwrap() }, 0, ""),
