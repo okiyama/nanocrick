@@ -241,8 +241,13 @@ fn a_missing_or_unreadable_stream_keeps_the_older_manifest() {
 
 // @spec NC-GYM-CARD-WORLD-191, NC-GYM-CARD-WORLD-192, NC-GYM-CARD-WORLD-194
 #[test]
-fn file_counts_of_a_version_2_base_take_code_5_for_a_payment_and_6_for_no_kind() {
-    let base = paid();
+fn file_counts_of_a_version_2_or_3_base_take_code_5_for_a_payment_and_6_for_no_kind() {
+    for base in [paid(), at_version_3(paid())] {
+        counts_payments(&base);
+    }
+}
+
+fn counts_payments(base: &Base) {
     // Of the 23 records before the cut: payments 13, 16, 17 and 22. Without resealing, a CLEARING becomes a
     // payment, a payment a record of no kind, and a payment with a bad status stays one.
     let mut records = base.records[..23].to_vec();
@@ -265,12 +270,13 @@ fn file_counts_of_a_version_2_base_take_code_5_for_a_payment_and_6_for_no_kind()
     assert_eq!(found.records, expected);
 }
 
-// @spec NC-GYM-CARD-WORLD-190, NC-GYM-CARD-WORLD-194
+// @spec NC-GYM-CARD-WORLD-190, NC-GYM-CARD-WORLD-194, NC-GYM-CARD-WORLD-364
 #[test]
-fn an_edited_manifest_of_a_version_2_base_copies_both_payment_counts_of_the_world() {
+fn an_edited_manifest_of_a_version_2_or_3_base_copies_both_payment_counts_of_the_world_and_the_parameters() {
     let base = paid();
     let stream = cut(&base);
-    for from in [base.manifest.clone(), mutated(&base.manifest)] {
+    let three = at_version_3(paid()).manifest;
+    for from in [base.manifest.clone(), mutated(&base.manifest), three.clone(), mutated(&three)] {
         let found = describe(&from, "cut-20", RecordCountChoice::Base, &stream).expect("described");
         assert_eq!((found.world.payments, found.world.payments_beyond_range), (9, 2));
         assert_eq!((found.world, found.records, found.params), (from.world, from.records, from.params));
@@ -301,12 +307,19 @@ fn a_directory_sync_that_fails_after_the_rename_removes_the_manifest_that_was_wr
     }
 }
 
-// @spec NC-GYM-CARD-WORLD-186, NC-GYM-CARD-WORLD-191, NC-GYM-CARD-WORLD-194
+// @spec NC-GYM-CARD-WORLD-186, NC-GYM-CARD-WORLD-191, NC-GYM-CARD-WORLD-194, NC-GYM-CARD-WORLD-364
 #[test]
-fn an_edited_manifest_of_a_version_2_base_is_written_beside_the_stream_and_read_again() {
-    let base = paid();
-    let dir = scratch("edited-version-2");
-    std::fs::write(dir.join("ingress.bin"), cut(&base)).expect("stream");
+fn an_edited_manifest_of_a_version_2_or_3_base_is_written_beside_the_stream_and_read_again() {
+    for base in [paid(), at_version_3(paid())] {
+        is_written_and_read_again(&base);
+    }
+    let text = std::fs::read_to_string(scratch_path("edited-version-3").join("ingress.manifest")).expect("the manifest");
+    assert!(text.contains("\nlate_fee_first = 3000\nlate_fee_repeat = 4100\n"), "{text}");
+}
+
+fn is_written_and_read_again(base: &Base) {
+    let dir = scratch(&format!("edited-version-{}", base.manifest.rules_version()));
+    std::fs::write(dir.join("ingress.bin"), cut(base)).expect("stream");
     let written = manifest_for_edited(&base.manifest, &dir, "cut-20", RecordCountChoice::File).expect("described");
     // Of the 20 records before the cut: payments 13, 16 and 17.
     assert_eq!((written.records.total, written.records.payment, written.records.other), (20, 3, 0));

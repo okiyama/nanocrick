@@ -1,9 +1,9 @@
 // lane: world-gen
 //! Unit tests of the adapter between the generator and the oracle.
 
-use super::super::{ActivityClass, Behaviour, Category, LimitBand, PayerClass, PaymentParams, Rules, WorldParams};
+use super::super::{ActivityClass, Behaviour, Category, LateFeeParams, LimitBand, PayerClass, PaymentParams, Rules, WorldParams};
 use super::{ModelAnswer, OracleModel, ReferenceModel, StatementAsked};
-use expected::{auth, end_ms, leg_payload, payments, record, small, DAY_MS, JAN_1, MS_NS};
+use expected::{at_3, auth, end_ms, leg_payload, payments, record, small, DAY_MS, JAN_1, MS_NS};
 
 #[path = "gen_expected.rs"]
 mod expected;
@@ -26,6 +26,38 @@ fn the_generators_oracle_is_built_from_the_run_parameters_with_run_tag_one() {
     // The same leg stamped at the end of the range is malformed.
     let late = record(3, end_ms(&p) * MS_NS, auth(5), 2, 1, 0xA0, 1, &leg_payload(auth(5), first_approval + 1, 1, 5411, 3));
     assert_eq!(oracle.push(&late), ModelAnswer { egress: false, dead_lettered: true });
+}
+
+// @spec NC-GYM-CARD-WORLD-349, NC-GYM-CARD-WORLD-052
+#[test]
+fn the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_world_and_none_below_it() {
+    // The account of `rules-design.md` §10.4, F0 and F1: cycle day 1, a purchase of 600,000 cents, no payment. The balance on
+    // its third statement is the purchase, the first fee and the repeat fee.
+    let two = WorldParams { accounts: 1, end_date: JAN_1 + 90, ..payments() };
+    let third_balance = |p: &WorldParams| {
+        let mut oracle = OracleModel::new(p).unwrap();
+        let at = |day: u32, hour: u64| (u64::from(day) * DAY_MS + hour * 3_600_000) * MS_NS;
+        let mut tell = |r: [u8; 128]| assert!(!oracle.push(&r).dead_lettered);
+        let approval = 1 + (2 + 3);
+        let payload = leg_payload(auth(0), approval, 1, 5411, 1);
+        tell(record(1, at(JAN_1, 0) - 1, auth(0), 1, 1, 0xA0, 1_000_000, &[1]));
+        tell(record(1, at(JAN_1, 0), 0, 0, 0xFC, 0, 0, &[]));
+        tell(record(2, at(JAN_1, 9), auth(0), 2, 1, 0xA0, 600_000, &payload));
+        tell(record(2, at(JAN_1, 9), approval, 3, 1, 0xA0, 600_000, &payload));
+        tell(record(3, at(JAN_1, 10), approval, 4, 1, 0xA0, 600_000, &payload));
+        for day in 1..=61 {
+            tell(record(u64::from(day) + 1, at(JAN_1 + day, 0), 0, 0, 0xFC, 0, 0, &[]));
+        }
+        let last = oracle.last_statement(0).expect("three cycles have closed");
+        assert_eq!(last.closing_day, JAN_1 + 60);
+        last.new_balance
+    };
+    assert_eq!(third_balance(&two), 600_000);
+    // Where the first fee is 0, no statement has a fee and the second one is a first fee again. A fee of 65,535
+    // is cut to the minimum of the statement before: 1% of 600,001 and the fee of 1 on it.
+    for (first, repeat, charged) in [(3_000, 4_100, 7_100), (4_100, 3_000, 7_100), (3_000, 0, 3_000), (1, 65_535, 6_002), (0, 4_100, 0), (0, 0, 0)] {
+        assert_eq!(third_balance(&at_3(&two, first, repeat)), 600_000 + charged, "{first}, {repeat}");
+    }
 }
 
 // @spec NC-GYM-CARD-WORLD-207

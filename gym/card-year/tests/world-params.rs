@@ -16,6 +16,10 @@ use std::process::Command;
 /// Rules version 2: the payment settings, the sets that have them, and their manifest.
 #[path = "world-params/pay.rs"]
 mod pay;
+/// Rules version 3: the late fee amounts, the set that has them, their two lines of the manifest and the commands over
+/// a manifest that lacks them.
+#[path = "world-params/fees.rs"]
+mod fees;
 
 /// The manifest of the default world, as `world-design.md` §6.1 prints it, without its last line. The texts of this
 /// file are changed in this form and get the line `identity` that belongs to them afterwards, by [`stated`], so that
@@ -1073,7 +1077,7 @@ fn reading_a_manifest_file_is_exit_66_when_missing_74_when_unreadable_and_65_whe
 /// One manifest of each kind at each rules version, with no two fields of one value where a mix-up would show.
 fn one_of_each() -> Vec<(String, Manifest)> {
     let mut all = Vec::new();
-    for (version, base) in [(1, slice_manifest()), (2, pay::manifest_2())] {
+    for (version, base) in [(1, slice_manifest()), (2, pay::manifest_2()), (3, fees::manifest_3())] {
         for derivation in [Derivation::None, mutated_manifest().derivation, edited_manifest().derivation] {
             let m = Manifest { derivation, ..base.clone() };
             all.push((format!("{:?} at version {version}", m.kind()), m));
@@ -1357,6 +1361,13 @@ fn parameters_are_refused_before_the_target_and_the_target_before_too_few_approv
     let exit = |p: &WorldParams| make(p, &dir).unwrap_err();
     assert_eq!(exit(&WorldParams { merchants: 0, ..small() }).exit, 64);
     assert_eq!(exit(&WorldParams { accounts: 65_537, approvals_per_account: 65_532, ..small() }).exit, 64);
+    // A payment setting of version 2 and a late fee amount of version 3, each outside its accepted values.
+    let mut payments = WorldParams { rules: Rules::of(2), ..small() };
+    payments.set("payment_late_max_days", "0").unwrap();
+    assert_eq!(exit(&payments).exit, 64);
+    let mut fees = WorldParams { rules: Rules::of(3), ..small() };
+    fees.set("late_fee_first", "65536").unwrap();
+    assert_eq!(exit(&fees).exit, 64);
     let too_few = WorldParams { approvals_per_account: 1, ..small() };
     assert_eq!(exit(&too_few).exit, 65);
     write_target(&dir, stated(SLICE_MANIFEST).as_bytes(), b"");

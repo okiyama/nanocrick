@@ -221,7 +221,7 @@ fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
         }
         13 => {
             let leg = t + d.below(x.legs(t) as u64) as usize;
-            let above = if x.of.manifest.rules_version() == 2 { 6 } else { 5 };
+            let above = if [2, 3].contains(&x.of.manifest.rules_version()) { 6 } else { 5 };
             let v = [0, above, 65_535][d.below(3) as usize];
             x.change(leg, |r| r.category_code = v);
         }
@@ -358,9 +358,22 @@ fn all_kinds() -> Vec<(usize, u32)> {
     (1..=33).map(|k| (k, 1)).collect()
 }
 
+/// `mutate_records` on the base. A base of version 2 is mutated at version 3 as well, with the same outcome, so what a
+/// test says of version 2 holds at both.
+// @spec NC-GYM-CARD-WORLD-363
+#[track_caller]
+fn mutated(base: &Base, request: &MutationRequest) -> Result<MutatedStream, WorldError> {
+    let params = &base.manifest.params;
+    let found = mutate_records(&base.records, params, request);
+    if params.rules.version() == 2 {
+        assert!(mutate_records(&base.records, &at_3(params), request) == found, "version 3 is mutated otherwise: {request:?}");
+    }
+    found
+}
+
 #[track_caller]
 fn apply(base: &Base, request: &MutationRequest) -> MutatedStream {
-    mutate_records(&base.records, &base.manifest.params, request).expect("the request can be met")
+    mutated(base, request).expect("the request can be met")
 }
 
 #[track_caller]
@@ -375,7 +388,7 @@ fn assert_same_records(found: &[WireRecord], expected: &[WireRecord], what: &str
 #[track_caller]
 fn agrees(base: &Base, seed: u64, kinds: &[(usize, u32)]) -> bool {
     let what = format!("seed {seed}, kinds {kinds:?}");
-    let found = mutate_records(&base.records, &base.manifest.params, &request(seed, kinds));
+    let found = mutated(base, &request(seed, kinds));
     let Some((x, applied)) = predict(base, seed, kinds) else {
         assert_eq!(found.expect_err(&what).exit, 64, "{what}");
         return false;

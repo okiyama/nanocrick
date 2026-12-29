@@ -45,7 +45,7 @@ pub struct RecordCounts {
     pub auth_record: u64,
     /// `records_clearing`.
     pub clearing: u64,
-    /// `records_payment`: a line at rules version 2 only, 0 at version 1.
+    /// `records_payment`: a line at rules versions 2 and 3 only, 0 at version 1.
     pub payment: u64,
     /// `records_tick`.
     pub tick: u64,
@@ -90,9 +90,9 @@ pub struct WorldCounts {
     pub clearings: u64,
     /// `clearings_beyond_range`.
     pub clearings_beyond_range: u64,
-    /// `payments`: a line at rules version 2 only, 0 at version 1.
+    /// `payments`: a line at rules versions 2 and 3 only, 0 at version 1.
     pub payments: u64,
-    /// `payments_beyond_range`: a line at rules version 2 only, 0 at version 1.
+    /// `payments_beyond_range`: a line at rules versions 2 and 3 only, 0 at version 1.
     pub payments_beyond_range: u64,
 }
 
@@ -162,6 +162,7 @@ impl Manifest {
     // @spec NC-GYM-CARD-WORLD-097, NC-GYM-CARD-WORLD-214, NC-GYM-CARD-WORLD-215, NC-GYM-CARD-WORLD-216, NC-GYM-CARD-WORLD-217, NC-GYM-CARD-WORLD-218
     // @spec NC-GYM-CARD-WORLD-278, NC-GYM-CARD-WORLD-279, NC-GYM-CARD-WORLD-280, NC-GYM-CARD-WORLD-313
     // @spec NC-GYM-CARD-WORLD-324, NC-GYM-CARD-WORLD-325, NC-GYM-CARD-WORLD-339
+    // @spec NC-GYM-CARD-WORLD-359, NC-GYM-CARD-WORLD-360, NC-GYM-CARD-WORLD-361
     pub fn parse(bytes: &[u8]) -> Result<Manifest, WorldError> {
         let stated = stated_lines(bytes)?;
         let text = std::str::from_utf8(stated).map_err(|_| refusal("it is not ASCII text"))?;
@@ -176,8 +177,9 @@ impl Manifest {
             params.set(name, value).map_err(|e| refusal(e.message))?;
         }
         params.validate_settings().map_err(|e| refusal(e.message))?;
-        // A line that only rules version 2 has; at any other version the next line must be another one.
-        let payment_line = |lines: &mut Lines, name| if rules_version == 2 { lines.read(name, decimal) } else { Ok(0) };
+        // A line that only rules versions 2 and 3 have; at any other version the next line must be another one.
+        let has_payments = params.rules.payments().is_some();
+        let payment_line = |lines: &mut Lines, name| if has_payments { lines.read(name, decimal) } else { Ok(0) };
         let manifest = Manifest {
             generator_version,
             params,
@@ -242,8 +244,9 @@ impl Manifest {
     /// The canonical text without its last line: what the stream identity is the hash of.
     // @spec NC-GYM-CARD-WORLD-090, NC-GYM-CARD-WORLD-091, NC-GYM-CARD-WORLD-092, NC-GYM-CARD-WORLD-094, NC-GYM-CARD-WORLD-214
     // @spec NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-275, NC-GYM-CARD-WORLD-276, NC-GYM-CARD-WORLD-277, NC-GYM-CARD-WORLD-303
+    // @spec NC-GYM-CARD-WORLD-358
     fn lines_before_identity(&self) -> String {
-        let has_payments = matches!(self.params.rules, Rules::V2(_));
+        let has_payments = self.params.rules.payments().is_some();
         let mut text = String::new();
         let mut line = |name: &str, value: &dyn std::fmt::Display| writeln!(text, "{name} = {value}").expect("a String takes every write");
         line("format", &1);
