@@ -1,0 +1,187 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+   Compiling nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-core)
+   Compiling nanocrick v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick)
+   Compiling nc-cli v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-cli)
+   Compiling nanocrick-dst v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-dst)
+   Compiling nanocrick-ingress v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-ingress)
+   Compiling nc-petri v0.1.0 (/home/julian/Projects/nanocrick-first-commit/zoo/petri)
+   Compiling nc-ants v0.1.0 (/home/julian/Projects/nanocrick-first-commit/zoo/ants)
+   Compiling nc-gym-fraud v0.1.0 (/home/julian/Projects/nanocrick-first-commit/gym/fraud-velocity)
+   Compiling nc-gym-card v0.1.0 (/home/julian/Projects/nanocrick-first-commit/gym/card-year)
+   Compiling nc-conformance v0.1.0 (/home/julian/Projects/nanocrick-first-commit/conformance/runner)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.60s
+     Running unittests src/lib.rs (target/debug/build/nanocrick/0eb8b3ea01825143/out/nanocrick-0eb8b3ea01825143)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/surface.rs (target/debug/build/nanocrick/998874dd82757b13/out/surface-998874dd82757b13)
+
+running 4 tests
+test the_facade_reexports_the_abi_and_the_core_modules_under_their_names ... ok
+test the_root_and_prelude_items_are_the_core_items_themselves ... ok
+test the_repository_readme_quickstart_is_the_crate_readme_quickstart ... ok
+test a_pipeline_built_from_facade_items_runs_and_commits ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wasm_build.rs (target/debug/build/nanocrick/0a04706628284f14/out/wasm_build-0a04706628284f14)
+
+running 2 tests
+test nanocrick_without_default_features_builds_for_wasm32_with_the_in_memory_subset ... ok
+test nanocrick_without_default_features_provides_none_of_the_fs_items ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+     Running unittests src/lib.rs (target/debug/build/nanocrick-abi/83d7c9ee5107fa46/out/nc_abi-83d7c9ee5107fa46)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/application.rs (target/debug/build/nanocrick-abi/d39461f241d295c1/out/application-d39461f241d295c1)
+
+running 7 tests
+test is_application_splits_each_id_space_at_its_high_bit ... ok
+test payload_accessors_read_and_write_little_endian_integers_at_any_offset ... ok
+test a_payload_field_ending_past_byte_63_panics_on_read - should panic ... ok
+test a_payload_field_ending_past_byte_63_panics_on_write - should panic ... ok
+test payload_views_copy_the_64_payload_bytes_to_and_from_a_pod_type ... ok
+test application_ranges_are_the_upper_halves_in_the_copybooks_the_header_and_the_binding ... ok
+test a_payload_view_of_another_size_does_not_compile ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/c_header.rs (target/debug/build/nanocrick-abi/eb12247b8cd31c85/out/c_header-eb12247b8cd31c85)
+
+running 4 tests
+test header_fails_to_compile_for_big_endian_targets ... ok
+test tier1_exports_match_header_signatures_in_plain_and_prefixed_form ... ok
+test rust_layout_listing_matches_c_header_for_every_fields_txt_row ... ok
+test header_compiles_without_diagnostics_as_c11_and_cxx17 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/copybooks.rs (target/debug/build/nanocrick-abi/1bf987bc81a89146/out/copybooks-1bf987bc81a89146)
+
+running 1 test
+test copybook_lines_fit_72_columns_and_contain_no_tabs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/crc.rs (target/debug/build/nanocrick-abi/c41abbe234411f9a/out/crc-c41abbe234411f9a)
+
+running 3 tests
+test fraud_known_answer_record_crc ... ok
+test record_crc_covers_all_bytes_with_crc_field_as_zero ... ok
+test the_word_at_a_time_crc_equals_the_bitwise_definition_for_every_length_and_offset ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/layout.rs (target/debug/build/nanocrick-abi/4c342f23022f62d8/out/layout-4c342f23022f62d8)
+
+running 10 tests
+test ring_header_is_384_bytes_with_separated_cursors ... ok
+test multi_byte_fields_are_little_endian_twos_complement ... ok
+test entity_profile_has_z_fields_at_copybook_offsets ... ok
+test op_info_and_op_ctx_have_copybook_sizes_and_offsets ... ok
+test wire_record_is_128_bytes_with_copybook_offsets ... ok
+test savepoint_header_is_128_bytes_with_copybook_offsets ... ok
+test tubulin_dimer_profile_has_copybook_offsets ... ok
+test state_slot_is_64_bytes_with_account_profile_offsets ... ok
+test dlq_op_host_constant_is_0xff_in_rust_header_and_copybook ... ok
+test account_windowed_profile_places_window_head_reserved_and_buckets_at_copybook_bytes ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/nanocrick-core/b490153a51a8d06b/out/nc_core-b490153a51a8d06b)
+
+running 5 tests
+test validate::tests::the_hot_path_crc_equals_the_abi_definition ... ok
+test savepoint::tests::export_deletes_an_invalid_tmp_and_leaves_f_untouched ... ok
+test savepoint::tests::leaves_are_independent_of_the_hashing_threads ... ok
+test pipeline::ring::tests::batches_arrive_in_order_stop_after_a_boundary_and_respect_the_capacity ... ok
+test pipeline::ring::tests::delivers_in_order_across_threads_and_reports_disconnects ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+
+     Running tests/alloc.rs (target/debug/build/nanocrick-core/e381a474c68ca218/out/alloc-e381a474c68ca218)
+
+running 1 test

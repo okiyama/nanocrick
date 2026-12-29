@@ -40,3 +40,6 @@ Worktree `/home/julian/Projects/nanocrick-first-commit`, branch `cc/first-commit
   loss of power breaks `NC-CORE-STATE-138`. E3 breaks 021 and 051, which `commit_form` and `migration` test.
 - A mapping was tried with a small Python program on ext4: after a rename over the path the mapping and the descriptor
   read the old bytes, the path the new ones.
+- B2, run on both engines (`fixes/zz_restart_points.rs`, `fixes/restart-points.log`): a restart from epoch 2. First
+  commit, old engine 11 calls with the in-place points, new engine 9 calls with the four creation points; a crash
+  planned at a point of the other kind does not fire. The new kind of `order_violations` is in the tree's own test.

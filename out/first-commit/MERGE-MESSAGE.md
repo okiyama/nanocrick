@@ -20,8 +20,8 @@ journal, FAT, exFAT, FUSE, 9p (/mnt/c under WSL2) or network file systems. That 
 one is part of the assumption. The evidence is a test over storage in memory; no power was cut on a device. The names of
 the egress and DLQ files are not covered. What holds for kill -9 is unchanged.
 
-The public API of nanocrick-core changes. No copybook, header, Pod layout, code space or byte of the savepoint format
-does. What a consumer must change when it moves its pin:
+The public API of nanocrick-core changes, and what nanocrick-dst observes. No copybook, header, Pod layout,
+code space or byte of the savepoint format does. What a consumer must change when it moves its pin:
 
 - Remove every use of CommitStats::truncated, in struct literals and patterns too. The field is gone.
 - Expect CommitStats::created to be true also when a commit replaced an existing file, not only when the target was
@@ -35,6 +35,10 @@ does. What a consumer must change when it moves its pin:
 - A reader that keeps an image open or mapped stays on the old image after the writer restarts, and nothing tells it so:
   it must open the path again. The old image keeps its disk space until the reader closes it.
 - An own Storage must let rename replace an existing file, in one step.
+- nanocrick-dst: in the first commit of a restarted run aim faults at TmpWritten, TmpSynced, Renamed or DirSynced. The
+  in-place points (PayloadPartial, HeaderWritten, Synced) do not occur in it, so a trigger that names one there does not
+  fire, and Trigger::Op indices shift from that commit on. order_violations reports a new kind of violation: a commit in
+  place that does not follow a completed commit to the other image in the same run.
 
 The kill predictor and schedule of the card year know the new form of the first commit (NC-GYM-CARD-PROOF-147, 283, 486,
 783). The branch also carries 96926b4, the wording of NC-CORE-RT-083: documents only.

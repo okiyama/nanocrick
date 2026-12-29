@@ -4,6 +4,8 @@ You have no context and need none but this page. Rules: `/home/julian/Projects/n
 `AGENTS.md` in the worktree. No verdict is given here, and none is suggested.
 
 - Worktree `/home/julian/Projects/nanocrick-first-commit`, branch `cc/first-commit`, head **`5606978`**.
+- **Later commits:** `d3ca579` and `401ed9c` answer `INSPECT.md` (texts and tests in `nanocrick-core`, no engine code).
+  The gate below was run before them, at `5606978`; after them `cargo test -p nanocrick-core` ran (`fixes/core-tests.log`).
 - Base: `18e4c5e`. `main` has since gained two commits that touch only `AGENTS.md` (one line) and `docs/lid/workflow.md`;
   they are not in the lane and cannot conflict with it.
 - The change in one sentence: when the store does not know what the older savepoint image holds, a commit writes the
