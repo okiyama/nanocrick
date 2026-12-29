@@ -32,6 +32,8 @@ does. What a consumer must change when it moves its pin:
 - Expect the replaced image to be a new file: mode and owner are those of a newly created file, a symbolic link at B.a
   or B.b becomes a plain file, another hard link keeps the old image. The process must be allowed to create files in
   the directory. An image mounted as a single file cannot be replaced (NC-E-IO): mount its directory.
+- A reader that keeps an image open or mapped stays on the old image after the writer restarts, and nothing tells it so:
+  it must open the path again. The old image keeps its disk space until the reader closes it.
 - An own Storage must let rename replace an existing file, in one step.
 
 The kill predictor and schedule of the card year know the new form of the first commit (NC-GYM-CARD-PROOF-147, 283, 486,

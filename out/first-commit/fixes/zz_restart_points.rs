@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 fn world(scen: &Scenario) -> SimWorld {
     let w = SimWorld::new();
-    let r = run_once(&w, scen, BASELINE, Some(4), None);
+    let r = run_once(&w, scen, BASELINE, Some(2), None);
     assert!(!r.crashed, "{:?}", r.outcome);
     w
 }
@@ -17,7 +17,7 @@ fn restart_points() {
     let scen = Scenario::new(stream::sweep_fixture(), 3000, chain);
     let r = run_once(&world(&scen), &scen, BASELINE, None, None);
     let mut at = r.obs.restore_ops.unwrap();
-    println!("restarted at epoch 4, commits {:?}; order_violations {:?}", r.epochs, order_violations(&r.obs.log));
+    println!("restarted at epoch 2, commits {:?}; order_violations {:?}", r.epochs, order_violations(&r.obs.log));
     for &e in &r.epochs[..3] {
         let pts: Vec<_> = r.obs.points.iter().filter(|p| p.1 == e).collect();
         let end = pts.last().unwrap().2;

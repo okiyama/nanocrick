@@ -30,3 +30,13 @@ Worktree `/home/julian/Projects/nanocrick-first-commit`, branch `cc/first-commit
 - `trial-merge/`: `cases-old-engine.log` (line unchanged), `trial.log` (merged: the three cases, then the whole leg),
   `cases-losing-commits-changed.log` (merged, `losing_commits` corrected). `attack errors --scale release` was not run on
   the merge (the lock was held by another run); `fast` ran as a test.
+
+## After INSPECT.md
+- `d3ca579`: B1, the non-blocking findings 1 to 5. Text, two tests, no engine code.
+- Finding 5: `power_cut` has a migrating restore. `fixes/plants-migrating.patch`, `fixes/plants.log`: plant M1 (after a
+  migrating restore the *other* image counts as known) turns the new case red, and nothing in `power_cut` but it and
+  the test of the defective stores. The inspector's E3 (the *migrated* image counts as known) stays green there, and
+  rightly: the image is then written in place at the second commit, every page of it, behind a completed first one, so no
+  loss of power breaks `NC-CORE-STATE-138`. E3 breaks 021 and 051, which `commit_form` and `migration` test.
+- A mapping was tried with a small Python program on ext4: after a rename over the path the mapping and the descriptor
+  read the old bytes, the path the new ones.
