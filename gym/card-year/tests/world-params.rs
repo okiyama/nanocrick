@@ -362,6 +362,11 @@ fn changed(change: Change) -> WorldParams {
     p
 }
 
+/// `params`, which are of version 1, at each rules version, with the default settings of the later two.
+fn at_each_version(params: &WorldParams) -> [WorldParams; 3] {
+    [slice_manifest(), pay::manifest_2(), fees::manifest_3()].map(|m| WorldParams { rules: m.params.rules, ..params.clone() })
+}
+
 fn rows<T: Clone>(row: T, n: usize) -> Vec<T> {
     vec![row; n]
 }
@@ -497,9 +502,12 @@ const ACCEPTED: &[Change] = &[
 #[test]
 fn a_parameter_outside_its_accepted_values_is_exit_64_and_named() {
     for (i, (expected, change)) in REFUSED.iter().enumerate() {
-        let message = refused(changed(*change).validate(), 64, &format!("case {i}, {expected:?}"));
-        for name in *expected {
-            assert!(names(&message, name), "case {i}: {message:?} does not name {name}");
+        for params in at_each_version(&changed(*change)) {
+            let version = params.rules.version();
+            let message = refused(params.validate(), 64, &format!("case {i} at version {version}, {expected:?}"));
+            for name in *expected {
+                assert!(names(&message, name), "case {i} at version {version}: {message:?} does not name {name}");
+            }
         }
     }
 }
@@ -508,7 +516,9 @@ fn a_parameter_outside_its_accepted_values_is_exit_64_and_named() {
 #[test]
 fn a_parameter_on_the_edge_of_its_accepted_values_is_accepted() {
     for (i, change) in ACCEPTED.iter().enumerate() {
-        assert_eq!(changed(*change).validate(), Ok(()), "case {i}");
+        for params in at_each_version(&changed(*change)) {
+            assert_eq!(params.validate(), Ok(()), "case {i} at version {}", params.rules.version());
+        }
     }
     assert_eq!(WorldParams::year().validate(), Ok(()));
 }
@@ -791,6 +801,37 @@ fn all_refused(base: &str, changed: impl IntoIterator<Item = (String, String)>) 
     }
 }
 
+/// A text of version 1 with the default lines of version 2 and with those of version 3, each behind the line it follows in
+/// a manifest. None if such a line or the line `rules_version` is itself what a test took out or respelled.
+fn at_the_later_versions(text: &str) -> Option<[String; 2]> {
+    let behind = |text: &str, name: &str, further: &str| {
+        let line = text.rfind(&format!("\n{name} = "))? + 1;
+        let end = line + text[line..].find('\n')? + 1;
+        Some(format!("{}{further}{}", &text[..end], &text[end..]))
+    };
+    if !text.contains("\nrules_version = 1\n") {
+        return None;
+    }
+    let text = behind(text, "prompt_max_s", pay::PAYMENT_LINES)?;
+    let text = behind(&text, "records_clearing", "records_payment = 1500\n")?;
+    let text = behind(&text, "clearings_beyond_range", "payments = 1499\npayments_beyond_range = 37\n")?;
+    let fees = behind(&text, "payment_edge_permille", fees::FEE_LINES)?;
+    let of = |text: String, version| text.replace("\nrules_version = 1\n", &format!("\nrules_version = {version}\n"));
+    Some([of(text, 2), of(fees, 3)])
+}
+
+/// [`all_refused`] for texts of version 1, and for the same texts at versions 2 and 3.
+fn all_refused_at_each_version(base: &str, changed: impl IntoIterator<Item = (String, String)>) {
+    let changed: Vec<_> = changed.into_iter().collect();
+    let bases = at_the_later_versions(base).expect("a whole text of version 1");
+    for (i, base) in bases.iter().enumerate() {
+        let later: Vec<_> = changed.iter().filter_map(|(what, text)| Some((format!("{what} at version {}", i + 2), at_the_later_versions(text)?[i].clone()))).collect();
+        assert!(!later.is_empty());
+        all_refused(base, later);
+    }
+    all_refused(base, changed);
+}
+
 // @spec NC-GYM-CARD-WORLD-097
 #[test]
 fn a_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65() {
@@ -811,7 +852,7 @@ fn a_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65() {
                 changed.push((format!("{what:?} after its successor"), l.concat()));
             }
         }
-        all_refused(&base, changed);
+        all_refused_at_each_version(&base, changed);
     }
 }
 
@@ -844,7 +885,7 @@ fn a_manifest_with_any_other_white_space_or_line_ending_is_exit_65() {
         ("nothing", String::new()),
         ("a line feed", "\n".to_owned()),
     ];
-    all_refused(s, changed.into_iter().map(|(what, text)| (what.to_owned(), text)));
+    all_refused_at_each_version(s, changed.into_iter().map(|(what, text)| (what.to_owned(), text)));
     let mut not_utf8 = s.as_bytes().to_vec();
     not_utf8[60] = 0xff;
     let hex: String = sha256(&not_utf8).iter().map(|b| format!("{b:02x}")).collect();
@@ -886,7 +927,7 @@ fn a_manifest_with_a_number_seed_hash_or_date_in_another_form_is_exit_65() {
     ] {
         changed.push((name, value.to_owned()));
     }
-    all_refused(s, changed.into_iter().map(|(name, value)| (format!("{name} = {value:?}"), with(s, name, &value))));
+    all_refused_at_each_version(s, changed.into_iter().map(|(name, value)| (format!("{name} = {value:?}"), with(s, name, &value))));
 }
 
 // @spec NC-GYM-CARD-WORLD-097, NC-GYM-CARD-WORLD-221
@@ -949,28 +990,28 @@ fn a_manifest_with_a_number_that_would_fit_after_cutting_its_high_bits_is_exit_6
         let value: u64 = line(SLICE_MANIFEST, name).parse().unwrap();
         changed.push((name.to_owned(), with(SLICE_MANIFEST, name, &(value + (1 << bits)).to_string())));
     }
-    all_refused(SLICE_MANIFEST, changed);
+    all_refused_at_each_version(SLICE_MANIFEST, changed);
     let mutated = mutated_text(MUTATED_LINES);
-    all_refused(&mutated, [("a count".to_owned(), mutated.replace("mutation = drop_leg:2", "mutation = drop_leg:4294967298"))]);
+    all_refused_at_each_version(&mutated, [("a count".to_owned(), mutated.replace("mutation = drop_leg:2", "mutation = drop_leg:4294967298"))]);
 }
 
 // @spec NC-GYM-CARD-WORLD-214
 #[test]
 fn a_manifest_of_any_format_but_1_is_exit_65() {
     let formats = ["0", "2", "10", "01", "", "one"];
-    all_refused(SLICE_MANIFEST, formats.map(|f| (format!("format {f:?}"), SLICE_MANIFEST.replacen("format = 1\n", &format!("format = {f}\n"), 1))));
+    all_refused_at_each_version(SLICE_MANIFEST, formats.map(|f| (format!("format {f:?}"), SLICE_MANIFEST.replacen("format = 1\n", &format!("format = {f}\n"), 1))));
 }
 
 // @spec NC-GYM-CARD-WORLD-215
 #[test]
 fn a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_exit_65() {
     let s = SLICE_MANIFEST;
-    all_refused(s, ["", "well_formed", "Well-Formed", "wellformed", "broken", "mutated", "edited"].map(|k| (format!("kind {k:?}"), with(s, "kind", k))));
-    all_refused(s, [("mutated lines", MUTATED_LINES), ("edited lines", EDITED_LINES)].map(|(what, l)| (what.to_owned(), format!("{s}{l}"))));
-    all_refused(&mutated_text(MUTATED_LINES), [("edited lines".to_owned(), mutated_text(EDITED_LINES))]);
+    all_refused_at_each_version(s, ["", "well_formed", "Well-Formed", "wellformed", "broken", "mutated", "edited"].map(|k| (format!("kind {k:?}"), with(s, "kind", k))));
+    all_refused_at_each_version(s, [("mutated lines", MUTATED_LINES), ("edited lines", EDITED_LINES)].map(|(what, l)| (what.to_owned(), format!("{s}{l}"))));
+    all_refused_at_each_version(&mutated_text(MUTATED_LINES), [("edited lines".to_owned(), mutated_text(EDITED_LINES))]);
     let edited = edited_text(EDITED_LINES);
-    all_refused(&edited, ["edited", "", "broken", "Mutated"].map(|k| (format!("base_kind {k:?}"), with(&edited, "base_kind", k))));
-    all_refused(&edited, [("mutated lines".to_owned(), edited_text(MUTATED_LINES))]);
+    all_refused_at_each_version(&edited, ["edited", "", "broken", "Mutated"].map(|k| (format!("base_kind {k:?}"), with(&edited, "base_kind", k))));
+    all_refused_at_each_version(&edited, [("mutated lines".to_owned(), edited_text(MUTATED_LINES))]);
     let well_formed_base = Manifest::parse(stated(&with(&edited, "base_kind", "well-formed")).as_bytes()).unwrap();
     assert_eq!(well_formed_base.base_kind(), Some(Kind::WellFormed));
 }
@@ -978,15 +1019,20 @@ fn a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_ex
 // @spec NC-GYM-CARD-WORLD-216
 #[test]
 fn a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65() {
-    // Every refused value that has a text form at all: a negative amount and an epoch day beyond the year 9999 have none.
-    let writable = REFUSED.iter().map(|(names, change)| (names, changed(*change))).filter(|(_, p)| {
-        p.limit_step >= 0 && p.limit_bands.iter().all(|b| b.low >= 0) && p.start_date < 100_000 && p.end_date < 100_000
-    });
-    let texts: Vec<_> = writable.map(|(names, params)| (format!("{names:?}"), unstated(Manifest { params, ..slice_manifest() }.to_bytes()))).collect();
-    assert_eq!(texts.len(), REFUSED.len() - 4);
-    all_refused(SLICE_MANIFEST, texts);
-    let too_many_slots = with(&with(SLICE_MANIFEST, "accounts", "65537"), "approvals_per_account", "65532");
-    all_refused(SLICE_MANIFEST, [("slot_count".to_owned(), with(&too_many_slots, "slot_count", "4294967296"))]);
+    for base in [slice_manifest(), pay::manifest_2(), fees::manifest_3()] {
+        let version = base.params.rules.version();
+        let text = |params| unstated(Manifest { params: WorldParams { rules: base.params.rules.clone(), ..params }, ..base.clone() }.to_bytes());
+        // Every refused value that has a text form at all: a negative amount and an epoch day beyond the year 9999 have none.
+        let writable = REFUSED.iter().map(|(names, change)| (names, changed(*change))).filter(|(_, p)| {
+            p.limit_step >= 0 && p.limit_bands.iter().all(|b| b.low >= 0) && p.start_date < 100_000 && p.end_date < 100_000
+        });
+        let texts: Vec<_> = writable.map(|(names, params)| (format!("{names:?} at version {version}"), text(params))).collect();
+        assert_eq!(texts.len(), REFUSED.len() - 4);
+        let good = text(slice_literal());
+        all_refused(&good, texts);
+        let too_many_slots = with(&with(&good, "accounts", "65537"), "approvals_per_account", "65532");
+        all_refused(&good, [(format!("slot_count at version {version}"), with(&too_many_slots, "slot_count", "4294967296"))]);
+    }
 }
 
 // @spec NC-GYM-CARD-WORLD-217
@@ -1000,7 +1046,7 @@ fn a_manifest_with_mutation_or_applied_lines_that_no_request_produces_is_exit_65
     };
     let kinds = "mutation = drop_leg:2\nmutation = corrupt_tick:1\n";
     let applied = "applied = drop_leg:0:1500\napplied = drop_leg:1:1200\napplied = corrupt_tick:0:2000\n";
-    all_refused(
+    all_refused_at_each_version(
         &base,
         [
             ("an unknown kind", one("mutation = drop_leg:2", "mutation = drop_legs:2")),
@@ -1033,7 +1079,7 @@ fn a_manifest_with_mutation_or_applied_lines_that_no_request_produces_is_exit_65
 fn a_manifest_with_an_edit_label_outside_its_grammar_is_exit_65() {
     let base = edited_text(EDITED_LINES);
     let labels = ["", "Cut", "cut_after", "cut after", "cut.", "caf\u{e9}", " cut", &"a".repeat(65)].map(str::to_owned);
-    all_refused(&base, labels.map(|l| (format!("label {l:?}"), with(&base, "edit", &l))));
+    all_refused_at_each_version(&base, labels.map(|l| (format!("label {l:?}"), with(&base, "edit", &l))));
     for label in ["-", "0", "z", &"a-9".repeat(21), &"a".repeat(64)] {
         Manifest::parse(stated(&with(&base, "edit", label)).as_bytes()).unwrap_or_else(|e| panic!("{label}: {e:?}"));
     }
