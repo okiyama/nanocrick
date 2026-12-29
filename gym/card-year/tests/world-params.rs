@@ -16,6 +16,10 @@ use std::process::Command;
 /// Rules version 2: the payment settings, the sets that have them, and their manifest.
 #[path = "world-params/pay.rs"]
 mod pay;
+/// Rules version 3: the late fee amounts, the set that has them, their two lines of the manifest and the commands over
+/// a manifest that lacks them.
+#[path = "world-params/fees.rs"]
+mod fees;
 
 /// The manifest of the default world, as `world-design.md` §6.1 prints it, without its last line. The texts of this
 /// file are changed in this form and get the line `identity` that belongs to them afterwards, by [`stated`], so that

@@ -38,7 +38,7 @@ pub fn defaults() -> PaymentParams {
 }
 
 /// The lines of the defaults, as §6.1 prints them.
-const PAYMENT_LINES: &str = "\
+pub(super) const PAYMENT_LINES: &str = "\
 payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5
 payment_lead_weights = 30,15,10,8,6,5,4,4,3,3,2,2,2,1,1,1,1,1,1,1,1,1
 payment_late_max_days = 10
@@ -49,7 +49,7 @@ payment_edge_permille = 100
 ";
 
 /// The names of the ten lines that only rules version 2 has.
-const ADDED: [&str; 10] = [
+pub(super) const ADDED: [&str; 10] = [
     "payer_classes",
     "payment_lead_weights",
     "payment_late_max_days",
@@ -62,14 +62,14 @@ const ADDED: [&str; 10] = [
     "payments_beyond_range",
 ];
 
-fn after(text: &str, name: &str, further: &str) -> String {
+pub(super) fn after(text: &str, name: &str, further: &str) -> String {
     let old = format!("\n{name} = {}\n", line(text, name));
     assert_eq!(text.matches(&old).count(), 1, "{name}");
     text.replace(&old, &format!("{old}{further}"))
 }
 
 /// The printed manifest with the ten further lines at their three places, under any rules version.
-fn text_with_additions(rules_version: &str) -> String {
+pub(super) fn text_with_additions(rules_version: &str) -> String {
     let text = with(SLICE_MANIFEST, "rules_version", rules_version);
     let text = after(&text, "prompt_max_s", PAYMENT_LINES);
     let text = after(&text, "records_clearing", "records_payment = 1500\n");
@@ -89,12 +89,12 @@ pub(super) fn manifest_2() -> Manifest {
 }
 
 /// The lines of a manifest before `identity`, as [`stated`] takes them.
-fn text_of(m: &Manifest) -> String {
+pub(super) fn text_of(m: &Manifest) -> String {
     unstated(m.to_bytes())
 }
 
 /// `text` without the line called `name`.
-fn without(text: &str, name: &str) -> String {
+pub(super) fn without(text: &str, name: &str) -> String {
     let old = format!("\n{name} = {}\n", line(text, name));
     assert_eq!(text.matches(&old).count(), 1, "{name}");
     text.replace(&old, "\n")
