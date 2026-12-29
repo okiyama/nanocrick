@@ -23,3 +23,11 @@ Texts to judge by: `docs/intent/gym/card-year/rules/rules-design.md` (payments, 
 7. The expected values of the cases F0 to F22 and T1 to T12 in `tests/version-3/mod.rs` were typed from the rules' tables by the author of the code. Compare a few.
 8. The images of the cases come from the oracle, not from the pipeline.
 9. Each line set to `[x]`: does its test cover every version the line names?
+
+## Commands
+
+Build first (`--no-run`), then under the lock (`export PATH="$HOME/.cargo/bin:$PATH" CARGO_BUILD_JOBS=4`):
+
+    flock /home/julian/Projects/machine.lock cargo test -p nc-gym-card --lib --test proof-check --test proof-core --no-fail-fast
+
+Beside this file: `red-1.log` (39 tests red before the code), `plants.tsv` (75 defects and the tests that caught them), `NOTES.md`. Whole leg: `target/l4a-leg.log` in the worktree.
