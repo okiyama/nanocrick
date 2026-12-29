@@ -515,9 +515,9 @@ then `LEDGER.cycle_purchases = 0`, `LEDGER.cycle_purchase_count = 0`, `LEDGER.cy
 
 **What it leaves out.** The card year does not claim a complete Regulation Z statement. Four things that 12 CFR 1026.7(b) asks for are left out on purpose (`../decisions/regulation-z-gaps.md`):
 
-- *The seller's name and the place of each purchase*, (b)(2) with 12 CFR 1026.8(a)(1)(ii). An approval gives the amount and the time of a purchase and the merchant's number.
+- *The seller's name and the place of each purchase*, (b)(2) with 12 CFR 1026.8(a)(1)(ii). The place may be omitted for some purchases, such as an internet or telephone order; the name may not. An approval gives the amount and the time of a purchase and the merchant's number.
 - *Each single payment* of version 2, (b)(3). The clause wants the amount of each credit, and comment 7(b)(3)-3 says that a total is not required; the statement has only the total. The single payments are in the stream and not in the table. The clause also wants the date of each credit, unless a delay in crediting causes no charge. Nothing is ever charged here, so the dates may be left out.
-- *An address for notices of billing errors*, (b)(9).
+- *An address for notices of billing errors*, (b)(9). The clause also allows it on a billing rights statement, which the card year does not have either.
 - *The repayment warnings and estimates*, (b)(12), at both versions. The clause does not make them depend on interest being charged; it exempts, among others, a cycle whose minimum payment pays the whole balance.
 
 ### 6.5 Payments and the minimum payment (version 2)
@@ -542,7 +542,7 @@ The due test of a day comes before that day's cycle close, so it reads the payme
 - **Credit balance.** A payment above what is owed is credited in full. 12 CFR 1026.11(a)(1) requires that for a credit balance above $1; here it holds for every amount. The refunds that (a)(2) and (a)(3) ask for, on the cardholder's written request and after more than six months, do not exist: the balance is carried until purchases use it up. An ordinary stream reaches the second case. In the named set `year` with its default seed, 225 of the 1,000 accounts are in credit by more than $1 at some time, and account 75 stays so for 186 days from 19 April 2028. Nothing is lost by it, since the balance stands on the ledger and on every statement cut meanwhile. `posted_balance` turns negative, later purchases use it up, `open_to_buy` exceeds the credit limit by it, and a statement that shows it asks for no payment.
 - **An account that is not open** keeps the credit, as it keeps a posted clearing. No request is approved from it before the opening, because the decision tests `status` first.
 
-A payment credited at the step that ends its window is credited as of the day it is received whenever a step stands at the end of each day. A later step credits it without a charge to the cardholder, which 12 CFR 1026.10(a) permits. The clause is not kept for a payment that a higher payment number has overtaken (§5.6): it is never credited, so the account keeps owing the amount and can be marked past due for it. A well-formed stream has no such payment (§9). A later rules version is to credit it when at most five numbers have overtaken it (`../decisions/regulation-z-gaps.md`).
+A payment credited at the step that ends its window is credited as of the day it is received whenever a step stands at the end of each day. A later step credits it without a charge to the cardholder, which 12 CFR 1026.10(a) permits. The clause is not kept for a payment that a higher payment number has overtaken (§5.6): it is never credited, so the account keeps owing the amount and can be marked past due for it, even when the payment came within the 21 days of 12 CFR 1026.5(b)(2)(ii)(A)(2). A well-formed stream has no such payment (§9). A later rules version is to credit it when at most five numbers have overtaken it (`../decisions/regulation-z-gaps.md`).
 
 ## 7. Invariants
 
@@ -705,13 +705,13 @@ Grades and full references are in the registry of `card-year-design.md` §8. Unl
 |---|---|---|
 | Due date at least 21 days after delivery | 12 CFR 1026.5(b)(2)(ii)(A)(1) | opened and verified |
 | Same due day of the month every cycle | 12 CFR 1026.7(b)(11)(i)(A) | opened and verified |
-| Statement contents, met: previous balance; closing date and new balance; place of the minimum payment | 12 CFR 1026.7(b)(1), (10), (13) | opened and verified |
-| Statement contents, met in part: each purchase with its amount, date, seller's name and place; each credit with its amount and, where a delay in crediting can cause a charge, its date | 12 CFR 1026.7(b)(2) with 1026.8(a)(1)(ii); 1026.7(b)(3) and comment 7(b)(3)-3 | opened and verified |
+| Statement contents, met: previous balance; closing date and new balance | 12 CFR 1026.7(b)(1), (10) | opened and verified |
+| Statement contents, met in part: each purchase with its amount, date, seller's name and, unless it may be omitted, place; each credit with its amount and, where a delay in crediting can cause a charge, its date; the minimum payment, which version 2 has without the grouping the clause asks for | 12 CFR 1026.7(b)(2) with 1026.8(a)(1)(ii); 1026.7(b)(3) and comment 7(b)(3)-3; 1026.7(b)(13) | opened and verified |
 | Statement contents, missing: an address for notices of billing errors; repayment warnings and estimates | 12 CFR 1026.7(b)(9), (12) | opened and verified |
 | A payment is credited as of the date of receipt, unless a delay causes no charge. Not kept for an overtaken payment (§6.5) | 12 CFR 1026.10(a) and comments 10(a)-1 and -2 | opened and verified |
 | A charge caused by crediting a payment too late is credited back in the next billing cycle. Nothing is ever charged here, so there is nothing to credit back | 12 CFR 1026.10(c) | opened and verified |
 | A cut-off time no earlier than 5 p.m. on the due date, at the location the creditor specifies for receiving payments. The card year's keeps UTC, by a house rule (HR-26) | 12 CFR 1026.10(b)(2)(ii) | opened and verified |
-| A minimum payment received within 21 days after delivery of the statement is not treated as late | 12 CFR 1026.5(b)(2)(ii)(A)(2) | opened and verified |
+| A minimum payment received within 21 days after delivery of the statement is not treated as late. Not kept for an overtaken payment (§6.5) | 12 CFR 1026.5(b)(2)(ii)(A)(2) | opened and verified |
 | An overpayment of more than $1 is credited to the account. The refund duties of (a)(2) and (a)(3) are not modelled | 12 CFR 1026.11(a)(1) | opened and verified |
 | A statement is required for a cycle that ends with "a debit or credit balance of more than $1 or on which a finance charge has been imposed"; here one is cut regardless | 12 CFR 1026.5(b)(2)(i) | opened and verified |
 | Monthly cycles on a fixed date count as equal; the first cycle is exempt | 12 CFR 1026.2(a)(4) and comment 2(a)(4)-3 | opened and verified |

@@ -205,7 +205,7 @@ SHA-256 of the XML served by the eCFR, for the issue of 2026-12-22 unless the ro
 | Supplement I | `77948e53bd3a024f2290a1b852e3f8c249f29e0ca4d742f8835970f8ce7e0038` |
 | Supplement I, as of 2024-05-01 | `9d37404c2d261d51080bdfcac0efeafb166fa30d6f2646b8bb2e86bbdc839162` |
 
-The text of 1026.52(b) in this issue still carries the amendments of a 2024 rule that a federal court vacated on 15 April 2025 (§8.1): its late-fee amounts and its exemption of smaller issuers. That rule had been stayed before its effective date. No official text read here that was published since the vacatur says which amounts are in force. `decisions/regulation-z-gaps.md` decides the default amounts of the late fee, which comes with area 6.
+The text of 1026.52(b) in this issue still carries the amendments of a 2024 rule that a federal court vacated on 15 April 2025 (§8.1): its late-fee amounts and its exemption of smaller issuers. That rule had been stayed before its effective date. None of the sources in §8.1 says which amounts have been in force since the vacatur. `decisions/regulation-z-gaps.md` decides the default amounts of the late fee, which comes with area 6.
 
 ## 9. Tensions with the Project's Tenets and Goals
 
@@ -231,7 +231,7 @@ Three choices strain the project design (`docs/high-level-design.md`). Each is t
 | **When acquirers arrive** | With the first area that needs a second party | With stand-in | Stand-in is between network and issuer. An acquirer there would be a label without a rule. |
 | **When attacks are written** | Each area lands with its attack | All features, then all attacks | A break in the base is cheapest to find while little stands on it. |
 | **What follows the slice** | Payments and the minimum payment, then the full year; stand-in and the life of an approval after that | Stand-in and the life of an approval first, payments with the rest of the account | Without payments every account reaches its limit within months, and in a year of traffic four requests in five are declined. Such a year proves little: it tests declines, and hardly any clearings, postings or changing balances. |
-| **Where the card year does less than Regulation Z** | Stated in the rules; an overtaken payment is to be credited and the possible late fee named when the late fee lands (`decisions/regulation-z-gaps.md`) | Repairing every gap at once; leaving them unstated | Only the overtaken payment loses money. The rest is stated at no cost, and a repair would change outcomes or take bytes that interest needs. |
+| **Where the card year does less than Regulation Z** | Stated in the rules; an overtaken payment is to be credited and the possible late fee named when the late fee lands (`decisions/regulation-z-gaps.md`) | Repairing all of these gaps at once; leaving them unstated | Only the overtaken payment loses money. The rest is stated at no cost, and a repair would change outcomes, take bytes that interest needs, or be an area of its own. |
 | **Use of sources that could not be opened** | Cited for names and structure, or for substance where a summary was read, and graded so; a figure only as "reported" | Leaving them out; citing them as read; banning figures altogether | The reader learns where a rule's shape comes from and how far to trust it. |
 
 ## 11. Open Questions & Future Decisions

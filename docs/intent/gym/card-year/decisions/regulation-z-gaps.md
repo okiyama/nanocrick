@@ -16,7 +16,7 @@ All clauses are those of the eCFR issue of 2026-12-22, with the official comment
 
 | # | Clause | Reached by | Effect in version 2 |
 |---|---|---|---|
-| 1 | 1026.10(a), a payment is credited as of its receipt | hostile streams only | an overtaken payment is lost for good |
+| 1 | 1026.10(a), a payment is credited as of its receipt; 1026.5(b)(2)(ii)(A)(2), a minimum payment received within 21 days of the statement is not late | hostile streams only | an overtaken payment is lost for good |
 | 2 | 1026.11(a)(2), (3), refund of a credit balance | the named set `year` | a credit is carried without limit |
 | 3 | 1026.7(b)(11)(i)(B), the statement names the possible late fee | nothing until a late fee exists | none |
 | 4 | 1026.10(b)(2)(ii), earliest cut-off | every run with payments | kept or not, depending on the place where payments are received |
@@ -85,14 +85,14 @@ Versions 1 and 2 have no late fee, so there is nothing to name. In version 3 the
 
 1026.10(c) asks an issuer that credited a payment too late to avoid a charge to credit the charge back during the next billing cycle.
 
-A payment is received when it stands in the stream, not when its stamp says. One stamped 24 January 23:59:59 that stands after the TICK of 25 January 00:00 is late. In version 2 it leaves a past-due mark, and there is no charge to credit back; in version 3 it can cost a late fee. Whether the clause then applies depends on what the stamp means. Read as the moment the payment reached the issuer, or as the moment the cardholder authorized it on the issuer's web site (comment 10(a)-2, 2.iv), it would make the fee one to be credited back. A well-formed stream has no such payment.
+A payment is received when it stands in the stream, not when its stamp says. One stamped 24 January 23:59:59 that stands after the TICK of 25 January 00:00 is late. In version 2 it leaves a past-due mark, and there is no charge to credit back; in version 3 it can cost a late fee. Whether the clause then applies depends on what the stamp means. Read as the moment the payment reached the issuer, or as the moment the cardholder authorized it on the issuer's web site (comment 10(a)-2.iv), it would make the fee one to be credited back. A well-formed stream has no such payment.
 
 - **A. Position is receipt, and a fee stays.** Strong on C2: every leg goes by position.
 - **B. The fee is taken back.** Weak on C2: money would depend on a stamp that nothing can check. Weak on C3: LEDGER would need the due day and a sum of such payments.
 
 ### 6. The default amounts of the late fee
 
-1026.52(b)(1)(ii) prints a safe harbor of $8 for a late fee, and of $32 and $43 for an issuer with fewer than one million open accounts. A court stayed the rule that wrote these figures on 10 May 2024, before it took effect, and vacated it on 15 April 2025. The text before it had $30, and $41 for a repeat. The same court called those the current safe harbor on 6 December 2024, before the vacatur. That they are in force is therefore an inference; no official text read here that was published since the vacatur states the amounts. An issuer that bases its fee on its costs may charge another amount ((b)(1)(i)).
+1026.52(b)(1)(ii) prints a safe harbor of $8 for a late fee, and of $32 and $43 for an issuer with fewer than one million open accounts. A court stayed the rule that wrote these figures on 10 May 2024, before it took effect, and vacated it on 15 April 2025. The text before it had $30, and $41 for a repeat. The same court called those the current safe harbor on 6 December 2024, before the vacatur. That they are in force is therefore an inference; none of the sources in the registry (`../card-year-design.md` §8.1) says which amounts have been in force since the vacatur. An issuer that bases its fee on its costs may charge another amount ((b)(1)(i)).
 
 - **A. 3,000 and 4,100 cents.** Passes C5 when labelled as chosen. Strong on C4: the first and the repeat amount differ, so a default run tests the span of six cycles between them.
 - **B. 800 and 800.** Weak on C5, a figure of a vacated rule, and on C4, since the two amounts no longer differ.
@@ -100,7 +100,7 @@ A payment is received when it stands in the stream, not when its stamp says. One
 
 ### 7. The rest of the statement
 
-(b)(2) with 1026.8(a)(1)(ii) asks for the seller's name and the place of each purchase. (b)(3) asks for each credit with its amount and, once a delay in crediting can cause a charge, its date. (b)(9) asks for an address for notices of billing errors, (b)(12) for a warning about minimum payments with estimates. The card year has a merchant's number, the payments of a cycle as one sum, and neither address nor warning.
+(b)(2) with 1026.8(a)(1)(ii) asks for the seller's name and the place of each purchase; the place may be omitted for some, such as an internet or telephone order. (b)(3) asks for each credit with its amount and, once a delay in crediting can cause a charge, its date. (b)(9) asks for an address for notices of billing errors, (b)(12) for a warning about minimum payments with estimates. The card year has a merchant's number, the payments of a cycle as one sum, and neither address nor warning.
 
 - **A. Leave them out and list each omission.** None of them moves money, so C1 is untouched.
 - **B. Add the single payments.** A slot for each payment, as in option D of gap 1.
@@ -124,7 +124,7 @@ Gap 1 joins version 3 and gets no version of its own, because version 3 is not b
 
 **What it obliges**
 
-- `../rules/rules-design.md` states every gap that version 1 or 2 has: §6.4 what a statement leaves out, §6.5 and §11 the overtaken payment, the credit balance, the moment of receipt and the place.
+- `../rules/rules-design.md` states each of these gaps that version 1 or 2 has: §6.4 what a statement leaves out, §6.5 and §11 the overtaken payment, the credit balance, the moment of receipt and the place.
 - Version 3 credits a payment whose bit is set and then clears the bit, so that a repeat still has no effect. The settlement step credits the sum alone and keeps the bits. A pinned hostile stream shows the credit.
 - The rules of version 3 say that a payment overtaken by more than five numbers is still lost.
 - The late-fee amounts are described as chosen for the card year, never as the regulation's current figures.
