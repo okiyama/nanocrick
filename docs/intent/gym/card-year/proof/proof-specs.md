@@ -1076,7 +1076,7 @@ The *default fee amounts* are `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100
 - [x] **NC-GYM-CARD-PROOF-1080** — When one late fee of an account that pays late, or of one that pays in time, is one cent higher in the tables of the records of `calendar` at rules version 3, a test shall require, for each of the two, that the check of the fees in `card-year attack oracle` fails.
 - [x] **NC-GYM-CARD-PROOF-1081** — When `card-year attack oracle` runs, it shall run the records of the worked example F8 of `rules-design.md` §10.3 at rules version 2 and at rules version 3 with the fee amounts given there, and those of the payment case P0 of `proof-design.md` §9.3 at rules version 2 and at rules version 3 with both fee amounts 0, and require of the pipeline and of the oracle, each by itself, equal sinks and, at every barrier, equal slots but for the pipeline's `WORLD.run_tag`.
 - [x] **NC-GYM-CARD-PROOF-1082** — When the check that compares rules version 2 with rules version 3 in `card-year attack oracle` is given the payment case P0 of `proof-design.md` §9.3 at rules version 2 and at rules version 3 with the default fee amounts, a test shall require that it fails for the pipeline and for the oracle, each by itself.
-- [ ] **NC-GYM-CARD-PROOF-1083** — When `card-year attack oracle` runs, it shall compare every barrier of `fees` and `hostile-fees`, at every scale.
+- [x] **NC-GYM-CARD-PROOF-1083** — When `card-year attack oracle` runs, it shall compare every barrier of `fees` and `hostile-fees`, at every scale.
 
 ### Overtaken payments
 
