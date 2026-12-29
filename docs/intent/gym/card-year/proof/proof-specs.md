@@ -1052,7 +1052,7 @@ The *default fee amounts* are `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100
 
 ### Interface of the oracle and comparison
 
-- [ ] **NC-GYM-CARD-PROOF-1065** — If `Model::new` of `nc-gym-card-oracle` is given `rules_version` 3 or higher and a `late_fee_first` or a `late_fee_repeat` above 65,535, then it shall return an error that names the run parameter `LATE_FEE_FIRST` or `LATE_FEE_REPEAT` that is above 65,535, and the first of them when both are.
+- [ ] **NC-GYM-CARD-PROOF-1065** — If `Model::new` of `nc-gym-card-oracle` is given a `rules_version` of 3 or higher that NC-GYM-CARD-PROOF-597 does not refuse, and a `late_fee_first` or a `late_fee_repeat` above 65,535, then it shall return an error that names the run parameter `LATE_FEE_FIRST` or `LATE_FEE_REPEAT` that is above 65,535, and the first of them when both are.
 - [ ] **NC-GYM-CARD-PROOF-1066** — Where `rules_version` is 1 or 2, two models of `nc-gym-card-oracle` that differ only in `late_fee_first` and `late_fee_repeat`, values above 65,535 included, shall both be created and give equal outcomes and equal slots for the same records.
 - [ ] **NC-GYM-CARD-PROOF-1067** — When `Model::last_statement` of `nc-gym-card-oracle` is called on a model with rules version 3 or higher, the minimum payment it returns shall equal `STATEMENT.minimum_due` of that statement, the late fee included.
 - [ ] **NC-GYM-CARD-PROOF-1068** — Where the rules version of the manifest is 3 or higher, when `card-year compare` runs, it shall give the model as `late_fee_first` and `late_fee_repeat` the values of the manifest's lines `late_fee_first` and `late_fee_repeat`.
@@ -1148,7 +1148,7 @@ An *expiry stream* is the stream of one of the examples L1 to L32 and X1 of `../
 
 ### The oracle and the expiry cases
 
-- [ ] **NC-GYM-CARD-PROOF-1205** — If `Model::new` of `nc-gym-card-oracle` is given a `rules_version` of 4 or higher and a `hold_days` outside `1 ..= 3,660`, then it shall return an error that names the run parameter `HOLD_DAYS`.
+- [ ] **NC-GYM-CARD-PROOF-1205** — If `Model::new` of `nc-gym-card-oracle` is given a `rules_version` of 4 or higher that NC-GYM-CARD-PROOF-597 does not refuse, neither `late_fee_first` nor `late_fee_repeat` above 65,535, and a `hold_days` outside `1 ..= 3,660`, then it shall return an error that names the run parameter `HOLD_DAYS`.
 - [ ] **NC-GYM-CARD-PROOF-1206** — Where `rules_version` is 1, 2 or 3, two models of `nc-gym-card-oracle` that differ only in `hold_days`, 0 and values above 3,660 included, shall both be created and give equal outcomes and equal slots for the same records.
 - [ ] **NC-GYM-CARD-PROOF-1234** — Where the rules version of the manifest is 4 or higher, when `card-year compare` runs, it shall give the model as `hold_days` the value of the manifest's line `hold_days`.
 - [ ] **NC-GYM-CARD-PROOF-1207** — When `card-year attack oracle` runs, at every scale, it shall run the 33 expiry streams that `proof-design.md` §9.5 lists, those of the examples L1 to L32 and X1 of `approval-life-examples.md`, and fail when it ran another number of them.
