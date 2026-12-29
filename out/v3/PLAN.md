@@ -51,13 +51,13 @@ Reports are in `reports/` on `origin/notes/card-year-run`.
 
 By others: the oracle's lane reported its tests green on the desktop, and two Python models of version 3 (`pyoracle-a`, `pyoracle-b` on `origin/notes/card-year-run`) reported agreement on F0 to F20.
 
-By me, in the scratch worktree, on the line plus both branches (documents resolved to the line's side):
+By me, in a scratch worktree since removed (its last commit was `ab8daab7`, on no branch), on the line plus both branches (documents resolved to the line's side). To make it again: from `0a9ee75c` merge `origin/claude/a6-oracle`, then `origin/cc/m-a6-pipe`, then apply `glue.patch`.
 
 - `cargo test -p nc-gym-card-oracle`, debug and release: 203 passed, 0 failed, each.
 - `nc-gym-card` does not compile until ten files get small additions (`glue.patch`). One is a type error of `cc/m-a6-pipe` itself at `tests/settle/fees.rs:104`, so **its settlement tests had never compiled**.
 - With the glue, 11 of its test targets ran in debug: 81 tests fail (`failed-at-merge.txt`). Most are tests before code. About 15 are old tests that use 3 as the version nobody knows; they must use 4.
 - `world-gen`, `world-mutate` and `world-params` pass. They hold the pinned ingress hashes of versions 1 and 2, so the merge moves no generated stream.
-- **Built but not run:** the 26 wrong versions of the oracle (`out/a6-oracle/mutants.py`) and its score against the two Python models. The machine lock was held for full gates, and I took my run out of the queue. L3a starts with it.
+- **Not run by me:** the 26 wrong versions of the oracle (`out/a6-oracle/mutants.py`) and its score against the two Python models. My run waited for the machine lock, never started, and was withdrawn. The inspection of the oracle code covers `mutants.py`; see `INSPECT-ORACLE.md`. The score against the models stays open for L3a unless that inspection makes it.
 
 Not run: `proof-attacks`, `-barriers`, `-check`, `-compare`, `-errors`, `-evidence`, `-kill`, `-matrix`, `-measure`, `-schedule`, `-sim`, `limits`, `alloc`, `sync-calls`; and no digest of a run at the merged tree.
 

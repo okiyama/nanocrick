@@ -77,3 +77,7 @@ Checked by reading only. `payments_window` is a `u48` whose sum stays below 2^43
 - Requirement ids: 2,408 lines in all `*-specs.md`, no id twice. No `*-specs.md` and no `.rs` file differs from `cc/card-year`.
 - Links: every relative link and anchor, every named document path and every "`file.md` §n" in the five changed files resolves (98 checked by script). One bare name, `abi-design.md` in the rules text, the script could not place; it is unchanged by this branch.
 - Tests: see the end of this file.
+
+## Test run
+
+`cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast` at `d28d80ba`, cargo 1.101.0, under the machine lock, 21:36:53 to 21:51:48 on 28 December 2026, no suspend in between: exit 0. 35 result lines, 2481 passed, 0 failed, 17 ignored. Log: `nanocrick-rules-cite/target/rules-cite-tests.log`.
