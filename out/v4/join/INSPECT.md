@@ -59,7 +59,7 @@ For every V2 to V4 line the difference between "expected" and "found" is exactly
 
 **The author's note on `generate`.** It is right, and it does not matter. The version named there reaches only `classify`, which treats versions 2 to 4 alike, so naming 3 gives the same bytes and counts. The same holds in `src/world/edited.rs`. Both plants survive (18 and 19).
 
-**README, item "Rules that do not exist yet".** True at the head. `run` and `report summary` print `?` for the expired state; `report statements` leaves out payments and late fees; the `flags` lines of `run` and `report summary` name neither the mark nor its count over a stream with one late clearing; `check` and `run --check-invariants` report violations; no command makes a version 4 stream. DECISIONS
+**README, item "Rules that do not exist yet".** True at the head. `run` and `report summary` print `?` for the expired state; `report statements` leaves out payments and late fees; the `flags` lines of `run` and `report summary` name neither the mark nor its count over a stream with one late clearing; `check` and `run --check-invariants` report violations; no command makes a version 4 stream. `report decisions` does name the state EXPIRED and the posted amount of the late clearing, without the mark.
 
 ## Plants
 

@@ -54,3 +54,11 @@ Order: merge `cc/v4-pipe` (after its fix round), then `cc/v4-world` (after its f
 - PROOF-429 covers "refuses before it removes" only because `check_inputs` now derives the run constants; step 4 of engine-design §5.4 does not list the run constants. A text lane states it.
 - After the world merge the reader should refuse the test's manifest (version 4 without a term) before `run_constants` is reached; the guard test of B-105 must stay green and must still reach a refusal of the run constants by some other manifest (the joining step checks).
 - Coordinator's own check of B-105 at `201321c4`: the reproduction commands give exit 65 from `compare` and `run --fresh` and 12 of 12 files unchanged.
+
+## After the joining step (`out/v4/join/INSPECT.md`, MERGE), 29 Dec: `cc/v4` at `7c39fd22`
+
+- **`BREAKS.md` B-105 needs one sentence** (first v4 proof lane): its guard test stays green with the fix removed, because at versions 1 to 4 no manifest the reader accepts is refused by `run_constants`; the fix is a second barrier no file reaches, and the guard proves only that nothing is removed before `check_inputs` refuses. `proof-design.md` §12.1 calls a guard "the test that fails without the fix".
+- For the checker lane of v4: over correct runs of `expiry` and `hostile-expiry`, `check` reports 80 and 77 violations, all explained: V2 to V4 ignore payments and late fees (as at version 3 before its checker lane), V18 does not know EXPIRED. `run --check-invariants` over `expiry`: 174 V18, one per expiry.
+- For the report lane: `run` and `report summary` print `?` for EXPIRED; the `flags` lines name neither `AFTER_END` nor its count; `report statements` leaves out payments and late fees; WIRE-013 (`src/proof/digest.rs:332` prints the line `rules` at version 2 only); LIFE-003 (no flag or named set makes a version 4 manifest).
+- `expiry` end to end, release: 174 expiries of the 180 approvals never cleared; slots 2284, 2288, 3336, 3578, 5827, 6088 stay open because their terms end 12 to 14 March, after the last step. No line or floor claims 180. `hostile-expiry`: 223 expired, one posted late and flagged, 26 dead letters.
+- Not yet run by anyone: any attack suite over version 4; the 17 ignored tests.
