@@ -354,7 +354,7 @@ fn every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25() {
     .into_iter()
     .enumerate()
     {
-        for round in 0..3 {
+        for round in 0..6 {
             pseudo_random_year(10 * round + seed as u64, 3, fees, &mut reached);
         }
     }
@@ -369,7 +369,7 @@ fn every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25() {
 #[test]
 fn every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23() {
     let mut reached = Reached::default();
-    for seed in 0..6 {
+    for seed in 0..12 {
         pseudo_random_year(100 + seed, 2, [3_000, 4_100], &mut reached);
     }
     println!("version 2: {reached:?}");
