@@ -1,0 +1,115 @@
+=== none
+test payment_case_p10_holds_of_the_program_a_user_runs ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.35s
+test payment_case_p14_holds_of_the_program_a_user_runs ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.38s
+test payment_case_p2_holds_of_the_program_a_user_runs ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.37s
+test payment_case_p15_holds_of_the_program_a_user_runs ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.36s
+=== M-PAY-WINDOW-KEPT
+test payment_case_p10_holds_of_the_program_a_user_runs ... FAILED
+---- payment_case_p10_holds_of_the_program_a_user_runs stdout ----
+thread 'payment_case_p10_holds_of_the_program_a_user_runs' (2568263) panicked at gym/card-year/tests/proof-compare.rs:528:5:
+suite oracle, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion a run stopped at the epoch of the due test ends as the uninterrupted one: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the invariant checker reports no violation at any barrier of a payment case: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the oracle gives the values stated for the payment case: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion the pipeline gives the values stated for the payment case: evaluated in 1 cases, no floor for a single case, failed in 1
+  P10: 11 epochs compared
+  FAILED case P10: epoch 11, slot 1, open_to_buy: required 22500, found 57500; again: card-year attack oracle --scale fast --case P10
+test payment_case_p14_holds_of_the_program_a_user_runs ... FAILED
+---- payment_case_p14_holds_of_the_program_a_user_runs stdout ----
+thread 'payment_case_p14_holds_of_the_program_a_user_runs' (2568284) panicked at gym/card-year/tests/proof-compare.rs:528:5:
+suite oracle, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion a run stopped at the epoch of the due test ends as the uninterrupted one: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the invariant checker reports no violation at any barrier of a payment case: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the oracle gives the values stated for the payment case: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion the pipeline gives the values stated for the payment case: evaluated in 1 cases, no floor for a single case, failed in 1
+  P14: 11 epochs compared
+  FAILED case P14: epoch 11, slot 1, open_to_buy: required 4300019957, found 64500019355; again: card-year attack oracle --scale fast --case P14
+test payment_case_p2_holds_of_the_program_a_user_runs ... FAILED
+---- payment_case_p2_holds_of_the_program_a_user_runs stdout ----
+thread 'payment_case_p2_holds_of_the_program_a_user_runs' (2568315) panicked at gym/card-year/tests/proof-compare.rs:528:5:
+suite oracle, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion a run stopped at the epoch of the due test ends as the uninterrupted one: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the invariant checker reports no violation at any barrier of a payment case: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the oracle gives the values stated for the payment case: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion the pipeline gives the values stated for the payment case: evaluated in 1 cases, no floor for a single case, failed in 1
+  P2: 26 epochs compared
+  FAILED case P2: epoch 26, slot 1, open_to_buy: required 22500, found 80000; again: card-year attack oracle --scale fast --case P2
+test payment_case_p15_holds_of_the_program_a_user_runs ... FAILED
+---- payment_case_p15_holds_of_the_program_a_user_runs stdout ----
+thread 'payment_case_p15_holds_of_the_program_a_user_runs' (2568336) panicked at gym/card-year/tests/proof-compare.rs:528:5:
+suite oracle, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion a run stopped at the epoch of the due test ends as the uninterrupted one: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the invariant checker reports no violation at any barrier of a payment case: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the oracle gives the values stated for the payment case: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion the pipeline gives the values stated for the payment case: evaluated in 1 cases, no floor for a single case, failed in 0
+  P15: 25 epochs compared
+  FAILED case P15: epoch 25, slot 3, payments_window: required 0, found 2501; again: card-year attack oracle --scale fast --case P15
+=== M-PAY-WINDOW-32-BITS
+test payment_case_p10_holds_of_the_program_a_user_runs ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.38s
+test payment_case_p14_holds_of_the_program_a_user_runs ... FAILED
+---- payment_case_p14_holds_of_the_program_a_user_runs stdout ----
+thread 'payment_case_p14_holds_of_the_program_a_user_runs' (2568379) panicked at gym/card-year/tests/proof-compare.rs:528:5:
+suite oracle, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion a run stopped at the epoch of the due test ends as the uninterrupted one: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the invariant checker reports no violation at any barrier of a payment case: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the oracle gives the values stated for the payment case: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion the pipeline gives the values stated for the payment case: evaluated in 1 cases, no floor for a single case, failed in 1
+  P14: 11 epochs compared
+  FAILED case P14: epoch 11, slot 1, open_to_buy: required 4300019957, found 5052661; again: card-year attack oracle --scale fast --case P14
+test payment_case_p2_holds_of_the_program_a_user_runs ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.37s
+test payment_case_p15_holds_of_the_program_a_user_runs ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.38s
+=== M-PAY-LATE-CLEARS-MARK
+test payment_case_p10_holds_of_the_program_a_user_runs ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.33s
+test payment_case_p14_holds_of_the_program_a_user_runs ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.41s
+test payment_case_p2_holds_of_the_program_a_user_runs ... FAILED
+---- payment_case_p2_holds_of_the_program_a_user_runs stdout ----
+thread 'payment_case_p2_holds_of_the_program_a_user_runs' (2568492) panicked at gym/card-year/tests/proof-compare.rs:528:5:
+suite oracle, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion a run stopped at the epoch of the due test ends as the uninterrupted one: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the invariant checker reports no violation at any barrier of a payment case: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the oracle gives the values stated for the payment case: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion the pipeline gives the values stated for the payment case: evaluated in 1 cases, no floor for a single case, failed in 1
+  P2: 26 epochs compared
+  FAILED case P2: epoch 26, slot 3, past_due: required 1, found 0; again: card-year attack oracle --scale fast --case P2
+test payment_case_p15_holds_of_the_program_a_user_runs ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.37s
+=== M-PAY-NO-PERCENTAGE
+test payment_case_p10_holds_of_the_program_a_user_runs ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.37s
+test payment_case_p14_holds_of_the_program_a_user_runs ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.37s
+test payment_case_p2_holds_of_the_program_a_user_runs ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.37s
+test payment_case_p15_holds_of_the_program_a_user_runs ... FAILED
+---- payment_case_p15_holds_of_the_program_a_user_runs stdout ----
+thread 'payment_case_p15_holds_of_the_program_a_user_runs' (2568601) panicked at gym/card-year/tests/proof-compare.rs:528:5:
+suite oracle, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion a run stopped at the epoch of the due test ends as the uninterrupted one: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the invariant checker reports no violation at any barrier of a payment case: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the oracle gives the values stated for the payment case: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion the pipeline gives the values stated for the payment case: evaluated in 1 cases, no floor for a single case, failed in 1
+  P15: 2 epochs compared
+  FAILED case P15: epoch 2, slot 5, minimum_due: required 2501, found 2500; again: card-year attack oracle --scale fast --case P15

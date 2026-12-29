@@ -85,3 +85,9 @@ STMT-063, 064, 075, 101, 103, 106 to 108: statement as text. INV lines: the chec
 - Release build, the attack suites, `kill -9` at version 3.
 - The clippy or lint state of the branch was not looked at.
 - `red-step-B.log` was taken with the binaries of `151f079f`; its two source scans read later sources and say nothing about that commit.
+
+## The four re-spelled mutants, run
+
+Each built alone in a copy of the sources, with P10, P14, P2 and P15 of `tests/proof-compare.rs` (log `mutants-respelled.log`). The program without a mutant
+passes all four; KEPT fails all four, 32-BITS only P14, LATE-CLEARS-MARK only P2, NO-PERCENTAGE only P15: each fails the test its entry names,
+by a difference from the oracle. The whole suite `card-year attack mutants` was not run.

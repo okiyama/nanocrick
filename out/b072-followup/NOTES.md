@@ -49,3 +49,19 @@ BREAKS.md`, and passes it. So the subject loses at exactly the calls the older e
 - The plants E09, J11 and J02 were built in a clone in the scratch directory; outcomes in `plants-round2.log`.
 - Final round at `6c4f36f7` (04:54 to 05:11, no suspend): `final/`; the logs of the earlier head are in `final-at-9889cea3/`.
   `sim`, `power`, `kills` and `barriers` were not run again: neither they nor the engine changed after `9889cea3`.
+
+## Third round (the loss outlives the run; after INSPECT-2.md)
+
+- Heads: `cc/first-commit-limits` `743265c3`, `cc/b072-followup` `a6405c55`. Documents only.
+- `probe-restarts.log` (source `probe-restarts.rs.txt`): 18 chains of runs after the failed directory sync, then a run of six
+  commits cut after each call. A chain that ends on `sp.b`, which has no name on the disk, loses at commits 3 and 5 of the
+  next run (up to four such runs in a row, and after starts that commit nothing). One that ends on `sp.a` loses nowhere, and
+  `sp.b` has its name again.
+- New there: a kill after the first `sync_data` or the header write of a losing commit leaves no valid image on the disk. Every
+  cut from the kill to the rename of the next run's first commit loses both.
+- Reasoning, not run: more than four runs; the migrating restore (read in `Store::commit` and state LLD §6); a power cut that
+  takes the nameless file and leaves the other.
+- What a case would take: a fourth case whose second run stops at its second commit (`stop_at`) and whose third run is cut. The
+  third run has four commits on `hostile-short`, so it sees the third commit only, and the minimum of five needs a value per
+  case. A line, a table row, the floor of `loses-both-images` from 1 to 2, a subject that stops after one commit and must
+  lose nothing. Under a second at `fast` in a release build.

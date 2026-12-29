@@ -1,0 +1,85 @@
+#[test]
+fn zz_throwaway_probe() {
+    use nc_gym_card::proof::errors::files::{After, Fault, Injection};
+    #[derive(Clone, Copy, Debug)]
+    enum Step { Stop(usize), KillAfterFirstSyncOf(usize), KillAfterHeaderOf(usize), KillAtStart }
+    use Step::*;
+    let mut fixture = stream_fixture("hostile-short").unwrap();
+    fixture.params.end_date = fixture.params.end_date.wrapping_add(12);
+    fixture.params.approvals_per_account = 512;
+    let dir = super::scratch("probe-chain");
+    let manifest = nc_gym_card::proof::fixtures::make(&fixture, &dir).unwrap();
+    let bytes = std::fs::read(dir.join("ingress.bin")).unwrap();
+    let records: Vec<nanocrick::WireRecord> = bytes.chunks_exact(128).map(nc_abi::bytemuck::pod_read_unaligned).collect();
+    let stream = SweepStream::new("hostile-short", manifest, records.into()).unwrap();
+    let reference = reference(&stream, &Engine, HANG_LIMIT).unwrap();
+    let ids: Vec<u64> = reference.baseline.timeline.epochs.iter().map(|e| e.epoch_id).collect();
+    println!("{} epochs", ids.len());
+    let go = |files: &Files, partition: &'static [usize], stop_at: Option<u64>| Engine.run(files, &stream, &Order { partition, stop_at, limit: HANG_LIMIT });
+    let epoch = |b: Option<Vec<u8>>| b.map(|b| validate_bytes(&b).map(|h| h.epoch_id).map_err(|_| "invalid"));
+    let (a, b) = (Path::new("/sim/sp.a"), Path::new("/sim/sp.b"));
+    let position = |f: &Files| {
+        let newest = [a, b].iter().filter_map(|p| epoch(f.read(p))).filter_map(|e| e.ok()).max().unwrap();
+        ids.iter().position(|&i| i == newest).unwrap()
+    };
+    let show = |f: &Files| format!("programs see {:?} {:?}, disk {:?} {:?}", epoch(f.read(a)), epoch(f.read(b)), epoch(f.durable(a)), epoch(f.durable(b)));
+    // The range of calls of each commit, after its syncs of the sinks.
+    let commits = |calls: &[nc_gym_card::proof::errors::files::CallMade]| -> Vec<(usize, usize)> {
+        let at: Vec<usize> = calls.iter().enumerate().filter(|(_, c)| c.kind == Kind::DlqSync).map(|(i, _)| i + 1).collect();
+        at.iter().enumerate().map(|(n, &s)| (s, at.get(n + 1).copied().unwrap_or(calls.len()))).collect()
+    };
+    let rename = reference.runs[0].calls[0].iter().enumerate().filter(|(_, c)| c.kind == Kind::Rename).nth(1).unwrap().0;
+    let chains: Vec<Vec<Step>> = vec![
+        vec![], vec![Stop(1)], vec![Stop(2)], vec![Stop(3)], vec![Stop(4)],
+        vec![Stop(2), Stop(2)], vec![Stop(2), Stop(2), Stop(2), Stop(2)], vec![Stop(2), Stop(1)], vec![Stop(2), Stop(3)], vec![Stop(2), Stop(4), Stop(2)],
+        vec![KillAtStart, KillAtStart], vec![KillAfterFirstSyncOf(2)], vec![KillAfterHeaderOf(2)],
+        vec![KillAfterFirstSyncOf(3)], vec![KillAfterHeaderOf(3)], vec![KillAfterFirstSyncOf(3), KillAtStart], vec![KillAfterFirstSyncOf(3), Stop(2)], vec![KillAfterHeaderOf(3), Stop(1)],
+    ];
+    for chain in chains {
+        let mut files = Files::new();
+        files.inject(Some(Injection { call: rename as u64 + 1, fault: Fault::Io, after: After::WorksAgain }));
+        go(&files, &[3], None);
+        println!("== {chain:?}\n  after run 1: {}", show(&files));
+        for step in chain {
+            let next = files.next_process();
+            let dry = files.next_process();
+            go(&dry, &[2, 1], None);
+            let calls = dry.calls();
+            let find = |n: usize, header: bool| {
+                let (s, e) = commits(&calls)[n - 1];
+                (s..e).find(|&i| if header { calls[i].kind == Kind::WriteAt && calls[i].offset == 0 && !calls[i].path.to_string_lossy().ends_with(".tmp") } else { calls[i].kind == Kind::SyncData }).unwrap() as u64
+            };
+            let mut stop = None;
+            match step {
+                Stop(n) => stop = Some(ids[position(&files) + n]),
+                KillAfterFirstSyncOf(n) => next.kill_after(find(n, false)),
+                KillAfterHeaderOf(n) => next.kill_after(find(n, true)),
+                KillAtStart => next.kill_after(3),
+            }
+            go(&next, &[2, 1], stop);
+            println!("  after {step:?}: {}", show(&next));
+            files = next;
+        }
+        let at_once = match &go(&files.after_power_cut(), &[1, 1, 1], None).ending { Ending::Failed(e) => e.code.to_string(), Ending::Returned(_) => "ok".into(), o => format!("{o:?}") };
+        let stop = Some(ids[(position(&files) + 6).min(ids.len() - 1)]);
+        let whole = files.next_process();
+        go(&whole, &[2, 1], stop);
+        let calls = whole.calls();
+        let ranges = commits(&calls);
+        let mut lost: Vec<(usize, usize, Kind)> = vec![];
+        for cut in 0..calls.len() {
+            let f = files.next_process();
+            f.kill_after(cut as u64);
+            go(&f, &[2, 1], stop);
+            match &go(&f.after_power_cut(), &[1, 1, 1], None).ending {
+                Ending::Failed(e) if e.code == "NC-E-SAVEPOINT-INVALID" => lost.push((ranges.iter().filter(|r| r.0 <= cut).count(), cut, calls[cut].kind)),
+                Ending::Returned(_) => {}
+                o => println!("  cut {cut}: {o:?}"),
+            }
+        }
+        let by_commit: std::collections::BTreeMap<usize, Vec<String>> = lost.iter().fold(Default::default(), |mut m: std::collections::BTreeMap<usize, Vec<String>>, l| { m.entry(l.0).or_default().push(format!("{} {:?}", l.1, l.2)); m });
+        println!("  cut before the next run: {at_once}; next run of {} commits, {} calls; losing cuts by commit (0 = before the first):", ranges.len(), calls.len());
+        for (n, l) in by_commit { println!("    commit {n}: {} cuts, first {}, last {}", l.len(), l[0], l[l.len() - 1]); }
+        println!("  after that run: {}", show(&whole));
+    }
+}

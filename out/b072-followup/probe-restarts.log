@@ -1,0 +1,137 @@
+
+running 1 test
+19 epochs
+== []
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  cut before the next run: ok; next run of 6 commits, 131 calls; losing cuts by commit (0 = before the first):
+    commit 3: 2 cuts, first 69 SyncData, last 70 WriteAt
+    commit 5: 2 cuts, first 111 SyncData, last 112 WriteAt
+  after that run: programs see Some(Ok(9)) Some(Ok(10)), disk Some(Ok(9)) None
+== [Stop(1)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after Stop(1): programs see Some(Ok(4)) Some(Ok(3)), disk Some(Ok(4)) None
+  cut before the next run: ok; next run of 6 commits, 130 calls; losing cuts by commit (0 = before the first):
+  after that run: programs see Some(Ok(11)) Some(Ok(10)), disk Some(Ok(11)) Some(Ok(10))
+== [Stop(2)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after Stop(2): programs see Some(Ok(4)) Some(Ok(5)), disk Some(Ok(4)) None
+  cut before the next run: ok; next run of 6 commits, 129 calls; losing cuts by commit (0 = before the first):
+    commit 3: 2 cuts, first 76 SyncData, last 77 WriteAt
+    commit 5: 2 cuts, first 109 SyncData, last 110 WriteAt
+  after that run: programs see Some(Ok(11)) Some(Ok(12)), disk Some(Ok(11)) None
+== [Stop(3)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after Stop(3): programs see Some(Ok(6)) Some(Ok(5)), disk Some(Ok(6)) None
+  cut before the next run: ok; next run of 6 commits, 130 calls; losing cuts by commit (0 = before the first):
+  after that run: programs see Some(Ok(13)) Some(Ok(12)), disk Some(Ok(13)) Some(Ok(12))
+== [Stop(4)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after Stop(4): programs see Some(Ok(6)) Some(Ok(8)), disk Some(Ok(6)) None
+  cut before the next run: ok; next run of 6 commits, 123 calls; losing cuts by commit (0 = before the first):
+    commit 3: 2 cuts, first 69 SyncData, last 70 WriteAt
+    commit 5: 2 cuts, first 103 SyncData, last 104 WriteAt
+  after that run: programs see Some(Ok(13)) Some(Ok(14)), disk Some(Ok(13)) None
+== [Stop(2), Stop(2)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after Stop(2): programs see Some(Ok(4)) Some(Ok(5)), disk Some(Ok(4)) None
+  after Stop(2): programs see Some(Ok(6)) Some(Ok(8)), disk Some(Ok(6)) None
+  cut before the next run: ok; next run of 6 commits, 123 calls; losing cuts by commit (0 = before the first):
+    commit 3: 2 cuts, first 69 SyncData, last 70 WriteAt
+    commit 5: 2 cuts, first 103 SyncData, last 104 WriteAt
+  after that run: programs see Some(Ok(13)) Some(Ok(14)), disk Some(Ok(13)) None
+== [Stop(2), Stop(2), Stop(2), Stop(2)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after Stop(2): programs see Some(Ok(4)) Some(Ok(5)), disk Some(Ok(4)) None
+  after Stop(2): programs see Some(Ok(6)) Some(Ok(8)), disk Some(Ok(6)) None
+  after Stop(2): programs see Some(Ok(9)) Some(Ok(10)), disk Some(Ok(9)) None
+  after Stop(2): programs see Some(Ok(11)) Some(Ok(12)), disk Some(Ok(11)) None
+  cut before the next run: ok; next run of 6 commits, 122 calls; losing cuts by commit (0 = before the first):
+    commit 3: 2 cuts, first 70 SyncData, last 71 WriteAt
+    commit 5: 2 cuts, first 102 SyncData, last 103 WriteAt
+  after that run: programs see Some(Ok(17)) Some(Ok(18)), disk Some(Ok(17)) None
+== [Stop(2), Stop(1)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after Stop(2): programs see Some(Ok(4)) Some(Ok(5)), disk Some(Ok(4)) None
+  after Stop(1): programs see Some(Ok(6)) Some(Ok(5)), disk Some(Ok(6)) None
+  cut before the next run: ok; next run of 6 commits, 130 calls; losing cuts by commit (0 = before the first):
+  after that run: programs see Some(Ok(13)) Some(Ok(12)), disk Some(Ok(13)) Some(Ok(12))
+== [Stop(2), Stop(3)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after Stop(2): programs see Some(Ok(4)) Some(Ok(5)), disk Some(Ok(4)) None
+  after Stop(3): programs see Some(Ok(9)) Some(Ok(8)), disk Some(Ok(9)) None
+  cut before the next run: ok; next run of 6 commits, 123 calls; losing cuts by commit (0 = before the first):
+  after that run: programs see Some(Ok(15)) Some(Ok(14)), disk Some(Ok(15)) Some(Ok(14))
+== [Stop(2), Stop(4), Stop(2)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after Stop(2): programs see Some(Ok(4)) Some(Ok(5)), disk Some(Ok(4)) None
+  after Stop(4): programs see Some(Ok(9)) Some(Ok(10)), disk Some(Ok(9)) None
+  after Stop(2): programs see Some(Ok(11)) Some(Ok(12)), disk Some(Ok(11)) None
+  cut before the next run: ok; next run of 6 commits, 122 calls; losing cuts by commit (0 = before the first):
+    commit 3: 2 cuts, first 70 SyncData, last 71 WriteAt
+    commit 5: 2 cuts, first 102 SyncData, last 103 WriteAt
+  after that run: programs see Some(Ok(17)) Some(Ok(18)), disk Some(Ok(17)) None
+== [KillAtStart, KillAtStart]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after KillAtStart: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after KillAtStart: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  cut before the next run: ok; next run of 6 commits, 131 calls; losing cuts by commit (0 = before the first):
+    commit 3: 2 cuts, first 69 SyncData, last 70 WriteAt
+    commit 5: 2 cuts, first 111 SyncData, last 112 WriteAt
+  after that run: programs see Some(Ok(9)) Some(Ok(10)), disk Some(Ok(9)) None
+== [KillAfterFirstSyncOf(2)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after KillAfterFirstSyncOf(2): programs see Some(Ok(4)) Some(Err("invalid")), disk Some(Ok(4)) None
+  cut before the next run: ok; next run of 6 commits, 130 calls; losing cuts by commit (0 = before the first):
+  after that run: programs see Some(Ok(11)) Some(Ok(10)), disk Some(Ok(11)) Some(Ok(10))
+== [KillAfterHeaderOf(2)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after KillAfterHeaderOf(2): programs see Some(Ok(4)) Some(Ok(5)), disk Some(Ok(4)) None
+  cut before the next run: ok; next run of 6 commits, 129 calls; losing cuts by commit (0 = before the first):
+    commit 3: 2 cuts, first 76 SyncData, last 77 WriteAt
+    commit 5: 2 cuts, first 109 SyncData, last 110 WriteAt
+  after that run: programs see Some(Ok(11)) Some(Ok(12)), disk Some(Ok(11)) None
+== [KillAfterFirstSyncOf(3)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after KillAfterFirstSyncOf(3): programs see Some(Err("invalid")) Some(Ok(5)), disk Some(Err("invalid")) None
+  cut before the next run: NC-E-SAVEPOINT-INVALID; next run of 6 commits, 129 calls; losing cuts by commit (0 = before the first):
+    commit 0: 28 cuts, first 0 OpenRead, last 27 DlqSync
+    commit 1: 8 cuts, first 28 Exists, last 35 Rename
+    commit 3: 2 cuts, first 76 SyncData, last 77 WriteAt
+    commit 5: 2 cuts, first 109 SyncData, last 110 WriteAt
+  after that run: programs see Some(Ok(11)) Some(Ok(12)), disk Some(Ok(11)) None
+== [KillAfterHeaderOf(3)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after KillAfterHeaderOf(3): programs see Some(Ok(6)) Some(Ok(5)), disk Some(Err("invalid")) None
+  cut before the next run: NC-E-SAVEPOINT-INVALID; next run of 6 commits, 130 calls; losing cuts by commit (0 = before the first):
+    commit 0: 36 cuts, first 0 OpenRead, last 35 DlqSync
+    commit 1: 8 cuts, first 36 Exists, last 43 Rename
+  after that run: programs see Some(Ok(13)) Some(Ok(12)), disk Some(Ok(13)) Some(Ok(12))
+== [KillAfterFirstSyncOf(3), KillAtStart]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after KillAfterFirstSyncOf(3): programs see Some(Err("invalid")) Some(Ok(5)), disk Some(Err("invalid")) None
+  after KillAtStart: programs see Some(Err("invalid")) Some(Ok(5)), disk Some(Err("invalid")) None
+  cut before the next run: NC-E-SAVEPOINT-INVALID; next run of 6 commits, 129 calls; losing cuts by commit (0 = before the first):
+    commit 0: 28 cuts, first 0 OpenRead, last 27 DlqSync
+    commit 1: 8 cuts, first 28 Exists, last 35 Rename
+    commit 3: 2 cuts, first 76 SyncData, last 77 WriteAt
+    commit 5: 2 cuts, first 109 SyncData, last 110 WriteAt
+  after that run: programs see Some(Ok(11)) Some(Ok(12)), disk Some(Ok(11)) None
+== [KillAfterFirstSyncOf(3), Stop(2)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after KillAfterFirstSyncOf(3): programs see Some(Err("invalid")) Some(Ok(5)), disk Some(Err("invalid")) None
+  after Stop(2): programs see Some(Ok(6)) Some(Ok(8)), disk Some(Ok(6)) None
+  cut before the next run: ok; next run of 6 commits, 123 calls; losing cuts by commit (0 = before the first):
+    commit 3: 2 cuts, first 69 SyncData, last 70 WriteAt
+    commit 5: 2 cuts, first 103 SyncData, last 104 WriteAt
+  after that run: programs see Some(Ok(13)) Some(Ok(14)), disk Some(Ok(13)) None
+== [KillAfterHeaderOf(3), Stop(1)]
+  after run 1: programs see Some(Ok(1)) Some(Ok(3)), disk Some(Ok(1)) None
+  after KillAfterHeaderOf(3): programs see Some(Ok(6)) Some(Ok(5)), disk Some(Err("invalid")) None
+  after Stop(1): programs see Some(Ok(6)) Some(Ok(8)), disk Some(Err("invalid")) Some(Ok(8))
+  cut before the next run: ok; next run of 6 commits, 123 calls; losing cuts by commit (0 = before the first):
+  after that run: programs see Some(Ok(13)) Some(Ok(14)), disk Some(Ok(13)) Some(Ok(14))
+test unsynced::zz_throwaway_probe ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 55.24s
+
+exit 0
