@@ -16,7 +16,7 @@ pub(super) fn default_fees() -> LateFeeParams {
 }
 
 /// The lines of the defaults, as §6.1 prints them.
-const FEE_LINES: &str = "\
+pub(super) const FEE_LINES: &str = "\
 late_fee_first = 3000
 late_fee_repeat = 4100
 ";

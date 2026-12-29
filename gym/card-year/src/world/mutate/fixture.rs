@@ -100,10 +100,11 @@ pub fn version_2() -> Rules {
     })
 }
 
-/// The parameters of a base of version 2 at version 3; `mutate` does not read the late fee amounts either.
+/// The parameters of a base of version 2 at version 3; `mutate` does not read the late fee amounts either. Neither is the
+/// default one, so that a manifest that has the defaults instead shows.
 pub fn at_3(p: &WorldParams) -> WorldParams {
     let Rules::V2(payments) = &p.rules else { panic!("a base of version 2") };
-    let rules = Rules::V3(payments.clone(), LateFeeParams { late_fee_first: 3_000, late_fee_repeat: 4_100 });
+    let rules = Rules::V3(payments.clone(), LateFeeParams { late_fee_first: 2_345, late_fee_repeat: 1_234 });
     WorldParams { rules, ..p.clone() }
 }
 

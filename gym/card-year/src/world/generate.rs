@@ -107,7 +107,7 @@ fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files
     };
     let ids = RunConstants::new(&run).map_err(|e| WorldError::new(70, format!("the rules refuse accepted parameters: {e}")))?;
     let mut writer = StreamWriter::create(&mut *files, dir)?;
-    let mut scribe = Scribe { ids: &ids, kinds: params.rules.version_of_kinds(), model, writer: &mut writer, records: RecordCounts::default() };
+    let mut scribe = Scribe { ids: &ids, model, writer: &mut writer, records: RecordCounts::default() };
     let told = play(params, &mut scribe);
     let records = scribe.records;
     let world = match told {
@@ -137,8 +137,6 @@ fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files
 // @spec NC-GYM-CARD-WORLD-051, NC-GYM-CARD-WORLD-053, NC-GYM-CARD-WORLD-054
 struct Scribe<'a, 'f> {
     ids: &'a RunConstants,
-    /// The rules version whose record kinds the stream has.
-    kinds: u32,
     model: &'a mut dyn ReferenceModel,
     writer: &'a mut StreamWriter<'f>,
     records: RecordCounts,
@@ -152,7 +150,7 @@ impl Scribe<'_, '_> {
             return Err(WorldError::new(70, format!("the reference model dead-letters the record at position {}", self.records.total)));
         }
         self.writer.push(record)?;
-        self.records.add(classify(record, self.kinds));
+        self.records.add(classify(record, self.ids.rules_version()));
         Ok(answer.egress)
     }
 }

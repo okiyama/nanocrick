@@ -1136,7 +1136,14 @@ fn a_target_that_holds_another_manifest_is_refused_with_64() {
 // @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-134
 #[test]
 fn a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65() {
-    let (dir, base) = with_base("bad-base");
+    for base in [small(), paid(), at_version_3(paid())] {
+        refuses_what_is_not_this_base(&base);
+    }
+}
+
+fn refuses_what_is_not_this_base(base: &Base) {
+    let dir = scratch(&format!("bad-base-{}", base.manifest.rules_version()));
+    write_stream(&dir.join("base"), &file_bytes(&base.records), &base.manifest);
     let asked = request(3, &[(4, 1)]);
     let bytes = file_bytes(&base.records);
     let with = |edit: &dyn Fn(&mut Manifest)| {
