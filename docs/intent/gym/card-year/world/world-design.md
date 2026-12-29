@@ -770,7 +770,7 @@ Kinds 1 to 33 are those of rules version 1. A stream with `rules_version = 2` ha
 | 43 | `payment_without_opening` | payments | the payment and the account's opening | The opening is removed; the payment stays as it is | none | W8, W18 |
 | 44 | `payment_before_statement` | each account's first payment | the payment | The payment moves to directly after the first CHECKPOINT, contents unchanged | none | W4, W5, W18 |
 | 45 | `payment_flood` | payments with `m + 43 <= 65,534` | the payment | 43 copies are inserted directly after the payment, each with the amount `MAX_AMOUNT`, with the payment numbers `m + 1` to `m + 43` in ascending order | none | W9 |
-| 46 | `clearing_after_expiry` | clearings for which the TICK of W19 stands in the stream and is not its last TICK | the clearing | The clearing moves to directly after that TICK, before the CHECKPOINT there, contents unchanged | none | W4, W5, W19 |
+| 46 | `clearing_after_expiry` | clearings for which the TICK of W19 stands in the stream and is not its last TICK | the clearing | The clearing moves to directly after that TICK, before the CHECKPOINT there, contents unchanged | none | W4, W5, W6, W19 |
 
 - **Bits (8 to 10).** Bit `m` of a record is bit `m mod 8`, from the least significant, of byte `m / 8`. The draw is `v = below(1023)`, and the bit is `v` when `v < 352`, else `v + 1`. Bit 352 is `CRC_PRESENT`; flipping it would switch off the check that kinds 8 to 10 aim at, and kind 11 covers it.
 - **Other account (16, 19, 39).** `v = below(A − 1)`; `a' = v` when `v < a`, else `v + 1`.

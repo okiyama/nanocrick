@@ -56,7 +56,7 @@ Every step does what `rules-design.md` §6 says. The approvals of an account (§
 - `LEDGER.confirmed_holds −= hold`, then `hold = 0`;
 - `state = EXPIRED` and `settled_s = now`.
 
-The difference is taken on exact integers. `posted`, `flags`, the balances and the counts of the cycle do not change. The step closes a day when `S / DAY_NS > p / DAY_NS`, with `p` as in `rules-design.md` §6.4: the time of the last effective TICK before it, or `START_NS`.
+What counts is the second of the step and not the end of the day that it closes. A step at 12:00 on 9 January closes 8 January, and it ends a hold whose term ran out at 10:00 on the 9th (example L31). It ends every hold of the account that is past its term, however many there are. The difference is taken on exact integers. `posted`, `flags`, the balances and the counts of the cycle do not change. The step closes a day when `S / DAY_NS > p / DAY_NS`, with `p` as in `rules-design.md` §6.4: the time of the last effective TICK before it, or `START_NS`.
 
 **Post** has a fourth case. As for every approval it applies when `legs` bit 1 is set and `posted = 0`, with `k = clearing_amount`:
 
@@ -120,7 +120,7 @@ For a stream in which every clearing stands after both legs of the approved requ
 |---|---|
 | Stand-in | Only an open approval has a hold and a term. An approval that waits for anything stays `PENDING` and does not expire. Bytes 32 to 39 and the response codes are untouched |
 | The rest of the account | A late clearing is a purchase of the step that posts it. LEDGER, AUTH and STATEMENT gain no byte |
-| Disputes | `AFTER_END` and `OVER_CLEARED` mark what a cardholder may contest. Byte 51 stays free |
+| Disputes | `AFTER_END` and `OVER_CLEARED` mark what a cardholder may contest. Version 4 leaves byte 51 to the area that `rules-design.md` §12 holds it for |
 | A rule added to a running year | Bytes 40 to 47 stay free |
 
 ## 8. House Rules and Sources
@@ -128,7 +128,7 @@ For a stream in which every clearing stands after both legs of the approved requ
 | Id | Rule | Value |
 |---|---|---|
 | HR-L1 | Term of a hold | 7 days, one for every approval and merchant; a run parameter |
-| HR-L2 | Start and end of the term | from the step that confirms, to the first step that closes a day at or after its end |
+| HR-L2 | Start and end of the term | it runs from the step that confirms. The hold ends at the first step that stands at or after the end of the term and closes a day |
 | HR-L3 | Clearing after the end | posted in full, also above the credit limit, and flagged |
 
 | Used for | Source | Grade |
