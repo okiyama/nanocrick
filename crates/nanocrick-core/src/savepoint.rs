@@ -789,6 +789,9 @@ impl Storage for FsStorage {
 /// **The image is then a new file.** Its mode and owner are those of a newly created file, a
 /// symbolic link at the path becomes a plain file, and another hard link keeps the old image. An
 /// image that is itself a mount point cannot be replaced: the commit fails with `NC-E-IO`.
+/// A reader that keeps an image open or mapped stays on the old image after the writer restarts: it
+/// must open the path again to see later commits. The old image keeps its disk space until the
+/// reader closes it.
 ///
 /// **Loss of power.** A killed process loses no committed epoch. For a loss of power the same is
 /// claimed only under an assumed model of the storage (state-design §5.1): local ext4 with its

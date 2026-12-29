@@ -155,7 +155,9 @@ fn a_full_rewrite_of_a_target_this_process_committed_is_in_place() {
     }
 }
 
-// @spec NC-CORE-STATE-021
+/// The replaced image is a new file: a reader that holds the old one open stays on it, and the path
+/// leads to the new one.
+// @spec NC-CORE-STATE-021, NC-CORE-STATE-023
 #[test]
 fn the_first_commit_after_a_restore_replaces_the_other_file() {
     let dir = tmpdir("restore-replace");
@@ -164,17 +166,25 @@ fn the_first_commit_after_a_restore_replaces_the_other_file() {
     let state = StateTable::new(3000);
     let (mut store, restored) = Store::open(&base, &expect(3000), &state).unwrap();
     assert_eq!(restored.unwrap().which, Which::B);
-    // A reader that has the old B.a open keeps the old image whole.
     let old = std::fs::File::open(file_a(&base)).unwrap();
+    let held = || {
+        let mut bytes = Vec::new();
+        std::io::Seek::rewind(&mut &old).unwrap();
+        std::io::Read::read_to_end(&mut &old, &mut bytes).unwrap();
+        validate_bytes(&bytes).unwrap().epoch_id
+    };
+    let at_path = || validate_bytes(&std::fs::read(file_a(&base)).unwrap()).unwrap().epoch_id;
+    assert_eq!((held(), at_path()), (1, 1));
     let s = store.commit(&state, &header(3, 3, 0, 0)).unwrap();
     assert_eq!(s.target, Which::A);
     assert!(s.created && s.slot_pages_written == 47, "{s:?}");
-    let mut bytes = Vec::new();
-    std::io::Read::read_to_end(&mut &old, &mut bytes).unwrap();
-    assert_eq!(validate_bytes(&bytes).unwrap().epoch_id, 1);
+    assert_eq!((held(), at_path()), (1, 3));
     assert!(!tmp_of(&file_a(&base)).exists());
     // B.b is the file restored from: its next commit writes only dirty pages, in place.
     let s = store.commit(&state, &header(4, 4, 0, 0)).unwrap();
     assert_eq!(s.target, Which::B);
     assert!(!s.created && s.slot_pages_written == 0, "{s:?}");
+    // Later commits in place reach the new file alone.
+    store.commit(&state, &header(5, 5, 0, 0)).unwrap();
+    assert_eq!((held(), at_path()), (1, 5));
 }

@@ -2,7 +2,8 @@
 mod common;
 use common::lossy::*;
 use common::*;
-use nc_core::savepoint::{OpenMode, Storage, Store};
+use nc_core::nc_abi::{bytemuck, SavepointHeader, NC_SAVEPOINT_LAYOUT_VERSION};
+use nc_core::savepoint::{Migrations, OpenMode, Storage, Store};
 use nc_core::state::{DirtyBitmap, StateTable};
 use std::collections::{BTreeMap, HashMap};
 use std::io::Result as Io;
@@ -28,13 +29,37 @@ fn held(page: u64, e: u64) -> u8 {
     (1..=e).rev().find(|&x| writes(page, x)).unwrap_or(0) as u8
 }
 
+/// The bytes of a slot in the older layout version from those in this one, and back: a slot that a
+/// commit has written differs in every byte.
+fn other_layout(slot: &[u8; 64]) -> [u8; 64] {
+    if *slot == [0; 64] { *slot } else { slot.map(|b| b ^ 0x80) }
+}
+
+fn registry() -> Migrations {
+    Migrations::new().step(NC_SAVEPOINT_LAYOUT_VERSION - 1, other_layout)
+}
+
+/// `disk` as a build of the older layout version leaves it: every valid header names that version.
+fn of_the_older_version(disk: &Disk) -> Disk {
+    disk.with_first_pages(|page| {
+        let mut h: SavepointHeader = bytemuck::pod_read_unaligned(&page[..128]);
+        if h.header_crc32 == oracle_crc32(&page[..124]) {
+            h.layout_version = NC_SAVEPOINT_LAYOUT_VERSION - 1;
+            h.header_crc32 = oracle_crc32(&bytemuck::bytes_of(&h)[..124]);
+            page[..128].copy_from_slice(bytemuck::bytes_of(&h));
+        }
+    })
+}
+
 type Pair = (Store<Adapter>, StateTable);
 
-/// Applies epoch `e` to the table and commits it, noting attempt and success on the disk.
-fn commit(m: &Lossy, (store, state): &mut Pair, e: u64) -> bool {
+/// Applies epoch `e` to the table and commits it, noting attempt and success on the disk. `older`:
+/// the slots are written in the older layout.
+fn commit(m: &Lossy, (store, state): &mut Pair, e: u64, older: bool) -> bool {
+    let slot = if older { other_layout(&[e as u8; 64]) } else { [e as u8; 64] };
     let mut bm = DirtyBitmap::new(N);
     for d in (0..N).filter(|d| writes(d / 64, e)) {
-        state.write_slot(d as u32, &[e as u8; 64]);
+        state.write_slot(d as u32, &slot);
         bm.mark(d as u32);
     }
     store.merge_barrier(std::slice::from_mut(&mut bm));
@@ -57,15 +82,21 @@ fn commit(m: &Lossy, (store, state): &mut Pair, e: u64) -> bool {
 struct Subject {
     defect: Defect,
     acted: Arc<Mutex<u32>>,
+    /// Its commits write the slots of the older layout version.
+    older: bool,
 }
 
 impl Subject {
     fn new(defect: Defect) -> Subject {
-        Subject { defect, acted: Arc::default() }
+        Subject { defect, acted: Arc::default(), older: false }
+    }
+    /// The same store in the build of the older layout version.
+    fn older(&self) -> Subject {
+        Subject { defect: self.defect, acted: self.acted.clone(), older: true }
     }
     fn open(&self, m: &Lossy) -> Option<(Pair, u64)> {
         let state = StateTable::new(N);
-        let (store, r) = Store::open_with(Adapter::new(m.clone(), self.defect, self.acted.clone()), base(), &expect(N), &state).ok()?;
+        let (store, r) = Store::open_migrating_with(Adapter::new(m.clone(), self.defect, self.acted.clone()), base(), &expect(N), &state, &registry()).ok()?;
         Some(((store, state), r.map_or(0, |r| r.header.epoch_id)))
     }
     /// A life on `disk` that makes `commits` commits or ends at its first error, that of the
@@ -77,7 +108,7 @@ impl Subject {
         let mut ends = Vec::new();
         if let Some((mut pair, at)) = self.open(&m) {
             for e in at + 1..=at + commits {
-                if !commit(&m, &mut pair, e) {
+                if !commit(&m, &mut pair, e, self.older) {
                     break;
                 }
                 ends.push(m.0.lock().unwrap().ops.len());
@@ -147,7 +178,7 @@ impl Judge {
 fn judge(left: Disk) -> Option<String> {
     let (done, tried) = (left.done, left.tried);
     let state = StateTable::new(N);
-    match Store::open_with(Lossy::on(left, None), base(), &expect(N), &state) {
+    match Store::open_migrating_with(Lossy::on(left, None), base(), &expect(N), &state, &registry()) {
         Err(e) => Some(format!("no image is left: {} (last completed commit {done})", e.code)),
         Ok((_, r)) => {
             let e = r.map_or(0, |r| r.header.epoch_id);
@@ -202,19 +233,22 @@ fn first_five(s: &Subject) -> Vec<std::ops::Range<usize>> {
     ranges
 }
 
-/// The cases *One event* for `s`.
-fn one_event(s: &Subject) -> (Found, u64) {
+/// The cases *One event* for `s`, or *Migrating restore*: the first run is then of the older layout
+/// version.
+fn one_event(s: &Subject, migrating: bool) -> (Found, u64) {
     let (mut found, mut j, mut made) = (Found::default(), Judge::default(), 0);
-    let all = first_five(s);
+    let first = if migrating { &s.older() } else { s };
+    let all = first_five(first);
     for event in [Event::Kill, Event::Error] {
         for (e, ops) in all.iter().enumerate() {
-            for (what, disk) in interrupted(s, &Disk::default(), 5, ops.clone(), event) {
+            for (what, disk) in interrupted(first, &Disk::default(), 5, ops.clone(), event) {
+                let disk = if migrating { of_the_older_version(&disk) } else { disk };
                 cuts_of_a_restart(s, &mut j, &disk, event, &format!("commit {}, {what}", e + 1), &mut found);
                 made += 1;
             }
         }
     }
-    let (m, _) = s.life(&Disk::default(), 5, None);
+    let (m, _) = first.life(&Disk::default(), 5, None);
     let ops = m.0.lock().unwrap().ops.clone();
     assert_eq!(made, planned(&ops[all[0].start..all[4].end]) as u64, "a planned case was not made");
     assert!(j.cuts > made * 7 * 20, "{} power cuts over {made} cases", j.cuts);
@@ -224,7 +258,21 @@ fn one_event(s: &Subject) -> (Found, u64) {
 // @spec NC-CORE-STATE-138, NC-CORE-STATE-141
 #[test]
 fn a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit() {
-    let (found, _) = one_event(&Subject::new(Defect::None));
+    let (found, _) = one_event(&Subject::new(Defect::None), false);
+    assert!(found.count.is_empty(), "{:?}: {:#?}", found.count, found.example);
+}
+
+// @spec NC-CORE-STATE-138, NC-CORE-STATE-141
+#[test]
+fn a_power_cut_after_an_interruption_and_a_migrating_restart_leaves_the_last_completed_commit() {
+    // The disk of the older build is one that only a migration restores.
+    let s = Subject::new(Defect::None);
+    let (m, _) = s.older().life(&Disk::default(), 2, None);
+    let old = of_the_older_version(&m.0.lock().unwrap().disk);
+    let e = Store::open_with(Lossy::on(old.clone(), None), base(), &expect(N), &StateTable::new(N)).err().expect("no migration, no restore");
+    assert_eq!(e.code, "NC-E-SAVEPOINT-INVALID");
+    assert_eq!(judge(old), None);
+    let (found, _) = one_event(&s, true);
     assert!(found.count.is_empty(), "{:?}: {:#?}", found.count, found.example);
 }
 
@@ -287,7 +335,7 @@ fn a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store() {
             let m = Lossy::on(Disk::default(), Some(k));
             m.0.lock().unwrap().fail_halfway = halfway;
             let (mut pair, _) = s.open(&m).unwrap();
-            let ok: Vec<bool> = [1, 2, 3, 4, 5, 5, 6, 7].iter().map(|&e| commit(&m, &mut pair, e)).collect();
+            let ok: Vec<bool> = [1, 2, 3, 4, 5, 5, 6, 7].iter().map(|&e| commit(&m, &mut pair, e, false)).collect();
             assert_eq!(ok, [true, true, true, true, false, true, true, true], "error at operation {k}, halfway {halfway}");
             let m = m.0.lock().unwrap();
             cuts(&mut j, &m.after[k..], Event::Error, &format!("commit 5, error at {}, halfway {halfway}", m.ops[k]), &mut found);
@@ -302,11 +350,13 @@ fn a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store() {
 #[test]
 fn the_power_cut_test_reports_each_defective_store() {
     for (defect, kill, error) in [(Defect::InPlace, true, true), (Defect::SyncThenInPlace, false, true), (Defect::NoDirSync, true, true), (Defect::RemoveFirst, true, true)] {
-        let s = Subject::new(defect);
-        let (found, _) = one_event(&s);
-        assert!(*s.acted.lock().unwrap() > 0, "{defect:?}: the store made no creation commit over an existing target");
-        for (event, want) in [(Event::Kill, kill), (Event::Error, error)] {
-            assert_eq!(found.count.contains_key(&event), want, "{defect:?} after {event:?}: {:?} {:#?}", found.count, found.example);
+        for migrating in [false, true] {
+            let s = Subject::new(defect);
+            let (found, _) = one_event(&s, migrating);
+            assert!(*s.acted.lock().unwrap() > 0, "{defect:?}: the store made no creation commit over an existing target");
+            for (event, want) in [(Event::Kill, kill), (Event::Error, error)] {
+                assert_eq!(found.count.contains_key(&event), want, "{defect:?} after {event:?}, migrating {migrating}: {:?} {:#?}", found.count, found.example);
+            }
         }
     }
 }

@@ -57,7 +57,7 @@ The first release: the reference implementation packaged as a library.
     memory that implements the model; no power was cut on a device. The names of the egress and DLQ
     files are not covered. What holds for `kill -9` is unchanged.
   - **Disk space.** Leave room for three images on the disk whenever a run may start from a
-    savepoint. A run that starts fresh needs two, so the shortage shows first at a restart: its
+    savepoint. A run that starts fresh has two, so a shortage shows first at a restart: its
     first commit fails with `NC-E-IO` (the message names the image, not the temporary file), both
     images stay as they were and nothing is lost, and every restart ends the same way until there
     is room.
@@ -65,6 +65,9 @@ The first release: the reference implementation packaged as a library.
     file, a symbolic link at `B.a` or `B.b` becomes a plain file, and another hard link keeps the
     old image. The process must be allowed to create files in the directory. An image bound into a
     container as a single file cannot be replaced (`NC-E-IO`): bind its directory.
+  - **Readers must open the path again.** A reader that keeps an image open or mapped stays on the
+    old image after the writer restarts, and nothing tells it so. The old image keeps its disk
+    space until the reader closes it.
   - **API.** `CommitStats::truncated` is removed: drop any use of it, in struct literals and in
     patterns too. `CommitStats::created` is now also true when the commit replaced an existing
     file, not only when the target was absent.

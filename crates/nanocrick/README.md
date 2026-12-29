@@ -17,8 +17,8 @@ repeatable behavior:
   epoch and produces the same bytes as an uninterrupted run. A run that may start from a savepoint
   needs disk room for three images: its first commit writes a whole new file beside the two and
   renames it over the older one, and fails with `NC-E-IO`, losing nothing, while there is no room.
-  Surviving a loss of power is claimed only for local journaling file systems, under an assumed
-  model of them (`Store` in the `nanocrick-core` documentation).
+  Surviving a loss of power is claimed only for local ext4 with its journal, XFS, btrfs and F2FS,
+  under an assumed model of them (`Store` in the `nanocrick-core` documentation).
 
 ## Quickstart
 

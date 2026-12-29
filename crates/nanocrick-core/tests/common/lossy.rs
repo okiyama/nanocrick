@@ -137,6 +137,17 @@ impl Disk {
         d.names = d.device_names.clone();
         d
     }
+    /// The disk with `f` applied to the first page of every file, both to what programs see and to
+    /// what the device holds.
+    pub fn with_first_pages(&self, f: impl Fn(&mut [u8])) -> Disk {
+        let mut d = self.clone();
+        for first in d.inodes.iter_mut().flat_map(|i| [i.seen.first_mut(), i.device.first_mut()]).flatten() {
+            let mut bytes = pages().lock().unwrap().bytes[*first as usize].clone();
+            f(&mut bytes);
+            *first = page_id(&bytes);
+        }
+        d
+    }
     /// The files by name, as page numbers: equal for equal disks.
     pub fn content(&self) -> Vec<(PathBuf, Vec<u32>)> {
         self.names.iter().map(|(p, &i)| (p.clone(), self.inodes[i].seen.clone())).collect()
