@@ -16,9 +16,10 @@ Claims to check, each with where to look. Paths are under `gym/card-year/`.
    rules of its own, and the test compares it with the oracle's verdict on every PAYMENT of the stream.
 7. **`fees` and `hostile-fees` are compared at every scale** (1083). The line stays `[ ]` as the joined row says; the
    comparison and its tests are there.
-8. **PROOF-1186 is open and its second half is an ignored test** with the reason on it. PROOF-1085 (seed 1, each kind once)
-   and PROOF-1186 cannot both hold; the numbers are in `NOTES.md`. Check that I have not weakened the floor:
-   `hostile_fees_has_a_payment_that_comes_more_than_five_numbers_late --ignored` must be red.
+8. **`hostile-fees` is made under mutation seed 3** (PROOF-1085, `proof-design.md` §3), so that the floor of PROOF-1186 holds
+   in both halves. The floor's text and its test are as they were; only the seed and an `#[ignore]` went. Check: seed 1 put
+   back into `fees_over` turns the test of the second half red (`seed1.log`). `payments` and every version 1 and 2 fixture keep
+   seed 1.
 9. **`Model::new` and its lines (206, 597, 1065 to 1067)** were met before this lane; it added the citation of 206 and tried a
    plant for each. No byte of `oracle/src` differs from the base.
 10. **The stop of 1184.** The table at epoch 11 is the image the stopping life left; those of 12 to 61 are kept by the second
