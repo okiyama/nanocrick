@@ -518,7 +518,7 @@ fn a_dead_lettered_tick_between_a_leg_and_the_next_tick_loses_no_slot() {
     for shape in SHAPES {
         let got = run_with(&r, &SimWorld::new(), &records, vec![], true, shape, None);
         assert_eq!(got.sinks[1].len(), 3);
-        let posted = |i: usize| (0..4).filter(|&n| read(&got.tables[i].1[r.approval(1, n) as usize * 64..][..64], field_of(SlotKind::Approval, "posted")) == 70).count();
+        let posted = |i: usize| (0..4).filter(|&n| read(&got.tables[i].1[r.approval(1, n) as usize * 64..][..64], field_of(SlotKind::Approval, "posted", 1)) == 70).count();
         assert_eq!([posted(0), posted(1), posted(2)], [0, 2, 4], "{shape:?}");
     }
 }

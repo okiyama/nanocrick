@@ -986,7 +986,7 @@ fn step_at(steps: &[Step], hour: u64) -> &Step {
 
 pub(super) fn assert_holds(r: &Run, table: &[u8], want: &[Change]) {
     for &(slot, name, value) in want {
-        let got = read(&table[slot as usize * 64..][..64], field_of(r.kind(slot), name));
+        let got = read(&table[slot as usize * 64..][..64], r.field(slot, name));
         assert_eq!(got, value, "slot {slot} {name}");
     }
 }

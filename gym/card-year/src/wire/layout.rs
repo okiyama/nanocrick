@@ -213,7 +213,7 @@ macro_rules! field_width {
 
 /// One field of a layout, for code that names fields at run time (the comparison's report, the invariant
 /// checker's violations, tests that damage one field).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Field {
     /// The rules' name of the field.
     pub name: &'static str,
@@ -223,6 +223,8 @@ pub struct Field {
     pub width: usize,
     /// Whether it is an `i64`; every other field is unsigned.
     pub signed: bool,
+    /// The bits it takes of the little-endian integer in its bytes.
+    pub bits: Range<u32>,
 }
 
 impl Field {
@@ -313,7 +315,7 @@ macro_rules! view {
 
         #[doc = concat!("The fields of [`", stringify!($view), "`] in offset order.")]
         pub const $fields: &[Field] = &[
-            $( Field { name: stringify!($get), offset: $offset, width: field_width!($t $($wide)?), signed: <$t>::MIN != 0 }, )*
+            $( Field { name: stringify!($get), offset: $offset, width: field_width!($t $($wide)?), signed: <$t>::MIN != 0, bits: 0..8 * field_width!($t $($wide)?) as u32 }, )*
         ];
         #[doc = concat!("The reserved ranges of [`", stringify!($view), "`]: every byte that is no field.")]
         pub const $reserved: &[Range<usize>] = &[ $( $lo..$hi ),* ];
@@ -435,6 +437,10 @@ view! {
 const PAYMENTS_AT: usize = 32;
 
 impl<S: SlotRead> LedgerSlot<S> {
+    /// Version 3: which of the five numbers below the highest payment number taken are owed.
+    pub fn payments_owed(&self) -> u8 {
+        todo!()
+    }
     /// From version 2 on: sum of the payments taken in this window, below `2^48`. Bytes `32..38`.
     #[inline(always)]
     pub fn payments_window(&self, _rules_version: u32) -> u64 {
@@ -446,6 +452,10 @@ impl<S: SlotRead> LedgerSlot<S> {
     }
 }
 impl<S: SlotWrite> LedgerSlot<S> {
+    /// Writes `payments_owed`.
+    pub fn set_payments_owed(&mut self, _value: u8) {
+        todo!()
+    }
     /// Writes `payments_window`. Leaves `payment_next` in the two bytes above it alone.
     #[inline(always)]
     pub fn set_payments_window(&mut self, value: u64, _rules_version: u32) {

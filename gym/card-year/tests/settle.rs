@@ -3,8 +3,8 @@
 //!
 //! Most tests state every field a TICK changes and compare the whole table, padding included, so a byte
 //! that no requirement names fails them too. The id plan, the calendar and the field access below are the
-//! tests' own; field offsets come from the tables of `wire::layout`. The tests at the end run the worked
-//! example through the engine and the intake chain.
+//! tests' own; field offsets come from the tables of `wire::layout`, those of version 3 are typed in. The tests
+//! at the end run the worked example through the engine and the intake chain.
 //!
 //! `SETTLE` and `STMT` ids are `NC-GYM-CARD-RULES`, `TICK` ids are `NC-GYM-CARD-ENGINE`.
 
@@ -60,31 +60,44 @@ fn date(year: u32, month: u32, day: u32) -> u32 {
 /// One changed field: slot, field name, new value.
 type Change = (u32, &'static str, i128);
 
-/// The two fields of rules version 3, typed in from `rules-design.md` §4.4 and §4.5.
-static CYCLE_LATE_FEE: Field = Field { name: "cycle_late_fee", offset: 58, width: 2, signed: false };
-static LATE_FEE: Field = Field { name: "late_fee", offset: 42, width: 2, signed: false };
+/// What rules version 3 adds or lays out anew, typed in from `rules-design.md` §4.4 and §4.5.
+static CYCLE_LATE_FEE: Field = Field { name: "cycle_late_fee", offset: 58, width: 2, signed: false, bits: 0..16 };
+static LATE_FEE: Field = Field { name: "late_fee", offset: 42, width: 2, signed: false, bits: 0..16 };
+static PAYMENTS_WINDOW_OF_43_BITS: Field = Field { name: "payments_window", offset: 32, width: 6, signed: false, bits: 0..43 };
+static PAYMENTS_OWED: Field = Field { name: "payments_owed", offset: 32, width: 6, signed: false, bits: 43..48 };
 
-/// By the field tables of rules version 2, which begin with the fields of version 1, and the two fields above.
-fn field_of(kind: SlotKind, name: &str) -> &'static Field {
+/// By the field tables of rules version 2, which begin with the fields of version 1, and the fields above. The fields
+/// of a later version can be named at each: tests fill them to see that nothing reads them. `payments_window` is
+/// the one whose bits depend on the version.
+fn field_of(kind: SlotKind, name: &str, version: u32) -> &'static Field {
     match (kind, name) {
         (SlotKind::Ledger, "cycle_late_fee") => return &CYCLE_LATE_FEE,
+        (SlotKind::Ledger, "payments_window") if version == 3 => return &PAYMENTS_WINDOW_OF_43_BITS,
+        (SlotKind::Ledger, "payments_owed") if version == 3 => return &PAYMENTS_OWED,
         (SlotKind::Statement, "late_fee") => return &LATE_FEE,
         _ => {}
     }
     fields(kind, 2).iter().find(|f| f.name == name).unwrap_or_else(|| panic!("{} has no field {name}", kind.name()))
 }
 
+/// The integer in the bytes of a field, and the mask of its bits in it.
+fn raw(slot: &[u8], f: &Field) -> (i128, i128) {
+    (slot[f.range()].iter().rev().fold(0, |v, &b| v << 8 | b as i128), ((1 << f.bits.len()) - 1) << f.bits.start)
+}
+
 fn read(slot: &[u8], f: &Field) -> i128 {
-    let raw = slot[f.range()].iter().rev().fold(0i128, |v, &b| v << 8 | b as i128);
-    if f.signed && raw >> (8 * f.width - 1) == 1 {
-        raw - (1 << (8 * f.width))
+    let (raw, mask) = raw(slot, f);
+    let value = (raw & mask) >> f.bits.start;
+    if f.signed && value >> (f.bits.len() - 1) == 1 {
+        value - (1 << f.bits.len())
     } else {
-        raw
+        value
     }
 }
 
 fn write(slot: &mut [u8], f: &Field, value: i128) {
-    slot[f.range()].copy_from_slice(&value.to_le_bytes()[..f.width]);
+    let (raw, mask) = raw(slot, f);
+    slot[f.range()].copy_from_slice(&(raw & !mask | value << f.bits.start & mask).to_le_bytes()[..f.width]);
     assert_eq!(read(slot, f), value, "{} does not hold {value}", f.name);
 }
 
@@ -137,12 +150,16 @@ impl Run {
         }
     }
 
+    /// The field of a slot at the version of the run.
+    fn field(&self, slot: u32, name: &str) -> &'static Field {
+        field_of(self.kind(slot), name, self.constants.rules_version())
+    }
     fn get(&self, slot: u32, name: &str) -> i128 {
-        read(&self.table.read_slot(slot), field_of(self.kind(slot), name))
+        read(&self.table.read_slot(slot), self.field(slot, name))
     }
     fn set(&self, slot: u32, name: &str, value: impl Into<i128>) {
         let mut bytes = self.table.read_slot(slot);
-        write(&mut bytes, field_of(self.kind(slot), name), value.into());
+        write(&mut bytes, self.field(slot, name), value.into());
         self.table.write_slot(slot, &bytes);
     }
     fn set_all(&self, changes: &[Change]) {
@@ -210,33 +227,41 @@ impl Run {
         Settlement::new(self.constants).on_tick(1, timestamp_ns, &self.table);
     }
 
-    /// Version 3 with both amounts 0 does what version 2 does: whatever a test holds of a step at version 2 holds of
-    /// it at version 3. The late fee fields, which version 2 leaves alone, are 0 in the copy.
+    /// Applies the TICK at version 2 and holds version 3 with both amounts 0 against it. The two leave equal tables
+    /// where no payment has a number above the next one (WIRE-146), and there no number is owed: the integer at
+    /// LEDGER 32 is below 2^43. So the comparison is made on two copies of the table in which its five high bits are 0,
+    /// and so are the late fee fields, which version 2 leaves alone. What version 3 does with these bits set is
+    /// tested in `overtaken.rs`.
     fn tick_at_2_and_3(&self, timestamp_ns: u64) {
-        let without_fees = |mut bytes: Vec<u8>| {
+        let common = |mut bytes: Vec<u8>| {
             for (slot, b) in (0..).zip(bytes.chunks_mut(64)) {
                 match self.kind(slot) {
-                    SlotKind::Ledger => b[58..60].fill(0),
+                    SlotKind::Ledger => {
+                        b[37] &= 0b0000_0111;
+                        b[58..60].fill(0);
+                    }
                     SlotKind::Statement => b[42..44].fill(0),
                     _ => {}
                 }
             }
             bytes
         };
-        let third = self.copy().at_version(3);
-        third.load(&without_fees(self.bytes()));
-        let calls = [self, &third].map(|r| catch_unwind(AssertUnwindSafe(|| Settlement::new(r.constants).on_tick(1, timestamp_ns, &r.table))));
-        assert_eq!(calls[0].is_err(), calls[1].is_err(), "versions 2 and 3 panic at the same tables");
-        third.assert_changed(&without_fees(self.bytes()), &[]);
-        let [second, _] = calls;
-        second.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+        let (second, third) = (self.copy(), self.copy().at_version(3));
+        for r in [&second, &third] {
+            r.load(&common(self.bytes()));
+        }
+        let calls = [self, &second, &third].map(|r| catch_unwind(AssertUnwindSafe(|| Settlement::new(r.constants).on_tick(1, timestamp_ns, &r.table))));
+        assert!(calls.iter().all(|c| c.is_err() == calls[0].is_err()), "versions 2 and 3 panic at the same tables");
+        third.assert_changed(&second.bytes(), &[]);
+        let [call, ..] = calls;
+        call.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
     }
 
     /// Asserts that the table is `before` with `changes` made to it and nothing else.
     fn assert_changed(&self, before: &[u8], changes: &[Change]) {
         let mut want = before.to_vec();
         for &(slot, name, value) in changes {
-            write(&mut want[slot as usize * 64..][..64], field_of(self.kind(slot), name), value);
+            write(&mut want[slot as usize * 64..][..64], self.field(slot, name), value);
         }
         let got = self.bytes();
         if got == want {
@@ -1788,7 +1813,7 @@ fn the_worked_example_as_a_stream_through_the_engine_holds_the_values_of_the_rul
     let step = |hour: u64| steps.iter().find(|s| s.timestamp_ns == at(JAN_1, hour)).expect("a TICK at every hour");
     let holds = |table: &[u8], want: &[Change]| {
         for &(slot, name, value) in want {
-            let got = read(&table[slot as usize * 64..][..64], field_of(r.kind(slot), name));
+            let got = read(&table[slot as usize * 64..][..64], r.field(slot, name));
             assert_eq!(got, value, "slot {slot} {name}");
         }
     };

@@ -8,6 +8,7 @@
 use nanocrick::{StateTable, WireRecord};
 use nc_datagen::SplitMix64;
 use nc_gym_card::wire::{self, record, *};
+use std::ops::Range;
 
 // ---------------------------------------------------------------- helpers
 
@@ -1230,7 +1231,7 @@ const STATEMENT_2: &[Row] = &[
     ("minimum_due", 44, 4, false),
     ("payments", 48, 8, true),
 ];
-/// LEDGER at rules version 3.
+/// LEDGER at rules version 3. The two fields at byte 32 share its six bytes; [`bits`] says which bits each has.
 const LEDGER_3: &[Row] = &[
     ("posted_balance", 0, 8, true),
     ("confirmed_holds", 8, 8, true),
@@ -1294,13 +1295,35 @@ fn rows(kind: SlotKind, rules_version: u32) -> &'static [Row] {
     }
 }
 
+/// The bits of a field in the little-endian integer of its bytes: all, but for the two that share six bytes of a
+/// LEDGER slot at version 3.
+fn bits(rows: &[Row], row: &Row) -> Range<u32> {
+    match row.0 {
+        "payments_window" if rows.iter().any(|r| r.0 == "payments_owed") => 0..43,
+        "payments_owed" => 43..48,
+        _ => 0..8 * row.2 as u32,
+    }
+}
+
+/// The integer in `width` bytes from `at`, and the bytes with some of its bits replaced.
+fn raw(slot: &[u8; 64], at: usize, width: usize) -> u64 {
+    slot[at..at + width].iter().rev().fold(0, |v, &x| v << 8 | u64::from(x))
+}
+fn with_bits(slot: &[u8; 64], (at, width): (usize, usize), bits: Range<u32>, value: u64) -> [u8; 64] {
+    let mask = (u64::MAX >> (64 - bits.len())) << bits.start;
+    let changed = raw(slot, at, width) & !mask | value << bits.start & mask;
+    let mut out = *slot;
+    out[at..at + width].copy_from_slice(&changed.to_le_bytes()[..width]);
+    out
+}
+
 fn row_of(rows: &[Row], byte: usize) -> Option<&Row> {
     rows.iter().find(|r| (r.1..r.1 + r.2).contains(&byte))
 }
 
 /// Holds the accessors of a view against the rows of its requirement line, over image bytes, over mutable
 /// bytes and over the engine's `SlotRef`. Naming every accessor here also requires that none is missing. A
-/// field of six bytes is held in a `u64`; its writer takes the low 48 bits. A type followed by `(R)` marks accessors
+/// field is held in the least type that has its bits, and its writer takes as many low bits of a value. A type followed by `(R)` marks accessors
 /// that take the rules version.
 macro_rules! check_accessors {
     ($view:ident, $rows:expr, $($get:ident $set:ident $t:ident $(($version:literal))?),* $(,)?) => {{
@@ -1311,20 +1334,16 @@ macro_rules! check_accessors {
         for _ in 0..64 {
             let before: [u8; 64] = random_bytes(&mut g);
             $({
-                let &(name, at, width, signed) = rows.iter().find(|r| r.0 == stringify!($get)).unwrap();
-                let held = if width == 6 { 8 } else { width };
+                let row = rows.iter().find(|r| r.0 == stringify!($get)).unwrap();
+                let (&(name, at, width, signed), bits) = (row, bits(rows, row));
+                let held = bits.len().div_ceil(8).next_power_of_two();
                 assert_eq!((std::mem::size_of::<$t>(), <$t>::MIN != 0), (held, signed), "type of {name}");
-                let value_in = |slot: &[u8; 64]| {
-                    let mut wide = [0u8; std::mem::size_of::<$t>()];
-                    wide[..width].copy_from_slice(&slot[at..at + width]);
-                    <$t>::from_le_bytes(wide)
-                };
+                let value_in = |slot: &[u8; 64]| (raw(slot, at, width) >> bits.start & u64::MAX >> (64 - bits.len())) as $t;
                 let old = value_in(&before);
                 assert_eq!($view(&before).$get($($version)?), old, "{name} read");
 
                 let value = g.next() as $t;
-                let mut want = before;
-                want[at..at + width].copy_from_slice(&value.to_le_bytes()[..width]);
+                let want = with_bits(&before, (at, width), bits.clone(), value as u64);
                 let mut bytes = before;
                 $view(&mut bytes).$set(value $(, $version)?);
                 assert_eq!(bytes, want, "{name} written");
@@ -1508,6 +1527,7 @@ fn a_ledger_slot_of_version_3_is_laid_out_as_the_rules_say() {
     check_accessors!(
         LedgerSlot, LEDGER_3, posted_balance set_posted_balance i64, confirmed_holds set_confirmed_holds i64, cycle_purchases set_cycle_purchases i64,
         cycles_closed set_cycles_closed u16, cycle_purchase_count set_cycle_purchase_count u16, payments_window set_payments_window u64 (3),
+        payments_owed set_payments_owed u8,
         payment_next set_payment_next u16, cycle_payments set_cycle_payments i64, past_due set_past_due u8, cycle_late_fee set_cycle_late_fee u16,
     );
 }
@@ -1535,7 +1555,7 @@ fn the_reserved_bytes_of_ledger_and_statement_are_those_of_the_rules_version() {
     for kind in [SlotKind::World, SlotKind::Auth, SlotKind::Approval] {
         assert_eq!((fields(kind, 3), reserved(kind, 3)), (fields(kind, 1), reserved(kind, 1)), "{kind:?}");
     }
-    for (kind, name) in [(SlotKind::Ledger, "cycle_late_fee"), (SlotKind::Statement, "late_fee")] {
+    for (kind, name) in [(SlotKind::Ledger, "payments_owed"), (SlotKind::Ledger, "cycle_late_fee"), (SlotKind::Statement, "late_fee")] {
         assert_eq!([0, 1, 2, 4, u32::MAX].map(|r| field(kind, name, r)), [None; 5], "{name}");
         assert!(field(kind, name, 3).is_some(), "{name}");
     }
@@ -1603,6 +1623,9 @@ fn a_byte_of_a_slot_is_named_by_its_field_or_as_reserved() {
     for (kind, version) in SlotKind::ALL.into_iter().flat_map(|k| [(k, 1), (k, 2), (k, 3)]) {
         let table: Vec<Row> = fields(kind, version).iter().map(|f| (f.name, f.offset, f.width, f.signed)).collect();
         assert_eq!(table, rows(kind, version), "{kind:?} at version {version}");
+        for (f, r) in fields(kind, version).iter().zip(rows(kind, version)) {
+            assert_eq!(f.bits, bits(rows(kind, version), r), "{} at version {version}", f.name);
+        }
         for byte in 0..64 {
             match (byte_name(kind, byte, version), row_of(rows(kind, version), byte)) {
                 (Some(ByteName::Field(f)), Some(r)) => assert_eq!((f.name, f.range()), (r.0, r.1..r.1 + r.2), "version {version}"),
@@ -1622,16 +1645,17 @@ fn a_byte_of_a_slot_is_named_by_its_field_or_as_reserved() {
 #[test]
 fn a_field_is_found_by_name_read_with_its_sign_and_written_at_its_width() {
     for (kind, version) in SlotKind::ALL.into_iter().flat_map(|k| [(k, 1), (k, 2), (k, 3)]) {
-        for &(name, at, width, signed) in rows(kind, version) {
+        for row in rows(kind, version) {
+            let (&(name, at, width, signed), bits) = (row, bits(rows(kind, version), row));
             let f = field(kind, name, version).unwrap_or_else(|| panic!("{kind:?} has no {name}"));
             assert_eq!((f.name, f.offset, f.width, f.signed), (name, at, width, signed));
             let ones = [0xFFu8; 64];
-            let all = (1i128 << (8 * width)) - 1;
+            let all = (1i128 << bits.len()) - 1;
             assert_eq!(f.read(&ones), if signed { -1 } else { all }, "{name}");
             let mut b = ones;
             f.write(&mut b, 0x1_0000_0000_0000_0000_i128 + 5);
-            assert_eq!(f.read(&b), 5, "{name} takes the low {width} bytes");
-            assert!((0..64).all(|i| (at..at + width).contains(&i) || b[i] == 0xFF), "{name} writes no other byte");
+            assert_eq!(b, with_bits(&ones, (at, width), bits, 5), "{name} writes its low bits and no other bit");
+            assert_eq!(f.read(&b), 5, "{name}");
             f.write(&mut b, -2);
             assert_eq!(f.read(&b), if signed { -2 } else { all - 1 }, "{name}");
         }

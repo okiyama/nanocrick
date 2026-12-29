@@ -198,7 +198,7 @@ impl Played {
     /// The TICKs after which `cycle_late_fee` of the account became another value than before, with that value.
     fn fees_set(&self, a: u32) -> Vec<(u64, i128)> {
         let l = self.r.ledger(a);
-        let fee = |table: &[u8]| read(&table[l as usize * 64..][..64], field_of(SlotKind::Ledger, "cycle_late_fee"));
+        let fee = |table: &[u8]| read(&table[l as usize * 64..][..64], field_of(SlotKind::Ledger, "cycle_late_fee", 3));
         self.steps.iter().filter(|s| fee(&s.before) != fee(&s.after)).map(|s| (s.timestamp_ns, fee(&s.after))).collect()
     }
 }
@@ -906,12 +906,13 @@ fn at_version_2_the_bytes_of_version_3_are_neither_read_nor_written() {
     assert!(closed >= 50, "cases that close a cycle: {closed}");
 }
 
-/// What §6.6 makes of a step, given the table `before` it and what version 2 makes of the same table. `days` are the
-/// closed days. Returns the table and the numbers of first fees, of repeat fees and of statements with a fee.
+/// What §6.6 makes of a step, given the table `before` it and what version 2 makes of the same table without owed
+/// numbers, which a step leaves alone. `days` are the closed days. Returns the table and the numbers of first fees, of repeat fees and of statements with a fee.
 fn with_late_fees(before: &Run, version_2: &Run, days: std::ops::Range<u32>, [first, repeat]: [u32; 2]) -> (Vec<u8>, [u32; 3]) {
-    let (want, mut seen) = (version_2.copy(), [0; 3]);
+    let (want, mut seen) = (version_2.copy().with_fees(first, repeat), [0; 3]);
     for a in 0..before.accounts {
         let l = before.ledger(a);
+        want.set(l, "payments_owed", before.get(l, "payments_owed"));
         let (v, end) = (before.get(l, "cycles_closed") as u32, want.get(l, "cycles_closed") as u32);
         let close = (v < end).then(|| want.get(want.statement(a, v), "closing_day") as u32);
         let mut fee = before.get(l, "cycle_late_fee");
@@ -987,7 +988,9 @@ fn on_random_tables_version_3_adds_the_late_fee_to_the_step_of_version_2_and_wri
         };
         let effective = (at(JAN_1, 0)..=at(end, 0)).contains(&ts) && ts > last;
         let days = first..if effective { (ts / DAY_NS) as u32 } else { first };
-        let (before, version_2) = (r.bytes(), r.copy().at_version(2));
+        let version_2 = r.copy();
+        (0..3).for_each(|a| version_2.set(r.ledger(a), "payments_owed", 0));
+        let (before, version_2) = (r.bytes(), version_2.at_version(2));
         let calls = [&version_2, &r].map(|r| catch_unwind(AssertUnwindSafe(|| Settlement::new(r.constants).on_tick(case, ts, &r.table))).is_err());
         assert_eq!(calls[0], calls[1], "case {case}: a panic at version 3 is a panic at version 2");
         seen[if calls[1] { 2 } else { effective as usize }] += 1;
@@ -1002,7 +1005,9 @@ fn on_random_tables_version_3_adds_the_late_fee_to_the_step_of_version_2_and_wri
             fees = [fees[0] + n[0], fees[1] + n[1], fees[2] + n[2]];
             want
         } else {
-            version_2.bytes()
+            let ignored = version_2.copy().with_fees(amounts[0], amounts[1]);
+            (0..3).for_each(|a| ignored.set(r.ledger(a), "payments_owed", start.get(r.ledger(a), "payments_owed")));
+            ignored.bytes()
         };
         let after = r.bytes();
         for (i, (b, x)) in before.iter().zip(&after).enumerate().filter(|(_, (b, x))| b != x) {
