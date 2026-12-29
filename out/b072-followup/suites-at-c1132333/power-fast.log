@@ -1,0 +1,25 @@
+2026-12-29T02:12:29-05:00
+suite power, scale fast: passed
+  cases: 5681 passed, 0 failed
+  fault power cut: 4040 planned, 4040 landed
+  fault power cut, control: names not synced: 846 planned, 846 landed
+  fault power cut, control: syncs ignored: 795 planned, 795 landed
+  assertion control-short-or-right: evaluated in 846 cases, floor 846, failed in 0
+  assertion invariants: evaluated in 4040 cases, floor 4040, failed in 0
+  assertion no-hang: evaluated in 5681 cases, floor 5681, failed in 0
+  assertion outputs-equal: evaluated in 4040 cases, floor 4040, failed in 0
+  assertion restart-finishes: evaluated in 4040 cases, floor 4040, failed in 0
+  assertion survivor-allowed: evaluated in 4040 cases, floor 4040, failed in 0
+  lives that resumed above the first record: 4677
+  lives that started at record 0: 1004
+  power cut: 4040 cases, 2590 of them with an unsynced effect at stake, 0 refused with NC-E-SINK-SHORT, 0 broke a requirement
+  power cut, control: names not synced: 846 cases, 564 of them with an unsynced effect at stake, 2 refused with NC-E-SINK-SHORT, 2 broke a requirement
+  power cut, control: syncs ignored: 795 cases, 755 of them with an unsynced effect at stake, 0 refused with NC-E-SINK-SHORT, 540 broke a requirement
+  power cut, nothing kept, content lost: 483 cases
+  power cut, nothing kept, names lost: 62 cases
+  power cut, mixed, content lost and content kept: 1081 cases
+  power cut, mixed, names lost and names kept: 8 cases
+  power cut, egress records lost: 922 cases
+  power cut, DLQ records lost: 372 cases
+exit 0
+2026-12-29T02:12:33-05:00

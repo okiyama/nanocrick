@@ -1,0 +1,196 @@
+2026-12-29T02:27:55-05:00
+suite sim, scale long: passed
+  cases: 5023 passed, 0 failed
+  fault crash: 855 planned, 855 landed
+  fault flip header both: 64 planned, 64 landed
+  fault flip header newer: 64 planned, 64 landed
+  fault flip header older: 64 planned, 64 landed
+  fault flip header only: 64 planned, 64 landed
+  fault flip header-tail both: 64 planned, 64 landed
+  fault flip header-tail newer: 64 planned, 64 landed
+  fault flip header-tail older: 64 planned, 64 landed
+  fault flip header-tail only: 64 planned, 64 landed
+  fault flip in a run directory both: 1 planned, 1 landed
+  fault flip in a run directory newer: 1 planned, 1 landed
+  fault flip in a run directory older: 1 planned, 1 landed
+  fault flip in a run directory only: 1 planned, 1 landed
+  fault flip leaves both: 64 planned, 64 landed
+  fault flip leaves newer: 64 planned, 64 landed
+  fault flip leaves older: 64 planned, 64 landed
+  fault flip leaves only: 64 planned, 64 landed
+  fault flip slot-tail both: 64 planned, 64 landed
+  fault flip slot-tail newer: 64 planned, 64 landed
+  fault flip slot-tail older: 64 planned, 64 landed
+  fault flip slot-tail only: 64 planned, 64 landed
+  fault flip slots both: 64 planned, 64 landed
+  fault flip slots newer: 64 planned, 64 landed
+  fault flip slots older: 64 planned, 64 landed
+  fault flip slots only: 64 planned, 64 landed
+  fault flip trailer-tail both: 64 planned, 64 landed
+  fault flip trailer-tail newer: 64 planned, 64 landed
+  fault flip trailer-tail older: 64 planned, 64 landed
+  fault flip trailer-tail only: 64 planned, 64 landed
+  fault stall dlq: 72 planned, 72 landed
+  fault stall egress: 72 planned, 72 landed
+  fault torn header: 1268 planned, 1268 landed
+  fault torn header without a trace: 292 planned, 292 landed
+  fault torn write: 241 planned, 241 landed
+  fault torn write without a trace: 683 planned, 683 landed
+  assertion command-exit: evaluated in 4 cases, floor 4, failed in 0
+  assertion commit-order: evaluated in 5019 cases, floor 5019, failed in 0
+  assertion flip-rejected: evaluated in 1536 cases, floor 1536, failed in 0
+  assertion invariants: evaluated in 4251 cases, floor 4251, failed in 0
+  assertion no-hang: evaluated in 5023 cases, floor 5023, failed in 0
+  assertion outputs-equal: evaluated in 4251 cases, floor 4251, failed in 0
+  assertion refused: evaluated in 768 cases, floor 768, failed in 0
+  assertion restart-finishes: evaluated in 4251 cases, floor 4251, failed in 0
+  assertion resume-offset: evaluated in 4107 cases, floor 4107, failed in 0
+  assertion sinks-unchanged: evaluated in 768 cases, floor 768, failed in 0
+  lives that resumed above the first record: 4027
+  lives that started at record 0: 848
+  dense-hostile:stall:3:egress:1:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:1:middle: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:1:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:64:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:64:middle: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:64:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:100000:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:100000:middle: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:100000:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:1:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:1:middle: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:1:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:64:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:64:middle: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:64:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:100000:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:100000:middle: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:100000:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:2-1:egress:1:first: ended by its length, 4 records handed out
+  dense-hostile:stall:2-1:egress:1:middle: ended by its length, 5 records handed out
+  dense-hostile:stall:2-1:egress:1:last: ended by its length, 4 records handed out
+  dense-hostile:stall:2-1:egress:64:first: ended because the source stopped moving, 1 records handed out
+  dense-hostile:stall:2-1:egress:64:middle: ended by its length, 64 records handed out
+  dense-hostile:stall:2-1:egress:64:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:2-1:egress:100000:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:2-1:egress:100000:middle: ended because the source stopped moving, 1021 records handed out
+  dense-hostile:stall:2-1:egress:100000:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:2-1:dlq:1:first: ended by its length, 7 records handed out
+  dense-hostile:stall:2-1:dlq:1:middle: ended by its length, 784 records handed out
+  dense-hostile:stall:2-1:dlq:1:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:2-1:dlq:64:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:2-1:dlq:64:middle: ended by its length, 257 records handed out
+  dense-hostile:stall:2-1:dlq:64:last: ended because the source stopped moving, 2 records handed out
+  dense-hostile:stall:2-1:dlq:100000:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:2-1:dlq:100000:middle: ended because the source stopped moving, 440 records handed out
+  dense-hostile:stall:2-1:dlq:100000:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:egress:1:first: ended by its length, 33 records handed out
+  dense-hostile:stall:1-1-1:egress:1:middle: ended by its length, 1030 records handed out
+  dense-hostile:stall:1-1-1:egress:1:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:egress:64:first: ended by its length, 64 records handed out
+  dense-hostile:stall:1-1-1:egress:64:middle: ended by its length, 64 records handed out
+  dense-hostile:stall:1-1-1:egress:64:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:egress:100000:first: ended because the source stopped moving, 1950 records handed out
+  dense-hostile:stall:1-1-1:egress:100000:middle: ended because the source stopped moving, 748 records handed out
+  dense-hostile:stall:1-1-1:egress:100000:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:dlq:1:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:dlq:1:middle: ended by its length, 817 records handed out
+  dense-hostile:stall:1-1-1:dlq:1:last: ended by its length, 7 records handed out
+  dense-hostile:stall:1-1-1:dlq:64:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:dlq:64:middle: ended by its length, 64 records handed out
+  dense-hostile:stall:1-1-1:dlq:64:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:dlq:100000:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:dlq:100000:middle: ended because the source stopped moving, 446 records handed out
+  dense-hostile:stall:1-1-1:dlq:100000:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-2:egress:1:first: ended by its length, 5 records handed out
+  dense-hostile:stall:1-2:egress:1:middle: ended by its length, 8 records handed out
+  dense-hostile:stall:1-2:egress:1:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-2:egress:64:first: ended because the source stopped moving, 1 records handed out
+  dense-hostile:stall:1-2:egress:64:middle: ended because the source stopped moving, 1 records handed out
+  dense-hostile:stall:1-2:egress:64:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-2:egress:100000:first: ended because the source stopped moving, 996 records handed out
+  dense-hostile:stall:1-2:egress:100000:middle: ended because the source stopped moving, 911 records handed out
+  dense-hostile:stall:1-2:egress:100000:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-2:dlq:1:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-2:dlq:1:middle: ended by its length, 417 records handed out
+  dense-hostile:stall:1-2:dlq:1:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-2:dlq:64:first: ended by its length, 149 records handed out
+  dense-hostile:stall:1-2:dlq:64:middle: ended by its length, 335 records handed out
+  dense-hostile:stall:1-2:dlq:64:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-2:dlq:100000:first: ended because the source stopped moving, 10 records handed out
+  dense-hostile:stall:1-2:dlq:100000:middle: ended because the source stopped moving, 140 records handed out
+  dense-hostile:stall:1-2:dlq:100000:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:egress:1:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:egress:1:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:egress:1:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:egress:64:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:egress:64:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:egress:64:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:egress:100000:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:egress:100000:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:egress:100000:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:dlq:1:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:dlq:1:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:dlq:1:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:dlq:64:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:dlq:64:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:dlq:64:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:dlq:100000:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:dlq:100000:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:3:dlq:100000:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:egress:1:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:egress:1:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:egress:1:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:egress:64:first: ended because the source stopped moving, 4 records handed out
+  hostile:stall:2-1:egress:64:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:egress:64:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:egress:100000:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:egress:100000:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:egress:100000:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:dlq:1:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:dlq:1:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:dlq:1:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:dlq:64:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:dlq:64:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:dlq:64:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:dlq:100000:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:dlq:100000:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:2-1:dlq:100000:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:egress:1:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:egress:1:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:egress:1:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:egress:64:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:egress:64:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:egress:64:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:egress:100000:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:egress:100000:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:egress:100000:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:dlq:1:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:dlq:1:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:dlq:1:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:dlq:64:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:dlq:64:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:dlq:64:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:dlq:100000:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:dlq:100000:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-1-1:dlq:100000:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:egress:1:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:egress:1:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:egress:1:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:egress:64:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:egress:64:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:egress:64:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:egress:100000:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:egress:100000:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:egress:100000:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:dlq:1:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:dlq:1:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:dlq:1:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:dlq:64:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:dlq:64:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:dlq:64:last: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:dlq:100000:first: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:dlq:100000:middle: ended because the source stopped moving, 0 records handed out
+  hostile:stall:1-2:dlq:100000:last: ended because the source stopped moving, 0 records handed out
+exit 0
+2026-12-29T02:28:25-05:00

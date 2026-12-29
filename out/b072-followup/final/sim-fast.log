@@ -1,0 +1,104 @@
+suite sim, scale fast: passed
+  cases: 323 passed, 0 failed
+  fault crash: 85 planned, 85 landed
+  fault flip header both: 1 planned, 1 landed
+  fault flip header newer: 1 planned, 1 landed
+  fault flip header older: 1 planned, 1 landed
+  fault flip header only: 1 planned, 1 landed
+  fault flip header-tail both: 1 planned, 1 landed
+  fault flip header-tail newer: 1 planned, 1 landed
+  fault flip header-tail older: 1 planned, 1 landed
+  fault flip header-tail only: 1 planned, 1 landed
+  fault flip in a run directory both: 1 planned, 1 landed
+  fault flip in a run directory newer: 1 planned, 1 landed
+  fault flip in a run directory older: 1 planned, 1 landed
+  fault flip in a run directory only: 1 planned, 1 landed
+  fault flip leaves both: 1 planned, 1 landed
+  fault flip leaves newer: 1 planned, 1 landed
+  fault flip leaves older: 1 planned, 1 landed
+  fault flip leaves only: 1 planned, 1 landed
+  fault flip slot-tail both: 1 planned, 1 landed
+  fault flip slot-tail newer: 1 planned, 1 landed
+  fault flip slot-tail older: 1 planned, 1 landed
+  fault flip slot-tail only: 1 planned, 1 landed
+  fault flip slots both: 1 planned, 1 landed
+  fault flip slots newer: 1 planned, 1 landed
+  fault flip slots older: 1 planned, 1 landed
+  fault flip slots only: 1 planned, 1 landed
+  fault flip trailer-tail both: 1 planned, 1 landed
+  fault flip trailer-tail newer: 1 planned, 1 landed
+  fault flip trailer-tail older: 1 planned, 1 landed
+  fault flip trailer-tail only: 1 planned, 1 landed
+  fault stall dlq: 27 planned, 27 landed
+  fault stall egress: 27 planned, 27 landed
+  fault torn header: 37 planned, 37 landed
+  fault torn header without a trace: 17 planned, 17 landed
+  fault torn write: 28 planned, 28 landed
+  fault torn write without a trace: 74 planned, 74 landed
+  assertion command-exit: evaluated in 4 cases, floor 4, failed in 0
+  assertion commit-order: evaluated in 319 cases, floor 319, failed in 0
+  assertion flip-rejected: evaluated in 24 cases, floor 24, failed in 0
+  assertion invariants: evaluated in 307 cases, floor 307, failed in 0
+  assertion no-hang: evaluated in 323 cases, floor 323, failed in 0
+  assertion outputs-equal: evaluated in 307 cases, floor 307, failed in 0
+  assertion refused: evaluated in 12 cases, floor 12, failed in 0
+  assertion restart-finishes: evaluated in 307 cases, floor 307, failed in 0
+  assertion resume-offset: evaluated in 253 cases, floor 253, failed in 0
+  assertion sinks-unchanged: evaluated in 12 cases, floor 12, failed in 0
+  lives that resumed above the first record: 233
+  lives that started at record 0: 32
+  dense-hostile:stall:3:egress:1:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:1:middle: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:1:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:64:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:64:middle: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:64:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:100000:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:100000:middle: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:egress:100000:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:1:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:1:middle: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:1:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:64:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:64:middle: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:64:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:100000:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:100000:middle: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:3:dlq:100000:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:2-1:egress:1:first: ended by its length, 1 records handed out
+  dense-hostile:stall:2-1:egress:1:middle: ended by its length, 4 records handed out
+  dense-hostile:stall:2-1:egress:1:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:2-1:egress:64:first: ended because the source stopped moving, 1 records handed out
+  dense-hostile:stall:2-1:egress:64:middle: ended by its length, 925 records handed out
+  dense-hostile:stall:2-1:egress:64:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:2-1:egress:100000:first: ended because the source stopped moving, 991 records handed out
+  dense-hostile:stall:2-1:egress:100000:middle: ended because the source stopped moving, 902 records handed out
+  dense-hostile:stall:2-1:egress:100000:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:2-1:dlq:1:first: ended by its length, 9 records handed out
+  dense-hostile:stall:2-1:dlq:1:middle: ended by its length, 20 records handed out
+  dense-hostile:stall:2-1:dlq:1:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:2-1:dlq:64:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:2-1:dlq:64:middle: ended by its length, 64 records handed out
+  dense-hostile:stall:2-1:dlq:64:last: ended because the source stopped moving, 48 records handed out
+  dense-hostile:stall:2-1:dlq:100000:first: ended because the source stopped moving, 168 records handed out
+  dense-hostile:stall:2-1:dlq:100000:middle: ended because the source stopped moving, 753 records handed out
+  dense-hostile:stall:2-1:dlq:100000:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:egress:1:first: ended by its length, 30 records handed out
+  dense-hostile:stall:1-1-1:egress:1:middle: ended by its length, 1212 records handed out
+  dense-hostile:stall:1-1-1:egress:1:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:egress:64:first: ended by its length, 64 records handed out
+  dense-hostile:stall:1-1-1:egress:64:middle: ended by its length, 438 records handed out
+  dense-hostile:stall:1-1-1:egress:64:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:egress:100000:first: ended because the source stopped moving, 2034 records handed out
+  dense-hostile:stall:1-1-1:egress:100000:middle: ended because the source stopped moving, 1695 records handed out
+  dense-hostile:stall:1-1-1:egress:100000:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:dlq:1:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:dlq:1:middle: ended by its length, 11 records handed out
+  dense-hostile:stall:1-1-1:dlq:1:last: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:dlq:64:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:dlq:64:middle: ended by its length, 1851 records handed out
+  dense-hostile:stall:1-1-1:dlq:64:last: ended because the source stopped moving, 48 records handed out
+  dense-hostile:stall:1-1-1:dlq:100000:first: ended because the source stopped moving, 0 records handed out
+  dense-hostile:stall:1-1-1:dlq:100000:middle: ended because the source stopped moving, 204 records handed out
+  dense-hostile:stall:1-1-1:dlq:100000:last: ended because the source stopped moving, 33 records handed out
+exit 0

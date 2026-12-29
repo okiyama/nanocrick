@@ -20,7 +20,7 @@ that a later directory sync covers it. The maintainer ruled that the stricter mo
 ## Commits
 
 `git log --oneline 40f5ece7..HEAD --first-parent`: the merge; design; requirement lines; tests (red); code; BREAKS and
-README. The red log is `red.log` beside this page.
+README; floors of the other suites; a correction of the text. The red log is `red.log` beside this page.
 
 ## Where the claims are
 
@@ -40,7 +40,7 @@ README. The red log is `red.log` beside this page.
 4. Plants: put the two cases' requirement back to a loss, let `losing_commit` be `Some(0)`, let the judge skip a cut, let
    it ignore `others`, let the third accept a subset. Which test turns red for each?
 5. Does any text still say that the first commit after a restart overwrites in place, or that B-072 is fixed?
-6. Floors and counts in `scale.rs` against the logs `errors-fast.log` and `errors-release.log` beside this page.
+6. Floors and counts in `scale.rs` against the logs in `final/` and, for `long`, `suites-at-c1132333/`.
 7. `git diff 280f8f03 HEAD -- crates conformance` must be empty.
 
 ## Commands
@@ -50,3 +50,17 @@ README. The red log is `red.log` beside this page.
     flock /home/julian/Projects/machine.lock cargo test -p nc-gym-card --test proof-errors
     cargo build --release -p nc-gym-card --bin card-year
     flock /home/julian/Projects/machine.lock target/release/card-year attack errors --case hostile-short:unsynced-image:kill
+
+## Counts, older engine (comments of `scale.rs` before) and now
+
+| Suite | `fast` | `release` | `long` |
+|---|---|---|---|
+| `errors`, injected errors | 2582 -> 2576 | 10056 -> 10032 | not run; four times `release` |
+| `kills`, resumed / first epoch | 153, 66 -> 151, 64 | 1862, 1014 -> 1848, 1026 | not run, old values kept |
+| `barriers`, cases | 415 -> 395 | 2749 -> 2709 | never run |
+| `sim`, commit orders | 319 -> 319 | 1465 -> 1461 | 5027 -> 5019 |
+| `power`, power cuts | 4060 -> 4040 | 8120 -> 8080 | 53592 (computed) -> 53328 (run) |
+
+## Results at the head
+
+See `final/head.txt` for the revision and times, `final/leg.log` for the whole leg, `final/cases.log` for the three texts.

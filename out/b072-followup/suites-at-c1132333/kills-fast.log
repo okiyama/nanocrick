@@ -1,0 +1,78 @@
+2026-12-29T02:12:33-05:00
+suite kills, scale fast: passed
+  cases: 12 passed, 0 failed
+  fault commit: 58 planned, 58 landed
+  fault dlq: 5 planned, 5 landed
+  fault egress: 21 planned, 21 landed
+  fault restore: 43 planned, 43 landed
+  fault source: 41 planned, 41 landed
+  fault tick: 16 planned, 16 landed
+  assertion a commit kill landed as after: evaluated in 1 cases, floor 1, failed in 0
+  assertion a dlq kill landed above a committed DLQ offset of 0: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed as commit: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed as dlq: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed as egress: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed as restore: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed as source: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed as tick: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed inside a cached commit: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed inside a creation commit: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed inside a replacement commit: evaluated in 1 cases, floor 1, failed in 0
+  assertion a life resumed above record 0: evaluated in 8 cases, floor 4, failed in 0
+  assertion a life was killed with survivor 0: evaluated in 1 cases, floor 1, failed in 0
+  assertion a restore kill landed as after: evaluated in 1 cases, floor 1, failed in 0
+  assertion digest equals the reference: evaluated in 12 cases, floor 12, failed in 0
+  assertion epochs equal the reference: evaluated in 12 cases, floor 12, failed in 0
+  assertion finishing life passed: evaluated in 12 cases, floor 12, failed in 0
+  assertion first epoch after the survivor: evaluated in 64 cases, floor 33, failed in 0
+  assertion kill landed: evaluated in 184 cases, floor 184, failed in 0
+  assertion killed run equals the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion no image for survivor 0: evaluated in 23 cases, floor 11, failed in 0
+  assertion reference equals the oracle: evaluated in 4 cases, floor 4, failed in 0
+  assertion resumed at the survivor's offset: evaluated in 151 cases, floor 76, failed in 0
+  assertion survivor as predicted: evaluated in 184 cases, floor 184, failed in 0
+  assertion survivor's header equals the reference: evaluated in 161 cases, floor 80, failed in 0
+  assertion survivor's ingress offset: evaluated in 161 cases, floor 80, failed in 0
+  assertion the aimed kill landed before the next record: evaluated in 1 cases, floor 1, failed in 0
+  lives that resumed above the first record: 130
+  lives that started at record 0: 32
+  commit drawn 57, landed 58
+  restore drawn 38, landed 43
+  source drawn 21, landed 41
+  egress drawn 27, landed 21
+  dlq drawn 15, landed 5
+  tick drawn 17, landed 16
+  a kill landed as commit: 58
+  a kill landed as restore: 43
+  a kill landed as source: 41
+  a kill landed as egress: 21
+  a kill landed as dlq: 5
+  a kill landed as tick: 16
+  a kill landed inside a creation commit: 10
+  a kill landed inside a replacement commit: 19
+  a kill landed inside a cached commit: 19
+  a commit kill landed as after: 10
+  a restore kill landed as after: 9
+  a life was killed with survivor 0: 23
+  a dlq kill landed above a committed DLQ offset of 0: 5
+  rules version 2: commit drawn 11, landed 14
+  rules version 2: restore drawn 4, landed 4
+  rules version 2: source drawn 3, landed 6
+  rules version 2: egress drawn 3, landed 3
+  rules version 2: dlq drawn 1, landed 0
+  rules version 2: tick drawn 3, landed 3
+  rules version 2: a kill landed as commit: 14
+  rules version 2: a kill landed as restore: 4
+  rules version 2: a kill landed as source: 6
+  rules version 2: a kill landed as egress: 3
+  rules version 2: a kill landed as dlq: 0
+  rules version 2: a kill landed as tick: 3
+  rules version 2: a kill landed inside a creation commit: 2
+  rules version 2: a kill landed inside a replacement commit: 2
+  rules version 2: a kill landed inside a cached commit: 8
+  rules version 2: a commit kill landed as after: 2
+  rules version 2: a restore kill landed as after: 0
+  rules version 2: a life was killed with survivor 0: 4
+  rules version 2: a dlq kill landed above a committed DLQ offset of 0: 0
+exit 0
+2026-12-29T02:12:34-05:00

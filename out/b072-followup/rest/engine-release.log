@@ -1,0 +1,117 @@
+suite engine, scale release: passed
+  cases: 32 passed, 0 failed
+  fault overlap of two processes, lives: 1 planned, 1 landed
+  fault overlap of two processes, raw: 1 planned, 1 landed
+  fault overlap of two processes, runs: 1 planned, 1 landed
+  fault two processes at once, two card-year run: 20 planned, 20 landed
+  fault two processes at once, two lives: 20 planned, 20 landed
+  assertion PROOF-304: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-305: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-306: evaluated in 2 cases, floor 2, failed in 0
+  assertion PROOF-307: evaluated in 2 cases, floor 2, failed in 0
+  assertion PROOF-308: evaluated in 4 cases, floor 4, failed in 0
+  assertion PROOF-309: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-310: evaluated in 2 cases, floor 2, failed in 0
+  assertion PROOF-311: evaluated in 4 cases, floor 4, failed in 0
+  assertion PROOF-312: evaluated in 3 cases, floor 3, failed in 0
+  assertion PROOF-313: evaluated in 3 cases, floor 3, failed in 0
+  assertion PROOF-314: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-315: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-316: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-317: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-318: evaluated in 2 cases, floor 2, failed in 0
+  assertion PROOF-319: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-320: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-321: evaluated in 2 cases, floor 2, failed in 0
+  assertion PROOF-322: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-323: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-324: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-325: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-326: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-327: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-328: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-329: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-330: evaluated in 11 cases, floor 11, failed in 0
+  assertion PROOF-331: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-332: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-333: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-334: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-335: evaluated in 40 cases, floor 40, failed in 0
+  assertion PROOF-336: evaluated in 40 cases, floor 40, failed in 0
+  assertion PROOF-339: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-340: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-341: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-497: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-498: evaluated in 4 cases, floor 4, failed in 0
+  assertion PROOF-499: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-500: evaluated in 2 cases, floor 2, failed in 0
+  assertion PROOF-501: evaluated in 2 cases, floor 2, failed in 0
+  assertion PROOF-502: evaluated in 2 cases, floor 2, failed in 0
+  assertion PROOF-503: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-504: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-505: evaluated in 2 cases, floor 2, failed in 0
+  assertion PROOF-651: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-652: evaluated in 1 cases, floor 1, failed in 0
+  assertion PROOF-653: evaluated in 2 cases, floor 2, failed in 0
+  assertion PROOF-751: evaluated in 1 cases, floor 1, failed in 0
+  two raw processes started at once: 20 rounds, 0 left outputs other than the reference's; not replayable
+  two card-year run started at once: 20 rounds, 20 of 20 landed, 0 left outputs other than the reference's; not replayable
+  two lives started at once: 20 rounds, 20 of 20 landed, 0 left outputs other than the reference's; not replayable
+  n1 raw: ok, 2 of 2 checks held, shows B-002 of BREAKS.md
+  n1 guarded: ok, 1 of 1 checks held
+  n2-flip-egress raw: ok, 1 of 1 checks held, shows B-003 of BREAKS.md
+  n2-flip-egress guarded: ok, 2 of 2 checks held
+  n2-flip-dlq raw: ok, 1 of 1 checks held, shows B-003 of BREAKS.md
+  n2-flip-dlq guarded: ok, 2 of 2 checks held
+  n2-zero-egress raw: ok, 1 of 1 checks held, shows B-003 of BREAKS.md
+  n2-zero-egress guarded: ok, 2 of 2 checks held
+  n2-zero-dlq raw: ok, 1 of 1 checks held, shows B-003 of BREAKS.md
+  n2-zero-dlq guarded: ok, 2 of 2 checks held
+  n3-middle-stale raw: ok, 2 of 2 checks held
+  n3-middle-stale guarded: ok, 1 of 1 checks held
+  n3-middle-resealed raw: ok, 3 of 3 checks held, shows B-004 of BREAKS.md
+  n3-middle-resealed guarded: ok, 1 of 1 checks held
+  n3-middle-cleared raw: ok, 3 of 3 checks held, shows B-004 of BREAKS.md
+  n3-middle-cleared guarded: ok, 1 of 1 checks held
+  n3-last-stale raw: ok, 2 of 2 checks held
+  n3-last-stale guarded: ok, 1 of 1 checks held
+  n3-last-resealed raw: ok, 3 of 3 checks held
+  n3-last-resealed guarded: ok, 1 of 1 checks held
+  n3-last-cleared raw: ok, 3 of 3 checks held
+  n3-last-cleared guarded: ok, 1 of 1 checks held
+  n4-whole raw: ok, 1 of 1 checks held, shows B-006 of BREAKS.md
+  n4-whole guarded: ok, 1 of 1 checks held
+  n4-trimmed raw: ok, 1 of 1 checks held, shows B-006 of BREAKS.md
+  n4-trimmed guarded: ok, 1 of 1 checks held
+  n5-older raw: ok, 1 of 1 checks held
+  n5-older guarded: ok, 1 of 1 checks held
+  n5-newer raw: ok, 1 of 1 checks held
+  n5-newer guarded: ok, 1 of 1 checks held
+  n6 raw: ok, 1 of 1 checks held
+  n6 guarded: ok, 1 of 1 checks held
+  n7-egress raw: ok, 1 of 1 checks held
+  n7-egress guarded: ok, 1 of 1 checks held
+  n7-dlq raw: ok, 1 of 1 checks held
+  n7-dlq guarded: ok, 1 of 1 checks held
+  n8-no-final-checkpoint raw: ok, 2 of 2 checks held
+  n8-no-final-checkpoint guarded: ok, 1 of 1 checks held
+  n8-cut raw: ok, 2 of 2 checks held
+  n8-cut guarded: ok, 1 of 1 checks held
+  n9-amount raw: ok, 2 of 2 checks held, shows B-007 of BREAKS.md
+  n9-amount guarded: ok, 1 of 1 checks held
+  n9-tick raw: ok, 2 of 2 checks held, shows B-007 of BREAKS.md
+  n9-tick guarded: ok, 1 of 1 checks held
+  n10 raw: ok, 2 of 2 checks held, shows B-008 of BREAKS.md
+  n10 guarded: ok, 1 of 1 checks held
+  n11-overlap-raw raw: ok, 3 of 3 checks held, shows B-001 of BREAKS.md
+  n11-overlap-runs guarded: ok, 2 of 2 checks held
+  n11-overlap-lives guarded: ok, 2 of 2 checks held
+  n11-together-runs guarded: ok, 40 of 40 checks held
+  n11-together-lives guarded: ok, 40 of 40 checks held
+  n12 raw: ok, 1 of 1 checks held, shows B-009 of BREAKS.md
+  n12 guarded: ok, 2 of 2 checks held
+  n13-epoch raw: ok, 1 of 1 checks held, shows B-012 of BREAKS.md
+  n13-epoch guarded: ok, 1 of 1 checks held
+  n13-moved raw: ok, 1 of 1 checks held, shows B-012 of BREAKS.md
+  n13-moved guarded: ok, 1 of 1 checks held
+exit 0

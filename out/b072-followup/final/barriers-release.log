@@ -1,0 +1,22 @@
+suite barriers, scale release: passed
+  cases: 2709 passed, 0 failed
+  fault commit: 216 planned, 216 landed
+  fault restore: 2709 planned, 2709 landed
+  fault torn write: 2490 planned, 2490 landed
+  assertion digest equals the reference: evaluated in 2709 cases, floor 2709, failed in 0
+  assertion epochs equal the reference: evaluated in 2709 cases, floor 2709, failed in 0
+  assertion finishing life passed: evaluated in 2709 cases, floor 2709, failed in 0
+  assertion first epoch after the survivor: evaluated in 2700 cases, floor 2700, failed in 0
+  assertion kill landed: evaluated in 2709 cases, floor 2709, failed in 0
+  assertion no image for survivor 0: evaluated in 147 cases, floor 147, failed in 0
+  assertion resumed at the survivor's offset: evaluated in 2709 cases, floor 2709, failed in 0
+  assertion survivor as predicted: evaluated in 2709 cases, floor 2709, failed in 0
+  assertion survivor's header equals the reference: evaluated in 2562 cases, floor 2562, failed in 0
+  assertion survivor's ingress offset: evaluated in 2562 cases, floor 2562, failed in 0
+  lives that resumed above the first record: 5121
+  lives that started at record 0: 297
+  hostile-short: epochs 4
+  short: epochs 1, 2, 3, 4, 5, 6, 7, 8, 9
+  restore calls killed: 17 of 17 with two valid images, 17 of 17 with one of them damaged
+  torn writes: 2373 of 2490 left other bytes in the file than the whole write leaves
+exit 0

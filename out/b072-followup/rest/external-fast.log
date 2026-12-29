@@ -1,0 +1,17 @@
+suite external, scale fast: passed
+  cases: 4 passed, 0 failed
+  fault kill from outside: 40 planned, 40 landed
+  assertion a kill landed after the first commit: evaluated in 4 cases, floor 4, failed in 0
+  assertion resumed at the survivor: evaluated in 34 cases, floor 4, failed in 0
+  assertion the first epoch committed follows the survivor: evaluated in 18 cases, floor 1, failed in 0
+  assertion the last life finished with the reference digest: evaluated in 4 cases, floor 4, failed in 0
+  assertion the planned kills landed: evaluated in 4 cases, floor 4, failed in 0
+  assertion the surviving header equals the reference: evaluated in 38 cases, floor 4, failed in 0
+  lives that resumed above the first record: 32
+  lives that started at record 0: 16
+  not replayable: the delays are seeded, where the kills land is not
+  hostile-1: 10 of 10 planned kills landed, 2 further draws did not
+  hostile-2: 10 of 10 planned kills landed, 5 further draws did not
+  dense-1: 10 of 10 planned kills landed, 2 further draws did not
+  dense-2: 10 of 10 planned kills landed, 3 further draws did not
+exit 0
