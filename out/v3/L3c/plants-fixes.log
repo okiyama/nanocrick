@@ -55,3 +55,11 @@ test generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_
 test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.16s
 thread 'generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file' (3888857) panicked at gym/card-year/tests/world-params.rs:1510:23:
 version 3: another generator version: Manifest { generator_version: 2, params: WorldParams { rules: V3(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { b
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.23s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.57s
+
+## 085-kind-2
+-        found.kind() == Kind::WellFormed
++        (found.kind() == Kind::WellFormed || params.rules.version() == 2)
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.07s
