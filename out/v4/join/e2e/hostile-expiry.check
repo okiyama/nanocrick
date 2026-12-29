@@ -1,0 +1,88 @@
+
+$ /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/base/target/release/card-year check /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/hostile-expiry
+epoch      71
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, INV-029
+skipped    recon_breaks: the stream is not well formed
+skipped    ticks_ignored: the stream is not well formed
+skipped    approval_flags: the stream is not well formed
+barriers   67 clean, 3 not
+violations 77
+judged     the state at epoch 71, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+failed: V2: epoch 71, slot 25, field posted_balance: expected 79705, found 79707
+failed: V2: epoch 71, slot 26, field posted_balance: expected 272327, found 105501
+failed: V2: epoch 71, slot 27, field posted_balance: expected 239693, found 99849
+failed: V2: epoch 71, slot 28, field posted_balance: expected 113303, found 113305
+failed: V2: epoch 71, slot 29, field posted_balance: expected 94748, found 89748
+failed: V2: epoch 71, slot 30, field posted_balance: expected 129990, found -4299870614
+failed: V2: epoch 71, slot 31, field posted_balance: expected 145365, found 52454
+failed: V2: epoch 71, slot 32, field posted_balance: expected 122038, found 122040
+failed: V2: epoch 71, slot 33, field posted_balance: expected 209533, found 63787
+failed: V2: epoch 71, slot 34, field posted_balance: expected 164845, found 56467
+failed: V2: epoch 71, slot 35, field posted_balance: expected 168499, found 66381
+failed: V2: epoch 71, slot 36, field posted_balance: expected 333665, found 226219
+failed: V2: epoch 71, slot 37, field posted_balance: expected 209476, found 85151
+failed: V2: epoch 71, slot 38, field posted_balance: expected 190008, found 78955
+failed: V2: epoch 71, slot 39, field posted_balance: expected 94082, found 89082
+failed: V2: epoch 71, slot 40, field posted_balance: expected 105891, found 33656
+failed: V2: epoch 71, slot 41, field posted_balance: expected 175695, found 76739
+failed: V2: epoch 71, slot 42, field posted_balance: expected 99783, found 99785
+failed: V2: epoch 71, slot 44, field posted_balance: expected 186887, found 86318
+failed: V2: epoch 71, slot 45, field posted_balance: expected 63350, found 58350
+failed: V2: epoch 71, slot 46, field posted_balance: expected 291818, found 132243
+failed: V2: epoch 71, slot 47, field posted_balance: expected 173627, found 44373
+failed: V2: epoch 71, slot 48, field posted_balance: expected 142176, found 6029
+failed: V3: epoch 71, slot 50, field new_balance: expected 79360, found 79361
+failed: V3: epoch 71, slot 51, field new_balance: expected 79706, found 79707
+failed: V3: epoch 71, slot 53, field new_balance: expected 166826, found 89579
+failed: V3: epoch 71, slot 54, field new_balance: expected 194600, found 105021
+failed: V3: epoch 71, slot 56, field new_balance: expected 142344, found 131898
+failed: V3: epoch 71, slot 57, field new_balance: expected 164759, found 35361
+failed: V3: epoch 71, slot 59, field new_balance: expected 112471, found 112472
+failed: V3: epoch 71, slot 60, field new_balance: expected 113304, found 113305
+failed: V3: epoch 71, slot 62, field new_balance: expected 89319, found 86819
+failed: V3: epoch 71, slot 63, field new_balance: expected 90314, found 87814
+failed: V3: epoch 71, slot 65, field new_balance: expected 129506, found 130756
+failed: V3: epoch 71, slot 66, field new_balance: expected 131240, found -4299870614
+failed: V3: epoch 71, slot 68, field new_balance: expected 92911, found 89505
+failed: V3: epoch 71, slot 69, field new_balance: expected 121963, found 32458
+failed: V3: epoch 71, slot 71, field new_balance: expected 122038, found 122039
+failed: V3: epoch 71, slot 72, field new_balance: expected 122039, found 122040
+failed: V3: epoch 71, slot 73, field new_balance: expected 36627, found 0
+failed: V3: epoch 71, slot 75, field new_balance: expected 131928, found 22809
+failed: V3: epoch 71, slot 77, field new_balance: expected 111499, found 86284
+failed: V3: epoch 71, slot 78, field new_balance: expected 119516, found 122878
+failed: V3: epoch 71, slot 80, field new_balance: expected 102118, found 42564
+failed: V3: epoch 71, slot 81, field new_balance: expected 108593, found 66029
+failed: V3: epoch 71, slot 83, field new_balance: expected 223913, found 226413
+failed: V3: epoch 71, slot 84, field new_balance: expected 335634, found 225688
+failed: V3: epoch 71, slot 86, field new_balance: expected 124325, found 89302
+failed: V3: epoch 71, slot 87, field new_balance: expected 121472, found 32170
+failed: V3: epoch 71, slot 89, field new_balance: expected 111053, found 72633
+failed: V3: epoch 71, slot 90, field new_balance: expected 109091, found 36458
+failed: V3: epoch 71, slot 92, field new_balance: expected 92450, found 89950
+failed: V3: epoch 71, slot 93, field new_balance: expected 90322, found 87822
+failed: V3: epoch 71, slot 95, field new_balance: expected 72235, found 48216
+failed: V3: epoch 71, slot 96, field new_balance: expected 63712, found 15496
+failed: V3: epoch 71, slot 98, field new_balance: expected 98956, found 83724
+failed: V3: epoch 71, slot 99, field new_balance: expected 146238, found 62514
+failed: V3: epoch 71, slot 101, field new_balance: expected 99783, found 99784
+failed: V3: epoch 71, slot 102, field new_balance: expected 99784, found 99785
+failed: V3: epoch 71, slot 104, field new_balance: expected 151300, found 148800
+failed: V3: epoch 71, slot 105, field new_balance: expected 151796, found 154296
+failed: V3: epoch 71, slot 110, field new_balance: expected 60291, found 57791
+failed: V3: epoch 71, slot 111, field new_balance: expected 60850, found 58350
+failed: V3: epoch 71, slot 112, field new_balance: expected 29687, found 0
+failed: V3: epoch 71, slot 114, field new_balance: expected 225513, found 95625
+failed: V3: epoch 71, slot 116, field new_balance: expected 129254, found 102194
+failed: V3: epoch 71, slot 117, field new_balance: expected 141839, found 39645
+failed: V4: epoch 71, slot 34, field posted_balance: expected 142992, found 56467
+failed: V4: epoch 71, slot 44, field posted_balance: expected 186887, found 86318
+failed: V4: epoch 71, slot 48, field posted_balance: expected 142176, found 6029
+failed: V18: epoch 71, slot 1513, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 71, slot 1514, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 71, slot 2281, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 71, slot 2282, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 71, slot 2497, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 71, slot 4097, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 71, slot 5581, field state: expected 1 or a state that may follow it, found 4
+exit 1

@@ -1,0 +1,191 @@
+check-term-0: 85 of 93 red
+    world_check::an_empty_file_is_judged_and_lacks_its_openings_its_ticks_and_its_end
+    world_check::holds::a_term_that_ends_with_the_range_is_judged_and_one_that_ends_after_it_is_not
+    world_check::a_stream_cut_after_any_record_is_reported_at_the_number_of_its_complete_records
+    world_check::holds::w19_counts_the_term_from_the_nearest_earlier_request
+    world_check::holds::w19_follows_the_term_of_the_manifest
+    world_check::arbitrary_bytes_of_any_length_are_judged_without_a_panic
+    world_check::an_incomplete_last_record_breaks_w1_alone_even_when_the_manifest_has_its_length_and_hash
+    world_check::a_stream_that_breaks_all_sixteen_properties_is_reported_with_all_sixteen
+    world_check::a_stream_is_judged_alike_under_a_manifest_of_every_kind
+    world_check::holds::w19_goes_by_the_number_of_the_ticks_and_not_by_a_stamp
+    world_check::holds::w19_is_not_reported_for_a_clearing_that_names_no_earlier_request_or_one_that_no_tick_follows
+    world_check::holds::w19_is_not_reported_at_another_rules_version_than_4
+    world_check::holds::w19_is_reported_at_the_first_late_clearing_also_when_an_earlier_one_was_in_time
+    world_check::holds::w19_is_reported_beside_w14_for_a_late_clearing_that_does_not_match_its_request
+     ...
+check-term-7: 1 of 93 red
+    world_check::holds::a_term_that_no_manifest_can_state_is_refused_and_not_judged
+
+mutate-term-0: 34 of 828 red
+    nc_gym_card::world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65
+    nc_gym_card::world::mutate::tests::holds::a_finished_target_that_differs_in_one_setting_of_versions_3_and_4_alone_is_refused_with_64
+    nc_gym_card::world::mutate::tests::holds::clearing_after_expiry_breaks_what_the_design_names_and_nothing_else
+    nc_gym_card::world::mutate::tests::holds::clearing_after_expiry_draws_its_targets_under_its_number_46
+    nc_gym_card::world::mutate::tests::holds::clearing_after_expiry_moves_a_clearing_unchanged_between_the_tick_that_ends_its_term_and_the_checkpoint
+    nc_gym_card::world::mutate::tests::holds::clearing_after_expiry_touches_the_clearing_alone
+    nc_gym_card::world::mutate::tests::holds::the_targets_of_clearing_after_expiry_follow_the_term_of_the_manifest
+    nc_gym_card::world::mutate::tests::payments::a_mutated_version_2_3_or_4_manifest_copies_every_count_of_the_world_and_counts_the_records_anew
+    nc_gym_card::world::mutate::tests::payments::a_payment_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_a_ledger_slot
+    nc_gym_card::world::mutate::tests::payments::all_45_kinds_together_touch_no_message_twice_and_spare_the_first_tick_and_the_last_checkpoint
+    nc_gym_card::world::mutate::tests::payments::a_version_2_3_or_4_stream_with_all_45_kinds_applied_holds_a_dead_letter_of_each_reason_from_1_to_11
+    nc_gym_card::world::mutate::tests::payments::at_versions_2_3_and_4_an_unknown_kind_is_0_or_6_or_65535_and_never_the_code_of_a_payment
+    nc_gym_card::world::mutate::tests::payments::kinds_that_choose_any_message_or_a_data_record_choose_payments_too
+    nc_gym_card::world::mutate::tests::payments::at_version_2_the_order_of_the_requested_kinds_changes_no_byte
+     ...
+mutate-term-7: 1 of 828 red
+    nc_gym_card::world::mutate::tests::holds::a_base_with_a_term_that_no_manifest_can_state_is_refused
+
+generate-term-0: 11 of 46 red
+    world_gen::expiry::generate_gives_its_oracle_the_term_of_its_parameters
+    world_gen::expiry::no_approval_of_the_set_expiry_has_a_flag_at_any_checkpoint
+    world_gen::expiry::the_set_expiry_has_the_digest_and_the_identity_held_for_this_generator_version
+    world_gen::expiry::the_set_expiry_holds_a_clearing_at_the_last_step_in_time
+    world_gen::expiry::the_set_expiry_holds_a_term_that_is_over_exactly_at_a_step
+    world_gen::expiry::the_set_expiry_holds_credit_that_an_expiry_released_and_a_later_request_used
+    world_gen::expiry::the_set_expiry_holds_a_term_that_is_over_within_a_day
+    world_gen::expiry::the_set_expiry_holds_an_expiry_at_the_close_of_a_cycle
+    world_gen::expiry::the_set_expiry_holds_an_expiry_in_a_cycle_with_a_late_fee
+    world_gen::expiry::without_a_purchase_never_cleared_versions_3_and_4_give_one_file_whatever_the_term
+    world_gen::a_version_two_three_or_four_file_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick
+
+check-names-3: 1 of 93 red
+    world_check::holds::a_term_that_no_manifest_can_state_is_refused_and_not_judged
+
+mutate-names-3: 1 of 828 red
+    nc_gym_card::world::mutate::tests::holds::a_base_with_a_term_that_no_manifest_can_state_is_refused
+
+generate-names-3: 0 of 874 red
+
+fees-lost-at-4: 6 of 353 red
+    run_assemble::a_late_fee_amount_or_a_term_that_the_rules_refuse_gives_the_manifest_error_and_its_name
+    run_assemble::the_late_fee_amounts_and_the_term_of_a_hold_come_from_the_manifest_from_the_version_on_that_has_them
+    run_assemble::the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term
+    run_start::the_set_expiry_runs_to_its_end_and_exactly_the_holds_without_a_clearing_whose_term_is_over_have_ended
+    settle::expiry::a_settlement_made_by_assemble_ends_holds_by_the_term_of_the_manifest_and_charges_its_late_fees
+    settle::fees::assemble_hands_the_amounts_of_the_manifest_to_settlement_each_in_its_place
+
+fees-exchanged: 7 of 353 red
+    run_assemble::a_late_fee_amount_or_a_term_that_the_rules_refuse_gives_the_manifest_error_and_its_name
+    run_assemble::the_late_fee_amounts_and_the_term_of_a_hold_come_from_the_manifest_from_the_version_on_that_has_them
+    run_assemble::the_tick_function_is_called_once_with_a_settlement_under_version_3_and_its_late_fee_amounts
+    run_assemble::the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term
+    run_start::the_set_expiry_runs_to_its_end_and_exactly_the_holds_without_a_clearing_whose_term_is_over_have_ended
+    settle::fees::a_manifest_with_a_late_fee_amount_above_65535_gives_no_run_constants
+    settle::fees::assemble_hands_the_amounts_of_the_manifest_to_settlement_each_in_its_place
+
+term-7: 11 of 353 red
+    run_assemble::a_late_fee_amount_or_a_term_that_the_rules_refuse_gives_the_manifest_error_and_its_name
+    run_assemble::the_late_fee_amounts_and_the_term_of_a_hold_come_from_the_manifest_from_the_version_on_that_has_them
+    run_assemble::the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines
+    run_assemble::the_tick_function_is_called_once_with_a_settlement_under_the_manifests_constants
+    run_assemble::the_tick_function_is_called_once_with_a_settlement_under_version_2
+    run_assemble::the_tick_function_is_called_once_with_a_settlement_under_version_3_and_its_late_fee_amounts
+    run_assemble::the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term
+    run_start::a_manifest_of_rules_version_4_ends_the_hold_that_one_of_version_3_keeps
+    run_start::the_set_expiry_runs_to_its_end_and_exactly_the_holds_without_a_clearing_whose_term_is_over_have_ended
+    run_start::a_clearing_that_a_mutation_moves_behind_the_expiry_is_posted_and_marked_in_the_run_of_its_manifest
+    settle::expiry::a_settlement_made_by_assemble_ends_holds_by_the_term_of_the_manifest_and_charges_its_late_fees
+
+term-plus-1: 8 of 353 red
+    run_assemble::a_late_fee_amount_or_a_term_that_the_rules_refuse_gives_the_manifest_error_and_its_name
+    run_assemble::the_late_fee_amounts_and_the_term_of_a_hold_come_from_the_manifest_from_the_version_on_that_has_them
+    run_assemble::the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term
+    run_start::a_named_set_that_has_no_term_of_a_hold_gets_seven_days_in_the_manifest_of_its_version_4
+    run_start::a_manifest_of_rules_version_4_ends_the_hold_that_one_of_version_3_keeps
+    run_start::the_set_expiry_runs_to_its_end_and_exactly_the_holds_without_a_clearing_whose_term_is_over_have_ended
+    run_start::a_clearing_that_a_mutation_moves_behind_the_expiry_is_posted_and_marked_in_the_run_of_its_manifest
+    settle::expiry::a_settlement_made_by_assemble_ends_holds_by_the_term_of_the_manifest_and_charges_its_late_fees
+
+no-expiry: 41 of 353 red
+    run_start::a_manifest_of_rules_version_4_ends_the_hold_that_one_of_version_3_keeps
+    run_start::the_set_expiry_runs_to_its_end_and_exactly_the_holds_without_a_clearing_whose_term_is_over_have_ended
+    run_start::a_clearing_that_a_mutation_moves_behind_the_expiry_is_posted_and_marked_in_the_run_of_its_manifest
+    settle::expiry::a_step_that_closes_a_day_ends_holds_that_no_record_and_no_visit_named
+    settle::expiry::a_hold_ends_at_the_first_closed_day_at_which_its_age_in_seconds_is_the_term_and_changes_five_fields
+    settle::expiry::an_approval_does_not_expire_in_the_step_that_confirms_it_however_many_days_that_step_closes
+    settle::expiry::a_settlement_made_by_assemble_ends_holds_by_the_term_of_the_manifest_and_charges_its_late_fees
+    settle::expiry::l10_an_expiry_carries_the_second_of_the_late_step_that_found_it
+    settle::expiry::l12_a_late_clearing_takes_the_open_to_buy_below_zero_when_the_credit_was_spent
+    settle::expiry::l13_the_term_runs_from_the_step_that_confirms_a_late_record_leg
+    settle::expiry::l16_an_expiry_in_the_step_that_closes_the_cycle_leaves_no_trace_on_the_statement
+    settle::expiry::l11_the_first_request_after_the_expiry_finds_the_released_credit
+    settle::expiry::l1_a_hold_ends_at_the_first_day_boundary_after_its_term_and_not_at_the_hour_of_the_term
+    settle::expiry::l17_a_late_clearing_is_a_purchase_of_the_cycle_in_which_it_is_posted
+     ...
+runs-version-3-for-4: 8 of 353 red
+    run_assemble::a_late_fee_amount_or_a_term_that_the_rules_refuse_gives_the_manifest_error_and_its_name
+    run_assemble::the_late_fee_amounts_and_the_term_of_a_hold_come_from_the_manifest_from_the_version_on_that_has_them
+    run_assemble::the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term
+    run_start::a_named_set_that_has_no_term_of_a_hold_gets_seven_days_in_the_manifest_of_its_version_4
+    run_start::a_manifest_of_rules_version_4_ends_the_hold_that_one_of_version_3_keeps
+    run_start::a_clearing_that_a_mutation_moves_behind_the_expiry_is_posted_and_marked_in_the_run_of_its_manifest
+    run_start::the_set_expiry_runs_to_its_end_and_exactly_the_holds_without_a_clearing_whose_term_is_over_have_ended
+    settle::expiry::a_settlement_made_by_assemble_ends_holds_by_the_term_of_the_manifest_and_charges_its_late_fees
+
+oracle-term-0: 2 of 903 red
+    nc_gym_card::proof::predict::tests::the_oracle_is_given_every_parameter_the_rules_version_among_them
+    nc_gym_card::proof::predict::tests::the_model_of_a_manifest_of_version_4_ends_holds_by_the_term_of_the_manifest
+
+oracle-term-7: 2 of 903 red
+    nc_gym_card::proof::predict::tests::the_oracle_is_given_every_parameter_the_rules_version_among_them
+    nc_gym_card::proof::predict::tests::the_model_of_a_manifest_of_version_4_ends_holds_by_the_term_of_the_manifest
+
+tag-without-the-version: 10 of 150 red
+    run_assemble::an_image_of_the_same_stream_with_another_term_of_a_hold_is_foreign
+    run_assemble::the_run_constants_of_the_two_versions_differ_in_the_version_and_the_tag_alone
+    run_assemble::an_image_of_the_same_stream_with_another_late_fee_amount_is_foreign
+    run_assemble::the_run_tag_of_a_manifest_comes_from_the_hash_of_its_lines_before_the_last
+    run_assemble::an_image_of_the_same_stream_under_the_other_rules_version_is_foreign
+    run_start::a_manifest_of_rules_version_1_runs_its_stream_under_version_1
+    run_start::a_manifest_of_rules_version_2_runs_the_same_stream_under_version_2
+    run_start::a_manifest_of_rules_version_3_or_4_runs_the_same_stream_under_a_version_that_notes_overtaken_payments
+    run_start::a_stopped_run_is_not_resumed_with_another_late_fee_amount_or_another_term
+    run_start::a_stopped_run_is_not_resumed_under_another_rules_version
+
+tag-without-the-fees: 6 of 150 red
+    run_assemble::an_image_of_the_same_stream_with_another_late_fee_amount_is_foreign
+    run_assemble::the_run_tag_of_a_manifest_comes_from_the_hash_of_its_lines_before_the_last
+    run_start::a_manifest_of_rules_version_3_or_4_runs_the_same_stream_under_a_version_that_notes_overtaken_payments
+    run_start::a_manifest_of_rules_version_2_runs_the_same_stream_under_version_2
+    run_start::a_manifest_of_rules_version_1_runs_its_stream_under_version_1
+    run_start::a_stopped_run_is_not_resumed_with_another_late_fee_amount_or_another_term
+
+tag-without-the-term: 6 of 150 red
+    run_assemble::an_image_of_the_same_stream_with_another_term_of_a_hold_is_foreign
+    run_assemble::the_run_tag_of_a_manifest_comes_from_the_hash_of_its_lines_before_the_last
+    run_start::a_manifest_of_rules_version_1_runs_its_stream_under_version_1
+    run_start::a_manifest_of_rules_version_3_or_4_runs_the_same_stream_under_a_version_that_notes_overtaken_payments
+    run_start::a_manifest_of_rules_version_2_runs_the_same_stream_under_version_2
+    run_start::a_stopped_run_is_not_resumed_with_another_late_fee_amount_or_another_term
+
+missing-term-is-7: 1 of 118 red
+    run_start::a_run_of_version_4_whose_manifest_states_no_term_of_a_hold_is_refused_and_changes_no_file
+
+version-4-unknown: 16 of 150 red
+    run_assemble::an_image_of_the_same_stream_with_another_term_of_a_hold_is_foreign
+    run_assemble::a_late_fee_amount_or_a_term_that_the_rules_refuse_gives_the_manifest_error_and_its_name
+    run_assemble::the_late_fee_amounts_and_the_term_of_a_hold_come_from_the_manifest_from_the_version_on_that_has_them
+    run_assemble::every_manifest_the_reader_accepts_at_a_known_version_gives_run_constants_also_at_the_ends_of_its_ranges
+    run_assemble::the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term
+    run_assemble::parameters_the_rules_refuse_give_the_manifest_error
+    run_assemble::an_image_of_the_same_stream_under_the_other_rules_version_is_foreign
+    run_assemble::an_image_of_the_same_stream_with_another_late_fee_amount_is_foreign
+    run_start::a_clearing_that_a_mutation_moves_behind_the_expiry_is_posted_and_marked_in_the_run_of_its_manifest
+    run_start::a_named_set_that_has_no_term_of_a_hold_gets_seven_days_in_the_manifest_of_its_version_4
+    run_start::a_run_of_version_4_whose_manifest_states_no_term_of_a_hold_is_refused_and_changes_no_file
+    run_start::a_manifest_of_rules_version_3_or_4_runs_the_same_stream_under_a_version_that_notes_overtaken_payments
+    run_start::a_manifest_of_rules_version_4_ends_the_hold_that_one_of_version_3_keeps
+    run_start::a_stopped_run_is_not_resumed_with_another_late_fee_amount_or_another_term
+     ...
+default-term-5: 1 of 118 red
+    run_start::a_named_set_that_has_no_term_of_a_hold_gets_seven_days_in_the_manifest_of_its_version_4
+
+refusal-too-late: 2 of 234 red
+    proof_core::versions::every_command_refuses_a_run_directory_of_an_unknown_rules_version
+    proof_core::versions::a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants
+
+versions-not-judged-before: 2 of 234 red
+    proof_core::versions::every_command_refuses_a_run_directory_of_an_unknown_rules_version
+    proof_core::versions::a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants
+

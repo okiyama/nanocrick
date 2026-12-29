@@ -1,0 +1,281 @@
+980fe6238d7e2381688c3af189588ea4ac15a01b
+Tue Dec 29 05:16:57 PM EST 2026
+
+$ target/release/examples/make_v4 /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4
+expiry: WorldCounts {
+    requests: 2755,
+    requests_expected_approved: 1044,
+    requests_expected_declined: 1711,
+    clearings: 842,
+    clearings_beyond_range: 22,
+    payments: 55,
+    payments_beyond_range: 25,
+    approvals_never_cleared: 180,
+}
+hostile-expiry: Mutated { base_ingress_sha256: [199, 187, 210, 217, 31, 151, 36, 83, 118, 178, 121, 148, 4, 73, 106, 161, 175, 186, 163, 211, 69, 140, 68, 84, 206, 74, 224, 213, 33, 108, 118, 151], request: MutationRequest { seed: 1, kinds: [("duplicate_leg", 1), ("duplicate_message", 1), ("drop_leg", 1), ("swap_legs", 1), ("swap_messages", 1), ("split_by_tick", 1), ("split_by_checkpoint", 1), ("corrupt_record", 1), ("corrupt_tick", 1), ("corrupt_checkpoint", 1), ("clear_crc_flag", 1), ("amount_out_of_range", 1), ("unknown_kind", 1), ("wrong_slot_kind", 1), ("slot_out_of_plan", 1), ("wrong_account", 1), ("request_number_repeated", 1), ("request_number_beyond_log", 1), ("request_number_foreign", 1), ("orphan_clearing", 1), ("early_clearing", 1), ("bad_timestamp", 1), ("status_alert", 1), ("status_poison", 1), ("status_unknown", 1), ("reserved_nonzero", 1), ("layout_unknown", 1), ("layout_catalogue", 1), ("checkpoint_repeated", 1), ("control_nonzero", 1), ("wrong_issuer", 1), ("clearing_above_approval", 1), ("drop_opening", 1), ("payment_repeated", 1), ("payment_numbers_exchanged", 1), ("payment_number_ahead", 1), ("payment_number_unusable", 1), ("payment_amount_out_of_range", 1), ("payment_wrong_account", 1), ("payment_bad_timestamp", 1), ("payment_after_tick", 1), ("payment_before_opening", 1), ("payment_without_opening", 1), ("payment_before_statement", 1), ("payment_flood", 1), ("clearing_after_expiry", 1)] }, applied: [Applied { kind: "duplicate_leg", application: 0, position: 5055 }, Applied { kind: "duplicate_message", application: 0, position: 6807 }, Applied { kind: "drop_leg", application: 0, position: 1734 }, Applied { kind: "swap_legs", application: 0, position: 4317 }, Applied { kind: "swap_messages", application: 0, position: 5242 }, Applied { kind: "split_by_tick", application: 0, position: 1003 }, Applied { kind: "split_by_checkpoint", application: 0, position: 326 }, Applied { kind: "corrupt_record", application: 0, position: 3863 }, Applied { kind: "corrupt_tick", application: 0, position: 4564 }, Applied { kind: "corrupt_checkpoint", application: 0, position: 6032 }, Applied { kind: "clear_crc_flag", application: 0, position: 1474 }, Applied { kind: "amount_out_of_range", application: 0, position: 2203 }, Applied { kind: "unknown_kind", application: 0, position: 1668 }, Applied { kind: "wrong_slot_kind", application: 0, position: 890 }, Applied { kind: "slot_out_of_plan", application: 0, position: 4092 }, Applied { kind: "wrong_account", application: 0, position: 2857 }, Applied { kind: "request_number_repeated", application: 0, position: 1427 }, Applied { kind: "request_number_beyond_log", application: 0, position: 6417 }, Applied { kind: "request_number_foreign", application: 0, position: 4666 }, Applied { kind: "orphan_clearing", application: 0, position: 1974 }, Applied { kind: "early_clearing", application: 0, position: 2291 }, Applied { kind: "bad_timestamp", application: 0, position: 4527 }, Applied { kind: "status_alert", application: 0, position: 3975 }, Applied { kind: "status_poison", application: 0, position: 1919 }, Applied { kind: "status_unknown", application: 0, position: 4398 }, Applied { kind: "reserved_nonzero", application: 0, position: 2288 }, Applied { kind: "layout_unknown", application: 0, position: 3564 }, Applied { kind: "layout_catalogue", application: 0, position: 919 }, Applied { kind: "checkpoint_repeated", application: 0, position: 964 }, Applied { kind: "control_nonzero", application: 0, position: 5968 }, Applied { kind: "wrong_issuer", application: 0, position: 2930 }, Applied { kind: "clearing_above_approval", application: 0, position: 6534 }, Applied { kind: "drop_opening", application: 0, position: 19 }, Applied { kind: "payment_repeated", application: 0, position: 2392 }, Applied { kind: "payment_numbers_exchanged", application: 0, position: 3259 }, Applied { kind: "payment_number_ahead", application: 0, position: 3235 }, Applied { kind: "payment_number_unusable", application: 0, position: 4762 }, Applied { kind: "payment_amount_out_of_range", application: 0, position: 3280 }, Applied { kind: "payment_wrong_account", application: 0, position: 2263 }, Applied { kind: "payment_bad_timestamp", application: 0, position: 6667 }, Applied { kind: "payment_after_tick", application: 0, position: 2902 }, Applied { kind: "payment_before_opening", application: 0, position: 3290 }, Applied { kind: "payment_without_opening", application: 0, position: 6193 }, Applied { kind: "payment_before_statement", application: 0, position: 3323 }, Applied { kind: "payment_flood", application: 0, position: 5985 }, Applied { kind: "clearing_after_expiry", application: 0, position: 834 }] }
+exit 0
+
+== expiry
+c7bbd2d91f97245376b2799404496aa1afbaa3d3458c4454ce4ae0d5216c7697  /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/expiry/ingress.bin
+identity = 4b403aa9c9f91e95e1e6901919f69fbc60685b363de27ca0fa1c9e88a3f60f4d
+
+$ /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/base/target/release/card-year check-stream /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/expiry
+well formed
+exit 0
+
+$ /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/base/target/release/card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/expiry
+identity   4b403aa9c9f91e95e1e6901919f69fbc60685b363de27ca0fa1c9e88a3f60f4d
+stream     6924 records, 71 epochs, 421 ticks
+start      fresh
+responses  NONE:0 APPROVED:1044 DECLINED_FUNDS:1711 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 ?:174
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 72 cut
+balances   2004078 posted, 128046 held
+world      recon_breaks:0 ticks_ignored:0
+egress     1044 records  76547c8b9a2fc2c278e5f414ab6c45e49752ae5345c859fa95edbb3bba3bfd02
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 71, 409600 bytes  554be9fada92095ae4bf07cf3b10b868f7bc59540f96371283d0861d85f20c58
+digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+exit 0
+
+$ python3 /home/julian/Projects/nanocrick-notes/out/v4/join/e2e/table.py /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/expiry
+slots 6336 manifest 6265 | approvals from slot 121
+approvals by (state, flags): {(1, 0): 28, (2, 0): 842, (3, 0): 1711, (4, 0): 174}
+EXPIRED 174 | of them posted []
+last step at 2028-03-11 00:00:00+00:00 | OPEN at the end 28
+  slot 530 confirmed 2028-03-09 20:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 759 confirmed 2028-03-10 12:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 760 confirmed 2028-03-10 20:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 761 confirmed 2028-03-11 00:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 1751 confirmed 2028-03-09 12:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 1752 confirmed 2028-03-10 12:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 1753 confirmed 2028-03-10 16:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 2284 confirmed 2028-03-09 16:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 2286 confirmed 2028-03-10 08:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 2287 confirmed 2028-03-10 16:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 2288 confirmed 2028-03-11 00:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 2289 confirmed 2028-03-11 00:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 2499 confirmed 2028-03-09 20:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 2500 confirmed 2028-03-11 00:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 2807 confirmed 2028-03-08 16:00:00+00:00 would expire 2028-03-12 00:00:00+00:00 after the last step | legs 1
+  slot 2811 confirmed 2028-03-10 00:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 3336 confirmed 2028-03-09 20:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 3574 confirmed 2028-03-09 12:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 3576 confirmed 2028-03-10 12:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 3578 confirmed 2028-03-10 16:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 3579 confirmed 2028-03-10 20:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 4102 confirmed 2028-03-10 16:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 4298 confirmed 2028-03-10 16:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 5827 confirmed 2028-03-08 12:00:00+00:00 would expire 2028-03-12 00:00:00+00:00 after the last step | legs 1
+  slot 5828 confirmed 2028-03-10 12:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 5829 confirmed 2028-03-10 16:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 6088 confirmed 2028-03-08 16:00:00+00:00 would expire 2028-03-12 00:00:00+00:00 after the last step | legs 1
+  slot 6090 confirmed 2028-03-10 08:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+manifest: never cleared 180 | clearings beyond the range 22 | expected approved 1044
+dead letters 0 egress 1044
+approvals approved without a clearing leg in the table: 202 (expired 174 , open 28 )
+exit 0
+
+$ /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/base/target/release/card-year compare /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/expiry
+epochs compared: 1   (71)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/base/target/release/card-year compare /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/expiry --epochs all
+epochs compared: 71   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/base/target/release/card-year check /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/expiry
+epoch      71
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   71 clean, 0 not
+violations 80
+judged     the state at epoch 71, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+failed: V2: epoch 71, slot 25, field posted_balance: expected 79705, found 79707
+failed: V2: epoch 71, slot 26, field posted_balance: expected 272327, found 105501
+failed: V2: epoch 71, slot 27, field posted_balance: expected 239693, found 64488
+failed: V2: epoch 71, slot 28, field posted_balance: expected 113303, found 113305
+failed: V2: epoch 71, slot 29, field posted_balance: expected 94748, found 89748
+failed: V2: epoch 71, slot 30, field posted_balance: expected 129990, found 129992
+failed: V2: epoch 71, slot 31, field posted_balance: expected 145365, found 52454
+failed: V2: epoch 71, slot 32, field posted_balance: expected 122038, found 122040
+failed: V2: epoch 71, slot 33, field posted_balance: expected 214993, found 72863
+failed: V2: epoch 71, slot 34, field posted_balance: expected 165086, found 56711
+failed: V2: epoch 71, slot 35, field posted_balance: expected 168499, found 66381
+failed: V2: epoch 71, slot 36, field posted_balance: expected 326054, found 109752
+failed: V2: epoch 71, slot 37, field posted_balance: expected 209476, found 85151
+failed: V2: epoch 71, slot 38, field posted_balance: expected 190008, found 78955
+failed: V2: epoch 71, slot 39, field posted_balance: expected 94082, found 89082
+failed: V2: epoch 71, slot 40, field posted_balance: expected 105812, found 33577
+failed: V2: epoch 71, slot 41, field posted_balance: expected 175695, found 76739
+failed: V2: epoch 71, slot 42, field posted_balance: expected 99783, found 99785
+failed: V2: epoch 71, slot 43, field posted_balance: expected 154296, found 149296
+failed: V2: epoch 71, slot 44, field posted_balance: expected 186887, found 86318
+failed: V2: epoch 71, slot 45, field posted_balance: expected 64588, found 59588
+failed: V2: epoch 71, slot 46, field posted_balance: expected 291818, found 132243
+failed: V2: epoch 71, slot 47, field posted_balance: expected 173627, found 44373
+... 88 lines
+failed: V18: epoch 71, slot 4097, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 71, slot 5105, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 71, slot 5581, field state: expected 1 or a state that may follow it, found 4
+exit 1
+
+$ /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/base/target/release/card-year report summary /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/expiry
+responses  NONE:0 APPROVED:1044 DECLINED_FUNDS:1711 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 ?:174
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 72 cut
+balances   2004078 posted, 128046 held
+world      recon_breaks:0 ticks_ignored:0
+exit 0
+
+== hostile-expiry
+b4f4161514d74eab569c204356ef72eb973f0961517b74c3896f25d0a1ca5200  /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/hostile-expiry/ingress.bin
+identity = f6e15a4b24dcf6a28255ae4922347010b78b8b40a8e6afa720a85fccf60dcaec
+
+$ /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/base/target/release/card-year check-stream /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/hostile-expiry
+W1 broken
+W2 broken at record 1475
+W3 broken at record 918
+W4 broken at record 21
+W5 broken at record 20
+W6 broken at record 971
+W8 broken at record 19
+W9 broken at record 327
+W10 broken at record 19
+W11 broken at record 889
+W12 broken at record 2205
+W14 broken at record 2039
+W15 broken at record 6030
+W16 broken
+W17 broken at record 2420
+W18 broken at record 20
+W19 broken at record 1089
+failed: property W1: required to hold, found broken
+failed: property W2: required to hold, found broken at record 1475
+failed: property W3: required to hold, found broken at record 918
+failed: property W4: required to hold, found broken at record 21
+failed: property W5: required to hold, found broken at record 20
+failed: property W6: required to hold, found broken at record 971
+failed: property W8: required to hold, found broken at record 19
+failed: property W9: required to hold, found broken at record 327
+failed: property W10: required to hold, found broken at record 19
+failed: property W11: required to hold, found broken at record 889
+failed: property W12: required to hold, found broken at record 2205
+failed: property W14: required to hold, found broken at record 2039
+failed: property W15: required to hold, found broken at record 6030
+failed: property W16: required to hold, found broken
+failed: property W17: required to hold, found broken at record 2420
+failed: property W18: required to hold, found broken at record 20
+failed: property W19: required to hold, found broken at record 1089
+exit 1
+
+$ /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/base/target/release/card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/hostile-expiry
+identity   f6e15a4b24dcf6a28255ae4922347010b78b8b40a8e6afa720a85fccf60dcaec
+stream     6969 records, 70 epochs, 421 ticks
+start      fresh
+responses  NONE:0 APPROVED:961 DECLINED_FUNDS:1559 DECLINED_NOT_OPEN:210 DECLINED_NO_ROUTE:1 UNLOGGED:38
+states     PENDING:19 OPEN:27 CLEARED:712 DECLINED:1788 ?:223
+flags      NO_APPROVAL:132 OVER_CLEARED:1
+statements 66 cut
+balances   -4297850179 posted, 153333 held
+world      recon_breaks:5 ticks_ignored:0
+egress     961 records  6bd731fe366b3ed9714505711e37ce39977c044a1dd861fe7b59c606493922bf
+dlq        26 records  9928d4ae8063dd39b3b26263418178460a7f0fe11c96e4b91129363ed526629d  1:1 2:1 3:1 4:3 5:1 6:1 7:1 8:1 9:1 10:1 11:14
+export     epoch 71, 409600 bytes  db5508d8f677c62fe2f246951cf21f12f9e5f488641027e54cae591d66c00506
+digest     a83e48a471598377e3c40d68a0b2abbcee05a77274aa7d0c09f254ce0dafd774
+exit 0
+
+$ python3 /home/julian/Projects/nanocrick-notes/out/v4/join/e2e/table.py /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/hostile-expiry
+slots 6336 manifest 6265 | approvals from slot 121
+approvals by (state, flags): {(0, 0): 19, (1, 0): 27, (2, 0): 706, (2, 1): 5, (2, 2): 1, (3, 0): 1661, (3, 1): 127, (4, 0): 222, (4, 4): 1}
+EXPIRED 223 | of them posted [(1919, (4, 1, 4, 0, 3545, 964800, 3))]
+last step at 2028-03-11 00:00:00+00:00 | OPEN at the end 27
+  slot 530 confirmed 2028-03-09 20:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 759 confirmed 2028-03-10 12:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 760 confirmed 2028-03-10 20:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 761 confirmed 2028-03-11 00:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 1515 confirmed 2028-03-08 16:00:00+00:00 would expire 2028-03-12 00:00:00+00:00 after the last step | legs 1
+  slot 1516 confirmed 2028-03-09 12:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 1517 confirmed 2028-03-09 16:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 1518 confirmed 2028-03-10 00:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 1751 confirmed 2028-03-09 12:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 1752 confirmed 2028-03-10 12:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 1753 confirmed 2028-03-10 16:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 2284 confirmed 2028-03-09 16:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 2286 confirmed 2028-03-10 08:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 2287 confirmed 2028-03-10 16:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 2288 confirmed 2028-03-11 00:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 2289 confirmed 2028-03-11 00:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 2499 confirmed 2028-03-09 20:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 2500 confirmed 2028-03-11 00:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 2807 confirmed 2028-03-08 16:00:00+00:00 would expire 2028-03-12 00:00:00+00:00 after the last step | legs 1
+  slot 2811 confirmed 2028-03-10 00:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 3336 confirmed 2028-03-09 20:00:00+00:00 would expire 2028-03-13 00:00:00+00:00 after the last step | legs 1
+  slot 4102 confirmed 2028-03-10 16:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 4298 confirmed 2028-03-10 16:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 5332 confirmed 2028-03-08 16:00:00+00:00 would expire 2028-03-12 00:00:00+00:00 after the last step | legs 1
+  slot 5827 confirmed 2028-03-08 12:00:00+00:00 would expire 2028-03-12 00:00:00+00:00 after the last step | legs 1
+  slot 5828 confirmed 2028-03-10 12:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+  slot 5829 confirmed 2028-03-10 16:00:00+00:00 would expire 2028-03-14 00:00:00+00:00 after the last step | legs 1
+manifest: never cleared 180 | clearings beyond the range 22 | expected approved 1044
+dead letters 26 egress 961
+approvals approved without a clearing leg in the table: 249 (expired 222 , open 27 )
+exit 0
+
+$ /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/base/target/release/card-year compare /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/hostile-expiry
+epochs compared: 1   (71)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/base/target/release/card-year compare /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/hostile-expiry --epochs all
+epochs compared: 70   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70, 71)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/base/target/release/card-year check /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/hostile-expiry
+epoch      71
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, INV-029
+skipped    recon_breaks: the stream is not well formed
+skipped    ticks_ignored: the stream is not well formed
+skipped    approval_flags: the stream is not well formed
+barriers   67 clean, 3 not
+violations 77
+judged     the state at epoch 71, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+failed: V2: epoch 71, slot 25, field posted_balance: expected 79705, found 79707
+failed: V2: epoch 71, slot 26, field posted_balance: expected 272327, found 105501
+failed: V2: epoch 71, slot 27, field posted_balance: expected 239693, found 99849
+failed: V2: epoch 71, slot 28, field posted_balance: expected 113303, found 113305
+failed: V2: epoch 71, slot 29, field posted_balance: expected 94748, found 89748
+failed: V2: epoch 71, slot 30, field posted_balance: expected 129990, found -4299870614
+failed: V2: epoch 71, slot 31, field posted_balance: expected 145365, found 52454
+failed: V2: epoch 71, slot 32, field posted_balance: expected 122038, found 122040
+failed: V2: epoch 71, slot 33, field posted_balance: expected 209533, found 63787
+failed: V2: epoch 71, slot 34, field posted_balance: expected 164845, found 56467
+failed: V2: epoch 71, slot 35, field posted_balance: expected 168499, found 66381
+failed: V2: epoch 71, slot 36, field posted_balance: expected 333665, found 226219
+failed: V2: epoch 71, slot 37, field posted_balance: expected 209476, found 85151
+failed: V2: epoch 71, slot 38, field posted_balance: expected 190008, found 78955
+failed: V2: epoch 71, slot 39, field posted_balance: expected 94082, found 89082
+failed: V2: epoch 71, slot 40, field posted_balance: expected 105891, found 33656
+failed: V2: epoch 71, slot 41, field posted_balance: expected 175695, found 76739
+failed: V2: epoch 71, slot 42, field posted_balance: expected 99783, found 99785
+failed: V2: epoch 71, slot 44, field posted_balance: expected 186887, found 86318
+failed: V2: epoch 71, slot 45, field posted_balance: expected 63350, found 58350
+... 88 lines
+failed: V18: epoch 71, slot 2497, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 71, slot 4097, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 71, slot 5581, field state: expected 1 or a state that may follow it, found 4
+exit 1
+
+$ /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/base/target/release/card-year report summary /tmp/claude-1000/s/932045526554/scratchpad/v4join.PAVQ/v4/hostile-expiry
+responses  NONE:0 APPROVED:961 DECLINED_FUNDS:1559 DECLINED_NOT_OPEN:210 DECLINED_NO_ROUTE:1 UNLOGGED:38
+states     PENDING:19 OPEN:27 CLEARED:712 DECLINED:1788 ?:223
+flags      NO_APPROVAL:132 OVER_CLEARED:1
+statements 66 cut
+balances   -4297850179 posted, 153333 held
+world      recon_breaks:5 ticks_ignored:0
+exit 0
+Tue Dec 29 05:16:58 PM EST 2026

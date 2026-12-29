@@ -1,0 +1,6 @@
+refusal-too-late: 0 of 234 red
+
+versions-not-judged-before: 2 of 234 red
+    proof_core::versions::every_command_refuses_a_run_directory_of_an_unknown_rules_version
+    proof_core::versions::a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants
+
