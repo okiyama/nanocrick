@@ -29,6 +29,7 @@ fn model(world: &World, rules_version: u32, fees: [u32; 2]) -> Model {
         run_tag: 0xFEED_0000_0000_0005,
         late_fee_first: fees[0],
         late_fee_repeat: fees[1],
+        hold_days: 7,
     };
     Model::new(&params).expect("accepted parameters")
 }
@@ -360,11 +361,17 @@ fn hour_of(world: &World, record: &Record) -> u64 {
 }
 
 /// Pushes the stream of `case` at version 3 and compares every value §10.4 states for it, and after
-/// every other record whatever follows from them.
+/// every other record whatever follows from them. The purchase is cleared on its day, so version 4,
+/// which has all rules of version 3, shows the same.
 fn check(case: &Case) -> Model {
+    check_at(4, case);
+    check_at(3, case)
+}
+
+fn check_at(rules_version: u32, case: &Case) -> Model {
     let world = &TWO_MONTHS;
-    let name = case.name;
-    let mut model = model(world, 3, FEES);
+    let name = &format!("{} at version {rules_version}", case.name);
+    let mut model = model(world, rules_version, FEES);
     // The payments of the window that is open, the owed numbers, and the next number, as last stated.
     let (mut window, mut owed, mut next) = (0, 0, 0);
     let (mut paid, mut credited, mut barriers) = (0, 0, 0);

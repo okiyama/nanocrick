@@ -44,6 +44,7 @@ fn params(world: &World, rules_version: u32, fees: [u32; 2]) -> Params {
         run_tag: 0xFEED_0000_0000_0003,
         late_fee_first: fees[0],
         late_fee_repeat: fees[1],
+        hold_days: 7,
     }
 }
 
@@ -258,9 +259,15 @@ struct Account<'a> {
 
 /// Pushes the stream of `run` at version 3 and compares every byte of the accounts' LEDGER and
 /// STATEMENT slots at the views, and `open_to_buy` after every TICK. Returns the model at the end.
+/// Every purchase is cleared on its day, so version 4, which has all rules of version 3, shows the same.
 fn check(run: &Run, name: &str, accounts: &[Account]) -> Model {
+    check_at(4, run, &format!("{name} at version 4"), accounts);
+    check_at(3, run, name, accounts)
+}
+
+fn check_at(rules_version: u32, run: &Run, name: &str, accounts: &[Account]) -> Model {
     let world = &run.world;
-    let mut model = model(world, 3, run.fees);
+    let mut model = model(world, rules_version, run.fees);
     let mut seen = 0;
     for record in run.records() {
         let expected = match (record[22], record[20]) {
@@ -1151,7 +1158,7 @@ fn at_version_3_every_other_parameter_is_judged_as_at_version_2() {
     assert_eq!(with(|p| p.run_tag = 0), ["RUN_TAG"]);
     assert_eq!(with(|p| p.accounts = u32::MAX), ["A", "N"]);
     // 259 is 3 in eight bits, 65,539 in sixteen.
-    for rules_version in [0, 4, 259, 65_539, u32::MAX] {
+    for rules_version in [0, 5, 259, 65_539, u32::MAX] {
         for fees in [FEES, [u32::MAX, u32::MAX]] {
             let bad = params(&SMALL, rules_version, fees);
             assert_eq!(named_in_refusal(bad), ["rules_version"]);

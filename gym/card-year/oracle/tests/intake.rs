@@ -58,6 +58,7 @@ fn params(world: &World) -> Params {
         run_tag: 0xFEED_0000_0000_0001,
         late_fee_first: 3_000,
         late_fee_repeat: 4_100,
+        hold_days: 7,
     }
 }
 
@@ -369,6 +370,7 @@ fn of_several_parameters_out_of_range_the_first_in_the_order_of_the_rules_is_nam
         run_tag: 0,
         late_fee_first: 3_000,
         late_fee_repeat: 4_100,
+        hold_days: 7,
     };
     type Repair = fn(&mut Params);
     let repairs: [(&str, Repair); 6] = [
@@ -565,6 +567,7 @@ fn an_account_has_one_statement_slot_for_every_calendar_month_the_range_touches(
             run_tag: 1,
             late_fee_first: 3_000,
             late_fee_repeat: 4_100,
+            hold_days: 7,
         };
         let model = Model::new(&one).expect("accepted parameters");
         assert_eq!(
