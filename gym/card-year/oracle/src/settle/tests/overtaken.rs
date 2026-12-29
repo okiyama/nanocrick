@@ -77,6 +77,7 @@ fn a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers() {
 }
 
 // @spec NC-GYM-CARD-RULES-SETTLE-092, NC-GYM-CARD-RULES-SETTLE-073, NC-GYM-CARD-RULES-SETTLE-070
+// @spec NC-GYM-CARD-RULES-SETTLE-063
 // @spec NC-GYM-CARD-RULES-STMT-045, NC-GYM-CARD-RULES-STMT-057
 #[test]
 fn owed_numbers_are_no_money_to_a_due_test_or_a_statement() {

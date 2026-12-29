@@ -469,7 +469,8 @@ fn check(case: &Case) -> Model {
 // @spec NC-GYM-CARD-RULES-AUTH-055, NC-GYM-CARD-RULES-AUTH-056, NC-GYM-CARD-RULES-AUTH-057
 // @spec NC-GYM-CARD-RULES-AUTH-073, NC-GYM-CARD-RULES-AUTH-074, NC-GYM-CARD-RULES-AUTH-052
 // @spec NC-GYM-CARD-RULES-SETTLE-060, NC-GYM-CARD-RULES-SETTLE-061, NC-GYM-CARD-RULES-SETTLE-062
-// @spec NC-GYM-CARD-RULES-SETTLE-065, NC-GYM-CARD-RULES-SETTLE-092, NC-GYM-CARD-RULES-SETTLE-093
+// @spec NC-GYM-CARD-RULES-SETTLE-063, NC-GYM-CARD-RULES-SETTLE-065, NC-GYM-CARD-RULES-SETTLE-092
+// @spec NC-GYM-CARD-RULES-SETTLE-093
 macro_rules! worked_cases {
     ($($test:ident: $name:literal),* $(,)?) => {$(
         #[test]
@@ -669,6 +670,7 @@ fn send(numbers: &[u16], steps: bool) {
 // @spec NC-GYM-CARD-RULES-AUTH-049, NC-GYM-CARD-RULES-AUTH-050, NC-GYM-CARD-RULES-AUTH-055
 // @spec NC-GYM-CARD-RULES-AUTH-056, NC-GYM-CARD-RULES-AUTH-057, NC-GYM-CARD-RULES-AUTH-073
 // @spec NC-GYM-CARD-RULES-AUTH-074, NC-GYM-CARD-RULES-WIRE-149, NC-GYM-CARD-RULES-SETTLE-092
+// @spec NC-GYM-CARD-RULES-SETTLE-063
 #[test]
 fn every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between() {
     // From 0, where some numbers below do not exist; across the byte of the number; up to the last.
