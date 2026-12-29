@@ -1724,8 +1724,9 @@ that command and a line it printed; where none does, the reproduction says so.
 - Root cause: every file was opened by its name without a look at what stood there, and `digest.txt` was written in place.
 - Fix: `7e71dc5`, `9ea28e7`: before a lock is taken, every name that `run` will open is judged: a written file must be regular, no link and
   without a second name, else `CARD-E-FILE-KIND`. `digest.txt` is written beside itself and renamed. The rule holds for
-  `run` and `life`; a FIFO at a name that `check`, `report` or `compare` reads can still hold those. A file exchanged
-  between the look and the opening is not noticed.
+  `run` and `life`; a FIFO at the name of a savepoint file or a kept image can still hold `export`, `check`, `report`
+  and `compare`, and one at the name of a sink `compare` (B-103 for `epochs.tsv`). A file exchanged between the look and
+  the opening is not noticed.
 - Guard: `gym/card-year/tests/proof-core/directory.rs`:
   `a_file_that_run_writes_must_be_a_plain_file_or_nothing_is_touched`,
   `without_a_manifest_the_files_of_the_stream_to_be_made_are_judged_as_well`,
@@ -2173,6 +2174,24 @@ that command and a line it printed; where none does, the reproduction says so.
   `reference/` and `killed/` (NC-GYM-CARD-PROOF-998) leave out
 - Fix: none yet
 - Guard: none yet
+
+## B-103 `export` waits for ever on a FIFO named `epochs.tsv` and holds `command.lock`
+
+- Class: harness
+- Status: mitigated (fixed for `epochs.tsv`; open for `sp.a`, `sp.b`, the images in `images/` and the sinks of `compare`)
+- Claim: none; `run` refuses such a file (NC-GYM-CARD-PROOF-985)
+- Found by: inspection, by hand at `47d6d76`
+- Reproduce: `card-year run --fixture short --dir d; rm d/epochs.tsv; mkfifo d/epochs.tsv; timeout 5 card-year export d`;
+  the same with `check d`, `report summary d` and `compare d`. Still open: the same with `sp.a` in the place of
+  `epochs.tsv`, and `compare d` with `egress.bin` or `dlq.bin`
+- What happened: expected, a refusal that names the file. Observed, 124 from `timeout` for each of the four commands;
+  meanwhile `export` and `compare` hold `command.lock`, so every other command that takes it is refused with 75. Nothing is
+  lost, and ending the command frees the directory
+- Root cause: only `run` and `life` look at what stands at a name before they open it. The open of a FIFO waits for a writer
+- Fix: `1898012`: every command that reads `epochs.tsv` looks at it first and refuses what is no regular file with
+  `CARD-E-FILE-KIND` (65), links followed (NC-GYM-CARD-PROOF-1155). The files of images are not looked at
+- Guard: `gym/card-year/tests/proof-core/pipeline.rs`:
+  `an_epochs_file_that_is_no_regular_file_is_refused_unopened_by_every_command_that_reads_it`
 
 ## Surviving mutants
 

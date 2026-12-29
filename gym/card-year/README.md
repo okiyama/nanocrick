@@ -155,6 +155,7 @@ The bare engine also accepts a swapped stream, two processes on one directory, l
 - **B-080, B-081, B-082**: a closed standard output is not reported, and a thread or memory refused after the first check still ends the process with a panic or an abort.
 - **B-076**: `export --out` refuses the files of the run directories it knows of, but not in every case. It can still overwrite one where a mount, or a link of `/proc`, makes a path lead elsewhere than its text says, and one of a run directory that neither the exported directory's path nor the file's leads to.
 - **B-099, B-100, B-102**: a kill run made by hand inside the `killed/` directory of another one, or the temporary file of an `export` killed there, stops the outer one from being repeated, with exit 65, until it is removed; and a kill run given a time limit it cannot read exits 64 only after it has written files.
+- **B-103**: a FIFO in the place of a savepoint file or a kept image makes each of `export`, `check`, `report` and `compare` that reads the file wait for ever, and one in the place of an output file `compare`. `run` refuses such files, and every command refuses one named `epochs.tsv`.
 - **B-037**: a wrong count of one kind in a manifest, under a recomputed identity, passes `check-stream`.
 
 **In the suites and the oracle**
