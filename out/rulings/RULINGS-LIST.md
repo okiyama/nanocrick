@@ -1,6 +1,6 @@
 # What is waiting on your ruling
 
-27 December 2026. "The line" is `claude/card-year-next` (`f37b083`). Nothing below was built or run for this list; the end says what that leaves open.
+28 December 2026. "The line" is `claude/card-year-next` (`edda667f`: the `f37b083` you named, plus the cargo repair of the mutants suite and four new entries in `BREAKS.md`). Items 1 to 5 were written by reading at `f37b083` and nothing was built or run for them; the two commits since change nothing they rest on. Item 6 is what this session's four steps left for you. The end says what nobody verified.
 
 | Item | Question | My answer |
 |---|---|---|
@@ -12,6 +12,13 @@
 | 3.2 | Merge `claude/rules-cite-fixes`? | No; port its two commits |
 | 4.1 to 4.3 | The three decision drafts | Front of path and wire edge now; tokens later |
 | 5 | Number collisions | One version per area, numbered as each lands |
+| 6.1 | Fast-forward `cc/card-year`? | Yes, to the head of `cc/readme-truth` |
+| 6.2 | Land fix-export? | Yes, as its own small lane on the line |
+| 6.3 | Merge `cc/lid-workflow` into `main`? | Yes |
+| 6.4 | Two sentences for `AGENTS.md` | Take both |
+| 6.5 | Choices I made that you can reverse | Keep all six |
+| 6.6 | What the reference machine still owes | Measurements, then the long tier overnight |
+| 6.7 | Two texts step 4 left stale | Fix both inside the fix-export lane |
 
 ## What decides the order of everything
 
@@ -317,6 +324,75 @@ The drafts follow on: the front of the path takes code 8, tokens codes 9 and 10 
 - N4. Do interest and the request limit move to facets of their own? **Yes.** The other three did and have no id collisions.
 
 Renumbering is not search and replace: a record's kind is under its CRC, so known-answer records change and the 240 vectors per area must be regenerated from the models; "`R` is 4" must become "or higher"; lines that say "differs from version 3" must name the version before.
+
+---
+
+## 6. What this session's four steps left for you
+
+Nothing here was pushed. Every branch named is local to the laptop until you say otherwise.
+
+### 6.1 Fast-forward `cc/card-year`?
+
+`cc/readme-truth` `0a9ee75c` (the line `edda667f` plus two commits that touch only the README and `RESULTS.md`)
+
+**The case.** The gate is green on this laptop at `edda667f`: all nine legs, 3,102 tests in the workspace leg and 2,481 in the card-year leg, none failed. The one failure at `f37b083` was real and is repaired: cargo 1.100 moved its fingerprint files, so the mutants suite judged a stale build; `cc/mutants-clean` fixes it, was inspected (merge) and is merged. A zero-context inspection of the whole merged tree says fast-forward, with no blocking finding. `cc/readme-truth` adds two documents on top: the README that says what is true and the `RESULTS.md` rows. Weak: at the `cc/readme-truth` head only the card-year leg and the README test were rerun, not the other eight legs (the difference is two documents under `gym/card-year/`); GnuCOBOL is unavailable here, so the conformance leg's COBOL comparison did not run; four breaks found by the inspection are open (B-098 to B-101); 34 requirement lines are implemented but still marked `[ ]`; the test named for `RUN-175` does not fail when its behaviour is broken (a sister test holds it).
+
+**Recommendation.** Fast-forward `cc/card-year` to the head of `cc/readme-truth`, so it moves once. If you would rather move only what the full gate ran on, fast-forward to `edda667f` and take the two documents after.
+
+### 6.2 Land fix-export?
+
+`claude/fix-export` `69f3dbac`
+
+**The case.** Three inspectors refused it; the fourth refused it again for two losses through mounts and `/proc`; the fifth says merge, no blocking finding. Finding 1 is closed in code (a link in `DIR` to a directory above it), the mount and `/proc` family in text (nothing is promised where a mount or a `/proc` link makes the path text differ from what the system reads). The mount test runs on this laptop and prints "unavailable" where `unshare` is refused. It is not on the line: merging it conflicts in five files (`proof-design.md`, `proof-specs.md`, `src/proof/common.rs`, `src/proof/epochs.rs`, `tests/proof-core/support.rs`), `OWN_FILES` must gain `digest.txt.tmp` and its length change, and the merged tree has never been built. Landing it would close B-098.
+
+**Recommendation.** Take it as a small lane of its own after 6.1: merge, resolve, check the other three `.tmp` names of B-098, gate, one zero-context inspection of the merge.
+
+### 6.3 Merge `cc/lid-workflow` into `main`?
+
+`cc/lid-workflow` `17ac6a31`
+
+**The case.** One file, `docs/lid/workflow.md`, byte for byte the LID v1.4.0 workflow document you asked for. `AGENTS.md` points at it and it was missing. Documents only.
+
+**Recommendation.** Fast-forward `main` to it.
+
+### 6.4 Two sentences for `AGENTS.md`?
+
+**The case.** Both come from things that went wrong here; I did not edit `AGENTS.md`.
+- The gate text should say the bind-mount test is reported unavailable where `unshare` or `mount` is missing or the system refuses an ordinary user a mount namespace.
+- The advice `rm -rf target/release/build/nc-cli-*` does nothing on cargo 1.100 and later, so stale C code stays linked; `cargo clean --release -p nc-cli` works on both the old and the new cargo.
+
+**Recommendation.** Take both, in one documents-only commit on `main`.
+
+### 6.5 Choices I made that you can reverse
+
+- **The mutants repair removes the copy's whole `target`** and not `cargo clean -p`. You confirmed this one.
+- **fix-export, mounts and `/proc`: closed in text, not code.** The alternative is to refuse such paths in code; `export --out /proc/<pid>/root/...` then stops being a stated limit.
+- **"Unavailable" is a printed line** and Cargo still counts the test `ok`, as the zoo GPU tests do. The alternative is `#[ignore]`, which hides it from the default run.
+- **Worktrees are under `~/Projects`**, not `~/projects` as `AGENTS.md` writes it, because that is where you cloned.
+- **Commits are authored as `okiyama`** with your address, matching the repository's history.
+- **`RESULTS.md` holds attack rows from this laptop only**; the Measurements sections still describe `92e99d8` on the reference machine and say so. You ruled this; it is here because 6.6 follows from it.
+
+**Recommendation.** Keep all six.
+
+### 6.6 What the reference machine still owes
+
+**The case.** The laptop recorded every suite at `fast` and `release` and `kills`, `oracle` and `external` at `long`. Not run anywhere at the new head: the measurements (`rerun.sh`), the rest of the long tier, the full packaging dry run, the long `nanocrick-dst` property suite. The reference machine has cargo 1.99.1, so the repaired mutants suite has run there only as one test target on the laptop's copy of that toolchain.
+
+**Recommendation.** After 6.1, run `gym/card-year/rerun.sh` on the desktop, then the long tier overnight.
+
+### 6.7 Two texts step 4 left stale
+
+**The case.** The README now says the suites ran on two machines, and two other texts still describe one. I left both, because one is design text that would need its own inspection and the other is not false.
+- `proof-design.md` §13.2, row "R9, in part", gives as the reason native Linux is not covered that "the reference machine is one WSL2 machine". The suites have now run on native Linux and the README's pinned digests came out the same there. Proposed: "The suites ran under WSL2 and on native Linux, both on Intel processors, with the default allocator; no other allocator is covered".
+- `BREAKS.md`, "Surviving mutants", cites the run at `8bbba11` (52 killed, 0 survived). Still true; the two runs at `e95ce4820f36` ended the same and could be named beside it.
+
+**Recommendation.** Take both in the fix-export lane (6.2), which edits `proof-design.md` anyway and ends in an inspection.
+
+### Changes to your laptop, for the record
+
+- `rustup`: target `wasm32-unknown-unknown` and toolchain `1.99.1` added; component `rust-src` added to `stable` by mistake (`rustup component remove rust-src` undoes it).
+- `/etc/systemd/logind.conf.d/10-lid.conf`: lid does nothing on mains, suspends on battery (you asked for it).
+- Scratch worktrees that can go: `nanocrick-merge-plants`, `nanocrick-fix-export-inspect`, `nanocrick-mutants-inspect`, and the read-only LID clone `ref-lid`.
 
 ---
 
