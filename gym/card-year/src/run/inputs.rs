@@ -4,7 +4,7 @@
 use super::error::{refusal, INGRESS_MISMATCH, MANIFEST, STREAM_END};
 use super::files::{self, RECORD_BYTES};
 use super::lock::require_dir;
-use super::{kind, Options};
+use super::{kind, run_constants, Options};
 use crate::wire::RULES_VERSIONS;
 use crate::world::{manifest::stated_lines, Manifest};
 use nanocrick::abi::status::{CHECKPOINT, END_OF_STREAM};
@@ -22,7 +22,8 @@ const STATUS_FLAG: usize = std::mem::offset_of!(nanocrick::WireRecord, status_fl
 
 /// Steps 2 to 6 of §5.4: the options, the two input files, the manifest and the stream. Takes no
 /// lock, creates and changes nothing, starts nothing. Returns the parsed manifest. `start` performs
-/// its steps 2 to 6 by these same checks.
+/// its steps 2 to 6 by these same checks. A manifest from which no run constants follow is refused here, because a
+/// caller may remove files on the answer.
 // @spec NC-GYM-CARD-ENGINE-RUN-187, NC-GYM-CARD-ENGINE-RUN-033, NC-GYM-CARD-ENGINE-RUN-034, NC-GYM-CARD-ENGINE-RUN-035, NC-GYM-CARD-ENGINE-RUN-037, NC-GYM-CARD-ENGINE-RUN-044, NC-GYM-CARD-ENGINE-RUN-045, NC-GYM-CARD-ENGINE-RUN-106, NC-GYM-CARD-ENGINE-RUN-136, NC-GYM-CARD-ENGINE-RUN-137, NC-GYM-CARD-ENGINE-RUN-138, NC-GYM-CARD-ENGINE-RUN-139, NC-GYM-CARD-ENGINE-RUN-140
 pub fn check_inputs(dir: &Path, options: &Options) -> Result<Manifest, NcError> {
     options.validate()?;
@@ -34,6 +35,7 @@ pub fn check_inputs(dir: &Path, options: &Options) -> Result<Manifest, NcError> 
     manifest_file.read_to_end(&mut text).map_err(|e| NcError::io(manifest_path.display(), e))?;
     let manifest = Manifest::parse(&text).map_err(|e| unread(&manifest_path, &text, &e.message))?;
     check_lines(&manifest, manifest.params.statements_per_account(), manifest.params.slot_count())?;
+    run_constants(&manifest)?;
     check_stream(&mut ingress, &manifest)?;
     Ok(manifest)
 }

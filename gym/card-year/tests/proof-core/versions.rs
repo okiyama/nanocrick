@@ -3,7 +3,7 @@
 //! that needs work of a sibling lane is ignored under that lane's name.
 use crate::args::{refused_before_anything_exists, split};
 use crate::inputs::{beside, slots, AT, LINES};
-use crate::pipeline::{finished, read, refused_rows, stream, text, Prepare, HOSTILE, SHORT};
+use crate::pipeline::{copy, finished, read, refused_rows, stream, text, Prepare, HOSTILE, SHORT};
 use crate::support::*;
 use nc_gym_card::proof::args::{Command, WorldChoice};
 use nc_gym_card::proof::digest::{PaymentCounts, StateCounts, VERSION_LINE};
@@ -315,6 +315,35 @@ fn every_command_refuses_a_run_directory_of_an_unknown_rules_version() {
     for line in lines {
         refused_rows("unknown-version", &[(SHORT, fifth, line, 65, &["CARD-E-MANIFEST"])]);
     }
+}
+
+/// A manifest with the lines of version 1 that says version 4 states no term of a hold, so no run constants follow from it.
+/// Every command that removes something of an earlier command refuses it first: a run started over, a comparison with the
+/// scratch of a killed one, and a kill run in the directory of the one before.
+// @spec NC-GYM-CARD-PROOF-429, NC-GYM-CARD-ENGINE-RUN-037, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants() {
+    let kill = "run --dir {} --kill-seed 1 --kills 1";
+    let mut wrong = Vec::new();
+    for line in ["run --fresh --dir {}", "compare {}", kill] {
+        let dir = copy(&finished(SHORT).0, "no-run-constants");
+        std::fs::create_dir(dir.join("compare.tmp")).unwrap();
+        std::fs::write(dir.join("compare.tmp/epochs.tsv"), "left by a killed compare").unwrap();
+        if line == kill {
+            assert_eq!(on_dir(&dir, kill).code, Some(0));
+        }
+        set_version(dir.join("ingress.manifest"), 4);
+        let before = tree_but_locks(&dir);
+        let e = on_dir(&dir, line);
+        assert_eq!((e.code, e.out.as_str()), (Some(65), ""), "{line}: {e:?}");
+        assert!(e.last_error_line().contains("CARD-E-MANIFEST"), "{line}: {e:?}");
+        let after = tree_but_locks(&dir);
+        let changed: Vec<_> = before.iter().filter(|(p, bytes)| after.get(*p) != Some(*bytes)).map(|(p, _)| p).collect();
+        if after != before {
+            wrong.push(format!("`{line}` refused with {:?} and had removed or changed {changed:?}", e.last_error_line()));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// The manifest of a stream with the lines of version 2, relabelled.
