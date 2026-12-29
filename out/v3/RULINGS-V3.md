@@ -34,3 +34,7 @@ Lanes run side by side, so ids are reserved:
 | every other family (WIRE, AUTH, SETTLE, STMT, INV, OPS, TICK, WORLD, ENGINE) | version 3 takes the next free number on `cc/v3` |
 
 Break numbers in `BREAKS.md`: B-102 and B-103 are taken. A version 3 lane that finds a break writes the full entry into its report and does not number it; the coordinator numbers it.
+
+## Known fault of `cc/v3` before version 3's code exists
+
+Found by the inspection of the merge (`out/v3/L1/INSPECT.md`, other finding 1): on `cc/v3` at `b5b6ad75` a hand-made manifest of rules version 3 without the payment or fee lines is run as version 1 (exit 0; `check` reports 0 violations; only `compare` fails), where the line refused it with 65. The world lane (L3c) repairs it, failing test first, and writes the `BREAKS.md` entry; the coordinator has reserved **B-104** for it. `cc/v3` does not go to the card-year line before this is closed.

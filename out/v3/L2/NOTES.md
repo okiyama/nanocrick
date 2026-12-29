@@ -35,3 +35,34 @@ No finding was refused. INSPECT-ORACLE N3 (missing @spec citations in oracle tes
 - FORK 1, place: after `fees this year <cents>`, before ` PAST_DUE`. Recommended: the first `late fee` on the line stays the charged one. Other reading: directly after the minimum. Cheap to change (one format string, the lines of the worked examples).
 - FORK 2, form of the amount: plain cents like every other amount; `late fee up to 0` when both amounts are 0.
 - The text says that the place beside the due date asked for by 1026.7(b)(13) is not claimed.
+
+## D. Worked examples
+- F22 (greater first amount; both amounts 0) for the phrase, and 15 streams T1 to T12 (T3, T6 and T9 have two each) in rules-design.md §10.4. How the values were computed: EXAMPLES.md.
+- proof-design.md §9.4 counts 28 fee streams (26 from F0 to F22, two wide ones) and the 15 streams apart from them. 14 mutants in §11.2.
+
+## E. Requirement lines
+- LINES-DONE.md lists them. No marker changed. No line that was `[x]` became false because of the program: RULES-WIRE-138 and ENGINE-OPS-030 needed narrowing to version 2 and keep `[x]`.
+- ENGINE-OPS-050 was not in LINES.md and was false with fold-in 1 (it named PAYMENT among the records treated alike at versions 2 and 3). It now excepts a payment that finds `payment_next` below its number, or the six bytes at 2^43 or above.
+- PROOF ids start at 1170; 1154 to 1169 are reserved for others.
+- No new break was found.
+
+## F. "Not yet" sentences
+- decisions/regulation-z-gaps.md, card-year-design.md (two rows), README.md: version 3 holds the repairs, and is specified and not built. README line 179 ("the pipeline, the generator and the commands do not follow it yet") is still true and stays.
+
+## Forks (reading taken, each stated in the text)
+1. Place of the phrase: after `fees this year`, before ` PAST_DUE`.
+2. Form of the amount: plain cents; `late fee up to 0` when both amounts are 0.
+3. RULES-WIRE-145/146 (versions 2 and 3 equal): the condition is that no accepted PAYMENT has a number above `payment_next` when it is applied. Repeats are allowed, which is wider than LINES.md proposed and still true.
+4. Lines narrowed to `R = 2` that were `[ ]` (AUTH-051) stay `[ ]`.
+5. Floor of `hostile-fees` (PROOF-1186, 1187): at least one payment taken out of turn, one lost, one image with an owed number. Not checked: it needs the version 3 fixture. PROOF-1085 fixes mutation seed 1. Recommended if it misses: change the parameters or the seed, never the floor.
+6. No new invariant id: the owed bits belong to V22. compare names one field for the six bytes.
+7. The rules define the bits by meaning alone. The shift is in engine-design.md §3.2, which the oracle's author must not be given.
+8. A slot whose owed bit stands for a number below 0 is outside the rules; V22 reports it.
+9. Words: "taken out of turn", "overtaken", "owed", "lost". Case names T1 to T12.
+
+## For later lanes (code; not touched)
+- These read or write all 48 bits: src/ops/network.rs:43, src/settle/settlement.rs:278, src/proof/digest.rs:93, src/proof/check.rs:266 and 434.
+- These tests rest on the old wording of WIRE-145/146: oracle/src/settle/tests/late_fee.rs:884, oracle/tests/late_fee.rs:1240 and 1268, tests/settle/fees.rs:862 and 869 (random payment numbers at versions 2 and 3). oracle/tests/late_fee.rs:1068 cites AUTH-051/053 at version 3.
+- PROOF-1176 (a planted lost payment that only V22 sees) needs an image before any due test has read the amount.
+- PROOF-1175 needs, for each of the five bits, an image of hostile-fees in which turning it leaves V1 to V21 true; the owed bits are read by V22 alone, so any image will do.
+- `model/` in this directory and PLAN.md §3.1 describe how the owed bits move. Do not give them to the oracle's author or to the inspector.

@@ -9,37 +9,42 @@ New: none.
 
 One blocking finding of the earlier inspection still stands and has to go before PROOF-1070 is built: **B1 of `INSPECT-TEXT.md`**, `rules/rules-design.md:702`: "S0 closes on 21,184 and is due on 21,207, S1 closes on 21,215 and is due on 21,238. `cut_day` is `closing_day + 1`." It is false for F10, F11, F17, F18 and F19, and PROOF-1070 (`proof/proof-specs.md:1050`) requires "general sentences" of each program. The correction there is right.
 
-I weighed findings 1 to 3 below as possible blockers. They are not, because another requirement, a test or the existing code states the right thing each time. They should still be corrected before the lane that touches them.
+I weighed findings 1 to 4 below as possible blockers. They are not, because finding 1 changes nothing at versions 1 and 2, and for the others another requirement, a test or the existing code states the right thing. They should still be corrected before the lane that touches them.
 
 ## Other findings, by weight
 
 All 23 are new: neither earlier report has them. Those marked (old) were already in the text at `ef62be98`.
 
-**1. Two manifest requirements contradict WORLD-303.** `world/world-specs.md:235` (WORLD-273) and `:238` (WORLD-276): "Where the rules version is 2 or higher, the card year's manifest writer shall write the payment settings …", "… shall carry the number of `PAYMENT` records …".
+**1. The program runs a stream of version 3 that it does not follow, and calls it right.** `gym/card-year/src/wire/consts.rs:6` is now `RULES_VERSIONS = 1..=3`, and `src/run/inputs.rs` refuses only what lies outside it, while settlement, the operators and the checker know version 2 as `== 2` and treat 3 as version 1.
+Shown: the stream of the fixture `short` with `rules_version = 3` and a new `identity` line, nothing else changed. The program of `ef62be98` exits 65, "rules_version is 3, this program follows 1 to 2". The program of `b5b6ad75` exits 0 with a digest; `check` says "violations 0"; only `compare` fails (epoch 6, slot 53, seven slots differ).
+By reading, a true version 3 manifest, with payment and fee lines, is still refused by the manifest reader, so only a manifest that lacks these lines gets through. No version 1 or 2 behaviour changes. `FOR-INSPECTOR.md` calls a program right that calls version 3 unknown; this one no longer does, and the README sentence "the commands do not follow it yet" does not warn of it.
+Correct: refuse version 3 at the start until settlement follows it, or make WORLD-360 (a version 3 manifest without its lines is refused) the first thing the pipeline lane builds. `cc/v3` should not reach the card-year line before that.
+
+**2. Two manifest requirements contradict WORLD-303.** `world/world-specs.md:235` (WORLD-273) and `:238` (WORLD-276): "Where the rules version is 2 or higher, the card year's manifest writer shall write the payment settings …", "… shall carry the number of `PAYMENT` records …".
 WORLD-303 (`:35`) wants these lines at 2 or 3 "and none of them when it is any other number", and the writer also writes manifests of unknown versions; WORLD-278 and 280 agree with 303. The same words stand in `world/world-design.md:33`, `:56` and `:1041`; `:468`, `:532` and `:981` say 2 or 3.
 Correct: "Where the rules version is 2 or 3, …" in all five places.
 
-**2. A requirement that is false once there are three versions.** `proof/proof-specs.md:586` (PROOF-649, `[x]`): "through two models of the oracle that differ in `rules_version` alone and require … equal slots but for `STATEMENT.flags`, `STATEMENT.minimum_due` and `LEDGER.past_due`".
+**3. A requirement that is false once there are three versions.** `proof/proof-specs.md:586` (PROOF-649, `[x]`): "through two models of the oracle that differ in `rules_version` alone and require … equal slots but for `STATEMENT.flags`, `STATEMENT.minimum_due` and `LEDGER.past_due`".
 A pair with version 3 fits the words, and over P0 it also differs in `late_fee`, `new_balance`, `cycle_late_fee`, `posted_balance` and `open_to_buy`; PROOF-1082 requires that such a comparison fails. The code compares 1 with 2.
 Correct: "through two models of the oracle, one at rules version 1 and one at 2 with otherwise equal parameters, and require …".
 
-**3. The wrong worked case is named.** `proof/proof-design.md:1570`: "**False** where V20 is silent (§8): V24 and V25 take the mark as given. The comparison with the oracle finds it, and F18 states the values for one such case".
+**4. The wrong worked case is named.** `proof/proof-design.md:1570`: "**False** where V20 is silent (§8): V24 and V25 take the mark as given. The comparison with the oracle finds it, and F18 states the values for one such case".
 V20 is not silent in F18. S0 is due on 21,238 and S1 closes on 21,215, so S0 is not *tested*, and V20 then allows no mark. The case that fits is F13: S0 is tested, credits 6,000 equal the minimum 6,000, no barrier stands between due day and cut. A program that tests before it credits leaves mark 1, fee 3,000, balance 597,000 and minimum 8,970, and V2, V3, V4, V19, V20, V24 and V25 all hold (worked by hand).
 Correct: "… and F13 states the values for one such case".
 
-**4. A second way of the fee into the stream is denied.** `world/world-design.md:35`: "The fee reaches the stream only through the statements that cardholders pay from (§4.6)."
+**5. A second way of the fee into the stream is denied.** `world/world-design.md:35`: "The fee reaches the stream only through the statements that cardholders pay from (§4.6)."
 The fee also lowers `open_to_buy` (`rules/rules-design.md:580`, "Decisions of the next window see that figure"), so a purchase can be declined and then has no clearing. `world-design.md:248` itself says that the approvals differ.
 Correct: "The fee reaches the stream through the reference model in two ways: through the statements that cardholders pay from (§4.6), and through the open-to-buy, which it lowers, so that a purchase can be declined and then has no clearing (§4.4)."
 
-**5. Which amounts a run without fee flags has.** `proof/proof-design.md:98`: "With `--rules-version 3` and no fee amount the run has the default amounts of the rules leaf." `world/world-design.md:173`: "so a request for version 3 that names no amount runs with the defaults."
+**6. Which amounts a run without fee flags has.** `proof/proof-design.md:98`: "With `--rules-version 3` and no fee amount the run has the default amounts of the rules leaf." `world/world-design.md:173`: "so a request for version 3 that names no amount runs with the defaults."
 False for `--world fees --rules-version 3`: the set keeps 2,000 and 2,900 (WORLD-340, WORLD-342). PROOF-1051 has it right.
 Correct: "With `--rules-version 3`, a set of rules version 1 or 2 and no fee amount, the run has …"; "so a request for version 3 that starts from a set without amounts and names none runs with the defaults."
 
-**6. A manifest under another version is not always well formed.** `world/world-design.md:629`: "A manifest that names another seed, version or fee amount than the one that made the stream is well formed."
+**7. A manifest under another version is not always well formed.** `world/world-design.md:629`: "A manifest that names another seed, version or fee amount than the one that made the stream is well formed."
 A stream with payments under version 1 breaks W3 and W9 (`:601`, `:607`).
 Correct: "A manifest that names another seed, generator version or fee amount … is well formed, and so is one with rules version 3 for 2 or 2 for 3 and the lines of that version. Under version 1 a payment is a record of no known kind and breaks W3 and W9."
 
-**7. `[x]` lines that are not true at version 3 today.** Each covers version 3, by its words or by the rule of its document that a line naming no version holds for all three. Set them to `[ ]`:
+**8. `[x]` lines that are not true at version 3 today.** Each covers version 3, by its words or by the rule of its document that a line naming no version holds for all three. Set them to `[ ]`:
 
 | Line | Why |
 |---|---|
@@ -47,8 +52,6 @@ Correct: "A manifest that names another seed, generator version or fee amount �
 | `proof/proof-specs.md:431`, PROOF-174 | "V1 to V13 … in the form they have for the rules version of the manifest": `src/proof/check.rs` has a version 2 form at `== 2` only. INV-002, 003, 004 and 013 are `[ ]` |
 | `proof/proof-specs.md:463`, PROOF-188 | at 3 the checker names V19 to V25 neither as evaluated nor as skipped |
 | `world/world-specs.md:25`, `:113`, `:269`, `:332`, WORLD-199, 052, 109, 232 | fee amounts are not validated; the model gets 0 for both; W17 and W18 are not judged at 3; there are no mutation kinds at 3 |
-
-**8. The program accepts some manifests of version 3.** @@V3@@
 
 **9. A row that its attack has overtaken.** `proof/proof-design.md:1527`: "Years other than December 2027 to December 2028; a range of several years | No stream of the suite lies outside it".
 `fees` runs 2028-06-01 to 2029-05-31, F10 also February to March 2027, F11 and F19 October 2028 to January 2029.
@@ -108,13 +111,13 @@ So 11 stand: B1, S1, N1, N7 to N11, and ORACLE N1 to N3.
 
 ## The seven points
 
-1. **Two-version sentences:** findings 1, 2, 14, 16, 18, 19, 23.
-2. **False of one version:** 3, 4, 6, 11, 21.
-3. **Disagreements:** 1, 5, 9, 10, 15.
+1. **Two-version sentences:** findings 2, 3, 14, 16, 18, 19, 23.
+2. **False of one version:** 4, 5, 7, 11, 21.
+3. **Disagreements:** 2, 6, 9, 10, 15.
 4. **The late fee read afresh:** no fault. A model I wrote from `rules-design.md` §6 alone gives all 1,038 values of the 51 worked lines. By hand, F13: S0 has 600,000 and a minimum of 6,000, due 24 January. The TICK of 2 February credits 6,000 first, tests 6,000 >= 6,000, charges nothing and cuts S1 with 594,000 and a minimum of 5,940; text and oracle say the same. `oracle/src/settle.rs` agrees with §6.4 to §6.6 in the order of the step, the look back `max(0, v − 6) ..= v − 1`, the cap and the minimum.
-5. **Markers:** 7, 12, 13.
+5. **Markers:** 8, 12, 13.
 6. **Regulation Z:** no claim goes beyond the registry in `card-year-design.md` §8. The amounts are called an inference where they are one. I opened no source.
-7. **Texts of version 2:** @@TEXTS@@
+7. **Texts of version 2:** the origin is true. I built `ef62be98` in a scratch clone (release) and ran the four commands: all four texts are equal byte for byte. The test compares the whole of each output as bytes. It checks only the form of `texts-from.txt`, not which revision it names. Overclaim: finding 22.
 
 ## The author's claims
 
@@ -125,16 +128,16 @@ So 11 stand: B1, S1, N1, N7 to N11, and ORACLE N1 to N3.
   - `fees::at_versions_1_and_2_the_two_new_fields_stay_zero_…`: passes its version 1 and 2 part, fails at the closing assertion for version 3.
   - `at_versions_1_and_2_any_late_fee_amounts_are_accepted_…`: `todo!()` in `late_fees()`.
   - `code_5_is_a_payment_…` and `a_record_of_code_5_is_classed_…`: no kind 5 at version 3.
-- **Glue and 3 to 4:** I read the whole diff of `gym/card-year/src`. No behaviour of version 1 or 2 changes: the two zeros in `world/model.rs` are read by the oracle at version 3 only, and nothing calls the `todo!()` functions at versions 1 and 2. What did change is finding 8. The zeros must become the real amounts with the generator.
+- **Glue and 3 to 4:** I read the whole diff of `gym/card-year/src`. No behaviour of version 1 or 2 changes: the two zeros in `world/model.rs` are read by the oracle at version 3 only, and nothing calls the `todo!()` functions at versions 1 and 2. What did change is finding 1. The zeros must become the real amounts with the generator.
 - **Pins:** the diff over `fixtures/golden`, `fixtures/hostile`, `crates` and `conformance` is empty.
 - **Ids:** 2,030, none twice.
 
 ## What was read and run
 
 - **Whole, by me:** `rules-design.md`, `rules-specs.md`, `engine-design.md`, `engine-specs.md`, `card-year-design.md`, both files of `decisions/`, `gym/card-year/README.md`, and the source diff.
-- **Whole, by three readers I sent, not by me:** `proof-design.md`, `proof-specs.md`, `world-design.md`, `world-specs.md`. I checked every finding taken from them against the text; what they missed I would not know. Findings 1 to 6, 9 to 11, 13 to 15, 17 to 20 and 22, and most of 7, began with them.
+- **Whole, by three readers I sent, not by me:** `proof-design.md`, `proof-specs.md`, `world-design.md`, `world-specs.md`. I checked every finding taken from them against the text; what they missed I would not know. Findings 2 to 7, 9 to 11, 13 to 15, 17 to 20 and 22, and most of 8, began with them.
 - **Oracle:** `settle.rs` but for about its first 47 lines, which I saw as a preview; of `lib.rs` and `plan.rs` the diff.
-- **Run:** @@RUN@@
+- **Run:** the four commands of the texts at `ef62be98`; `cargo test -p nc-gym-card-oracle` (203 passed, 0 failed); `--test proof-matrix -- committed_texts only_golden_and_hostile` (3 passed); the trial of finding 1; all under the machine lock. Scripts for ids, test names, markers behind red tests, and the model of the late fee.
 
 ## Not verified
 
