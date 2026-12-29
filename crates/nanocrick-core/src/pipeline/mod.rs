@@ -560,6 +560,9 @@ impl PipelineBuilder {
         self
     }
     /// Sets the savepoint base path `B` (files `B.a` and `B.b`). Required: `build()` reports `NC-E-USAGE` when missing.
+    /// A run that starts from a savepoint needs room on the disk for a third image: its first commit
+    /// writes a new file and renames it over the older one, and fails with `NC-E-IO` while there is
+    /// no room ([`Store`](crate::savepoint::Store)).
     pub fn savepoint(mut self, base: impl AsRef<Path>) -> Self {
         self.savepoint = Some(base.as_ref().to_path_buf());
         self

@@ -866,8 +866,9 @@ fn a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_bot
         assert_eq!(restarted.calls.last(), Some(&Call::SinkSync(DLQ.into())));
         assert!(count(|c| *c == Call::SinkPush(DLQ.into())) > 0);
         let commit = restarted.calls.iter().position(|c| *c == Call::SinkSync(DLQ.into())).unwrap();
-        let ops = if restarted.from == 1 { 9 } else { 11 };
-        assert_eq!(restarted.calls[commit + 1..].iter().take_while(|c| matches!(c, Call::Storage(..))).count(), ops, "the whole commit");
+        let first: Vec<&Call> = restarted.calls[commit + 1..].iter().take_while(|c| matches!(c, Call::Storage(..))).collect();
+        // A creation from epoch 1 and a replacement from the middle one: 9 calls, the last two its rename and the sync of its name.
+        assert!(first.len() == 9 && matches!(first[7..], [Call::Storage(Method::Rename(_), _), Call::Storage(Method::SyncDir, _)]), "the whole commit: {first:?}");
         // Both sinks hold more than the epoch counts.
         let epoch = &uncut.baseline.timeline.epochs[restarted.from as usize - 1];
         let length = |sink: &str| restarted.left.read(Path::new(sink)).unwrap().len() as u64;

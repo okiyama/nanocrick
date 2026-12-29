@@ -5,7 +5,8 @@
 //!
 //! `args`, `files` and `checks` need the lane's own files only, `inputs` the sibling leaves but no run, and
 //! `pipeline` runs the binary over whole streams. `manifests` has the commands over a damaged manifest and over a
-//! directory whose run has lost its stream. `versions` holds what rules version 2 adds.
+//! directory whose run has lost its stream. `versions` holds what rules version 2 adds, and
+//! `order` which of several refusals `export`, `check` and `report` make.
 
 #[path = "proof-core/args.rs"]
 mod args;
@@ -19,6 +20,8 @@ mod files;
 mod inputs;
 #[path = "proof-core/manifests.rs"]
 mod manifests;
+#[path = "proof-core/order.rs"]
+mod order;
 #[path = "proof-core/pipeline.rs"]
 mod pipeline;
 #[path = "proof-core/support.rs"]

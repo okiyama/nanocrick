@@ -1489,28 +1489,52 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-072 A kill or a failed sync just before the end of a commit, then a loss of power in the next run, leaves no valid savepoint
 
 - Class: engine
-- Status: open (a repair is proposed on the branch `cc/m-prop-first-commit`; `attack errors` requires the loss in
-  three cases, each judged alone, and a repair turns its case red)
+- Status: open (two of its three ways are repaired in the engine; the third, a failed directory sync, is the accepted limit
+  of the decision `docs/intent/core/state/decisions/first-commit-after-restore.md`)
 - Claim: R2, as far as a loss of power is meant; every claim about `kill -9` alone holds
 - Found by: two readers of the engine independently, revision `96926b4`; the third case by the inspector of
   `attack errors` and by the proposal for the engine, independently
-- Reproduce: three cases, on files in memory that forget at a power cut what was not synced; no machine lost its power
-  `cargo run --release -p nc-gym-card --bin card-year -- attack errors --case hostile-short:unsynced-image:failed-sync`
-  prints `hostile-short:unsynced-image:failed-sync: shows B-072 of BREAKS.md`. The closing `sync_data` of the first commit
-  in place, that of the third epoch, fails and the run ends with `NC-E-IO`, exit 74. A second run on storage that works
-  resumes from the third epoch, and the power is cut after each of its calls
-  `cargo run --release -p nc-gym-card --bin card-year -- attack errors --case hostile-short:unsynced-image:kill`
-  has a kill after that header write in place of the failed sync
+- Reproduce: on files in memory that forget at a power cut what was not synced; no machine lost its power
   `cargo run --release -p nc-gym-card --bin card-year -- attack errors --case hostile-short:unsynced-image:failed-directory-sync`
-  lets the directory sync of the second creation, that of the second epoch, fail
-- What happened: expected, the fifth or an earlier epoch survives. Observed, `NC-E-SAVEPOINT-INVALID`: neither image is
-  valid, and every record since the beginning has to be replayed
+  prints `hostile-short:unsynced-image:failed-directory-sync: shows the accepted limit of B-072 of BREAKS.md`. The directory
+  sync of the second creation, that of the second epoch, fails and the run ends with `NC-E-IO`, exit 74. A second run on
+  storage that works resumes from the second epoch, and the power is cut after each of its calls.
+  The two repaired ways reproduce at `0a9ee75`, where each command prints `shows B-072 of BREAKS.md`; with the repair each
+  prints `survives: the engine closes this way into B-072 of BREAKS.md`:
+  `cargo run --release -p nc-gym-card --bin card-year -- attack errors --case hostile-short:unsynced-image:failed-sync`
+  (the closing `sync_data` of the first commit in place, that of the third epoch, fails) and
+  `cargo run --release -p nc-gym-card --bin card-year -- attack errors --case hostile-short:unsynced-image:kill`
+  (a kill after the header write of that commit in place of the failed sync)
+- What happened: expected, a committed epoch survives every cut. Observed, `NC-E-SAVEPOINT-INVALID`: neither image is valid,
+  and every record since the beginning has to be replayed. In the two repaired ways this followed a
+  power cut during the first commit of the second run. After a failed directory sync it follows a cut during the third
+  commit of the second run, between its first `sync_data` and its closing one, and in the same way a cut during every second
+  commit after that, for as long as the run lasts. The case sees it for the third and the fifth of six commits. One run by hand
+  over a stream of 32 epochs, 30 commits cut after each of 524 calls, saw it for every second one up to the twenty-ninth;
+  beyond that it follows from the root cause. The loss can outlive the run: when the run ends on the image without a name,
+  after an even number of commits or none, the next run loses in the same way, with no new failure. Seen by hand, not by the
+  case, across up to four such runs in a row; after an odd number of commits the next run lost nothing at any cut. A run killed
+  between those two syncs leaves no valid image on the disk, and a cut loses both until the next run's first commit has
+  completed. Before the repair a cut during the first commit led to it too
 - Root cause: a restart validates the newest image from the page cache and trusts it, whether or not it ever reached the
-  disk. Its first commit then overwrites the older image in place, the only one that is known to be on the disk. When the
-  closing sync failed, a later sync does not help: the kernel counts the pages of a failed `fsync` as clean.
-  An image whose name was never synced is trusted as well, and a commit in place never syncs the directory
-- Fix: none yet
-- Guard: none yet
+  disk. The first commit after it overwrote the older image in place, the only one known to be on the disk. When the
+  closing sync had failed, a later sync did not help: the kernel counts the pages of a failed `fsync` as clean.
+  What remains: the name of an image whose directory sync failed. The first commit replaces the older image and is safe;
+  the second writes in place into the file whose name is not on the disk; the third overwrites the only image that has a
+  name there. A later commit writes in place and gives no file a name, so the fifth does as the third did, and so on.
+  The name comes back only when a commit replaces that file: the first commit of a next run that restores the other image.
+  The engine assumes, of the file systems that `state-design.md` §5.1 names, that a later directory sync brings
+  the name to the disk; the files of this suite do not grant that (proof-design.md §6.6)
+- Fix: `27c2523` in the engine: an image of unknown content is replaced through a temporary file and a rename and never
+  overwritten in place (`state-design.md` §5 step 2 and §5.1). None for a directory sync that no later one covers
+- Guard: `crates/nanocrick-core/tests/power_cut.rs`:
+  `a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit`,
+  `a_power_cut_after_two_interruptions_leaves_the_last_completed_commit`;
+  `crates/nanocrick-core/tests/commit_form.rs`: `a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place`;
+  `gym/card-year/tests/proof-errors/unsynced.rs`:
+  `two_ways_leave_an_image_at_every_cut_and_a_failed_directory_sync_loses_both_at_every_second_commit_from_the_third`. It
+  cuts the whole second run, over one stream, and also holds the third way, six commits, as it is there: it turns red when a cut
+  of that run loses both images beyond the ones named above, and when one of those no longer does
 
 ## B-073 A kill run repeated after its parent was killed failed on the life the first one left behind
 

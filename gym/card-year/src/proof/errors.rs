@@ -2,7 +2,7 @@
 //! Storage and sinks that answer a call with an error while the process lives on (`proof-design.md` §6.6).
 //!
 //! [`files`] is the storage in memory, [`cases`] plans, [`judge`] holds the requirements as functions of plain values,
-//! [`real`] reaches the real adapters, [`unsynced`] holds the two ways into B-072.
+//! [`real`] reaches the real adapters, [`unsynced`] holds the three cases of B-072.
 
 pub mod cases;
 pub mod files;
@@ -209,7 +209,7 @@ const UNSYNCED: &str = "hostile-short";
 /// The streams of the file size limit.
 const LIMITED: [&str; 2] = ["hostile-short", "hostile-short-v2"];
 
-/// `attack errors` (PROOF-935 to PROOF-954, PROOF-1110 to PROOF-1119).
+/// `attack errors` (PROOF-935 to PROOF-954, PROOF-1110 to PROOF-1119, PROOF-1160, PROOF-1161).
 // @spec NC-GYM-CARD-PROOF-935, NC-GYM-CARD-PROOF-936, NC-GYM-CARD-PROOF-951, NC-GYM-CARD-PROOF-953, NC-GYM-CARD-PROOF-954, NC-GYM-CARD-PROOF-1111
 pub fn errors(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let scale = context.scale;

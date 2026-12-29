@@ -268,7 +268,7 @@ fn reached<'a>(runs: impl IntoIterator<Item = &'a KillRun>) -> Reached {
         classes.push(format!("{} drawn {drawn}, landed {landed}", class.name()));
         sums.push((format!("a kill landed as {}", class.name()), landed));
     }
-    for (kind, name) in [(CommitKind::Creation, "creation"), (CommitKind::Rewrite, "rewrite"), (CommitKind::Cached, "cached")] {
+    for (kind, name) in [(CommitKind::Creation, "creation"), (CommitKind::Replacement, "replacement"), (CommitKind::Cached, "cached")] {
         let inside = count(&|life, _, seen, _| seen.phase == Phase::Commit && life.commit_kind == Some(kind));
         sums.push((format!("a kill landed inside a {name} commit"), inside));
     }
