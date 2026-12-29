@@ -10,7 +10,7 @@ The card year takes its statement dates and the crediting of payments from Regul
 
 If a gap is left without a word, a reader takes the card year for more than it is. If one is repaired without need, an outcome changes, and the few free bytes of a slot are gone before interest arrives.
 
-Rules versions 1 and 2 are built. Version 3, which adds the late fee, is specified in `../rules/rules-design.md` and not built. Gaps 3, 5 and 6 concern that fee, and gap 1 is to be repaired together with it. The rules of version 3 do not hold the repairs of gaps 1 and 3 yet.
+Rules versions 1 and 2 are built. Version 3, which adds the late fee, is specified in `../rules/rules-design.md` and not built. Gaps 3, 5 and 6 concern that fee, and gap 1 is repaired together with it: the rules of version 3 hold the repairs of gaps 1 and 3.
 
 All clauses are those of the eCFR issue of 2026-12-22, with the official comments of Supplement I (`../card-year-design.md` §8).
 
@@ -110,27 +110,30 @@ A payment is received when it stands in the stream, not when its stamp says. One
 
 | # | Gap | Decision | Takes effect |
 |---|---|---|---|
-| 1 | An overtaken payment | **C.** It is credited, with five bits in LEDGER `32..38` | with version 3; not built |
+| 1 | An overtaken payment | **C.** It is credited, with five bits in LEDGER `32..38` | with version 3; specified, not built |
 | 2 | Refund of a credit balance | **A, for now.** It is not refunded, and the rules say so | version 2, as it is |
-| 3 | The possible late fee on a statement | **B.** The text form names the higher parameter | with version 3; not built |
+| 3 | The possible late fee on a statement | **B.** The text form names the higher parameter, as the most the fee can be | with version 3; specified, not built |
 | 4 | The place where payments are received | **A.** A place that keeps UTC | version 2; no outcome changes |
 | 5 | A payment stamped in time that stands late | **A.** Position in the stream is the moment of receipt; no fee is credited back | version 2, as it is; for the fee, with version 3 |
-| 6 | The default late fees | **A.** 3,000 and 4,100 cents | with version 3; not built |
+| 6 | The default late fees | **A.** 3,000 and 4,100 cents | with version 3; specified, not built |
 | 7 | Seller names, single payments, the address for billing errors, the repayment warning | **A.** They are left out, and the rules list each | versions 1 and 2, as they are |
 
 The decision turns on C1. An overtaken payment is the one gap in which money disappears, so a sentence in the rules is not an answer to it. In every other gap nothing is lost, and stating it is honest and costs nothing, except where the repair costs as little as the statement: the place of receipt is one house rule, and the possible fee is one line of output.
 
-Gap 1 joins version 3 and gets no version of its own, because version 3 is not built and every version has to be kept for good. Until then versions 1 and 2 stay as they are, and in version 2 an overtaken payment is lost.
+Gap 1 joins version 3 and gets no version of its own, because version 3 is not built and every version has to be kept for good. Versions 1 and 2 stay as they are, and in version 2 an overtaken payment is lost.
 
 **What it obliges**
 
 - `../rules/rules-design.md` states each of these gaps that version 1 or 2 has: §6.4 what a statement leaves out, §6.5 and §11 the overtaken payment, the credit balance, the moment of receipt and the place.
-- Version 3 credits a payment whose bit is set and then clears the bit, so that a repeat still has no effect. The settlement step credits the sum alone and keeps the bits. A pinned hostile stream shows the credit.
-- The rules of version 3 say that a payment overtaken by more than five numbers is still lost.
+- Version 3 credits a payment whose bit is set and then clears the bit, so that a repeat still has no effect. The settlement step credits the sum alone and keeps the bits. A pinned hostile stream shows the credit, because no well-formed one can.
+- The rules of version 3 say that a payment overtaken by more than five numbers is still lost, without a dead letter. Five is a count of numbers, whether or not a payment came for each.
+- A payment credited after it was overtaken is received when its own record stands in the stream (gap 5). A past-due mark or a late fee that came before it stays.
+- Versions 2 and 3 give equal tables only where each account's payment numbers come in order with none left out.
+- The text of every version 3 statement names the greater of the two fee amounts with the words "up to", also on a statement that asks for no payment. No slot holds it.
 - The late-fee amounts are described as chosen for the card year, never as the regulation's current figures.
 - With the late fee, (b)(3) asks for the date of each credit as well, and the rules of version 3 add that to the list of what a statement leaves out.
 
-**What it forecloses.** The five highest bits of `payments_window` are taken; no later rule can widen the sum or use them for something else.
+**What it forecloses.** The five bits above the sum of the window hold `payments_owed` from version 3 on. No later version can widen the sum or use them for something else, and none can remember a sixth number without another byte of LEDGER.
 
 **What would reopen it**
 
