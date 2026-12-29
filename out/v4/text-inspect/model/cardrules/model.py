@@ -1,0 +1,316 @@
+"""Slots, acceptance, intake and settlement (rules-design 2 to 6)."""
+import struct
+from dataclasses import dataclass
+from .records import DAY_NS, TICK, EOS, CHECKPOINT, crc
+MAX_AMOUNT = 99_999_999
+
+# ---- calendar (proleptic Gregorian, day 0 = 1970-01-01) ----
+def civil(d):
+    z = d + 719468; era = z // 146097; doe = z - era * 146097
+    yoe = (doe - doe // 1460 + doe // 36524 - doe // 146096) // 365
+    doy = doe - (365 * yoe + yoe // 4 - yoe // 100); mp = (5 * doy + 2) // 153
+    m = mp + 3 if mp < 10 else mp - 9
+    return yoe + era * 400 + (m <= 2), m, doy - (153 * mp + 2) // 5 + 1
+def dom(d): return civil(d)[2]
+def year(d): return civil(d)[0]
+def iso(d): return '%04d-%02d-%02d' % civil(d)
+def epoch_day(y, m, d):
+    y -= m <= 2; era = y // 400; yoe = y - era * 400
+    doy = (153 * (m + (-3 if m > 2 else 9)) + 2) // 5 + d - 1
+    return era * 146097 + yoe * 365 + yoe // 4 - yoe // 100 + doy - 719468
+
+class Refused(Exception): pass
+
+@dataclass
+class Params:
+    A: int = 1000; START_DAY: int = 21184; DAYS: int = 31; N: int = 256; I: int = 4
+    RUN_TAG: int = 1; LATE_FEE_FIRST: int = None; LATE_FEE_REPEAT: int = None
+    @property
+    def C(self): return len({civil(d)[:2] for d in range(self.START_DAY, self.START_DAY + self.DAYS)})
+    def auth(self, a): return 1 + a
+    def ledger(self, a): return 1 + self.A + a
+    def statement(self, a, c): return 1 + 2 * self.A + a * self._C + c
+    def approval(self, a, n): return 1 + 2 * self.A + self.A * self._C + a * self.N + n
+    def __post_init__(self): self._C = self.C if self.DAYS >= 1 else 0
+    @property
+    def slot_count(self): return 1 + self.A * (2 + self._C + self.N)
+
+LAYOUT = {
+ 'WORLD': dict(run_tag=(0,'Q'), last_settle_ns=(8,'Q'), windows_settled=(16,'I'), days_closed=(20,'I'), ticks_ignored=(24,'I'), recon_breaks=(28,'I')),
+ 'AUTH': dict(status=(0,'B'), cycle_day=(1,'B'), window_base=(2,'H'), window_next=(4,'H'), open_to_buy=(8,'q'), decision_log=(16,'Q'), credit_limit=(24,'I'), holds_window=(28,'I')),
+ 'LEDGER': dict(posted_balance=(0,'q'), confirmed_holds=(8,'q'), cycle_purchases=(16,'q'), cycles_closed=(24,'H'), cycle_purchase_count=(26,'H'), payment_next=(38,'H'), cycle_payments=(48,'q'), past_due=(56,'B'), cycle_late_fee=(58,'H')),
+ 'STATEMENT': dict(previous_balance=(0,'q'), purchases=(8,'q'), new_balance=(16,'q'), closing_day=(24,'I'), cut_day=(28,'I'), due_day=(32,'I'), purchase_count=(36,'H'), cycle_index=(38,'H'), status=(40,'B'), flags=(41,'B'), late_fee=(42,'H'), minimum_due=(44,'I'), payments=(48,'q')),
+ 'APPROVAL': dict(legs=(0,'B'), mcc=(2,'H'), request_amount=(4,'I'), request_s=(8,'I'), merchant=(12,'I'), clearing_amount=(16,'I'), clearing_s=(20,'I'), state=(48,'B'), response=(49,'B'), flags=(50,'B'), hold=(52,'I'), posted=(56,'I'), settled_s=(60,'I')),
+}
+
+class Slot:
+    """Named access to the bytes of one slot of a table."""
+    __slots__ = ('t', 'o', 'k', 'R')
+    def __init__(s, table, idx, kind, R):
+        object.__setattr__(s, 't', table); object.__setattr__(s, 'o', idx * 64); object.__setattr__(s, 'k', kind); object.__setattr__(s, 'R', R)
+    def six(s): return int.from_bytes(s.t[s.o + 32:s.o + 38], 'little')
+    def __getattr__(s, f):
+        if s.k == 'LEDGER' and f in ('payments_window', 'payments_owed'):
+            v = s.six()
+            if s.R >= 3: return v & (1 << 43) - 1 if f == 'payments_window' else v >> 43
+            if f == 'payments_owed': raise AttributeError('payments_owed exists from version 3 on')
+            return v
+        o, c = LAYOUT[s.k][f]
+        return struct.unpack_from('<' + c, s.t, s.o + o)[0]
+    def __setattr__(s, f, v):
+        if s.k == 'LEDGER' and f in ('payments_window', 'payments_owed'):
+            if s.R >= 3:
+                w, b = s.payments_window, s.payments_owed
+                if f == 'payments_window': w = v & (1 << 43) - 1
+                else: b = v & 31
+                v = w | b << 43
+            s.t[s.o + 32:s.o + 38] = (v & (1 << 48) - 1).to_bytes(6, 'little'); return
+        o, c = LAYOUT[s.k][f]
+        n = struct.calcsize(c)
+        s.t[s.o + o:s.o + o + n] = (v & (1 << 8 * n) - 1).to_bytes(n, 'little')
+    def raw(s): return bytes(s.t[s.o:s.o + 64])
+    def fields(s):
+        d = {f: getattr(s, f) for f in LAYOUT[s.k]}
+        if s.k == 'LEDGER':
+            d['payments_window'] = s.payments_window
+            if s.R >= 3: d['payments_owed'] = s.payments_owed
+        return d
+
+def minimum_due(b, f=0):
+    if b <= 0: return 0
+    return min(b, MAX_AMOUNT, max(2500, b // 100 + f))
+
+class Model:
+    """`mutate`: names of the wrong programs the text describes, to check what it says of them."""
+    def __init__(m, R, p, mutate=()):
+        if R not in (1, 2, 3): raise Refused('R')
+        if not (p.A >= 1 and 1 <= p.START_DAY <= 60000 and 1 <= p.DAYS <= 3660 and 1 <= p.N <= 65535 and 1 <= p.I <= 65535 and 0 < p.RUN_TAG < 1 << 64): raise Refused('range')
+        if p.slot_count > 2 ** 32 - 1: raise Refused('id plan')
+        if R >= 3:
+            for x in (p.LATE_FEE_FIRST, p.LATE_FEE_REPEAT):
+                if x is None or not 0 <= x <= 65535: raise Refused('late fee')
+        m.R, m.p, m.mutate = R, p, set(mutate)
+        m.C = p.C
+        m.table = bytearray(p.slot_count * 64)
+        m.START_NS = p.START_DAY * DAY_NS; m.END_NS = (p.START_DAY + p.DAYS) * DAY_NS; m.OPEN_NS = m.START_NS - DAY_NS
+        m.egress, m.dead, m.last_epoch, m.ended = [], [], 0, False
+        m.payments_seen = {}                 # for V22 only: account -> [(number, amount)] accepted
+        m.clean = True
+    def slot(m, i):
+        p = m.p
+        k = 'WORLD' if i == 0 else 'AUTH' if i <= p.A else 'LEDGER' if i <= 2 * p.A else 'STATEMENT' if i <= 2 * p.A + p.A * m.C else 'APPROVAL'
+        return Slot(m.table, i, k, m.R)
+    def kind(m, i): return m.slot(i).k
+    world = property(lambda m: m.slot(0))
+    def auth(m, a): return Slot(m.table, m.p.auth(a), 'AUTH', m.R)
+    def ledger(m, a): return Slot(m.table, m.p.ledger(a), 'LEDGER', m.R)
+    def statement(m, a, c): return Slot(m.table, m.p.statement(a, c), 'STATEMENT', m.R)
+    def approval(m, a, n): return Slot(m.table, m.p.approval(a, n), 'APPROVAL', m.R)
+    def stored(m, ts): return (ts - m.OPEN_NS) // 10 ** 9
+
+    # ---- one record ----
+    def apply(m, b):
+        """Returns 'accepted', 'tick', 'checkpoint', 'end', 'ignored after end' or ('dead', reason)."""
+        if m.ended: return 'ignored after end'
+        assert len(b) == 128
+        seq, ts, domain, cat, status, layout, prim, sec, c, flags, op, reason = struct.unpack_from('<QQIHBBqQIBBH', b)
+        pl = b[64:]
+        def dead(r, host=True):
+            d = bytearray(b); d[45] = 0xFF if host else 0; d[46:48] = r.to_bytes(2, 'little'); m.dead.append(bytes(d)); return ('dead', r)
+        if flags & 1 and c != crc(b): return dead(4)
+        if status == 2: return dead(3)
+        if status == 0xEE: return dead(1)
+        if status not in (1, TICK, EOS, CHECKPOINT): return dead(2)
+        if flags & 0xFE or op or reason or any(b[48:64]): return dead(5)
+        if status != 1:
+            if layout or domain or cat or prim or sec or any(pl): return dead(10)
+            if status == CHECKPOINT:
+                if seq <= m.last_epoch: return dead(9)
+                m.last_epoch = seq; return 'checkpoint'
+            if status == EOS: m.ended = True; return 'end'
+            m.tick(ts); return 'tick'
+        if not (1 <= layout <= 5 or layout == 0xA0): return dead(6)
+        if layout != 0xA0: return dead(7)
+        if domain >= m.p.slot_count: return dead(8)
+        # application checks
+        ok = flags & 1 and m.OPEN_NS <= ts < m.END_NS and 1 <= prim <= MAX_AMOUNT and sec == 0 and cat in ((1, 2, 3, 4) if m.R == 1 else (1, 2, 3, 4, 5))
+        if ok:
+            k = m.kind(domain)
+            ok = k == {1: 'AUTH', 2: 'AUTH', 3: 'APPROVAL', 4: 'APPROVAL', 5: 'LEDGER'}[cat]
+        if ok:
+            acct, second = struct.unpack_from('<II', pl)
+            if cat == 1: ok = 1 <= pl[0] <= 28 and not any(pl[1:])
+            elif cat == 5:
+                number = second & 0xFFFF
+                ok = acct + m.p.A == domain and number <= 65534 and not any(pl[6:])
+            else:
+                ok = 1 <= acct <= m.p.A and m.p.approval(0, 0) <= second < m.p.slot_count and not any(pl[16:])
+                if ok:
+                    a, n = divmod(second - m.p.approval(0, 0), m.p.N)
+                    ok = a == acct - 1 and domain == (acct if cat == 2 else second)
+        if not ok: return dead(11, False)
+        m.clean = False
+        if cat == 1: m._open(domain - 1, prim, pl[0])
+        elif cat == 5: m._payment(domain - 1 - m.p.A, number, prim)
+        else:
+            merchant, mcc, issuer = struct.unpack_from('<IHH', pl, 8)
+            if cat == 2: m._decide(a, n, prim, issuer, b)
+            else:
+                s = m.approval(a, n)
+                if cat == 3 and not s.legs & 1:
+                    s.legs |= 1; s.mcc = mcc; s.request_amount = prim; s.request_s = m.stored(ts); s.merchant = merchant
+                elif cat == 4 and not s.legs & 2:
+                    s.legs |= 2; s.clearing_amount = prim; s.clearing_s = m.stored(ts)
+        return 'accepted'
+    def _open(m, a, limit, cyc):
+        s = m.auth(a)
+        if s.status == 0: s.status = 1; s.cycle_day = cyc; s.credit_limit = limit; s.open_to_buy += limit
+    def _decide(m, a, n, x, issuer, b):
+        s = m.auth(a); i = n - s.window_base
+        if i < 0: return
+        if i >= 16: s.window_next = max(s.window_next, n + 1); return
+        if s.decision_log >> 4 * i & 15: return
+        r = 4 if issuer != 1 + a % m.p.I else 3 if s.status == 0 else 2 if x > s.open_to_buy - s.holds_window else 1
+        s.decision_log |= r << 4 * i; s.window_next = max(s.window_next, n + 1)
+        if r == 1:
+            s.holds_window += x
+            e = bytearray(b); e[22] = 2; e[40:44] = crc(e).to_bytes(4, 'little'); m.egress.append(bytes(e))
+
+    # ---- 5.6 ----
+    def _payment(m, a, num, x):
+        l = m.ledger(a); nxt = l.payment_next
+        m.payments_seen.setdefault(a, []).append((num, x))
+        if num >= nxt:                                   # taken
+            if m.R >= 3:
+                old, new = l.payments_owed, 0
+                for k in range(5):
+                    q = num - 1 - k                      # number that bit k stands for from now on
+                    if q < 0: owed = False
+                    elif q >= nxt: owed = True           # just passed over
+                    elif q == nxt - 1: owed = False      # the highest until now: taken
+                    else: owed = bool(old >> (nxt - 2 - q) & 1) if nxt - 2 - q <= 4 else False
+                    new |= owed << k
+                l.payments_owed = new
+            l.payments_window += x; l.payment_next = num + 1
+        elif m.R >= 3:
+            k = nxt - 2 - num                            # -1 for the highest itself
+            if 0 <= k <= 4 and l.payments_owed >> k & 1:  # taken out of turn
+                l.payments_window += x; l.payments_owed &= ~(1 << k)
+
+    # ---- 6 ----
+    def tick(m, S):
+        w = m.world; w.run_tag = m.p.RUN_TAG
+        if not (m.START_NS <= S <= m.END_NS and S > w.last_settle_ns): w.ticks_ignored += 1; return
+        A, C, N, R = m.p.A, m.C, m.p.N, m.R
+        for a in range(A):
+            s, l = m.auth(a), m.ledger(a)
+            B, X, log = s.window_base, s.window_next, s.decision_log
+            for n in range(B, X): m.approval(a, n).response = (log >> 4 * (n - B) & 15 if n - B < 16 else 0) or 15
+            T = 0
+            for i in range(16):
+                if log >> 4 * i & 15 == 1 and B + i < N:
+                    q = m.approval(a, B + i)
+                    if q.legs & 1: T += q.request_amount
+            if T != s.holds_window: w.recon_breaks += 1
+            s.decision_log = 0; s.holds_window = 0; s.window_base = X
+            for n in range(N): m._settle_approval(l, m.approval(a, n), S)
+            if R >= 2:
+                k = l.payments_window
+                l.posted_balance -= k; l.cycle_payments += k; l.payments_window = 0
+        p = w.last_settle_ns or m.START_NS
+        days = range(p // DAY_NS, S // DAY_NS)
+        tested = [set() for _ in days]
+        if 'tests before closes' in m.mutate:
+            for d in days:
+                for a in range(A): m._due_test(a, d)
+        for d in days:
+            if R >= 2 and 'tests before closes' not in m.mutate:
+                for a in range(A): m._due_test(a, d)
+            for a in range(A): m._close(a, d, S // DAY_NS)
+        if 'fee cleared at end of step' in m.mutate and len(days):
+            for a in range(A):
+                l = m.ledger(a)
+                if l.cycles_closed and m.statement(a, l.cycles_closed - 1).cut_day == S // DAY_NS: l.cycle_late_fee = 0
+        for a in range(A):
+            s, l = m.auth(a), m.ledger(a); s.open_to_buy = s.credit_limit - l.posted_balance - l.confirmed_holds
+        w.days_closed += len(days); w.last_settle_ns = S; w.windows_settled += 1
+        m.clean = True
+    def _settle_approval(m, l, q, S):
+        did = False
+        if q.state == 0 and q.legs & 1 and q.response:
+            did = True
+            if q.response == 1: q.state = 1; q.hold = q.request_amount; l.confirmed_holds += q.hold
+            else: q.state = 3
+        if q.legs & 2 and q.posted == 0:
+            did = True; k = q.clearing_amount
+            if q.state == 1:
+                l.confirmed_holds -= q.hold; q.hold = 0
+                if k > q.request_amount: q.flags |= 2
+                q.state = 2
+            elif q.state == 0: q.flags |= 1; q.state = 2
+            else: q.flags |= 1
+            q.posted = k; l.posted_balance += k; l.cycle_purchases += k; l.cycle_purchase_count += 1
+        if did: q.settled_s = m.stored(S)
+    def fee(m, a, v):
+        """The late fee for the failed statement v - 1 (6.6)."""
+        z = m.statement(a, v - 1)
+        lo = max(0, v - 6)
+        fees = [m.statement(a, j).late_fee for j in range(lo, v)]
+        if 'marks not fees' in m.mutate: fees = [m.statement(a, j).flags & 1 for j in range(lo, v)]
+        if 'only uncapped fees' in m.mutate: fees = [m.statement(a, j).late_fee == m.p.LATE_FEE_FIRST for j in range(lo, v)]
+        if 'same calendar year' in m.mutate: fees = [m.statement(a, j).late_fee for j in range(lo, v) if year(m.statement(a, j).closing_day) == year(z.due_day)]
+        if 'no bound at 0' in m.mutate:
+            fees = [Slot(m.table, m.p.statement(a, 0) + j, 'STATEMENT', m.R).late_fee for j in range(v - 6, v) if m.p.statement(a, 0) + j >= m.p.statement(0, 0)]
+        return min(m.p.LATE_FEE_REPEAT if any(fees) else m.p.LATE_FEE_FIRST, z.minimum_due)
+    def _due_test(m, a, d):
+        l = m.ledger(a); v = l.cycles_closed
+        if v < 1: return
+        z = m.statement(a, v - 1)
+        if z.due_day == d and l.cycle_payments < z.minimum_due:
+            l.past_due = 1
+            if m.R >= 3:
+                f = m.fee(a, v); l.cycle_late_fee = f; l.posted_balance += f
+    def _close(m, a, d, cut):
+        s, l = m.auth(a), m.ledger(a); c = l.cycles_closed
+        if not (s.status == 1 and s.cycle_day == dom(d) and c < m.C): return
+        t = m.statement(a, c)
+        t.previous_balance = m.statement(a, c - 1).new_balance if c else 0
+        t.purchases = l.cycle_purchases; t.purchase_count = l.cycle_purchase_count
+        t.new_balance = l.posted_balance; t.closing_day = d; t.cut_day = cut
+        e = s.cycle_day + 23 if s.cycle_day <= 5 else s.cycle_day - 5
+        u = cut + 21
+        while dom(u) != e: u += 1
+        t.due_day = u; t.cycle_index = c; t.status = 1
+        l.cycle_purchases = 0; l.cycle_purchase_count = 0; l.cycles_closed = c + 1
+        if m.R >= 2:
+            t.payments = l.cycle_payments; t.flags = 1 if l.past_due == 1 else 0
+            f = 0
+            if m.R >= 3:
+                f = t.late_fee = l.cycle_late_fee
+                if 'fee cleared at end of step' not in m.mutate: l.cycle_late_fee = 0
+            t.minimum_due = minimum_due(t.new_balance, f)
+            l.cycle_payments = 0; l.past_due = 0
+
+    # ---- views ----
+    def year_to_date(m, a, c, by='closing_day'):
+        y = year(getattr(m.statement(a, c), by))
+        return sum(m.statement(a, j).late_fee for j in range(c + 1) if year(getattr(m.statement(a, j), by)) == y)
+    def account(m, a):
+        return dict(auth=m.auth(a).fields(), ledger=m.ledger(a).fields(),
+                    statements=[m.statement(a, c).fields() for c in range(m.ledger(a).cycles_closed)],
+                    approvals=[m.approval(a, n).fields() for n in range(m.p.N)])
+
+def statement_line(m, a, c):
+    """proof-design 2."""
+    s = m.statement(a, c)
+    t = f'statement account {a} cycle {c} closed {iso(s.closing_day)} due {iso(s.due_day)} previous {s.previous_balance} purchases {s.purchases} in {s.purchase_count} postings, new balance {s.new_balance}'
+    if m.R >= 2: t += f', payments {s.payments}, minimum due {s.minimum_due}'
+    if m.R >= 3: t += f', late fee {s.late_fee}, fees this year {m.year_to_date(a, c)}, late fee up to {max(m.p.LATE_FEE_FIRST, m.p.LATE_FEE_REPEAT)}'
+    if m.R >= 2 and s.flags & 1: t += ' PAST_DUE'
+    return t
+
+def replay(version, params, records, account=0):
+    """The account's fields after each record of `records` (128-byte records)."""
+    m = Model(version, params); out = []
+    for r in records: m.apply(r); out.append(m.account(account))
+    return out

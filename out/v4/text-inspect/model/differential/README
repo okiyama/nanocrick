@@ -1,0 +1,25 @@
+Differential run: the Python model (../cardrules) against a Rust program that applies the card-year rules record by record.
+  gen.py            builds the streams: the worked examples (10.1 to 10.4, the requirement lines, payment cases P0 to P21 and the
+                    rejected cases of proof-design 9.3), the edge cases, refused parameters, random streams.  All fixed ones run at R = 1, 2 and 3.
+  oracle_runner.rs  feeds them to nc-gym-card-oracle through its public interface alone and writes what it answers after every record
+  compare.py        replays them on the model and compares after every record: outcome (egress, dead letter with reason and operator,
+                    checkpoint), record CRC, every byte of every slot, last_statement of every account.  Prints counts, what the
+                    streams met, and the first difference of each stream; exit code 1 when there is one.
+  shrink.py         makes the stream of a difference as small as it gets
+  p_cases.py        the 137 values proof-design 9.3 states for version 2, asked of the model
+
+Another oracle revision REV (in a clone of your own; never in somebody's worktree):
+  git clone --shared /home/julian/Projects/nanocrick $D/x && git -C $D/x checkout REV
+  mkdir -p $D/x/gym/card-year/oracle/examples && cp oracle_runner.rs $D/x/gym/card-year/oracle/examples/
+  (cd $D/x && CARGO_BUILD_JOBS=4 cargo build --release -p nc-gym-card-oracle --example oracle_runner)
+  mkdir $D/w && python3 -B gen.py $D/w                      # 3000 800 800 1 = random streams at R = 3, 2, 1 and the seed; 30 s, 270 MB
+  flock /home/julian/Projects/machine.lock $D/x/target/release/examples/oracle_runner $D/w/in.bin $D/w/out.bin       # 2 s, 320 MB
+  python3 -B compare.py $D/w 6                              # 6 workers; 3 to 6 min.  --random-only on gen.py leaves out the fixed ones
+  python3 -B shrink.py $D/w $D/x/target/release/examples/oracle_runner STREAM_NUMBER
+
+Another program than the oracle (the pipeline, say): write a runner with the same output.  All integers little-endian.
+  in.bin   u32 streams; each: 12 u32 (id, A, START_DAY, DAYS, N, I, R, LATE_FEE_FIRST, LATE_FEE_REPEAT, records, RUN_TAG low, high), then the records of 128 bytes
+  out.bin  each: u32 id, u8 accepted; refused: u32 length, message; accepted: u32 slot_count, then for each record
+           u8 flags (1 egress, 2 dead letter, 4 checkpoint), u8 dlq_op_index, u16 dlq_reason, u32 record CRC, u32 n, n x (u32 slot, 64 bytes) that changed,
+           (A + 1) x 7 u32 last_statement (present, cycle, closing_day, due_day, minimum_due, new_balance low, high)
+  plants_16b76b08.py, run_plants.sh   the 24 defects tried on 16b76b08, as text replacements (the scratch paths in them must be set anew)

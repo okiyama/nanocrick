@@ -91,3 +91,12 @@ Build: cargo build --release -p nc-gym-card into target/results-29-dec/build, ru
   - start 2026-12-29T08:36:16-05:00, end 2026-12-29T08:36:20-05:00, 4 s, exit 0; mains 0 at start, 0 at end, battery 88 %, load before 17.20 8.57 6.47
   - suite external, scale release: passed
   -     cases: 4 passed, 0 failed
+
+## Notes
+- All 22 runs exit 0, none repeated. `journalctl -k | grep 'PM: suspend'` shows nothing since 07:00, which covers every run and the tests.
+- On mains up to power-fast (08:19); on battery from errors-fast (08:26) on. Waits between early runs were for the machine lock.
+- Left out: `mutants` at any scale, everything at `long`.
+- RESULTS.md names the revision without `+`: `revision()` excludes RESULTS.md itself (proof/evidence.rs).
+- Tests (08:37:47 to 08:45:53, under the lock, README as committed): proof-attacks 90, proof-core 233, proof-matrix 86, proof-measure 6; 415 passed, 0 failed. Log: target/results-29-dec/tests.log.
+- proof-design.md 13.2 row "R9, in part" still holds (two machines, Intel, ext4, WSL2 and native Linux); not edited.
+- Commits: f8818aa6 (rows), then the README with the machine sentence of RESULTS.md "Attack runs".

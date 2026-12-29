@@ -1,0 +1,95 @@
+"""V1 to V25 of rules-design 7, evaluated on a table."""
+from .records import DAY_NS
+from .model import dom, minimum_due
+import struct
+
+class Checker:
+    """Call `check(model)` at every accepted CHECKPOINT; returns the names of violated invariants."""
+    def __init__(c): c.prev = []
+    def check(c, m):
+        R, p, C, bad, count = m.R, m.p, m.C, set(), 0
+        w = m.world
+        def need(v, ok, *what):
+            nonlocal count; count += 1
+            if not ok: bad.add((v,) + what)
+        pd = w.last_settle_ns or m.START_NS
+        need('V12', w.days_closed == pd // DAY_NS - p.START_DAY)
+        need('V13', not any(w.raw()[32:]))
+        eg = []
+        ids = [struct.unpack_from('<I', e, 68)[0] for e in m.egress]
+        for a in range(p.A):
+            s, l = m.auth(a), m.ledger(a); aps = [m.approval(a, n) for n in range(p.N)]
+            cc = l.cycles_closed; k = min(cc, C); st = [m.statement(a, j) for j in range(C)]
+            pay = lambda t: t.payments if R >= 2 else 0
+            fee = lambda t: t.late_fee if R >= 3 else 0
+            cp = l.cycle_payments if R >= 2 else 0; cf = l.cycle_late_fee if R >= 3 else 0
+            need('V1', l.confirmed_holds == sum(q.hold for q in aps), a)
+            need('V2', l.posted_balance == sum(q.posted for q in aps) - cp + cf - sum(map(pay, st[:k])) + sum(map(fee, st[:k])), a)
+            need('V3', cc <= C, a)
+            for j in range(k):
+                t = st[j]; pb = st[j - 1].new_balance if j else 0
+                need('V3', t.status == 1 and t.cycle_index == j and t.previous_balance == pb and t.new_balance == pb + t.purchases - pay(t) + fee(t), a, j)
+            need('V4', l.posted_balance == (st[k - 1].new_balance if k else 0) + l.cycle_purchases - cp + cf, a)
+            for j in range(cc, C): need('V5', not any(st[j].raw()), a, j)
+            e = s.cycle_day + 23 if s.cycle_day <= 5 else s.cycle_day - 5
+            for t in st[:k]: need('V6', dom(t.closing_day) == s.cycle_day and t.closing_day < t.cut_day and t.due_day >= t.cut_day + 21 and dom(t.due_day) == e, a)
+            for n, q in enumerate(aps):
+                need('V7', (q.response != 0) == (n < s.window_base), a, n)
+                need('V8', (q.hold != 0) == (q.state == 1) and (q.state != 1 or (q.legs & 1 and q.response == 1 and q.hold == q.request_amount)), a, n)
+                need('V9', q.posted in (0, q.clearing_amount) and (q.state != 2 or q.posted != 0) and (q.state not in (0, 1) or q.posted == 0), a, n)
+                if q.state == 3: need('V10', q.legs & 1 and q.response not in (0, 1) and (q.posted != 0) == bool(q.flags & 1), a, n)
+                if q.flags & 2: need('V11', q.state == 2 and q.response == 1 and q.posted > q.request_amount and not q.flags & 1, a, n)
+                r = q.raw(); need('V13', not (r[1] or any(r[24:48]) or r[51]), a, n)
+                if m.clean: need('V16', (q.posted != 0) == bool(q.legs & 2) and not (q.state == 0 and q.legs & 1 and q.response), a, n)
+                if q.response == 1: eg.append(p.approval(a, n))
+            r = s.raw(); need('V13', not (any(r[6:8]) or any(r[32:])), a)
+            r = l.raw(); need('V13', not (any(r[28:32]) or any(r[40:48]) or r[57] or any(r[60:]) or (R < 3 and any(r[58:60])) or (R < 2 and any(r[28:]))), a)
+            for t in st:
+                r = t.raw(); need('V13', not (any(r[56:]) or (R < 3 and any(r[42:44])) or (R < 2 and any(r[41:]))), a)
+            if m.clean:
+                need('V14', s.open_to_buy == s.credit_limit - l.posted_balance - l.confirmed_holds, a)
+                need('V15', s.decision_log == 0 and s.holds_window == 0 and s.window_base == s.window_next, a)
+            for i in range(16):
+                if s.decision_log >> 4 * i & 15 == 1:
+                    need('V17', s.window_base + i < p.N, a, i); eg.append(p.approval(a, s.window_base + i))
+            if R >= 2:
+                for t in st[:k]: need('V19', t.minimum_due == minimum_due(t.new_balance, fee(t)), a)
+                need('V20', l.past_due in (0, 1) and all(t.flags in (0, 1) for t in st[:k]) and (not k or st[0].flags == 0) and (cc or l.past_due == 0), a)
+                for j in range(k):
+                    z = st[j]
+                    if j + 1 < k: mark, cred, tested = st[j + 1].flags & 1, st[j + 1].payments, z.due_day < st[j + 1].closing_day
+                    else: mark, cred, tested = l.past_due, l.cycle_payments, z.due_day < p.START_DAY + w.days_closed
+                    need('V20', not mark or (tested and z.minimum_due > 0), a, j)
+                    need('V20', not (tested and cred < z.minimum_due) or mark == 1, a, j)
+                if k and w.last_settle_ns == (st[k - 1].due_day + 1) * DAY_NS:
+                    need('V20', (l.past_due == 1) == (l.cycle_payments < st[k - 1].minimum_due), a, 'due')
+                if m.clean: need('V21', l.payments_window == 0, a)
+                seen, hi, total = set(), -1, 0           # V22 from the ingress alone
+                for num, x in m.payments_seen.get(a, []):
+                    if num > hi or (R >= 3 and num not in seen and hi - num <= 5): total += x
+                    hi = max(hi, num); seen.add(num)
+                need('V22', l.payment_next == hi + 1, a, 'next')
+                need('V22', l.payments_window + l.cycle_payments + sum(t.payments for t in st[:k]) == total, a, 'sum')
+                if R >= 3:
+                    for b in range(5):
+                        q = l.payment_next - 2 - b
+                        need('V22', (l.payments_owed >> b & 1) == (q >= 0 and q not in seen), a, 'owed', b)
+            if R >= 3:
+                def v24(j):
+                    amt = p.LATE_FEE_REPEAT if any(st[i].late_fee for i in range(max(0, j - 6), j)) else p.LATE_FEE_FIRST
+                    return min(amt, st[j - 1].minimum_due)
+                for j in range(k): need('V24', st[j].late_fee == (0 if j == 0 or not st[j].flags & 1 else v24(j)), a, j)
+                need('V25', l.cycle_late_fee == (0 if cc == 0 or l.past_due != 1 else v24(k)), a)
+        need('V17', sorted(ids) == sorted(eg))
+        snap = ([(m.ledger(a).cycles_closed, m.ledger(a).past_due) for a in range(p.A)],
+                [m.approval(a, n).state for a in range(p.A) for n in range(p.N)],
+                {i: m.slot(i).raw() for i in range(1 + 2 * p.A, 1 + 2 * p.A + p.A * C) if m.slot(i).status == 1})
+        if c.prev:
+            o = c.prev[-1]
+            for x, y in zip(o[1], snap[1]): need('V18', x == y or (x, y) in ((0, 1), (0, 2), (0, 3), (1, 2)))
+            for i, b in o[2].items(): need('V18', snap[2].get(i) == b, i)
+            if R >= 2:
+                for (cx, px), (cy, py) in zip(o[0], snap[0]): need('V23', not (cx == cy and px == 1 and py == 0))
+        c.prev = [snap]
+        c.count = getattr(c, 'count', 0) + count
+        return bad
