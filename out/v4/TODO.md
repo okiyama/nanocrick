@@ -47,3 +47,10 @@ Order: merge `cc/v4-pipe` (after its fix round), then `cc/v4-world` (after its f
 - `src/run/constants.rs`: the term from the manifest AND the late fee amounts at version 4 (it reads them from `Rules::V3` alone; with only the term filled in, a version 4 run settles with both late fees 0 and nothing refuses it). A test must hold a late fee in a run of version 4 from a manifest.
 - The four places where the world names version 3 to `wire` for 4: `src/world/check.rs:145`, `edited.rs:65`, `generate.rs:103`, `mutate/targets.rs:85`.
 - Then the open lines LIFE-003, 004, RUN-144, 147, 201, 205, 206, WIRE-013, TICK-031 through `assemble`; first end-to-end run of `expiry`.
+
+## After the pipeline fix round (`out/v4/pipe/FIXES.md`), 29 Dec
+
+- **Break numbers follow the file, not the reservations.** `BREAKS.md` has a test that forbids gaps, so the pipeline's break is B-105 on `cc/v4` (the file ended at B-104). The reserved ranges in `L3.md`, `L4.md` and the briefs are void: each lane takes the next number on its branch, and the coordinator renumbers at the merge of `cc/v3` and `cc/v4` (one heading each).
+- PROOF-429 covers "refuses before it removes" only because `check_inputs` now derives the run constants; step 4 of engine-design §5.4 does not list the run constants. A text lane states it.
+- After the world merge the reader should refuse the test's manifest (version 4 without a term) before `run_constants` is reached; the guard test of B-105 must stay green and must still reach a refusal of the run constants by some other manifest (the joining step checks).
+- Coordinator's own check of B-105 at `201321c4`: the reproduction commands give exit 65 from `compare` and `run --fresh` and 12 of 12 files unchanged.

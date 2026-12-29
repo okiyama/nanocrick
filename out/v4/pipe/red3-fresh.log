@@ -1,0 +1,25 @@
+start 16:10:32
+
+running 1 test
+test versions::a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants ... FAILED
+
+failures:
+
+---- versions::a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants stdout ----
+
+thread 'versions::a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants' (3990893) panicked at gym/card-year/tests/proof-core/versions.rs:346:5:
+`run --fresh --dir {}` refused with "card-year: CARD-E-MANIFEST: HOLD_DAYS must lie in 1 ..= 3660, got 0" and had removed or changed ["compare.tmp", "compare.tmp/epochs.tsv", "digest.txt", "dlq.bin", "egress.bin", "epochs.tsv", "export.bin", "sp.a", "sp.b"]
+`compare {}` refused with "card-year: CARD-E-MANIFEST: HOLD_DAYS must lie in 1 ..= 3660, got 0" and had removed or changed ["compare.tmp", "compare.tmp/epochs.tsv"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    versions::a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 233 filtered out; finished in 0.40s
+
+
+real	0m0.401s
+user	0m0.282s
+sys	0m0.051s
+end 16:10:32 status 101
