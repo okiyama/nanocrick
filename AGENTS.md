@@ -85,7 +85,7 @@ Several agent sessions work on this repository at once, so the checked-out tree 
   - `crates/nanocrick-dst`: `cargo test -p nanocrick-dst`; the long property suite runs with `NC_SIM_CASES=1000 NC_SIM_RESULTS=1` and appends its summary line to `crates/nanocrick-dst/RESULTS.md`.
   - `conformance/`: `cargo test -p nc-conformance -p nc-layout` (the GnuCOBOL leg is reported unavailable without `cobc`).
   - `gym/fraud-velocity/`: `cargo test -p nc-gym-fraud`.
-  - `gym/card-year/`: `cargo test -p nc-gym-card -p nc-gym-card-oracle`.
+  - `gym/card-year/`: `cargo test -p nc-gym-card -p nc-gym-card-oracle` (the bind-mount test is reported unavailable where `unshare` or `mount` is missing or the system refuses an ordinary user a mount namespace).
   - `zoo/ants`: `cargo test -p nc-ants` (headless; the GPU tests use the software adapter when no hardware adapter is present).
   - `zoo/petri`: `cargo test -p nc-petri` (headless; the GPU tests use the software adapter when no hardware adapter is present).
 - **`main` moves by fast-forward or merge commit, never by rebase or force.** The Windows checkout `/mnt/c/Users/Julian/Projects/nanocrick` (the folder Julian's launcher opens; its working tree stays on Argon's branch) mirrors the ext4 `main` with `git fetch ~/projects/nanocrick main && git update-ref refs/heads/main FETCH_HEAD <old-main>`, old value checked. Nothing is committed there, and nothing is pushed to GitHub without Julian.
