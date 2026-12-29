@@ -7,6 +7,7 @@ use super::common::{code, decimal, hex, unhex};
 use super::rundir::EPOCHS;
 use super::ProofError;
 use crate::run::error::{refusal, CHANGED};
+use crate::run::kind;
 use nanocrick::abi::bytemuck;
 use nanocrick::{NcError, SavepointHeader};
 use std::fs::File;
@@ -102,10 +103,15 @@ pub struct Epochs {
 
 impl Epochs {
     /// Reads the file; an absent file reads as no lines, and a last line without an LF is ignored. 65 for
-    /// another first line or a malformed line, and for the line `changed` (§2.1; PROOF-023, PROOF-027, PROOF-994).
-    // @spec NC-GYM-CARD-PROOF-023, NC-GYM-CARD-PROOF-994
+    /// another first line or a malformed line, for the line `changed`, and unopened for what is no regular file
+    /// (§2.1; PROOF-023, PROOF-027, PROOF-994, PROOF-1155).
+    // @spec NC-GYM-CARD-PROOF-023, NC-GYM-CARD-PROOF-994, NC-GYM-CARD-PROOF-1155
     pub fn read(dir: &Path) -> Result<Epochs, ProofError> {
         let path = dir.join(EPOCHS);
+        // Looked at before it is opened: the open of a FIFO would wait for a writer.
+        if !kind::readable(&path)? {
+            return Ok(Epochs::default());
+        }
         let bytes = match std::fs::read(&path) {
             Ok(bytes) => bytes,
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Epochs::default()),
