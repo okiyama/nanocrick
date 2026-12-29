@@ -118,12 +118,19 @@ The command prints one block per suite, beginning with a line such as `suite kil
 
 `--scale release`, the default, adds seeds, commits, hostile streams and the full topology matrix. `--scale long` adds hundreds of kills over the January stream, more fault cases and more seeds; `external` and `mutants` are named separately. The fast suites also run under `cargo test -p nc-gym-card -p nc-gym-card-oracle`.
 
-**What was run.** The section *Attack runs* of [`RESULTS.md`](RESULTS.md) has one row for each recorded run, with its scale, revision and outcome, and a row says nothing about a later revision. All its rows are of revision `92e99d80f76d` and all are passes: nine suites at the scales `fast` and `release`, and `kills` at `long`. The start checks and the harness have changed since, the engine and the oracle have not. No row exists for `errors`, `external` and `mutants`, nor for any suite but `kills` at `long`. A pass means that a suite found nothing beyond what it is written to find: `engine` and `errors` pass while the breaks they show are open. [`rerun.sh`](rerun.sh) makes the measurements of that file again; `attack … --record` adds a row.
+**What was run.** The section *Attack runs* of [`RESULTS.md`](RESULTS.md) has one row for each recorded run, with its scale, revision and outcome. A row names no machine and says nothing about a later revision. All rows are passes, and they come from two revisions, each run on one machine:
+
+| Revision | Machine | `fast` | `release` | `long` |
+|---|---|---|---|---|
+| `e95ce4820f36` | laptop: 12th Gen Intel Core i7-1255U, 12 logical cores, 16049328 kB of memory, native Linux 7.0.0-56-generic, ext4, rustc 1.101.0 | all twelve suites | all twelve suites | `kills`, `oracle`, `external` |
+| `92e99d80f76d` | the reference machine: 12th Gen Intel Core i5-12600K, 16 logical cores, WSL2, ext4, rustc 1.99.1 | all but `errors`, `external`, `mutants` | all but `errors`, `external`, `mutants` | `kills` |
+
+At `long`, `barriers`, `sim`, `power`, `errors`, `matrix`, `invariants`, `determinism`, `engine` and `mutants` have no row; `external` and `mutants` run the same cases at every scale. The engine and the oracle are the same at both revisions; the start checks, the world generator and the harness are not. A pass means that a suite found nothing beyond what it is written to find: `engine` and `errors` pass while the breaks they show are open. The measurements in that file are of `92e99d80f76d` on the reference machine only. [`rerun.sh`](rerun.sh) makes them again, on the machine it runs on; `attack … --record` adds a row.
 
 ## Where the evidence is
 
 - [`BREAKS.md`](BREAKS.md): every break found, in the engine, the rules text, the oracle or the harness itself, with its status and, where there is one, the command that shows it.
-- [`RESULTS.md`](RESULTS.md): the measurements, with the platform declared.
+- [`RESULTS.md`](RESULTS.md): the measurements, with the platform and revision declared, and the recorded attack runs.
 - [The design tree](../../docs/intent/gym/card-year/card-year-design.md): the rules, the engine side, the generator, and [the claims with the attack behind each](../../docs/intent/gym/card-year/proof/proof-design.md#13-claims).
 
 ## Open breaks
@@ -167,7 +174,7 @@ The full list is in [proof design §13.2](../../docs/intent/gym/card-year/proof/
 - **Storage errors on real files.** `errors` makes calls fail on files in memory. The real file adapters meet only a file-size limit and `/dev/full`. Two errors in one run, and an input that cannot be read, are not attacked.
 - **Arbitrary input bytes.** The hostile streams come from a fixed list of mutations; there is no fuzzer.
 - **Growth** in accounts and transactions until memory or time runs out.
-- **Other machines.** The reference machine is one WSL2 machine; native Linux and other allocators are not covered.
+- **Other machines.** The suites ran on two, both with Intel processors: one under WSL2 and one under native Linux ([which suites where](#the-attack-suites)). Other processors, file systems other than ext4 and other allocators are not covered.
 - **Rules that do not exist yet:** stand-in, reversals, partial clearing, expiry, interest, fees, disputes, tokens.
 - **The invariants alone miss many errors**, such as a wrong decline reason or an exceeded credit limit. Only the oracle finds those, and a misreading of the rules shared by both programs would pass.
 - **The fault suites have holes of their own.** `BREAKS.md` B-041 to B-044 and B-069 to B-071 describe defects that `sim`, `power` and `barriers` once let through. Those are fixed; the design lists the limits that remain, such as a second power cut during the recovery from a first.

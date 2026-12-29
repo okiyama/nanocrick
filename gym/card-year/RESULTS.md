@@ -1,5 +1,7 @@
 # Results
 
+The two sections of measurements are of revision `92e99d80f76d` on the reference machine, whose platform each of them states. They say nothing about the speed of a later revision or of another machine.
+
 ## Measurements
 
 - **Platform**: WSL2, kernel 6.18.58.1-microsoft-standard-WSL2
@@ -268,6 +270,8 @@ The CPU time is the difference between a reading before the process is started a
 
 ## Attack runs
 
+A row names no machine. The rows of `92e99d80f76d` were made on the reference machine of the measurements above, under WSL2. The rows of `e95ce4820f36` were made on a laptop: 12th Gen Intel(R) Core(TM) i7-1255U, 12 logical cores, 16049328 kB of memory, native Linux with kernel 7.0.0-56-generic, ext4, rustc 1.101.0 (4fe83d837 2026-12-22).
+
 | Date (UTC) | Revision | Build | Command | Planned | Landed | Evaluated | Passed | Failed | Result |
 |---|---|---|---|---|---|---|---|---|---|
 | 2026-12-24 | 92e99d80f76d | release | `card-year attack kills --scale fast` | 184 | 184 | 995 | 12 | 0 | pass |
@@ -289,3 +293,30 @@ The CPU time is the difference between a reading before the process is started a
 | 2026-12-24 | 92e99d80f76d | release | `card-year attack determinism --scale release` | - | - | 8 | 8 | 0 | pass |
 | 2026-12-24 | 92e99d80f76d | release | `card-year attack engine --scale release` | 43 | 43 | 160 | 32 | 0 | pass |
 | 2026-12-24 | 92e99d80f76d | release | `card-year attack kills --scale long` | 10667 | 10667 | 57094 | 421 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack kills --scale fast` | 184 | 184 | 995 | 12 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack barriers --scale fast` | 827 | 827 | 3687 | 415 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack sim --scale fast` | 323 | 323 | 1868 | 323 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack power --scale fast` | 5701 | 5701 | 22787 | 5701 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack errors --scale fast` | 5164 | 5164 | 25846 | 2597 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack matrix --scale fast` | - | - | 294 | 96 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack invariants --scale fast` | 25 | 25 | 4941 | 5 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack oracle --scale fast` | - | - | 155 | 48 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack determinism --scale fast` | - | - | 7 | 7 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack engine --scale fast` | 43 | 43 | 160 | 32 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack external --scale fast` | 40 | 40 | 101 | 4 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack kills --scale release` | 2265 | 2265 | 12223 | 98 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack barriers --scale release` | 5495 | 5495 | 24582 | 2749 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack sim --scale release` | 1469 | 1469 | 8726 | 1469 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack power --scale release` | 11261 | 11261 | 45292 | 11261 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack errors --scale release` | 20112 | 20112 | 100588 | 10073 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack matrix --scale release` | - | - | 1142 | 378 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack invariants --scale release` | 25 | 25 | 46185 | 51 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack oracle --scale release` | - | - | 208 | 101 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack determinism --scale release` | - | - | 8 | 8 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack engine --scale release` | 43 | 43 | 160 | 32 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack external --scale release` | 40 | 40 | 102 | 4 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack kills --scale long` | 10667 | 10667 | 57094 | 421 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack oracle --scale long` | - | - | 228 | 121 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack external --scale long` | 40 | 40 | 106 | 4 | 0 | pass |
+| 2026-12-28 | e95ce4820f36 | release | `card-year attack mutants --scale release` | - | - | 55 | 52 | 0 | pass |
+| 2026-12-29 | e95ce4820f36 | release | `card-year attack mutants --scale fast` | - | - | 55 | 52 | 0 | pass |
