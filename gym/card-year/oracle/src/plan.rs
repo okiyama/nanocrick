@@ -38,10 +38,12 @@ impl Plan {
     // @spec NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-010
     // @spec NC-GYM-CARD-RULES-WIRE-030, NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-PROOF-597
     // @spec NC-GYM-CARD-RULES-WIRE-141, NC-GYM-CARD-RULES-WIRE-142, NC-GYM-CARD-RULES-WIRE-144
+    // @spec NC-GYM-CARD-RULES-LIFE-001, NC-GYM-CARD-RULES-LIFE-002, NC-GYM-CARD-RULES-LIFE-005
+    // @spec NC-GYM-CARD-PROOF-1205, NC-GYM-CARD-PROOF-1206
     pub(crate) fn derive(params: &Params) -> Result<Plan, String> {
-        if !(1..=3).contains(&params.rules_version) {
+        if !(1..=4).contains(&params.rules_version) {
             return Err(format!(
-                "rules_version is {}, none of 1, 2 and 3",
+                "rules_version is {}, none of 1, 2, 3 and 4",
                 params.rules_version
             ));
         }
@@ -71,6 +73,13 @@ impl Plan {
                     return Err(format!("{name} is {value}, outside 0 ..= 65535"));
                 }
             }
+        }
+        // Below version 4 a hold has no term, whatever the field says.
+        if params.rules_version >= 4 && !(1..=3_660).contains(&params.hold_days) {
+            return Err(format!(
+                "HOLD_DAYS is {}, outside 1 ..= 3660",
+                params.hold_days
+            ));
         }
 
         let accounts = u64::from(params.accounts);
