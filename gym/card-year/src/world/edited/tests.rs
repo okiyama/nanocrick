@@ -241,8 +241,8 @@ fn a_missing_or_unreadable_stream_keeps_the_older_manifest() {
 
 // @spec NC-GYM-CARD-WORLD-191, NC-GYM-CARD-WORLD-192, NC-GYM-CARD-WORLD-194
 #[test]
-fn file_counts_of_a_version_2_or_3_base_take_code_5_for_a_payment_and_6_for_no_kind() {
-    for base in [paid(), at_version_3(paid())] {
+fn file_counts_of_a_version_2_3_or_4_base_take_code_5_for_a_payment_and_6_for_no_kind() {
+    for base in [paid(), at_version_3(paid()), at_version_4(paid())] {
         counts_payments(&base);
     }
 }
@@ -270,13 +270,13 @@ fn counts_payments(base: &Base) {
     assert_eq!(found.records, expected);
 }
 
-// @spec NC-GYM-CARD-WORLD-190, NC-GYM-CARD-WORLD-194, NC-GYM-CARD-WORLD-364
+// @spec NC-GYM-CARD-WORLD-190, NC-GYM-CARD-WORLD-194, NC-GYM-CARD-WORLD-364, NC-GYM-CARD-WORLD-394
 #[test]
-fn an_edited_manifest_of_a_version_2_or_3_base_copies_both_payment_counts_of_the_world_and_the_parameters() {
+fn an_edited_manifest_of_a_version_2_3_or_4_base_copies_every_count_of_the_world_and_the_parameters() {
     let base = paid();
     let stream = cut(&base);
-    let three = at_version_3(paid()).manifest;
-    for from in [base.manifest.clone(), mutated(&base.manifest), three.clone(), mutated(&three)] {
+    let (three, four) = (at_version_3(paid()).manifest, at_version_4(paid()).manifest);
+    for from in [base.manifest.clone(), mutated(&base.manifest), three.clone(), mutated(&three), four.clone(), mutated(&four)] {
         let found = describe(&from, "cut-20", RecordCountChoice::Base, &stream).expect("described");
         assert_eq!((found.world.payments, found.world.payments_beyond_range), (9, 2));
         assert_eq!((found.world, found.records, found.params), (from.world, from.records, from.params));
@@ -307,14 +307,16 @@ fn a_directory_sync_that_fails_after_the_rename_removes_the_manifest_that_was_wr
     }
 }
 
-// @spec NC-GYM-CARD-WORLD-186, NC-GYM-CARD-WORLD-191, NC-GYM-CARD-WORLD-194, NC-GYM-CARD-WORLD-364
+// @spec NC-GYM-CARD-WORLD-186, NC-GYM-CARD-WORLD-191, NC-GYM-CARD-WORLD-194, NC-GYM-CARD-WORLD-364, NC-GYM-CARD-WORLD-394
 #[test]
-fn an_edited_manifest_of_a_version_2_or_3_base_is_written_beside_the_stream_and_read_again() {
-    for base in [paid(), at_version_3(paid())] {
+fn an_edited_manifest_of_a_version_2_3_or_4_base_is_written_beside_the_stream_and_read_again() {
+    for base in [paid(), at_version_3(paid()), at_version_4(paid())] {
         is_written_and_read_again(&base);
     }
     let text = std::fs::read_to_string(scratch_path("edited-version-3").join("ingress.manifest")).expect("the manifest");
     assert!(text.contains("\nlate_fee_first = 2345\nlate_fee_repeat = 1234\n"), "{text}");
+    let text = std::fs::read_to_string(scratch_path("edited-version-4").join("ingress.manifest")).expect("the manifest");
+    assert!(text.contains("\nhold_days = 2\nuncleared_permille = 333\n") && text.contains("\napprovals_never_cleared = 5\n"), "{text}");
 }
 
 fn is_written_and_read_again(base: &Base) {

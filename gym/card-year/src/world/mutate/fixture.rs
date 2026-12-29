@@ -4,7 +4,7 @@
 
 use crate::world::files::{Files, OsFiles, OutFile};
 use crate::world::{
-    ActivityClass, Behaviour, Category, Derivation, LateFeeParams, LimitBand, Manifest, PayerClass, PaymentParams, RecordCounts,
+    ActivityClass, Behaviour, Category, Derivation, HoldParams, LateFeeParams, LimitBand, Manifest, PayerClass, PaymentParams, RecordCounts,
     Rules, WorldCounts, WorldParams,
 };
 use nanocrick::WireRecord;
@@ -111,6 +111,20 @@ pub fn at_3(p: &WorldParams) -> WorldParams {
 /// The base `of` version 2 at version 3: the same records under other parameters.
 pub fn at_version_3(mut of: Base) -> Base {
     of.manifest.params = at_3(&of.manifest.params);
+    of
+}
+
+/// The parameters of a base of version 2 at version 4: those of [`at_3`], a term of two days and a share never cleared that
+/// is not the default either.
+pub fn at_4(p: &WorldParams) -> WorldParams {
+    let Rules::V3(payments, fees) = at_3(p).rules else { unreachable!() };
+    WorldParams { rules: Rules::V4(payments, fees, HoldParams { hold_days: 2, uncleared_permille: 333 }), ..p.clone() }
+}
+
+/// The base `of` version 2 at version 4, with approvals never cleared: the same records under another manifest.
+pub fn at_version_4(mut of: Base) -> Base {
+    of.manifest.params = at_4(&of.manifest.params);
+    of.manifest.world.approvals_never_cleared = 5;
     of
 }
 
@@ -270,6 +284,7 @@ impl Builder {
             clearings_beyond_range: 3,
             payments: c.payment,
             payments_beyond_range: if self.params.rules == Rules::V1 { 0 } else { 2 },
+            approvals_never_cleared: 0,
         };
         let bytes = file_bytes(&self.records);
         let p = &self.params;
@@ -436,6 +451,53 @@ pub fn paid_with_high_numbers() -> Base {
     }
     base.targets = super::tests::payments::targets_of_paid_with_high_numbers;
     base
+}
+
+/// A stream of rules version 4 with a term of two days: `A = 3`, six days from 2028-01-05, `P` = 12 h, `N = 34`, so
+/// `slot_count = 112`. Hours count from the start; behind a clearing stands the TICK at which its request's hold would expire:
+///
+/// ```text
+///  0.. 2  openings                       21     clearing a2 n0 62 h  TICK 120 h, from TICK 60 h
+///  3 TICK 0 h    4 CHECKPOINT 1          22     clearing a1 n0 71 h  TICK 72 h, from TICK 24 h
+///  5, 6  request a0 n0  1 h              23 TICK 72 h   24 CHECKPOINT 4
+///  7 TICK 12 h                           25,26  request a1 n1 73 h
+///  8, 9  request a1 n0 13 h              27 TICK 84 h
+/// 10 TICK 24 h  11 CHECKPOINT 2          28 TICK 96 h   29 CHECKPOINT 5
+/// 12     clearing a0 n0 26 h  TICK 72 h  30,31  request a2 n1 97 h
+/// 13 TICK 36 h       from TICK 12 h      32     clearing a1 n1 100 h TICK 144 h, the last
+/// 14 TICK 48 h  15 CHECKPOINT 3          33 TICK 108 h
+/// 16,17  request a2 n0 49 h              34     clearing a0 n1 110 h TICK 120 h, from TICK 72 h
+/// 18 TICK 60 h                           35 TICK 120 h  36 CHECKPOINT 6
+/// 19,20  request a0 n1 61 h              37     clearing a2 n1 122 h beyond the range
+///                                        38 TICK 132 h  39 TICK 144 h  40 CHECKPOINT 7  41 END_OF_STREAM
+/// ```
+pub fn expiring() -> Base {
+    let mut b = Builder::at(version_2(), 3, (NEW_YEAR + 4, 6, 1), 12, 34);
+    b.request(0, HOUR, 1_000);
+    b.tick();
+    b.request(1, 13 * HOUR, 2_000);
+    b.tick();
+    b.clearing(0, 0, 26 * HOUR);
+    b.tick();
+    b.tick();
+    b.request(2, 49 * HOUR, 3_000);
+    b.tick();
+    b.request(0, 61 * HOUR, 4_000);
+    b.clearing(2, 0, 62 * HOUR);
+    b.clearing(1, 0, 71 * HOUR);
+    b.tick();
+    b.request(1, 73 * HOUR, 5_000);
+    b.tick();
+    b.tick();
+    b.request(2, 97 * HOUR, 6_000);
+    b.clearing(1, 1, 100 * HOUR);
+    b.tick();
+    b.clearing(0, 1, 110 * HOUR);
+    b.tick();
+    b.clearing(2, 1, 122 * HOUR);
+    b.tick();
+    b.tick();
+    at_version_4(b.finish(super::tests::holds::targets_of_expiring))
 }
 
 /// Many targets of every kind: ten days of four windows; in each window every account makes one request,

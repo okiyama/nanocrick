@@ -94,6 +94,8 @@ pub struct WorldCounts {
     pub payments: u64,
     /// `payments_beyond_range`: a line at rules versions 2 and 3 only, 0 at version 1.
     pub payments_beyond_range: u64,
+    /// `approvals_never_cleared`: a line at rules version 4 only, 0 at any other.
+    pub approvals_never_cleared: u64,
 }
 
 /// One `applied` line (§6.2; WORLD-148).
@@ -205,6 +207,7 @@ impl Manifest {
                 clearings_beyond_range: lines.read("clearings_beyond_range", decimal)?,
                 payments: payment_line(&mut lines, "payments")?,
                 payments_beyond_range: payment_line(&mut lines, "payments_beyond_range")?,
+                approvals_never_cleared: 0,
             },
             ingress_bytes: lines.read("ingress_bytes", decimal)?,
             ingress_sha256: lines.read("ingress_sha256", sha256_of_hex)?,

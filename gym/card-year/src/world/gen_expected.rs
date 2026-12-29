@@ -5,7 +5,7 @@
 //! and `tests/world-gen.rs` both include this file; the includer names `WorldParams` and its rows.
 #![allow(dead_code)]
 
-use super::{ActivityClass, Behaviour, Category, LateFeeParams, LimitBand, PayerClass, PaymentParams, Rules, WorldParams};
+use super::{ActivityClass, Behaviour, Category, HoldParams, LateFeeParams, LimitBand, PayerClass, PaymentParams, Rules, WorldParams};
 use nc_datagen::{splitmix64_once, SplitMix64};
 
 pub const DAY_MS: u64 = 86_400_000;
@@ -108,6 +108,40 @@ pub fn payments() -> WorldParams {
 pub fn at_3(p: &WorldParams, late_fee_first: u32, late_fee_repeat: u32) -> WorldParams {
     let Rules::V2(set) = &p.rules else { panic!("a world of version 2") };
     WorldParams { rules: Rules::V3(set.clone(), LateFeeParams { late_fee_first, late_fee_repeat }), ..p.clone() }
+}
+
+/// `p`, a world of version 2, at version 4 with these settings of §2.6 and the default late fee amounts.
+pub fn at_4(p: &WorldParams, hold_days: u32, uncleared_permille: u32) -> WorldParams {
+    let Rules::V2(set) = &p.rules else { panic!("a world of version 2") };
+    let fees = LateFeeParams { late_fee_first: 3_000, late_fee_repeat: 4_100 };
+    WorldParams { rules: Rules::V4(set.clone(), fees, HoldParams { hold_days, uncleared_permille }), ..p.clone() }
+}
+
+/// The set `expiry`, typed from §2.6.
+pub fn expiry() -> WorldParams {
+    let payer = |behaviour, weight| PayerClass { behaviour, weight };
+    let payer_classes = vec![
+        payer(Behaviour::Full, 2),
+        payer(Behaviour::Minimum, 1),
+        payer(Behaviour::Short, 1),
+        payer(Behaviour::Late, 1),
+        payer(Behaviour::Stop, 1),
+    ];
+    let set = PaymentParams { payer_classes, payment_stop_max: 2, ..settings(&BEHAVIOURS) };
+    let two = WorldParams {
+        rules: Rules::V2(set),
+        accounts: 24,
+        end_date: JAN_1 + 69, // 2028-03-10
+        settlement_period_s: 14_400,
+        approvals_per_account: 256,
+        limit_bands: vec![LimitBand { weight: 1, low: 50_000, high: 150_000 }],
+        cycle_day_min: 5,
+        cycle_day_max: 8,
+        activity_classes: [1_200, 2_000].map(|rate| ActivityClass { weight: 1, rate }).to_vec(),
+        clearing_lag_weights: vec![40, 30, 30],
+        ..slice()
+    };
+    at_4(&two, 3, 200)
 }
 
 /// The set `fees`, typed from §2.5.
@@ -282,6 +316,12 @@ pub fn clearing(p: &WorldParams, x: &Purchase) -> (bool, u64) {
     (false, (x.time_ms / DAY_MS + lag) * DAY_MS + u64::from(merchant(p, x.merchant).3) * 1000)
 }
 
+/// Whether nobody ever submits the clearing of this attempt, should it be approved (§3.1, §4.4).
+pub fn never_cleared(p: &WorldParams, x: &Purchase) -> bool {
+    let Rules::V4(.., holds) = &p.rules else { return false };
+    stream(p.seed, &[12, u64::from(x.account), u64::from(x.key_day), u64::from(x.candidate)]).next() % 1000 < u64::from(holds.uncleared_permille)
+}
+
 /// What a statement says (§4.5): closing day, due day, balance and minimum payment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Bill {
@@ -312,7 +352,7 @@ pub fn closings(p: &WorldParams, a: u32) -> Vec<(u32, u32)> {
 
 /// Behaviour of an account and the number of statements it pays if it is one that stops (§3.1, §2.4).
 pub fn payer(p: &WorldParams, a: u32) -> (Behaviour, u64) {
-    let (Rules::V2(set) | Rules::V3(set, _)) = &p.rules else { panic!("a world with payments") };
+    let (Rules::V2(set) | Rules::V3(set, _) | Rules::V4(set, ..)) = &p.rules else { panic!("a world with payments") };
     let mut s = stream(p.seed, &[10, u64::from(a)]);
     let class = row(&set.payer_classes.iter().map(|c| c.weight).collect::<Vec<_>>(), s.next());
     (set.payer_classes[class].behaviour, s.next() % (u64::from(set.payment_stop_max) + 1))
@@ -321,7 +361,7 @@ pub fn payer(p: &WorldParams, a: u32) -> (Behaviour, u64) {
 /// Time in milliseconds and amount of each payment for a statement, also beyond the range (§4.6). `nth`
 /// statements of the account precede it; `next` is the account's next closing day.
 pub fn paid(p: &WorldParams, a: u32, nth: u64, next: u32, bill: &Bill) -> Vec<(u64, i64)> {
-    let (Rules::V2(set) | Rules::V3(set, _)) = &p.rules else { panic!("a world with payments") };
+    let (Rules::V2(set) | Rules::V3(set, _) | Rules::V4(set, ..)) = &p.rules else { panic!("a world with payments") };
     let (behaviour, pays) = payer(p, a);
     let mut s = stream(p.seed, &[11, u64::from(a), u64::from(bill.closing)]);
     let balance = i128::from(bill.balance);
@@ -400,7 +440,7 @@ pub fn events(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool) -> (Vec<Want>
     (all, clearings)
 }
 
-/// As [`events`], for a world of version 1, 2 or 3 whose model gives `bill(account, closing day)` for each
+/// As [`events`], for a world of version 1 to 4 whose model gives `bill(account, closing day)` for each
 /// closing day. The second value counts the clearings and the payments beyond the range.
 pub fn events_with(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool, bill: &dyn Fn(u32, u32) -> Bill) -> (Vec<Want>, [u64; 2]) {
     let start_ns = u64::from(p.start_date) * DAY_MS * MS_NS;
@@ -434,7 +474,7 @@ pub fn events_with(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool, bill: &d
             ..NOTHING
         };
         all.push((request, i as u64));
-        if approve(x.account, *n) {
+        if approve(x.account, *n) && !never_cleared(p, x) {
             let (_, at_ms) = clearing(p, x);
             if at_ms < end_ms(p) {
                 all.push((Want { rank: CLEARING, at_ns: at_ms * MS_NS, ..request }, u64::from(x.account) << 32 | u64::from(*n)));
@@ -444,7 +484,7 @@ pub fn events_with(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool, bill: &d
         }
     }
     let mut payments_beyond = 0;
-    if let Rules::V2(_) | Rules::V3(..) = p.rules {
+    if let Rules::V2(_) | Rules::V3(..) | Rules::V4(..) = p.rules {
         for a in 0..p.accounts {
             for (nth, (closing, next)) in closings(p, a).into_iter().enumerate() {
                 for (half, (at_ms, value)) in paid(p, a, nth as u64, next, &bill(a, closing)).into_iter().enumerate() {

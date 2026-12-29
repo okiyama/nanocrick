@@ -218,6 +218,22 @@ impl LateFeeParams {
     }
 }
 
+/// The term of a hold and the share of purchases never cleared (§2.6), in the order of their lines.
+#[derive(Clone, Debug, PartialEq)]
+pub struct HoldParams {
+    /// Days after which a hold without a clearing expires.
+    pub hold_days: u32,
+    /// Approved purchases per 1,000 for which no clearing is ever submitted.
+    pub uncleared_permille: u32,
+}
+
+impl Default for HoldParams {
+    /// The defaults of §2.6.
+    fn default() -> Self {
+        HoldParams { hold_days: 0, uncleared_permille: 0 }
+    }
+}
+
 /// All seven behaviours in the order of the table of §2.4, with these weights.
 fn payer_classes(weights: [u32; 7]) -> Vec<PayerClass> {
     Behaviour::ALL.into_iter().zip(weights).map(|(behaviour, weight)| PayerClass { behaviour, weight }).collect()
@@ -237,6 +253,9 @@ pub const PAYMENT_SETTINGS: [&str; 7] = [
 /// The names of the late fee amounts, in the order of their lines (§2.5, §6.1).
 pub const LATE_FEE_SETTINGS: [&str; 2] = ["late_fee_first", "late_fee_repeat"];
 
+/// The names of the hold settings, in the order of their lines (§2.6, §6.1).
+pub const HOLD_SETTINGS: [&str; 2] = ["hold_days", "uncleared_permille"];
+
 /// The rules version with what belongs to it. Versions 2 and 3 always carry their payment settings and version 3 its
 /// late fee amounts, and no other version can (§11; WORLD-303).
 #[derive(Clone, Debug, PartialEq)]
@@ -247,6 +266,8 @@ pub enum Rules {
     V2(PaymentParams),
     /// Version 3.
     V3(PaymentParams, LateFeeParams),
+    /// Version 4.
+    V4(PaymentParams, LateFeeParams, HoldParams),
     /// Any other number, as a manifest can name it.
     Unknown(UnknownRules),
 }
@@ -270,15 +291,19 @@ impl Rules {
     pub fn payments(&self) -> Option<&PaymentParams> {
         match self {
             Rules::V2(payments) | Rules::V3(payments, _) => Some(payments),
-            Rules::V1 | Rules::Unknown(_) => None,
+            Rules::V1 | Rules::V4(..) | Rules::Unknown(_) => None,
         }
     }
     /// The amounts of the late fee, `None` at a version that has none.
     pub fn late_fees(&self) -> Option<&LateFeeParams> {
         match self {
             Rules::V3(_, fees) => Some(fees),
-            Rules::V1 | Rules::V2(_) | Rules::Unknown(_) => None,
+            Rules::V1 | Rules::V2(_) | Rules::V4(..) | Rules::Unknown(_) => None,
         }
+    }
+    /// The term of a hold and the share never cleared, `None` at a version that has none.
+    pub fn holds(&self) -> Option<&HoldParams> {
+        None
     }
     /// The number.
     pub fn version(&self) -> u32 {
@@ -286,6 +311,7 @@ impl Rules {
             Rules::V1 => 1,
             Rules::V2(_) => 2,
             Rules::V3(..) => 3,
+            Rules::V4(..) => 4,
             Rules::Unknown(UnknownRules(other)) => *other,
         }
     }
@@ -450,6 +476,10 @@ impl WorldParams {
             burst_permille: 0,
             ..WorldParams::slice()
         }
+    }
+    /// The small world of rules version 4 (§2.6).
+    pub fn expiry() -> Self {
+        WorldParams { rules: Rules::V4(PaymentParams::default(), LateFeeParams::default(), HoldParams::default()), ..WorldParams::slice() }
     }
     /// Gives the parameters the settings of this version: missing ones at their defaults, present ones kept, those of
     /// a higher version removed. 64 for a value other than 1, 2 and 3 (§2.4, §2.5, §11).

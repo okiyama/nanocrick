@@ -41,12 +41,14 @@ fn hear_once(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool, bill: &dyn Fn(
     (model.events, model.asked, counts)
 }
 
-/// What happens in this world, and what the model is asked. A world of version 2 is played at version 3 as well, and
-/// with these answers it has to be the same one whatever the late fee is, so every test of this file holds at both.
+/// What happens in this world, and what the model is asked. A world of version 2 is played at version 3 as well, and at
+/// version 4 without a purchase never cleared. With these answers it has to be the same one whatever the late fee and the
+/// term are, so every test of this file holds at all three.
 fn hear(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool, bill: &dyn Fn(u32, u32) -> Option<Bill>) -> Heard {
     let heard = hear_once(p, approve, bill);
     if p.rules.version() == 2 {
         assert!(hear_once(&at_3(p, 65_535, 1), approve, bill) == heard, "version 3 tells another world than version 2");
+        assert!(hear_once(&at_4(p, 40, 0), approve, bill) == heard, "version 4 tells another world than version 2");
     }
     heard
 }
@@ -138,6 +140,34 @@ fn a_world_with_payments_is_the_world_told_a_second_time_event_by_event() {
     }
 }
 
+// @spec NC-GYM-CARD-WORLD-378, NC-GYM-CARD-WORLD-379, NC-GYM-CARD-WORLD-386
+#[test]
+fn a_version_four_world_leaves_out_the_clearings_its_own_draw_names_and_counts_them_apart() {
+    let bill = |a, closing| Some(varied(a, closing));
+    let one = WorldParams { accounts: 14, ..payments() };
+    let (all, _, _) = hear_once(&at_4(&one, 7, 0), &mixed, &bill);
+    for permille in [0, 1, 10, 300, 999, 1_000] {
+        let p = at_4(&one, 7, permille);
+        let approved: Vec<_> = requests(&p).into_iter().filter(|(x, n)| mixed(x.account, *n)).collect();
+        let is_late = |x: &Purchase| clearing(&p, x).1 >= end_ms(&p);
+        let left_out = approved.iter().filter(|(x, _)| never_cleared(&p, x)).count() as u64;
+        let late = |never: bool| approved.iter().filter(|(x, _)| is_late(x) && never_cleared(&p, x) == never).count() as u64;
+        // Some that nobody clears would have been cleared beyond the range: they count as never cleared.
+        assert!(late(false) + late(true) > 10 && (permille < 300 || late(true) > 2), "{permille}");
+        let (want, [clearings_beyond, payments_beyond]) = events_with(&p, &mixed, &varied);
+        let (got, _, counts) = hear_once(&p, &mixed, &bill);
+        assert_eq!(got.len(), want.len(), "{permille}");
+        assert!(got == want, "{permille}: another world than the one told a second time");
+        let counts = counts.unwrap();
+        assert_eq!([counts.approvals_never_cleared, counts.clearings_beyond_range, counts.payments_beyond_range], [left_out, late(false), payments_beyond], "{permille}");
+        assert_eq!((counts.clearings_beyond_range, counts.clearings), (clearings_beyond, of_rank(&want, CLEARING).len() as u64));
+        assert_eq!(counts.requests_expected_approved, counts.clearings + counts.clearings_beyond_range + counts.approvals_never_cleared, "{permille}");
+        // Nothing but clearings is missing.
+        let others = |events: &[Want]| events.iter().filter(|w| w.rank != CLEARING).map(|w| Want { sequence: 0, ..*w }).collect::<Vec<_>>();
+        assert!(others(&got) == others(&all), "{permille}");
+    }
+}
+
 // @spec NC-GYM-CARD-WORLD-249, NC-GYM-CARD-WORLD-250
 #[test]
 fn a_version_one_world_has_no_payment_and_asks_for_no_statement() {
@@ -183,6 +213,10 @@ fn the_rules_version_and_every_payment_setting_leave_each_purchase_attempt_as_it
     for (first, repeat) in [(0, 0), (3_000, 4_100), (65_535, 1)] {
         let events = hear(&at_3(&two, first, repeat), &mixed, &|a, closing| Some(varied(a, closing))).0;
         assert_eq!(purchases(&events), before, "late fees of {first} and {repeat}");
+    }
+    for (hold_days, permille) in [(7, 10), (3_660, 10), (7, 1_000)] {
+        let events = hear(&at_4(&two, hold_days, permille), &mixed, &|a, closing| Some(varied(a, closing))).0;
+        assert_eq!(purchases(&events), before, "a term of {hold_days} days, {permille} per 1,000 never cleared");
     }
 }
 

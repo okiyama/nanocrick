@@ -7,7 +7,7 @@ use super::super::population::{account, merchant};
 use super::super::files::{Files, OutFile};
 use super::super::purchases::largest_count;
 use super::super::{
-    ActivityClass, Behaviour, Category, LateFeeParams, LimitBand, ModelAnswer, PayerClass, PaymentParams, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError,
+    ActivityClass, Behaviour, Category, HoldParams, LateFeeParams, LimitBand, ModelAnswer, PayerClass, PaymentParams, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError,
     WorldParams,
 };
 use super::{generate_through, generate_with_files, play, Event, Listener, GENERATOR_VERSION};
@@ -684,6 +684,7 @@ fn an_approved_request_is_cleared_once_with_its_own_contents_unless_its_clearing
         WorldCounts {
             payments: 0,
             payments_beyond_range: 0,
+            approvals_never_cleared: 0,
             requests,
             requests_expected_approved: inside + beyond,
             requests_expected_declined: declined,

@@ -46,9 +46,15 @@ fn version_2() -> Rules {
     })
 }
 
+/// Rules version 4 with this term and the payment settings of [`version_2`].
+pub(super) fn version_4(hold_days: u32) -> Rules {
+    let Rules::V2(payments) = version_2() else { unreachable!() };
+    Rules::V4(payments, LateFeeParams { late_fee_first: 65_535, late_fee_repeat: 0 }, HoldParams { hold_days, uncleared_permille: 0 })
+}
+
 /// Every kind of version that has no payments.
 fn other_versions() -> [Rules; 4] {
-    [Rules::V1, Rules::of(0), Rules::of(4), Rules::of(u32::MAX)]
+    [Rules::V1, Rules::of(0), Rules::of(5), Rules::of(u32::MAX)]
 }
 
 fn pay_params(rules: Rules) -> WorldParams {
@@ -109,10 +115,10 @@ fn set_account_slot(r: &mut WireRecord, slot: u32) {
     PaymentPayload(&mut r.payload).set_account_slot(slot);
 }
 
-/// A manifest of `rules` that describes `records` truthfully. Only version 2 knows payments.
+/// A manifest of `rules` that describes `records` truthfully. Version 1 knows no payments.
 fn pay_manifest(rules: Rules, bytes: &[u8], records: &[WireRecord]) -> Manifest {
     let mut c = counts(records);
-    if rules.version() == 2 {
+    if [2, 3, 4].contains(&rules.version()) {
         c.payment = records.iter().filter(|r| !is_control(r.status_flag) && r.category_code == 5).count() as u64;
         c.other -= c.payment;
     }
@@ -128,7 +134,7 @@ fn findings_under(rules: Rules, records: &[WireRecord]) -> Vec<Finding> {
     check_bytes("payments", &bytes, &pay_manifest(rules, &bytes, records))
 }
 
-/// What `check` finds in `records` under a truthful manifest of rules version 2, and under the same one at version 3.
+/// What `check` finds in `records` under a truthful manifest of rules version 2, and under the same one at versions 3 and 4.
 fn found(records: &[WireRecord]) -> Vec<Finding> {
     findings_under(version_2(), records)
 }
@@ -152,11 +158,14 @@ fn the_clean_hand_written_stream_with_payments_breaks_no_property() {
 
 // @spec NC-GYM-CARD-WORLD-106
 #[test]
-fn a_generated_stream_with_payments_breaks_no_property_at_version_2_or_3() {
-    let mut three = WorldParams::payments();
-    three.set_rules_version(3).unwrap();
-    for params in [WorldParams::payments(), three] {
-        let dir = scratch(&format!("generated-payments-{}", params.rules.version()));
+fn a_generated_stream_with_payments_breaks_no_property_at_version_2_3_or_4() {
+    let at = |version| {
+        let mut params = WorldParams::payments();
+        params.set_rules_version(version).unwrap();
+        params
+    };
+    for params in [WorldParams::payments(), at(3), at(4), WorldParams::expiry()] {
+        let dir = scratch(&format!("generated-payments-{}-{}", params.rules.version(), params.accounts));
         let _ = std::fs::remove_dir_all(&dir);
         let m = world::generate(&params, &dir).unwrap();
         assert!(m.world.payments > 0, "a stream without payments shows little: {m:?}");
@@ -166,7 +175,7 @@ fn a_generated_stream_with_payments_breaks_no_property_at_version_2_or_3() {
 
 // @spec NC-GYM-CARD-WORLD-108
 #[test]
-fn arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic() {
+fn arbitrary_bytes_under_a_version_2_3_or_4_manifest_are_judged_without_a_panic() {
     let mut rng = SplitMix64::new(0x5748_4543_4B33);
     let last_days = |p: &mut WorldParams| (p.start_date, p.end_date, p.settlement_period_s) = (47_481 - 3_659, 47_481, 60);
     let many_accounts = |p: &mut WorldParams| (p.accounts, p.approvals_per_account) = (858_993_458, 1);
@@ -189,7 +198,7 @@ fn arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic() 
 
 // @spec NC-GYM-CARD-WORLD-109
 #[test]
-fn a_stream_that_breaks_all_eighteen_properties_is_reported_with_all_eighteen() {
+fn a_stream_that_breaks_every_property_of_its_version_is_reported_with_all_of_them() {
     let mut r = paid(|r| {
         r[1].domain_id = auth(2); // W8, and W18 for account 1
         AccountOpenPayload(&mut r[2].payload).set_cycle_day(29); // W13
@@ -210,6 +219,10 @@ fn a_stream_that_breaks_all_eighteen_properties_is_reported_with_all_eighteen() 
     m.world.payments += 1; // W16
     let properties: Vec<u8> = check_bytes("payments", &bytes, &m).iter().map(|f| f.0).collect();
     assert_eq!(properties, (1..=18).collect::<Vec<u8>>());
+    // The request at 5 is confirmed by TICK 2, so with a term of one day it expires at TICK 5, before its clearing at 16.
+    m.params.rules = version_4(1);
+    let properties: Vec<u8> = check_bytes("payments", &bytes, &m).iter().map(|f| f.0).collect();
+    assert_eq!(properties, (1..=19).collect::<Vec<u8>>());
 }
 
 // @spec NC-GYM-CARD-WORLD-110
@@ -606,7 +619,7 @@ fn a_payment_is_a_record_of_no_known_kind_at_every_version_but_2_and_3() {
 // @spec NC-GYM-CARD-WORLD-312
 #[test]
 fn a_stream_of_an_unknown_rules_version_is_judged_as_one_of_version_1() {
-    for version in [0, 4, u32::MAX] {
+    for version in [0, 5, u32::MAX] {
         assert_eq!(findings_with("unknown-version", |m| m.params.rules = Rules::of(version)), vec![], "version {version}");
         let plan = findings_with("unknown-version", |m| (m.params.rules, m.slot_count) = (Rules::of(version), 23));
         assert_eq!(plan, vec![W16], "version {version}");

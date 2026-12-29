@@ -1,9 +1,9 @@
 // lane: world-gen
 //! Unit tests of the adapter between the generator and the oracle.
 
-use super::super::{ActivityClass, Behaviour, Category, LateFeeParams, LimitBand, PayerClass, PaymentParams, Rules, WorldParams};
+use super::super::{ActivityClass, Behaviour, Category, HoldParams, LateFeeParams, LimitBand, PayerClass, PaymentParams, Rules, WorldParams};
 use super::{ModelAnswer, OracleModel, ReferenceModel, StatementAsked};
-use expected::{at_3, auth, end_ms, leg_payload, payments, record, small, DAY_MS, JAN_1, MS_NS};
+use expected::{at_3, at_4, auth, end_ms, leg_payload, payments, record, small, DAY_MS, JAN_1, MS_NS};
 
 #[path = "gen_expected.rs"]
 mod expected;
@@ -13,8 +13,8 @@ mod expected;
 fn the_generators_oracle_is_built_from_the_run_parameters_with_run_tag_one() {
     let one = WorldParams { end_date: small().start_date + 35, issuers: 3, ..small() }; // two months: C = 2
     let two = WorldParams { rules: payments().rules, ..one.clone() };
-    let three = at_3(&two, 2_345, 1_234);
-    for p in [one, two, three] {
+    let (three, four) = (at_3(&two, 2_345, 1_234), at_4(&two, 5, 0));
+    for p in [one, two, three, four] {
         is_built_from_the_run_parameters(&p);
     }
 }
@@ -66,6 +66,40 @@ fn the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_world_a
     for (first, repeat, charged) in [(3_000, 4_100, 7_100), (4_100, 3_000, 7_100), (3_000, 0, 3_000), (1, 65_535, 6_002), (0, 4_100, 0), (0, 0, 0)] {
         assert_eq!(third_balance(&at_3(&two, first, repeat)), 600_000 + charged, "{first}, {repeat}");
     }
+}
+
+// @spec NC-GYM-CARD-WORLD-387, NC-GYM-CARD-WORLD-052
+#[test]
+fn the_generators_oracle_ends_a_hold_after_the_term_of_a_version_four_world() {
+    // A purchase of 40,000 cents on 1 January against a limit of 50,000, never cleared, and another try on each later day.
+    // The step at the end of 1 January confirms it, so with a term of H days the step at the beginning of day 1 + H releases it.
+    let world = WorldParams { accounts: 1, ..payments() };
+    let first_approved = |p: &WorldParams| {
+        let mut oracle = OracleModel::new(p).unwrap();
+        let at = |day: u32, hour: u64| (u64::from(day) * DAY_MS + hour * 3_600_000) * MS_NS;
+        let mut tell = |r: [u8; 128]| {
+            let answer = oracle.push(&r);
+            assert!(!answer.dead_lettered);
+            answer.egress
+        };
+        tell(record(1, at(JAN_1, 0) - 1, auth(0), 1, 1, 0xA0, 50_000, &[28]));
+        for day in 0..12 {
+            tell(record(u64::from(day) + 1, at(JAN_1 + day, 0), 0, 0, 0xFC, 0, 0, &[]));
+            let approval = 1 + (2 + 3) + day;
+            let payload = leg_payload(auth(0), approval, 1, 5411, 1);
+            let approved = tell(record(u64::from(day) + 2, at(JAN_1 + day, 9), auth(0), 2, 1, 0xA0, 40_000, &payload));
+            tell(record(u64::from(day) + 2, at(JAN_1 + day, 9), approval, 3, 1, 0xA0, 40_000, &payload));
+            assert!(approved || day > 0, "the first purchase is within the limit");
+            if approved && day > 0 {
+                return Some(day);
+            }
+        }
+        None
+    };
+    for hold_days in [1, 3, 7] {
+        assert_eq!(first_approved(&at_4(&world, hold_days, 0)), Some(1 + hold_days), "{hold_days} days");
+    }
+    assert_eq!(first_approved(&at_3(&world, 3_000, 4_100)), None, "a hold of version 3 does not end");
 }
 
 // @spec NC-GYM-CARD-WORLD-207

@@ -1,6 +1,6 @@
 // lane: world-mutate
-//! Tests of `mutate` on streams of rules versions 2 and 3, by the same model as version 1's. `super::mutated` tries every
-//! base of version 2 at version 3 as well.
+//! Tests of `mutate` on streams of rules versions 2, 3 and 4, by the same model as version 1's. `super::mutated` tries every
+//! base of version 2 at versions 3 and 4 as well; what only version 4 has is in `holds`.
 
 use super::*;
 use nc_abi::bytemuck;
@@ -122,23 +122,25 @@ pub(super) fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
 }
 
 /// The column "Breaks" of `world-design.md` §8.3, by kind number.
-const BREAKS: [&[u8]; 45] = [
+pub(super) const BREAKS: [&[u8]; 46] = [
     &[9], &[4, 10], &[9], &[9], &[4], &[9], &[9], &[2], &[2], &[2], &[2], &[12], &[3], &[11], &[11], &[11], &[10],
     &[10], &[11], &[10], &[4], &[5], &[3], &[3], &[3], &[3], &[3], &[3], &[4, 6], &[3], &[11], &[14], &[8],
-    &[4, 10, 17], &[17], &[17], &[17], &[12], &[11], &[5], &[4, 5], &[4, 5, 8, 18], &[8, 18], &[4, 5, 18], &[9],
+    &[4, 10, 17], &[17], &[17], &[17], &[12], &[11], &[5], &[4, 5], &[4, 5, 8, 18], &[8, 18], &[4, 5, 18], &[9], &[4, 5, 6, 19],
 ];
 
+/// Every kind of versions 2 and 3 once.
 fn all_kinds() -> Vec<(usize, u32)> {
     (1..=45).map(|k| (k, 1)).collect()
 }
 
 /// The records of this stream that the oracle dead-letters, each with its reason.
-fn rejected_records(base: &Base, records: &[WireRecord]) -> Vec<(WireRecord, u16)> {
+pub(super) fn rejected_records(base: &Base, records: &[WireRecord]) -> Vec<(WireRecord, u16)> {
     let p = &base.manifest.params;
     let (late_fee_first, late_fee_repeat) = match &p.rules {
-        Rules::V3(_, fees) => (fees.late_fee_first, fees.late_fee_repeat),
+        Rules::V3(_, fees) | Rules::V4(_, fees, _) => (fees.late_fee_first, fees.late_fee_repeat),
         _ => (0, 0),
     };
+    let hold_days = if let Rules::V4(.., holds) = &p.rules { holds.hold_days } else { 0 };
     let mut model = nc_gym_card_oracle::Model::new(&nc_gym_card_oracle::Params {
         accounts: p.accounts,
         start_day: p.start_date,
@@ -149,7 +151,7 @@ fn rejected_records(base: &Base, records: &[WireRecord]) -> Vec<(WireRecord, u16
         run_tag: 1,
         late_fee_first,
         late_fee_repeat,
-        hold_days: 0,
+        hold_days,
     })
     .expect("accepted parameters");
     let mut rejected = Vec::new();
@@ -162,13 +164,13 @@ fn rejected_records(base: &Base, records: &[WireRecord]) -> Vec<(WireRecord, u16
 }
 
 /// The reasons of the oracle's dead letters over this stream.
-fn dead_letters(base: &Base, records: &[WireRecord]) -> BTreeSet<u16> {
+pub(super) fn dead_letters(base: &Base, records: &[WireRecord]) -> BTreeSet<u16> {
     rejected_records(base, records).iter().map(|r| r.1).collect()
 }
 
 #[test]
 fn the_oracle_takes_every_record_of_the_hand_built_bases() {
-    for base in [paid(), wide_paid(8), wide_paid(1), at_version_3(paid()), at_version_3(wide_paid(8))] {
+    for base in [paid(), wide_paid(8), wide_paid(1), at_version_3(paid()), at_version_3(wide_paid(8)), at_version_4(paid()), at_version_4(wide_paid(8))] {
         assert_eq!(dead_letters(&base, &base.records), BTreeSet::new());
         assert!(base.manifest.records.payment >= 9);
     }
@@ -176,7 +178,7 @@ fn the_oracle_takes_every_record_of_the_hand_built_bases() {
 
 // @spec NC-GYM-CARD-WORLD-287
 #[test]
-fn version_1_has_the_first_33_kinds_versions_2_and_3_all_45_and_no_other_version_any() {
+fn version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_all_46_and_no_other_version_any() {
     let added = [
         "payment_repeated",
         "payment_numbers_exchanged",
@@ -195,7 +197,8 @@ fn version_1_has_the_first_33_kinds_versions_2_and_3_all_45_and_no_other_version
     assert_eq!((mutation_kinds(1)[0], mutation_kinds(1)[32]), ("duplicate_leg", "drop_opening"));
     assert_eq!(mutation_kinds(2), [mutation_kinds(1), &added[..]].concat());
     assert_eq!(mutation_kinds(3), mutation_kinds(2));
-    for version in [0, 4, 5, 258, 259, u32::MAX] {
+    assert_eq!(mutation_kinds(4), [mutation_kinds(3), &["clearing_after_expiry"]].concat());
+    for version in [0, 5, 6, 258, 259, 260, u32::MAX] {
         assert!(mutation_kinds(version).is_empty(), "version {version}");
     }
 }
@@ -210,8 +213,9 @@ fn kinds_that_choose_any_message_or_a_data_record_choose_payments_too() {
 
 // @spec NC-GYM-CARD-WORLD-164, NC-GYM-CARD-WORLD-289
 #[test]
-fn at_versions_2_and_3_an_unknown_kind_is_0_or_6_or_65535_and_never_the_code_of_a_payment() {
+fn at_versions_2_3_and_4_an_unknown_kind_is_0_or_6_or_65535_and_never_the_code_of_a_payment() {
     one_application_on(&paid(), 13);
+    one_application_on(&at_version_4(paid()), 13);
 }
 
 // @spec NC-GYM-CARD-WORLD-165, NC-GYM-CARD-WORLD-289
@@ -433,8 +437,8 @@ fn all_45_kinds_together_touch_no_message_twice_and_spare_the_first_tick_and_the
 
 // @spec NC-GYM-CARD-WORLD-232
 #[test]
-fn a_version_2_or_3_stream_with_all_45_kinds_applied_holds_a_dead_letter_of_each_reason_from_1_to_11() {
-    for base in [wide_paid(8), at_version_3(wide_paid(8))] {
+fn a_version_2_3_or_4_stream_with_all_45_kinds_applied_holds_a_dead_letter_of_each_reason_from_1_to_11() {
+    for base in [wide_paid(8), at_version_3(wide_paid(8)), at_version_4(wide_paid(8))] {
         for seed in 0..20 {
             let stream = apply(&base, &request(seed, &all_kinds())).records;
             assert_eq!(dead_letters(&base, &stream), (1..=11).collect::<BTreeSet<u16>>(), "seed {seed}");
@@ -442,10 +446,10 @@ fn a_version_2_or_3_stream_with_all_45_kinds_applied_holds_a_dead_letter_of_each
     }
 }
 
-// @spec NC-GYM-CARD-WORLD-146, NC-GYM-CARD-WORLD-149, NC-GYM-CARD-WORLD-150
+// @spec NC-GYM-CARD-WORLD-146, NC-GYM-CARD-WORLD-149, NC-GYM-CARD-WORLD-150, NC-GYM-CARD-WORLD-394
 #[test]
-fn a_mutated_version_2_or_3_manifest_copies_both_payment_counts_of_the_world_and_counts_the_records_anew() {
-    for base in [paid(), at_version_3(paid())] {
+fn a_mutated_version_2_3_or_4_manifest_copies_every_count_of_the_world_and_counts_the_records_anew() {
+    for base in [paid(), at_version_3(paid()), at_version_4(paid())] {
         copies_the_worlds_counts(&base);
     }
 }
@@ -486,9 +490,9 @@ fn a_payment_kind_over_a_version_1_base_is_refused_with_64_after_base_and_target
 
 // @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-134
 #[test]
-fn a_base_of_a_rules_version_other_than_1_2_and_3_is_refused_with_65() {
+fn a_base_of_a_rules_version_other_than_1_2_3_and_4_is_refused_with_65() {
     let (dir, base) = with_base("rules-versions");
-    for version in [0, 4, u32::MAX] {
+    for version in [0, 5, u32::MAX] {
         let mut manifest = base.manifest.clone();
         manifest.params.rules = Rules::of(version);
         let name = format!("rules-{version}");
@@ -497,15 +501,19 @@ fn a_base_of_a_rules_version_other_than_1_2_and_3_is_refused_with_65() {
     }
 }
 
-// @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-135, NC-GYM-CARD-WORLD-147, NC-GYM-CARD-WORLD-150, NC-GYM-CARD-WORLD-364
+// @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-135, NC-GYM-CARD-WORLD-147, NC-GYM-CARD-WORLD-150, NC-GYM-CARD-WORLD-364, NC-GYM-CARD-WORLD-394
 #[test]
-fn mutate_accepts_a_base_of_rules_version_2_or_3_and_writes_its_stream_and_manifest() {
-    for base in [paid(), at_version_3(paid())] {
+fn mutate_accepts_a_base_of_rules_version_2_3_or_4_and_writes_its_stream_and_manifest() {
+    for base in [paid(), at_version_3(paid()), at_version_4(paid())] {
         writes_stream_and_manifest(base);
     }
     // The amounts of the base stand in the text, each in its own line.
     let text = std::fs::read_to_string(scratch_path("version-3").join("target/ingress.manifest")).expect("the manifest");
     assert!(text.contains("\npayment_edge_permille = 100\nlate_fee_first = 2345\nlate_fee_repeat = 1234\nstatements_per_account"), "{text}");
+    // So do the term, the share and the count of version 4.
+    let text = std::fs::read_to_string(scratch_path("version-4").join("target/ingress.manifest")).expect("the manifest");
+    assert!(text.contains("\nlate_fee_repeat = 1234\nhold_days = 2\nuncleared_permille = 333\nstatements_per_account"), "{text}");
+    assert!(text.contains("\npayments_beyond_range = 2\napprovals_never_cleared = 5\ningress_bytes"), "{text}");
 }
 
 fn writes_stream_and_manifest(base: Base) {
@@ -550,17 +558,22 @@ fn a_version_2_base_with_a_payment_of_no_account_or_without_an_opening_is_refuse
 
 // @spec NC-GYM-CARD-WORLD-151
 #[test]
-fn check_reports_the_property_each_kind_of_version_2_is_said_to_break() {
+fn check_reports_the_property_each_kind_of_versions_2_and_4_is_said_to_break() {
     let dir = scratch("breaks-version-2");
     let file = dir.join("ingress.bin");
     for base in [wide_paid(1), wide_paid(8)] {
         std::fs::write(&file, file_bytes(&base.records)).expect("stream");
         assert_eq!(check(&file, &base.manifest), Ok(Vec::new()), "the hand-built base is well formed");
     }
-    let base = paid();
-    std::fs::write(&file, file_bytes(&base.records)).expect("stream");
-    assert_eq!(check(&file, &base.manifest), Ok(Vec::new()), "the hand-built base is well formed");
-    for k in 1..=45 {
+    for (base, kinds) in [(paid(), 45), (at_version_4(paid()), 46)] {
+        breaks_what_the_design_names(&file, &base, kinds);
+    }
+}
+
+fn breaks_what_the_design_names(file: &Path, base: &Base, kinds: usize) {
+    std::fs::write(file, file_bytes(&base.records)).expect("stream");
+    assert_eq!(check(file, &base.manifest), Ok(Vec::new()), "the hand-built base is well formed");
+    for k in 1..=kinds {
         for seed in 0..40 {
             for count in 1..=2 {
                 let asked = request(seed, &[(k, count)]);
@@ -569,10 +582,10 @@ fn check_reports_the_property_each_kind_of_version_2_is_said_to_break() {
                     continue;
                 };
                 let bytes = file_bytes(&stream.records);
-                std::fs::write(&file, &bytes).expect("stream");
+                std::fs::write(file, &bytes).expect("stream");
                 let facts = FileFacts { bytes: bytes.len() as u64, sha256: sha256(&bytes) };
                 let manifest = mutated_manifest(&base.manifest, &asked, &stream, facts);
-                let broken: Vec<u8> = check(&file, &manifest).expect("check").iter().map(|b| b.property).collect();
+                let broken: Vec<u8> = check(file, &manifest).expect("check").iter().map(|b| b.property).collect();
                 for property in BREAKS[k - 1] {
                     assert!(broken.contains(property), "kind {k}, seed {seed}: W{property} not in {broken:?}");
                 }
@@ -583,7 +596,7 @@ fn check_reports_the_property_each_kind_of_version_2_is_said_to_break() {
 
 /// The reason for which the rules reject the record a kind damaged, where the kind promises one whatever the
 /// draws (`rules-design.md` §3.3, §3.4).
-fn reason_of(k: usize) -> Option<u16> {
+pub(super) fn reason_of(k: usize) -> Option<u16> {
     match k {
         8..=10 => Some(4),
         11..=14 | 16 | 19 | 22 | 37..=40 => Some(11),
@@ -601,7 +614,7 @@ fn reason_of(k: usize) -> Option<u16> {
 }
 
 /// Whether `r` is what kind `k` can have made of a record of the message, or of the control record, `target`.
-fn is_damaged(k: usize, target: &WireRecord, r: &WireRecord) -> bool {
+pub(super) fn is_damaged(k: usize, target: &WireRecord, r: &WireRecord) -> bool {
     let is_control = |r: &WireRecord| matches!(r.status_flag, 0xFC | 0xFE | 0xFF);
     match k {
         8..=10 => {
@@ -615,24 +628,28 @@ fn is_damaged(k: usize, target: &WireRecord, r: &WireRecord) -> bool {
 
 // @spec NC-GYM-CARD-WORLD-151, NC-GYM-CARD-WORLD-232, NC-GYM-CARD-WORLD-248
 #[test]
-fn with_all_45_kinds_in_one_stream_each_shows_its_property_and_its_reason_at_its_own_record() {
+fn with_all_kinds_in_one_stream_each_shows_its_property_and_its_reason_at_its_own_record() {
     let dir = scratch("all-kinds-version-2");
-    let file = dir.join("ingress.bin");
-    let base = wide_paid(8);
-    let mut named = BREAKS.concat();
+    for (base, kinds) in [(wide_paid(8), 45), (at_version_4(wide_paid(8)), 46)] {
+        each_kind_shows(&dir.join("ingress.bin"), &base, kinds);
+    }
+}
+
+fn each_kind_shows(file: &Path, base: &Base, kinds: usize) {
+    let mut named = BREAKS[..kinds].concat();
     named.sort_unstable();
     named.dedup();
     for seed in 0..20 {
-        let asked = request(seed, &all_kinds());
-        let stream = apply(&base, &asked);
+        let asked = request(seed, &(1..=kinds).map(|k| (k, 1)).collect::<Vec<_>>());
+        let stream = apply(base, &asked);
         let bytes = file_bytes(&stream.records);
-        std::fs::write(&file, &bytes).expect("stream");
+        std::fs::write(file, &bytes).expect("stream");
         let facts = FileFacts { bytes: bytes.len() as u64, sha256: sha256(&bytes) };
         let manifest = mutated_manifest(&base.manifest, &asked, &stream, facts);
-        let broken: Vec<u8> = check(&file, &manifest).expect("check").iter().map(|b| b.property).collect();
+        let broken: Vec<u8> = check(file, &manifest).expect("check").iter().map(|b| b.property).collect();
         assert!(named.iter().all(|w| broken.contains(w)), "seed {seed}: {broken:?} without one of {named:?}");
 
-        let rejected = rejected_records(&base, &stream.records);
+        let rejected = rejected_records(base, &stream.records);
         for (k, applied) in (1..).zip(&stream.applied) {
             let Some(reason) = reason_of(k) else { continue };
             let target = &base.records[applied.position as usize];

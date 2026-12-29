@@ -6,7 +6,7 @@
 
 use expected::*;
 use nc_gym_card::world::{
-    check, generate, generate_with, mutate, mutation_kinds, ActivityClass, Behaviour, Category, LateFeeParams, LimitBand, Manifest, ModelAnswer, MutationRequest,
+    check, generate, generate_with, mutate, mutation_kinds, ActivityClass, Behaviour, Category, HoldParams, LateFeeParams, LimitBand, Manifest, ModelAnswer, MutationRequest,
     OracleModel, PayerClass, PaymentParams, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldParams, GENERATOR_VERSION,
 };
 use std::cell::RefCell;
@@ -18,6 +18,9 @@ mod expected;
 /// Rules version 3: the late fee amounts and the set `fees`.
 #[path = "world-gen/fees.rs"]
 mod fees;
+/// Rules version 4: the purchases never cleared, the term and the set `expiry`.
+#[path = "world-gen/expiry.rs"]
+mod expiry;
 
 /// A directory that does not exist yet.
 fn fresh(name: &str) -> PathBuf {
@@ -327,6 +330,7 @@ fn the_manifest_counts_the_records_of_the_file_and_the_models_answers() {
         clearings_beyond_range: beyond,
         payments: 0,
         payments_beyond_range: 0,
+        approvals_never_cleared: 0,
     };
     assert_eq!(manifest.world, want);
 }
@@ -474,14 +478,14 @@ fn a_version_one_stream_holds_no_payment_and_its_model_is_asked_for_no_statement
 
 // @spec NC-GYM-CARD-WORLD-253, NC-GYM-CARD-WORLD-270, NC-GYM-CARD-WORLD-271, NC-GYM-CARD-WORLD-277
 #[test]
-fn a_version_two_or_three_file_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick() {
-    for p in [paying(), at_3(&paying(), 3_000, 4_100)] {
+fn a_version_two_three_or_four_file_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick() {
+    for p in [paying(), at_3(&paying(), 3_000, 4_100), at_4(&paying(), 7, 0), at_4(&paying(), 7, 250)] {
         is_the_expected_stream(&p);
     }
 }
 
 fn is_the_expected_stream(p: &WorldParams) {
-    let dir = fresh(&format!("version-{}", p.rules.version()));
+    let dir = fresh(&format!("version-{}-{}", p.rules.version(), requests(p).iter().filter(|(x, _)| never_cleared(p, x)).count()));
     let bill = |a, closing| Some(billed(a, closing));
     let mut model = Stub { bill: Some(&bill), ..Stub::new(p, &mixed) };
     let manifest = generate_with(p, &dir, &mut model).unwrap();
