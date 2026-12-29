@@ -287,7 +287,8 @@ impl<'a> Step<'a> {
             // The second of the step counts, not the end of the day it closes. The difference is negative for a hold confirmed later.
             let over = approval.state() == state::OPEN && i64::from(second) - i64::from(approval.settled_s()) >= term;
             if over && !is_due(&approval) {
-                ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(i64::from(approval.hold())));
+                let released = i64::from(approval.hold());
+                ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(released));
                 approval.set_hold(0);
                 approval.set_state(state::EXPIRED);
                 approval.set_settled_s(second);
