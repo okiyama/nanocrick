@@ -54,6 +54,7 @@ impl OracleModel {
             run_tag: 1,
             late_fee_first,
             late_fee_repeat,
+            hold_days: 0,
         };
         let model = nc_gym_card_oracle::Model::new(&run)
             .map_err(|e| WorldError::new(70, format!("the oracle refuses parameters the generator accepts: {e}")))?;

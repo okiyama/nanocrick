@@ -116,6 +116,7 @@ fn cut_statements() -> &'static Vec<Vec<Cut>> {
             run_tag: 1,
             late_fee_first: 2_000,
             late_fee_repeat: 2_900,
+            hold_days: 0,
         })
         .unwrap();
         for (i, r) in read(&fees_stream().1).iter().enumerate() {

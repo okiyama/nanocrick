@@ -135,6 +135,7 @@ fn oracle(p: &WorldParams) -> nc_gym_card_oracle::Model {
         run_tag: 1,
         late_fee_first,
         late_fee_repeat,
+        hold_days: 0,
     };
     nc_gym_card_oracle::Model::new(&run).expect("accepted parameters")
 }

@@ -598,7 +598,7 @@ fn parameters(rules_version: u32) -> RunParams {
 }
 fn oracle(rules_version: u32) -> Model {
     let RunParams { accounts, start_day, days, approvals, issuers, rules_version, run_tag, .. } = parameters(rules_version);
-    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag, late_fee_first: 0, late_fee_repeat: 0 }).unwrap()
+    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0 }).unwrap()
 }
 
 /// A PAYMENT, written byte by byte from §3.1 and §3.2, to the ledger of an account.

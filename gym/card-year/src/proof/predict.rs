@@ -59,6 +59,7 @@ pub(super) fn oracle_params(params: &RunParams) -> Params {
         run_tag: params.run_tag,
         late_fee_first: params.late_fee_first,
         late_fee_repeat: params.late_fee_repeat,
+        hold_days: 0,
     }
 }
 
