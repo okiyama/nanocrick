@@ -271,7 +271,7 @@ fn clearing_ms(params: &WorldParams, attempt: &Attempt, merchant: &Merchant) -> 
 }
 
 /// Whether nobody ever submits a clearing for this attempt, should it be approved (§4.4).
-// @spec NC-GYM-CARD-WORLD-378
+// @spec NC-GYM-CARD-WORLD-378, NC-GYM-CARD-WORLD-380
 fn is_never_cleared(params: &WorldParams, attempt: &Attempt) -> bool {
     let key = [u64::from(attempt.account), u64::from(attempt.key_day), u64::from(attempt.candidate)];
     params.rules.holds().is_some_and(|holds| Draws::new(params.seed, Concern::Uncleared, &key).chance(holds.uncleared_permille))

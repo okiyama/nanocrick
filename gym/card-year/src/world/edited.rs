@@ -51,7 +51,7 @@ pub(crate) fn manifest_for_edited_with(
 
 /// The manifest of an edited stream with these facts, whose bytes `stream` gives (§8.4). 64 for the label,
 /// then 65 for the base, before `stream` is read; 74 when it cannot be read.
-// @spec NC-GYM-CARD-WORLD-187, NC-GYM-CARD-WORLD-190, NC-GYM-CARD-WORLD-193, NC-GYM-CARD-WORLD-194
+// @spec NC-GYM-CARD-WORLD-187, NC-GYM-CARD-WORLD-190, NC-GYM-CARD-WORLD-193, NC-GYM-CARD-WORLD-194, NC-GYM-CARD-WORLD-394
 pub(crate) fn describe_edited(
     base: &Manifest,
     label: &str,

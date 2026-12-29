@@ -244,7 +244,7 @@ impl HoldParams {
         }
     }
     /// The refusals of §2.6 that join no other parameter, in the order of the lines. 64.
-    // @spec NC-GYM-CARD-WORLD-374, NC-GYM-CARD-WORLD-375
+    // @spec NC-GYM-CARD-WORLD-375, NC-GYM-CARD-WORLD-377
     fn validate(&self) -> Result<(), WorldError> {
         within("hold_days", self.hold_days, 1..=3_660)?;
         within("uncleared_permille", self.uncleared_permille, 0..=1_000)
@@ -512,7 +512,7 @@ impl WorldParams {
         }
     }
     /// The small world of rules version 4 (§2.6).
-    // @spec NC-GYM-CARD-WORLD-239, NC-GYM-CARD-WORLD-370
+    // @spec NC-GYM-CARD-WORLD-239, NC-GYM-CARD-WORLD-369
     pub fn expiry() -> Self {
         let class = |weight, rate| ActivityClass { weight, rate };
         let payer = |behaviour, weight| PayerClass { behaviour, weight };
@@ -543,7 +543,7 @@ impl WorldParams {
     /// Gives the parameters the settings of this version: missing ones at their defaults, present ones kept, those of
     /// a higher version removed. 64 for a value other than 1, 2, 3 and 4 (§2.4, §2.5, §2.6, §11).
     // @spec NC-GYM-CARD-WORLD-240, NC-GYM-CARD-WORLD-241, NC-GYM-CARD-WORLD-242, NC-GYM-CARD-WORLD-243
-    // @spec NC-GYM-CARD-WORLD-341, NC-GYM-CARD-WORLD-342, NC-GYM-CARD-WORLD-343, NC-GYM-CARD-WORLD-371, NC-GYM-CARD-WORLD-372
+    // @spec NC-GYM-CARD-WORLD-341, NC-GYM-CARD-WORLD-342, NC-GYM-CARD-WORLD-343, NC-GYM-CARD-WORLD-370, NC-GYM-CARD-WORLD-371, NC-GYM-CARD-WORLD-372, NC-GYM-CARD-WORLD-373
     pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError> {
         let payments = || self.rules.payments().cloned().unwrap_or_default();
         let late_fees = || self.rules.late_fees().cloned().unwrap_or_default();
@@ -558,7 +558,7 @@ impl WorldParams {
     }
     /// Sets one parameter from its manifest name and text form. 64 for an unknown name, a malformed value, or a
     /// setting of §2.4, §2.5 or §2.6 that the rules version does not have (WORLD-201).
-    // @spec NC-GYM-CARD-WORLD-012, NC-GYM-CARD-WORLD-201, NC-GYM-CARD-WORLD-244, NC-GYM-CARD-WORLD-306, NC-GYM-CARD-WORLD-344, NC-GYM-CARD-WORLD-373
+    // @spec NC-GYM-CARD-WORLD-012, NC-GYM-CARD-WORLD-201, NC-GYM-CARD-WORLD-244, NC-GYM-CARD-WORLD-306, NC-GYM-CARD-WORLD-344, NC-GYM-CARD-WORLD-374
     pub fn set(&mut self, name: &str, value: &str) -> Result<(), WorldError> {
         let read = match name {
             "seed" => put(&mut self.seed, hex_u64(value)),
@@ -694,7 +694,7 @@ impl WorldParams {
                 self.burst_gap_max_s, self.burst_size_max
             )));
         }
-        // @spec NC-GYM-CARD-WORLD-376
+        // @spec NC-GYM-CARD-WORLD-376, NC-GYM-CARD-WORLD-377
         let longest_lag = self.clearing_lag_weights.len();
         if let Some(holds) = self.rules.holds().filter(|holds| (holds.hold_days as usize) < longest_lag) {
             return Err(usage(format!("hold_days = {} is below {longest_lag}, the longest delay that clearing_lag_weights gives a clearing", holds.hold_days)));

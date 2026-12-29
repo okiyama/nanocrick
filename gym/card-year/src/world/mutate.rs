@@ -206,7 +206,7 @@ pub(crate) struct MutatedStream {
 /// Chooses the targets of `request` on `base` and applies the edits (§8.2, §8.3). 64 for a request that
 /// §8.1 refuses and for one with more applications than eligible targets; 65 for a base without the
 /// structure of a well-formed stream.
-// @spec NC-GYM-CARD-WORLD-133, NC-GYM-CARD-WORLD-136, NC-GYM-CARD-WORLD-137, NC-GYM-CARD-WORLD-138, NC-GYM-CARD-WORLD-139, NC-GYM-CARD-WORLD-140, NC-GYM-CARD-WORLD-141, NC-GYM-CARD-WORLD-148, NC-GYM-CARD-WORLD-231
+// @spec NC-GYM-CARD-WORLD-133, NC-GYM-CARD-WORLD-136, NC-GYM-CARD-WORLD-137, NC-GYM-CARD-WORLD-138, NC-GYM-CARD-WORLD-139, NC-GYM-CARD-WORLD-140, NC-GYM-CARD-WORLD-141, NC-GYM-CARD-WORLD-148, NC-GYM-CARD-WORLD-231, NC-GYM-CARD-WORLD-393
 pub(crate) fn mutate_records(
     base: &[WireRecord],
     params: &WorldParams,
@@ -240,7 +240,7 @@ pub(crate) fn mutate_records(
 }
 
 /// The manifest of a mutated stream whose file has these facts (§6.2). `request` is in table order.
-// @spec NC-GYM-CARD-WORLD-146, NC-GYM-CARD-WORLD-147, NC-GYM-CARD-WORLD-150
+// @spec NC-GYM-CARD-WORLD-146, NC-GYM-CARD-WORLD-147, NC-GYM-CARD-WORLD-150, NC-GYM-CARD-WORLD-394
 pub(crate) fn mutated_manifest(
     base: &Manifest,
     request: &MutationRequest,
