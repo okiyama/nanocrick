@@ -138,3 +138,11 @@ What I would attack now: a pair of lines that still contradict each other (I wen
 Plants of this pass: `close/plants-close.py`, `close/run-plants.sh`, results `close/plants-result.txt` (14 plants, each caught; the unplanted build passes) and `close/plants-result-2.txt`. The inspector's plant is `evidence-first-with-manifest`: three tests fail.
 
 Runs of this pass, at the head `ef62be98`: `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast`, 02:13 to 02:25 on 29 December, 2519 passed, 0 failed, 17 ignored (`close/card-year.log`); no suspend; the mount test ran. Not the whole gate: `git diff --stat 47d6d768 ef62be98` names only `gym/card-year` and `docs`. The tests before the code of 1155: `close/red.log`. The last two plants, for the first two steps of the order: `close/plants-result-2.txt`, both caught. To rerun the plants: `close/run-plants.sh SCRATCH-CLONE LOGDIR`.
+
+## Third pass: what changed after `ef62be98`
+
+`git diff ef62be98 cc/land-fix-export`: texts, tests, and `@spec` comments in two source files. NOTES.md, *After the second inspection*, says item by item what was done. The lines that yielded to 1154 one by one (second pass above) are under one rule at the head of `proof-specs.md` now.
+
+To rerun: `flock /home/julian/Projects/machine.lock cargo test -p nc-gym-card --test proof-core order::`; the plants, I2, I4, I5 and I6 among them: `round3/run-plants.sh SCRATCH-CLONE LOGDIR` (resets that clone's tracked files, takes the lock itself), results in `round3/plants-result.txt`; the card-year leg: `round3/card-year.log`.
+
+Not in the table: `NC-E-IO` for want of memory, and an `images/` that cannot be listed. The design orders them; I read the code for them and ran none.

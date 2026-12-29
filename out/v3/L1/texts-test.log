@@ -1,0 +1,73 @@
+== as committed
+test payments::only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts ... ok
+test payments::writing_the_goldens_changes_the_five_files_and_no_text_beside_them ... ok
+test payments::no_source_file_of_the_program_names_a_committed_text ... ok
+test a_run_of_payments_and_the_reports_over_it_print_the_committed_texts ... ok
+test a_run_of_golden_and_the_reports_over_it_print_the_committed_texts ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 82 filtered out; finished in 4.12s
+byte 460 of 920
+== stdout.txt with one byte changed
+test payments::only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts ... ok
+test payments::writing_the_goldens_changes_the_five_files_and_no_text_beside_them ... ok
+test payments::no_source_file_of_the_program_names_a_committed_text ... ok
+test a_run_of_payments_and_the_reports_over_it_print_the_committed_texts ... FAILED
+test a_run_of_golden_and_the_reports_over_it_print_the_committed_texts ... ok
+thread 'a_run_of_payments_and_the_reports_over_it_print_the_committed_texts' (2039281) panicked at gym/card-year/tests/proof-matrix.rs:1053:9:
+assertion `left == right` failed: payments: stdout.txt
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 6.88s
+byte 6215 of 12430
+== statements.txt with one byte changed
+test payments::only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts ... ok
+test payments::writing_the_goldens_changes_the_five_files_and_no_text_beside_them ... ok
+test payments::no_source_file_of_the_program_names_a_committed_text ... ok
+test a_run_of_payments_and_the_reports_over_it_print_the_committed_texts ... FAILED
+test a_run_of_golden_and_the_reports_over_it_print_the_committed_texts ... ok
+thread 'a_run_of_payments_and_the_reports_over_it_print_the_committed_texts' (2040496) panicked at gym/card-year/tests/proof-matrix.rs:1053:9:
+assertion `left == right` failed: payments: statements.txt
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 4.74s
+byte 178 of 356
+== check.txt with one byte changed
+test payments::only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts ... ok
+test payments::writing_the_goldens_changes_the_five_files_and_no_text_beside_them ... ok
+test payments::no_source_file_of_the_program_names_a_committed_text ... ok
+test a_run_of_payments_and_the_reports_over_it_print_the_committed_texts ... FAILED
+test a_run_of_golden_and_the_reports_over_it_print_the_committed_texts ... ok
+thread 'a_run_of_payments_and_the_reports_over_it_print_the_committed_texts' (2040540) panicked at gym/card-year/tests/proof-matrix.rs:1053:9:
+assertion `left == right` failed: payments: check.txt
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 4.22s
+byte 170 of 340
+== compare.txt with one byte changed
+test payments::only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts ... ok
+test payments::writing_the_goldens_changes_the_five_files_and_no_text_beside_them ... ok
+test payments::no_source_file_of_the_program_names_a_committed_text ... ok
+test a_run_of_payments_and_the_reports_over_it_print_the_committed_texts ... FAILED
+test a_run_of_golden_and_the_reports_over_it_print_the_committed_texts ... ok
+thread 'a_run_of_payments_and_the_reports_over_it_print_the_committed_texts' (2040577) panicked at gym/card-year/tests/proof-matrix.rs:1053:9:
+assertion `left == right` failed: payments: compare.txt
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 4.15s
+byte 20 of 41
+== texts-from.txt with one byte changed
+test payments::only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts ... ok
+test payments::writing_the_goldens_changes_the_five_files_and_no_text_beside_them ... ok
+test payments::no_source_file_of_the_program_names_a_committed_text ... ok
+test a_run_of_payments_and_the_reports_over_it_print_the_committed_texts ... FAILED
+test a_run_of_golden_and_the_reports_over_it_print_the_committed_texts ... ok
+thread 'a_run_of_payments_and_the_reports_over_it_print_the_committed_texts' (2040618) panicked at gym/card-year/tests/proof-matrix.rs:1057:5:
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 4.43s
+== a golden beside the texts
+test payments::only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts ... FAILED
+test payments::writing_the_goldens_changes_the_five_files_and_no_text_beside_them ... ok
+test payments::no_source_file_of_the_program_names_a_committed_text ... ok
+test a_run_of_payments_and_the_reports_over_it_print_the_committed_texts ... ok
+test a_run_of_golden_and_the_reports_over_it_print_the_committed_texts ... ok
+thread 'payments::only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts' (2040692) panicked at gym/card-year/tests/proof-matrix/payments.rs:187:5:
+assertion `left == right` failed
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 5.84s
+== put back
+test payments::only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts ... ok
+test payments::writing_the_goldens_changes_the_five_files_and_no_text_beside_them ... ok
+test payments::no_source_file_of_the_program_names_a_committed_text ... ok
+test a_run_of_golden_and_the_reports_over_it_print_the_committed_texts ... ok
+test a_run_of_payments_and_the_reports_over_it_print_the_committed_texts ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 82 filtered out; finished in 7.74s
+?? gym/card-year/fixtures/payments/

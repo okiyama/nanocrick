@@ -1,0 +1,217 @@
+Tests that fail on cc/v3 at b5b6ad75, all 69, each because code of rules version 3 does not exist.
+From the whole leg `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast` (target/l1-leg.log).
+`code_5_is_a_payment_at_versions_2_and_3_…` counts as new here; the branch renamed it from a test that was green, so 28 of the 69 are old tests.
+"saw" is the last panic of the test in the log.
+
+## Names that were green at ef62be98; the branch cc/m-a6-pipe extended each to version 3 (27)
+
+tests/settle.rs  payments::a_close_moves_the_credits_and_the_mark_from_the_ledger_onto_the_statement
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::a_mark_outlives_the_payment_that_follows_it_and_ends_at_the_next_close
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::a_payment_credited_a_step_after_the_due_day_changes_nothing_but_the_mark
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::a_payment_is_credited_whatever_the_status_the_balance_and_the_number_of_statements
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::a_payment_on_either_side_of_the_due_step_leaves_equal_egress_and_from_the_next_step_on_equal_slots_but_the_mark
+    why: its stream is run at version 3 too, whose chain dead-letters payments (no PAYMENT kind yet)
+    saw: tests/settle.rs:1718:5: every record is accepted
+tests/settle.rs  payments::a_statement_whose_due_day_follows_the_next_close_is_not_tested_also_when_one_step_closes_both_days
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::a_step_credits_the_payments_of_its_window_once_and_a_credit_balance_raises_the_open_to_buy_above_the_limit
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::a_step_that_closes_a_due_day_and_two_cycles_puts_its_payments_and_the_mark_on_the_first_statement_alone
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::an_account_is_marked_exactly_when_the_credits_up_to_the_end_of_the_due_day_are_below_the_minimum
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::at_version_1_a_closed_due_day_with_a_minimum_that_nobody_paid_marks_nothing
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::each_statement_carries_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::every_account_of_a_loaded_table_is_credited_with_all_48_bits_of_its_payments
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::no_statement_but_the_last_is_tested_and_an_account_without_one_is_not
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::on_a_day_that_is_due_day_and_closing_day_the_due_test_comes_first_and_the_new_statement_carries_the_mark
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::on_random_tables_version_2_adds_the_payments_to_the_step_of_version_1_and_writes_only_the_bytes_the_rules_name
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle/payments.rs:797:9: assertion `left == right` failed: case 1: TICK at 1834185142713787869 after 0
+tests/settle.rs  payments::one_midnight_step_posts_credits_tests_the_due_day_cuts_the_statement_and_then_derives_the_open_to_buy
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::only_the_step_that_closes_the_due_day_tests_it
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::the_credit_of_the_last_payment_an_account_can_make_reaches_the_bounds_of_balance_and_credits_exactly
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::the_credited_sums_wrap_at_the_width_of_their_fields
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::the_minimum_payment_is_one_percent_but_at_least_2500_cents_and_at_most_the_balance_and_the_greatest_amount
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  payments::the_worked_example_with_a_payment_as_a_stream_through_the_engine_holds_the_values_of_the_rules_at_each_step
+    why: its stream is run at version 3 too, whose chain dead-letters payments (no PAYMENT kind yet)
+    saw: tests/settle.rs:1718:5: every record is accepted
+tests/settle.rs  payments::the_worked_example_with_a_payment_settles_hour_by_hour_on_a_table_filled_as_intake_fills_it
+    why: the harness repeats each step at version 3, where Settlement does nothing of version 2 yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/wire.rs  a_byte_of_a_slot_is_named_by_its_field_or_as_reserved
+    why: the same
+    saw: tests/wire.rs:1604:9: assertion `left == right` failed: Ledger at version 3
+tests/wire.rs  a_field_is_found_by_name_read_with_its_sign_and_written_at_its_width
+    why: the field tables of version 3 do not exist (fields() gives version 1 for it)
+    saw: tests/wire.rs:1625:66: Ledger has no payments_window
+tests/wire.rs  a_payment_is_described_with_its_amount_slots_and_number_and_at_version_1_as_an_unknown_code
+    why: the same
+    saw: tests/wire.rs:1139:5: assertion `left == right` failed
+tests/wire.rs  a_record_of_code_5_is_classed_by_its_status_first_and_by_the_rules_version_then
+    why: PAYMENT is no kind at version 3 yet (RecordKind::all)
+    saw: tests/wire.rs:1123:13: assertion `left == right` failed: status 0x00, version 3
+tests/wire.rs  the_reserved_bytes_of_ledger_and_statement_are_those_of_the_rules_version
+    why: reserved() gives version 1 for version 3
+    saw: tests/wire.rs:1532:5: assertion `left == right` failed
+
+## Names that did not exist at ef62be98 (42)
+
+tests/settle.rs  fees::a_close_moves_the_fee_from_the_ledger_onto_the_statement_whatever_the_mark
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  fees::a_fee_after_the_last_close_of_the_range_stays_in_the_ledger
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  fees::a_fee_reaches_the_greatest_balance_and_wraps_only_beyond_the_64_bits
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  fees::a_passed_test_in_a_step_that_closes_no_cycle_depends_on_no_statement_but_the_last
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  fees::a_stream_in_which_no_minimum_is_missed_gives_the_same_run_at_versions_2_and_3
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/fees.rs:855:9: the tables after the TICK at 1830384000000000000
+tests/settle.rs  fees::an_amount_of_zero_charges_nothing_and_leaves_the_mark
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  fees::at_version_2_the_bytes_of_version_3_are_neither_read_nor_written
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  fees::at_versions_1_and_2_the_two_new_fields_stay_zero_and_the_amounts_change_nothing
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/fees.rs:833:5: assertion `left == right` failed
+tests/settle.rs  fees::f0_and_f1_a_missed_minimum_costs_the_first_amount_and_one_a_cycle_later_the_repeat_amount
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/payments.rs:990:9: assertion `left == right` failed: slot 5 minimum_due
+tests/settle.rs  fees::f10_a_due_day_on_the_28th_of_february_is_followed_by_the_1st_of_march_or_by_the_29th
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/payments.rs:990:9: assertion `left == right` failed: slot 3 past_due
+tests/settle.rs  fees::f11_the_look_back_over_six_cycles_does_not_stop_at_the_end_of_the_year
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/payments.rs:990:9: assertion `left == right` failed: slot 3 past_due
+tests/settle.rs  fees::f12_a_fee_charged_in_the_step_that_closes_the_cycle_stands_on_that_statement
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/payments.rs:990:9: assertion `left == right` failed: slot 6 late_fee
+tests/settle.rs  fees::f13_a_payment_of_the_minimum_in_the_window_that_spans_the_due_day_avoids_the_fee
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:1718:5: every record is accepted
+tests/settle.rs  fees::f14_a_first_amount_of_zero_marks_the_account_charges_nothing_and_counts_for_nothing
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/payments.rs:990:9: assertion `left == right` failed: slot 3 past_due
+tests/settle.rs  fees::f15_a_capped_fee_counts_as_a_fee
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/payments.rs:990:9: assertion `left == right` failed: slot 3 past_due
+tests/settle.rs  fees::f16_a_fee_of_the_account_before_is_not_one_of_this_account
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:1718:5: every record is accepted
+tests/settle.rs  fees::f17_a_step_that_closes_two_cycles_puts_the_fee_on_the_first_statement_alone
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/payments.rs:990:9: assertion `left == right` failed: slot 5 minimum_due
+tests/settle.rs  fees::f18_a_statement_whose_due_day_comes_after_the_next_close_brings_no_fee
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/payments.rs:990:9: assertion `left == right` failed: slot 5 minimum_due
+tests/settle.rs  fees::f19_with_cycle_day_28_the_fees_of_f11_stand_on_statements_that_close_on_the_28th
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/payments.rs:990:9: assertion `left == right` failed: slot 5 minimum_due
+tests/settle.rs  fees::f20_with_a_repeat_amount_of_zero_the_first_amount_comes_back_after_six_cycles_without_a_fee
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/payments.rs:990:9: assertion `left == right` failed: slot 5 minimum_due
+tests/settle.rs  fees::f2_a_fee_six_cycles_ago_still_brings_the_repeat_amount_and_so_does_a_repeat_fee
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:1718:5: every record is accepted
+tests/settle.rs  fees::f3_a_fee_seven_cycles_ago_no_longer_counts
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:1718:5: every record is accepted
+tests/settle.rs  fees::f4_a_fee_is_no_greater_than_the_minimum_that_was_missed
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/payments.rs:990:9: assertion `left == right` failed: slot 3 past_due
+tests/settle.rs  fees::f5_a_fee_on_a_small_balance_is_no_greater_than_the_balance
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/payments.rs:990:9: assertion `left == right` failed: slot 3 past_due
+tests/settle.rs  fees::f6_one_cent_short_costs_the_whole_minimum_and_not_the_cent
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:1718:5: every record is accepted
+tests/settle.rs  fees::f7_an_account_that_owes_nothing_misses_no_minimum
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:1718:5: every record is accepted
+tests/settle.rs  fees::f8_a_payment_one_second_before_the_end_of_the_due_day_avoids_the_fee
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:1718:5: every record is accepted
+tests/settle.rs  fees::f9_a_payment_on_the_second_of_the_due_step_or_after_it_leaves_the_fee_as_it_is
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:1718:5: every record is accepted
+tests/settle.rs  fees::on_a_day_that_is_due_day_and_closing_day_the_new_statement_carries_the_fee
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  fees::on_random_tables_version_3_adds_the_late_fee_to_the_step_of_version_2_and_writes_only_the_bytes_the_rules_name
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  fees::the_fee_is_the_lesser_of_the_amount_and_the_missed_minimum_in_all_its_32_bits
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  fees::the_minimum_payment_of_version_3_is_one_percent_and_the_fee_but_at_least_2500_cents_and_at_most_the_balance
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/fees.rs:682:5: assertion `left == right` failed
+tests/settle.rs  fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle.rs:256:9: the table is not as expected:
+tests/settle.rs  fees::with_both_amounts_zero_a_stream_with_missed_minimums_gives_the_same_run_at_versions_2_and_3
+    why: Settlement charges no late fee, and at version 3 nothing of version 2 either; or payments are no kind there yet
+    saw: tests/settle/fees.rs:855:9: the tables after the TICK at 1830384000000000000
+tests/wire.rs  a_ledger_slot_of_version_3_is_laid_out_as_the_rules_say
+    why: accessors of the fee fields are todo!()
+    saw: src/wire/layout.rs:438:9: not yet implemented
+tests/wire.rs  a_statement_slot_of_version_3_is_laid_out_as_the_rules_say
+    why: accessors of the fee fields are todo!()
+    saw: src/wire/layout.rs:450:9: not yet implemented
+tests/wire.rs  at_version_3_a_late_fee_amount_above_65535_is_refused_by_its_name
+    why: RunConstants::late_fees is todo!()
+    saw: src/wire/plan.rs:192:9: not yet implemented
+tests/wire.rs  at_versions_1_and_2_any_late_fee_amounts_are_accepted_and_no_late_fee_exists
+    why: RunConstants::late_fees is todo!()
+    saw: src/wire/plan.rs:192:9: not yet implemented
+tests/wire.rs  code_5_is_a_payment_at_versions_2_and_3_and_no_kind_at_any_other
+    why: the same (at the base: code_5_is_a_payment_at_version_2_and_no_kind_at_any_other, green)
+    saw: tests/wire.rs:1090:13: assertion `left == right` failed: 5 at version 3
+tests/wire.rs  the_late_fee_amounts_are_judged_after_the_rules_version_and_before_the_tag_and_the_slot_count
+    why: RunConstants::new does not judge the amounts yet
+    saw: tests/wire.rs:397:9: assertion `left == right` failed

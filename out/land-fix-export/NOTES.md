@@ -139,3 +139,26 @@ The order test passed on the code as it was (`close/red.log`, at 424b263d): the 
 `549261b0` and `ef62be98`: the first two steps of the order also have tests: a row with an image that cannot be read, and `a_run_that_keeps_working_is_said_before_what_is_wrong_with_its_images`. The first form of that test failed (`close/card-year-549261b0-one-failed.log`, the only failure of 2519): it let `epochs.tsv` grow by lines `changed`, and `choose` takes two readings that refuse the file in the same words for the same, so the command said `CARD-E-CHANGED`. 1024 said "if `epochs.tsv` differs"; it and the design now say when two readings are the same. No code changed. The test in its present form passed 20 times of 20 alone.
 
 The plants ran at `c2e7470a` (`close/plants-result.txt`, 14, each caught); two more, for the first two steps, at `ef62be98` (`close/plants-result-2.txt`).
+
+# After the second inspection (`INSPECT-2.md`)
+
+Commits `ee684ba0` (design, lines, README), `07ad4788` (tests), `158c1442` (marks `[x]`, `@spec` comments) and the head (four more conditions in the table). No behaviour changed.
+
+| Item | Done |
+|---|---|
+| 1, 3, 4, 7 | The rule of reading, once in design §2 (*Which refusal comes first*) and once at the head of `proof-specs.md`: a line that promises a result of `export`, `check` or `report` speaks of a directory in which no earlier refusal of the order applies, unless it names that refusal. The 15 clauses "unless an earlier refusal of 1154 applies" are gone. Exit 1 for an older image is out of the order: it comes after all refusals |
+| 2 | 994: "a complete line `changed` after its first line" |
+| 3 | 1016: 70 "also where `--epoch` is given, whichever epoch it asks for"; that images of another run come first follows from 1156 |
+| 5 | README B-103 as in BREAKS.md; §12.1 defines `mitigated` for a break closed in part |
+| 6 | 1024: "the same `life` and `epoch` lines"; it also names `export`, which reads in the same way |
+| 7 | 1156, the order with `--epoch` |
+| 8 | `--previous`, the kept image and the epoch of `--previous` are steps of 1154. New 1157 and a bullet in §8: a kept image that is invalid, of another epoch or of another slot count is a failed check, exit 1, and no older one is taken. 536 and §2 except it |
+| other 1, 2 | 1154 and design step 6; rows with a directory, a link to `/proc/self/mem` (opens, cannot be read, also for root) and a link to `/dev/null` |
+
+The three rows of item 4 against the rule: in each a refusal of step 2 or 4 applies, so 720, 722 and 742 promise nothing there. They were not reworded.
+
+`tests/proof-core/order.rs`: 34 conditions; none, each alone and 508 pairs, 543 directories, 5 commands each (`export`, `check`, `report statements`, `export --epoch 5`, `check --epoch 5`). 53 pairs are skipped, in the table `APART` with the reason. A condition that does not concern a command is expected to be passed over, so what `export` and `--epoch` do not read is tested too.
+
+The tests passed on the code as it was; they were seen red under the plants only (`plants-round3.py`, `plants-result.txt`). I2 is there twice, since the report does not say which form it had: any 74 of `epochs.tsv` (I2a), or a failed read of a regular file alone (I2b).
+
+Where code and text could be decided the other way: a kept image with another slot count or profile is a failed check (exit 1), one with another run tag a refusal (65). Both are images of another run. The text now says what the code does.
