@@ -24,7 +24,7 @@ const STATUS_FLAG: usize = std::mem::offset_of!(nanocrick::WireRecord, status_fl
 /// lock, creates and changes nothing, starts nothing. Returns the parsed manifest. `start` performs
 /// its steps 2 to 6 by these same checks. A manifest from which no run constants follow is refused here, because a
 /// caller may remove files on the answer.
-// @spec NC-GYM-CARD-ENGINE-RUN-187, NC-GYM-CARD-ENGINE-RUN-033, NC-GYM-CARD-ENGINE-RUN-034, NC-GYM-CARD-ENGINE-RUN-035, NC-GYM-CARD-ENGINE-RUN-037, NC-GYM-CARD-ENGINE-RUN-044, NC-GYM-CARD-ENGINE-RUN-045, NC-GYM-CARD-ENGINE-RUN-106, NC-GYM-CARD-ENGINE-RUN-136, NC-GYM-CARD-ENGINE-RUN-137, NC-GYM-CARD-ENGINE-RUN-138, NC-GYM-CARD-ENGINE-RUN-139, NC-GYM-CARD-ENGINE-RUN-140
+// @spec NC-GYM-CARD-ENGINE-RUN-187, NC-GYM-CARD-ENGINE-RUN-033, NC-GYM-CARD-ENGINE-RUN-034, NC-GYM-CARD-ENGINE-RUN-035, NC-GYM-CARD-ENGINE-RUN-037, NC-GYM-CARD-ENGINE-RUN-044, NC-GYM-CARD-ENGINE-RUN-045, NC-GYM-CARD-ENGINE-RUN-106, NC-GYM-CARD-ENGINE-RUN-136, NC-GYM-CARD-ENGINE-RUN-137, NC-GYM-CARD-ENGINE-RUN-138, NC-GYM-CARD-ENGINE-RUN-139, NC-GYM-CARD-ENGINE-RUN-140, NC-GYM-CARD-RULES-LIFE-004
 pub fn check_inputs(dir: &Path, options: &Options) -> Result<Manifest, NcError> {
     options.validate()?;
     require_dir(dir)?;
