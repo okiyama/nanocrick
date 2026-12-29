@@ -287,6 +287,39 @@ fn at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved() {
 
 // ---- the command ---------------------------------------------------------------------------------
 
+// @spec NC-GYM-CARD-PROOF-1059, NC-GYM-CARD-PROOF-1057
+#[test]
+fn check_and_compare_name_a_fee_byte_of_a_version_2_run_as_a_reserved_one() {
+    let d = scratch("reserved-fee").join("run");
+    fee_case("F0").at_version(2).write(&d);
+    ends(&card(&["run", "--dir", s(&d)]), 0);
+    let newest = newest(&d);
+    let (h, slots) = read(&newest);
+    let epoch = h.epoch_id.to_string();
+    // LEDGER of account 0 and `statement(0, 1)`.
+    for (slot, kind, bytes) in [(3, "LEDGER", [58, 59]), (6, "STATEMENT", [42, 43])] {
+        for byte in bytes {
+            let mut changed = slots.clone();
+            changed[slot * 64 + byte] = 1;
+            write(&newest, &h, PROFILE, &changed);
+            let o = card(&["check", s(&d), "--epoch", &epoch]);
+            ends(&o, 1);
+            let reserved = format!("epoch {epoch}, slot {slot}, field reserved: ");
+            let err = String::from_utf8_lossy(&o.stderr).into_owned();
+            let failed: Vec<&str> = err.lines().filter_map(|l| l.strip_prefix("failed: ")).collect();
+            assert!(!failed.is_empty() && failed.iter().all(|l| l.contains(&reserved)), "{err}");
+            assert!(failed.contains(&format!("V13: {reserved}expected 0, found 0x01 at byte {byte}").as_str()), "{err}");
+            assert!([24, 25].iter().all(|n| !text(&o).contains(&format!("V{n}"))), "{}", text(&o));
+            let o = card(&["compare", s(&d)]);
+            ends(&o, 1);
+            let out = stdout(&o);
+            let lines: Vec<&str> = out.lines().skip_while(|l| !l.starts_with(&format!("epoch {epoch} "))).collect();
+            assert!(lines.len() > 3 && lines[0].contains(&format!("slot {slot}, {kind}, account 0")), "{out}");
+            assert_eq!(lines[1..4], [&format!("field      reserved   bytes {byte}..{}", byte + 1), "engine     1", "oracle     0"], "{out}");
+        }
+    }
+}
+
 /// `run --check-invariants` and `check` over the world `fees`, whose stream comes from the generator and whose images come
 /// from the pipeline.
 // @spec NC-GYM-CARD-PROOF-1056, NC-GYM-CARD-PROOF-174, NC-GYM-CARD-PROOF-586, NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-591
