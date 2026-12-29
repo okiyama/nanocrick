@@ -23,6 +23,9 @@ EXPIRE_CALL = '''            settle_approval(&mut t, slot, ledger, settled_s);
             if let Some(term_s) = term_s {
                 expire(&mut t, slot, ledger, settled_s, term_s);
             }'''
+AMOUNTS = '        // At versions 1 and 2 the two amounts are no parameters of the run.\n'
+VERSION = '        if !(1..=4).contains(&params.rules_version) {'
+TERM = 'if params.rules_version >= VERSION && !(1..=3_660).contains(&params.hold_days) { return Err("HOLD_DAYS is out of range".to_string()); }\n'
 PLANTS = [
  ('control', []),
  # the four points the hand-over names
@@ -76,6 +79,16 @@ PLANTS = [
  ('33 version 5 is accepted', [(P, '!(1..=4).contains(&params.rules_version)', '!(1..=5).contains(&params.rules_version)')]),
  # a state that no term touches
  ('34 a declined request expires', [(S, 't.u8(slot, approval::STATE) != OPEN ||', '![OPEN, DECLINED].contains(&t.u8(slot, approval::STATE)) ||')]),
+ # the hold and not the request amount; only a hand-built table tells
+ ('35 the expiry releases the request amount', [(S, """        return;
+    }
+    let hold = t.u32(slot, approval::HOLD);""", """        return;
+    }
+    let hold = t.u32(slot, approval::REQUEST_AMOUNT);""")]),
+ # which of several wrong parameters is named
+ ('36 a bad term is named before a bad amount', [(P, AMOUNTS, TERM.replace('VERSION', '4') + AMOUNTS)]),
+ ('37 a bad term is named before an unknown version', [(P, VERSION, TERM.replace('VERSION', '5') + VERSION)]),
+ ('38 a bad amount is named before an unknown version', [(P, VERSION, 'if params.rules_version >= 5 && params.late_fee_first > 65_535 { return Err("LATE_FEE_FIRST is out of range".to_string()); }\n' + VERSION)]),
 ]
 
 def tag(name): return re.sub(r'\W+', '-', name)[:40]

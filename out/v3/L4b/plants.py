@@ -67,6 +67,8 @@ P=[
 ('1083 hostile-fees is not compared','src/proof/compare.rs','["payments", "hostile-payments", "fees", "hostile-fees"]','["payments", "hostile-payments", "fees"]',LIB,['proof::compare::payments','proof::compare::tests::every_scale']),
 ('1084 fees has another seed','src/proof/fixtures.rs','params: fees.clone(), mutations })','params: WorldParams { seed: 1, ..fees.clone() }, mutations })',MAT,['fees::']),
 ('1085a the kinds of version 2','src/proof/fixtures.rs','Some(MutationRequest { seed: 1, kinds: mutation_kinds(3)','Some(MutationRequest { seed: 1, kinds: mutation_kinds(2)',MAT,['fees::']),
+('1085c the last kind is left out','src/proof/fixtures.rs','kinds: mutation_kinds(3).iter().map(|k| (k.to_string(), 1)).collect() }','kinds: mutation_kinds(3).iter().take(44).map(|k| (k.to_string(), 1)).collect() }',MAT,['fees::']),
+('1085d a kind is applied twice','src/proof/fixtures.rs','kinds: mutation_kinds(3).iter().map(|k| (k.to_string(), 1)).collect() }','kinds: mutation_kinds(3).iter().map(|k| (k.to_string(), 2)).collect() }',MAT,['fees::']),
 ('1085b seed 2','src/proof/fixtures.rs','Some(MutationRequest { seed: 1, kinds: mutation_kinds(3)','Some(MutationRequest { seed: 2, kinds: mutation_kinds(3)',MAT,['fees::']),
 # the pipeline
 ('pipeline: cap without the last bit (floor 1098, F4)','src/settle/settlement.rs','.min(self.statement(account, current - 1).minimum_due()) as u16','.min(self.statement(account, current - 1).minimum_due() & !1) as u16',CMP,['case_f','calendar']),

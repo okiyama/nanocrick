@@ -76,3 +76,16 @@ the count 1. When it is made, take `#[ignore]` off `hostile_fees_has_a_payment_t
 
 - `tests/alloc.rs` has no stream of version 3; the look back test of `tests/settle` ends at cycle 12; the README still says
   that the pipeline and the generator lack version 3 (`TODO.md`).
+
+## Plants (`plants.py`, `plants-1.log`, `plants-2.log`, `plants-3.log`, `plant-639.log`)
+
+One defect at a time, built from the committed sources and run under the lock. 57 caught, 1 not a defect: the kinds of version 2 for
+`hostile-fees`, because version 3 adds no kind (`mutation_kinds(2)` and `(3)` are the same list). In its place: the last kind
+left out, and every kind twice; both caught. PROOF-639: a directory `fixtures/fees` with a text in it, caught.
+Ten of them are defects in `src/settle` and `src/ops`, seen by the suite through the program a user runs. None of these
+places was committed changed: `git diff 52b06114 HEAD` is empty for them and for `oracle/src`.
+
+## The whole leg
+
+First run at `cd142cf5` (`leg-cd142cf5.log`): 2,803 passed, 1 failed, 18 ignored. The failure was the source scan: a test
+of mine used `HashSet`, which the house rules forbid. Corrected; the second run is below.

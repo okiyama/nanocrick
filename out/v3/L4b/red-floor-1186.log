@@ -1,0 +1,26 @@
+
+running 9 tests
+test fees::fees_is_the_set_it_is_built_over_with_nothing_changed ... ok
+test fees::no_other_name_is_a_fixture_over_the_set_fees ... ok
+test fees::hostile_fees_applies_every_kind_of_version_three_once_in_one_request_under_seed_one ... ok
+test fees::the_floor_counts_a_number_not_seen_before_by_its_distance_to_the_highest_of_its_own_account ... ok
+test fees::no_fixture_of_rules_version_three_has_goldens_or_texts ... ok
+test fees::fees_has_no_owed_number_in_any_image ... ok
+34 late fees differ, 210 of fees and 207 of hostile-fees are not 0
+test fees::the_exports_of_fees_and_hostile_fees_differ_in_a_late_fee ... ok
+owed numbers in 662 slots of images, of 5 accounts
+test fees::hostile_fees_has_an_owed_number_in_an_image ... ok
+504 payments, 5 out of turn by one to five, 0 by more
+
+thread 'fees::hostile_fees_has_a_payment_that_is_taken_out_of_turn_and_one_that_comes_too_late' (3989522) panicked at gym/card-year/tests/proof-matrix/fees.rs:170:5:
+hostile-fees has 5 payments one to five below and 0 further below; its parameters change, never the floor
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test fees::hostile_fees_has_a_payment_that_is_taken_out_of_turn_and_one_that_comes_too_late ... FAILED
+
+failures:
+
+failures:
+    fees::hostile_fees_has_a_payment_that_is_taken_out_of_turn_and_one_that_comes_too_late
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 87 filtered out; finished in 8.02s
+
