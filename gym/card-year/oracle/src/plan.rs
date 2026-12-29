@@ -11,6 +11,8 @@ const SECOND_NS: u64 = 1_000_000_000;
 pub(crate) struct Plan {
     /// `R >= 2`: the run knows the `PAYMENT` record.
     pub(crate) payments: bool,
+    /// `R >= 3`: a payment that was overtaken by at most five numbers is still taken.
+    pub(crate) owed_numbers: bool,
     /// `A`.
     accounts: u64,
     /// `N`.
@@ -87,6 +89,7 @@ impl Plan {
         }
         Ok(Plan {
             payments: params.rules_version >= 2,
+            owed_numbers: params.rules_version >= 3,
             accounts,
             approvals,
             issuers: u64::from(params.issuers),

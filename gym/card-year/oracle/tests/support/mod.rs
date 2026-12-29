@@ -370,6 +370,14 @@ impl LedgerSlot {
     }
 }
 
+/// Bytes 32 to 37 of a LEDGER slot at version 3 (§4.4): the sum of the window in the 43 lower bits,
+/// `payments_owed` in the five above them.
+pub fn six_bytes(payments_window: u64, payments_owed: u64) -> [u8; 6] {
+    assert!(payments_window < 1 << 43 && payments_owed < 32);
+    let [a, b, c, d, e, f, _, _] = (payments_window + payments_owed * (1 << 43)).to_le_bytes();
+    [a, b, c, d, e, f]
+}
+
 /// A STATEMENT slot, `rules-design.md` §4.5. `bytes` leaves every reserved byte zero.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct StatementSlot {

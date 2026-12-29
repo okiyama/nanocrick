@@ -817,8 +817,8 @@ fn a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns()
 // Version 3 beside version 2 on pseudo-random tables
 // ---------------------------------------------------------------------------------------------
 
-/// A table as a stream without late fees can leave it, and the time of a step that closes 1 to 20
-/// days. With `all_paid`, every minimum that falls due is met. Also returns how many accounts have a
+/// A table as a stream without late fees can leave it whose payments came in order with none left out,
+/// so that no number is owed, and the time of a step that closes 1 to 20 days. With `all_paid`, every minimum that falls due is met. Also returns how many accounts have a
 /// due day in the step, and for each account whether it misses a minimum there.
 fn random_table(mix: &mut SplitMix64, all_paid: bool) -> (Table, u64, u32, Vec<bool>) {
     let start = 15_000 + mix.below(30_000);
@@ -872,7 +872,11 @@ fn random_table(mix: &mut SplitMix64, all_paid: bool) -> (Table, u64, u32, Vec<b
         t.add(ledger, POSTED_BALANCE, -before);
         t.put(
             ledger,
-            &[(CYCLE_PAYMENTS, before), (PAYMENTS_WINDOW, paid - before)],
+            &[
+                (CYCLE_PAYMENTS, before),
+                (PAYMENTS_WINDOW, paid - before),
+                (PAYMENT_NEXT, 2), // numbers 0 and 1
+            ],
         );
         for n in 0..mix.below(4) {
             t.clearing(a, n, i128::from(1 + mix.below(90_000)));
