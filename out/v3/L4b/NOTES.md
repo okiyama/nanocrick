@@ -89,3 +89,13 @@ places was committed changed: `git diff 52b06114 HEAD` is empty for them and for
 
 First run at `cd142cf5` (`leg-cd142cf5.log`): 2,803 passed, 1 failed, 18 ignored. The failure was the source scan: a test
 of mine used `HashSet`, which the house rules forbid. Corrected; the second run is below.
+
+Second run at the head `87f7077f` (`leg-87f7077f.log`, 11:21 to 11:36, no suspend, clean tree): **2,804 passed, 0 failed,
+18 ignored** (before: 2,680, 0, 17). By name (`names.py`) against `leg7-0df5b169.log`: no test changed its outcome; 146 new
+names, some of them the world lane's; 21 names gone, none of which was in my base `52b06114` (the world lane renamed
+them). The new ignored test is the second half of PROOF-1186.
+
+Test seconds in the targets this lane changed: lib 29 to 51, `proof-compare` 18 to 44, `proof-matrix` 123 to 151; together about
+75 s more, part of it the world lane's and the machine's load.
+
+Not run: the scales `release` and `long`; anything with the checker or the report at version 3.

@@ -38,3 +38,7 @@ Break numbers in `BREAKS.md`: B-102 and B-103 are taken. A version 3 lane that f
 ## Known fault of `cc/v3` before version 3's code exists
 
 Found by the inspection of the merge (`out/v3/L1/INSPECT.md`, other finding 1): on `cc/v3` at `b5b6ad75` a hand-made manifest of rules version 3 without the payment or fee lines is run as version 1 (exit 0; `check` reports 0 violations; only `compare` fails), where the line refused it with 65. The world lane (L3c) repairs it, failing test first, and writes the `BREAKS.md` entry; the coordinator has reserved **B-104** for it. `cc/v3` does not go to the card-year line before this is closed.
+
+## Added 29 December: the mutation seed of `hostile-fees` (working)
+
+Under mutation seed 1 the fixture `hostile-fees` holds five payments taken out of turn and none lost by more than five, so the floor of PROOF-1186 does not hold while PROOF-1085 names seed 1. The floor stands and the seed gives way: `hostile-fees` is made under mutation seed 3 (4 near, 2 far by the comparison lane's count). Every other mutated fixture keeps seed 1. For Julian to see.
