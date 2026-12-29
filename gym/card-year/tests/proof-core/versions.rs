@@ -317,10 +317,11 @@ fn every_command_refuses_a_run_directory_of_an_unknown_rules_version() {
     }
 }
 
-/// No run constants follow from either manifest, and each has the lines of version 1. The one that says version 4 states no
-/// term of a hold, and the reader refuses it. The one that says version 5 passes the reader, which accepts any number there:
-/// of a file, only an unknown version gets as far as the checks behind the reader (`engine-design.md` §5.1). Every command that removes something of an earlier command refuses it first: a run started over, a comparison with the
-/// scratch of a killed one, and a kill run in the directory of the one before.
+/// No run constants follow from either manifest; both have the lines of version 1. The one that says version 4 states no term
+/// of a hold, and the reader refuses it. The one that says version 5 passes the reader, which accepts any number there; of
+/// the manifests it accepts, only those of an unknown version give no run constants (`engine-design.md` §5.1). Every command
+/// that removes something of an earlier command refuses both first: a run started over, a comparison with the scratch of a
+/// killed one, and a kill run in the directory of the one before.
 // @spec NC-GYM-CARD-PROOF-429, NC-GYM-CARD-ENGINE-RUN-037, NC-GYM-CARD-ENGINE-RUN-136
 #[test]
 fn a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants() {
