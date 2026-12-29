@@ -1,0 +1,3303 @@
+Mon Dec 28 11:39:46 PM EST 2026
+=== LANE
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/commit.rs (target/debug/build/nanocrick-core/9135e835adb67fe7/out/commit-9135e835adb67fe7)
+
+running 7 tests
+test end_of_stream_without_checkpoint_commits_nothing ... ok
+test creation_commit_goes_through_tmp_and_rename ... ok
+test target_alternates_away_from_the_latest_valid_epoch ... ok
+test in_place_commit_writes_only_dirty_pages_and_their_trailer_pages ... ok
+test a_damaged_target_is_replaced_by_a_whole_image_of_the_exact_size ... ok
+test the_first_commit_after_a_restore_replaces_the_other_file ... ok
+test a_full_rewrite_of_a_target_this_process_committed_is_in_place ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/commit_form.rs (target/debug/build/nanocrick-core/549be68df361a363/out/commit_form-549be68df361a363)
+
+running 2 tests
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... ok
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+     Running tests/power_cut.rs (target/debug/build/nanocrick-core/731eed28def60d28/out/power_cut-731eed28def60d28)
+
+running 9 tests
+test a_later_directory_sync_covers_a_failed_one ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... ok
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... ok
+test the_power_cut_test_reports_each_defective_store ... ok
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.01s
+
+     Running tests/storage.rs (target/debug/build/nanocrick-core/445eec973e19a53c/out/storage-445eec973e19a53c)
+
+running 9 tests
+test a_store_without_a_storage_argument_uses_fs_storage ... ok
+test fs_storage_issues_the_system_call_named_for_each_operation ... ok
+test a_pipeline_without_a_storage_uses_fs_storage ... ok
+test the_store_performs_every_file_operation_through_its_storage ... ok
+test a_pipeline_storage_carries_every_savepoint_operation_of_the_run ... ok
+test restore_and_commit_issue_the_same_operations_through_every_storage ... ok
+test a_failed_commit_operation_ends_the_commit_with_nc_e_io ... ok
+test a_store_reused_after_a_failed_commit_replaces_the_target ... ok
+test a_failed_restore_operation_is_an_io_error ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/proof-sim.rs (target/debug/build/nc-gym-card/70e3c327bbc2960a/out/proof_sim-70e3c327bbc2960a)
+
+running 7 tests
+test a_restart_positioned_one_record_off_the_survivor_or_never_positioned_fails ... ok
+test the_survivor_of_a_crash_after_each_operation_is_the_last_epoch_the_log_shows_installed ... ok
+test the_offsets_of_the_survivors_are_the_records_after_the_checkpoints ... ok
+test the_survivor_of_a_torn_header_follows_from_the_bytes_of_the_old_and_the_new_one ... ok
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... ok
+test the_survivor_of_a_case_is_predicted_from_the_recorded_headers_and_not_read_from_the_disk ... ok
+test power::the_survivor_of_a_case_is_held_to_the_calls_of_the_uncut_run ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 115 filtered out; finished in 1.15s
+
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/proof-sim.rs (target/debug/build/nc-gym-card/70e3c327bbc2960a/out/proof_sim-70e3c327bbc2960a)
+
+running 7 tests
+test restarted_runs_crash_after_each_operation_of_the_restore_and_of_the_first_commit_from_release_on ... ok
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... ok
+test power::a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_both_tails_to_the_end_of_the_stream ... ok
+test power::power_cuts_run_over_a_stream_without_dead_letters_and_over_one_with_some_in_the_first_commit_of_each_restarted_run ... ok
+test power::calls_that_lack_a_commit_a_restarted_run_or_the_syncs_at_the_end_are_a_gap ... ok
+test short_survives_a_crash_after_every_operation_of_the_restore_and_first_commit_of_a_restarted_run ... ok
+test power::a_stream_with_dead_letters_survives_a_power_cut_in_two_restarted_runs_with_records_of_both_sinks_at_stake has been running for over 60 seconds
+test power::a_stream_with_dead_letters_survives_a_power_cut_in_two_restarted_runs_with_records_of_both_sinks_at_stake ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 115 filtered out; finished in 100.51s
+
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s
+     Running unittests src/lib.rs (target/debug/build/nanocrick-dst/feba6f4ec350881f/out/nc_dst-feba6f4ec350881f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sim.rs (target/debug/build/nanocrick-dst/a382283be485be51/out/sim-a382283be485be51)
+
+running 41 tests
+test a_value_that_does_not_parse_names_its_variable ... ok
+test case_0_runs_on_the_base_seed_and_case_i_on_the_i_th_splitmix64_output ... ok
+test a_crash_applies_its_operation_and_keeps_every_applied_one ... ok
+test a_torn_write_applies_only_its_first_bytes_and_crashes ... ok
+test bytes_added_by_a_write_past_the_end_or_a_growing_set_len_are_zero ... ok
+test each_call_gets_the_next_index_of_its_run_and_a_crashed_world_refuses_without_logging ... ok
+test a_case_is_a_function_of_its_seed ... ok
+test missing_files_are_not_found ... ok
+test every_case_runs_and_each_failure_is_shrunk_and_reported_with_its_reproduction_line ... ok
+test an_error_with_the_world_not_crashed_or_a_panic_fails_the_case ... ok
+test op_triggers_match_the_index_of_the_current_run_and_fire_once ... ok
+test named_points_name_the_operations_of_the_commit_of_their_epoch ... ok
+test proptest_failure_persistence_is_off ... ok
+test rename_replaces_the_target_and_removes_the_source_in_one_operation ... ok
+test restarts_append_zero_to_three_garbage_records_to_each_sink ... ok
+test a_flipped_slab_bit_sends_its_alert_to_unclaimed_with_blob_crc_mismatch ... ok
+test sim_storage_holds_files_in_memory_and_create_truncate_creates_or_empties ... ok
+test syncs_change_no_byte_and_a_read_past_the_end_is_unexpected_eof ... ok
+test the_case_count_is_a_positive_decimal_and_defaults_to_64 ... ok
+test each_run_draws_its_settings_from_the_stated_sets ... ok
+test the_export_is_the_valid_image_with_the_greatest_epoch ... ok
+test the_oracle_is_at_most_30_rustfmt_formatted_lines_and_shares_no_operator_code ... ok
+test the_order_check_rejects_an_in_place_commit_without_a_completed_one_to_the_other_image ... ok
+test the_order_checks_reject_each_missing_sync ... ok
+test cases_draw_zero_to_three_faults_and_a_flip_a_quarter_of_the_time ... ok
+test the_results_line_names_cases_seed_faults_detections_mismatches_platform_and_wall_time ... ok
+test the_seed_is_decimal_or_hex_and_defaults_to_42 ... ok
+test the_sinks_append_count_and_truncate ... ok
+test the_source_hands_out_min_of_buffer_and_remaining_and_records_its_last_seek ... ok
+test the_property_suite_fails_before_its_first_case_on_a_bad_variable ... ok
+test faults_are_placed_against_the_baseline_log ... ok
+test a_run_that_does_not_return_within_the_limit_is_a_hang ... ok
+test a_stall_ends_after_k_records_at_exhaustion_or_after_10000_idle_polls ... ok
+test slow_sink_cases ... ok
+test the_oracle_agrees_with_the_engine_on_the_golden_fixtures_and_generated_streams ... ok
+test generated_streams_carry_every_record_kind_at_the_stated_rates ... ok
+test every_partition_batch_and_ring_issues_the_baselines_operations_and_drains_at_barriers_and_ticks ... ok
+test restore_bit_flip_scenarios ... ok
+test property_suite_matches_the_baseline_and_the_oracle ... ok
+test image_bit_flip_sweep ... ok
+test torn_header_sweep ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.30s
+
+     Running tests/ub.rs (target/debug/build/nanocrick-dst/164656fdd0ee1cb0/out/ub-164656fdd0ee1cb0)
+
+running 4 tests
+test the_target_reaches_no_file_system_environment_or_clock ... ok
+test pod_casts_to_and_from_bytes_aligned_and_unaligned ... ok
+test a_single_stage_pipeline_over_the_sim_seam_uses_every_slot_accessor ... ok
+test a_three_stage_pipeline_with_rings_of_one_and_two ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+   Doc-tests nc_dst
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+=== OLD ENGINE
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/commit_form.rs (target/debug/build/nanocrick-core/549be68df361a363/out/commit_form-549be68df361a363)
+
+running 2 tests
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... FAILED
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... FAILED
+
+failures:
+
+---- a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were stdout ----
+
+thread 'a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were' (2573494) panicked at crates/nanocrick-core/tests/commit_form.rs:167:13:
+2 epochs restored, operation 3 failed: ["exists", "open", "set_len", "set_len"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place stdout ----
+
+thread 'a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place' (2573495) panicked at crates/nanocrick-core/tests/commit_form.rs:153:5:
+238 breaches:
+restored from B.b: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+restored from B.b: epoch 3: open on sp.a after None
+restored from B.b: epoch 3: set_len on sp.a after None
+restored from B.b: epoch 3: set_len on sp.a after None
+restored from B.b: epoch 3: write_at on sp.a after None
+restored from B.b: epoch 3: write_at on sp.a after None
+restored from B.b: epoch 3: write_at on sp.a after None
+restored from B.b: epoch 3: write_at on sp.a after None
+restored from B.a: [InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace]
+restored from B.a: epoch 4: open on sp.b after None
+restored from B.a: epoch 4: set_len on sp.b after None
+restored from B.a: epoch 4: set_len on sp.b after None
+restored from B.a: epoch 4: write_at on sp.b after None
+restored from B.a: epoch 4: write_at on sp.b after None
+restored from B.a: epoch 4: write_at on sp.b after None
+restored from B.a: epoch 4: write_at on sp.b after None
+B.a failed validation at open: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+B.a failed validation at open: epoch 3: open on sp.a after None
+B.a failed validation at open: epoch 3: set_len on sp.a after None
+B.a failed validation at open: epoch 3: set_len on sp.a after None
+B.a failed validation at open: epoch 3: write_at on sp.a after None
+B.a failed validation at open: epoch 3: write_at on sp.a after None
+B.a failed validation at open: epoch 3: write_at on sp.a after None
+B.a failed validation at open: epoch 3: write_at on sp.a after None
+a file put at B.a after open: [InPlace, Creation, InPlace, InPlace], required [Creation, Creation, InPlace, InPlace]
+a file put at B.a after open: epoch 1: open on sp.a after None
+a file put at B.a after open: epoch 1: set_len on sp.a after None
+a file put at B.a after open: epoch 1: set_len on sp.a after None
+a file put at B.a after open: epoch 1: write_at on sp.a after None
+a file put at B.a after open: epoch 1: write_at on sp.a after None
+a file put at B.a after open: epoch 1: write_at on sp.a after None
+a file put at B.a after open: epoch 1: write_at on sp.a after None
+a migrating restore: [InPlace, InPlace, InPlace, InPlace], required [Creation, Creation, InPlace, InPlace]
+a migrating restore: epoch 3: open on sp.a after None
+a migrating restore: epoch 3: set_len on sp.a after None
+a migrating restore: epoch 3: set_len on sp.a after None
+a migrating restore: epoch 3: write_at on sp.a after None
+a migrating restore: epoch 3: write_at on sp.a after None
+a migrating restore: epoch 3: write_at on sp.a after None
+a migrating restore: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 0, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 0, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 1, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 2, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 3, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 4, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 5, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 6, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 7, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 0, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 1, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 1, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 2, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 2, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 2, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 3, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 3, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 3, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 3, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 4, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 4, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 4, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 4, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 5, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 5, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 5, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 5, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 6, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 6, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 6, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 6, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 7, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 8, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 9, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 9, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 9, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 9, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 9, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 9, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 9, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 10, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 10, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 10, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 10, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 10, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 10, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 10, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+
+
+failures:
+    a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were
+    a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+
+error: test failed, to rerun pass `-p nanocrick-core --test commit_form`
+     Running tests/power_cut.rs (target/debug/build/nanocrick-core/731eed28def60d28/out/power_cut-731eed28def60d28)
+
+running 9 tests
+test a_later_directory_sync_covers_a_failed_one ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... ok
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test the_power_cut_test_reports_each_defective_store ... FAILED
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... FAILED
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... FAILED
+
+failures:
+
+---- the_power_cut_test_reports_each_defective_store stdout ----
+
+thread 'the_power_cut_test_reports_each_defective_store' (2573515) panicked at crates/nanocrick-core/tests/power_cut.rs:307:9:
+InPlace: the store made no creation commit over an existing target
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit stdout ----
+
+thread 'a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit' (2573510) panicked at crates/nanocrick-core/tests/power_cut.rs:228:5:
+{Kill: 107, Error: 277}: {
+    Kill: "commit 2, Kill at rename (operation 20), power cut after operation 10 of the next run keeping PagesOnly: no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 1)",
+    Error: "commit 2, Error at sync_dir (operation 21, halfway false), power cut after operation 10 of the next run keeping PagesOnly: no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 1)",
+}
+
+---- a_power_cut_after_two_interruptions_leaves_the_last_completed_commit stdout ----
+
+thread 'a_power_cut_after_two_interruptions_leaves_the_last_completed_commit' (2573511) panicked at crates/nanocrick-core/tests/power_cut.rs:253:5:
+{Kill: 10021, Error: 20836}: {
+    Kill: "Kill at rename (operation 11), then Kill at rename (operation 13), power cut after operation 11 of the next run keeping Seeded(2): no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 0)",
+    Error: "Error at sync_dir (operation 12, halfway false), then Kill at rename (operation 13), power cut after operation 11 of the next run keeping Seeded(2): no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 0)",
+}
+
+
+failures:
+    a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit
+    a_power_cut_after_two_interruptions_leaves_the_last_completed_commit
+    the_power_cut_test_reports_each_defective_store
+
+test result: FAILED. 6 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.46s
+
+error: test failed, to rerun pass `-p nanocrick-core --test power_cut`
+error: 2 targets failed:
+    `-p nanocrick-core --test commit_form`
+    `-p nanocrick-core --test power_cut`
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/zz_reader.rs (target/debug/build/nanocrick-core/3e4b2e7cfae46cfc/out/zz_reader-3e4b2e7cfae46cfc)
+
+running 1 test
+epoch 1: A created true
+epoch 2: B created true
+before the restart: held descriptor epoch Ok(1), by path epoch Ok(1)
+epoch 3: A created false
+epoch 4: B created false
+epoch 5: A created false
+epoch 6: B created false
+epoch 7: A created false
+after a restart and 5 commits: held descriptor epoch Ok(7), by path epoch Ok(7)
+test reader ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+=== NEW READER
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/zz_reader.rs (target/debug/build/nanocrick-core/3e4b2e7cfae46cfc/out/zz_reader-3e4b2e7cfae46cfc)
+
+running 1 test
+epoch 1: A created true
+epoch 2: B created true
+before the restart: held descriptor epoch Ok(1), by path epoch Ok(1)
+epoch 3: A created true
+epoch 4: B created false
+epoch 5: A created false
+epoch 6: B created false
+epoch 7: A created false
+after a restart and 5 commits: held descriptor epoch Ok(1), by path epoch Ok(7)
+test reader ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+=== PLANT none
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/commit.rs (target/debug/build/nanocrick-core/9135e835adb67fe7/out/commit-9135e835adb67fe7)
+
+running 7 tests
+test end_of_stream_without_checkpoint_commits_nothing ... ok
+test target_alternates_away_from_the_latest_valid_epoch ... ok
+test creation_commit_goes_through_tmp_and_rename ... ok
+test in_place_commit_writes_only_dirty_pages_and_their_trailer_pages ... ok
+test a_damaged_target_is_replaced_by_a_whole_image_of_the_exact_size ... ok
+test a_full_rewrite_of_a_target_this_process_committed_is_in_place ... ok
+test the_first_commit_after_a_restore_replaces_the_other_file ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/commit_form.rs (target/debug/build/nanocrick-core/549be68df361a363/out/commit_form-549be68df361a363)
+
+running 2 tests
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... ok
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+
+     Running tests/migration.rs (target/debug/build/nanocrick-core/bcf0362e0906a1e5/out/migration-bcf0362e0906a1e5)
+
+running 3 tests
+test current_layout_restore_is_unchanged_by_a_registry ... ok
+test migration_accepts_only_reachable_intact_old_layouts ... ok
+test old_layout_savepoint_restores_through_the_migration_step ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/power_cut.rs (target/debug/build/nanocrick-core/731eed28def60d28/out/power_cut-731eed28def60d28)
+
+running 9 tests
+test a_later_directory_sync_covers_a_failed_one ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... ok
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... ok
+test the_power_cut_test_reports_each_defective_store ... ok
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.52s
+
+     Running tests/storage.rs (target/debug/build/nanocrick-core/445eec973e19a53c/out/storage-445eec973e19a53c)
+
+running 9 tests
+test a_store_without_a_storage_argument_uses_fs_storage ... ok
+test fs_storage_issues_the_system_call_named_for_each_operation ... ok
+test a_pipeline_without_a_storage_uses_fs_storage ... ok
+test the_store_performs_every_file_operation_through_its_storage ... ok
+test a_pipeline_storage_carries_every_savepoint_operation_of_the_run ... ok
+test restore_and_commit_issue_the_same_operations_through_every_storage ... ok
+test a_store_reused_after_a_failed_commit_replaces_the_target ... ok
+test a_failed_commit_operation_ends_the_commit_with_nc_e_io ... ok
+test a_failed_restore_operation_is_an_io_error ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+=== PLANT E1
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/commit.rs (target/debug/build/nanocrick-core/9135e835adb67fe7/out/commit-9135e835adb67fe7)
+
+running 7 tests
+test end_of_stream_without_checkpoint_commits_nothing ... ok
+test creation_commit_goes_through_tmp_and_rename ... ok
+test target_alternates_away_from_the_latest_valid_epoch ... ok
+test in_place_commit_writes_only_dirty_pages_and_their_trailer_pages ... ok
+test a_damaged_target_is_replaced_by_a_whole_image_of_the_exact_size ... ok
+test a_full_rewrite_of_a_target_this_process_committed_is_in_place ... ok
+test the_first_commit_after_a_restore_replaces_the_other_file ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/commit_form.rs (target/debug/build/nanocrick-core/549be68df361a363/out/commit_form-549be68df361a363)
+
+running 2 tests
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... ok
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+     Running tests/migration.rs (target/debug/build/nanocrick-core/bcf0362e0906a1e5/out/migration-bcf0362e0906a1e5)
+
+running 3 tests
+test current_layout_restore_is_unchanged_by_a_registry ... ok
+test migration_accepts_only_reachable_intact_old_layouts ... ok
+test old_layout_savepoint_restores_through_the_migration_step ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/power_cut.rs (target/debug/build/nanocrick-core/731eed28def60d28/out/power_cut-731eed28def60d28)
+
+running 9 tests
+test a_later_directory_sync_covers_a_failed_one ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... FAILED
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... FAILED
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... FAILED
+test the_power_cut_test_reports_each_defective_store ... ok
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... FAILED
+
+failures:
+
+---- a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store stdout ----
+
+thread 'a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store' (2573771) panicked at crates/nanocrick-core/tests/power_cut.rs:296:5:
+{Error: 390}: {
+    Error: "commit 5, error at exists, halfway false, power cut after operation 8 of the next run keeping Nothing: epoch 4 restored, last completed 5, last attempted 5",
+}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit stdout ----
+
+thread 'a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit' (2573772) panicked at crates/nanocrick-core/tests/power_cut.rs:275:5:
+{Cut: 1273}: {
+    Cut: "power cut after operation 20 (rename) keeping Everything, power cut after operation 15 of the next run keeping Nothing: epoch 2 restored, last completed 3, last attempted 3",
+}
+
+---- a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit stdout ----
+
+thread 'a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit' (2573773) panicked at crates/nanocrick-core/tests/power_cut.rs:228:5:
+{Kill: 1116, Error: 1313}: {
+    Kill: "commit 2, Kill at rename (operation 20), power cut after operation 15 of the next run keeping Nothing: epoch 1 restored, last completed 3, last attempted 3",
+    Error: "commit 2, Error at sync_dir (operation 21, halfway false), power cut after operation 15 of the next run keeping Nothing: epoch 1 restored, last completed 3, last attempted 3",
+}
+
+---- a_power_cut_after_two_interruptions_leaves_the_last_completed_commit stdout ----
+
+thread 'a_power_cut_after_two_interruptions_leaves_the_last_completed_commit' (2573774) panicked at crates/nanocrick-core/tests/power_cut.rs:253:5:
+{Kill: 39292, Error: 46462}: {
+    Kill: "Kill at rename (operation 11), then Kill at rename (operation 13), power cut after operation 15 of the next run keeping Nothing: epoch 0 restored, last completed 3, last attempted 3",
+    Error: "Error at sync_dir (operation 12, halfway false), then Kill at rename (operation 13), power cut after operation 15 of the next run keeping Nothing: epoch 0 restored, last completed 3, last attempted 3",
+}
+
+
+failures:
+    a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store
+    a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit
+    a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit
+    a_power_cut_after_two_interruptions_leaves_the_last_completed_commit
+
+test result: FAILED. 5 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.67s
+
+error: test failed, to rerun pass `-p nanocrick-core --test power_cut`
+     Running tests/storage.rs (target/debug/build/nanocrick-core/445eec973e19a53c/out/storage-445eec973e19a53c)
+
+running 9 tests
+test a_store_without_a_storage_argument_uses_fs_storage ... ok
+test fs_storage_issues_the_system_call_named_for_each_operation ... ok
+test the_store_performs_every_file_operation_through_its_storage ... ok
+test a_pipeline_without_a_storage_uses_fs_storage ... ok
+test a_pipeline_storage_carries_every_savepoint_operation_of_the_run ... ok
+test restore_and_commit_issue_the_same_operations_through_every_storage ... FAILED
+test a_store_reused_after_a_failed_commit_replaces_the_target ... ok
+test a_failed_commit_operation_ends_the_commit_with_nc_e_io ... ok
+test a_failed_restore_operation_is_an_io_error ... ok
+
+failures:
+
+---- restore_and_commit_issue_the_same_operations_through_every_storage stdout ----
+
+thread 'restore_and_commit_issue_the_same_operations_through_every_storage' (2573794) panicked at crates/nanocrick-core/tests/storage.rs:153:5:
+assertion `left == right` failed
+  left: ["exists", "open", "set_len", "write_at", "write_at", "write_at", "sync_data", "rename"]
+ right: ["exists", "open", "set_len", "write_at", "write_at", "write_at", "sync_data", "rename", "sync_dir"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    restore_and_commit_issue_the_same_operations_through_every_storage
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+error: test failed, to rerun pass `-p nanocrick-core --test storage`
+error: 2 targets failed:
+    `-p nanocrick-core --test power_cut`
+    `-p nanocrick-core --test storage`
+=== PLANT E2
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/commit.rs (target/debug/build/nanocrick-core/9135e835adb67fe7/out/commit-9135e835adb67fe7)
+
+running 7 tests
+test end_of_stream_without_checkpoint_commits_nothing ... ok
+test creation_commit_goes_through_tmp_and_rename ... ok
+test target_alternates_away_from_the_latest_valid_epoch ... ok
+test in_place_commit_writes_only_dirty_pages_and_their_trailer_pages ... ok
+test a_full_rewrite_of_a_target_this_process_committed_is_in_place ... ok
+test a_damaged_target_is_replaced_by_a_whole_image_of_the_exact_size ... ok
+test the_first_commit_after_a_restore_replaces_the_other_file ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/commit_form.rs (target/debug/build/nanocrick-core/549be68df361a363/out/commit_form-549be68df361a363)
+
+running 2 tests
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... ok
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... FAILED
+
+failures:
+
+---- a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place stdout ----
+
+thread 'a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place' (2573837) panicked at crates/nanocrick-core/tests/commit_form.rs:153:5:
+40 breaches:
+commit 3 failed at operation 0, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 0, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 1, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 2, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 3, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 4, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 5, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 6, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 7, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+error: test failed, to rerun pass `-p nanocrick-core --test commit_form`
+     Running tests/migration.rs (target/debug/build/nanocrick-core/bcf0362e0906a1e5/out/migration-bcf0362e0906a1e5)
+
+running 3 tests
+test migration_accepts_only_reachable_intact_old_layouts ... ok
+test current_layout_restore_is_unchanged_by_a_registry ... ok
+test old_layout_savepoint_restores_through_the_migration_step ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/power_cut.rs (target/debug/build/nanocrick-core/731eed28def60d28/out/power_cut-731eed28def60d28)
+
+running 9 tests
+test a_later_directory_sync_covers_a_failed_one ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... ok
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... ok
+test the_power_cut_test_reports_each_defective_store ... ok
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.84s
+
+     Running tests/storage.rs (target/debug/build/nanocrick-core/445eec973e19a53c/out/storage-445eec973e19a53c)
+
+running 9 tests
+test fs_storage_issues_the_system_call_named_for_each_operation ... ok
+test a_store_without_a_storage_argument_uses_fs_storage ... ok
+test a_pipeline_without_a_storage_uses_fs_storage ... ok
+test the_store_performs_every_file_operation_through_its_storage ... ok
+test a_pipeline_storage_carries_every_savepoint_operation_of_the_run ... ok
+test restore_and_commit_issue_the_same_operations_through_every_storage ... ok
+test a_store_reused_after_a_failed_commit_replaces_the_target ... FAILED
+test a_failed_commit_operation_ends_the_commit_with_nc_e_io ... ok
+test a_failed_restore_operation_is_an_io_error ... ok
+
+failures:
+
+---- a_store_reused_after_a_failed_commit_replaces_the_target stdout ----
+
+thread 'a_store_reused_after_a_failed_commit_replaces_the_target' (2573897) panicked at crates/nanocrick-core/tests/storage.rs:358:13:
+assertion `left == right` failed: in-place commit, failed at 0: every page is rewritten
+  left: 3
+ right: 47
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_store_reused_after_a_failed_commit_replaces_the_target
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+error: test failed, to rerun pass `-p nanocrick-core --test storage`
+error: 2 targets failed:
+    `-p nanocrick-core --test commit_form`
+    `-p nanocrick-core --test storage`
+=== PLANT E3
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/commit.rs (target/debug/build/nanocrick-core/9135e835adb67fe7/out/commit-9135e835adb67fe7)
+
+running 7 tests
+test end_of_stream_without_checkpoint_commits_nothing ... ok
+test creation_commit_goes_through_tmp_and_rename ... ok
+test target_alternates_away_from_the_latest_valid_epoch ... ok
+test in_place_commit_writes_only_dirty_pages_and_their_trailer_pages ... ok
+test a_damaged_target_is_replaced_by_a_whole_image_of_the_exact_size ... ok
+test a_full_rewrite_of_a_target_this_process_committed_is_in_place ... ok
+test the_first_commit_after_a_restore_replaces_the_other_file ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/commit_form.rs (target/debug/build/nanocrick-core/549be68df361a363/out/commit_form-549be68df361a363)
+
+running 2 tests
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... ok
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... FAILED
+
+failures:
+
+---- a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place stdout ----
+
+thread 'a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place' (2573943) panicked at crates/nanocrick-core/tests/commit_form.rs:153:5:
+1 breaches:
+a migrating restore: [Creation, InPlace, InPlace, InPlace], required [Creation, Creation, InPlace, InPlace]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+error: test failed, to rerun pass `-p nanocrick-core --test commit_form`
+     Running tests/migration.rs (target/debug/build/nanocrick-core/bcf0362e0906a1e5/out/migration-bcf0362e0906a1e5)
+
+running 3 tests
+test current_layout_restore_is_unchanged_by_a_registry ... ok
+test old_layout_savepoint_restores_through_the_migration_step ... FAILED
+test migration_accepts_only_reachable_intact_old_layouts ... ok
+
+failures:
+
+---- old_layout_savepoint_restores_through_the_migration_step stdout ----
+
+thread 'old_layout_savepoint_restores_through_the_migration_step' (2573947) panicked at crates/nanocrick-core/tests/migration.rs:85:9:
+epoch 3 writes a whole new image: CommitStats { target: A, created: false, slot_pages_written: 47, trailer_pages_written: 1 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    old_layout_savepoint_restores_through_the_migration_step
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p nanocrick-core --test migration`
+     Running tests/power_cut.rs (target/debug/build/nanocrick-core/731eed28def60d28/out/power_cut-731eed28def60d28)
+
+running 9 tests
+test a_later_directory_sync_covers_a_failed_one ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... ok
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... ok
+test the_power_cut_test_reports_each_defective_store ... ok
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.30s
+
+     Running tests/storage.rs (target/debug/build/nanocrick-core/445eec973e19a53c/out/storage-445eec973e19a53c)
+
+running 9 tests
+test fs_storage_issues_the_system_call_named_for_each_operation ... ok
+test a_store_without_a_storage_argument_uses_fs_storage ... ok
+test a_pipeline_without_a_storage_uses_fs_storage ... ok
+test the_store_performs_every_file_operation_through_its_storage ... ok
+test a_pipeline_storage_carries_every_savepoint_operation_of_the_run ... ok
+test restore_and_commit_issue_the_same_operations_through_every_storage ... ok
+test a_failed_commit_operation_ends_the_commit_with_nc_e_io ... ok
+test a_store_reused_after_a_failed_commit_replaces_the_target ... ok
+test a_failed_restore_operation_is_an_io_error ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+error: 2 targets failed:
+    `-p nanocrick-core --test commit_form`
+    `-p nanocrick-core --test migration`
+=== PLANT E4
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/commit.rs (target/debug/build/nanocrick-core/9135e835adb67fe7/out/commit-9135e835adb67fe7)
+
+running 7 tests
+test end_of_stream_without_checkpoint_commits_nothing ... ok
+test creation_commit_goes_through_tmp_and_rename ... ok
+test target_alternates_away_from_the_latest_valid_epoch ... ok
+test in_place_commit_writes_only_dirty_pages_and_their_trailer_pages ... ok
+test the_first_commit_after_a_restore_replaces_the_other_file ... ok
+test a_damaged_target_is_replaced_by_a_whole_image_of_the_exact_size ... ok
+test a_full_rewrite_of_a_target_this_process_committed_is_in_place ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/commit_form.rs (target/debug/build/nanocrick-core/549be68df361a363/out/commit_form-549be68df361a363)
+
+running 2 tests
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... FAILED
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... FAILED
+
+failures:
+
+---- a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place stdout ----
+
+thread 'a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place' (2574009) panicked at crates/nanocrick-core/tests/commit_form.rs:73:9:
+epoch 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were stdout ----
+
+thread 'a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were' (2574008) panicked at crates/nanocrick-core/tests/commit_form.rs:167:13:
+0 epochs restored, operation 6 failed: ["exists", "open", "set_len", "write_at", "write_at", "write_at", "rename"]
+
+
+failures:
+    a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were
+    a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p nanocrick-core --test commit_form`
+     Running tests/migration.rs (target/debug/build/nanocrick-core/bcf0362e0906a1e5/out/migration-bcf0362e0906a1e5)
+
+running 3 tests
+test current_layout_restore_is_unchanged_by_a_registry ... ok
+test migration_accepts_only_reachable_intact_old_layouts ... ok
+test old_layout_savepoint_restores_through_the_migration_step ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/power_cut.rs (target/debug/build/nanocrick-core/731eed28def60d28/out/power_cut-731eed28def60d28)
+
+running 9 tests
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test a_later_directory_sync_covers_a_failed_one ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test the_power_cut_test_reports_each_defective_store ... FAILED
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... FAILED
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... FAILED
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... FAILED
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... FAILED
+
+failures:
+
+---- the_power_cut_test_reports_each_defective_store stdout ----
+
+thread 'the_power_cut_test_reports_each_defective_store' (2574023) panicked at crates/nanocrick-core/tests/power_cut.rs:200:9:
+commit 1: ["exists", "open", "set_len", "write_at", "write_at", "header", "rename", "sync_dir", "sync_data"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit stdout ----
+
+thread 'a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit' (2574018) panicked at crates/nanocrick-core/tests/power_cut.rs:200:9:
+commit 1: ["exists", "open", "set_len", "write_at", "write_at", "header", "rename", "sync_dir", "sync_data"]
+
+---- a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit stdout ----
+
+thread 'a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit' (2574017) panicked at crates/nanocrick-core/tests/power_cut.rs:200:9:
+commit 1: ["exists", "open", "set_len", "write_at", "write_at", "header", "rename", "sync_dir", "sync_data"]
+
+---- a_power_cut_after_two_interruptions_leaves_the_last_completed_commit stdout ----
+
+thread 'a_power_cut_after_two_interruptions_leaves_the_last_completed_commit' (2574019) panicked at crates/nanocrick-core/tests/power_cut.rs:200:9:
+commit 1: ["exists", "open", "set_len", "write_at", "write_at", "header", "rename", "sync_dir", "sync_data"]
+
+---- a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store stdout ----
+
+thread 'a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store' (2574016) panicked at crates/nanocrick-core/tests/power_cut.rs:200:9:
+commit 1: ["exists", "open", "set_len", "write_at", "write_at", "header", "rename", "sync_dir", "sync_data"]
+
+
+failures:
+    a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store
+    a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit
+    a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit
+    a_power_cut_after_two_interruptions_leaves_the_last_completed_commit
+    the_power_cut_test_reports_each_defective_store
+
+test result: FAILED. 4 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p nanocrick-core --test power_cut`
+     Running tests/storage.rs (target/debug/build/nanocrick-core/445eec973e19a53c/out/storage-445eec973e19a53c)
+
+running 9 tests
+test a_failed_commit_operation_ends_the_commit_with_nc_e_io ... FAILED
+test the_store_performs_every_file_operation_through_its_storage ... FAILED
+test a_failed_restore_operation_is_an_io_error ... FAILED
+test a_store_reused_after_a_failed_commit_replaces_the_target ... FAILED
+test a_pipeline_storage_carries_every_savepoint_operation_of_the_run ... FAILED
+test fs_storage_issues_the_system_call_named_for_each_operation ... ok
+test a_store_without_a_storage_argument_uses_fs_storage ... ok
+test a_pipeline_without_a_storage_uses_fs_storage ... FAILED
+test restore_and_commit_issue_the_same_operations_through_every_storage ... FAILED
+
+failures:
+
+---- a_failed_commit_operation_ends_the_commit_with_nc_e_io stdout ----
+
+thread 'a_failed_commit_operation_ends_the_commit_with_nc_e_io' (2574025) panicked at crates/nanocrick-core/tests/storage.rs:307:39:
+called `Result::unwrap()` on an `Err` value: NcError { code: "NC-E-IO", exit_code: 74, detail: "/tmp/claude-1000/s/932045526554/scratchpad/x/target/tmp/nc-core-storage-445eec973e19a53c/5-commit-fail/sp.a: entity not found", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_store_performs_every_file_operation_through_its_storage stdout ----
+
+thread 'the_store_performs_every_file_operation_through_its_storage' (2574033) panicked at crates/nanocrick-core/tests/storage.rs:50:39:
+called `Result::unwrap()` on an `Err` value: NcError { code: "NC-E-IO", exit_code: 74, detail: "/tmp/claude-1000/s/932045526554/scratchpad/x/target/tmp/nc-core-storage-445eec973e19a53c/7-seam-mem/sp.a: entity not found", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+---- a_failed_restore_operation_is_an_io_error stdout ----
+
+thread 'a_failed_restore_operation_is_an_io_error' (2574026) panicked at crates/nanocrick-core/tests/storage.rs:288:43:
+called `Result::unwrap()` on an `Err` value: NcError { code: "NC-E-IO", exit_code: 74, detail: "/tmp/claude-1000/s/932045526554/scratchpad/x/target/tmp/nc-core-storage-445eec973e19a53c/0-restore-fail/sp.a: entity not found", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+---- a_store_reused_after_a_failed_commit_replaces_the_target stdout ----
+
+thread 'a_store_reused_after_a_failed_commit_replaces_the_target' (2574029) panicked at crates/nanocrick-core/tests/storage.rs:345:43:
+called `Result::unwrap()` on an `Err` value: NcError { code: "NC-E-IO", exit_code: 74, detail: "/tmp/claude-1000/s/932045526554/scratchpad/x/target/tmp/nc-core-storage-445eec973e19a53c/1-commit-retry/sp.a: entity not found", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+---- a_pipeline_storage_carries_every_savepoint_operation_of_the_run stdout ----
+
+thread 'a_pipeline_storage_carries_every_savepoint_operation_of_the_run' (2574027) panicked at crates/nanocrick-core/tests/storage.rs:465:86:
+called `Result::unwrap()` on an `Err` value: NcError { code: "NC-E-IO", exit_code: 74, detail: "/tmp/claude-1000/s/932045526554/scratchpad/x/target/tmp/nc-core-storage-445eec973e19a53c/6-pipeline-storage/sp.a: entity not found", op_index: None, sequence_id: None, violation: None, report: Some(RunReport { records_in: 2, records_out: 1, records_dlq: 0, records_dropped: 0, records_control: 1, epochs_committed: 0, last_epoch: 0, stop: Error }), after_restore: true }
+
+---- a_pipeline_without_a_storage_uses_fs_storage stdout ----
+
+thread 'a_pipeline_without_a_storage_uses_fs_storage' (2574028) panicked at crates/nanocrick-core/tests/storage.rs:497:64:
+called `Result::unwrap()` on an `Err` value: NcError { code: "NC-E-IO", exit_code: 74, detail: "/tmp/claude-1000/s/932045526554/scratchpad/x/target/tmp/nc-core-storage-445eec973e19a53c/11-pipeline-mem/sp.a: entity not found", op_index: None, sequence_id: None, violation: None, report: Some(RunReport { records_in: 2, records_out: 1, records_dlq: 0, records_dropped: 0, records_control: 1, epochs_committed: 0, last_epoch: 0, stop: Error }), after_restore: true }
+
+---- restore_and_commit_issue_the_same_operations_through_every_storage stdout ----
+
+thread 'restore_and_commit_issue_the_same_operations_through_every_storage' (2574032) panicked at crates/nanocrick-core/tests/storage.rs:50:39:
+called `Result::unwrap()` on an `Err` value: NcError { code: "NC-E-IO", exit_code: 74, detail: "/tmp/claude-1000/s/932045526554/scratchpad/x/target/tmp/nc-core-storage-445eec973e19a53c/8-seam-same/sp.a: entity not found", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+
+failures:
+    a_failed_commit_operation_ends_the_commit_with_nc_e_io
+    a_failed_restore_operation_is_an_io_error
+    a_pipeline_storage_carries_every_savepoint_operation_of_the_run
+    a_pipeline_without_a_storage_uses_fs_storage
+    a_store_reused_after_a_failed_commit_replaces_the_target
+    restore_and_commit_issue_the_same_operations_through_every_storage
+    the_store_performs_every_file_operation_through_its_storage
+
+test result: FAILED. 2 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p nanocrick-core --test storage`
+error: 3 targets failed:
+    `-p nanocrick-core --test commit_form`
+    `-p nanocrick-core --test power_cut`
+    `-p nanocrick-core --test storage`
+=== PLANT E5
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/commit.rs (target/debug/build/nanocrick-core/9135e835adb67fe7/out/commit-9135e835adb67fe7)
+
+running 7 tests
+test end_of_stream_without_checkpoint_commits_nothing ... ok
+test creation_commit_goes_through_tmp_and_rename ... ok
+test target_alternates_away_from_the_latest_valid_epoch ... ok
+test in_place_commit_writes_only_dirty_pages_and_their_trailer_pages ... ok
+test a_damaged_target_is_replaced_by_a_whole_image_of_the_exact_size ... ok
+test a_full_rewrite_of_a_target_this_process_committed_is_in_place ... ok
+test the_first_commit_after_a_restore_replaces_the_other_file ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/commit_form.rs (target/debug/build/nanocrick-core/549be68df361a363/out/commit_form-549be68df361a363)
+
+running 2 tests
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... ok
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... FAILED
+
+failures:
+
+---- a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place stdout ----
+
+thread 'a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place' (2574064) panicked at crates/nanocrick-core/tests/commit_form.rs:153:5:
+85 breaches:
+commit 3 failed at operation 0, restored false: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 0, restored false: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 1, restored false: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 2, restored false: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 3, restored false: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 4, restored false: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 5, restored false: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 6, restored false: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 7, restored false: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 0, restored true: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 1, restored true: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 2, restored true: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 3, restored true: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 4, restored true: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 5, restored true: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 6, restored true: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 7, restored true: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: [InPlace, Creation, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 8, restored true: epoch 3: open on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.b after Some(("sp.a", false))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+error: test failed, to rerun pass `-p nanocrick-core --test commit_form`
+     Running tests/migration.rs (target/debug/build/nanocrick-core/bcf0362e0906a1e5/out/migration-bcf0362e0906a1e5)
+
+running 3 tests
+test current_layout_restore_is_unchanged_by_a_registry ... ok
+test migration_accepts_only_reachable_intact_old_layouts ... ok
+test old_layout_savepoint_restores_through_the_migration_step ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/power_cut.rs (target/debug/build/nanocrick-core/731eed28def60d28/out/power_cut-731eed28def60d28)
+
+running 9 tests
+test a_later_directory_sync_covers_a_failed_one ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... FAILED
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... ok
+test the_power_cut_test_reports_each_defective_store ... ok
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... ok
+
+failures:
+
+---- a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store stdout ----
+
+thread 'a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store' (2574071) panicked at crates/nanocrick-core/tests/power_cut.rs:296:5:
+{Error: 219}: {
+    Error: "commit 5, error at exists, halfway false, power cut after operation 3 of the next run keeping Everything: epoch 3 restored, last completed 4, last attempted 5",
+}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.17s
+
+error: test failed, to rerun pass `-p nanocrick-core --test power_cut`
+     Running tests/storage.rs (target/debug/build/nanocrick-core/445eec973e19a53c/out/storage-445eec973e19a53c)
+
+running 9 tests
+test a_store_reused_after_a_failed_commit_replaces_the_target ... FAILED
+test the_store_performs_every_file_operation_through_its_storage ... ok
+test a_store_without_a_storage_argument_uses_fs_storage ... ok
+test fs_storage_issues_the_system_call_named_for_each_operation ... ok
+test a_pipeline_without_a_storage_uses_fs_storage ... ok
+test a_pipeline_storage_carries_every_savepoint_operation_of_the_run ... ok
+test restore_and_commit_issue_the_same_operations_through_every_storage ... ok
+test a_failed_commit_operation_ends_the_commit_with_nc_e_io ... ok
+test a_failed_restore_operation_is_an_io_error ... ok
+
+failures:
+
+---- a_store_reused_after_a_failed_commit_replaces_the_target stdout ----
+
+thread 'a_store_reused_after_a_failed_commit_replaces_the_target' (2574084) panicked at crates/nanocrick-core/tests/storage.rs:360:49:
+no entry found for key
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_store_reused_after_a_failed_commit_replaces_the_target
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+error: test failed, to rerun pass `-p nanocrick-core --test storage`
+error: 3 targets failed:
+    `-p nanocrick-core --test commit_form`
+    `-p nanocrick-core --test power_cut`
+    `-p nanocrick-core --test storage`
+=== PLANT E6
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/commit.rs (target/debug/build/nanocrick-core/9135e835adb67fe7/out/commit-9135e835adb67fe7)
+
+running 7 tests
+test end_of_stream_without_checkpoint_commits_nothing ... ok
+test creation_commit_goes_through_tmp_and_rename ... ok
+test target_alternates_away_from_the_latest_valid_epoch ... ok
+test in_place_commit_writes_only_dirty_pages_and_their_trailer_pages ... ok
+test a_full_rewrite_of_a_target_this_process_committed_is_in_place ... ok
+test a_damaged_target_is_replaced_by_a_whole_image_of_the_exact_size ... ok
+test the_first_commit_after_a_restore_replaces_the_other_file ... FAILED
+
+failures:
+
+---- the_first_commit_after_a_restore_replaces_the_other_file stdout ----
+
+thread 'the_first_commit_after_a_restore_replaces_the_other_file' (2574126) panicked at crates/nanocrick-core/tests/commit.rs:171:5:
+CommitStats { target: A, created: false, slot_pages_written: 47, trailer_pages_written: 1 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_first_commit_after_a_restore_replaces_the_other_file
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p nanocrick-core --test commit`
+     Running tests/commit_form.rs (target/debug/build/nanocrick-core/549be68df361a363/out/commit_form-549be68df361a363)
+
+running 2 tests
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... FAILED
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... FAILED
+
+failures:
+
+---- a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were stdout ----
+
+thread 'a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were' (2574130) panicked at crates/nanocrick-core/tests/commit_form.rs:167:13:
+2 epochs restored, operation 2 failed: ["exists", "open", "write_at"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place stdout ----
+
+thread 'a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place' (2574131) panicked at crates/nanocrick-core/tests/commit_form.rs:153:5:
+39 breaches:
+restored from B.b: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+restored from B.b: epoch 3: open on sp.a after None
+restored from B.b: epoch 3: write_at on sp.a after None
+restored from B.b: epoch 3: write_at on sp.a after None
+restored from B.b: epoch 3: write_at on sp.a after None
+restored from B.b: epoch 3: write_at on sp.a after None
+restored from B.a: [InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace]
+restored from B.a: epoch 4: open on sp.b after None
+restored from B.a: epoch 4: write_at on sp.b after None
+restored from B.a: epoch 4: write_at on sp.b after None
+restored from B.a: epoch 4: write_at on sp.b after None
+restored from B.a: epoch 4: write_at on sp.b after None
+commit 3 failed at operation 1, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 2, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 2, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 3, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 3, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 3, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 4, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 5, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 6, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after None
+
+
+failures:
+    a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were
+    a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+
+error: test failed, to rerun pass `-p nanocrick-core --test commit_form`
+     Running tests/migration.rs (target/debug/build/nanocrick-core/bcf0362e0906a1e5/out/migration-bcf0362e0906a1e5)
+
+running 3 tests
+test current_layout_restore_is_unchanged_by_a_registry ... ok
+test migration_accepts_only_reachable_intact_old_layouts ... ok
+test old_layout_savepoint_restores_through_the_migration_step ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/power_cut.rs (target/debug/build/nanocrick-core/731eed28def60d28/out/power_cut-731eed28def60d28)
+
+running 9 tests
+test a_later_directory_sync_covers_a_failed_one ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... ok
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... FAILED
+test the_power_cut_test_reports_each_defective_store ... FAILED
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... FAILED
+
+failures:
+
+---- a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit stdout ----
+
+thread 'a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit' (2574140) panicked at crates/nanocrick-core/tests/power_cut.rs:228:5:
+{Kill: 102, Error: 222}: {
+    Kill: "commit 2, Kill at rename (operation 20), power cut after operation 10 of the next run keeping PagesOnly: no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 1)",
+    Error: "commit 2, Error at sync_dir (operation 21, halfway false), power cut after operation 10 of the next run keeping PagesOnly: no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 1)",
+}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_power_cut_test_reports_each_defective_store stdout ----
+
+thread 'the_power_cut_test_reports_each_defective_store' (2574145) panicked at crates/nanocrick-core/tests/power_cut.rs:309:13:
+assertion `left == right` failed: SyncThenInPlace after Kill: {Kill: 102, Error: 222} {
+    Kill: "commit 2, Kill at rename (operation 20), power cut after operation 10 of the next run keeping PagesOnly: no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 1)",
+    Error: "commit 2, Error at sync_dir (operation 21, halfway false), power cut after operation 10 of the next run keeping PagesOnly: no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 1)",
+}
+  left: true
+ right: false
+
+---- a_power_cut_after_two_interruptions_leaves_the_last_completed_commit stdout ----
+
+thread 'a_power_cut_after_two_interruptions_leaves_the_last_completed_commit' (2574141) panicked at crates/nanocrick-core/tests/power_cut.rs:253:5:
+{Kill: 8124, Error: 15308}: {
+    Kill: "Kill at rename (operation 11), then Kill at rename (operation 13), power cut after operation 14 of the next run keeping Seeded(1): no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 0)",
+    Error: "Error at sync_dir (operation 12, halfway false), then Kill at rename (operation 13), power cut after operation 14 of the next run keeping Seeded(1): no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 0)",
+}
+
+
+failures:
+    a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit
+    a_power_cut_after_two_interruptions_leaves_the_last_completed_commit
+    the_power_cut_test_reports_each_defective_store
+
+test result: FAILED. 6 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.06s
+
+error: test failed, to rerun pass `-p nanocrick-core --test power_cut`
+     Running tests/storage.rs (target/debug/build/nanocrick-core/445eec973e19a53c/out/storage-445eec973e19a53c)
+
+running 9 tests
+test a_store_without_a_storage_argument_uses_fs_storage ... ok
+test fs_storage_issues_the_system_call_named_for_each_operation ... ok
+test the_store_performs_every_file_operation_through_its_storage ... ok
+test a_pipeline_without_a_storage_uses_fs_storage ... ok
+test a_pipeline_storage_carries_every_savepoint_operation_of_the_run ... ok
+test restore_and_commit_issue_the_same_operations_through_every_storage ... FAILED
+test a_failed_commit_operation_ends_the_commit_with_nc_e_io ... ok
+test a_store_reused_after_a_failed_commit_replaces_the_target ... ok
+test a_failed_restore_operation_is_an_io_error ... ok
+
+failures:
+
+---- restore_and_commit_issue_the_same_operations_through_every_storage stdout ----
+
+thread 'restore_and_commit_issue_the_same_operations_through_every_storage' (2574161) panicked at crates/nanocrick-core/tests/storage.rs:153:5:
+assertion `left == right` failed
+  left: ["exists", "open", "write_at", "write_at", "start_writeback", "write_at", "sync_data", "write_at", "sync_data"]
+ right: ["exists", "open", "set_len", "write_at", "write_at", "write_at", "sync_data", "rename", "sync_dir"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    restore_and_commit_issue_the_same_operations_through_every_storage
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+error: test failed, to rerun pass `-p nanocrick-core --test storage`
+error: 4 targets failed:
+    `-p nanocrick-core --test commit`
+    `-p nanocrick-core --test commit_form`
+    `-p nanocrick-core --test power_cut`
+    `-p nanocrick-core --test storage`
+=== PLANT none
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/proof-sim.rs (target/debug/build/nc-gym-card/70e3c327bbc2960a/out/proof_sim-70e3c327bbc2960a)
+
+running 7 tests
+test a_restart_positioned_one_record_off_the_survivor_or_never_positioned_fails ... ok
+test the_offsets_of_the_survivors_are_the_records_after_the_checkpoints ... ok
+test the_survivor_of_a_crash_after_each_operation_is_the_last_epoch_the_log_shows_installed ... ok
+test the_survivor_of_a_torn_header_follows_from_the_bytes_of_the_old_and_the_new_one ... ok
+test the_survivor_of_a_case_is_predicted_from_the_recorded_headers_and_not_read_from_the_disk ... ok
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... ok
+test power::the_survivor_of_a_case_is_held_to_the_calls_of_the_uncut_run ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 115 filtered out; finished in 0.84s
+
+=== PLANT P1
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/proof-sim.rs (target/debug/build/nc-gym-card/70e3c327bbc2960a/out/proof_sim-70e3c327bbc2960a)
+
+running 7 tests
+test a_restart_positioned_one_record_off_the_survivor_or_never_positioned_fails ... ok
+test the_offsets_of_the_survivors_are_the_records_after_the_checkpoints ... ok
+test the_survivor_of_a_torn_header_follows_from_the_bytes_of_the_old_and_the_new_one ... ok
+test the_survivor_of_a_crash_after_each_operation_is_the_last_epoch_the_log_shows_installed ... FAILED
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... FAILED
+test the_survivor_of_a_case_is_predicted_from_the_recorded_headers_and_not_read_from_the_disk ... ok
+test power::the_survivor_of_a_case_is_held_to_the_calls_of_the_uncut_run ... ok
+
+failures:
+
+---- the_survivor_of_a_crash_after_each_operation_is_the_last_epoch_the_log_shows_installed stdout ----
+
+thread 'the_survivor_of_a_crash_after_each_operation_is_the_last_epoch_the_log_shows_installed' (2574305) panicked at gym/card-year/tests/proof-sim.rs:259:9:
+assertion `left == right` failed: after operation 37: Some(OpEntry { index: 37, method: SyncData, path: "/sim/sp.b", offset: 0, length: 0 })
+  left: 4
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at stdout ----
+
+thread 'the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at' (2574303) panicked at gym/card-year/tests/proof-sim.rs:307:13:
+assertion `left == right` failed: from epoch 1, after operation 30: OpEntry { index: 30, method: SyncData, path: "/sim/sp.b", offset: 0, length: 0 }
+  left: 4
+ right: 3
+
+
+failures:
+    the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at
+    the_survivor_of_a_crash_after_each_operation_is_the_last_epoch_the_log_shows_installed
+
+test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 115 filtered out; finished in 0.85s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-sim`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-sim`
+=== PLANT P2
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/proof-sim.rs (target/debug/build/nc-gym-card/70e3c327bbc2960a/out/proof_sim-70e3c327bbc2960a)
+
+running 7 tests
+test a_restart_positioned_one_record_off_the_survivor_or_never_positioned_fails ... ok
+test the_offsets_of_the_survivors_are_the_records_after_the_checkpoints ... ok
+test the_survivor_of_a_crash_after_each_operation_is_the_last_epoch_the_log_shows_installed ... ok
+test the_survivor_of_a_torn_header_follows_from_the_bytes_of_the_old_and_the_new_one ... ok
+test the_survivor_of_a_case_is_predicted_from_the_recorded_headers_and_not_read_from_the_disk ... ok
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... FAILED
+test power::the_survivor_of_a_case_is_held_to_the_calls_of_the_uncut_run ... ok
+
+failures:
+
+---- the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at stdout ----
+
+thread 'the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at' (2574405) panicked at gym/card-year/tests/proof-sim.rs:307:13:
+assertion `left == right` failed: from epoch 5, after operation 15: OpEntry { index: 15, method: Rename("/sim/sp.b"), path: "/sim/sp.b.tmp", offset: 0, length: 0 }
+  left: 5
+ right: 6
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 115 filtered out; finished in 0.87s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-sim`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-sim`
+=== PLANT P3
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/proof-sim.rs (target/debug/build/nc-gym-card/70e3c327bbc2960a/out/proof_sim-70e3c327bbc2960a)
+
+running 7 tests
+test a_restart_positioned_one_record_off_the_survivor_or_never_positioned_fails ... ok
+test the_offsets_of_the_survivors_are_the_records_after_the_checkpoints ... ok
+test the_survivor_of_a_crash_after_each_operation_is_the_last_epoch_the_log_shows_installed ... ok
+test the_survivor_of_a_torn_header_follows_from_the_bytes_of_the_old_and_the_new_one ... ok
+test the_survivor_of_a_case_is_predicted_from_the_recorded_headers_and_not_read_from_the_disk ... ok
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... FAILED
+test power::the_survivor_of_a_case_is_held_to_the_calls_of_the_uncut_run ... ok
+
+failures:
+
+---- the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at stdout ----
+
+thread 'the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at' (2574511) panicked at gym/card-year/tests/proof-sim.rs:307:13:
+assertion `left == right` failed: from epoch 5, after operation 8: OpEntry { index: 8, method: Exists, path: "/sim/sp.b", offset: 0, length: 0 }
+  left: 4
+ right: 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 115 filtered out; finished in 0.87s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-sim`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-sim`
+=== PLANT P4
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/proof-sim.rs (target/debug/build/nc-gym-card/70e3c327bbc2960a/out/proof_sim-70e3c327bbc2960a)
+
+running 7 tests
+test a_restart_positioned_one_record_off_the_survivor_or_never_positioned_fails ... ok
+test the_offsets_of_the_survivors_are_the_records_after_the_checkpoints ... ok
+test the_survivor_of_a_crash_after_each_operation_is_the_last_epoch_the_log_shows_installed ... ok
+test the_survivor_of_a_torn_header_follows_from_the_bytes_of_the_old_and_the_new_one ... ok
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... FAILED
+test the_survivor_of_a_case_is_predicted_from_the_recorded_headers_and_not_read_from_the_disk ... ok
+test power::the_survivor_of_a_case_is_held_to_the_calls_of_the_uncut_run ... ok
+
+failures:
+
+---- the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at stdout ----
+
+thread 'the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at' (2574617) panicked at gym/card-year/tests/proof-sim.rs:333:13:
+assertion `left == right` failed: from epoch 1, epoch 3
+  left: (3, 3)
+ right: (2, 3)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 115 filtered out; finished in 0.83s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-sim`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-sim`
+=== PLANT P5
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/proof-sim.rs (target/debug/build/nc-gym-card/70e3c327bbc2960a/out/proof_sim-70e3c327bbc2960a)
+
+running 7 tests
+test a_restart_positioned_one_record_off_the_survivor_or_never_positioned_fails ... ok
+test the_offsets_of_the_survivors_are_the_records_after_the_checkpoints ... ok
+test the_survivor_of_a_crash_after_each_operation_is_the_last_epoch_the_log_shows_installed ... ok
+test the_survivor_of_a_torn_header_follows_from_the_bytes_of_the_old_and_the_new_one ... ok
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... FAILED
+test the_survivor_of_a_case_is_predicted_from_the_recorded_headers_and_not_read_from_the_disk ... FAILED
+test power::the_survivor_of_a_case_is_held_to_the_calls_of_the_uncut_run ... ok
+
+failures:
+
+---- the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at stdout ----
+
+thread 'the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at' (2574719) panicked at gym/card-year/tests/proof-sim.rs:333:13:
+assertion `left == right` failed: from epoch 1, epoch 3
+  left: (2, 2)
+ right: (2, 3)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_survivor_of_a_case_is_predicted_from_the_recorded_headers_and_not_read_from_the_disk stdout ----
+
+thread 'the_survivor_of_a_case_is_predicted_from_the_recorded_headers_and_not_read_from_the_disk' (2574720) panicked at gym/card-year/tests/proof-sim.rs:1335:5:
+assertion `left == right` failed
+  left: []
+ right: ["resume-offset"]
+
+
+failures:
+    the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at
+    the_survivor_of_a_case_is_predicted_from_the_recorded_headers_and_not_read_from_the_disk
+
+test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 115 filtered out; finished in 0.83s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-sim`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-sim`
+=== PLANT P6
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/proof-sim.rs (target/debug/build/nc-gym-card/70e3c327bbc2960a/out/proof_sim-70e3c327bbc2960a)
+
+running 7 tests
+test a_restart_positioned_one_record_off_the_survivor_or_never_positioned_fails ... ok
+test the_offsets_of_the_survivors_are_the_records_after_the_checkpoints ... ok
+test the_survivor_of_a_crash_after_each_operation_is_the_last_epoch_the_log_shows_installed ... ok
+test the_survivor_of_a_torn_header_follows_from_the_bytes_of_the_old_and_the_new_one ... ok
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... FAILED
+test the_survivor_of_a_case_is_predicted_from_the_recorded_headers_and_not_read_from_the_disk ... ok
+test power::the_survivor_of_a_case_is_held_to_the_calls_of_the_uncut_run ... ok
+
+failures:
+
+---- the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at stdout ----
+
+thread 'the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at' (2574821) panicked at gym/card-year/tests/proof-sim.rs:302:154:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 1, code: None, message: "the evidence names \"start_writeback\" in the phase Commit, no call of a replacement commit" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 115 filtered out; finished in 0.85s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-sim`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-sim`
+Mon Dec 28 11:43:31 PM EST 2026
