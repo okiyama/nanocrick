@@ -1,1 +1,2 @@
 at 30ce9e8f, 2026-12-29T03:56:29-05:00; proof-core and proof-check, whole
+none: ok. 233 passed; 0 failed ok. 29 passed; 0 failed | 
