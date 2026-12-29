@@ -1,0 +1,36 @@
+# tests of B-104 before the repair, at 17de83e3 plus the tests; 2026-12-29T05:11:33-05:00
+
+running 3 tests
+test fees::a_version_3_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65 ... FAILED
+test fees::a_manifest_that_says_version_3_with_the_lines_of_version_1_or_2_alone_is_exit_65 ... FAILED
+test fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file ... FAILED
+
+failures:
+
+---- fees::a_version_3_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65 stdout ----
+
+thread 'fees::a_version_3_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65' (1326424) panicked at gym/card-year/tests/world-params.rs:786:46:
+the unchanged text is accepted: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- fees::a_manifest_that_says_version_3_with_the_lines_of_version_1_or_2_alone_is_exit_65 stdout ----
+
+thread 'fees::a_manifest_that_says_version_3_with_the_lines_of_version_1_or_2_alone_is_exit_65' (1326423) panicked at gym/card-year/tests/world-params/fees.rs:38:5:
+the lines of version 1: Manifest { generator_version: 1, params: WorldParams { rules: Unknown(UnknownRules(3)), seed: 4846245127536329042, accounts: 1000, start_date: 21184, end_date: 21214, settlement_period_s: 3600, approvals_per_account: 256, issuers: 4, merchants: 500, limit_bands: [LimitBand { weight: 40, low: 50000, high: 150000 }, LimitBand { weight: 40, low: 160000, high: 800000 }, LimitBand { weight: 20, low: 810000, high: 2500000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 28, activity_classes: [ActivityClass { weight: 60, rate: 300 }, ActivityClass { weight: 30, rate: 1200 }, ActivityClass { weight: 10, rate: 4000 }], candidates_per_day: 24, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 5, burst_size_min: 2, burst_size_max: 20, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }, statements_per_account: 1, slot_count: 259001, records: RecordCounts { total: 81955, account_open: 1000, auth_decide: 30131, auth_record: 30131, clearing: 19915, payment: 0, tick: 745, checkpoint: 32, end_of_stream: 1, other: 0 }, world: WorldCounts { requests: 30131, requests_expected_approved: 20734, requests_expected_declined: 9397, clearings: 19915, clearings_beyond_range: 819, payments: 0, payments_beyond_range: 0 }, ingress_bytes: 10490240, ingress_sha256: [213, 93, 99, 104, 124, 100, 224, 11, 191, 139, 247, 29, 193, 53, 187, 172, 176, 229, 158, 226, 185, 200, 17, 152, 226, 6, 233, 132, 74, 69, 151, 178], derivation: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file stdout ----
+
+thread 'fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file' (1326425) panicked at gym/card-year/tests/world-params/fees.rs:98:17:
+assertion `left == right` failed: run --dir {} with the lines of version 1, a run before: false: Output { status: ExitStatus(unix_wait_status(0, "exit status: 0")), stdout: "identity   4395778c7047735742c5aad679df04a33eed34b999e9a196ee391ccb7a1a448c\nstream     110 records, 3 epochs, 5 ticks\nstart      fresh\nresponses  NONE:0 APPROVED:42 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0\nstates     PENDING:0 OPEN:28 CLEARED:14 DECLINED:0\nflags      NO_APPROVAL:0 OVER_CLEARED:0\nstatements 1 cut\nbalances   69202 posted, 184523 held\nworld      recon_breaks:0 ticks_ignored:0\negress     42 records  e0b1eef9832e442545ffc77a1921d0f56c11ffb4c379a46cef9130e59a52afc6\ndlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0\nexport     epoch 3, 12288 bytes  78760280f93eaae9f84c751e3af1e76083ef76dc6cefb68b931c7e01dd54ccd7\ndigest     bcce65d6b6b47c118a3d09f32b4288c6c074cf5b0f064f286e73a21036ac842d\n", stderr: "" }
+  left: Some(0)
+ right: Some(65)
+
+
+failures:
+    fees::a_manifest_that_says_version_3_with_the_lines_of_version_1_or_2_alone_is_exit_65
+    fees::a_version_3_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65
+    fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 98 filtered out; finished in 0.02s
+
+exit 101

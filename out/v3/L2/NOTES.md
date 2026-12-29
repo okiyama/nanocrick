@@ -92,3 +92,4 @@ Not checked by me: that no other `[x]` line is untrue at version 3 (the inspecto
 - 3: PROOF-1176 as corrected. 5, 7, 8, 9 as corrected ("every version, as it is" in 9).
 - 4: also in card-year-design.md, proof-design.md (floor of `hostile-fees`) and the decision, which had the same looseness.
 - 6: as corrected. 10: dropped from SETTLE-092, kept in SETTLE-063, which covers version 2 as well.
+- Checks at 01bd6217: ids 2,090, none twice; only .md files differ; `lines.py` 72 lines, 1,609 values and `final.py` 532 values, 0 differences; the results of the three document-reading tests are in target/l2-doc-tests3.log of the worktree.

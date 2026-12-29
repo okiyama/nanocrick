@@ -75,10 +75,10 @@ warning: `package.homepage` is redundant with `package.repository`
   = note: `cargo::redundant_homepage` is set to `warn` by default
 help: consider removing `package.homepage`
 warning: `nanocrick-datagen` (manifest) generated 1 warning
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
      Running tests/proof-errors.rs (target/debug/build/nc-gym-card/07edaa324d216c44/out/proof_errors-07edaa324d216c44)
 
-running 73 tests
+running 76 tests
 test breaks_md_names_every_case_of_b_072_in_its_entry ... ok
 test defects::a_case_of_a_run_that_the_reference_does_not_have_fails ... ok
 test defects::an_error_has_been_returned_only_after_its_call ... ok
@@ -103,11 +103,11 @@ test files::what_a_failed_sync_left_behind_is_lost_for_every_later_sync_of_this_
 test defects::a_final_image_that_violates_an_invariant_fails_by_name ... ok
 test plan::a_list_one_case_short_an_error_that_did_not_land_and_a_count_of_none_each_fail_and_are_named ... ok
 test plan::a_restarted_run_without_a_tail_in_one_of_the_sinks_fails_the_suite ... ok
-test plan::a_stream_without_a_payment_or_without_a_dead_letter_fails_the_suite ... ok
 test defects::a_next_run_that_ends_with_an_error_or_changes_a_byte_of_a_dead_letter_fails_by_name ... ok
-test plan::call_n_of_its_kind_over_the_three_runs_fixes_the_partition_and_at_fast_how_the_storage_goes_on ... ok
-test plan::calls_that_differ_between_partitions_lack_a_commit_or_lack_the_closing_syncs_fail_the_suite ... ok
+test plan::a_stream_without_a_payment_or_without_a_dead_letter_fails_the_suite ... ok
 test defects::a_program_that_panics_on_the_error_fails_by_name_as_the_first_run_and_as_the_next ... ok
+test plan::calls_that_differ_between_partitions_lack_a_commit_or_lack_the_closing_syncs_fail_the_suite ... ok
+test plan::call_n_of_its_kind_over_the_three_runs_fixes_the_partition_and_at_fast_how_the_storage_goes_on ... ok
 test plan::the_id_of_a_case_names_its_stream_run_call_kind_error_continuation_and_partition ... ok
 test plan::the_runs_begin_at_record_0_epoch_1_and_the_middle_epoch_and_make_calls_of_every_kind ... ok
 test plan::the_streams_of_version_2_have_the_parameters_of_short_with_the_settings_of_the_design ... ok
@@ -135,28 +135,37 @@ test starts::after_any_three_starts_that_failed_were_killed_or_lost_power_create
 test defects::a_program_that_does_not_end_after_the_error_and_one_that_hangs_as_the_next_run_fail_by_name ... ok
 test plan::the_version_2_streams_hold_payments_and_the_hostile_ones_dead_letters ... ok
 test unsynced::a_kill_between_the_rename_and_the_directory_sync_is_healed_by_the_start_of_the_next_run ... ok
+test unsynced::a_second_run_of_fewer_than_five_commits_turns_every_case_red ... ok
 test unsynced::a_second_run_that_does_not_resume_from_the_unsynced_image_turns_the_cases_red ... ok
-test one_case_can_be_run_by_its_id_and_an_unknown_one_is_a_usage_error ... ok
 test starts::a_run_that_keeps_the_names_of_the_failed_start_loses_its_sinks_to_a_power_cut_after_its_last_call ... ok
+test one_case_can_be_run_by_its_id_and_an_unknown_one_is_a_usage_error ... ok
 test starts::a_run_after_a_fresh_that_synced_the_directory_survives_a_power_cut_after_every_call ... ok
 test starts::a_run_after_a_start_whose_directory_sync_failed_survives_a_power_cut_after_every_call ... ok
 test starts::a_fresh_whose_directory_sync_failed_lets_a_power_cut_before_the_second_commit_bring_back_an_old_image ... ok
-test unsynced::syncing_the_restored_image_and_the_directory_does_not_close_the_way_of_the_failed_directory_sync ... ok
-test unsynced::a_restart_with_wrong_outputs_turns_every_case_red ... ok
-test unsynced::a_restart_that_succeeds_after_a_losing_cut_or_refuses_there_with_another_code_turns_the_accepted_limit_red ... ok
+test unsynced::a_second_run_that_stops_before_the_end_of_the_stream_turns_every_case_red ... ok
 test the_report_prints_both_splits_the_cases_with_an_image_and_what_each_case_of_b_072_found has been running for over 60 seconds
 test the_suite_passes_at_the_scale_fast_and_makes_every_assertion has been running for over 60 seconds
 test the_suite_runs_the_oracle_and_both_limits_over_the_stream_of_version_2 has been running for over 60 seconds
 test unsynced::a_restart_that_refuses_after_one_cut_or_after_every_one_turns_every_case_red has been running for over 60 seconds
-test unsynced::a_second_run_that_overwrites_the_older_image_in_place_turns_every_case_red ... ok
-test unsynced::a_second_run_that_leaves_out_a_sync_of_an_image_turns_the_cases_of_survival_red ... ok
-test unsynced::an_engine_that_makes_the_restored_image_durable_turns_the_accepted_limit_red_and_the_report_says_so ... ok
+test unsynced::a_restart_that_succeeds_after_a_losing_cut_or_refuses_there_with_another_code_turns_the_accepted_limit_red has been running for over 60 seconds
+test unsynced::syncing_the_restored_image_and_the_directory_does_not_close_the_way_of_the_failed_directory_sync ... ok
+test unsynced::a_restart_with_wrong_outputs_turns_every_case_red has been running for over 60 seconds
+test unsynced::a_second_run_that_leaves_out_a_sync_of_an_image_turns_the_cases_of_survival_red has been running for over 60 seconds
+test unsynced::a_second_run_that_loses_more_or_less_after_its_third_commit_turns_the_accepted_limit_red ... ok
+test unsynced::a_restart_with_wrong_outputs_turns_every_case_red ... ok
 test the_suite_runs_the_oracle_and_both_limits_over_the_stream_of_version_2 ... ok
 test the_suite_passes_at_the_scale_fast_and_makes_every_assertion ... ok
 test the_report_prints_both_splits_the_cases_with_an_image_and_what_each_case_of_b_072_found ... ok
-test unsynced::two_ways_lose_nothing_at_any_cut_and_a_failed_directory_sync_loses_both_images_at_two ... ok
+test unsynced::a_second_run_that_overwrites_the_older_image_in_place_turns_every_case_red has been running for over 60 seconds
+test unsynced::a_restart_that_succeeds_after_a_losing_cut_or_refuses_there_with_another_code_turns_the_accepted_limit_red ... ok
+test unsynced::a_second_run_that_overwrites_the_older_image_in_place_turns_every_case_red ... ok
+test unsynced::an_engine_that_makes_the_restored_image_durable_turns_the_accepted_limit_red_and_the_report_says_so has been running for over 60 seconds
+test unsynced::two_ways_leave_an_image_at_every_cut_and_a_failed_directory_sync_loses_both_at_every_second_commit_from_the_third has been running for over 60 seconds
+test unsynced::an_engine_that_makes_the_restored_image_durable_turns_the_accepted_limit_red_and_the_report_says_so ... ok
+test unsynced::two_ways_leave_an_image_at_every_cut_and_a_failed_directory_sync_loses_both_at_every_second_commit_from_the_third ... ok
+test unsynced::a_second_run_that_leaves_out_a_sync_of_an_image_turns_the_cases_of_survival_red ... ok
 test unsynced::a_restart_that_refuses_after_one_cut_or_after_every_one_turns_every_case_red ... ok
 
-test result: ok. 71 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 82.93s
+test result: ok. 74 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 136.12s
 
 exit 0

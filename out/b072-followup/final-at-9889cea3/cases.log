@@ -1,0 +1,18 @@
+suite errors, scale release: passed
+  cases: 1 passed, 0 failed
+  assertion no-hang: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion survives-the-cut: evaluated in 1 cases, no floor for a single case, failed in 0
+  hostile-short:unsynced-image:failed-sync: survives: the engine closes this way into B-072 of BREAKS.md
+exit 0
+suite errors, scale release: passed
+  cases: 1 passed, 0 failed
+  assertion no-hang: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion survives-the-cut: evaluated in 1 cases, no floor for a single case, failed in 0
+  hostile-short:unsynced-image:kill: survives: the engine closes this way into B-072 of BREAKS.md
+exit 0
+suite errors, scale release: passed
+  cases: 1 passed, 0 failed
+  assertion loses-both-images: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion no-hang: evaluated in 1 cases, no floor for a single case, failed in 0
+  hostile-short:unsynced-image:failed-directory-sync: shows the accepted limit of B-072 of BREAKS.md
+exit 0

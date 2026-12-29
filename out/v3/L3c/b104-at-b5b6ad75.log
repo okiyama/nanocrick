@@ -1,0 +1,11 @@
+# b5b6ad75
+short: card-year run --dir D -> exit 0 | digest     12fe7f12d23176bce1a50f85f8ce189fd671d3064a5039f3821f8da14220690f | 
+short: card-year compare D -> exit 1 | last effective TICK before the barrier: record 1355 | failed: epoch 9, slot 49, reserved: required 196, found 0
+short: card-year check D -> exit 0 | judged     the state at epoch 9, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge | 
+short: card-year report summary D -> exit 0 | world      recon_breaks:0 ticks_ignored:0 | 
+short: card-year check-stream D -> exit 0 | well formed | 
+payments: card-year run --dir D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-b5b6/payments/ingress.manifest: not a manifest of the card year: "payer_classes = full:1,minimum:1,part:1,short:1,late:1,stop:1,over:1\n" stands where the line statements_per_account belongs
+payments: card-year compare D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-b5b6/payments/ingress.manifest: not a manifest of the card year: "payer_classes = full:1,minimum:1,part:1,short:1,late:1,stop:1,over:1\n" stands where the line statements_per_account belongs
+payments: card-year check D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-b5b6/payments/ingress.manifest: not a manifest of the card year: "payer_classes = full:1,minimum:1,part:1,short:1,late:1,stop:1,over:1\n" stands where the line statements_per_account belongs
+payments: card-year report summary D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-b5b6/payments/ingress.manifest: not a manifest of the card year: "payer_classes = full:1,minimum:1,part:1,short:1,late:1,stop:1,over:1\n" stands where the line statements_per_account belongs
+payments: card-year check-stream D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-b5b6/payments/ingress.manifest: not a manifest of the card year: "payer_classes = full:1,minimum:1,part:1,short:1,late:1,stop:1,over:1\n" stands where the line statements_per_account belongs

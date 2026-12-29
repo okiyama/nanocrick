@@ -23,4 +23,6 @@ Tests of the oracle that rest on what the text said before, by the text lane's n
 
 The text lane is adding one more commit of corrections on `cc/v3-text`. The coordinator lists here any requirement line whose meaning changes in it:
 
-(none yet)
+- `cc/v3-text` is now at `01bd6217` (one commit after `17de83e3`, documents only); `cc/v3` is fast-forwarded to it. Merge it into your branch with `git merge cc/v3`.
+- RULES-SETTLE-092 no longer mentions `payment_next`; RULES-SETTLE-063 still requires that field unchanged. Read both as they stand.
+- Nothing else in the rules leaf changed meaning. (ENGINE-OPS-030 and PROOF-1176 changed; they are not the oracle's.)
