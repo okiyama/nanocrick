@@ -2196,7 +2196,7 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-104 A manifest that says `rules_version = 3` and has only the lines of version 1 runs as version 1
 
 - Class: card year
-- Status: open
+- Status: fixed
 - Claim: a version 3 manifest without its payment and late fee lines is refused with 65 (NC-GYM-CARD-WORLD-279,
   NC-GYM-CARD-WORLD-339, NC-GYM-CARD-WORLD-360, NC-GYM-CARD-WORLD-368, NC-GYM-CARD-ENGINE-RUN-035)
 - Found by: inspection by reading, then run at `b5b6ad75`
@@ -2211,8 +2211,11 @@ that command and a line it printed; where none does, the reproduction says so.
 - Root cause: `Rules::of` in `gym/card-year/src/world/params.rs` took 3 for an unknown version, of which the reader asks
   the lines of version 1, while the start of a run had come to accept 3 (`RULES_VERSIONS` in
   `gym/card-year/src/wire/consts.rs`). The refusal of an unknown version there had caught such a manifest before
-- Fix: none yet
-- Guard: none yet
+- Fix: `56785b9d`: `Rules::of(3)` is version 3 with its settings, so the reader asks for the ten payment lines and the two
+  late fee lines. The manifest reader alone refuses; nothing of the engine changed
+- Guard: `a_manifest_that_says_version_3_with_the_lines_of_version_1_or_2_alone_is_exit_65` and
+  `every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file` in
+  `gym/card-year/tests/world-params/fees.rs`
 
 ## Surviving mutants
 
