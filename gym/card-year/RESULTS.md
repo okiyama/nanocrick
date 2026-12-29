@@ -270,7 +270,7 @@ The CPU time is the difference between a reading before the process is started a
 
 ## Attack runs
 
-A row names no machine. The rows of `92e99d80f76d` were made on the reference machine of the measurements above, under WSL2. The rows of `e95ce4820f36` were made on a laptop: 12th Gen Intel(R) Core(TM) i7-1255U, 12 logical cores, 16049328 kB of memory, native Linux with kernel 7.0.0-56-generic, ext4, rustc 1.101.0 (4fe83d837 2026-12-22).
+A row names no machine. The rows of `92e99d80f76d` were made on the reference machine of the measurements above, under WSL2. The rows of `e95ce4820f36` and `2381b558f7d5` were made on a laptop: 12th Gen Intel(R) Core(TM) i7-1255U, 12 logical cores, 16049328 kB of memory, native Linux with kernel 7.0.0-56-generic, ext4, rustc 1.101.0 (4fe83d837 2026-12-22).
 
 | Date (UTC) | Revision | Build | Command | Planned | Landed | Evaluated | Passed | Failed | Result |
 |---|---|---|---|---|---|---|---|---|---|
