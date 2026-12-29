@@ -1,5 +1,7 @@
 # What is waiting on your ruling
 
+**Ruled, 28 December 2026.** Julian accepted every recommendation below ("Go ahead with your recommendations, and keep working"), and lifted the no-push rule ("And push ... Follow standard development practices"). The bold answer in each item is the ruling.
+
 28 December 2026. "The line" is `claude/card-year-next` (`edda667f`: the `f37b083` you named, plus the cargo repair of the mutants suite and four new entries in `BREAKS.md`). Items 1 to 5 were written by reading at `f37b083` and nothing was built or run for them; the two commits since change nothing they rest on. Item 6 is what this session's four steps left for you. The end says what nobody verified.
 
 | Item | Question | My answer |
