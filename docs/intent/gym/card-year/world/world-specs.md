@@ -163,7 +163,7 @@ A *control record* has `status_flag` `0xFC` (TICK), `0xFE` (END_OF_STREAM) or `0
 - [ ] **NC-GYM-CARD-WORLD-356** — When the `nc-gym-card-oracle` model has taken the stream that `world::generate` makes for the parameter set `fees`, its table shall hold a statement with a `late_fee` other than 0 whose `payments` are one cent less than the `minimum_due` of the account's statement directly before it.
 - [ ] **NC-GYM-CARD-WORLD-357** — When the `nc-gym-card-oracle` model has taken the stream that `world::generate` makes for the parameter set `fees`, its table shall hold two statements of one account with a `late_fee` other than 0, one with a `closing_day` in 2028 and one with a `closing_day` in 2029.
 - [ ] **NC-GYM-CARD-WORLD-365** — When the `nc-gym-card-oracle` model has taken the stream that `world::generate` makes for the parameter set `fees`, its table shall hold a statement with a `late_fee` of 0 whose `payments` equal the `minimum_due`, above 0, of the account's statement directly before it.
-- [ ] **NC-GYM-CARD-WORLD-366** — When the `nc-gym-card-oracle` model has taken the stream that `world::generate` makes for the parameter set `fees`, its table shall hold a statement with a `late_fee` other than 0 whose `payments` are at least the `minimum_due` of the account's statement directly before it, because a payment came after its due day.
+- [ ] **NC-GYM-CARD-WORLD-366** — When the `nc-gym-card-oracle` model has taken the stream that `world::generate` makes for the parameter set `fees`, its table shall hold a statement with a `late_fee` other than 0 whose `payments` are at least the `minimum_due` of the account's statement directly before it.
 
 ## Stream order and control records
 

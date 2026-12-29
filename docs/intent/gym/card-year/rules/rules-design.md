@@ -699,8 +699,21 @@ Every case below is a run of its own with `R = 3`, `A = 2`, `N = 4`, `I = 4`, `L
 - `ACCOUNT_OPEN` for account 0, limit 1,000,000, stands at 23:00 on the day before the range. The cycle day is 1, so the due day of the month is 24.
 - On the first day of the range account 0 makes one request at 09:30 (`AUTH_DECIDE`, `AUTH_RECORD`, issuer 1, request number 0) and its `CLEARING` follows at 15:15, both for the *purchase* the case names.
 - Payments go to account 0 and take the numbers 0, 1, 2, … in stream order.
-- Every statement closes on the first day of a month and is due on the 24th of the same month; in F10 on the 5th and the 28th, and in F19 on the 28th and the 23rd of the next month. In F17 and F18 a statement cut late is due later, as the case says. S0 closes on 21,184 and is due on 21,207, S1 closes on 21,215 and is due on 21,238. `cut_day` is `closing_day + 1`.
-- On S0 `purchases` is the purchase and `purchase_count` 1, in F7 both 0; on every later statement both are 0, except S1 of F15 with `purchases` 600,000 and `purchase_count` 1. `previous_balance` is the `new_balance` of the statement before, 0 on S0. S0 has `late_fee` 0 and `flags` 0, and `payments` 0 except in F7, where it is 10,000.
+- S0 closes on 21,184 (1 January) and is due on 21,207 (24 January); S1 closes on 21,215 (1 February) and is due on 21,238 (24 February). `cut_day` is `closing_day + 1`. The runs of F10, F11, F17, F18, F19 and F21 have other days, which the table below gives as `closing_day` / `cut_day` / `due_day`.
+- On S0 `purchases` is the purchase and `purchase_count` 1, but in F7 both are 0; on every later statement both are 0, except S1 of F15 with `purchases` 600,000 and `purchase_count` 1. `previous_balance` is the `new_balance` of the statement before, 0 on S0. S0 has `late_fee` 0 and `flags` 0, and `payments` 0 except in F7, where it is 10,000.
+
+| Case | S0 | S1 | Why |
+|---|---|---|---|
+| F10 from 1 February 2027 | 20,854 / 20,855 / 20,877 | 20,882 / 20,883 / 20,905 | cycle day 5 |
+| F10 from 1 February 2028 | 21,219 / 21,220 / 21,242 | 21,248 / 21,249 / 21,271 | cycle day 5 |
+| F11, F21 | 21,458 / 21,459 / 21,481 | 21,489 / 21,490 / 21,512 | the range begins on 1 October 2028 |
+| F17 | 21,184 / 21,185 / 21,207 | 21,215 / 21,245 / 21,267 | S1 is cut in a step that comes late |
+| F18 | 21,184 / 21,198 / 21,238 | 21,215 / 21,240 / 21,267 | both are cut in steps that come late |
+| F19 | 21,485 / 21,486 / 21,511 | 21,516 / 21,517 / 21,541 | cycle day 28 |
+
+Where a run has more statements than two, the later ones follow the same rule: `cut_day` is `closing_day + 1`, and `due_day` is that of §6.4. For F17 it gives S2 the days 21,244 / 21,245 / 21,267.
+
+A run of the pipeline needs an END_OF_STREAM record behind the last CHECKPOINT (§3.3). It changes no slot and commits nothing, so every value below holds with it and without it.
 
 Account 0 has LEDGER slot 3 and `statement(0, c)` in slot `5 + c`; its first approval slot is `5 + 2C`. Account 1 is opened in F16 only. "S`c`" is `statement(0, c)`; amounts are cents. `open_to_buy` is 1,000,000 − `posted_balance` after every step from the TICK at 16:00 on the first day on, except in F15 from the TICK at 10:00 to that at 15:00 on 3 January. In the steps from 10:00 to 15:00 on the day of a request it is lower by the hold, which is not posted yet.
 
@@ -790,6 +803,16 @@ The fee charged on 25 December 2028 counts for 2029, because S3 closes in 2029. 
 
 **F20, a repeat amount of 0.** `DAYS = 274` (`C = 9`), `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 0`, purchase 600,000, no payment. Every due test fails. S1 has `late_fee` 3,000 and `new_balance` 603,000. S2 to S7 have `late_fee` 0, `new_balance` 603,000, `minimum_due` 6,030 and `flags` 1. At 25 Aug 00:00 the current cycle is 8 and no statement from S2 to S7 has a fee, so the first amount applies: S8 has `late_fee` 3,000, `new_balance` 606,000, `minimum_due` 9,060 and `flags` 1.
 
+**F21, a repeat fee for a fee of the year before.** As F11, with payments of 10,000 on 20 November and on 20 December 2028 at 12:00, numbers 0 and 1. The fee of 25 October stands on S1, and no other due test of 2028 fails:
+
+| Statement | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | Year-to-date total |
+|---|---|---|---|---|---|---|
+| S1 (1 Nov 2028) | 0 | 3,000 | 603,000 | 9,030 | 1 | 3,000 |
+| S2 (1 Dec 2028) | 10,000 | 0 | 593,000 | 5,930 | 0 | 3,000 |
+| S3 (1 Jan 2029) | 10,000 | 0 | 583,000 | 5,830 | 0 | 0 |
+
+S3 is due on 21,573 (24 January 2029). The TICK at 25 Jan 2029 00:00 tests it with the current cycle 4: S1 is one of the statements 0 to 3 and has a fee, so the repeat amount applies: `cycle_late_fee` 4,100, `posted_balance` 587,100. A program that looks back only over statements that close in the same calendar year finds no fee and charges 3,000.
+
 **The end of each run.** Every case but F7, F8, F17, F18 and F19 ends after a failed due test of its last statement. LEDGER of the account after the TICK at `END_NS`, with `cycle_purchases`, `cycle_payments` and `payments_window` 0 in every case:
 
 | Case | `past_due` | `cycle_late_fee` | `posted_balance` |
@@ -815,6 +838,7 @@ The fee charged on 25 December 2028 counts for 2029, because S3 closes in 2029. 
 | F18 | 0 | 0 | 600,000 |
 | F19 | 0 | 0 | 611,200 |
 | F20 | 1 | 0 | 606,000 |
+| F21 | 1 | 4,100 | 587,100 |
 
 In F2 the due test of S7 fails too. The fee of S1 is out of the range, but that of S7, itself a repeat fee, is in it, so S8 has `late_fee` 4,100, `new_balance` 561,200, `minimum_due` 9,712 and `flags` 1. A program that counts only fees at the first amount charges 3,000 here.
 

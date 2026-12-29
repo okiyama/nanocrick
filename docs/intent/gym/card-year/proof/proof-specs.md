@@ -1014,7 +1014,7 @@ The *allocation test* is the test binary `tests/alloc.rs` of `nc-gym-card`, and 
 
 ## 7. The late fee (rules version 3)
 
-The *default fee amounts* are `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100 cents. A *worked example* is a case F0 to F20 of `rules-design.md` §10.3; `proof-design.md` §9.4 calls it a fee case.
+The *default fee amounts* are `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100 cents. A *worked example* is a case F0 to F21 of `rules-design.md` §10.3; `proof-design.md` §9.4 calls it a fee case.
 
 ### Commands and texts
 
@@ -1039,14 +1039,14 @@ The *default fee amounts* are `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100
 
 ### Interface of the oracle and comparison
 
-- [ ] **NC-GYM-CARD-PROOF-1065** — If `Model::new` of `nc-gym-card-oracle` is given `rules_version` 3 and a `late_fee_first` or a `late_fee_repeat` above 65,535, then it shall return an error that names that field.
+- [ ] **NC-GYM-CARD-PROOF-1065** — If `Model::new` of `nc-gym-card-oracle` is given `rules_version` 3 and a `late_fee_first` or a `late_fee_repeat` above 65,535, then it shall return an error that names the run parameter `LATE_FEE_FIRST` or `LATE_FEE_REPEAT` that is above 65,535, and the first of them when both are.
 - [ ] **NC-GYM-CARD-PROOF-1066** — Where `rules_version` is 1 or 2, two models of `nc-gym-card-oracle` that differ only in `late_fee_first` and `late_fee_repeat`, values above 65,535 included, shall both be created and give equal outcomes and equal slots for the same records.
 - [ ] **NC-GYM-CARD-PROOF-1067** — When `Model::last_statement` of `nc-gym-card-oracle` is called on a model with rules version 3, the minimum payment it returns shall equal `STATEMENT.minimum_due` of that statement, the late fee included.
 - [ ] **NC-GYM-CARD-PROOF-1068** — Where the rules version of the manifest is 3, when `card-year compare` runs, it shall give the model as `late_fee_first` and `late_fee_repeat` the values of the manifest's lines `late_fee_first` and `late_fee_repeat`.
 
 ### Suite `oracle`
 
-- [ ] **NC-GYM-CARD-PROOF-1069** — When `card-year attack oracle` runs, at every scale, it shall run the 25 fee streams that `proof-design.md` §9.4 lists, 23 from the worked examples F0 to F20 of `rules-design.md` §10.3 with their variants and the two cases `wide-minimum` and `wide-amount`, through `card-year run` and through the oracle, require equal sinks and, at every barrier, equal slots for each, and fail when it ran another number of them.
+- [ ] **NC-GYM-CARD-PROOF-1069** — When `card-year attack oracle` runs, at every scale, it shall run the 26 fee streams that `proof-design.md` §9.4 lists, 24 from the worked examples F0 to F21 of `rules-design.md` §10.3 with their variants and the two cases `wide-minimum` and `wide-amount`, through `card-year run` and through the oracle, require equal sinks and, at every barrier, equal slots for each, and fail when it ran another number of them.
 - [ ] **NC-GYM-CARD-PROOF-1070** — When `card-year attack oracle` runs a fee stream of `proof-design.md` §9.4, it shall require of the pipeline and of the oracle, each by itself, every slot value that `rules-design.md` §10.3 (for `wide-minimum` and `wide-amount`, `proof-design.md` §9.4) states for it, in tables, in the text of the case and in general sentences, and that stands in an image at a barrier (savepoint) of the stream: a value stated after a TICK at the first barrier after that TICK unless a later record has changed it by then, a statement at every barrier after its cut, a value of the end of the run at the last barrier, and a general sentence at every barrier it speaks of. A value that exists only between two barriers is held by the unit tests of `Settlement` and not here.
 - [ ] **NC-GYM-CARD-PROOF-1071** — If the module that holds the stated values of the fee streams names an item of `nc-gym-card-oracle`, `ops` or `settle`, then a test that scans its source shall fail.
 - [ ] **NC-GYM-CARD-PROOF-1072** — When one of the slot values that NC-GYM-CARD-PROOF-1070 asks for is changed by one in the values read from the pipeline alone, or from the oracle alone, a test shall require, for each value and each of the two, that the check of the stated values fails and names the example, the field and both values.
