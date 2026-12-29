@@ -1,6 +1,6 @@
 // lane: oracle-settle
 //! Settlement: everything an accepted TICK does to the table (`rules-design.md` §6, facets SETTLE and
-//! STMT). Written from that text alone.
+//! STMT; `approval-life-design.md` §5, facet LIFE). Written from that text alone.
 //!
 //! What is stored in a field wraps at the field's width (`wrapping_*`). Slot ids, days, request
 //! numbers and comparisons are exact: they are computed in 64 bits, which accepted parameters cannot
@@ -9,7 +9,8 @@
 use crate::{LastStatement, Params};
 
 const NS_PER_SECOND: u64 = 1_000_000_000;
-const DAY_NS: u64 = 86_400 * NS_PER_SECOND;
+const SECONDS_PER_DAY: u64 = 86_400;
+const DAY_NS: u64 = SECONDS_PER_DAY * NS_PER_SECOND;
 
 /// The greatest amount of one record, in cents.
 const MAX_AMOUNT: i64 = 99_999_999;
@@ -89,12 +90,16 @@ const PENDING: u8 = 0;
 const OPEN: u8 = 1;
 const CLEARED: u8 = 2;
 const DECLINED: u8 = 3;
+/// Version 4.
+const EXPIRED: u8 = 4;
 // Response codes.
 const APPROVED: u8 = 1;
 const UNLOGGED: u8 = 15;
-// Values of an approval's `flags`.
+// Bits of an approval's `flags`.
 const NO_APPROVAL: u8 = 1;
 const OVER_CLEARED: u8 = 2;
+/// Version 4.
+const AFTER_END: u8 = 4;
 // Value of a statement's `flags`.
 const PAST_DUE: u8 = 1;
 
@@ -166,11 +171,17 @@ pub(crate) fn apply_tick(table: &mut [u8], params: &Params, timestamp_ns: u64) {
             day_of_month: civil(day).day_of_month,
         })
         .collect();
+    let closes_a_day = !closed_days.is_empty();
+    let term_s = plan.hold_term_s.filter(|_| closes_a_day);
 
     for a in 0..plan.accounts {
         close_window(&mut t, &plan, a);
         for n in 0..plan.approvals {
-            settle_approval(&mut t, plan.approval(a, n), plan.ledger(a), settled_s);
+            let (slot, ledger) = (plan.approval(a, n), plan.ledger(a));
+            settle_approval(&mut t, slot, ledger, settled_s);
+            if let Some(term_s) = term_s {
+                expire(&mut t, slot, ledger, settled_s, term_s);
+            }
         }
         if plan.version_2 {
             credit_payments(&mut t, &plan, a);
@@ -227,6 +238,7 @@ fn close_window(t: &mut Table, plan: &Plan, a: u64) {
 // @spec NC-GYM-CARD-RULES-SETTLE-023, NC-GYM-CARD-RULES-SETTLE-024, NC-GYM-CARD-RULES-SETTLE-025, NC-GYM-CARD-RULES-SETTLE-026, NC-GYM-CARD-RULES-SETTLE-027, NC-GYM-CARD-RULES-SETTLE-028, NC-GYM-CARD-RULES-SETTLE-029, NC-GYM-CARD-RULES-SETTLE-030, NC-GYM-CARD-RULES-SETTLE-031
 // @spec NC-GYM-CARD-RULES-SETTLE-032, NC-GYM-CARD-RULES-SETTLE-033, NC-GYM-CARD-RULES-SETTLE-034, NC-GYM-CARD-RULES-SETTLE-035, NC-GYM-CARD-RULES-SETTLE-036, NC-GYM-CARD-RULES-SETTLE-037, NC-GYM-CARD-RULES-SETTLE-038, NC-GYM-CARD-RULES-SETTLE-039, NC-GYM-CARD-RULES-SETTLE-040, NC-GYM-CARD-RULES-SETTLE-041, NC-GYM-CARD-RULES-SETTLE-042, NC-GYM-CARD-RULES-SETTLE-043, NC-GYM-CARD-RULES-SETTLE-044, NC-GYM-CARD-RULES-SETTLE-045, NC-GYM-CARD-RULES-SETTLE-046, NC-GYM-CARD-RULES-SETTLE-047, NC-GYM-CARD-RULES-SETTLE-048, NC-GYM-CARD-RULES-SETTLE-049, NC-GYM-CARD-RULES-SETTLE-056, NC-GYM-CARD-RULES-SETTLE-058
 // @spec NC-GYM-CARD-RULES-WIRE-023, NC-GYM-CARD-RULES-WIRE-108, NC-GYM-CARD-RULES-WIRE-110, NC-GYM-CARD-RULES-WIRE-111
+// @spec NC-GYM-CARD-RULES-LIFE-007, NC-GYM-CARD-RULES-LIFE-008, NC-GYM-CARD-RULES-LIFE-021, NC-GYM-CARD-RULES-LIFE-022, NC-GYM-CARD-RULES-LIFE-023, NC-GYM-CARD-RULES-LIFE-024, NC-GYM-CARD-RULES-LIFE-025
 fn settle_approval(t: &mut Table, slot: u64, ledger: u64, settled_s: u32) {
     let legs = t.u8(slot, approval::LEGS);
     let response = t.u8(slot, approval::RESPONSE);
@@ -250,27 +262,47 @@ fn settle_approval(t: &mut Table, slot: u64, ledger: u64, settled_s: u32) {
         let hold = t.u32(slot, approval::HOLD);
         let clearing_amount = t.u32(slot, approval::CLEARING_AMOUNT);
 
-        if state == OPEN {
-            t.add_i64(ledger, ledger::CONFIRMED_HOLDS, -i64::from(hold));
-            t.set_u32(slot, approval::HOLD, 0);
-            let flags = if clearing_amount > request_amount {
-                OVER_CLEARED
-            } else {
-                0
-            };
-            t.set_u8(slot, approval::FLAGS, flags);
+        let over_cleared = if clearing_amount > request_amount {
+            OVER_CLEARED
         } else {
-            t.set_u8(slot, approval::FLAGS, NO_APPROVAL);
-        }
-        if state != DECLINED {
-            t.set_u8(slot, approval::STATE, CLEARED);
-        }
+            0
+        };
+        let (new_state, flags) = match state {
+            OPEN => {
+                t.add_i64(ledger, ledger::CONFIRMED_HOLDS, -i64::from(hold));
+                t.set_u32(slot, approval::HOLD, 0);
+                (CLEARED, over_cleared)
+            }
+            // Version 4: the hold is released already.
+            EXPIRED => (EXPIRED, AFTER_END | over_cleared),
+            DECLINED => (DECLINED, NO_APPROVAL),
+            _ => (CLEARED, NO_APPROVAL),
+        };
+        t.set_u8(slot, approval::STATE, new_state);
+        t.set_u8(slot, approval::FLAGS, flags);
         t.set_u32(slot, approval::POSTED, clearing_amount);
         t.add_i64(ledger, ledger::POSTED_BALANCE, i64::from(clearing_amount));
         t.add_i64(ledger, ledger::CYCLE_PURCHASES, i64::from(clearing_amount));
         t.add_u16(ledger, ledger::CYCLE_PURCHASE_COUNT, 1);
         t.set_u32(slot, approval::SETTLED_S, settled_s);
     }
+}
+
+/// The expiry rule on one approval, after the confirm rule and the post rule of a step that closes a day
+/// and stands at the stored second `now` (`approval-life-design.md` §5; version 4). An open approval
+/// ends when its hold has lasted `term_s` seconds since the step that confirmed it. While it is open,
+/// `settled_s` is the second of that step. The second of the step counts, not the end of a closed day.
+// @spec NC-GYM-CARD-RULES-LIFE-009, NC-GYM-CARD-RULES-LIFE-010, NC-GYM-CARD-RULES-LIFE-011, NC-GYM-CARD-RULES-LIFE-012, NC-GYM-CARD-RULES-LIFE-013, NC-GYM-CARD-RULES-LIFE-014, NC-GYM-CARD-RULES-LIFE-015, NC-GYM-CARD-RULES-LIFE-016, NC-GYM-CARD-RULES-LIFE-017, NC-GYM-CARD-RULES-LIFE-018, NC-GYM-CARD-RULES-LIFE-019, NC-GYM-CARD-RULES-LIFE-020, NC-GYM-CARD-RULES-LIFE-026
+fn expire(t: &mut Table, slot: u64, ledger: u64, now: u32, term_s: i64) {
+    let confirmed_s = t.u32(slot, approval::SETTLED_S);
+    if t.u8(slot, approval::STATE) != OPEN || i64::from(now) - i64::from(confirmed_s) < term_s {
+        return;
+    }
+    let hold = t.u32(slot, approval::HOLD);
+    t.add_i64(ledger, ledger::CONFIRMED_HOLDS, -i64::from(hold));
+    t.set_u32(slot, approval::HOLD, 0);
+    t.set_u8(slot, approval::STATE, EXPIRED);
+    t.set_u32(slot, approval::SETTLED_S, now);
 }
 
 /// Credits the payments taken in the window that ends (`rules-design.md` §6.5; version 2). In version 3
@@ -494,6 +526,9 @@ struct Plan {
     version_2: bool,
     /// The two amounts where the run follows version 3, the late fee; `None` below it.
     late_fees: Option<LateFees>,
+    /// The term of a hold in seconds, `HOLD_DAYS` days, where the run follows version 4; `None` below
+    /// it, where no hold ends but by its clearing.
+    hold_term_s: Option<i64>,
 }
 
 /// The run parameters of the late fee, in cents, each at most 65,535.
@@ -519,6 +554,8 @@ impl Plan {
                 first: params.late_fee_first,
                 repeat: params.late_fee_repeat,
             }),
+            hold_term_s: (params.rules_version >= 4)
+                .then_some(i64::from(params.hold_days) * SECONDS_PER_DAY as i64),
         }
     }
 
