@@ -1,0 +1,64 @@
+
+running 1 test
+test proof::compare::payments::tests::worked::the_oracle_gives_every_value_stated_for_every_worked_example ... FAILED
+
+failures:
+
+---- proof::compare::payments::tests::worked::the_oracle_gives_every_value_stated_for_every_worked_example stdout ----
+
+thread 'proof::compare::payments::tests::worked::the_oracle_gives_every_value_stated_for_every_worked_example' (3549578) panicked at gym/card-year/src/proof/compare/payments/tests/worked.rs:932:13:
+assertion `left == right` failed: T14, epoch 11, slot 3, cycle_payments
+  left: 1000
+ right: 7000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    proof::compare::payments::tests::worked::the_oracle_gives_every_value_stated_for_every_worked_example
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 841 filtered out; finished in 0.70s
+
+
+running 18 tests
+test overtaken_case_t5_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t13_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t10_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t14_holds_of_the_program_a_user_runs ... FAILED
+test overtaken_case_t4_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t3a_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t3b_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t1_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t12_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t2_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t11_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t6a_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t9b_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t9a_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t6b_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t8_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t7_holds_of_the_program_a_user_runs ... ok
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_late_fees ... ok
+
+failures:
+
+---- overtaken_case_t14_holds_of_the_program_a_user_runs stdout ----
+
+thread 'overtaken_case_t14_holds_of_the_program_a_user_runs' (3549584) panicked at gym/card-year/tests/proof-compare.rs:529:5:
+suite oracle, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion a run stopped among the overtaken payments goes on as the uninterrupted one: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion the oracle gives the values stated for the case of overtaken payments: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the pipeline gives the values stated for the case of overtaken payments: evaluated in 1 cases, no floor for a single case, failed in 1
+  T14: 61 epochs compared
+  FAILED case T14: pipeline: T14, epoch 11, slot 3, cycle_payments: required 7000, found 1000, pipeline: T14, epoch 11, slot 3, payments_owed: required 3, found 7, pipeline: T14, epoch 11, slot 3, posted_balance: required 593000, found 599000, pipeline: T14, epoch 33, slot 6, flags: required 0, found 1, pipeline: T14, epoch 33, slot 6, late_fee: required 0, found 3000, pipeline: T14, epoch 33, slot 6, minimum_due: required 5930, found 9020, pipeline: T14, epoch 33, slot 6, new_balance: required 593000, found 602000, pipeline: T14, epoch 33, slot 6, payments: required 7000, found 1000, …; again: card-year attack oracle --scale fast --case T14
+  FAILED case T14: oracle: T14, epoch 11, slot 3, cycle_payments: required 7000, found 1000, oracle: T14, epoch 11, slot 3, payments_owed: required 3, found 7, oracle: T14, epoch 11, slot 3, posted_balance: required 593000, found 599000, oracle: T14, epoch 33, slot 6, flags: required 0, found 1, oracle: T14, epoch 33, slot 6, late_fee: required 0, found 3000, oracle: T14, epoch 33, slot 6, minimum_due: required 5930, found 9020, oracle: T14, epoch 33, slot 6, new_balance: required 593000, found 602000, oracle: T14, epoch 33, slot 6, payments: required 7000, found 1000, …; again: card-year attack oracle --scale fast --case T14
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    overtaken_case_t14_holds_of_the_program_a_user_runs
+
+test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 17.42s
+

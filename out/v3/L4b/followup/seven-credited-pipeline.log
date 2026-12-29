@@ -1,0 +1,78 @@
+
+running 1 test
+test proof::compare::payments::tests::worked::the_oracle_gives_every_value_stated_for_every_worked_example ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 841 filtered out; finished in 0.73s
+
+
+running 18 tests
+test overtaken_case_t5_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t13_holds_of_the_program_a_user_runs ... FAILED
+test overtaken_case_t14_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t3b_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t12_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t1_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t4_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t11_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t6a_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t2_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t3a_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t10_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t9b_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t7_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t6b_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t8_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t9a_holds_of_the_program_a_user_runs ... ok
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_late_fees ... FAILED
+
+failures:
+
+---- overtaken_case_t13_holds_of_the_program_a_user_runs stdout ----
+
+thread 'overtaken_case_t13_holds_of_the_program_a_user_runs' (3547915) panicked at gym/card-year/tests/proof-compare.rs:529:5:
+suite oracle, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion a run stopped among the overtaken payments goes on as the uninterrupted one: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 1
+  assertion the oracle gives the values stated for the case of overtaken payments: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion the pipeline gives the values stated for the case of overtaken payments: evaluated in 1 cases, no floor for a single case, failed in 1
+  T13: 11 epochs compared
+  FAILED case T13: epoch 11, slot 1, open_to_buy: required 401000, found 407000; again: card-year attack oracle --scale fast --case T13
+  FAILED case T13: pipeline: T13, epoch 11, slot 3, cycle_payments: required 1000, found 7000, pipeline: T13, epoch 11, slot 3, posted_balance: required 599000, found 593000, pipeline: T13, epoch 33, slot 6, flags: required 1, found 0, pipeline: T13, epoch 33, slot 6, late_fee: required 3000, found 0, pipeline: T13, epoch 33, slot 6, minimum_due: required 9020, found 5930, pipeline: T13, epoch 33, slot 6, new_balance: required 602000, found 593000, pipeline: T13, epoch 33, slot 6, payments: required 1000, found 7000, pipeline: T13, epoch 34, slot 6, flags: required 1, found 0, …; again: card-year attack oracle --scale fast --case T13
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_late_fees stdout ----
+
+thread 'the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_late_fees' (3548124) panicked at gym/card-year/tests/proof-compare.rs:677:9:
+suite oracle, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 1
+  hostile-fees: 183 epochs compared
+  epochs compared: 183   (1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185)
+epoch 185 (record 3692), slot 21, AUTH, account 20
+field      open_to_buy   bytes 8..16
+engine     3664921
+oracle     3662421
+slots differing at this epoch: 2   (21, 69)
+records addressed to slot 21:
+  425  AUTH_DECIDE 7534 cents, slot 21, account slot 21, approval slot 3234, merchant 180, category 5812, issuer 1, message 269 at 1845316370493000000 ns, status 0x01
+  677  AUTH_DECIDE 2888 cents, slot 21, account slot 21, approval slot 3235, merchant 495, category 5812, issuer 1, message 422 at 1846485870244000000 ns, status 0x01
+  1856  AUTH_DECIDE 1644 cents, slot 21, account slot 21, approval slot 3236, merchant 456, category 4899, issuer 1, message 1156 at 1851411643669000000 ns, status 0x01
+  2237  AUTH_DECIDE 5315 cents, slot 21, account slot 21, approval slot 3237, merchant 461, category 5541, issuer 1, message 1398 at 1852979736076000000 ns, status 0x01
+  2395  AUTH_DECIDE 12773 cents, slot 21, account slot 21, approval slot 3238, merchant 364, category 5411, issuer 1, message 1497 at 1853676690014000000 ns, status 0x01
+  2421  AUTH_DECIDE 6022 cents, slot 21, account slot 21, approval slot 3239, merchant 77, category 5411, issuer 1, message 1514 at 1853786145506000000 ns, status 0x01
+  3235  AUTH_DECIDE 596 cents, slot 21, account slot 21, approval slot 3240, merchant 101, category 4111, issuer 1, message 2019 at 1857413091637000000 ns, status 0x01
+  3347  AUTH_DECIDE 10402 cents, slot 21, account slot 21, approval slot 3241, merchant 135, category 5999, issuer 1, message 2088 at 1857802332787000000 ns, status 0x01
+last effective TICK before the barrier: record 3691
+
+  FAILED case hostile-fees: epoch 185, slot 21, open_to_buy: required 3662421, found 3664921; again: card-year attack oracle --scale fast --case hostile-fees
+
+
+
+failures:
+    overtaken_case_t13_holds_of_the_program_a_user_runs
+    the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_late_fees
+
+test result: FAILED. 16 passed; 2 failed; 0 ignored; 0 measured; 111 filtered out; finished in 17.51s
+

@@ -1,0 +1,34 @@
+requirement lines with R = 3 read: 72
+invariants: 100 runs, 7642 CHECKPOINTs, 885038 predicates, 0 CHECKPOINTs with a violation
+10.4 first table: 255 of 255
+10.4 second table: 114 of 114
+10.4 third table: 180 of 180
+10.4 sentences: 66 of 66
+5.6 sentences: 6 of 6
+WIRE-138/148: 2 of 2
+10.3: 487 of 487
+10.3 text lines: 5 of 5
+10.3 end of each run: 150 of 150
+10.3 open_to_buy rule: 26 of 26
+R = 2: 19 of 19
+spec lines: 1646 of 1646 values in 74 lines
+TOTAL: 2956 of 2956 stated values agree
+exit 0
+==== with the new examples
+requirement lines with R = 3 read: 72
+invariants: 104 runs, 7886 CHECKPOINTs, 909160 predicates, 0 CHECKPOINTs with a violation
+10.4 first table: 280 of 280
+10.4 second table: 126 of 126
+10.4 third table: 204 of 204
+10.4 sentences: 69 of 70
+5.6 sentences: 6 of 6
+WIRE-138/148: 2 of 2
+10.3: 487 of 487
+10.3 text lines: 5 of 5
+10.3 end of each run: 150 of 150
+10.3 open_to_buy rule: 26 of 26
+R = 2: 21 of 21
+spec lines: 1646 of 1646 values in 74 lines
+TOTAL: 3022 of 3023 stated values agree
+DISAGREES 10.4 sentences: only T3b and T6b have a fee on S1: model ['T3b', 'T6b', 'T13'], text ['T3b', 'T6b']
+exit 1

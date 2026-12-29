@@ -29,3 +29,12 @@ From the closure check of the text (`text-inspect/INSPECT-2.md`), fit to build o
 ## For the proof lanes of version 4
 
 - PROOF-1065 and PROOF-1205 still overlap other refusals of `Model::new`: at `R` = 4 with `run_tag` 0 and `hold_days` 0 the oracle names `RUN_TAG`, though PROOF-1205 applies to the letter. One sentence would end the family: the first bad parameter in the order of `rules-design.md` §2.1 is named. (Oracle lane, after judging.)
+
+## From the inspection of the pipeline lane (`out/v4/pipe/INSPECT.md`), 29 Dec
+
+- **ENGINE-SETTLE-087 is guarded only by a release run** (`cargo test --release -p nc-gym-card --test settle`); the gate's card-year leg runs debug. Working reading until Julian rules: the v4 proof lanes add a case to an attack suite (those run in release and have RESULTS rows), and the coordinator runs the release settle test before every merge of v4 work. For Julian: add that command to the card-year leg in `AGENTS.md`? (Recommended: yes; it is 202 tests, under a minute.)
+- **Refusal order, oracle against pipeline.** With `HOLD_DAYS` and `RUN_TAG` both 0 the pipeline names `HOLD_DAYS` (as ENGINE-RUN-207 asks) and the oracle names `RUN_TAG`. One stream of 5,302 in the inspector's cross test. The comparison lane of v4 must settle it against rules-design §2.1 (the same item as PROOF-1065/1205 above); if the oracle is wrong by the text it is a break with a number.
+- Markers: LIFE-027 to 033 are `[x]` on the pipeline's tables while the v3 lines of that kind (INV-030 and others) wait for the checker. The whole-diff inspection of v4 decides one rule for both.
+- TICK-031 speaks of a `Settlement` made by `assemble`; until a manifest states the term the tests use the constructor directly. The joining step (run constants take the term from the manifest) adds the test through `assemble`.
+- Joining step after both lanes merge: `run_constants` takes `HOLD_DAYS` from the manifest; the world names version 4 to `wire`; lines LIFE-003, 004, RUN-144, 147, 201, 205, 206, WIRE-013; first end-to-end run of `expiry` (run, compare where it exists).
+- An unobserved plant: a flush of standard error in `end_holds` (once per account) turns no test red; `tests/sync-calls.rs` does not see it.
