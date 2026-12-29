@@ -105,7 +105,7 @@ cargo run --release -p nc-gym-card --bin card-year -- attack all --scale fast
 | `barriers` | the same for a kill at every storage call of selected commits, each with a second kill during the recovery |
 | `sim` | that simulated crashes, torn writes, flipped bits and stalled sinks end in the right output or, with no valid savepoint left, in a refusal |
 | `power` | the same for power cuts in a model that forgets unsynced writes; a run it restarts always begins from whole files, so it does not meet B-072 |
-| `errors` | that a storage or sink call that fails, with a full disk, an input/output error or a short write, ends the run with that error, and that the next run gives the right output. Three further cases cut the power after a restart from an image that never reached the disk: two require that nothing is lost, and the third passes only while the engine loses its savepoints as B-072 describes |
+| `errors` | that a storage or sink call that fails, with a full disk, an input/output error or a short write, ends the run with that error, and that the next run gives the right output. Three further cases cut the power after a restart from an image that never reached the disk: two require that a valid savepoint is left after every cut, and the third passes only while the engine loses its savepoints as B-072 describes |
 | `matrix` | that stage partition, batch size, ring size and ownership checks do not change the output |
 | `invariants` | that the account invariants hold at every savepoint |
 | `oracle` | that ordinary and hostile streams give what the oracle predicts, at the savepoints compared |
