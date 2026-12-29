@@ -4,11 +4,13 @@
 
 use super::calendar::{calendar, due_days, mark_failures, Payer, PAYERS};
 use super::*;
+use crate::proof::digest::sha256;
 use crate::proof::fixtures;
 use crate::proof::scale::Scale;
 use crate::wire::record::{is_sealed, to_bytes};
 use crate::world::{Derivation, Kind};
 use nc_gym_card_oracle::{Model, Outcome, Params};
+use std::sync::Mutex;
 
 mod worked;
 
@@ -69,8 +71,24 @@ fn model(stream: &EdgeStream) -> Model {
     Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag: 1, late_fee_first, late_fee_repeat }).unwrap()
 }
 
-/// The oracle's outputs, by a loop of this file.
+/// The oracle's outputs. The tests of the attack ask for the same streams many times, so each stream is run once.
 fn oracle(stream: &EdgeStream) -> Outputs {
+    static MADE: Mutex<BTreeMap<[u8; 32], Outputs>> = Mutex::new(BTreeMap::new());
+    let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, late_fees: [first, repeat], .. } = *stream;
+    let parameters = [accounts, start_day, days, approvals, issuers, rules_version, first, repeat];
+    let mut bytes: Vec<u8> = parameters.iter().flat_map(|p| p.to_le_bytes()).collect();
+    stream.records.iter().for_each(|r| bytes.extend(to_bytes(r)));
+    let key = sha256(&bytes);
+    let made = MADE.lock().unwrap().get(&key).cloned();
+    made.unwrap_or_else(|| {
+        let outputs = run_oracle(stream);
+        MADE.lock().unwrap().insert(key, outputs.clone());
+        outputs
+    })
+}
+
+/// A run of the oracle, by a loop of this file.
+fn run_oracle(stream: &EdgeStream) -> Outputs {
     let mut model = model(stream);
     let mut out = Outputs::default();
     for record in &stream.records {
