@@ -9,14 +9,15 @@ No finding blocks this branch by itself. Finding 1 must be acted on in the merge
 1. **Not blocking for this lane; blocking for the merge with `cc/v4-pipe` (e15b8f15).** The author's NOTES say `Rules::wire_version()` gives 4 "without an edit" once `wire` follows version 4. The number does change by itself, but the world then stops working.
    - `cc/v4-pipe` gives `RunParams` a field `hold_days`, refuses a version 4 set whose term is outside 1 to 3,660, and fills the field with `0` in the world's three callers. Git merges those files without a conflict; only `gym/card-year/README.md` conflicts, in the item "Rules that do not exist yet".
    - In my trial merge the five world test targets went red: 137 failures (33 in `--lib world::`, 11 in `world-gen`, 84 in `world-check`, 5 in `world-mutate`, 4 in `world-params`). The message is "HOLD_DAYS must lie in 1 ..= 3660, got 0". No generator, `check-stream` or `mutate` works at version 4 in that state.
-   - Whoever merges second must pass `params.rules.holds().map_or(0, |h| h.hold_days)` in `src/world/check.rs:148`, `src/world/generate.rs:106` and `src/world/mutate/targets.rs:88` (lines of the merged tree). MERGE2
+   - Whoever merges second must pass `params.rules.holds().map_or(0, |h| h.hold_days)` in `src/world/check.rs:148`, `src/world/generate.rs:106` and `src/world/mutate/targets.rs:88` (lines of the merged tree). With those three edits my trial merge passed `--lib` (822), `world-gen` (46), `world-mutate` (15) and `world-params` (136); `world-check` had 89 passed and 2 failed.
+   - The two remaining failures are tests in `tests/world-check/holds.rs` that hand `check` terms no accepted manifest can have: `a_term_that_ends_with_the_range_is_judged_and_one_that_ends_after_it_is_not` (`u32::MAX`) and `w19_is_not_reported_for_a_clearing_that_names_no_earlier_request_or_one_that_no_tick_follows` (0). Either take those two values out, or let `check` give `wire` a fixed accepted term, since `check` takes the term from its own parameters.
    - `src/run/constants.rs` needs two edits, not one: the term, and the late fee amounts, which it reads from `Rules::V3` alone. If only the term is filled in, a version 4 run settles with both late fees 0 and nothing refuses it.
 2. **Not blocking; text.** Two lines marked `[x]` are false as written at version 4. The code follows the design (section 11) and the newer lines; the old sentences were left behind.
    - `world-specs.md` WORLD-304 says `Rules::of` returns an `Unknown` for any number but 1, 2 and 3. It returns `V4` for 4.
    - WORLD-244 says a payment setting is refused at any version other than 2 and 3. Version 4 accepts it, as it must.
    - Under the header's marker rule neither may stand as `[x]` until its sentence is corrected. The author reported both in NOTES. Lines 216, 339 and 368 do not mention version 4; they are incomplete, not false.
 3. **Not blocking; test gaps.** Three of my plants survived and are real gaps (17, 23 and 28 below).
-4. **Not blocking; names.** Three test names in `tests/world-check/payments.rs` still say versions "2 and 3", though the tests also cover 4: `a_payment_is_a_record_of_no_known_kind_at_every_version_but_2_and_3` (line 606), `w17_and_w18_are_reported_at_versions_2_and_3_only`, and `a_data_record_of_category_5_is_counted_as_a_payment_at_versions_2_and_3_and_as_other_elsewhere`.
+4. **Not blocking; names.** Three test names in `gym/card-year/tests/world-check/payments.rs` still say that payments belong to versions 2 and 3 only, which is no longer so: lines 255, 592 and 606.
 
 ## What I ran and saw
 
@@ -34,7 +35,7 @@ No finding blocks this branch by itself. Finding 1 must be acted on in the merge
 
 **Manifest by hand**, with the built `card-year` and the `identity` line recomputed (`D/manual.py`, `D/logs/manual.log`): 5 accepted controls and 29 damaged manifests. The damage: each version 4 line missing, out of range, malformed, repeated or out of order; each version 4 line in a version 3 manifest; version 4 text that claims 1, 2, 3 or 5; version 3 text that claims 4. `check-stream`, `run`, `compare`, `check`, `report summary` and `mutate` each exited 65 with `CARD-E-MANIFEST` and left the manifest as it was. An intact version 4 stream gives `check-stream` 0; `run`, `compare`, `check` and `report` refuse it with 65, as the README says for `run`.
 
-**Kind 46.** With counts 1 and 3 over `expiry`, the mutated stream holds the same records as the base. Exactly 1 and 3 clearings moved, unchanged, to between the 00:00 TICK that ends their term and its CHECKPOINT; all others keep their order. The oracle side shows 1 and 3 approvals that are EXPIRED, posted and flagged. `check-stream` reports W19 at the moved clearing, with W4, W5 and W6, plus W10 at the gap when count is 1. Over a version 3 base it exits 64. `hostile-expiry` has 6,969 records, 46 `applied` lines, 26 dead letters covering reasons 1 to 11, and one late clearing.
+**Kind 46.** With counts 1 and 3 over `expiry`, the mutated stream holds the same records as the base. Exactly 1 and 3 clearings moved, unchanged, to between the 00:00 TICK that ends their term and its CHECKPOINT; all others keep their order. The oracle side shows 1 and 3 approvals that are EXPIRED, posted and flagged. `check-stream` reports W19 at the moved clearing, with W4, W5 and W6 as the design's table says, and also W10 where the clearing left a gap in the message numbers. The table does not list W10, and WORLD-151 asks only that the listed ones are reported. Over a version 3 base it exits 64. `hostile-expiry` has 6,969 records, 46 `applied` lines, 26 dead letters covering reasons 1 to 11, and one late clearing.
 
 **Markers.** The lane changed 36 markers, 369 to 404, `[ ]` to `[x]`, with the text untouched, and no other marker. Each of the 36 is named by at least one test.
 
@@ -52,10 +53,11 @@ Survivors:
 - **23, `mutate` accepts a finished target whose manifest differs in `hold_days` alone** (WORLD-131). No test has such a target.
 - **28, W19 not reported when the late clearing also has a wrong amount** (WORLD-388). No test combines the two.
 
-Caught, but by no test that cites the line I aimed at: 11 (fee amounts exchanged at version 4, WORLD-349), 16 and 18 (order of refusals; the test cites 235, which is the better line), 33 (kind 46 also touches the request, WORLD-391; the test that catches it cites 390 or another line) and 36 (kind 46 draws under another number, WORLD-138).
+Caught, but by no test that cites the line I aimed at: 11 (fee amounts exchanged at version 4, WORLD-349), 16 and 18 (order of refusals; the test cites 235, which is the better line), 33 (kind 46 also touches the request, WORLD-391; the test that catches it cites 390) and 36 (kind 46 draws under another number, WORLD-138).
 
 ## Not verified
 
 - The 17 ignored tests (long, release-only or hand-run) were not run.
 - The test suite was not run in a release build; only the streams were compared.
-- Nothing runs the pipeline over a version 4 stream on this branch.
+- Nothing runs the pipeline over a version 4 stream on this branch, and I did not try it in the trial merge. The warning about late fees of 0 in `src/run/constants.rs` comes from reading.
+- In the trial merge I ran only the library and the four world test targets.

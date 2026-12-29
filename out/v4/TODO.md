@@ -38,3 +38,12 @@ From the closure check of the text (`text-inspect/INSPECT-2.md`), fit to build o
 - TICK-031 speaks of a `Settlement` made by `assemble`; until a manifest states the term the tests use the constructor directly. The joining step (run constants take the term from the manifest) adds the test through `assemble`.
 - Joining step after both lanes merge: `run_constants` takes `HOLD_DAYS` from the manifest; the world names version 4 to `wire`; lines LIFE-003, 004, RUN-144, 147, 201, 205, 206, WIRE-013; first end-to-end run of `expiry` (run, compare where it exists).
 - An unobserved plant: a flush of standard error in `end_holds` (once per account) turns no test red; `tests/sync-calls.rs` does not see it.
+
+## Joining step of the two v4 lanes (from `out/v4/world/INSPECT.md` finding 1), 29 Dec
+
+Order: merge `cc/v4-pipe` (after its fix round), then `cc/v4-world` (after its fix round) into `cc/v4`; `gym/card-year/README.md` conflicts in the item "Rules that do not exist yet". Then one lane on `cc/v4`:
+- `src/world/check.rs:148`, `src/world/generate.rs:106`, `src/world/mutate/targets.rs:88` (lines of the merged tree): pass `params.rules.holds().map_or(0, |h| h.hold_days)` in place of `hold_days: 0`. Without it 137 world tests fail in the merged tree ("HOLD_DAYS must lie in 1 ..= 3660, got 0").
+- Two tests of `tests/world-check/holds.rs` hand `check` terms no accepted manifest can have (`u32::MAX`, 0): take the values out or let `check` give `wire` a fixed accepted term.
+- `src/run/constants.rs`: the term from the manifest AND the late fee amounts at version 4 (it reads them from `Rules::V3` alone; with only the term filled in, a version 4 run settles with both late fees 0 and nothing refuses it). A test must hold a late fee in a run of version 4 from a manifest.
+- The four places where the world names version 3 to `wire` for 4: `src/world/check.rs:145`, `edited.rs:65`, `generate.rs:103`, `mutate/targets.rs:85`.
+- Then the open lines LIFE-003, 004, RUN-144, 147, 201, 205, 206, WIRE-013, TICK-031 through `assemble`; first end-to-end run of `expiry`.
