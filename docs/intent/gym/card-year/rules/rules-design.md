@@ -511,7 +511,7 @@ then `LEDGER.cycle_purchases = 0`, `LEDGER.cycle_purchase_count = 0`, `LEDGER.cy
 
 `e` lies between 1 and 28, so it exists in every month and is the same for every cycle of the account, as 12 CFR 1026.7(b)(11)(i)(A) requires. The bound of 21 days after delivery is that of 12 CFR 1026.5(b)(2)(ii)(A)(1), with the statement delivered on `cut_day`. When the statement is cut on the day after `closing_day`, the due date is 23 to 26 days after closing.
 
-**Content.** The statement carries what 12 CFR 1026.7(b) asks for and the card year has: the previous balance ((b)(1)), the closing date and new balance ((b)(10)), the due date ((b)(11)(i)(A)) and, in version 2, the payments of the cycle as one sum ((b)(3)) and the minimum payment ((b)(13)). (b)(3) asks for the amount of each credit; the single payments are in the stream and not in the table. Their dates may be left out, since crediting causes no charge here. The new balance is that of the closing date when the day is closed by the step at its end; a later step includes everything it has posted itself. The purchases it identifies ((b)(2)) are the account's approvals posted by the settlement steps after the one that cut the previous statement, up to and including the one that cut this statement; for the first statement, all approvals posted so far; for a statement cut by the same step as the one before it, none. Interest, fees and the repayment warnings have no counterpart until the rest of the account is specified (§12). The card year does not claim a complete Regulation Z statement.
+**Content.** The statement carries a part of what 12 CFR 1026.7(b) asks for: the previous balance ((b)(1)), the closing date and new balance ((b)(10)), the due date ((b)(11)(i)(A)) and, in version 2, the minimum payment ((b)(13)). In version 2 it also carries the payments of the cycle as one sum. That sum is not what (b)(3) asks for: the clause wants the amount of each credit, and comment 7(b)(3)-3 says that a total is not required. The single payments are in the stream and not in the table. The clause also wants the date of each credit, unless a delay in crediting causes no charge. Nothing is ever charged here, so the dates may be left out. The new balance is that of the closing date when the day is closed by the step at its end; a later step includes everything it has posted itself. The purchases that belong to it are the account's approvals posted by the settlement steps after the one that cut the previous statement, up to and including the one that cut this statement; for the first statement, all approvals posted so far; for a statement cut by the same step as the one before it, none. An approval gives the amount and the time of a purchase and the merchant's number. (b)(2) with 12 CFR 1026.8(a)(1)(ii) asks for the seller's name and the place of the purchase as well, and the card year has neither. The repayment warnings and estimates ((b)(12)) are missing at both versions. The clause does not make them depend on interest being charged; it exempts, among others, a cycle whose minimum payment pays the whole balance. The address for notices of billing errors ((b)(9)) is missing too. Interest and fees have no counterpart until the rest of the account is specified (§12). The card year does not claim a complete Regulation Z statement.
 
 ### 6.5 Payments and the minimum payment (version 2)
 
@@ -529,13 +529,13 @@ So a balance up to $25.00 is due in full, $300.00 asks for $25.00, and 250,100 c
 The due test of a day comes before that day's cycle close, so it reads the payments of the cycle in which the statement was due, and the close finds the mark it copies. No stream shows the order, because an account's due day of the month is never its cycle day; a table that no stream produces can.
 
 - **What counts.** `cycle_payments` holds exactly the payments credited after the step that cut `z`. A payment credited by that step or an earlier one is on `z` and has already lowered the balance its minimum is computed from; it does not count again.
-- **Day of receipt.** A payment is received on the day in which its window ends, or, when the window ends at 00:00 UTC, on the day that this ends. It counts for due day `d` when it is credited by the step that closes `d` or by an earlier one. In a well-formed stream these are the payments stamped before 00:00 UTC of the day after `d`: the cut-off is the end of the UTC day. The payment's own timestamp decides nothing (§2.2). In a stream with missing TICKs everything the late step credits is in time, which never harms the cardholder.
+- **Day of receipt.** A payment is received on the day in which its window ends, or, when the window ends at 00:00 UTC, on the day that this ends. It counts for due day `d` when it is credited by the step that closes `d` or by an earlier one. In a well-formed stream these are the payments stamped before 00:00 UTC of the day after `d`: the cut-off is the end of the UTC day. The payment's own timestamp decides nothing (§2.2): a payment that stands after the TICK ending a day reached the issuer after that day, whatever its stamp says. In a stream with missing TICKs everything the late step credits is in time, which never harms the cardholder.
 - **One test per statement.** A statement whose due day comes after the next cycle close, or after the range, is never tested. The first happens only when a statement is cut late. The next statement then asks for a minimum on the whole balance.
 - **What the mark does.** `past_due` stays 1 until the next cycle close, also when a payment follows, and moves onto that statement as `PAST_DUE`. It changes no decision, no balance and no later minimum. The amount missed is not added to the next minimum; it is part of the balance that minimum is computed from.
-- **Credit balance.** A payment above what is owed is credited in full. 12 CFR 1026.11(a)(1) requires that for a credit balance above $1; here it holds for every amount. `posted_balance` turns negative, later purchases use it up, `open_to_buy` exceeds the credit limit by it, and a statement that shows it asks for no payment.
+- **Credit balance.** A payment above what is owed is credited in full. 12 CFR 1026.11(a)(1) requires that for a credit balance above $1; here it holds for every amount. The refunds that (a)(2) and (a)(3) ask for, on the cardholder's written request and after more than six months, do not exist. `posted_balance` turns negative, later purchases use it up, `open_to_buy` exceeds the credit limit by it, and a statement that shows it asks for no payment.
 - **An account that is not open** keeps the credit, as it keeps a posted clearing. No request is approved from it before the opening, because the decision tests `status` first.
 
-A payment credited at the step that ends its window is credited as of the day it is received whenever a step stands at the end of each day. A later step credits it without a charge to the cardholder, which 12 CFR 1026.10(a) permits.
+A payment credited at the step that ends its window is credited as of the day it is received whenever a step stands at the end of each day. A later step credits it without a charge to the cardholder, which 12 CFR 1026.10(a) permits. The clause is not kept for a payment that a higher payment number has overtaken (§5.6): it is never credited. A well-formed stream has no such payment (§9).
 
 ## 7. Invariants
 
@@ -637,7 +637,7 @@ The same records in a run with `R = 2` and `DAYS = 60`, January and February 202
 
 ## 11. House Rules
 
-Values and choices no published source settles. Each is the card year's own and, where the slice uses it, a named constant or parameter in code.
+Values and choices the card year makes itself. Most of them no published source settles. Where one speaks to the same matter, the rule names it, and says so when the card year departs from it. The network of the card year is fictional and bound by no real network's rules. Each value that the slice uses is a named constant or parameter in code.
 
 | Id | Rule | Value |
 |---|---|---|
@@ -650,8 +650,8 @@ Values and choices no published source settles. Each is the card year's own and,
 | HR-7 | Decisions per account and window | 16 (`LOG_ENTRIES`) |
 | HR-8 | Credit decision | open account, correct route, amount within open-to-buy; no tolerance, no partial approval |
 | HR-9 | Response codes | the list of §5.3 |
-| HR-10 | Clearing without a confirmed approval, or above the approved amount | posted in full and flagged |
-| HR-11 | Presentments per approval | one, final; a second has no effect |
+| HR-10 | Clearing without a confirmed approval, or above the approved amount | posted in full and flagged. The Mastercard rules are reported to require equal amounts for a final authorization (rule 2.7) |
+| HR-11 | Presentments per approval | one, final; a second has no effect. The Mastercard rules are reported to allow several (rule 2.10.1.1) |
 | HR-12 | Repeated legs of a request or a clearing | recognised by approval slot and leg kind, no second effect and no second answer |
 | HR-13 | Cycle day | 1 to 28, fixed per account |
 | HR-14 | Due day of the month | `cycle_day + 23` up to cycle day 5, else `cycle_day − 5` |
@@ -666,11 +666,11 @@ Values and choices no published source settles. Each is the card year's own and,
 | HR-23 | First digit of card numbers, when the area of tokens and virtual card numbers brings them | 9 |
 | HR-24 | Rules versions | 1, without payments, for the slice; 2, with payments, for the full run |
 | HR-25 | Settlement period | 3,600 virtual seconds by default. It is a parameter of the generator (`settlement_period_s` in `../world/world-design.md` §2.1, 60 to 86,400 and a divisor of 86,400). The rules never read it; they see only the TICKs |
-| HR-26 | Day of receipt of a payment, and its cut-off | the day in which its window ends, a window that ends at 00:00 UTC ending the day before; so the cut-off is the end of the UTC day; every day of the year is a payment day. The regulation asks for 17:00 or later on the due date |
-| HR-27 | Minimum payment | the greater of 2,500 cents and 1% of the statement balance, truncated; never above the balance or `MAX_AMOUNT`; 0 for a balance of 0 or less |
-| HR-28 | Payment above what is owed | credited in full, whatever its size, carried as a negative balance, raises open-to-buy above the credit limit, not refunded |
+| HR-26 | Day of receipt of a payment, and its cut-off | the day in which its window ends, a window that ends at 00:00 UTC ending the day before; so the cut-off is the end of the UTC day; every day of the year is a payment day. 12 CFR 1026.10(b)(2)(ii) allows a cut-off no earlier than 17:00 on the due date at the place the issuer names for receiving payments. The card year names no place: 00:00 UTC is 17:00 or later where local time is UTC−7 or east of it, and too early west of that, as in Pacific standard time. The rule of 1026.10(d)(1) for days without mail does not arise, because the simulation has no mail |
+| HR-27 | Minimum payment | the greater of 2,500 cents and 1% of the statement balance, truncated; never above the balance or `MAX_AMOUNT`; 0 for a balance of 0 or less. Comment 53-1 says that 1026.53 does not limit how an issuer sets it |
+| HR-28 | Payment above what is owed | credited in full, whatever its size, carried as a negative balance, raises open-to-buy above the credit limit, not refunded. Departs from 12 CFR 1026.11(a)(2) and (3), which ask for refunds |
 | HR-29 | When a payment frees open-to-buy | at the settlement step that ends its window, with no hold on the funds |
-| HR-30 | Repeated payments | recognised by the account's ascending payment number, 0 to 65,534; a number not above the highest one taken has no effect |
+| HR-30 | Repeated payments | recognised by the account's ascending payment number, 0 to 65,534; a number not above the highest one taken has no effect. For a payment that was overtaken and never taken this departs from 12 CFR 1026.10(a), which asks that it be credited |
 | HR-31 | Payment below the minimum by the due day | marks the account until the next statement, and that statement; no other consequence |
 | HR-32 | Payment to an account that is not open, or before any statement | credited like any other |
 
@@ -692,22 +692,25 @@ A new record kind or a new use of held bytes makes a new rules version (§1), wh
 
 ## 13. Sources
 
-Grades and full references are in the registry of `card-year-design.md` §8.
+Grades and full references are in the registry of `card-year-design.md` §8. Unless a row says otherwise, a clause is that of the eCFR issue of 2026-12-22. A row says what the source says; where the card year does less, the row or the section it serves says so.
 
 | Used for | Source | Grade |
 |---|---|---|
 | Due date at least 21 days after delivery | 12 CFR 1026.5(b)(2)(ii)(A)(1) | opened and verified |
 | Same due day of the month every cycle | 12 CFR 1026.7(b)(11)(i)(A) | opened and verified |
-| Statement contents | 12 CFR 1026.7(b)(1), (2), (3), (10), (13) | opened and verified |
-| A payment is credited as of the date of receipt, unless a delay causes no charge | 12 CFR 1026.10(a) | opened and verified |
-| A cut-off time no earlier than 5 p.m. on the due date | 12 CFR 1026.10(b)(2)(ii) | opened and verified |
+| Statement contents, met: previous balance; closing date and new balance; place of the minimum payment | 12 CFR 1026.7(b)(1), (10), (13) | opened and verified |
+| Statement contents, met in part: each purchase with its amount, date, seller's name and place; each credit with its amount and, where a delay in crediting can cause a charge, its date | 12 CFR 1026.7(b)(2) with 1026.8(a)(1)(ii); 1026.7(b)(3) and comment 7(b)(3)-3 | opened and verified |
+| Statement contents, missing: an address for notices of billing errors; repayment warnings and estimates | 12 CFR 1026.7(b)(9), (12) | opened and verified |
+| A payment is credited as of the date of receipt, unless a delay causes no charge. Not kept for an overtaken payment (§6.5) | 12 CFR 1026.10(a) and comments 10(a)-1 and -2 | opened and verified |
+| A charge caused by crediting a payment too late is credited back in the next billing cycle. Nothing is ever charged here, so there is nothing to credit back | 12 CFR 1026.10(c) | opened and verified |
+| A cut-off time no earlier than 5 p.m. on the due date, at the location the creditor specifies for receiving payments. The card year specifies none (HR-26) | 12 CFR 1026.10(b)(2)(ii) | opened and verified |
 | A minimum payment received within 21 days after delivery of the statement is not treated as late | 12 CFR 1026.5(b)(2)(ii)(A)(2) | opened and verified |
 | An overpayment of more than $1 is credited to the account. The refund duties of (a)(2) and (a)(3) are not modelled | 12 CFR 1026.11(a)(1) | opened and verified |
 | A statement is required for a cycle that ends with "a debit or credit balance of more than $1 or on which a finance charge has been imposed"; here one is cut regardless | 12 CFR 1026.5(b)(2)(i) | opened and verified |
 | Monthly cycles on a fixed date count as equal; the first cycle is exempt | 12 CFR 1026.2(a)(4) and comment 2(a)(4)-3 | opened and verified |
 | Names of the authorization and financial messages | ISO 20022 ATICA, cain.001 and cain.003 | reported, not opened |
 
-None of these fixes how large a minimum payment is; 1026.7(b)(13) only says where the statement shows it.
+None of these fixes how large a minimum payment is. 1026.7(b)(13) only says where the statement shows it, and comment 53-1 says that 1026.53 does not limit the issuer's ability to determine it, consistent with other law and guidance.
 
 No element path, field length or code value of ISO 20022 is used or claimed.
 
@@ -765,21 +768,22 @@ The properties of §9 are requirements on the generator and belong to `../world/
 | **Telling payments apart** | An ascending number per account | No identity, every accepted record counts; a bit per recent number | Without identity a repeated record pays twice. A bit map would need more than the eight bytes. Given up: of two payments whose order is reversed, the lower number has no effect, and only the stream shows it. |
 | **Greatest payment number** | 65,534; 65,535 is rejected | Taking it and letting `payment_next` wrap to 0 | After the wrap every old payment would count again. |
 | **When a payment counts** | Credited at the step that ends its window; position decides | Its own timestamp | As for every leg: a slot cannot tell a late stamp from a wrong one. A well-formed stream gives the same day either way. |
-| **Cut-off** | End of the UTC day | 17:00 | Later than the regulation asks, and it is a day boundary that settlement already has. |
+| **Cut-off** | End of the UTC day | 17:00 | It is a day boundary that settlement already has. The regulation's bound of 17:00 is met where the place named for receiving payments keeps UTC−7 or a time east of it (HR-26). |
 | **Minimum payment formula** | 2,500 cents or 1%, whichever is greater, up to the balance | A percentage alone; a fixed amount alone; adding the amount missed before | Small balances are paid off and large ones fall. Interest and fees join the formula with their area. The missed amount is still in the balance. |
 | **Bound on the minimum** | `MAX_AMOUNT` | None, in an `i64` | One payment can always pay it, and four bytes hold it. Only balances built from unapproved clearings come near. |
 | **Payment above the balance** | Credited in full; open-to-buy exceeds the limit | Rejecting it; capping open-to-buy at the limit | 12 CFR 1026.11(a)(1) asks for the credit when it exceeds $1. The cap would be a second formula for one figure, and purchases use the credit up either way. |
 | **Past-due mark** | On LEDGER from the due test to the next cut, then on the next statement | On the statement that was missed; none | A cut statement never changes (V18). Without a mark the table would not show who missed. |
 | **A payment after the due day** | Leaves the mark | Clears it | The mark states what was true on the due day; a late payment is not a timely one. |
 | **Payments counted for a minimum** | Those credited after the cut | Those of the whole cycle month; those stamped after the closing day | They are the ones not yet in the balance the minimum was computed from, and `cycle_payments` is exactly their sum. |
-| **Number of payments on a statement** | Not stored | A count beside the sum, as for purchases | No source asks for it, and a window has no room to count. |
+| **Number of payments on a statement** | Not stored | A count beside the sum, as for purchases | No source asks for a count; 12 CFR 1026.7(b)(3) asks for each payment, which a count would not give. A window has no room to count. |
 
 ## 16. Open Questions & Future Decisions
 
 1. Whether unused approval slots cost enough at full-year scale to replace the uniform block size with a directory.
 2. Whether a retransmitted request should receive its first answer again. That needs an output record that is not an approval.
-3. Whether a payment that a later number overtook should be credited after all. That needs more than one number of memory per account.
+3. Whether a payment that a later number overtook should be credited after all, as 12 CFR 1026.10(a) asks. That needs more than one number of memory per account.
 4. Whether the amount missed on one statement should be added to the next minimum, once a late fee depends on it.
+5. Whether the card year should meet the clauses it departs from or leaves out: refunds of a credit balance, a named place for the cut-off and the single payments on the statement. The options are in `../decisions/regulation-z-gaps.md`.
 
 ## 17. References
 
