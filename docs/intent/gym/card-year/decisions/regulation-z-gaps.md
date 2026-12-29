@@ -116,7 +116,7 @@ A payment is received when it stands in the stream, not when its stamp says. One
 | 4 | The place where payments are received | **A.** A place that keeps UTC | version 2; no outcome changes |
 | 5 | A payment stamped in time that stands late | **A.** Position in the stream is the moment of receipt; no fee is credited back | version 2, as it is; for the fee, with version 3 |
 | 6 | The default late fees | **A.** 3,000 and 4,100 cents | with version 3; specified, not built |
-| 7 | Seller names, single payments, the address for billing errors, the repayment warning | **A.** They are left out, and the rules list each | versions 1 and 2, as they are |
+| 7 | Seller names, single payments, the address for billing errors, the repayment warning | **A.** They are left out, and the rules list each | every version, as it is |
 
 The decision turns on C1. An overtaken payment is the one gap in which money disappears, so a sentence in the rules is not an answer to it. In every other gap nothing is lost, and stating it is honest and costs nothing, except where the repair costs as little as the statement: the place of receipt is one house rule, and the possible fee is one line of output.
 
@@ -126,9 +126,9 @@ Gap 1 joins version 3 and gets no version of its own, because version 3 is not b
 
 - `../rules/rules-design.md` states each of these gaps that version 1 or 2 has: §6.4 what a statement leaves out, §6.5 and §11 the overtaken payment, the credit balance, the moment of receipt and the place.
 - Version 3 credits a payment whose bit is set and then clears the bit, so that a repeat still has no effect. The settlement step credits the sum alone and keeps the bits. A pinned hostile stream shows the credit, because no well-formed one can.
-- The rules of version 3 say that a payment overtaken by more than five numbers is still lost, without a dead letter. Five is a count of numbers, whether or not a payment came for each.
+- The rules of version 3 say that a payment whose number is more than five below the highest is still lost, without a dead letter. Five is a count of numbers, whether or not a payment came for each.
 - A payment credited after it was overtaken is received when its own record stands in the stream (gap 5). A past-due mark or a late fee that came before it stays.
-- Versions 2 and 3 give equal tables only where each account's payment numbers come in order with none left out.
+- Versions 2 and 3 are sure to give equal tables only where each account's payment numbers come in order with none left out and no late fee is charged.
 - The text of every version 3 statement names the greater of the two fee amounts with the words "up to", also on a statement that asks for no payment. No slot holds it.
 - The late-fee amounts are described as chosen for the card year, never as the regulation's current figures.
 - With the late fee, (b)(3) asks for the date of each credit as well, and the rules of version 3 add that to the list of what a statement leaves out.

@@ -27,7 +27,7 @@ The scope is authorization, one final presentment per approval, a statement per 
 |---|---|
 | 1 | everything here that is marked neither "version 2" nor "version 3" |
 | 2 | version 1 and what is marked "version 2": the `PAYMENT` record, the fields it needs, the minimum payment and the past-due mark |
-| 3 | version 2 and what is marked "version 3": two fee amounts as run parameters, the late fee, the fields it needs, and its place in the minimum payment; and the credit of a payment that arrives after up to five higher payment numbers |
+| 3 | version 2 and what is marked "version 3": two fee amounts as run parameters, the late fee, the fields it needs, and its place in the minimum payment; and the credit of an overtaken payment whose number is at most five below the highest |
 
 Each version contains the ones before it. "Version 2" as a mark, or "in version 2" in a rule, therefore means every run with `R >= 2`, and "version 3" every run with `R >= 3`. Where one version alone is meant, the text says `R = 1` or `R = 2`.
 
