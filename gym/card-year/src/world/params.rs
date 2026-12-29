@@ -280,11 +280,6 @@ impl Rules {
             Rules::V1 | Rules::V2(_) | Rules::Unknown(_) => None,
         }
     }
-    /// The rules version by whose record kinds a stream of these rules is read, 1 or 2: version 3 adds none to those of
-    /// version 2, and a stream of an unknown version is judged as one of version 1.
-    pub(super) fn version_of_kinds(&self) -> u32 {
-        if self.payments().is_some() { 2 } else { 1 }
-    }
     /// The number.
     pub fn version(&self) -> u32 {
         match self {
