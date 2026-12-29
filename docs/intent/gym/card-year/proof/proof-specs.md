@@ -1090,7 +1090,7 @@ The *default fee amounts* are `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100
 ### Fixtures
 
 - [x] **NC-GYM-CARD-PROOF-1084** — The fixture `fees` shall be the world parameter set `fees` of the world leaf, with every parameter as in that set.
-- [x] **NC-GYM-CARD-PROOF-1085** — The fixture `hostile-fees` shall be the result of one `mutate` request over `fees` that names every mutation kind the world leaf offers for rules version 3 with the count 1, under mutation seed 1.
+- [ ] **NC-GYM-CARD-PROOF-1085** — The fixture `hostile-fees` shall be the result of one `mutate` request over `fees` that names every mutation kind the world leaf offers for rules version 3 with the count 1, under mutation seed 3.
 - [ ] **NC-GYM-CARD-PROOF-1186** — The fixture `hostile-fees` shall hold at least one accepted PAYMENT whose number no accepted PAYMENT of its account before it has and that is 1 to 5 below the highest number among them, and at least one whose number none of them has and that is more than 5 below it, as a test finds from the records of the stream alone.
 - [x] **NC-GYM-CARD-PROOF-1187** — When `hostile-fees` has been run, `LEDGER.payments_owed` shall be other than 0 in at least one LEDGER slot at one barrier at least.
 - [x] **NC-GYM-CARD-PROOF-1188** — When `fees` has been run, `LEDGER.payments_owed` shall be 0 in every LEDGER slot at every barrier.

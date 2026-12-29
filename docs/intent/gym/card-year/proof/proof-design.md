@@ -365,11 +365,11 @@ Every stream comes from the world leaf: from `generate`, from `mutate`, or from 
 | `hostile-payments` | `payments` with every mutation kind of version 2 (`mutation_kinds(2)`, which includes those of version 1) applied once |
 | `hostile-payments-<kind>` | `payments` with one mutation kind applied three times, for each kind that version 1 does not have, such as `hostile-payments-payment_flood` |
 | `fees` | The world leaf's set `fees`, its small world of rules version 3. Well formed; twelve cycles, late fees of every kind |
-| `hostile-fees` | `fees` with every mutation kind of version 3 (`mutation_kinds(3)`) applied once |
+| `hostile-fees` | `fees` with every mutation kind of version 3 (`mutation_kinds(3)`) applied once, under mutation seed 3 |
 
 The suites also run the world leaf's set `year`, its full year of rules version 2. It is a world set and no fixture: `--world year` names it, and `--fixture year` is refused with 64 like any unknown name.
 
-The fixtures from `golden` to `dense-hostile` are version-1 streams, and "every mutation kind" means for them every kind the world leaf offers for version 1 (`mutation_kinds(1)`). They keep the `seed` of the set `slice`. Every mutated fixture of any version is a single `mutate` request under mutation seed 1. `short` and `hostile-short` are therefore the two reference streams whose digests the world leaf pins (`../world/world-design.md` §3.4), and a change to either has to be made in both leaves.
+The fixtures from `golden` to `dense-hostile` are version-1 streams, and "every mutation kind" means for them every kind the world leaf offers for version 1 (`mutation_kinds(1)`). They keep the `seed` of the set `slice`. Every mutated fixture of any version is a single `mutate` request, under mutation seed 1 but for `hostile-fees`, which has mutation seed 3, because under seed 1 it holds no payment lost for being more than five numbers behind and so misses its floor below. `short` and `hostile-short` are therefore the two reference streams whose digests the world leaf pins (`../world/world-design.md` §3.4), and a change to either has to be made in both leaves.
 
 Tests assert what the attacks need: `golden` and `short` each have a `slot_count` above 1,024 (two Merkle chunks or more) that is not a multiple of 64 (the slot region has a zero tail); an image of `short` holds a statement at epoch 6 and none at epoch 5; and the largest window of `dense` holds more than 4,096 records. A window that size fills the largest batch and overflows the largest ring of §7.
 
