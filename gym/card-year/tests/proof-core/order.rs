@@ -2,7 +2,7 @@
 //! Which refusal `export`, `check` and `report` make when several hold (`proof-design.md` §2, *Which refusal comes
 //! first*): a table of conditions in the order of the design, and every pair of them.
 use crate::directory::append;
-use crate::pipeline::{copy, flip, lose, read, stream, text, SHORT};
+use crate::pipeline::{copy, flip, lose, read, stream, text, Prepare, SHORT};
 use crate::support::*;
 use nanocrick::savepoint::{self, CommitHeader};
 use nanocrick::StateTable;
@@ -402,7 +402,7 @@ fn two_readings_are_the_same_by_their_lines_their_unfinished_end_and_their_refus
 // @spec NC-GYM-CARD-PROOF-536, NC-GYM-CARD-PROOF-1157
 #[test]
 fn a_kept_image_that_cannot_be_compared_with_is_a_failed_check_and_no_older_one_takes_its_place() {
-    let cases: [(&str, fn(&Path), &str); 4] = [
+    let cases: [(&str, Prepare, &str); 4] = [
         ("damaged", |p| flip(p.to_owned(), 4_096 + 70), "epoch-7.img"),
         ("empty", |p| std::fs::write(p, b"").unwrap(), "epoch-7.img"),
         ("of another epoch", |p| std::fs::write(p, read(p.with_file_name("epoch-6.img"))).unwrap(), "epoch-7.img"),
