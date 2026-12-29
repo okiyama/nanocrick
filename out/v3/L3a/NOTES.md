@@ -24,4 +24,14 @@ Worktree `/home/julian/Projects/nanocrick-v3-oracle`, branch `cc/v3-oracle`, bas
 
 ## Results
 
-(see below; filled from logs only)
+Logs: `/home/julian/Projects/nanocrick-v3-oracle/target/l3a/` (`red.log`, `debug.log`, `release.log`, `plant-*.log`). All under the machine lock.
+
+- **Red** (new tests, code of the base): 207 passed, 31 failed. 30 failed because owed numbers were missing or credited as money. The 31st, V19 to V23 at version 2, held every invariant and failed on its own coverage count (351 overtaken payments, 500 asked for). It was given more streams; the count stayed.
+- **Green** at `16b76b08`: 238 passed, 0 failed, in debug and in release (203 at the base).
+- **A failure after the code was committed.** `ad8cd5da` was committed before the pseudo-random years had been seen green. The first run then showed V21 violated at the last barrier of some streams. A probe showed that the last TICK of those streams was ignored and data records stood after the last effective one, so the barrier is not clean and INV-019 forbids the claim. It happened at version 2 too. The test was wrong and `16b76b08` corrects it; the code did not change.
+- **Versions 1 and 2 unchanged.** A harness runs the oracle of `17de83e3` beside the new one, compares the outcome of every record and the table after every control record and at the end. 400 seeds at each version: 800 streams, 1,771,864 records, 506,883 tables, all equal. The fixture streams golden and hostile (version 1), payments and hostile-payments (version 2): equal. The generated golden and hostile streams have the digests committed in the repository. The payments fixture has no committed digest of its stream in the files looked at.
+- The fixture streams were generated with the pipeline's `card-year` program, built for that alone; its source was not read.
+
+## Plants
+
+(control and 16 plants, second round; the first round's control was a stale build and is void)
