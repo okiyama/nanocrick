@@ -313,8 +313,7 @@ impl<'a> Step<'a> {
         // At least 1, since a statement was tested.
         let current = u32::from(ledger.cycles_closed());
         let mut before = current.saturating_sub(u32::from(LATE_FEE_CYCLES))..current;
-        let repeated = before.any(|cycle| self.statement(account, cycle).late_fee() != 0);
-        let amount = if repeated { amounts.repeat } else { amounts.first };
+        let amount = amounts.amount(before.any(|cycle| self.statement(account, cycle).late_fee() != 0));
         // The lesser of the two is at most the amount, so the cast keeps the value.
         let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16;
         ledger.set_cycle_late_fee(fee);

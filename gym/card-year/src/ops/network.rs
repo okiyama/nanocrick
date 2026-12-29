@@ -59,17 +59,19 @@ fn take_in(rec: &WireRecord, slot: SlotRef<'_>, rules_version: u32) {
 /// `payments_owed` after a payment in turn that passes over this many numbers. The highest number until now moves to the
 /// place above them and has come; the numbers passed over are owed. All five are once five or more are passed over.
 fn owed_after(owed: u8, passed_over: u16) -> u8 {
-    let n = u32::from(passed_over.min(OWED_NUMBERS));
+    let n = if passed_over < OWED_NUMBERS { u32::from(passed_over) } else { u32::from(OWED_NUMBERS) };
     (u32::from(owed) << (n + 1) | ((1 << n) - 1)) as u8 & ALL_OWED
 }
 
 /// Takes a number below `payment_next` off the owed ones. Returns whether it was one: the highest number and one out of
 /// reach have no place there.
 fn take_owed(ledger: &mut LedgerSlot<SlotRef<'_>>, number: u16) -> bool {
-    let Some(place) = (ledger.payment_next() - number).checked_sub(2).filter(|&place| place < OWED_NUMBERS) else {
+    // 1 for the highest number taken, 2 for the one at place 0.
+    let below = ledger.payment_next() - number;
+    if below < 2 || below > OWED_NUMBERS + 1 {
         return false;
-    };
-    let (owed, bit) = (ledger.payments_owed(), 1 << place);
+    }
+    let (owed, bit) = (ledger.payments_owed(), 1 << (below - 2));
     if owed & bit == 0 {
         return false;
     }

@@ -55,6 +55,18 @@ pub struct LateFees {
     pub repeat: u16,
 }
 
+impl LateFees {
+    /// The amount that applies, by whether one of the statements searched has a late fee.
+    #[inline]
+    pub const fn amount(self, charged_before: bool) -> u16 {
+        if charged_before {
+            self.repeat
+        } else {
+            self.first
+        }
+    }
+}
+
 /// A run parameter outside its accepted range (§2.1, §2.4; WIRE-001 to WIRE-007, WIRE-141, WIRE-142).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ParamError {
