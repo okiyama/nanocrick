@@ -1,6 +1,6 @@
 # For the inspector: `cc/land-fix-export`
 
-Read `git diff cc/card-year...cc/land-fix-export` (worktree `/home/julian/Projects/nanocrick-land-fix-export`). Line `cc/card-year` at 0a9ee75c; lane `claude/fix-export` at 69f3dbac, inspected five times (`out/fix-export/INSPECT-5.md` is the last). No engine file changed (`git diff --stat cc/card-year...cc/land-fix-export -- crates conformance` is empty). Not pushed. Nobody inspected between the phases.
+Read `git diff cc/card-year...cc/land-fix-export` (worktree `/home/julian/Projects/nanocrick-land-fix-export`). Made from line `cc/card-year` at 0a9ee75c (it has moved since, last section); lane `claude/fix-export` at 69f3dbac, inspected five times (`out/fix-export/INSPECT-5.md` is the last). No engine file changed (`git diff --stat cc/card-year...cc/land-fix-export -- crates conformance` is empty). Not pushed. No inspector has read the phases of the work beyond the merge.
 
 ## Commits
 
@@ -33,7 +33,7 @@ No requirement id stands twice or was given by both sides; none is lost; no sect
 
 ## Beyond the merge
 
-- **B-098.** On the merge commit `export.bin.tmp` was refused already (the lane's list had it); `digest.txt.tmp`, `ingress.bin.tmp` and `ingress.manifest.tmp` were written, exit 0. Order: design §2.1 rule 1 and PROOF-573; tests `80ad2f92`, 1 failed (12 cases, those three names) and 9 passed at that commit, log `target/logs/tests-red.log`; code `f29f73c5`; 573 `[x]` in `47d6d768`. `export_cmd.rs` no longer lists the results itself: it takes `rundir::RESULT_FILES`, the list of `--fresh`.
+- **B-098.** On the merge commit `export.bin.tmp` was refused already (the lane's list had it); `digest.txt.tmp`, `ingress.bin.tmp` and `ingress.manifest.tmp` were written, exit 0. Order: design §2.1 rule 1 and PROOF-573; tests `80ad2f92`, 1 failed (12 cases, those three names) and 9 passed at that commit, log `logs/tests-red.log`; code `f29f73c5`; 573 `[x]` in `47d6d768`. `export_cmd.rs` no longer lists the results itself: it takes `rundir::RESULT_FILES`, the list of `--fresh`.
 - The lane's text had left the generator's two temporary names out of 573. They are in now, because B-098 asks for 64. To undo: the two names in `STREAM_AND_LOCKS`, in 573, in design §2.1 and in the test.
 - PROOF-994 reworded (above), with a test for `export` and `export` added to the commands of the line's own test.
 - `BREAKS.md`: B-075, B-085, B-089, B-098 `fixed`; B-076 `mitigated (...)`; B-082 corrected, still `mitigated`; new B-102, open: an `export` killed inside `kill-…/killed/` leaves its temporary file, and the next kill run refuses it with `CARD-E-FOREIGN-FILE`. It comes from the merge of the lane's temporary name with the line's check. Reproduced, not repaired.
@@ -101,4 +101,26 @@ at f29f73c5, 2026-12-28T22:50:28-05:00, in a scratch clone, never committed; the
 
 The lane's commands for the losses it accepts (mounts, `/proc`), run on the build of f29f73c5: the same results as the lane's, but for paths and process ids (`lane-breaks-commands.txt`, `lane-where-written.txt`).
 
-@GATE@
+## Runs and commands
+
+- Merge commit 12e668f2, scratch clone: `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast`, 2514 passed, 0 failed, 17 ignored (`logs/merge-suite.log`).
+- Tests before the code, `80ad2f92`: `cargo test -p nc-gym-card --test proof-core -- export_refuses changed`, 9 passed, 1 failed (`logs/tests-red.log`).
+- Head 47d6d768, whole gate, 23:09 to 23:39 on 28 December: nine legs, exit 0 each. Workspace 3137 passed, card year 2516 passed and 17 ignored, no failure in any leg (`gate/summary.txt`). No `PM: suspend` in the kernel journal between 21:30 and the end. Nothing was rerun.
+- The mount test ran in both legs that hold it: `ok`, and no line `mount test unavailable`. The test writes that line past cargo's capture, so it would be in the log.
+
+```sh
+cd /home/julian/Projects/nanocrick-land-fix-export
+git diff cc/card-year...cc/land-fix-export            # everything
+git diff 12e668f2 47d6d768                            # beyond the merge
+git show --remerge-diff 12e668f2                      # what the merge commit changed by hand
+flock /home/julian/Projects/machine.lock cargo test -p nc-gym-card --test proof-core -- export_ changed
+/home/julian/Projects/nanocrick-notes/out/land-fix-export/plants/run-plants.sh SCRATCH-CLONE    # resets that clone's tracked files, takes the lock itself
+flock /home/julian/Projects/machine.lock /home/julian/Projects/nanocrick-notes/tools-27-dec/gate.sh "$PWD" LOGDIR
+```
+
+Not verified: the GnuCOBOL checks (`cobc` is missing here, so they are unavailable, not passed); the `attack mutants` suite on the merged tree; anything on another machine; the ignored tests.
+
+
+## The line has moved
+
+`cc/card-year` went from 0a9ee75c to 40f5ece7 during this work, by four commits that change texts only (`card-year-design.md`, `rules-design.md`, two decision documents, one line of `README.md`). They are not in this branch, and the runs above do not cover them. `git merge-tree --write-tree cc/land-fix-export cc/card-year` finds no conflict; no requirement id that both sides added or changed, and no break number above B-101 on the line. The three-dot diff shows this branch's side alone.

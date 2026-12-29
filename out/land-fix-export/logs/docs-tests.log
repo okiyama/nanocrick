@@ -1,0 +1,395 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/proof-attacks.rs (target/debug/build/nc-gym-card/f2640e380c694821/out/proof_attacks-f2640e380c694821)
+
+running 90 tests
+test a_guarded_run_is_the_command_run_on_the_directory_without_options_that_soften_it ... ok
+test a_raw_run_that_needs_a_process_is_a_raw_life ... ok
+test a_guarded_overlap_requires_75_from_the_lock_of_its_pairing_no_changed_file_and_the_reference_digest ... ok
+test a_round_in_which_neither_process_was_refused_is_not_landed_and_another_is_made ... ok
+test a_changed_a_new_and_a_missing_file_are_named_and_only_a_new_empty_lock_file_is_allowed ... ok
+test a_round_is_right_only_with_the_reference_digest_from_a_run_that_followed_it ... ok
+test a_forged_checkpoint_carries_epoch_2_to_the_63_and_the_crc_the_case_names_and_nothing_else_changes ... ok
+test a_snapshot_reads_the_files_of_a_directory_and_of_those_below_it ... ok
+test a_raw_run_goes_through_the_wrappers_it_is_given ... ok
+test a_raw_run_goes_through_none_of_the_checks_of_start_and_takes_no_lock ... ok
+test an_overlap_whose_second_process_did_not_die_after_a_later_commit_is_no_evaluation ... ok
+test any_exit_other_than_0_and_75_fails_the_pairing_whatever_the_other_process_did ... ok
+test an_assertion_that_a_case_skipped_once_is_named_with_the_case_and_its_two_counts ... ok
+test breaks_md_names_engine_attack_n13_and_its_commands_in_the_entry_for_an_image_of_epoch_0 ... ok
+test a_round_in_which_neither_process_wrote_a_life_line_is_an_error_and_not_a_count ... ok
+test a_raw_refusal_of_a_short_sink_that_touched_either_sink_fails ... ok
+test a_refusal_that_removed_a_savepoint_image_fails_where_every_file_must_be_unchanged ... ok
+test a_digest_that_does_not_show_the_damage_fails_the_guarded_half_of_n2 ... ok
+test every_case_and_every_entry_that_breaks_md_cites_exists_and_the_case_shows_the_entry_it_stands_in ... ok
+test a_start_line_that_names_another_resume_point_fails_the_guarded_half_of_n5 ... ok
+test n10_an_end_of_stream_in_the_middle_ends_the_raw_run_with_success_and_fails_the_guarded_one ... ok
+test n11_a_second_life_beside_a_paused_one_is_refused_by_the_lock_of_start ... ok
+test cases_that_end_with_an_error_are_failed_cases_the_others_still_run_and_the_command_exits_1 ... ok
+test n11_a_second_run_beside_a_paused_one_exits_75_changes_nothing_and_the_first_finishes_right ... ok
+test n11_two_raw_lives_leave_egress_with_records_twice_and_others_missing ... ok
+test exit_1_for_another_failed_check_than_the_required_one_fails_the_guarded_half ... ok
+test n12_an_untagged_image_is_resumed_by_the_bare_engine_refused_by_start_and_run_fresh_starts_over ... ok
+test n12_fails_when_run_fresh_does_not_exit_0 ... ok
+test n13_an_image_of_epoch_0_is_resumed_by_the_bare_engine_to_the_right_outputs_and_refused_by_start ... ok
+test n12_fails_when_the_refusal_does_not_name_fresh ... ok
+test n13_an_image_of_epoch_0_with_a_moved_offset_is_resumed_by_the_bare_engine_and_refused_by_start ... ok
+test n13_the_approval_a_moved_offset_jumps_over_is_in_the_egress_of_a_sound_run_and_not_in_that_of_the_raw_one ... ok
+test a_disagreement_with_the_oracle_fails_every_assertion_that_asks_it ... ok
+test n1_a_savepoint_goes_on_over_a_stream_with_other_amounts_in_the_bare_engine_and_is_refused_by_start ... ok
+test n11_twenty_raw_rounds_are_made_and_counted ... ok
+test n1_fails_when_the_mixed_run_left_the_egress_of_either_stream_alone ... ok
+test n2_a_flipped_bit_in_a_committed_sink_stays_and_only_the_digest_and_compare_show_it ... ok
+test n2_zeros_in_place_of_a_committed_sink_stay_and_only_the_digest_and_compare_show_them ... ok
+test n3_a_forged_epoch_with_a_stale_crc_is_a_dead_letter_and_the_guarded_run_fails ... ok
+test every_altered_stream_is_described_by_the_world_leaf_under_a_label_of_its_grammar ... ok
+test n4_without_both_images_and_the_consumed_ingress_the_bare_engine_loses_committed_egress ... ok
+test n3_an_accepted_epoch_of_2_to_the_63_stops_every_later_commit_and_the_guarded_run_fails ... ok
+test n2_fails_when_the_raw_run_repaired_either_sink ... ok
+test n4_without_both_images_the_bare_engine_starts_over_and_the_guarded_run_refuses ... ok
+test n6_a_savepoint_over_a_stream_with_other_approvals_per_account_is_refused_by_both ... ok
+test n3_a_forged_epoch_in_the_last_checkpoint_ends_the_raw_run_with_success_and_fails_the_guarded_one ... ok
+test n8_an_ingress_cut_inside_its_last_record_fails_the_raw_run_at_its_end_and_start_refuses ... ok
+test a_refusal_with_exit_65_and_another_code_name_fails_the_guarded_half ... ok
+test n8_without_the_final_checkpoint_the_raw_egress_runs_ahead_of_the_export_and_start_refuses ... ok
+test n7_a_sink_cut_below_its_committed_length_is_refused_by_both_with_the_sinks_unchanged ... ok
+test raw_rounds_are_counted_not_judged_and_every_line_says_not_replayable ... ok
+test ten_times_the_planned_rounds_without_landing_them_ends_the_attempt_as_incomplete ... ok
+test n5_with_either_image_deleted_both_runs_resume_from_the_other ... ok
+test the_cases_are_those_of_the_table_of_the_design_each_once_with_their_own_assertions ... ok
+test n9_a_tick_that_goes_back_without_its_crc_is_ignored_and_counted_in_both_runs ... ok
+test the_halves_of_a_case_have_verdicts_of_their_own ... ok
+test n9_an_authorization_leg_without_its_crc_is_a_dead_letter_with_reason_11_in_both_runs ... ok
+test the_inserted_end_of_stream_is_accepted_and_stands_directly_after_a_checkpoint_in_the_middle ... ok
+test the_manifest_of_an_altered_stream_is_edited_and_keeps_the_record_counts_of_the_base ... ok
+test the_moved_offset_of_n13_stands_after_the_next_approval_and_passes_over_declined_requests ... ok
+test a_run_that_refuses_or_fails_where_exit_0_is_required_fails_even_when_its_outputs_are_the_right_ones ... ok
+test one_case_runs_alone_and_an_unknown_one_is_a_usage_error ... ok
+test the_raw_overlap_requires_egress_of_the_right_length_with_a_record_twice_and_one_missing_and_two_exits_of_0 ... ok
+test the_image_of_n13_is_valid_and_differs_in_its_epoch_its_ingress_offset_and_its_header_crc_alone ... ok
+test the_records_of_n9_lose_flag_and_crc_and_differ_in_the_amount_or_the_timestamp_alone ... ok
+test the_report_fails_for_a_skipped_assertion_a_failed_check_an_error_or_rounds_that_are_missing_or_did_not_land ... ok
+test the_oracle_side_asked_from_a_barrier_on_leaves_out_the_slots_before_it_and_nothing_after_it ... ok
+test the_raw_side_of_the_suite_keeps_the_image_and_the_epoch_line_of_every_commit ... ok
+test the_second_process_landed_only_by_sigkill_after_a_later_commit_with_egress_between ... ok
+test the_shortened_streams_lose_exactly_what_their_case_names ... ok
+test the_stream_of_n12_keeps_its_records_and_has_its_first_checkpoint_directly_before_its_first_tick ... ok
+test the_stream_of_n1_differs_only_in_amounts_of_sealed_records_and_in_egress_on_both_sides_of_the_cursor ... ok
+test the_oracle_side_finds_one_changed_byte_in_a_slot_at_a_middle_barrier_in_egress_or_in_a_dead_letter ... ok
+test the_suite_has_32_cases_and_n13_added_two_at_their_end ... ok
+test the_table_names_every_assertion_of_both_halves_with_its_floor_and_the_break_it_reproduces ... ok
+test compare_that_names_nothing_or_a_neighbour_of_the_damaged_record_or_the_other_sink_fails_n2 ... ok
+test when_one_process_exits_75_the_other_has_to_exit_0 ... ok
+test outputs_that_are_not_those_of_the_undisturbed_run_fail_the_assertions_that_require_them ... ok
+test wrong_outputs_fail_a_round_whether_it_landed_or_not ... ok
+test both_halves_of_every_attack_find_the_directory_changed_as_the_attack_says_and_in_nothing_else ... ok
+test n11_twenty_rounds_of_each_guarded_pairing_land_and_none_leaves_wrong_outputs ... ok
+test the_required_failed_check_with_exit_0_fails_the_guarded_half ... ok
+test a_raw_run_that_is_wrong_in_the_one_fact_a_line_names_fails_that_line ... ok
+test when_nothing_guards_the_run_every_assertion_that_requires_a_refusal_or_a_failed_check_fails ... ok
+test when_the_bare_engine_refuses_instead_every_raw_assertion_fails_and_a_documented_break_is_called_stale ... ok
+test a_refusal_with_the_right_code_that_touched_a_file_its_line_names_fails_the_guarded_half ... ok
+test the_attacks_start_from_short_and_those_on_the_dlq_from_hostile_short ... ok
+test the_right_code_name_with_another_exit_than_65_fails_the_guarded_half ... ok
+test the_command_attack_engine_prints_the_raw_rounds_and_that_they_are_not_replayable ... ok
+test the_suite_engine_passes_with_every_case_and_every_assertion_evaluated_as_often_as_its_floor_says ... ok
+
+test result: ok. 90 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.64s
+
+     Running tests/proof-evidence.rs (target/debug/build/nc-gym-card/f4b68e00bd65b9eb/out/proof_evidence-f4b68e00bd65b9eb)
+
+running 117 tests
+test evidence::a_suite_that_plans_no_fault_has_dashes_for_planned_and_landed ... ok
+test evidence::an_entry_left_out_or_with_a_heading_of_another_form_is_reported ... ok
+test evidence::a_row_has_the_columns_of_the_table_and_ends_with_the_verdict_of_the_suite ... ok
+test evidence::a_suite_that_fails_as_a_whole_or_could_not_run_never_reads_as_a_pass ... ok
+test evidence::a_status_or_a_class_outside_its_list_is_reported ... ok
+test evidence::an_entry_without_one_of_its_nine_fields_is_reported ... ok
+test evidence::a_behaviour_of_the_engine_without_an_entry_and_a_closed_entry_for_altered_sinks_are_reported ... ok
+test evidence::an_interrupted_write_cannot_lose_the_file ... ok
+test evidence::the_command_measure_replaces_its_section_and_keeps_the_attack_runs ... ignored, run by hand: `measure` takes hours in a debug build
+test evidence::a_mutant_in_bold_is_a_listed_survivor_unless_its_item_says_that_it_was_killed ... ok
+test evidence::the_ids_under_surviving_mutants_are_read_from_their_section_alone ... ok
+test evidence::the_row_of_a_report_sums_its_faults_and_its_evaluations ... ok
+test evidence::measurements_are_added_to_a_file_without_them_and_make_a_file_that_is_missing ... ok
+test external::a_directory_whose_images_exist_and_are_all_invalid_fails_the_run ... ok
+test evidence::breaks_md_has_an_entry_for_each_behaviour_of_the_engine_that_is_unsafe_on_its_own ... ok
+test external::a_failure_of_a_run_fails_the_suite_with_floors_and_without ... ok
+test external::a_kill_that_came_too_late_does_not_land_and_the_run_goes_on_from_an_empty_directory ... ok
+test evidence::a_row_goes_below_the_last_one_and_the_file_and_the_section_are_made_when_missing ... ok
+test external::a_last_life_without_a_line_of_its_restore_fails_the_run ... ok
+test evidence::writing_the_measurements_replaces_their_section_and_no_other_byte ... ok
+test external::a_life_that_failed_before_its_kill_fails_the_run_and_nothing_is_removed ... ok
+test external::a_life_that_outran_its_kill_is_checked_before_the_directory_is_emptied ... ok
+test external::a_life_that_replays_from_record_0_fails_the_run_although_its_digest_is_right ... ok
+test external::a_life_that_resumes_above_record_0_where_no_image_was_left_fails_the_run ... ok
+test external::a_last_life_that_exits_1_did_not_finish_whatever_digest_is_on_disk ... ok
+test external::a_life_whose_first_epoch_is_not_the_one_after_the_survivor_fails_the_run ... ok
+test external::a_run_ends_at_its_first_failed_check ... ok
+test external::a_run_that_an_error_ended_is_a_failed_case_whose_directory_is_kept_and_the_other_runs_are_made ... ok
+test external::a_run_fails_after_ten_times_its_planned_number_of_draws ... ok
+test external::a_run_whose_evidence_cannot_be_read_after_its_third_kill_fails_with_the_error_and_the_three_kills ... ok
+test external::a_run_whose_kills_all_landed_before_the_first_commit_fails ... ok
+test external::a_surviving_header_that_differs_in_any_of_its_four_fields_fails_the_run ... ok
+test external::a_survivor_that_the_reference_never_committed_fails_the_run ... ok
+test external::clearing_a_run_directory_leaves_the_ingress_and_its_manifest_and_nothing_else ... ok
+test external::each_assertion_of_a_right_run_is_evaluated_in_exactly_the_cases_that_meet_its_condition ... ok
+test external::every_scale_makes_two_runs_of_ten_kills_over_hostile_and_over_dense ... ok
+test external::a_run_that_panics_is_a_failed_case_with_the_message_whose_directory_is_kept_and_the_other_runs_are_made ... ok
+test external::the_delays_of_a_seed_repeat_and_lie_below_the_length_of_the_uninterrupted_run ... ok
+test external::the_directory_of_a_failed_run_is_kept_and_that_of_a_passed_one_is_not ... ok
+test external::a_kill_from_outside_ends_the_whole_process_group_of_a_life_with_signal_9 ... ok
+test external::the_last_life_has_to_reach_the_end_with_the_digest_of_the_uninterrupted_run ... ok
+test evidence::the_measurements_of_the_slice_and_of_the_year_are_two_sections_and_writing_one_keeps_the_other ... ok
+test external::the_report_counts_planned_and_landed_kills_and_names_the_draws_that_came_too_late ... ok
+test external::the_printed_result_says_not_replayable_whether_it_passed_or_failed ... ok
+test external::the_suite_passes_over_real_processes ... ignored, run by hand: the suite `external` is in no fast tier
+test external::the_table_of_floors_has_a_row_for_each_conditional_assertion_of_the_suite ... ok
+test external::the_runs_and_their_lives_follow_one_another_on_one_thread ... ok
+test external::two_damaged_images_on_disk_are_told_from_no_image ... ok
+test external::the_suite_fails_when_any_of_its_assertions_was_never_evaluated ... ok
+test mutants::a_case_that_is_ignored_or_commented_out_is_told_from_one_that_runs ... ok
+test mutants::a_copy_that_does_not_compile_is_reported_with_the_first_error ... ok
+test mutants::a_cargo_that_cannot_be_started_is_not_available ... ok
+test mutants::a_failure_that_is_not_the_named_tests_kills_no_mutant ... ok
+test evidence::a_revision_is_twelve_digits_with_a_plus_for_a_changed_tree ... ok
+test mutants::a_mutant_no_test_notices_survives_fails_the_suite_and_does_not_stop_it ... ok
+test mutants::a_list_that_leaves_something_out_or_covers_something_unknown_is_noticed ... ok
+test mutants::a_mutant_that_cannot_be_applied_or_compiled_is_broken_and_fails_the_suite ... ok
+test mutants::a_mutant_that_only_another_test_notices_is_killed_elsewhere_and_fails_the_suite ... ok
+test mutants::a_mutant_whose_named_test_does_not_run_is_broken_and_not_a_survivor ... ok
+test mutants::a_mutant_whose_named_test_fails_is_killed_and_the_tier_is_not_run_on_it ... ok
+test mutants::a_mutant_whose_named_test_ran_into_its_limit_is_killed_by_a_hang ... ok
+test mutants::a_run_that_left_a_mutant_out_or_had_none_does_not_pass ... ok
+test mutants::a_named_test_that_does_not_pass_on_the_unmutated_copy_ends_the_suite_before_any_mutant ... ok
+test mutants::a_settlement_with_a_memory_is_listed_against_a_test_of_the_kill_schedule ... ok
+test mutants::a_survivor_that_breaks_md_does_not_list_is_said_to_be_missing_there ... ok
+test mutants::a_target_directory_that_cannot_be_removed_breaks_the_mutant_applied_or_those_that_remain ... ok
+test mutants::an_unmutated_copy_that_fails_ends_the_suite_before_any_mutant ... ok
+test mutants::an_error_or_a_panic_on_one_mutant_makes_it_broken_and_the_next_one_is_tried ... ok
+test external::a_life_that_ended_before_its_kill_is_told_from_one_that_was_killed ... ok
+test mutants::a_failed_baseline_is_reported_with_the_first_panic_line_of_each_failed_test ... ok
+test mutants::attack_mutants_outside_a_git_repository_says_so_before_it_copies_or_builds_anything ... ok
+test mutants::cargo_is_called_in_the_copy_with_the_named_test_alone_or_with_the_whole_fast_tier ... ok
+test mutants::every_entry_changes_the_file_that_holds_what_it_covers ... ok
+test evidence::attack_with_record_appends_one_row_per_suite_and_without_it_none ... ok
+test mutants::every_payment_case_the_list_names_is_a_test_that_runs ... ok
+test mutants::no_build_of_the_copy_outlives_the_mutant_it_was_made_with_wherever_cargo_keeps_it ... ok
+test mutants::no_mutant_is_tried_on_a_copy_that_could_not_be_put_back ... ok
+test mutants::no_two_entries_of_the_list_make_the_same_change ... ok
+test mutants::the_copy_holds_the_sources_without_the_build_and_the_mutants_touch_only_it ... ok
+test mutants::the_exchange_of_two_decline_codes_is_listed_against_the_oracle_with_the_silence_of_the_checker ... ok
+test evidence::a_fixed_break_without_an_existing_test_as_its_guard_is_reported ... ok
+test mutants::attack_mutants_reports_every_mutant_and_removes_the_copy_when_cargo_can_no_longer_be_started ... ok
+test mutants::the_list_covers_each_operator_each_settlement_section_each_check_of_run_and_the_harness ... ok
+test mutants::the_list_holds_each_payment_mutant_of_the_design_with_the_case_named_there_as_its_test ... ok
+test mutants::the_list_is_read_entry_by_entry_and_a_malformed_one_is_refused ... ok
+test mutants::attack_mutants_exits_0_1_or_2_and_leaves_the_workspace_as_it_was ... ok
+test mutants::the_operators_and_the_sections_5_6_and_6_1_to_6_5_of_the_rules_are_required_and_each_has_an_entry ... ok
+test evidence::rerun_sh_builds_in_release_mode_and_writes_the_measurements_of_results_md ... ok
+test mutants::the_payment_credited_after_the_cut_is_listed_with_the_silence_of_the_checker ... ok
+test mutants::the_payment_mutants_and_the_two_with_a_repaired_fragment_are_killed ... ignored, run by hand: a part of `attack mutants`, which is in no fast tier
+test evidence::every_entry_of_breaks_md_has_its_fields_a_known_class_and_status_and_a_guard_when_fixed ... ok
+test mutants::the_invariants_hold_over_the_payment_case_p6 ... ok
+test mutants::the_silence_of_the_checker_over_a_blind_spot_has_to_be_shown_by_a_test_that_ran ... ok
+test mutants::without_cargo_no_mutant_is_tried_and_the_exit_code_is_2 ... ok
+test evidence::rows_and_sections_written_at_the_same_time_are_all_in_the_file_afterwards ... ok
+test tiers::a_failed_case_makes_attack_exit_1_and_prints_the_command_that_runs_it_alone ... ok
+test mutants::the_payment_case_p6_of_the_silent_test_has_the_values_the_design_states ... ok
+test tiers::a_suite_required_only_by_an_ignored_test_or_two_calls_away_is_reported_as_not_run ... ok
+test tiers::attack_all_runs_all_ten_suites_and_prints_a_report_of_each_whatever_the_ones_before_did ... ok
+test tiers::attack_all_stands_for_every_suite_but_external_and_mutants ... ok
+test tiers::attack_runs_at_the_scale_release_unless_told_otherwise ... ok
+test tiers::a_suite_that_fails_as_a_whole_makes_attack_exit_1 ... ok
+test mutants::every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exists_and_runs ... ok
+test tiers::each_suite_of_the_fast_tier_but_determinism_gives_its_cases_to_the_pool ... ok
+test tiers::every_suite_of_the_fast_tier_gives_its_cases_to_the_pool ... ok
+test mutants::the_invariants_hold_over_a_stream_with_both_decline_codes ... ok
+test tiers::the_pool_runs_cases_on_more_than_one_thread_where_there_is_more_than_one_core ... ok
+test mutants::attack_mutants_fails_on_a_broken_a_killed_elsewhere_and_a_not_silent_mutant ... ok
+test tiers::one_case_runs_alone_and_the_cases_left_out_do_not_fail_it ... ok
+test mutants::the_real_cargo_builds_into_the_copy_whatever_its_configuration_says ... ok
+test evidence::rerun_sh_measures_the_engine_as_it_is_when_every_file_time_calls_the_old_build_current ... ok
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... ok
+test external::without_the_uninterrupted_run_of_a_stream_each_run_over_it_is_a_failed_case_and_the_suite_reports ... ok
+test mutants::the_output_of_cargo_tells_passed_failed_nothing_ran_and_out_of_time_apart ... ok
+test tiers::a_failed_round_of_two_processes_started_at_once_is_marked_not_replayable ... ok
+test mutants::the_real_cargo_builds_each_mutant_and_none_answers_for_another ... ok
+test external::one_case_alone_runs_alone_and_an_unknown_case_is_a_usage_error ... ok
+
+test result: ok. 114 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 8.86s
+
+     Running tests/proof-matrix.rs (target/debug/build/nc-gym-card/616acbff81319c9b/out/proof_matrix-616acbff81319c9b)
+
+running 86 tests
+test a_cell_is_assembled_with_its_own_partition_batch_ring_and_verification ... ok
+test a_cell_that_differs_in_one_output_fails_by_the_name_of_that_output ... ok
+test a_name_that_is_no_fixture_has_none ... ok
+test a_changed_ingress_is_reported_alone_and_the_outputs_are_not_looked_at ... ok
+test a_stream_with_one_cell_too_few_or_too_many_fails_the_suite ... ok
+test a_cell_or_an_oracle_that_ends_with_an_error_leaves_every_golden_and_the_command_exits_1 ... ok
+test a_golden_is_five_files_of_one_lowercase_hexadecimal_value_and_a_line_feed ... ok
+test dense_hostile_is_dense_with_two_hundred_corrupted_records ... ok
+test a_well_formed_fixture_has_no_base ... ok
+test a_mutated_fixture_keeps_its_base_inside_its_own_directory_and_writes_nowhere_else ... ok
+test each_scale_of_determinism_adds_a_stream_to_the_one_before ... ok
+test each_scale_of_the_matrix_adds_streams_to_the_one_before ... ok
+test every_mutation_kind_has_a_fixture_of_its_own_with_three_applications_over_golden ... ok
+test every_stream_a_suite_names_is_a_fixture ... ok
+test dense_has_a_window_that_overflows_the_largest_batch_and_the_largest_ring ... ok
+test golden_and_short_have_two_merkle_chunks_or_more_and_a_zero_tail ... ok
+test a_run_in_memory_witnesses_the_topology_it_was_asked_for ... ok
+test golden_and_short_hold_a_record_of_every_kind ... ok
+test golden_short_and_dense_are_the_slice_with_exactly_their_own_parameters_changed ... ok
+test goldens_are_written_when_all_cells_and_the_oracle_agree_however_the_old_ones_differ ... ok
+test goldens_that_cannot_all_be_written_leave_every_old_one_and_the_command_exits_1 ... ok
+test hostile_and_hostile_short_apply_every_mutation_kind_in_one_request_under_seed_one ... ok
+test determinism_runs_the_one_case_named_and_refuses_an_id_that_names_none ... ok
+test no_source_file_but_the_matrix_uses_the_function_that_writes_goldens ... ok
+test one_cell_or_the_oracle_in_disagreement_over_one_stream_leaves_every_golden_as_it_was ... ok
+test a_new_golden_has_every_cell_of_its_scale_and_the_verdict_of_the_oracle_at_every_barrier ... ok
+test golden_and_short_reach_the_coverage_floor_of_a_well_formed_stream ... ok
+test payments::a_kind_under_the_prefix_of_the_other_version_names_no_fixture ... ok
+test payments::a_payment_is_overtaken_by_a_number_its_own_account_has_taken_and_only_if_it_is_accepted ... ok
+test payments::a_payment_is_seen_only_with_the_status_of_a_data_record_as_the_wire_module_writes_it ... ok
+test payments::both_streams_of_version_two_are_in_the_list_of_names ... ok
+test payments::determinism_runs_payments_at_every_scale ... ok
+test payments::every_kind_that_only_version_two_has_gets_a_fixture_with_three_applications_over_payments ... ok
+test payments::hostile_payments_applies_every_kind_of_version_two_once_in_one_request_under_seed_one ... ok
+test hostile_and_hostile_short_reach_the_coverage_floor_of_a_mutated_stream ... ok
+test payments::no_fixture_of_version_two_has_anything_committed ... ok
+test payments::no_source_file_of_the_program_names_a_committed_text ... ok
+test determinism_passes_at_the_fast_scale ... ok
+test a_run_of_three_stages_that_differs_from_process_to_process_fails_its_own_case_and_no_other ... ok
+test a_case_of_determinism_that_ends_with_an_error_fails_and_the_others_run ... ok
+test payments::hostile_payments_has_a_dead_lettered_payment_and_an_overtaken_one ... ok
+test a_run_of_golden_and_the_reports_over_it_print_the_committed_texts ... ok
+test golden_and_hostile_give_the_committed_goldens ... ok
+test payments::payments_is_the_set_it_is_built_over_with_nothing_changed ... ok
+test payments::the_fixtures_of_version_two_are_built_over_the_set_payments_of_the_world_leaf ... ok
+test payments::the_floor_places_a_payment_by_the_step_that_credits_it_and_only_beside_a_statement_that_asks ... ok
+test payments::the_floor_reads_what_a_due_test_found_and_skips_statements_that_ask_for_nothing ... ok
+test payments::the_floor_sees_a_credit_balance_at_any_barrier_and_both_places_of_the_mark_at_the_end ... ok
+test payments::the_floor_tells_a_percentage_from_a_whole_balance_and_both_from_the_fixed_minimum ... ok
+test payments::the_matrix_runs_over_hostile_payments_at_every_scale_and_over_payments_from_release_on ... ok
+test payments::the_streams_of_version_one_stay_in_both_suites_as_they_were ... ok
+test payments::payments_holds_a_record_of_every_kind_of_version_two ... ok
+test payments::payments_covers_the_leap_day_and_ends_after_a_third_cycle_close ... ok
+test streams_with_committed_goldens_are_held_to_them_and_every_other_to_a_separate_run ... ok
+test payments::payments_has_two_payments_in_one_window_a_credit_balance_and_a_mark_in_both_places ... ok
+test payments::writing_the_goldens_changes_the_five_files_and_no_text_beside_them ... ok
+test the_fast_matrix_is_four_default_cells_sixteen_corner_cells_and_one_verified_stage ... ok
+test payments::payments_has_due_tests_that_find_the_minimum_less_and_nothing ... ok
+test the_fixtures_are_built_over_the_slice_of_the_world_leaf_and_their_parameters_are_accepted ... ok
+test the_full_matrix_is_every_combination_of_its_axes_with_one_ring_capacity_for_the_single_stage ... ok
+test payments::payments_has_a_minimum_that_is_a_percentage_and_one_that_is_the_whole_balance ... ok
+test the_goldens_are_kept_in_the_fixtures_directory_of_the_package ... ok
+test the_goldens_of_golden_and_hostile_are_committed ... ok
+test payments::payments_has_payments_on_both_sides_of_a_due_day_and_of_a_cut ... ok
+test the_command_generate_locks_the_run_directory_alone_and_makes_nothing_beside_it ... ok
+test the_generator_repeats_itself_for_one_seed_and_not_for_two ... ok
+test the_first_statements_of_short_are_cut_in_epoch_six ... ok
+test the_command_run_prints_the_topology_it_was_given_and_nothing_of_the_engines_default_one ... ok
+test the_partitions_that_run_as_processes_are_one_two_and_three_stages ... ok
+test two_generations_that_differ_in_one_byte_of_either_file_are_told_apart ... ok
+test two_kill_lists_agree_byte_for_byte_and_empty_ones_do_not_count ... ok
+test two_processes_agree_when_only_the_life_number_differs_and_disagree_over_anything_else ... ok
+test two_processes_that_committed_nothing_prove_nothing ... ok
+test two_seeds_whose_streams_are_equal_fail_even_if_their_manifests_differ ... ok
+test the_ingress_of_the_named_fixtures_of_rules_version_1_has_the_hashes_held_here ... ok
+test payments::a_cell_and_a_process_over_payments_agree_with_a_separate_run_from_release_on ... ok
+test payments::a_cell_and_a_process_over_hostile_payments_agree_with_a_separate_run ... ok
+test the_matrix_runs_the_one_case_named_and_refuses_an_id_that_names_none ... ok
+test payments::two_processes_over_payments_agree ... ok
+test a_missing_golden_fails_every_case_of_its_stream_and_no_other has been running for over 60 seconds
+test a_run_of_slice_and_of_payments_prints_the_digests_the_readme_shows has been running for over 60 seconds
+test a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others_are_tried has been running for over 60 seconds
+test a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others_are_tried ... ok
+test whichever_file_of_a_golden_is_missing_a_case_of_its_stream_fails_and_names_it ... ok
+test the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here has been running for over 60 seconds
+test the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary has been running for over 60 seconds
+test the_matrix_without_write_golden_leaves_the_committed_goldens_alone has been running for over 60 seconds
+test the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here ... ok
+test a_missing_golden_fails_every_case_of_its_stream_and_no_other ... ok
+test the_matrix_without_write_golden_leaves_the_committed_goldens_alone ... ok
+test the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary ... ok
+test a_run_of_slice_and_of_payments_prints_the_digests_the_readme_shows ... ok
+
+test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 141.92s
+
