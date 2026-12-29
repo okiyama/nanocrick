@@ -1508,13 +1508,17 @@ that command and a line it printed; where none does, the reproduction says so.
 - What happened: expected, a committed epoch survives every cut. Observed, `NC-E-SAVEPOINT-INVALID`: neither image is valid,
   and every record since the beginning has to be replayed. In the two repaired ways this followed a
   power cut during the first commit of the second run. After a failed directory sync it follows a cut during the third
-  commit, between its first `sync_data` and its closing one, and before the repair it also followed one during the first
+  commit of the second run, between its first `sync_data` and its closing one, and in the same way a cut during every second
+  commit after that, for as long as the run lasts. The case sees it for the third and the fifth of six commits. One run by hand
+  over a stream of 32 epochs, 30 commits cut after each of 524 calls, saw it for every second one up to the twenty-ninth;
+  beyond that it follows from the root cause. Before the repair a cut during the first commit led to it too
 - Root cause: a restart validates the newest image from the page cache and trusts it, whether or not it ever reached the
   disk. The first commit after it overwrote the older image in place, the only one known to be on the disk. When the
   closing sync had failed, a later sync did not help: the kernel counts the pages of a failed `fsync` as clean.
   What remains: the name of an image whose directory sync failed. The first commit replaces the older image and is safe;
   the second writes in place into the file whose name is not on the disk; the third overwrites the only image that has a
-  name there. The engine assumes, of the file systems that `state-design.md` §5.1 names, that a later directory sync brings
+  name there. A later commit writes in place and gives no file a name, so the fifth does as the third did, and so on.
+  The engine assumes, of the file systems that `state-design.md` §5.1 names, that a later directory sync brings
   the name to the disk; the files of this suite do not grant that (proof-design.md §6.6)
 - Fix: `27c2523` in the engine: an image of unknown content is replaced through a temporary file and a rename and never
   overwritten in place (`state-design.md` §5 step 2 and §5.1). None for a directory sync that no later one covers
@@ -1523,8 +1527,9 @@ that command and a line it printed; where none does, the reproduction says so.
   `a_power_cut_after_two_interruptions_leaves_the_last_completed_commit`;
   `crates/nanocrick-core/tests/commit_form.rs`: `a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place`;
   `gym/card-year/tests/proof-errors/unsynced.rs`:
-  `two_ways_lose_nothing_at_any_cut_and_a_failed_directory_sync_loses_both_images_at_two`, which also holds the third way
-  as it is and turns red when it loses more, or nothing
+  `two_ways_leave_an_image_at_every_cut_and_a_failed_directory_sync_loses_both_at_every_second_commit_from_the_third`. It
+  cuts the whole second run, over one stream, and also holds the third way, six commits, as it is there: it turns red when a cut
+  of that run loses both images beyond the ones named above, and when one of those no longer does
 
 ## B-073 A kill run repeated after its parent was killed failed on the life the first one left behind
 
