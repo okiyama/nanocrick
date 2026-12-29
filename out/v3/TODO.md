@@ -33,3 +33,8 @@ Each item names where it came from and which lane takes it.
 - First run of `fees` end to end on the merged tree, release build: `run` exit 0, no dead letters, 208 late fees; `compare` exit 0 at all 366 epochs; `check` exit 1 with 542 violations (the checker does not follow version 3 yet: L4a). A hand-made version 3 manifest without fee amounts: exit 65.
 - No test names ENGINE-RUN-201 (the inspector's closing condition 2 holds by command only).
 - The README paragraph on what `check` and `report` do at version 3 waits for L4a.
+
+## From the comparison lane (`L4b`, head `cf200291`)
+
+- README line 179 says no command makes a version 3 stream of a fixture; `generate --fixture fees` does, and `attack oracle` uses such streams. For L6, or the check lane's README paragraph.
+- Runs at version 3 go without `--check-invariants` until `CHECKED_UP_TO` is raised: the joining step, after L4a.

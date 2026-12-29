@@ -99,3 +99,26 @@ Test seconds in the targets this lane changed: lib 29 to 51, `proof-compare` 18 
 75 s more, part of it the world lane's and the machine's load.
 
 Not run: the scales `release` and `long`; anything with the checker or the report at version 3.
+
+## `hostile-fees` under mutation seed 3 (head `cf200291`)
+
+The coordinator took the proposal: the floor stands, PROOF-1085 and proof §3 name seed 3. `cc/v3` at `29448e9f` is merged.
+
+| | seed 1 (`seed1.log`) | seed 3 (`seed3.log`) |
+|---|---|---|
+| Accepted or rejected PAYMENTs in the stream | 504 | 503 |
+| 1186: one to five behind, further behind | 5, **0** (test red) | 4, 2 |
+| 1187: LEDGER slots with owed numbers over all images | 662, 5 accounts | 629, 5 accounts |
+| 1188: owed numbers in `fees` | none | none |
+| 1098: late fees that differ between the exports | 34 | 36 |
+| 1083: barriers compared with the oracle | 365 | 364 (`attack3.log`, 96 of 96 cases) |
+
+The numbers in the sections above were measured under seed 1. No test holds any of these counts; they are floors.
+
+Leg at `cf200291` (`leg-cf200291.log`, 11:52 to 12:11, no suspend, clean tree): 2,806 passed, 0 failed, 17 ignored. By name against
+`leg-87f7077f.log`: one test from ignored to ok (the second half of 1186); 5 names gone and 6 new: one is my rename
+(`…_under_seed_one` to `…_seed_three`), the others the world lane's in `tests/world-check.rs`.
+
+Found on the way, not changed (README is a shared file): README line 179 says that `generate` has no flag that makes a
+version 3 stream and that no attack suite uses one. `generate --fixture fees` makes one (run, exit 0), and `attack oracle`
+runs them.
