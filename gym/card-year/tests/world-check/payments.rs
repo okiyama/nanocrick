@@ -128,7 +128,7 @@ fn findings_under(rules: Rules, records: &[WireRecord]) -> Vec<Finding> {
     check_bytes("payments", &bytes, &pay_manifest(rules, &bytes, records))
 }
 
-/// What `check` finds in `records` under a truthful manifest of rules version 2.
+/// What `check` finds in `records` under a truthful manifest of rules version 2, and under the same one at version 3.
 fn found(records: &[WireRecord]) -> Vec<Finding> {
     findings_under(version_2(), records)
 }
@@ -152,17 +152,21 @@ fn the_clean_hand_written_stream_with_payments_breaks_no_property() {
 
 // @spec NC-GYM-CARD-WORLD-106
 #[test]
-fn a_generated_stream_with_payments_breaks_no_property() {
-    let dir = scratch("generated-payments");
-    let _ = std::fs::remove_dir_all(&dir);
-    let m = world::generate(&WorldParams::payments(), &dir).unwrap();
-    assert!(m.world.payments > 0, "a stream without payments shows little: {m:?}");
-    assert_eq!(world::check(&dir.join("ingress.bin"), &m).unwrap(), vec![]);
+fn a_generated_stream_with_payments_breaks_no_property_at_version_2_or_3() {
+    let mut three = WorldParams::payments();
+    three.set_rules_version(3).unwrap();
+    for params in [WorldParams::payments(), three] {
+        let dir = scratch(&format!("generated-payments-{}", params.rules.version()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let m = world::generate(&params, &dir).unwrap();
+        assert!(m.world.payments > 0, "a stream without payments shows little: {m:?}");
+        assert_eq!(world::check(&dir.join("ingress.bin"), &m).unwrap(), vec![]);
+    }
 }
 
 // @spec NC-GYM-CARD-WORLD-108
 #[test]
-fn arbitrary_bytes_under_a_version_2_manifest_are_judged_without_a_panic() {
+fn arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic() {
     let mut rng = SplitMix64::new(0x5748_4543_4B33);
     let last_days = |p: &mut WorldParams| (p.start_date, p.end_date, p.settlement_period_s) = (47_481 - 3_659, 47_481, 60);
     let many_accounts = |p: &mut WorldParams| (p.accounts, p.approvals_per_account) = (858_993_458, 1);
@@ -235,7 +239,7 @@ fn w17_and_w18_are_never_broken_by_a_stream_that_only_ends_too_early() {
 
 // @spec NC-GYM-CARD-WORLD-223, NC-GYM-CARD-WORLD-111
 #[test]
-fn a_data_record_of_category_5_is_counted_as_a_payment_at_version_2_and_as_other_elsewhere() {
+fn a_data_record_of_category_5_is_counted_as_a_payment_at_versions_2_and_3_and_as_other_elsewhere() {
     let mut r = paid(|r| r[13].category_code = 5); // still a TICK
     r[17].record_crc32 ^= 1; // still a PAYMENT
     let bytes = file_bytes(&r);
@@ -372,7 +376,7 @@ fn w15_compares_payments_across_a_record_of_no_known_kind() {
 
 // @spec NC-GYM-CARD-WORLD-225
 #[test]
-fn w11_w13_w14_w17_and_w18_pass_over_a_record_of_no_known_kind_at_version_2() {
+fn w11_w13_w14_w17_and_w18_pass_over_a_record_of_no_known_kind_at_versions_2_and_3() {
     let wild = paid(|r| {
         r[25].category_code = 6;
         r[25].domain_id = u32::MAX;
@@ -572,7 +576,7 @@ fn w18_goes_by_the_first_of_several_closing_days_in_the_range() {
 
 // @spec NC-GYM-CARD-WORLD-286
 #[test]
-fn w17_and_w18_are_reported_at_version_2_only() {
+fn w17_and_w18_are_reported_at_versions_2_and_3_only() {
     let r = paid(|r| {
         set_number(&mut r[17], 5);
         r[1].domain_id = 0;

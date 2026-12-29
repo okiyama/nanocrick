@@ -4,8 +4,8 @@
 
 use crate::world::files::{Files, OsFiles, OutFile};
 use crate::world::{
-    ActivityClass, Behaviour, Category, Derivation, LimitBand, Manifest, PayerClass, PaymentParams, RecordCounts, Rules,
-    WorldCounts, WorldParams,
+    ActivityClass, Behaviour, Category, Derivation, LateFeeParams, LimitBand, Manifest, PayerClass, PaymentParams, RecordCounts,
+    Rules, WorldCounts, WorldParams,
 };
 use nanocrick::WireRecord;
 use nc_abi::{bytemuck, record_crc32};
@@ -98,6 +98,20 @@ pub fn version_2() -> Rules {
         payment_split_permille: 100,
         payment_edge_permille: 100,
     })
+}
+
+/// The parameters of a base of version 2 at version 3; `mutate` does not read the late fee amounts either. Neither is the
+/// default one, so that a manifest that has the defaults instead shows.
+pub fn at_3(p: &WorldParams) -> WorldParams {
+    let Rules::V2(payments) = &p.rules else { panic!("a base of version 2") };
+    let rules = Rules::V3(payments.clone(), LateFeeParams { late_fee_first: 2_345, late_fee_repeat: 1_234 });
+    WorldParams { rules, ..p.clone() }
+}
+
+/// The base `of` version 2 at version 3: the same records under other parameters.
+pub fn at_version_3(mut of: Base) -> Base {
+    of.manifest.params = at_3(&of.manifest.params);
+    of
 }
 
 impl Builder {
@@ -455,9 +469,14 @@ fn wide_from(mut b: Builder, accounts: u32, pays: fn(u32, u32) -> bool) -> Base 
     b.finish(|k| unreachable!("the targets of kind {k} are not listed"))
 }
 
+/// Where [`scratch`] makes the directory of this test.
+pub fn scratch_path(test: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/world-mutate-tests").join(test)
+}
+
 /// An empty directory of this test under the worktree's `target/`.
 pub fn scratch(test: &str) -> PathBuf {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/world-mutate-tests").join(test);
+    let dir = scratch_path(test);
     if dir.exists() {
         std::fs::remove_dir_all(&dir).expect("old scratch directory");
     }

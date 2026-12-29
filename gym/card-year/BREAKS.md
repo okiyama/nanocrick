@@ -2217,6 +2217,30 @@ that command and a line it printed; where none does, the reproduction says so.
 - Guard: `gym/card-year/tests/proof-core/pipeline.rs`:
   `an_epochs_file_that_is_no_regular_file_is_refused_unopened_by_every_command_that_reads_it`
 
+## B-104 A manifest that says `rules_version = 3` and has only the lines of version 1 runs as version 1
+
+- Class: card year
+- Status: fixed
+- Claim: a version 3 manifest without its payment and late fee lines is refused with 65 (NC-GYM-CARD-WORLD-279,
+  NC-GYM-CARD-WORLD-339, NC-GYM-CARD-WORLD-360, NC-GYM-CARD-WORLD-368, NC-GYM-CARD-ENGINE-RUN-035)
+- Found by: inspection by reading, then run at `b5b6ad75`
+- Reproduce: `card-year generate --fixture short --dir d` (seed `4341524459454152`);
+  `sed -i -e 's/^rules_version = 1$/rules_version = 3/' -e '/^identity = /d' d/ingress.manifest`;
+  `echo "identity = $(sha256sum < d/ingress.manifest | cut -d' ' -f1)" >> d/ingress.manifest`; `card-year run --dir d`;
+  `card-year check d`
+- What happened: expected, exit 65 and `CARD-E-MANIFEST` from every command over `d`. Observed, exit 0 from `run` and from
+  `check`, which reports 0 violations, and from `report summary d` and `check-stream d`. The run follows version 1. Only
+  `compare d` ends with 1: the oracle follows version 3, and the two differ at slot 49 of epoch 9. A manifest with the
+  lines of version 2 and `rules_version = 3` was refused with 65
+- Root cause: `Rules::of` in `gym/card-year/src/world/params.rs` took 3 for an unknown version, of which the reader asks
+  the lines of version 1, while the start of a run had come to accept 3 (`RULES_VERSIONS` in
+  `gym/card-year/src/wire/consts.rs`). The refusal of an unknown version there had caught such a manifest before
+- Fix: `56785b9d`: `Rules::of(3)` is version 3 with its settings, so the reader asks for the ten payment lines and the two
+  late fee lines. The manifest reader alone refuses; nothing of the engine changed
+- Guard: `a_manifest_that_says_version_3_with_the_lines_of_version_1_or_2_alone_is_exit_65` and
+  `every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file` in
+  `gym/card-year/tests/world-params/fees.rs`
+
 ## Surviving mutants
 
 None of the suite's mutants survives. The run of `card-year attack mutants` at `8bbba11`, over the mutants of both rules
