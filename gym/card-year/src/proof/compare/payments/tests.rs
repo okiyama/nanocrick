@@ -10,6 +10,8 @@ use crate::wire::record::{is_sealed, to_bytes};
 use crate::world::{Derivation, Kind};
 use nc_gym_card_oracle::{Model, Outcome, Params};
 
+mod worked;
+
 const TICK: u8 = 0xFC;
 const END: u8 = 0xFE;
 const CHECKPOINT: u8 = 0xFF;
@@ -63,8 +65,8 @@ fn put(outputs: &mut Outputs, epoch: u64, slot: u32, field: &str, value: i64) {
 }
 
 fn model(stream: &EdgeStream) -> Model {
-    let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, .. } = *stream;
-    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag: 1, late_fee_first: 0, late_fee_repeat: 0 }).unwrap()
+    let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, late_fees: [late_fee_first, late_fee_repeat], .. } = *stream;
+    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag: 1, late_fee_first, late_fee_repeat }).unwrap()
 }
 
 /// The oracle's outputs, by a loop of this file.
@@ -745,6 +747,7 @@ fn fixture(name: &str) -> EdgeStream {
         approvals: p.approvals_per_account,
         issuers: p.issuers,
         rules_version: 1,
+        late_fees: [0, 0],
         period_s: p.settlement_period_s,
         records: stream.records.to_vec(),
     }
@@ -1017,18 +1020,22 @@ fn a_stream_with_payments_is_written_with_a_manifest_of_rules_version_2() {
 struct Twin {
     pipeline: fn(&str, &mut Ran),
     stopped: fn(&str, &mut Outputs),
+    resumed: fn(&str, &mut Resumed),
     oracle: fn(&EdgeStream, &mut Outputs),
     /// A byte of every table that a model of rules version 2 gets wrong.
     model: Option<usize>,
 }
 
-const SOUND: Twin = Twin { pipeline: |_, _| {}, stopped: |_, _| {}, oracle: |_, _| {}, model: None };
+/// The digest of every run of [`Twin`].
+const SAME: &str = "the digest";
+
+const SOUND: Twin = Twin { pipeline: |_, _| {}, stopped: |_, _| {}, resumed: |_, _| {}, oracle: |_, _| {}, model: None };
 
 impl Programs for Twin {
     fn pipeline(&self, name: &str, stream: &EdgeStream) -> Result<Ran, ProofError> {
         let outputs = oracle(stream);
         let comparison = Comparison { compared: outputs.tables.keys().copied().collect(), sinks_whole: Some(true), ..Comparison::default() };
-        let mut ran = Ran { outputs, comparison, violations: vec![] };
+        let mut ran = Ran { outputs, comparison, violations: vec![], digest: SAME.to_owned() };
         (self.pipeline)(name, &mut ran);
         Ok(ran)
     }
@@ -1039,6 +1046,14 @@ impl Programs for Twin {
         outputs.tables = BTreeMap::from([last]);
         (self.stopped)(name, &mut outputs);
         Ok(outputs)
+    }
+    fn resumed(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Resumed, ProofError> {
+        assert_eq!(epoch_id, 11, "{name}");
+        let mut outputs = oracle(stream);
+        outputs.tables.retain(|epoch, _| *epoch >= epoch_id);
+        let mut resumed = Resumed { outputs, digest: SAME.to_owned() };
+        (self.resumed)(name, &mut resumed);
+        Ok(resumed)
     }
     fn oracle(&self, stream: &EdgeStream) -> Result<Outputs, ProofError> {
         let mut outputs = oracle(stream);
@@ -1066,14 +1081,17 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
         .into_iter()
         .chain(rejected.iter().map(|r| r.0))
         .chain(["P1-at-version-1", "calendar", "golden-versions", "P0-versions", "P1-and-P2"])
+        .chain(worked::FEE_IDS)
+        .chain(["calendar-fees", "F8-versions-2-3", "P0-versions-2-3"])
+        .chain(worked::OVERTAKEN_IDS)
         .collect();
     assert_eq!(ids, required);
     let report = attacked("all", None, &SOUND);
     assert!(report.passed(), "{}", report.render());
-    assert_eq!((report.cases_passed, report.cases_failed), (41, 0));
+    assert_eq!((report.cases_passed, report.cases_failed), (41 + 28 + 3 + 15, 0));
     // Every case is compared barrier by barrier.
     for (name, times) in [
-        (super::super::AGREES, 22 + 15 + 1 + 3),
+        (super::super::AGREES, 22 + 15 + 1 + 3 + 28 + 3 + 15),
         (assertion::PIPELINE, 22),
         (assertion::ORACLE, 22),
         (assertion::STOPPED, 22),
@@ -1082,6 +1100,16 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
         (assertion::MARKS, 1),
         (assertion::VERSIONS, 2),
         (assertion::SIDES, 1),
+        (assertion::FEE_PIPELINE, 28),
+        (assertion::FEE_ORACLE, 28),
+        (assertion::FEE_STREAMS, 1),
+        (assertion::CALENDAR_FEES, 1),
+        (assertion::VERSIONS_2_AND_3, 2),
+        (assertion::OVERTAKEN_PIPELINE, 15),
+        (assertion::OVERTAKEN_ORACLE, 15),
+        (assertion::OVERTAKEN_STREAMS, 1),
+        (assertion::RESUMED, 15),
+        (assertion::SAVEPOINT, 1),
     ] {
         let count = report.assertions.get(name).unwrap_or_else(|| panic!("no assertion {name:?}"));
         assert_eq!((count.evaluated, count.floor, count.failed), (times, times, 0), "{name}");
@@ -1098,10 +1126,10 @@ fn every_case_prints_how_many_savepoints_it_compared() {
         // 60 days and the start. A case of two runs that each meet the oracle names both and no sum; of a rejected case
         // only the run with the rejected record is held to the oracle.
         let required = match id.as_str() {
-            "P0-versions" | "P1-and-P2" => "2 x 61".to_owned(),
+            "P0-versions" | "P1-and-P2" | "F8-versions-2-3" | "P0-versions-2-3" => "2 x 61".to_owned(),
             "golden-versions" => "2 x 32".to_owned(),
-            "calendar" => calendar().records.iter().filter(|r| r.status_flag == CHECKPOINT).count().to_string(),
-            _ => "61".to_owned(),
+            "calendar" | "calendar-fees" => calendar().records.iter().filter(|r| r.status_flag == CHECKPOINT).count().to_string(),
+            id => worked::savepoints(id).unwrap_or(61).to_string(),
         };
         assert_eq!(line, required, "{id}");
     }
@@ -1278,6 +1306,9 @@ impl Programs for Failing {
     fn stopped(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Outputs, ProofError> {
         SOUND.stopped(name, stream, epoch_id)
     }
+    fn resumed(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Resumed, ProofError> {
+        SOUND.resumed(name, stream, epoch_id)
+    }
     fn oracle(&self, stream: &EdgeStream) -> Result<Outputs, ProofError> {
         SOUND.oracle(stream)
     }
@@ -1291,7 +1322,7 @@ impl Programs for Failing {
 fn a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run() {
     let report = attacked("error", None, &Failing);
     assert!(!report.passed());
-    assert_eq!((report.cases_passed, report.cases_failed), (40, 1));
+    assert_eq!((report.cases_passed, report.cases_failed), (86, 1));
     assert!(report.failures.len() == 1 && report.failures[0].contains("case P5") && report.failures[0].contains("a disk is full"), "{:?}", report.failures);
     let count = &report.assertions[assertion::PIPELINE];
     assert_eq!((count.evaluated, count.floor), (21, 22));
@@ -1308,6 +1339,9 @@ impl Programs for Panicking {
     fn stopped(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Outputs, ProofError> {
         SOUND.stopped(name, stream, epoch_id)
     }
+    fn resumed(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Resumed, ProofError> {
+        SOUND.resumed(name, stream, epoch_id)
+    }
     fn oracle(&self, stream: &EdgeStream) -> Result<Outputs, ProofError> {
         SOUND.oracle(stream)
     }
@@ -1321,7 +1355,7 @@ impl Programs for Panicking {
 fn a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run() {
     let report = attacked("panic", None, &Panicking);
     assert!(!report.passed());
-    assert_eq!((report.cases_passed, report.cases_failed), (40, 1));
+    assert_eq!((report.cases_passed, report.cases_failed), (86, 1));
     let [failure] = report.failures.as_slice() else { panic!("{:?}", report.failures) };
     assert!(failure.contains("case P5") && failure.contains("panicked") && failure.contains("an offset out of range"), "{failure}");
 }

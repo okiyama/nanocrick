@@ -12,7 +12,7 @@ use super::{ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::{error::IMAGE_FOREIGN, files, run_constants, Topology};
 use crate::wire::record::{describe, from_bytes};
 use crate::world::mutation_kinds;
-use crate::wire::{byte_name, ByteName, RunConstants, SlotId, PROFILE_ID};
+use crate::wire::{fields, Field, RunConstants, SlotId, SlotKind, PROFILE_ID};
 use nanocrick::abi::status;
 use nanocrick::{SavepointHeader, WireRecord};
 use std::collections::{BTreeMap, BTreeSet};
@@ -640,9 +640,9 @@ fn image_difference(
         let oracle: &[u8; 64] = table[range].try_into().expect("64 bytes");
         let id = plan.locate(slot).ok_or_else(|| ProofError::new(1, format!("the id plan does not know slot {slot}")))?;
         let byte = first_difference(engine, oracle).expect("the slot differs");
-        let (field, bytes, engine, oracle) = match byte_name(id.kind(), byte, plan.rules_version()) {
-            Some(ByteName::Field(f)) => (f.name, (f.offset, f.offset + f.width), f.read(engine), f.read(oracle)),
-            _ => ("reserved", (byte, byte + 1), engine[byte] as i128, oracle[byte] as i128),
+        let (field, bytes, engine, oracle) = match differing_field(id.kind(), byte, plan.rules_version(), engine, oracle) {
+            Some(f) => (f.name, (f.offset, f.offset + f.width), f.read(engine), f.read(oracle)),
+            None => ("reserved", (byte, byte + 1), engine[byte] as i128, oracle[byte] as i128),
         };
         return Ok(Some(Difference::Slot {
             epoch_id,
@@ -666,6 +666,13 @@ fn image_difference(
         return Ok(Some(Difference::StateRoot { epoch_id }));
     }
     Ok(at.difference(line).or_else(|| header_difference(header, line, at, ingress)))
+}
+
+/// The field that holds the first differing byte of two slots, `None` for a reserved byte. Of two fields in the same bytes
+/// it is the one whose values differ, and where both do, the one with the lower bits.
+// @spec NC-GYM-CARD-PROOF-226, NC-GYM-CARD-PROOF-1177
+fn differing_field(kind: SlotKind, byte: usize, rules_version: u32, a: &[u8; 64], b: &[u8; 64]) -> Option<&'static Field> {
+    fields(kind, rules_version).iter().find(|f| f.range().contains(&byte) && f.read(a) != f.read(b))
 }
 
 /// Compares the header of an image with the run's line, the oracle's counts and the CHECKPOINT record.
@@ -765,10 +772,11 @@ pub fn cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
     cases
 }
 
-/// The cases over the fixtures of rules version 2 at a scale. `hostile_kinds` is [`hostile_payment_kinds`].
+/// The cases over the fixtures of the rules versions 2 and 3 at a scale. `hostile_kinds` is [`hostile_payment_kinds`].
+// @spec NC-GYM-CARD-PROOF-1083
 pub fn payment_fixture_cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
     let case = |id: String, fixture: &str, seed| OracleCase { id, fixture: fixture.to_owned(), seed, epochs: EpochSelection::All };
-    let mut cases: Vec<OracleCase> = ["payments", "hostile-payments"].map(|name| case(name.to_owned(), name, None)).into();
+    let mut cases: Vec<OracleCase> = ["payments", "hostile-payments", "fees", "hostile-fees"].map(|name| case(name.to_owned(), name, None)).into();
     if scale != Scale::Fast {
         cases.extend(hostile_kinds.iter().map(|name| case(name.clone(), name, None)));
     }
