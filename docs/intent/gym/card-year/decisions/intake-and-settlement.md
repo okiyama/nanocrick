@@ -54,7 +54,7 @@ All balances and a short table of open approvals share the account's 64 bytes. E
 - **G1, G2**: pass.
 - **C1**: strong.
 - **C2**: strong.
-- **C3**: weak. The figures Regulation Z needs, such as balances per rate, daily balance sums, amounts due and cycle dates, fill the slot alone. What is left holds a handful of approvals, and an account with a few purchases waiting to clear is ordinary.
+- **C3**: weak. The figures behind a statement under Regulation Z, such as a balance for each rate, what is needed to compute interest on it, amounts due and cycle dates, fill the slot alone. What is left holds a handful of approvals, and an account with a few purchases waiting to clear is ordinary.
 - **C4**: partial. A cap on open approvals is not something a cardholder has.
 - **C5**: strong.
 - **C6**: weak.
@@ -120,7 +120,7 @@ It is taken against two criteria. Outputs are thin (C6), which the export repair
 
 **What it obliges**
 
-- The rules state for every message what happens at intake and what at settlement, because the delay is visible: a hold is released and a clearing posted up to one window after the clearing arrives. The default window is 60 virtual minutes, a house rule of the card year. For comparison only: a reported limit of 60 minutes applies to releasing a hold after a matched reversal (Mastercard, Transaction Processing Rules, rule 2.11.2; not opened).
+- The rules state for every message what happens at intake and what at settlement, because the delay is visible: a hold is released and a clearing posted up to one window after the clearing arrives. The default window is 60 virtual minutes, a house rule of the card year. For comparison only: a reported limit of 60 minutes applies to releasing a hold after a matched reversal (Mastercard, Transaction Processing Rules, rule 2.11.2; read as a summary).
 - Provisional figures are reconciled and cleared at every settlement step, so a repeated or orphaned leg cannot distort an account's provisional holds for longer than one window.
 - An account's decisions per window are limited by the log that fits its slot.
 - The whole stream, including clearings of approved purchases, exists before the run. The generator therefore carries a model of the rules.
