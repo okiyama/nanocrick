@@ -294,8 +294,8 @@ fn set_version(manifest: PathBuf, version: u32) {
 #[test]
 fn every_command_refuses_a_run_directory_of_an_unknown_rules_version() {
     // The scratch of a `compare` that was killed counts as well: nothing is removed before the refusal.
-    let fourth: Prepare = |d| {
-        set_version(d.join("ingress.manifest"), 4);
+    let fifth: Prepare = |d| {
+        set_version(d.join("ingress.manifest"), 5);
         std::fs::create_dir_all(d.join("compare.tmp")).unwrap();
         std::fs::write(d.join("compare.tmp/left"), "left by a killed compare").unwrap();
     };
@@ -313,7 +313,7 @@ fn every_command_refuses_a_run_directory_of_an_unknown_rules_version() {
         "check {}",
     ];
     for line in lines {
-        refused_rows("unknown-version", &[(SHORT, fourth, line, 65, &["CARD-E-MANIFEST"])]);
+        refused_rows("unknown-version", &[(SHORT, fifth, line, 65, &["CARD-E-MANIFEST"])]);
     }
 }
 
@@ -330,7 +330,7 @@ fn relabelled_version_2(version: u32) -> String {
 fn every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2() {
     let rows: [(Prepare, &str); 3] = [
         (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(0)).unwrap(), "rules_version is 0,"),
-        (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(4)).unwrap(), "rules_version is 4,"),
+        (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(5)).unwrap(), "rules_version is 5,"),
         (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(u32::MAX)).unwrap(), "rules_version is 4294967295,"),
     ];
     for (prepare, named) in rows {
@@ -350,7 +350,7 @@ fn report_and_check_refuse_a_manifest_file_of_an_unknown_rules_version_whatever_
         ("no image", |d| std::fs::write(d.join("i.img"), "no image").unwrap()),
     ];
     for (image, prepare) in images {
-        for version in [0, 4] {
+        for version in [0, 5] {
             let dir = beside("unknown-version-file", |t| t, 25);
             set_version(dir.join("m"), version);
             prepare(&dir);
@@ -369,7 +369,7 @@ fn report_and_check_refuse_a_manifest_file_of_an_unknown_rules_version_whatever_
 // @spec NC-GYM-CARD-PROOF-666
 #[test]
 fn report_and_check_name_the_unknown_version_of_a_manifest_file_that_has_the_lines_of_version_2() {
-    for version in [0, 4, u32::MAX] {
+    for version in [0, 5, u32::MAX] {
         let dir = beside("unknown-version-of-2", |t| t, 25);
         std::fs::write(dir.join("m"), relabelled_version_2(version)).unwrap();
         let before = tree(&dir);
