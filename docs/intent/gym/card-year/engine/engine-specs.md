@@ -121,7 +121,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 
 ## Settlement: which approvals a step visits
 
-`Settlement::new` makes a handler without a source; `assemble` makes one with the source it is given. A slot is *noted* when a `pull` of that source returned a record with `category_code` 3 or 4 whose `domain_id` is that APPROVAL slot. An approval is *due* when, after the window close of the step, the confirm rule or the post rule of `rules-design.md` §6.3 applies to it. A *full scan* visits each of the `A × N` approvals once.
+`Settlement::new` makes a handler without a source; `assemble` makes one with the source it is given. A slot is *noted* when a `pull` of that source returned a record with `category_code` 3 or 4 whose `domain_id` is that APPROVAL slot. An approval is *due* when, after the window close of the step, the confirm rule or the post rule of `rules-design.md` §6.3 applies to it. A *full scan* visits each of the `A × N` approvals once. The look for holds at their end (`engine-design.md` §4.1), which a step that closes a day makes where `R` is 4 or higher, is no visit.
 
 - [x] **NC-GYM-CARD-ENGINE-SETTLE-070** — When a `Settlement` made by `assemble` settles an effective TICK and no line of this section demands a full scan, it shall visit exactly the approvals with a request number in `window_base .. window_next` of their account before the step and those noted since the `pull` that brought the previous effective TICK, that `pull` included, each once.
 - [x] **NC-GYM-CARD-ENGINE-SETTLE-071** — After every TICK, a `Settlement` made by `assemble` shall leave the table that one made by `Settlement::new` leaves, given the same ingress, for any partition, batch size and ring capacity.
