@@ -27,18 +27,42 @@ row, "**The first commit after a restart**". Keep all ten. Everything else merge
 
 | Way | Line today, old engine | Merged, nothing changed | Merged, with `losing_commits` corrected (section 4) |
 |---|---|---|---|
-| `failed-sync` | passes, `shows B-072` | CASE1 | `does not show B-072`: no cut loses anything |
-| `kill` | passes, `shows B-072` | CASE2 | `does not show B-072`: no cut loses anything |
-| `failed-directory-sync` | passes, `shows B-072` | CASE3 | **passes**, `shows B-072`: the loss after exactly two calls, the first `sync_data` and the header write of the **third** commit, none in the first |
+| `failed-sync` | passes, `shows B-072` | **fails**: `does not show B-072 of BREAKS.md` | `does not show B-072`: no cut loses anything |
+| `kill` | passes, `shows B-072` | **fails**: `does not show B-072 of BREAKS.md` | `does not show B-072`: no cut loses anything |
+| `failed-directory-sync` | passes, `shows B-072` | **fails**: `failed, and not as that entry of BREAKS.md has it: both images are lost after the calls {73, 74}, required exactly {73, 74}` | **passes**, `shows B-072`: the loss after exactly two calls, the first `sync_data` and the header write of the **third** commit, none in the first |
 
 So two ways are repaired and the third remains, smaller: the first commit after the restart no longer loses, the third
-still does. Why: that commit replaces the nameless image's partner and its directory sync succeeds, but in this model a
+still does. (The odd message of the third case, the same calls twice, is because the judge also requires four losing cuts
+and finds two.) Why: that commit replaces the nameless image's partner and its directory sync succeeds, but in this model a
 later sync does not bring the forgotten name back; the second commit goes into the file without a name, and the third
 overwrites the only named image.
 
 ## 3. What goes red
 
-TESTS_RED
+The full card-year gate leg on the trial merge (`cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast`):
+TRIALTOTAL. All of the repair's failures are in the target `proof-errors`: 61 passed, 7 failed.
+
+| Red test | Line | What it needs |
+|---|---|---|
+| `the_suite_passes_at_the_scale_fast_and_makes_every_assertion` | `G tests/proof-errors.rs:82` | Nothing itself; follows the code and the floors |
+| `the_report_prints_both_splits_the_cases_with_an_image_and_what_shows_b_072` | same, `:94`; the texts at `:103-105` | The loop over the three ways expects one text; now two texts |
+| `one_case_can_be_run_by_its_id_and_an_unknown_one_is_a_usage_error` | same, `:112`; the case at `:114` | Uses `unsynced-image:kill`; green again once that case requires survival |
+| `every_way_loses_both_images_and_each_case_says_that_it_shows_b_072` | `G tests/proof-errors/unsynced.rs:55`; `:62`, `:76` | Name and text; restarts that find no image: 0, 0 and 2, where it has 2, 2 and 4 |
+| `an_engine_that_only_syncs_the_restored_image_repairs_the_kill_and_neither_failed_sync` | same, `:158` | Its premise is gone for `failed-sync`. Rewrite: syncing the restored image does not close the third way |
+| `a_loss_at_a_third_cut_at_only_one_cut_at_every_cut_or_with_another_code_is_an_ordinary_failure` | same, `:256` | "One cut fewer" and "another code" need a loss to act on: only the third way has one. For the first two: any loss is red |
+| `a_restart_that_succeeds_without_an_image_and_one_with_wrong_outputs_after_another_cut_turn_the_cases_red` | same, `:301` | `Forgives` acts only where no image is found: third way only. `Spoils` stays for all three |
+
+**Green, but by accident or needing words:** `an_engine_that_makes_the_restored_image_durable_turns_every_case_red_...`
+(`:146`) is green only because the unchanged judge calls the first two cases red anyway; after the code change it holds
+for the third way alone. `breaks_md_names_every_case_of_b_072_in_its_entry` (`G tests/proof-errors.rs:171`) checks text
+only: it stays green over an entry that is no longer true, so nothing but this list asks for the entry's change.
+
+The first two cases need a defective subject under which they turn red, or they prove nothing. The old engine is the
+natural one: a second run that overwrites the older image in place. `SkipsClosingSync` (`:168`) is the nearest there is;
+whether it loses both images on the new engine was not tried.
+
+**Checked, and not red:** `a_kill_between_the_rename_...` (`:82`) and `a_second_run_that_does_not_resume_...` (`:324`).
+The two ignored tests of the target (`scale_release_...`, `:136`; `scale_long_...`, `:144`) did not run as tests.
 
 ## 4. What must change
 

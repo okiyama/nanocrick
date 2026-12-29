@@ -38,3 +38,55 @@ Reproductions, both builds: `breaks-fixed.txt`, `breaks-merged.txt` (they differ
 Forks, each cheap to reverse: the generator's temporary names are refused; B-076 `mitigated`, not `fixed` (losses in §13.2 remain); 994 follows the lane's 417 and 418; B-102 recorded and not repaired.
 
 proof-core at the code of f29f73c5: 227 passed, 0 failed.
+
+## Plants
+
+at f29f73c5, 2026-12-28T22:50:28-05:00, in a scratch clone, never committed; the proof-core tests whose names match `export_`, `link` or `changed`. The rows from `spared-by-name` on are the lane's 22, its script adapted to `own_files()`. Scripts and full result: `plants/`.
+
+| Plant | Tests that fail |
+|---|---|
+| none | none (the unplanted build) |
+| without-digest.txt.tmp: `digest.txt.tmp` left out of the names | `export_refuses_every_temporary_name_of_a_run_directory_whether_or_not_a_file_has_it` |
+| without-export.bin.tmp: `export.bin.tmp` left out of the names | `export_refuses_every_temporary_name_of_a_run_directory_whether_or_not_a_file_has_it`, `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name`, `export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one` |
+| without-sp.a.tmp: `sp.a.tmp` left out of the names | `export_refuses_every_temporary_name_of_a_run_directory_whether_or_not_a_file_has_it`, `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name` |
+| without-sp.b.tmp: `sp.b.tmp` left out of the names | `export_refuses_every_temporary_name_of_a_run_directory_whether_or_not_a_file_has_it`, `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name`, `export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one` |
+| without-ingress.bin.tmp: `ingress.bin.tmp` left out of the names | `export_refuses_every_temporary_name_of_a_run_directory_whether_or_not_a_file_has_it` |
+| without-ingress.manifest.tmp: `ingress.manifest.tmp` left out of the names | `export_refuses_every_temporary_name_of_a_run_directory_whether_or_not_a_file_has_it` |
+| without-life.lock: `life.lock` left out of the names | `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name` |
+| without-command.lock: `command.lock` left out of the names | `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name` |
+| without-lock: `lock` left out of the names | `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name`, `export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one` |
+| without-ingress.bin: `ingress.bin` left out of the names | `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name`, `export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one` |
+| without-ingress.manifest: `ingress.manifest` left out of the names | `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name`, `export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one` |
+| without-sp.a: `sp.a` left out of the names | `export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name`, `export_knows_a_directory_again_at_another_path`, `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name` and 1 more |
+| without-sp.b: `sp.b` left out of the names | `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name` |
+| without-egress.bin: `egress.bin` left out of the names | `a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to`, `export_ends_with_an_error_where_it_cannot_read_what_a_run_reaches`, `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name` and 3 more |
+| without-dlq.bin: `dlq.bin` left out of the names | `a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to`, `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name`, `export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one` and 1 more |
+| without-digest.txt: `digest.txt` left out of the names | `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name`, `export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one` |
+| without-epochs.tsv: `epochs.tsv` left out of the names | `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name`, `export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one` |
+| changed-ignored: the line `changed` is passed over | `a_file_changed_after_the_digest_was_made_and_before_it_is_printed_costs_the_digest`, `an_export_of_another_state_than_the_last_commit_costs_the_digest`, `export_refuses_a_directory_marked_as_changed_once_it_has_found_an_image` |
+| changed-malformed: the line `changed` is malformed (`CARD-E-EVIDENCE`) | `a_file_changed_after_the_digest_was_made_and_before_it_is_printed_costs_the_digest`, `an_export_of_another_state_than_the_last_commit_costs_the_digest`, `export_refuses_a_directory_marked_as_changed_once_it_has_found_an_image` |
+| evidence-first: `epochs.tsv` judged before the images | `export_of_an_epoch_by_name_takes_that_image_whatever_is_recorded`, `export_refuses_a_directory_marked_as_changed_once_it_has_found_an_image`, `export_refuses_a_malformed_line_and_passes_over_none` |
+| spared-by-name | `export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name` |
+| spared-own-directories | `export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name` |
+| spared-kill-directories | `export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name` |
+| dir-spared | `export_into_dir_is_refused_where_a_link_of_dir_leads_to_a_directory_that_holds_it` |
+| never-spared | `export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name`, `export_out_of_dir_is_refused_where_the_run_around_it_reaches_the_file_through_dir`, `export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one` and 1 more |
+| spared-by-link | `export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name` |
+| manifest-ignored | `export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name`, `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name` |
+| up-ignored | `export_judges_a_run_for_exactly_the_paths_that_the_system_looks_a_part_up_in_it_for`, `export_out_of_dir_is_refused_where_the_run_around_it_reaches_the_file_through_dir` |
+| by-path | `export_knows_a_directory_again_at_another_path` |
+| links-8 | `export_follows_a_chain_of_links_as_far_as_the_system_does` |
+| links-41 | `export_follows_a_chain_of_links_as_far_as_the_system_does` |
+| kill-to-come | `export_takes_no_name_of_a_kill_directory_that_does_not_exist_yet` |
+| resolved-only | `a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to`, `export_judges_a_run_for_exactly_the_paths_that_the_system_looks_a_part_up_in_it_for`, `export_out_of_dir_is_refused_where_the_run_around_it_reaches_the_file_through_dir` and 1 more |
+| links-not-listed | `a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to`, `a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to`, `export_ends_with_an_error_where_it_cannot_read_what_a_run_reaches` and 3 more |
+| ends-only | `a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to`, `export_ends_with_an_error_where_it_cannot_read_what_a_run_reaches`, `export_refuses_every_temporary_name_of_a_run_directory_whether_or_not_a_file_has_it` and 5 more |
+| fails-open | `export_ends_with_an_error_where_it_cannot_read_what_a_run_reaches` |
+| lookup-fails-open | `export_ends_with_an_error_where_it_cannot_read_what_a_run_reaches` |
+| dir-way-ignored | `export_replaces_no_name_that_a_run_reaches_through_links_and_directories_in_any_order` |
+| control | `a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to`, `a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to`, `a_link_under_the_name_to_write_is_replaced_and_what_it_leads_to_is_left_alone` and 15 more |
+| own-file-missing | `export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name`, `export_knows_a_directory_again_at_another_path`, `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name` and 1 more |
+| default-judged | `a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to`, `export_into_dir_is_refused_where_a_link_of_dir_leads_to_a_directory_that_holds_it`, `export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name` |
+| spared-always | `export_out_of_dir_is_refused_where_the_run_around_it_reaches_the_file_through_dir` |
+
+The lane's commands for the losses it accepts (mounts, `/proc`), run on the build of f29f73c5: the same results as the lane's, but for paths and process ids (`lane-breaks-commands.txt`, `lane-where-written.txt`).

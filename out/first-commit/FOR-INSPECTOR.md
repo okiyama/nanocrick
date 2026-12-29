@@ -108,7 +108,7 @@ Logs in `out/first-commit/gate/`, all at `5606978`, native Linux, cargo 1.101.0 
 | Packaging dry run | pass, exit 0 | |
 | wasm32 build | pass, in leg 1 (`wasm_build` of `nanocrick` and `nanocrick-core`) | |
 | `proof-sim`, whole target | pass, 120 of 120, 2 ignored (scales `release` and `long`), twice: in legs 1 and 7 | |
-| Mutants test on cargo 1.99.1 | MUTANTS_1991 | |
+| Mutants test on cargo 1.99.1 | pass, 1 of 1 (`12-mutants-1.99.1.log`) | |
 
 The one failure is `mutants::the_real_cargo_builds_each_mutant_and_none_answers_for_another` (`proof-evidence`), in both
 legs. Its cause is cargo 1.100 and later (`out/gate-27-dec/MUTANTS.md`), and its repair is not on `main`.
