@@ -314,6 +314,7 @@ fn pseudo_random_year(
             let second = if mix.one_in(4) { 43_200 } else { 86_400 };
             if !mix.one_in(12) {
                 let table = model.slots();
+                // Bytes 16 to 19 of the WORLD slot count the effective TICKs.
                 model.push(&control(TICK, 1, YEAR.at(day * 86_400 + second)));
                 let now = model.slots();
                 // An ignored TICK, the second of one instant, leaves the window open.
@@ -329,10 +330,14 @@ fn pseudo_random_year(
             }
         }
     }
+    // Ignored when a TICK of the last day has settled up to the end of the year already.
+    let steps = |model: &Model| u32_at(&slot(&model.slots(), 0), 16);
+    let before = steps(&model);
     model.push(&control(TICK, 1, YEAR.end_ns()));
+    clean |= steps(&model) != before;
     let settled = u64_at(&slot(&model.slots(), 0), 8) == YEAR.end_ns();
     assert!(settled, "the last step");
-    barrier(&mut model, true, &sent, reached);
+    barrier(&mut model, clean, &sent, reached);
     (model.slots(), sent)
 }
 
