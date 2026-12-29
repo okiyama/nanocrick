@@ -15,3 +15,79 @@ Build: cargo build --release -p nc-gym-card into target/results-29-dec/build, ru
   - start 2026-12-29T07:59:46-05:00, end 2026-12-29T07:59:46-05:00, 0 s, exit 0; mains 1 at start, 1 at end, battery 100 %, load before 2.97 5.57 6.84
   - suite sim, scale fast: passed
   -     cases: 323 passed, 0 failed
+- **power-fast** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack power --scale fast --record`
+  - start 2026-12-29T08:19:33-05:00, end 2026-12-29T08:19:39-05:00, 6 s, exit 0; mains 1 at start, 1 at end, battery 100 %, load before 2.36 3.79 6.61
+  - suite power, scale fast: passed
+  -     cases: 5681 passed, 0 failed
+- **errors-fast** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack errors --scale fast --record`
+  - start 2026-12-29T08:26:06-05:00, end 2026-12-29T08:26:11-05:00, 5 s, exit 0; mains 0 at start, 0 at end, battery 98 %, load before 3.11 3.58 5.58
+  - suite errors, scale fast: passed
+  -     cases: 2591 passed, 0 failed
+- **matrix-fast** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack matrix --scale fast --record`
+  - start 2026-12-29T08:33:01-05:00, end 2026-12-29T08:33:04-05:00, 3 s, exit 0; mains 0 at start, 0 at end, battery 91 %, load before 4.16 4.05 5.05
+  - suite matrix, scale fast: passed
+  -     cases: 96 passed, 0 failed
+- **invariants-fast** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack invariants --scale fast --record`
+  - start 2026-12-29T08:33:10-05:00, end 2026-12-29T08:33:11-05:00, 1 s, exit 0; mains 0 at start, 0 at end, battery 91 %, load before 4.14 4.05 5.04
+  - suite invariants, scale fast: passed
+  -     cases: 5 passed, 0 failed
+- **oracle-fast** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack oracle --scale fast --record`
+  - start 2026-12-29T08:33:11-05:00, end 2026-12-29T08:33:13-05:00, 2 s, exit 0; mains 0 at start, 0 at end, battery 91 %, load before 4.14 4.05 5.04
+  - suite oracle, scale fast: passed
+  -     cases: 48 passed, 0 failed
+- **determinism-fast** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack determinism --scale fast --record`
+  - start 2026-12-29T08:33:13-05:00, end 2026-12-29T08:33:14-05:00, 1 s, exit 0; mains 0 at start, 0 at end, battery 91 %, load before 5.01 4.23 5.10
+  - suite determinism, scale fast: passed
+  -     cases: 7 passed, 0 failed
+- **engine-fast** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack engine --scale fast --record`
+  - start 2026-12-29T08:33:14-05:00, end 2026-12-29T08:33:17-05:00, 3 s, exit 0; mains 0 at start, 0 at end, battery 91 %, load before 5.01 4.23 5.10
+  - suite engine, scale fast: passed
+  -     cases: 32 passed, 0 failed
+- **external-fast** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack external --scale fast --record`
+  - start 2026-12-29T08:33:17-05:00, end 2026-12-29T08:33:23-05:00, 6 s, exit 0; mains 0 at start, 0 at end, battery 91 %, load before 4.69 4.18 5.07
+  - suite external, scale fast: passed
+  -     cases: 4 passed, 0 failed
+- **kills-release** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack kills --scale release --record`
+  - start 2026-12-29T08:34:37-05:00, end 2026-12-29T08:34:44-05:00, 7 s, exit 0; mains 0 at start, 0 at end, battery 90 %, load before 2.37 3.60 4.80
+  - suite kills, scale release: passed
+  -     cases: 98 passed, 0 failed
+- **barriers-release** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack barriers --scale release --record`
+  - start 2026-12-29T08:34:44-05:00, end 2026-12-29T08:34:59-05:00, 15 s, exit 0; mains 0 at start, 0 at end, battery 90 %, load before 3.46 3.81 4.86
+  - suite barriers, scale release: passed
+  -     cases: 2709 passed, 0 failed
+- **sim-release** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack sim --scale release --record`
+  - start 2026-12-29T08:34:59-05:00, end 2026-12-29T08:35:04-05:00, 5 s, exit 0; mains 0 at start, 0 at end, battery 90 %, load before 6.60 4.49 5.07
+  - suite sim, scale release: passed
+  -     cases: 1465 passed, 0 failed
+- **power-release** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack power --scale release --record`
+  - start 2026-12-29T08:35:04-05:00, end 2026-12-29T08:35:33-05:00, 29 s, exit 0; mains 0 at start, 0 at end, battery 90 %, load before 8.15 4.85 5.18
+  - suite power, scale release: passed
+  -     cases: 11221 passed, 0 failed
+- **errors-release** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack errors --scale release --record`
+  - start 2026-12-29T08:35:33-05:00, end 2026-12-29T08:35:52-05:00, 19 s, exit 0; mains 0 at start, 0 at end, battery 89 %, load before 17.18 7.27 5.97
+  - suite errors, scale release: passed
+  -     cases: 10049 passed, 0 failed
+- **matrix-release** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack matrix --scale release --record`
+  - start 2026-12-29T08:35:52-05:00, end 2026-12-29T08:36:00-05:00, 8 s, exit 0; mains 0 at start, 0 at end, battery 88 %, load before 17.79 8.06 6.26
+  - suite matrix, scale release: passed
+  -     cases: 378 passed, 0 failed
+- **invariants-release** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack invariants --scale release --record`
+  - start 2026-12-29T08:36:00-05:00, end 2026-12-29T08:36:02-05:00, 2 s, exit 0; mains 0 at start, 0 at end, battery 88 %, load before 18.13 8.29 6.35
+  - suite invariants, scale release: passed
+  -     cases: 51 passed, 0 failed
+- **oracle-release** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack oracle --scale release --record`
+  - start 2026-12-29T08:36:02-05:00, end 2026-12-29T08:36:13-05:00, 11 s, exit 0; mains 0 at start, 0 at end, battery 88 %, load before 18.04 8.44 6.40
+  - suite oracle, scale release: passed
+  -     cases: 101 passed, 0 failed
+- **determinism-release** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack determinism --scale release --record`
+  - start 2026-12-29T08:36:13-05:00, end 2026-12-29T08:36:13-05:00, 0 s, exit 0; mains 0 at start, 0 at end, battery 88 %, load before 17.20 8.57 6.47
+  - suite determinism, scale release: passed
+  -     cases: 8 passed, 0 failed
+- **engine-release** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack engine --scale release --record`
+  - start 2026-12-29T08:36:13-05:00, end 2026-12-29T08:36:16-05:00, 3 s, exit 0; mains 0 at start, 0 at end, battery 88 %, load before 17.20 8.57 6.47
+  - suite engine, scale release: passed
+  -     cases: 32 passed, 0 failed
+- **external-release** `/home/julian/Projects/nanocrick-results/target/results-29-dec/build/release/card-year attack external --scale release --record`
+  - start 2026-12-29T08:36:16-05:00, end 2026-12-29T08:36:20-05:00, 4 s, exit 0; mains 0 at start, 0 at end, battery 88 %, load before 17.20 8.57 6.47
+  - suite external, scale release: passed
+  -     cases: 4 passed, 0 failed
