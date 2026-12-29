@@ -649,7 +649,7 @@ pub struct CommitStats {
     /// The file written.
     pub target: Which,
     /// The commit was a creation commit: the whole image went to `target.tmp`, which was renamed
-    /// onto the target. False for a commit in place.
+    /// onto the target, whether or not a file was there. False for a commit in place.
     pub created: bool,
     /// 4 KiB slot pages written (in place) or the full slot page count (created).
     pub slot_pages_written: u64,
@@ -708,7 +708,8 @@ pub trait Storage {
         let _ = f;
         Ok(())
     }
-    /// Renames `from` to `to`, replacing `to`.
+    /// Renames `from` to `to`, replacing any file at `to` in one step. The first commit after a
+    /// restore replaces an image this way.
     fn rename(&mut self, from: &Path, to: &Path) -> std::io::Result<()>;
     /// Makes the entries of directory `dir` durable; an empty path is the current directory.
     fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()>;
@@ -777,6 +778,22 @@ impl Storage for FsStorage {
 #[cfg(feature = "fs")]
 /// The A/B savepoint pair at base path `B` (`B.a`, `B.b`), with its `D`, `DA`, `DB`, performing
 /// every file operation through its `Storage` (`FsStorage` unless constructed with another).
+///
+/// **Disk space.** A commit writes a whole image to `B.a.tmp` or `B.b.tmp` and renames it over the
+/// target unless the store restored from the target without migrating it, or committed to it, and
+/// no later commit to it failed. The first commit after a restore always does, so leave room for
+/// three images.
+/// Without it the commit fails with `NC-E-IO` and both images stay as they were; every restart ends
+/// the same way until there is room.
+///
+/// **The image is then a new file.** Its mode and owner are those of a newly created file, a
+/// symbolic link at the path becomes a plain file, and another hard link keeps the old image. An
+/// image that is itself a mount point cannot be replaced: the commit fails with `NC-E-IO`.
+///
+/// **Loss of power.** A killed process loses no committed epoch. For a loss of power the same is
+/// claimed only under an assumed model of the storage (state-design §5.1): local ext4 with its
+/// journal, XFS, btrfs and F2FS; not ext2, ext4 without a journal, FAT, exFAT, FUSE, 9p or network
+/// file systems. It is tested over that model in memory, not on a device.
 pub struct Store<S: Storage = FsStorage> {
     storage: S,
     paths: [PathBuf; 2],

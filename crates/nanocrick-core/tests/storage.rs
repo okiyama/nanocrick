@@ -331,10 +331,10 @@ fn a_failed_commit_operation_ends_the_commit_with_nc_e_io() {
 }
 
 /// A store reused after a failed commit treats the failed target's content as unknown: the next
-/// commit to it rewrites it in full and leaves the exact image.
+/// commit to it is a creation commit, which leaves the exact image.
 // @spec NC-CORE-STATE-068
 #[test]
-fn a_store_reused_after_a_failed_commit_rewrites_the_target_in_full() {
+fn a_store_reused_after_a_failed_commit_replaces_the_target() {
     let base = tmpdir("commit-retry").join("sp");
     for existing in [false, true] {
         let what = if existing { "in-place commit" } else { "creation commit" };

@@ -47,11 +47,29 @@ The first release: the reference implementation packaged as a library.
 - **A savepoint image of unknown content is replaced, never overwritten in place** (`nanocrick-core`,
   state LLD §5 step 2 and §5.1). The first commit after a restore, the first commit to each file
   after a migrating restore, and the commit after a failed one write `B.x.tmp`, sync it, rename it
-  over `B.x` and sync the directory, so a loss of power after an interrupted run leaves a savepoint.
-  No byte of the format changes. What a consumer must do: leave room for three images on the disk
-  whenever a run may start from a savepoint, and allow creating files in the directory; expect
-  `CommitStats::created` for these commits; drop any use of `CommitStats::truncated`, which does not
-  exist. An own `Storage` must let `rename` replace an existing file.
+  over `B.x` and sync the directory. Before, such a commit cut the file and rewrote it, so a power
+  cut during the first commit after an interrupted run could leave no valid image and the next start
+  failed with `NC-E-SAVEPOINT-INVALID`. No byte of the format changes.
+  - What is claimed: under the loss model of state LLD §5.1 a loss of power leaves a valid image of
+    the last completed commit or of a later one. The model is assumed of local ext4 with its
+    journal, XFS, btrfs and F2FS. It is not claimed for ext2, ext4 without a journal, FAT, exFAT,
+    FUSE, 9p (`/mnt/c` under WSL2) or network file systems. The evidence is a test over storage in
+    memory that implements the model; no power was cut on a device. The names of the egress and DLQ
+    files are not covered. What holds for `kill -9` is unchanged.
+  - **Disk space.** Leave room for three images on the disk whenever a run may start from a
+    savepoint. A run that starts fresh needs two, so the shortage shows first at a restart: its
+    first commit fails with `NC-E-IO` (the message names the image, not the temporary file), both
+    images stay as they were and nothing is lost, and every restart ends the same way until there
+    is room.
+  - **The image is a new file after each restart.** Its mode and owner are those of a newly created
+    file, a symbolic link at `B.a` or `B.b` becomes a plain file, and another hard link keeps the
+    old image. The process must be allowed to create files in the directory. An image bound into a
+    container as a single file cannot be replaced (`NC-E-IO`): bind its directory.
+  - **API.** `CommitStats::truncated` is removed: drop any use of it, in struct literals and in
+    patterns too. `CommitStats::created` is now also true when the commit replaced an existing
+    file, not only when the target was absent.
+  - An own `Storage` must let `rename` replace an existing file, in one step; a restart now relies
+    on it.
 - `NC-CORE-RT-083` (tick handlers): the determinism contract now states explicitly that derived memory a handler keeps between calls (an index of slots, a spatial grid) must equal a rebuild from the table at the start of every call, and that a hint naming slots to re-read may only change when that memory is updated. No code change; `zoo/petri` relies on it.
 
 - **Package names (consumers must change their manifests).** The library packages are now
