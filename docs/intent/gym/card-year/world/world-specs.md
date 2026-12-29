@@ -379,7 +379,7 @@ A *control record* has `status_flag` `0xFC` (TICK), `0xFE` (END_OF_STREAM) or `0
 
 ## Commands over a directory that holds a run
 
-A *result entry* is a directory entry, a dangling link included, with a name that `card-year run --fresh` removes: `sp.a`, `sp.b`, `sp.a.tmp`, `sp.b.tmp`, `egress.bin`, `dlq.bin`, `images`, `export.bin`, `digest.txt`, `compare.tmp` or `epochs.tsv`.
+A *result entry* is a directory entry, a dangling link included, with a name that `card-year run --fresh` removes: `sp.a`, `sp.b`, `sp.a.tmp`, `sp.b.tmp`, `egress.bin`, `dlq.bin`, `images`, `export.bin`, `export.bin.tmp`, `digest.txt`, `digest.txt.tmp`, `compare.tmp` or `epochs.tsv`.
 
 - [x] **NC-GYM-CARD-WORLD-328** — If the directory given to `card-year generate` holds a result entry and no `ingress.manifest` that is a regular file or a link to one, then `card-year generate` shall exit 65 and name the code `CARD-E-STREAM-LOST` and the entry in the last line of stderr.
 - [x] **NC-GYM-CARD-WORLD-329** — If the base of `card-year mutate` passes step 2 of `world-design.md` §8.1 and the target directory holds a result entry and no `ingress.manifest` that is a regular file or a link to one, then `card-year mutate` shall exit 65 and name the code `CARD-E-STREAM-LOST` and the entry in the last line of stderr.

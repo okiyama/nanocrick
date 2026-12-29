@@ -137,7 +137,7 @@ pub struct RunArgs {
 /// `DIR` or `IMAGE --manifest FILE`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ImageSource {
-    /// A run directory: its newest valid image.
+    /// A run directory: its last recorded state, or a refusal.
     Dir(PathBuf),
     /// An image or export outside a run directory.
     Image {
