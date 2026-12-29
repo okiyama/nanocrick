@@ -148,7 +148,26 @@ What was decided about the area as a whole is in `../decisions/approval-life.md`
 | **State of an expired approval that is then cleared** | Stays `EXPIRED`, with `AFTER_END` | `CLEARED` with the flag | A final state stays final, as for a clearing against a declined request. |
 | **Order of post and expire** | Post first | Expire first | A clearing that arrived before the step is in time. Expiring first would flag it as late. |
 
-## 10. Open Questions
+## 10. Requirement Lines
+
+The lines are in `approval-life-specs.md`; the numbers stand for `NC-GYM-CARD-RULES-LIFE-…`.
+
+| Section | Lines |
+|---|---|
+| §1, a run without an expiry equals one of version 3 | 006 |
+| §3, the run parameter | 001 accepted range, 002 accepted parameters, 003 default, 004 a manifest without the line, 005 not read below version 4 |
+| §4, the slot | 007 `state`, 008 `flags` |
+| §5, order of the rules | 009, 010 |
+| §5, *Expire* | 011 `state`, 012 `confirmed_holds`, 013 `hold`, 014 `settled_s`, 015 what stays |
+| §5, when it does not apply | 016 a step that closes no day, 017 a term not over, 018 the confirming step, 019 another state |
+| §5, open-to-buy | 020 |
+| §5, the fourth case of *Post* | 021 amount, 022 `state`, 023 `flags`, 024 `confirmed_holds` |
+| §4 and §5, what no rule touches | 025 `settled_s`, 026 LEDGER |
+| §6, the invariants | 027 V11, 028 V18, 029 V26, 030 V27, 031 V28, 032 V29, 033 V30 |
+| §6, the checker | 034 one table, 035 below version 4, 036 no earlier table |
+| §6, streams without a flag | 037 |
+
+## 11. Open Questions
 
 1. Whether an approval should say if it is an estimate or a final amount, with a term for each.
 2. Whether a day boundary is close enough to the end of the term, or every step should look for expiries.
