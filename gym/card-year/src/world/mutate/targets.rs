@@ -81,7 +81,7 @@ impl<'a> Index<'a> {
             days: params.days(),
             approvals: params.approvals_per_account,
             issuers: params.issuers,
-            rules_version: params.rules.version(),
+            rules_version: params.rules.version_of_kinds(),
             late_fee_first: 0,
             late_fee_repeat: 0,
             run_tag: 1,

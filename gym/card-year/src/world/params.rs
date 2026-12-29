@@ -280,6 +280,11 @@ impl Rules {
             Rules::V1 | Rules::V2(_) | Rules::Unknown(_) => None,
         }
     }
+    /// The rules version by whose record kinds a stream of these rules is read, 1 or 2: version 3 adds none to those of
+    /// version 2, and a stream of an unknown version is judged as one of version 1.
+    pub(super) fn version_of_kinds(&self) -> u32 {
+        if self.payments().is_some() { 2 } else { 1 }
+    }
     /// The number.
     pub fn version(&self) -> u32 {
         match self {
@@ -429,18 +434,40 @@ impl WorldParams {
         }
     }
     /// The small world of rules version 3 (§2.5).
+    // @spec NC-GYM-CARD-WORLD-239, NC-GYM-CARD-WORLD-340
     pub fn fees() -> Self {
-        todo!()
-    }
-    /// 2 adds the default payment settings where there are none, 1 removes them. 64 for any other value (§2.4, §11).
-    // @spec NC-GYM-CARD-WORLD-240, NC-GYM-CARD-WORLD-241, NC-GYM-CARD-WORLD-242, NC-GYM-CARD-WORLD-243
-    pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError> {
-        match (version, &self.rules) {
-            (1, _) => self.rules = Rules::V1,
-            (2, Rules::V2(_)) => {}
-            (2, _) => self.rules = Rules::of(2),
-            _ => return Err(usage(format!("rules_version = {version} is neither 1 nor 2"))),
+        let class = |weight, rate| ActivityClass { weight, rate };
+        let payments = PaymentParams {
+            payer_classes: payer_classes([4, 4, 1, 1, 1, 2, 1]),
+            payment_stop_max: 2,
+            payment_edge_permille: 250,
+            ..PaymentParams::default()
+        };
+        WorldParams {
+            rules: Rules::V3(payments, LateFeeParams { late_fee_first: 2_000, late_fee_repeat: 2_900 }),
+            accounts: 48,
+            start_date: 21_336, // 2028-06-01
+            end_date: 21_700,   // 2029-05-31
+            settlement_period_s: 86_400,
+            approvals_per_account: 128,
+            limit_bands: vec![LimitBand { weight: 1, low: 2_000_000, high: 4_000_000 }],
+            activity_classes: vec![class(1, 50), class(1, 200)],
+            burst_permille: 0,
+            ..WorldParams::slice()
         }
+    }
+    /// Gives the parameters the settings of this version: missing ones at their defaults, present ones kept, those of
+    /// a higher version removed. 64 for a value other than 1, 2 and 3 (§2.4, §2.5, §11).
+    // @spec NC-GYM-CARD-WORLD-240, NC-GYM-CARD-WORLD-241, NC-GYM-CARD-WORLD-242, NC-GYM-CARD-WORLD-243
+    // @spec NC-GYM-CARD-WORLD-341, NC-GYM-CARD-WORLD-342, NC-GYM-CARD-WORLD-343
+    pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError> {
+        let payments = || self.rules.payments().cloned().unwrap_or_default();
+        self.rules = match version {
+            1 => Rules::V1,
+            2 => Rules::V2(payments()),
+            3 => Rules::V3(payments(), self.rules.late_fees().cloned().unwrap_or_default()),
+            _ => return Err(usage(format!("rules_version = {version} is none of 1, 2 and 3"))),
+        };
         Ok(())
     }
     /// Sets one parameter from its manifest name and text form. 64 for an unknown name, a malformed value, or a

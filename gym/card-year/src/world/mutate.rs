@@ -91,7 +91,7 @@ pub enum MutationKind {
     ClearingAboveApproval = 32,
     /// `drop_opening`.
     DropOpening = 33,
-    /// `payment_repeated`, the first kind of rules version 2.
+    /// `payment_repeated`, the first kind that rules version 1 does not have.
     PaymentRepeated = 34,
     /// `payment_numbers_exchanged`.
     PaymentNumbersExchanged = 35,

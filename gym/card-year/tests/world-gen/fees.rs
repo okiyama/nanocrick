@@ -57,7 +57,11 @@ fn generate_gives_its_oracle_the_rules_version_and_the_late_fee_amounts() {
 // ---- the set `fees`
 
 /// `ingress_sha256` and stream identity of the set `fees`, by generator version (`world-design.md` §3.4).
-const FEES_STREAM: &[(u32, &str, &str)] = &[];
+const FEES_STREAM: &[(u32, &str, &str)] = &[(
+    1,
+    "0782b09435cc908c9a9f7571a103b73a9d5cfe28f823c048ab1add5edcddc14e",
+    "46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5",
+)];
 
 /// The stream of the set `fees`, made once for the tests of this file.
 fn fees_stream() -> &'static (Manifest, PathBuf) {
