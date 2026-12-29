@@ -314,7 +314,8 @@ fn busy_window() -> Run {
 fn on_random_tables_a_handler_with_a_source_leaves_the_table_of_the_one_that_scans() {
     let mut rng = SplitMix64::new(0x1D_E70);
     let (mut few, mut steps, mut expiries) = (0, 0, 0);
-    for case in 0..160 {
+    // Eighty tables at each version.
+    for case in 0..320 {
         let r = random_table(&mut rng).at_version(1 + case % 4);
         r.set(WORLD, "last_settle_ns", 0);
         for a in 0..3 {
