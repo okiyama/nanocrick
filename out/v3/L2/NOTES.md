@@ -41,7 +41,7 @@ No finding was refused. INSPECT-ORACLE N3 (missing @spec citations in oracle tes
 - proof-design.md §9.4 counts 28 fee streams (26 from F0 to F22, two wide ones) and the 15 streams apart from them. 14 mutants in §11.2.
 
 ## E. Requirement lines
-- LINES-DONE.md lists them. No marker changed. No line that was `[x]` became false because of the program: RULES-WIRE-138 and ENGINE-OPS-030 needed narrowing to version 2 and keep `[x]`.
+- LINES-DONE.md lists them. In step E no marker changed. No line that was `[x]` became false because of the program: RULES-WIRE-138 and ENGINE-OPS-030 needed narrowing to version 2 and keep `[x]`.
 - ENGINE-OPS-050 was not in LINES.md and was false with fold-in 1 (it named PAYMENT among the records treated alike at versions 2 and 3). It now excepts a payment that finds `payment_next` below its number, or the six bytes at 2^43 or above.
 - PROOF ids start at 1170; 1154 to 1169 are reserved for others.
 - No new break was found.
@@ -66,3 +66,16 @@ No finding was refused. INSPECT-ORACLE N3 (missing @spec citations in oracle tes
 - PROOF-1176 (a planted lost payment that only V22 sees) needs an image before any due test has read the amount.
 - PROOF-1175 needs, for each of the five bits, an image of hostile-fees in which turning it leaves V1 to V21 true; the owed bits are read by V22 alone, so any image will do.
 - `model/` in this directory and PLAN.md §3.1 describe how the owed bits move. Do not give them to the oracle's author or to the inspector.
+
+## G. Findings of L1/INSPECT.md (commit 17de83e3, the last on the branch: the branch was not rewritten to place it after A)
+Taken, 22 of 23, all but 12 and 14 in the inspector's sense word for word or nearly:
+- 2 to 7, 9 to 11, 13, 15 to 23: corrected where they stand. 9: the R11 row names `fees`, F11, F19 and F21. 21: "makes two due tests".
+- 8: all seven lines set to `[ ]`. Narrowing them would have dropped a requirement on version 3.
+- 12: the sentence is added to the legend. The lines it lists as complete by reading are not set to `[x]`: nobody has tested them, and this lane marks nothing `[x]`.
+- 14: the row now speaks of any other rules version. "for versions 1 and 2" is left out: the line it cites (ENGINE-RUN-147, open) is for any two versions, and the words would be wrong as soon as it is met.
+Finding 1 is about the program and not counted as taken. What the text says of it:
+- What a version 3 manifest must hold: world-design.md §6.1, WORLD-303, WORLD-273, WORLD-276.
+- The reader refuses one that lacks the payment lines: WORLD-279 (65); the fee lines: WORLD-360 (65); with a right `identity` line: WORLD-339. `start`: ENGINE-RUN-035 (`CARD-E-MANIFEST`, 65).
+- No line said it of the commands `run` and `compare`, so WORLD-368 is new: the case of the inspector, for run, compare, report, check and check-stream. L3c can write its failing test against it.
+Beside the 23: the row of engine-design.md with three cells has four now. The markers of PROOF-935 to 954 and 1110 to 1119 are left `[ ]`: whoever has the recorded passes should set them.
+Not checked by me: that no other `[x]` line is untrue at version 3 (the inspector did not check all either).

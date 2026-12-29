@@ -1,8 +1,8 @@
 # Lines changed and added by L2 (b5b6ad75 to the head of cc/v3-text)
 
-Ids stand after `NC-GYM-CARD-`. All added lines are `[ ]`. No marker changed, no id removed.
+Ids stand after `NC-GYM-CARD-`. All added lines are `[ ]`. No id removed. Seven markers went from `[x]` to `[ ]`: each line is meant for version 3 too, and the program is what is missing. Two `[x]` lines were narrowed to version 2 (WIRE-138, OPS-030) and one to versions 1 and 2 (PROOF-649); they keep `[x]`.
 
-## Changed (31)
+## Changed (41)
 
 | Family | Line | Marker | What |
 |---|---|---|---|
@@ -37,8 +37,18 @@ Ids stand after `NC-GYM-CARD-`. All added lines are `[ ]`. No marker changed, no
 | PROOF | PROOF-1065 | `[ ]` | names of the run parameters (INSPECT-ORACLE N2) |
 | PROOF | PROOF-1069 | `[ ]` | 28 streams, F0 to F22 |
 | WORLD | WORLD-366 | `[ ]` | clause dropped (inspection N9) |
+| PROOF | PROOF-649 | `[x]` | narrowed to a pair of versions 1 and 2, keeps [x] (L1 finding 3) |
+| ENGINE-OPS | ENGINE-OPS-007 | `[x] to [ ]` | version 3 missing in the program (L1 8) |
+| PROOF | PROOF-174 | `[x] to [ ]` | version 3 missing in the program (L1 8) |
+| PROOF | PROOF-188 | `[x] to [ ]` | version 3 missing in the program (L1 8) |
+| WORLD | WORLD-052 | `[x] to [ ]` | version 3 missing in the program (L1 8) |
+| WORLD | WORLD-109 | `[x] to [ ]` | version 3 missing in the program (L1 8) |
+| WORLD | WORLD-199 | `[x] to [ ]` | version 3 missing in the program (L1 8) |
+| WORLD | WORLD-232 | `[x] to [ ]` | version 3 missing in the program (L1 8) |
+| WORLD | WORLD-273 | `[ ]` | rules version 2 or 3, not 2 or higher (L1 2) |
+| WORLD | WORLD-276 | `[ ]` | rules version 2 or 3, not 2 or higher (L1 2) |
 
-## Added (59)
+## Added (60)
 
 | Family | Line | What, or how the line begins |
 |---|---|---|
@@ -101,3 +111,6 @@ Ids stand after `NC-GYM-CARD-`. All added lines are `[ ]`. No marker changed, no
 | PROOF | PROOF-1189 | The list `mutants.txt` shall hold each mutant of the table of payments out of turn in `proof-design.md` §11.2, with the case or stream named there as  ... |
 | PROOF | PROOF-1190 | When `card-year attack mutants` runs the mutant of `card.network` that decides whether a number is owed from a copy in its own memory, it shall fail u ... |
 | WORLD | WORLD-367 | exchange of two payment numbers |
+| WORLD | WORLD-368 | every command refuses with 65 a version 3 manifest without its payment or fee lines (L1 1) |
+
+The legends at the head of all four spec files say when a line for several versions is `[x]`; the one of proof is new, the others are extended.
