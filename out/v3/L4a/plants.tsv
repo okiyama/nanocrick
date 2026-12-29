@@ -2,3 +2,4 @@ p01	575	version 3 makes a stream of version 2	caught by 5: fees::a_fee_flag_belo
 p02	577	version 4 is taken as 3	caught by 2: fees::the_refusal_of_a_rules_version_names_the_three_that_exist, versions::a_rules_version_that_is_none_of_1_2_and_3_is_a_usage_error_about_that_flag
 p03	646	a version 3 flag over another version is no difference	caught by 1: fees::run_with_another_rules_version_than_that_of_the_directory_is_refused_at_version_3_too
 p04	004	no version line at version 3	caught by 1: fees::the_default_directory_name_of_version_3_hashes_its_own_version_line
+p05	004	the version line of version 2 at version 3	caught by 1: fees::the_default_directory_name_of_version_3_hashes_its_own_version_line

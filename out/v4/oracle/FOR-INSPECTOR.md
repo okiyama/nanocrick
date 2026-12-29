@@ -27,19 +27,27 @@ Reasons, one line per failed test: `logs/red-reasons.txt`; whole logs `logs/red1
 - Red 1: 76 fail because `Model::new` refuses version 4 ("none of 1, 2 and 3"), 4 are the tests of the parameters, 7 are hand-built tables, which do not pass `Model::new`, and fail because no hold ends.
 - Red 2: all 36 fail because no hold ends. L12 shows it indirectly: its second request is declined, since the credit was never released.
 - The examples that pass at red 2 hold without an expiry: L4, L6, L9, L14, L15, L21, L29, X1. A plant turns each of them red: L4 and L6 plants 09 and 10, L9 plants 09 and 16, L14 plant 34, L15 plant 23, L21 plant 29, L29 and X1 plant 16. Plant 34 was added because the first 33 left L14 green.
-- After the red runs one test gained three assertions (which of several wrong parameters is named), and one loop of the stream test was rewritten without changing what it does. Those three assertions were never seen red.
+- After the red runs one test gained three assertions (which of several wrong parameters is named), and one loop of the stream test was rewritten without changing what it does. Those three assertions were not in the red runs; plant 30 turns that test red, which it did not before they were added.
 
 ## Plants
 
 `plants/plants.py build WORKTREE WORKDIR`, then `flock /home/julian/Projects/machine.lock plants/plants.py run WORKTREE WORKDIR` (WORKDIR an existing directory of your own). It works on copies. Outcomes with the names of the tests: `logs/plants.log`.
 
-PLANTS-PLACEHOLDER
+Control: green, 295 passed. 34 plants, 34 red, none missed, on the code and tests of `68d47639`; the 35 builds are all different. An earlier run is discarded: its control had the binaries of plant 33 (cargo and old file times), which `plants.py` now prevents.
 
 - The four points of the hand-over: 01 (end of the closed day: L31, the streams, the table of cases), 02 (one expiry per step: L31, the streams, the choice of six holds), 03 to 05 (`settled_s` of an expiry), 06 to 08 (late clearing: `settled_s`, count, full amount).
-- Weakest: 14 (a wrapping difference) is seen by one hand-built table alone, because no stream has a `settled_s` after its step. 30 to 32 are seen by two tests each.
+- Weakest: 14 (a wrapping difference) is seen by one hand-built table alone, because no stream has a `settled_s` after its step. 31 and 32 are seen by two tests each.
 
 ## Byte equality of versions 1 to 3
 
 `harness/run.sh WORKTREE WORKDIR [STREAMS [SEED]]` builds the oracle of `21849968` (or `BASE=`) and that of the worktree side by side and compares, on pseudo-random streams with damaged, repeated, misaddressed and late records: the outcome of every record, the table and `last_statement` after every TICK and at the end. It takes the machine lock itself for the run.
 
-RESULT-PLACEHOLDER
+Result with 20,000 streams, seed 1 (`logs/bytes.log`), no difference in any part:
+
+| Part | Compared |
+|---|---|
+| versions 1, 2, 3 with any `hold_days` | 6,735, 6,661 and 6,604 streams; 12,948,633 records; 2,603,638 tables |
+| `Model::new` with wild parameters | 68,604 accepted by both; 87,492 refused with the same words |
+| base at version 3, new at version 4, term longer than the run | 5,000 streams; 3,268,370 records; 657,735 tables |
+
+In the first part 25,250 approvals were still open at the end of the run after more than eight days, so an expiry at version 3 would have had something to end.

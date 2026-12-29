@@ -1,0 +1,5 @@
+versions 1 to 3, any hold_days: equal
+Count { streams: [0, 6735, 6661, 6604], records: 12948633, outcomes: [126669, 1107278, 759863, 10954823], tables: 2603638, states: [476918, 30821, 223089, 289981, 0], old_open: 25250, marks: 13387 }
+parameters: accepted by both and refused with the same words at versions 1, 2, 3: [68604, 28158, 27913, 31421]
+base at version 3, new at version 4 without an expiry: equal
+Count { streams: [0, 0, 0, 5000], records: 3268370, outcomes: [33490, 190314, 191242, 2853324], tables: 657735, states: [117468, 8222, 57331, 73074, 0], old_open: 6824, marks: 5031 }

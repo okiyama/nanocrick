@@ -20,3 +20,8 @@ From the closure check of the text (`text-inspect/INSPECT-2.md`), fit to build o
 ## For the judge of the oracle
 
 - `text-inspect/model/` holds the independent Python model at version 4. Its differential runner needs `HOLD_DAYS` first (its README).
+
+## From the oracle lane (`oracle/NOTES.md`, head `68d47639`)
+
+- `nc-gym-card` does not compile on `cc/v4-oracle`: at least 11 `Params` initializers in the pipeline's files lack `hold_days` (list in `oracle/NOTES.md`). The pipeline lane of version 4 repairs them; until then the oracle branch merges only together with it.
+- The oracle cannot hold LIFE-003, 004, 034 to 036.
