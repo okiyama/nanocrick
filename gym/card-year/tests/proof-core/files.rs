@@ -46,6 +46,7 @@ fn example() -> Summary {
             posted: -120,
             held: 4_500,
             payments: None,
+            fees: None,
             recon_breaks: 7,
             ticks_ignored: 8,
         },
