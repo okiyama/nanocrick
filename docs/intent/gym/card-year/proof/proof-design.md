@@ -156,14 +156,14 @@ Beside a valid image, a complete line that is malformed is refused with `CARD-E-
 
 **Which refusal comes first.** Several of these can hold at once. `export`, `check` and `report DIR` make the first that applies, in this order, and only when none does do they export, judge or report:
 
-1. What needs no image and no `epochs.tsv`: a usage error (64); for `export` the file to write, as below and in §2.1, and then `command.lock` (75); for `check` and `report` the error of `check_inputs`.
+1. What needs no image and no `epochs.tsv`: a usage error of the command line (64); then a standard output that cannot be written, `NC-E-IO` (74, above); then for `export` the file to write, as below and in §2.1, and then `command.lock` (75); for `check` and `report` the error of `check_inputs`.
 2. `sp.a` or `sp.b` cannot be read, or the memory for it cannot be had: `NC-E-IO` (74).
 3. Without `--epoch`, a run keeps working in the directory (below): `CARD-E-LOCKED` (75).
 4. `check` and `report`: `sp.a` or `sp.b` is of another run, `CARD-E-IMAGE-FOREIGN` (65). `export` has no manifest to compare with and passes over this.
 5. Two valid images of one epoch: `NC-E-INVARIANT` (70).
 6. The image to speak of.
    - Without `--epoch`, in this order: no valid image, `NC-E-INPUT-MISSING` (66) when neither savepoint file exists, else `NC-E-SAVEPOINT-INVALID` (65); `epochs.tsv` cannot be read, `NC-E-IO` (74), or is no regular file, `CARD-E-FILE-KIND` (65); it holds a malformed line, `CARD-E-EVIDENCE`, or the line `changed`, `CARD-E-CHANGED` (both 65); the newest valid image is not the last recorded state, `CARD-E-NOT-LAST` (65). Of a malformed line and the line `changed` the one that stands first in the file decides, but bytes that are no UTF-8 text in the complete lines make the whole file malformed, wherever they stand.
-   - With `--epoch ID`, when neither savepoint file is a valid image of that epoch, what is wrong with `images/epoch-<ID>.img`: it does not exist, `NC-E-INPUT-MISSING` (66); it cannot be read, `NC-E-IO` (74); it is no valid image of the epoch, `NC-E-SAVEPOINT-INVALID` (65); under `check` it is of another run, `CARD-E-IMAGE-FOREIGN` (65).
+   - With `--epoch ID`, when neither savepoint file is a valid image of that epoch, what is wrong with `images/epoch-<ID>.img`, in this order: it does not exist, `NC-E-INPUT-MISSING` (66); it cannot be read, `NC-E-IO` (74); its header page is not valid or its length is another than the header requires, `NC-E-SAVEPOINT-INVALID` (65); under `check` its slot count or profile is that of another run, `CARD-E-IMAGE-FOREIGN` (65); the memory for it cannot be had, `NC-E-IO` (74); its slots are damaged or it is of another epoch, `NC-E-SAVEPOINT-INVALID` (65); under `check` its run tag is that of another run, `CARD-E-IMAGE-FOREIGN` (65).
 7. `check`: the image of `--previous` does not exist (66), cannot be read (74), is no valid image or is of another run (65).
 8. `check`: `images/` or the latest kept image of an epoch before the judged one cannot be read (74), or that image has the run tag of another run (65). Anything else wrong with it is a failed check and no refusal (§8).
 9. `check`: `egress.bin` or `dlq.bin` does not exist (66) or is no regular file (74), `egress.bin` first; then `egress.bin` cannot be read (74).
