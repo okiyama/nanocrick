@@ -1,0 +1,238 @@
+# planted defects, one at a time, over the world tests; 2026-12-29T05:21:48-05:00
+
+## plant 1: the writer puts the late fee lines after identity
++        for (name, value) in self.params.fields().into_iter().filter(|(name, _)| name.starts_with("late_fee")) {
++            writeln!(text, "{name} = {value}").expect("a String takes every write");
++        }
+-        for (name, value) in self.params.fields() {
++        for (name, value) in self.params.fields().into_iter().filter(|(name, _)| !name.starts_with("late_fee")) {
+test world::edited::tests::an_edited_manifest_of_a_version_2_or_3_base_is_written_beside_the_stream_and_read_again ... FAILED
+test world::mutate::tests::payments::mutate_accepts_a_base_of_rules_version_2_or_3_and_writes_its_stream_and_manifest ... FAILED
+test result: FAILED. 205 passed; 2 failed; 0 ignored; 0 measured; 608 filtered out; finished in 9.87s
+test fees::a_version_3_manifest_is_the_version_2_text_with_the_two_amounts_after_the_last_payment_setting ... FAILED
+test fees::a_version_3_manifest_with_a_line_behind_or_before_its_identity_that_belongs_elsewhere_is_exit_65 ... FAILED
+test fees::a_version_3_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65 ... FAILED
+test every_manifest_ends_with_the_hash_of_the_lines_before_and_the_default_worlds_is_the_one_computed_elsewhere ... FAILED
+test fees::any_two_amounts_of_0_to_65535_are_accepted_and_read_back_whichever_is_the_larger ... FAILED
+test fees::a_version_3_manifest_with_an_amount_above_65535_or_none_at_all_is_exit_65 ... FAILED
+test pay::a_mutated_manifest_may_name_the_kinds_of_its_own_rules_version_only ... FAILED
+test pay::a_payment_setting_on_the_edge_of_its_accepted_values_is_accepted_and_read_back ... FAILED
+test pay::a_version_2_or_3_manifest_of_every_kind_is_read_to_its_values_and_identified_by_the_hash_of_its_text ... FAILED
+test pay::generate_keeps_a_finished_stream_of_the_requested_rules_version_be_it_1_2_or_3 ... FAILED
+test pay::generate_refuses_a_target_of_another_rules_version_or_other_settings_of_its_version_with_exit_64 ... FAILED
+test pay::a_version_2_or_3_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65 ... FAILED
+test pay::every_manifest_value_has_a_text_with_the_lines_of_its_version_and_with_none_of_another ... FAILED
+test fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file ... FAILED
+test pay::a_version_2_or_3_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65 ... FAILED
+test a_manifest_of_any_kind_and_version_with_any_one_bit_inverted_is_exit_65 ... FAILED
+test pay::a_version_2_or_3_line_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canonical_itself ... FAILED
+test result: FAILED. 98 passed; 17 failed; 3 ignored; 0 measured; 0 filtered out; finished in 24.83s
+test fees::under_equal_answers_of_the_model_versions_2_and_3_and_every_two_amounts_give_one_file ... FAILED
+test fees::the_set_fees_has_the_digest_and_the_identity_held_for_this_generator_version ... FAILED
+test result: FAILED. 34 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.63s
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+test every_kind_once_breaks_on_a_version_3_stream_what_the_design_names_and_draws_every_reason ... FAILED
+test payment_numbers_exchanged_leaves_one_accepted_payment_directly_below_the_highest_number_before_it ... FAILED
+test one_request_over_equal_streams_of_versions_2_and_3_gives_one_file ... FAILED
+test result: FAILED. 7 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.49s
+
+## plant 2: the reader completes a version 3 manifest without the late fee lines with the defaults
++            if name.starts_with("late_fee") && !lines.rest.clone().next().is_some_and(|l| l.starts_with(name)) {
++                continue;
++            }
+-        if manifest.lines_before_identity().as_bytes() != stated {
++        if rules_version != 3 && manifest.lines_before_identity().as_bytes() != stated {
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 13.01s
+test fees::a_manifest_that_says_version_3_with_the_lines_of_version_1_or_2_alone_is_exit_65 ... FAILED
+test fees::a_version_3_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65 ... FAILED
+test fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file ... FAILED
+test pay::a_version_2_or_3_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65 ... FAILED
+test result: FAILED. 111 passed; 4 failed; 3 ignored; 0 measured; 0 filtered out; finished in 21.17s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.75s
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.46s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.82s
+
+## plant 3: the set fees has nobody who pays late or too little, so no late fee
+-            payer_classes: payer_classes([4, 4, 1, 1, 1, 2, 1]),
++            payer_classes: vec![PayerClass { behaviour: Behaviour::Full, weight: 1 }],
+-            payment_edge_permille: 250,
++            payment_edge_permille: 0,
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 13.93s
+test fees::the_set_fees_is_the_small_world_of_twelve_cycles_that_the_design_describes ... FAILED
+test fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file ... FAILED
+test result: FAILED. 113 passed; 2 failed; 3 ignored; 0 measured; 0 filtered out; finished in 21.56s
+test fees::the_set_fees_has_the_digest_and_the_identity_held_for_this_generator_version ... FAILED
+test fees::the_set_fees_holds_a_fee_for_one_cent_too_little ... FAILED
+test fees::the_set_fees_holds_a_first_fee_capped_by_the_minimum ... FAILED
+test fees::the_set_fees_holds_a_first_fee_in_full ... FAILED
+test fees::the_set_fees_holds_a_fee_although_the_minimum_was_paid_after_the_due_day ... FAILED
+test fees::the_set_fees_holds_a_first_fee_seven_cycles_after_the_last_one ... FAILED
+test fees::the_set_fees_holds_an_account_with_fees_in_two_calendar_years ... FAILED
+test fees::the_set_fees_holds_a_repeat_fee_in_full ... FAILED
+test fees::the_set_fees_holds_a_repeat_fee_six_cycles_after_the_last_one ... FAILED
+test fees::the_set_fees_holds_a_repeat_fee_capped_by_the_minimum ... FAILED
+test result: FAILED. 26 passed; 10 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.54s
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.97s
+
+## plant 4: the oracle of the generator gets no late fee amounts
+-            late_fee_first,
+-            late_fee_repeat,
++            late_fee_first: late_fee_first * 0,
++            late_fee_repeat: late_fee_repeat * 0,
+test world::model::tests::the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_world_and_none_below_it ... FAILED
+test result: FAILED. 206 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 16.82s
+test fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file ... FAILED
+test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 17.07s
+test fees::the_set_fees_has_the_digest_and_the_identity_held_for_this_generator_version ... FAILED
+test fees::generate_gives_its_oracle_the_rules_version_and_the_late_fee_amounts ... FAILED
+test result: FAILED. 34 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.37s
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.55s
+
+## plant 5: version 2 made of version 3 gets the default payment settings
++            2 if self.rules.version() == 3 => Rules::of(2),
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 12.07s
+test fees::rules_version_2_removes_the_amounts_of_version_3_and_keeps_its_payment_settings ... FAILED
+test fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file ... FAILED
+test result: FAILED. 113 passed; 2 failed; 3 ignored; 0 measured; 0 filtered out; finished in 13.57s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.86s
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.95s
+
+## plant 6: an amount of 65,536 is accepted
+-        self.values().into_iter().try_for_each(|(name, cents)| within(name, cents, 0..=u32::from(u16::MAX)))
++        self.values().into_iter().try_for_each(|(name, cents)| within(name, cents, 0..=1 + u32::from(u16::MAX)))
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 9.12s
+test fees::a_version_3_manifest_with_an_amount_above_65535_or_none_at_all_is_exit_65 ... FAILED
+test fees::the_amounts_are_judged_in_line_order_after_the_payment_settings_and_before_the_joined_rules ... FAILED
+test parameters_are_refused_before_the_target_and_the_target_before_too_few_approvals ... FAILED
+test fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file ... FAILED
+test fees::an_amount_above_65535_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds ... FAILED
+test result: FAILED. 110 passed; 5 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.30s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.77s
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.70s
+
+## plant 7: mutate reads a version 3 base by the kinds of version 1
+-            rules_version: params.rules.version_of_kinds(),
++            rules_version: if params.rules.version() == 2 { 2 } else { 1 },
+test world::mutate::tests::payments::a_payment_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_a_ledger_slot ... FAILED
+test world::mutate::tests::payments::a_mutated_version_2_or_3_manifest_copies_both_payment_counts_of_the_world_and_counts_the_records_anew ... FAILED
+test world::mutate::tests::payments::a_version_2_or_3_stream_with_all_45_kinds_applied_holds_a_dead_letter_of_each_reason_from_1_to_11 ... FAILED
+test world::mutate::tests::payments::all_45_kinds_together_touch_no_message_twice_and_spare_the_first_tick_and_the_last_checkpoint ... FAILED
+test world::mutate::tests::payments::at_versions_2_and_3_an_unknown_kind_is_0_or_6_or_65535_and_never_the_code_of_a_payment ... FAILED
+test world::mutate::tests::payments::at_version_2_the_order_of_the_requested_kinds_changes_no_byte ... FAILED
+test world::mutate::tests::payments::kinds_that_choose_any_message_or_a_data_record_choose_payments_too ... FAILED
+test world::mutate::tests::payments::mutate_accepts_a_base_of_rules_version_2_or_3_and_writes_its_stream_and_manifest ... FAILED
+test world::mutate::tests::payments::payment_after_tick_moves_a_payment_between_the_next_tick_and_a_checkpoint_there ... FAILED
+test world::mutate::tests::payments::payment_amount_out_of_range_sets_the_drawn_amount ... FAILED
+test world::mutate::tests::payments::payment_bad_timestamp_stamps_the_payment_outside_the_accepted_range ... FAILED
+test world::mutate::tests::payments::payment_before_opening_moves_an_accounts_first_payment_to_directly_before_its_opening ... FAILED
+test world::mutate::tests::payments::payment_before_statement_moves_an_accounts_first_payment_to_directly_after_the_first_checkpoint ... FAILED
+test world::mutate::tests::payments::payment_flood_inserts_43_payments_of_the_greatest_amount_with_the_following_numbers ... FAILED
+test world::mutate::tests::payments::payment_kinds_touch_the_opening_or_the_other_payment_they_change ... FAILED
+test world::mutate::tests::payments::payment_number_ahead_jumps_1_to_16_numbers_and_never_past_65534 ... FAILED
+test world::mutate::tests::payments::payment_number_unusable_sets_65535 ... FAILED
+test world::mutate::tests::payments::payment_numbers_exchanged_takes_the_accounts_next_payment_by_position_whatever_the_timestamps ... FAILED
+test world::mutate::tests::payments::payment_repeated_inserts_a_copy_directly_after_the_next_tick ... FAILED
+test world::mutate::tests::payments::payment_without_opening_removes_the_opening_of_the_payments_account ... FAILED
+test world::mutate::tests::payments::payment_wrong_account_addresses_another_accounts_ledger_slot_and_keeps_the_payload ... FAILED
+test world::mutate::tests::payments::the_kinds_for_requests_and_clearings_leave_payments_alone_and_look_past_them ... FAILED
+test world::mutate::tests::payments::requests_of_several_kinds_of_version_2_give_exactly_the_stream_the_design_prescribes ... FAILED
+test world::mutate::tests::payments::the_other_kinds_of_version_1_choose_and_edit_at_version_2_as_before ... FAILED
+test world::mutate::tests::payments::with_one_account_no_payment_can_go_to_another_account ... FAILED
+test world::mutate::tests::payments::with_all_45_kinds_in_one_stream_each_shows_its_property_and_its_reason_at_its_own_record ... FAILED
+test result: FAILED. 181 passed; 26 failed; 0 ignored; 0 measured; 608 filtered out; finished in 8.57s
+test fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file ... FAILED
+test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 13.71s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.37s
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+test payment_numbers_exchanged_leaves_one_accepted_payment_directly_below_the_highest_number_before_it ... FAILED
+test every_kind_once_breaks_on_a_version_3_stream_what_the_design_names_and_draws_every_reason ... FAILED
+test one_request_over_equal_streams_of_versions_2_and_3_gives_one_file ... FAILED
+test result: FAILED. 7 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.86s
+
+## plant 8: the checker judges version 3 as version 1
+-            rules_version: params.rules.version_of_kinds(), // @spec NC-GYM-CARD-WORLD-312, NC-GYM-CARD-WORLD-362
++            rules_version: if params.rules.version() == 2 { 2 } else { 1 }, // @spec NC-GYM-CARD-WORLD-312, NC-GYM-CARD-WORLD-362
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 14.47s
+test fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file ... FAILED
+test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 16.79s
+test fees::the_set_fees_has_the_digest_and_the_identity_held_for_this_generator_version ... FAILED
+test result: FAILED. 35 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.35s
+test payments::a_data_record_of_category_5_is_counted_as_a_payment_at_version_2_and_as_other_elsewhere ... FAILED
+test payments::a_payment_is_judged_like_any_data_record_by_time_window_message_number_and_amount ... FAILED
+test payments::a_stream_that_breaks_all_eighteen_properties_is_reported_with_all_eighteen ... FAILED
+test payments::the_clean_hand_written_stream_with_payments_breaks_no_property ... FAILED
+test payments::w11_is_reported_for_a_payment_whose_slots_are_not_the_ledger_and_auth_slots_of_one_account ... FAILED
+test payments::w15_compares_payments_across_a_record_of_no_known_kind ... FAILED
+test payments::w11_w13_w14_w17_and_w18_pass_over_a_record_of_no_known_kind_at_version_2 ... FAILED
+test payments::w15_places_payments_after_clearings_and_before_the_end_by_account_slot_and_then_number ... FAILED
+test payments::w16_is_reported_when_payments_is_not_the_number_of_payment_legs ... FAILED
+test payments::w17_and_w18_are_reported_at_version_2_only ... FAILED
+test payments::w17_counts_every_leg_that_names_the_account_whatever_its_address_and_message ... FAILED
+test payments::w15_takes_payments_with_equal_keys_as_in_order_and_compares_numbers_as_numbers ... FAILED
+test payments::w17_is_reported_for_a_payment_number_that_does_not_follow_in_its_account ... FAILED
+test payments::w18_finds_the_tick_by_its_number_in_the_file_and_not_by_its_stamp ... FAILED
+test payments::w18_goes_by_the_cycle_day_of_the_accounts_first_opening ... FAILED
+test payments::arbitrary_bytes_under_a_version_2_manifest_are_judged_without_a_panic ... FAILED
+test payments::w18_is_reported_for_a_payment_before_the_tick_that_ends_the_first_closing_day ... FAILED
+test payments::w18_is_reported_for_a_payment_before_its_accounts_opening ... FAILED
+test payments::w18_goes_by_the_first_of_several_closing_days_in_the_range ... FAILED
+test payments::w18_is_reported_for_a_payment_of_an_account_without_a_closing_day_in_the_range ... FAILED
+test payments::w18_leaves_a_cycle_day_outside_1_to_28_to_w13 ... FAILED
+test payments::w3_is_reported_for_a_field_no_payment_has_and_for_a_category_above_5 ... FAILED
+test payments::w18_is_reported_for_a_payment_of_an_account_that_never_opens ... FAILED
+test payments::w9_is_reported_for_a_payment_that_shares_its_message ... FAILED
+test payments::w17_and_w18_are_never_broken_by_a_stream_that_only_ends_too_early ... FAILED
+test payments::a_generated_stream_with_payments_breaks_no_property_at_version_2_or_3 ... FAILED
+test payments::w17_does_not_start_again_at_0_when_the_numbers_are_used_up ... FAILED
+test result: FAILED. 55 passed; 27 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+test every_kind_once_breaks_on_a_version_3_stream_what_the_design_names_and_draws_every_reason ... FAILED
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.93s
+
+## plant 9: the reader passes over late fee lines at version 2
++        while rules_version == 2 && lines.rest.clone().next().is_some_and(|l| l.starts_with("late_fee")) {
++            lines.rest.next();
++        }
+-        if manifest.lines_before_identity().as_bytes() != stated {
++        if rules_version != 2 && manifest.lines_before_identity().as_bytes() != stated {
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 9.65s
+test fees::a_manifest_of_another_version_with_a_line_of_an_amount_is_exit_65_whatever_its_value ... FAILED
+test fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file ... FAILED
+test result: FAILED. 113 passed; 2 failed; 3 ignored; 0 measured; 0 filtered out; finished in 13.10s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.90s
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.45s
+
+## plant 10: the break itself: 3 is an unknown version
+-            3 => Rules::V3(PaymentParams::default(), LateFeeParams::default()),
+test world::edited::tests::an_edited_manifest_of_a_version_2_or_3_base_is_written_beside_the_stream_and_read_again ... FAILED
+test world::mutate::tests::payments::mutate_accepts_a_base_of_rules_version_2_or_3_and_writes_its_stream_and_manifest ... FAILED
+test result: FAILED. 205 passed; 2 failed; 0 ignored; 0 measured; 608 filtered out; finished in 8.91s
+test fees::a_manifest_that_says_version_3_with_the_lines_of_version_1_or_2_alone_is_exit_65 ... FAILED
+test fees::a_version_3_manifest_with_an_amount_above_65535_or_none_at_all_is_exit_65 ... FAILED
+test fees::a_version_3_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65 ... FAILED
+test fees::a_version_3_manifest_with_a_line_behind_or_before_its_identity_that_belongs_elsewhere_is_exit_65 ... FAILED
+test fees::any_two_amounts_of_0_to_65535_are_accepted_and_read_back_whichever_is_the_larger ... FAILED
+test parameters_are_refused_before_the_target_and_the_target_before_too_few_approvals ... FAILED
+test pay::a_mutated_manifest_may_name_the_kinds_of_its_own_rules_version_only ... FAILED
+test pay::a_payment_setting_on_the_edge_of_its_accepted_values_is_accepted_and_read_back ... FAILED
+test pay::a_version_2_or_3_manifest_of_every_kind_is_read_to_its_values_and_identified_by_the_hash_of_its_text ... FAILED
+test fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file ... FAILED
+test pay::generate_keeps_a_finished_stream_of_the_requested_rules_version_be_it_1_2_or_3 ... FAILED
+test pay::generate_refuses_a_target_of_another_rules_version_or_other_settings_of_its_version_with_exit_64 ... FAILED
+test pay::a_version_2_or_3_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65 ... FAILED
+test pay::rules_of_a_number_are_version_1_version_2_or_3_with_the_defaults_or_unknown_with_that_number ... FAILED
+test pay::a_version_2_or_3_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65 ... FAILED
+test a_manifest_of_any_kind_and_version_with_any_one_bit_inverted_is_exit_65 ... FAILED
+test pay::a_version_2_or_3_line_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canonical_itself ... FAILED
+test result: FAILED. 98 passed; 17 failed; 3 ignored; 0 measured; 0 filtered out; finished in 12.84s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.31s
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+test every_kind_once_breaks_on_a_version_3_stream_what_the_design_names_and_draws_every_reason ... FAILED
+test payment_numbers_exchanged_leaves_one_accepted_payment_directly_below_the_highest_number_before_it ... FAILED
+test one_request_over_equal_streams_of_versions_2_and_3_gives_one_file ... FAILED
+test result: FAILED. 7 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.48s
+2026-12-29T05:32:21-05:00

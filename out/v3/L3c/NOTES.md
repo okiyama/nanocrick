@@ -26,3 +26,24 @@ Worktree `/home/julian/Projects/nanocrick-v3-world`, branch `cc/v3-world`, base 
 Three harnesses repeat every version 2 world, stream or base at version 3 and require the same outcome, so an older test
 of version 2 holds at both: `hear` in `src/world/pay_tests.rs`, `check_bytes` in `tests/world-check.rs`, `mutated` in
 `src/world/mutate/tests.rs`.
+
+## Runs
+
+- Red A (3 tests of B-104, base source): 3 of 3 red, because the manifest is accepted (exit 0 instead of 65).
+- Red B (all version 3 tests, base source): unit 50, params 33, gen 14, check 27, mutate 3 red. Reasons: `todo!()`,
+  `set_rules_version(3)` refused, version 3 judged by the kinds of version 1, late fee lines unknown.
+- Green 1 (with the code): 4 red, one missing pin and three wrong expectations of mine (see `FOR-INSPECTOR.md`).
+- Green 2: unit 207, params 115 (3 ignored), gen 36, check 82, mutate 10, none red.
+
+## The set `fees` (stream 7,301 records, 48 accounts, 576 statements)
+
+208 late fees. First fee in full 49, first capped 3, repeat in full 100, repeat capped 54, six cycles apart 4, seven
+apart 2, one cent short 37, minimum met exactly without a fee 126, paid too late 48, accounts with fees in both years 32.
+No parameter of world-design 2.5 had to be changed.
+
+## Needed outside this lane
+
+- `src/proof/cli.rs`: `--world fees`, `--rules-version 3`, flags for `LATE_FEE_SETTINGS`.
+- `src/wire`: payments at version 3 in `classify` and `RecordKind::from_code`; `RunConstants::late_fees()`.
+- `src/run/constants.rs`: hand the manifest's late fee amounts on instead of 0.
+- `gym/card-year/README.md`, "Rules that do not exist yet": says that the generator does not follow version 3.

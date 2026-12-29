@@ -33,8 +33,38 @@ the same text as the mutated line at the base, and `late_fee` is 0 below version
 | `tests/settle.rs` `field_of`, `read`, `write` | by version and by bits; the four fields of version 3 typed in | same |
 | `tick_at_2_and_3` | versions 2 and 3 compared on copies whose bits 43 to 47 at LEDGER 32 are 0; the table of the test itself still takes its step with all bits | RULES-WIRE-145/146: equal only if no accepted payment "has, when it is applied, a `payment_number` greater than `LEDGER.payment_next`"; ENGINE-OPS-050 excepts a `u48` of 2^43 or more |
 | `fees.rs` `with_late_fees` and the random-table test | the version 2 reference step runs on a table with the five bits 0, and the model puts them back | ENGINE-TICK-029, 030, RULES-SETTLE-092 |
+| `one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows` | the quiet steps run to hour 95 after the due day, not to hour 118 | the test contradicted its own comment ("up to the close of 28 January") and RULES-STMT: the cycle with `cycle_day` 28 closes at the TICK of 29 January 00:00, hour 96. Found when it first ran against code |
 
-Read and left as they are: the other 34 tests of `fees.rs` (their cited lines SETTLE-072, 074, 075, 091, STMT-088 changed in
+Read and left as they are: the other 33 tests of `fees.rs` (their cited lines SETTLE-072, 074, 075, 091, STMT-088 changed in
 wording only: a case reference, "directly after the TICK and the CHECKPOINT", "shall not choose `LATE_FEE_REPEAT`"), `equal_at_2_and_3`
 (numbers 0, 1 in order; number 65,535 is rejected, so not accepted), and the version 3 parameter tests of `wire.rs`
 (WIRE-008, 141, 142, 144, ENGINE-RUN-202 to 204 unchanged).
+
+`tests/ops/payments.rs`: the tests of the lines for versions 2 and higher run at both versions; names unchanged. In the
+engine test one payment is overtaken by one number: version 2 keeps 100,000,499 cents, version 3 takes its cent and leaves 1 owed.
+
+## Tests added after the code, for lines that no test cited
+
+`fees.rs`: ENGINE-RUN-200, RUN-149 (amounts above 65,535), ENGINE-SETTLE-084 and 085 (stop between two fees); `index.rs`: ENGINE-SETTLE-086.
+
+## What `src/proof` needs from later lanes
+
+Nothing there was changed but the version argument. At version 3 the three call sites do this:
+
+| Place | At version 3 | Right? |
+|---|---|---|
+| `digest.rs:93` (sum of `payments_window`) | not reached: `digest.rs:133` makes these counts at version 2 only | the sum would be right |
+| `check.rs:266` | not reached: stands behind `rules_version() == 2` | merely compiles |
+| `arrived_payments` (`check.rs`, about 434) | not reached: called when `version_2`, its notes gathered at version 2 only | merely compiles; it counts by the highest number and knows no overtaken payment, so V22 needs the rule of §5.6 |
+
+Places that test `== 2` and so treat version 3 as version 1: `digest.rs:133`, `:332`; `check.rs:169`, `:265`, `:314`, `:588`,
+`:650`, `:878`; `report_cmd.rs:108`; `rundir.rs:79`; `kills.rs:304`; `measure/section.rs:290`; `compare/payments/tests.rs:1049`.
+In the world, at this branch's base: `world/check.rs:142`, `world/manifest.rs:180`, `:246`, `world/mutate/edit.rs:166`.
+At version 3 two fields share bytes 32 to 37; whatever names a field by its byte offset names only `payments_window`.
+New in `check`: V24, V25, the reserved bytes 58..60 and 42..44, the fee in V2 and V4.
+
+## Lines left `[ ]`, and why
+
+WIRE-013, 143, ENGINE-RUN-144, 147, 201, 036, 037, 004, 113: a version 3 manifest is written, read and given its identity by the world lane
+(at this branch's base `Manifest` puts neither the payments lines nor the amounts of version 3 under the identity); the lines need a test at version 3 after the merge.
+STMT-063, 064, 075, 101, 103, 106 to 108: statement as text. INV lines: the checker.
