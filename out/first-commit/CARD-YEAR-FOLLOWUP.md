@@ -40,7 +40,7 @@ overwrites the only named image.
 ## 3. What goes red
 
 The full card-year gate leg on the trial merge (`cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast`):
-TRIALTOTAL. All of the repair's failures are in the target `proof-errors`: 61 passed, 7 failed.
+2,473 passed, 7 failed, 17 ignored (`trial.log`). All of the repair's failures are in the target `proof-errors`: 61 passed, 7 failed.
 
 | Red test | Line | What it needs |
 |---|---|---|
@@ -99,7 +99,7 @@ In the order of LID: design, requirement lines, tests, code, then the reports.
 | same file, `:84-101`, `run_unsynced` | The verdict that passes: `Repaired` where `losing_commits` is empty, `KnownBreak` for the third. The texts. The module comment `:2` and the comments `:82`, `:106` |
 | `G src/proof/errors/judge.rs:33-37` | With a new assertion: its constant, and `ASSERTIONS: [&str; 16]` |
 | `G src/proof/scale.rs:144` | The floor of `loses-both-images` is `[3, 3, 3]`. With a new assertion it becomes `[1, 1, 1]`, and the new one gets `[2, 2, 2]`; otherwise the suite is red for its floor |
-| `G src/proof/scale.rs:128` | The comment names 2,582 and 10,056 cases. A replacement makes nine storage calls where the rewrite made eleven, so the plan is smaller. NEWCOUNTS |
+| `G src/proof/scale.rs:128` | The comment names 2,582 and 10,056 cases. A replacement makes nine storage calls where the rewrite made eleven, so the plan is smaller. Seen at `fast` on the trial merge: 2,576 (every case of an injected error passes; only the three cases above fail). `release` was not run on the merge: take its number from the run, and compare the floors with the halves |
 | `G src/proof/errors.rs:5`, `:207` | Comments: "the two ways into B-072", "the cases of B-072" |
 
 **Tests** are in section 3, last column.
@@ -113,9 +113,11 @@ In the order of LID: design, requirement lines, tests, code, then the reports.
 - *Reproduce*: the third command stays, with its new text. The first two no longer reproduce the break at this
   revision: say at which revision they did (`0a9ee75`).
 - *What happened*, *Root cause*: past tense for the two ways; for the third, the second and third commit as in section 2.
-- *Fix*: the engine, `27c2523`, merged by the merge commit on `main`; state LLD §5 step 2, §5.1.
+- *Fix*: the engine, `27c2523` (its code; a commit titled as unfinished state, completed by those after it), on `main` by
+  the merge commit; state LLD §5 step 2, §5.1.
 - *Guard*: `crates/nanocrick-core/tests/power_cut.rs` and `commit_form.rs`, by test name, and the two survival cases.
-- The Status text today names a branch `cc/m-prop-first-commit` that is not the one merged.
+- The Status text today names a branch `cc/m-prop-first-commit` that does not exist here; the lane is
+  `cc/first-commit`.
 
 **`G README.md`**
 

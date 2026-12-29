@@ -17,3 +17,16 @@ Worktree `/home/julian/Projects/nanocrick-first-commit`, branch `cc/first-commit
   (`probe.sh`, `room.sh`, `ident.sh`, `probe-main.rs`). The bind mount was reasoning only until now: EBUSY, `NC-E-IO`.
   In `probe.sh` the step "room made (remount 5m)" failed to remount and shows nothing; `room.sh` replaces it.
 - Trial merge into the card-year line: scratch clone, never pushed or committed anywhere else.
+- `5606978` `crates/nanocrick-dst/RESULTS.md`, the line of the long simulation run. Final head; gate, packaging and the
+  long run are at it.
+
+## Gate at `5606978`
+- Table in `FOR-INSPECTOR.md`, logs in `gate/`. Red in legs 1 and 7 for one test, the known mutants test on cargo 1.101;
+  `12-mutants-1.99.1.log`: it passes on cargo 1.99.1. No suspend in the kernel log from 20:50 on.
+- `13-unavailable.log`: ants, petri and conformance with `--nocapture`, to see which tests return without testing:
+  3 window tests of ants, 3 of petri, and the GnuCOBOL side. In the gate logs they read `ok`.
+
+## Trial merge into the card-year line
+- `trial-merge/`: `cases-old-engine.log` (line unchanged), `trial.log` (merged: the three cases, then the whole leg),
+  `cases-losing-commits-changed.log` (merged, `losing_commits` corrected). `attack errors --scale release` was not run on
+  the merge (the lock was held by another run); `fast` ran as a test.

@@ -102,8 +102,8 @@ Logs in `out/first-commit/gate/`, all at `5606978`, native Linux, cargo 1.101.0 
 | 5 conformance, layout | pass, 49 | GnuCOBOL side: **unavailable** |
 | 6 gym-fraud | pass, 25 | |
 | 7 card year, oracle | **fail**: 2,268 passed, 1 failed, 9 ignored | the same mutants test |
-| 8 ants | pass, 63 | the 3 window tests are **unavailable**, although cargo prints `ok`: `Xvfb` is not installed and they return at once |
-| 9 petri | pass, 103 | |
+| 8 ants | pass, 63 | the 3 window tests are **unavailable**, although cargo prints `ok`: `Xvfb` is not installed and they return at once (`13-unavailable.log`) |
+| 9 petri | pass, 103 | 3 of the 6 window tests are **unavailable**: two want `Xvfb`, one `NC_ZOO_DESKTOP=1` on a desktop |
 | Long simulation, 1,000 cases | pass, 0 mismatches | |
 | Packaging dry run | pass, exit 0 | |
 | wasm32 build | pass, in leg 1 (`wasm_build` of `nanocrick` and `nanocrick-core`) | |
