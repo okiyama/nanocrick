@@ -1,0 +1,94 @@
+2026-12-28T23:54:37-05:00
+=== LANE
+test end_of_stream_without_checkpoint_commits_nothing ... ok
+test creation_commit_goes_through_tmp_and_rename ... ok
+test target_alternates_away_from_the_latest_valid_epoch ... ok
+test a_damaged_target_is_replaced_by_a_whole_image_of_the_exact_size ... ok
+test in_place_commit_writes_only_dirty_pages_and_their_trailer_pages ... ok
+test a_full_rewrite_of_a_target_this_process_committed_is_in_place ... ok
+test the_first_commit_after_a_restore_replaces_the_other_file ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test a_later_directory_sync_covers_a_failed_one ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... ok
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_an_interruption_and_a_migrating_restart_leaves_the_last_completed_commit ... ok
+test the_power_cut_test_reports_each_defective_store ... ok
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.01s
+
+real	0m11.120s
+user	0m17.636s
+sys	0m1.078s
+=== PLANT none
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... ok
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
+test migration_accepts_only_reachable_intact_old_layouts ... ok
+test current_layout_restore_is_unchanged_by_a_registry ... ok
+test old_layout_savepoint_restores_through_the_migration_step ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test a_later_directory_sync_covers_a_failed_one ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... ok
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_an_interruption_and_a_migrating_restart_leaves_the_last_completed_commit ... ok
+test the_power_cut_test_reports_each_defective_store ... ok
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.31s
+=== PLANT M1
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... ok
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... FAILED
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+error: test failed, to rerun pass `-p nanocrick-core --test commit_form`
+test migration_accepts_only_reachable_intact_old_layouts ... ok
+test current_layout_restore_is_unchanged_by_a_registry ... ok
+test old_layout_savepoint_restores_through_the_migration_step ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test a_later_directory_sync_covers_a_failed_one ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... ok
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_an_interruption_and_a_migrating_restart_leaves_the_last_completed_commit ... FAILED
+test the_power_cut_test_reports_each_defective_store ... FAILED
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... ok
+{Kill: 72, Error: 197}: {
+    Kill: "commit 2, Kill at rename (operation 20), power cut after operation 10 of the next run keeping PagesOnly: no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 1)",
+    Error: "commit 2, Error at sync_dir (operation 21, halfway false), power cut after operation 10 of the next run keeping PagesOnly: no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 1)",
+    Kill: "commit 2, Kill at rename (operation 20), power cut after operation 10 of the next run keeping PagesOnly: no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 1)",
+    Error: "commit 2, Error at sync_dir (operation 21, halfway false), power cut after operation 10 of the next run keeping PagesOnly: no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 1)",
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.99s
+error: test failed, to rerun pass `-p nanocrick-core --test power_cut`
+error: 2 targets failed:
+=== PLANT E3
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... ok
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... FAILED
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+error: test failed, to rerun pass `-p nanocrick-core --test commit_form`
+test migration_accepts_only_reachable_intact_old_layouts ... ok
+test old_layout_savepoint_restores_through_the_migration_step ... FAILED
+test current_layout_restore_is_unchanged_by_a_registry ... ok
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+error: test failed, to rerun pass `-p nanocrick-core --test migration`
+test a_later_directory_sync_covers_a_failed_one ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... ok
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_an_interruption_and_a_migrating_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... ok
+test the_power_cut_test_reports_each_defective_store ... ok
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.70s
+error: 2 targets failed:
+2026-12-28T23:55:31-05:00

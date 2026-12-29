@@ -1,0 +1,26 @@
+diff --git a/crates/nanocrick-core/src/savepoint.rs b/crates/nanocrick-core/src/savepoint.rs
+index aaf3f739..bfa5a093 100644
+--- a/crates/nanocrick-core/src/savepoint.rs
++++ b/crates/nanocrick-core/src/savepoint.rs
+@@ -848,6 +848,11 @@ impl<S: Storage> Store<S> {
+             }
+         }
+         let scanned = scan(&mut storage, base, migrations)?;
++        let plant = std::env::var("NC_PLANT").unwrap_or_default();
++        let mut olds: Vec<Option<Vec<[u8; 32]>>> = scanned.iter().map(|(_, v)| match v {
++            Some(Ok((h, b))) => Some(merkle_leaves(&b[PAGE as usize..(PAGE + h.slot_count * 64) as usize])),
++            _ => None,
++        }).collect();
+         let mut full = DirtyBitmap::new(expect.slot_count);
+         full.set_all();
+         let mut store = Store {
+@@ -888,6 +893,9 @@ impl<S: Storage> Store<S> {
+                 let d = d as u32;
+                 state.write_slot(d, &migrations.migrate_slot(header.layout_version, &state.read_slot(d)));
+             }
++            // M1: the image beside a migrated one counts as known. E3: the migrated one does.
++            if plant == "M1" { store.leaves[which.other().idx()] = olds[which.other().idx()].take(); }
++            if plant == "E3" { store.leaves[which.idx()] = olds[which.idx()].take(); }
+             store.latest = Some(which);
+             return Ok((store, Some(Restored { which, header })));
+         }
