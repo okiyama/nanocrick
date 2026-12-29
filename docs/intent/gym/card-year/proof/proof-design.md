@@ -204,7 +204,13 @@ statement account <a> cycle <c> closed <date> due <date> previous <cents> purcha
 
 For a version-2 stream the same line continues with `, payments <cents>, minimum due <cents>` and, when the statement carries the mark, ` PAST_DUE`. That mark says that the account missed the minimum of the statement *before* this one (`../rules/rules-design.md` §6.5).
 
-For a version-3 stream `, late fee <cents>, fees this year <cents>` stands between the minimum and the mark. The first is `STATEMENT.late_fee`, the fee of the statement period. The second is the year-to-date total of `../rules/rules-design.md` §6.6: the late fees on the account's statements up to and including this one whose closing day lies in the same calendar year. No slot holds it; the report adds it up from the image it reads.
+For a version-3 stream `, late fee <cents>, fees this year <cents>, late fee up to <cents>` stands between the minimum and the mark, on the line of every cut statement. The first is `STATEMENT.late_fee`, the fee of the statement period. The second is the year-to-date total of `../rules/rules-design.md` §6.6: the late fees on the account's statements up to and including this one whose closing day lies in the same calendar year. No slot holds it; the report adds it up from the image it reads. The third is the fee that a late payment can cost at most, the greater of `late_fee_first` and `late_fee_repeat` in the manifest (`../rules/rules-design.md` §6.4). It is printed as a plain number of cents like every other amount, and as 0 when both amounts are 0. The statement of cycle 1 of fee case F0 is the line
+
+```
+statement account 0 cycle 1 closed 2028-02-01 due 2028-02-24 previous 600000 purchases 0 in 0 postings, new balance 603000, payments 0, minimum due 9030, late fee 3000, fees this year 3000, late fee up to 4100 PAST_DUE
+```
+
+The words `, late fee ` stand twice on the line. The fee that was charged is the first, and what follows the second is `up to`.
 
 **A version-1 stream prints what version 1 defines.** Every line, column and invariant name that belongs to payments appears only where the manifest says version 2 or higher, and what belongs to the late fee only where it says version 3. The text of a version-1 run is therefore the same from any program that follows these rules, whether or not it also knows a later one, and `digest.txt` files stay comparable. The golden test holds four texts to this byte by byte: those of `run`, `report statements`, `check`, up to its last line, and `compare` over `golden` (§3). Four texts over `payments` hold version 2 in the same way, that of `check` with its last line. For the others, only the form is required (§13.2).
 
@@ -1799,6 +1805,8 @@ A row leaves this table in the change that adds its attack. No other document or
 | **Kills at version 3** | One aimed run over a fee case | Seeded schedules over `fees` | The two sides of a charge are what the late fee adds, and a seed meets them only by chance. A kill inside a commit is the same attack at every version. |
 | **`fees` in `matrix` and `determinism`** | From the scale `release` on | At `fast` as well | The late fee adds no operator and no record; it is computed in the settlement handler, which `matrix` runs over `hostile-payments` and `determinism` over `payments` at `fast` already. |
 | **Year-to-date total** | On each line of `report statements` | In the summary of `run`; in a slot | It belongs to one statement. The rules derive it and store it nowhere. |
+| **Place of the possible late fee** | Behind the fees of the year, before the mark | Directly behind the minimum or the due date | The first `late fee` on a line stays the one that was charged, and what a statement says of the past stays together. The mark stays the last word of the line. |
+| **What holds the possible late fee** | The text of whole lines in a test over the worked examples | A committed text of a version-3 run | No version-3 stream has committed texts. The figure depends on the manifest alone, so a few lines with unequal amounts, either one the greater, show all of it. |
 
 ## 16. Open questions and requests to other segments
 
