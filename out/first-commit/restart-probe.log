@@ -1,0 +1,81 @@
+== user namespace, tmpfs of 3 MiB, images of 1,056,768 bytes
+-- fresh run, repaired engine, 4 commits
+restored epoch None
+commit 1: ok CommitStats { target: A, created: true, slot_pages_written: 256, trailer_pages_written: 1 }
+commit 2: ok CommitStats { target: B, created: true, slot_pages_written: 256, trailer_pages_written: 1 }
+commit 3: ok CommitStats { target: A, created: false, slot_pages_written: 0, trailer_pages_written: 0 }
+commit 4: ok CommitStats { target: B, created: false, slot_pages_written: 0, trailer_pages_written: 0 }
+-- restart, repaired engine
+restored epoch Some((B, 4))
+commit 5: NC-E-IO /tmp/claude-1000/s/932045526554/scratchpad/mnt/sp.a: No space left on device (os error 28)
+exit 1
+total 3072
+-rw-rw-r-- 1 root root 1056768 Dec 28 21:29 sp.a
+-rw-rw-r-- 1 root root 1056768 Dec 28 21:29 sp.a.tmp
+-rw-rw-r-- 1 root root 1056768 Dec 28 21:29 sp.b
+sp.a: OK
+sp.b: OK
+t                   3072  3072         0 100% /tmp/claude-1000/s/932045526554/scratchpad/mnt
+-- restart again
+restored epoch Some((B, 4))
+commit 5: NC-E-IO /tmp/claude-1000/s/932045526554/scratchpad/mnt/sp.a: No space left on device (os error 28)
+exit 1
+sp.a: OK
+sp.b: OK
+-- room made (remount 5m), restart
+mount: /tmp/claude-1000/s/932045526554/scratchpad/mnt: mount point not mounted or bad option.
+       dmesg(1) may have more information after failed mount system call.
+restored epoch Some((B, 4))
+commit 5: NC-E-IO /tmp/claude-1000/s/932045526554/scratchpad/mnt/sp.a: No space left on device (os error 28)
+exit 1
+sp.a
+sp.a.tmp
+sp.b
+-- same disk, OLD engine: fresh 4, restart 2
+restored epoch Some((B, 4))
+commit 5: ok CommitStats { target: A, created: false, slot_pages_written: 256, trailer_pages_written: 1, truncated: true }
+commit 6: ok CommitStats { target: B, created: false, slot_pages_written: 0, trailer_pages_written: 0, truncated: false }
+exit 0
+== bind-mounted single image
+restored epoch Some((B, 2))
+commit 3: NC-E-IO /tmp/claude-1000/s/932045526554/scratchpad/ident/bind/sp.a: Device or resource busy (os error 16)
+exit 1
+== OLD engine on ext4
+'/tmp/claude-1000/s/932045526554/scratchpad/ident/OLD/sp.a' -> 'far/a' mode 777 inode 5507892
+'/tmp/claude-1000/s/932045526554/scratchpad/ident/OLD/far/a' mode 600 inode 5507890
+'/tmp/claude-1000/s/932045526554/scratchpad/ident/OLD/far/hard' mode 600 inode 5507890
+5c0912e85ed61adb
+restored epoch Some((B, 2))
+commit 3: ok CommitStats { target: A, created: false, slot_pages_written: 256, trailer_pages_written: 1, truncated: true }
+'/tmp/claude-1000/s/932045526554/scratchpad/ident/OLD/sp.a' -> 'far/a' mode 777 inode 5507892
+'/tmp/claude-1000/s/932045526554/scratchpad/ident/OLD/far/a' mode 600 inode 5507890
+'/tmp/claude-1000/s/932045526554/scratchpad/ident/OLD/far/hard' mode 600 inode 5507890
+56f0d9cab9722ba4
+== NEW engine on ext4
+'/tmp/claude-1000/s/932045526554/scratchpad/ident/NEW/sp.a' -> 'far/a' mode 777 inode 5507897
+'/tmp/claude-1000/s/932045526554/scratchpad/ident/NEW/far/a' mode 600 inode 5507895
+'/tmp/claude-1000/s/932045526554/scratchpad/ident/NEW/far/hard' mode 600 inode 5507895
+5c0912e85ed61adb
+restored epoch Some((B, 2))
+commit 3: ok CommitStats { target: A, created: true, slot_pages_written: 256, trailer_pages_written: 1 }
+'/tmp/claude-1000/s/932045526554/scratchpad/ident/NEW/sp.a' mode 644 inode 5507899
+'/tmp/claude-1000/s/932045526554/scratchpad/ident/NEW/far/a' mode 600 inode 5507895
+'/tmp/claude-1000/s/932045526554/scratchpad/ident/NEW/far/hard' mode 600 inode 5507895
+5c0912e85ed61adb
+
+real	0m0.907s
+user	0m0.745s
+sys	0m0.123s
+== tmpfs of 4 MiB with another file of 1.5 MB: fresh 4, restart 1
+commit 4: ok CommitStats { target: B, created: false, slot_pages_written: 0, trailer_pages_written: 0 }
+restored epoch Some((B, 4))
+commit 5: NC-E-IO /tmp/claude-1000/s/932045526554/scratchpad/mnt/sp.a: No space left on device (os error 28)
+exit 1
+-- other file removed, restart 3
+restored epoch Some((B, 4))
+commit 5: ok CommitStats { target: A, created: true, slot_pages_written: 256, trailer_pages_written: 1 }
+commit 6: ok CommitStats { target: B, created: false, slot_pages_written: 0, trailer_pages_written: 0 }
+commit 7: ok CommitStats { target: A, created: false, slot_pages_written: 0, trailer_pages_written: 0 }
+exit 0
+sp.a
+sp.b

@@ -1,0 +1,496 @@
+### OLD engine: 18e4c5e src, tests power_cut.rs commit_form.rs common/ of fbea62d6
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s
+     Running tests/commit_form.rs (target/debug/build/nanocrick-core/549be68df361a363/out/commit_form-549be68df361a363)
+
+running 2 tests
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... FAILED
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... FAILED
+
+failures:
+
+---- a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were stdout ----
+
+thread 'a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were' (1144208) panicked at crates/nanocrick-core/tests/commit_form.rs:167:13:
+2 epochs restored, operation 3 failed: ["exists", "open", "set_len", "set_len"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place stdout ----
+
+thread 'a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place' (1144209) panicked at crates/nanocrick-core/tests/commit_form.rs:153:5:
+238 breaches:
+restored from B.b: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+restored from B.b: epoch 3: open on sp.a after None
+restored from B.b: epoch 3: set_len on sp.a after None
+restored from B.b: epoch 3: set_len on sp.a after None
+restored from B.b: epoch 3: write_at on sp.a after None
+restored from B.b: epoch 3: write_at on sp.a after None
+restored from B.b: epoch 3: write_at on sp.a after None
+restored from B.b: epoch 3: write_at on sp.a after None
+restored from B.a: [InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace]
+restored from B.a: epoch 4: open on sp.b after None
+restored from B.a: epoch 4: set_len on sp.b after None
+restored from B.a: epoch 4: set_len on sp.b after None
+restored from B.a: epoch 4: write_at on sp.b after None
+restored from B.a: epoch 4: write_at on sp.b after None
+restored from B.a: epoch 4: write_at on sp.b after None
+restored from B.a: epoch 4: write_at on sp.b after None
+B.a failed validation at open: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+B.a failed validation at open: epoch 3: open on sp.a after None
+B.a failed validation at open: epoch 3: set_len on sp.a after None
+B.a failed validation at open: epoch 3: set_len on sp.a after None
+B.a failed validation at open: epoch 3: write_at on sp.a after None
+B.a failed validation at open: epoch 3: write_at on sp.a after None
+B.a failed validation at open: epoch 3: write_at on sp.a after None
+B.a failed validation at open: epoch 3: write_at on sp.a after None
+a file put at B.a after open: [InPlace, Creation, InPlace, InPlace], required [Creation, Creation, InPlace, InPlace]
+a file put at B.a after open: epoch 1: open on sp.a after None
+a file put at B.a after open: epoch 1: set_len on sp.a after None
+a file put at B.a after open: epoch 1: set_len on sp.a after None
+a file put at B.a after open: epoch 1: write_at on sp.a after None
+a file put at B.a after open: epoch 1: write_at on sp.a after None
+a file put at B.a after open: epoch 1: write_at on sp.a after None
+a file put at B.a after open: epoch 1: write_at on sp.a after None
+a migrating restore: [InPlace, InPlace, InPlace, InPlace], required [Creation, Creation, InPlace, InPlace]
+a migrating restore: epoch 3: open on sp.a after None
+a migrating restore: epoch 3: set_len on sp.a after None
+a migrating restore: epoch 3: set_len on sp.a after None
+a migrating restore: epoch 3: write_at on sp.a after None
+a migrating restore: epoch 3: write_at on sp.a after None
+a migrating restore: epoch 3: write_at on sp.a after None
+a migrating restore: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 0, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 0, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 1, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 2, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 3, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 4, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 5, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 6, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 7, restored false: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored false: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 0, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 0, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 1, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 1, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 1, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 2, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 2, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 2, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 2, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 3, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 3, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 3, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 3, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 3, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 4, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 4, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 4, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 4, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 4, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 5, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 5, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 5, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 5, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 5, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 6, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 6, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 6, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 6, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 6, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 7, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 7, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 7, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 8, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 8, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 8, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 9, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 9, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 9, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 9, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 9, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 9, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 9, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 9, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 10, restored true: [InPlace, InPlace, InPlace, InPlace], required [Creation, InPlace, InPlace, InPlace]
+commit 3 failed at operation 10, restored true: epoch 3: open on sp.a after None
+commit 3 failed at operation 10, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 10, restored true: epoch 3: set_len on sp.a after None
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after None
+commit 3 failed at operation 10, restored true: epoch 3: open on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 10, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 10, restored true: epoch 3: set_len on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+commit 3 failed at operation 10, restored true: epoch 3: write_at on sp.a after Some(("sp.a", false))
+
+
+failures:
+    a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were
+    a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+error: test failed, to rerun pass `-p nanocrick-core --test commit_form`
+     Running tests/power_cut.rs (target/debug/build/nanocrick-core/731eed28def60d28/out/power_cut-731eed28def60d28)
+
+running 9 tests
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_later_directory_sync_covers_a_failed_one ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... ok
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... FAILED
+test the_power_cut_test_reports_each_defective_store ... FAILED
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... FAILED
+
+failures:
+
+---- a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit stdout ----
+
+thread 'a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit' (1144214) panicked at crates/nanocrick-core/tests/power_cut.rs:228:5:
+{Kill: 107, Error: 277}: {
+    Kill: "commit 2, Kill at rename (operation 20), power cut after operation 10 of the next run keeping PagesOnly: no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 1)",
+    Error: "commit 2, Error at sync_dir (operation 21, halfway false), power cut after operation 10 of the next run keeping PagesOnly: no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 1)",
+}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_power_cut_test_reports_each_defective_store stdout ----
+
+thread 'the_power_cut_test_reports_each_defective_store' (1144219) panicked at crates/nanocrick-core/tests/power_cut.rs:307:9:
+InPlace: the store made no creation commit over an existing target
+
+---- a_power_cut_after_two_interruptions_leaves_the_last_completed_commit stdout ----
+
+thread 'a_power_cut_after_two_interruptions_leaves_the_last_completed_commit' (1144215) panicked at crates/nanocrick-core/tests/power_cut.rs:253:5:
+{Kill: 10021, Error: 20836}: {
+    Kill: "Kill at rename (operation 11), then Kill at rename (operation 13), power cut after operation 11 of the next run keeping Seeded(2): no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 0)",
+    Error: "Error at sync_dir (operation 12, halfway false), then Kill at rename (operation 13), power cut after operation 11 of the next run keeping Seeded(2): no image is left: NC-E-SAVEPOINT-INVALID (last completed commit 0)",
+}
+
+
+failures:
+    a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit
+    a_power_cut_after_two_interruptions_leaves_the_last_completed_commit
+    the_power_cut_test_reports_each_defective_store
+
+test result: FAILED. 6 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.31s
+
+error: test failed, to rerun pass `-p nanocrick-core --test power_cut`
+error: 2 targets failed:
+    `-p nanocrick-core --test commit_form`
+    `-p nanocrick-core --test power_cut`
+### REPAIRED engine: fbea62d6
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+   Compiling nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick-first-commit/crates/nanocrick-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.58s
+     Running tests/commit_form.rs (target/debug/build/nanocrick-core/549be68df361a363/out/commit_form-549be68df361a363)
+
+running 2 tests
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... ok
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+
+     Running tests/power_cut.rs (target/debug/build/nanocrick-core/731eed28def60d28/out/power_cut-731eed28def60d28)
+
+running 9 tests
+test a_later_directory_sync_covers_a_failed_one ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... ok
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... ok
+test the_power_cut_test_reports_each_defective_store ... ok
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.41s
+

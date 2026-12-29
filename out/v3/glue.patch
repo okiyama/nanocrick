@@ -1,0 +1,139 @@
+diff --git a/gym/card-year/src/proof/check/tests/payments.rs b/gym/card-year/src/proof/check/tests/payments.rs
+index 45616708..bf90de1a 100644
+--- a/gym/card-year/src/proof/check/tests/payments.rs
++++ b/gym/card-year/src/proof/check/tests/payments.rs
+@@ -598,7 +598,7 @@ fn parameters(rules_version: u32) -> RunParams {
+ }
+ fn oracle(rules_version: u32) -> Model {
+     let RunParams { accounts, start_day, days, approvals, issuers, rules_version, run_tag, .. } = parameters(rules_version);
+-    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag }).unwrap()
++    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag, late_fee_first: 0, late_fee_repeat: 0 }).unwrap()
+ }
+ 
+ /// A PAYMENT, written byte by byte from §3.1 and §3.2, to the ledger of an account.
+diff --git a/gym/card-year/src/proof/compare/payments/tests.rs b/gym/card-year/src/proof/compare/payments/tests.rs
+index aaadd1ab..13ff624d 100644
+--- a/gym/card-year/src/proof/compare/payments/tests.rs
++++ b/gym/card-year/src/proof/compare/payments/tests.rs
+@@ -64,7 +64,7 @@ fn put(outputs: &mut Outputs, epoch: u64, slot: u32, field: &str, value: i64) {
+ 
+ fn model(stream: &EdgeStream) -> Model {
+     let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, .. } = *stream;
+-    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag: 1 }).unwrap()
++    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag: 1, late_fee_first: 0, late_fee_repeat: 0 }).unwrap()
+ }
+ 
+ /// The oracle's outputs, by a loop of this file.
+diff --git a/gym/card-year/src/proof/compare_cmd/tests.rs b/gym/card-year/src/proof/compare_cmd/tests.rs
+index 5b100ebf..4139b46f 100644
+--- a/gym/card-year/src/proof/compare_cmd/tests.rs
++++ b/gym/card-year/src/proof/compare_cmd/tests.rs
+@@ -69,7 +69,7 @@ fn a_pass_ends_clean_and_a_comparison_of_nothing_does_not() {
+ #[test]
+ fn every_parameter_reaches_the_oracle_under_its_own_name() {
+     let params = crate::wire::RunParams { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 3, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: 77 };
+-    let expected = nc_gym_card_oracle::Params { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 3, rules_version: 1, run_tag: 77 };
++    let expected = nc_gym_card_oracle::Params { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 3, rules_version: 1, run_tag: 77, late_fee_first: 0, late_fee_repeat: 0 };
+     assert_eq!(crate::proof::predict::oracle_params(&params), expected);
+ }
+ 
+diff --git a/gym/card-year/src/proof/predict.rs b/gym/card-year/src/proof/predict.rs
+index 05e298ca..a52876f3 100644
+--- a/gym/card-year/src/proof/predict.rs
++++ b/gym/card-year/src/proof/predict.rs
+@@ -57,6 +57,8 @@ pub(super) fn oracle_params(params: &RunParams) -> Params {
+         issuers: params.issuers,
+         rules_version: params.rules_version,
+         run_tag: params.run_tag,
++        late_fee_first: params.late_fee_first,
++        late_fee_repeat: params.late_fee_repeat,
+     }
+ }
+ 
+diff --git a/gym/card-year/src/proof/predict/tests.rs b/gym/card-year/src/proof/predict/tests.rs
+index 667a9343..03e84397 100644
+--- a/gym/card-year/src/proof/predict/tests.rs
++++ b/gym/card-year/src/proof/predict/tests.rs
+@@ -85,7 +85,7 @@ fn the_model_has_the_parameters_and_the_run_tag_of_the_manifest() {
+ fn the_oracle_is_given_every_parameter_the_rules_version_among_them() {
+     for rules_version in [1, 2] {
+         let params = RunParams { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, late_fee_first: 0, late_fee_repeat: 0, run_tag: 9 };
+-        assert_eq!(oracle_params(&params), Params { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, run_tag: 9 });
++        assert_eq!(oracle_params(&params), Params { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, run_tag: 9, late_fee_first: 0, late_fee_repeat: 0 });
+     }
+ }
+ 
+@@ -97,7 +97,7 @@ fn a_prediction_enters_an_accepted_payment_nowhere_and_a_rejected_one_as_a_dead_
+     let path = file("payment.bin", &bytes);
+     let paid = case.stream.records.iter().position(|r| r.category_code == 5).unwrap() as u64;
+     let at_version = |rules_version| {
+-        let mut model = nc_gym_card_oracle::Model::new(&Params { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 4, rules_version, run_tag: 1 }).unwrap();
++        let mut model = nc_gym_card_oracle::Model::new(&Params { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 4, rules_version, run_tag: 1, late_fee_first: 0, late_fee_repeat: 0 }).unwrap();
+         predict(&mut model, &path).unwrap()
+     };
+     let (one, two) = (at_version(1), at_version(2));
+diff --git a/gym/card-year/src/world/model.rs b/gym/card-year/src/world/model.rs
+index 579b7024..ffd843a7 100644
+--- a/gym/card-year/src/world/model.rs
++++ b/gym/card-year/src/world/model.rs
+@@ -51,6 +51,8 @@ impl OracleModel {
+             issuers: params.issuers,
+             rules_version: params.rules.version(),
+             run_tag: 1,
++            late_fee_first: 3_000,
++            late_fee_repeat: 4_100,
+         };
+         let model = nc_gym_card_oracle::Model::new(&run)
+             .map_err(|e| WorldError::new(70, format!("the oracle refuses parameters the generator accepts: {e}")))?;
+diff --git a/gym/card-year/src/world/mutate/tests.rs b/gym/card-year/src/world/mutate/tests.rs
+index 8f3c591e..63cf176a 100644
+--- a/gym/card-year/src/world/mutate/tests.rs
++++ b/gym/card-year/src/world/mutate/tests.rs
+@@ -1236,6 +1236,8 @@ fn a_stream_with_every_kind_applied_holds_a_dead_letter_of_each_reason_from_1_to
+             issuers: p.issuers,
+             rules_version: 1,
+             run_tag: 1,
++            late_fee_first: 0,
++            late_fee_repeat: 0,
+         })
+         .expect("accepted parameters");
+         let mut reasons = BTreeSet::new();
+diff --git a/gym/card-year/src/world/mutate/tests/payments.rs b/gym/card-year/src/world/mutate/tests/payments.rs
+index 0e07b9f5..43ba9788 100644
+--- a/gym/card-year/src/world/mutate/tests/payments.rs
++++ b/gym/card-year/src/world/mutate/tests/payments.rs
+@@ -142,6 +142,8 @@ fn rejected_records(base: &Base, records: &[WireRecord]) -> Vec<(WireRecord, u16
+         issuers: p.issuers,
+         rules_version: 2,
+         run_tag: 1,
++        late_fee_first: 0,
++        late_fee_repeat: 0,
+     })
+     .expect("accepted parameters");
+     let mut rejected = Vec::new();
+diff --git a/gym/card-year/tests/settle/fees.rs b/gym/card-year/tests/settle/fees.rs
+index d9c7e609..407c7f01 100644
+--- a/gym/card-year/tests/settle/fees.rs
++++ b/gym/card-year/tests/settle/fees.rs
+@@ -101,7 +101,7 @@ impl Case {
+         };
+         let opened = at(self.start - 1, 23);
+         for &a in &accounts {
+-            data.push((opened, vec![wire::record::account_open(next(), opened, r.auth(a), LIMIT, self.cycle_day)]));
++            data.push((opened, vec![wire::record::account_open(next(), opened, r.auth(a), LIMIT.into(), self.cycle_day)]));
+         }
+         for &(a, day, n, cents) in &self.purchases {
+             let leg = |sequence_id, timestamp_ns| Leg {
+diff --git a/gym/card-year/tests/world-mutate.rs b/gym/card-year/tests/world-mutate.rs
+index c8705af3..8bc95b69 100644
+--- a/gym/card-year/tests/world-mutate.rs
++++ b/gym/card-year/tests/world-mutate.rs
+@@ -124,6 +124,8 @@ fn the_mutated_payments_break_every_property_a_kind_is_aimed_at() {
+         issuers: p.issuers,
+         rules_version: 2,
+         run_tag: 1,
++        late_fee_first: 0,
++        late_fee_repeat: 0,
+     })
+     .expect("accepted parameters");
+     let stream = std::fs::read(root.join("mutated/ingress.bin")).expect("the mutated stream");
