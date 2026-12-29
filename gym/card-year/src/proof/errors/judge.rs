@@ -32,7 +32,7 @@ pub const LIMIT_RECOVERS: &str = "limit-recovers";
 pub const ADAPTER: &str = "adapter-passes-on";
 /// A power cut after a restart from an image whose header is not durable loses nothing (PROOF-1118).
 pub const SURVIVES: &str = "survives-the-cut";
-/// Exactly the accepted loss of B-072 happened (PROOF-1154).
+/// Exactly the accepted loss of B-072 happened (PROOF-1160).
 pub const LOSES: &str = "loses-both-images";
 
 /// Every assertion of the suite.

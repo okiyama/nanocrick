@@ -209,7 +209,7 @@ const UNSYNCED: &str = "hostile-short";
 /// The streams of the file size limit.
 const LIMITED: [&str; 2] = ["hostile-short", "hostile-short-v2"];
 
-/// `attack errors` (PROOF-935 to PROOF-954, PROOF-1110 to PROOF-1119, PROOF-1154).
+/// `attack errors` (PROOF-935 to PROOF-954, PROOF-1110 to PROOF-1119, PROOF-1160, PROOF-1161).
 // @spec NC-GYM-CARD-PROOF-935, NC-GYM-CARD-PROOF-936, NC-GYM-CARD-PROOF-951, NC-GYM-CARD-PROOF-953, NC-GYM-CARD-PROOF-954, NC-GYM-CARD-PROOF-1111
 pub fn errors(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let scale = context.scale;

@@ -44,8 +44,9 @@ impl Way {
             Way::FailedDirectorySync => 2,
         }
     }
-    /// The commit of the second run, from 0, that overwrites the only durable image. `None` where nothing may be lost.
-    const fn losing_commit(self) -> Option<usize> {
+    /// The first commit of the second run, from 0, that overwrites the only durable image; every second one after it
+    /// does so too. `None` where nothing may be lost.
+    const fn first_losing_commit(self) -> Option<usize> {
         match self {
             Way::FailedSync | Way::Kill => None,
             Way::FailedDirectorySync => Some(2),
@@ -74,6 +75,9 @@ impl Way {
     }
 }
 
+/// The fewest commits of the second run: the accepted loss comes with the third and is seen again with the fifth.
+const COMMITS: usize = 5;
+
 /// The three programs of a case.
 #[derive(Clone, Copy)]
 pub struct Programs<'a> {
@@ -87,14 +91,14 @@ pub struct Programs<'a> {
 
 /// Runs one way into the break and every cut after it. The one note of the result is the line that says what the case
 /// found (PROOF-1119).
-// @spec NC-GYM-CARD-PROOF-954, NC-GYM-CARD-PROOF-1111, NC-GYM-CARD-PROOF-1118, NC-GYM-CARD-PROOF-1119, NC-GYM-CARD-PROOF-1154
+// @spec NC-GYM-CARD-PROOF-954, NC-GYM-CARD-PROOF-1111, NC-GYM-CARD-PROOF-1118, NC-GYM-CARD-PROOF-1119, NC-GYM-CARD-PROOF-1160, NC-GYM-CARD-PROOF-1161
 pub fn run_unsynced(stream: &SweepStream, reference: &Reference, way: Way, programs: Programs<'_>, limit: Duration) -> CaseResult {
     let id = way.id(&stream.name);
     or_ended(
         || {
             let mut result = CaseResult::new(id.as_str(), &[NO_HANG, way.assertion()]);
             let verdict = attack(stream, reference, way, programs, limit, &mut result);
-            let (holds, line) = match (&verdict, way.losing_commit()) {
+            let (holds, line) = match (&verdict, way.first_losing_commit()) {
                 (Verdict::NothingLost, None) => (true, "survives: the engine closes this way into B-072 of BREAKS.md".to_owned()),
                 (Verdict::NothingLost, Some(_)) => (false, "does not show the accepted limit of B-072 of BREAKS.md".to_owned()),
                 (Verdict::AcceptedLimit, _) => (true, "shows the accepted limit of B-072 of BREAKS.md".to_owned()),
@@ -152,12 +156,12 @@ fn attack(stream: &SweepStream, reference: &Reference, way: Way, programs: Progr
     }
     let calls = whole.calls();
     let commits = commits(&calls);
-    let Some(third) = commits.get(2).filter(|_| finished(&second)) else {
-        return Verdict::Other(format!("the second run was to reach the end of the stream over three commits or more, it made {} and ended with {:?}", commits.len(), second.ending));
-    };
+    if commits.len() < COMMITS || !finished(&second) {
+        return Verdict::Other(format!("the second run was to reach the end of the stream over {COMMITS} commits or more, it made {} and ended with {:?}", commits.len(), second.ending));
+    }
 
     let (mut lost, mut others) = (BTreeSet::new(), Vec::new());
-    for cut in 0..third.end {
+    for cut in 0..calls.len() {
         let files = files.next_process();
         files.kill_after(cut as u64);
         run(programs.second, &files, PARTITIONS[1]);
@@ -176,11 +180,14 @@ fn attack(stream: &SweepStream, reference: &Reference, way: Way, programs: Progr
     if lost.is_empty() {
         return Verdict::NothingLost;
     }
-    let Some(losing) = way.losing_commit() else {
+    let Some(losing) = way.first_losing_commit() else {
         return Verdict::Other(format!("both images are lost after the calls {lost:?}, required after none"));
     };
-    let accepted: BTreeSet<_> = losing_calls(&calls, commits[losing].clone()).into_iter().collect();
-    if accepted.len() == 2 && lost == accepted {
+    let accepted: Option<Vec<[usize; 2]>> = commits[losing..].iter().step_by(2).map(|commit| losing_calls(&calls, commit)).collect();
+    let Some(accepted) = accepted.map(|pairs| pairs.into_iter().flatten().collect::<BTreeSet<_>>()) else {
+        return Verdict::Other("a commit of the second run that is to overwrite the only durable image is not in place".to_owned());
+    };
+    if lost == accepted {
         Verdict::AcceptedLimit
     } else {
         Verdict::Other(format!("both images are lost after the calls {lost:?}, required after exactly {accepted:?}"))
@@ -195,12 +202,9 @@ fn commits(calls: &[CallMade]) -> Vec<Range<usize>> {
 }
 
 /// The first `sync_data` and the header write of a commit in place.
-fn losing_calls(calls: &[CallMade], commit: Range<usize>) -> Vec<usize> {
+fn losing_calls(calls: &[CallMade], commit: &Range<usize>) -> Option<[usize; 2]> {
     let find = |fits: &dyn Fn(&CallMade) -> bool| commit.clone().find(|&at| fits(&calls[at]));
-    match find(&writes_header) {
-        Some(header) => find(&|c| c.kind == Kind::SyncData).into_iter().chain([header]).collect(),
-        None => Vec::new(),
-    }
+    Some([find(&|c| c.kind == Kind::SyncData)?, find(&writes_header)?])
 }
 
 fn judged(reference: &Reference, left: &Files, has_image: bool, restart: &Ran) -> AfterCut {
