@@ -1,11 +1,18 @@
-Card-year rules, versions 1, 2 and 3, in Python 3 (standard library only).
-Written from rules-design.md and rules-specs.md at 17de83e3 alone, without sight of the engine, the oracle or any Rust.
-  cardrules/        the package: model.py (slots, acceptance, intake, settlement, statement line),
-                    records.py (128-byte codec), invariants.py (V1 to V25)
-  replay(version, params, records, account=0)  returns the account's fields after each record
-      e.g. p = Params(A=2, START_DAY=21184, DAYS=60, N=4, I=4, LATE_FEE_FIRST=3000, LATE_FEE_REPEAT=4100)
-      records come from cardrules.records: tick, checkpoint, account_open, auth_decide, payment(p, a, number, ts, amount)
-  python3 -B stated.py [docs dir]   reruns every stated value, prints the count that agrees and each that does not (11 s)
-  python3 -B edges.py               the inspector's own cases and 1,500 random streams under the invariants (2 min)
-  differential/  runs the model against the Rust oracle, or another program, record by record (README there)
-  python3 -B engine_formula.py, proof_checks.py   phase 2: the engine's shift formula, and what the proof leaf says of version 3 (15 s, 1 min)
+Card-year rules, versions 1 to 4, in Python 3 (standard library only).
+Versions 1 to 3: written from rules-design.md and rules-specs.md at 17de83e3 alone (copied from out/v3/L2-inspect/model).
+Version 4: written from approval-life-design.md and approval-life-specs.md at 1b6ad50c alone. Neither saw any Rust, model_a.py, model_b.py,
+invariants.py or check.py of gym/card-year/third-model/approval-life.
+  cardrules/         model.py (slots, acceptance, intake, settlement; Params has HOLD_DAYS), records.py (128-byte codec),
+                     invariants.py (Checker: V1 to V30). Model(R, p, mutate): `mutate` names planted misreadings, "x-..." are those of version 4
+  stated.py [docs]   every stated value of versions 1 to 3
+  stated_v4.py [docs] [--mutate NAME]   the 32 examples of approval-life-examples.md
+  vectors_v4.py FILE [--mutants]        the 240 vectors of vectors.json
+  random_v4.py [STREAMS SEED] [--mutants K]   random streams: V1 to V30, resumption from the table alone, version 3 against version 4 (2,000 and 300: about 5 min)
+  mutants_v4.py      which example notices which planted misreading
+  planted_v4.py      the table of planted images of proof-design 9.5, and PROOF-1233
+  proposed_v4.py     example L31 as INSPECT.md proposes it
+  edges.py, engine_formula.py, proof_checks.py, differential/   as they were for version 3
+To judge the Rust oracle at version 4 (not done, no such oracle exists yet): differential/ carries 12 u32 per stream and no HOLD_DAYS.
+Add a 13th u32 for it in gen.py `head`, in the header read of compare.py and in oracle_runner.rs (Params.hold_days), then let gen.py take
+the streams of random_v4.make(seed), which returns (kind, Params, records), at R = 4. Compare every slot at every barrier, both sinks, and
+Refused against `Model::new`.

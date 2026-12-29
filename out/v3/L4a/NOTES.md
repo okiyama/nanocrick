@@ -29,3 +29,11 @@ Read from the source, nothing run.
 | `proof/check.rs:878` | floors of the suite `== 2` | 1063 (joined row) |
 | `run/inputs.rs` | names a version other than 1, 2, 3 already | 666 (test at 3's lines) |
 | `proof/run_cmd.rs` `check_choice` | compares version and parameters already | 646 (needs the flag) |
+
+## 2. Red before code
+
+`red-1.log`, run under the lock on 29 December 08:47, tests of the commit "before the code" over the code of `52b06114`: 39 tests fail (4 in `--lib proof::check`, 19 in `proof-check`, 16 in `proof-core`), each for the behaviour that is missing (messages in the log).
+
+Green from the start, because the behaviour was there or is about what must not happen; each needs a plant instead:
+`below_version_3_no_line_names_a_late_fee_or_a_total_of_fees` (1054), `below_version_3_neither_v24_nor_v25_is_evaluated_or_skipped` (1057), `at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved` (1058, 1059), `v13_leaves_the_fee_bytes_out_…`, `at_version_2_the_five_bits_belong_to_the_sum_that_waits`, `every_command_names_the_unknown_version_of_a_manifest_with_the_lines_of_version_3` (666).
+The digest at version 3 (585) stands in a test that was red for another line.

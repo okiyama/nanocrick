@@ -20,11 +20,12 @@ def epoch_day(y, m, d):
     return era * 146097 + yoe * 365 + yoe // 4 - yoe // 100 + doy - 719468
 
 class Refused(Exception): pass
+def id_of(q): return q.o
 
 @dataclass
 class Params:
     A: int = 1000; START_DAY: int = 21184; DAYS: int = 31; N: int = 256; I: int = 4
-    RUN_TAG: int = 1; LATE_FEE_FIRST: int = None; LATE_FEE_REPEAT: int = None
+    RUN_TAG: int = 1; LATE_FEE_FIRST: int = None; LATE_FEE_REPEAT: int = None; HOLD_DAYS: int = None
     @property
     def C(self): return len({civil(d)[:2] for d in range(self.START_DAY, self.START_DAY + self.DAYS)})
     def auth(self, a): return 1 + a
@@ -83,19 +84,20 @@ def minimum_due(b, f=0):
 class Model:
     """`mutate`: names of the wrong programs the text describes, to check what it says of them."""
     def __init__(m, R, p, mutate=()):
-        if R not in (1, 2, 3): raise Refused('R')
+        if R not in (1, 2, 3, 4): raise Refused('R')
         if not (p.A >= 1 and 1 <= p.START_DAY <= 60000 and 1 <= p.DAYS <= 3660 and 1 <= p.N <= 65535 and 1 <= p.I <= 65535 and 0 < p.RUN_TAG < 1 << 64): raise Refused('range')
         if p.slot_count > 2 ** 32 - 1: raise Refused('id plan')
         if R >= 3:
             for x in (p.LATE_FEE_FIRST, p.LATE_FEE_REPEAT):
                 if x is None or not 0 <= x <= 65535: raise Refused('late fee')
+        if R >= 4 and (p.HOLD_DAYS is None or not 1 <= p.HOLD_DAYS <= 3660): raise Refused('hold days')   # LIFE-001; below 4 it is not looked at (LIFE-005)
         m.R, m.p, m.mutate = R, p, set(mutate)
         m.C = p.C
         m.table = bytearray(p.slot_count * 64)
         m.START_NS = p.START_DAY * DAY_NS; m.END_NS = (p.START_DAY + p.DAYS) * DAY_NS; m.OPEN_NS = m.START_NS - DAY_NS
         m.egress, m.dead, m.last_epoch, m.ended = [], [], 0, False
         m.payments_seen = {}                 # for V22 only: account -> [(number, amount)] accepted
-        m.clean = True
+        m.clean = True; m.renewed = {}; m.confirmed_ns = {}
     def slot(m, i):
         p = m.p
         k = 'WORLD' if i == 0 else 'AUTH' if i <= p.A else 'LEDGER' if i <= 2 * p.A else 'STATEMENT' if i <= 2 * p.A + p.A * m.C else 'APPROVAL'
@@ -201,7 +203,8 @@ class Model:
     def tick(m, S):
         w = m.world; w.run_tag = m.p.RUN_TAG
         if not (m.START_NS <= S <= m.END_NS and S > w.last_settle_ns): w.ticks_ignored += 1; return
-        A, C, N, R = m.p.A, m.C, m.p.N, m.R
+        A, C, N, R = m.p.A, m.C, m.p.N, m.R; m.released = {}
+        p = w.last_settle_ns or m.START_NS; closes = S // DAY_NS > p // DAY_NS
         for a in range(A):
             s, l = m.auth(a), m.ledger(a)
             B, X, log = s.window_base, s.window_next, s.decision_log
@@ -213,11 +216,10 @@ class Model:
                     if q.legs & 1: T += q.request_amount
             if T != s.holds_window: w.recon_breaks += 1
             s.decision_log = 0; s.holds_window = 0; s.window_base = X
-            for n in range(N): m._settle_approval(l, m.approval(a, n), S)
+            for n in range(N): m._settle_approval(l, m.approval(a, n), S, closes)
             if R >= 2:
                 k = l.payments_window
                 l.posted_balance -= k; l.cycle_payments += k; l.payments_window = 0
-        p = w.last_settle_ns or m.START_NS
         days = range(p // DAY_NS, S // DAY_NS)
         tested = [set() for _ in days]
         if 'tests before closes' in m.mutate:
@@ -233,24 +235,66 @@ class Model:
                 if l.cycles_closed and m.statement(a, l.cycles_closed - 1).cut_day == S // DAY_NS: l.cycle_late_fee = 0
         for a in range(A):
             s, l = m.auth(a), m.ledger(a); s.open_to_buy = s.credit_limit - l.posted_balance - l.confirmed_holds
+            if 'x-open_to_buy before the expiry' in m.mutate: s.open_to_buy -= m.released.get(a, 0)
         w.days_closed += len(days); w.last_settle_ns = S; w.windows_settled += 1
         m.clean = True
-    def _settle_approval(m, l, q, S):
-        did = False
+    def _settle_approval(m, l, q, S, closes):
+        """Confirm, post, expire (rules-design 6.3, approval-life-design 5).  Names in `mutate` starting with x- are wrong expiries."""
+        did = False; mu = m.mutate; now = m.stored(S)
+        if 'x-expire before post' in mu and m.R >= 4: m._expire(l, q, S, closes)
         if q.state == 0 and q.legs & 1 and q.response:
             did = True
-            if q.response == 1: q.state = 1; q.hold = q.request_amount; l.confirmed_holds += q.hold
+            if q.response == 1: q.state = 1; q.hold = q.request_amount; l.confirmed_holds += q.hold; m.confirmed_ns[id_of(q)] = S
             else: q.state = 3
-        if q.legs & 2 and q.posted == 0:
-            did = True; k = q.clearing_amount
+        if q.legs & 2 and q.posted == 0 and not ('x-late clearing not posted' in mu and q.state == 4):
+            did = True; k = q.clearing_amount; late = q.state == 4
             if q.state == 1:
                 l.confirmed_holds -= q.hold; q.hold = 0
                 if k > q.request_amount: q.flags |= 2
                 q.state = 2
             elif q.state == 0: q.flags |= 1; q.state = 2
+            elif q.state == 4:                                # the fourth case: no hold, state stays, AFTER_END
+                q.flags |= 4
+                if k > q.request_amount: q.flags |= 2
+                m._late(l, q, mu)
             else: q.flags |= 1
-            q.posted = k; l.posted_balance += k; l.cycle_purchases += k; l.cycle_purchase_count += 1
-        if did: q.settled_s = m.stored(S)
+            if late and 'x-late clearing capped' in mu: k = min(k, q.request_amount)
+            q.posted = k; l.posted_balance += k; l.cycle_purchases += k
+            if not (late and 'x-late not counted' in mu): l.cycle_purchase_count += 1
+            if late and 'x-late keeps settled_s' in mu: did = False
+        if did: q.settled_s = now
+        if m.R >= 4 and 'x-expire before post' not in mu: m._expire(l, q, S, closes)
+    def _late(m, l, q, mu):
+        if 'x-late becomes CLEARED' in mu: q.state = 2
+        if 'x-late without AFTER_END' in mu: q.flags &= ~4
+        if 'x-late without OVER_CLEARED' in mu: q.flags &= ~2
+        if 'x-late with NO_APPROVAL' in mu: q.flags |= 1
+        if 'x-late releases again' in mu: l.confirmed_holds -= q.request_amount
+    def _expire(m, l, q, S, closes):
+        mu = m.mutate; now = m.stored(S); term = m.p.HOLD_DAYS * 86400
+        if 'x-any step' in mu: closes = True
+        if 'x-expires undecided legs too' in mu and closes and q.state == 0 and q.response == 1 and m.world.days_closed > term // 86400: q.state = 4; q.settled_s = now; return
+        if 'x-never' in mu or not closes or q.state != 1: return
+        age = now - q.settled_s
+        if 'x-from the request' in mu: age = now - q.request_s
+        if 'x-day numbers' in mu: age = (now // 86400 - q.settled_s // 86400) * 86400
+        if 'x-real nanoseconds' in mu: age = (S - m.confirmed_ns.get(id_of(q), 0)) / 10 ** 9
+        if 'x-as of the day end' in mu: age = now // 86400 * 86400 - q.settled_s
+        if 'x-one step a day late' in mu: term += 86400
+        if 'x-a day early' in mu: term -= 86400
+        if 'x-seven always' in mu: term = 7 * 86400
+        if not (age > term if 'x-equality stands' in mu else age >= term): return
+        if 'x-renew once' in mu and q.settled_s < now - 1 and not m.renewed.get(id_of(q)): m.renewed[id_of(q)] = 1; q.settled_s = now; return
+        a = (q.o // 64 - m.p.approval(0, 0)) // m.p.N
+        if 'x-one a step' in mu and a in m.released: return
+        m.released[a] = m.released.get(a, 0) + q.hold
+        if 'x-hold not released from ledger' not in mu: l.confirmed_holds -= q.hold
+        if 'x-released twice' in mu: l.confirmed_holds -= q.hold
+        end = q.settled_s + term
+        if 'x-hold kept in slot' not in mu: q.hold = 0
+        q.state = 3 if 'x-becomes DECLINED' in mu else 4
+        if 'x-expiry keeps settled_s' in mu: return
+        q.settled_s = end if 'x-settled_s is the end of the term' in mu else now // 86400 * 86400 if 'x-settled_s is midnight' in mu else now
     def fee(m, a, v):
         """The late fee for the failed statement v - 1 (6.6)."""
         z = m.statement(a, v - 1)

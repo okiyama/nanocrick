@@ -1,4 +1,4 @@
-"""V1 to V25 of rules-design 7, evaluated on a table."""
+"""V1 to V25 of rules-design 7 and V26 to V30 of approval-life-design 6, evaluated on a table."""
 from .records import DAY_NS
 from .model import dom, minimum_due
 import struct
@@ -38,7 +38,12 @@ class Checker:
                 need('V8', (q.hold != 0) == (q.state == 1) and (q.state != 1 or (q.legs & 1 and q.response == 1 and q.hold == q.request_amount)), a, n)
                 need('V9', q.posted in (0, q.clearing_amount) and (q.state != 2 or q.posted != 0) and (q.state not in (0, 1) or q.posted == 0), a, n)
                 if q.state == 3: need('V10', q.legs & 1 and q.response not in (0, 1) and (q.posted != 0) == bool(q.flags & 1), a, n)
-                if q.flags & 2: need('V11', q.state == 2 and q.response == 1 and q.posted > q.request_amount and not q.flags & 1, a, n)
+                if q.flags & 2: need('V11', q.state in ((2, 4) if R >= 4 else (2,)) and q.response == 1 and q.posted > q.request_amount and not q.flags & 1, a, n)
+                if R >= 4:
+                    term = p.HOLD_DAYS * 86400; D = pd // DAY_NS * DAY_NS
+                    if q.state == 1: need('V26', (D - m.OPEN_NS) // 10 ** 9 - q.settled_s < term, a, n)
+                    need('V27', bool(q.flags & 4) == (q.state == 4 and q.posted != 0), a, n)
+                    if q.state == 4: need('V28', q.legs & 1 and q.response == 1 and q.hold == 0 and not q.flags & 1, a, n)
                 r = q.raw(); need('V13', not (r[1] or any(r[24:48]) or r[51]), a, n)
                 if m.clean: need('V16', (q.posted != 0) == bool(q.legs & 2) and not (q.state == 0 and q.legs & 1 and q.response), a, n)
                 if q.response == 1: eg.append(p.approval(a, n))
@@ -83,11 +88,16 @@ class Checker:
         need('V17', sorted(ids) == sorted(eg))
         snap = ([(m.ledger(a).cycles_closed, m.ledger(a).past_due) for a in range(p.A)],
                 [m.approval(a, n).state for a in range(p.A) for n in range(p.N)],
-                {i: m.slot(i).raw() for i in range(1 + 2 * p.A, 1 + 2 * p.A + p.A * C) if m.slot(i).status == 1})
+                {i: m.slot(i).raw() for i in range(1 + 2 * p.A, 1 + 2 * p.A + p.A * C) if m.slot(i).status == 1},
+                [m.approval(a, n).settled_s for a in range(p.A) for n in range(p.N)])
         if c.prev:
             o = c.prev[-1]
-            for x, y in zip(o[1], snap[1]): need('V18', x == y or (x, y) in ((0, 1), (0, 2), (0, 3), (1, 2)))
+            for x, y in zip(o[1], snap[1]): need('V18', x == y or (x, y) in ((0, 1), (0, 2), (0, 3), (1, 2)) + (((0, 4), (1, 4)) if R >= 4 else ()))
             for i, b in o[2].items(): need('V18', snap[2].get(i) == b, i)
+            if R >= 4:
+                for x, y, sx, sy in zip(o[1], snap[1], o[3], snap[3]):
+                    if x == 1 and y == 4: need('V29', sy - sx >= p.HOLD_DAYS * 86400)
+                    if x == 1 and y == 1: need('V30', sx == sy)
             if R >= 2:
                 for (cx, px), (cy, py) in zip(o[0], snap[0]): need('V23', not (cx == cy and px == 1 and py == 0))
         c.prev = [snap]
