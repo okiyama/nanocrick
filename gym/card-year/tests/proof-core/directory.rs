@@ -590,7 +590,7 @@ fn the_digest_is_written_beside_its_file_and_then_renamed() {
     assert!(!dir.join("digest.txt.tmp").exists() && !dir.join("export.bin.tmp").exists());
 }
 
-fn append(path: PathBuf, bytes: &[u8]) {
+pub fn append(path: PathBuf, bytes: &[u8]) {
     let old = read(&path);
     std::fs::write(path, [&old[..], bytes].concat()).unwrap();
 }

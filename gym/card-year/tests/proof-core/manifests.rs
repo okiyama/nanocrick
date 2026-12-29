@@ -6,7 +6,8 @@ use crate::support::*;
 use std::path::{Path, PathBuf};
 
 /// What `run --fresh` removes, written out.
-const RESULTS: [&str; 11] = ["sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "egress.bin", "dlq.bin", "images", "export.bin", "digest.txt", "compare.tmp", "epochs.tsv"];
+const RESULTS: [&str; 13] =
+    ["sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "egress.bin", "dlq.bin", "images", "export.bin", "export.bin.tmp", "digest.txt", "digest.txt.tmp", "compare.tmp", "epochs.tsv"];
 
 fn copied(from: &Path, name: &str) -> PathBuf {
     let to = scratch(&format!("manifests-{name}"));
