@@ -222,16 +222,16 @@ The default of `hold_days` is that of the rules leaf (`../rules/approval-life-de
 - **Low limits.** What an expiry releases decides whether later purchases are approved.
 - **Three cycles.** Every account closes three, so a late fee and an expiry fall into one cycle.
 
-What the oracle shows for this stream is the *expiry floor* (`NC-GYM-CARD-WORLD-397` to `NC-GYM-CARD-WORLD-402`, in the order of the table). "In time" is said of the step at which the hold would have expired:
+What the oracle shows for this stream is the *expiry floor* (one line for each row of the table). "In time" is said of the step at which the hold would have expired:
 
 | Situation | What there is |
 |---|---|
-| Term over within a day | an approval that is `EXPIRED`, whose request was confirmed by a step that does not end a day |
-| Term over exactly at a step | an approval that is `EXPIRED`, with a `settled_s` exactly `3 × 86,400` above that of the step that confirmed it |
-| Cleared at the last step in time | an approval that is `CLEARED`, whose `settled_s` is the second of the step at which it would have expired |
-| Credit released and used | a request that is approved, and that the oracle declines for insufficient credit when it takes the same records with `R = 3` |
-| Expiry at a close | an approval that is `EXPIRED` with the `settled_s` of a step that closes a cycle of its account |
-| Expiry beside a fee | a statement with a `late_fee` other than 0 of an account that has an approval which expired after the close before it and not after its own |
+| Term over within a day (`NC-GYM-CARD-WORLD-397`) | an approval that is `EXPIRED`, whose request was confirmed by a step that does not end a day |
+| Term over exactly at a step (`NC-GYM-CARD-WORLD-398`) | an approval that is `EXPIRED`, with a `settled_s` exactly `3 × 86,400` above that of the step that confirmed it |
+| Cleared at the last step in time (`NC-GYM-CARD-WORLD-399`) | an approval that is `CLEARED`, whose `settled_s` is the second of the step at which it would have expired |
+| Credit released and used (`NC-GYM-CARD-WORLD-400`) | a request that is approved, and that the oracle declines for insufficient credit when it takes the same records with `R = 3` |
+| Expiry at a close (`NC-GYM-CARD-WORLD-401`) | an approval that is `EXPIRED` with the `settled_s` of a step that closes a cycle of its account |
+| Expiry beside a fee (`NC-GYM-CARD-WORLD-402`) | a statement with a `late_fee` other than 0 of an account that has an approval which expired after the close before it and not after its own |
 
 As for `fees`, a change that makes the set miss the floor changes the set's values and never the floor.
 

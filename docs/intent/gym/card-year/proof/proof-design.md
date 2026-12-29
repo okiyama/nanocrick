@@ -431,7 +431,7 @@ Version-2 streams have no goldens. The oracle judges them at every barrier, and 
 
 `long` adds nothing. The other suites run no version-3 stream (§13.2). Which fees `fees` has to hold is required by the world leaf, beside the parameters that bring them about; no version-3 stream has goldens or texts.
 
-**Version-4 streams in the suites.** They join where a hold that ends by time can go wrong. The fixtures are defined by `NC-GYM-CARD-PROOF-1216` to `NC-GYM-CARD-PROOF-1218`:
+**Version-4 streams in the suites.** They join where a hold that ends by time can go wrong. The fixture `expiry` is the world leaf's set of that name (`NC-GYM-CARD-PROOF-1216`), `hostile-expiry` is that stream with every mutation kind of version 4 applied once (`NC-GYM-CARD-PROOF-1217`), and `hostile-expiry-clearing_after_expiry` is that stream with the kind of that name alone, applied three times (`NC-GYM-CARD-PROOF-1218`):
 
 | Suite | `fast` | `release` adds |
 |---|---|---|
