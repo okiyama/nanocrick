@@ -128,7 +128,7 @@ fn findings_under(rules: Rules, records: &[WireRecord]) -> Vec<Finding> {
     check_bytes("payments", &bytes, &pay_manifest(rules, &bytes, records))
 }
 
-/// What `check` finds in `records` under a truthful manifest of rules version 2.
+/// What `check` finds in `records` under a truthful manifest of rules version 2, and under the same one at version 3.
 fn found(records: &[WireRecord]) -> Vec<Finding> {
     findings_under(version_2(), records)
 }
@@ -152,12 +152,16 @@ fn the_clean_hand_written_stream_with_payments_breaks_no_property() {
 
 // @spec NC-GYM-CARD-WORLD-106
 #[test]
-fn a_generated_stream_with_payments_breaks_no_property() {
-    let dir = scratch("generated-payments");
-    let _ = std::fs::remove_dir_all(&dir);
-    let m = world::generate(&WorldParams::payments(), &dir).unwrap();
-    assert!(m.world.payments > 0, "a stream without payments shows little: {m:?}");
-    assert_eq!(world::check(&dir.join("ingress.bin"), &m).unwrap(), vec![]);
+fn a_generated_stream_with_payments_breaks_no_property_at_version_2_or_3() {
+    let mut three = WorldParams::payments();
+    three.set_rules_version(3).unwrap();
+    for params in [WorldParams::payments(), three] {
+        let dir = scratch(&format!("generated-payments-{}", params.rules.version()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let m = world::generate(&params, &dir).unwrap();
+        assert!(m.world.payments > 0, "a stream without payments shows little: {m:?}");
+        assert_eq!(world::check(&dir.join("ingress.bin"), &m).unwrap(), vec![]);
+    }
 }
 
 // @spec NC-GYM-CARD-WORLD-108

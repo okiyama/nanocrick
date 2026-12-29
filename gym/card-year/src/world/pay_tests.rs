@@ -35,10 +35,20 @@ impl Listener for ByHand<'_> {
 
 type Heard = (Vec<Want>, Vec<(usize, u32)>, Result<WorldCounts, WorldError>);
 
-fn hear(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool, bill: &dyn Fn(u32, u32) -> Option<Bill>) -> Heard {
+fn hear_once(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool, bill: &dyn Fn(u32, u32) -> Option<Bill>) -> Heard {
     let mut model = ByHand { approve, bill, events: Vec::new(), asked: Vec::new() };
     let counts = play(p, &mut model);
     (model.events, model.asked, counts)
+}
+
+/// What happens in this world, and what the model is asked. A world of version 2 is played at version 3 as well, and
+/// with these answers it has to be the same one whatever the late fee is, so every test of this file holds at both.
+fn hear(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool, bill: &dyn Fn(u32, u32) -> Option<Bill>) -> Heard {
+    let heard = hear_once(p, approve, bill);
+    if p.rules.version() == 2 {
+        assert!(hear_once(&at_3(p, 65_535, 1), approve, bill) == heard, "version 3 tells another world than version 2");
+    }
+    heard
 }
 
 /// The payments of the generator's stream, and its counts.
@@ -169,6 +179,11 @@ fn the_rules_version_and_every_payment_setting_leave_each_purchase_attempt_as_it
         payments_seen.insert(of_rank(&events, PAYMENT).iter().map(|w| (w.at_ns, w.account, w.value)).collect::<Vec<_>>());
     }
     assert_eq!(payments_seen.len(), 8, "each setting changes the payments");
+    let two = WorldParams { rules: Rules::V2(settings(&BEHAVIOURS)), ..one };
+    for (first, repeat) in [(0, 0), (3_000, 4_100), (65_535, 1)] {
+        let events = hear(&at_3(&two, first, repeat), &mixed, &|a, closing| Some(varied(a, closing))).0;
+        assert_eq!(purchases(&events), before, "late fees of {first} and {repeat}");
+    }
 }
 
 // @spec NC-GYM-CARD-WORLD-246

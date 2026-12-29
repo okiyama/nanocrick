@@ -3,9 +3,10 @@
 //! digest `tests/world-gen.rs` holds. The tests of every edit's exact bytes stand beside the module.
 
 use nc_gym_card::world::{
-    check, generate, manifest_for_edited, mutate, mutation_kinds, MutationRequest, RecordCountChoice, WorldParams,
-    GENERATOR_VERSION,
+    check, generate, manifest_for_edited, mutate, mutation_kinds, LateFeeParams, Manifest, MutationRequest,
+    RecordCountChoice, Rules, WorldParams, GENERATOR_VERSION,
 };
+use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -115,25 +116,116 @@ fn the_mutated_payments_break_every_property_a_kind_is_aimed_at() {
     let named = [&BREAKS[..], &PAYMENT_BREAKS[..]].concat().concat();
     assert!(named.iter().all(|w| broken.contains(w)), "{broken:?} without one of {named:?}");
 
-    let p = WorldParams::payments();
-    let mut model = nc_gym_card_oracle::Model::new(&nc_gym_card_oracle::Params {
+    assert_eq!(reasons_in(&WorldParams::payments(), &root.join("mutated")), (1..=11).collect::<Vec<u16>>());
+}
+
+/// A new oracle for a run over the stream of these parameters.
+fn oracle(p: &WorldParams) -> nc_gym_card_oracle::Model {
+    let (late_fee_first, late_fee_repeat) = match &p.rules {
+        Rules::V3(_, fees) => (fees.late_fee_first, fees.late_fee_repeat),
+        _ => (0, 0),
+    };
+    let run = nc_gym_card_oracle::Params {
         accounts: p.accounts,
         start_day: p.start_date,
         days: p.end_date - p.start_date + 1,
         approvals: p.approvals_per_account,
         issuers: p.issuers,
-        rules_version: 2,
+        rules_version: p.rules.version(),
         run_tag: 1,
-        late_fee_first: 0,
-        late_fee_repeat: 0,
-    })
-    .expect("accepted parameters");
-    let stream = std::fs::read(root.join("mutated/ingress.bin")).expect("the mutated stream");
-    let mut reasons: Vec<u16> =
-        stream.as_chunks::<128>().0.iter().filter_map(|r| model.push(r).dead_letter.map(|d| d.reason)).collect();
+        late_fee_first,
+        late_fee_repeat,
+    };
+    nc_gym_card_oracle::Model::new(&run).expect("accepted parameters")
+}
+
+fn records_in(dir: &Path) -> Vec<[u8; 128]> {
+    std::fs::read(dir.join("ingress.bin")).expect("a stream").as_chunks::<128>().0.to_vec()
+}
+
+/// The reasons of the oracle's dead letters over the stream in `dir`, each once and in order.
+fn reasons_in(p: &WorldParams, dir: &Path) -> Vec<u16> {
+    let mut model = oracle(p);
+    let mut reasons: Vec<u16> = records_in(dir).iter().filter_map(|r| model.push(r).dead_letter.map(|d| d.reason)).collect();
     reasons.sort_unstable();
     reasons.dedup();
-    assert_eq!(reasons, (1..=11).collect::<Vec<u16>>());
+    reasons
+}
+
+/// The set `payments` at version 3 with these late fee amounts.
+fn payments_at_3(late_fee_first: u32, late_fee_repeat: u32) -> WorldParams {
+    let Rules::V2(payments) = WorldParams::payments().rules else { unreachable!() };
+    WorldParams { rules: Rules::V3(payments, LateFeeParams { late_fee_first, late_fee_repeat }), ..WorldParams::payments() }
+}
+
+// @spec NC-GYM-CARD-WORLD-151, NC-GYM-CARD-WORLD-232, NC-GYM-CARD-WORLD-364
+#[test]
+fn every_kind_once_breaks_on_a_version_3_stream_what_the_design_names_and_draws_every_reason() {
+    let root = fresh("all-kinds-of-version-3");
+    for (name, params) in [("payments", payments_at_3(3_000, 4_100)), ("fees", WorldParams::fees())] {
+        let (base, dir) = (root.join(name), root.join(format!("{name}-mutated")));
+        generate(&params, &base).expect("the base");
+        let broken = broken_by(&base, &dir, 1, mutation_kinds(3));
+        let named = [&BREAKS[..], &PAYMENT_BREAKS[..]].concat().concat();
+        assert!(named.iter().all(|w| broken.contains(w)), "{name}: {broken:?} without one of {named:?}");
+        assert_eq!(reasons_in(&params, &dir), (1..=11).collect::<Vec<u16>>(), "{name}");
+        assert_eq!(Manifest::read(&dir.join("ingress.manifest")).expect("the manifest").params, params, "{name}");
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-363
+#[test]
+fn one_request_over_equal_streams_of_versions_2_and_3_gives_one_file() {
+    let root = fresh("versions-2-and-3");
+    let (two, three) = (root.join("2"), root.join("3"));
+    generate(&WorldParams::payments(), &two).expect("the payments");
+    generate(&payments_at_3(0, 0), &three).expect("the payments at version 3");
+    assert!(records_in(&two) == records_in(&three), "without a fee both versions make one stream");
+    let each_payment_kind = mutation_kinds(3)[33..].iter().map(|kind| vec![*kind]);
+    for (i, kinds) in each_payment_kind.chain([mutation_kinds(3).to_vec(), vec!["unknown_kind"], vec!["duplicate_leg"]]).enumerate() {
+        for seed in 1..=3 {
+            let request = MutationRequest { seed, kinds: kinds.iter().map(|k| (k.to_string(), 1)).collect() };
+            let made = [&two, &three].map(|base| {
+                let dir = root.join(format!("mutated-{i}-{seed}-{}", base.file_name().unwrap().display()));
+                mutate(base, &dir, &request).expect("mutate");
+                records_in(&dir)
+            });
+            assert!(made[0] == made[1], "seed {seed}: {kinds:?}");
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-367
+#[test]
+fn payment_numbers_exchanged_leaves_one_accepted_payment_directly_below_the_highest_number_before_it() {
+    let root = fresh("overtaken");
+    for (name, params) in [("payments", payments_at_3(3_000, 4_100)), ("fees", WorldParams::fees())] {
+        let base = root.join(name);
+        generate(&params, &base).expect("the base");
+        for seed in 0..25 {
+            let dir = root.join(format!("{name}-{seed}"));
+            let request = MutationRequest { seed, kinds: vec![("payment_numbers_exchanged".to_owned(), 1)] };
+            mutate(&base, &dir, &request).expect("mutate");
+            let mut model = oracle(&params);
+            // By account, the numbers of its accepted payments so far, in stream order.
+            let mut accepted: BTreeMap<[u8; 4], Vec<u16>> = BTreeMap::new();
+            let mut below = Vec::new();
+            for r in records_in(&dir) {
+                let dead = model.push(&r).dead_letter.is_some();
+                if dead || r[22] != 1 || r[20..22] != [5, 0] {
+                    continue;
+                }
+                let number = u16::from_le_bytes([r[68], r[69]]);
+                let before = accepted.entry([r[64], r[65], r[66], r[67]]).or_default();
+                if let Some(highest) = before.iter().copied().max().filter(|highest| number < *highest) {
+                    below.push((number, highest, before.contains(&number)));
+                }
+                before.push(number);
+            }
+            let &[(number, highest, stood)] = &below[..] else { panic!("{name}, seed {seed}: {below:?} is not one payment") };
+            assert_eq!((number, stood), (highest - 1, false), "{name}, seed {seed}");
+        }
+    }
 }
 
 // @spec NC-GYM-CARD-WORLD-248

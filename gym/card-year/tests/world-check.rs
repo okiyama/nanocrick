@@ -26,7 +26,7 @@ use nanocrick::WireRecord;
 use nc_datagen::SplitMix64;
 use nc_gym_card::wire::{self, record, AccountOpenPayload, Leg, LegPayload, DAY_NS, MAX_AMOUNT, SECOND_NS};
 use nc_gym_card::world::{
-    self, ActivityClass, Applied, Category, Derivation, Kind, LimitBand, Manifest, MutationRequest, RecordCounts, Rules, WorldCounts, WorldParams,
+    self, ActivityClass, Applied, Category, Derivation, Kind, LateFeeParams, LimitBand, Manifest, MutationRequest, RecordCounts, Rules, WorldCounts, WorldParams,
 };
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -220,8 +220,26 @@ fn scratch(name: &str) -> PathBuf {
     dir.join(name)
 }
 
-/// Every call has a file of its own: the tests run side by side.
+/// The manifest of rules version 2 at version 3, with late fee amounts that no other version has.
+fn at_3(m: &Manifest) -> Option<Manifest> {
+    let Rules::V2(payments) = &m.params.rules else { return None };
+    let rules = Rules::V3(payments.clone(), LateFeeParams { late_fee_first: 65_535, late_fee_repeat: 0 });
+    Some(Manifest { params: WorldParams { rules, ..m.params.clone() }, ..m.clone() })
+}
+
+/// What `check` finds in these bytes under this manifest. A manifest of version 2 is tried at version 3 as well, and the
+/// findings have to be the same, so what a test says of version 2 holds at both.
+// @spec NC-GYM-CARD-WORLD-362
 fn check_bytes(name: &str, bytes: &[u8], manifest: &Manifest) -> Vec<Finding> {
+    let found = check_bytes_once(name, bytes, manifest);
+    if let Some(three) = at_3(manifest) {
+        assert_eq!(check_bytes_once(name, bytes, &three), found, "version 3 is judged otherwise than version 2");
+    }
+    found
+}
+
+/// Every call has a file of its own: the tests run side by side.
+fn check_bytes_once(name: &str, bytes: &[u8], manifest: &Manifest) -> Vec<Finding> {
     static CALL: AtomicU64 = AtomicU64::new(0);
     let path = scratch(&format!("{name}-{}", CALL.fetch_add(1, Relaxed)));
     std::fs::write(&path, bytes).unwrap();
