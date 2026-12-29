@@ -2241,6 +2241,29 @@ that command and a line it printed; where none does, the reproduction says so.
   `every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file` in
   `gym/card-year/tests/world-params/fees.rs`
 
+## B-105 `run --fresh` and `compare` removed files and then refused a manifest of rules version 4
+
+- Class: harness
+- Status: fixed
+- Claim: `--fresh` refuses before it removes, and a stream that could not run again keeps its old results
+  (`docs/intent/gym/card-year/proof/proof-design.md` §2.3; NC-GYM-CARD-PROOF-429)
+- Found by: inspection, by hand at `e15b8f15`, for `--fresh`; the same in `compare` by the test of the fix
+- Reproduce: at `e15b8f15`: `card-year run --fixture short --dir d; mkdir d/compare.tmp; echo x > d/compare.tmp/epochs.tsv`;
+  `sed -i -e 's/^rules_version = 1$/rules_version = 4/' -e '/^identity = /d' d/ingress.manifest`;
+  `echo "identity = $(sha256sum < d/ingress.manifest | cut -d' ' -f1)" >> d/ingress.manifest`; `card-year compare d; ls d`;
+  `card-year run --dir d --fresh; ls d`
+- What happened: expected, exit 65 from both and every file as it was. Observed, exit 65 and
+  `CARD-E-MANIFEST: HOLD_DAYS must lie in 1 ..= 3660, got 0` from both, but `compare` had removed `compare.tmp/`, and
+  `--fresh` had removed `sp.a`, `sp.b`, `egress.bin`, `dlq.bin`, `export.bin`, `digest.txt` and `epochs.tsv`. A kill run
+  refused before it removed the directory of an earlier one. Only a manifest edited by hand, its hash included, gets there
+- Root cause: the start of a run had come to accept version 4 (`RULES_VERSIONS` in `gym/card-year/src/wire/consts.rs`),
+  while no line of a manifest states the term of a hold, so `run_constants` refuses one. Both commands removed files
+  after `check_inputs` had accepted the manifest and before anything asked for the run constants
+- Fix: `7401018c`: `check_inputs` derives the run constants and returns their refusal, whatever the parameter. Every
+  command that removes something calls it first
+- Guard: `gym/card-year/tests/proof-core/versions.rs`:
+  `a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants`
+
 ## Surviving mutants
 
 None of the suite's mutants survives. The run of `card-year attack mutants` at `8bbba11`, over the mutants of both rules
