@@ -789,7 +789,7 @@ fn generate_refuses_a_target_of_another_rules_version_or_other_settings_of_its_v
 /// Approves nothing, and gives every account that is asked for a statement of the day that has just ended:
 /// 100 dollars, due 25 days later.
 #[derive(Default)]
-struct SameStatement {
+pub(super) struct SameStatement {
     last_timestamp: u64,
 }
 

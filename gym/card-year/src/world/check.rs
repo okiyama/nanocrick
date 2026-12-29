@@ -7,7 +7,7 @@
 //! which it fails. Since records are judged in order, that is the smallest one (WORLD-110). What can
 //! only be missing is judged after the last record.
 
-use super::{Manifest, RecordCounts, WorldError, WorldParams};
+use super::{Manifest, RecordCounts, Rules, WorldError, WorldParams};
 use crate::wire::record::{classify, from_bytes, is_sealed};
 use crate::wire::{
     dom, AccountOpenPayload, Leg, LegPayload, PaymentPayload, RecordClass, RecordKind, RunConstants, RunParams, DAY_NS, DAY_S, LAYOUT_ID, MAX_AMOUNT,
@@ -139,8 +139,8 @@ impl<'a> Checker<'a> {
             approvals: params.approvals_per_account,
             issuers: params.issuers,
             // A version this program does not know is judged by the kinds and the slot plan of version 1.
-            // Version 3 differs from version 2 in nothing that a stream shows, so neither its number nor its amounts matter.
-            rules_version: params.rules.version_of_kinds(), // @spec NC-GYM-CARD-WORLD-312, NC-GYM-CARD-WORLD-362
+            // The late fee amounts show in no property, so their values do not matter here.
+            rules_version: if matches!(params.rules, Rules::Unknown(_)) { 1 } else { params.rules.version() }, // @spec NC-GYM-CARD-WORLD-312, NC-GYM-CARD-WORLD-362
             late_fee_first: 0,
             late_fee_repeat: 0,
             run_tag: 1, // no id and no time depends on it
@@ -477,7 +477,7 @@ impl<'a> Checker<'a> {
             && world.requests == self.counts.auth_decide
             && world.requests_expected_approved.checked_add(world.requests_expected_declined) == Some(world.requests)
             && world.clearings == self.counts.clearing
-            && (self.plan.rules_version() != 2 || world.payments == self.counts.payment)
+            && (!RecordKind::all(self.plan.rules_version()).contains(&RecordKind::Payment) || world.payments == self.counts.payment)
     }
 }
 
