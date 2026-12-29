@@ -81,6 +81,7 @@ fn every_sequence_of_five_low_numbers_leaves_what_a_list_of_the_numbers_says() {
 
 /// Long lives of an account through the chain: numbers near the highest one, jumps, repeats, the last numbers there
 /// are, and steps that credit the window.
+// @spec NC-GYM-CARD-RULES-AUTH-049, NC-GYM-CARD-RULES-AUTH-050, NC-GYM-CARD-RULES-AUTH-052, NC-GYM-CARD-RULES-AUTH-053, NC-GYM-CARD-ENGINE-OPS-039
 // @spec NC-GYM-CARD-RULES-AUTH-055, NC-GYM-CARD-RULES-AUTH-056, NC-GYM-CARD-RULES-AUTH-057, NC-GYM-CARD-RULES-AUTH-073, NC-GYM-CARD-RULES-AUTH-074, NC-GYM-CARD-RULES-WIRE-149, NC-GYM-CARD-ENGINE-OPS-051
 #[test]
 fn long_streams_of_numbers_near_the_highest_leave_what_a_list_of_the_numbers_says() {
@@ -235,7 +236,7 @@ fn numbers_in_order_never_set_a_mark_and_leave_the_bytes_of_version_2() {
 
 /// Every operator, any record, any slot: what version 2 does, but for a payment above `payment_next` and for a window
 /// that reaches into the five high bits.
-// @spec NC-GYM-CARD-ENGINE-OPS-050, NC-GYM-CARD-ENGINE-OPS-014, NC-GYM-CARD-ENGINE-OPS-036, NC-GYM-CARD-ENGINE-OPS-042, NC-GYM-CARD-ENGINE-OPS-043
+// @spec NC-GYM-CARD-ENGINE-OPS-050, NC-GYM-CARD-ENGINE-OPS-044, NC-GYM-CARD-ENGINE-OPS-014, NC-GYM-CARD-ENGINE-OPS-036, NC-GYM-CARD-ENGINE-OPS-042, NC-GYM-CARD-ENGINE-OPS-043
 #[test]
 fn the_operators_do_at_version_3_what_they_do_at_version_2_but_for_payments_out_of_turn() {
     let two = World::small().at(2);

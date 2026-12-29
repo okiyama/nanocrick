@@ -5,6 +5,7 @@
 //!
 //! `SETTLE` and `STMT` ids are `NC-GYM-CARD-RULES`, `TICK` ids are `NC-GYM-CARD-ENGINE`, unless spelled out.
 
+use super::index::{run_with, SHAPES};
 use super::payments::assert_holds;
 use super::*;
 use nc_gym_card::proof::fixtures::fixture;
@@ -294,6 +295,31 @@ fn f22_a_repeat_amount_below_the_first_is_charged_as_given_and_amounts_of_0_char
     p.ends(0, &[F0_S0, ([600_000, 0, 0, 0, 4_100, 604_100, 10_141, 1], S1_DAYS)], [1, 3_000, 607_100, 392_900]);
     let p = Case { amounts: (0, 0), ..case(60, 600_000) }.played();
     p.ends(0, &[F0_S0, ([600_000, 0, 0, 0, 0, 600_000, 6_000, 1], S1_DAYS)], [1, 0, 600_000, 400_000]);
+}
+
+/// F0 stopped at a CHECKPOINT between its first fee and its second due step, and the third, and gone on with by a process
+/// that reads no record of the account.
+// @spec NC-GYM-CARD-ENGINE-SETTLE-084, NC-GYM-CARD-ENGINE-SETTLE-085
+#[test]
+fn a_run_resumed_after_a_fee_charges_the_repeat_amount_at_the_next_missed_minimum() {
+    let c = case(91, 600_000);
+    let r = c.run();
+    let (records, epochs) = c.records(&r);
+    let whole = run_with(&r, &SimWorld::new(), &records, epochs.clone(), true, SHAPES[0], None);
+    // The CHECKPOINT of day `d` of the range, from 1, is that of epoch `d`: 25 January, 2 and 24 February, 24 March.
+    for epoch in [25, 26, 33, 55, 84] {
+        for shape in [SHAPES[0], SHAPES[4]] {
+            let sim = SimWorld::new();
+            let first = run_with(&r, &sim, &records, epochs.clone(), true, shape, Some(epoch));
+            let rest = run_with(&r, &sim, &records, epochs[epoch as usize..].to_vec(), true, shape, None);
+            assert!(rest.tables[..] == whole.tables[first.tables.len()..], "stopped at epoch {epoch}, {shape:?}");
+            let charged = [(midnight(2028, 2, 25), 607_100), (midnight(2028, 3, 25), 611_200)];
+            for &(ts, balance) in charged.iter().filter(|c| c.0 > first.tables.last().unwrap().0) {
+                let table = &rest.tables.iter().find(|t| t.0 == ts).expect("the due step").1;
+                assert_holds(&r, table, &[(r.ledger(0), "cycle_late_fee", 4_100), (r.ledger(0), "posted_balance", balance)]);
+            }
+        }
+    }
 }
 
 /// F0 to its end by the pipeline of `assemble`, whose constants come from a manifest.
