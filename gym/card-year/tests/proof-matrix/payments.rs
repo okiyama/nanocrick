@@ -1,6 +1,6 @@
 // lane: proof-matrix
 //! The fixtures of rules version 2 with their coverage floor, and what the suites `matrix` and `determinism` run
-//! over them (`proof-design.md` §3, §7, §11.1). The committed texts of version 1 are tested in `proof-matrix.rs`.
+//! over them (`proof-design.md` §3, §7, §11.1). The committed texts are tested in `proof-matrix.rs`.
 
 use super::*;
 use nanocrick::{SavepointHeader, WireRecord};
@@ -182,8 +182,9 @@ const TEXTS: [&str; 5] = ["stdout.txt", "statements.txt", "check.txt", "compare.
 
 // @spec NC-GYM-CARD-PROOF-639
 #[test]
-fn no_fixture_of_version_two_has_anything_committed() {
-    assert_eq!(entries(&Golden::root()), BTreeSet::from(["golden".to_owned(), "hostile".to_owned()]));
+fn only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts() {
+    assert_eq!(entries(&Golden::root()), BTreeSet::from(["golden", "hostile", "payments"].map(str::to_owned)));
+    assert_eq!(entries(&Golden::root().join("payments")), TEXTS.iter().map(|f| f.to_string()).collect());
     for name in OF_VERSION_TWO {
         assert_eq!(expectation(name), Expectation::SeparateRun, "{name}");
     }

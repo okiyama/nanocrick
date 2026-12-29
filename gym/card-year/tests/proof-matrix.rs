@@ -1029,16 +1029,14 @@ fn a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others
     }
 }
 
-// ---- The texts of version 1 -----------------------------------------------------------------------
+// ---- The texts of versions 1 and 2 -----------------------------------------------------------------
 
-/// The golden test of the four texts that a program which knows rules version 1 alone printed.
-// @spec NC-GYM-CARD-PROOF-637, NC-GYM-CARD-PROOF-638
-#[test]
-fn a_run_of_golden_and_the_reports_over_it_print_the_committed_texts() {
-    let dir = scratch("golden-texts").join("run");
+/// The four commands over a fresh run of `fixture` print its committed texts, that of `check` followed by `judged`.
+fn prints_the_committed_texts(fixture: &str, judged: &str) {
+    let dir = scratch(&format!("{fixture}-texts")).join("run");
     let dir = dir.to_str().unwrap();
     let commands: [(&str, &[&str]); 4] = [
-        ("stdout.txt", &["run", "--fixture", "golden", "--dir", dir]),
+        ("stdout.txt", &["run", "--fixture", fixture, "--dir", dir]),
         ("statements.txt", &["report", "statements", dir]),
         ("check.txt", &["check", dir]),
         ("compare.txt", &["compare", "--epochs", "all", dir]),
@@ -1046,16 +1044,31 @@ fn a_run_of_golden_and_the_reports_over_it_print_the_committed_texts() {
     for (file, args) in commands {
         let output = std::process::Command::new(env!("CARGO_BIN_EXE_card-year")).args(args).output().unwrap();
         assert!(output.status.success(), "{args:?}: {}", String::from_utf8_lossy(&output.stderr));
-        let mut wanted = std::fs::read(committed("golden").join(file)).unwrap();
+        let mut wanted = std::fs::read(committed(fixture).join(file)).unwrap();
         assert!(!wanted.is_empty(), "{file} is empty");
         if file == "check.txt" {
-            // The one line that the program of the committed text does not print.
-            wanted.extend(b"judged     the state at epoch 32, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge\n");
+            wanted.extend(judged.as_bytes());
         }
         // As text where a difference shows; the bytes decide.
-        assert_eq!(String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&wanted), "{file}");
-        assert_eq!(output.stdout, wanted, "{file}");
+        assert_eq!(String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&wanted), "{fixture}: {file}");
+        assert_eq!(output.stdout, wanted, "{fixture}: {file}");
     }
-    let revision = std::fs::read_to_string(committed("golden").join("texts-from.txt")).unwrap();
-    assert!(revision.strip_suffix('\n').is_some_and(|r| r.len() == 40 && r.bytes().all(|b| b.is_ascii_hexdigit())), "{revision:?}");
+    let revision = std::fs::read_to_string(committed(fixture).join("texts-from.txt")).unwrap();
+    assert!(revision.strip_suffix('\n').is_some_and(|r| r.len() == 40 && r.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))), "{revision:?}");
+}
+
+/// The golden test of the four texts that a program which knows rules version 1 alone printed.
+// @spec NC-GYM-CARD-PROOF-637, NC-GYM-CARD-PROOF-638
+#[test]
+fn a_run_of_golden_and_the_reports_over_it_print_the_committed_texts() {
+    // The one line that the program of the committed text does not print.
+    let judged = "judged     the state at epoch 32, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge\n";
+    prints_the_committed_texts("golden", judged);
+}
+
+/// The golden test of the four texts that a program which knows the rules versions 1 and 2 alone printed.
+// @spec NC-GYM-CARD-PROOF-1097, NC-GYM-CARD-PROOF-638
+#[test]
+fn a_run_of_payments_and_the_reports_over_it_print_the_committed_texts() {
+    prints_the_committed_texts("payments", "");
 }
