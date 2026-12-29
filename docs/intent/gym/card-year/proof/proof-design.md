@@ -1303,7 +1303,7 @@ The stream is one of the streams of `attack kills`, so the run of explicit plans
 | V26 to V30 | the images below (`NC-GYM-CARD-PROOF-1202`) |
 | `matrix` and `determinism` over `expiry` | an output of `expiry` in which one approval that is `EXPIRED` has another `settled_s` (`NC-GYM-CARD-PROOF-1230`) |
 
-For V26 to V30 a test writes into images what a wrong program would have left, with every sum right: where a hold is planted or taken away, `confirmed_holds` and `open_to_buy` of the account move with it. "Before" names the image given as the earlier one. The checker must report the invariant of the row and nothing else:
+For V26 to V30 a test writes into images what a wrong program would have left, with every sum right: where a hold is planted or taken away, `confirmed_holds` and `open_to_buy` of the account move with it. "Before" names the image given as the earlier one. The images are judged outside a run directory, so V17, which reads the egress file and would notice the fourth row as well, is not evaluated. The checker must report the invariant of the row and nothing else:
 
 | Image | Before | Right | Planted | Reported | The wrong rule behind it |
 |---|---|---|---|---|---|
