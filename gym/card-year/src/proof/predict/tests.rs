@@ -83,10 +83,33 @@ fn the_model_has_the_parameters_and_the_run_tag_of_the_manifest() {
 // @spec NC-GYM-CARD-PROOF-206, NC-GYM-CARD-PROOF-216
 #[test]
 fn the_oracle_is_given_every_parameter_the_rules_version_among_them() {
-    for rules_version in [1, 2] {
-        let params = RunParams { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0, run_tag: 9 };
-        assert_eq!(oracle_params(&params), Params { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, run_tag: 9, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0 });
+    for (rules_version, late_fee_first, late_fee_repeat, hold_days) in [(1, 0, 0, 0), (2, 0, 0, 0), (3, 1_234, 567, 0), (4, 1_234, 567, 8)] {
+        let params = RunParams { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, late_fee_first, late_fee_repeat, hold_days, run_tag: 9 };
+        assert_eq!(oracle_params(&params), Params { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, run_tag: 9, late_fee_first, late_fee_repeat, hold_days });
     }
+}
+
+/// The set `expiry`, whose term of three days is not the default. Its parameters are written here, so that a value lost on the
+/// way from the manifest does not hide.
+// @spec NC-GYM-CARD-PROOF-206, NC-GYM-CARD-PROOF-216
+#[test]
+fn the_model_of_a_manifest_of_version_4_ends_holds_by_the_term_of_the_manifest() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/tmp/proof-compare-model-4");
+    let _ = std::fs::remove_dir_all(&dir);
+    let manifest = crate::world::generate(&crate::world::WorldParams::expiry(), &dir).unwrap();
+    let ingress = dir.join(crate::run::files::INGRESS);
+    let of = |hold_days| {
+        let run_tag = crate::run::run_tag(&manifest);
+        Params { accounts: 24, start_day: 21_184, days: 70, approvals: 256, issuers: 4, rules_version: 4, run_tag, late_fee_first: 3_000, late_fee_repeat: 4_100, hold_days }
+    };
+    let table = |model: &mut nc_gym_card_oracle::Model| {
+        predict(model, &ingress).unwrap();
+        PaymentModel::slots(model)
+    };
+    let got = table(&mut model(&manifest).unwrap());
+    let [three, seven] = [3, 7].map(|hold_days| table(&mut nc_gym_card_oracle::Model::new(&of(hold_days)).unwrap()));
+    assert!(got == three, "the table under a term of three days");
+    assert!(got != seven, "a term of seven days gives another table");
 }
 
 // @spec NC-GYM-CARD-PROOF-211

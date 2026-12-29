@@ -10,6 +10,7 @@ use nc_gym_card::run::{assemble, check_images, run_constants, run_tag, start, Ex
 use nc_gym_card::settle::Settlement;
 use nc_gym_card::wire::record::{account_open, checkpoint, end_of_stream, seal, tick};
 use nc_gym_card::wire::{Leg, RunConstants, RunParams, DAY_NS};
+use nc_gym_card::world::params::{HoldParams, LateFeeParams};
 use nc_gym_card::world::{ActivityClass, Behaviour, Category, Derivation, LimitBand, Manifest, PayerClass, PaymentParams, RecordCounts, Rules, WorldCounts, WorldParams};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -65,8 +66,27 @@ fn manifest() -> Manifest {
 
 /// [`manifest`] under rules version 2: the same parameters, and the payment settings that version always has.
 fn manifest_2() -> Manifest {
+    under(Rules::V2(payments()))
+}
+
+/// [`manifest`] under rules version 3 with these late fee amounts.
+fn manifest_3(late_fee_first: u32, late_fee_repeat: u32) -> Manifest {
+    under(Rules::V3(payments(), LateFeeParams { late_fee_first, late_fee_repeat }))
+}
+
+/// [`manifest`] under rules version 4 with these late fee amounts and this term of a hold.
+fn manifest_4(late_fee_first: u32, late_fee_repeat: u32, hold_days: u32) -> Manifest {
+    under(Rules::V4(payments(), LateFeeParams { late_fee_first, late_fee_repeat }, HoldParams { hold_days, uncleared_permille: 10 }))
+}
+
+fn under(rules: Rules) -> Manifest {
     let mut m = manifest();
-    m.params.rules = Rules::V2(PaymentParams {
+    m.params.rules = rules;
+    m
+}
+
+fn payments() -> PaymentParams {
+    PaymentParams {
         payer_classes: vec![PayerClass { behaviour: Behaviour::Full, weight: 1 }],
         payment_lead_weights: vec![1],
         payment_late_max_days: 10,
@@ -74,8 +94,7 @@ fn manifest_2() -> Manifest {
         payment_over_max: 20_000,
         payment_split_permille: 100,
         payment_edge_permille: 100,
-    });
-    m
+    }
 }
 
 /// The rules versions this program has no rules for: both neighbours of the known ones, and far away.
@@ -169,6 +188,11 @@ fn the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines() {
     assert_eq!((c.params().days, c.statements(), c.slot_count()), (31, 3, 1 + 3 * (2 + 3 + 2)));
 }
 
+/// A manifest of each rules version that has rules, in their order.
+fn known() -> [Manifest; 4] {
+    [manifest(), manifest_2(), manifest_3(3_000, 4_100), manifest_4(3_000, 4_100, 7)]
+}
+
 // @spec NC-GYM-CARD-ENGINE-RUN-149
 #[test]
 fn parameters_the_rules_refuse_give_the_manifest_error() {
@@ -186,7 +210,7 @@ fn parameters_the_rules_refuse_give_the_manifest_error() {
         // 1 + 65,535 × (2 + 1 + 65,534) is 2^32, one above the limit.
         ("slot_count", |p| (p.accounts, p.approvals_per_account) = (65_535, 65_534)),
     ];
-    for ((what, edit), mut m) in refused.into_iter().flat_map(|r| [(r, manifest()), (r, manifest_2())]) {
+    for ((what, edit), mut m) in refused.into_iter().flat_map(|r| known().map(|m| (r, m))) {
         edit(&mut m.params);
         let e = run_constants(&m).unwrap_err();
         assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65), "{what}: {e}");
@@ -201,9 +225,85 @@ fn parameters_the_rules_refuse_give_the_manifest_error() {
         // 1 + 69,762 × (2 + 1 + 61,563) is 2^32 − 3; no two-day range gives the two values between.
         ("slot_count", |p| (p.accounts, p.approvals_per_account) = (69_762, 61_563)),
     ];
-    for ((what, edit), mut m) in accepted.into_iter().flat_map(|a| [(a, manifest()), (a, manifest_2())]) {
+    for ((what, edit), mut m) in accepted.into_iter().flat_map(|a| known().map(|m| (a, m))) {
         edit(&mut m.params);
         assert!(run_constants(&m).is_ok(), "{what}");
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-149
+#[test]
+fn a_late_fee_amount_or_a_term_that_the_rules_refuse_gives_the_manifest_error_and_its_name() {
+    for (m, name) in [
+        (manifest_4(65_536, 65_536, 0), "LATE_FEE_FIRST"),
+        (manifest_4(65_535, 65_536, 0), "LATE_FEE_REPEAT"),
+        (manifest_4(65_535, 65_535, 0), "HOLD_DAYS"),
+        (manifest_4(0, 0, 3_661), "HOLD_DAYS"),
+        (manifest_4(0, 0, u32::MAX), "HOLD_DAYS"),
+    ] {
+        let e = run_constants(&m).unwrap_err();
+        assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65), "{e}");
+        assert!(e.detail.contains(&format!("{name} must lie in")), "{name}: {e}");
+        assert_eq!(refusal_of_assemble(&m, &Options::default()), ("CARD-E-MANIFEST", 65, 0), "{name}");
+    }
+}
+
+/// The two amounts differ, and no value is a default or that of its neighbour.
+// @spec NC-GYM-CARD-ENGINE-RUN-200, NC-GYM-CARD-ENGINE-RUN-205
+#[test]
+fn the_late_fee_amounts_and_the_term_of_a_hold_come_from_the_manifest_from_the_version_on_that_has_them() {
+    let of = |m: &Manifest| {
+        let c = run_constants(m).unwrap();
+        (c.late_fees().map(|fees| (fees.first, fees.repeat)), c.hold_days())
+    };
+    assert_eq!(of(&manifest()), (None, None));
+    assert_eq!(of(&manifest_2()), (None, None));
+    assert_eq!(of(&manifest_3(1_234, 567)), (Some((1_234, 567)), None));
+    for hold_days in [1, 9, 3_660] {
+        assert_eq!(of(&manifest_4(1_234, 567, hold_days)), (Some((1_234, 567)), Some(hold_days)));
+    }
+}
+
+/// Between the ends of what the reader accepts and those of the rules nothing is left that only the run constants refuse
+/// (`engine-design.md` §5.1): the version is the one exception.
+// @spec NC-GYM-CARD-ENGINE-RUN-037
+#[test]
+fn every_manifest_the_reader_accepts_at_a_known_version_gives_run_constants_also_at_the_ends_of_its_ranges() {
+    type Edit = fn(&mut WorldParams);
+    let ends: [(&str, Edit); 8] = [
+        ("as it is", |_| ()),
+        ("the first day", |p| (p.start_date, p.end_date) = (10_957, 10_957)),
+        ("the last day", |p| (p.start_date, p.end_date) = (47_481, 47_481)),
+        ("the longest range", |p| p.end_date = p.start_date + 3_659),
+        ("the fewest", |p| (p.accounts, p.approvals_per_account, p.issuers) = (1, 1, 1)),
+        ("the most approvals and issuers", |p| (p.approvals_per_account, p.issuers) = (65_535, 65_535)),
+        ("the most slots", |p| (p.accounts, p.approvals_per_account) = (69_762, 61_563)),
+        ("the most accounts", |p| (p.accounts, p.approvals_per_account) = (1_073_741_823, 1)),
+    ];
+    for (what, edit) in ends {
+        for mut m in known().into_iter().chain([manifest_4(0, 65_535, 1), manifest_4(65_535, 0, 3_660)]) {
+            edit(&mut m.params);
+            (m.statements_per_account, m.slot_count) = (m.params.statements_per_account(), m.params.slot_count());
+            let read = Manifest::parse(&m.to_bytes()).unwrap_or_else(|e| panic!("{what}, version {}: {e}", m.rules_version()));
+            assert!(run_constants(&read).is_ok(), "{what}, version {}", m.rules_version());
+        }
+    }
+    // One step past each end the reader refuses by itself.
+    let beyond: [(&str, Edit); 5] = [
+        ("the day before the first", |p| (p.start_date, p.end_date) = (10_956, 10_957)),
+        ("the day after the last", |p| (p.start_date, p.end_date) = (47_481, 47_482)),
+        ("a day more than the longest", |p| p.end_date = p.start_date + 3_660),
+        ("no approvals", |p| p.approvals_per_account = 0),
+        ("too many slots", |p| (p.accounts, p.approvals_per_account) = (65_535, 65_534)),
+    ];
+    for (what, edit) in beyond {
+        for mut m in known() {
+            edit(&mut m.params);
+            assert!(Manifest::parse(&m.to_bytes()).is_err(), "{what}, version {}", m.rules_version());
+        }
+    }
+    for m in [manifest_4(65_536, 0, 1), manifest_4(0, 65_536, 1), manifest_4(0, 0, 0), manifest_4(0, 0, 3_661)] {
+        assert!(Manifest::parse(&m.to_bytes()).is_err(), "{:?}", m.params.rules);
     }
 }
 
@@ -454,8 +554,28 @@ fn the_tick_function_is_called_once_with_a_settlement_under_version_2() {
     settlement_is_wrapped_once(&manifest_2(), 2);
 }
 
+// @spec NC-GYM-CARD-ENGINE-RUN-016, NC-GYM-CARD-ENGINE-RUN-143, NC-GYM-CARD-ENGINE-RUN-200
+#[test]
+fn the_tick_function_is_called_once_with_a_settlement_under_version_3_and_its_late_fee_amounts() {
+    settlement_is_wrapped_once_with(&manifest_3(1_234, 567), 3, [1_234, 567, 0]);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-016, NC-GYM-CARD-ENGINE-RUN-143, NC-GYM-CARD-ENGINE-RUN-200, NC-GYM-CARD-ENGINE-RUN-205
+#[test]
+fn the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term() {
+    for hold_days in [1, 9, 3_660] {
+        settlement_is_wrapped_once_with(&manifest_4(1_234, 567, hold_days), 4, [1_234, 567, hold_days]);
+    }
+}
+
 fn settlement_is_wrapped_once(m: &Manifest, rules_version: u32) {
-    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0, run_tag: run_tag(m) };
+    settlement_is_wrapped_once_with(m, rules_version, [0; 3]);
+}
+
+/// `of_the_version`: the two late fee amounts and the term of a hold, 0 where the version has none.
+fn settlement_is_wrapped_once_with(m: &Manifest, rules_version: u32, of_the_version: [u32; 3]) {
+    let [late_fee_first, late_fee_repeat, hold_days] = of_the_version;
+    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version, late_fee_first, late_fee_repeat, hold_days, run_tag: run_tag(m) };
     let want = Settlement::new(RunConstants::new(&days).unwrap());
     let (calls, ticks) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
     let (counted, seen) = (calls.clone(), ticks.clone());
@@ -593,38 +713,89 @@ fn an_unknown_rules_version_is_refused_before_any_image_file_is_looked_for() {
     }
 }
 
-/// The lines of a manifest that rules version 2 adds (`world-design.md` §6.1).
-const DIFFERENT: [&str; 11] = [
-    "payer_classes",
-    "payment_lead_weights",
-    "payment_late_max_days",
-    "payment_stop_max",
-    "payment_over_max",
-    "payment_split_permille",
-    "payment_edge_permille",
-    "records_payment",
-    "payments",
-    "payments_beyond_range",
-    "identity",
+/// The lines of a manifest that rules version 2 adds, those that version 3 adds and those that version 4 adds
+/// (`world-design.md` §6.1).
+const ADDED: [&[&str]; 3] = [
+    &[
+        "payer_classes",
+        "payment_lead_weights",
+        "payment_late_max_days",
+        "payment_stop_max",
+        "payment_over_max",
+        "payment_split_permille",
+        "payment_edge_permille",
+        "records_payment",
+        "payments",
+        "payments_beyond_range",
+    ],
+    &["late_fee_first", "late_fee_repeat"],
+    &["hold_days", "uncleared_permille", "approvals_never_cleared"],
 ];
+
+/// The names of the lines in which the texts of two manifests differ, a line that only one of them has among them.
+fn differing(one: &Manifest, other: &Manifest) -> Vec<String> {
+    let lines = |m: &Manifest| -> Vec<(String, String)> {
+        let text = String::from_utf8(m.to_bytes()).unwrap();
+        text.lines().map(|l| l.split_once(" = ").unwrap()).map(|(name, value)| (name.to_string(), value.to_string())).collect()
+    };
+    let (a, b) = (lines(one), lines(other));
+    let mut names: Vec<String> = a.iter().filter(|l| !b.contains(l)).chain(b.iter().filter(|l| !a.contains(l))).map(|l| l.0.clone()).collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
+/// Settlement handles a TICK of the stream under `ran`; the image it leaves is valid there and foreign to `other`.
+fn an_image_of_the_one_is_foreign_to_the_other(ran: &Manifest, other: &Manifest) {
+    let world = SimWorld::new();
+    run_in(&world, ran, shortest_stream());
+    assert_eq!(check_for(ran, &world, Path::new(BASE)), Ok(Images::Valid));
+    let (code, exit_code, _) = check_for(other, &world, Path::new(BASE)).unwrap_err();
+    assert_eq!((code, exit_code), ("CARD-E-IMAGE-FOREIGN", 65), "ran under {:?}, given {:?}", ran.params.rules, other.params.rules);
+}
 
 // @spec NC-GYM-CARD-ENGINE-RUN-147
 #[test]
 fn an_image_of_the_same_stream_under_the_other_rules_version_is_foreign() {
-    let (one, two) = (manifest(), manifest_2());
-    // The two manifests differ as the requirement says, and in nothing else.
-    let lines = |m: &Manifest| -> Vec<String> {
-        let text = String::from_utf8(m.to_bytes()).unwrap();
-        let common = text.lines().filter(|l| !DIFFERENT.contains(&l.split(" = ").next().unwrap()));
-        common.map(|l| if l.starts_with("rules_version = ") { "rules_version" } else { l }.to_string()).collect()
-    };
-    assert_eq!(lines(&one), lines(&two));
-    for (ran, other) in [(&one, &two), (&two, &one)] {
-        let world = SimWorld::new();
-        run_in(&world, ran, shortest_stream());
-        assert_eq!(check_for(ran, &world, Path::new(BASE)), Ok(Images::Valid));
-        let (code, exit_code, _) = check_for(other, &world, Path::new(BASE)).unwrap_err();
-        assert_eq!((code, exit_code), ("CARD-E-IMAGE-FOREIGN", 65), "ran under {}", ran.rules_version());
+    let known = known();
+    for (i, lower) in known.iter().enumerate() {
+        for (j, higher) in known.iter().enumerate().skip(i + 1) {
+            // The two manifests differ as the requirement says, and in nothing else.
+            let mut want: Vec<&str> = ADDED[i..j].concat();
+            want.extend(["rules_version", "identity"]);
+            want.sort();
+            assert_eq!(differing(lower, higher), want);
+            an_image_of_the_one_is_foreign_to_the_other(lower, higher);
+            an_image_of_the_one_is_foreign_to_the_other(higher, lower);
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-201
+#[test]
+fn an_image_of_the_same_stream_with_another_late_fee_amount_is_foreign() {
+    let of_3 = |[first, repeat]: [u32; 2]| manifest_3(first, repeat);
+    let of_4 = |[first, repeat]: [u32; 2]| manifest_4(first, repeat, 7);
+    for of in [&of_3 as &dyn Fn([u32; 2]) -> Manifest, &of_4] {
+        let ran = of([3_000, 4_100]);
+        for (amounts, line) in [([3_001, 4_100], "late_fee_first"), ([0, 4_100], "late_fee_first"), ([3_000, 4_099], "late_fee_repeat")] {
+            let other = of(amounts);
+            assert_eq!(differing(&ran, &other), ["identity", line]);
+            an_image_of_the_one_is_foreign_to_the_other(&ran, &other);
+            an_image_of_the_one_is_foreign_to_the_other(&other, &ran);
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-206
+#[test]
+fn an_image_of_the_same_stream_with_another_term_of_a_hold_is_foreign() {
+    let ran = manifest_4(3_000, 4_100, 7);
+    for hold_days in [1, 6, 8, 3_660] {
+        let other = manifest_4(3_000, 4_100, hold_days);
+        assert_eq!(differing(&ran, &other), ["hold_days", "identity"]);
+        an_image_of_the_one_is_foreign_to_the_other(&ran, &other);
+        an_image_of_the_one_is_foreign_to_the_other(&other, &ran);
     }
 }
 

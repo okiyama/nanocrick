@@ -191,7 +191,8 @@ fn a_term_that_ends_with_the_range_is_judged_and_one_that_ends_after_it_is_not()
     // a2 n0 is confirmed at 72 h: two days end at 120 h, with the last TICK, three days a day after it.
     let (r, at_position) = cleared(2, 0, LAST_TICK, 0, 5 * DAY_NS);
     assert_eq!(w19(2, &r), Some(at(19, at_position)));
-    for hold_days in [3, 4, 3_660, u32::MAX] {
+    // The longest term a manifest can state included.
+    for hold_days in [3, 4, 3_660] {
         assert_eq!(w19(hold_days, &r), None, "{hold_days} days");
     }
 }
@@ -206,12 +207,12 @@ fn w19_is_not_reported_for_a_clearing_that_names_no_earlier_request_or_one_that_
     let place = tick(&r, 4) + 2;
     r.insert(place, Leg { sequence_id: 2_000, ..leg_of(2, 0, 4 * HALF_DAY + SEC) }.clearing());
     assert_eq!(findings_at(version_4(1), &numbered(r)), vec![at(14, place as u64)]);
-    // A request behind the last TICK, and its clearing behind it.
+    // A request behind the last TICK, and its clearing behind it, under the shortest and the longest term of a manifest too.
     let mut r = unnumbered();
     let place = r.len() - 1;
     r.insert(place, Leg { sequence_id: 2_001, ..leg_of(1, 1, 5 * DAY_NS + 2 * SEC) }.clearing());
     r.splice(place..place, request(Leg { sequence_id: 2_000, ..leg_of(1, 1, 5 * DAY_NS + SEC) }));
-    for hold_days in [0, 1, 2] {
+    for hold_days in [1, 2, 3_660] {
         assert_eq!(w19(hold_days, &numbered(r.clone())), None, "{hold_days} days");
     }
 }

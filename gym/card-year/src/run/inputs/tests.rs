@@ -207,7 +207,7 @@ fn a_manifest_of_another_rules_version_is_refused() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-036, NC-GYM-CARD-ENGINE-RUN-144
 #[test]
-fn a_manifest_of_rules_version_1_or_2_passes_the_check_of_its_lines() {
+fn a_manifest_of_a_rules_version_from_1_to_4_passes_the_check_of_its_lines() {
     let payments = PaymentParams {
         payer_classes: vec![PayerClass { behaviour: Behaviour::Full, weight: 1 }],
         payment_lead_weights: vec![1],
@@ -217,7 +217,7 @@ fn a_manifest_of_rules_version_1_or_2_passes_the_check_of_its_lines() {
         payment_split_permille: 100,
         payment_edge_permille: 100,
     };
-    for rules in [Rules::V1, Rules::V2(payments)] {
+    for rules in [Rules::V1, Rules::V2(payments), Rules::of(3), Rules::of(4)] {
         let mut m = manifest(&[]);
         m.params.rules = rules;
         check_lines(&m, 1, 15).unwrap();

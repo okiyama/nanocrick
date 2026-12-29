@@ -10,7 +10,8 @@ use nc_gym_card::run::{
     Outcome, ResumePoint, Seams, Topology, Verdict, Wrappers, Written,
 };
 use nc_gym_card::settle::Settlement;
-use nc_gym_card::world::Manifest;
+use nc_gym_card::world::params::HoldParams;
+use nc_gym_card::world::{generate, mutate, Manifest, MutationRequest, Rules, WorldParams};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -1080,6 +1081,22 @@ fn to_version_2(dir: &Path) {
     }
 }
 
+/// Turns the version 1 manifest of a directory into that of the same stream under version 3, with fee amounts that are
+/// not the defaults.
+fn to_version_3(dir: &Path) {
+    to_version_2(dir);
+    edit_manifest(dir, "rules_version = 2\n", "rules_version = 3\n");
+    edit_manifest(dir, "payment_edge_permille = 100\n", "payment_edge_permille = 100\nlate_fee_first = 2000\nlate_fee_repeat = 2900\n");
+}
+
+/// The same under version 4, with a term of five days, the least that the manifest's five clearing lags allow.
+fn to_version_4(dir: &Path) {
+    to_version_3(dir);
+    edit_manifest(dir, "rules_version = 3\n", "rules_version = 4\n");
+    edit_manifest(dir, "late_fee_repeat = 2900\n", "late_fee_repeat = 2900\nhold_days = 5\nuncleared_permille = 10\n");
+    edit_manifest(dir, "payments_beyond_range = 0\n", "payments_beyond_range = 0\napprovals_never_cleared = 0\n");
+}
+
 /// Runs `dir` to its end; returns the number of dead letters and bytes `32..40` of account 1's LEDGER slot in the
 /// image of epoch 3, after checking that slot 0 there carries the tag of the manifest's text.
 fn dead_letters_and_payment_bytes(dir: &Path) -> (u64, [u8; 8]) {
@@ -1110,12 +1127,224 @@ fn a_manifest_of_rules_version_2_runs_the_same_stream_under_version_2() {
     assert_eq!(dead_letters_and_payment_bytes(&dir), (0, (700 | 7u64 << 48).to_le_bytes()), "the payment is taken");
 }
 
+// Payment 6 is the account's first. From version 3 on the five numbers below it are owed, the five bits from 43 on.
+// @spec NC-GYM-CARD-ENGINE-RUN-144
+#[test]
+fn a_manifest_of_rules_version_3_or_4_runs_the_same_stream_under_a_version_that_notes_overtaken_payments() {
+    for (name, to_version) in [("runs-version-3", to_version_3 as fn(&Path)), ("runs-version-4", to_version_4)] {
+        let dir = scratch(name);
+        write_records(&dir, &stream_with_a_payment());
+        to_version(&dir);
+        assert_eq!(dead_letters_and_payment_bytes(&dir), (0, (700 | 31u64 << 43 | 7u64 << 48).to_le_bytes()), "{name}");
+    }
+}
+
+/// Request 0 of account 0 is confirmed at 01:00 of the first day and never cleared; TICKs with a CHECKPOINT at 00:00 of the
+/// sixth and of the seventh day follow.
+fn stream_with_a_hold() -> Vec<WireRecord> {
+    let mut s = vec![open_account(0), open_account(1), control(status::TICK, 1, START_NS), control(status::CHECKPOINT, 1, START_NS)];
+    s.extend(request(0, START_NS + 1_000_000_000));
+    for (id, ts) in (2..).zip([START_NS + HOUR_NS, START_NS + 5 * DAY_NS, START_NS + 6 * DAY_NS]) {
+        s.extend([control(status::TICK, id, ts), control(status::CHECKPOINT, id, ts)]);
+    }
+    s.push(control(status::END_OF_STREAM, 0, START_NS + 6 * DAY_NS));
+    s
+}
+
+/// `state`, `flags`, `hold` and `settled_s` of an APPROVAL slot in the newest image of a run directory
+/// (`rules-design.md` §4.6).
+fn approval_of(dir: &Path, epoch: u64, slot: u64) -> (u8, u8, u32, u32) {
+    let images = ["sp.a", "sp.b"].map(|f| std::fs::read(dir.join(f)).unwrap());
+    let newest = images.iter().find(|i| i[32..40] == epoch.to_le_bytes()).unwrap_or_else(|| panic!("no image of epoch {epoch}"));
+    let bytes = &newest[4_096 + 64 * slot as usize..][..64];
+    let u32_at = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
+    (bytes[48], bytes[50], u32_at(52), u32_at(60))
+}
+
+// The term is five days: over an hour after 00:00 of the sixth day, so the hold ends with the seventh.
+// @spec NC-GYM-CARD-ENGINE-RUN-144
+#[test]
+fn a_manifest_of_rules_version_4_ends_the_hold_that_one_of_version_3_keeps() {
+    let confirmed = 86_400 + 3_600;
+    for (name, to_version, last) in [("keeps-hold", to_version_3 as fn(&Path), (1, 0, 1_000, confirmed)), ("ends-hold", to_version_4, (4, 0, 0, 7 * 86_400))] {
+        let dir = scratch(name);
+        write_records(&dir, &stream_with_a_hold());
+        to_version(&dir);
+        for (epoch, want) in [(3, (1, 0, 1_000, confirmed)), (4, last)] {
+            let outcome = start(&dir, &stop_at(epoch), &NONE, &mut NoWrappers).unwrap();
+            assert_eq!(outcome.verdict, Verdict::Pass);
+            assert_eq!(approval_of(&dir, epoch, FIRST_APPROVAL.into()), want, "{name}, epoch {epoch}");
+        }
+    }
+}
+
 // @spec NC-GYM-CARD-ENGINE-RUN-147
 #[test]
-fn a_stopped_run_is_not_resumed_under_the_other_rules_version() {
-    let dir = stopped_dir("other-version", 2);
-    to_version_2(&dir);
-    refused(&dir, &Options::default(), "CARD-E-IMAGE-FOREIGN", 65);
+fn a_stopped_run_is_not_resumed_under_another_rules_version() {
+    let versions: [(u32, fn(&Path)); 4] = [(1, |_| ()), (2, to_version_2), (3, to_version_3), (4, to_version_4)];
+    for (ran, to_ran) in versions {
+        for (given, to_given) in versions {
+            let dir = good_dir("other-version");
+            let first = snapshot(&dir)["ingress.manifest"].clone().unwrap();
+            to_ran(&dir);
+            assert_eq!(start(&dir, &stop_at(2), &NONE, &mut NoWrappers).unwrap().verdict, Verdict::Pass);
+            write(&dir, "ingress.manifest", &first);
+            to_given(&dir);
+            if ran == given {
+                assert!(start(&dir, &Options::default(), &NONE, &mut NoWrappers).unwrap().resume.resumed, "version {ran}");
+            } else {
+                refused(&dir, &Options::default(), "CARD-E-IMAGE-FOREIGN", 65);
+            }
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-201, NC-GYM-CARD-ENGINE-RUN-206
+#[test]
+fn a_stopped_run_is_not_resumed_with_another_late_fee_amount_or_another_term() {
+    let fees = [("late_fee_first = 2000\n", "late_fee_first = 2001\n"), ("late_fee_repeat = 2900\n", "late_fee_repeat = 2899\n")];
+    let term = [("hold_days = 5\n", "hold_days = 6\n")];
+    let of_3 = fees.map(|edit| (to_version_3 as fn(&Path), edit));
+    let of_4 = fees.iter().chain(&term).map(|edit| (to_version_4 as fn(&Path), *edit));
+    for (to_version, (from, to)) in of_3.into_iter().chain(of_4) {
+        let dir = good_dir("other-amount");
+        to_version(&dir);
+        assert_eq!(start(&dir, &stop_at(2), &NONE, &mut NoWrappers).unwrap().verdict, Verdict::Pass);
+        edit_manifest(&dir, from, to);
+        refused(&dir, &Options::default(), "CARD-E-IMAGE-FOREIGN", 65);
+        edit_manifest(&dir, to, from);
+        assert!(start(&dir, &Options::default(), &NONE, &mut NoWrappers).unwrap().resume.resumed, "{from}");
+    }
+}
+
+/// The directory holds outputs and an image of an earlier run; `refused_by_both` compares every byte.
+// @spec NC-GYM-CARD-RULES-LIFE-004
+#[test]
+fn a_run_of_version_4_whose_manifest_states_no_term_of_a_hold_is_refused_and_changes_no_file() {
+    let dir = good_dir("no-term");
+    for file in ["egress.bin", "dlq.bin", "sp.a", "sp.b"] {
+        write(&dir, file, format!("the bytes of {file}").as_bytes());
+    }
+    to_version_4(&dir);
+    assert_eq!(check_inputs(&dir, &Options::default()).unwrap().rules_version(), 4, "with its term the manifest is accepted");
+    edit_manifest(&dir, "hold_days = 5\n", "");
+    let e = refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+    assert!(e.detail.contains("hold_days"), "{e}");
+    // A line without a value states none.
+    edit_manifest(&dir, "uncleared_permille = 10\n", "hold_days = \nuncleared_permille = 10\n");
+    refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-037, NC-GYM-CARD-RULES-LIFE-001
+#[test]
+fn a_run_of_version_4_with_a_term_outside_the_rules_is_refused_and_changes_no_file() {
+    for term in ["0", "3661", "4294967295"] {
+        let dir = good_dir("bad-term");
+        to_version_4(&dir);
+        edit_manifest(&dir, "hold_days = 5\n", &format!("hold_days = {term}\n"));
+        refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+    }
+}
+
+// ---------------------------------------------------------------- a generated stream of rules version 4
+
+/// The parameter set `expiry` run to its end, and the text's own account of each approval: a hold ends with the first TICK at
+/// 00:00 UTC that stands at least three days after the TICK that confirmed it, unless a clearing came before.
+fn a_run_of_expiry(name: &str, request: Option<&MutationRequest>) -> (PathBuf, Manifest) {
+    let dir = scratch(name);
+    let base = dir.join("base");
+    let mut manifest = generate(&WorldParams::expiry(), &base).unwrap();
+    let mut run = base.clone();
+    let mut egress_records = Some(manifest.world.requests_expected_approved);
+    if let Some(request) = request {
+        run = dir.join("mutated");
+        manifest = mutate(&base, &run, request).unwrap();
+        // The base's count: credit that a hold releases before its late clearing can bring one more approval.
+        egress_records = None;
+    }
+    let expected = Expected { last_epoch: Some(71), egress_records, dead_letters: Some(0) };
+    let outcome = start(&run, &Options::default(), &expected, &mut NoWrappers).unwrap();
+    assert_eq!(outcome.verdict, Verdict::Pass);
+    assert_eq!(outcome.report.records_dlq, 0);
+    (run, manifest)
+}
+
+/// Every approval in egress as the stream tells it: its slot, the stored second at which it expires, `None` when its clearing
+/// is in time or the range ends first, and whether a clearing for it stands in the stream.
+fn told(dir: &Path) -> Vec<(u32, Option<u32>, bool)> {
+    let approval_slot = |r: &WireRecord| u32::from_le_bytes(r.payload[4..8].try_into().unwrap());
+    let stored = |ts: u64| u32::try_from((ts - (START_NS - DAY_NS)) / 1_000_000_000).unwrap();
+    let stream = records(dir, "ingress.bin");
+    let ticks: Vec<(usize, u64)> = stream.iter().enumerate().filter(|(_, r)| r.status_flag == status::TICK).map(|(i, r)| (i, r.timestamp_ns)).collect();
+    let leg = |kind: u16| -> BTreeMap<u32, usize> {
+        let of_kind = stream.iter().enumerate().filter(|(_, r)| r.status_flag == status::NORMAL && r.category_code == kind);
+        of_kind.map(|(i, r)| (approval_slot(r), i)).collect()
+    };
+    let (recorded, cleared) = (leg(3), leg(4));
+    let approved = records(dir, "egress.bin").iter().map(approval_slot).collect::<Vec<_>>();
+    let expiry = |slot: &u32| {
+        let confirmed = ticks.iter().find(|(i, _)| *i > recorded[slot])?.1;
+        let (at, ts) = ticks.iter().find(|(_, ts)| ts % DAY_NS == 0 && *ts >= confirmed + 3 * DAY_NS)?;
+        cleared.get(slot).is_none_or(|clearing| clearing > at).then(|| stored(*ts))
+    };
+    approved.iter().map(|slot| (*slot, expiry(slot), cleared.contains_key(slot))).collect()
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-144, NC-GYM-CARD-ENGINE-RUN-205
+#[test]
+fn the_set_expiry_runs_to_its_end_and_exactly_the_holds_without_a_clearing_whose_term_is_over_have_ended() {
+    let (dir, manifest) = a_run_of_expiry("expiry", None);
+    let told = told(&dir);
+    assert_eq!(told.len() as u64, manifest.world.requests_expected_approved);
+    let mut ended = 0;
+    for &(slot, expiry, has_clearing) in &told {
+        let (state, flags, hold, settled_s) = approval_of(&dir, 71, slot.into());
+        let why = format!("slot {slot}, expiry {expiry:?}, cleared {has_clearing}");
+        assert_eq!(flags, 0, "{why}");
+        match (expiry, has_clearing) {
+            (Some(second), false) => assert_eq!((state, hold, settled_s), (4, 0, second), "{why}"),
+            (Some(_), true) => panic!("no clearing of a well-formed stream is late: {why}"),
+            (None, true) => assert_eq!((state, hold), (2, 0), "{why}"),
+            (None, false) => assert!(state == 1 && hold > 0, "{why}: state {state}, hold {hold}"),
+        }
+        ended += u64::from(state == 4);
+    }
+    // The manifest counts the approvals that get no clearing: those that never have one and those whose clearing lies
+    // beyond the range. Those that did not end stand open because the range ends before their term.
+    let without = told.iter().filter(|t| !t.2).count() as u64;
+    assert_eq!(without, manifest.world.approvals_never_cleared + manifest.world.clearings_beyond_range);
+    let open = told.iter().filter(|t| !t.2 && t.1.is_none()).count() as u64;
+    assert_eq!(ended + open, without);
+    assert!(ended > 100 && open > 0, "{ended} ended, {open} open");
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-144, NC-GYM-CARD-RULES-LIFE-021, NC-GYM-CARD-RULES-LIFE-023
+#[test]
+fn a_clearing_that_a_mutation_moves_behind_the_expiry_is_posted_and_marked_in_the_run_of_its_manifest() {
+    let request = MutationRequest { seed: 1, kinds: vec![("clearing_after_expiry".into(), 1)] };
+    let (dir, _) = a_run_of_expiry("late-clearing", Some(&request));
+    let late: Vec<_> = told(&dir).into_iter().filter(|t| t.1.is_some() && t.2).collect();
+    assert_eq!(late.len(), 1);
+    let marked: Vec<_> = told(&dir).into_iter().map(|t| (t.0, approval_of(&dir, 71, t.0.into()))).filter(|(_, a)| a.1 != 0).collect();
+    let [(slot, (state, flags, hold, settled_s))] = marked[..] else { panic!("{marked:?}") };
+    assert_eq!((slot, state, flags, hold), (late[0].0, 4, 4, 0));
+    assert_eq!(settled_s, late[0].1.unwrap() + 14_400, "posted by the step after the one that ended the hold");
+}
+
+// @spec NC-GYM-CARD-RULES-LIFE-003
+#[test]
+fn a_named_set_that_has_no_term_of_a_hold_gets_seven_days_in_the_manifest_of_its_version_4() {
+    for (name, mut params) in [("slice", WorldParams::slice()), ("payments", WorldParams::payments()), ("fees", WorldParams::fees())] {
+        params.set_rules_version(4).unwrap();
+        (params.accounts, params.end_date) = (2, params.start_date + 2);
+        let dir = scratch(&format!("default-term-{name}"));
+        generate(&params, &dir).unwrap();
+        let text = std::fs::read_to_string(dir.join("ingress.manifest")).unwrap();
+        assert_eq!(text.lines().filter(|l| l.starts_with("hold_days")).collect::<Vec<_>>(), ["hold_days = 7"], "{name}");
+        let read = check_inputs(&dir, &Options::default()).unwrap();
+        assert_eq!(nc_gym_card::run::run_constants(&read).unwrap().hold_days(), Some(7), "{name}");
+        assert!(matches!(read.params.rules, Rules::V4(_, _, HoldParams { hold_days: 7, .. })), "{name}");
+    }
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-045, NC-GYM-CARD-ENGINE-RUN-036

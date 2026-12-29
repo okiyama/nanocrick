@@ -10,7 +10,7 @@ use super::payments::assert_holds;
 use super::*;
 use nc_gym_card::proof::fixtures::fixture;
 use nc_gym_card::run::{assemble, run_constants, Options, Seams, Topology};
-use nc_gym_card::world::{self, params::LateFeeParams, params::PaymentParams, params::Rules};
+use nc_gym_card::world::{self, params::HoldParams, params::LateFeeParams, params::PaymentParams, params::Rules};
 use std::path::Path;
 
 const LIMIT: u32 = 1_000_000;
@@ -341,7 +341,8 @@ fn a_manifest_with_a_late_fee_amount_above_65535_gives_no_run_constants() {
     }
 }
 
-/// F0 to its end by the pipeline of `assemble`, whose constants come from a manifest.
+/// F0 to its end by the pipeline of `assemble`, whose constants come from a manifest, at version 3 and at version 4. Its
+/// purchase is cleared on the day of the request, so no hold is left to end.
 // @spec NC-GYM-CARD-ENGINE-RUN-200
 #[test]
 fn assemble_hands_the_amounts_of_the_manifest_to_settlement_each_in_its_place() {
@@ -352,8 +353,10 @@ fn assemble_hands_the_amounts_of_the_manifest_to_settlement_each_in_its_place() 
     let c = case(60, 600_000);
     let p = &mut manifest.params;
     (p.accounts, p.start_date, p.end_date, p.approvals_per_account, p.issuers) = (2, c.start, c.start + c.days - 1, 4, 4);
-    for (late_fee_first, late_fee_repeat, balance) in [(3_000, 4_100, 607_100), (4_100, 3_000, 607_100), (0, 4_100, 600_000), (65_535, 1, 606_001)] {
-        manifest.params.rules = Rules::V3(PaymentParams::default(), LateFeeParams { late_fee_first, late_fee_repeat });
+    let amounts = [(3_000, 4_100, 607_100), (4_100, 3_000, 607_100), (0, 4_100, 600_000), (65_535, 1, 606_001)];
+    for (version, (late_fee_first, late_fee_repeat, balance)) in [3, 4].into_iter().flat_map(|v| amounts.map(|a| (v, a))) {
+        let (payments, fees) = (PaymentParams::default(), LateFeeParams { late_fee_first, late_fee_repeat });
+        manifest.params.rules = if version == 3 { Rules::V3(payments, fees) } else { Rules::V4(payments, fees, HoldParams::default()) };
         let r = c.run();
         let (records, epochs) = c.records(&r);
         let sim = SimWorld::new();

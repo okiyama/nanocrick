@@ -10,7 +10,11 @@ use super::index::{leg, run_with, Pair, Pulls, Seen, SHAPES};
 use super::payments::assert_holds;
 use super::*;
 use nanocrick::StopReason;
+use nc_gym_card::run::{assemble, Options, Seams, Topology};
 use nc_gym_card::wire::record::{account_open, checkpoint, end_of_stream, reseal, tick};
+use nc_gym_card::world::params::{HoldParams, LateFeeParams, PaymentParams, Rules};
+use nc_gym_card::world::{Derivation, Manifest, WorldParams};
+use std::path::Path;
 
 /// Seconds in a day.
 const DAY: u32 = 86_400;
@@ -250,6 +254,60 @@ impl Example {
         }
         stops
     }
+    /// The manifest of the example's run. `assemble` reads neither its derived lines nor its counts.
+    fn manifest(&self) -> Manifest {
+        let rules = Rules::V4(PaymentParams::default(), LateFeeParams { late_fee_first: 3_000, late_fee_repeat: 4_100 }, HoldParams { hold_days: self.hold_days, uncleared_permille: 0 });
+        let end_date = self.start + self.days - 1;
+        Manifest {
+            generator_version: 1,
+            params: WorldParams { rules, accounts: 2, start_date: self.start, end_date, approvals_per_account: 4, issuers: 4, ..WorldParams::slice() },
+            statements_per_account: 0,
+            slot_count: 0,
+            records: Default::default(),
+            world: Default::default(),
+            ingress_bytes: 0,
+            ingress_sha256: [0; 32],
+            derivation: Derivation::None,
+        }
+    }
+    /// Runs the example in the pipeline that `assemble` makes of its manifest, whole and stopped after the CHECKPOINT of
+    /// `ends_at` and resumed, and holds every value of the page against the tables.
+    fn holds_in_the_pipeline_of_assemble(&self, ends_at: &str) {
+        let r = self.run();
+        let (records, epochs, _) = self.stream(&r, false);
+        let epoch = epoch_at(&records, self.time(ends_at));
+        for (sizes, batch, ring) in [SHAPES[0], SHAPES[4]] {
+            let run = |sim: &SimWorld, epochs: &[u64], stop_at_epoch| {
+                sim.begin_run(epochs.to_vec(), r.table.slot_count());
+                let seams = Seams {
+                    source: SimSource::new(sim, records.clone().into()),
+                    egress: SimSink::new(sim, SinkKind::Egress),
+                    dlq: SimSink::new(sim, SinkKind::Dlq),
+                    storage: SimStorage::new(sim),
+                };
+                let tables = Arc::new(Mutex::new(Vec::new()));
+                let seen = tables.clone();
+                let wrap = |mut settlement: Settlement| {
+                    Ok(move |id: u64, ts: u64, table: &StateTable| {
+                        settlement.on_tick(id, ts, table);
+                        seen.lock().unwrap().push((ts, table.as_bytes().to_vec()));
+                    })
+                };
+                let topology = Topology { partition: Some(sizes.to_vec()), batch_size: Some(batch), ring_capacity: Some(ring), verify_ownership: false };
+                let pipeline = assemble(&self.manifest(), &Options { topology, stop_at_epoch }, Path::new("/settle-expiry/sp"), seams, wrap);
+                let report = pipeline.expect("the pipeline is assembled").run().expect("the pipeline runs");
+                let tables = std::mem::take(&mut *tables.lock().unwrap());
+                (report.stop, tables)
+            };
+            let (_, whole) = run(&SimWorld::new(), &epochs, None);
+            self.shown(&r, &whole);
+            let sim = SimWorld::new();
+            let (stop, first) = run(&sim, &epochs, Some(epoch));
+            assert_eq!(stop, StopReason::StopAtEpoch(epoch));
+            let (_, rest) = run(&sim, &epochs[epoch as usize..], None);
+            self.shown(&r, &[first, rest].concat());
+        }
+    }
     /// Holds the second table of the page, the statements and the count of breaks against the tables of a run.
     fn shown(&self, r: &Run, tables: &[(u64, Vec<u8>)]) {
         for &(time, slot, row) in self.after {
@@ -269,6 +327,70 @@ impl Example {
         assert_eq!(value(r, last, WORLD, "recon_breaks"), self.recon_breaks);
     }
 }
+
+// The examples that run in the pipeline of `assemble` as well.
+
+const L5: Example = Example {
+    records: &[
+        ("1 Jan 09:30", Request, 7, 30_000, Emitted),
+        ("9 Jan 00:30", Clearing, 7, 30_000, Dropped),
+    ],
+    after: &[
+        ("9 Jan 00:00", 7, [4, 1, 0, 0, 0, 777_600, 0, 0, 0, 0, 50_000]),
+        ("9 Jan 01:00", 7, [4, 1, 0, 30_000, 4, 781_200, 30_000, 0, 30_000, 1, 20_000]),
+    ],
+    ..EXAMPLE
+};
+const L20: Example = Example {
+    hold_days: 1,
+    records: &[
+        ("1 Jan 09:30", Request, 7, 30_000, Emitted),
+    ],
+    after: &[
+        ("2 Jan 00:00", 7, [1, 1, 30_000, 0, 0, 122_400, 0, 30_000, 0, 0, 20_000]),
+        ("3 Jan 00:00", 7, [4, 1, 0, 0, 0, 259_200, 0, 0, 0, 0, 50_000]),
+    ],
+    ..EXAMPLE
+};
+const L26: Example = Example {
+    records: &[
+        ("1 Jan 09:30", Request, 7, 10_000, Emitted),
+        ("5 Jan 09:30", Request, 8, 20_000, Emitted),
+    ],
+    after: &[
+        ("5 Jan 00:00", 7, [1, 1, 10_000, 0, 0, 122_400, 0, 10_000, 0, 0, 40_000]),
+        ("5 Jan 10:00", 7, [1, 1, 10_000, 0, 0, 122_400, 0, 30_000, 0, 0, 20_000]),
+        ("5 Jan 10:00", 8, [1, 1, 20_000, 0, 0, 468_000, 0, 30_000, 0, 0, 20_000]),
+        ("9 Jan 00:00", 7, [4, 1, 0, 0, 0, 777_600, 0, 20_000, 0, 0, 30_000]),
+        ("9 Jan 00:00", 8, [1, 1, 20_000, 0, 0, 468_000, 0, 20_000, 0, 0, 30_000]),
+        ("13 Jan 00:00", 7, [4, 1, 0, 0, 0, 777_600, 0, 0, 0, 0, 50_000]),
+        ("13 Jan 00:00", 8, [4, 1, 0, 0, 0, 1_123_200, 0, 0, 0, 0, 50_000]),
+    ],
+    ends_at: Some("5 Jan 00:00"),
+    ..EXAMPLE
+};
+const L28: Example = Example {
+    days: 60,
+    cycle_day: 5,
+    records: &[
+        ("1 Jan 09:30", Request, 9, 20_000, Emitted),
+        ("2 Jan 12:30", Clearing, 9, 20_000, Dropped),
+        ("21 Jan 09:30", Request, 10, 10_000, Emitted),
+        ("2 Feb 12:30", Clearing, 10, 10_000, Dropped),
+    ],
+    after: &[
+        ("6 Jan 00:00", 9, [2, 1, 0, 20_000, 0, 219_600, 20_000, 0, 0, 0, 30_000]),
+        ("28 Jan 00:00", 10, [1, 1, 10_000, 0, 0, 1_850_400, 20_000, 10_000, 0, 0, 20_000]),
+        ("29 Jan 00:00", 10, [4, 1, 0, 0, 0, 2_505_600, 22_500, 0, 0, 0, 27_500]),
+        ("2 Feb 13:00", 10, [4, 1, 0, 10_000, 4, 2_898_000, 32_500, 0, 10_000, 1, 17_500]),
+        ("29 Feb 00:00", 10, [4, 1, 0, 10_000, 4, 2_898_000, 35_325, 0, 0, 0, 14_675]),
+    ],
+    statements: &[
+        (5, [0, 20_000, 1, 0, 20_000, 2_500, 0, 21_188, 21_189, 21_211, 0]),
+        (6, [20_000, 10_000, 1, 0, 32_500, 2_825, 2_500, 21_219, 21_220, 21_242, 1]),
+    ],
+    ..EXAMPLE
+};
 
 /// The epoch of the CHECKPOINT with this timestamp.
 fn epoch_at(records: &[WireRecord], ts: u64) -> u64 {
@@ -408,18 +530,7 @@ fn l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time() {
 // @spec NC-GYM-CARD-RULES-LIFE-021, NC-GYM-CARD-RULES-LIFE-022, NC-GYM-CARD-RULES-LIFE-023, NC-GYM-CARD-RULES-LIFE-024
 #[test]
 fn l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked() {
-    let stops = Example {
-        records: &[
-            ("1 Jan 09:30", Request, 7, 30_000, Emitted),
-            ("9 Jan 00:30", Clearing, 7, 30_000, Dropped),
-        ],
-        after: &[
-            ("9 Jan 00:00", 7, [4, 1, 0, 0, 0, 777_600, 0, 0, 0, 0, 50_000]),
-            ("9 Jan 01:00", 7, [4, 1, 0, 30_000, 4, 781_200, 30_000, 0, 30_000, 1, 20_000]),
-        ],
-        ..EXAMPLE
-    }
-    .holds();
+    let stops = L5.holds();
     assert!(!stops.is_empty());
 }
 
@@ -699,18 +810,7 @@ fn l19_a_term_spans_the_end_of_the_year() {
 // @spec NC-GYM-CARD-RULES-LIFE-002, NC-GYM-CARD-RULES-LIFE-011, NC-GYM-CARD-RULES-LIFE-017
 #[test]
 fn l20_the_shortest_term_is_one_day() {
-    let stops = Example {
-        hold_days: 1,
-        records: &[
-            ("1 Jan 09:30", Request, 7, 30_000, Emitted),
-        ],
-        after: &[
-            ("2 Jan 00:00", 7, [1, 1, 30_000, 0, 0, 122_400, 0, 30_000, 0, 0, 20_000]),
-            ("3 Jan 00:00", 7, [4, 1, 0, 0, 0, 259_200, 0, 0, 0, 0, 50_000]),
-        ],
-        ..EXAMPLE
-    }
-    .holds();
+    let stops = L20.holds();
     assert!(!stops.is_empty());
 }
 
@@ -816,25 +916,19 @@ fn l25_between_the_term_and_the_day_boundary_a_clearing_is_in_time() {
 // @spec NC-GYM-CARD-RULES-LIFE-011, NC-GYM-CARD-RULES-LIFE-014, NC-GYM-CARD-ENGINE-TICK-032, NC-GYM-CARD-ENGINE-SETTLE-088
 #[test]
 fn l26_a_hold_ends_in_a_process_that_never_saw_its_records() {
-    let l26 = Example {
-        records: &[
-            ("1 Jan 09:30", Request, 7, 10_000, Emitted),
-            ("5 Jan 09:30", Request, 8, 20_000, Emitted),
-        ],
-        after: &[
-            ("5 Jan 00:00", 7, [1, 1, 10_000, 0, 0, 122_400, 0, 10_000, 0, 0, 40_000]),
-            ("5 Jan 10:00", 7, [1, 1, 10_000, 0, 0, 122_400, 0, 30_000, 0, 0, 20_000]),
-            ("5 Jan 10:00", 8, [1, 1, 20_000, 0, 0, 468_000, 0, 30_000, 0, 0, 20_000]),
-            ("9 Jan 00:00", 7, [4, 1, 0, 0, 0, 777_600, 0, 20_000, 0, 0, 30_000]),
-            ("9 Jan 00:00", 8, [1, 1, 20_000, 0, 0, 468_000, 0, 20_000, 0, 0, 30_000]),
-            ("13 Jan 00:00", 7, [4, 1, 0, 0, 0, 777_600, 0, 0, 0, 0, 50_000]),
-            ("13 Jan 00:00", 8, [4, 1, 0, 0, 0, 1_123_200, 0, 0, 0, 0, 50_000]),
-        ],
-        ends_at: Some("5 Jan 00:00"),
-        ..EXAMPLE
-    };
     // The CHECKPOINT of 5 January 00:00 is the fifth.
-    assert_eq!(l26.holds(), [2, 5, 6, 8, 12]);
+    assert_eq!(L26.holds(), [2, 5, 6, 8, 12]);
+}
+
+/// The run constants come from a manifest: a term of a day and one of a week, an expiry in a process that never saw the
+/// records of the hold, a clearing after the expiry, and a late fee in the step that ends a hold.
+// @spec NC-GYM-CARD-ENGINE-TICK-031, NC-GYM-CARD-ENGINE-RUN-205, NC-GYM-CARD-ENGINE-RUN-200
+#[test]
+fn a_settlement_made_by_assemble_ends_holds_by_the_term_of_the_manifest_and_charges_its_late_fees() {
+    L20.holds_in_the_pipeline_of_assemble("2 Jan 00:00");
+    L26.holds_in_the_pipeline_of_assemble("5 Jan 00:00");
+    L5.holds_in_the_pipeline_of_assemble("9 Jan 00:00");
+    L28.holds_in_the_pipeline_of_assemble("28 Jan 00:00");
 }
 
 // @spec NC-GYM-CARD-RULES-LIFE-021, NC-GYM-CARD-RULES-LIFE-023
@@ -860,29 +954,7 @@ fn l27_a_late_clearing_above_the_credit_limit_is_posted_in_full() {
 // @spec NC-GYM-CARD-RULES-LIFE-009, NC-GYM-CARD-RULES-LIFE-015, NC-GYM-CARD-RULES-LIFE-020, NC-GYM-CARD-RULES-LIFE-021
 #[test]
 fn l28_an_expiry_and_a_late_fee_meet_in_one_step() {
-    let stops = Example {
-        days: 60,
-        cycle_day: 5,
-        records: &[
-            ("1 Jan 09:30", Request, 9, 20_000, Emitted),
-            ("2 Jan 12:30", Clearing, 9, 20_000, Dropped),
-            ("21 Jan 09:30", Request, 10, 10_000, Emitted),
-            ("2 Feb 12:30", Clearing, 10, 10_000, Dropped),
-        ],
-        after: &[
-            ("6 Jan 00:00", 9, [2, 1, 0, 20_000, 0, 219_600, 20_000, 0, 0, 0, 30_000]),
-            ("28 Jan 00:00", 10, [1, 1, 10_000, 0, 0, 1_850_400, 20_000, 10_000, 0, 0, 20_000]),
-            ("29 Jan 00:00", 10, [4, 1, 0, 0, 0, 2_505_600, 22_500, 0, 0, 0, 27_500]),
-            ("2 Feb 13:00", 10, [4, 1, 0, 10_000, 4, 2_898_000, 32_500, 0, 10_000, 1, 17_500]),
-            ("29 Feb 00:00", 10, [4, 1, 0, 10_000, 4, 2_898_000, 35_325, 0, 0, 0, 14_675]),
-        ],
-        statements: &[
-            (5, [0, 20_000, 1, 0, 20_000, 2_500, 0, 21_188, 21_189, 21_211, 0]),
-            (6, [20_000, 10_000, 1, 0, 32_500, 2_825, 2_500, 21_219, 21_220, 21_242, 1]),
-        ],
-        ..EXAMPLE
-    }
-    .holds();
+    let stops = L28.holds();
     assert!(!stops.is_empty());
 }
 
