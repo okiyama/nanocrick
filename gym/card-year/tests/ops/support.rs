@@ -70,10 +70,15 @@ impl World {
             rules_version: r,
             late_fee_first,
             late_fee_repeat,
-            hold_days: 0,
+            hold_days: 7,
             run_tag: 0xCA4D,
         };
         World { r, constants: RunConstants::new(&params).expect("the parameters are in range"), ..self }
+    }
+    /// The same run with another term of a hold.
+    pub fn with_hold_days(self, hold_days: u32) -> World {
+        let params = RunParams { hold_days, ..*self.constants.params() };
+        World { constants: RunConstants::new(&params).expect("the parameters are in range"), ..self }
     }
     /// Five accounts, forty requests each, three issuers, January and February 2028 (two statements).
     /// AUTH 1 to 5, LEDGER 6 to 10, STATEMENT 11 to 20, APPROVAL 21 to 220; 221 slots.

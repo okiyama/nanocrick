@@ -10,6 +10,7 @@
 //! | `ops/issuer.rs` | `card.issuer` called directly: slot writes, verdicts, wrapping, exact bounds |
 //! | `ops/intake.rs` | the three in their order, one leg at a time: facet AUTH |
 //! | `ops/payments.rs` | rules version 2: a `PAYMENT` in each operator, in the chain and in the engine; what version 1 makes of it |
+//! | `ops/expiry.rs` | rules version 4: nothing of it is decided at intake |
 //! | `ops/obligations.rs` | what holds for all three on any record and any slot |
 //! | `ops/pipeline.rs` | the chain in the engine: egress, dead letters, ownership verification |
 //! | `ops/support.rs` | records, slots and the id plan, written out from the rules and not taken from `wire` |
@@ -18,6 +19,8 @@
 mod declarations;
 #[path = "ops/edge.rs"]
 mod edge;
+#[path = "ops/expiry.rs"]
+mod expiry;
 #[path = "ops/intake.rs"]
 mod intake;
 #[path = "ops/issuer.rs"]

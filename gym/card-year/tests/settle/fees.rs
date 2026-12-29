@@ -168,7 +168,10 @@ impl Case {
     fn played(&self) -> Played {
         let r = self.run();
         let (records, epochs) = self.records(&r);
-        let (steps, _) = run_stream(&r, records, epochs);
+        let (steps, _) = run_stream(&r, records.clone(), epochs.clone());
+        // Version 4 with a term that no hold here reaches.
+        let (fourth, _) = run_stream(&self.run().with_hold_days(3_660), records, epochs);
+        assert!(fourth.iter().map(|s| &s.after).eq(steps.iter().map(|s| &s.after)), "version 4 leaves the tables of version 3");
         Played { end: at(self.start + self.days, 0), r, steps }
     }
 }

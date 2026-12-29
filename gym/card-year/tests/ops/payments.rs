@@ -1,5 +1,5 @@
 // lane: ops
-//! Rules version 2, and version 3 where it does the same (what it does otherwise is in `overtaken.rs`): a `PAYMENT` in `card.edge` (`rules-design.md` §3.4), in `card.network` (§5.6 there),
+//! Rules version 2, and versions 3 and 4 where they do the same (what they do otherwise is in `overtaken.rs`): a `PAYMENT` in `card.edge` (`rules-design.md` §3.4), in `card.network` (§5.6 there),
 //! in `card.issuer`, in the chain and in the engine, and what version 1 makes of `category_code` 5.
 //! Records and slots are built by hand (`support.rs`), nothing here comes out of `wire`.
 
@@ -16,8 +16,8 @@ fn small() -> World {
     World::small().at(2)
 }
 /// The same accounts at the versions that have a `PAYMENT`: where a requirement speaks of version 2 or higher.
-fn both() -> [World; 2] {
-    [small(), small().at(3)]
+fn from_2_on() -> [World; 3] {
+    [small(), small().at(3), small().at(4)]
 }
 /// Close to the greatest number of accounts the id plan holds: AUTH from 1, LEDGER from 2^30, both to
 /// `2A` = 2,147,483,646.
@@ -94,7 +94,7 @@ fn the_known_payment_record_is_what_these_tests_build_and_card_edge_accepts_it()
 // @spec NC-GYM-CARD-RULES-WIRE-134, NC-GYM-CARD-ENGINE-OPS-007, NC-GYM-CARD-ENGINE-OPS-009
 #[test]
 fn a_well_addressed_payment_is_accepted_at_every_bound_of_every_field_whatever_the_slot_holds() {
-    for w in both() {
+    for w in from_2_on() {
         let mut b = Bench::edge(&w);
         let mut rng = SplitMix64::new(134);
         for a in 0..5 {
@@ -115,7 +115,7 @@ fn a_well_addressed_payment_is_accepted_at_every_bound_of_every_field_whatever_t
 // @spec NC-GYM-CARD-RULES-WIRE-132, NC-GYM-CARD-RULES-WIRE-134
 #[test]
 fn payment_number_65_535_is_rejected_and_every_lower_one_is_accepted() {
-    for w in both() {
+    for w in from_2_on() {
         let mut b = Bench::edge(&w);
         for m in 0..=65_534 {
             assert_eq!(b.verdict(&w.payment(2, m, 12_345)), PASS, "payment_number {m}");
@@ -129,7 +129,7 @@ fn payment_number_65_535_is_rejected_and_every_lower_one_is_accepted() {
 // @spec NC-GYM-CARD-RULES-WIRE-130, NC-GYM-CARD-ENGINE-OPS-049, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
 fn a_payment_to_a_slot_that_is_no_ledger_slot_is_rejected_also_when_its_account_slot_agrees() {
-    for version in [2, 3] {
+    for version in [2, 3, 4] {
         for (w, a) in [(small().at(version), 5u32), (crowded().at(version), (1 << 30) - 1)] {
             let mut b = Bench::edge(&w);
             for domain in [a + 1, a + 2, 2 * a - 1, 2 * a] {
@@ -150,7 +150,7 @@ fn a_payment_to_a_slot_that_is_no_ledger_slot_is_rejected_also_when_its_account_
 // @spec NC-GYM-CARD-RULES-WIRE-131, NC-GYM-CARD-ENGINE-OPS-046, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
 fn a_payment_whose_account_slot_plus_a_is_not_its_domain_is_rejected_also_where_the_sum_passes_32_bits() {
-    for version in [2, 3] {
+    for version in [2, 3, 4] {
         let w = small().at(version);
         let mut b = Bench::edge(&w);
         for domain in 6..=10u32 {
@@ -186,7 +186,7 @@ fn a_payment_whose_account_slot_plus_a_is_not_its_domain_is_rejected_also_where_
 // @spec NC-GYM-CARD-RULES-WIRE-130, NC-GYM-CARD-RULES-WIRE-131, NC-GYM-CARD-RULES-WIRE-134
 #[test]
 fn of_all_addresses_and_account_slots_exactly_one_pair_per_account_is_accepted() {
-    for w in both() {
+    for w in from_2_on() {
         let mut b = Bench::edge(&w);
         let mut accepted = Vec::new();
         for domain in 0..=230 {
@@ -203,7 +203,7 @@ fn of_all_addresses_and_account_slots_exactly_one_pair_per_account_is_accepted()
 // @spec NC-GYM-CARD-RULES-WIRE-133, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
 fn a_payment_with_any_bit_set_in_record_bytes_70_to_127_is_rejected() {
-    for w in both() {
+    for w in from_2_on() {
         let mut b = Bench::edge(&w);
         let good = w.payment(2, 7, 12_345);
         assert_eq!(b.verdict(&good), PASS, "the unchanged record");
@@ -218,7 +218,7 @@ fn a_payment_with_any_bit_set_in_record_bytes_70_to_127_is_rejected() {
 // @spec NC-GYM-CARD-ENGINE-OPS-006, NC-GYM-CARD-RULES-WIRE-068, NC-GYM-CARD-RULES-WIRE-069, NC-GYM-CARD-RULES-WIRE-073, NC-GYM-CARD-RULES-WIRE-074, NC-GYM-CARD-RULES-WIRE-130, NC-GYM-CARD-RULES-WIRE-131, NC-GYM-CARD-RULES-WIRE-132, NC-GYM-CARD-RULES-WIRE-133
 #[test]
 fn a_payment_that_fails_any_one_check_is_rejected_though_the_unbroken_one_is_accepted() {
-    for w in both() {
+    for w in from_2_on() {
         let mut b = Bench::edge(&w);
         assert_eq!(b.verdict(&w.payment(2, 7, 12_345)), PASS, "the unbroken record");
         for (what, r) in failing(&w) {
@@ -334,7 +334,7 @@ fn what_card_network_writes_for_a_payment_does_not_depend_on_the_other_bytes_of_
 // @spec NC-GYM-CARD-ENGINE-OPS-045, NC-GYM-CARD-ENGINE-OPS-030
 #[test]
 fn forty_three_payments_of_the_greatest_amount_leave_their_sum_above_2_to_the_32() {
-    for w in both() {
+    for w in from_2_on() {
         let mut b = Bench::network(&w);
         let mut slot = [0; 64];
         for m in 0..43 {
@@ -411,7 +411,7 @@ fn a_direct_call_with_a_payment_that_fails_a_check_does_not_panic_and_stays_insi
 // @spec NC-GYM-CARD-ENGINE-OPS-012, NC-GYM-CARD-ENGINE-OPS-013
 #[test]
 fn card_network_passes_a_payment_on_and_leaves_its_scratch_byte_as_it_was() {
-    for w in both() {
+    for w in from_2_on() {
         let mut b = Bench::network(&w);
         for m in [0, 1] {
             for found in 0..=u8::MAX {
@@ -532,7 +532,7 @@ fn payments_of_one_window_add_up_in_ascending_order_also_with_gaps_and_equal_tim
 // @spec NC-GYM-CARD-RULES-AUTH-053, NC-GYM-CARD-RULES-AUTH-049
 #[test]
 fn the_payment_counters_of_two_accounts_do_not_touch_each_other() {
-    for w in both() {
+    for w in from_2_on() {
         let mut rig = Rig::new(w);
         for m in 0..5u16 {
             for a in 0..5 {
@@ -548,7 +548,7 @@ fn the_payment_counters_of_two_accounts_do_not_touch_each_other() {
 // @spec NC-GYM-CARD-RULES-AUTH-054, NC-GYM-CARD-RULES-WIRE-134
 #[test]
 fn a_payment_to_an_account_that_is_not_open_or_has_no_statement_is_taken_like_any_other() {
-    for w in both() {
+    for w in from_2_on() {
         for auth in [Auth::default(), Auth::open(50_000)] {
             for cycles_closed in [0u16, 1, 2] {
                 let mut rig = Rig::new(w);
@@ -569,7 +569,7 @@ fn a_payment_to_an_account_that_is_not_open_or_has_no_statement_is_taken_like_an
 #[test]
 fn a_payment_changes_bytes_32_to_39_of_its_slot_and_no_others_and_is_never_emitted() {
     let mut rng = SplitMix64::new(48);
-    for w in both() {
+    for w in from_2_on() {
         let mut rig = Rig::new(w);
         let mut changed = 0u64;
         for _ in 0..20_000 {
@@ -598,7 +598,7 @@ fn no_data_record_at_version_2_changes_what_only_a_tick_may_change() {
     // Bit b: byte b may change, by kind; the list of version 1 (`intake.rs`) and bytes 32 to 39 for a PAYMENT.
     let allowed: [u64; 5] = [0x0F00_FF03, 0xF0FF_0030, 0x0000_FFFD, 0x00FF_0001, 0x0000_00FF_0000_0000];
     let mut rng = SplitMix64::new(114);
-    for w in both() {
+    for w in from_2_on() {
         let mut rig = Rig::new(w);
         for slot in 0..w.slot_count() as u32 {
             rig.table.write_slot(slot, &any_slot(&mut rng));
@@ -779,7 +779,7 @@ fn image(w: &World, slots: &[(u32, [u8; 64])]) -> Vec<u8> {
 // @spec NC-GYM-CARD-RULES-AUTH-052, NC-GYM-CARD-RULES-WIRE-130, NC-GYM-CARD-RULES-WIRE-131, NC-GYM-CARD-RULES-WIRE-132, NC-GYM-CARD-RULES-WIRE-133, NC-GYM-CARD-RULES-WIRE-134, NC-GYM-CARD-ENGINE-OPS-039
 #[test]
 fn in_the_engine_a_payment_reaches_its_ledger_slot_or_the_dead_letters_with_reason_11_and_never_egress() {
-    for w in both() {
+    for w in from_2_on() {
         let (stream, refused, approved) = hand_made(&w);
         // Number 2 comes after 3 with one cent. Version 3 takes it, and 1 stays owed.
         let overtaken = if w.r == 2 { 100_000_499 } else { 100_000_500 | 2 << 43 };

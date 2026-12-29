@@ -25,6 +25,9 @@ mod fees;
 /// Payments out of turn at rules version 3.
 #[path = "settle/overtaken.rs"]
 mod overtaken;
+/// The end of a hold at rules version 4.
+#[path = "settle/expiry.rs"]
+mod expiry;
 /// Which approvals a step visits.
 #[path = "settle/index.rs"]
 mod index;
@@ -75,8 +78,8 @@ static PAYMENTS_OWED: Field = Field { name: "payments_owed", offset: 32, width: 
 fn field_of(kind: SlotKind, name: &str, version: u32) -> &'static Field {
     match (kind, name) {
         (SlotKind::Ledger, "cycle_late_fee") => return &CYCLE_LATE_FEE,
-        (SlotKind::Ledger, "payments_window") if version == 3 => return &PAYMENTS_WINDOW_OF_43_BITS,
-        (SlotKind::Ledger, "payments_owed") if version == 3 => return &PAYMENTS_OWED,
+        (SlotKind::Ledger, "payments_window") if version >= 3 => return &PAYMENTS_WINDOW_OF_43_BITS,
+        (SlotKind::Ledger, "payments_owed") if version >= 3 => return &PAYMENTS_OWED,
         (SlotKind::Statement, "late_fee") => return &LATE_FEE,
         _ => {}
     }
@@ -118,7 +121,7 @@ struct Run {
 
 impl Run {
     fn new(accounts: u32, start_day: u32, days: u32, approvals: u32) -> Run {
-        let params = RunParams { accounts, start_day, days, approvals, issuers: 4, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0, run_tag: TAG };
+        let params = RunParams { accounts, start_day, days, approvals, issuers: 4, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, hold_days: 7, run_tag: TAG };
         let mut months: Vec<_> = (start_day..start_day + days).map(|d| (calendar(d).0, calendar(d).1)).collect();
         months.dedup();
         let statements = months.len() as u32;
@@ -224,8 +227,10 @@ impl Run {
     }
 
     fn tick(&self, timestamp_ns: u64) {
-        if self.constants.rules_version() == 2 {
-            return self.tick_at_2_and_3(timestamp_ns);
+        match self.constants.rules_version() {
+            2 => return self.tick_at_2_and_3(timestamp_ns),
+            3 => return self.tick_at_3_and_4(timestamp_ns),
+            _ => {}
         }
         Settlement::new(self.constants).on_tick(1, timestamp_ns, &self.table);
     }
@@ -257,6 +262,17 @@ impl Run {
         assert!(calls.iter().all(|c| c.is_err() == calls[0].is_err()), "versions 2 and 3 panic at the same tables");
         third.assert_changed(&second.bytes(), &[]);
         let [call, ..] = calls;
+        call.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+    }
+
+    /// Applies the TICK at version 3 and holds version 4 with the longest term against it: no table here has a hold that
+    /// old, and none holds the state that version 3 does not know, so the two leave equal tables.
+    fn tick_at_3_and_4(&self, timestamp_ns: u64) {
+        let fourth = self.copy().with_hold_days(3_660);
+        let calls = [self, &fourth].map(|r| catch_unwind(AssertUnwindSafe(|| Settlement::new(r.constants).on_tick(1, timestamp_ns, &r.table))));
+        assert_eq!(calls[0].is_err(), calls[1].is_err(), "versions 3 and 4 panic at the same tables");
+        fourth.assert_changed(&self.bytes(), &[]);
+        let [call, _] = calls;
         call.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
     }
 

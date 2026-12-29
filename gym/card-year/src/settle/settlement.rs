@@ -6,7 +6,7 @@
 use crate::run::assemble::addressed::{note, Noting, Visits, COMPARED_WITH_THE_SCAN};
 use crate::wire::{
     day_of, dom, flags, legs, log_entry, response, state, statement_flags, ApprovalSlot, AuthSlot, LateFees, LedgerSlot, RunConstants,
-    StatementSlot, WorldSlot, ACCOUNT_IS_OPEN, ACCOUNT_IS_PAST_DUE, LATE_FEE_CYCLES, LOG_ENTRIES, MAX_AMOUNT,
+    StatementSlot, WorldSlot, ACCOUNT_IS_OPEN, ACCOUNT_IS_PAST_DUE, DAY_S, LATE_FEE_CYCLES, LOG_ENTRIES, MAX_AMOUNT,
     MINIMUM_PAYMENT_DIVISOR, MINIMUM_PAYMENT_FLOOR, STATEMENT_IS_CUT,
 };
 use nanocrick::{SlotRef, Source, StateTable, TickHandler};
@@ -15,9 +15,9 @@ use std::ops::Range;
 /// Least number of days from the delivery of a statement to its due day (`rules-design.md` §6.4).
 const MIN_DAYS_TO_PAY: u32 = 21;
 
-/// Performs `rules-design.md` §6 at every accepted TICK. What it remembers decides which approvals it visits and
-/// nothing else, so its writes are a function of the TICK's timestamp and the table (§4.1, §4.2; TICK-001 to
-/// TICK-023; facets `SETTLE` and `STMT` of the rules leaf).
+/// Performs `rules-design.md` §6 and, at rules version 4, `approval-life-design.md` §5 at every accepted TICK. What it
+/// remembers decides which approvals it visits and nothing else, so its writes are a function of the TICK's timestamp
+/// and the table (§4.1, §4.2; TICK-001 to TICK-034; facets `SETTLE`, `STMT` and `LIFE` of the rules leaf).
 pub struct Settlement {
     constants: RunConstants,
     visits: Visits,
@@ -137,6 +137,9 @@ impl<'a> Step<'a> {
                 *slots = others;
             } else {
                 self.settle_approvals(account, 0..self.k.approvals(), &mut settled);
+            }
+            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {
+                self.end_holds(account, hold_days);
             }
             if self.has_payments() {
                 self.credit_payments(account);
@@ -262,7 +265,7 @@ impl<'a> Step<'a> {
         for n in requests {
             let mut approval = self.approval(account, n);
             let confirmed = confirm(&mut approval, &mut ledger);
-            let posted = post(&mut approval, &mut ledger);
+            let posted = post(&mut approval, &mut ledger, self.k.rules_version());
             if confirmed || posted {
                 approval.set_settled_s(second);
                 settled.due |= is_due(&approval);
@@ -271,11 +274,32 @@ impl<'a> Step<'a> {
         }
     }
 
+    /// The expiry rule (`approval-life-design.md` §5) for every approval of the account, at a step that closes a day: no leg
+    /// announces the end of a term. An approval to which the confirm or the post rule still applies, which only a missed
+    /// visit leaves, stays as it is.
+    // @spec NC-GYM-CARD-ENGINE-TICK-031, NC-GYM-CARD-ENGINE-TICK-032, NC-GYM-CARD-ENGINE-TICK-033, NC-GYM-CARD-ENGINE-TICK-034, NC-GYM-CARD-ENGINE-SETTLE-087, NC-GYM-CARD-ENGINE-SETTLE-088
+    // @spec NC-GYM-CARD-RULES-LIFE-009, NC-GYM-CARD-RULES-LIFE-010, NC-GYM-CARD-RULES-LIFE-011, NC-GYM-CARD-RULES-LIFE-012, NC-GYM-CARD-RULES-LIFE-013, NC-GYM-CARD-RULES-LIFE-014, NC-GYM-CARD-RULES-LIFE-015, NC-GYM-CARD-RULES-LIFE-016, NC-GYM-CARD-RULES-LIFE-017, NC-GYM-CARD-RULES-LIFE-018, NC-GYM-CARD-RULES-LIFE-019, NC-GYM-CARD-RULES-LIFE-020
+    fn end_holds(&self, account: u32, hold_days: u32) {
+        let mut ledger = self.ledger(account);
+        let (second, term) = (self.k.stored_second(self.now), i64::from(hold_days) * i64::from(DAY_S));
+        for n in 0..self.k.approvals() {
+            let mut approval = self.approval(account, n);
+            // The second of the step counts, not the end of the day it closes. The difference is negative for a hold confirmed later.
+            let over = approval.state() == state::OPEN && i64::from(second) - i64::from(approval.settled_s()) >= term;
+            if over && !is_due(&approval) {
+                ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(i64::from(approval.hold())));
+                approval.set_hold(0);
+                approval.set_state(state::EXPIRED);
+                approval.set_settled_s(second);
+            }
+        }
+    }
+
     /// The credit of the payments taken in the window (§6.5), whatever the account's status and balance.
     // @spec NC-GYM-CARD-ENGINE-TICK-020, NC-GYM-CARD-ENGINE-TICK-021, NC-GYM-CARD-RULES-SETTLE-060, NC-GYM-CARD-RULES-SETTLE-061, NC-GYM-CARD-RULES-SETTLE-062, NC-GYM-CARD-RULES-SETTLE-063, NC-GYM-CARD-RULES-SETTLE-064, NC-GYM-CARD-RULES-WIRE-023, NC-GYM-CARD-RULES-WIRE-126
     fn credit_payments(&self, account: u32) {
         let mut ledger = self.ledger(account);
-        // Below 2^48, so the cast keeps the value. The numbers owed, which share its bytes at version 3, are no part of it.
+        // Below 2^48, so the cast keeps the value. The numbers owed, which share its bytes from version 3 on, are no part of it.
         let paid = ledger.payments_window(self.k.rules_version()) as i64;
         if paid == 0 {
             return;
@@ -286,7 +310,7 @@ impl<'a> Step<'a> {
     }
 
     /// The due tests of one closed day (§6.5): marks each account whose last statement is due on it and whose
-    /// credits since are below the minimum payment, and at version 3 charges it a late fee. Before the day's cycle
+    /// credits since are below the minimum payment, and from version 3 on charges it a late fee. Before the day's cycle
     /// closes, which copy and clear the mark and the fee.
     // @spec NC-GYM-CARD-ENGINE-TICK-022, NC-GYM-CARD-ENGINE-TICK-023, NC-GYM-CARD-RULES-STMT-045, NC-GYM-CARD-RULES-STMT-046, NC-GYM-CARD-RULES-STMT-047, NC-GYM-CARD-RULES-STMT-048, NC-GYM-CARD-RULES-STMT-049, NC-GYM-CARD-RULES-STMT-050, NC-GYM-CARD-RULES-STMT-051, NC-GYM-CARD-RULES-STMT-052
     fn test_due_day(&self, day: u32) {
@@ -400,7 +424,8 @@ fn confirm(approval: &mut ApprovalSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<Slo
 
 /// The post rule (§6.3) on what the confirm rule left. Returns whether it applied.
 // @spec NC-GYM-CARD-RULES-SETTLE-032, NC-GYM-CARD-RULES-SETTLE-033, NC-GYM-CARD-RULES-SETTLE-034, NC-GYM-CARD-RULES-SETTLE-035, NC-GYM-CARD-RULES-SETTLE-036, NC-GYM-CARD-RULES-SETTLE-037, NC-GYM-CARD-RULES-SETTLE-038, NC-GYM-CARD-RULES-SETTLE-039, NC-GYM-CARD-RULES-SETTLE-040, NC-GYM-CARD-RULES-SETTLE-041, NC-GYM-CARD-RULES-SETTLE-042, NC-GYM-CARD-RULES-SETTLE-043, NC-GYM-CARD-RULES-SETTLE-044, NC-GYM-CARD-RULES-SETTLE-045, NC-GYM-CARD-RULES-SETTLE-056
-fn post(approval: &mut ApprovalSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRef<'_>>) -> bool {
+// @spec NC-GYM-CARD-RULES-LIFE-021, NC-GYM-CARD-RULES-LIFE-022, NC-GYM-CARD-RULES-LIFE-023, NC-GYM-CARD-RULES-LIFE-024
+fn post(approval: &mut ApprovalSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRef<'_>>, rules_version: u32) -> bool {
     if approval.legs() & legs::CLEARING == 0 || approval.posted() != 0 {
         return false;
     }
@@ -419,6 +444,11 @@ fn post(approval: &mut ApprovalSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRe
             approval.set_flags(flags::NO_APPROVAL);
         }
         state::DECLINED => approval.set_flags(flags::NO_APPROVAL),
+        // The hold is released already, and the state is final.
+        state::EXPIRED if rules_version >= 4 => {
+            let over = if amount > approval.request_amount() { flags::OVER_CLEARED } else { 0 };
+            approval.set_flags(flags::AFTER_END | over);
+        }
         // No stream leaves a cleared approval that is not posted, or another value.
         _ => {}
     }
@@ -429,7 +459,7 @@ fn post(approval: &mut ApprovalSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRe
     true
 }
 
-/// Puts the late fee of the cycle on its statement and begins the next cycle without one (§6.4, version 3).
+/// Puts the late fee of the cycle on its statement and begins the next cycle without one (§6.4, from version 3 on).
 // @spec NC-GYM-CARD-RULES-STMT-057, NC-GYM-CARD-RULES-STMT-058, NC-GYM-CARD-RULES-STMT-061, NC-GYM-CARD-RULES-STMT-062
 fn move_late_fee(statement: &mut StatementSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRef<'_>>) -> u16 {
     let fee = ledger.cycle_late_fee();

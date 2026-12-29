@@ -268,6 +268,9 @@ impl Overtaken {
         for shape in SHAPES {
             let got = run_with(&r, &SimWorld::new(), &records, epochs.clone(), true, shape, None);
             assert!(got.tables == ticks, "{shape:?}: a table after a TICK differs from the one made by hand");
+            // Version 4 takes payments as version 3 does; no hold here reaches its term.
+            let fourth = run_with(&case.run().with_hold_days(3_660), &SimWorld::new(), &records, epochs.clone(), true, shape, None);
+            assert!(fourth.tables == ticks && fourth.sinks == got.sinks, "{shape:?}: version 4 differs from version 3");
             assert_eq!((got.sinks[0].len(), got.sinks[1].len()), (1, 0), "{shape:?}: one decision and no dead letter");
         }
     }

@@ -18,7 +18,7 @@ use nc_gym_card::proof::pool;
 use nc_gym_card::proof::ProofError;
 use nc_gym_card::run::{run_constants, Topology};
 use nc_gym_card::settle::Settlement;
-use nc_gym_card::wire::{record, AuthSlot, RunConstants, WorldSlot, LAYOUT_ID, PROFILE_ID};
+use nc_gym_card::wire::{record, ApprovalSlot, AuthSlot, RunConstants, RunParams, WorldSlot, LAYOUT_ID, PROFILE_ID};
 use nc_gym_card::world::Manifest;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -805,6 +805,35 @@ fn nothing_allocates() {
 #[test]
 fn no_operator_and_no_tick_of_the_handler_allocates_in_any_case_from_the_first_call_on() {
     nothing_allocates();
+}
+
+/// A month at rules version 4 in which every approval of the table is held, expires and is cleared after that, by calls of the handler.
+// @spec NC-GYM-CARD-ENGINE-TICK-013
+#[test]
+fn a_step_that_ends_holds_or_posts_a_clearing_after_the_end_allocates_nothing() {
+    let params = RunParams { accounts: 20, days: 31, approvals: 50, rules_version: 4, hold_days: 7, ..RunParams::slice(1) };
+    let k = RunConstants::new(&params).unwrap();
+    let table = StateTable::new(k.slot_count());
+    let approvals: Vec<u32> = (0..20).flat_map(|a| (0..50).map(move |n| (a, n))).map(|(a, n)| k.approval(a, n)).collect();
+    for &slot in &approvals {
+        let mut approval = ApprovalSlot(table.slot(slot));
+        approval.set_legs(1);
+        approval.set_response(1);
+        approval.set_request_amount(100);
+    }
+    let mut handler = Settlement::new(k);
+    let mut hours = (0..=31 * 24).map(|hour| k.start_ns() + hour * 3_600_000_000_000);
+    let states = |state: u8| approvals.iter().filter(|&&slot| ApprovalSlot(table.slot(slot)).state() == state).count();
+    let mut steps = |handler: &mut Settlement, count: usize| counted(|| hours.by_ref().take(count).for_each(|ts| handler.on_tick(1, ts, &table))).1;
+    assert_eq!((steps(&mut handler, 7 * 24), states(1)), (0, 1_000), "held");
+    assert_eq!((steps(&mut handler, 1), states(4)), (0, 1_000), "expired");
+    for &slot in &approvals {
+        let mut approval = ApprovalSlot(table.slot(slot));
+        approval.set_legs(3);
+        approval.set_clearing_amount(101);
+    }
+    assert_eq!((steps(&mut handler, usize::MAX), states(4)), (0, 1_000));
+    assert!(approvals.iter().all(|&slot| ApprovalSlot(table.slot(slot)).flags() == 6), "posted after the end and above the approval");
 }
 
 // @spec NC-GYM-CARD-PROOF-958, NC-GYM-CARD-PROOF-963, NC-GYM-CARD-PROOF-1043

@@ -19,7 +19,7 @@ use std::path::Path;
 
 /// A source whose next pulls a test decides.
 #[derive(Clone, Default)]
-struct Pulls(Arc<Mutex<VecDeque<Vec<WireRecord>>>>);
+pub(super) struct Pulls(Arc<Mutex<VecDeque<Vec<WireRecord>>>>);
 
 impl Source for Pulls {
     fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
@@ -36,8 +36,8 @@ impl Source for Pulls {
 }
 
 /// One table settled by a handler with a source, and its twin settled by a new `Settlement::new` at each TICK.
-struct Pair {
-    r: Run,
+pub(super) struct Pair {
+    pub(super) r: Run,
     twin: Run,
     pulls: Pulls,
     source: Noting<Pulls>,
@@ -45,7 +45,7 @@ struct Pair {
 }
 
 impl Pair {
-    fn new(r: Run) -> Pair {
+    pub(super) fn new(r: Run) -> Pair {
         let pulls = Pulls::default();
         let (source, handler) = Settlement::with_source(r.constants, pulls.clone());
         Pair { twin: r.copy(), r, pulls, source, handler }
@@ -62,7 +62,7 @@ impl Pair {
         change(&self.twin);
     }
     /// One TICK on both tables, which must stay equal. Returns the approvals the handler with the source visited.
-    fn tick(&mut self, ts: u64) -> u64 {
+    pub(super) fn tick(&mut self, ts: u64) -> u64 {
         self.handler.on_tick(1, ts, &self.r.table);
         let mut all = Settlement::new(self.twin.constants);
         all.on_tick(1, ts, &self.twin.table);
@@ -73,7 +73,7 @@ impl Pair {
     }
 }
 
-fn leg(r: &Run, a: u32, n: u32, amount: u32) -> Leg {
+pub(super) fn leg(r: &Run, a: u32, n: u32, amount: u32) -> Leg {
     Leg {
         sequence_id: 1,
         timestamp_ns: at(r.start_day, 0),
@@ -313,9 +313,9 @@ fn busy_window() -> Run {
 #[test]
 fn on_random_tables_a_handler_with_a_source_leaves_the_table_of_the_one_that_scans() {
     let mut rng = SplitMix64::new(0x1D_E70);
-    let (mut few, mut steps) = (0, 0);
+    let (mut few, mut steps, mut expiries) = (0, 0, 0);
     for case in 0..160 {
-        let r = random_table(&mut rng).at_version(1 + case % 2);
+        let r = random_table(&mut rng).at_version(1 + case % 4);
         r.set(WORLD, "last_settle_ns", 0);
         for a in 0..3 {
             let base = rng.next() % 6;
@@ -324,9 +324,14 @@ fn on_random_tables_a_handler_with_a_source_leaves_the_table_of_the_one_that_sca
             for n in 0..5 {
                 // Amounts as accepted records have them, or a table like that of SETTLE-075.
                 r.set(r.approval(a, n), "clearing_amount", if case % 10 == 9 { 0 } else { 1 + rng.next() % 99_999_999 });
+                if case % 4 == 3 {
+                    // Holds of the first days, whose terms of seven days end in some of the steps.
+                    r.set(r.approval(a, n), "settled_s", (n + 1) * 50_000);
+                }
             }
         }
         let mut p = Pair::new(r);
+        let expired = |r: &Run| (0..3).flat_map(|a| (0..5).map(move |n| (a, n))).filter(|&(a, n)| r.get(r.approval(a, n), "state") == 4).count();
         let legs: Vec<(u32, u32, bool, u32)> =
             (0..40).map(|_| ((rng.next() % 3) as u32, (rng.next() % 5) as u32, rng.next() % 2 == 0, 1 + (rng.next() % 5_000) as u32)).collect();
         let record = |r: &Run, &(a, n, clearing, amount): &(u32, u32, bool, u32)| {
@@ -365,8 +370,10 @@ fn on_random_tables_a_handler_with_a_source_leaves_the_table_of_the_one_that_sca
             steps += 1;
             ts += rng.next() % (5 * DAY_NS) + 1;
         }
+        expiries += expired(&p.r);
     }
     assert!(few > steps / 2, "{few} of {steps} steps visit less than the whole table");
+    assert!(expiries > 40, "{expiries} holds expired at version 4");
 }
 
 /// Seventy hours of three accounts with twelve approvals: legs to any approval at any time, some dead-lettered by the
@@ -480,12 +487,17 @@ pub(super) const SHAPES: [(&[usize], usize, usize); 7] =
 // @spec NC-GYM-CARD-ENGINE-SETTLE-071, NC-GYM-CARD-ENGINE-SETTLE-077, NC-GYM-CARD-ENGINE-TICK-005, NC-GYM-CARD-ENGINE-TICK-007
 #[test]
 fn over_wild_streams_every_partition_batch_and_ring_leaves_the_tables_and_sinks_of_the_scan() {
-    for version in [1, 2, 3] {
+    for version in [1, 2, 3, 4] {
+        let mut ended = 0;
         for seed in 0..6 {
-            let r = Run::new(3, JAN_1, 31, 12).at_version(version);
+            // A term of one day ends within the seventy hours.
+            let r = Run::new(3, JAN_1, 31, 12);
+            let r = if version == 4 { r.with_hold_days(1) } else { r.at_version(version) };
             let (records, epochs) = wild_stream(&r, seed);
             let want = run_with(&r, &SimWorld::new(), &records, epochs.clone(), false, SHAPES[0], None);
             assert!(want.sinks.iter().all(|s| s.len() > 5) && want.tables.len() > 60, "seed {seed}: emitted, dead-lettered and settled");
+            let state = |n: u32| read(&want.tables.last().unwrap().1[r.approval(n / 12, n % 12) as usize * 64..][..64], field_of(SlotKind::Approval, "state", 1));
+            ended += (0..36).filter(|&n| state(n) == 4).count();
             for shape in SHAPES {
                 let got = run_with(&r, &SimWorld::new(), &records, epochs.clone(), true, shape, None);
                 assert_eq!(got.tables.len(), want.tables.len());
@@ -498,6 +510,7 @@ fn over_wild_streams_every_partition_batch_and_ring_leaves_the_tables_and_sinks_
                 assert!(shape.1 == 4_096 || least < Some(&36), "version {version}, seed {seed}, {shape:?}: every step scanned");
             }
         }
+        assert!(if version == 4 { ended >= 6 } else { ended == 0 }, "{ended} holds end at version {version}");
     }
 }
 
