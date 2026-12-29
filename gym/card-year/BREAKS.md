@@ -2102,7 +2102,8 @@ that command and a line it printed; where none does, the reproduction says so.
 ## Surviving mutants
 
 None of the suite's mutants survives. The run of `card-year attack mutants` at `8bbba11`, over the mutants of both rules
-versions, ended with 52 killed, 0 survived and 0 broken. An earlier run, over the 28 mutants the list held then, killed
+versions, ended with 52 killed, 0 survived and 0 broken. Two runs of the same 52 at `e95ce4820f36`, one at `--scale release`
+and one at `--scale fast`, ended in the same way (`RESULTS.md`). An earlier run, over the 28 mutants the list held then, killed
 28 of 28. Two mutants of the settlement, M-SETTLE-ORDER and M-SETTLE-MEMORY, had to follow the settlement index, which
 changed the code they are planted in; `8bbba11` holds them in their new form.
 
