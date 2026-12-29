@@ -1,0 +1,133 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/build/nc-gym-fraud/070b4b631b50ab3d/out/nc_gym_fraud-070b4b631b50ab3d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/nc-gym-fraud/aa32ca309129428d/out/fraud_bench-aa32ca309129428d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bench.rs (target/debug/build/nc-gym-fraud/f8bf8286c96e066c/out/bench-f8bf8286c96e066c)
+
+running 11 tests
+test cells_cover_both_distributions_both_operator_impls_and_every_partition ... ok
+test a_barrier_of_zero_is_a_usage_error ... ok
+test the_raw_clock_advances_and_the_tick_is_readable ... ok
+test an_unavailable_nc_rust_lists_every_cell_with_a_one_line_markdown_safe_reason ... ok
+test a_run_whose_digests_differ_from_the_baseline_is_not_timed ... ok
+test the_phase_breakdown_lists_every_phase_and_results_md_names_the_raw_clock ... ok
+test results_md_states_the_detected_host_the_results_filesystem_and_how_the_fixture_is_cached ... ok
+test the_in_memory_cells_cover_every_chain_runtime_and_partition_with_equal_counters ... ok
+test every_nc_rust_run_matches_the_baseline_before_its_time_is_recorded ... ok
+test a_fixture_is_reused_only_when_its_meta_sidecar_matches ... ok
+test a_timed_run_waits_for_the_lock_and_records_its_load ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.44s
+
+     Running tests/upgrade.rs (target/debug/build/nc-gym-fraud/e848b45329ce82be/out/upgrade-e848b45329ce82be)
+
+running 14 tests
+test fraud_slack_counts_each_record_with_wrapping_and_passes ... ok
+test fraud_slack_declares_the_slack_bytes_no_scratch_and_assoc_commutative ... ok
+test the_slack_check_compares_fraud_bytes_with_the_baseline_and_slack_bytes_with_the_reference ... ok
+test the_leg_child_rejects_an_unknown_operator_and_a_missing_flag ... ok
+test an_unavailable_nc_rust_lists_the_upgrade_rows_unavailable_and_exits_2 ... ok
+test an_upgrade_epoch_outside_1_to_c_minus_1_is_a_usage_error_before_any_fixture ... ok
+test a_failed_stop_leg_is_kept_and_fails_the_bench ... ok
+test the_leg_child_reports_the_restore_phase_time ... ok
+test the_leg_child_restores_the_slack_chain_and_counts_from_zero ... ok
+test the_leg_child_restores_a_repartitioned_chain_and_reports_its_first_operator_call ... ok
+test the_upgrade_table_has_a_median_restore_validation_time ... ok
+test a_repartition_run_whose_export_differs_is_discarded_kept_and_fails ... ok
+test skip_matrix_upgrade_runs_the_baseline_the_stop_leg_and_the_reference_and_writes_no_results_md ... ok
+test the_upgrade_runs_last_and_writes_its_table_and_results_tsv_rows ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.89s
+
+   Doc-tests nc_gym_fraud
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

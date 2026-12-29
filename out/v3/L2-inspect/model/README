@@ -1,0 +1,10 @@
+Card-year rules, versions 1, 2 and 3, in Python 3 (standard library only).
+Written from rules-design.md and rules-specs.md at 17de83e3 alone, without sight of the engine, the oracle or any Rust.
+  cardrules/        the package: model.py (slots, acceptance, intake, settlement, statement line),
+                    records.py (128-byte codec), invariants.py (V1 to V25)
+  replay(version, params, records, account=0)  returns the account's fields after each record
+      e.g. p = Params(A=2, START_DAY=21184, DAYS=60, N=4, I=4, LATE_FEE_FIRST=3000, LATE_FEE_REPEAT=4100)
+      records come from cardrules.records: tick, checkpoint, account_open, auth_decide, payment(p, a, number, ts, amount)
+  python3 -B stated.py [docs dir]   reruns every stated value, prints the count that agrees and each that does not (11 s)
+  python3 -B edges.py               the inspector's own cases and 1,500 random streams under the invariants (2 min)
+  python3 -B engine_formula.py, proof_checks.py   phase 2: the engine's shift formula, and what the proof leaf says of version 3 (15 s, 1 min)
