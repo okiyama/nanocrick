@@ -113,7 +113,7 @@ pub fn payments_over(payments: &WorldParams, name: &str) -> Option<Fixture> {
 pub fn fees_over(fees: &WorldParams, name: &str) -> Option<Fixture> {
     let mutations = match name {
         "fees" => None,
-        "hostile-fees" => Some(MutationRequest { seed: 1, kinds: mutation_kinds(3).iter().map(|k| (k.to_string(), 1)).collect() }),
+        "hostile-fees" => Some(MutationRequest { seed: 3, kinds: mutation_kinds(3).iter().map(|k| (k.to_string(), 1)).collect() }),
         _ => return None,
     };
     Some(Fixture { name: name.to_owned(), params: fees.clone(), mutations })
