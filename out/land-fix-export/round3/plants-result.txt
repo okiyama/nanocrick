@@ -1,18 +1,1 @@
-at 07ad4788, 2026-12-29T03:04:57-05:00; proof-core and proof-check, whole
-none: ok. 233 passed; 0 failed ok. 29 passed; 0 failed | 
-I2a: FAILED. 231 passed; 2 failed ok. 29 passed; 0 failed | order::of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says pipeline::an_epochs_file_that_is_no_regular_file_is_refused_unopened_by_every_command_that_reads_it 
-I2b: FAILED. 232 passed; 1 failed ok. 29 passed; 0 failed | order::of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says 
-I4: FAILED. 232 passed; 1 failed ok. 29 passed; 0 failed | order::two_readings_are_the_same_by_their_lines_their_unfinished_end_and_their_refusal 
-I5: FAILED. 232 passed; 1 failed ok. 29 passed; 0 failed | order::two_readings_are_the_same_by_their_lines_their_unfinished_end_and_their_refusal 
-I6: FAILED. 231 passed; 2 failed ok. 29 passed; 0 failed | order::of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says pipeline::an_epochs_file_that_is_no_regular_file_is_refused_unopened_by_every_command_that_reads_it 
-asked-before-twice: FAILED. 231 passed; 2 failed ok. 29 passed; 0 failed | files::export_of_an_epoch_by_name_takes_that_image_whatever_is_recorded order::of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says 
-epochs-read-for-an-epoch: FAILED. 231 passed; 2 failed FAILED. 28 passed; 1 failed | check_judges_the_epoch_asked_for_whatever_is_recorded_and_says_which_state_it_judged order::of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says pipeline::an_epochs_file_that_is_no_regular_file_is_refused_unopened_by_every_command_that_reads_it 
-previous-first: FAILED. 232 passed; 1 failed ok. 29 passed; 0 failed | order::of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says 
-sinks-before-the-image: FAILED. 230 passed; 3 failed FAILED. 28 passed; 1 failed | check_and_report_refuse_an_image_that_nothing_shows_to_be_the_last_recorded_state directory::a_file_changed_after_the_digest_was_made_and_before_it_is_printed_costs_the_digest order::of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says pipeline::export_check_and_report_make_the_first_refusal_of_one_order 
-sinks-before-previous: FAILED. 232 passed; 1 failed ok. 29 passed; 0 failed | order::of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says 
-kept-before-previous: FAILED. 231 passed; 2 failed ok. 29 passed; 0 failed | order::a_kept_image_that_cannot_be_compared_with_is_a_failed_check_and_no_older_one_takes_its_place order::of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says 
-not-earlier-before-sinks: FAILED. 232 passed; 1 failed ok. 29 passed; 0 failed | order::of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says 
-kept-slot-count-refused: FAILED. 232 passed; 1 failed ok. 29 passed; 0 failed | order::a_kept_image_that_cannot_be_compared_with_is_a_failed_check_and_no_older_one_takes_its_place 
-older-kept-instead: FAILED. 231 passed; 2 failed ok. 29 passed; 0 failed | order::a_kept_image_that_cannot_be_compared_with_is_a_failed_check_and_no_older_one_takes_its_place order::of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says 
-report-passes-foreign: FAILED. 228 passed; 5 failed ok. 29 passed; 0 failed | order::of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says order::two_readings_are_the_same_by_their_lines_their_unfinished_end_and_their_refusal pipeline::a_report_without_a_valid_image_names_every_damaged_file_and_is_refused pipeline::export_check_and_report_make_the_first_refusal_of_one_order pipeline::report_check_and_compare_refuse_the_image_of_another_run_in_a_run_directory 
-2026-12-29T03:19:52-05:00
+at 30ce9e8f, 2026-12-29T03:56:29-05:00; proof-core and proof-check, whole
