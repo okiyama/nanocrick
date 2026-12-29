@@ -189,7 +189,7 @@ const fn option(name: &'static str, put: fn(&Path), more: fn(Form) -> &'static s
 }
 
 /// The conditions in the order of the design. Those of one step that can hold together stand in the order it gives them.
-const ORDER: [Condition; 30] = [
+const ORDER: [Condition; 34] = [
     // 1. Without an image or `epochs.tsv`.
     option("a usage error", |_| (), |_| "--no-such-option", |_| Some((64, &["--no-such-option"]))),
     option("a directory to write to", |_| (), |f| if f.exports() { "--out {}/images" } else { "" }, |f| f.exports().then_some((64, &["images"]))),
@@ -209,7 +209,7 @@ const ORDER: [Condition; 30] = [
         |f| (!f.asks()).then_some((65, &["NC-E-SAVEPOINT-INVALID", "no savepoint image is valid"])),
     ),
     state("`epochs.tsv` a directory", |d| directory(&d.join("epochs.tsv")), |f| (!f.asks()).then_some((74, &["NC-E-IO", "epochs.tsv"]))),
-    // A regular file whose first byte no process can read, whatever its user may do.
+    // A link to a regular file whose first byte no process can read, whatever its user may do.
     state("`epochs.tsv` unreadable", |d| replace(&d.join("epochs.tsv"), |p| symlink("/proc/self/mem", p).unwrap()), |f| (!f.asks()).then_some((74, &["NC-E-IO", "epochs.tsv"]))),
     state("`epochs.tsv` a device", |d| replace(&d.join("epochs.tsv"), |p| symlink("/dev/null", p).unwrap()), |f| (!f.asks()).then_some((65, &["CARD-E-FILE-KIND", "epochs.tsv"]))),
     // Of these two the line that stands first decides.
@@ -226,9 +226,12 @@ const ORDER: [Condition; 30] = [
     state("the epoch asked for nowhere", |d| std::fs::remove_file(image(d, ASKED)).unwrap(), |f| f.asks().then_some((66, &["NC-E-INPUT-MISSING", "holds epoch 5"]))),
     state("the epoch asked for unreadable", |d| directory(&image(d, ASKED)), |f| f.asks().then_some((74, &["NC-E-IO", "epoch-5.img"]))),
     state("the epoch asked for damaged", |d| flip(image(d, ASKED), 4_096 + 70), |f| f.asks().then_some((65, &["NC-E-SAVEPOINT-INVALID", "epoch-5.img"]))),
+    state("another epoch under the name asked for", |d| std::fs::write(image(d, ASKED), read(image(d, 6))).unwrap(), |f| f.asks().then_some((65, &["NC-E-SAVEPOINT-INVALID", "epoch-5.img", "found 6"]))),
     state("the epoch asked for of another run", |d| std::fs::write(image(d, ASKED), tagged(&read(image(d, ASKED)))).unwrap(), |f| (f == CheckEpoch).then_some((65, &["CARD-E-IMAGE-FOREIGN", "epoch 5", "run tag"]))),
     // 7 to 10. `check` alone, and the account of `report`.
     option("no image of `--previous`", |_| (), PREVIOUS, |f| f.checks().then_some((66, &["NC-E-INPUT-MISSING", "previous.img"]))),
+    option("an unreadable image of `--previous`", |d| std::fs::create_dir(d.join("previous.img")).unwrap(), PREVIOUS, |f| f.checks().then_some((74, &["NC-E-IO", "previous.img"]))),
+    option("a damaged image of `--previous`", |d| std::fs::write(d.join("previous.img"), b"").unwrap(), PREVIOUS, |f| f.checks().then_some((65, &["NC-E-SAVEPOINT-INVALID", "previous.img"]))),
     option("an image of `--previous` of another run", |d| std::fs::write(d.join("previous.img"), tagged(&read(image(d, 3)))).unwrap(), PREVIOUS, |f| f.checks().then_some((65, &["CARD-E-IMAGE-FOREIGN", "epoch 3", "run tag"]))),
     state("the kept image before it unreadable", |d| compared(d).iter().for_each(|p| directory(p)), |f| match f {
         Check => Some((74, &["NC-E-IO", "epoch-7.img"])),
@@ -242,6 +245,7 @@ const ORDER: [Condition; 30] = [
     }),
     state("`egress.bin` a directory", |d| directory(&d.join("egress.bin")), |f| f.checks().then_some((74, &["NC-E-IO", "egress.bin"]))),
     state("no `dlq.bin`", |d| lose(d, &["dlq.bin"]), |f| f.checks().then_some((66, &["NC-E-INPUT-MISSING", "dlq.bin"]))),
+    state("`egress.bin` unreadable", |d| replace(&d.join("egress.bin"), |p| symlink("/proc/self/mem", p).unwrap()), |f| f.checks().then_some((74, &["NC-E-IO", "egress.bin"]))),
     option("an image of `--previous` that is not earlier", |d| std::fs::copy(image(d, LAST), d.join("previous.img")).map(|_| ()).unwrap(), PREVIOUS, |f| f.checks().then_some((64, &["--previous", "epoch 8"]))),
     option("an account the stream does not have", |_| (), |f| if f == Report { "--account 4000000" } else { "" }, |f| (f == Report).then_some((64, &["--account 4000000"]))),
     // No refusal of `check` and `report`: the judgement and the report come after all of these.
@@ -253,7 +257,7 @@ const ORDER: [Condition; 30] = [
 ];
 
 /// Pairs that cannot stand together: every one of the first with every one of the second, and why.
-const APART: [(&[&str], &[&str], &str); 9] = [
+const APART: [(&[&str], &[&str], &str); 10] = [
     (&["a header of another run"], &["a tag of another run"], "one refusal, of which the design gives no order"),
     (&["an unreadable savepoint file", "a run that keeps working"], &["one epoch twice"], "both files are valid images then; the run that works is a FIFO in the place of one"),
     (
@@ -273,11 +277,16 @@ const APART: [(&[&str], &[&str], &str); 9] = [
         "two readings that end in one refusal are the same",
     ),
     (
-        &["the epoch asked for nowhere", "the epoch asked for unreadable", "the epoch asked for damaged"],
-        &["the epoch asked for unreadable", "the epoch asked for damaged", "the epoch asked for of another run"],
+        &["the epoch asked for nowhere", "the epoch asked for unreadable", "the epoch asked for damaged", "another epoch under the name asked for"],
+        &["the epoch asked for unreadable", "the epoch asked for damaged", "another epoch under the name asked for", "the epoch asked for of another run"],
         "one file",
     ),
-    (&["no image of `--previous`", "an image of `--previous` of another run"], &["an image of `--previous` of another run", "an image of `--previous` that is not earlier"], "one option"),
+    (
+        &["no image of `--previous`", "an unreadable image of `--previous`", "a damaged image of `--previous`", "an image of `--previous` of another run"],
+        &["an unreadable image of `--previous`", "a damaged image of `--previous`", "an image of `--previous` of another run", "an image of `--previous` that is not earlier"],
+        "one option",
+    ),
+    (&["`egress.bin` a directory"], &["`egress.bin` unreadable"], "one file"),
     (&["the kept image before it unreadable"], &["the kept image before it of another run"], "one file"),
 ];
 
@@ -335,7 +344,7 @@ fn of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says(
     for (at, first) in ORDER.iter().enumerate() {
         cases.extend(ORDER[at + 1..].iter().filter(|second| !are_apart(first.name, second.name)).map(|second| vec![first, second]));
     }
-    assert_eq!(cases.len(), 425, "a condition or a pair that cannot stand together was added or lost");
+    assert_eq!(cases.len(), 543, "a condition or a pair that cannot stand together was added or lost");
     let (next, wrong) = (AtomicUsize::new(0), Mutex::new(vec![]));
     base();
     lines();
