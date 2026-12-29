@@ -1106,10 +1106,10 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
     assert_eq!(ids, required);
     let report = attacked("all", None, &SOUND);
     assert!(report.passed(), "{}", report.render());
-    assert_eq!((report.cases_passed, report.cases_failed), (41 + 28 + 3 + 15, 0));
+    assert_eq!((report.cases_passed, report.cases_failed), (41 + 28 + 3 + 17, 0));
     // Every case is compared barrier by barrier.
     for (name, times) in [
-        (super::super::AGREES, 22 + 15 + 1 + 3 + 28 + 3 + 15),
+        (super::super::AGREES, 22 + 15 + 1 + 3 + 28 + 3 + 17),
         (assertion::PIPELINE, 22),
         (assertion::ORACLE, 22),
         (assertion::STOPPED, 22),
@@ -1123,10 +1123,10 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
         (assertion::FEE_STREAMS, 1),
         (assertion::CALENDAR_FEES, 1),
         (assertion::VERSIONS_2_AND_3, 2),
-        (assertion::OVERTAKEN_PIPELINE, 15),
-        (assertion::OVERTAKEN_ORACLE, 15),
+        (assertion::OVERTAKEN_PIPELINE, 17),
+        (assertion::OVERTAKEN_ORACLE, 17),
         (assertion::OVERTAKEN_STREAMS, 1),
-        (assertion::RESUMED, 15),
+        (assertion::RESUMED, 17),
         (assertion::SAVEPOINT, 1),
     ] {
         let count = report.assertions.get(name).unwrap_or_else(|| panic!("no assertion {name:?}"));
@@ -1340,7 +1340,7 @@ impl Programs for Failing {
 fn a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run() {
     let report = attacked("error", None, &Failing);
     assert!(!report.passed());
-    assert_eq!((report.cases_passed, report.cases_failed), (86, 1));
+    assert_eq!((report.cases_passed, report.cases_failed), (88, 1));
     assert!(report.failures.len() == 1 && report.failures[0].contains("case P5") && report.failures[0].contains("a disk is full"), "{:?}", report.failures);
     let count = &report.assertions[assertion::PIPELINE];
     assert_eq!((count.evaluated, count.floor), (21, 22));
@@ -1373,7 +1373,7 @@ impl Programs for Panicking {
 fn a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run() {
     let report = attacked("panic", None, &Panicking);
     assert!(!report.passed());
-    assert_eq!((report.cases_passed, report.cases_failed), (86, 1));
+    assert_eq!((report.cases_passed, report.cases_failed), (88, 1));
     let [failure] = report.failures.as_slice() else { panic!("{:?}", report.failures) };
     assert!(failure.contains("case P5") && failure.contains("panicked") && failure.contains("an offset out of range"), "{failure}");
 }

@@ -643,7 +643,7 @@ impl Example {
     }
 }
 
-/// The 15 streams of the cases of overtaken payments, in the order of the rules.
+/// The 17 streams of the cases of overtaken payments, in the order of the rules.
 pub fn overtaken_examples() -> Vec<Example> {
     // S1 and the end of the run where 7,000 were credited in January.
     let s1 = [7_000, 0, 593_000, 5_930, 0];
@@ -749,6 +749,14 @@ pub fn overtaken_examples() -> Vec<Example> {
             .owes(11, 28, 6)
             .credits(11, [4_500, 25_500, 28, 0, 0])
             .closes([4_500, 0, 25_500, 2_500, 0], [28, 6, 1, 2_500, 28_000]),
+        Example::overtaken("T13", &[(10, 12, 10, 0, 9, 1_000), (10, 12, 20, 0, 2, 2_000), (10, 12, 30, 0, 0, 4_000)])
+            .owes(11, 31, 10)
+            .credits(11, [1_000, 599_000, 31, 0, 0])
+            .closes([1_000, 3_000, 602_000, 9_020, 1], [31, 10, 1, 4_100, 606_100]),
+        Example::overtaken("T14", &[(10, 12, 10, 0, 3, 1_000), (10, 12, 20, 0, 0, 6_000)])
+            .owes(11, 3, 4)
+            .credits(11, [7_000, 593_000, 3, 0, 0])
+            .closes(s1, [3, 4, 1, 3_000, 596_000]),
     ]
 }
 

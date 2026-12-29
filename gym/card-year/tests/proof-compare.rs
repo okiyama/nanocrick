@@ -450,7 +450,7 @@ fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier() {
     std::fs::create_dir_all(&scratch).unwrap();
     let report = compare::oracle(&SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch, case: None }).unwrap();
     assert!(report.passed(), "{}", report.render());
-    assert_eq!((report.cases_passed, report.cases_failed), (48 + 2 + 28 + 3 + 15, 0));
+    assert_eq!((report.cases_passed, report.cases_failed), (48 + 2 + 28 + 3 + 17, 0));
     for name in ["short", "hostile-short", "golden", "hostile", "dense"] {
         assert!(report.notes.iter().any(|n| n.starts_with(&format!("{name}: "))), "{name}: {:?}", report.notes);
     }
@@ -652,6 +652,8 @@ edge_cases! {
     overtaken_case_t10_holds_of_the_program_a_user_runs: "T10";
     overtaken_case_t11_holds_of_the_program_a_user_runs: "T11";
     overtaken_case_t12_holds_of_the_program_a_user_runs: "T12";
+    overtaken_case_t13_holds_of_the_program_a_user_runs: "T13";
+    overtaken_case_t14_holds_of_the_program_a_user_runs: "T14";
 }
 
 // @spec NC-GYM-CARD-PROOF-603

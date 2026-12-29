@@ -799,7 +799,7 @@ pub mod assertion {
     /// PROOF-1181, the oracle.
     pub const OVERTAKEN_ORACLE: &str = "the oracle gives the values stated for the case of overtaken payments";
     /// PROOF-1180.
-    pub const OVERTAKEN_STREAMS: &str = "15 streams of overtaken payments ran through the pipeline and through the oracle";
+    pub const OVERTAKEN_STREAMS: &str = "17 streams of overtaken payments ran through the pipeline and through the oracle";
     /// PROOF-1184.
     pub const RESUMED: &str = "a run stopped among the overtaken payments goes on as the uninterrupted one";
     /// PROOF-1185.
@@ -827,7 +827,7 @@ enum EdgeCase {
 
 /// The fee streams the suite has to run, and the streams of overtaken payments.
 const FEE_STREAMS: usize = 28;
-const OVERTAKEN_STREAMS: usize = 15;
+const OVERTAKEN_STREAMS: usize = 17;
 
 /// `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` by default.
 const DEFAULT_LATE_FEES: [u32; 2] = [3_000, 4_100];

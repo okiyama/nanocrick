@@ -15,7 +15,7 @@ pub(super) const FEE_IDS: [&str; 28] = [
     "F0", "F2", "F3", "F4", "F5", "F6", "F7", "F7-without-payment", "F8", "F9", "F9-at-midnight", "F10-2027", "F10-2028", "F11", "F12", "F13", "F14",
     "F15", "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F22-without-fees", "wide-minimum", "wide-amount",
 ];
-pub(super) const OVERTAKEN_IDS: [&str; 15] = ["T1", "T2", "T3a", "T3b", "T4", "T5", "T6a", "T6b", "T7", "T8", "T9a", "T9b", "T10", "T11", "T12"];
+pub(super) const OVERTAKEN_IDS: [&str; 17] = ["T1", "T2", "T3a", "T3b", "T4", "T5", "T6a", "T6b", "T7", "T8", "T9a", "T9b", "T10", "T11", "T12", "T13", "T14"];
 
 fn all() -> Vec<WorkedCase> {
     fee_cases().into_iter().chain(overtaken_cases()).collect()
@@ -194,6 +194,8 @@ fn told(id: &str) -> Told {
             let tenth = tenth(&[(10, 5, 2_500), (20, 3, 1_000), (30, 4, 1_000)]);
             Told { bought: vec![(0, 0, new_year, 30_000)], ..tenth }
         }
+        "T13" => tenth(&[(10, 9, 1_000), (20, 2, 2_000), (30, 0, 4_000)]),
+        "T14" => tenth(&[(10, 3, 1_000), (20, 0, 6_000)]),
         _ => panic!("{id}"),
     }
 }
@@ -292,6 +294,36 @@ fn assert_stated(case: &WorkedCase, on: u64, slot: u32, field: &str, value: i64)
     assert!(!held.is_empty() && held.iter().all(|v| *v == value), "{}, epoch {epoch}, slot {slot}, {field}: the text says {value}, the case holds {held:?}", case.id);
 }
 
+/// The places whose value the second list has found in the module: example, epoch, slot, field.
+#[derive(Default)]
+struct Found(BTreeSet<(&'static str, u64, u32, &'static str)>);
+
+impl Found {
+    /// Requires the value at the barrier of a day; of a statement at every barrier from its cut on, because no later record
+    /// changes one that is cut.
+    fn hold(&mut self, case: &WorkedCase, on: u64, slot: u32, field: &'static str, value: i64) {
+        let first = u64::from(case.stream.start_day);
+        let mut days = vec![on];
+        if slot >= 5 {
+            // Both accounts of an example with two are cut in the same step, account 1 in the slots behind.
+            let of_account_0 = if case.stated.iter().any(|s| (s.slot, s.field) == (slot, "cut_day")) { slot } else { slot - 2 };
+            let cut = case.stated.iter().find(|s| (s.slot, s.field) == (of_account_0, "cut_day")).map(|s| s.value as u64);
+            let cut = cut.unwrap_or_else(|| panic!("{}, slot {slot}: no cut", case.id));
+            assert!(cut <= on, "{}, slot {slot}: not cut on {on}", case.id);
+            days = barriers(case).map(|epoch| first + epoch - 1).filter(|day| *day >= cut).collect();
+        }
+        for day in days {
+            assert_stated(case, day, slot, field, value);
+            self.0.insert((case.id, day - first + 1, slot, field));
+        }
+    }
+}
+
+/// The epochs of the barriers of a case.
+fn barriers(case: &WorkedCase) -> impl Iterator<Item = u64> + '_ {
+    case.stream.records.iter().filter(|r| r.status_flag == CHECKPOINT).map(|r| r.sequence_id)
+}
+
 /// The last barrier of a case.
 fn last_day(case: &WorkedCase) -> u64 {
     u64::from(case.stream.start_day + case.stream.days)
@@ -307,6 +339,10 @@ fn january(time: &str) -> (u64, u64) {
 // @spec NC-GYM-CARD-PROOF-1070
 #[test]
 fn the_fee_cases_hold_every_value_of_the_table_of_the_ends() {
+    the_table_of_the_ends(&mut Found::default());
+}
+
+fn the_table_of_the_ends(found: &mut Found) {
     let rows = table(RULES, "**The end of each run.**");
     assert_eq!(rows.len(), 24);
     let mut cases = BTreeSet::new();
@@ -323,10 +359,10 @@ fn the_fee_cases_hold_every_value_of_the_table_of_the_ends() {
         for id in ids {
             let case = worked(id);
             for (field, cell) in ["past_due", "cycle_late_fee", "posted_balance"].into_iter().zip(&row[1..]) {
-                assert_stated(&case, last_day(&case), ledger, field, cents(cell));
+                found.hold(&case, last_day(&case), ledger, field, cents(cell));
             }
             for field in ["cycle_purchases", "cycle_payments", "payments_window"] {
-                assert_stated(&case, last_day(&case), ledger, field, 0);
+                found.hold(&case, last_day(&case), ledger, field, 0);
             }
             cases.insert(*id);
         }
@@ -338,6 +374,10 @@ fn the_fee_cases_hold_every_value_of_the_table_of_the_ends() {
 // @spec NC-GYM-CARD-PROOF-1070
 #[test]
 fn the_fee_cases_hold_every_value_of_the_other_tables_of_the_late_fees() {
+    the_other_tables_of_the_late_fees(&mut Found::default());
+}
+
+fn the_other_tables_of_the_late_fees(found: &mut Found) {
     // The dates of the cases with other days.
     let mut rows = 0;
     for row in table(RULES, "have other days, which the table below gives") {
@@ -353,7 +393,7 @@ fn the_fee_cases_hold_every_value_of_the_other_tables_of_the_late_fees() {
         for id in ids {
             for (slot, cell) in [(5, &row[1]), (6, &row[2])] {
                 for (field, date) in ["closing_day", "cut_day", "due_day"].into_iter().zip(cell.split(" / ")) {
-                    assert_stated(&worked(id), last_day(&worked(id)), slot, field, cents(date));
+                    found.hold(&worked(id), last_day(&worked(id)), slot, field, cents(date));
                 }
             }
         }
@@ -371,7 +411,7 @@ fn the_fee_cases_hold_every_value_of_the_other_tables_of_the_late_fees() {
                 continue;
             }
             for (field, cell) in fields.into_iter().zip(&row[1..]) {
-                assert_stated(&worked(id), last_day(&worked(id)), of_statement(&row[0]), field, cents(cell));
+                found.hold(&worked(id), last_day(&worked(id)), of_statement(&row[0]), field, cents(cell));
             }
         }
     }
@@ -384,13 +424,13 @@ fn the_fee_cases_hold_every_value_of_the_other_tables_of_the_late_fees() {
             let case = worked(id);
             let end = last_day(&case);
             for (field, value) in ["new_balance", "minimum_due"].into_iter().zip(several(&row[2])) {
-                assert_stated(&case, end, 5, field, value);
+                found.hold(&case, end, 5, field, value);
             }
             for (field, value) in ["past_due", "cycle_late_fee", "posted_balance"].into_iter().zip(several(&row[3])) {
-                assert_stated(&case, day("2028-01-25"), 3, field, value);
+                found.hold(&case, day("2028-01-25"), 3, field, value);
             }
             for (field, value) in fields.into_iter().zip(several(&row[4])) {
-                assert_stated(&case, end, 6, field, value);
+                found.hold(&case, end, 6, field, value);
             }
         }
     }
@@ -401,10 +441,10 @@ fn the_fee_cases_hold_every_value_of_the_other_tables_of_the_late_fees() {
     for (row, tested) in rows.iter().zip([None, Some("2028-10-25"), Some("2028-11-25"), Some("2028-12-25")]) {
         let slot = of_statement(&row[0]);
         for (field, cell) in [("closing_day", &row[1]), ("late_fee", &row[3]), ("new_balance", &row[4]), ("minimum_due", &row[5])] {
-            assert_stated(&case, last_day(&case), slot, field, cents(cell));
+            found.hold(&case, last_day(&case), slot, field, cents(cell));
         }
         if let Some(tested) = tested {
-            assert_stated(&case, day(tested), 3, "cycle_late_fee", cents(&row[3]));
+            found.hold(&case, day(tested), 3, "cycle_late_fee", cents(&row[3]));
         }
     }
     // The wide cases.
@@ -414,24 +454,28 @@ fn the_fee_cases_hold_every_value_of_the_other_tables_of_the_late_fees() {
         let (id, account) = row[0].trim_start_matches('`').split_once("`, ").unwrap();
         let (case, account) = (worked(id), account.parse::<u32>().unwrap());
         let ([ledger, s0, s1], end) = ([3 + account, 5 + 2 * account, 6 + 2 * account], last_day(&case));
-        assert_stated(&case, end, s0, "minimum_due", cents(&row[1]));
-        assert_stated(&case, day("2028-01-25"), ledger, "cycle_late_fee", cents(&row[2]));
+        found.hold(&case, end, s0, "minimum_due", cents(&row[1]));
+        found.hold(&case, day("2028-01-25"), ledger, "cycle_late_fee", cents(&row[2]));
         let s1_values = row[3].split(", ").map(cents).collect::<Vec<_>>();
-        assert_stated(&case, end, s1, "new_balance", s1_values[0]);
-        assert_stated(&case, end, s1, "minimum_due", s1_values[1]);
-        assert_stated(&case, day("2028-02-25"), ledger, "cycle_late_fee", cents(&row[4]));
-        assert_stated(&case, end, ledger, "posted_balance", cents(&row[5]));
+        found.hold(&case, end, s1, "new_balance", s1_values[0]);
+        found.hold(&case, end, s1, "minimum_due", s1_values[1]);
+        found.hold(&case, day("2028-02-25"), ledger, "cycle_late_fee", cents(&row[4]));
+        found.hold(&case, end, ledger, "posted_balance", cents(&row[5]));
     }
 }
 
 // @spec NC-GYM-CARD-PROOF-1181
 #[test]
 fn the_cases_of_overtaken_payments_hold_every_value_of_their_three_tables() {
+    the_three_tables_of_the_overtaken_payments(&mut Found::default());
+}
+
+fn the_three_tables_of_the_overtaken_payments(found: &mut Found) {
     // Directly after each payment. A value is in an image when no record before the next barrier changes it:
     // `payments_owed` and `payment_next` of the last payment before a barrier, and `payments_window` where no TICK stands
     // between, which is so in T8 alone.
     let rows = table(RULES, "the numbers whose bits are 1");
-    assert_eq!(rows.len(), 51);
+    assert_eq!(rows.len(), 56);
     let mut payments = vec![];
     let mut id = String::new();
     for row in &rows {
@@ -448,41 +492,38 @@ fn the_cases_of_overtaken_payments_hold_every_value_of_their_three_tables() {
         let (number, amount) = (cents(&row[2]) as u16, cents(&row[3]));
         assert_eq!((day(payment.2), payment.3, payment.1, payment.4), (on, second, number, amount), "{id}: the payment itself");
         if id == "T8" && row[1].ends_with(" 00:00") {
-            assert_stated(&case, barrier, 3, "payments_window", cents(&row[5]));
+            found.hold(&case, barrier, 3, "payments_window", cents(&row[5]));
         } else if second < 86_400 {
             barrier = on + 1;
         }
         let next = payments.get(i + 1).filter(|(other, _)| other == id).map(|(_, row)| january(&row[1]).0);
         if id == "T8" || next.is_none_or(|next| next >= barrier) {
-            assert_stated(&case, barrier, 3, "payments_owed", cents(&row[6]));
-            assert_stated(&case, barrier, 3, "payment_next", cents(&row[7]));
+            found.hold(&case, barrier, 3, "payments_owed", cents(&row[6]));
+            found.hold(&case, barrier, 3, "payment_next", cents(&row[7]));
         }
     }
     let rows = table(RULES, "LEDGER slot 3 after the TICKs that credit these payments");
-    assert_eq!(rows.len(), 19);
+    assert_eq!(rows.len(), 21);
     for row in rows {
         let case = worked(&row[0]);
         let barrier = january(&row[1]).1;
         for (field, cell) in ["cycle_payments", "posted_balance", "payments_owed", "past_due", "cycle_late_fee"].into_iter().zip(&row[2..]) {
-            assert_stated(&case, barrier, 3, field, cents(cell));
+            found.hold(&case, barrier, 3, field, cents(cell));
         }
-        assert_stated(&case, barrier, 3, "payments_window", 0);
+        found.hold(&case, barrier, 3, "payments_window", 0);
     }
     let rows = table(RULES, "S1 as it is cut on 2 February, and LEDGER slot 3");
     assert_eq!(rows.iter().map(|row| row[0].as_str()).collect::<Vec<_>>(), OVERTAKEN_IDS);
     for row in rows {
         let case = worked(&row[0]);
         for (field, cell) in ["payments", "late_fee", "new_balance", "minimum_due", "flags"].into_iter().zip(&row[1..]) {
-            // At every barrier from the cut on.
-            for barrier in day("2028-02-02")..=last_day(&case) {
-                assert_stated(&case, barrier, 6, field, cents(cell));
-            }
+            found.hold(&case, day("2028-02-02"), 6, field, cents(cell));
         }
         for (field, cell) in ["payments_owed", "payment_next", "past_due", "cycle_late_fee", "posted_balance"].into_iter().zip(&row[6..]) {
-            assert_stated(&case, last_day(&case), 3, field, cents(cell));
+            found.hold(&case, last_day(&case), 3, field, cents(cell));
         }
         for field in ["payments_window", "cycle_payments"] {
-            assert_stated(&case, last_day(&case), 3, field, 0);
+            found.hold(&case, last_day(&case), 3, field, 0);
         }
     }
 }
@@ -492,6 +533,10 @@ fn the_cases_of_overtaken_payments_hold_every_value_of_their_three_tables() {
 // @spec NC-GYM-CARD-PROOF-1070
 #[test]
 fn the_fee_cases_hold_the_values_of_the_sentences() {
+    the_sentences(&mut Found::default());
+}
+
+fn the_sentences(found: &mut Found) {
     let list: &[(&str, &[(&str, u32, &str, i64)])] = &[
         ("F0", &[
             ("2028-01-02", 5, "new_balance", 600_000),
@@ -532,7 +577,11 @@ fn the_fee_cases_hold_the_values_of_the_sentences() {
             ("2028-03-25", 3, "cycle_late_fee", 4_100),
             ("2028-03-25", 3, "posted_balance", 611_200),
         ]),
+        // "The fee for S0 is that of F0", in F3 as in F2.
         ("F2", &[
+            ("2028-01-25", 3, "past_due", 1),
+            ("2028-01-25", 3, "cycle_late_fee", 3_000),
+            ("2028-01-25", 3, "posted_balance", 603_000),
             ("2028-07-25", 3, "cycle_late_fee", 4_100),
             ("2028-08-25", 3, "past_due", 1),
             ("2028-09-02", 13, "late_fee", 4_100),
@@ -541,6 +590,9 @@ fn the_fee_cases_hold_the_values_of_the_sentences() {
             ("2028-09-02", 13, "flags", 1),
         ]),
         ("F3", &[
+            ("2028-01-25", 3, "past_due", 1),
+            ("2028-01-25", 3, "cycle_late_fee", 3_000),
+            ("2028-01-25", 3, "posted_balance", 603_000),
             ("2028-08-02", 12, "payments", 10_000),
             ("2028-08-02", 12, "late_fee", 0),
             ("2028-08-02", 12, "new_balance", 543_000),
@@ -552,8 +604,8 @@ fn the_fee_cases_hold_the_values_of_the_sentences() {
             ("2028-09-02", 13, "minimum_due", 8_460),
             ("2028-09-02", 13, "flags", 1),
         ]),
-        ("F4", &[("2028-02-25", 3, "cycle_late_fee", 2_825), ("2028-02-25", 3, "posted_balance", 35_325)]),
-        ("F5", &[("2028-02-25", 3, "cycle_late_fee", 2_500), ("2028-02-25", 3, "posted_balance", 5_500)]),
+        ("F4", &[("2028-02-25", 3, "past_due", 1), ("2028-02-25", 3, "cycle_late_fee", 2_825), ("2028-02-25", 3, "posted_balance", 35_325)]),
+        ("F5", &[("2028-02-25", 3, "past_due", 1), ("2028-02-25", 3, "cycle_late_fee", 2_500), ("2028-02-25", 3, "posted_balance", 5_500)]),
         ("F7", &[("2028-01-02", 5, "payments", 10_000), ("2028-01-02", 5, "purchases", 0), ("2028-01-02", 5, "purchase_count", 0)]),
         ("F7-without-payment", &[
             ("2028-01-02", 5, "new_balance", 0),
@@ -562,6 +614,10 @@ fn the_fee_cases_hold_the_values_of_the_sentences() {
             ("2028-02-02", 6, "minimum_due", 0),
             ("2028-01-25", 3, "cycle_late_fee", 0),
             ("2028-02-02", 6, "late_fee", 0),
+            // "0 in every case" at the end.
+            ("2028-03-01", 3, "cycle_purchases", 0),
+            ("2028-03-01", 3, "cycle_payments", 0),
+            ("2028-03-01", 3, "payments_window", 0),
         ]),
         ("F9", &[("2028-01-26", 3, "past_due", 1), ("2028-01-26", 3, "cycle_late_fee", 2_500), ("2028-01-26", 3, "posted_balance", 2_500)]),
         ("F9-at-midnight", &[("2028-01-26", 3, "past_due", 1), ("2028-01-26", 3, "cycle_late_fee", 2_500), ("2028-01-26", 3, "posted_balance", 2_500)]),
@@ -584,7 +640,10 @@ fn the_fee_cases_hold_the_values_of_the_sentences() {
             ("2028-03-06", 6, "flags", 1),
         ]),
         ("F11", &[("2029-01-25", 3, "cycle_late_fee", 4_100)]),
+        // S1 "with the same bytes as in F0".
         ("F12", &[
+            ("2028-02-02", 6, "previous_balance", 600_000),
+            ("2028-02-02", 6, "payments", 0),
             ("2028-02-02", 6, "late_fee", 3_000),
             ("2028-02-02", 6, "new_balance", 603_000),
             ("2028-02-02", 6, "minimum_due", 9_030),
@@ -651,6 +710,8 @@ fn the_fee_cases_hold_the_values_of_the_sentences() {
             ("2028-01-15", 5, "due_day", 21_238),
             ("2028-02-26", 6, "cut_day", 21_240),
             ("2028-02-26", 6, "due_day", 21_267),
+            ("2028-02-26", 6, "late_fee", 0),
+            ("2028-02-26", 6, "flags", 0),
             ("2028-02-26", 3, "past_due", 0),
             ("2028-02-26", 3, "cycle_late_fee", 0),
             ("2028-02-26", 3, "posted_balance", 600_000),
@@ -669,13 +730,6 @@ fn the_fee_cases_hold_the_values_of_the_sentences() {
         ("F20", &[
             ("2028-02-02", 6, "late_fee", 3_000),
             ("2028-02-02", 6, "new_balance", 603_000),
-            ("2028-03-02", 7, "late_fee", 0),
-            ("2028-08-02", 12, "late_fee", 0),
-            ("2028-08-02", 12, "new_balance", 603_000),
-            ("2028-08-02", 12, "minimum_due", 6_030),
-            ("2028-08-02", 12, "flags", 1),
-            ("2028-01-25", 3, "past_due", 1),
-            ("2028-09-25", 3, "past_due", 1),
             ("2028-08-25", 3, "cycle_late_fee", 3_000),
             ("2028-09-02", 13, "late_fee", 3_000),
             ("2028-09-02", 13, "new_balance", 606_000),
@@ -683,7 +737,12 @@ fn the_fee_cases_hold_the_values_of_the_sentences() {
             ("2028-09-02", 13, "flags", 1),
         ]),
         ("F21", &[("2029-01-02", 8, "due_day", 21_573), ("2029-01-25", 3, "cycle_late_fee", 4_100), ("2029-01-25", 3, "posted_balance", 587_100)]),
+        // Of both statements also what their lines give.
         ("F22", &[
+            ("2028-01-02", 5, "new_balance", 600_000),
+            ("2028-01-02", 5, "minimum_due", 6_000),
+            ("2028-02-02", 6, "previous_balance", 600_000),
+            ("2028-02-02", 6, "payments", 0),
             ("2028-01-25", 3, "cycle_late_fee", 4_100),
             ("2028-02-02", 6, "late_fee", 4_100),
             ("2028-02-02", 6, "new_balance", 604_100),
@@ -693,6 +752,11 @@ fn the_fee_cases_hold_the_values_of_the_sentences() {
             ("2028-02-25", 3, "posted_balance", 607_100),
         ]),
         ("F22-without-fees", &[
+            ("2028-01-02", 5, "new_balance", 600_000),
+            ("2028-01-02", 5, "minimum_due", 6_000),
+            ("2028-02-02", 6, "previous_balance", 600_000),
+            ("2028-02-02", 6, "payments", 0),
+            ("2028-02-25", 3, "cycle_late_fee", 0),
             ("2028-01-25", 3, "cycle_late_fee", 0),
             ("2028-02-02", 6, "late_fee", 0),
             ("2028-02-02", 6, "new_balance", 600_000),
@@ -700,48 +764,117 @@ fn the_fee_cases_hold_the_values_of_the_sentences() {
             ("2028-02-02", 6, "flags", 1),
         ]),
         ("T1", &[("2028-01-02", 5, "minimum_due", 6_000), ("2028-01-02", 5, "due_day", 21_207), ("2028-02-02", 6, "cut_day", 21_216)]),
-        ("T4", &[("2028-01-11", 3, "cycle_payments", 1_000), ("2028-01-14", 3, "cycle_payments", 4_000), ("2028-01-16", 3, "cycle_payments", 6_000)]),
         ("T12", &[("2028-01-02", 5, "minimum_due", 2_500), ("2028-01-02", 5, "purchases", 30_000)]),
     ];
     for (id, values) in list {
         let case = worked(id);
         for &(on, slot, field, value) in *values {
-            assert_stated(&case, day(on), slot, field, value);
-            // What a statement shows stays to the last barrier.
-            if slot >= 5 {
-                assert_stated(&case, last_day(&case), slot, field, value);
-            }
+            found.hold(&case, day(on), slot, field, value);
+        }
+    }
+    // F20: "Every due test fails", and what S2 to S7 have.
+    let f20 = worked("F20");
+    for month in 1..=9 {
+        found.hold(&f20, day(&format!("2028-{month:02}-25")), 3, "past_due", 1);
+    }
+    for (month, slot) in (3..=8).zip(7..) {
+        for (field, value) in [("late_fee", 0), ("new_balance", 603_000), ("minimum_due", 6_030), ("flags", 1)] {
+            found.hold(&f20, day(&format!("2028-{month:02}-02")), slot, field, value);
+        }
+    }
+    // "S0 is cut on 2 January with `minimum_due` 6,000 (2,500 in T12)."
+    for id in OVERTAKEN_IDS {
+        found.hold(&worked(id), day("2028-01-02"), 5, "minimum_due", if id == "T12" { 2_500 } else { 6_000 });
+    }
+    // T4: seven steps, of which "each credits 1,000", with `payments_window` 0 after each.
+    for steps in 1..=7 {
+        let barrier = day("2028-01-10") + steps;
+        for (field, value) in [("cycle_payments", 1_000 * steps as i64), ("posted_balance", 600_000 - 1_000 * steps as i64), ("payments_window", 0)] {
+            found.hold(&worked("T4"), barrier, 3, field, value);
         }
     }
 }
 
-// The general sentences at the head of §10.3.
+// The general sentences at the head of §10.3, which hold for §10.4 and the wide cases too.
 // @spec NC-GYM-CARD-PROOF-1070, NC-GYM-CARD-PROOF-1181
 #[test]
 fn every_worked_case_holds_the_general_sentences_at_every_barrier() {
-    for case in all() {
-        let first = u64::from(case.stream.start_day);
-        let barriers: Vec<u64> = case.stream.records.iter().filter(|r| r.status_flag == CHECKPOINT).map(|r| r.sequence_id).collect();
-        let stated = |slot: u32, field: &str, epoch: u64| case.stated.iter().any(|s| (s.epoch_id, s.slot, s.field) == (epoch, slot, field));
-        // Statements of account 0, each from the barrier of its cut on.
-        let slots: BTreeSet<u32> = case.stated.iter().filter(|s| s.field == "cut_day").map(|s| s.slot).collect();
-        assert!(!slots.is_empty() && slots.iter().copied().eq(5..5 + slots.len() as u32), "{}", case.id);
-        for slot in slots {
-            let cut = case.stated.iter().find(|s| (s.slot, s.field) == (slot, "cut_day")).unwrap().value as u64 - first + 1;
-            for &epoch in barriers.iter().filter(|epoch| **epoch >= cut) {
-                for field in ["closing_day", "cut_day", "due_day", "purchases", "purchase_count"] {
-                    assert!(stated(slot, field, epoch), "{}, epoch {epoch}, slot {slot}, {field}", case.id);
+    the_general_sentences(&mut Found::default());
+}
+
+fn the_general_sentences(found: &mut Found) {
+    for case in made() {
+        let id = case.id;
+        let Told { run: (first, days, cycle_day, limit, _), bought, .. } = told(id);
+        let (year, month) = (first[..4].parse::<u32>().unwrap(), first[5..7].parse::<u32>().unwrap());
+        // The day with this number in the month so many after the first.
+        let in_month = |months: u32, number: u32| {
+            let months = month - 1 + months;
+            day(&format!("{}-{:02}-{number:02}", year + months / 12, months % 12 + 1))
+        };
+        let end = day(first) + u64::from(days);
+        let closings: Vec<u64> = (0..).map(|c| in_month(c, cycle_day.into())).take_while(|closing| *closing < end).collect();
+        for ((slot, c), closing) in (5..).zip(0..).zip(closings.iter().copied()) {
+            // F17 and F18 cut S0 and S1 in steps that come late. Their days stand in a table.
+            let tabled = matches!(id, "F17" | "F18") && c < 2;
+            let cut = if tabled { case.stated.iter().find(|s| (s.slot, s.field) == (slot, "cut_day")).unwrap().value as u64 } else { closing + 1 };
+            found.hold(case, cut, slot, "closing_day", closing as i64);
+            if !tabled {
+                let due = if cycle_day <= 5 { in_month(c, u32::from(cycle_day) + 23) } else { in_month(c + 1, u32::from(cycle_day) - 5) };
+                found.hold(case, cut, slot, "cut_day", cut as i64);
+                found.hold(case, cut, slot, "due_day", due as i64);
+            }
+            // The purchases of account 0 up to this close, behind the one before.
+            let after = if c == 0 { 0 } else { closings[c as usize - 1] + 1 };
+            let amounts: Vec<i64> = bought.iter().filter(|b| b.0 == 0 && (after..=closing).contains(&day(b.2))).map(|b| b.3).collect();
+            found.hold(case, cut, slot, "purchases", amounts.iter().sum());
+            found.hold(case, cut, slot, "purchase_count", amounts.len() as i64);
+            if c == 0 {
+                for (field, value) in [("previous_balance", 0), ("late_fee", 0), ("flags", 0), ("payments", if id == "F7" { 10_000 } else { 0 })] {
+                    found.hold(case, cut, slot, field, value);
                 }
-                let previous = Related { epoch_id: epoch, of: (slot, "previous_balance"), base: 0, sign: 1, other: (slot - 1, "new_balance") };
-                assert!(if slot == 5 { stated(slot, "previous_balance", epoch) } else { case.related.contains(&previous) }, "{}", case.id);
             }
         }
-        let limit = if case.id.starts_with("wide") { 20_000_000 } else { 1_000_000 };
-        for &epoch in barriers.iter().filter(|epoch| **epoch > 1) {
-            let open = Related { epoch_id: epoch, of: (1, "open_to_buy"), base: limit, sign: -1, other: (3, "posted_balance") };
-            assert!(case.related.contains(&open), "{}, epoch {epoch}", case.id);
+        // By way of another field: `previous_balance` of every later statement, and `open_to_buy` of every account opened
+        // from the TICK at 16:00 on the first day on.
+        let first = day(first);
+        let mut related = BTreeSet::new();
+        for epoch in barriers(case) {
+            let today = first + epoch - 1;
+            for slot in 6..5 + closings.len() as u32 {
+                if case.stated.iter().any(|s| (s.epoch_id, s.slot, s.field) == (epoch, slot, "cut_day")) {
+                    related.insert(Related { epoch_id: epoch, of: (slot, "previous_balance"), base: 0, sign: 1, other: (slot - 1, "new_balance") });
+                }
+            }
+            let accounts = bought.iter().map(|b| b.0).max().unwrap_or(0) + 1;
+            for account in (0..accounts).filter(|_| today > first) {
+                related.insert(Related { epoch_id: epoch, of: (1 + account, "open_to_buy"), base: limit, sign: -1, other: (3 + account, "posted_balance") });
+            }
         }
+        assert_eq!(case.related.iter().copied().collect::<BTreeSet<_>>(), related, "{id}");
     }
+}
+
+// What the module holds and the second list has not, could go from the module without a failure of the tests above. So the
+// two are the same, value by value; the relations are compared as sets above.
+// @spec NC-GYM-CARD-PROOF-1070, NC-GYM-CARD-PROOF-1181
+#[test]
+fn the_module_holds_the_values_of_the_second_list_and_no_other() {
+    let mut found = Found::default();
+    the_table_of_the_ends(&mut found);
+    the_other_tables_of_the_late_fees(&mut found);
+    the_three_tables_of_the_overtaken_payments(&mut found);
+    the_sentences(&mut found);
+    the_general_sentences(&mut found);
+    let held: BTreeSet<_> = made().iter().flat_map(|case| case.stated.iter().map(|s| (case.id, s.epoch_id, s.slot, s.field))).collect();
+    // Shortened to the first barrier of each.
+    let mut unlisted: BTreeMap<(&str, u32, &str), u64> = BTreeMap::new();
+    for &(id, epoch, slot, field) in held.difference(&found.0) {
+        unlisted.entry((id, slot, field)).or_insert(epoch);
+    }
+    assert_eq!(unlisted, BTreeMap::new(), "example, slot, field and first epoch of the values that no row and no sentence of the second list has");
+    assert_eq!(held, found.0);
+    println!("{} values at their barriers", held.len());
 }
 
 // ---- the check ----
@@ -933,6 +1066,7 @@ fn one_cent_more_for_a_late_account_or_for_one_that_pays_in_time_fails_the_calen
         ("on a statement of the late account", 2, 123, statement(2, 1)),
         ("in the ledger of the late account", 2, 56, ledger(2)),
         ("on a statement of the short account", 3, 100, statement(3, 2)),
+        ("on the last statement of the late account, which shows its third fee", 2, 123, statement(2, 3)),
         ("on a statement of the account on time", 0, 123, statement(0, 1)),
         ("in the ledger of the account on time", 0, 56, ledger(0)),
         ("on the first statement of the account that pays in parts", 1, 70, statement(1, 0)),
@@ -1141,6 +1275,6 @@ fn the_model_of_a_comparison_has_the_fee_amounts_of_the_manifest() {
 
 /// The examples as they stand in the module of the stated values, for the counts.
 #[test]
-fn the_module_of_the_stated_values_has_43_examples() {
-    assert_eq!((stated::fee_examples().len(), stated::overtaken_examples().len()), (28, 15));
+fn the_module_of_the_stated_values_has_45_examples() {
+    assert_eq!((stated::fee_examples().len(), stated::overtaken_examples().len()), (28, 17));
 }
