@@ -1204,10 +1204,11 @@ fn at_versions_1_and_2_the_two_amounts_change_nothing_whatever_they_hold() {
 // @spec NC-GYM-CARD-RULES-WIRE-127, NC-GYM-CARD-RULES-WIRE-128, NC-GYM-CARD-RULES-WIRE-130
 // @spec NC-GYM-CARD-RULES-WIRE-131, NC-GYM-CARD-RULES-WIRE-132, NC-GYM-CARD-RULES-WIRE-133
 // @spec NC-GYM-CARD-RULES-WIRE-134, NC-GYM-CARD-RULES-AUTH-049, NC-GYM-CARD-RULES-AUTH-050
-// @spec NC-GYM-CARD-RULES-AUTH-051, NC-GYM-CARD-RULES-AUTH-052, NC-GYM-CARD-RULES-AUTH-053
-// @spec NC-GYM-CARD-RULES-AUTH-054
+// @spec NC-GYM-CARD-RULES-AUTH-052, NC-GYM-CARD-RULES-AUTH-053, NC-GYM-CARD-RULES-AUTH-054
+// @spec NC-GYM-CARD-RULES-AUTH-055, NC-GYM-CARD-RULES-AUTH-056, NC-GYM-CARD-RULES-AUTH-057
+// @spec NC-GYM-CARD-RULES-AUTH-073
 #[test]
-fn a_payment_is_judged_and_taken_at_version_3_as_at_version_2() {
+fn a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late() {
     let good = payment(&SMALL, 1, 3, 700);
     let numbered = |number, amount| payment(&SMALL, 1, number, amount);
     let addressed = |slot: u32| with(&good, 16, &slot.to_le_bytes());
@@ -1235,12 +1236,13 @@ fn a_payment_is_judged_and_taken_at_version_3_as_at_version_2() {
         assert_eq!(touched, expected == NOTHING, "{name}");
     }
 
-    // The numbers of one window, and what is taken. Account 1 is not open.
-    for (numbers, payments_window, payment_next) in [
-        (vec![3, 4, 5], 111, 6),
-        (vec![5, 3, 4], 1, 6),
-        (vec![0, 0], 1, 1),
-        (vec![2, 1, 7], 101, 8),
+    // The numbers of one window, what is taken, and which of the five below the highest are owed: the
+    // lowest bit is the number directly below it. Account 1 is not open.
+    for (numbers, payments_window, payments_owed, payment_next) in [
+        (vec![3, 4, 5], 111, 0b11100, 6),
+        (vec![5, 3, 4], 111, 0b11100, 6),
+        (vec![0, 0], 1, 0, 1),
+        (vec![2, 1, 7], 111, 0b01111, 8),
     ] {
         let mut model = model(&SMALL, 3, FEES);
         for (number, amount) in numbers.iter().zip([1, 10, 100]) {
@@ -1249,8 +1251,10 @@ fn a_payment_is_judged_and_taken_at_version_3_as_at_version_2() {
         let mut expected = LedgerSlot {
             payment_next,
             ..LedgerSlot::default()
-        };
-        assert_eq!(slot(&model.slots(), 5), expected.bytes(), "{numbers:?}");
+        }
+        .bytes();
+        expected[32..38].copy_from_slice(&six_bytes(payments_window, payments_owed));
+        assert_eq!(slot(&model.slots(), 5), expected, "{numbers:?}");
     }
 }
 
@@ -1375,6 +1379,14 @@ fn fees_in(world: &World, table: &[u8]) -> u64 {
         .sum()
 }
 
+/// The condition of WIRE-145 and WIRE-146 on a payment: its number is not above `payment_next` of the
+/// slot it goes to, as `model` holds it before the record. True for every other record.
+fn leaves_no_number_out(model: &Model, record: &Record) -> bool {
+    let slot_id = u32::from_le_bytes([record[16], record[17], record[18], record[19]]);
+    let number = u16::from_le_bytes([record[68], record[69]]);
+    record[20] != 5 || number <= u16_at(&slot(&model.slots(), slot_id), 38)
+}
+
 // @spec NC-GYM-CARD-RULES-WIRE-146, NC-GYM-CARD-RULES-SETTLE-091
 #[test]
 fn with_both_amounts_0_version_3_gives_the_bytes_of_version_2_on_pseudo_random_years() {
@@ -1386,6 +1398,7 @@ fn with_both_amounts_0_version_3_gives_the_bytes_of_version_2_on_pseudo_random_y
         let mut charging = model(&world, 3, FEES);
         let mut fees = 0;
         random_year(&world, seed as u64, false, |record| {
+            assert!(leaves_no_number_out(&two, record));
             assert_eq!(two.push(record), free.push(record));
             charging.push(record);
             if record[22] == TICK {
@@ -1423,6 +1436,7 @@ fn while_every_minimum_is_met_version_3_gives_the_bytes_of_version_2_on_pseudo_r
             } else {
                 vec![]
             };
+            assert!(leaves_no_number_out(&two, record));
             assert_eq!(two.push(record), three.push(record));
             if record[20] != 5 {
                 unpaid.push(record);
