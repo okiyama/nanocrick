@@ -213,8 +213,8 @@ pub const PAYMENT_SETTINGS: [&str; 7] = [
     "payment_edge_permille",
 ];
 
-/// The rules version with what belongs to it. Version 2 always carries its payment settings, and no other
-/// version can (§11; WORLD-303).
+/// The rules version with what belongs to it. Versions 2 and 3 always carry their payment settings and version 3 its
+/// late fee amounts, and no other version can (§11; WORLD-303).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Rules {
     /// Version 1.

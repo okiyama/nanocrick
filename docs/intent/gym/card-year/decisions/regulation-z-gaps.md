@@ -10,7 +10,7 @@ The card year takes its statement dates and the crediting of payments from Regul
 
 If a gap is left without a word, a reader takes the card year for more than it is. If one is repaired without need, an outcome changes, and the few free bytes of a slot are gone before interest arrives.
 
-Rules versions 1 and 2 exist. The late fee is to come with rules version 3, which is not built. Gaps 3, 5 and 6 concern that fee, and gap 1 is to be repaired together with it. They are decided here because the design of version 3 depends on them.
+Rules versions 1 and 2 are built. Version 3, which adds the late fee, is specified in `../rules/rules-design.md` and not built. Gaps 3, 5 and 6 concern that fee, and gap 1 is to be repaired together with it. The rules of version 3 do not hold the repairs of gaps 1 and 3 yet.
 
 All clauses are those of the eCFR issue of 2026-12-22, with the official comments of Supplement I (`../card-year-design.md` §8).
 
@@ -18,10 +18,10 @@ All clauses are those of the eCFR issue of 2026-12-22, with the official comment
 |---|---|---|---|
 | 1 | 1026.10(a), a payment is credited as of its receipt; 1026.5(b)(2)(ii)(A)(2), a minimum payment received within 21 days of the statement is not late | hostile streams only | an overtaken payment is lost for good |
 | 2 | 1026.11(a)(2), (3), refund of a credit balance | the named set `year` | a credit is carried without limit |
-| 3 | 1026.7(b)(11)(i)(B), the statement names the possible late fee | nothing until a late fee exists | none |
+| 3 | 1026.7(b)(11)(i)(B), the statement names the possible late fee | every version 3 statement | none |
 | 4 | 1026.10(b)(2)(ii), earliest cut-off | every run with payments | kept or not, depending on the place where payments are received |
-| 5 | 1026.10(c), reversal of a charge caused by late crediting | nothing until a late fee exists, then hostile streams only | none |
-| 6 | 1026.52(b)(1)(ii), amounts of a late fee | nothing until a late fee exists | none |
+| 5 | 1026.10(c), reversal of a charge caused by late crediting | hostile streams of version 3 only | none |
+| 6 | 1026.52(b)(1)(ii), amounts of a late fee | every version 3 run by default | none |
 | 7 | 1026.7(b)(2), (3), (9), (12), contents of a statement | every statement, at version 1 as well | parts are missing |
 
 ## Decision Elements
@@ -67,7 +67,7 @@ A credit balance is carried until purchases use it up. The ordinary set `year` r
 
 1026.7(b)(11)(i)(B) asks each statement for the amount of any late fee that may be imposed. Where the amount can vary, the range will do, or the highest fee with an indication that it could be lower.
 
-Versions 1 and 2 have no late fee, so there is nothing to name. In version 3 the two amounts are to be run parameters, which no slot holds.
+Versions 1 and 2 have no late fee, so there is nothing to name. In version 3 the two amounts are run parameters, which no slot holds.
 
 - **A. Leave it out.** A gap that a reader of a statement notices at once.
 - **B. A line of the statement's text form**, such as "late fee up to $41.00", with the higher of the two parameters. No slot byte and no digest depends on it.

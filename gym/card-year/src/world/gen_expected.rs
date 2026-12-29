@@ -367,7 +367,7 @@ pub fn events(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool) -> (Vec<Want>
     (all, clearings)
 }
 
-/// As [`events`], for a world of either version whose model gives `bill(account, closing day)` for each
+/// As [`events`], for a world of version 1 or 2 whose model gives `bill(account, closing day)` for each
 /// closing day. The second value counts the clearings and the payments beyond the range.
 pub fn events_with(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool, bill: &dyn Fn(u32, u32) -> Bill) -> (Vec<Want>, [u64; 2]) {
     let start_ns = u64::from(p.start_date) * DAY_MS * MS_NS;

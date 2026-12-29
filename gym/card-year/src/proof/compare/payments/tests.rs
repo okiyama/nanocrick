@@ -699,7 +699,7 @@ fn from_26_january_on_p1_and_p2_differ_in_the_mark_alone() {
     assert!(difference_but_for(&constants, &a, &b, 26, &but[..2]).is_some(), "and the mark is on the statement");
 }
 
-// ---- both rules versions ----
+// ---- rules versions 1 and 2 ----
 
 /// A model that damages what another answers: outcomes by position, and one byte of every table.
 struct Damaged {

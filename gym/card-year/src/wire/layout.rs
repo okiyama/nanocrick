@@ -531,7 +531,7 @@ view! {
     reserved { 6..64 }
 }
 
-/// `reserved_is_zero` on the payload views, whose layouts are the same at both rules versions. A slot view has none:
+/// `reserved_is_zero` on the payload views, whose layouts are the same at every rules version. A slot view has none:
 /// see [`reserved`].
 macro_rules! payload_reserved_is_zero {
     ($($view:ident: $reserved:ident),* $(,)?) => {$(

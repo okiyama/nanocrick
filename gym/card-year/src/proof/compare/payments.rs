@@ -728,7 +728,7 @@ enum EdgeCase {
     Payment(PaymentCase),
     Rejected(RejectedCase),
     Calendar,
-    /// The records of `golden` or of P0 at both rules versions.
+    /// The records of `golden` or of P0 at the rules versions 1 and 2.
     Versions(&'static str),
     /// P1 against P2.
     Sides,

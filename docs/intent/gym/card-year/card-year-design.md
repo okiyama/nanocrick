@@ -100,7 +100,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2 or 3 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -205,7 +205,7 @@ SHA-256 of the XML served by the eCFR, for the issue of 2026-12-22 unless the ro
 | Supplement I | `77948e53bd3a024f2290a1b852e3f8c249f29e0ca4d742f8835970f8ce7e0038` |
 | Supplement I, as of 2024-05-01 | `9d37404c2d261d51080bdfcac0efeafb166fa30d6f2646b8bb2e86bbdc839162` |
 
-The text of 1026.52(b) in this issue still carries the amendments of a 2024 rule that a federal court vacated on 15 April 2025 (§8.1): its late-fee amounts and its exemption of smaller issuers. That rule had been stayed before its effective date. None of the sources in §8.1 says which amounts have been in force since the vacatur. `decisions/regulation-z-gaps.md` decides the default amounts of the late fee, which comes with area 6.
+The text of 1026.52(b) in this issue still carries the amendments of a 2024 rule that a federal court vacated on 15 April 2025 (§8.1): its late-fee amounts and its exemption of smaller issuers. That rule had been stayed before its effective date. None of the sources in §8.1 says which amounts have been in force since the vacatur. `decisions/regulation-z-gaps.md` decides the default amounts of the late fee, which is rules version 3 and the first part of area 6, and `rules/rules-design.md` §13 sets out what is printed, what is established and what is not.
 
 ## 9. Tensions with the Project's Tenets and Goals
 

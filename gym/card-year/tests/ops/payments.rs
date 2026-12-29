@@ -617,7 +617,7 @@ fn no_data_record_at_version_2_changes_what_only_a_tick_may_change() {
     }
 }
 
-// ---- both versions, all three operators ----
+// ---- versions 1 and 2, all three operators ----
 
 // @spec NC-GYM-CARD-ENGINE-OPS-044
 #[test]
