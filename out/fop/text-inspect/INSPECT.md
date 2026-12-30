@@ -194,4 +194,10 @@ Version 9 (`2c7aedc8`) has only lines of its own rules leaf so far and collides 
 
 ## Not verified
 
-@@NOTVERIFIED@@
+- I did not read the unchanged requirement lines of the engine, world and proof leaves in full; I searched them for version bounds and for the bytes and names that version 10 touches.
+- I did not open FIPS 180-4, the EMV documents or the message specification that lists the entry-mode values.
+- My model covers the rules. The generator (`world-design.md` §15), its manifest and the mutation kinds I checked by reading and by the author's program alone; I wrote no generator of my own. The digest of `presented` is therefore confirmed by nobody but the author.
+- The author ran the misreadings over 200 streams each and the comparison over 1,000. I ran 60 and 250.
+- Whether the renumbering holds depends on versions 7, 8 and 9 not adding lines before they land. Version 9 was still being written.
+- Nothing about speed, since no program exists.
+- `git merge-tree` was run once in the canonical clone to find the conflicts. It wrote unreferenced objects there and changed no branch and no file; everything after that was done in a clone in scratch.

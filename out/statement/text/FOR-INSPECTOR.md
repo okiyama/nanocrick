@@ -14,7 +14,7 @@ Read in this order: `rules/statement-design.md`; `rules/statement-examples.md` (
 
 | Case | Stays with the cardholder |
 |---|---|
-| J1: 100,000 paid two days late, corrected ten days after the due day | 733 cents, the interest of the running cycle; the issuer can name it only once it is billed, and one record per statement is taken |
+| J1: 100,000 paid two days late, corrected ten days after the due day | 733 cents, the interest of the running cycle; it is billed after the correction. The issuer may return it with a correction for the *next* statement (J40), which no rule makes it do |
 | J4: the same, corrected a cycle later | 0, but the money is back a month later |
 | J5: corrected after a second fee | 1,078, of which 110 more than without the mistake (J6 has 968 in the same months) |
 | J39: corrected after the next due day, grace lost because the wrong fee was not paid | 888; 0 if corrected before that day (J38) |
@@ -77,7 +77,7 @@ No `.rs`, `.toml`, `README.md` or `BREAKS.md` differs from the base. The inspect
 
 ## Changed against the source, and why
 
-- The draft had questions and two cases of its own numbering; the examples are J1 to J68, 58 of them streams. J62 to J68 were added because a planted misreading passed all the others.
+- The draft had questions and two cases of its own numbering; the examples are J1 to J68, 58 of them streams (letter J, since F names the late-fee cases of version 3 in the rules and the proof). J62 to J68 were added because a planted misreading passed all the others.
 - The place holds the estimates, the interest that was asked for, `counted`, and three days. The draft left the layout open.
 - `counted` is what the due test found. Without it a second judgement would have to guess which payments were in time.
 - The decision page has no questions and no draft marks. Engine, world and proof text is new.

@@ -59,3 +59,10 @@ At 24%: 23 months 44,145 to 45,729; 24 from 45,730; 29 to 54,610; 30 from 54,611
 - A "saving" against the 36-month payment is negative at rate 0 (102,501: -27). It is shown as 0.
 - The draft holds that notice (ii) "cannot arise". It can, when `MAX_AMOUNT` cuts the minimum: from 1.06 x 10^9 cents at 100%, 3.3 x 10^9 at 24%, 10^10 at 0%.
 - An exact rule for lost grace exists (`exact.py` in the scratch directory; figures on FOR-INSPECTOR.md).
+
+## Later the same day
+
+- J10 got two stops of the process, J68 is new (a statement cut late, interest back on 2 March: on the page of S3), the printed time of model B is asked in J52 and J55, and streams were added whose 36-month payment is a cent from the minimum. These four closed the last misreadings that no example or no stream showed.
+- J68 by hand before the model: S2 as in J8, 52,436 / 2,960, 28 months, 68,668 in total; S3 50,000 x 31 = 1,550,000, 1,019, 51,019 / 2,500, 27 months, 66,222.
+- `statement_check.py world` first reported 51 accounts that end otherwise. The fault was in the check: corrections that the range ends before were counted in the wrong one of the two runs. With them left out, 243 accounts, 0 differences.
+- The examples were called F at first. F names the late-fee cases of version 3, in the rules and in the suites, so they are J now.

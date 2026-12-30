@@ -7,3 +7,21 @@
 - The code of the engine's part (RUN-210 to 227) was written before its tests, against the order of the workflow. Before the code the
   tests could only fail to compile (`apply_version` did not exist). The plants stand in for a red run.
 - Decisions: see `FOR-INSPECTOR.md`.
+- **`hold1`, 16:11:46 on.** One lock hold in three rounds. First round, tests red:
+  - 21 of `change` and 13 of `proof-core`: the test world had `hold_days = 3`, and the generator refuses less than 5. Two more used
+    end dates before the first day of the set `fees`. Mistakes of the tests.
+  - `a_limit_does_not_let_the_epoch_before_it_be_repeated` (oracle): the test expected the outcome of a dropped record for an
+    accepted CHECKPOINT. Mistake of the test.
+  - `mutants::every_fragment_…`: a real effect. `Settlement::constants()` stood inside the text that the mutant M-SETTLE-MEMORY
+    replaces. It has an `impl` block of its own now; the list of mutants is unchanged.
+  Second round: 3 red (one plan with a byte count made up by hand; one count of late clearings on a stream that has none; the
+  mutant again, whose fragment runs to the end of the block). Third round: all green.
+- `e2e.log`, `readme.log`: end to end over the full sets, release binary, first round (`b1b9a122`). After it only the place of
+  `Settlement::constants()` changed in the program.
+- `versions-1-to-4-{base,head}.log`: 500 lines `same`, equal (sha256 `64dc682e…` of those lines on both sides).
+- Cost of the look at the manifest before the lock, a finished `year` (98 MB) run again, load about 50: 4.5 to 5.1 s without a
+  partition, 4.0 to 4.1 s with one. No cost to be seen above the noise.
+- Violations by `check`: `fees` 542 (476 V3, 48 V2, 18 V4), `expiry` 80 (48 V3, 24 V2, 6 V18, 2 V4), `limits` 286 (253 V3, 24 V2,
+  7 V4, 2 V18). `world/INSPECT.md` gives 288 for a version 4 run of another stream.
+- The base leg was queued for the worktree. While it waited I pointed `leg0.sh` at a clone of the same commit `e667a48b`, so that
+  the commits could go to the worktree.
