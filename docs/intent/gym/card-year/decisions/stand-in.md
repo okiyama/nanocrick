@@ -81,7 +81,7 @@ It is more than a second decision rule, because two parties then hold different 
 - *The reason of a decline.* One code covers the three limits and an overtaken number.
 - *An overtaken request.* Of two late requests whose order is reversed, the network declines the lower number, since it has room for one number and not for a list.
 - *A bound on the gap.* An approval whose advice is lost and whose clearing never comes stays undecided to the end of the run.
-- *A change of version during a year.* A year runs under version 6 from its first record. The network's number would be 0 in a table that version 5 left while the issuer's is not, so a change would need a conversion, or a weaker invariant.
+- *A change of version under one manifest.* The network's number is 0 in a table that version 5 left while the issuer's is not, so the change shows in the bytes and needs a rule. A year with two manifests has both (`year-change.md`).
 
 **What would reopen the selection**
 
