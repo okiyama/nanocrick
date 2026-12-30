@@ -42,6 +42,7 @@ Each is caught by an example and by the vectors, so nothing is unprotected. Chan
 
 - `WIRE-084`, `WIRE-085`, `WIRE-115` and the *Words* of `rules-specs.md` list the kinds of record without `REVERSAL`.
 - The list in world design §7.1 of properties that pass over an unknown kind lacks W21 and W22; `WORLD-515` has them.
+- World design §15.4 says for W22 "with the reversal's payload"; `WORLD-520` compares payload bytes 0 to 15 only. Read by the design, mutation kind 67 (a reversal with a payload byte set) breaks W22 as well as W3; read by the line, W3 alone, as the table of §15.5 has it. The line should win: write "with the first 16 bytes of the reversal's payload".
 - Missing commas make three sentences hard to read: world design "the set `expiry` a version 4 world the set `limits`" and "at 4 on to `uncleared_permille` at 5", and rules design §6.3 "in version 4 `mid-year-rule-design.md` §6 in version 5".
 - Example P5 says that six days lie between its two parts. It is five days and 18 hours.
 
@@ -60,6 +61,7 @@ Each is caught by an example and by the vectors, so nothing is unprotected. Chan
 | 600 streams with no reversal and only single final clearings, at versions 5 and 7 | 90,768 records, 16,754 barriers: equal but for `parts` and bit 3 of `legs` |
 | The 11 planted images of proof §17.4 under my invariants | each row violates the invariant it names |
 | The generated set `parts` through my model | 8,210 records, 71 barriers, no violation, no dead letter, no flagged approval, the same floors |
+| Each of the mutation kinds 54 to 68 on 8 targets of `parts`, my model against the author's first | equal tables at every barrier in all 120 streams; the four kinds of repeats leave every table as it was; 59, 60, 64, 67 and 68 give one dead letter each, reason 11. (This run was stopped by its own time limit after kind 59 and continued from kind 60) |
 
 The generator aims 23 kinds of story at the places named in my task: the last window of the term, parts over two cycles, 32 parts, a number used twice, two final parts, a part before its request, reversals before, after, beyond, repeated and exchanged, the request limit, late fees.
 

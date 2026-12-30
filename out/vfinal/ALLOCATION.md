@@ -141,3 +141,7 @@ Changed: the area keeps LEDGER `32..40` for itself from its own version on (a co
 VB and HR-B are chargebacks' alone. Statement completeness takes VM and HR-M (its page first said VB by the coordinator's mistake; corrected before any line was committed). Accounts opened during the year VO and HR-O; account changes VG and HR-G; payments completed VY and HR-Y; card numbers VN and HR-N. Stand-in completed continues VS and HR-S. The year-change landing takes no series.
 
 Acquirers: the draft's report asks for APPROVAL `44..46` and `46`; what is given is `40..42` and the mark at `42`. Who may write byte `42` (which operator's mask covers it) is for the acquirers text to show from the code, before any line relies on it.
+
+## LEDGER `30..32` after the split of account changes (30 December, 16:45)
+
+LEDGER `30..32` belongs to **accounts opened during the year** alone (the opening day; a stored 0 means "not yet found", and an account opened before the year holds 1, as that text has it). **Account changes** (credit limit and request limit by numbered records) takes record kind 21, one slot kind and one run setting, and no byte of LEDGER; the earlier line that gave it `30..32` was written before the draft was split in two.

@@ -39,3 +39,6 @@ T=3 say run --kill-seed 3 --dir limits
 T=3 say run --kill-seed 4 --world limits --rules-version 5 --dir killed
 } > "$L/e2e.log" 2>&1
 rm -rf "$W"
+W=$2.readme; mkdir -p "$W"; cd "$W" || exit 1
+{ "$B" run --world limits --dir demo-limits; echo; "$B" generate --world limits --dir demo-change; echo; "$B" run --dir demo-change --apply-rules 4 --stop-at-epoch 200; echo; "$B" run --dir demo-change; } > "$L/readme.log" 2>&1
+rm -rf "$W"

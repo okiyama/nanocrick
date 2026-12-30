@@ -1,0 +1,182 @@
+batch 1 2026-12-30T15:25:37-05:00 suspends 16
+e1e45c60 card-year: BREAKS.md: B-105 and B-106, two holes in tests that were taken for closed
+== reproduce exit 0 52 s load 42.81
+test result: ok. 118 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 52.36s
+== clean-evidence exit 0 41 s load 41.84
+test result: ok. 118 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 41.36s
+== clean-sim269 exit 0 1 s load 41.84
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.24s
+== clean-check exit 0 0 s load 41.84
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.67s
+== clean-matrix exit 0 76 s load 43.03
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 97 filtered out; finished in 75.26s
+== clean-lib exit 0 29 s load 44.08
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 826 filtered out; finished in 29.64s
+== 412-kills exit 101 8 s load 44.15
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 8.37s
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 8.37s
+thread 'tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast' (2053067) panicked at gym/card-year/tests/proof-evidence/tiers.rs:210:5:
+assertion `left == right` failed: no test that runs requires these suites to pass, at Scale::Fast
+  left: ["kills"]
+== 412-barriers exit 101 8 s load 43.89
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 7.63s
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 7.63s
+thread 'tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast' (2053241) panicked at gym/card-year/tests/proof-evidence/tiers.rs:210:5:
+assertion `left == right` failed: no test that runs requires these suites to pass, at Scale::Fast
+  left: ["barriers"]
+== 412-sim exit 101 7 s load 43.66
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 7.36s
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 7.36s
+thread 'tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast' (2053467) panicked at gym/card-year/tests/proof-evidence/tiers.rs:210:5:
+assertion `left == right` failed: no test that runs requires these suites to pass, at Scale::Fast
+  left: ["sim"]
+== 412-power exit 101 7 s load 43.25
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 7.26s
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 7.26s
+thread 'tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast' (2053545) panicked at gym/card-year/tests/proof-evidence/tiers.rs:210:5:
+assertion `left == right` failed: no test that runs requires these suites to pass, at Scale::Fast
+  left: ["power"]
+== 412-errors exit 101 8 s load 42.99
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 8.35s
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 8.35s
+thread 'tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast' (2053598) panicked at gym/card-year/tests/proof-evidence/tiers.rs:210:5:
+assertion `left == right` failed: no test that runs requires these suites to pass, at Scale::Fast
+  left: ["errors"]
+== 412-matrix exit 101 8 s load 42.97
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 8.41s
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 8.41s
+thread 'tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast' (2053675) panicked at gym/card-year/tests/proof-evidence/tiers.rs:210:5:
+assertion `left == right` failed: no test that runs requires these suites to pass, at Scale::Fast
+  left: ["matrix"]
+== 412-invariants exit 101 8 s load 42.97
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 7.27s
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 7.27s
+thread 'tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast' (2053755) panicked at gym/card-year/tests/proof-evidence/tiers.rs:210:5:
+assertion `left == right` failed: no test that runs requires these suites to pass, at Scale::Fast
+  left: ["invariants"]
+== 412-oracle exit 101 7 s load 42.44
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 7.32s
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 7.32s
+thread 'tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast' (2053800) panicked at gym/card-year/tests/proof-evidence/tiers.rs:210:5:
+assertion `left == right` failed: no test that runs requires these suites to pass, at Scale::Fast
+  left: ["oracle"]
+== 412-determinism exit 101 8 s load 42.09
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 7.46s
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 7.46s
+thread 'tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast' (2053925) panicked at gym/card-year/tests/proof-evidence/tiers.rs:210:5:
+assertion `left == right` failed: no test that runs requires these suites to pass, at Scale::Fast
+  left: ["determinism"]
+== 412-engine exit 101 8 s load 41.62
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 8.20s
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 8.20s
+thread 'tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast' (2054007) panicked at gym/card-year/tests/proof-evidence/tiers.rs:210:5:
+assertion `left == right` failed: no test that runs requires these suites to pass, at Scale::Fast
+  left: ["engine"]
+== 412-determinism-whole-program exit 101 27 s load 42.21
+test result: FAILED. 117 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 26.96s
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... FAILED
+test result: FAILED. 117 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 26.96s
+thread 'tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast' (2055169) panicked at gym/card-year/tests/proof-evidence/tiers.rs:210:5:
+assertion `left == right` failed: no test that runs requires these suites to pass, at Scale::Fast
+  left: ["determinism"]
+== E6 exit 101 0 s load 42.21
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.04s
+test the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way ... FAILED
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.04s
+thread 'the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way' (2057734) panicked at gym/card-year/tests/proof-sim.rs:190:13:
+assertion `left == right` failed: errors.rs
+  left: ["builder", "nanocrick: as", "nanocrick: Line"]
+== E6-elsewhere exit 0 0 s load 42.21
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.21s
+== A8b exit 101 1 s load 42.21
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.45s
+test overtaken::a_number_is_taken_once_and_within_five_of_the_highest ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.45s
+thread 'overtaken::a_number_is_taken_once_and_within_five_of_the_highest' (2057766) panicked at gym/card-year/tests/proof-check/overtaken.rs:57:9:
+assertion `left == right` failed: [18, 0]
+  left: [true, true]
+== A8c exit 101 0 s load 42.21
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.52s
+test overtaken::a_number_is_taken_once_and_within_five_of_the_highest ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.52s
+thread 'overtaken::a_number_is_taken_once_and_within_five_of_the_highest' (2057782) panicked at gym/card-year/tests/proof-check/overtaken.rs:57:9:
+assertion `left == right` failed: [258, 0]
+  left: [true, true]
+== A8d exit 101 1 s load 42.21
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.57s
+test overtaken::a_number_is_taken_once_and_within_five_of_the_highest ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.57s
+thread 'overtaken::a_number_is_taken_once_and_within_five_of_the_highest' (2057803) panicked at gym/card-year/tests/proof-check/overtaken.rs:57:9:
+assertion `left == right` failed: [32770, 0]
+  left: [true, true]
+== B9 exit 101 28 s load 40.23
+test result: FAILED. 25 passed; 1 failed; 0 ignored; 0 measured; 826 filtered out; finished in 28.22s
+test proof::kills::tests::a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails ... FAILED
+test result: FAILED. 25 passed; 1 failed; 0 ignored; 0 measured; 826 filtered out; finished in 28.22s
+thread 'proof::kills::tests::a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails' (2057827) panicked at gym/card-year/src/proof/kills/tests.rs:473:9:
+assertion `left == right` failed: f0-fee-high
+  left: ([(1, 0)], true)
+== C4 exit 101 58 s load 37.61
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 97 filtered out; finished in 58.08s
+test fees::a_cell_and_a_process_over_fees_and_the_two_runs_of_each_added_stream_pass_at_the_scale_release ... FAILED
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 97 filtered out; finished in 58.08s
+thread 'fees::a_cell_and_a_process_over_fees_and_the_two_runs_of_each_added_stream_pass_at_the_scale_release' (2058634) panicked at gym/card-year/tests/proof-matrix.rs:921:13:
+/tmp/claude-1000/s/932045526554/scratchpad/v3fix.QvRK/p/target/tmp/proof-matrix-release-runs-agree-fees/runs-fees-1: ingress.bin is not that of fees
+== C4golden exit 101 40 s load 36.53
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 97 filtered out; finished in 39.50s
+test fees::a_cell_and_a_process_over_fees_and_the_two_runs_of_each_added_stream_pass_at_the_scale_release ... FAILED
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 97 filtered out; finished in 39.50s
+thread 'fees::a_cell_and_a_process_over_fees_and_the_two_runs_of_each_added_stream_pass_at_the_scale_release' (2060104) panicked at gym/card-year/tests/proof-matrix.rs:921:13:
+/tmp/claude-1000/s/932045526554/scratchpad/v3fix.QvRK/p/target/tmp/proof-matrix-release-runs-agree-golden/runs-golden-1: ingress.bin is not that of golden
+== C4payments exit 101 75 s load 36.26
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 97 filtered out; finished in 74.55s
+test determinism_passes_at_the_fast_scale ... FAILED
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 97 filtered out; finished in 74.55s
+thread 'determinism_passes_at_the_fast_scale' (2061034) panicked at gym/card-year/tests/proof-matrix.rs:921:13:
+/tmp/claude-1000/s/932045526554/scratchpad/v3fix.QvRK/p/target/tmp/proof-matrix-determinism/runs-payments-1: ingress.bin is not that of payments
+== C4staged exit 101 74 s load 40.06
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 97 filtered out; finished in 73.84s
+test determinism_passes_at_the_fast_scale ... FAILED
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 97 filtered out; finished in 73.84s
+thread 'determinism_passes_at_the_fast_scale' (2062144) panicked at gym/card-year/tests/proof-matrix.rs:921:13:
+/tmp/claude-1000/s/932045526554/scratchpad/v3fix.QvRK/p/target/tmp/proof-matrix-determinism/staged-runs-hostile-short-1: ingress.bin is not that of hostile-short
+plants done 2026-12-30T15:35:20-05:00 suspends 16
+after the leg 2026-12-30T16:11:45-05:00 suspends 16
+ gym/card-year/src/proof/suite.rs | 6 ++++++
+ 1 file changed, 6 insertions(+)
+== E6-elsewhere-2 exit 101 0 s load 45.48
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.38s
+test the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.38s
+thread 'the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way' (2260003) panicked at gym/card-year/tests/proof-sim.rs:216:5:
+assertion `left == right` failed
+  left: ["run/assemble.rs", "proof/suite.rs"]
+ gym/card-year/src/proof/power/model.rs | 5 +++++
+ 1 file changed, 5 insertions(+)
+== E6-power exit 101 0 s load 45.48
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.04s
+test the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.04s
+thread 'the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way' (2260017) panicked at gym/card-year/tests/proof-sim.rs:190:13:
+assertion `left == right` failed: power/model.rs
+  left: ["builder", "nanocrick: as", "nanocrick: Line"]
+ gym/card-year/src/proof/sim/cases.rs | 5 +++++
+ 1 file changed, 5 insertions(+)
+== E6-sim exit 101 0 s load 45.48
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.01s
+test the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.01s
+thread 'the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way' (2260031) panicked at gym/card-year/tests/proof-sim.rs:190:13:
+assertion `left == right` failed: sim/cases.rs
+  left: ["builder", "nanocrick: as", "nanocrick: Line"]
+extra plants done 2026-12-30T16:11:46-05:00 suspends 16

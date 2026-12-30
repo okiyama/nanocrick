@@ -1,0 +1,4 @@
+start 2026-12-30T15:35:20-05:00 head e1e45c60 dirty 0 suspends 16 load 40.06
+leg exit 0 2108 s
+settle release exit 0 75 s
+end 2026-12-30T16:11:44-05:00 head e1e45c60 suspends 16 load 45.48

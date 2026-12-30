@@ -1,0 +1,47 @@
+RECORD with another answer                           1780
+advice                                               4633
+advice before its request                            816
+advice for a timely request                          458
+bare stream at 10: authorization legs dead-lettered  25335
+barriers                                             19899
+broken advice                                        298
+burst                                                2405
+far behind                                           1038
+forged legs                                          8216
+gap                                                  621
+kind 6 broken                                        668
+late legs                                            6899
+late opening                                         44
+near or beyond the log                               390
+overtaken                                            927
+records                                              121844
+refused legs                                         5542
+refused, in time, beyond the log                     91
+refused, late                                        3167
+refused, late, behind the window                     1183
+refused, late, beyond the log                        178
+refused, late, overtaken                             1431
+refused, not open, in time                           219
+refused, not open, late                              239
+refused, over the request limit                      962
+refused, wrong route                                 336
+repeat after an answer                               1119
+repeat may differ in answer                          682
+repeated advice                                      696
+repeated leg                                         997
+response 0                                           11333
+response 1                                           1344
+response 15                                          2544
+response 2                                           580
+response 3                                           365
+response 4                                           346
+response 5                                           172
+response 6                                           1127
+response 7                                           1228
+response 8                                           2451
+second limit                                         612
+spoiled legs                                         753
+streams                                              500
+the genuine request after a forged one               455
+timely legs                                          6720
+0 faults

@@ -1,0 +1,241 @@
+# Rules version 18, accounts opened during the year: for the inspector
+
+Branch `cc/openings-text`, base `cc/v7-text` at `8836746e`, head `752a3bb9`, not pushed. Worktree `/home/julian/Projects/nanocrick-openings-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/openings/`. Source: `decisions/account-openings.md` on `cc/sk-account-changes` at `d54a2d63`.
+
+Read in this order: `rules/account-openings-design.md`, `rules/account-openings-examples.md` (F1 and F2, C3, C4, C8, C14 and C15, R1 to R6, X2 and X3), `rules/account-openings-specs.md`, `decisions/account-openings.md`; then engine §12, world §16, proof §18.
+
+## Where the text differs from my prompt, the rulings page or the draft
+
+1. **What a stored 0 means.** My prompt says "opened before the year". In the text 0 means "no settlement step has found the account open yet", and an account that opened before the year holds 1. If 0 meant "before the year", the step could not tell such an account from one that opened a minute earlier (design §3). The draft has it this way too.
+2. **A change into the version in mid-year is refused.** The table has the right size, but an earlier table holds 0 for accounts that have been open for months. The first step would call its own day their opening day, and a statement that is owed would be lost (X2 against X3; design §9).
+3. **The old fault costs more than a wrong statement.** The draft says of its case O3 that the wrong statement is never tested. With other days it is: in F1 the account pays a late fee of 2,500 on a statement for the day before it opened. F3 cuts two such statements at once. F5 sets the count of a request limit back, so a request is approved that the limit forbids.
+4. **When versions 7 and 18 agree** is stated exactly (`OPEN-015`). The draft's condition (all accounts open before the first TICK, no TICK missing) is sufficient but not necessary.
+5. **Two departures from Regulation Z that the draft does not name.** Where TICKs are missing around an opening, a cycle that ends with a balance can go without its statement (1026.5(b)(2)(i)), and the time from the real opening to the first statement can pass a quarter of a year (1026.2(a)(4)). Design §13.2.
+6. **The generator does not promise an opening on each hard day** in every world, as the draft does. A setting sends a share of the late openings to hard days, and the set `openings` has a floor that requires each of them (world §16.1). A promise would make one account's opening depend on the others.
+7. **Due days.** The draft gives 23 to 26 days from the closing day to the due day. The text gives 22 to 25 from the cut; it is the same count, and the regulation counts from the sending of the statement.
+
+## What was run
+
+All commands were run in `gym/card-year/third-model/openings/`, with Python 3 and the standard library only.
+
+| Command | Result |
+|---|---|
+| `openings_check.py examples` | Both models equal all 37 examples, 1,576 values each. The examples were written by hand first; the first run found no mismatch, and no value was changed after it |
+| `openings_check.py fault` | The records of F1 under each version: two cycles closed at versions 1 to 7, the first for 10 January, the day before the opening; a minimum of 2,500 from version 2, a late fee of 2,500 from version 3. One cycle at version 18, for 10 February, no fee |
+| `openings_check.py compare 300 1000` | 375 streams (345 of them at version 18), 116,661 records, 21,831 barriers, 8,262 restarts: 0 differences, 0 violations. 663 accounts found, 60 of them on their own cycle day, 152 by a step that closes two days or more; 137 openings where version 7 cuts a statement that version 18 does not. The premise of `OPEN-015` holds in 232 streams, which agree with version 7, and fails in 113, which do not |
+| `openings_check.py pairs` | 10,276 pairs of opening day and cycle day on both models, 0 wrong |
+| `openings_check.py misreadings 48` | 37 of 37 shown by a stream and by an example, on 60 streams. Four pass every invariant; design §11 names them |
+| `openings_check.py raised` | 1,356 numbers of the examples raised by one, 0 not noticed |
+| `openings_check.py planted` | 8 planted images: the invariant of the row and no other reports each |
+| `openings_check.py write`, `vectors` | 160 vectors, 80,716 records; both models equal each |
+| `openings_prose.py` | Equations, day numbers, tables and counts in sentences right; 328 numbers raised by one, 0 not noticed |
+| `openings_world.py` | The world `openings`: 9,237 records, 38 of 48 accounts opened after the first TICK; every floor situation occurs, the rarest twice. `parts` at version 18 gives the 8,210 records of version 7 |
+| `w.attacks(...)` of `openings_world.py` | Kind 69 on all 38 targets, kinds 70 to 72 on 12 targets each, spread over 34, 34 and 30: as world §16.5 says |
+
+Unchanged checks of the versions below: `approval-life/check.py examples` (34 of 34), `mid-year-rule/limit_check.py examples` (49 of 49), `approval-parts/parts_check.py examples` (47 of 47) and `parts_prose.py` (right, 268 raised, 0 not noticed).
+
+Line checks by script (`lines_check.py`, `sections_check.py` beside this page): 135 new lines, all `[ ]`, one "shall" each, each cited by a design document; no id twice, none lost, no marker changed; 166 section references resolve. 130 lines of the base are reworded, 69 of them `[x]`; they are listed at the end.
+
+**A weak place in my streams, closed.** In the first run of the misreadings "an ignored TICK finds accounts" showed on no stream, and "a request declined before the opening is decided again" on one. The streams now put an ignored TICK behind some openings and one request on both sides of some. The numbers above are from after that change, except those of `raised`, `pairs`, `fault` and `planted`, which read no stream.
+
+## Claims to check
+
+1. **A step never closes a cycle of an account that it finds** (`OPEN-013`), because every day it closes is the opening day or an earlier one. The test `d > D` is needed only for the steps after it (C3).
+2. **Equality of versions 7 and 18** (`OPEN-015`), and that the two differ whenever the premise fails. The second half was seen in the streams and is not a requirement line.
+3. **The first cycle**: 1 to 31 days, first due day 22 to 25 days after the cut with a TICK at every midnight; the counts over 10,276 pairs in design §5.3.
+4. **VO2 is exact**: it fixes how many statements an account has and their closing days. Design §8 says that no invariant of version 7 rejects a table from which a close and all later ones are missing. I planted that at `R = 7`: 36 of 48 streams ended with another table, and none of 2,843 barriers had a violation.
+5. **Intake is that of version 7 to the byte** (`OPEN-004`, `OPS-090`). A request from before the opening stays declined, a clearing and a payment are booked.
+6. **What no check can see** (design §11): with TICKs missing, that a statement was left out for a day on which the account existed.
+7. **The epochs of `R5-aimed`**, survivors 11, 11, 12, 42: read from the CHECKPOINTs of the example.
+
+## Needs of versions that are not under this text (design §12)
+
+- **Interest**: its text on `cc/v8-text` (`interest-design.md` §6.2, the bullet on an account opened in a window whose step closes several days, and example E49) has to become "an account is open on a closed day `d` when `d >= D`". The first cycle has 2 to 32 such days.
+- **Credit balance**: six statements are not six months. With a first cycle of one day the sixth statement of an account opened on 9 January is cut for 10 June. An issuer may refund earlier (comment 11(a)-1), so counting statements stays on the safe side. No statement can predate the opening.
+- **Second rate**: an offer for an account that is not open has its outcome in that draft; a window that begins with the next cycle can begin on the day after the opening.
+- **Stand-in**: the network's counters for an account it has not seen start at 0; neither the opening nor the finding step touches them.
+- **Statement completeness**: the disclosures of 1026.6 are a stated omission (design §13.2).
+
+## Numbers taken
+
+`RULES-OPEN` 001 to 025; `ENGINE-OPS` 090, 091; `ENGINE-TICK` 044 to 049; `ENGINE-SETTLE` 095, 096; `ENGINE-RUN` 236 to 238; `WORLD` 549 to 601; `PROOF` 1374 to 1417. LEDGER bytes 30 and 31; VO1 to VO5; HR-O1 to HR-O7; world property W23, draw concern 16, mutation kinds 69 to 72; engine §12, world §16, proof §18. No record kind, slot kind, response code, flag, run parameter or stream rank. The ids outside `RULES-OPEN` are the next free on this base and collide with every other text written on it; `ALLOCATION.md` says who moves.
+
+**One entry of `ALLOCATION.md` to look at.** It gives LEDGER `30..32` under "An account that changes during the year", together with record kind 21 and a slot kind. My prompt and the rulings page give the two bytes to openings. The text takes the bytes and neither of the other two.
+
+## Forks taken, for Julian
+
+Each is written for a specialist who does not know the project. A *settlement step* is the hourly job that posts purchases; at midnight it also cuts statements. The *cycle day* is the day of the month on which an account's statement is cut.
+
+1. **From which day does a new account count as open?** Taken: the day on which the hourly job after its opening finds it, whatever date the message carries. With the job running every hour the two are the same day. They differ only when the job has not run for a day or more. *Case:* opened 31 December, cycle day 3, buys for $100 on 2 January, the job is down until 5 January. As taken, the first statement is that of 3 February, $25 due on 26 February. By the date of the message it is that of 3 January, $25 due on 26 January, and a late fee of $25 on the 27th if nobody pays. *Rests on:* payments get their day of receipt in the same way, and a date on a message can be wrong without anybody noticing. *To reverse:* moderate. The date needs two bytes on the slot that the opening reaches, and the only two left there are held for something else. **This is the fork a specialist should see first**, because the reading taken skips a statement that the regulation wants.
+2. **Can the first statement be cut on the day of the opening?** Taken: no. *Case:* opened 10 January at 14:00 with cycle day 10, buys for $100. As taken: statement of 10 February after 31 days, $25 due on 5 March. Otherwise: statement of 10 January for ten hours, $25 due on 5 February. *Rests on:* the regulation leaves the length of the first cycle open. *To reverse:* cheap, one comparison.
+3. **Is there a least length of the first cycle?** Taken: no; one day is enough. *Case:* opened 9 January with cycle day 10, buys for $100: statement on the 10th, $25 due on 5 February, 25 days after it was cut. With a least length of seven days the first statement would be that of 10 February. *Rests on:* no source names a length. *To reverse:* cheap. A specialist may say that real issuers avoid such statements.
+4. **Does a short first cycle lower the first minimum payment or the first late fee?** Taken: no. The due day is as far away as after any statement. *To reverse:* cheap, but a second formula.
+5. **A purchase that was requested before the account opened stays declined**, and a charge or a payment that arrives before the opening is booked and shown on the first statement. The alternative for the second is to refuse such messages; then a claim could be lost because two messages changed places. *To reverse:* cheap.
+6. **Earlier versions keep the fault.** A year run under versions 1 to 7 still gives a statement for a day before the opening when steps are missing. Only streams made for the purpose show it: the generator opens all accounts before the year there. *Rests on:* recorded results never change.
+7. **No change into this version during a running year.** To allow it, the change would have to read the messages before it again. *To reverse:* a design of its own.
+8. **What is left out**: the check of the ability to pay (1026.51(a)), the disclosures at the opening (1026.6), an account that is closed or opened again. *To reverse:* each is an addition.
+9. **Test world**: one account in ten opens during the year, evenly spread, and one in ten of these on or beside a hard day. Invented defaults, not market figures. *To reverse:* a setting.
+
+## Shared-file changes to revisit at the merges
+
+- **Version lists** "1, 2, 3, 4, 5, 7 and 18" and their tails in engine, world and proof (specs and designs), in `rules-design.md` §1, §2.1, HR-18, HR-24 and in `WIRE-124`, `WIRE-013`: every version between belongs in them. The refusal of 6 and of 8 to 17 (`RUN-231`, X1, engine §12, world §16, proof §18) shrinks with each.
+- **"7 or 18"** in world and engine lines (`WORLD-503`, `-504`, `-507`, `-508`, `-510` to `-520`, `-524`, `-526`, `-527`, `-548`, `-470` to `-472`; `RUN-228`, `-229`, `-234`, `-235`): "7 or higher" once the gap is closed. `RUN-234` calls code 7 and `LIFE-051` every other code unknown, which other areas change.
+- **"7 or higher" taken from "is 7"**: `LIFE-051`, `-056`, `-070`, `TICK-040`. Versions 8 to 17 take record kinds, bits of `legs` and bytes that these three `LIFE` lines call unused.
+- **"17 or lower"**, the number in one place each: `STMT-005`, `STMT-008`, `TICK-047`, `WORLD-028`, `-029`, `-120`, `-151`, `-202`, `PROOF-1377`, `-1407`, `-1408`, `OPEN-024`.
+- `WIRE-104` and `INV-013`: bytes 28 and 29 stay reserved here and are given to stand-in completed.
+- `LIMIT-042`, `LIFE-096`: one exception more each.
+- `TICK-041` ("7 or lower", byte 51 of APPROVAL) is unchanged. At version 18 on this base `TICK-046` covers it.
+- `WORLD-285` (the payment before the first closing day) no longer names 18; `-585` has the form for 18. `WORLD-287` said "none for any other value but 5", which was already untrue at 7; it now names 5, 7 and 18.
+- `rules-design.md` §12: the free bytes of LEDGER are 15, and interest's `u32` can no longer stand at `28..32`.
+- `card-year-design.md`: the row on openings in §5, the paragraph on area 3 in §6, hashes of 1026.6 and 1026.51 in §8.2, one decision.
+- World §10: the row "Full year" no longer promises openings.
+
+## For the builders
+
+Rust tests that read a file this branch changes: `tests/proof-errors.rs:164` (the table under "The suite must be able to fail" of `proof-design.md`) and `tests/proof-core/versions.rs:606` (the lines of `world-specs.md` with "scale `release`"). By script both read the same as at the base. **No Rust test was run.**
+
+Places that will need changing: `src/wire/consts.rs:6` (`RULES_VERSIONS` is a range and becomes a list); `src/run/inputs.rs:49` to `:72` (prints the range); the layout tables behind `fields`, `field`, `reserved` and `byte_name` with `tests/wire.rs`; the cycle close in `src/settle/` with `tests/settle.rs`; `src/world/` (`Rules`, the writer and reader of the manifest, `check`, `mutate`) with `tests/world-params.rs`, `world-gen.rs`, `world-check.rs` and `world-mutate.rs`, which count mutation kinds and compare their "Breaks"; the oracle's record of rules versions; `tests/proof-core/versions.rs`; `mutants.txt`.
+
+## Not verified
+
+- No Rust was built or run, neither the pipeline, the oracle nor the suites. Everything said of them is text.
+- `NC-GYM-CARD-WORLD-597` to `-599` speak of the Rust oracle. I saw the same results on my first model.
+- The world `openings` was generated by my Python generator, not by the draws of `world::generate`. The counts in the floor lines have to be seen again on the Rust stream.
+- `R5-aimed` and every other kill plan: the survivors come from the CHECKPOINTs of the example, counted by script. No process was killed.
+- The merges with versions 6 and 8 to 17 were not tried.
+- The regulation was read as text from eCFR (issue of 2026-12-22). That no network manual speaks of the day an account counts as open rests on a search of the text, and a search can miss.
+
+## The changed lines of versions 1 to 7, before and after
+
+Text left of the arrow is the base's, with a word of context. A line without a changed meaning keeps its marker.
+
+- ENGINE-RUN-144 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7, `Options::apply_version`" -> "7 or 18, `Options::apply_version`"
+- ENGINE-RUN-145 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, then" -> "7 and 18, then"
+- ENGINE-RUN-146 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, then" -> "7 and 18, then"
+- ENGINE-RUN-148 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, then" -> "7 and 18, then"
+- ENGINE-RUN-036 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, then" -> "7 and 18, then"
+- ENGINE-TICK-040 [ ]: "`R` is 7, `Settlement`" -> "`R` is 7 or higher, `Settlement`"
+- ENGINE-RUN-228 [ ]: "`R` 7 and" -> "`R` 7 or 18 and"
+- ENGINE-RUN-229 [ ]: "`R` 7 and" -> "`R` 7 or 18 and"
+- ENGINE-RUN-231 [ ]: "version is 6, then" -> "version is 6 or lies in `8 ..= 17`, then"
+- ENGINE-RUN-234 [ ]: "at rules version 7" -> "at rules versions 7"; "version 7 and" -> "versions 7 and 18 and"; "at every version from 1 to 7." -> "at every version."
+- ENGINE-RUN-235 [ ]: "at rules version 7" -> "at rules versions 7"; "version 7 for" -> "versions 7 and 18 for"; "ranges, and for" -> "ranges, and at rules version 7 for"
+- PROOF-575 [ ]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7." -> "7 or 18."
+- PROOF-577 [ ]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, then" -> "7 and 18, then"
+- PROOF-646 [ ]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7 and" -> "7 or 18 and"
+- PROOF-666 [ ]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, also" -> "7 and 18, also"
+- PROOF-597 [ ]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, then" -> "7 and 18, then"
+- PROOF-1319 [ ]: "version than 7, whatever" -> "version than 7 and 18, whatever"
+- PROOF-1321 [ ]: "If `--rules-version 7`" -> "If `--rules-version` with"; "If `--rules-version 7` is" -> "If `--rules-version` with 7 or 18 is"
+- PROOF-1351 [ ]: "is given `R =" -> "is given `R` 7"; "given `R = 7`" -> "given `R` 7 or"; "`R = 7` and" -> "`R` 7 or 18 and"
+- RULES-LIFE-051 [ ]: "`R` is 7, if" -> "`R` is 7 or higher, if"
+- RULES-LIFE-056 [ ]: "`R` is 7, the" -> "`R` is 7 or higher, the"
+- RULES-LIFE-070 [ ]: "`R` is 7, when" -> "`R` is 7 or higher, when"
+- RULES-LIFE-096 [ ]: "the account, finds" -> "the account, sets no `LEDGER.opening_day` (`u16` at byte 30) of it (`OPEN-005`, where `R` is 18 or higher), finds"
+- RULES-LIMIT-042 [ ]: "`R = 4` and bytes" -> "`R = 4`, bytes"; "of AUTH slots," -> "of AUTH slots and, where `R` is 18 or higher, bytes 30 to 31 of LEDGER slots,"; "SETTLE, STMT, LIFE or" -> "SETTLE, STMT, LIFE, LIMIT or"; "LIFE or LIMIT line" -> "LIMIT or OPEN line"
+- RULES-WIRE-124 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, then" -> "7 and 18, then"
+- RULES-WIRE-013 [ ]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7), in" -> "7 or 18), in"
+- RULES-WIRE-104 [x]: "28 to 31, `LEDGER.payments_window`" -> "28 to 31 (where the run parameter `R` is 18 or higher, 30 to 31 are `LEDGER.opening_day`, `OPEN-002`), `LEDGER.payments_window`"
+- RULES-STMT-005 [x]: "When the" -> "Where the run parameter `R` is 17 or lower, when the"
+- RULES-STMT-008 [x]: "When an" -> "Where the run parameter `R` is 17 or lower, when an"
+- RULES-INV-013 [ ]: "every LEDGER slot; 56" -> "every LEDGER slot, its bytes 30 to 31 excepted where the run parameter `R` is 18 or higher; 56"
+- WORLD-243 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, then" -> "7 and 18, then"
+- WORLD-244 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, an" -> "7 and 18, an"
+- WORLD-303 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7, and" -> "7 or 18, and"; "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7, and" -> "7 or 18, and"; "is 4, 5 or" -> "is 4, 5, 7 or"; "5 or 7, and" -> "7 or 18, and"
+- WORLD-305 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, then" -> "7 and 18, then"
+- WORLD-344 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, an" -> "7 and 18, an"
+- WORLD-345 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7 parameters" -> "7 or 18 parameters"
+- WORLD-346 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7 parameters" -> "7 or 18 parameters"
+- WORLD-374 [x]: "than 4, 5 and" -> "than 4, 5, 7 and"; "5 and 7, an" -> "7 and 18, an"
+- WORLD-375 [x]: "version 4, 5 or" -> "version 4, 5, 7 or"; "5 or 7 parameters" -> "7 or 18 parameters"
+- WORLD-376 [x]: "version 4, 5 or" -> "version 4, 5, 7 or"; "5 or 7 parameters" -> "7 or 18 parameters"
+- WORLD-377 [x]: "version 4, 5 or" -> "version 4, 5, 7 or"; "5 or 7 parameters" -> "7 or 18 parameters"
+- WORLD-409 [ ]: "version than 5 and" -> "version than 5, 7 and"; "5 and 7, an" -> "7 and 18, an"
+- WORLD-410 [ ]: "rules version 5 or" -> "rules version 5, 7 or"; "5 or 7 have" -> "7 or 18 have"
+- WORLD-411 [ ]: "rules version 5 or" -> "rules version 5, 7 or"; "5 or 7 have" -> "7 or 18 have"
+- WORLD-412 [ ]: "rules version 5 or" -> "rules version 5, 7 or"; "5 or 7 whose" -> "7 or 18 whose"
+- WORLD-202 [x]: "When only" -> "Where the rules version is 17 or lower, when only"
+- WORLD-245 [x]: "rules version, payment" -> "rules version, both 17 or lower, payment"
+- WORLD-028 [x]: "`world::generate`" -> "Where the rules version is 17 or lower, `world::generate`"
+- WORLD-029 [x]: "`world::generate`" -> "Where the rules version is 17 or lower, `world::generate`"
+- WORLD-085 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7), or" -> "7 or 18), or"
+- WORLD-088 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7, and" -> "7 or 18, and"
+- WORLD-091 [x]: "2 to 5 and" -> "2 to 5, 7 and"; "5 and 7 with" -> "7 and 18 with"
+- WORLD-273 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7, the" -> "7 or 18, the"
+- WORLD-276 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7, the" -> "7 or 18, the"
+- WORLD-278 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7 has" -> "7 and 18 has"
+- WORLD-279 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7 lacks" -> "7 or 18 lacks"
+- WORLD-358 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7, the" -> "7 or 18, the"
+- WORLD-359 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7 has" -> "7 and 18 has"
+- WORLD-360 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7 lacks" -> "7 or 18 lacks"
+- WORLD-361 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7 manifest" -> "7 or 18 manifest"
+- WORLD-381 [x]: "is 4, 5 or" -> "is 4, 5, 7 or"; "5 or 7, the" -> "7 or 18, the"
+- WORLD-382 [x]: "is 4, 5 or" -> "is 4, 5, 7 or"; "5 or 7, the" -> "7 or 18, the"
+- WORLD-383 [x]: "of 4, 5 and" -> "of 4, 5, 7 and"; "5 and 7 has" -> "7 and 18 has"
+- WORLD-384 [x]: "is 4, 5 or" -> "is 4, 5, 7 or"; "5 or 7 lacks" -> "7 or 18 lacks"
+- WORLD-385 [x]: "version 4, 5 or" -> "version 4, 5, 7 or"; "5 or 7 manifest" -> "7 or 18 manifest"
+- WORLD-423 [ ]: "version is 5 or" -> "version is 5, 7 or"; "5 or 7, the" -> "7 or 18, the"
+- WORLD-424 [ ]: "version is 5 or" -> "version is 5, 7 or"; "5 or 7, the" -> "7 or 18, the"
+- WORLD-425 [ ]: "`rules_version` is neither 5" -> "`rules_version` is none of"; "is neither 5 nor" -> "is none of 5,"; "neither 5 nor 7" -> "none of 5, 7"; "nor 7 has" -> "5, 7 and 18 has"
+- WORLD-426 [ ]: "`rules_version` is 5 or" -> "`rules_version` is 5, 7 or"; "5 or 7 lacks" -> "7 or 18 lacks"
+- WORLD-427 [ ]: "rules version 5 or" -> "rules version 5, 7 or"; "5 or 7 has" -> "7 or 18 has"
+- WORLD-429 [ ]: "version is 5 or" -> "version is 5, 7 or"; "5 or 7, and" -> "7 or 18, and"
+- WORLD-280 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7 and" -> "7 and 18 and"
+- WORLD-313 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7." -> "7 and 18."
+- WORLD-325 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7, then" -> "7 or 18, then"
+- WORLD-109 [x]: "version is 5 or" -> "version is 5, 7 or"; "5 or 7, and," -> "7 or 18, and,"; "it is 7, that" -> "it is 7 or 18, and, in place of W8, W23 where it is 18, that"
+- WORLD-113 [x]: "version is neither 5" -> "version is none of"; "is neither 5 nor" -> "is none of 5,"; "neither 5 nor 7," -> "none of 5, 7"; "5 nor 7, if" -> "of 5, 7 and 18, if"
+- WORLD-120 [x]: "If the" -> "Where the manifest's rules version is 17 or lower, if the"
+- WORLD-121 [x]: "version is neither 5" -> "version is none of"; "is neither 5 nor" -> "is none of 5,"; "neither 5 nor 7," -> "none of 5, 7"; "5 nor 7, if" -> "of 5, 7 and 18, if"
+- WORLD-127 [x]: "version is not 7," -> "version is neither 7"; "is not 7, if" -> "is neither 7 nor 18, if"
+- WORLD-128 [x]: "version is neither 5" -> "version is none of"; "is neither 5 nor" -> "is none of 5,"; "neither 5 nor 7," -> "none of 5, 7"; "5 nor 7, if," -> "of 5, 7 and 18, if,"
+- WORLD-223 [x]: "version is neither 5" -> "version is none of"; "is neither 5 nor" -> "is none of 5,"; "neither 5 nor 7," -> "none of 5, 7"; "5 nor 7, `world::check`" -> "of 5, 7 and 18, `world::check`"
+- WORLD-225 [x]: "version is neither 5" -> "version is none of"; "is neither 5 nor" -> "is none of 5,"; "neither 5 nor 7," -> "none of 5, 7"; "5 nor 7, when" -> "of 5, 7 and 18, when"
+- WORLD-281 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7 is" -> "7 or 18 is"
+- WORLD-282 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7, the" -> "7 or 18, the"
+- WORLD-283 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7, the" -> "7 or 18, the"
+- WORLD-284 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7, a" -> "7 or 18, a"
+- WORLD-286 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, `world::check`" -> "7 and 18, `world::check`"
+- WORLD-388 [x]: "version 4, 5 or" -> "version 4, 5, 7 or"; "5 or 7, a" -> "7 or 18, a"
+- WORLD-389 [x]: "of 4, 5 and" -> "of 4, 5, 7 and"; "5 and 7, where" -> "7 and 18, where"
+- WORLD-437 [ ]: "version is 5 or" -> "version is 5, 7 or"; "5 or 7, if" -> "7 or 18, if"
+- WORLD-438 [ ]: "version is 5 or" -> "version is 5, 7 or"; "5 or 7, if" -> "7 or 18, if"
+- WORLD-439 [ ]: "version is neither 5" -> "version is none of"; "is neither 5 nor" -> "is none of 5,"; "neither 5 nor 7," -> "none of 5, 7"; "5 nor 7, `world::check`" -> "of 5, 7 and 18, `world::check`"
+- WORLD-312 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, `world::check`" -> "7 and 18, `world::check`"
+- WORLD-132 [x]: "3, 4, 5 and" -> "3, 4, 5, 7 and"; "5 and 7, or" -> "7 and 18, or"
+- WORLD-150 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7, `payments`" -> "7 or 18, `payments`"
+- WORLD-151 [x]: "When `world::mutate`" -> "Where the base stream's rules version is 17 or lower, when `world::mutate`"
+- WORLD-287 [x]: "but 5, in" -> "but 5, 7 and 18, in"
+- WORLD-289 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7, `world::mutate`" -> "7 or 18, `world::mutate`"
+- WORLD-445 [ ]: "rules version 5 or" -> "rules version 5, 7 or"; "5 or 7, `world::mutate`" -> "7 or 18, `world::mutate`"
+- WORLD-364 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7 base" -> "7 or 18 base"
+- WORLD-394 [x]: "version 4, 5 or" -> "version 4, 5, 7 or"; "5 or 7 base" -> "7 or 18 base"
+- WORLD-447 [ ]: "rules version 5 or" -> "rules version 5, 7 or"; "5 or 7 base" -> "7 or 18 base"
+- WORLD-164 [x]: "9 at version 7)" -> "9 at versions 7"; "at version 7) and" -> "at versions 7 and 18) and"
+- WORLD-191 [x]: "version is neither 5" -> "version is none of"; "is neither 5 nor" -> "is none of 5,"; "neither 5 nor 7" -> "none of 5, 7"; "nor 7 and" -> "5, 7 and 18 and"
+- WORLD-194 [x]: "3, 4, 5 or" -> "3, 4, 5, 7 or"; "5 or 7, `payments`" -> "7 or 18, `payments`"
+- WORLD-469 [ ]: "version than 7, an" -> "version than 7 and 18, an"
+- WORLD-470 [ ]: "version 7 have" -> "version 7 or 18 have"
+- WORLD-471 [ ]: "version 7 have" -> "version 7 or 18 have"
+- WORLD-472 [ ]: "version 7 whose" -> "version 7 or 18 whose"
+- WORLD-503 [ ]: "version is 7, the" -> "version is 7 or 18, the"
+- WORLD-504 [ ]: "version is 7, the" -> "version is 7 or 18, the"
+- WORLD-506 [ ]: "`rules_version` is not 7" -> "`rules_version` is neither 7"; "not 7 has" -> "neither 7 nor 18 has"
+- WORLD-507 [ ]: "is 7 lacks" -> "is 7 or 18 lacks"
+- WORLD-508 [ ]: "version 7 has" -> "version 7 or 18 has"
+- WORLD-510 [ ]: "version is 7, and" -> "version is 7 or 18, and"
+- WORLD-511 [ ]: "version is 7, `world::check`" -> "version is 7 or 18, `world::check`"
+- WORLD-512 [ ]: "version is 7, if" -> "version is 7 or 18, if"
+- WORLD-513 [ ]: "version is 7, `world::check`" -> "version is 7 or 18, `world::check`"
+- WORLD-514 [ ]: "version is 7, `world::check`" -> "version is 7 or 18, `world::check`"
+- WORLD-515 [ ]: "version is 7, when" -> "version is 7 or 18, when"
+- WORLD-516 [ ]: "version is 7, `world::check`" -> "version is 7 or 18, `world::check`"
+- WORLD-517 [ ]: "version is 7, `world::check`" -> "version is 7 or 18, `world::check`"
+- WORLD-518 [ ]: "version is 7, `world::check`" -> "version is 7 or 18, `world::check`"
+- WORLD-519 [ ]: "version is 7, if" -> "version is 7 or 18, if"
+- WORLD-520 [ ]: "version is 7, if" -> "version is 7 or 18, if"
+- WORLD-521 [ ]: "version is not 7," -> "version is neither 7"; "is not 7, `world::check`" -> "is neither 7 nor 18, `world::check`"
+- WORLD-524 [ ]: "rules version 7, `world::mutate`" -> "rules version 7 or 18, `world::mutate`"
+- WORLD-526 [ ]: "version 7 base" -> "version 7 or 18 base"
+- WORLD-527 [ ]: "rules version 7, `world::mutate`" -> "rules version 7 or 18, `world::mutate`"
+- WORLD-548 [ ]: "is 7 and" -> "is 7 or 18 and"

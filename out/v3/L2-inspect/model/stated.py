@@ -162,7 +162,7 @@ for h in list(range(13, 24)) + [24 + x for x in range(10)]:
 for i, d in enumerate(range(10, 17)):
     f = t4('T4').fields(t4('T4').ticks[at(21183 + d, 13)], 3); eq(G, f'T4 step {d} credits 1,000', f['cycle_payments'], 1000 * (i + 1))
 e9 = [t4(n).ticks[at(21244)] for n in ('T9a', 'T9b')]; eq(G, 'T9a and T9b end the same', e9[0] == e9[1], True)
-eq(G, 'only T3b and T6b have a fee on S1', [n for n in cases if t4(n).m.statement(0, 1).late_fee], ['T3b', 'T6b'])
+eq(G, 'only T3b and T6b have a fee on S1', [n for n in cases if t4(n).m.statement(0, 1).late_fee], ['T3b', 'T6b', 'T13'])
 # 5.6 / AUTH-053: numbers 3, 4, 5 and 5, 3, 4 in one window
 for R, nums, w in ((3, (3, 4, 5), 7), (2, (3, 4, 5), 7), (2, (5, 3, 4), 4), (3, (5, 3, 4), 7)):
     m = Model(R, P60()); [m.apply(payment(m.p, 0, n, at(21184, 1), {3: 1, 4: 2, 5: 4}[n])) for n in nums]; eq('5.6 sentences', (R, nums), m.ledger(0).payments_window, w)

@@ -1,0 +1,486 @@
+
+$ card-year generate --world fees --dir fees
+directory  fees
+identity   46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5
+stream     7301 records, 934528 bytes
+exit 0
+
+$ card-year check-stream fees
+well formed
+exit 0
+
+$ card-year run --dir fees
+identity   46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5
+rules      3
+stream     7301 records, 366 epochs, 366 ticks
+start      fresh
+responses  NONE:0 APPROVED:2025 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:15 CLEARED:2010 DECLINED:0
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 576 cut
+balances   8189420 posted, 242854 held
+world      recon_breaks:0 ticks_ignored:0
+egress     2025 records  bd7d07f833b7a99949398a7098c30dc3e4c884bd5f12bf681c28effa7ec2beb0
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 366, 446464 bytes  48c2c321f19b94c8d437bcfcaf7bd3e7e6b769609e712275ca4a65a5081a582f
+digest     07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041
+exit 0
+
+$ card-year compare fees --epochs all
+epochs compared: 366   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ card-year check fees
+epoch      366
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   366 clean, 0 not
+violations 542
+judged     the state at epoch 366, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+failed: V4: epoch 366, slot 92, field posted_balance: expected 301923, found 304823
+failed: V4: epoch 366, slot 94, field posted_balance: expected 416095, found 411982
+failed: V4: epoch 366, slot 95, field posted_balance: expected 405928, found 402096
+failed: V4: epoch 366, slot 96, field posted_balance: expected 60383, found 57883
+exit 1
+
+$ card-year generate --world expiry --dir expiry
+directory  expiry
+identity   4b403aa9c9f91e95e1e6901919f69fbc60685b363de27ca0fa1c9e88a3f60f4d
+stream     6924 records, 886272 bytes
+exit 0
+
+$ card-year check-stream expiry
+well formed
+exit 0
+
+$ card-year run --dir expiry
+identity   4b403aa9c9f91e95e1e6901919f69fbc60685b363de27ca0fa1c9e88a3f60f4d
+rules      4
+stream     6924 records, 71 epochs, 421 ticks
+start      fresh
+responses  NONE:0 APPROVED:1044 DECLINED_FUNDS:1711 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 EXPIRED:174
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 72 cut
+balances   2004078 posted, 128046 held
+world      recon_breaks:0 ticks_ignored:0
+egress     1044 records  76547c8b9a2fc2c278e5f414ab6c45e49752ae5345c859fa95edbb3bba3bfd02
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 71, 409600 bytes  554be9fada92095ae4bf07cf3b10b868f7bc59540f96371283d0861d85f20c58
+digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+exit 0
+
+$ card-year compare expiry --epochs all
+epochs compared: 71   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ card-year check expiry
+epoch      71
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   71 clean, 0 not
+violations 80
+judged     the state at epoch 71, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+failed: V18: epoch 71, slot 2497, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 71, slot 4097, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 71, slot 5105, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 71, slot 5581, field state: expected 1 or a state that may follow it, found 4
+exit 1
+
+$ card-year generate --world limits --dir limits
+directory  limits
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+stream     11034 records, 1412352 bytes
+exit 0
+
+$ card-year check-stream limits
+well formed
+exit 0
+
+$ card-year run --dir limits
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+rules      5
+stream     11034 records, 367 epochs, 367 ticks
+start      fresh
+responses  NONE:0 APPROVED:2926 DECLINED_FUNDS:261 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:411 UNLOGGED:0
+states     PENDING:0 OPEN:9 CLEARED:2770 DECLINED:672 EXPIRED:147
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 288 cut
+balances   4697127 posted, 84991 held
+world      recon_breaks:0 ticks_ignored:0
+egress     2926 records  7adf823c72988f8c3ead460155394c6885a83c04980e481b27ca334216b15d31
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 367, 425984 bytes  916b3ac5b9b1e5da29246af57cb0fff2c826e541564c42037fae45346b4820cf
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+exit 0
+
+$ card-year compare limits --epochs all
+epochs compared: 367   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ card-year check limits
+epoch      367
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   367 clean, 0 not
+violations 286
+judged     the state at epoch 367, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+failed: V4: epoch 367, slot 44, field posted_balance: expected 212309, found 122244
+failed: V4: epoch 367, slot 48, field posted_balance: expected 83643, found 35583
+failed: V18: epoch 367, slot 1337, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 367, slot 3128, field state: expected 1 or a state that may follow it, found 4
+exit 1
+failed: V2: epoch 367, slot 25, field posted_balance: expected 728238, found 52834
+failed: V2: epoch 367, slot 26, field posted_balance: expected 385663, found 349422
+failed: V2: epoch 367, slot 27, field posted_balance: expected 1834181, found 153145
+failed: V2: epoch 367, slot 28, field posted_balance: expected 1522812, found 58130
+failed: V2: epoch 367, slot 29, field posted_balance: expected 441001, found 57631
+failed: V2: epoch 367, slot 30, field posted_balance: expected 568428, found 55004
+failed: V2: epoch 367, slot 31, field posted_balance: expected 474358, found 66526
+failed: V2: epoch 367, slot 32, field posted_balance: expected 486609, found -31632
+failed: V2: epoch 367, slot 33, field posted_balance: expected 799861, found 745970
+failed: V2: epoch 367, slot 34, field posted_balance: expected 350514, found 319608
+failed: V2: epoch 367, slot 35, field posted_balance: expected 1237399, found 73037
+failed: V2: epoch 367, slot 36, field posted_balance: expected 1320355, found 124729
+failed: V2: epoch 367, slot 37, field posted_balance: expected 1303071, found 214024
+failed: V2: epoch 367, slot 38, field posted_balance: expected 984942, found 61861
+failed: V2: epoch 367, slot 39, field posted_balance: expected 937114, found 40094
+failed: V2: epoch 367, slot 40, field posted_balance: expected 384853, found 348400
+failed: V2: epoch 367, slot 41, field posted_balance: expected 880896, found -454018
+failed: V2: epoch 367, slot 42, field posted_balance: expected 1246875, found 24759
+failed: V2: epoch 367, slot 43, field posted_balance: expected 800270, found 770051
+failed: V2: epoch 367, slot 44, field posted_balance: expected 1322888, found 122244
+failed: V2: epoch 367, slot 45, field posted_balance: expected 774875, found 741597
+failed: V2: epoch 367, slot 46, field posted_balance: expected 673238, found 643198
+failed: V2: epoch 367, slot 47, field posted_balance: expected 373773, found 124930
+failed: V2: epoch 367, slot 48, field posted_balance: expected 496760, found 35583
+failed: V3: epoch 367, slot 50, field new_balance: expected 70110, found 29558
+failed: V3: epoch 367, slot 51, field new_balance: expected 96955, found 67397
+failed: V3: epoch 367, slot 52, field new_balance: expected 208276, found 140879
+failed: V3: epoch 367, slot 53, field new_balance: expected 166942, found 26063
+failed: V3: epoch 367, slot 54, field new_balance: expected 48293, found 22230
+failed: V3: epoch 367, slot 55, field new_balance: expected 143579, found 121349
+failed: V3: epoch 367, slot 56, field new_balance: expected 133655, found 12306
+failed: V3: epoch 367, slot 57, field new_balance: expected 36264, found 23958
+failed: V3: epoch 367, slot 58, field new_balance: expected 151112, found 129654
+failed: V3: epoch 367, slot 59, field new_balance: expected 156385, found 26731
+failed: V3: epoch 367, slot 60, field new_balance: expected 63958, found 37227
+failed: V3: epoch 367, slot 62, field new_balance: expected 197046, found 194546
+failed: V3: epoch 367, slot 63, field new_balance: expected 349716, found 347216
+failed: V3: epoch 367, slot 64, field new_balance: expected 349851, found 346379
+failed: V3: epoch 367, slot 65, field new_balance: expected 353453, found 349990
+failed: V3: epoch 367, slot 66, field new_balance: expected 351203, found 347704
+failed: V3: epoch 367, slot 67, field new_balance: expected 349947, found 346470
+failed: V3: epoch 367, slot 68, field new_balance: expected 349781, found 352781
+failed: V3: epoch 367, slot 69, field new_balance: expected 352781, found 342790
+failed: V3: epoch 367, slot 70, field new_balance: expected 348938, found 345511
+failed: V3: epoch 367, slot 71, field new_balance: expected 349191, found 345736
+failed: V3: epoch 367, slot 72, field new_balance: expected 345736, found 342279
+failed: V3: epoch 367, slot 75, field new_balance: expected 263378, found 162011
+failed: V3: epoch 367, slot 76, field new_balance: expected 295257, found 133246
+failed: V3: epoch 367, slot 77, field new_balance: expected 255776, found 122530
+failed: V3: epoch 367, slot 78, field new_balance: expected 334757, found 212227
+failed: V3: epoch 367, slot 79, field new_balance: expected 270649, found 58422
+failed: V3: epoch 367, slot 80, field new_balance: expected 444052, found 385630
+failed: V3: epoch 367, slot 81, field new_balance: expected 506803, found 121173
+failed: V3: epoch 367, slot 82, field new_balance: expected 259049, found 261549
+failed: V3: epoch 367, slot 83, field new_balance: expected 480909, found 98187
+failed: V3: epoch 367, slot 84, field new_balance: expected 127881, found 29694
+failed: V3: epoch 367, slot 86, field new_balance: expected 228533, found 231033
+failed: V3: epoch 367, slot 87, field new_balance: expected 391070, found 363395
+failed: V3: epoch 367, slot 88, field new_balance: expected 597258, found 2830
+failed: V3: epoch 367, slot 89, field new_balance: expected 340042, found 342542
+failed: V3: epoch 367, slot 90, field new_balance: expected 588872, found 247600
+failed: V3: epoch 367, slot 91, field new_balance: expected 343969, found 100469
+failed: V3: epoch 367, slot 92, field new_balance: expected 164429, found 68060
+failed: V3: epoch 367, slot 93, field new_balance: expected 95823, found 31863
+failed: V3: epoch 367, slot 94, field new_balance: expected 77759, found 49996
+failed: V3: epoch 367, slot 95, field new_balance: expected 77215, found 27219
+failed: V3: epoch 367, slot 96, field new_balance: expected 61448, found 36729
+failed: V3: epoch 367, slot 98, field new_balance: expected 77809, found 46140
+failed: V3: epoch 367, slot 99, field new_balance: expected 80584, found 34444
+failed: V3: epoch 367, slot 100, field new_balance: expected 59195, found 24751
+failed: V3: epoch 367, slot 101, field new_balance: expected 39956, found 15205
+failed: V3: epoch 367, slot 102, field new_balance: expected 62288, found 47083
+failed: V3: epoch 367, slot 103, field new_balance: expected 74071, found 26988
+failed: V3: epoch 367, slot 104, field new_balance: expected 50636, found 26148
+failed: V3: epoch 367, slot 105, field new_balance: expected 51007, found 24859
+failed: V3: epoch 367, slot 106, field new_balance: expected 91258, found 66399
+failed: V3: epoch 367, slot 107, field new_balance: expected 108583, found 42184
+failed: V3: epoch 367, slot 108, field new_balance: expected 75086, found 32902
+failed: V3: epoch 367, slot 110, field new_balance: expected 64977, found 24057
+failed: V3: epoch 367, slot 111, field new_balance: expected 90620, found 66563
+failed: V3: epoch 367, slot 112, field new_balance: expected 80849, found 83349
+failed: V3: epoch 367, slot 113, field new_balance: expected 289936, found 140024
+failed: V3: epoch 367, slot 114, field new_balance: expected 155100, found 15076
+failed: V3: epoch 367, slot 115, field new_balance: expected 31900, found 16824
+failed: V3: epoch 367, slot 116, field new_balance: expected 28151, found 30651
+failed: V3: epoch 367, slot 117, field new_balance: expected 31458, found -16017
+failed: V3: epoch 367, slot 119, field new_balance: expected 85573, found 88073
+failed: V3: epoch 367, slot 120, field new_balance: expected 158464, found 55004
+failed: V3: epoch 367, slot 122, field new_balance: expected 56798, found 37541
+failed: V3: epoch 367, slot 123, field new_balance: expected 55215, found 20174
+failed: V3: epoch 367, slot 124, field new_balance: expected 101537, found 81363
+failed: V3: epoch 367, slot 125, field new_balance: expected 108091, found 26728
+failed: V3: epoch 367, slot 126, field new_balance: expected 49161, found 22433
+failed: V3: epoch 367, slot 127, field new_balance: expected 54376, found 31943
+failed: V3: epoch 367, slot 128, field new_balance: expected 103292, found 71349
+failed: V3: epoch 367, slot 129, field new_balance: expected 90094, found 18745
+failed: V3: epoch 367, slot 130, field new_balance: expected 78950, found 60205
+failed: V3: epoch 367, slot 131, field new_balance: expected 80799, found 20594
+failed: V3: epoch 367, slot 132, field new_balance: expected 52147, found 31553
+failed: V3: epoch 367, slot 134, field new_balance: expected 32422, found 34922
+failed: V3: epoch 367, slot 135, field new_balance: expected 143139, found 127423
+failed: V3: epoch 367, slot 136, field new_balance: expected 161070, found 126148
+failed: V3: epoch 367, slot 137, field new_balance: expected 153693, found 26270
+failed: V3: epoch 367, slot 138, field new_balance: expected 69383, found -56765
+failed: V3: epoch 367, slot 139, field new_balance: expected -35443, found -61713
+failed: V3: epoch 367, slot 142, field new_balance: expected 109295, found 45379
+failed: V3: epoch 367, slot 143, field new_balance: expected 80967, found 83467
+failed: V3: epoch 367, slot 144, field new_balance: expected 96480, found -32366
+failed: V3: epoch 367, slot 146, field new_balance: expected 139423, found 136923
+failed: V3: epoch 367, slot 147, field new_balance: expected 242407, found 239907
+failed: V3: epoch 367, slot 148, field new_balance: expected 334818, found 332318
+failed: V3: epoch 367, slot 149, field new_balance: expected 398946, found 395623
+failed: V3: epoch 367, slot 150, field new_balance: expected 549849, found 545893
+failed: V3: epoch 367, slot 151, field new_balance: expected 604497, found 599039
+failed: V3: epoch 367, slot 152, field new_balance: expected 672081, found 666091
+failed: V3: epoch 367, slot 153, field new_balance: expected 695708, found 689048
+failed: V3: epoch 367, slot 154, field new_balance: expected 707690, found 700800
+failed: V3: epoch 367, slot 155, field new_balance: expected 717678, found 710670
+failed: V3: epoch 367, slot 156, field new_balance: expected 743879, found 736773
+failed: V3: epoch 367, slot 158, field new_balance: expected 8584, found 6084
+failed: V3: epoch 367, slot 159, field new_balance: expected 16827, found 14327
+failed: V3: epoch 367, slot 160, field new_balance: expected 52119, found 49619
+failed: V3: epoch 367, slot 161, field new_balance: expected 149447, found 146947
+failed: V3: epoch 367, slot 162, field new_balance: expected 210469, found 207969
+failed: V3: epoch 367, slot 163, field new_balance: expected 319377, found 321877
+failed: V3: epoch 367, slot 164, field new_balance: expected 321877, found 313659
+failed: V3: epoch 367, slot 165, field new_balance: expected 322815, found 319679
+failed: V3: epoch 367, slot 166, field new_balance: expected 319679, found 316483
+failed: V3: epoch 367, slot 167, field new_balance: expected 322457, found 319293
+failed: V3: epoch 367, slot 168, field new_balance: expected 320132, found 316940
+failed: V3: epoch 367, slot 170, field new_balance: expected 249668, found 186596
+failed: V3: epoch 367, slot 171, field new_balance: expected 245328, found 58732
+failed: V3: epoch 367, slot 172, field new_balance: expected 166412, found 168912
+failed: V3: epoch 367, slot 173, field new_balance: expected 261110, found 33466
+failed: V3: epoch 367, slot 174, field new_balance: expected 163338, found 129872
+failed: V3: epoch 367, slot 175, field new_balance: expected 308697, found 178825
+failed: V3: epoch 367, slot 176, field new_balance: expected 365417, found 189092
+failed: V3: epoch 367, slot 177, field new_balance: expected 257078, found 67986
+failed: V3: epoch 367, slot 178, field new_balance: expected 92809, found 95309
+failed: V3: epoch 367, slot 179, field new_balance: expected 151182, found -12113
+failed: V3: epoch 367, slot 182, field new_balance: expected 121663, found 95077
+failed: V3: epoch 367, slot 183, field new_balance: expected 244483, found 149406
+failed: V3: epoch 367, slot 184, field new_balance: expected 255019, found 108113
+failed: V3: epoch 367, slot 185, field new_balance: expected 196542, found 88429
+failed: V3: epoch 367, slot 186, field new_balance: expected 170487, found 82058
+failed: V3: epoch 367, slot 187, field new_balance: expected 138390, found 56332
+failed: V3: epoch 367, slot 188, field new_balance: expected 151279, found 94947
+failed: V3: epoch 367, slot 189, field new_balance: expected 183527, found 91080
+failed: V3: epoch 367, slot 190, field new_balance: expected 253446, found 162366
+failed: V3: epoch 367, slot 191, field new_balance: expected 311249, found 148883
+failed: V3: epoch 367, slot 192, field new_balance: expected 246232, found 97349
+failed: V3: epoch 367, slot 194, field new_balance: expected 113731, found 104219
+failed: V3: epoch 367, slot 195, field new_balance: expected 324605, found 298924
+failed: V3: epoch 367, slot 196, field new_balance: expected 379871, found 383971
+failed: V3: epoch 367, slot 197, field new_balance: expected 440886, found 215372
+failed: V3: epoch 367, slot 198, field new_balance: expected 340574, found 164241
+failed: V3: epoch 367, slot 199, field new_balance: expected 228993, found 206540
+failed: V3: epoch 367, slot 200, field new_balance: expected 332617, found 138258
+failed: V3: epoch 367, slot 201, field new_balance: expected 311764, found 215337
+failed: V3: epoch 367, slot 202, field new_balance: expected 317716, found 254744
+failed: V3: epoch 367, slot 203, field new_balance: expected 366852, found 158119
+failed: V3: epoch 367, slot 204, field new_balance: expected 245168, found 174005
+failed: V3: epoch 367, slot 206, field new_balance: expected 103855, found 68142
+failed: V3: epoch 367, slot 207, field new_balance: expected 263307, found 195165
+failed: V3: epoch 367, slot 208, field new_balance: expected 276438, found 81273
+failed: V3: epoch 367, slot 209, field new_balance: expected 123218, found 41945
+failed: V3: epoch 367, slot 210, field new_balance: expected 78657, found 36712
+failed: V3: epoch 367, slot 211, field new_balance: expected 191011, found 154299
+failed: V3: epoch 367, slot 212, field new_balance: expected 320817, found 166518
+failed: V3: epoch 367, slot 213, field new_balance: expected 196387, found 29869
+failed: V3: epoch 367, slot 214, field new_balance: expected 80189, found 50320
+failed: V3: epoch 367, slot 215, field new_balance: expected 115945, found 65625
+failed: V3: epoch 367, slot 216, field new_balance: expected 122362, found 124862
+failed: V3: epoch 367, slot 218, field new_balance: expected 73585, found 63052
+failed: V3: epoch 367, slot 219, field new_balance: expected 191421, found 128369
+failed: V3: epoch 367, slot 220, field new_balance: expected 212712, found 215212
+failed: V3: epoch 367, slot 221, field new_balance: expected 279711, found -63870
+failed: V3: epoch 367, slot 224, field new_balance: expected 352965, found 219256
+failed: V3: epoch 367, slot 225, field new_balance: expected 254839, found 38083
+failed: V3: epoch 367, slot 226, field new_balance: expected 67509, found 29426
+failed: V3: epoch 367, slot 227, field new_balance: expected 64380, found 66880
+failed: V3: epoch 367, slot 228, field new_balance: expected 104017, found 7711
+failed: V3: epoch 367, slot 230, field new_balance: expected 269354, found 266854
+failed: V3: epoch 367, slot 231, field new_balance: expected 351999, found 349331
+failed: V3: epoch 367, slot 232, field new_balance: expected 352958, found 349465
+failed: V3: epoch 367, slot 233, field new_balance: expected 349911, found 346417
+failed: V3: epoch 367, slot 234, field new_balance: expected 353000, found 349536
+failed: V3: epoch 367, slot 235, field new_balance: expected 352620, found 349125
+failed: V3: epoch 367, slot 236, field new_balance: expected 351877, found 348386
+failed: V3: epoch 367, slot 237, field new_balance: expected 349968, found 346485
+failed: V3: epoch 367, slot 238, field new_balance: expected 347790, found 344326
+failed: V3: epoch 367, slot 239, field new_balance: expected 349336, found 345893
+failed: V3: epoch 367, slot 240, field new_balance: expected 347253, found 343795
+failed: V3: epoch 367, slot 242, field new_balance: expected 9537, found 8203
+failed: V3: epoch 367, slot 243, field new_balance: expected 12445, found 6824
+failed: V3: epoch 367, slot 244, field new_balance: expected 43169, found 38995
+failed: V3: epoch 367, slot 245, field new_balance: expected 68545, found 32589
+failed: V3: epoch 367, slot 246, field new_balance: expected 78457, found 45868
+failed: V3: epoch 367, slot 247, field new_balance: expected 81184, found 83684
+failed: V3: epoch 367, slot 248, field new_balance: expected 255479, found 209611
+failed: V3: epoch 367, slot 249, field new_balance: expected 612465, found 528781
+failed: V3: epoch 367, slot 250, field new_balance: expected 599407, found 389796
+failed: V3: epoch 367, slot 251, field new_balance: expected 393443, found -525134
+failed: V3: epoch 367, slot 254, field new_balance: expected 263453, found 180847
+failed: V3: epoch 367, slot 255, field new_balance: expected 245838, found 69091
+failed: V3: epoch 367, slot 256, field new_balance: expected 126313, found 61322
+failed: V3: epoch 367, slot 257, field new_balance: expected 156026, found 160126
+failed: V3: epoch 367, slot 258, field new_balance: expected 419957, found 358635
+failed: V3: epoch 367, slot 259, field new_balance: expected 426623, found -92138
+failed: V3: epoch 367, slot 261, field new_balance: expected 184516, found 167941
+failed: V3: epoch 367, slot 262, field new_balance: expected 244716, found 80875
+failed: V3: epoch 367, slot 263, field new_balance: expected 115223, found 38448
+failed: V3: epoch 367, slot 264, field new_balance: expected 67098, found 28650
+failed: V3: epoch 367, slot 266, field new_balance: expected 180001, found 180002
+failed: V3: epoch 367, slot 267, field new_balance: expected 208704, found 208505
+failed: V3: epoch 367, slot 268, field new_balance: expected 242389, found 240305
+failed: V3: epoch 367, slot 269, field new_balance: expected 276583, found 274181
+failed: V3: epoch 367, slot 270, field new_balance: expected 305176, found 302436
+failed: V3: epoch 367, slot 271, field new_balance: expected 311909, found 308886
+failed: V3: epoch 367, slot 272, field new_balance: expected 361827, found 358740
+failed: V3: epoch 367, slot 273, field new_balance: expected 404591, found 408691
+failed: V3: epoch 367, slot 274, field new_balance: expected 450971, found 435100
+failed: V3: epoch 367, slot 275, field new_balance: expected 466815, found 466565
+failed: V3: epoch 367, slot 276, field new_balance: expected 770630, found 765966
+failed: V3: epoch 367, slot 278, field new_balance: expected 110590, found 108994
+failed: V3: epoch 367, slot 279, field new_balance: expected 164315, found 55321
+failed: V3: epoch 367, slot 280, field new_balance: expected 114226, found 58905
+failed: V3: epoch 367, slot 281, field new_balance: expected 130021, found 71116
+failed: V3: epoch 367, slot 282, field new_balance: expected 229417, found 158301
+failed: V3: epoch 367, slot 283, field new_balance: expected 320600, found 162299
+failed: V3: epoch 367, slot 284, field new_balance: expected 446394, found 286595
+failed: V3: epoch 367, slot 285, field new_balance: expected 362148, found 75553
+failed: V3: epoch 367, slot 286, field new_balance: expected 134399, found 136899
+failed: V3: epoch 367, slot 287, field new_balance: expected 210204, found -2248
+failed: V3: epoch 367, slot 290, field new_balance: expected 114057, found 114058
+failed: V3: epoch 367, slot 291, field new_balance: expected 140133, found 140134
+failed: V3: epoch 367, slot 292, field new_balance: expected 250852, found 249912
+failed: V3: epoch 367, slot 293, field new_balance: expected 266253, found 263755
+failed: V3: epoch 367, slot 294, field new_balance: expected 286557, found 283921
+failed: V3: epoch 367, slot 295, field new_balance: expected 440020, found 437182
+failed: V3: epoch 367, slot 296, field new_balance: expected 462635, found 458265
+failed: V3: epoch 367, slot 297, field new_balance: expected 498362, found 493781
+failed: V3: epoch 367, slot 298, field new_balance: expected 527005, found 522069
+failed: V3: epoch 367, slot 299, field new_balance: expected 531554, found 526335
+failed: V3: epoch 367, slot 300, field new_balance: expected 579649, found 574387
+failed: V3: epoch 367, slot 302, field new_balance: expected 18493, found 15993
+failed: V3: epoch 367, slot 303, field new_balance: expected 37144, found 39644
+failed: V3: epoch 367, slot 304, field new_balance: expected 69101, found 63705
+failed: V3: epoch 367, slot 305, field new_balance: expected 181563, found 179063
+failed: V3: epoch 367, slot 306, field new_balance: expected 239357, found 236857
+failed: V3: epoch 367, slot 307, field new_balance: expected 263172, found 260672
+failed: V3: epoch 367, slot 308, field new_balance: expected 282039, found 279433
+failed: V3: epoch 367, slot 309, field new_balance: expected 308697, found 305903
+failed: V3: epoch 367, slot 310, field new_balance: expected 415653, found 412594
+failed: V3: epoch 367, slot 311, field new_balance: expected 460177, found 456052
+failed: V3: epoch 367, slot 312, field new_balance: expected 525128, found 520568
+failed: V3: epoch 367, slot 314, field new_balance: expected 60901, found 39669
+failed: V3: epoch 367, slot 315, field new_balance: expected 90389, found 56184
+failed: V3: epoch 367, slot 316, field new_balance: expected 69598, found 17290
+failed: V3: epoch 367, slot 317, field new_balance: expected 39736, found 27699
+failed: V3: epoch 367, slot 318, field new_balance: expected 83761, found 69904
+failed: V3: epoch 367, slot 319, field new_balance: expected 92862, found 47356
+failed: V3: epoch 367, slot 320, field new_balance: expected 89094, found 80765
+failed: V3: epoch 367, slot 321, field new_balance: expected 81550, found 73876
+failed: V3: epoch 367, slot 322, field new_balance: expected 80409, found 46037
+failed: V3: epoch 367, slot 323, field new_balance: expected 63399, found 60594
+failed: V3: epoch 367, slot 324, field new_balance: expected 78093, found 61575
+failed: V3: epoch 367, slot 327, field new_balance: expected 55624, found 29417
+failed: V3: epoch 367, slot 328, field new_balance: expected 46985, found 17568
+failed: V3: epoch 367, slot 329, field new_balance: expected 41584, found 24016
+failed: V3: epoch 367, slot 330, field new_balance: expected 40768, found 16752
+failed: V3: epoch 367, slot 331, field new_balance: expected 26019, found 9267
+failed: V3: epoch 367, slot 332, field new_balance: expected 109650, found 100383
+failed: V3: epoch 367, slot 333, field new_balance: expected 136923, found 36540
+failed: V3: epoch 367, slot 334, field new_balance: expected 65575, found 29035
+failed: V3: epoch 367, slot 335, field new_balance: expected 152967, found 123932
+failed: V3: epoch 367, slot 336, field new_balance: expected 174492, found 50560
+failed: V4: epoch 367, slot 25, field posted_balance: expected 90061, found 52834
+failed: V4: epoch 367, slot 27, field posted_balance: expected 180339, found 153145
+failed: V4: epoch 367, slot 36, field posted_balance: expected 222078, found 124729
+failed: V4: epoch 367, slot 38, field posted_balance: expected 127486, found 61861
+failed: V4: epoch 367, slot 42, field posted_balance: expected 50909, found 24759
+failed: V4: epoch 367, slot 44, field posted_balance: expected 212309, found 122244
+failed: V4: epoch 367, slot 48, field posted_balance: expected 83643, found 35583
+failed: V18: epoch 367, slot 1337, field state: expected 1 or a state that may follow it, found 4
+failed: V18: epoch 367, slot 3128, field state: expected 1 or a state that may follow it, found 4
+offered barriers tried: 1 183 214
+
+$ card-year run --dir c1 --apply-rules 4 --stop-at-epoch 1
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+rules      5
+start      fresh
+stopped    at epoch 1, rules 4 applied
+exit 0
+
+$ card-year run --dir c1
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+exit 0
+
+$ card-year compare c1 --epochs all
+epochs compared: 367   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367)
+egress and dead letters are equal over their whole length
+exit 0
+c1: files equal to the throughout run
+
+$ card-year run --dir c183 --apply-rules 4 --stop-at-epoch 183
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+rules      5
+start      fresh
+stopped    at epoch 183, rules 4 applied
+exit 0
+
+$ card-year run --dir c183
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+exit 0
+
+$ card-year compare c183 --epochs all
+epochs compared: 367   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367)
+egress and dead letters are equal over their whole length
+exit 0
+c183: files equal to the throughout run
+
+$ card-year run --dir c214 --apply-rules 4 --stop-at-epoch 214
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+rules      5
+start      fresh
+stopped    at epoch 214, rules 4 applied
+exit 0
+
+$ card-year run --dir c214
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+exit 0
+
+$ card-year compare c214 --epochs all
+epochs compared: 367   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367)
+egress and dead letters are equal over their whole length
+exit 0
+c214: files equal to the throughout run
+
+$ card-year run --dir after --apply-rules 4 --stop-at-epoch 215
+card-year: CARD-E-VERSION: ingress.bin: record 6479 sets a request limit, which rules version 4 does not know, and stands before the CHECKPOINT of epoch 215
+exit 64
+
+$ card-year run --kill-seed 3 --dir limits
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 367, 425984 bytes  916b3ac5b9b1e5da29246af57cb0fff2c826e541564c42037fae45346b4820cf
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+exit 0
+
+$ card-year run --kill-seed 4 --world limits --rules-version 5 --dir killed
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 367, 425984 bytes  916b3ac5b9b1e5da29246af57cb0fff2c826e541564c42037fae45346b4820cf
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+exit 0

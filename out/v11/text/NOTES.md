@@ -60,3 +60,25 @@ Rate 73.00%: interest = cent-days / 500. Cycle 1 has 31 days, 23 of them from th
 | I7 item 100,000 alone, nothing paid, claimed 26 Jan, upheld 28 Feb | S0 fee 2,500. S1: 100,000 x 23 + 102,500 x 8 = 3,120,000, 6,240; balance 108,740; min 1,087 + 2,500 + 6,240 = 9,827; at the due day of S1 the claim counts: asked 0, no fee | all 0 | 100,000, 2,500, 6,240; the running sum from 2 Feb to 27 Feb falls to 0. Left 0 |
 
 The claim of I7 withholds on S1: the item, all of the related fee (D11), and of the interest what the item itself put in: 100,000 x 31 = 3,100,000, 6,200. The full balance asked is 108,740 - 100,000 - 2,500 - 6,200 = 40, not 0: 40 is interest on the fee. **So the minimum asked is 40 and not 0**, and a cardholder who pays nothing is charged 40. After the credit it falls away. Better: the days of a withheld fee are taken out too. Rule changed: what is not asked of a fee takes its cent-days with it. Then 100,000 x 31 + 2,500 x 8 = 3,120,000, asked 0.
+
+## 4. Further cases by hand, before the examples file was run on any model
+
+Cycle day 1, year 2028 unless said. Late fees 3,000 and 4,100. "Sum" is `interest_sum`.
+
+- **60 days.** S0 is cut on 2 Jan 2028. 2 Jan + 60: 29 days to 31 Jan, 29 to 29 Feb, 2 to 2 Mar. Claim on 2 Mar in time, on 3 Mar late. In 2027: 3 Mar in time, 4 Mar late.
+- **Last day.** Receipt 5 Jan: its cycle closes 1 Feb, two cycles later 1 Apr; 5 Jan + 90 = 4 Apr; so 1 Apr. Receipt 1 Jan: closes the same day, 1 Mar, 60 days. Receipt 2 Jan 2028: 1 Apr = 90 days. Receipt 2 Jul 2028: 1 Oct is 91 days, so 30 Sep. Receipt 2 Jan 2027: 1 Apr, 89 days. Receipt 2 Dec 2027: 1 Mar 2028, 90 days.
+- **Verdict on the last day.** Denied 1 Apr 23:59:59: denied. Denied 2 Apr 00:00: lapsed on 1 Apr, 100,000 credited.
+- **No TICK over the last day.** TICKs missing 2, 3, 4 Apr. Denied 1 Apr 12:00: denied. Denied 3 Apr 12:00: lapsed 1 Apr.
+- **Parts.** Part 0 60,000 on 1 Jan (S0, cut 2 Jan, last day 2 Mar), part 1 40,000 on 5 Jan (S1, cut 2 Feb, last day 2 Apr). Both claimed 10 Mar: part 0 late, part 1 opened.
+- **Bound.** Purchase 100,000 in parts 60,000 + 40,000. Claims: part 0 (3) 60,000, part 1 (3) 40,000 open; part 0 (1) 60,000: nothing left. The first denied: part 0 (1) opened for 60,000; part 0 (3) again: duplicate.
+- **Partial and the rest.** 100,000 claimed (3), 40,000 found wrong; claimed (1) 100,000: disputed 60,000.
+- **Payment not credited, claimed in time.** Rate 73%. 50,000 on S0, min 2,500; 2,500 sent 20 Jan, claimed 22 Jan. Minimum asked 2,500 - 2,500 = 0: no fee. The whole: 47,500 asked, 0 paid: grace lost. Sum 47,500 x 31 = 1,472,500, interest 2,945. Upheld 30 Jan: balance 47,500; S1 50,445, min 504 + 2,945 = 3,449.
+- **The same claimed 26 Jan**, rate 0: fee 2,500 on 24 Jan; upheld 30 Jan: 2,500 and 2,500 back, 47,500 left.
+- **Denied without grace at the notice.** I7 denied 10 Feb: S1 108,740 as in I7. S1 due 24 Feb: the claim still counts (opened 26 Jan, ended in cycle 2): asked 0. Cycle 2 began charged: 108,740 x 29 = 3,153,460, 6,306. S2 115,046, min 1,150 + 6,306 = 7,456.
+- **Found wrong in part with grace.** I3 with 40,000 upheld on 10 Feb, 60,000 paid 20 Mar: no interest at all, 0 left.
+- **Withdrawn.** I3 withdrawn 20 Jan: S0 asks 50,000 (withheld when it was due), S1 asks 100,000 by 24 Feb. Paid 20 Feb: nothing.
+- **Lapse with interest.** Item 100,000 alone, rate 73%, claimed 26 Jan, no verdict: last day 1 Apr. S1 108,740, S2 115,046 (as denied, but min: 1,150 + 0 + 6,306 = 7,456). S2 due test asks 0. On 1 Apr: 100,000 + 2,500 + 6,240 + 6,306 = 115,046 credited, S3 0.
+- **D11.** 100,000 and 600,000, nothing paid, claimed 5 Feb, rate 0: S0 min 7,000, fee 3,000; S1 703,000 asks 703,000 - 100,000 - 3,000 = 600,000: 6,000. Paid 10 Feb: no fee.
+- **D12.** The same, not paid: S1's fee min(6,000, repeat 4,100) = 4,100. S2 707,100 asks 707,100 - 100,000 - 3,000 - 1,100 = 603,000: 6,030 + 3,000 = 9,030. 9,030 on 10 Mar: no fee; 9,029: fee 4,100.
+- **Paid already.** 100,000 paid 20 Jan, claimed 22 Jan, upheld 30 Jan: balance -100,000.
+- **Purchase of the running cycle.** 100,000 on 5 Jan, claimed 10 Jan, rate 73%: sum after 9 Jan 5 x 100,000 = 500,000, the same after 19 Jan; upheld 20 Jan: sum 0, balance 0.

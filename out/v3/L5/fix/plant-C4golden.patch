@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/determinism.rs b/gym/card-year/src/proof/determinism.rs
+index 355767b2..6e11b3f1 100644
+--- a/gym/card-year/src/proof/determinism.rs
++++ b/gym/card-year/src/proof/determinism.rs
+@@ -152,7 +152,7 @@ fn generated(params: &WorldParams, scratch: &Path, name: &str) -> Result<StreamF
+ fn twice(name: &str, scratch: &Path, prefix: &str) -> Result<[PathBuf; 2], ProofError> {
+     let first = empty_dir(scratch, &format!("{prefix}-{name}-1"))?;
+     let second = empty_dir(scratch, &format!("{prefix}-{name}-2"))?;
+-    make(&needed(name)?, &first)?;
++    make(&needed(if name == "golden" { "short" } else { name })?, &first)?;
+     link_stream(&first, &second)?;
+     Ok([first, second])
+ }

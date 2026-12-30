@@ -211,3 +211,80 @@ Nothing here was edited. Each needs a decision by whoever owns the text.
   same at every scale. At `release` the same computation gave exactly what the run then counted.
 - `attack mutants` over all 90 entries. The 52 older mutants were not run again. Nothing under `src/ops` or `src/settle` changed.
 - `attack all --scale release` and the tests with `scale_release` in their names. Only the three suites above ran at `release`.
+
+## Fix round
+
+After `INSPECT.md`: `d0fade61` (tests and comments) and `e1e45c60` (`BREAKS.md`). No program code changed: under `src/` only comments and
+one test module did. Scripts, plant patches and logs are in `fix/` beside this page. The plants ran in a clone at `e1e45c60`, on test
+programs built from it; `fix/plants.log` has every result. All five changed test groups pass there without a plant.
+
+**1. The test of PROOF-412 (blocking).** Reproduced first at `96abff4b`: with `determinism_passes_at_the_fast_scale` ignored, `proof-evidence`
+gave 118 passed, 0 failed. The scan in `tests/proof-evidence/tiers.rs` no longer looks for bad spellings; it accepts only a good one. A test
+counts for a suite when
+
+- no attribute before or after `#[test]` can keep it from running (`ignore`, also inside `cfg_attr`, or `cfg`);
+- it says `assert!(<report>.passed()` as a statement of its own, not negated, not joined by `||`, not inside a block, with no `return` before it;
+- that report is what a call of the suite returned, in the test or in a function of its file one level deep;
+- the context of that call gives the scale `fast` and no case, in one of three forms: `SuiteContext { .. }` in full, a call of `context`, or a
+  variable bound to one of these.
+
+Any other form counts as missing, so a new way to write a test makes the scan red and not blind. At the head exactly one test counts for each of the
+ten suites. The test of the scan itself has 24 rows of tests that must not count, the inspector's two forms among them.
+Then the suite's own test was ignored for each suite in turn. All ten plants are red, and each names its suite and no other:
+
+| Suite | Ignored | Reported |
+|---|---|---|
+| `kills` | `proof-kill.rs`: `the_suite_kills_passes_...` | `["kills"]` |
+| `barriers` | `proof-barriers.rs`: `the_suite_barriers_passes_...` | `["barriers"]` |
+| `sim` | `proof-sim.rs`: `the_report_of_attack_sim_passes_...` | `["sim"]` |
+| `power` | `proof-sim/power.rs`: `the_report_of_attack_power_passes_...` | `["power"]` |
+| `errors` | `proof-errors.rs`: `the_suite_passes_at_the_scale_fast_...` | `["errors"]` |
+| `matrix` | `proof-matrix.rs`: `the_matrix_passes_at_the_fast_scale_...` | `["matrix"]` |
+| `invariants` | `proof-check.rs`: `the_suite_invariants_holds_...` | `["invariants"]` |
+| `oracle` | `proof-compare.rs`: `the_oracle_agrees_with_the_engine_...` | `["oracle"]` |
+| `determinism` | `proof-matrix.rs`: `determinism_passes_at_the_fast_scale` | `["determinism"]` |
+| `engine` | `proof-attacks.rs`: `the_suite_engine_passes_...` | `["engine"]` |
+
+412 keeps `[x]`.
+
+**2. Distance in the checker.** Rows `[18, 0]`, `[258, 0]` and `[32_770, 0]` in `tests/proof-check/overtaken.rs`. The last one is 2 in every width below 16
+bits. A8b (4 bits) fails at `[18, 0]`, A8c (8 bits) at `[258, 0]`, and a third plant that reads 15 bits at `[32770, 0]`.
+
+**3. Last values of F0.** The check was exact already (`found != required`); its test had only values that are too low. It now also has 4,101 with 611,200
+and 4,100 with 611,201. B9 (`<` for `!=`) fails at `f0-fee-high`.
+
+**4. The stream of a case of `determinism`.** The tests make the named fixture once more and require both run directories of the case to hold
+its `ingress.bin` and `ingress.manifest`, byte for byte: at `fast` for `short`, `hostile-short`, `payments`, the run in three stages and the
+two kill lists; at `release` for `golden` and `fees`. C4 (`fees` runs `payments`) fails, and so do three more: `golden` runs `short`, `payments`
+runs `short`, the run in three stages runs `short`. Not bound: `slice`, which only the scale `long` runs.
+
+**5. PROOF-269.** The word `builder` may not stand in a file of the three suites at all, so it does not matter what `Pipeline` is called. What they import from
+the engine's crates is held against a list of names, with no renaming and no `*`. In the rest of `src/` only `run/assemble.rs` may call the builder.
+Sixteen other ways are rows of `a_pipeline_built_in_another_way_is_seen_under_any_name`. E6 fails, and so does the same function in
+`power/model.rs` and `sim/cases.rs`; in `src/proof/suite.rs`, outside the suites, the check of the rest of `src/` fails.
+The search cannot see a function of the package outside the suites that runs a pipeline of `nc_dst` (`nc_dst::case::run_case`), nor a macro
+defined there that spells the builder in pieces; the comment on the test says so. I read the calls of the three suites: neither exists today. 269 keeps `[x]`.
+
+**6. F0 is charged three times.** Corrected in `src/proof/kills.rs`, `src/proof/parent.rs`, one test name in `src/proof/kills/tests.rs`, and above on this page.
+`a_run_killed_on_both_sides_of_two_late_fees_...` keeps its name: the kills are around two of the three.
+
+**7. `BREAKS.md`.** B-105 is the hole in the test of 412 and B-106 the alias in that of 269: both were holes in a test that an entry or a commit
+had called closed. Findings 2, 3 and 4 have no entry: nothing had claimed those tests complete, and no program was wrong.
+
+**Runs.** One hold of the lock, 15:25 to 16:11 on 30 December, at a load average between 36 and 70. The count of `PM: suspend` lines was 16 before and after
+each run; the suspend of 14:14 to 15:12 fell while the batch waited, so nothing was repeated for it. No test failed that should pass, so none was run again for the load.
+
+| Run | Head | Result | Time |
+|---|---|---|---|
+| Whole leg, `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast` | `e1e45c60` | 2,882 passed, 0 failed, 18 ignored | 2,108 s |
+| `cargo test --release -p nc-gym-card --test settle` | `e1e45c60` | 152 passed, 0 failed | 75 s |
+
+The one test more is `a_pipeline_built_in_another_way_...`. The times are long because of the load (918 s before). One plant of the first pass
+(`E6-elsewhere` in the log) wrote to a wrong path and so planted nothing; `E6-elsewhere-2` is the same plant in the right file.
+
+**Cost.** The scan of 412 took 7 to 8 s alone at a load above 40, because it reads the helper functions of every file once for each suite. I did not
+measure it on a quiet machine. Reading them once would be a small change; I left it, as it would need the leg again.
+
+**Not run again.** The attack suites from the command line and at `release`, and the mutants: nothing they run has changed but comments.
+
+**Not closed.** The two stale rows of section 13.2 (see "Text", 3): the design text is not mine to change.

@@ -90,3 +90,11 @@ In every row `left <= owed` where owed is above 0 and `required` is 0 where noth
 ## 5. A case the misreadings asked for
 
 RF53: a refund counts for one statement. 60,000 on S0, 58,000 back and 2,000 paid in January, 30,000 bought on 20 January. S1 = 60,000 + 30,000 - 2,000 - 58,000 = 30,000. On 24 February left 30,000, required 2,500, nothing paid: fee min(3,000, 2,500) = 2,500, balance 32,500. A program that takes the January refund off again finds 30,000 - 58,000 < 0 and passes. No earlier example showed that. Both models agreed at the first run.
+
+Three more misreadings showed on the streams and broke no example. Each got one, worked out before the models ran; both agreed at the first run.
+
+- RF54, a waiting refund gives no credit at intake. 60,000 posted, 60,000 waiting at 10:30: open to buy 1,000,000 - 60,000 = 940,000, so 960,000 is declined with code 2. After the step at 11:00 it is approved: 1,000,000 - 960,000 = 40,000. Minimum on 1 February 1% of 960,000 = 9,600.
+- RF55, `AFTER_TEST` also where the minimum was paid. 60,000 - 2,500 = 57,500 on 25 January, 10,000 back on 26 January (day 21,209): 47,500, marks 4.
+- RF56, the day of the message is not the day of the credit. Message 10 January 12:20 (second 10 x 86,400 + 44,400 = 908,400), next TICK 12 January 06:00: credited_day 21,195.
+
+Two misreadings are rare on the streams: "a refund of the last window before the due day comes too late" shows first on the 525th stream (seed 524) and "the late fee is bounded by the printed minimum" on the 125th (seed 124). The examples catch both (RF15; RF3 and five more), and the set `refunds` has 2 fees below the printed minimum.

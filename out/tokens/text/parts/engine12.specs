@@ -1,0 +1,52 @@
+## Rules version 12: tokens and virtual card numbers
+
+Design: `engine-design.md` §12. *Number*, *class*, *token*, *virtual card* and *good* are the words of `../rules/tokens-design.md` §1 and §5.1; `token_1`, `token_2`, `card_left` and `card_word` are the bytes `48..52`, `52..56`, `56..60` and `60..64` of an AUTH slot. A `CREDENTIAL` is the record kind with `category_code` 12, in a run with `R` 12 or higher. These lines end at `R` = 11:
+
+| Line | Its counterpart where `R` is 12 or higher |
+|---|---|
+| `NC-GYM-CARD-ENGINE-OPS-004` | `NC-GYM-CARD-ENGINE-OPS-123` |
+| `NC-GYM-CARD-ENGINE-OPS-005` | `NC-GYM-CARD-ENGINE-OPS-124` |
+| `NC-GYM-CARD-ENGINE-OPS-120` | `NC-GYM-CARD-ENGINE-OPS-125` |
+| `NC-GYM-CARD-ENGINE-OPS-101` | `NC-GYM-CARD-ENGINE-OPS-126` |
+| `NC-GYM-CARD-ENGINE-OPS-083`, `NC-GYM-CARD-ENGINE-OPS-084` | `NC-GYM-CARD-ENGINE-OPS-135` |
+| `NC-GYM-CARD-ENGINE-OPS-088` | `NC-GYM-CARD-ENGINE-OPS-127`, `NC-GYM-CARD-ENGINE-OPS-135` |
+| `NC-GYM-CARD-ENGINE-OPS-085` | `NC-GYM-CARD-ENGINE-OPS-137` |
+| `NC-GYM-CARD-ENGINE-OPS-107` | `NC-GYM-CARD-ENGINE-OPS-129` |
+| `NC-GYM-CARD-ENGINE-OPS-108` | `NC-GYM-CARD-ENGINE-OPS-130` |
+| `NC-GYM-CARD-ENGINE-OPS-110` | `NC-GYM-CARD-ENGINE-OPS-131` |
+| `NC-GYM-CARD-ENGINE-OPS-025`, `NC-GYM-CARD-ENGINE-OPS-026` | `NC-GYM-CARD-ENGINE-OPS-138` |
+| `NC-GYM-CARD-ENGINE-TICK-039`, `NC-GYM-CARD-ENGINE-TICK-043`, `NC-GYM-CARD-ENGINE-TICK-045`, `NC-GYM-CARD-ENGINE-TICK-046` | `NC-GYM-CARD-ENGINE-TICK-047` |
+
+### Operators
+
+- [ ] **NC-GYM-CARD-ENGINE-OPS-123** — Where `R` is 12 or higher, `card.network` shall declare `owned_slot_bytes = 0x00FF_00FF_0000_0000` (slot bytes `32..40` and `48..56`) and, as its only scratch byte, `op_scratch[1]`.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-124** — Where `R` is 12 or higher, `card.issuer` shall declare `owned_slot_bytes = 0xFF00_0000_FFFF_FFFF` (slot bytes `0..32` and `56..64`) and `owned_scratch_bytes = 0`.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-125** — Where `R` is 12 or higher, the intake chain shall have the operators, names, order and scratch bytes that it has at `R` = 10, and the slot masks of `card.edge` and `card.limit` that it has there, so that the four slot masks are pairwise disjoint.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-126** — Where `R` is 12 or higher, `card.edge` shall return `REJECT` for a `CREDENTIAL` that `../rules/tokens-design.md` §3.2 calls malformed or that fails a check of `rules-design.md` §3.4, for an authorization leg whose `secondary_value` is neither 0 nor a number of class 1, 2 or 3 of the account that its `account_slot` names, and for every other data record for which it returns `REJECT` at `R` = 10 when that record's `secondary_value` is set to 0; for a data record of a kind other than these with a `secondary_value` that is not 0; and `PASS` for every other data record.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-127** — Where `R` is 12 or higher, when `card.network` receives a `CREDENTIAL`, it shall apply `../rules/tokens-design.md` §4.2 to `token_1` for a number of class 1 and to `token_2` for one of class 2, change no other byte of the slot and no byte of the record, and return `PASS`.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-128** — Where `R` is 12 or higher, when `card.issuer` receives a `CREDENTIAL`, it shall apply `../rules/tokens-design.md` §4.2 to `card_word` and `card_left` for a number of class 3, change no other byte of the slot and no byte of the record, and return `DROP`.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-129** — Where `R` is 12 or higher, when `card.network` receives an `AUTH_DECIDE` leg that carries the issuer that holds the account it names, it shall set `op_scratch[1]` to 6 where the leg carries a token that is not good, in time and late; otherwise to 1 where it is in time; and otherwise to 5 where `op_scratch[0]` is neither 1 nor 2, to 4 where the leg carries a virtual card, and to 3 or 4 where the network approves or declines the request by `../rules/stand-in-design.md` §5.1.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-130** — Where `R` is 12 or higher, when `card.network` receives an `AUTH_DECIDE` leg, it shall leave `token_1` and `token_2` unchanged and change bytes `32..40` of the addressed AUTH slot as at `R` = 10 for the same leg with `secondary_value` 0, except that a leg which carries a virtual card, or for which it sets `op_scratch[1]` to 6, raises `network_next` at most.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-131** — Where `R` is 12 or higher, when `card.issuer` receives an `AUTH_DECIDE` leg that it logs, it shall log code 9 where `op_scratch[1]` is 6; where it is 1, code 9 for a virtual card that is not good, otherwise code 3 for an account that is not open, otherwise code 8 where `op_scratch[0]` is neither 1 nor 2, otherwise code 5 where `op_scratch[2]` says that the limit refuses, otherwise code 10 for a virtual card whose merchant or amount `../rules/tokens-design.md` §5.2 refuses, and otherwise 1 or 2 by the funds; code 8 where it is 5, code 6 where it is 3, code 7 where it is 4, and code 4 for any other value of that byte.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-132** — Where `R` is 12 or higher, when `card.issuer` logs code 1 for an `AUTH_DECIDE` leg that carries a virtual card, it shall subtract the leg's amount from `card_left` and, where `card_word` has kind 5 or 7, set its state to 2, before it returns.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-133** — Where `R` is 12 or higher, when `card.issuer` receives an `AUTH_DECIDE` leg and does not log code 1 for it, it shall leave `card_left` and `card_word` unchanged and, where it logs code 9 or 10, leave `holds_window` unchanged as well and return `DROP`.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-134** — Where `R` is 12 or higher, `card.limit` shall write for an `AUTH_DECIDE` leg the slot bytes and the scratch byte that it writes at `R` = 10 for the same leg with `secondary_value` 0, and for a `CREDENTIAL` none.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-135** — Where `R` is 12 or higher, `card.network` shall leave every byte of the addressed slot unchanged when the record is none of `AUTH_DECIDE`, `PAYMENT` and `CREDENTIAL`, or is an `AUTH_DECIDE` or a `CREDENTIAL` whose `domain_id` is not an AUTH slot (`1 ..= A`), also when the operator is called directly and not behind `card.edge`, and write for a `PAYMENT` what it writes at `R` = 5 for the same slot.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-136** — Where `R` is 12 or higher, when the addressed slot is not an AUTH slot (`1 ..= A`), `card.network` shall leave bytes `48..56` and `card.issuer` bytes `56..64` of it unchanged, for every record, also when the operator is called directly and not behind `card.edge`.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-137** — Where `R` is 12 or higher, the slot bytes and the scratch byte that `card.network` writes shall be the same for any content of bytes `0..32`, `40..48` and `56..64` of the addressed slot.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-138** — Where `R` is 12 or higher, `card.issuer` shall leave bytes `32..56` of the addressed slot unchanged, and write the same slot bytes and return the same verdict for any content of them.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-139** — Where `R` is 12 or higher, when a run is resumed from a savepoint image committed between a `CREDENTIAL` and a request that carries its number, or between two requests that carry one number, the slots, the egress and the dead letters after it shall be those of an uninterrupted run.
+
+### Settlement
+
+- [ ] **NC-GYM-CARD-ENGINE-TICK-047** — Where `R` is 12 or higher, `Settlement` shall leave after an effective TICK every byte of the slot table as it leaves it at `R` = 10 for the same table, the same TICK and equal other run constants, except that it sets the state in each of `token_1`, `token_2` and `card_word` of every AUTH slot from 1 to 2 where the last good month of the word is less than the month of the TICK by `../rules/tokens-design.md` §4.3.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-048** — Where `R` is 12 or higher, `Settlement` shall find the month of a TICK from its `timestamp_ns` and the run constant `START_DAY` alone, at every effective TICK, whether or not the month differs from that of the TICK before.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-094** — Where `R` is 12 or higher, an approval with a log entry or a `response` 9 or 10 shall be noted, and be due, exactly when one with 7 is.
+
+### Interface and start
+
+- [ ] **NC-GYM-CARD-ENGINE-RUN-240** — `RecordKind::all(12)` shall return the seven kinds of `RecordKind::all(10)` and after them `Credential`, and `RecordKind::from_code` give `Some(RecordKind::Credential)` for code 12 at rules version 12 and `None` for it at every rules version below 12, and for every other code at 12 what it gives at 10.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-241** — `wire::fields`, `wire::field`, `wire::reserved` and `wire::byte_name` shall give bytes `48..64` of an AUTH slot as the fields `token_1`, `token_2`, `card_left` and `card_word` at rules version 12 and as reserved bytes at every rules version below 12, and every other byte at 12 as at 10.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-242** — `RunConstants::new` shall accept parameters with `R` = 12 exactly when it accepts them with `R` = 10 and `(A − 1) div I` is at most 99,999,999, refuse them under the name `I` when only the second fails, and otherwise with the name of the same parameter as at `R` = 10.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-243** — If the rules version of `ingress.manifest` is 12 and `Options::apply_version` is given and is not 12, then `start` and `check_inputs` shall refuse with `CARD-E-VERSION` (exit code 64), whatever `unchecked_change` is.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-244** — If the rules version of `ingress.manifest` is not 12 and `Options::apply_version` is 12, then `start` and `check_inputs` shall refuse with `CARD-E-VERSION` (exit code 64), whatever `unchecked_change` is.
