@@ -116,7 +116,7 @@ Run: `R = 13`.
 | 20 Jan 10:00 | 10 | 193 | 0 | 0 | 0 | 1 | 0 | 3 `DECLINED` | 0 | 0 | 0 | 1,764,000 | 0 | 30,000 | 20,000 |
 | 1 Feb 00:00 | 9 | 65 | 0 | 0 | 0 | 0 | 0 | 4 `EXPIRED` | 0 | 0 | 0 | 2,764,800 | 0 | 0 | 50,000 |
 
-20,000 are free and 20,001 are asked for. The first approval keeps its hold and its term, which ends as if nobody had asked. A declined estimate or extending request stands at 0, so slot 10 shows `request_amount` 0, and so does slot 9 once its term is over.
+`50,000 − 30,000 = 20,000` are free and 20,001 are asked for. The first approval keeps its hold and its term, which ends as if nobody had asked. A declined estimate or extending request stands at 0, so slot 10 shows `request_amount` 0, and so does slot 9 once its term is over.
 
 ## E6: two extensions in one window, out of order, and one that names another
 
@@ -272,7 +272,7 @@ Run: `R = 13`, limit 99,999,999.
 | 22 Jan 13:00 | 9 | 97 | 99,999,999 | 0 | 99,999,999 | 0 | 2 | 5 `REVERSED` | 0 | 0 | 0 | 1,947,600 | −50,000,000 | 1 | 149,999,998 |
 | 22 Jan 13:00 | 11 | 193 | 1 | 0 | 0 | 1 | 0 | 1 `OPEN` | 1 | 0 | 0 | 1,850,400 | −50,000,000 | 1 | 149,999,998 |
 
-A payment leaves the account with credit to spare: `99,999,999 + 50,000,000 − 99,999,998 = 50,000,001`. The first extension brings the approval to 99,999,999, the most that one reversal can name. The second does not fit any more and stands by itself; the first approval is not renewed by it. The reversal of the whole amount ends the one hold and leaves the other. `legs` is `65 + 32 = 97`.
+A payment leaves the account with credit to spare: `99,999,999 + 50,000,000 − 99,999,998 = 50,000,001`. The first extension brings the approval to `99,999,998 + 1 = 99,999,999`, the most that one reversal can name. The second does not fit any more and stands by itself; the first approval is not renewed by it. The reversal of the whole amount ends the one hold and leaves the other. `legs` is `65 + 32 = 97`.
 
 ## E14: the two legs disagree, and a second record
 
@@ -675,7 +675,7 @@ Run: `R = 13`.
 | 3 Feb 13:00 | 9 | 75 | 38,000 | 38,000 | 0 | 0 | 0 | 4 `EXPIRED` | 0 | 38,000 | 0 | 2,984,400 | 38,000 | 0 | 12,000 |
 | 3 Feb 13:00 | 10 | 193 | 2,000 | 0 | 0 | 1 | 0 | 6 `SERVED` | 0 | 0 | 0 | 2,984,400 | 38,000 | 0 | 12,000 |
 
-When the term ends, slot 9 stands at what was claimed under it, 10,000. The full amount of the purchase is 40,000, and 10,000 of it are posted already, so `40,000 − 10,000 = 30,000` are held. Holding 40,000 beside the 10,000 would tie up 50,000 for a purchase of 40,000.
+When the term ends, slot 9 stands at what was claimed under it, 10,000. The full amount of the purchase is 40,000, and 10,000 of it are posted already, so `40,000 − 10,000 = 30,000` are held. Holding 40,000 beside the 10,000 would tie up `10,000 + 40,000 = 50,000` for a purchase of 40,000.
 
 ## W19: an approval used up by parts, then an addition
 
@@ -836,7 +836,7 @@ Run: `R = 13`.
 | 22 Jan 13:00 | 10 | 203 | 40,000 | 42,000 | 0 | 1 | 0 | 6 `SERVED` | 0 | 42,000 | 2 | 1,947,600 | 42,000 | 0 | 8,000 |
 | 24 Jan 13:00 | 10 | 203 | 40,000 | 43,000 | 0 | 1 | 0 | 6 `SERVED` | 0 | 43,000 | 6 | 2,120,400 | 43,000 | 0 | 7,000 |
 
-All 40,000 move, and the claim is above them by 2,000: `OVER_CLEARED`. The part of 24 Jan finds the purchase closed and is late as well, `2 + 4 = 6`.
+All 40,000 move, and the claim is above them by `42,000 − 40,000 = 2,000`: `OVER_CLEARED`. The part of 24 Jan finds the purchase closed and is late as well, `2 + 4 = 6`.
 
 ## W27: a claim under a declined extension
 

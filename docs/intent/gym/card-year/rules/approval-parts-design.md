@@ -10,6 +10,7 @@ Stands on: `approval-life-design.md` (rules version 4, the expiry of an approval
 Specs: `approval-parts-specs.md` (`NC-GYM-CARD-RULES-LIFE`, from 038 on; the lines up to 037 are those of `approval-life-specs.md`)
 Examples: `approval-parts-examples.md`
 Decision: `../decisions/approval-life.md`
+Extended by: `approval-kinds-design.md` (rules version 13, estimates and extending requests)
 
 ## 1. Context
 
@@ -237,7 +238,7 @@ Both kinds of merchant occur: those who close a split order properly, by a final
 
 | Id | Rule | Value |
 |---|---|---|
-| HR-L4 | Term after a part or a partial reversal | not renewed; one term for every approval; no message extends it |
+| HR-L4 | Term after a part or a partial reversal | not renewed; one term for every approval and no message that extends it, up to version 12 |
 | HR-L5 | Amount of a reversal | the total reversed so far; the greatest one holds |
 | HR-L6 | Reversal after a posting | releases what is left, returns no money, flagged when more is posted than the approval stands at |
 | HR-L7 | Parts | at most 32 for one approval, numbered 0 to 31 by the merchant's side; the first with each number counts |
@@ -272,11 +273,11 @@ The card year takes the structure of these rules and claims no conformance. It d
 
 | Rule of the source | What the card year does |
 |---|---|
-| 2.7, 2.8: periods of 30, seven and five days | One term for every approval, seven days by default. No request says whether its amount is an estimate |
+| 2.7, 2.8: periods of 30, seven and five days | Up to version 12 one term for every approval, seven days by default, and no request says whether its amount is an estimate. For version 13 see `approval-kinds-design.md` §14.1 |
 | 2.8: counted in calendar days from the day of the approval | Counted in seconds from the settlement step that confirmed the approval, to the first step at or after its end that closes a day. With a TICK at every midnight a hold can last up to a day longer than its term. One whose record leg came late has a term that starts late |
 | 2.8: the approved amount counts as zero after the period | The hold is gone. A clearing that comes later is posted in full and flagged. 3.15.1 has an issuer accept a late one under conditions; the card year asks for none |
 | 2.8, note: purchases billed in installments | No such purchase exists |
-| 2.9: a further preauthorization extends the period or raises the amount | No such message. A term is never extended and an approval never raised |
+| 2.9: a further preauthorization extends the period or raises the amount | Up to version 12 no such message, and a term is never extended nor an approval raised. For version 13 see `approval-kinds-design.md` §7.1 |
 | 2.7: a final authorization is presented for the amount approved | Any amount is posted. More than the approval stands at is flagged |
 | 2.10.1.1: none may follow the final clearing | One that does is posted in full and flagged |
 | 2.10.1.1: the merchant reverses the rest of a preauthorized purchase | Nobody enforces it. The rest ends with the term |
@@ -330,6 +331,4 @@ The lines are in `approval-parts-specs.md`; the numbers stand for `NC-GYM-CARD-R
 
 ## 15. Open Questions
 
-1. Whether an approval should say if its amount is an estimate, with a term of 30 days for one.
-2. Whether a merchant may extend a term, or raise an approval, by a further request.
-3. Whether a repeated number with other contents should leave a mark in the slot.
+1. Whether a repeated number with other contents should leave a mark in the slot.

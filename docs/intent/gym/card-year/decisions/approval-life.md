@@ -14,7 +14,7 @@ Three things would mend it:
 - **reversal**: a message that takes back all or part of an approval;
 - **clearing in parts**: several clearings against one approval, the last of them marked as final.
 
-This document decides which of them the card year takes, in what order, and the questions on which their rules depend. Expiry is specified in `../rules/approval-life-design.md`, reversal and clearing in parts in `../rules/approval-parts-design.md`.
+This document decides which of them the card year takes, in what order, and the questions on which their rules depend. Expiry is specified in `../rules/approval-life-design.md`, reversal and clearing in parts in `../rules/approval-parts-design.md`. The third and the eighth question are answered here for rules versions 4 to 12. From version 13 on the answers are those of `authorization-kinds.md`: a request can be an estimate with a longer term, and a further request extends it.
 
 **What published text says.** Regulation Z sets no life for a hold and no rule for reversing one. Its Supplement I shows that the amount charged may differ from the amount held (comments 55(b)(3)-4.iii and 56(b)(2)-1.ii). The Mastercard Transaction Processing Rules speak of all three matters, in rules 2.7 to 2.11.2 and 3.15.1, which were read in their own text (`../card-year-design.md` §8). They bind real issuers and merchants, not the fictional network of the card year. It takes their structure, sets its own values as house rules, and names each departure in `../rules/approval-parts-design.md` §12.1.
 
@@ -118,8 +118,8 @@ This document decides which of them the card year takes, in what order, and the 
 | Question | Answer |
 |---|---|
 | Does a posted part or a partial reversal renew the term of what is still held? | No |
-| Is there a longer term for some approvals? | No, one term for every approval |
-| Can a merchant extend a term? | No |
+| Is there a longer term for some approvals? | No, one term for every approval, up to version 12 |
+| Can a merchant extend a term? | No, up to version 12 |
 | What does a reversal carry? | The total reversed so far |
 | What happens to a part after the final one? | It is posted in full and flagged |
 | When does the term start? | At the step that confirms the approval, as in version 4 |
@@ -129,9 +129,9 @@ This document decides which of them the card year takes, in what order, and the 
 
 **Merchant refunds are an area of their own, before disputes.** A reversal after the clearing returns no money, and expiry returns none either. The refund of 12 CFR 1026.12(e)(2) needs its own record and its own sum.
 
-**What is given up.** The table still grows with the period. A hold ends at a day's end, not at an hour. No category has a longer term, and a merchant cannot extend a hold or raise it. A late clearing can take an account over its limit. A repeated part number with another amount leaves no trace in the table.
+**What is given up.** The table still grows with the period. A hold ends at a day's end, not at an hour. Up to version 12 no category has a longer term, and a merchant cannot extend a hold or raise it. A late clearing can take an account over its limit. A repeated part number with another amount leaves no trace in the table.
 
 **What would reopen a question.**
 
 - The second: the engine lets a handler emit records, so that an ended approval can leave the table as one; or a run is to cover several years or an open-ended stream. APPROVAL byte 1 stays free for a generation number.
-- The third and the eighth: a stream is to show hotels, car hire or other trades that authorize an estimate long before they clear.
+- The third and the eighth: a stream is to show hotels, car hire or other trades that authorize an estimate long before they clear. `authorization-kinds.md` answers them for version 13.

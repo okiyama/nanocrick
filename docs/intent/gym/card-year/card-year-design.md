@@ -100,7 +100,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5 or 7 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 7 or 13 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -111,7 +111,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Network: routing | simplified | an issuer number, checked against the account's issuer |
 | Network: stand-in | absent (stand-in) | the issuer always answers |
 | Issuer: decision | built | open account, correct route, amount within open-to-buy; in version 5 also, for an account that has one, a limit on its requests in a statement cycle |
-| Life of the approval | simplified | open, cleared or declined; in version 4 a hold expires when its term has run out, and a later clearing is posted and flagged; in version 7 a reversal takes back all or part of an approval; one term for all, and no message that extends it |
+| Life of the approval | simplified | open, cleared or declined; in version 4 a hold expires when its term has run out, and a later clearing is posted and flagged; in version 7 a reversal takes back all or part of an approval; one term for all and no message that extends it, up to version 13, in which an estimate has a term of its own and a later request extends it |
 | Clearing | built | one final presentment per approval, in version 7 up to 32 parts, posted at the next settlement step |
 | Settlement between parties | absent (clearing positions) | — |
 | Posting and holds | built | per account, at each settlement step |
@@ -138,7 +138,7 @@ An area is done when its rules, its events in the generator, its invariants, its
 
 Acquirers, and with them clearing and settlement positions, land with the first area that needs a second party, at the latest with area 10. Their attack is that positions sum to zero at every barrier. Stand-in does not need them: it adds only the issuer's latency and silence.
 
-Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own, which lands before area 8.
+Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Estimates, their longer term and the requests that extend them are rules version 13 (`rules/approval-kinds-design.md`, `decisions/authorization-kinds.md`). None of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own, which lands before area 8.
 
 Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record.
 

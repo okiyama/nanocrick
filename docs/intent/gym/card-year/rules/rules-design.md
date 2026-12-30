@@ -8,7 +8,7 @@ prefix: NC-GYM-CARD-RULES
 Parent: `docs/intent/gym/card-year/card-year-design.md`
 Depends on: `NC-CORE-ABI` (envelope, control records, host validation, CRC; restated in §3 so that this document can be read alone)
 Specs: `rules-specs.md`
-Extended by: `approval-life-design.md` (rules version 4, the expiry of an approval), `mid-year-rule-design.md` (rules version 5, a request limit, and a version that changes during a run), `approval-parts-design.md` (rules version 7, reversal and clearing in parts)
+Extended by: `approval-life-design.md` (rules version 4, the expiry of an approval), `mid-year-rule-design.md` (rules version 5, a request limit, and a version that changes during a run), `approval-parts-design.md` (rules version 7, reversal and clearing in parts), `approval-kinds-design.md` (rules version 13, estimates and extending requests)
 Targets: `gym/card-year/src/wire/` (codecs, id plan, constants), `gym/card-year/oracle/` (independent model)
 
 ## 1. Context and Design Philosophy
@@ -20,7 +20,7 @@ This leaf says what the card year computes: which records exist, what every byte
 - **Provisional at intake, authoritative at settlement.** Intake keeps per-window figures so that a decision can be made at once. Settlement replaces them with figures derived from the approvals themselves.
 - **Published source first, house rule otherwise.** A number that no published source fixes is a named value of §11, the card year's own.
 
-The scope is authorization, one final presentment per approval and from version 7 on clearing in parts and reversal, a statement per cycle, cardholder payments with a minimum payment, a late fee, the expiry of an approval that is not cleared in time, and an optional limit on the number of an account's requests in a cycle. There is no interest, no other fee, no refund of a credit balance and no dispute. §12 lists the areas that follow and the bytes held for them.
+The scope is authorization, one final presentment per approval and from version 7 on clearing in parts and reversal, in version 13 estimates and requests that extend them, a statement per cycle, cardholder payments with a minimum payment, a late fee, the expiry of an approval that is not cleared in time, and an optional limit on the number of an account's requests in a cycle. There is no interest, no other fee, no refund of a credit balance and no dispute. §12 lists the areas that follow and the bytes held for them.
 
 **Rules versions.** A run follows one version of these rules, given to it as the run parameter `R` (§2.1). One exception is defined: a run whose `R` is 5 may apply version 4 up to a barrier and version 5 after it, with the same outcome (`mid-year-rule-design.md` §9).
 
@@ -32,8 +32,9 @@ The scope is authorization, one final presentment per approval and from version 
 | 4 | version 3 and `approval-life-design.md`: the term of a hold as a run parameter, the expiry of an approval, and the flag of a clearing that comes after it |
 | 5 | version 4 and `mid-year-rule-design.md` §2 to §7: the `LIMIT_SET` record, the fields it needs, the limit test before the credit decision, one more response code, and the reset of the count at the cycle close |
 | 7 | version 5 and `approval-parts-design.md`: the `REVERSAL` record, the part number and the mark `more` on a clearing, the fields and bits they need, one more state of an approval, and at most 2,047 approvals per account |
+| 13 | version 7 and `approval-kinds-design.md`: a mark on a request that says whether its amount is an estimate or final, a request that extends an earlier one, two run parameters, the fields and bits they need, and one more state of an approval |
 
-Each version contains the ones before it. "Version 2" as a mark, or "in version 2" in a rule, therefore means every run with `R >= 2`, "version 3" every run with `R >= 3`, "version 4" every run with `R >= 4`, "version 5" every run with `R >= 5`, and "version 7" every run with `R >= 7`. No rules have the number 6, which is held for stand-in (§12). Where one version alone is meant, the text gives `R` with an equals sign, such as `R = 2`.
+Each version contains the ones before it. "Version 2" as a mark, or "in version 2" in a rule, therefore means every run with `R >= 2`, "version 3" every run with `R >= 3`, "version 4" every run with `R >= 4`, "version 5" every run with `R >= 5`, "version 7" every run with `R >= 7`, and "version 13" every run with `R >= 13`. No rules have the number 6, which is held for stand-in (§12), and none have the numbers 8 to 12, which are held for areas that are not here. Where one version alone is meant, the text gives `R` with an equals sign, such as `R = 2`.
 
 In version 3, a statement whose minimum payment is missed costs the account a late fee. The fee keeps to two rules of 12 CFR 1026.52(b)(2): it is never more than the minimum payment that was missed, and there is one for each missed minimum. Its two amounts are the card year's own, by default $30 and $41. The amounts printed today in 1026.52(b)(1)(ii) belong to a rule that a court has vacated, and none of the sources read says which amounts have been in force since (§13). The fee is added to the posted balance by the settlement step that closes the due day, and stands on the statement of the cycle in which it is charged. The first or the repeat amount applies, depending on the six cycles before (§6.6).
 
@@ -45,9 +46,11 @@ Version 5 lets an account have a limit on the number of authorization requests i
 
 Version 7 lets a merchant clear one approval in up to 32 parts and take back all or part of it. All of its rules are in `approval-parts-design.md`; they stand in place of the post rule of §6.3 and of the rows for a clearing in §3.2 and §5.5.
 
+Version 13 lets a request say that its amount is an estimate, gives an estimate a term of its own, and lets a later request extend it. All of its rules are in `approval-kinds-design.md`; they stand in place of what §6.3 and `approval-parts-design.md` §7 say for each approval by itself.
+
 In a version 1 run a `PAYMENT` record is an unknown kind and is rejected. In a run whose `R` is below the version of a field's mark, the bytes of that field are reserved: zero at all times. The outcome of a stream under a given version never changes. A layout, constant or rule that would change it takes a new version, and a program that follows several versions gives each its own outcome.
 
-For a stream without `PAYMENT` records, with the same `RUN_TAG`, a run with `R = 1` and one with `R = 2` differ only in three fields: `STATEMENT.minimum_due`, `STATEMENT.flags` and `LEDGER.past_due` (§4.4, §4.5). For any stream, with the same `RUN_TAG`, a run with `R = 2` and one with `R = 3` do not differ at all when two things hold. No statement fails its due test, or both fee amounts are 0. And no accepted `PAYMENT` has, when it is applied, a `payment_number` above the `payment_next` of its account: each account's payment numbers come in ascending order from 0 with none left out, repeats allowed, as in a well-formed stream (§9). A run with `R = 3` and one with `R = 4` do not differ, under the same condition on `RUN_TAG`, when no approval expires (`approval-life-design.md` §1). Nor do one with `R = 4` and one with `R = 5` when the second accepts no `LIMIT_SET` (`mid-year-rule-design.md` §1). For one with `R = 5` and one with `R = 7` see `approval-parts-design.md` §1.
+For a stream without `PAYMENT` records, with the same `RUN_TAG`, a run with `R = 1` and one with `R = 2` differ only in three fields: `STATEMENT.minimum_due`, `STATEMENT.flags` and `LEDGER.past_due` (§4.4, §4.5). For any stream, with the same `RUN_TAG`, a run with `R = 2` and one with `R = 3` do not differ at all when two things hold. No statement fails its due test, or both fee amounts are 0. And no accepted `PAYMENT` has, when it is applied, a `payment_number` above the `payment_next` of its account: each account's payment numbers come in ascending order from 0 with none left out, repeats allowed, as in a well-formed stream (§9). A run with `R = 3` and one with `R = 4` do not differ, under the same condition on `RUN_TAG`, when no approval expires (`approval-life-design.md` §1). Nor do one with `R = 4` and one with `R = 5` when the second accepts no `LIMIT_SET` (`mid-year-rule-design.md` §1). For one with `R = 5` and one with `R = 7` see `approval-parts-design.md` §1. One with `R = 7` and one with `R = 13` do not differ when no request carries a mark (`approval-kinds-design.md` §1).
 
 ### 1.1 Terms
 
@@ -91,11 +94,13 @@ A run has these parameters. They are fixed for its life, but for the exception o
 | `DAYS` | days in the range | `1 ..= 3,660` | 31 |
 | `N` | approvals per account: how many authorization requests an account can make in the run | `1 ..= 65,535`, in version 7 `1 ..= 2,047` (`approval-parts-design.md` §3) | 256 |
 | `I` | number of issuers, numbered `1 ..= I` | `1 ..= 65,535` | 4 |
-| `R` | rules version the run follows (§1) | 1, 2, 3, 4, 5 or 7 | 1 |
+| `R` | rules version the run follows (§1) | 1, 2, 3, 4, 5, 7 or 13 | 1 |
 | `RUN_TAG` | identifies the run; derived from its manifest (`../engine/engine-design.md` §5.2) | any `u64` but 0 | — |
 | `LATE_FEE_FIRST` | version 3: cents charged for a failed due test when no late fee was charged in the six cycles before (§6.6) | `0 ..= 65,535` | none; 3,000 for a version 3 run |
 | `LATE_FEE_REPEAT` | version 3: cents charged when one was | `0 ..= 65,535` | none; 4,100 for a version 3 run |
-| `HOLD_DAYS` | version 4: days a hold may last (`approval-life-design.md` §3) | `1 ..= 3,660` | none; 7 for a version 4 run |
+| `HOLD_DAYS` | version 4: days a hold may last (`approval-life-design.md` §3), in version 13 that of a final request | `1 ..= 3,660` | none; 7 for a version 4 run |
+| `ESTIMATE_DAYS` | version 13: days the hold of an estimate may last (`approval-kinds-design.md` §3) | `1 ..= 3,660` | none; 30 for a version 13 run |
+| `ESTIMATE_LIFE_DAYS` | version 13: days an estimate may last, however often it is extended | `1 ..= 3,660` | none; 90 for a version 13 run |
 
 `C`, the statement slots per account, is derived: the number of calendar months that contain at least one day of the range (1 for the slice, 12 for a calendar year).
 
@@ -107,7 +112,7 @@ The two fee amounts belong to a version 3 run. They reach it through the manifes
 
 `HOLD_DAYS` belongs to a version 4 run and reaches it in the same way (`approval-life-design.md` §3).
 
-Version 5 has no run parameter of its own. A request limit is a fact about an account and comes as a record. Nor has version 7.
+Version 5 has no run parameter of its own. A request limit is a fact about an account and comes as a record. Nor has version 7. Version 13 has two, which reach it as `HOLD_DAYS` does (`approval-kinds-design.md` §3).
 
 The defaults of the two amounts are the card year's own (HR-33). They are no statement of what the regulation allows today (§13).
 
@@ -198,7 +203,7 @@ An authorization request is one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg, in 
 | 8 | u32 | `merchant` | merchant number; carried, not interpreted |
 | 12 | u16 | `mcc` | merchant category code; carried, not interpreted |
 | 14 | u16 | `issuer` | issuer the message is routed to; read only on `AUTH_DECIDE` |
-| 16 | 48 × u8 | — | zero; in version 7 the first two bytes of a `CLEARING` are `part` and `more` (`approval-parts-design.md` §4) |
+| 16 | 48 × u8 | — | zero; in version 7 the first two bytes of a `CLEARING` are `part` and `more` (`approval-parts-design.md` §4), and in version 13 payload bytes 33 to 35 of an `AUTH_DECIDE` and an `AUTH_RECORD` are `kind` and `first` (`approval-kinds-design.md` §4) |
 
 That of a `REVERSAL` (version 7) is the same, with 48 zero bytes.
 
@@ -235,12 +240,12 @@ A data record that passes §3.3 is dead-lettered with reason 11 and `dlq_op_inde
 2. `OPEN_NS <= timestamp_ns < END_NS`.
 3. `category_code` is 1, 2, 3 or 4, or, in version 2, 5, or, in version 5, 6, or, in version 7, 8.
 4. `domain_id` is a slot of the kind §3.2 names for that record kind.
-5. `1 <= primary_value <= MAX_AMOUNT`, for a `LIMIT_SET` `1 <= primary_value <= 65,535`, and `secondary_value = 0`.
+5. `1 <= primary_value <= MAX_AMOUNT`, in version 13 from 0 on for a request that extends another, for a `LIMIT_SET` `1 <= primary_value <= 65,535`, and `secondary_value = 0`.
 6. For `ACCOUNT_OPEN`: `1 <= cycle_day <= 28`.
 7. For `AUTH_DECIDE`, `AUTH_RECORD`, `CLEARING` and `REVERSAL`: `account_slot` is an AUTH slot, `approval_slot` is an APPROVAL slot, and both name the same account `a`.
 8. For `AUTH_DECIDE`: `domain_id = account_slot`. For `AUTH_RECORD`, `CLEARING` and `REVERSAL`: `domain_id = approval_slot`.
 9. For `PAYMENT`: `account_slot + A = domain_id`, computed exactly, so that both name the same account `a`, and `payment_number <= 65,534`.
-10. Every payload byte §3.2 lists as zero is zero, and in version 7 the `part` of a `CLEARING` is at most 31 and its `more` 0 or 1.
+10. Every payload byte §3.2 lists as zero is zero, and in version 7 the `part` of a `CLEARING` is at most 31 and its `more` 0 or 1. In version 13 the `kind` and `first` of a request are as `approval-kinds-design.md` §4 says.
 
 All failures share reason 11, so their order cannot be observed. A leg that passes is *well addressed*: its account and slot agree, and its request number where it has one. Amounts such as 0 and `2^64 − 1`, which reads as −1, fail test 5, so a payment never raises what an account owes.
 
@@ -291,10 +296,10 @@ AUTH, APPROVAL and, in version 2, LEDGER are the kinds a record can address. The
 |---|---|---|
 | `0..32` | issuer | the issuer's decision and record keeping, on AUTH and APPROVAL |
 | `32..40` | network | the intake of payments, on LEDGER (version 2); nothing on AUTH and APPROVAL, where it is held for stand-in |
-| `40..48` | slack | the request limit, on AUTH (version 5); nothing on APPROVAL, where it is held for a rule added to a running year; nothing on LEDGER, where it is claimed for that and for interest, which is open (§16) |
+| `40..48` | slack | the request limit, on AUTH (version 5) and in bytes 44 and 45 of APPROVAL (version 13); nothing in the other bytes of APPROVAL, of which 40 to 43 are held for a rule added to a running year; nothing on LEDGER, where it is claimed for that and for interest, which is open (§16) |
 | `48..64` | settlement | nothing |
 
-WORLD and STATEMENT are written at settlement only, in any byte. LEDGER is written at settlement in any byte but `38..40`, and at intake in `32..40` only. In version 3 settlement also leaves the five highest bits of byte 37 as they are (§4.4).
+WORLD and STATEMENT are written at settlement only, in any byte. In version 13 settlement also writes `request_amount`, `first_day` and bit 6 of `legs` of an approval (`approval-kinds-design.md` §5). LEDGER is written at settlement in any byte but `38..40`, and at intake in `32..40` only. In version 3 settlement also leaves the five highest bits of byte 37 as they are (§4.4).
 
 ### 4.2 WORLD
 
@@ -381,10 +386,10 @@ Written once, when the cycle closes, and never changed.
 
 | Off | Type | Field | By | Meaning |
 |---|---|---|---|---|
-| 0 | u8 | `legs` | I | bit 0: `AUTH_RECORD` received; bit 1: `CLEARING` received; in version 7 bits 3 to 5 (`approval-parts-design.md` §5) |
+| 0 | u8 | `legs` | I | bit 0: `AUTH_RECORD` received; bit 1: `CLEARING` received; in version 7 bits 3 to 5 (`approval-parts-design.md` §5); in version 13 bits 6 and 7 (`approval-kinds-design.md` §5) |
 | 1 | u8 | reserved | — | |
 | 2 | u16 | `mcc` | I | from `AUTH_RECORD` |
-| 4 | u32 | `request_amount` | I | from `AUTH_RECORD` |
+| 4 | u32 | `request_amount` | I | from `AUTH_RECORD`; in version 13 also moved at settlement |
 | 8 | u32 | `request_s` | I | stored second of `AUTH_RECORD` |
 | 12 | u32 | `merchant` | I | from `AUTH_RECORD` |
 | 16 | u32 | `clearing_amount` | I | from `CLEARING` |
@@ -392,10 +397,12 @@ Written once, when the cycle closes, and never changed.
 | 24 | u32 | `parts` | I | version 7: which parts were taken (`approval-parts-design.md` §5) |
 | 28 | u32 | `reversed_amount` | I | version 7: the total reversed so far |
 | 32 | 8 × u8 | reserved (network) | — | |
-| 40 | 8 × u8 | reserved (slack) | — | |
+| 40 | 4 × u8 | reserved (slack) | — | |
+| 44 | u16 | `first_number` | I | version 13: the number that an extending request names, plus 1 (`approval-kinds-design.md` §5); reserved below |
+| 46 | u16 | `first_day` | S | version 13: the day from which the longest life of an estimate counts; reserved below |
 | 48 | u8 | `state` | S | below |
 | 49 | u8 | `response` | S | response code (§5.3); 0 until the request's window closes |
-| 50 | u8 | `flags` | S | bit 0 `NO_APPROVAL`: posted without a confirmed approval; bit 1 `OVER_CLEARED`: posted above the approved amount; in version 4 bit 2 `AFTER_END` (`approval-life-design.md` §4) |
+| 50 | u8 | `flags` | S | bit 0 `NO_APPROVAL`: posted without a confirmed approval; bit 1 `OVER_CLEARED`: posted above the approved amount; in version 4 bit 2 `AFTER_END` (`approval-life-design.md` §4); in version 13 bit 3 `UNMATCHED` (`approval-kinds-design.md` §5) |
 | 51 | u8 | reserved | — | |
 | 52 | u32 | `hold` | S | cents held; not zero only while `OPEN` |
 | 56 | u32 | `posted` | S | cents posted to the ledger; 0 means not posted |
@@ -409,8 +416,9 @@ Written once, when the cycle closes, and never changed.
 | 3 | `DECLINED` | declined; final |
 | 4 | `EXPIRED` | version 4: the hold ended because its term ran out; final |
 | 5 | `REVERSED` | version 7: the hold ended with nothing posted and nothing left to claim; final |
+| 6 | `SERVED` | version 13: finished because of another number of the same purchase; final |
 
-The only transitions are `PENDING` to `OPEN`, `CLEARED` and `DECLINED`, `OPEN` to `CLEARED`, in version 4 `OPEN` to `EXPIRED`, and in version 7 `OPEN` to `REVERSED`. What `clearing_amount`, `clearing_s`, `flags`, `hold`, `posted` and `settled_s` mean in version 7 is in `approval-parts-design.md` §5.
+The only transitions are `PENDING` to `OPEN`, `CLEARED` and `DECLINED`, `OPEN` to `CLEARED`, in version 4 `OPEN` to `EXPIRED`, in version 7 `OPEN` to `REVERSED`, and in version 13 `OPEN` to `SERVED`. Between two barriers an approval can take two of them. What `clearing_amount`, `clearing_s`, `flags`, `hold`, `posted` and `settled_s` mean in version 7 is in `approval-parts-design.md` §5, and what version 13 adds in `approval-kinds-design.md` §5.
 
 ## 5. Intake
 
@@ -522,7 +530,7 @@ A break in step 2 means the two legs of some request disagree about the amount, 
 
 ### 6.3 Approvals of account `a`
 
-For each approval of the account, in ascending request number, two rules in this order, and in version 4 after them the expiry rule of `approval-life-design.md` §5. Each applies at most once per step, and each takes its conditions and operands from the slot as it stands when the rule begins: the post rule sees what the confirm rule left, and none of its own effects. The post rule has a fourth case in version 4, for a clearing that comes after the expiry (the same section). In version 7 the confirm rule and the expiry rule stay, and three rules of `approval-parts-design.md` §7 stand in place of the post rule and of what this section says of it.
+For each approval of the account, in ascending request number, two rules in this order, and in version 4 after them the expiry rule of `approval-life-design.md` §5. Each applies at most once per step, and each takes its conditions and operands from the slot as it stands when the rule begins: the post rule sees what the confirm rule left, and none of its own effects. The post rule has a fourth case in version 4, for a clearing that comes after the expiry (the same section). In version 7 the confirm rule and the expiry rule stay, and three rules of `approval-parts-design.md` §7 stand in place of the post rule and of what this section says of it. In version 13 the eight rules of `approval-kinds-design.md` §7 are each applied to all approvals of the account before the next one.
 
 **Confirm.** When `state = PENDING`, `legs` bit 0 is set and `response` is not 0:
 
@@ -539,7 +547,7 @@ For each approval of the account, in ascending request number, two rules in this
 
 and in every case `posted = k`, `LEDGER.posted_balance += k`, `LEDGER.cycle_purchases += k`, `LEDGER.cycle_purchase_count += 1`.
 
-`settled_s` becomes the stored second of `S` whenever a rule applied. `flags` is written once, by the step that posts, and no later step changes it. A settlement step changes only bytes that §6 names, and those that `approval-life-design.md` §5 names in version 4 `mid-year-rule-design.md` §6 in version 5 and `approval-parts-design.md` §7 in version 7. A leg changes only bytes that §5 names, those that `mid-year-rule-design.md` §4 and §5.2 name in version 5, and those that `approval-parts-design.md` §6 names in version 7.
+`settled_s` becomes the stored second of `S` whenever a rule applied. `flags` is written once, by the step that posts, and no later step changes it. A settlement step changes only bytes that §6 names, and those that `approval-life-design.md` §5 names in version 4 `mid-year-rule-design.md` §6 in version 5, `approval-parts-design.md` §7 in version 7 and `approval-kinds-design.md` §7 in version 13. A leg changes only bytes that §5 names, those that `mid-year-rule-design.md` §4 and §5.2 name in version 5, those that `approval-parts-design.md` §6 names in version 7, and those that `approval-kinds-design.md` §6 names in version 13.
 
 Consequences:
 
@@ -660,6 +668,7 @@ A *barrier* is an accepted CHECKPOINT of any stream, and the table as it stands 
 - **V26 to V30** belong to version 4 and are stated in `approval-life-design.md` §6. In a run with `R <= 3` they are neither evaluated nor named.
 - **VL1 to VL5** belong to version 5 and are stated in `mid-year-rule-design.md` §7. In a run with `R <= 4` they are neither evaluated nor named.
 - **VP1 to VP8** belong to version 7 and are stated in `approval-parts-design.md` §8, with V8, V9, V11, V18 and V27 in the form of that version. In a run with `R <= 5` they are neither evaluated nor named.
+- **VK1 to VK10** belong to version 13 and are stated in `approval-kinds-design.md` §10, with V11, V18, V26, V27, V29, V30, VP2 and VP6 in the form of that version. In a run with `R <= 12` they are neither evaluated nor named.
 
 The invariants do not cover the choice among the decline codes: a table with a wrong one of 2, 3, 4 and 15 satisfies them all, and one with a wrong 5 violates VL3 only where the account could not have had it. Apart from that only a replay of the stream can check the code. Nor do they show a payment that was credited after the cycle close of its own step: it stands on the next statement, every sum is right, and again only a replay tells. The same holds for a wrong mark where V20 is silent (below): V24 and V25 tie the late fee to the mark, so a wrong mark and the fee that belongs to it pass together.
 
@@ -713,14 +722,14 @@ The generator (`../world/world-design.md`) produces streams with these propertie
 - **Barriers.** A CHECKPOINT follows directly after each TICK at 00:00 UTC, with the TICK's timestamp and `sequence_id` 1, 2, 3, …. Every such barrier is clean.
 - **End.** The stream ends with the TICK at `END_NS`, its CHECKPOINT, and END_OF_STREAM. The end of input commits nothing, so records after the last CHECKPOINT would reach egress and no savepoint.
 - **Requests.** An account's requests take the numbers 0, 1, 2, … in stream order. The two legs of a request are adjacent, `AUTH_DECIDE` first, and agree in timestamp, amount and payload.
-- **Clearings.** Each stands after both legs of the approved request it names, once, for its amount, and in version 4 before any TICK that expires the approval. An approval may stay without a clearing. For version 7 `approval-parts-design.md` §10 stands in place of this item.
+- **Clearings.** Each stands after both legs of the approved request it names, once, for its amount, and in version 4 before any TICK that expires the approval. An approval may stay without a clearing. For version 7 `approval-parts-design.md` §10 stands in place of this item, for version 13 with the changes of `approval-kinds-design.md` §12.
 - **Payments.** A version 1 stream has none. From version 2 on an account's payments take the numbers 0, 1, 2, … in stream order, and each stands after the account's opening. So no payment of a well-formed stream is overtaken, and in version 3 `payments_owed` is 0 in every table of one.
 - **Limits.** Only a version 5 stream has a `LIMIT_SET`: at most one for each account, after its opening (`mid-year-rule-design.md` §10.4).
 - **CRC.** Every record, control records included, has `CRC_PRESENT` set and a valid CRC.
 
 ## 10. Worked Example
 
-The examples of version 4 are in `approval-life-examples.md`, those of version 5 and of a year that changes its version in `mid-year-rule-examples.md`, those of version 7 in `approval-parts-examples.md`.
+The examples of version 4 are in `approval-life-examples.md`, those of version 5 and of a year that changes its version in `mid-year-rule-examples.md`, those of version 7 in `approval-parts-examples.md`, those of version 13 in `approval-kinds-examples.md`.
 
 ### 10.1 A request, its clearing and a statement
 
@@ -1054,7 +1063,7 @@ The fee at the end of each run is that for S1, which nobody pays. Only T3b and T
 
 ## 11. House Rules
 
-Values and choices the card year makes itself. Most of them no published source settles. Where one speaks to the same matter, the rule names it, and says so when the card year departs from it. What was decided about each departure from Regulation Z is in `../decisions/regulation-z-gaps.md`. The network of the card year is fictional and bound by no real network's rules. Each value that the slice uses is a named constant or parameter in code. The rules of the expiry are HR-L1 to HR-L3 in `approval-life-design.md` §8, those of the request limit HR-M1 to HR-M9 in `mid-year-rule-design.md` §11, those of reversal and clearing in parts HR-L4 to HR-L10 in `approval-parts-design.md` §12.
+Values and choices the card year makes itself. Most of them no published source settles. Where one speaks to the same matter, the rule names it, and says so when the card year departs from it. What was decided about each departure from Regulation Z is in `../decisions/regulation-z-gaps.md`. The network of the card year is fictional and bound by no real network's rules. Each value that the slice uses is a named constant or parameter in code. The rules of the expiry are HR-L1 to HR-L3 in `approval-life-design.md` §8, those of the request limit HR-M1 to HR-M9 in `mid-year-rule-design.md` §11, those of reversal and clearing in parts HR-L4 to HR-L10 in `approval-parts-design.md` §12, those of estimates and extending requests HR-K1 to HR-K10 in `approval-kinds-design.md` §14.
 
 | Id | Rule | Value |
 |---|---|---|
@@ -1075,13 +1084,13 @@ Values and choices the card year makes itself. Most of them no published source 
 | HR-15 | Statement delivery | electronic, on the UTC day of the step that cuts it |
 | HR-16 | Hold release and posting | at the settlement step that ends the window of the clearing |
 | HR-17 | Accounts, and approvals per account, in the slice | `A = 1,000`, `N = 256` |
-| HR-18 | Accepted run parameters | `START_DAY` 1 to 60,000; `DAYS` 1 to 3,660; `N` and `I` 1 to 65,535, in version 7 `N` 1 to 2,047; `A` from 1, bounded by `slot_count <= 2^32 − 1`; `R` 1, 2, 3, 4, 5 or 7; `RUN_TAG` not 0; `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` 0 to 65,535; `HOLD_DAYS` 1 to 3,660 |
+| HR-18 | Accepted run parameters | `START_DAY` 1 to 60,000; `DAYS` 1 to 3,660; `N` and `I` 1 to 65,535, in version 7 `N` 1 to 2,047; `A` from 1, bounded by `slot_count <= 2^32 − 1`; `R` 1, 2, 3, 4, 5, 7 or 13; `RUN_TAG` not 0; `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` 0 to 65,535; `HOLD_DAYS`, `ESTIMATE_DAYS` and `ESTIMATE_LIFE_DAYS` 1 to 3,660 |
 | HR-19 | Record kinds | 1 `ACCOUNT_OPEN`, 2 `AUTH_DECIDE`, 3 `AUTH_RECORD`, 4 `CLEARING`, 5 `PAYMENT`, 6 `LIMIT_SET`, 8 `REVERSAL` |
 | HR-20 | Application layout | `0xA0` |
-| HR-21 | Codes in slots | approval states 0 to 3, in version 4 also 4 and in version 7 also 5, and the bits of `legs` and `flags` (§4.6); `status` 1 for an open account and for a cut statement; `past_due` 1 and bit 0 of a statement's `flags` for a missed minimum payment |
+| HR-21 | Codes in slots | approval states 0 to 3, in version 4 also 4, in version 7 also 5 and in version 13 also 6, and the bits of `legs` and `flags` (§4.6); `status` 1 for an open account and for a cut statement; `past_due` 1 and bit 0 of a statement's `flags` for a missed minimum payment |
 | HR-22 | Resolution of stored times | whole seconds from `OPEN_NS` |
 | HR-23 | First digit of card numbers, when the area of tokens and virtual card numbers brings them | 9 |
-| HR-24 | Rules versions | 1, without payments, for the slice; 2, with payments, for the full run; 3, with payments and the late fee; 4, with these and the expiry of approvals; 5, with these and the request limit |
+| HR-24 | Rules versions | 1, without payments, for the slice; 2, with payments, for the full run; 3, with payments and the late fee; 4, with these and the expiry of approvals; 5, with these and the request limit; 7, with these, reversal and clearing in parts; 13, with these, estimates and extending requests |
 | HR-25 | Settlement period | 3,600 virtual seconds by default. It is a parameter of the generator (`settlement_period_s` in `../world/world-design.md` §2.1, 60 to 86,400 and a divisor of 86,400). The rules never read it; they see only the TICKs |
 | HR-26 | Day of receipt of a payment, and its cut-off | the day in which its window ends, a window that ends at 00:00 UTC ending the day before; so the cut-off is the end of the UTC day; every day of the year is a payment day. 12 CFR 1026.10(b)(2)(ii) allows a cut-off no earlier than 17:00 on the due date at the place the issuer specifies for receiving payments. The issuers of the card year receive payments at a place that keeps UTC, so the cut-off is seven hours later than the earliest one allowed. The place is an invention, like the issuers. The rule of 1026.10(d)(1) for days without mail does not arise, because the simulation has no mail |
 | HR-27 | Minimum payment | the greater of 2,500 cents and 1% of the statement balance, truncated, plus in version 3 the late fee on the statement; never above the balance or `MAX_AMOUNT`; 0 for a balance of 0 or less. Comment 53-1 says that 1026.53 does not limit how an issuer sets it |
@@ -1106,9 +1115,9 @@ These areas are not designed here. The bytes listed are held for them and stay z
 | A later area that keeps something on an approval | APPROVAL `1`, `51` |
 | The rest of the account under Regulation Z (interest, other fees, refund of a credit balance) | LEDGER `28..32`, `40..48`, `57`, `60..64`; STATEMENT `56..64` and the other bits of `flags`; AUTH `6..8` |
 | Clearing and settlement positions | WORLD `32..64` |
-| A further rule added to a running year | AUTH `46..48`; APPROVAL `40..48`; LEDGER `40..48`, claimed by the rest of the account as well (§16) |
+| A further rule added to a running year | AUTH `46..48`; APPROVAL `40..44`; LEDGER `40..48`, claimed by the rest of the account as well (§16) |
 | Disputes | none held; the area sizes its own slots |
-| Tokens and virtual card numbers | AUTH `48..64`; `secondary_value` and payload `32..64` of the authorization legs. Card numbers begin with 9 (HR-23) |
+| Tokens and virtual card numbers | AUTH `48..64`; `secondary_value` and payload `32` and `36..64` of the authorization legs. Card numbers begin with 9 (HR-23) |
 
 **Interest** is planned as a later rules version. The free bytes are 17 on LEDGER (`28..32`, `40..48`, `57`, `60..64`) and 8 on STATEMENT (`56..64`). They do not hold everything that interest and other fees may ask for:
 
@@ -1174,7 +1183,7 @@ No element path, field length or code value of ISO 20022 is used or claimed.
 | `SETTLE` | §6.1 to §6.3, the credit of payments in §6.5 and the charge of the late fee in §6.6: effective TICK, window close, approvals, payments, late fee, open-to-buy, WORLD |
 | `STMT` | §6.4 and the rest of §6.5 and §6.6: day boundary, cycle close, statement, minimum payment, due test, year-to-date total |
 | `INV` | §7, §8: invariants, determinism. `INV-001` to `INV-018` are V1 to V18, `INV-030` to `INV-034` are V19 to V23, `INV-036` and `INV-037` are V24 and V25 |
-| `LIFE` | `approval-life-design.md`: the version 4 run parameter, state, flag, expiry rule and post case, V11 and V18 in their version 4 form, V26 to V30; its lines are in `approval-life-specs.md`. From 038 on `approval-parts-design.md`: all of version 7, with V8, V9, V11, V18 and V27 in the form of that version and VP1 to VP8; its lines are in `approval-parts-specs.md` |
+| `LIFE` | `approval-life-design.md`: the version 4 run parameter, state, flag, expiry rule and post case, V11 and V18 in their version 4 form, V26 to V30; its lines are in `approval-life-specs.md`. From 038 on `approval-parts-design.md`: all of version 7, with V8, V9, V11, V18 and V27 in the form of that version and VP1 to VP8; its lines are in `approval-parts-specs.md`. From 117 on `approval-kinds-design.md`: all of version 13, with V11, V18, V26, V27, V29, V30, VP2 and VP6 in the form of that version and VK1 to VK10; its lines are in `approval-kinds-specs.md` |
 | `LIMIT` | `mid-year-rule-design.md` §1 to §7: the version 5 record, fields, response code, limit test, order of the credit decision and reset, V13 in its version 5 form, VL1 to VL5. Its lines are in `mid-year-rule-specs.md` |
 | `SWITCH` | `mid-year-rule-design.md` §9 and §10: a run whose version changes from 4 to 5 at a barrier, when a program refuses the change, and what a comparison of such runs must show. Its lines are in `mid-year-rule-specs.md` |
 
@@ -1264,4 +1273,5 @@ The properties of §9 are requirements on the generator and belong to `../world/
 - `approval-life-design.md`: the expiry of an approval
 - `mid-year-rule-design.md`: the request limit, and a change of version during a run
 - `approval-parts-design.md`: reversal and clearing in parts
+- `approval-kinds-design.md`: estimates and extending requests
 - `../engine/engine-design.md`, `../world/world-design.md`, `../proof/proof-design.md`
