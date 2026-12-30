@@ -15,6 +15,18 @@ Transaction Processing Rules, edition of 9 June 2026, the PDF Julian saved (sha2
 
 So the inference of the provisional text ("a part does not restart the period") is now supported by the words of 2.10.1.1 and 2.9 taken together, though no single sentence states it.
 
+## Corrections to the reading above (30 December, later)
+
+The text author read the manual independently (`text/NOTES.md`) and differs from the summary above in these places. The coordinator read the passages again; the author is right in each. None changes one of the six answers below.
+
+- **The duty to reverse after a last non-final part** (2.10.1.1, item 1) is written for a *preauthorized* transaction only. The summary above left the condition out.
+- **"Reversals are spoken of before clearing only" is too strong.** That same duty is a reversal sent after parts were cleared, to release what is left of the hold. What holds: a reversal releases a hold and returns no posted money; money back is a refund transaction.
+- **The time frame for parts** refers to rule 3.15.1 as well as to 2.8. Rule 3.15.1: a purchase is presented no later than 30 calendar days after the *latest* authorization approval date for a preauthorization, seven after the approval date for any other authorization; and an issuer must accept a transaction submitted beyond the time frame if the account is in good standing or the transaction can otherwise be honoured and posted. The last sentence is direct support for answer 5 and for L4 (a late clearing is posted, flagged).
+- **A further exception to "nothing else extends a period":** a footnote to 2.8 says the period of a preauthorization for an installment arrangement financed by the acquirer or merchant is not limited in time. The card year has no installments.
+- Rule 2.7 (the presented amount of a final authorization equals the authorized amount) stands beside 2.10.1.1 (parts also of a final authorization); the manual states no rule for the sum of the parts.
+- The release of a hold on a part is "advised" in 2.10.1.1, while 2.8 and 2.11.2 say "must".
+- Code 1403 reads "partial amount, multi-clearing"; "more may follow" is a gloss of this page.
+
 ## Ruled by Julian, 30 December 2026 (each on the coordinator's recommendation)
 
 1. **No renewal.** Neither a posted part nor a partial reversal renews the term of what is still held. The term runs once.
