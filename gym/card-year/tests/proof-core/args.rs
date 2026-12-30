@@ -558,7 +558,7 @@ fn a_partition_of_four_operators_below_version_5_is_refused_before_anything_is_m
 fn run_called_without_a_command_line_refuses_a_partition_that_does_not_fit_before_it_makes_a_directory() {
     let cwd = scratch("partition-without-a-command-line");
     let Ok(Command::Run(args)) = cli::parse(&split(&format!("run --fixture short --partition 2,2 --dir {}", cwd.join("d").display()))) else { panic!("no run") };
-    let e = nc_gym_card::proof::run_cmd::run(&args, &mut Vec::new()).err().expect("a refusal");
+    let e = nc_gym_card::proof::run_cmd::run(&args, &mut Vec::new()).expect_err("a refusal");
     assert_eq!(e.exit, 64, "{e}");
     assert!(tree(&cwd).is_empty(), "left {:?}", tree(&cwd).keys());
 }
