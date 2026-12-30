@@ -264,6 +264,17 @@ def requirements():
     return out
 
 
+def versions():
+    """('1, 2, 3, 4 or 5', '6'): the versions without stand-in and those with it, by whether a request may carry an answer time."""
+    with_ = []
+    for v in range(1, 7):
+        m = Model(**{**ex.BASE, 'R': v})
+        m.push(DECIDE(1, m.P0, 100, m.START_NS, answer_ms=1, issuer=1))
+        with_ += [v] * (not m.dlq)
+    without = [str(v) for v in range(1, 7) if v not in with_]
+    return ', '.join(without[:-1]) + ' or ' + without[-1], ' or '.join(map(str, with_))
+
+
 def world():
     """What the world leaf states of version 6: settings, the set `standin`, draws and the citations of its floor."""
     out, W_, S = [], 'world/world-design.md', 'world/world-specs.md'
@@ -325,6 +336,20 @@ def world():
                 ('15', 'chance(answer_slow_permille)', 'below', slow[6:-1], usual[6:-1])))
     out.append((S, r'WORLD-483\*\*[^\n]*?`1 \+ %s` seconds, drawn from the stream keyed by the concern `ADVICE_DELAY`, number (\d+)' % draws.replace('`', ''), ('below(advice_delay_max_s)', '16')))
     out.append((W_, r'There are ([\d,]+) records, and (\w+) settlement steps a day', (comma(len(recs)), WORDS[86_400 // p['P']])))
+    # what a clearing repeats of its request, and at which versions that is less than the whole payload
+    asked = {u(r, 68, 4): r for r in recs if r[22] == 1 and r[20] == 2}
+    pairs = [(r, asked[u(r, 68, 4)]) for r in recs if r[22] == 1 and r[20] == 4]
+    cut = min(i for r, q_ in pairs for i in range(64) if r[64 + i] != q_[64 + i])
+    assert not any(any(r[64 + cut:]) for r, _ in pairs)
+    lower, higher = versions()
+    for n, start in (('059', 'Where the rules version is'), ('127', "Where the manifest's rules version is"), ('171', 'Where the base stream has rules version')):
+        out.append((S, r'WORLD-%s\*\* — %s ([\d, or]+), ' % (n, start), (lower,)))
+    for n, start in (('536', 'Where the rules version is'), ('537', "Where the manifest's rules version is"), ('538', 'Where the base stream has rules version')):
+        out.append((S, r'WORLD-%s\*\* — %s ([\d, or]+), [^\n]*?payload bytes `(\d+)\.\.(\d+)`' % (n, start), (higher, '0', str(cut))))
+    for n in ('536', '538'):
+        out.append((S, r'WORLD-%s\*\*[^\n]*?zero in its payload bytes `(\d+)\.\.(\d+)`' % n, (str(cut), '64')))
+    for start in (r"3\. \*\*Clearing\.\*\*[^\n]*?with the request's amount and its", r'\| W14 \|[^\n]*? in a version 6 stream', r'\| 20 \| `orphan_clearing` \|[^\n]*? amount and'):
+        out.append((W_, start + r' payload bytes `(\d+)\.\.(\d+)`', ('0', str(cut))))
     # each row of the stand-in floor cites the line that asks for it
     specs = open(os.path.join(ROOT, S), encoding='utf-8').read()
     for row, asks in (('The network lends what is not there', 'above what its account had left'), ('The network does not know the limit', '`request_limit` was above 0 and used up'),
@@ -438,6 +463,20 @@ def facts():
     says(P, r'\| `request_amount` of APPROVAL slot (\d+), which waits for its advice \| ([\d,]+) \| ([\d,]+) \| the ingress and the egress file \| (\w+) \|',
          four[0][0], comma(x.slot(four[0][0]).request_amount), comma(four[0][3]), rows[1][2])
     says(P, r'\| `flags` of APPROVAL slot (\d+), `CLEARED` with `response` 1 \| (\d) \| (\d) \|', five[0][0], x.slot(five[0][0]).flags, five[0][3])
+    # the flags of a well-formed stream, as the approvals of `standin` have them at its end
+    lower, higher = versions()
+    flags = {(q.response, q.flags) for q in map(x.slot, range(x.P0, x.slot_count)) if q.flags}
+    (code, flag), = flags
+    name, = [k for k in ('NO_APPROVAL', 'OVER_CLEARED', 'AFTER_END') if getattr(ex.A, k) == flag]
+    PS = 'proof/proof-specs.md'
+    says(PS, r'PROOF-186\*\*[^\n]*? or, where the rules version of the manifest is ([\d, or]+), when an approval has a flag set\.', lower)
+    says(PS, r'PROOF-1376\*\* — Where the rules version of the manifest is (\d) or higher and[^\n]*? `response` is not (\d) has a flag set, or one whose `response` is (\d) has another flag set than `(\w+)`\.',
+         higher, code, code, name)
+    says(P, r'at version (\d) `(\w+)` is allowed on an approval with `response` (\d), and nothing else', higher, name, code)
+    # P6 runs with as many operators as the engine leaf gives that version
+    chain = re.search(r'three up to 4, (\w+) from 5 on', open(os.path.join(ROOT, 'engine/engine-design.md'), encoding='utf-8').read())[1]
+    says(PS, r'PROOF-397\*\*[^\n]*? set `(\w+)` at rules version (\d) [^\n]*? in the partition `(\d)` at batch size (\d)\.', 'standin', w.standin['R'], WORDS.index(chain), 1)
+    says(P, r'\| P6 \|[^\n]*? over the set `(\w+)` at rules version (\d) and in the partition `(\d)`', 'standin', w.standin['R'], WORDS.index(chain))
     # S12: at the TICK of START_NS the counters stand, so VS3 leaves that barrier out
     d, recs = ex.stream(ex.named('S12'))
     x, stands = Model(**d), None
