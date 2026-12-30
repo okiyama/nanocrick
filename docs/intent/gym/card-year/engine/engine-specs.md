@@ -96,11 +96,11 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-OPS-071** — Where `R` is 5 or higher, `card.network` shall write for every record the slot bytes and the scratch byte that it writes at `R` = 4 for the same record and the same slot.
 - [x] **NC-GYM-CARD-ENGINE-OPS-072** — Where `R` is 5 or higher, when `card.issuer` receives a `LIMIT_SET`, it shall return `DROP`.
 - [x] **NC-GYM-CARD-ENGINE-OPS-073** — Where `R` is 5 or higher, when `card.issuer` receives a `LIMIT_SET`, it shall leave every byte of the addressed slot unchanged.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-074** — Where `R` is 5 or higher, when a CHECKPOINT commits after a `LIMIT_SET` that set a limit or an `AUTH_DECIDE` leg that was counted, with no TICK between the two, the savepoint image shall hold `request_limit`, `cycle_requests` and `limit_next` of the addressed AUTH slot as `../rules/mid-year-rule-design.md` §4 and §5.2 leave them.
+- [x] **NC-GYM-CARD-ENGINE-OPS-074** — Where `R` is 5 or higher, when a CHECKPOINT commits after a `LIMIT_SET` that set a limit or an `AUTH_DECIDE` leg that was counted, with no TICK between the two, the savepoint image shall hold `request_limit`, `cycle_requests` and `limit_next` of the addressed AUTH slot as `../rules/mid-year-rule-design.md` §4 and §5.2 leave them.
 - [x] **NC-GYM-CARD-ENGINE-OPS-075** — Where `R` is 4 or lower, if a data record has `category_code` 6, then `card.edge` shall return `REJECT`, whatever the rest of the record holds.
 - [x] **NC-GYM-CARD-ENGINE-OPS-076** — Where `R` is 4 or lower, the verdict and the writes of `card.issuer` for a record shall be the same for any value of `op_scratch[2]`.
 - [x] **NC-GYM-CARD-ENGINE-OPS-077** — Where `R` is 5 or higher, `card.edge` shall return for every data record with a `category_code` other than 6 the verdict that it returns at `R` = 4.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-078** — `card.limit` shall allocate no heap memory while it handles a record.
+- [x] **NC-GYM-CARD-ENGINE-OPS-078** — `card.limit` shall allocate no heap memory while it handles a record.
 
 ## Settlement: effect of a TICK
 
@@ -147,10 +147,10 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 
 ## Settlement: what version 5 adds
 
-- [ ] **NC-GYM-CARD-ENGINE-TICK-035** — Where `R` is 5 or higher, when a cycle closes for an account (`rules-design.md` §6.4) at an effective TICK, `Settlement` shall set `cycle_requests` (bytes `42..44`) of the account's AUTH slot to 0, also when no record of the running process has addressed that slot.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-036** — Where `R` is 5 or higher, `Settlement` shall change no byte outside those that `NC-GYM-CARD-ENGINE-TICK-024` names for `R` = 4 and bytes `42..44` of AUTH slots.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-037** — The bytes that `Settlement` writes at a TICK shall be the same for any content of bytes `40..48` of AUTH slots, at every `R`.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-038** — Where `R` is 5 or higher, when the runtime calls `Settlement` with an effective TICK, `Settlement` shall leave every byte of the slot table other than bytes `42..44` of AUTH slots as it leaves it at `R` = 4 for the same table, the same TICK and equal other run constants.
+- [x] **NC-GYM-CARD-ENGINE-TICK-035** — Where `R` is 5 or higher, when a cycle closes for an account (`rules-design.md` §6.4) at an effective TICK, `Settlement` shall set `cycle_requests` (bytes `42..44`) of the account's AUTH slot to 0, also when no record of the running process has addressed that slot.
+- [x] **NC-GYM-CARD-ENGINE-TICK-036** — Where `R` is 5 or higher, `Settlement` shall change no byte outside those that `NC-GYM-CARD-ENGINE-TICK-024` names for `R` = 4 and bytes `42..44` of AUTH slots.
+- [x] **NC-GYM-CARD-ENGINE-TICK-037** — The bytes that `Settlement` writes at a TICK shall be the same for any content of bytes `40..48` of AUTH slots, at every `R`.
+- [x] **NC-GYM-CARD-ENGINE-TICK-038** — Where `R` is 5 or higher, when the runtime calls `Settlement` with an effective TICK, `Settlement` shall leave every byte of the slot table other than bytes `42..44` of AUTH slots as it leaves it at `R` = 4 for the same table, the same TICK and equal other run constants.
 
 ## Settlement: which approvals a step visits
 

@@ -315,8 +315,9 @@ fn on_random_tables_a_handler_with_a_source_leaves_the_table_of_the_one_that_sca
     let mut rng = SplitMix64::new(0x1D_E70);
     let (mut few, mut steps, mut expiries) = (0, 0, 0);
     // Eighty tables at each version.
-    for case in 0..320 {
-        let r = random_table(&mut rng).at_version(1 + case % 4);
+    for case in 0..400 {
+        let version = if case < 320 { 1 + case % 4 } else { 5 };
+        let r = random_table(&mut rng).at_version(version);
         r.set(WORLD, "last_settle_ns", 0);
         for a in 0..3 {
             let base = rng.next() % 6;
@@ -325,7 +326,7 @@ fn on_random_tables_a_handler_with_a_source_leaves_the_table_of_the_one_that_sca
             for n in 0..5 {
                 // Amounts as accepted records have them, or a table like that of SETTLE-075.
                 r.set(r.approval(a, n), "clearing_amount", if case % 10 == 9 { 0 } else { 1 + rng.next() % 99_999_999 });
-                if case % 4 == 3 {
+                if version >= 4 {
                     // Holds of the first days, whose terms of seven days end in some of the steps.
                     r.set(r.approval(a, n), "settled_s", (n + 1) * 50_000);
                 }
@@ -374,7 +375,7 @@ fn on_random_tables_a_handler_with_a_source_leaves_the_table_of_the_one_that_sca
         expiries += expired(&p.r);
     }
     assert!(few > steps / 2, "{few} of {steps} steps visit less than the whole table");
-    assert!(expiries > 40, "{expiries} holds expired at version 4");
+    assert!(expiries > 80, "{expiries} holds expired from version 4 on");
 }
 
 /// Seventy hours of three accounts with twelve approvals: legs to any approval at any time, some dead-lettered by the
@@ -382,6 +383,9 @@ fn on_random_tables_a_handler_with_a_source_leaves_the_table_of_the_one_that_sca
 fn wild_stream(r: &Run, seed: u64) -> (Vec<WireRecord>, Vec<u64>) {
     let mut rng = SplitMix64::new(seed);
     let mut v: Vec<_> = (0..3).map(|a| account_open(1, at(JAN_1, 0) - 1, r.auth(a), 90_000, 1 + a as u8)).collect();
+    if r.constants.rules_version() >= 5 {
+        v.extend((0..3).map(|a| wire::record::limit_set(1, at(JAN_1, 0) - 1, r.auth(a), 2 + i64::from(a))));
+    }
     // Decisions go to the next request of the account, so that some are approved.
     let (mut epochs, mut next) = (Vec::new(), [0; 3]);
     for hour in 0..70 {
@@ -485,21 +489,33 @@ pub(super) fn run_with(r: &Run, sim: &SimWorld, records: &[WireRecord], epochs: 
 pub(super) const SHAPES: [(&[usize], usize, usize); 7] =
     [(&[3], 4_096, 1_024), (&[3], 1, 1), (&[2, 1], 7, 1), (&[2, 1], 4_096, 1_024), (&[1, 1, 1], 1, 1), (&[1, 1, 1], 7, 1_024), (&[1, 1, 1], 4_096, 1)];
 
-// @spec NC-GYM-CARD-ENGINE-SETTLE-071, NC-GYM-CARD-ENGINE-SETTLE-077, NC-GYM-CARD-ENGINE-TICK-005, NC-GYM-CARD-ENGINE-TICK-007
+/// The partition with `card.limit` in the stage of `card.issuer`, or in one of its own when every operator has one.
+fn with_card_limit(partition: &[usize]) -> &'static [usize] {
+    match partition {
+        [3] => &[4],
+        [2, 1] => &[2, 2],
+        _ => &[1, 1, 1, 1],
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-SETTLE-071, NC-GYM-CARD-ENGINE-SETTLE-077, NC-GYM-CARD-ENGINE-TICK-035, NC-GYM-CARD-ENGINE-TICK-005, NC-GYM-CARD-ENGINE-TICK-007
 #[test]
 fn over_wild_streams_every_partition_batch_and_ring_leaves_the_tables_and_sinks_of_the_scan() {
-    for version in [1, 2, 3, 4] {
-        let mut ended = 0;
+    for version in [1, 2, 3, 4, 5] {
+        let shapes = SHAPES.map(|(partition, batch, ring)| (if version >= 5 { with_card_limit(partition) } else { partition }, batch, ring));
+        let (mut ended, mut refused) = (0, 0);
         for seed in 0..6 {
             // A term of one day ends within the seventy hours.
             let r = Run::new(3, JAN_1, 31, 12);
-            let r = if version == 4 { r.with_hold_days(1) } else { r.at_version(version) };
+            let r = if version >= 4 { r.with_hold_days(1).at_version(version) } else { r.at_version(version) };
             let (records, epochs) = wild_stream(&r, seed);
-            let want = run_with(&r, &SimWorld::new(), &records, epochs.clone(), false, SHAPES[0], None);
+            let want = run_with(&r, &SimWorld::new(), &records, epochs.clone(), false, shapes[0], None);
             assert!(want.sinks.iter().all(|s| s.len() > 5) && want.tables.len() > 60, "seed {seed}: emitted, dead-lettered and settled");
             let state = |n: u32| read(&want.tables.last().unwrap().1[r.approval(n / 12, n % 12) as usize * 64..][..64], field_of(SlotKind::Approval, "state", 1));
             ended += (0..36).filter(|&n| state(n) == 4).count();
-            for shape in SHAPES {
+            let response = |n: u32| read(&want.tables.last().unwrap().1[r.approval(n / 12, n % 12) as usize * 64..][..64], field_of(SlotKind::Approval, "response", 1));
+            refused += (0..36).filter(|&n| response(n) == 5).count();
+            for shape in shapes {
                 let got = run_with(&r, &SimWorld::new(), &records, epochs.clone(), true, shape, None);
                 assert_eq!(got.tables.len(), want.tables.len());
                 for (i, (g, w)) in got.tables.iter().zip(&want.tables).enumerate() {
@@ -511,7 +527,9 @@ fn over_wild_streams_every_partition_batch_and_ring_leaves_the_tables_and_sinks_
                 assert!(shape.1 == 4_096 || least < Some(&36), "version {version}, seed {seed}, {shape:?}: every step scanned");
             }
         }
-        assert!(if version == 4 { ended >= 6 } else { ended == 0 }, "{ended} holds end at version {version}");
+        // At version 5 fewer requests are approved, so fewer holds can end.
+        assert!(if version >= 4 { ended >= if version == 4 { 6 } else { 4 } } else { ended == 0 }, "{ended} holds end at version {version}");
+        assert!(if version == 5 { refused >= 6 } else { refused == 0 }, "{refused} requests refused by the limit at version {version}");
     }
 }
 

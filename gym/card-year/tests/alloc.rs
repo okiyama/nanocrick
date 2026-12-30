@@ -87,7 +87,7 @@ unsafe impl GlobalAlloc for Counting {
 #[global_allocator]
 static COUNTING: Counting = Counting;
 
-/// The operators in chain order.
+/// The operators in chain order, in the runs measured here, which are of versions 1 to 4.
 const OPERATORS: [&str; 3] = ["card.edge", "card.network", "card.issuer"];
 /// The name of the handler in a finding.
 const HANDLER: &str = "Settlement";
@@ -1008,4 +1008,42 @@ fn a_panic_is_one_failed_case() {
     assert_eq!(report.ran, cases);
     let found: Vec<_> = report.findings.iter().map(|f| (f.case, f.what.as_str(), f.detail.as_str())).collect();
     assert_eq!(found, [(Some(cases[0]), "panicked", "planted")]);
+}
+
+/// Every operator of the chain of version 5 on every row of the limit test, on limits, and on the records the others
+/// count, called as the engine calls it; then a TICK that closes a cycle of a limited account.
+// @spec NC-GYM-CARD-ENGINE-OPS-078, NC-GYM-CARD-ENGINE-OPS-031, NC-GYM-CARD-ENGINE-OPS-067
+#[test]
+fn no_operator_of_version_5_and_no_cycle_close_of_a_limited_account_allocates() {
+    let params = RunParams { accounts: 2, start_day: 21_184, days: 31, approvals: 64, issuers: 4, rules_version: 5, late_fee_first: 3_000, late_fee_repeat: 4_100, hold_days: 7, run_tag: 5 };
+    let k = RunConstants::new(&params).expect("accepted parameters");
+    let ts = k.start_ns();
+    let leg = |n: u32, issuer: u16| record::Leg { sequence_id: 1, timestamp_ns: ts, amount: 100, account_slot: k.auth(0), approval_slot: k.approval(0, n), merchant: 7, mcc: 5_411, issuer };
+    let mut records = vec![record::account_open(1, ts - 1, k.auth(0), 10_000, 1), leg(0, 1).auth_decide()];
+    // Set, set again, refused; within, repeated, of another issuer, used up; and the kinds without a part in the limit.
+    records.extend([3, 9, 0].map(|limit| record::limit_set(2, ts, k.auth(0), limit)));
+    records.extend([leg(0, 1), leg(0, 1), leg(1, 9), leg(3, 1), leg(2, 1), leg(4, 1), leg(40, 1)].map(|l| l.auth_decide()));
+    records.extend([leg(3, 1).auth_record(), leg(3, 1).clearing(), record::payment(3, ts, k.ledger(0), k.auth(0), 0, 50)]);
+    let table = StateTable::new(k.slot_count());
+    let mut verdicts = vec![PASS; records.len()];
+    let mut operators = chain(&k);
+    assert_eq!(operators.len(), 4);
+    for (index, op) in operators.iter_mut().enumerate() {
+        let ctx = OpCtx { epoch_id: 0, op_index: index as u32, op_count: 4, abi_version: 1, _reserved: 0 };
+        let name = op.info().name;
+        // A call ends behind the first record that is refused.
+        let ((), made) = counted(|| {
+            let mut at = 0;
+            while at < records.len() {
+                at += op.apply_batch(&ctx, &mut records[at..], &table, &mut verdicts[at..]);
+            }
+        });
+        assert_eq!(made, 0, "{name}");
+    }
+    let auth = || AuthSlot(table.slot(k.auth(0)));
+    assert_eq!((auth().request_limit(), auth().cycle_requests(), auth().limit_next()), (3, 3, 41));
+    let mut settlement = Settlement::new(k);
+    // The first step of a handler that scans, and the one that closes the cycle.
+    let ((), made) = counted(|| (0..=24).for_each(|hour| settlement.on_tick(hour, ts + hour * 3_600_000_000_000, &table)));
+    assert_eq!((made, auth().cycle_requests(), auth().limit_next()), (0, 0, 41));
 }
