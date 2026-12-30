@@ -67,6 +67,23 @@ def judged(d, recs, onto=None, each=4):
     return bad
 
 
+class Reborn:
+    """A model whose process ends after every accepted CHECKPOINT and goes on from the table."""
+    def __init__(self, make, d):
+        self.born, self.m, self.epoch = lambda: make(d), make(d), 0
+
+    def __getattr__(self, name):
+        return getattr(self.m, name)
+
+    def push(self, r):
+        did = self.m.push(r)
+        if r[22] == 0xFF and u(r, 0, 8) > self.epoch:
+            self.epoch, was, self.m = u(r, 0, 8), self.m, self.born()
+            self.m.load(table(was), self.epoch)
+            self.m.egress, self.m.dlq = was.egress, was.dlq
+        return did
+
+
 def pool(n, first=0):
     for seed in range(first, first + n):
         yield f'mixed {seed}', *pay_streams.make(seed)
@@ -408,7 +425,7 @@ def misreadings(n, part=0, of=1):
         found = collections.Counter()
         for c in hit[:6]:
             try:
-                found.update(judged(*c, onto=make))
+                found.update(judged(*c, onto=(lambda d: Reborn(make, d)) if 'at a restart' in what else make))
             except Exception as e:
                 found[type(e).__name__] += 1
         ex.RUNS.clear()
