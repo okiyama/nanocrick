@@ -232,6 +232,7 @@ The queue holds 65,536 slots, sixteen times the engine's default batch, and so d
 | the previous effective TICK, counters | WORLD slot |
 | every other quantity | the slots |
 | `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `C`, `RUN_TAG`, at `R >= 3` `LATE_FEE_FIRST` and `LATE_FEE_REPEAT`, at `R >= 4` `HOLD_DAYS`, and at `R >= 6` the four parameters of stand-in, which `Settlement` does not read | constants taken from the manifest at construction (§5.1) |
+| whether the year changed from version 5 to 6 | a constant too, `levels`, from the line `predecessor_rules_version` of a successor manifest; false in every other run (§5.8) |
 
 What the handler keeps between calls is the queue of §4.1 and the mark that the next step must scan. Neither is an input: they decide which approvals are visited, a visit reads what it needs from the table, and a visit to an approval that is not due writes nothing. As long as every due approval is visited, the writes are those of a full scan, a function of the TICK and the table. That is the hint `NC-CORE-RT-083` admits, a repetition of what the stream has already said, and the requirement asks for the equality with a scan exactly where this handler gives it: for the tables its own pipeline produces. It breaks when something other than a leg or this handler changes an approval between two TICKs, when records reach the operators past the noting source, or when the engine pulls again before a TICK of the previous pull is handled.
 
@@ -239,7 +240,7 @@ So a handler made by `assemble` settles every due approval (`NC-GYM-CARD-ENGINE-
 
 After a restore the WORLD slot says which TICK was last, so replayed TICKs repeat the interrupted run exactly. A TICK already contained in the savepoint is never replayed, because the resume offset lies after it.
 
-The handler writes `RUN_TAG` without comparing it with the tag it finds. Whether the table belongs to the run is settled before the pipeline starts (§5.4), when a refusal still changes nothing.
+The handler writes `RUN_TAG` without comparing it with the tag it finds. Whether the table belongs to the run is settled before the pipeline starts (§5.4), when a refusal still changes nothing. In one case it looks at the tag first: where the constant `levels` is true, a tag other than `RUN_TAG` says that this TICK is the first of the second part of a changed year, and the handler levels the network's numbers before it writes the tag (§4.3). That is no judgement of the table, and the tag is an input like every slot byte.
 
 ### 4.3 What the handler may touch
 
@@ -257,7 +258,9 @@ It reads and writes any slot through `StateTable`; operator masks do not apply t
 
 At `R >= 5` a cycle close also writes 0 into `cycle_requests` of the account's AUTH slot (`NC-GYM-CARD-ENGINE-TICK-035`, `NC-GYM-CARD-ENGINE-TICK-036`). It does so without reading the field: what the handler writes does not depend on bytes `40..48` of any AUTH slot (`NC-GYM-CARD-ENGINE-TICK-037`). The field is written by an operator and by the handler, like `payments_window` and for the same reason never at the same time. Everything else a step does is what it does at `R = 4` (`NC-GYM-CARD-ENGINE-TICK-038`). At `R <= 4` the handler leaves these bytes as they are, whatever they hold.
 
-At `R >= 6` a step that closes at least one day sets `standin_sum` and `standin_count` of every AUTH slot to 0 (`NC-GYM-CARD-ENGINE-TICK-040`), and no other step touches them (`NC-GYM-CARD-ENGINE-TICK-041`). `network_next` between them is the operator's alone (`NC-GYM-CARD-ENGINE-TICK-042`), so the reset is two writes and not one of eight bytes. The handler writes no other new byte (`NC-GYM-CARD-ENGINE-TICK-043`) and reads none of these (`NC-GYM-CARD-ENGINE-TICK-044`). With an approval by the network the step follows the confirm rule of `../rules/stand-in-design.md` §6 (`NC-GYM-CARD-ENGINE-TICK-039`); without one it does what it does at `R = 5` (`NC-GYM-CARD-ENGINE-TICK-045`). At `R <= 5` it leaves the bytes `32..40` of AUTH as they are.
+At `R >= 6` a step that closes at least one day sets `standin_sum` and `standin_count` of every AUTH slot to 0 (`NC-GYM-CARD-ENGINE-TICK-040`), and no other step touches them (`NC-GYM-CARD-ENGINE-TICK-041`). `network_next` between them is the operator's alone (`NC-GYM-CARD-ENGINE-TICK-042`), so the reset is two writes and not one of eight bytes. The handler writes no other new byte (`NC-GYM-CARD-ENGINE-TICK-043`), but for the levelling below, and reads none of these (`NC-GYM-CARD-ENGINE-TICK-044`). With an approval by the network the step follows the confirm rule of `../rules/stand-in-design.md` §6 (`NC-GYM-CARD-ENGINE-TICK-039`); without one it does what it does at `R = 5` (`NC-GYM-CARD-ENGINE-TICK-045`). At `R <= 5` it leaves the bytes `32..40` of AUTH as they are.
+
+**The levelling** (`../rules/year-change-design.md` §5). Where `levels` is true and the WORLD slot holds another tag than `RUN_TAG`, the handler copies `window_next` to `network_next` of every AUTH slot, open or not, whether the TICK is effective or ignored (`NC-GYM-CARD-ENGINE-TICK-046`), and at no other TICK (`NC-GYM-CARD-ENGINE-TICK-047`, `NC-GYM-CARD-ENGINE-TICK-048`). It is the one write outside slot 0 at an ignored TICK, and the one write of the handler to a field that is otherwise the operator's; the two never write at the same time, because the chain is drained first. It reads `window_next`, which the step does not change, so its place in the step makes no difference, and it is written behind the bounds check of the end of this section, so a TICK that panics has levelled nothing (`NC-GYM-CARD-ENGINE-TICK-049`). It does not read `network_next`. The constant says that the run is such a year and the table says whether it has been done, so a restart before, at or after this TICK changes nothing (`NC-GYM-CARD-ENGINE-TICK-050`).
 
 Of LEDGER `32..38` the handler writes at `R >= 3` the bits 0 to 42 alone. Byte 37 holds bits of both fields, so it is written back with its five highest bits as they were found.
 
@@ -326,6 +329,16 @@ pub struct Seams<S, E, D, St> {
 
 /// The run constants of a manifest, `R` among them. `assemble` and `check_images` obtain them here.
 pub fn run_constants(manifest: &Manifest) -> Result<RunConstants, NcError>;
+
+/// What the second part of a changed year needs of the first run: `E`, its records, its table and its sinks (§5.8).
+#[derive(Clone, Debug)]
+pub struct Change { /* the first manifest, the epoch, the offsets, the hashes, the image */ }
+
+/// Reads the run in `dir` for a change to rules version `version`, or refuses it. Changes no file.
+pub fn offered_change(dir: &DirLock, version: u32) -> Result<Change, NcError>;
+
+/// Puts the first part into `dir` beside an `ingress.bin` that is there, and `manifest` last (§5.8).
+pub fn install_change<St: Storage>(storage: &mut St, dir: &DirLock, change: &Change, manifest: &Manifest) -> Result<(), NcError>;
 
 /// The same with `R` replaced by `Options::apply_version`, where the manifest's version allows it (§5.7).
 pub fn applied_constants(manifest: &Manifest, options: &Options) -> Result<RunConstants, NcError>;
@@ -476,7 +489,8 @@ pub fn start<W: Wrappers>(
 | Function | Does |
 |---|---|
 | `run_constants` | Derives the run constants from a manifest. It refuses with `CARD-E-MANIFEST` a rules version other than 1, 2, 3, 4, 5 and 6 and any parameter the rules refuse |
-| `applied_constants` | The constants a process works with: those of `run_constants`, with `R` 4 where the options ask for it and the manifest names 5 (§5.7) |
+| `applied_constants` | The constants a process works with: those of `run_constants`, with `R` 4 where the options ask for it and an ordinary manifest names 5 (§5.7) |
+| `offered_change`, `install_change` | The two halves of making the second directory of a changed year: read the first run, write the second directory (§5.8) |
 | `stands_at_stop` | Makes steps 1 to 8 of §5.4 and says whether the newest valid image is that of `stop_at_epoch`. It starts nothing and changes no file (§5.7) |
 | `assemble` | Builds the pipeline and returns it. It opens no file, checks no file and takes no lock |
 | `check_images` | The image check of §5.4, step 7 |
@@ -490,7 +504,7 @@ pub fn start<W: Wrappers>(
 
 **The run constants have one source.** `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`, `LATE_FEE_REPEAT`, `HOLD_DAYS`, `C` and `RUN_TAG` come only from the `Manifest`. No function takes them separately, so a run cannot decide under constants its manifest does not name. `C` is always derived from the dates (`rules-design.md` §2.1), and `slot_count` from the parameters. The manifest's own lines `statements_per_account` and `slot_count` are only compared with them, by `start` in step 4. The world leaf's reader refuses a parameter outside its accepted range, so a parsed `Manifest` holds none. The rules version is the exception: the reader accepts any number there, and `run_constants` refuses one this program has no rules for. `assemble` checks no parameter itself. It calls `run_constants` first and returns its refusal, before it calls the tick function and before the pipeline builder looks at the options, so an unknown rules version is reported ahead of a bad partition. `check_images` does the same before it looks for an image file.
 
-**How `R` travels.** `R` is the manifest's line `rules_version`. It takes the path of the other parameters. The one way to give a process another is `Options::apply_version`, which admits 4 where the manifest names 5 and nothing else (§5.7):
+**How `R` travels.** `R` is the manifest's line `rules_version`. It takes the path of the other parameters. The one way to give a process another is `Options::apply_version`, which admits 4 where an ordinary manifest names 5 and nothing else (§5.7):
 
 | Item | Carries `R` as |
 |---|---|
@@ -614,7 +628,7 @@ pub fn byte_name(kind: SlotKind, offset: usize, rules_version: u32) -> Option<By
 Restore compares `slot_count` and `profile_id`. It checks that the record before the resume offset is the CHECKPOINT of the image's epoch, unless that epoch is 0, that the ingress reaches the offset, and that each sink holds at least its committed number of records. Another stream with the same barriers passes. The card year closes the gap in three links:
 
 1. **Stream to manifest.** The manifest holds the length and SHA-256 of the ingress file and every run parameter (`../world/world-design.md` §6).
-2. **Manifest to run.** `RUN_TAG` is the first 8 bytes of the stream identity, read as a little-endian `u64`; the value 0 is replaced by 1. The stream identity is the SHA-256 of all bytes of the manifest before its last line, and that line states it (`../world/world-design.md` §6.3). The reader compares the two before anything else, so a manifest that was damaged after it was written is refused at step 4 of §5.4 and gives no tag. A manifest has one text form, so a parsed manifest determines the bytes that are hashed. The rules version and the fee amounts are among its lines, so two runs of one stream under different versions or with different amounts have different tags, and neither resumes from an image that the other has tagged. A process that applies version 4 under a manifest of version 5 works for the run of that manifest and writes its tag (§5.7). An image committed before the first effective TICK has no tag yet and is not refused under other fee amounts; it is the same under both, because no fee amount acts before that TICK.
+2. **Manifest to run.** `RUN_TAG` is the first 8 bytes of the stream identity, read as a little-endian `u64`; the value 0 is replaced by 1. The stream identity is the SHA-256 of all bytes of the manifest before its last line, and that line states it (`../world/world-design.md` §6.3). The reader compares the two before anything else, so a manifest that was damaged after it was written is refused at step 4 of §5.4 and gives no tag. A manifest has one text form, so a parsed manifest determines the bytes that are hashed. The rules version and the fee amounts are among its lines, so two runs of one stream under different versions or with different amounts have different tags, and neither resumes from an image that the other has tagged. A process that applies version 4 under an ordinary manifest of version 5 works for the run of that manifest and writes its tag (§5.7). The two parts of a year with a successor manifest have a tag each (§5.8). An image committed before the first effective TICK has no tag yet and is not refused under other fee amounts; it is the same under both, because no fee amount acts before that TICK.
 3. **Run to savepoint.** Settlement writes `RUN_TAG` into the WORLD slot at every TICK it handles. The tag is part of the slot region, so the savepoint's Merkle root covers it.
 
 Once settlement has handled a TICK, effective or ignored, every later savepoint names its stream itself, wherever its files are copied. An image committed before that holds the tag 0 and is never resumed (§5.4).
@@ -628,6 +642,7 @@ Control records carry CRCs, but the host accepts one without. A CHECKPOINT damag
 | File | Content |
 |---|---|
 | `ingress.bin`, `ingress.manifest` | the stream and its manifest, complete before a run starts |
+| `first.manifest` | only beside a successor manifest: the manifest of the first part, byte for byte (§5.8). Beside any other manifest a file of this name means nothing |
 | `sp.a`, `sp.b` | the savepoint pair |
 | `egress.bin`, `dlq.bin` | the sinks |
 | `lock` | empty; locked, like the directory itself, while a run is in progress (§5.4) |
@@ -648,14 +663,18 @@ A start and a resume are the same call. `start` performs these steps in order, a
 | 2 | The options are in range, in this order: a partition of three or of four operators, a batch size in `1 ..= 2^20`, a ring capacity that is a power of two in `1 ..= 2^20`, a `stop_at_epoch` other than 0 | `NC-E-USAGE` |
 | 3 | `ingress.manifest`, then `ingress.bin`, is a regular file and can be opened | `NC-E-INPUT-MISSING` when not found, `CARD-E-FILE-KIND` when no regular file |
 | 4 | The world leaf's reader accepts the manifest; its rules version is 1, 2, 3, 4, 5 or 6; its lines `statements_per_account` and `slot_count` equal the values derived from its parameters | `CARD-E-MANIFEST` |
+| | Beside a successor manifest `first.manifest` is there, is a manifest and is the one the successor names (§5.8) | as at step 3; `CARD-E-MANIFEST`; `CARD-E-PREDECESSOR` |
 | | The manifest's version admits the version the options ask for, and a stop is given where §5.7 wants one | `CARD-E-VERSION` |
 | | The partition splits the operators of the version to be applied: three up to 4, four from 5 on | `NC-E-USAGE` |
 | 5 | The length and SHA-256 of `ingress.bin` equal the manifest's | `CARD-E-INGRESS-MISMATCH` |
 | 6 | `ingress.bin` is a whole number of records, at least two, and the `status_flag`s of the last two are CHECKPOINT and END_OF_STREAM | `CARD-E-STREAM-END` |
+| | Under a successor manifest the stream begins with the records of the first part and has the TICK that §5.8 wants | `CARD-E-PREDECESSOR` |
 | | Where another version than the manifest's is to be applied, the stream allows it up to `stop_at_epoch` (§5.7) | `CARD-E-VERSION` |
 | 7 | Each of `sp.a`, `sp.b`, `sp.a.tmp`, `sp.b.tmp`, `egress.bin` and `dlq.bin` that exists is a plain file (below) | `CARD-E-FILE-KIND` |
 | | Every valid savepoint image belongs to this run (below) | `CARD-E-IMAGE-FOREIGN` or `CARD-E-IMAGE-UNTAGGED` |
+| | Under a successor manifest an image file exists, and the image of `E`, where one is there, is that of a closed barrier when the year changes from 5 to 6 (§5.8) | `CARD-E-PREDECESSOR` |
 | 8 | When at least one image is valid, `egress.bin` and `dlq.bin` exist | `CARD-E-SINK-MISSING` |
+| | Under a successor manifest both begin with what the first part wrote (§5.8) | `CARD-E-PREDECESSOR` |
 | 9 | The engine's restore will succeed (below) | the engine's |
 | 10 | The memory the run needs can be reserved (below) | `CARD-E-MEMORY` |
 | 11 | The threads the run needs can be started (below) | `CARD-E-THREADS` |
@@ -684,7 +703,7 @@ Anything else is refused with `CARD-E-FILE-KIND`, and the message names the file
 1. `slot_count` and profile are this run's, `slot_count` being the value derived from the manifest's parameters;
 2. `epoch_id` is not 0;
 3. `ingress_record_offset` is not 0, the given `Source` yields a record at `ingress_record_offset − 1`, and that record's `timestamp_ns` is the header's `barrier_timestamp_ns`;
-4. `WORLD.run_tag` is `RUN_TAG`.
+4. `WORLD.run_tag` is `RUN_TAG`. Under a successor manifest one image of another run is admitted, and an image of its epoch or a lower one is never this run's own (§5.8).
 
 A failure of 1, 2 or 3, or a tag other than `RUN_TAG` and 0, is `CARD-E-IMAGE-FOREIGN`; the tag 0 is `CARD-E-IMAGE-UNTAGGED`. A source reports the end of the ingress by yielding no record or by answering `seek` or `pull` with `NC-E-INPUT-TRUNCATED`. Both mean that the barrier record does not exist, so the image is foreign. Any other failure of the source gives `NC-E-IO`. The record of `sp.b` is read only when `sp.a` has passed, so a source that would fail there does not hide an error of `sp.a`.
 
@@ -784,7 +803,8 @@ Every function of §5.1 reports errors as the engine's `NcError`, which carries 
 | `NC-E-IO` | 74 | A file operation failed |
 | `CARD-E-LOCKED` | 75 | The lock on the run directory is held |
 | `CARD-E-MANIFEST` | 65 | The manifest is not acceptable: text, a parameter, rules version or slot plan |
-| `CARD-E-VERSION` | 64 | The process is asked to apply a rules version that the manifest does not admit, or the version before without a barrier at which that may end (§5.7) |
+| `CARD-E-VERSION` | 64 | The process is asked to apply a rules version that the manifest does not admit, or the version before without a barrier at which that may end (§5.7); or a year is to change between two versions that §5.8 does not offer |
+| `CARD-E-PREDECESSOR` | 65 | The directory of a changed year does not fit the first run that its manifest names, or a run cannot be the first part of a changed year (§5.8) |
 | `CARD-E-INGRESS-MISMATCH` | 65 | `ingress.bin` is not the file the manifest describes |
 | `CARD-E-STREAM-END` | 65 | The stream does not end with a CHECKPOINT and END_OF_STREAM |
 | `CARD-E-IMAGE-FOREIGN` | 65 | A valid savepoint image belongs to another run |
@@ -799,9 +819,9 @@ The refusals of step 9 have the engine's names. An error of the engine itself is
 
 The exit code of a command, including what a failed verdict gives, is defined in `../proof/proof-design.md` §2.
 
-### 5.7 A year that changes its rules
+### 5.7 A year that changes its rules under one manifest
 
-A savepoint written by the chain of version 4 is resumed by the chain of version 5 (`../rules/mid-year-rule-design.md` §9). The manifest names version 5 from the first record. A process is told by `Options::apply_version` to apply version 4, and by `stop_at_epoch` where to end; the next one is told nothing and applies version 5. The rules leaf defines the outcome for every early barrier. This leaf says how a process gets its version, and what `start` refuses.
+A savepoint written by the chain of version 4 is resumed by the chain of version 5 (`../rules/mid-year-rule-design.md` §9). The manifest is an ordinary one and names version 5 from the first record; a year with a manifest for each part is §5.8. A process is told by `Options::apply_version` to apply version 4, and by `stop_at_epoch` where to end; the next one is told nothing and applies version 5. The rules leaf defines the outcome for every early barrier. This leaf says how a process gets its version, and what `start` refuses.
 
 **The chain of a process.** `applied_constants` gives the constants of the manifest with `R = 4` (`NC-GYM-CARD-ENGINE-RUN-211`), and `assemble` builds everything from them, as it would for a manifest of version 4: three operators, no `card.limit`, a settlement that leaves AUTH `40..48` alone (`NC-GYM-CARD-ENGINE-RUN-212`). Two things stay the manifest's: `RUN_TAG`, and the images and sinks a process continues (`NC-GYM-CARD-ENGINE-RUN-213`). That the chain has three operators can be seen on the assembled pipeline from outside. It accepts the partition `1,1,1` and refuses `1,1,1,1` with the engine's `NC-E-PARTITION`, and a pipeline of version 5 does the reverse (`NC-GYM-CARD-ENGINE-RUN-214`, `NC-GYM-CARD-ENGINE-RUN-215`; for every other partition that does not fit four operators `NC-GYM-CARD-ENGINE-RUN-225` and `NC-GYM-CARD-ENGINE-RUN-226`). The comparison of images cannot show it (`../rules/mid-year-rule-design.md` §9.1).
 
@@ -822,6 +842,43 @@ A savepoint written by the chain of version 4 is resumed by the chain of version
 **A run that stands at its stop already.** A first process can be killed after its last commit is complete and before it has ended. The same request made again then finds nothing to do. `start` refuses it, as it refuses every stop that is not above the newest image. A command that offers changed runs therefore asks `stands_at_stop` first and ends in order, as at that barrier, when the answer is yes (`NC-GYM-CARD-ENGINE-RUN-222`, `SWITCH-053`). The function answers with an error where steps 1 to 8 would refuse, and it calls no wrapper, creates no sink and changes no file (`NC-GYM-CARD-ENGINE-RUN-223`).
 
 **What this does not show.** An image does not name the version that wrote it, and `check_images` does not look. Which version a process applied is therefore attested by what the process says of itself, and by no byte of its images and sinks. An image of version 5 that holds limits can be handed to a process that applies version 4 through `unchecked_change` or through the bare `assemble`. The engine restores it without an error and the limits are not enforced any more. The refusals above are what stands between a caller and that state.
+
+### 5.8 A year with a second manifest
+
+`../rules/year-change-design.md` defines a year in two parts with a manifest for each. The first part is an ordinary run, in a directory of its own, and nothing about it is special: it was started under its manifest, and somebody stopped it at a barrier. The second part is a run in a second directory, whose `ingress.manifest` is a *successor manifest* (`../world/world-design.md` §6.4). This section says how that directory is made and what a start makes of it. The engine takes no part in it: a savepoint, a position in a file and two sinks are what it resumes from in any run.
+
+**What the constants are.** `run_constants` takes a successor manifest like any other, and its `RUN_TAG` comes from the successor's own identity. It adds one constant, `levels`: true when the line `predecessor_rules_version` is 5, false otherwise and in every ordinary run (`NC-GYM-CARD-ENGINE-RUN-235`). The tag of the first part is the first eight bytes of `predecessor_identity`, by the rule of §5.2 (`NC-GYM-CARD-ENGINE-RUN-236`). A process of the second part applies the manifest's version from its first record, and `apply_version` admits no other, 4 under version 5 included, whatever `unchecked_change` is (`NC-GYM-CARD-ENGINE-RUN-237`).
+
+**Making the directory.** The command of `../proof/proof-design.md` §2.4 calls two functions, and the world leaf writes the stream between them.
+
+1. `offered_change` reads the first directory under its lock. It makes the checks of steps 2 to 9 of §5.4 there, with no options, and refuses what they refuse. Then it looks at what a change needs, in this order: the manifest is an ordinary one (`CARD-E-PREDECESSOR`), the pair of versions is 4 and 5 or 5 and 6 (`CARD-E-VERSION`), an image is valid, and for 5 and 6 that image is one of a closed barrier (both `CARD-E-PREDECESSOR`). `E` is the epoch of the newest valid image (`NC-GYM-CARD-ENGINE-RUN-238`, `NC-GYM-CARD-ENGINE-RUN-239`). It writes nothing (`NC-GYM-CARD-ENGINE-RUN-240`): whoever calls it holds the lock, for which the empty file `lock` is made where it is missing.
+2. `install_change` finds `ingress.bin` in the second directory. It writes `first.manifest`, the image of `E` as `sp.a`, and both sinks, each cut to its length at `E`. It syncs each file and the directory. Then it makes the checks that a start will make of the new directory and its manifest. Only when they pass does it write the manifest, under a temporary name, sync it, rename it to `ingress.manifest` and sync the directory (`NC-GYM-CARD-ENGINE-RUN-241`, `NC-GYM-CARD-ENGINE-RUN-242`).
+
+So a directory that was killed while it was being made has no manifest, and no command takes it for a run. The image is a copy byte for byte, its tag included: nothing is converted. A start of the finished directory goes on from epoch `E`, at the record after its CHECKPOINT (`NC-GYM-CARD-ENGINE-RUN-252`).
+
+**What a start checks.** Beside a successor manifest `start` and `check_inputs` make these checks at the places that §5.4 gives them, before any file is changed. A disagreement between the directory and the first run is `CARD-E-PREDECESSOR` unless the table names another code.
+
+| Step | Refused | Line |
+|---|---|---|
+| 4 | `first.manifest` does not exist (`NC-E-INPUT-MISSING`), is no regular file (`CARD-E-FILE-KIND`), or is no text that the reader accepts (`CARD-E-MANIFEST`) | `NC-GYM-CARD-ENGINE-RUN-243` |
+| 4 | it is a successor manifest itself; its identity is not `predecessor_identity`, or its version not `predecessor_rules_version`; the pair is not offered; a line that carries a run parameter of both versions differs; the two tags are equal | `NC-GYM-CARD-ENGINE-RUN-244` |
+| 6 | record `change_records` is not the CHECKPOINT with the number `change_epoch`; the records up to it do not have the SHA-256 `change_sha256`; no accepted TICK stands between it and the next accepted CHECKPOINT; or there is no next one | `NC-GYM-CARD-ENGINE-RUN-245` |
+| 7 | an image of epoch `change_epoch` or lower that is not *the image of `E`* (`CARD-E-IMAGE-FOREIGN`, and `CARD-E-IMAGE-UNTAGGED` where its tag is 0) | `NC-GYM-CARD-ENGINE-RUN-247` |
+| 7 | the image of `E` of a year that changes from 5 to 6, with `window_base` other than `window_next` on some account | `NC-GYM-CARD-ENGINE-RUN-248` |
+| 7 | neither image file exists | `NC-GYM-CARD-ENGINE-RUN-249` |
+| 8 | `egress.bin` or `dlq.bin` does not begin with as many records as `change_egress_records` or `change_dlq_records` says, with the SHA-256 beside it | `NC-GYM-CARD-ENGINE-RUN-250` |
+
+*The lines that carry a run parameter of both versions* are `accounts`, `start_date`, `end_date`, `approvals_per_account`, `issuers`, `late_fee_first`, `late_fee_repeat` and `hold_days`. The settings of a generator may differ: they say how a stream was drawn, and the stream itself is compared.
+
+**The image of `E`** is the one exception to the rule that every image carries the run's tag. It has the epoch `change_epoch`, the state root `change_state_root`, the position `change_records` and the tag of the first part, all four (`NC-GYM-CARD-ENGINE-RUN-246`). An image of a higher epoch has to carry the run's own tag, as in any run. The TICK that step 6 asks for is what makes that enough: every image that the second part commits after `E` has its tag. The exception holds as long as the directory does, because the image of `E` stays beside the first one of the second part, and is what a start falls back to when that is damaged.
+
+The forgery that the root is there for: the first run goes on under its own manifest, past `E`, over a stream whose next CHECKPOINT stands before the next TICK, and that image is put in place of the image of `E`. Tag, slot count and barrier record fit, and the records after `E` in it were applied with the older version. Its epoch and its root are not those of the manifest. Example J29 of `../rules/year-change-examples.md` has this case with others.
+
+**No image is no fresh start.** Under an ordinary manifest a directory without an image begins at record 0. Here the first part is gone with the image, and a start says so and changes nothing. The way on is to make the directory again: the first one is untouched. The same holds when both files exist and none is valid (`NC-E-SAVEPOINT-INVALID`).
+
+**The other direction.** An image of the second part in the directory of the first is foreign there by its tag (`NC-GYM-CARD-ENGINE-RUN-251`). So no process of the older version goes on from a table of the newer one by way of `start`, which is what §5.7 cannot promise for a year with one manifest.
+
+**What is not seen here.** Whoever changes the image of `E`, computes its root again and writes a manifest for it passes every check of this section: the hashes guard against accident and mixture, not against intent. The comparison with the oracle judges the table at `E` (`../proof/proof-design.md` §9.9). And no check says which version the first run applied. Its manifest names one, and for a change from 5 to 6 the table shows it (`../rules/year-change-design.md` §8.1).
 
 ## 6. Engine Contract Relied On
 
@@ -852,7 +909,11 @@ A savepoint written by the chain of version 4 is resumed by the chain of version
 | **Operator that takes payments in** | `card.network` | `card.issuer` with a wider mask; a fourth operator | The bytes the rules give a payment on LEDGER lie in the network's mask, and only their owner may write them. Either alternative changes a mask or the chain, and with it the pipeline of a version 1 run. Given up: the operator's name says less than it does. |
 | **`card.limit` in the chain** | Only at `R >= 5` | In every chain, writing nothing below version 5 | A run of a lower version keeps its chain and its partitions, and a process that applies version 4 is one whose chain lacks the operator, which is what the claim is about. Given up: the number of partitions depends on the version. |
 | **How the limit reaches the issuer** | `op_scratch[2]`, where only 1 is consent | 0 as consent as well | An operator that is missing would look like consent. A `LIMIT_SET` that is never written shows as a wrong table, a decision that was never made would show nowhere. |
-| **How a process gets the version before** | A field of `Options`, refused wherever the outcome would depend on it | A second manifest; a line in the manifest; a program of its own | With the refusal one manifest still has one outcome, and the version of a process is a way to run a stream, like its partition. A second manifest is the next step (`../decisions/mid-year-rule.md`). |
+| **How a process gets the version before** | A field of `Options`, refused wherever the outcome would depend on it | A second manifest; a line in the manifest; a program of its own | With the refusal one manifest still has one outcome, and the version of a process is a way to run a stream, like its partition. A year in which the change is part of the input has a second manifest (§5.8). |
+| **What a second part accepts of the first** | One image, by epoch, state root, position and tag | Every image with the first part's tag from `E` on; a new image with the tag exchanged | An image after `E` can carry the old tag and hold records that the older version applied. A new image would be a conversion, and `E` could no longer be compared with the first run. |
+| **When the second part checks its beginning** | At every start | Once, when the directory is made | A directory is copied and edited after it is made. The records are hashed at every start anyway; the first part of the sinks is short beside them. |
+| **A second part without an image** | Refused | A fresh start | A fresh start would cut both sinks to nothing and apply the newer version from the first record. |
+| **The levelling's mark** | The tag in the WORLD slot | A flag of the handler; the epoch it was resumed from | A flag is lost at a kill between the restore and the first commit, and the handler is not told an epoch. |
 | **A stop at which the run stands already** | `start` refuses it, and a function of its own says so | An outcome of `start` without a run of the engine | Every line about `start` that begins "when the start checks have passed" stays true. |
 | **Operators that test `R`** | Each one whose handling of `category_code` 5 depends on it: `card.edge` and `card.network` | `card.edge` alone, which already keeps such records out at `R = 1` | A direct call, or a fault in the first operator, then still writes no version 2 byte in a version 1 run. The test is made only for that code. |
 | **Owed numbers and the operator's memory** | The five bits of the slot, and nothing else | A list of recent payment numbers in the operator | The operator would forget it at a restart, and the image would not show it. The slot is committed, exported and compared like every other byte. |
@@ -940,7 +1001,7 @@ Needs this design meets in the engine. None blocks the slice, and each is for th
 
 ### Deferred
 
-1. Whether a year that runs under version 5 may go on under version 6, which needs a rule for `network_next` at the change (`../rules/stand-in-design.md` §12).
+1. Whether a year may change its version a second time: `first.manifest` would itself be a successor manifest, and a start would follow the chain (`../rules/year-change-design.md` §14).
 
 ## 9. Specification Facets
 
@@ -949,12 +1010,12 @@ Needs this design meets in the engine. None blocks the slice, and each is for th
 | `OPS` | §3: operators, masks, scratch, verdicts, `card.limit` included |
 | `TICK` | §4: the settlement handler |
 | `SETTLE` | §4.1: which approvals a step visits, what a late fee reads, and the look for holds at their end |
-| `RUN` | §2, §5: interface, binding, lock, start and resume, a process that applies the version before, end of run, errors |
+| `RUN` | §2, §5: interface, binding, lock, start and resume, a process that applies the version before, a year with a second manifest, end of run, errors |
 
 Some lines state a property of the source text and are tested by a scan of it in the leaf's tests: `NC-GYM-CARD-ENGINE-OPS-029`, `NC-GYM-CARD-ENGINE-TICK-008`, `NC-GYM-CARD-ENGINE-TICK-009` and `NC-GYM-CARD-ENGINE-RUN-004`. The lines on allocation (`NC-GYM-CARD-ENGINE-OPS-031`, `NC-GYM-CARD-ENGINE-OPS-078`, `NC-GYM-CARD-ENGINE-TICK-013`) are tested twice. The leaf's tests scan the source: no operator, no listed function an operator calls and no file of the handler's module names a way to allocate. The scan does not see an allocation inside a function of another module. The allocation test of the proof leaf does: it counts the allocations inside every call of an operator and of the handler (`../proof/proof-design.md` §11.4). The scans for `Settlement` also read the file of the queue of §4.1, whose construction allocates; the tests name these allocations as exceptions, and `NC-GYM-CARD-ENGINE-SETTLE-079` is tested on the buffers themselves.
 
 ## 10. References
 
-- `../rules/rules-design.md`; `../rules/mid-year-rule-design.md`; `../decisions/intake-and-settlement.md`; `../world/world-design.md`; `../proof/proof-design.md`
+- `../rules/rules-design.md`; `../rules/mid-year-rule-design.md`; `../rules/year-change-design.md`; `../decisions/intake-and-settlement.md`; `../world/world-design.md`; `../proof/proof-design.md`
 - `docs/intent/core/abi/abi-design.md` §4 to §9; `docs/intent/core/runtime/runtime-design.md` §2 to §7; `docs/intent/core/state/state-design.md` §4 to §6
 - `docs/intent/zoo/ants/ants-design.md` §2.3, §5: another tick handler with run constants and mixed slot kinds
