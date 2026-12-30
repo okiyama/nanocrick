@@ -1,6 +1,6 @@
 # Rules version 6, stand-in: for the inspector
 
-Branch `cc/v6-text`, base `cc/v5` at `c73a4fde`, head `792f11d5`, not pushed. The first round ended at `11759274`; the section *Fix round* has what changed after the inspection. Worktree `/home/julian/Projects/nanocrick-v6-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/stand-in/`. Source: `origin/claude/sk-stand-in` at `73c6fcf5`.
+Branch `cc/v6-text`, base `cc/v5` at `c73a4fde`, head `0228d4dd`, not pushed. The first round ended at `11759274`; the section *Fix round* has what changed after the inspection. Worktree `/home/julian/Projects/nanocrick-v6-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/stand-in/`. Source: `origin/claude/sk-stand-in` at `73c6fcf5`.
 
 Read in this order: `rules/stand-in-design.md`, `rules/stand-in-examples.md` (S02, S07, S11, S20, S22, S27, S41, S46, S53 to S64, S67 to S72), `rules/stand-in-specs.md`, `decisions/stand-in.md`; then engine §3 and §5.7, world §2.8, §4, §6.1 and §8.3, proof §3, §8, §9.8, §11.2 and §13.
 
@@ -65,7 +65,22 @@ The inspector's 37 plants, by his own `plants_v6.py` on a copy:
 
 **A check of mine that was wrong, and one that was missing.** I first judged the flags on every stream the script calls regular; the run over 1,000 seeds reported violations, because such a stream may hold a clearing after the end of its hold. The rule was right. `STANDIN-085` had not been checked on seeded streams before. `compare` now judges it wherever its condition holds: 184 streams, 95 of them with a `NO_APPROVAL`, 0 violations.
 
-**What the scripts still do not cover.** "1,102 numbers checked" is not "the numbers of the text are checked". Not covered are: sentences without a number; figures of a source; the words of a requirement line around its numbers; nearly all numbers in the new engine and proof lines and in the new world lines but `-465`, `-478`, `-479` and `-483`; and the old lines. The kill numbers of `standin-noon` are only compared between design and line, not worked out. Findings 1 and 2 were contradictions between lines, and no script of mine looks for those.
+**What the scripts still do not cover.** "1,102 numbers checked" is not "the numbers of the text are checked". (After the second look: 1,139, see below.) Not covered are: sentences without a number; figures of a source; the words of a requirement line around its numbers; nearly all numbers in the new engine and proof lines and in the new world lines but `-465`, `-478`, `-479` and `-483`; and the old lines. The kill numbers of `standin-noon` are only compared between design and line, not worked out. Findings 1 and 2 were contradictions between lines, and no script of mine looks for those.
+
+### After the second look
+
+One commit, `0228d4dd`, on `792f11d5`. No id is new and no marker changed.
+
+| # | Place | Change |
+|---|---|---|
+| 20 | proof design §13.2, row R6 | bound by version. At versions 1 to 5 the rules define no stand-in; at 6 §13.1 has the claim. What stays unclaimed is a race of answer and timer, because there is none |
+| 21 | `PROOF-1346`; proof design §8 | a missing egress file is a reason to skip VS6 |
+
+**The six plants that passed.** `standin_docs.py facts` now notices all six; I planted each again. It reads the versions and the byte ranges in `WORLD-059`, `-127`, `-171` and `-536` to `-538` with their three design places, the versions, response and flag in `PROOF-186` and `-1376` with the row in proof §8, and set, version, partition and batch size in `PROOF-397` with the row P6. They are worked out from the records of `standin`, from the versions at which the model takes an answer time, and from the flags at the end of `standin`. The partition is compared with the number of operators that the engine design states. That makes 1,139 numbers and names at 428 places; changed one at a time, 0 are not noticed. `lines` passes.
+
+**Lines that only reading guards:** the rest of the lines of the fix round, `ENGINE-OPS-023`, `ENGINE-TICK-045`, `ENGINE-SETTLE-091`, `WORLD-091`, `-485` and `-491`, `PROOF-206`, `-1329`, `-1330`, `-1346`, `-1366` and `-1377`, and the words around the numbers in the lines above.
+
+**`misreadings 200`, run to the end:** 56 of 56 misreadings are shown by a stream and by an example. It ran on 30 Dec, 16:11 to before 16:41, as three processes, each with a third of the list (19, 19 and 18). It ran on a copy of `792f11d5`; the models, the checks it uses and the examples are the same at `0228d4dd`.
 
 ## What was run
 
@@ -81,7 +96,7 @@ In copies of the worktree, Python 3, no lock, on 30 December from 13:29 on. The 
 | `standin_check.py vectors` | 100 vectors, unchanged, 0 differences: 95 at version 6, 5 below; 44 with a code 6, 79 with a 7, 81 with an advice |
 | `standin_world.py` | `limits` at version 5 is byte for byte the stream of version 5's generator. `standin` is unchanged: 4,349 records, SHA-256 `8f1fdab0…9215b`, 1,530 requests, 262 late, 207 approved and 55 declined by the network, 199 advices and 8 beyond the range. Each limit refuses alone at least once (number 30, amount 8, **sum 1**). Clearings as in *Fix round*. The kinds 54 to 64 act as world §8.3 says |
 | `standin_docs.py lines` | 2,777 lines, 264 new: ids unique, every cited id exists, every new id cited by a design document, one "shall" each, all `[ ]`, no network named in a specs file |
-| `standin_docs.py facts` | 1,102 numbers and names at 412 places agree; each of the 56 misreadings has a row in proof §11.2 with an example that breaks |
+| `standin_docs.py facts` | 1,139 numbers and names at 428 places agree (at `0228d4dd`); each of the 56 misreadings has a row in proof §11.2 with an example that breaks |
 | `standin_docs.py planted` | the 1,102 changed one at a time: 0 not noticed |
 | version 4 `check.py examples`, version 5 `limit_check.py examples` | 34 of 34 and 49 of 49, both models |
 
