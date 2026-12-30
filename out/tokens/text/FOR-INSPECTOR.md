@@ -1,6 +1,6 @@
 # Rules version 12, tokens and virtual card numbers: for the inspector
 
-Branch `cc/v12-text`, base `cc/fop-text` at `8834ce61`, head `@HEAD@`, not pushed. Worktree `/home/julian/Projects/nanocrick-v12-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/tokens/`, with one line of `third-model/front-of-path/front_docs.py`. Source: `origin/claude/sk-tokens-vcn` at `d3dcc9c5`, a decision draft nobody had reviewed. My review of it is `REVIEW-OF-DRAFT.md` here: 35 findings, each settled in the text or stated there.
+Branch `cc/v12-text`, base `cc/fop-text` at `8834ce61`, head `ace46660`, not pushed. Worktree `/home/julian/Projects/nanocrick-v12-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/tokens/`, with one line of `third-model/front-of-path/front_docs.py`. Source: `origin/claude/sk-tokens-vcn` at `d3dcc9c5`, a decision draft nobody had reviewed. My review of it is `REVIEW-OF-DRAFT.md` here: 35 findings, each settled in the text or stated there.
 
 Read in this order: `rules/tokens-design.md`; `rules/tokens-examples.md` (T01, T05, T07, T10 to T19, T21 to T23, T25, T27 to T29, T31, T34, T37, T40); `rules/tokens-specs.md`; `decisions/tokens-and-virtual-cards.md`; then engine §12, world §16, proof §18.
 

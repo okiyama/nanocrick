@@ -10,7 +10,7 @@
 
 ## Working
 
-- The text is written on the tokens text (`cc/v12-text`) once that is finished: it needs tokens under it.
+- The text is written now on `cc/v12-text` at `ace46660` (versions 1 to 5, the texts of version 6, stand-in, version 10, the front of the path, and version 12, tokens and virtual cards, just finished and not yet inspected). Versions 7 to 9, 11 and 13 to 19 are not under it; they reach it later by merges.
 - The source is the decision draft `decisions/card-numbers.md` on `cc/sk-entry-limits` at `05fed9db`, written in the revision after an independent review (`out/sk-entry-limits/REVIEW.md`, point 1; `out/sk-entry-limits/REPORT.md`, section "Revision"). Nobody but its author has read it.
 - 4 questions, all taken as the draft recommends; none is marked "specialist first".
 - **The first draft's claim that this needs an engine change was false.** A reviewer read the code: the card year's own source wrapper can resolve a number to its account before the engine looks up the slot.

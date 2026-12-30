@@ -1,0 +1,2 @@
+#!/bin/bash
+{ echo "start $(date '+%F %T') suspends $(journalctl -k | grep -c 'PM: suspend')"; timeout 1500 python3 /home/julian/Projects/nanocrick-notes/out/v5/join/plants-2.py run /tmp/claude-1000/s/932045526554/scratchpad/join.3XiF/plants /tmp/claude-1000/s/932045526554/scratchpad/join.3XiF/plant-bins2; echo "end $(date '+%F %T') suspends $(journalctl -k | grep -c 'PM: suspend')"; } > /home/julian/Projects/nanocrick-notes/out/v5/join/plants-2.log 2>&1
