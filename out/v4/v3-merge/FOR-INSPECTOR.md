@@ -1,7 +1,7 @@
 # The merge of version 3 into version 4
 
 The branch `cc/v4-v3` of the repository `nanocrick`, worktree `/home/julian/Projects/nanocrick-v4-v3`, holds one merge of
-`cc/v3` (`80e9dedc`) into `cc/v4` (`7c39fd22`) and three repairs. The merge base is `29448e9f`. Nothing was pushed.
+`cc/v3` (`80e9dedc`) into `cc/v4` (`7c39fd22`) and four repairs; its head is `51fe1d8b`. The merge base is `29448e9f`. Nothing was pushed.
 
 | Commit | What it is |
 |---|---|
@@ -9,6 +9,7 @@ The branch `cc/v4-v3` of the repository `nanocrick`, worktree `/home/julian/Proj
 | `bd28f410` | The tests of version 3 build `RunParams` and the oracle's `Params` by hand. Version 4 gave both the field `hold_days`; it is 0 there now |
 | `202d0ad3` | A test used 4 as an unknown rules version beside the lines of version 3. The number is 5 now. A second test does the same with the lines of version 4, because PROOF-666 names version 4 as well |
 | `79be1f9b` | The invariant checker goes without version 4 and says so. It has two tests of its own and changes one sentence of the README |
+| `51fe1d8b` | A test asked that the refusal of a fee flag names "version 3". The message has said "versions 3 and 4" since version 4 has parameters, and the test asks for that now |
 
 No file under `crates/` or `conformance/` changed. No pinned digest changed. `cargo fmt` was not run.
 
@@ -75,7 +76,67 @@ epoch at which nothing was evaluated.
 The other choice was to evaluate at version 4 all but V11, V18 and V26 to V30. It would find more. It was not taken because
 nobody has verified that the remaining forms are right at version 4.
 
-@@RESULTS@@
+### What the commands do at version 4
+
+Seen in a release build over `expiry`, the small world of version 4 (71 barriers, 174 expired approvals), and `hostile-expiry`, the same
+stream after `mutate` with every kind of version 4. No command makes these streams; `make_v4.rs` in `out/v4/join/e2e` does.
+
+| Command | At version 4 | Exit |
+|---|---|---|
+| `check DIR` and `check IMAGE --manifest FILE` | `evaluated  none`, one `skipped` line for each of the 34 checks, `violations 0`, then `not done: no invariant was evaluated; the checker follows rules versions 1 to 3 alone`. A lost barrier, a short sink or an old image is still a failure | 2; 1 when one of the other checks fails |
+| `run --check-invariants` | The run is made and its digest is that of a run without the flag. `checked    0 of 71 epochs incomplete, exit 2`, and a `not done` line that names the checks as skipped and says why | 2 |
+| The same with `--kill-seed 7 --kills 5` | The same digest, `0 of 71`, two `not done` lines | 2 |
+| `run`, `compare`, `compare --epochs all` | As on `cc/v4`: 71 of 71 epochs equal the oracle for `expiry`, 70 of 70 for `hostile-expiry`. `run` prints `?:174` for the state it has no name for | 0 |
+| `report summary` | The figures of the run, `?:174` among the states | 0 |
+| `report statements` | 72 lines in the form of version 3, with the late fee | 0 |
+| `report decisions` | 2,755 lines; an expired approval stands as `EXPIRED` (174 of them). The mark of a clearing after the expiry is not shown | 0 |
+| `attack oracle` | Runs no stream of version 4. 151 cases passed | 0 |
+| `attack invariants` | Runs no stream of version 4. 53 cases passed | 0 |
+
+If a stream of version 4 is added to one of the two suites before the checker follows it, both fail and do not pass silently:
+`attack oracle` requires that as many barriers were judged as the stream has, and `attack invariants` has a floor for every invariant. This was
+read in the code and not run.
+
+## The runs
+
+All of them ran at `51fe1d8b` on a clean tree, under the machine lock, after a build. The kernel log has the same number of suspends
+before and after each (10). The logs are in `logs/` beside this page.
+
+| Run | Result |
+|---|---|
+| `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast` (`leg.log`) | 3,066 passed, 0 failed, 17 ignored |
+| `cargo test --release -p nc-gym-card --test settle` (`settle-release.log`) | 203 passed, 0 failed |
+| Release build, end to end (`e2e.log`) | See the next table |
+
+A first leg at `79be1f9b` (`leg-79be1f9b.log`) had one failure, `fees::a_fee_flag_at_version_1_or_2_is_refused_as_such_before_anything_exists`. `51fe1d8b` repairs it.
+
+| Stream | Epochs | `run` | `compare`, `compare --epochs all` | `check` | Digest |
+|---|---|---|---|---|---|
+| `fees` | 366 | 0 | 0, 0 (366 epochs) | 0, V1 to V25 and the four others evaluated, 0 violations | `07d6462a…` |
+| `hostile-fees` | 364 | 0 | 0, 0 (364 epochs) | 0, three skipped because the stream is not well formed, 0 violations | `8128fbe9…` |
+| `expiry` | 71 | 0 | 0, 0 (71 epochs) | 2, nothing evaluated | `1ee4b27c…` |
+| `hostile-expiry` | 70 | 0 | 0, 0 (70 epochs) | 2, nothing evaluated | `a83e48a4…` |
+
+The two digests of version 4 are those that `cc/v4` gave (`out/v4/join/e2e/run1.log`). `fees` with `--check-invariants` checked 366 of 366 epochs, also under five kills.
+
+## The tests by name
+
+`names.py` compares the logs of the two sides with the log of the merged tree by test program and name; `names.txt` is its output.
+
+| | Tests |
+|---|---|
+| `cc/v3` alone | 2,887 (2,870 passed, 17 ignored) |
+| `cc/v4` alone | 2,928 (2,911 passed, 17 ignored) |
+| On both | 2,694 |
+| Merged tree | 3,083 (3,066 passed, 17 ignored) |
+
+The two sides together have 3,121 different names. Of the names on `cc/v3`, 39 are not in the merged tree, and of those on `cc/v4`, 2. The base has all 41, and the
+other side took each of them out: 39 went with four commits of `cc/v4` (`d7c4e8d9`, `dd89a5b5`, `aed9e190`, `7c978748`), which widened tests to version 4
+and named them anew, and 2 with `53a390c8` of `cc/v3`. No test that either side added is missing. Three names are new: the two tests of the
+checker at version 4 and the one of the unknown version. 2,887 + 2,928 − 2,694 − 41 + 3 = 3,083.
+
+Three tests changed in content: the unknown version of `202d0ad3`, the message of `51fe1d8b` ("versions 3 and 4" where it asked for "version 3") and
+the initializers of `bd28f410`.
 
 ## Decisions for the coordinator
 
@@ -89,8 +150,9 @@ nobody has verified that the remaining forms are right at version 4.
 
 ## Not verified
 
-- No mutant was planted in the merged checker guard or in the three repairs.
-- The scales `release` and `long` of the attack suites did not run, and of the suites only `oracle` and `invariants` ran in the release build.
-- Whether the 13 re-opened lines about `report`, the text and the digest hold at version 4 was looked at by eye in the runs above and by no test.
+- No mutant was planted in the checker guard or in the other repairs.
+- Of the attack suites only `oracle` and `invariants` ran in the release build, both at the scale `release`. No suite ran at `long`.
+- The ten re-opened lines about `report statements`, the text and the digest probably hold at version 4: the code asks for "version 3 or higher", and the
+  output of the runs above has the lines. No figure in it was compared with a value worked out by hand, and no test covers it.
 - Places that ask for one version by equality were read and left: `src/proof/kills.rs:304` and `src/proof/measure/section.rs:290`
   (version 2) and `src/proof/compare/payments.rs:750` (version 3, the statements of the fee cases). None is reached by a stream of version 4 today.

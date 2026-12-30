@@ -1,0 +1,9 @@
+start 2026-12-30T05:59:31-05:00 head 8bc45d92 dirty 0 suspends 10
+leg exit 0 825 s
+settle release exit 0 1 s
+attack kills fast exit 0 10 s
+attack matrix fast exit 0 30 s
+attack determinism fast exit 0 2 s
+attack oracle fast exit 0 19 s
+base attack kills fast exit 0 10 s
+end 2026-12-30T06:14:29-05:00 head 8bc45d92 suspends 10

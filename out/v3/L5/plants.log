@@ -1,0 +1,102 @@
+## 1086a the kill after the first charge is left out: CAUGHT, 1 of 26 red
+   proof::kills::tests::at_every_scale_four_kills_are_aimed_at_both_sides_of_the_two_charges_of_f0
+## 1086b the TICK kills aim at the CHECKPOINT: CAUGHT, 1 of 26 red
+   proof::kills::tests::at_every_scale_four_kills_are_aimed_at_both_sides_of_the_two_charges_of_f0
+## 1086d records are pulled ahead of the barrier: CAUGHT, 2 of 26 red
+   proof::kills::tests::at_every_scale_a_kill_is_aimed_right_after_the_commit_of_an_image_that_holds_an_uncredited_payment
+   proof::kills::tests::at_every_scale_four_kills_are_aimed_at_both_sides_of_the_two_charges_of_f0
+## 1086e only the first kill after a commit is judged: CAUGHT, 1 of 26 red
+   proof::kills::tests::a_kill_is_right_after_the_commit_only_when_it_landed_on_the_next_pull_and_not_at_the_settlement_step
+## 1087a the killed run of F0 is not kept: CAUGHT, 1 of 26 red
+   proof::kills::tests::the_schedule_over_year_keeps_its_killed_run_and_alone_gives_each_life_3600_seconds_and_no_reference_of_it_is_compared
+## 1087b nothing is owed for the comparison of F0: CAUGHT, 1 of 26 red
+   proof::kills::tests::a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case_or_in_the_suite
+## 1088a the values are read after the outputs are gone: CAUGHT, 1 of 26 red
+   proof::kills::tests::a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails
+## 1088b the fee is not looked at: CAUGHT, 1 of 26 red
+   proof::kills::tests::a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails
+## 1088c the balance is not looked at: CAUGHT, 1 of 26 red
+   proof::kills::tests::a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails
+## 1089 the comparison with the oracle finds nothing: CAUGHT, 2 of 26 red
+   proof::kills::tests::the_kept_run_is_compared_while_its_outputs_are_there_and_removed_only_when_it_passed
+   proof::kills::tests::a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails
+## 1099a F0 is counted at version 2: CAUGHT, 1 of 26 red
+   proof::kills::tests::where_the_kills_over_streams_of_rules_version_2_and_of_version_3_landed_is_told_apart_from_the_sums_over_all
+## 1099b version 3 has no lines: CAUGHT, 1 of 26 red
+   proof::kills::tests::where_the_kills_over_streams_of_rules_version_2_and_of_version_3_landed_is_told_apart_from_the_sums_over_all
+## 1086f the last kill lands but the fee is charged twice after a restart: CAUGHT, 1 of 2 red
+   a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle
+## 1090 the matrix leaves fees out: CAUGHT, 2 of 14 red
+   each_scale_of_the_matrix_adds_streams_to_the_one_before
+   fees::a_cell_a_process_and_the_two_runs_over_fees_pass_at_the_scale_release
+## 1091a the export is not compared: CAUGHT, 2 of 6 red
+   proof::matrix::tests::a_cell_fails_for_another_output_another_barrier_or_any_other_topology_than_its_own
+   proof::matrix::tests::a_cell_over_fees_whose_export_has_another_late_fee_on_one_statement_is_a_failed_case
+## 1092 determinism leaves fees out: CAUGHT, 2 of 14 red
+   each_scale_of_determinism_adds_a_stream_to_the_one_before
+   fees::a_cell_a_process_and_the_two_runs_over_fees_pass_at_the_scale_release
+## 1093a the digests are not compared: CAUGHT, 1 of 12 red
+   fees::two_runs_of_fees_whose_exports_differ_in_one_late_fee_do_not_agree
+## 1093b the epoch lines are not compared: CAUGHT, 1 of 12 red
+   fees::two_runs_of_fees_whose_exports_differ_in_one_late_fee_do_not_agree
+## 1190 the numbers just passed over are not owed: CAUGHT, 1 of 1 red
+   the_overtaken_case_t8_without_a_stop_holds_of_the_program_a_user_runs
+## gap a: the number of judged barriers is not compared: CAUGHT, 1 of 5 red
+   a_case_of_version_3_has_its_images_checked_and_its_statements_printed_by_the_program_a_user_runs
+## gap a: the number judged is that of the tables: CAUGHT, 1 of 5 red
+   a_case_of_version_3_has_its_images_checked_and_its_statements_printed_by_the_program_a_user_runs
+## gap b: a total below the stated one passes: CAUGHT, 1 of 32 red
+   proof::compare::payments::tests::worked::a_printed_total_one_cent_above_or_below_the_stated_one_or_a_digit_longer_fails_the_case
+## gap b: a total that begins like the stated one passes: CAUGHT, 1 of 32 red
+   proof::compare::payments::tests::worked::a_printed_total_one_cent_above_or_below_the_stated_one_or_a_digit_longer_fails_the_case
+## gap b: a total that ends like the stated one passes: CAUGHT, 1 of 32 red
+   proof::compare::payments::tests::worked::a_printed_total_one_cent_above_or_below_the_stated_one_or_a_digit_longer_fails_the_case
+## gap c: the mark is cut off the printed line: CAUGHT, 1 of 33 red
+   proof::compare::payments::tests::worked::a_line_with_the_lesser_amount_or_without_the_possible_late_fee_or_with_another_end_fails_the_case
+## gap c: a mark more passes: CAUGHT, 1 of 32 red
+   proof::compare::payments::tests::worked::a_line_with_the_lesser_amount_or_without_the_possible_late_fee_or_with_another_end_fails_the_case
+## gap d: the distance is read modulo 8: CAUGHT, 1 of 1 red
+   overtaken::a_number_is_taken_once_and_within_five_of_the_highest
+## gap d: the distance has a sign: CAUGHT, 1 of 1 red
+   overtaken::a_number_is_taken_once_and_within_five_of_the_highest
+## look back: five cycles from cycle 13 on: CAUGHT, 1 of 41 red
+   fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee
+## look back: seven cycles from cycle 13 on: CAUGHT, 1 of 41 red
+   fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee
+## look back: the cycle is read modulo 64: CAUGHT, 1 of 41 red
+   fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee
+## alloc: the charge collects the cycles it looks at: CAUGHT, 1 of 5 red
+   no_operator_and_no_tick_of_the_handler_allocates_in_any_case_from_the_first_call_on
+## alloc: a payment out of turn is boxed: CAUGHT, 1 of 5 red
+   no_operator_and_no_tick_of_the_handler_allocates_in_any_case_from_the_first_call_on
+## own 1179: the report leaves the mark out where no fee was charged: CAUGHT, 1 of 22 red
+   fee_case_f22_without_fees_holds_of_the_program_a_user_runs
+## own 1179: only the first line of a case is judged: CAUGHT, 1 of 33 red
+   proof::compare::payments::tests::worked::a_line_with_the_lesser_amount_or_without_the_possible_late_fee_or_with_another_end_fails_the_case
+## 269a errors builds a pipeline itself: CAUGHT, 1 of 1 red
+   the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way
+## 269b a file of errors runs a scenario itself: CAUGHT, 1 of 1 red
+   the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way
+## 1094a a mutant of the late fee is missing: CAUGHT, 1 of 49 red
+   mutants::the_list_holds_each_mutant_of_the_late_fee_of_the_design_with_the_case_named_there_as_its_test
+## 1094b a mutant is listed with another case: CAUGHT, 1 of 49 red
+   mutants::the_list_holds_each_mutant_of_the_late_fee_of_the_design_with_the_case_named_there_as_its_test
+## 1094c one mutant is planted in place of another: CAUGHT, 1 of 49 red
+   mutants::the_list_holds_each_mutant_of_the_late_fee_of_the_design_with_the_case_named_there_as_its_test
+## 1096 the memory of the settlement has no silent test: CAUGHT, 2 of 49 red
+   mutants::each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart
+   mutants::the_list_holds_each_mutant_of_the_late_fee_of_the_design_with_the_case_named_there_as_its_test
+## 1190b the memory of card.network has no silent test: CAUGHT, 2 of 49 red
+   mutants::each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart
+   mutants::the_list_holds_each_mutant_of_the_late_fee_of_the_design_with_the_case_named_there_as_its_test
+## 1189a a mutant of the owed numbers is missing: CAUGHT, 2 of 49 red
+   mutants::the_list_holds_each_mutant_of_payments_out_of_turn_of_the_design_with_the_case_named_there_as_its_test
+   mutants::the_list_holds_each_mutant_of_the_late_fee_of_the_design_with_the_case_named_there_as_its_test
+## 378a no mutant covers section 6.6 (one is planted elsewhere): CAUGHT, 3 of 49 red
+   mutants::the_list_covers_each_operator_each_settlement_section_each_check_of_run_and_the_harness
+   mutants::the_list_holds_each_mutant_of_the_late_fee_of_the_design_with_the_case_named_there_as_its_test
+   mutants::each_check_of_run_is_required_by_a_word_of_its_own_and_has_an_entry
+## 412a the suite errors is run and not judged: MISSED, 0 of 12 red
+
+## 412b the suite errors is ignored: MISSED, 0 of 12 red
+

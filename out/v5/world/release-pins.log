@@ -1,0 +1,110 @@
+start 2026-12-30T05:36:03-05:00 release
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 0.06s
+     Running tests/world-gen.rs (target/release/build/nc-gym-card/8c2164ed7d9cb665/out/world_gen-8c2164ed7d9cb665)
+
+running 7 tests
+test the_reference_stream_has_the_digest_held_for_this_generator_version ... ok
+ingress_sha256 = d6d60229064fd8355624dd3385577f2b10bfd42afa6d51d34076cccb6a744add
+test the_reference_stream_with_every_mutation_once_has_the_digest_held_for_this_generator_version ... ok
+test the_generator_version_is_one_and_stands_in_the_manifest ... ok
+ingress_sha256 = 0732c50641e1b074e8ab4a6c7483427a39263881f728d51714d027cf109348fe, identity = 34eb642fac1465e372dfe195800d81707992c998ff10033d795ea827d8f4d6eb
+test the_set_payments_has_the_digest_and_the_identity_held_for_this_generator_version ... ok
+ingress_sha256 = c7bbd2d91f97245376b2799404496aa1afbaa3d3458c4454ce4ae0d5216c7697, identity = 4b403aa9c9f91e95e1e6901919f69fbc60685b363de27ca0fa1c9e88a3f60f4d, 6924 records, WorldCounts { requests: 2755, requests_expected_approved: 1044, requests_expected_declined: 1711, clearings: 842, clearings_beyond_range: 22, payments: 55, payments_beyond_range: 25, approvals_never_cleared: 180, limits_beyond_range: 0 }
+test expiry::the_set_expiry_has_the_digest_and_the_identity_held_for_this_generator_version ... ok
+ingress_sha256 = 0782b09435cc908c9a9f7571a103b73a9d5cfe28f823c048ab1add5edcddc14e, identity = 46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5, 7301 records
+test fees::the_set_fees_has_the_digest_and_the_identity_held_for_this_generator_version ... ok
+ingress_sha256 = 09e71b758550ade4e348a5b7874e45c25383f33392806e00420f5efea64d1556, identity = 2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b, RecordCounts { total: 11034, account_open: 24, auth_decide: 3598, auth_record: 3598, clearing: 2770, payment: 289, limit_set: 20, tick: 367, checkpoint: 367, end_of_stream: 1, other: 0 }, WorldCounts { requests: 3598, requests_expected_approved: 2926, requests_expected_declined: 672, clearings: 2770, clearings_beyond_range: 7, payments: 289, payments_beyond_range: 17, approvals_never_cleared: 149, limits_beyond_range: 0 }
+test limits::the_set_limits_has_the_digest_and_the_identity_held_for_this_generator_version ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out; finished in 0.43s
+
+     Running tests/world-mutate.rs (target/release/build/nc-gym-card/58dcb650cca2d8a0/out/world_mutate-58dcb650cca2d8a0)
+
+running 3 tests
+ingress_sha256 = 1d2d9f158079c623b01fa3522500b70df68682a2169f7a0ec61f604780d76d66
+test the_payments_with_every_mutation_of_version_2_once_have_the_digest_held_for_this_generator_version ... ok
+ingress_sha256 = b4f4161514d74eab569c204356ef72eb973f0961517b74c3896f25d0a1ca5200, 6969 records
+test the_set_expiry_with_every_mutation_of_version_4_once_has_the_digest_held_for_this_generator_version ... ok
+ingress_sha256 = 53f633ce74669f99114aea52ff7226706abd3aa2370488a4f6db6775bfbef6ad, 11084 records
+test the_set_limits_with_every_mutation_of_version_5_once_has_the_digest_held_for_this_generator_version ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.03s
+
+end 2026-12-30T05:36:03-05:00 exit 0

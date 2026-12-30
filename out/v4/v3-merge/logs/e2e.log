@@ -1,0 +1,823 @@
+start 2026-12-30T07:07:21-05:00 head 51fe1d8b dirty 0 suspends 10
+    approvals_never_cleared: 180,
+}
+hostile-expiry: Mutated { base_ingress_sha256: [199, 187, 210, 217, 31, 151, 36, 83, 118, 178, 121, 148, 4, 73, 106, 161, 175, 186, 163, 211, 69, 140, 68, 84, 206, 74, 224, 213, 33, 108, 118, 151], request: MutationRequest { seed: 1, kinds: [("duplicate_leg", 1), ("duplicate_message", 1), ("drop_leg", 1), ("swap_legs", 1), ("swap_messages", 1), ("split_by_tick", 1), ("split_by_checkpoint", 1), ("corrupt_record", 1), ("corrupt_tick", 1), ("corrupt_checkpoint", 1), ("clear_crc_flag", 1), ("amount_out_of_range", 1), ("unknown_kind", 1), ("wrong_slot_kind", 1), ("slot_out_of_plan", 1), ("wrong_account", 1), ("request_number_repeated", 1), ("request_number_beyond_log", 1), ("request_number_foreign", 1), ("orphan_clearing", 1), ("early_clearing", 1), ("bad_timestamp", 1), ("status_alert", 1), ("status_poison", 1), ("status_unknown", 1), ("reserved_nonzero", 1), ("layout_unknown", 1), ("layout_catalogue", 1), ("checkpoint_repeated", 1), ("control_nonzero", 1), ("wrong_issuer", 1), ("clearing_above_approval", 1), ("drop_opening", 1), ("payment_repeated", 1), ("payment_numbers_exchanged", 1), ("payment_number_ahead", 1), ("payment_number_unusable", 1), ("payment_amount_out_of_range", 1), ("payment_wrong_account", 1), ("payment_bad_timestamp", 1), ("payment_after_tick", 1), ("payment_before_opening", 1), ("payment_without_opening", 1), ("payment_before_statement", 1), ("payment_flood", 1), ("clearing_after_expiry", 1)] }, applied: [Applied { kind: "duplicate_leg", application: 0, position: 5055 }, Applied { kind: "duplicate_message", application: 0, position: 6807 }, Applied { kind: "drop_leg", application: 0, position: 1734 }, Applied { kind: "swap_legs", application: 0, position: 4317 }, Applied { kind: "swap_messages", application: 0, position: 5242 }, Applied { kind: "split_by_tick", application: 0, position: 1003 }, Applied { kind: "split_by_checkpoint", application: 0, position: 326 }, Applied { kind: "corrupt_record", application: 0, position: 3863 }, Applied { kind: "corrupt_tick", application: 0, position: 4564 }, Applied { kind: "corrupt_checkpoint", application: 0, position: 6032 }, Applied { kind: "clear_crc_flag", application: 0, position: 1474 }, Applied { kind: "amount_out_of_range", application: 0, position: 2203 }, Applied { kind: "unknown_kind", application: 0, position: 1668 }, Applied { kind: "wrong_slot_kind", application: 0, position: 890 }, Applied { kind: "slot_out_of_plan", application: 0, position: 4092 }, Applied { kind: "wrong_account", application: 0, position: 2857 }, Applied { kind: "request_number_repeated", application: 0, position: 1427 }, Applied { kind: "request_number_beyond_log", application: 0, position: 6417 }, Applied { kind: "request_number_foreign", application: 0, position: 4666 }, Applied { kind: "orphan_clearing", application: 0, position: 1974 }, Applied { kind: "early_clearing", application: 0, position: 2291 }, Applied { kind: "bad_timestamp", application: 0, position: 4527 }, Applied { kind: "status_alert", application: 0, position: 3975 }, Applied { kind: "status_poison", application: 0, position: 1919 }, Applied { kind: "status_unknown", application: 0, position: 4398 }, Applied { kind: "reserved_nonzero", application: 0, position: 2288 }, Applied { kind: "layout_unknown", application: 0, position: 3564 }, Applied { kind: "layout_catalogue", application: 0, position: 919 }, Applied { kind: "checkpoint_repeated", application: 0, position: 964 }, Applied { kind: "control_nonzero", application: 0, position: 5968 }, Applied { kind: "wrong_issuer", application: 0, position: 2930 }, Applied { kind: "clearing_above_approval", application: 0, position: 6534 }, Applied { kind: "drop_opening", application: 0, position: 19 }, Applied { kind: "payment_repeated", application: 0, position: 2392 }, Applied { kind: "payment_numbers_exchanged", application: 0, position: 3259 }, Applied { kind: "payment_number_ahead", application: 0, position: 3235 }, Applied { kind: "payment_number_unusable", application: 0, position: 4762 }, Applied { kind: "payment_amount_out_of_range", application: 0, position: 3280 }, Applied { kind: "payment_wrong_account", application: 0, position: 2263 }, Applied { kind: "payment_bad_timestamp", application: 0, position: 6667 }, Applied { kind: "payment_after_tick", application: 0, position: 2902 }, Applied { kind: "payment_before_opening", application: 0, position: 3290 }, Applied { kind: "payment_without_opening", application: 0, position: 6193 }, Applied { kind: "payment_before_statement", application: 0, position: 3323 }, Applied { kind: "payment_flood", application: 0, position: 5985 }, Applied { kind: "clearing_after_expiry", application: 0, position: 834 }] }
+c7bbd2d91f97245376b2799404496aa1afbaa3d3458c4454ce4ae0d5216c7697  expiry/ingress.bin
+b4f4161514d74eab569c204356ef72eb973f0961517b74c3896f25d0a1ca5200  hostile-expiry/ingress.bin
+
+$ card-year generate --fixture fees --dir fees
+directory  fees
+identity   46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5
+stream     7301 records, 934528 bytes
+exit 0
+
+$ card-year generate --fixture hostile-fees --dir hostile-fees
+directory  hostile-fees
+identity   d37547d8853cd5f2fc6ac7dfaea76486d42efc4ba41b3178d04913a6b81c4718
+stream     7346 records, 940288 bytes
+exit 0
+
+== fees
+
+$ card-year check-stream fees
+well formed
+exit 0
+
+$ card-year run --dir fees --keep-images all
+identity   46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5
+rules      3
+stream     7301 records, 366 epochs, 366 ticks
+start      fresh
+responses  NONE:0 APPROVED:2025 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:15 CLEARED:2010 DECLINED:0
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 576 cut
+balances   8189420 posted, 242854 held
+payments   6764016 credited, 0 waiting
+minimums   1629058 due, 210 missed
+fees       536832 charged, 5800 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     2025 records  bd7d07f833b7a99949398a7098c30dc3e4c884bd5f12bf681c28effa7ec2beb0
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 366, 446464 bytes  48c2c321f19b94c8d437bcfcaf7bd3e7e6b769609e712275ca4a65a5081a582f
+kept       366 of 366 images
+digest     07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041
+exit 0
+
+$ card-year compare fees
+epochs compared: 1   (366)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ card-year compare fees --epochs all
+epochs compared: 366   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 7
+egress and dead letters are equal over their whole length
+exit 0
+
+$ card-year check fees
+epoch      366
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   366 clean, 0 not
+violations 0
+judged     the state at epoch 366, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+exit 0
+
+$ card-year report summary fees
+responses  NONE:0 APPROVED:2025 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:15 CLEARED:2010 DECLINED:0
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 576 cut
+balances   8189420 posted, 242854 held
+payments   6764016 credited, 0 waiting
+minimums   1629058 due, 210 missed
+fees       536832 charged, 5800 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+exit 0
+
+== hostile-fees
+
+$ card-year check-stream hostile-fees
+W1 broken
+W2 broken at record 196
+W3 broken at record 57
+W4 broken at record 12
+W5 broken at record 11
+W6 broken at record 870
+W8 broken at record 7
+W9 broken at record 253
+W10 broken at record 7
+W11 broken at record 334
+W12 broken at record 1130
+W14 broken at record 477
+W15 broken at record 4428
+W16 broken
+W17 broken at record 992
+W18 broken at record 11
+failed: property W1: required to hold, found broken
+failed: property W2: required to hold, found broken at record 196
+failed: property W3: required to hold, found broken at record 57
+failed: property W4: required to hold, found broken at record 12
+failed: property W5: required to hold, found broken at record 11
+failed: property W6: required to hold, found broken at record 870
+failed: property W8: required to hold, found broken at record 7
+failed: property W9: required to hold, found broken at record 253
+failed: property W10: required to hold, found broken at record 7
+failed: property W11: required to hold, found broken at record 334
+failed: property W12: required to hold, found broken at record 1130
+failed: property W14: required to hold, found broken at record 477
+failed: property W15: required to hold, found broken at record 4428
+failed: property W16: required to hold, found broken
+failed: property W17: required to hold, found broken at record 992
+failed: property W18: required to hold, found broken at record 11
+exit 1
+
+$ card-year run --dir hostile-fees --keep-images all
+identity   d37547d8853cd5f2fc6ac7dfaea76486d42efc4ba41b3178d04913a6b81c4718
+rules      3
+stream     7346 records, 364 epochs, 366 ticks
+start      fresh
+responses  NONE:0 APPROVED:1902 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:86 DECLINED_NO_ROUTE:1 UNLOGGED:36
+states     PENDING:0 OPEN:20 CLEARED:1888 DECLINED:117
+flags      NO_APPROVAL:128 OVER_CLEARED:1
+statements 552 cut
+balances   -4291387162 posted, 257252 held
+payments   4306350961 credited, 0 waiting
+minimums   1590030 due, 218 missed
+fees       561576 charged, 5800 not on a statement
+world      recon_breaks:7 ticks_ignored:0
+egress     1902 records  0a5b0bffe80b51efeb28fec64e74a31e8a0025f4bcf4401296916dc1698a6192
+dlq        25 records  4d18dcb50444be00057f99a7fc0cd863a948bf68b27874aa17f7209c4a6b215b  1:1 2:1 3:1 4:3 5:1 6:1 7:1 8:1 9:1 10:1 11:13
+export     epoch 366, 446464 bytes  a0880568383772776b3b90d87069738634428b5d79befb10e63beedbf0ca1aec
+kept       364 of 364 images
+digest     8128fbe914ae6bd341bd154fd528cf54f42fd32d5677cee33f24b65e64d2d2a5
+exit 0
+
+$ card-year compare hostile-fees
+epochs compared: 1   (366)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ card-year compare hostile-fees --epochs all
+epochs compared: 364   (1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 
+egress and dead letters are equal over their whole length
+exit 0
+
+$ card-year check hostile-fees
+epoch      366
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, INV-029
+skipped    recon_breaks: the stream is not well formed
+skipped    ticks_ignored: the stream is not well formed
+skipped    approval_flags: the stream is not well formed
+barriers   358 clean, 6 not
+violations 0
+judged     the state at epoch 366, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+exit 0
+
+$ card-year report summary hostile-fees
+responses  NONE:0 APPROVED:1902 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:86 DECLINED_NO_ROUTE:1 UNLOGGED:36
+states     PENDING:0 OPEN:20 CLEARED:1888 DECLINED:117
+flags      NO_APPROVAL:128 OVER_CLEARED:1
+statements 552 cut
+balances   -4291387162 posted, 257252 held
+payments   4306350961 credited, 0 waiting
+minimums   1590030 due, 218 missed
+fees       561576 charged, 5800 not on a statement
+world      recon_breaks:7 ticks_ignored:0
+exit 0
+
+== expiry
+
+$ card-year check-stream expiry
+well formed
+exit 0
+
+$ card-year run --dir expiry --keep-images all
+identity   4b403aa9c9f91e95e1e6901919f69fbc60685b363de27ca0fa1c9e88a3f60f4d
+rules      4
+stream     6924 records, 71 epochs, 421 ticks
+start      fresh
+responses  NONE:0 APPROVED:1044 DECLINED_FUNDS:1711 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 ?:174
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 72 cut
+balances   2004078 posted, 128046 held
+payments   2000881 credited, 0 waiting
+minimums   202541 due, 15 missed
+fees       44910 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     1044 records  76547c8b9a2fc2c278e5f414ab6c45e49752ae5345c859fa95edbb3bba3bfd02
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 71, 409600 bytes  554be9fada92095ae4bf07cf3b10b868f7bc59540f96371283d0861d85f20c58
+kept       71 of 71 images
+digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+exit 0
+
+$ card-year compare expiry
+epochs compared: 1   (71)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ card-year compare expiry --epochs all
+epochs compared: 71   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ card-year check expiry
+epoch      71
+evaluated  none
+skipped    V1: the checker follows rules versions 1 to 3 alone
+skipped    V2: the checker follows rules versions 1 to 3 alone
+skipped    V3: the checker follows rules versions 1 to 3 alone
+skipped    V4: the checker follows rules versions 1 to 3 alone
+skipped    V5: the checker follows rules versions 1 to 3 alone
+skipped    V6: the checker follows rules versions 1 to 3 alone
+skipped    V7: the checker follows rules versions 1 to 3 alone
+skipped    V8: the checker follows rules versions 1 to 3 alone
+skipped    V9: the checker follows rules versions 1 to 3 alone
+skipped    V10: the checker follows rules versions 1 to 3 alone
+skipped    V11: the checker follows rules versions 1 to 3 alone
+skipped    V12: the checker follows rules versions 1 to 3 alone
+skipped    V13: the checker follows rules versions 1 to 3 alone
+skipped    V14: the checker follows rules versions 1 to 3 alone
+skipped    V15: the checker follows rules versions 1 to 3 alone
+skipped    V16: the checker follows rules versions 1 to 3 alone
+skipped    V17: the checker follows rules versions 1 to 3 alone
+skipped    V18: the checker follows rules versions 1 to 3 alone
+skipped    V19: the checker follows rules versions 1 to 3 alone
+skipped    V20: the checker follows rules versions 1 to 3 alone
+skipped    V21: the checker follows rules versions 1 to 3 alone
+skipped    V22: the checker follows rules versions 1 to 3 alone
+skipped    V23: the checker follows rules versions 1 to 3 alone
+skipped    V24: the checker follows rules versions 1 to 3 alone
+skipped    V25: the checker follows rules versions 1 to 3 alone
+skipped    V26: the checker follows rules versions 1 to 3 alone
+skipped    V27: the checker follows rules versions 1 to 3 alone
+skipped    V28: the checker follows rules versions 1 to 3 alone
+skipped    V29: the checker follows rules versions 1 to 3 alone
+skipped    V30: the checker follows rules versions 1 to 3 alone
+skipped    INV-029: the checker follows rules versions 1 to 3 alone
+skipped    recon_breaks: the checker follows rules versions 1 to 3 alone
+skipped    ticks_ignored: the checker follows rules versions 1 to 3 alone
+skipped    approval_flags: the checker follows rules versions 1 to 3 alone
+barriers   71 clean, 0 not
+violations 0
+judged     the state at epoch 71, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+not done: no invariant was evaluated; the checker follows rules versions 1 to 3 alone
+exit 2
+
+$ card-year report summary expiry
+responses  NONE:0 APPROVED:1044 DECLINED_FUNDS:1711 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 ?:174
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 72 cut
+balances   2004078 posted, 128046 held
+payments   2000881 credited, 0 waiting
+minimums   202541 due, 15 missed
+fees       44910 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+exit 0
+
+== hostile-expiry
+
+$ card-year check-stream hostile-expiry
+W1 broken
+W2 broken at record 1475
+W3 broken at record 918
+W4 broken at record 21
+W5 broken at record 20
+W6 broken at record 971
+W8 broken at record 19
+W9 broken at record 327
+W10 broken at record 19
+W11 broken at record 889
+W12 broken at record 2205
+W14 broken at record 2039
+W15 broken at record 6030
+W16 broken
+W17 broken at record 2420
+W18 broken at record 20
+W19 broken at record 1089
+failed: property W1: required to hold, found broken
+failed: property W2: required to hold, found broken at record 1475
+failed: property W3: required to hold, found broken at record 918
+failed: property W4: required to hold, found broken at record 21
+failed: property W5: required to hold, found broken at record 20
+failed: property W6: required to hold, found broken at record 971
+failed: property W8: required to hold, found broken at record 19
+failed: property W9: required to hold, found broken at record 327
+failed: property W10: required to hold, found broken at record 19
+failed: property W11: required to hold, found broken at record 889
+failed: property W12: required to hold, found broken at record 2205
+failed: property W14: required to hold, found broken at record 2039
+failed: property W15: required to hold, found broken at record 6030
+failed: property W16: required to hold, found broken
+failed: property W17: required to hold, found broken at record 2420
+failed: property W18: required to hold, found broken at record 20
+failed: property W19: required to hold, found broken at record 1089
+exit 1
+
+$ card-year run --dir hostile-expiry --keep-images all
+identity   f6e15a4b24dcf6a28255ae4922347010b78b8b40a8e6afa720a85fccf60dcaec
+rules      4
+stream     6969 records, 70 epochs, 421 ticks
+start      fresh
+responses  NONE:0 APPROVED:961 DECLINED_FUNDS:1559 DECLINED_NOT_OPEN:210 DECLINED_NO_ROUTE:1 UNLOGGED:38
+states     PENDING:19 OPEN:27 CLEARED:712 DECLINED:1788 ?:223
+flags      NO_APPROVAL:132 OVER_CLEARED:1
+statements 66 cut
+balances   -4297850179 posted, 153333 held
+payments   4301855975 credited, 0 waiting
+minimums   180252 due, 16 missed
+fees       44996 charged, 0 not on a statement
+world      recon_breaks:5 ticks_ignored:0
+egress     961 records  6bd731fe366b3ed9714505711e37ce39977c044a1dd861fe7b59c606493922bf
+dlq        26 records  9928d4ae8063dd39b3b26263418178460a7f0fe11c96e4b91129363ed526629d  1:1 2:1 3:1 4:3 5:1 6:1 7:1 8:1 9:1 10:1 11:14
+export     epoch 71, 409600 bytes  db5508d8f677c62fe2f246951cf21f12f9e5f488641027e54cae591d66c00506
+kept       70 of 70 images
+digest     a83e48a471598377e3c40d68a0b2abbcee05a77274aa7d0c09f254ce0dafd774
+exit 0
+
+$ card-year compare hostile-expiry
+epochs compared: 1   (71)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ card-year compare hostile-expiry --epochs all
+epochs compared: 70   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70, 71)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ card-year check hostile-expiry
+epoch      71
+evaluated  none
+skipped    V1: the checker follows rules versions 1 to 3 alone
+skipped    V2: the checker follows rules versions 1 to 3 alone
+skipped    V3: the checker follows rules versions 1 to 3 alone
+skipped    V4: the checker follows rules versions 1 to 3 alone
+skipped    V5: the checker follows rules versions 1 to 3 alone
+skipped    V6: the checker follows rules versions 1 to 3 alone
+skipped    V7: the checker follows rules versions 1 to 3 alone
+skipped    V8: the checker follows rules versions 1 to 3 alone
+skipped    V9: the checker follows rules versions 1 to 3 alone
+skipped    V10: the checker follows rules versions 1 to 3 alone
+skipped    V11: the checker follows rules versions 1 to 3 alone
+skipped    V12: the checker follows rules versions 1 to 3 alone
+skipped    V13: the checker follows rules versions 1 to 3 alone
+skipped    V14: the checker follows rules versions 1 to 3 alone
+skipped    V15: the checker follows rules versions 1 to 3 alone
+skipped    V16: the checker follows rules versions 1 to 3 alone
+skipped    V17: the checker follows rules versions 1 to 3 alone
+skipped    V18: the checker follows rules versions 1 to 3 alone
+skipped    V19: the checker follows rules versions 1 to 3 alone
+skipped    V20: the checker follows rules versions 1 to 3 alone
+skipped    V21: the checker follows rules versions 1 to 3 alone
+skipped    V22: the checker follows rules versions 1 to 3 alone
+skipped    V23: the checker follows rules versions 1 to 3 alone
+skipped    V24: the checker follows rules versions 1 to 3 alone
+skipped    V25: the checker follows rules versions 1 to 3 alone
+skipped    V26: the checker follows rules versions 1 to 3 alone
+skipped    V27: the checker follows rules versions 1 to 3 alone
+skipped    V28: the checker follows rules versions 1 to 3 alone
+skipped    V29: the checker follows rules versions 1 to 3 alone
+skipped    V30: the checker follows rules versions 1 to 3 alone
+skipped    INV-029: the checker follows rules versions 1 to 3 alone
+skipped    recon_breaks: the checker follows rules versions 1 to 3 alone
+skipped    ticks_ignored: the checker follows rules versions 1 to 3 alone
+skipped    approval_flags: the checker follows rules versions 1 to 3 alone
+barriers   67 clean, 3 not
+violations 0
+judged     the state at epoch 71, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+not done: no invariant was evaluated; the checker follows rules versions 1 to 3 alone
+exit 2
+
+$ card-year report summary hostile-expiry
+responses  NONE:0 APPROVED:961 DECLINED_FUNDS:1559 DECLINED_NOT_OPEN:210 DECLINED_NO_ROUTE:1 UNLOGGED:38
+states     PENDING:19 OPEN:27 CLEARED:712 DECLINED:1788 ?:223
+flags      NO_APPROVAL:132 OVER_CLEARED:1
+statements 66 cut
+balances   -4297850179 posted, 153333 held
+payments   4301855975 credited, 0 waiting
+minimums   180252 due, 16 missed
+fees       44996 charged, 0 not on a statement
+world      recon_breaks:5 ticks_ignored:0
+exit 0
+
+== fees, other commands
+
+$ card-year run --dir inv-fees --check-invariants
+identity   46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5
+rules      3
+stream     7301 records, 366 epochs, 366 ticks
+start      fresh
+responses  NONE:0 APPROVED:2025 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:15 CLEARED:2010 DECLINED:0
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 576 cut
+balances   8189420 posted, 242854 held
+payments   6764016 credited, 0 waiting
+minimums   1629058 due, 210 missed
+fees       536832 charged, 5800 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     2025 records  bd7d07f833b7a99949398a7098c30dc3e4c884bd5f12bf681c28effa7ec2beb0
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 366, 446464 bytes  48c2c321f19b94c8d437bcfcaf7bd3e7e6b769609e712275ca4a65a5081a582f
+checked    366 of 366 epochs
+skipped    V18 (evaluated at 365), V23 (evaluated at 365)
+digest     07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041
+exit 0
+
+$ card-year run --dir kill-fees --check-invariants --kill-seed 7 --kills 5
+--kill-at restore:0:9:-@1,2/b333/r4/v0+456,0,0x3748e7a14375dd52  # life 0: drew restore, restore_sidecar, survivor 0
+--kill-at egress:16:76:98@3/b3/r16/v1+256,144,0x31af580956479177  # life 1: drew egress, survivor 15
+--kill-at source:128:2548:-@2,1/b4096/r2/v0+430,412,0xdc896084707ab7f3  # life 2: drew dlq, survivor 127
+--kill-at commit:235:8:-@2,1/b3/r16/v0+381,61,0xd3589d4b66f7082f  # life 3: drew commit, cached, sync_data, survivor 234
+--kill-at egress:267:1486:120@1,1,1/b3/r1024/v0+302,397,0x99e1b2014fb0fd36  # life 4: drew egress, survivor 266
+--kill-at finish@3/b1/r1/v0+400,324,0x1689dbaf91c2de01  # life 5: finish
+identity   46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5
+rules      3
+stream     7301 records, 366 epochs, 366 ticks
+start      resumed from epoch 266 at record 5355
+responses  NONE:0 APPROVED:2025 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:15 CLEARED:2010 DECLINED:0
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 576 cut
+balances   8189420 posted, 242854 held
+payments   6764016 credited, 0 waiting
+minimums   1629058 due, 210 missed
+fees       536832 charged, 5800 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     2025 records  bd7d07f833b7a99949398a7098c30dc3e4c884bd5f12bf681c28effa7ec2beb0
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 366, 446464 bytes  48c2c321f19b94c8d437bcfcaf7bd3e7e6b769609e712275ca4a65a5081a582f
+checked    366 of 366 epochs
+skipped    V18 (evaluated at 365), V23 (evaluated at 365)
+digest     07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041
+exit 0
+
+$ card-year report statements fees
+statement account 0 cycle 0 closed 2028-06-06 due 2028-07-01 previous 0 purchases 0 in 0 postings, new balance 0, payments 0, minimum due 0, late fee 0, fees this year 0, late fee up to 2900
+statement account 0 cycle 1 closed 2028-07-06 due 2028-08-01 previous 0 purchases 19301 in 2 postings, new balance 19301, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 0 cycle 2 closed 2028-08-06 due 2028-09-01 previous 19301 purchases 692 in 1 postings, new balance 17493, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 0 cycle 3 closed 2028-09-06 due 2028-10-01 previous 17493 purchases 9947 in 1 postings, new balance 24940, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 0 cycle 4 closed 2028-10-06 due 2028-11-01 previous 24940 purchases 16981 in 3 postings, new balance 41421, payments 2500, minimum due 2500, late fee 2000, fees this year 2000, late fee up to 2900 PAST_DUE
+statement account 0 cycle 5 closed 2028-11-06 due 2028-12-01 previous 41421 purchases 0 in 0 postings, new balance 38921, payments 2500, minimum due 2500, late fee 0, fees this year 2000, late fee up to 2900
+statement account 0 cycle 6 closed 2028-12-06 due 2029-01-01 previous 38921 purchases 18111 in 2 postings, new balance 54532, payments 2500, minimum due 2500, late fee 0, fees this year 2000, late fee up to 2900
+statement account 0 cycle 7 closed 2029-01-06 due 2029-02-01 previous 54532 purchases 43772 in 2 postings, new balance 95804, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 0 cycle 8 closed 2029-02-06 due 2029-03-01 previous 95804 purchases 1292 in 1 postings, new balance 97096, payments 2500, minimum due 3470, late fee 2500, fees this year 2500, late fee up to 2900 PAST_DUE
+statement account 0 cycle 9 closed 2029-03-06 due 2029-04-01 previous 97096 purchases 0 in 0 postings, new balance 93626, payments 3470, minimum due 2500, late fee 0, fees this year 2500, late fee up to 2900
+statement account 0 cycle 10 closed 2029-04-06 due 2029-05-01 previous 93626 purchases 0 in 0 postings, new balance 91126, payments 2500, minimum due 2500, late fee 0, fees this year 2500, late fee up to 2900
+statement account 0 cycle 11 closed 2029-05-06 due 2029-06-01 previous 91126 purchases 5227 in 2 postings, new balance 93853, payments 2500, minimum due 2500, late fee 0, fees this year 2500, late fee up to 2900
+statement account 1 cycle 0 closed 2028-06-19 due 2028-07-14 previous 0 purchases 19469 in 2 postings, new balance 19469, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 1 cycle 1 closed 2028-07-19 due 2028-08-14 previous 19469 purchases 17668 in 3 postings, new balance 17668, payments 19469, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 1 cycle 2 closed 2028-08-19 due 2028-09-14 previous 17668 purchases 24945 in 6 postings, new balance 44613, payments 0, minimum due 2500, late fee 2000, fees this year 2000, late fee up to 2900 PAST_DUE
+statement account 1 cycle 3 closed 2028-09-19 due 2028-10-14 previous 44613 purchases 37679 in 4 postings, new balance 64624, payments 17668, minimum due 2500, late fee 0, fees this year 2000, late fee up to 2900
+statement account 1 cycle 4 closed 2028-10-19 due 2028-11-14 previous 64624 purchases 52038 in 7 postings, new balance 7425, payments 109237, minimum due 2500, late fee 0, fees this year 2000, late fee up to 2900
+statement account 1 cycle 5 closed 2028-11-19 due 2028-12-14 previous 7425 purchases 8901 in 5 postings, new balance 11401, payments 7425, minimum due 2614, late fee 2500, fees this year 4500, late fee up to 2900 PAST_DUE
+statement account 1 cycle 6 closed 2028-12-19 due 2029-01-14 previous 11401 purchases 45303 in 6 postings, new balance 59318, payments 0, minimum due 3207, late fee 2614, fees this year 7114, late fee up to 2900 PAST_DUE
+statement account 1 cycle 7 closed 2029-01-19 due 2029-02-14 previous 59318 purchases 16967 in 5 postings, new balance 5566, payments 70719, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 1 cycle 8 closed 2029-02-19 due 2029-03-14 previous 5566 purchases 96481 in 9 postings, new balance 104547, payments 0, minimum due 3545, late fee 2500, fees this year 2500, late fee up to 2900 PAST_DUE
+statement account 1 cycle 9 closed 2029-03-19 due 2029-04-14 previous 104547 purchases 14452 in 5 postings, new balance 8886, payments 110113, minimum due 2500, late fee 0, fees this year 2500, late fee up to 2900
+statement account 1 cycle 10 closed 2029-04-19 due 2029-05-14 previous 8886 purchases 22818 in 6 postings, new balance 34204, payments 0, minimum due 2842, late fee 2500, fees this year 5000, late fee up to 2900 PAST_DUE
+statement account 1 cycle 11 closed 2029-05-19 due 2029-06-14 previous 34204 purchases 24287 in 9 postings, new balance 15401, payments 43090, minimum due 2500, late fee 0, fees this year 5000, late fee up to 2900
+statement account 2 cycle 0 closed 2028-06-01 due 2028-06-24 previous 0 purchases 0 in 0 postings, new balance 0, payments 0, minimum due 0, late fee 0, fees this year 0, late fee up to 2900
+statement account 2 cycle 1 closed 2028-07-01 due 2028-07-24 previous 0 purchases 0 in 0 postings, new balance 0, payments 0, minimum due 0, late fee 0, fees this year 0, late fee up to 2900
+statement account 2 cycle 2 closed 2028-08-01 due 2028-08-24 previous 0 purchases 112459 in 9 postings, new balance 112459, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 2 cycle 3 closed 2028-09-01 due 2028-09-24 previous 112459 purchases 37092 in 6 postings, new balance 37092, payments 112459, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 2 cycle 4 closed 2028-10-01 due 2028-10-24 previous 37092 purchases 101926 in 8 postings, new balance 141018, payments 0, minimum due 3410, late fee 2000, fees this year 2000, late fee up to 2900 PAST_DUE
+statement account 2 cycle 5 closed 2028-11-01 due 2028-11-24 previous 141018 purchases 124326 in 7 postings, new balance 87234, payments 178110, minimum due 2500, late fee 0, fees this year 2000, late fee up to 2900
+statement account 2 cycle 6 closed 2028-12-01 due 2028-12-24 previous 87234 purchases 14154 in 6 postings, new balance 14154, payments 87234, minimum due 2500, late fee 0, fees this year 2000, late fee up to 2900
+statement account 2 cycle 7 closed 2029-01-01 due 2029-01-24 previous 14154 purchases 85879 in 13 postings, new balance 88379, payments 14154, minimum due 3383, late fee 2500, fees this year 2500, late fee up to 2900 PAST_DUE
+statement account 2 cycle 8 closed 2029-02-01 due 2029-02-24 previous 88379 purchases 32666 in 4 postings, new balance 32666, payments 88379, minimum due 2500, late fee 0, fees this year 2500, late fee up to 2900
+statement account 2 cycle 9 closed 2029-03-01 due 2029-03-24 previous 32666 purchases 21755 in 6 postings, new balance 21755, payments 32666, minimum due 2500, late fee 0, fees this year 2500, late fee up to 2900
+statement account 2 cycle 10 closed 2029-04-01 due 2029-04-24 previous 21755 purchases 70955 in 15 postings, new balance 70955, payments 21755, minimum due 2500, late fee 0, fees this year 2500, late fee up to 2900
+statement account 2 cycle 11 closed 2029-05-01 due 2029-05-24 previous 70955 purchases 29213 in 6 postings, new balance 102668, payments 0, minimum due 3526, late fee 2500, fees this year 5000, late fee up to 2900 PAST_DUE
+statement account 3 cycle 0 closed 2028-06-17 due 2028-07-12 previous 0 purchases 149502 in 8 postings, new balance 149502, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 3 cycle 1 closed 2028-07-17 due 2028-08-12 previous 149502 purchases 19153 in 2 postings, new balance 166155, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 3 cycle 2 closed 2028-08-17 due 2028-09-12 previous 166155 purchases 33289 in 4 postings, new balance 196944, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 3 cycle 3 closed 2028-09-17 due 2028-10-12 previous 196944 purchases 21560 in 5 postings, new balance 216004, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 3 cycle 4 closed 2028-10-17 due 2028-11-12 previous 216004 purchases 43579 in 9 postings, new balance 257083, payments 2500, minimum due 2570, late fee 0, fees this year 0, late fee up to 2900
+statement account 3 cycle 5 closed 2028-11-17 due 2028-12-12 previous 257083 purchases 21407 in 4 postings, new balance 275920, payments 2570, minimum due 2759, late fee 0, fees this year 0, late fee up to 2900
+statement account 3 cycle 6 closed 2028-12-17 due 2029-01-12 previous 275920 purchases 24314 in 6 postings, new balance 297475, payments 2759, minimum due 2974, late fee 0, fees this year 0, late fee up to 2900
+statement account 3 cycle 7 closed 2029-01-17 due 2029-02-12 previous 297475 purchases 38712 in 8 postings, new balance 338187, payments 0, minimum due 5381, late fee 2000, fees this year 2000, late fee up to 2900 PAST_DUE
+statement account 3 cycle 8 closed 2029-02-17 due 2029-03-12 previous 338187 purchases 36209 in 3 postings, new balance 366041, payments 8355, minimum due 3660, late fee 0, fees this year 2000, late fee up to 2900
+... 576 lines, the last:
+statement account 47 cycle 6 closed 2028-12-13 due 2029-01-08 previous 25540 purchases 2358 in 1 postings, new balance 27898, payments 2500, minimum due 2778, late fee 2500, fees this year 4500, late fee up to 2900 PAST_DUE
+statement account 47 cycle 7 closed 2029-01-13 due 2029-02-08 previous 27898 purchases 8395 in 2 postings, new balance 33515, payments 2778, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 47 cycle 8 closed 2029-02-13 due 2029-03-08 previous 33515 purchases 4356 in 1 postings, new balance 35371, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 47 cycle 9 closed 2029-03-13 due 2029-04-08 previous 35371 purchases 0 in 0 postings, new balance 32871, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 47 cycle 10 closed 2029-04-13 due 2029-05-08 previous 32871 purchases 18391 in 1 postings, new balance 48762, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 47 cycle 11 closed 2029-05-13 due 2029-06-08 previous 48762 purchases 9121 in 1 postings, new balance 60383, payments 0, minimum due 3103, late fee 2500, fees this year 2500, late fee up to 2900 PAST_DUE
+exit 0
+
+$ card-year report decisions fees
+request account 0 number 0 APPROVED CLEARED requested 12571 held 0 posted 12571
+request account 0 number 1 APPROVED CLEARED requested 6730 held 0 posted 6730
+request account 0 number 2 APPROVED CLEARED requested 692 held 0 posted 692
+request account 0 number 3 APPROVED CLEARED requested 9947 held 0 posted 9947
+request account 0 number 4 APPROVED CLEARED requested 7641 held 0 posted 7641
+request account 0 number 5 APPROVED CLEARED requested 360 held 0 posted 360
+request account 0 number 6 APPROVED CLEARED requested 8980 held 0 posted 8980
+request account 0 number 7 APPROVED CLEARED requested 14038 held 0 posted 14038
+request account 0 number 8 APPROVED CLEARED requested 4073 held 0 posted 4073
+request account 0 number 9 APPROVED CLEARED requested 40189 held 0 posted 40189
+request account 0 number 10 APPROVED CLEARED requested 3583 held 0 posted 3583
+request account 0 number 11 APPROVED CLEARED requested 1292 held 0 posted 1292
+request account 0 number 12 APPROVED CLEARED requested 1628 held 0 posted 1628
+request account 0 number 13 APPROVED CLEARED requested 3599 held 0 posted 3599
+request account 1 number 0 APPROVED CLEARED requested 11777 held 0 posted 11777
+request account 1 number 1 APPROVED CLEARED requested 7692 held 0 posted 7692
+request account 1 number 2 APPROVED CLEARED requested 8733 held 0 posted 8733
+request account 1 number 3 APPROVED CLEARED requested 1884 held 0 posted 1884
+request account 1 number 4 APPROVED CLEARED requested 7051 held 0 posted 7051
+request account 1 number 5 APPROVED CLEARED requested 4151 held 0 posted 4151
+request account 1 number 6 APPROVED CLEARED requested 1161 held 0 posted 1161
+request account 1 number 7 APPROVED CLEARED requested 508 held 0 posted 508
+request account 1 number 8 APPROVED CLEARED requested 4206 held 0 posted 4206
+request account 1 number 9 APPROVED CLEARED requested 5453 held 0 posted 5453
+request account 1 number 10 APPROVED CLEARED requested 9466 held 0 posted 9466
+request account 1 number 11 APPROVED CLEARED requested 10309 held 0 posted 10309
+request account 1 number 12 APPROVED CLEARED requested 5056 held 0 posted 5056
+request account 1 number 13 APPROVED CLEARED requested 10038 held 0 posted 10038
+request account 1 number 14 APPROVED CLEARED requested 6251 held 0 posted 6251
+request account 1 number 15 APPROVED CLEARED requested 12276 held 0 posted 12276
+request account 1 number 16 APPROVED CLEARED requested 4529 held 0 posted 4529
+request account 1 number 17 APPROVED CLEARED requested 6235 held 0 posted 6235
+request account 1 number 18 APPROVED CLEARED requested 7505 held 0 posted 7505
+request account 1 number 19 APPROVED CLEARED requested 6707 held 0 posted 6707
+request account 1 number 20 APPROVED CLEARED requested 12200 held 0 posted 12200
+request account 1 number 21 APPROVED CLEARED requested 8611 held 0 posted 8611
+request account 1 number 22 APPROVED CLEARED requested 1680 held 0 posted 1680
+request account 1 number 23 APPROVED CLEARED requested 1542 held 0 posted 1542
+request account 1 number 24 APPROVED CLEARED requested 3410 held 0 posted 3410
+request account 1 number 25 APPROVED CLEARED requested 1750 held 0 posted 1750
+request account 1 number 26 APPROVED CLEARED requested 519 held 0 posted 519
+request account 1 number 27 APPROVED CLEARED requested 7418 held 0 posted 7418
+request account 1 number 28 APPROVED CLEARED requested 4871 held 0 posted 4871
+request account 1 number 29 APPROVED CLEARED requested 5591 held 0 posted 5591
+request account 1 number 30 APPROVED CLEARED requested 6451 held 0 posted 6451
+... 2025 lines, the last:
+request account 47 number 6 APPROVED CLEARED requested 2358 held 0 posted 2358
+request account 47 number 7 APPROVED CLEARED requested 7232 held 0 posted 7232
+request account 47 number 8 APPROVED CLEARED requested 1163 held 0 posted 1163
+request account 47 number 9 APPROVED CLEARED requested 4356 held 0 posted 4356
+request account 47 number 10 APPROVED CLEARED requested 18391 held 0 posted 18391
+request account 47 number 11 APPROVED CLEARED requested 9121 held 0 posted 9121
+exit 0
+lines with ?: 0
+
+== expiry, other commands
+
+$ card-year run --dir inv-expiry --check-invariants
+identity   4b403aa9c9f91e95e1e6901919f69fbc60685b363de27ca0fa1c9e88a3f60f4d
+rules      4
+stream     6924 records, 71 epochs, 421 ticks
+start      fresh
+responses  NONE:0 APPROVED:1044 DECLINED_FUNDS:1711 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 ?:174
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 72 cut
+balances   2004078 posted, 128046 held
+payments   2000881 credited, 0 waiting
+minimums   202541 due, 15 missed
+fees       44910 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     1044 records  76547c8b9a2fc2c278e5f414ab6c45e49752ae5345c859fa95edbb3bba3bfd02
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 71, 409600 bytes  554be9fada92095ae4bf07cf3b10b868f7bc59540f96371283d0861d85f20c58
+checked    0 of 71 epochs incomplete, exit 2
+digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+not done: invariants were asked for at 71 epochs and checked at 0; V1 to V30, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: the checker follows rules versions 1 to 3 alone
+exit 2
+
+$ card-year run --dir kill-expiry --check-invariants --kill-seed 7 --kills 5
+--kill-at restore:0:9:-@1,2/b333/r4/v0+456,0,0x3748e7a14375dd52  # life 0: drew restore, restore_sidecar, survivor 0
+--kill-at egress:8:251:98@3/b3/r16/v1+256,144,0x31af580956479177  # life 1: drew egress, survivor 7
+--kill-at source:17:1692:-@2,1/b4096/r2/v0+430,412,0xdc896084707ab7f3  # life 2: drew dlq, survivor 16
+--kill-at commit:34:8:-@2,1/b3/r16/v0+381,61,0xd3589d4b66f7082f  # life 3: drew commit, cached, sync_data, survivor 33
+--kill-at egress:52:801:120@1,1,1/b3/r1024/v0+302,397,0x99e1b2014fb0fd36  # life 4: drew egress, survivor 51
+--kill-at finish@3/b1/r1/v0+400,324,0x1689dbaf91c2de01  # life 5: finish
+identity   4b403aa9c9f91e95e1e6901919f69fbc60685b363de27ca0fa1c9e88a3f60f4d
+rules      4
+stream     6924 records, 71 epochs, 421 ticks
+start      resumed from epoch 51 at record 4985
+responses  NONE:0 APPROVED:1044 DECLINED_FUNDS:1711 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 ?:174
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 72 cut
+balances   2004078 posted, 128046 held
+payments   2000881 credited, 0 waiting
+minimums   202541 due, 15 missed
+fees       44910 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     1044 records  76547c8b9a2fc2c278e5f414ab6c45e49752ae5345c859fa95edbb3bba3bfd02
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 71, 409600 bytes  554be9fada92095ae4bf07cf3b10b868f7bc59540f96371283d0861d85f20c58
+checked    0 of 71 epochs incomplete, exit 2
+digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+not done: the invariants of 0 of 71 epochs were checked
+not done: V1 to V30, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: the checker follows rules versions 1 to 3 alone
+exit 2
+
+$ card-year report statements expiry
+statement account 0 cycle 0 closed 2028-01-06 due 2028-02-01 previous 0 purchases 69401 in 12 postings, new balance 69401, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 0 cycle 1 closed 2028-02-06 due 2028-03-01 previous 69401 purchases 9959 in 7 postings, new balance 79361, payments 2499, minimum due 3293, late fee 2500, fees this year 2500, late fee up to 4100 PAST_DUE
+statement account 0 cycle 2 closed 2028-03-06 due 2028-04-01 previous 79361 purchases 345 in 1 postings, new balance 79707, payments 3292, minimum due 4090, late fee 3293, fees this year 5793, late fee up to 4100 PAST_DUE
+statement account 1 cycle 0 closed 2028-01-07 due 2028-02-02 previous 0 purchases 77247 in 7 postings, new balance 77247, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 1 cycle 1 closed 2028-02-07 due 2028-03-02 previous 77247 purchases 89579 in 20 postings, new balance 89579, payments 77247, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 1 cycle 2 closed 2028-03-07 due 2028-04-02 previous 89579 purchases 105021 in 25 postings, new balance 105021, payments 89579, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 2 cycle 0 closed 2028-01-05 due 2028-01-28 previous 0 purchases 12946 in 3 postings, new balance 12946, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 2 cycle 1 closed 2028-02-05 due 2028-02-28 previous 12946 purchases 129398 in 17 postings, new balance 129398, payments 12946, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 2 cycle 2 closed 2028-03-05 due 2028-03-28 previous 129398 purchases 32861 in 8 postings, new balance 32861, payments 129398, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 3 cycle 0 closed 2028-01-05 due 2028-01-28 previous 0 purchases 38496 in 7 postings, new balance 38496, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 3 cycle 1 closed 2028-02-05 due 2028-02-28 previous 38496 purchases 73975 in 16 postings, new balance 112472, payments 2499, minimum due 3624, late fee 2500, fees this year 2500, late fee up to 4100 PAST_DUE
+statement account 3 cycle 2 closed 2028-03-05 due 2028-03-28 previous 112472 purchases 832 in 2 postings, new balance 113305, payments 3623, minimum due 4757, late fee 3624, fees this year 6124, late fee up to 4100 PAST_DUE
+statement account 4 cycle 0 closed 2028-01-06 due 2028-02-01 previous 0 purchases 16370 in 4 postings, new balance 16370, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 4 cycle 1 closed 2028-02-06 due 2028-03-01 previous 16370 purchases 72949 in 20 postings, new balance 86819, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 4 cycle 2 closed 2028-03-06 due 2028-04-01 previous 86819 purchases 3495 in 6 postings, new balance 87814, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 5 cycle 0 closed 2028-01-06 due 2028-02-01 previous 0 purchases 25544 in 5 postings, new balance 25544, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 5 cycle 1 closed 2028-02-06 due 2028-03-01 previous 25544 purchases 103962 in 26 postings, new balance 129507, payments 2499, minimum due 3795, late fee 2500, fees this year 2500, late fee up to 4100 PAST_DUE
+statement account 5 cycle 2 closed 2028-03-06 due 2028-04-01 previous 129507 purchases 484 in 2 postings, new balance 129992, payments 3794, minimum due 5094, late fee 3795, fees this year 6295, late fee up to 4100 PAST_DUE
+statement account 6 cycle 0 closed 2028-01-06 due 2028-02-01 previous 0 purchases 3406 in 2 postings, new balance 3406, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 6 cycle 1 closed 2028-02-06 due 2028-03-01 previous 3406 purchases 89505 in 20 postings, new balance 89505, payments 3406, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 6 cycle 2 closed 2028-03-06 due 2028-04-01 previous 89505 purchases 32458 in 8 postings, new balance 32458, payments 89505, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 7 cycle 0 closed 2028-01-05 due 2028-01-28 previous 0 purchases 3540 in 1 postings, new balance 3540, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 7 cycle 1 closed 2028-02-05 due 2028-02-28 previous 3540 purchases 118498 in 20 postings, new balance 122039, payments 2499, minimum due 3720, late fee 2500, fees this year 2500, late fee up to 4100 PAST_DUE
+statement account 7 cycle 2 closed 2028-03-05 due 2028-03-28 previous 122039 purchases 0 in 0 postings, new balance 122040, payments 3719, minimum due 4940, late fee 3720, fees this year 6220, late fee up to 4100 PAST_DUE
+statement account 8 cycle 0 closed 2028-01-05 due 2028-01-28 previous 0 purchases 36627 in 4 postings, new balance 36627, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 8 cycle 1 closed 2028-02-05 due 2028-02-28 previous 36627 purchases 109119 in 13 postings, new balance 111619, payments 36627, minimum due 3616, late fee 2500, fees this year 2500, late fee up to 4100 PAST_DUE
+statement account 8 cycle 2 closed 2028-03-05 due 2028-03-28 previous 111619 purchases 28269 in 10 postings, new balance 31885, payments 111619, minimum due 3934, late fee 3616, fees this year 6116, late fee up to 4100 PAST_DUE
+statement account 9 cycle 0 closed 2028-01-05 due 2028-01-28 previous 0 purchases 27715 in 4 postings, new balance 27715, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 9 cycle 1 closed 2028-02-05 due 2028-02-28 previous 27715 purchases 84025 in 22 postings, new balance 86525, payments 27715, minimum due 3365, late fee 2500, fees this year 2500, late fee up to 4100 PAST_DUE
+statement account 9 cycle 2 closed 2028-03-05 due 2028-03-28 previous 86525 purchases 33232 in 12 postings, new balance 123122, payments 0, minimum due 4596, late fee 3365, fees this year 5865, late fee up to 4100 PAST_DUE
+statement account 10 cycle 0 closed 2028-01-08 due 2028-02-03 previous 0 purchases 59554 in 11 postings, new balance 59554, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 10 cycle 1 closed 2028-02-08 due 2028-03-03 previous 59554 purchases 42564 in 12 postings, new balance 42564, payments 59554, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 10 cycle 2 closed 2028-03-08 due 2028-04-03 previous 42564 purchases 66029 in 15 postings, new balance 66029, payments 42564, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 11 cycle 0 closed 2028-01-05 due 2028-01-28 previous 0 purchases 106356 in 5 postings, new balance 106356, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 11 cycle 1 closed 2028-02-05 due 2028-02-28 previous 106356 purchases 109946 in 19 postings, new balance 109946, payments 106356, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 11 cycle 2 closed 2028-03-05 due 2028-03-28 previous 109946 purchases 109221 in 12 postings, new balance 109221, payments 109946, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 12 cycle 0 closed 2028-01-07 due 2028-02-02 previous 0 purchases 35023 in 7 postings, new balance 35023, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 12 cycle 1 closed 2028-02-07 due 2028-03-02 previous 35023 purchases 89302 in 24 postings, new balance 89302, payments 35023, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 12 cycle 2 closed 2028-03-07 due 2028-04-02 previous 89302 purchases 32170 in 7 postings, new balance 32170, payments 89302, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 13 cycle 0 closed 2028-01-05 due 2028-01-28 previous 0 purchases 40920 in 6 postings, new balance 40920, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 13 cycle 1 closed 2028-02-05 due 2028-02-28 previous 40920 purchases 70133 in 27 postings, new balance 72633, payments 40920, minimum due 3226, late fee 2500, fees this year 2500, late fee up to 4100 PAST_DUE
+statement account 13 cycle 2 closed 2028-03-05 due 2028-03-28 previous 72633 purchases 36458 in 14 postings, new balance 36458, payments 72633, minimum due 2500, late fee 0, fees this year 2500, late fee up to 4100
+statement account 14 cycle 0 closed 2028-01-06 due 2028-02-01 previous 0 purchases 44584 in 6 postings, new balance 44584, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 14 cycle 1 closed 2028-02-06 due 2028-03-01 previous 44584 purchases 47866 in 19 postings, new balance 89950, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 14 cycle 2 closed 2028-03-06 due 2028-04-01 previous 89950 purchases 372 in 1 postings, new balance 87822, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+... 72 lines, the last:
+statement account 22 cycle 0 closed 2028-01-08 due 2028-02-03 previous 0 purchases 27060 in 8 postings, new balance 27060, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 22 cycle 1 closed 2028-02-08 due 2028-03-03 previous 27060 purchases 102194 in 21 postings, new balance 102194, payments 27060, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 22 cycle 2 closed 2028-03-08 due 2028-04-03 previous 102194 purchases 39645 in 9 postings, new balance 39645, payments 102194, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 23 cycle 0 closed 2028-01-08 due 2028-02-03 previous 0 purchases 46730 in 7 postings, new balance 46730, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 23 cycle 1 closed 2028-02-08 due 2028-03-03 previous 46730 purchases 89417 in 22 postings, new balance 89417, payments 46730, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+statement account 23 cycle 2 closed 2028-03-08 due 2028-04-03 previous 89417 purchases 2814 in 1 postings, new balance 2814, payments 89417, minimum due 2500, late fee 0, fees this year 0, late fee up to 4100
+exit 0
+
+$ card-year report decisions expiry
+request account 0 number 0 APPROVED CLEARED requested 1740 held 0 posted 1740
+request account 0 number 1 APPROVED EXPIRED requested 4664 held 0 posted 0
+request account 0 number 2 APPROVED CLEARED requested 1747 held 0 posted 1747
+request account 0 number 3 APPROVED CLEARED requested 6344 held 0 posted 6344
+request account 0 number 4 APPROVED CLEARED requested 13751 held 0 posted 13751
+request account 0 number 5 APPROVED CLEARED requested 7135 held 0 posted 7135
+request account 0 number 6 APPROVED CLEARED requested 6447 held 0 posted 6447
+request account 0 number 7 APPROVED CLEARED requested 1092 held 0 posted 1092
+request account 0 number 8 APPROVED EXPIRED requested 4255 held 0 posted 0
+request account 0 number 9 APPROVED CLEARED requested 7872 held 0 posted 7872
+request account 0 number 10 APPROVED CLEARED requested 8963 held 0 posted 8963
+request account 0 number 11 APPROVED CLEARED requested 3394 held 0 posted 3394
+request account 0 number 12 APPROVED CLEARED requested 7646 held 0 posted 7646
+request account 0 number 13 APPROVED CLEARED requested 3270 held 0 posted 3270
+request account 0 number 14 DECLINED_FUNDS DECLINED requested 2731 held 0 posted 0
+request account 0 number 15 APPROVED CLEARED requested 1891 held 0 posted 1891
+request account 0 number 16 DECLINED_FUNDS DECLINED requested 14537 held 0 posted 0
+request account 0 number 17 APPROVED CLEARED requested 4936 held 0 posted 4936
+request account 0 number 18 DECLINED_FUNDS DECLINED requested 5432 held 0 posted 0
+request account 0 number 19 DECLINED_FUNDS DECLINED requested 3918 held 0 posted 0
+request account 0 number 20 DECLINED_FUNDS DECLINED requested 4910 held 0 posted 0
+request account 0 number 21 APPROVED CLEARED requested 259 held 0 posted 259
+request account 0 number 22 DECLINED_FUNDS DECLINED requested 5464 held 0 posted 0
+request account 0 number 23 APPROVED CLEARED requested 1637 held 0 posted 1637
+request account 0 number 24 DECLINED_FUNDS DECLINED requested 2492 held 0 posted 0
+request account 0 number 25 DECLINED_FUNDS DECLINED requested 3583 held 0 posted 0
+request account 0 number 26 DECLINED_FUNDS DECLINED requested 10233 held 0 posted 0
+request account 0 number 27 DECLINED_FUNDS DECLINED requested 2191 held 0 posted 0
+request account 0 number 28 DECLINED_FUNDS DECLINED requested 15365 held 0 posted 0
+request account 0 number 29 DECLINED_FUNDS DECLINED requested 14658 held 0 posted 0
+request account 0 number 30 DECLINED_FUNDS DECLINED requested 3723 held 0 posted 0
+request account 0 number 31 DECLINED_FUNDS DECLINED requested 4169 held 0 posted 0
+request account 0 number 32 DECLINED_FUNDS DECLINED requested 4344 held 0 posted 0
+request account 0 number 33 APPROVED CLEARED requested 291 held 0 posted 291
+request account 0 number 34 DECLINED_FUNDS DECLINED requested 4367 held 0 posted 0
+request account 0 number 35 DECLINED_FUNDS DECLINED requested 6786 held 0 posted 0
+request account 0 number 36 DECLINED_FUNDS DECLINED requested 2014 held 0 posted 0
+request account 0 number 37 DECLINED_FUNDS DECLINED requested 3770 held 0 posted 0
+request account 0 number 38 APPROVED CLEARED requested 670 held 0 posted 670
+request account 0 number 39 DECLINED_FUNDS DECLINED requested 10066 held 0 posted 0
+request account 0 number 40 DECLINED_FUNDS DECLINED requested 4258 held 0 posted 0
+request account 0 number 41 APPROVED CLEARED requested 275 held 0 posted 275
+request account 0 number 42 DECLINED_FUNDS DECLINED requested 5890 held 0 posted 0
+request account 0 number 43 DECLINED_FUNDS DECLINED requested 9952 held 0 posted 0
+request account 0 number 44 DECLINED_FUNDS DECLINED requested 17423 held 0 posted 0
+... 2755 lines, the last:
+request account 23 number 76 DECLINED_FUNDS DECLINED requested 7990 held 0 posted 0
+request account 23 number 77 APPROVED EXPIRED requested 610 held 0 posted 0
+request account 23 number 78 APPROVED CLEARED requested 2814 held 0 posted 2814
+request account 23 number 79 APPROVED OPEN requested 3077 held 3077 posted 0
+request account 23 number 80 APPROVED CLEARED requested 3215 held 0 posted 3215
+request account 23 number 81 APPROVED OPEN requested 566 held 566 posted 0
+exit 0
+lines with ?: 0
+
+== suites
+
+$ card-year attack oracle
+suite oracle, scale release: passed
+  cases: 151 passed, 0 failed
+  assertion 17 streams of overtaken payments ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 28 fee streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion a rejected payment ends in the dead letters and changes no slot: evaluated in 15 cases, floor 15, failed in 0
+  assertion a run stopped among the overtaken payments goes on as the uninterrupted one: evaluated in 17 cases, floor 17, failed in 0
+  assertion a run stopped at the epoch of the due test ends as the uninterrupted one: evaluated in 22 cases, floor 22, failed in 0
+  assertion a stream with nothing to charge runs alike under the rules versions 2 and 3: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream without payments runs alike under the rules versions 1 and 2: evaluated in 2 cases, floor 2, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 151 cases, floor 151, failed in 0
+  assertion the accounts of the calendar are charged exactly for the due days they miss: evaluated in 1 cases, floor 1, failed in 0
+  assertion the accounts of the calendar are marked past due exactly for the due days they miss: evaluated in 1 cases, floor 1, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the oracle gives the values stated for the case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the oracle gives the values stated for the fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the oracle gives the values stated for the payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the pipeline gives the values stated for the case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the pipeline gives the values stated for the fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the pipeline gives the values stated for the payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the report prints the lines written out for the fee case: evaluated in 3 cases, floor 3, failed in 0
+  assertion the report prints the year-to-date totals of late fees stated for the fee case: evaluated in 7 cases, floor 7, failed in 0
+  assertion the savepoint between the payments of T8 holds the sum and the owed number: evaluated in 1 cases, floor 1, failed in 0
+  assertion the side of the TICK a payment stands on changes nothing but the mark: evaluated in 1 cases, floor 1, failed in 0
+  slice-seed-9001: 32 epochs compared
+  slice-seed-9002: 32 epochs compared
+  slice-seed-9003: 32 epochs compared
+  payments-seed-9001: 67 epochs compared
+  payments-seed-9002: 67 epochs compared
+  payments-seed-9003: 67 epochs compared
+  short: 9 epochs compared
+  hostile-short: 8 epochs compared
+  golden: 32 epochs compared
+  hostile: 30 epochs compared
+  dense: 4 epochs compared
+  hostile-duplicate_leg: 32 epochs compared
+  hostile-duplicate_message: 32 epochs compared
+  hostile-drop_leg: 32 epochs compared
+  hostile-swap_legs: 32 epochs compared
+  hostile-swap_messages: 32 epochs compared
+  hostile-split_by_tick: 32 epochs compared
+  hostile-split_by_checkpoint: 32 epochs compared
+  hostile-corrupt_record: 32 epochs compared
+  hostile-corrupt_tick: 32 epochs compared
+... 176 lines, the last:
+  T9b: 61 epochs compared
+  T10: 61 epochs compared
+  T11: 61 epochs compared
+  T12: 61 epochs compared
+  T13: 61 epochs compared
+  T14: 61 epochs compared
+exit 0
+
+$ card-year attack invariants
+suite invariants, scale release: passed
+  cases: 53 passed, 0 failed
+  fault kill: 25 planned, 25 landed
+  assertion dense: INV-029: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V1: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V10: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V11: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V12: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V13: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V14: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V15: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V16: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V17: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V18: evaluated in 3 cases, floor 3, failed in 0
+  assertion dense: V2: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V3: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V4: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V5: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V6: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V7: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V8: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: V9: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: approval_flags: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: barrier clean: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: image kept: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: recon_breaks: evaluated in 4 cases, floor 4, failed in 0
+  assertion dense: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion dense: ticks_ignored: evaluated in 4 cases, floor 4, failed in 0
+  assertion fees: INV-029: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V1: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V10: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V11: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V12: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V13: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V14: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V15: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V16: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V17: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V18: evaluated in 365 cases, floor 365, failed in 0
+  assertion fees: V19: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V2: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V20: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V21: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V22: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V23: evaluated in 365 cases, floor 365, failed in 0
+... 1200 lines, the last:
+  assertion payments: image kept: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: recon_breaks: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion payments: ticks_ignored: evaluated in 67 cases, floor 67, failed in 0
+  lives that resumed above the first record: 25
+  lives that started at record 0: 1
+exit 0
+end 2026-12-30T07:07:41-05:00 exit 0 suspends 10
