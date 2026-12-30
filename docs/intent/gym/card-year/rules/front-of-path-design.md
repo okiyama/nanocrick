@@ -169,7 +169,7 @@ APPROVAL byte `1` is `presentation`. The first accepted `AUTH_RECORD` of the app
 
 A chip that is proven is 33, a contactless card 34, a claimed swipe 67, a confirmed online checkout 54, and a chip with a wrong value 97. The byte is 0 exactly while no `AUTH_RECORD` has come.
 
-Bit 7 is the one bit that is left. It is kept for one fact of a later version. A number of version 12 does not use it: the approval does not say under which number it was given (`tokens-design.md` §9).
+Bit 7 is 0 up to version 19. From version 20 on it says that the approval was made with the virtual card (`entry-limits-design.md` §5.1).
 
 ## 6. What a Presentation Means for the Earlier Versions
 
@@ -192,7 +192,7 @@ The invariants of the versions before hold, with these changes at version 10: V1
 
 | Id | Invariant | Holds at |
 |---|---|---|
-| VF1 | `presentation` is 0 when bit 0 of `legs` is clear. Otherwise it holds a mode, an authentication code and a result that belong together by §3, and bit 7 is 0 | every barrier |
+| VF1 | `presentation` is 0 when bit 0 of `legs` is clear. Otherwise it holds a mode, an authentication code and a result that belong together by §3, and bit 7 is 0 below version 20 | every barrier |
 | VF2 | of an approval with a record leg: when its `presentation` says refused, its code is 0, 3, 4, 8 or 15, and otherwise its code is not 8. The code is `response`, or the log entry while the window is open | every barrier of a well-formed stream |
 | VF3 | `presentation` is what the first accepted `AUTH_RECORD` of the approval gives | every barrier; needs the ingress |
 | VF4 | the code of a request is 8 exactly when its `AUTH_DECIDE` leg was routed and refused, and was late or has another code than 3 | every barrier; needs the ingress |
@@ -239,10 +239,9 @@ What later areas need, and what they find:
 
 | Area | Finds here | Has to bring |
 |---|---|---|
-| Limits by entry method | the mode on each request, in the message under the key; `op_scratch[0]` for the operators | its limits, the bytes that count against them, and a place in the order of §5.1 |
+| Limits by entry method | the mode on each request, in the message under the key; `op_scratch[0]` for the operators; bit 7 of `presentation` | its limits, the byte that counts against them, and a place in the order of §5.1 (`entry-limits-design.md`) |
 | A counter kept by the card | record bytes 86 and 87, already in the message | two bytes in the issuer's zone of AUTH, a rule for requests that overtake each other, and the end of the rule that these bytes are zero |
 | Tokens and virtual card numbers | `secondary_value`, already in the message | the end of the rule that `secondary_value` is zero, and AUTH `48..64` (`tokens-design.md`) |
-| Limits by the way a card was presented | bit 7 of `presentation` | its own rule |
 | Disputes | how each purchase was presented and what it proved, for the life of the approval | the rule for who bears a purchase that was only claimed |
 | Acquirers | nothing beyond `merchant` | everything of their own |
 

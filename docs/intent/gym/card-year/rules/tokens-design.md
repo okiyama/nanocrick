@@ -20,7 +20,7 @@ In version 12 an account has, beside its card, up to two tokens and one virtual 
 
 **What a number is here.** Every request names its account by slot, as in every version, and that decides which account is asked. The number beside it is *checked against that account*. The pipeline does not look a card up by its token, puts no number in the place of another, and hides nothing: a number contains its account in plain digits, and the record that carries it names the account as well. What the version models is where a number is good, until when, for how much, and who says no. It does not model that a merchant is kept from knowing the card.
 
-Version 12 contains the versions before it that stand in this tree. It adds one record kind, sixteen bytes to an account and two response codes, and gives `secondary_value` a meaning on three record kinds. It adds no slot, no operator, no state, no run parameter and no byte to an approval, a ledger or a statement. "Version 12" as a mark means every run with `R >= 12`. Below it none of this exists.
+Version 12 contains the versions before it that stand in this tree. It adds one record kind, sixteen bytes to an account and two response codes, and gives `secondary_value` a meaning on three record kinds. It adds no slot, no operator, no state, no run parameter and no byte to an approval, a ledger or a statement. "Version 12" as a mark means every run with `R >= 12`. Below it none of this exists. Version 20 changes three things of it: one test more in the order of §5.2, the amounts of §5.4 that come back, and VT1, VT3 and VT6 of §8 (`entry-limits-design.md`).
 
 | Word | Meaning |
 |---|---|
@@ -211,7 +211,7 @@ A reusable card with 0 left stays active and answers 10. A used single-use card 
 | No charge comes, and the hold expires | the hold goes | the same (T22) |
 | The purchase is reversed | the credit comes back, in a version that has reversals | the same |
 
-*The price.* A cardholder with a limit of 100.00 whose purchase of 60.00 is cancelled has 40.00 on the virtual card. A petrol pump that asks for 100.00 and charges 40.00 uses up 100.00. A single-use card is gone after an approval that never became a purchase. The remedy is another number, and in this version an account has one for the year. To give an amount back, the approval would have to say which number it came under, and no approval has that.
+*The price.* A cardholder with a limit of 100.00 whose purchase of 60.00 is cancelled has 40.00 on the virtual card. A petrol pump that asks for 100.00 and charges 40.00 uses up 100.00. A single-use card is gone after an approval that never became a purchase. The remedy is another number, and in this version an account has one for the year. To give an amount back, the approval would have to say which number it came under, and no approval has that below version 20.
 
 **The limit binds what is approved, not what is charged.** A clearing carries no number and is posted in full, as in every version. A merchant that charges 250.00 after an approval of 100.00 by a virtual card with a limit of 100.00 is paid 250.00. The clearing is flagged as every clearing above its approval is (T23).
 
@@ -289,8 +289,8 @@ A manifest names 12 like any other version, and a run with `R = 12` takes the pa
 
 | Area | What it finds, and what it needs |
 |---|---|
-| Reversal and parts | An approval does not say which number it came under, and a clearing carries none. A reversal gives a virtual card nothing back (§5.4) unless that area writes the number, or its class, on the approval |
-| Limits by entry method | Its counters are the issuer's and know no number. Where it gives amounts back to the account within a cycle, `card_left` does not follow. For `card_left` to come back it would have to hold less than nothing for a while, since a reversal can come after a later approval; it is unsigned here |
+| Reversal and parts | An approval does not say which number it came under, and a clearing carries none. A reversal gives a virtual card nothing back (§5.4) below version 20, whose approvals say that they are the virtual card's |
+| Limits by entry method | `card_left` becomes a signed number, since a charge can come after a later approval, and the end of the rule that it only falls (`entry-limits-design.md` §5) |
 | Card numbers resolved in front of the engine | There a number no longer has to contain its account, `FRONT-012` covers whatever `secondary_value` holds then, and the first point of §9 goes away. The form test of §3.1 compares with the account and would need another ground |
 | An account that changes | A blocked card needs its numbers to stop as well, which is a test on the account and not on the word. A state "suspended" is not planned here or there: a word only moves forward |
 | Kinds of authorization | A single-use card ends at the first approval. A hotel that asks for more later is refused with 9, and a card locked by amount with 10 |

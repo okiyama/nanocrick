@@ -143,7 +143,7 @@ The test is made in front of the issuer, and its outcome is used behind five of 
 
 A record leg that carries the virtual card's number sets bit 7 of `APPROVAL.presentation`, the *mark*. It says that the approval's amount was taken from the virtual card. It is written once, with the first record leg, and never changes. A token leaves no mark.
 
-**A charge that stands on the approval before the record leg prevents the mark.** Without this rule a merchant who charges first and asks afterwards would never be limited: the step takes 40 for the charge, the decision takes 40, and the step after it gives 40 back for an approval that is already closed. With it the decision's 40 stay taken, which is right (E24, first account). The price is the case in which a decision, a lower charge and then the record leg meet in one window: what was not charged stays used up (E24, second account).
+**A charge that stands on the approval before the record leg prevents the mark.** Without this rule a merchant who charges first and asks afterwards would never be limited: the step that posts his 40 finds no mark and takes nothing, the decision takes 40, and the next step gives these back for an approval that is already closed. With the rule the decision's 40 stay taken, which is right (E24, first account). The price is the case in which a decision, a lower charge and then the record leg meet in one window: what was not charged stays used up (E24, second account).
 
 ### 5.2 The rule
 

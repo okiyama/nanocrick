@@ -141,6 +141,7 @@ def compare(n, first=0):
                         seen['steps that take more'] += v < left[z]
                         seen['of these below 0'] += v < 0 and v < left[z]
                         seen['of these at the lowest value'] += v == entry_a.LOWEST and v < left[z]
+                        seen['steps that end at the highest value'] += v == entry_a.MOST and v > left[z]
         if (seed + 1 - first) % 100 == 0:
             print(seed + 1 - first, len(diffs), len(bad), flush=True)
     print(n, 'streams from seed', first, ';', len(diffs), 'differences;', len(bad), 'violations')
@@ -300,25 +301,26 @@ def misreadings(n, first=0, last=None):
 
 
 def mutants():
-    """The rows of the table of mutants in proof-design.md: each misreading, the example it breaks that the fewest others break, and
-    whether the invariants say nothing about the wrong tables of that example, with its ingress at hand."""
+    """The rows of the table of mutants in proof-design.md: each misreading, an example it breaks, and whether the invariants miss it.
+    They miss it when they say nothing about the wrong tables of any example that it breaks, with the ingress at hand. The example is
+    the one that the fewest misreadings break, of those in which the invariants speak if there are any."""
     secs = {s.split('.')[0]: s for s in ex.sections()}
     makes = [(what, lambda d, mod=planted_module(pairs): new_b(d, mod)) for what, *pairs in W]
     by = {what: [n for n, s in secs.items() if ex.wrong(s, make)] for what, make in makes}
     load = collections.Counter(n for v in by.values() for n in v)
+
+    def speaks(n, make):
+        d, recs = ex.stream(secs[n])
+        t = u(recs[-1], 8, 8)
+        recs = [r for i, r in enumerate(recs) for r in (r, *[entry_a.CHECKPOINT(9_000 + i, u(r, 8, 8))] * (r[22] == 0xFC))] + [entry_a.CHECKPOINT(99_999, t)]
+        try:
+            return bool(judged(d, recs, onto=make))
+        except STOPS:
+            return True
     for what, make in makes:
-        plain = [n for n in by[what] if n not in ex.SPECIAL] or by[what]
-        n = min(plain, key=lambda e: (load[e], e))
-        silent = False
-        if n not in ex.SPECIAL:
-            d, recs = ex.stream(secs[n])
-            t = u(recs[-1], 8, 8)
-            recs = [r for i, r in enumerate(recs) for r in (r, *[entry_a.CHECKPOINT(9_000 + i, u(r, 8, 8))] * (r[22] == 0xFC))] + [entry_a.CHECKPOINT(99_999, t)]
-            try:
-                silent = not judged(d, recs, onto=make)
-            except STOPS:
-                pass
-        yield what, n, silent
+        plain = sorted((n for n in by[what] if n not in ex.SPECIAL), key=lambda n: (load[n], n))
+        told = next((n for n in plain if speaks(n, make)), None)
+        yield what, told or (plain or by[what])[0], bool(plain) and not told
 
 
 # -- images that a checker of the invariants is given (proof-design.md section 19) ------------------------------------------
@@ -365,7 +367,7 @@ def most(points, ceilings):
     return best[points]
 
 
-def bound():
+def figures():
     H = 3_600 * 10**9
     d = {**ex.BASE, 'N': 400}
     ceilings = (50_000, 20_000, 100_000, 50_000)
@@ -396,6 +398,11 @@ def bound():
     one = thief(d, [0])
     close = thief(d, [14, 15])
     month = thief({**d, 'DAYS': 91, 'N': 600}, range(15, 46), late=True)   # 16 January to 15 February, one cycle
+    return got, one, close, month
+
+
+def bound():
+    got, one, close, month = figures()
     print('by trying every split:', got, '; ten of 99,999 played:', one, '; the last hour of a cycle and the first of the next:', close)
     print('with stand-in on each of the 31 days of the longest cycle:', month, '= points', got, '+ stand-in', month - got)
     return got == one == 999_990 and close == 2 * got and month == got + 31 * 50_000

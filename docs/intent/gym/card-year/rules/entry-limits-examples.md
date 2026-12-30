@@ -279,7 +279,7 @@ Two requests are allowed. Request 1 is refused by its ceiling and counts there. 
 
 ### E15. Tokens
 
-A phone proves each purchase and uses nothing. A number in the file of merchant 77 is claimed each time and uses points like the card itself; used at merchant 78 it is not good and uses none.
+A phone proves each purchase and uses nothing. A number in the file of merchant 77 is claimed each time and uses points like the card itself; used at merchant 78 it is not good and uses none. Neither leaves the mark of a virtual card on its approval.
 
 Parameters that differ: `ENTRY_POINTS = 2`.
 
@@ -294,7 +294,7 @@ Parameters that differ: `ENTRY_POINTS = 2`.
 | 1 Jan 09:33 | request: account 0, request 3, 100, on file, second token | **emitted** |
 | 1 Jan 09:34 | request: account 0, request 4, 100, on file, second token | dropped |
 | 1 Jan 09:35 | request: account 0, request 5, 100, contactless, first token | **emitted** |
-| **1 Jan 09:35** | **state** | AUTH 1: `entry_points` 2, `decision_log` `0x1b1911` |
+| **1 Jan 09:35** | **state** | AUTH 1: `entry_points` 2, `decision_log` `0x1b1911`; APPROVAL 7: `presentation` 34; APPROVAL 8: `presentation` 69 |
 
 ### E16. A cost above 255
 

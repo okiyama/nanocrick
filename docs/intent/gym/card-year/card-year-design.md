@@ -100,7 +100,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 10 or 12 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 10, 12 or 20 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -110,7 +110,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Acquirer | absent (clearing positions) | the stream enters as if from one acquirer |
 | Network: routing | simplified | an issuer number, checked against the account's issuer |
 | Network: stand-in | simplified (version 6) | the network answers when the issuer is later than a timer, within an amount, a daily sum and a daily number, and tells the issuer by an advice; timer, limits and advice are house rules; below version 6 the issuer always answers |
-| Issuer: decision | built | open account, correct route, amount within open-to-buy; in version 10 also a presentation that proves what it ought to, which the network tests when the issuer is late; in version 12 also a virtual card with money left at a merchant it allows, while the network refuses a token out of its place; in version 5 also, for an account that has one, a limit on its requests in a statement cycle |
+| Issuer: decision | built | open account, correct route, amount within open-to-buy; in version 10 also a presentation that proves what it ought to, which the network tests when the issuer is late; in version 12 also a virtual card with money left at a merchant it allows, while the network refuses a token out of its place; in version 20 also, for a request that proves nothing, a ceiling by the way the card was read and points for each cycle; in version 5 also, for an account that has one, a limit on its requests in a statement cycle |
 | Life of the approval | simplified | open, cleared or declined; in version 4 a hold expires when its term has run out, and a later clearing is posted and flagged; no reversal and no clearing in parts |
 | Clearing | built | one final presentment per approval, posted at the next settlement step |
 | Settlement between parties | absent (clearing positions) | — |
@@ -147,6 +147,8 @@ Area 4 is rules version 6 and stands on version 5 (`rules/stand-in-design.md`, `
 Area 10 is rules version 10 and stands on version 6 (`rules/front-of-path-design.md`, `decisions/front-of-path.md`). In it a request can be forged for the first time, and be refused for that. The keyed value it checks is made in this house and protects nothing. A forger who only claims, by a swiped or typed number, is believed, and no attack can find him. A year is run under version 10 as a whole.
 
 Area 9 is rules version 12 and stands on version 10 (`rules/tokens-design.md`, `decisions/tokens-and-virtual-cards.md`). Its numbers hide nothing: every record names the account, and a number beside it is right or wrong for that account. What is tested is who refuses a number, and that an approval takes its amount from a virtual card once. Resolving a number to an account in front of the engine is a later matter. A year is run under version 12 as a whole.
+
+Rules version 20 completes areas 9 and 10 and stands on version 12 (`rules/entry-limits-design.md`, `decisions/entry-limits.md`). It bounds what a stolen number can take in a cycle, at the price that a stranger can lock the cardholder out of every purchase that proves nothing, and it gives a virtual card back what an approval did not use. Every amount in it is this house's own. Its attack is that each limit refuses what nothing else would have refused, that points survive a kill and are paid once, and that an amount comes back once. A year is run under version 20 as a whole.
 
 An area that has not landed is described in no result as working.
 

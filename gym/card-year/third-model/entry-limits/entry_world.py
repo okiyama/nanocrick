@@ -219,7 +219,7 @@ def mutated(p, recs, k, pick=0, v=0):
         if a in last:
             after[last[a]] = i
         last[a] = i
-    targets = {85: [i for i in claims if top[recs[i][84]]], 86: [i for i in claims if top[recs[i][84]]],
+    targets = {85: [i for i in claims if top[recs[i][84]]], 86: [i for i in claims if 0 < top[recs[i][84]] < 99_999_999],
                87: [i for i in claims if (u(recs[i], 68, 4) - m.P0) % m.N + FLOOD < m.N], 88: [i for i in claims if i in after],
                89: [i for i in clear.values() if u(recs[i], 24, 8) > 1], 90: [i for i in asks if not u(recs[i], 32, 8)]}[k]
     if not targets:

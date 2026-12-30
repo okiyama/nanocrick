@@ -3,7 +3,8 @@
 Of every five seeds three take the streams of version 12 (../tokens/tokens_streams.py: `numbered`, `busy`, `well_formed`), made anew
 with the limits of version 20 in force.  The other two are `spent`: one or two accounts whose claimed requests lie around the ceilings
 and use the points up, and whose virtual card is charged less, more, late, first or never, with legs that are missing, repeated,
-overtaken or contradict each other.  Now and then a seed runs under a version below 20."""
+overtaken or contradict each other.  One in four of these is `stops` instead: cards with the greatest limit there is, charged below
+the lowest value of the amount left, or given back what they never gave, and decisions that come a step after their own charge.  Now and then a seed runs under a version below 20."""
 import importlib.util
 import os
 import random
@@ -120,7 +121,46 @@ def spent(seed):
     return d, out
 
 
+def stops(seed):
+    """Account 1 is charged many times the limit of its card, account 2 has legs that contradict each other; both go on after that.
+    On some days the last request of account 2 has its record leg and its charge in one step and its decision in the next."""
+    g = random.Random(53 * 10**9 + seed)
+    d = dict(A=2, START_DAY=21_184, DAYS=31, N=60, I=g.choice((1, 4)), HOLD_DAYS=g.choice((1, 2)), R=20, RUN_TAG=1 + seed, ENTRY_POINTS=0,
+             ENTRY_MAX_SWIPED=0, ENTRY_MAX_KEYED=0, ENTRY_MAX_ON_FILE=0, ENTRY_MAX_ONLINE=0)
+    m = entry_a.Model(**d)
+    t = m.OPEN_NS + H
+    out = [r for acc in (1, 2) for r in (OPENACC(acc, MOST, 15, t), CREDENTIAL(acc, CARD, t, 4, 0, 0, MOST, I=m.I))]
+    nxt, owed = [0, 0], None
+    t = m.START_NS
+
+    def leg(make, acc, n, x):
+        r = make(acc, m.P0 + (acc - 1) * m.N + n, x, t, merchant=77, issuer=1 + (acc - 1) % m.I)
+        return shown(carrying(r, CARD, m.I), 6, 0, None)
+    for day in range(12):
+        if owed:
+            out.append(leg(DECIDE, 2, *owed))
+            owed = None
+        for acc in (1, 2):
+            for _ in range(g.randint(4, 9) if acc == 1 and day < 6 else g.randint(0, 2)):
+                n, x = nxt[acc - 1], g.choice((MOST, MOST, MOST - 1, 50_000_000, 100))
+                if n == m.N:
+                    break
+                nxt[acc - 1] += 1
+                out += [leg(DECIDE, acc, n, x), leg(RECORD, acc, n, x if acc == 1 else g.choice((x, MOST)))]
+                if g.random() < (.9 if acc == 1 else .2):
+                    out.append(CLEAR(acc, m.P0 + (acc - 1) * m.N + n, g.choice((x, MOST)), t, issuer=1 + (acc - 1) % m.I))
+        if g.random() < .4 and nxt[1] < m.N:
+            owed = nxt[1], g.choice((100, 4_000))
+            nxt[1] += 1
+            out += [leg(RECORD, 2, *owed), CLEAR(2, m.P0 + m.N + owed[0], owed[1], t, issuer=1 + 1 % m.I)]
+        t += 24 * H
+        out += [CHECKPOINT(len(out) + 1, t), TICK(t), CHECKPOINT(len(out) + 3, t)]
+    return d, out + [END()]
+
+
 def make(seed):
+    if seed % 20 == 14:
+        return stops(seed)
     if seed % 5 in (2, 4):
         return spent(seed)
     g = random.Random(52 * 10**9 + seed)
