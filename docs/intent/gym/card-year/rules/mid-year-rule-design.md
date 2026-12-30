@@ -29,7 +29,7 @@ This document is written at the level of the rules. It names no operator and no 
 | Limited account | One whose `request_limit` is not 0 |
 | Within the limit, refused by the limit | The two results of the limit test (§5.2) |
 | Claimed bytes | Bytes 40 to 45 of every AUTH slot |
-| Version before | Rules version 4. The change of this document is defined between versions 4 and 5 and between no others |
+| Version before | Rules version 4. The change of this document, under one manifest, is defined between versions 4 and 5 and between no others |
 | Early barrier | A barrier before which no `LIMIT_SET` stands that version 5 accepts. In a stream without one every barrier is early |
 | Offered barrier | A barrier before which no record stands whose status byte is `0x01` and whose kind is 6, whatever becomes of it. Every offered barrier is early. An early one is not offered when a `LIMIT_SET` that fails a check stands before it |
 | Life | One process, from its start or its resumption until it stops or is killed. It applies one version |
@@ -188,7 +188,7 @@ The equality is a fact about the rules. A run that lacks it shows a fault in a p
 
 ### 9.2 What the claim does not say
 
-- **Not that nobody had foreseen the rule.** Version 5 is written down before the year begins, the manifest names it from the first record, and one program contains both versions. A first part written under a manifest that knows nothing of version 5 is a stronger claim, which this document does not make. It needs a second manifest that names its predecessor (`../decisions/mid-year-rule.md`).
+- **Not that nobody had foreseen the rule.** Version 5 is written down before the year begins, the manifest names it from the first record, and one program contains both versions. A first part written under a manifest that knows nothing of version 5 is a stronger claim, which this document does not make. It needs a second manifest that names its predecessor: `year-change-design.md`.
 - **Not that a rule can be taken away.** After an accepted `LIMIT_SET`, going back to version 4 is outside the rules. The table does not prevent it: version 4 leaves the claimed bytes as they stand and enforces no limit (run N5 of example Y14).
 - **Not that bytes can change their meaning,** or that the number or the kinds of slots can change.
 - **Not that the old rules stay untouched.** The limit adds a test to the credit decision, a kind to the application checks and a reset to the cycle close. What needs no conversion is the state.
@@ -267,6 +267,8 @@ A kill directly after a barrier at which a cycle has just closed shows nothing a
 
 ### 10.3 The refusal
 
+This section is about a stream whose manifest is an ordinary one. Under a successor manifest no version but its own is applied (`year-change-design.md`, `SWITCH-082`).
+
 A program that offers changed runs applies to a stream the version its manifest names, or version 4 to a version 5 stream up to a barrier. It refuses in these cases, before it changes a file:
 
 - it is asked for any other version, version 3 on a version 5 stream included (`SWITCH-037`);
@@ -304,7 +306,7 @@ A comparison compares bytes and reads records. The first kind of doubt can be me
 - **Forged evidence.** Whoever writes the records, the evidence of the kills, the files and the hashes by hand, and says that the comparison started the lives, can write a report that meets every line. No line about the content of evidence excludes this. The digests in the report (`SWITCH-042`) let a second party repeat the runs. Bytes the program does not produce then show; a true result that was never run does not, until it is repeated.
 - **A program made to deceive.** An executable can apply version 5 where the bytes cannot tell, version 4 in N4, and record 4 in both. It breaks `SWITCH-018`, which asks for the version of the rules applied, and no observation shows it. Only reading the source of the executable does.
 
-Both have one root: **the version that ran is attested by the life's own record.** No byte of the table at `E` and none of the outputs bears witness to it.
+Both have one root: **the version that ran is attested by the life's own record.** No byte of the table at `E` and none of the outputs bears witness to it. A year with two manifests closes the second in a stream that holds a witness, and in no generated one (`year-change-design.md` §8.2).
 
 A pass thus means: if the records are what the lives left and the program does not lie about its version, the claim holds for the streams, the barriers and the kills of the report. The report says so, and that no change was tried after the first record of kind 6 (`SWITCH-049`).
 
