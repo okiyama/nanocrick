@@ -2419,8 +2419,8 @@ The worked examples of `../rules/interest-examples.md` are cases of `attack orac
 
 **The sum as fractions.** The check that carries this area has no running sum and no tolerance (`NC-GYM-CARD-PROOF-1416`). It reads the ingress and the statements, never `LEDGER`:
 
-1. Each taken part of a clearing is an item with an amount and a posting day, by the TICK that ends its window. Each late fee and each interest of an earlier statement is an item with the day after its due day or closing day.
-2. Each payment is an item with a minus sign and the day on which its window ends.
+1. Each taken part of a clearing is an item with an amount and a posting day: that of the last instant of its window, which the TICK after it ends. Each late fee and each interest of an earlier statement is an item with the day after its due day or closing day.
+2. Each payment is an item with a minus sign and the day of the first instant of its window, that of the TICK before it. The two rules differ only where TICKs are missing (`../rules/interest-design.md` §8.1).
 3. The balance of a day is the sum of the items that count on it, and 0 when that is negative. Whether a cycle is charged, and from which part, follows from the statement before it and the payments up to its due day.
 4. The interest is an exact fraction, `sum × rate / (365 × 10,000)`, in a type with numerator and denominator.
 
