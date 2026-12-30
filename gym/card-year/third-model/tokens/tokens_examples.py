@@ -25,8 +25,8 @@ CLASS = {'first token': 1, 'second token': 2, 'virtual card': 3}
 KIND = {'device wallet': 1, "merchant's file": 2, 'online checkout': 3, 'reusable': 4, 'single use': 5}
 COUNTS = {'T01': 37, 'T02': 40, 'T03': 17, 'T04': 22, 'T05': 18, 'T06': 23, 'T07': 29, 'T08': 30, 'T09': 17, 'T10': 39, 'T11': 19,
           'T12': 13, 'T13': 19, 'T14': 20, 'T15': 30, 'T16': 15, 'T17': 21, 'T18': 61, 'T19': 21, 'T20': 21, 'T21': 23, 'T22': 18,
-          'T23': 15, 'T24': 18, 'T25': 36, 'T26': 19, 'T27': 28, 'T28': 17, 'T29': 164, 'T30': 31, 'T31': 20, 'T32': 14, 'T33':
-          33, 'T34': 15, 'T35': 18, 'T36': 26, 'T37': 31, 'T38': 13, 'T39': 7, 'T40': 13}
+          'T23': 15, 'T24': 18, 'T25': 36, 'T26': 19, 'T27': 28, 'T28': 19, 'T29': 164, 'T30': 31, 'T31': 20, 'T32': 14, 'T33':
+          33, 'T34': 15, 'T35': 18, 'T36': 26, 'T37': 31, 'T38': 13, 'T39': 7, 'T40': 14}
 
 
 def text():
@@ -206,7 +206,8 @@ def f_bytes(sec, make):
     m = make(BASE)
     for r in (A.OPENACC(1, 100_000, 15, t[1] - 10 * H), A.CREDENTIAL(1, 1, t[0], 1, 3), blocks[1]):
         m.push(r)
-    checks += [('one emitted', len(m.egress), 1), ('no dead letter', len(m.dlq), 0)]
+    sent = [u(bytes(r), 32, 8) for r in m.egress]
+    checks += [('emitted with its number', sent, [int(re.search(r'`secondary_value` (\d+)', sec)[1])]), ('one emitted', len(m.egress), 1), ('no dead letter', len(m.dlq), 0)]
     return len(checks), [(n, a if not isinstance(a, bytes) else a.hex(), b if not isinstance(b, bytes) else b.hex()) for n, a, b in checks if a != b]
 
 

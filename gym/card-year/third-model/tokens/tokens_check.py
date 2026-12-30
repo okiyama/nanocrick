@@ -64,14 +64,22 @@ def judged(d, recs, onto=None, regular=False):
 
 def unnumbered(d, recs, move):
     """The stream as version 10 can read it: no CREDENTIAL, no number, each leg with the result that it had -> (records, what each
-    decision of version 12 was: position -> (did, class)). move: a request whose refusal is about its number goes to a wrong issuer."""
+    decision of version 12 was: position -> (did, class)). move: a request whose refusal is about its number goes to a wrong issuer.
+    Beyond the log no answer tells why, so the records say whether a token was good; when it was, the network counts the request as
+    version 10 does, and it keeps its issuer."""
     m, out, dids = new_a(d), [], {}
+    h = inv.History(m)
     for r in recs:
         kind, c = u(r, 20, 2) if r[22] == 1 else 0, m.cls(r)
         late = u(r, 80, 4) > m.TIMER
         got = m.push(r)
+        h.feed(r, got)
         if kind == 12:
             continue
+        good = False
+        if kind == 2 and got == 'unlogged' and 0 < c < 3 and inv.bare(r) in h.good:
+            step = m.slot(0).last_settle_ns
+            good = not step or h.issued[(u(r, 68, 4) - m.P0) // m.N, c][66] >= m.month(step // tokens_a.DAY_NS)
         if kind in (2, 3) and got.startswith('dead') and tokens_a.crc(r) == u(r, 40, 4):
             r = streams.put(r, 127, b'\1')                  # malformed at 12 stays malformed at 10
         elif kind in (2, 3) and not got.startswith(('dead', 'after')) and c:
@@ -85,7 +93,7 @@ def unnumbered(d, recs, move):
         if kind == 2:
             about = got in ('code 9', 'code 10') or c == 3 and late and got in ('code 7', 'unlogged')
             dids[len(out)] = got, c, late, about
-            if move and (about or got == 'unlogged' and c):
+            if move and (about or got == 'unlogged' and c and not good):
                 r = streams.put(r, 78, b'\xff\xff')
         out.append(r)
     return out, dids
@@ -374,6 +382,9 @@ PLANTED = [  # example, (slot, byte, size, planted), what else the checker has, 
     ('T12', (1, 60, 4, 0x6D), 'the ingress', 'VT3'),        # used, and active
     ('T10', (1, 56, 4, 1), '', None),                       # one table says nothing here
     ('T12', (1, 60, 4, 0x6D), '', None),
+    ('T06', (1, 48, 4, 0x71), '', None),
+    ('T15', (1, 60, 4, 0x4E06E), '', None),
+    ('T33', (1, 60, 4, 0x4C), '', 'VT5'),                   # active, and its month is over
     ('T15', (1, 60, 4, 0x4E06E), 'the ingress', 'VT2'),     # locked to merchant 78
 ]
 

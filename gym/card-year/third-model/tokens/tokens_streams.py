@@ -1,9 +1,10 @@
 """Seeded random record streams for rules version 12.  make(seed) -> (params, records); the same seed gives the same stream.
 
-Of every four seeds three take a stream of version 10 (../front-of-path/front_streams.py: late answers, forged and malformed legs,
+Of every four seeds two take a stream of version 10 (../front-of-path/front_streams.py: late answers, forged and malformed legs,
 limits, bursts, repeats, disorder, windows with more requests than the log has entries) and put CREDENTIAL records and numbers into
 it: issued late, twice, never, ended before they are issued; used in the right place and in wrong ones; with digits that are wrong.
-The fourth is `well_formed`: every property of rules-design.md section 9.  Every twentieth seed runs under a version below 12."""
+The third is `busy`: a virtual card used many times within a few windows.  The fourth is `well_formed`: every property of
+rules-design.md section 9.  Now and then a seed runs under a version below 12."""
 import heapq
 import itertools
 import os
@@ -66,7 +67,7 @@ def rework(g, r, cls, kinds, I):
         if mode == 6:
             online = g.choice((0, 1, 2))
         if kind in BOUND:
-            r = put(r, 72, (merchant if g.random() < .85 else merchant ^ g.choice((1, 1 << 20))).to_bytes(4, 'little'))
+            r = put(r, 72, (merchant if g.random() < .75 else merchant ^ g.choice((1, 1 << 20))).to_bytes(4, 'little'))
     if cls == CARD and limit and g.random() < .3:
         r = put(r, 24, min(MOST, g.choice((limit, limit + 1, max(1, limit // 2)))).to_bytes(8, 'little'))
     r = carrying(r, cls, I)
@@ -82,12 +83,12 @@ def numbered(seed):
     g = random.Random(31 * 10**9 + seed)
     par, recs = ten.make(seed)
     if par['R'] == 10:
-        par = {**par, 'R': 10 if seed % 20 == 13 else 12}
+        par = {**par, 'R': 10 if seed % 20 == 12 else 12}
     m, kinds, out = Model(**par), {}, []
     I, share, rate = par['I'], g.choice((0, .3, .6, .9)), g.choice((.01, .05))
 
     def add(r):
-        if g.random() < .06:
+        if g.random() < .15:
             r = broken(g, r)
         elif r[64] == 1:
             key = u(r, 16, 4), u(r, 32, 8) // 10**14 % 10
@@ -190,5 +191,68 @@ def well_formed(seed):
     return d, out
 
 
+def busy(seed):
+    """Short: one or two accounts that hold every number and use them for nearly everything, most of it in time and with small
+    amounts, so that a virtual card is used up, repeated, overtaken, reissued and ended many times within a few windows."""
+    g = random.Random(33 * 10**9 + seed)
+    d = base(seed, g)
+    d.update(R=12, A=g.choice((1, 2)), DAYS=35, N=40, HOLD_DAYS=1, STANDIN_TIMER_MS=2_000)
+    m, out, kinds, sent, nxt = Model(**d), [], {}, [], [0, 0]
+    m0 = m.OPEN_NS + H
+    for acc in range(1, m.A + 1):
+        if g.random() < .8:
+            out.append(OPENACC(acc, g.choice((1_000, 6_000, 100_000)), 15, m0))
+        if g.random() < .3:
+            out.append(LIMIT(acc, g.choice((2, 6, 15)), m0))
+    t = g.choice((m.START_NS, m.START_NS + (30 - (m.START_DAY == 21_184 + 58)) * DAY_NS)) if m.START_DAY in (21_184, 21_242) else m.START_NS
+    last = t
+    for step in range(g.randint(4, 9)):
+        for acc in range(1, m.A + 1):
+            for cls in (1, 2, 3):
+                if g.random() < (.8 if step == 0 else .15):
+                    r = issue(g, acc, cls, t, m.I, month=g.choice((0, 0, 1, 5)))
+                    while cls == CARD and r[65] < 6 and g.random() < .4:    # more cards that are locked to a merchant
+                        r = issue(g, acc, cls, t, m.I, month=1)
+                    if cls == CARD:
+                        r = put(r, 24, g.choice((2_000, 5_000, 9_000)).to_bytes(8, 'little'))
+                    kinds.setdefault((acc, cls), (r[65], u(r, 68, 4), u(r, 24, 8)))
+                    out.append(r)
+                elif g.random() < .03:
+                    out.append(CREDENTIAL(acc, cls, t, I=m.I))
+                if g.random() < .1:
+                    out.append(broken(g, issue(g, acc, cls, t, m.I) if g.random() < .7 else CREDENTIAL(acc, cls, t, I=m.I)))
+        for _ in range(g.randint(3, 12) if g.random() < .9 else 22):
+            a = g.randrange(m.A)
+            n, late = nxt[a], g.random() < .2
+            if n >= m.N:
+                continue
+            nxt[a] += 1 if g.random() < .9 else 2
+            one = DECIDE(a + 1, m.P0 + a * m.N + n, g.choice((1, 500, 1_000, 2_000, 3_000, 5_000)), t, answer_ms=NEVER if late else 0, issuer=1 + a % m.I)
+            plain, one = one, honest(g, one, *g.choice(HONEST))
+            if g.random() < .15:                            # most of them online, where a virtual card is good
+                one = next(r for r in iter(lambda: forged(g, plain, 'bit', []), None) if r[84] == 6 or g.random() < .2)
+            if g.random() < .9:
+                one = rework(g, one, g.choice((1, 2, 3, 3, 3, 3)), kinds, m.I)
+            pair = [one, seal(one[:16] + one[68:72] + b'\3' + one[21:])]
+            out += pair
+            sent.append(one)
+            if g.random() < .15:
+                out.append(g.choice(sent[-6:]))
+            if g.random() < .15 and len(out) > 4 and out[-4][20] == 2 == out[-2][20]:
+                out[-4:-2], out[-2:] = out[-2:], out[-4:-2]
+            if g.random() < .3:
+                q = g.choice(sent)
+                out.append(CLEAR(u(q, 64, 4), u(q, 68, 4), max(1, u(q, 24, 8) // g.choice((1, 2))), t, issuer=u(q, 78, 2), merchant=u(q, 72, 4)))
+            if g.random() < .08:
+                out.append(CHECKPOINT(len(out) + 1, t))
+        last, t = t, t + g.choice((1, 1, 6, 24, 48)) * H
+        if g.random() < .85:
+            out.append(TICK(t))
+        if g.random() < .15:
+            out.append(TICK(last))
+        out.append(CHECKPOINT(len(out) + 1, t))
+    return d, out
+
+
 def make(seed):
-    return well_formed(seed) if seed % 4 == 3 else numbered(seed)
+    return well_formed(seed) if seed % 4 == 3 else busy(seed) if seed % 4 == 1 else numbered(seed)

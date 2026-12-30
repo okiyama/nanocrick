@@ -23,11 +23,13 @@ fw = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fw)
 Draw, DAY, plain_answer = fw.Draw, 86_400_000, fw.plain_answer
 HOLDS, SHOWS = 20, 21                                       # the draw concerns
+SPAN = 300                                                  # limits of a virtual card, in dollars, or in ten dollars
 
 TOKENS = dict(wallet=600, second=400, virtual=200, spread=28, ended=50, use=700, misuse=10)
 LINES = dict(wallet_permille='wallet', second_token_permille='second', virtual_card_permille='virtual', credential_spread_days='spread',
              credential_ended_permille='ended', number_use_permille='use', number_misuse_permille='misuse')
-credentialed = {**fw.presented, **TOKENS, **dict(R=12, wallet=900, second=900, virtual=900, spread=20, ended=300, use=800, misuse=100, forged=100)}
+credentialed = {**fw.presented, **TOKENS, **dict(R=12, wallet=900, second=900, virtual=900, spread=20, ended=300, use=800, misuse=200, forged=100, on_file=400, M=8)}
+OTHER = dict(merchants='M', on_file_permille='on_file')    # what else differs from `presented`, beside forged_permille
 COUNTS = 'credentials_issued', 'credentials_ended', 'requests_numbered'
 
 
@@ -57,10 +59,11 @@ def holdings(p):
         for c, share in ((1, 'wallet'), (2, 'second'), (3, 'virtual')):
             r = Draw(p['seed'], HOLDS, a, c)
             hit, at, kind, month, limit, over, gone = (r.chance(p[share]), r.below(p['spread'] * DAY), r.below(4), r.below(months + 1),
-                                                       100 * (1 + r.below(500)), r.chance(p['ended']), r.below((p['end'] + 1 - p['start']) * DAY))
+                                                       100 * (1 + r.below(SPAN)), r.chance(p['ended']), r.below((p['end'] + 1 - p['start']) * DAY))
             if not hit:
                 continue
             kind = 1 if c == 1 else 2 + kind % 2 if c == 2 else 4 + kind
+            limit *= 10 if kind in (4, 6) else 1            # a card for more than one purchase
             mer = shop(p, a, (5,) if c == 2 else (4, 5, 6)) if kind in (2, 6, 7) else 0
             if mer is None:                                 # nowhere to use it: the kind without a merchant
                 kind, mer = {2: 3, 6: 4, 7: 5}[kind], 0
