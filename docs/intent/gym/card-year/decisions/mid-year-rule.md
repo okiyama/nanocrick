@@ -71,7 +71,7 @@ A throughout run whose rule counts from January and a changed run whose rule cou
 
 | Option | Judgement |
 |---|---|
-| **A note to the issuer**, in the byte of the record that the operator may write | The issuer declines with a code of its own, and settlement treats it like any other decline. In the old chain the byte is zero, so one issuer serves both. The price: an operator that is missing looks like consent, which the comparison has to catch |
+| **A note to the issuer**, in the byte of the record that the operator may write | The issuer declines with a code of its own, and settlement treats it like any other decline. Under version 4 the issuer does not look at the byte; under version 5 only a consent is one, so a chain that lacks the operator declines every request and does not run on unnoticed |
 | The new operator drops the record | The old operators stay untouched. The decline has no name, no entry in the log, and can stay undecided for weeks |
 
 ### 5. May the added rule touch the old operators?

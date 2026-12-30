@@ -100,7 +100,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3 or 4 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4 or 5 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -110,7 +110,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Acquirer | absent (clearing positions) | the stream enters as if from one acquirer |
 | Network: routing | simplified | an issuer number, checked against the account's issuer |
 | Network: stand-in | absent (stand-in) | the issuer always answers |
-| Issuer: decision | built | open account, correct route, amount within open-to-buy |
+| Issuer: decision | built | open account, correct route, amount within open-to-buy; in version 5 also, for an account that has one, a limit on its requests in a statement cycle |
 | Life of the approval | simplified | open, cleared or declined; in version 4 a hold expires when its term has run out, and a later clearing is posted and flagged; no reversal and no clearing in parts |
 | Clearing | built | one final presentment per approval, posted at the next settlement step |
 | Settlement between parties | absent (clearing positions) | — |
@@ -131,7 +131,7 @@ An area is done when its rules, its events in the generator, its invariants, its
 | 4 | Stand-in | The network answers when the issuer is late, within limits, and advises the issuer | Issuer silent for windows around the timer; an answer just before, on and after the deadline; advices lost, repeated and reordered; limits exhausted within a window |
 | 5 | Life of an approval | Expiry; reversal and clearing in parts | Clearing just before, at and after the expiry, and restarts within a term; every message late, repeated and out of order; two final clearings; reversal after clearing or above the hold |
 | 6 | The rest of the account | Interest, fees and the late fee under Regulation Z | Interest against exact rational arithmetic; late payments around the due day, with their fee; month ends |
-| 7 | A rule added mid-year | An operator that claims the slack bytes of a running year | Savepoint of the old chain resumed under the new; compared with a year run under the new chain throughout |
+| 7 | A rule added mid-year | An operator that claims the slack bytes of a running year; its rule is a limit on an account's requests in a cycle | Savepoint of the old chain resumed under the new, at every barrier it is offered at and with kills on both sides; compared byte for byte with a year run under the new chain throughout, and that one with the oracle |
 | 8 | Disputes | Billing-error claims and chargebacks | Deadlines across month and year ends; disputes of unknown or already disputed items |
 | 9 | Tokens and virtual card numbers | Card numbers, tokens, controls | Tokens outside their domain or expired; bad check digits; a mapping created just before a kill |
 | 10 | Front of the path | How the card was read, checkout, acquirers | Malformed and contradictory entry data |
@@ -139,6 +139,8 @@ An area is done when its rules, its events in the generator, its invariants, its
 Acquirers, and with them clearing and settlement positions, land with the first area that needs a second party, at the latest with area 10. Their attack is that positions sum to zero at every barrier. Stand-in does not need them: it adds only the issuer's latency and silence.
 
 Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are a later version (`decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own, which lands before area 8.
+
+Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record.
 
 An area that has not landed is described in no result as working.
 
