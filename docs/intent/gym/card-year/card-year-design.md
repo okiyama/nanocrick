@@ -95,12 +95,13 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | next `A` | LEDGER | account: posted balance, confirmed holds, current cycle, payments on their way to the balance | at settlement; at intake by a payment, in eight bytes of its own (rules version 2) |
 | next `A × C` | STATEMENT | account and cycle | at settlement, once |
 | next `A × N` | APPROVAL | authorization request | at intake and settlement |
+| next `A × Q` | CHANGE (rules version 24) | numbered change of an account's limits | at intake; judged once, at settlement |
 
 `rules/rules-design.md` §2.4 and §4 give the formulas and the bytes. The slot count is fixed for the life of a run, so the plan covers the whole range from the first record.
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5 or 7 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 7 or 24 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -117,6 +118,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Posting and holds | built | per account, at each settlement step |
 | Payment by the cardholder | simplified (version 2) | one leg to the account's books, credited at the next settlement step; received until the end of the UTC day; more than is owed becomes a credit balance |
 | Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, and in version 3 the late fee and the most a late fee can be; no interest and no other fees |
+| Change of an account's terms | simplified (version 24) | the issuer raises or lowers the credit limit and raises, lowers or removes the request limit, by numbered records; no notice to the cardholder, and no change of the cycle day or of a rate |
 | Disputes | absent (disputes) | irregular clearings are posted and flagged |
 
 ## 6. Landing Order
@@ -141,6 +143,8 @@ Acquirers, and with them clearing and settlement positions, land with the first 
 Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own, which lands before area 8.
 
 Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record.
+
+An account whose limits change during the year is rules version 24 (`rules/account-changes-design.md`, `decisions/account-changes.md`). It belongs to area 3. Its attack is changes out of order, repeated, contradicted and missing, with kills between a change and the step that applies it, and requests in the window of a change.
 
 An area that has not landed is described in no result as working.
 
@@ -176,13 +180,14 @@ Third-party documents are not copied into the repository.
 | 1 | EMV 3-D Secure Protocol and Core Functions Specification (EMVCo) | 2.3.1.1 | https://www.emvco.com/?p=90401 (article on the version) | reported, not opened | area 10 |
 | 1 | Payment Request API (W3C) | Candidate Recommendation Draft, 17 November 2026 | https://www.w3.org/TR/2026/CRD-payment-request-20261117/ | reported, not opened | area 10 |
 | 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | read as text for rules 2.7 to 2.11.2 and 3.15.1, read as a summary for rules 2.2.2 and 2.3 | areas 4 and 5; the reported time limit named in `decisions/intake-and-settlement.md` |
-| 3 | Regulation Z, 12 CFR Part 1026, with Supplement I and Appendix M1 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1026 | opened and verified, for the sections of §8.2 | the slice's statement; areas 2, 6 and 8 |
+| 3 | Regulation Z, 12 CFR Part 1026, with Supplement I and Appendix M1 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1026 | opened and verified, for the sections of §8.2 | the slice's statement; areas 2, 3, 6 and 8 |
+| 3 | Regulation B, 12 CFR Part 1002 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1002 | opened and verified, for 1002.2(c) and 1002.9(a) | the notice after a lower credit limit, left out (`rules/account-changes-design.md` §13.2) |
 | 3 | Credit Card Penalty Fees (Regulation Z), final rule of the CFPB | 89 FR 19128, 15 March 2024 | https://www.govinfo.gov/content/pkg/FR-2024-03-15/html/2024-05011.htm | opened and verified, for its effective date, its amounts and its comment 52(b)(1)(ii)-2 | the note under §8.2; area 6 |
 | 3 | Order staying that rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 10 May 2024 | docket 4:24-cv-00213-P, document 82: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.82.0.pdf | opened and verified; SHA-256 `ab9d3ccc883aa760731d6b4847121696c65d103e2bade09e6da08a89ee125b94` | the note under §8.2; area 6 |
 | 3 | Opinion and order refusing to lift the stay, same case | 6 December 2024 | document 128: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.128.0.pdf | opened and verified; SHA-256 `8f74668932a837bb7f47a30b5190175f6588c3105c196d7d876d79ae66d226c8` | the note under §8.2; area 6 |
 | 3 | Order vacating the 2024 credit card penalty fee rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 15 April 2025 | docket 4:24-cv-00213-P, document 150: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.150.0.pdf, linked from the CFPB's page on the rule, https://www.consumerfinance.gov/compliance/compliance-resources/consumer-cards-resources/credit-card-penalty-fees/ | opened and verified; SHA-256 `fb568908603e730ee56ad84ca6fb640e29d533bc17e8d15ee4c5de88e2dc9ca8` | the note under §8.2; area 6 |
 
-Retrieval date of tier 3: 2026-12-23; of the 2024 rule, the two orders of 2024, 1026.14, 1026.60 and Supplement I as of 2024-05-01: 2026-12-25. Tiers 0 to 2: listings, and the summary of the Mastercard rules, read on 2026-12-25; the PDF of those rules (edition of 9 June 2026, SHA-256 `bba82793625e3e41747beca388ff5e7260c55571000c685f98ea9faa15e910fa`) read as text on 2026-12-30. No other document retrieved, SHA-256 not obtained.
+Retrieval date of tier 3: 2026-12-23; of the 2024 rule, the two orders of 2024, 1026.14, 1026.60 and Supplement I as of 2024-05-01: 2026-12-25; 1026.9, 1026.51, 1026.56, 1002.2 and 1002.9: 2026-12-30. Tiers 0 to 2: listings, and the summary of the Mastercard rules, read on 2026-12-25; the PDF of those rules (edition of 9 June 2026, SHA-256 `bba82793625e3e41747beca388ff5e7260c55571000c685f98ea9faa15e910fa`) read as text on 2026-12-30. No other document retrieved, SHA-256 not obtained.
 
 ### 8.2 Regulation Z files
 
@@ -194,20 +199,25 @@ SHA-256 of the XML served by the eCFR, for the issue of 2026-12-22 unless the ro
 | 1026.5 | `da398b52e53583015c39664fcc6b47b4064a60491b6ac70cb7c6782a8c8837f1` |
 | 1026.7 | `cec7f74c90ce867e73a90981ce0a6f6718d7516fafbe1ec6058dccb68e7bce8d` |
 | 1026.8 | `b1cb8db808fe3d7841d32057a00ba43f597a59de43d215b22413fad825766f2e` |
+| 1026.9 | `b8138c272d7d7d3c0ff9383000a574cb736fcf96152790085fa6c903d18f344b` |
 | 1026.10 | `8ba7cc0be0e33268a3f56d6781d0bdb81ff85f0f1f1e8ca04c3760b5aa9f5d8d` |
 | 1026.11 | `a761d7fa10991b1fd081f08f1890294f33268f2ab5538b2b598eeb2c355e7731` |
 | 1026.12 | `c4b8895e2e492f97884b0ae344be89e437715fc16f521b5ef6f56e5264d38f67` |
 | 1026.13 | `9f1b70e91cc67739e1bc86196ee187d5d77448c1bd9a47b7e589fa66711c3d3b` |
 | 1026.14 | `616d2daa460f6ac9a9a10e3740d5dd210b432f744d3dc08f4e6bb68c6f0869da` |
+| 1026.51 | `3c406116cd9b9b036ca75dd7d1029540bced8a015bdea76e9d514c34181dc03f` |
 | 1026.52 | `fd25248828f3a706348274f1143cfaaca9df15d895d4047fa8305ab344cbd8ee` |
 | 1026.52, as of 2024-05-01 | `93528f0a6238bc5fc52ba7d5037ec010bc628f95b3c1e5dbd2d81d20c9e282cc` |
 | 1026.53 | `b726fd015bd3d2a9fe5db7bc362d08c777e5a37e4e276f7aaae9d32e17a13a82` |
 | 1026.54 | `66b5a4d51013859eaa62e74fdacdb7fb713889f20e2facc9adc7d2f069f87f74` |
 | 1026.55 | `0b755fb50680625e0e0bfbe5462e74f4eafbca7f1fa12420042523e64ff3d0b6` |
+| 1026.56 | `071d7abb37980538c11d4fa83014ef304b4d8378fd578545956c6692e3b9887d` |
 | 1026.60 | `acfddaef19631cfe6ac3e7caad91ec5bb285111f1cca106e8290556920fc953c` |
 | Appendix M1 | `adcbde9e4dda34ada285560195c1fb46a5161c3bd639acbeb967e621a08ce7b6` |
 | Supplement I | `77948e53bd3a024f2290a1b852e3f8c249f29e0ca4d742f8835970f8ce7e0038` |
 | Supplement I, as of 2024-05-01 | `9d37404c2d261d51080bdfcac0efeafb166fa30d6f2646b8bb2e86bbdc839162` |
+| Regulation B, 1002.2 | `199ede030254d4e57aadd78d83bad96c93eb5a6cf93025efd7a2806d3165fbbe` |
+| Regulation B, 1002.9 | `34cbda7be6c3f3479a6b020be68b823f7a340fb47cc30be800ce78e96d40a5c0` |
 
 The text of 1026.52(b) in this issue still carries the amendments of a 2024 rule that a federal court vacated on 15 April 2025 (§8.1): its late-fee amounts and its exemption of smaller issuers. That rule had been stayed before its effective date. None of the sources in §8.1 says which amounts have been in force since the vacatur. `decisions/regulation-z-gaps.md` decides the default amounts of the late fee, which is rules version 3 and the first part of area 6, and `rules/rules-design.md` §13 sets out what is printed, what is established and what is not.
 
@@ -236,6 +246,7 @@ Three choices strain the project design (`docs/high-level-design.md`). Each is t
 | **When attacks are written** | Each area lands with its attack | All features, then all attacks | A break in the base is cheapest to find while little stands on it. |
 | **What follows the slice** | Payments and the minimum payment, then the full year; stand-in and the life of an approval after that | Stand-in and the life of an approval first, payments with the rest of the account | Without payments every account reaches its limit within months, and in a year of traffic four requests in five are declined. Such a year proves little: it tests declines, and hardly any clearings, postings or changing balances. |
 | **Where the card year does less than Regulation Z** | Stated in the rules; version 3, with the late fee, credits an overtaken payment whose number is at most five below the highest and names the possible late fee on a statement (`decisions/regulation-z-gaps.md`) | Repairing all of these gaps at once; leaving them unstated | Of these gaps only the overtaken payment loses money, and the possible late fee costs one phrase of text. The rest is stated at no cost, and a repair would change outcomes, take bytes that interest needs, or be an area of its own. |
+| **Which of two changes of a limit holds** | The one with the higher number, given by the issuer; one that comes while more than two lower numbers are missing is refused (`decisions/account-changes.md`) | The one that arrives last; each waiting for all before it | A change replaces a value, so with the first the order of two records decides for the rest of the run, and with the second one lost record stops all later ones. |
 | **Use of sources that could not be opened** | Cited for names and structure, or for substance where a summary was read, and graded so; a figure only as "reported" | Leaving them out; citing them as read; banning figures altogether | The reader learns where a rule's shape comes from and how far to trust it. |
 
 ## 11. Open Questions & Future Decisions

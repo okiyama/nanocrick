@@ -1,6 +1,6 @@
 # rules — Worked Examples of an Account That Changes During the Year
 
-Specs: `account-changes-specs.md`. Design: `account-changes-design.md`. N1 to N20 show the numbers of the changes, O1 to O3 accounts that are not open, L1 to L22 the credit limit, R1 to R14 the request limit, X1 and X2 bounds. Every value follows from the requirement lines; no example adds a rule.
+Specs: `account-changes-specs.md`. Design: `account-changes-design.md`. N1 to N20 show the numbers of the changes, O1 to O3 accounts that are not open, L1 to L23 the credit limit, R1 to R14 the request limit, X1 and X2 bounds. Every value follows from the requirement lines; no example adds a rule.
 
 **The run of every example**, unless its line "Run" says otherwise:
 
@@ -723,6 +723,18 @@ Starts: open.
 | Slot | `legs` | `kind` | `value` | `state` | `day` | `old_value` | `held_before` |
 |---|---|---|---|---|---|---|---|
 | 15 | 1 | 1 | 0 | 1 | 21,186 | 100,000 | 5,000,000 |
+
+## L23: a TICK that is ignored
+
+Starts: owes 60,000.
+
+| At | Record | Outcome | `credit_limit` | `posted_balance` | `confirmed_holds` | `open_to_buy` |
+|---|---|---|---|---|---|---|
+| 3 Jan 10:30 | `ACCOUNT_CHANGE`: slot 15, credit limit 70,000 | dropped | | | | |
+| 3 Jan 10:35 | `TICK`, stamped 3 Jan 09:00 | ignored | | | | |
+| 3 Jan 10:40 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 8, 30,000 | approved, emitted | 70,000 | 60,000 | 30,000 | −20,000 |
+
+A TICK that does not advance the time settles nothing and puts no change into force. Otherwise the request would meet 10,000 and be declined.
 
 ## R1: a request limit lowered below the count
 
