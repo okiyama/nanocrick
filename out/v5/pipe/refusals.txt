@@ -1,0 +1,69 @@
+# card-year run over a finished run of short whose manifest is relabelled: version, arguments, exit code, last line, files
+== c4abb633
+6 --partition 1,1,1 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 4 | same
+6 --fresh --partition 3 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 4 | same
+6 --kill-at commit:2:9:57@1,2/b7/r2/v1+0,0,0x0 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 4 | same
+6 --partition 2,2 | 64 | card-year: NC-E-USAGE: partition [2, 2] does not split the 3 operators into stages of at least one | same
+6 --fresh --partition 4 | 64 | card-year: NC-E-USAGE: partition [4] does not split the 3 operators into stages of at least one | same
+6 --kill-at commit:2:9:57@1,1,1,1/b7/r2/v1+0,0 | 64 | card-year: "commit:2:9:57@1,1,1,1/b7/r2/v1+0,0,0x0000000000000000": partition [1, 1, 1, 1] does not split the 3 operators into stages of at least one | same
+6  | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 4 | same
+5 --partition 1,1,1 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 5, this program follows 1 to 4 | same
+5 --fresh --partition 3 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 5, this program follows 1 to 4 | same
+5 --kill-at commit:2:9:57@1,2/b7/r2/v1+0,0,0x0 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 5, this program follows 1 to 4 | same
+5 --partition 2,2 | 64 | card-year: NC-E-USAGE: partition [2, 2] does not split the 3 operators into stages of at least one | same
+5 --fresh --partition 4 | 64 | card-year: NC-E-USAGE: partition [4] does not split the 3 operators into stages of at least one | same
+5 --kill-at commit:2:9:57@1,1,1,1/b7/r2/v1+0,0 | 64 | card-year: "commit:2:9:57@1,1,1,1/b7/r2/v1+0,0,0x0000000000000000": partition [1, 1, 1, 1] does not split the 3 operators into stages of at least one | same
+5  | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 5, this program follows 1 to 4 | same
+0 --partition 1,1,1 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 4 | same
+0 --fresh --partition 3 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 4 | same
+0 --kill-at commit:2:9:57@1,2/b7/r2/v1+0,0,0x0 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 4 | same
+0 --partition 2,2 | 64 | card-year: NC-E-USAGE: partition [2, 2] does not split the 3 operators into stages of at least one | same
+0 --fresh --partition 4 | 64 | card-year: NC-E-USAGE: partition [4] does not split the 3 operators into stages of at least one | same
+0 --kill-at commit:2:9:57@1,1,1,1/b7/r2/v1+0,0 | 64 | card-year: "commit:2:9:57@1,1,1,1/b7/r2/v1+0,0,0x0000000000000000": partition [1, 1, 1, 1] does not split the 3 operators into stages of at least one | same
+0  | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 4 | same
+== 45d1614a
+6 --partition 1,1,1 | 64 | card-year: NC-E-USAGE: partition [1, 1, 1] does not split the 4 operators of rules version 6 into stages of at least one | same
+6 --fresh --partition 3 | 64 | card-year: NC-E-USAGE: partition [3] does not split the 4 operators of rules version 6 into stages of at least one | same
+6 --kill-at commit:2:9:57@1,2/b7/r2/v1+0,0,0x0 | 64 | card-year: commit:2:9:57@1,2/b7/r2/v1+0,0,0x0000000000000000: partition [1, 2] does not split the 4 operators of rules version 6 into stages of at lea | same
+6 --partition 2,2 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 5 | same
+6 --fresh --partition 4 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 5 | same
+6 --kill-at commit:2:9:57@1,1,1,1/b7/r2/v1+0,0 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 5 | same
+6  | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 5 | same
+5 --partition 1,1,1 | 64 | card-year: NC-E-USAGE: partition [1, 1, 1] does not split the 4 operators of rules version 5 into stages of at least one | same
+5 --fresh --partition 3 | 64 | card-year: NC-E-USAGE: partition [3] does not split the 4 operators of rules version 5 into stages of at least one | same
+5 --kill-at commit:2:9:57@1,2/b7/r2/v1+0,0,0x0 | 64 | card-year: commit:2:9:57@1,2/b7/r2/v1+0,0,0x0000000000000000: partition [1, 2] does not split the 4 operators of rules version 5 into stages of at lea | same
+5 --partition 2,2 | 65 | card-year: CARD-E-MANIFEST: HOLD_DAYS must lie in 1 ..= 3660, got 0 | same
+5 --fresh --partition 4 | 65 | card-year: CARD-E-MANIFEST: HOLD_DAYS must lie in 1 ..= 3660, got 0 | same
+5 --kill-at commit:2:9:57@1,1,1,1/b7/r2/v1+0,0 | 65 | card-year: CARD-E-MANIFEST: HOLD_DAYS must lie in 1 ..= 3660, got 0 | same
+5  | 65 | card-year: CARD-E-MANIFEST: HOLD_DAYS must lie in 1 ..= 3660, got 0 | same
+0 --partition 1,1,1 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 5 | same
+0 --fresh --partition 3 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 5 | same
+0 --kill-at commit:2:9:57@1,2/b7/r2/v1+0,0,0x0 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 5 | same
+0 --partition 2,2 | 64 | card-year: NC-E-USAGE: partition [2, 2] does not split the 3 operators of rules version 0 into stages of at least one | same
+0 --fresh --partition 4 | 64 | card-year: NC-E-USAGE: partition [4] does not split the 3 operators of rules version 0 into stages of at least one | same
+0 --kill-at commit:2:9:57@1,1,1,1/b7/r2/v1+0,0 | 64 | card-year: commit:2:9:57@1,1,1,1/b7/r2/v1+0,0,0x0000000000000000: partition [1, 1, 1, 1] does not split the 3 operators of rules version 0 into stages | same
+0  | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 5 | same
+== 797da1b2
+6 --partition 1,1,1 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 4 | same
+6 --fresh --partition 3 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 4 | same
+6 --kill-at commit:2:9:57@1,2/b7/r2/v1+0,0,0x0 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 4 | same
+6 --partition 2,2 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 4 | same
+6 --fresh --partition 4 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 4 | same
+6 --kill-at commit:2:9:57@1,1,1,1/b7/r2/v1+0,0 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 4 | same
+6  | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 6, this program follows 1 to 4 | same
+5 --partition 1,1,1 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 5, this program follows 1 to 4 | same
+5 --fresh --partition 3 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 5, this program follows 1 to 4 | same
+5 --kill-at commit:2:9:57@1,2/b7/r2/v1+0,0,0x0 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 5, this program follows 1 to 4 | same
+5 --partition 2,2 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 5, this program follows 1 to 4 | same
+5 --fresh --partition 4 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 5, this program follows 1 to 4 | same
+5 --kill-at commit:2:9:57@1,1,1,1/b7/r2/v1+0,0 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 5, this program follows 1 to 4 | same
+5  | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 5, this program follows 1 to 4 | same
+0 --partition 1,1,1 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 4 | same
+0 --fresh --partition 3 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 4 | same
+0 --kill-at commit:2:9:57@1,2/b7/r2/v1+0,0,0x0 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 4 | same
+0 --partition 2,2 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 4 | same
+0 --fresh --partition 4 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 4 | same
+0 --kill-at commit:2:9:57@1,1,1,1/b7/r2/v1+0,0 | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 4 | same
+0  | 65 | card-year: CARD-E-MANIFEST: ingress.manifest: rules_version is 0, this program follows 1 to 4 | same
+== partitions
+288 calls, 0 not refused with 64 or with a file changed

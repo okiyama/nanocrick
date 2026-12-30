@@ -1,0 +1,23 @@
+I24 count set back only for a limited account	settle	CAUGHT	207 passed; 1 failed	expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text
+I28 settlement lowers a count above the limit	settle	CAUGHT	198 passed; 10 failed	expiry::a_hold_confirmed_after_the_step_by_its_own_second_neither_panics_nor_ends, expiry::a_clearing_that_waits_at_the_expiring_step_is_posted_first_and_leaves_no_hold_to_end, expiry::a_clearing_of_an_expired_approval_is_posted_in_full_and_marked_by_the_approved_amount, expiry::a_hold_ends_at_the_first_closed_day_at_which_its_age_in_seconds_is_the_term_and_changes_five_fields, expiry::an_approval_does_not_expire_in_the_step_that_confirms_it_however_many_days_that_step_closes, expiry::a_step_that_only_answers_a_request_leaves_its_settled_second_and_the_ledger_as_they_are, expiry::no_approval_that_is_not_open_expires, expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text, expiry::one_step_ends_every_hold_that_is_past_its_term_and_leaves_the_younger_ones_in_any_order, expiry::only_a_step_that_closes_a_day_ends_a_hold_however_old_it_is
+I51 numbers compared as signed 16 bits	request-limit	CAUGHT	39 passed; 1 failed	numbers::request_numbers_across_32768_and_up_to_65534_are_compared_as_numbers
+I52 compared by the sign of the 16-bit difference	request-limit	CAUGHT	39 passed; 1 failed	numbers::request_numbers_across_32768_and_up_to_65534_are_compared_as_numbers
+I53 limit_next kept in 15 bits	request-limit	CAUGHT	39 passed; 1 failed	numbers::request_numbers_across_32768_and_up_to_65534_are_compared_as_numbers
+I54 number 65,534 is refused	request-limit	CAUGHT	39 passed; 1 failed	numbers::request_numbers_across_32768_and_up_to_65534_are_compared_as_numbers
+J02 a stream judged by the version of the flags	proof-core	CAUGHT	52 passed; 1 failed	args::a_partition_of_four_operators_below_version_5_is_refused_before_anything_is_made_or_removed
+J02 a stream judged by the version of the flags	limits	SURVIVED	18 passed; 0 failed	
+J03 partition not judged before the look at standard output	proof-core	SURVIVED	53 passed; 0 failed	
+J03 partition not judged before the look at standard output	limits	CAUGHT	17 passed; 1 failed	a_usage_error_found_before_a_file_is_touched_ends_with_64_whatever_standard_output_is
+J04 partition not judged in run_with	proof-core	CAUGHT	52 passed; 1 failed	args::run_called_without_a_command_line_refuses_a_partition_that_does_not_fit_before_it_makes_a_directory
+J04 partition not judged in run_with	limits	SURVIVED	18 passed; 0 failed	
+F01 the misfit that check_inputs finds is left for later	proof-core	CAUGHT	52 passed; 1 failed	args::a_partition_of_four_operators_below_version_5_is_refused_before_anything_is_made_or_removed
+F01 the misfit that check_inputs finds is left for later	limits	SURVIVED	18 passed; 0 failed	
+F03 the plans are not judged	proof-core	CAUGHT	52 passed; 1 failed	args::a_partition_of_four_operators_below_version_5_is_refused_before_anything_is_made_or_removed
+F03 the plans are not judged	limits	SURVIVED	18 passed; 0 failed	
+F04 only the partition of the run asks for the look	proof-core	CAUGHT	52 passed; 1 failed	args::a_partition_of_four_operators_below_version_5_is_refused_before_anything_is_made_or_removed
+F04 only the partition of the run asks for the look	limits	SURVIVED	18 passed; 0 failed	
+F05 a version without its parameters is followed	run-start	CAUGHT	117 passed; 1 failed	a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused
+F05 a version without its parameters is followed	proof-core	CAUGHT	51 passed; 2 failed	versions::every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2, pipeline::a_manifest_that_is_refused_is_refused_for_itself_whatever_partition_the_run_or_a_plan_has
+F05 a version without its parameters is followed	lib	CAUGHT	79 passed; 1 failed	run::inputs::tests::a_manifest_of_another_rules_version_is_refused
+F02 a refusal of the manifest is returned at once	proof-core	CAUGHT	53 passed; 1 failed	pipeline::a_partition_that_fits_does_not_bring_the_refusal_of_a_manifest_forward
+F02 a refusal of the manifest is returned at once	limits	SURVIVED	18 passed; 0 failed	

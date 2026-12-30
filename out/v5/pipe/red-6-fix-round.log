@@ -1,0 +1,23 @@
+# The tests of the fix round on the code of 45d1614a, 30 December 10:15:19 to 10:15:45, under the lock, no suspend.
+== proof_core-7ba7d02a42014a79 args:: versions:: a_manifest_that_is_refused a_broken_input
+test versions::every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2 ... FAILED
+test pipeline::a_manifest_that_is_refused_is_refused_for_itself_whatever_partition_the_run_or_a_plan_has ... FAILED
+thread 'versions::every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2' (147556) panicked at gym/card-year/tests/proof-core/pipeline.rs:827:13:
+row 0: rules_version is 5, is missing from the last line: Ended { code: Some(65), out: "", err: "card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/v5fix.3k15/red-target/tmp/proof-core-unknown-version-of-2-dir/ingress.manifest: not a manifest of the card year: \"payer_classes = full:1\\n\" stands where the line statements_per_account belongs\n" }
+thread 'pipeline::a_manifest_that_is_refused_is_refused_for_itself_whatever_partition_the_run_or_a_plan_has' (147442) panicked at gym/card-year/tests/proof-core/pipeline.rs:894:17:
+assertion `left == right` failed: row 0, `run --dir {} --partition 4`: Ended { code: Some(64), out: "", err: "card-year: NC-E-USAGE: partition [4] does not split the 3 operators of rules version 0 into stages of at least one\n" }
+test result: FAILED. 51 passed; 2 failed; 0 ignored; 0 measured; 184 filtered out; finished in 2.36s
+== request_limit-fd3deb0d469ab482 
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.68s
+== settle-99d839f6fc934bb4 
+test result: ok. 208 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.97s
+== run_start-7a40b68d30e0c892 
+test a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused ... FAILED
+thread 'a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused' (153865) panicked at gym/card-year/tests/run-start.rs:1073:9:
+CARD-E-MANIFEST (exit 65): HOLD_DAYS must lie in 1 ..= 3660, got 0
+test result: FAILED. 117 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.10s
+== nc_gym_card-438c01df985d21a3 run::inputs
+test run::inputs::tests::a_manifest_of_another_rules_version_is_refused ... FAILED
+thread 'run::inputs::tests::a_manifest_of_another_rules_version_is_refused' (154923) panicked at gym/card-year/src/run/inputs/tests.rs:206:9:
+CARD-E-MANIFEST (exit 65): ingress.manifest: rules_version is 0, this program follows 1 to 5
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 814 filtered out; finished in 0.21s

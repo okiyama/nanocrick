@@ -1,6 +1,6 @@
 # Rules version 5 in the wire format and the pipeline: for the inspector
 
-Branch `cc/v5-pipe`, worktree `/home/julian/Projects/nanocrick-v5-pipe`, base `c4abb633`, head `45d1614a`. Not pushed. Nothing under `crates/`, `conformance/` or `gym/card-year/oracle/` is changed.
+Branch `cc/v5-pipe`, worktree `/home/julian/Projects/nanocrick-v5-pipe`, base `c4abb633`. The sections below describe `45d1614a`; the section *Fix round* at the end describes the head, `836f517e`. Not pushed. Nothing under `crates/`, `conformance/` or `gym/card-year/oracle/` is changed.
 
 | Commit | What |
 |---|---|
@@ -99,3 +99,66 @@ None added to `BREAKS.md`. The late refusal of a partition was an error of this 
 - The topologies of the harness (`schedule.rs`, `matrix.rs`, `sim/runner.rs`, the finishing life of `with_finish`) still name partitions of three only. They belong to the `PROOF` lines of version 5.
 - The time of the fast tier was not measured.
 - `cargo fmt --check` fails on the base already, in many files, so it says nothing about this branch and I did not reformat. Clippy gives no warning that the base does not have: 116 distinct ones on the base, 115 here, compared by message and file.
+
+## Fix round
+
+It answers `INSPECT.md`. Head `836f517e`, five commits after `45d1614a`. Nothing under `crates/`, `conformance/`, `src/world/` or `gym/card-year/oracle/` is changed, and no requirement text or marker.
+
+| Commit | What |
+|---|---|
+| `797da1b2` | findings 1, 2 and 4: `run_cmd.rs`, `inputs.rs` and their tests |
+| `6f488d17` | findings 3 and 5: tests only |
+| `7fedf28d` | `BREAKS.md` B-106 |
+| `6909af51` | tests only: an idiom clippy asks for |
+| `836f517e` | one more test for finding 1, after my own plant F02 survived |
+
+### The findings
+
+I checked each against the tree first. All five hold, and none is declined.
+
+1. **The manifest was read before `check_inputs`.** Closed. I ran the inspector's commands on the base and on `45d1614a`: 65 against 64, as he says. `check_partitions` now takes the version from `check_inputs` and no longer reads the manifest itself. `check_inputs` judges the partition after the manifest and before the stream, as `RUN-045` has it. Any other refusal is left to the later call under the lock, so its place among the other checks is that of the base. This is break **B-106**.
+   - The answer differs from the base in one case. Over a manifest of an unknown version, a partition of *four* gave 64 on the base and gives 65 now. `RUN-045` asks for that.
+   - The early look now reads and hashes the stream, and it is made twice, once for the command line and once in `run`. It is made only when the command names a partition or a plan. On a stream of 10 MB I measured no difference between the release programs of the base and of the head (six runs of 160 to 202 ms). I did not measure a year.
+2. **A manifest of version 5 was refused by accident.** Closed in `src/run/inputs.rs`. A version is followed when the rules know it *and* `Rules::of` has its parameters. The message is again `rules_version is 5, this program follows 1 to 4`. When the world lane brings `Rules::V5`, the refusal and the number in the message change by themselves. The tests that use 5 as a refused version then have to change; see *For the join*.
+3. **The limit fields of the `TICK-037` test were all equal.** Closed. Every TICK of the settlement tests is now held against version 5 three times. Each account has in turn a count above its limit, a count without a limit, and a count below its limit.
+4. **No test told the version of the stream from that of the flags.** Closed, without waiting for a stream of version 5: the refusal names the version, and the test asks for the number. It runs streams of versions 1, 3 and 4 with flags that mean version 1 or 2.
+5. **No test of `request-limit` crossed 32,768.** Closed by `tests/request-limit/numbers.rs`: two accounts, request numbers from 1 to 65,534, with every count and next number worked out by hand from the text. The run is also held against VL1 to VL5 and the engine. `vectors.json` is unchanged, so the hole in the shared vectors, which the inspector names, is still there for the oracle.
+
+### Red before the correction
+
+`red-6-fix-round.log`: the new tests on the code of `45d1614a`. Four tests fail there: the two over manifests in `proof-core`, and those in `run-start` and `run::inputs`. The new test over partitions stops at its first row, a partition of four over version 0; the inspector's own case, version 6 with `1,1,1`, is shown on all three programs in `refusals.txt`. The tests for findings 3, 4 and 5 pass there, as they should, because the code was right. Plants show that they work.
+
+### Plants
+
+`plants-fix.py` has the edits and `plants-fix.tsv` the results. 14 plants, 23 runs of a test program, every plant caught by at least one: I24, I28, I51 to I54 and J02 to J04 of the inspector, and F01 to F05, which break the correction. The four about request numbers (I51 to I54) each turn exactly the new test of `request-limit` red. F02, which reports a refused manifest ahead of its place in the order, survived at first; `836f517e` closes it.
+
+Of the inspector's seven survivors, five are closed (I24, I28, J02, J03, J04). **J03** was already caught at `45d1614a` by `tests/limits.rs`, a program that he did not run against it. **I45 and I46** stay: they are in `check-stream` (`src/world/check.rs`), which is the world lane's, and no accepted manifest reaches them.
+
+### Sweep of refusals
+
+`sweep.py partitions`, with the program of `797da1b2`: 18 partitions in 8 forms (`--partition`, `--fresh`, `--kill-at` with one and two plans, `--keep-images`, `--check-invariants` and combinations) over finished runs of versions 1 and 2. That is 288 calls, each on a fresh copy. All exit 64, and content, size, time, inode and mode of every file are as before. The calls are mine, not the inspector's list. The commits after `797da1b2` change no program code.
+
+### Runs at the head
+
+Under the machine lock, 30 December 10:15 to 10:32, from the worktree, no suspend.
+
+| Run | Result |
+|---|---|
+| `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast` | 41 targets, 3,001 passed, 0 failed, 17 ignored |
+| `cargo test --release -p nc-gym-card --test settle` | 208 passed, 0 failed |
+
+3,001 is four more than at `45d1614a`, the four new tests. Logs: `target/logs/leg-head-3.log` and `settle-release-3.log`. Clippy names nothing in the changed files that the base does not have.
+
+### Proposed wording for the text commit of the join
+
+- **`PROOF-530`** — If `Options::validate` refuses the options that the flags of `card-year run` give, or their partition does not split the operators of the rules version of the stream to be made, or of the stream in the directory where `check_inputs` finds nothing to refuse before the partition, then `card-year run` shall exit 64 before it creates a directory, generates a stream or takes a lock.
+- **`PROOF-711`** — If `Options::validate` of the engine leaf refuses the topology of a `--kill-at` plan, or its partition does not split the operators of the rules version of the stream to be made, or of the stream in the directory where `check_inputs` accepts that stream, then `card-year run` shall exit 64 before it creates a directory, takes a lock or starts a life.
+- **`PROOF-540`** — When the run directory holds a stream, found or just generated, `card-year run` shall obtain the manifest, and with it the rules version by which it judges a partition before it takes a lock, by calling `check_inputs` with the options its flags give, before it reads `ingress.manifest` or `ingress.bin` in any other way.
+
+`PROOF-540` is true at the head as it stands. The addition only says why there is a call before the lock.
+
+### For the join
+
+- With `Rules::V5` these tests have to stop using 5 as a refused version: `a_manifest_of_another_rules_version_is_refused` (`src/run/inputs/tests.rs`), `a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused` (`tests/run-start.rs`), `a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants` and `every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2` (`tests/proof-core/versions.rs`), and `a_manifest_that_is_refused_is_refused_for_itself_whatever_partition_the_run_or_a_plan_has` (`tests/proof-core/pipeline.rs`). Some may stay green, where the manifest lacks the lines of version 5.
+- `RUN-144` is `[x]` since the text commit and names version 5. `start` cannot run a stream of version 5 yet, so the marker is ahead of the program until the world lane is merged. I did not touch it.
+- A run of a version 5 directory in a partition of four, without `--rules-version`, still wants its test (finding 4, the inspector's fix).
