@@ -101,6 +101,18 @@ fn the_share_the_range_and_the_spread_change_only_what_their_own_draw_decides() 
 
 // @spec NC-GYM-CARD-WORLD-414
 #[test]
+fn a_share_of_0_gives_no_account_a_limit_and_one_of_1000_every_account_whatever_the_first_draw_is() {
+    let given = |permille| {
+        let p = limited(3_000, 2, limit_settings(permille, (10, 40), 0, 1));
+        let first_draws: BTreeSet<u64> = (0..3_000).map(|a| stream(p.seed, &[13, a]).next() % 1_000).collect();
+        assert!(first_draws.contains(&0) && first_draws.contains(&999), "the seed gives both ends");
+        limits_told(&p).0.len()
+    };
+    assert_eq!([0, 1_000].map(given), [0, 3_000]);
+}
+
+// @spec NC-GYM-CARD-WORLD-414
+#[test]
 fn more_accounts_and_other_settings_leave_the_limits_of_the_existing_accounts_as_they_were() {
     let p = limited(50, 60, limit_settings(700, (4, 12), 10, 28));
     let before = limits_told(&p).0;
