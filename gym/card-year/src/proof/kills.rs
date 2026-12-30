@@ -2,6 +2,7 @@
 //! The suite `kills`: seeded kill schedules and the fixed plans (`proof-design.md` §3, §5.5).
 
 use super::args::KillChoice;
+use super::compare::payments::worked::fee_cases;
 use super::compare::payments::{payment_cases, STOPPED_AT};
 use super::fixtures::{fixture, make, Fixture};
 use super::life::{Evidence, Phase};
@@ -11,7 +12,8 @@ use super::pool::{guarded, run_cases};
 use super::predict::Barrier;
 use super::scale::constants;
 use super::schedule::CommitKind;
-use super::{rundir, CommandEnd, ProofError, Scale, Suite, SuiteContext, SuiteReport};
+use super::{image, rundir, CommandEnd, ProofError, Scale, Suite, SuiteContext, SuiteReport};
+use crate::wire::{self, SlotKind};
 use crate::world::WorldParams;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -64,7 +66,7 @@ impl KillCase {
 /// that the scale `fast` reaches every sum that [`judge`] demands four times or more (`proof-design.md` §5.5, *Counted
 /// by the suite*): seeds 1 to 3 over `short` land no kill past the end of a restore, and 115 to 117 over
 /// `hostile-short` only three `dlq` kills.
-/// The last three are the streams of rules version 2.
+/// The last three are the streams of rules version 2. That of version 3, [`FEES`], runs under explicit plans alone.
 // @spec NC-GYM-CARD-PROOF-701
 const FIRST_SEEDS: [(&str, u64); 8] =
     [("short", 15), ("hostile-short", 116), ("golden", 216), ("hostile", 316), ("slice", 416), ("payments", 516), ("hostile-payments", 616), (YEAR, 716)];
@@ -76,9 +78,19 @@ const YEAR: &str = "year";
 /// The payment case whose image of epoch [`STOPPED_AT`] holds a payment that is not credited (`proof-design.md` §9.3).
 const UNCREDITED: &str = "P2";
 
-/// Every case of a scale (PROOF-150 to PROOF-152, PROOF-457, PROOF-459, PROOF-461, PROOF-620 to PROOF-622, PROOF-725).
+/// The fee case whose two late fees are charged on both sides of a kill (`proof-design.md` §9.4, `F0-aimed`).
+const FEES: &str = "F0";
+/// The epochs of the CHECKPOINTs of 2028-01-25T00:00Z and 2028-02-25T00:00Z, whose TICKs charge the two fees of F0.
+const FIRST_FEE: u64 = 25;
+const REPEAT_FEE: u64 = 56;
+/// What LEDGER slot 3 holds at the last barrier of F0 (PROOF-1088).
+const LAST_VALUES: [(&str, i128); 2] = [("cycle_late_fee", 4_100), ("posted_balance", 611_200)];
+const LEDGER_OF_F0: u32 = 3;
+
+/// Every case of a scale (PROOF-150 to PROOF-152, PROOF-457, PROOF-459, PROOF-461, PROOF-620 to PROOF-622, PROOF-725,
+/// PROOF-1086).
 // @spec NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-151, NC-GYM-CARD-PROOF-152, NC-GYM-CARD-PROOF-457, NC-GYM-CARD-PROOF-461, NC-GYM-CARD-PROOF-701
-// @spec NC-GYM-CARD-PROOF-620, NC-GYM-CARD-PROOF-621, NC-GYM-CARD-PROOF-622, NC-GYM-CARD-PROOF-725
+// @spec NC-GYM-CARD-PROOF-620, NC-GYM-CARD-PROOF-621, NC-GYM-CARD-PROOF-622, NC-GYM-CARD-PROOF-725, NC-GYM-CARD-PROOF-1086
 pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
     let n = constants(scale);
     let [short, hostile_short, golden, hostile, slice, payments, hostile_payments, year] = FIRST_SEEDS;
@@ -101,7 +113,9 @@ pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
         }
         cases.extend((first..).take(seeds as usize).map(|seed| KillCase { stream, schedule: Schedule::Seeded { seed, kills } }));
     }
-    cases.extend([Schedule::Survivor0, Schedule::Uncredited].map(|schedule| KillCase { stream: UNCREDITED, schedule }));
+    for (stream, aimed) in [(UNCREDITED, Schedule::Uncredited), (FEES, Schedule::Fees)] {
+        cases.extend([Schedule::Survivor0, aimed].map(|schedule| KillCase { stream, schedule }));
+    }
     cases
 }
 
@@ -124,19 +138,31 @@ pub(crate) fn survivor_0_plans(first: &Barrier) -> Option<Vec<Plan>> {
 /// The explicit plan that kills right after a commit whose image holds a payment that has arrived and is not credited.
 // @spec NC-GYM-CARD-PROOF-725
 pub(crate) fn uncredited_plans() -> Vec<Plan> {
-    vec![Plan {
-        kill: Some(Kill { class: KillClass::Commit, epoch_id: STOPPED_AT, index: KillIndex::After, cut: Cut::Whole }),
-        // Records are pulled one at a time, so the pull after the CHECKPOINT is the first thing after the commit.
+    vec![one_at_a_time(Kill { class: KillClass::Commit, epoch_id: STOPPED_AT, index: KillIndex::After, cut: Cut::Whole })]
+}
+
+/// A plan under which records are pulled one at a time, so the pull after a CHECKPOINT is the first thing after its commit.
+fn one_at_a_time(kill: Kill) -> Plan {
+    Plan {
+        kill: Some(kill),
         topology: PlanTopology { partition: vec![2, 1], batch: 1, ring: 1, ..PlanTopology::default() },
         tail: Tail { egress: 200, dlq: 100, fill_seed: 1 },
-    }]
+    }
 }
 
-pub(crate) fn fee_plans(_: &[Barrier]) -> Option<Vec<Plan>> {
-    None
+/// The explicit plans that kill F0 before and after each of its two charges is committed: right after the commit before
+/// the first charge, when the TICK that makes it has returned, right after its commit, and when the TICK of the second
+/// charge has returned. `None` for a list without those barriers.
+// @spec NC-GYM-CARD-PROOF-1086
+pub(crate) fn fee_plans(barriers: &[Barrier]) -> Option<Vec<Plan>> {
+    let after = |epoch_id| Some(Kill { class: KillClass::Commit, epoch_id, index: KillIndex::After, cut: Cut::Whole });
+    // The TICK of midnight is the record before the CHECKPOINT.
+    let tick = |epoch_id| {
+        let position = barriers.iter().find(|b| b.epoch_id == epoch_id)?.position.checked_sub(1)?;
+        Some(Kill { class: KillClass::Tick, epoch_id, index: KillIndex::At(position), cut: Cut::Whole })
+    };
+    [after(FIRST_FEE - 1), tick(FIRST_FEE), after(FIRST_FEE), tick(REPEAT_FEE)].into_iter().map(|kill| kill.map(one_at_a_time)).collect()
 }
-
-pub(crate) fn judge_killed(_: &KillCase, _: &mut KillRun, _: &Path) {}
 
 /// The stream of a name: the fixture, or for `year` that world parameter set, which is no fixture.
 // @spec NC-GYM-CARD-PROOF-622
@@ -153,19 +179,23 @@ fn make_stream(name: &str, dir: &Path) -> Result<(), ProofError> {
         let case = payment_cases().into_iter().find(|c| c.id == name).ok_or_else(|| ProofError::new(70, format!("no payment case is named {name}")))?;
         return case.stream.write(dir, &name.to_ascii_lowercase()).map(|_| ());
     }
+    if name == FEES {
+        let case = fee_cases().into_iter().find(|c| c.id == name).ok_or_else(|| ProofError::new(70, format!("no fee case is named {name}")))?;
+        return case.stream.write(dir, &name.to_ascii_lowercase()).map(|_| ());
+    }
     let fixture = stream_of(name).ok_or_else(|| ProofError::new(70, format!("no stream is named {name}")))?;
     make(&fixture, dir)?;
     Ok(())
 }
 
 /// What a case asks of its kill run.
-// @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-665, NC-GYM-CARD-PROOF-700, NC-GYM-CARD-PROOF-725
+// @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-665, NC-GYM-CARD-PROOF-700, NC-GYM-CARD-PROOF-725, NC-GYM-CARD-PROOF-1087
 pub(crate) fn demands(case: &KillCase) -> Demands {
     let year = case.stream == YEAR;
     Demands {
         oracle: case.schedule == Schedule::Survivor0,
         life_limit: year.then_some(Duration::from_secs(3_600)),
-        keep_killed: year || case.schedule == Schedule::Uncredited,
+        keep_killed: year || matches!(case.schedule, Schedule::Uncredited | Schedule::Fees),
     }
 }
 
@@ -227,12 +257,16 @@ pub(crate) fn tally(report: &mut SuiteReport, id: &str, run: &KillRun) {
     let mut failures: Vec<String> = run.end.failed.iter().chain(&run.end.unavailable).cloned().collect();
     let kills = u64::from(run.planned);
     let mut owed = vec![(assertion::LANDED, kills), (assertion::SURVIVOR, kills), (assertion::FINISHED, 1), (assertion::DIGEST, 1), (assertion::EPOCHS, 1)];
-    // The year and the aimed case are compared through their killed runs (PROOF-623, PROOF-725).
-    let aimed = id == KillCase { stream: UNCREDITED, schedule: Schedule::Uncredited }.id();
-    if aimed {
+    // The year and the aimed cases are compared through their killed runs (PROOF-623, PROOF-725, PROOF-1087).
+    let uncredited = id == KillCase { stream: UNCREDITED, schedule: Schedule::Uncredited }.id();
+    let fees = id == KillCase { stream: FEES, schedule: Schedule::Fees }.id();
+    if uncredited {
         owed.push((assertion::AT_REST, 1));
     }
-    if aimed || id.strip_prefix(YEAR).is_some_and(|rest| rest.starts_with('-')) {
+    if fees {
+        owed.extend([(assertion::AT_REST, 2), (assertion::FEES, 1)]);
+    }
+    if uncredited || fees || id.strip_prefix(YEAR).is_some_and(|rest| rest.starts_with('-')) {
         owed.push((assertion::KILLED_ORACLE, 1));
     }
     for (name, wanted) in owed {
@@ -306,29 +340,67 @@ pub(crate) fn judge<'a>(report: &mut SuiteReport, runs: impl IntoIterator<Item =
     }
 }
 
-/// Notes where the kills over the streams of rules version 2 alone landed. The sums of [`judge`] are over all streams,
-/// and those of version 1 reach them by themselves.
-// @spec NC-GYM-CARD-PROOF-724
+/// Notes where the kills over the streams of rules version 2 alone landed, and where those over the stream of version 3
+/// did. The sums of [`judge`] are over all streams, and those of version 1 reach them by themselves.
+// @spec NC-GYM-CARD-PROOF-724, NC-GYM-CARD-PROOF-1099
 pub(crate) fn note_versions(report: &mut SuiteReport, runs: &[(&'static str, KillRun)]) {
-    let of_2 = |stream: &str| stream == UNCREDITED || stream_of(stream).is_some_and(|s| s.params.rules.version() == 2);
-    let runs: Vec<&KillRun> = runs.iter().filter(|(stream, _)| of_2(stream)).map(|(_, run)| run).collect();
-    if runs.is_empty() {
-        return;
+    let version = |stream: &str| match stream {
+        UNCREDITED => 2,
+        FEES => 3,
+        _ => stream_of(stream).map_or(1, |s| s.params.rules.version()),
+    };
+    for noted in [2, 3] {
+        let of_it: Vec<&KillRun> = runs.iter().filter(|(stream, _)| version(stream) == noted).map(|(_, run)| run).collect();
+        if of_it.is_empty() {
+            continue;
+        }
+        let Reached { classes, sums } = reached(of_it);
+        let lines = classes.into_iter().chain(sums.into_iter().map(|(what, times)| format!("{what}: {times}")));
+        report.notes.extend(lines.map(|line| format!("rules version {noted}: {line}")));
     }
-    let Reached { classes, sums } = reached(runs);
-    let lines = classes.into_iter().chain(sums.into_iter().map(|(what, times)| format!("{what}: {times}")));
-    report.notes.extend(lines.map(|line| format!("rules version 2: {line}")));
 }
 
-/// Enters whether the kill of [`uncredited_plans`] landed on the pull that follows the commit. Any later the life has
-/// taken records, and at the return of the next TICK it has credited the payment in memory.
-// @spec NC-GYM-CARD-PROOF-725
+/// Enters for each kill right after a commit whether it landed on the pull that follows the commit. Any later the life
+/// has taken records, and at the return of the next TICK it has credited a payment or charged a fee in memory.
+// @spec NC-GYM-CARD-PROOF-725, NC-GYM-CARD-PROOF-1086
 fn killed_at_rest(run: &mut KillRun) {
-    let Some((_, seen)) = run.lives.first().and_then(landed) else { return };
-    let failure = (seen.phase != Phase::After || seen.epoch_id != STOPPED_AT || seen.call != "pull")
-        .then(|| format!("{}: phase {:?}, epoch {}, call {}", assertion::AT_REST, seen.phase, seen.epoch_id, seen.call));
-    run.assertions.push((assertion::AT_REST, 1, u64::from(failure.is_some())));
-    run.end.failed.extend(failure);
+    let at_rest = run.lives.iter().filter_map(landed).filter(|(kill, _)| kill.class == KillClass::Commit && kill.index == KillIndex::After);
+    let failures: Vec<Option<String>> = at_rest
+        .map(|(kill, seen)| {
+            (seen.phase != Phase::After || seen.epoch_id != kill.epoch_id || seen.call != "pull")
+                .then(|| format!("{}: phase {:?}, epoch {}, call {}", assertion::AT_REST, seen.phase, seen.epoch_id, seen.call))
+        })
+        .collect();
+    if !failures.is_empty() {
+        run.assertions.push((assertion::AT_REST, failures.len() as u64, failures.iter().flatten().count() as u64));
+    }
+    run.end.failed.extend(failures.into_iter().flatten());
+}
+
+/// Judges the kept `killed/` of a run that finished: over F0 the values of its last barrier, then the whole run against
+/// the oracle, after which a run that passes loses the directory. An error is a failure of the case, and what the kills
+/// showed is still reported.
+// @spec NC-GYM-CARD-PROOF-1087, NC-GYM-CARD-PROOF-1088
+pub(crate) fn judge_killed(case: &KillCase, run: &mut KillRun, killed: &Path) {
+    if case.schedule == Schedule::Fees && !run.summary.is_empty() {
+        let wrong = last_values(killed).unwrap_or_else(|e| Some(e.to_string()));
+        run.assertions.push((assertion::FEES, 1, u64::from(wrong.is_some())));
+        run.end.failed.extend(wrong.map(|why| format!("{}: {why}", assertion::FEES)));
+    }
+    if let Err(e) = compare_and_remove(run, killed, |dir| equals_oracle(assertion::KILLED_ORACLE, dir)) {
+        run.end.failed.push(e.to_string());
+    }
+}
+
+/// Where the newest image of a run of F0 holds other values than [`LAST_VALUES`]. An image of an earlier barrier than the
+/// last has another balance or another fee.
+fn last_values(dir: &Path) -> Result<Option<String>, ProofError> {
+    let Some((_, newest)) = image::newest(dir)? else { return Ok(Some("no valid image".into())) };
+    let wrong = LAST_VALUES.iter().filter_map(|&(name, required)| {
+        let found = wire::field(SlotKind::Ledger, name, 3)?.read(newest.slot(LEDGER_OF_F0));
+        (found != required).then(|| format!("epoch {}, slot {LEDGER_OF_F0}: {name} {found}, not {required}", newest.header.epoch_id))
+    });
+    Ok(wrong.reduce(|a, b| format!("{a}; {b}")))
 }
 
 /// Runs the cases and enters each in the report. The runs that ended come back with their streams.
@@ -376,7 +448,10 @@ fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, P
     let kill = match case.schedule {
         Schedule::Seeded { seed, kills } => KillChoice::Seeded { seed, kills },
         Schedule::Uncredited => KillChoice::Plans(uncredited_plans()),
-        Schedule::Fees => return Err(ProofError::new(70, "not made yet")),
+        Schedule::Fees => {
+            let plans = fee_plans(&barrier_list(&stream)?);
+            KillChoice::Plans(plans.ok_or_else(|| ProofError::new(1, "the stream lacks a barrier of a charge"))?)
+        }
         Schedule::Survivor0 => {
             let plans = barrier_list(&stream)?.first().and_then(survivor_0_plans);
             KillChoice::Plans(plans.ok_or_else(|| ProofError::new(1, "no record lies before the first CHECKPOINT"))?)
@@ -385,15 +460,11 @@ fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, P
     let spec = KillRunSpec { dir: dir.join(case.id()), binary: context.binary.clone(), kill, check_invariants: false, scale: Some(context.scale), stream };
     let demands = demands(case);
     let mut run = kill_run_with(&spec, demands)?;
-    if case.schedule == Schedule::Uncredited {
+    if matches!(case.schedule, Schedule::Uncredited | Schedule::Fees) {
         killed_at_rest(&mut run);
     }
     if demands.keep_killed {
-        let killed = spec.dir.join(rundir::KILLED);
-        // An error is a failure of the case, and what the kills showed is still reported.
-        if let Err(e) = compare_and_remove(&mut run, &killed, |dir| equals_oracle(assertion::KILLED_ORACLE, dir)) {
-            run.end.failed.push(e.to_string());
-        }
+        judge_killed(case, &mut run, &spec.dir.join(rundir::KILLED));
     }
     Ok(run)
 }

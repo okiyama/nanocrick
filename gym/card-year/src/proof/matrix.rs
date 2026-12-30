@@ -93,12 +93,12 @@ pub fn cells(scale: Scale) -> Vec<Cell> {
     cells
 }
 
-/// The streams of a scale (PROOF-170 to PROOF-172, PROOF-618, PROOF-619).
-// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619
+/// The streams of a scale (PROOF-170 to PROOF-172, PROOF-618, PROOF-619, PROOF-1090).
+// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619, NC-GYM-CARD-PROOF-1090
 pub fn streams(scale: Scale) -> Vec<&'static str> {
     let mut streams = vec!["golden", "hostile", "dense"];
     if scale >= Scale::Release {
-        streams.extend(["dense-hostile", "payments"]);
+        streams.extend(["dense-hostile", "payments", "fees"]);
     }
     streams.push("hostile-payments");
     if scale >= Scale::Long {
