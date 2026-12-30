@@ -183,7 +183,7 @@ def example(sec, make):
                 rec[int(o):int(n or o) + 1] = num(v).to_bytes(int(n or o) + 1 - int(o), 'little')
             m.push(A.seal(rec))
             got = [(d[45], d[46] + 256 * d[47]) for d in m.dlq]
-            cmp((kind, changed), got, [] if told == 'accepted' else [(0, 11)])
+            cmp((kind, changed), got, {'accepted': [], 'refused': [(0, 11)], 'beyond the table': [(255, 8)]}[told])
             cmp((kind, changed, 'changes a slot'), any(table(m)), told == 'accepted')
     elif 'record_crc32' in sec:
         g, made = A.Model(**BASE), [plain(g, k) for g in [A.Model(**BASE)] for k in ('claim', 'verdict')]

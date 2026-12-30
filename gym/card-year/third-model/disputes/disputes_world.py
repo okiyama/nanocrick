@@ -166,7 +166,7 @@ def mutated(recs, par, kind, i):
     return recs
 
 
-def attacks(p, tries=5):
+def attacks(p, tries=5, kinds=range(73, 83)):
     recs, par, _ = generate(p)
 
     def played(recs):
@@ -175,7 +175,7 @@ def attacks(p, tries=5):
             m.push(r)
         return m, [m.table()]
     m0, t0 = played(recs)
-    for kind in range(73, 83):
+    for kind in kinds:
         seen, n = collections.Counter(), 0
         for i in range(len(recs)):
             out = mutated(recs, par, kind, i) if recs[i][22] == 1 else None
@@ -195,8 +195,9 @@ def attacks(p, tries=5):
 
 
 if __name__ == '__main__':
-    if sys.argv[1:] == ['attacks']:
-        sys.exit(attacks(disputed))
+    if sys.argv[1:2] == ['attacks']:                        # attacks [TRIES [KIND ...]]
+        arg = [int(x) for x in sys.argv[2:]]
+        sys.exit(attacks(disputed, *arg[:1], *([arg[1:]] if arg[1:] else [])))
     a, b = generate(quiet)[0], iw.generate(iw.bearing)[0]
     print('interest at version 11 without claims as at version 8:', a == b, len(a), 'records', flush=True)
     out, found = floor(disputed)

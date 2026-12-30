@@ -379,7 +379,7 @@ PLANTED = [                                                 # the table of plant
     ('E15', '12 Jan', None, True, {(Q, 'opened_on'): 10}, 'DV7'),
     ('E15', '12 Jan', None, False, {(Q, 'opened_on'): 10}, None),
     ('E15', '12 Jan', None, True, {(Q, 'disputed'): 99_999}, None),
-    ('E41', '7 Jan', None, False, {(Q2, 'state'): 1, (Q2, 'disputed'): 60_000, (Q2, 'opened_on'): 5, (Q2, 'resolve_on'): 91, (Q2, 'marks'): 1}, 'DV3'),
+    ('E42', '7 Jan', None, False, {(Q2, 'state'): 1, (Q2, 'disputed'): 60_000, (Q2, 'opened_on'): 5, (Q2, 'resolve_on'): 91, (Q2, 'marks'): 1}, 'DV3'),
     ('E22', '3 Feb', None, False, {(S1, 'flags'): 0}, 'DV6'),
     ('E22', '3 Feb', None, False, {(S1, 'minimum_due'): 2_501}, 'INV-030'),
     ('E22', '3 Feb', None, True, {(Q, 'legs'): 5}, 'DV7'),

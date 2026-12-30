@@ -2601,7 +2601,7 @@ What this document says of a version-8 stream or image holds for one of version 
 
 ### 19.3 Dispute cases
 
-The worked examples of `../rules/disputes-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **53 dispute streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1441`). The other five are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1442`). The examples with a merchant refund, in `../rules/disputes-refunds-examples.md`, are no cases: the rules of a refund are not part of version 11 as it stands here.
+The worked examples of `../rules/disputes-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **56 dispute streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1441`). The other five are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1442`). The examples with a merchant refund, in `../rules/disputes-refunds-examples.md`, are no cases: the rules of a refund are not part of version 11 as it stands here.
 
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1443`).
 - **The stated values.** Each program is held by itself to the values of the example, and the check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1444`, `NC-GYM-CARD-PROOF-1445`).
@@ -2636,7 +2636,7 @@ In each image below the named fields are other ones than the example has, and ev
 | E15, 12 Jan | its ingress | slot 27 `opened_on` 10 | DV7 |
 | E15, 12 Jan | — | slot 27 `opened_on` 10 | none |
 | E15, 12 Jan | its ingress | slot 27 `disputed` 99,999 | none |
-| E41, 7 Jan | — | slot 25 `state` 1, `disputed` 60,000, `opened_on` 5, `resolve_on` 91, `marks` 1 | DV3 |
+| E42, 7 Jan | — | slot 25 `state` 1, `disputed` 60,000, `opened_on` 5, `resolve_on` 91, `marks` 1 | DV3 |
 | E22, 3 Feb | — | slot 6 `flags` 0 | DV6 |
 | E22, 3 Feb | — | slot 6 `minimum_due` 2,501 | V19 |
 | E22, 3 Feb | its ingress | slot 29 `legs` 5 | DV7 |
@@ -2703,12 +2703,20 @@ The mutants of disputes are made in `card.edge`, in `card.issuer`, in settlement
 | A verdict has the first day of its window | E38 |
 | 59 days | E34 |
 | The 60 days run from the closing day | E34 |
-| A payment not credited may be claimed at any time | E51 |
+| A payment not credited may be claimed at any time | E54 |
 | The 90 days are no bound | E34 |
 | A dispute lapses a day early | E31 |
 | Silence denies | E31 |
-| What was credited does not lower what can be disputed | E42 |
-| One dispute for a part, whatever the error | E41 |
+| What was credited does not lower what can be disputed | E43 |
+| One dispute for a part, whatever the error | E42 |
+| A withdrawn claim bars the same error | E44 |
+| A second claim replaces the first | E59 |
+| The running sum keeps the days of the credited amount | E1 |
+| Money that is claimed again is withheld twice | E45 |
+| A claimed payment does not count for the statement | E52 |
+| Interest on interest that came back stays | E21 |
+| A purchase credited in its own cycle still costs | E32 |
+| A verdict is looked at after the days of its step | E37 |
 | Late fees do not come back | E1 |
 | Only the fee for the first statement that shows the amount comes back | E2 |
 | A kept fee is not capped by the smaller minimum | E8 |
@@ -2721,15 +2729,27 @@ The mutants of disputes are made in `card.edge`, in `card.issuer`, in settlement
 | Interest runs from the denial on | E15 |
 | A withdrawn claim has the time of a denied one | E30 |
 | A verdict has the last day of its window | E37 |
-| A notice is received on the last day of its window | E39 |
+| A notice is received on the last day of its window | E40 |
 | 61 days | E34 |
 | Unauthorized use has 60 days as well | E3 |
 | Two cycles are counted from the cycle of the receipt | E1 |
 | 90 days are always allowed | E1 |
 | A dispute lapses on the day after its last | E31 |
 | A finding in part credits the whole | E10 |
-| The claimed amount is taken as it is | E42 |
-| What was denied lowers what can be disputed | E41 |
+| The claimed amount is taken as it is | E43 |
+| What was denied lowers what can be disputed | E42 |
+| One dispute for a purchase and an error | E42 |
+| A verdict before its claim is dropped | E58 |
+| The mark of a dispute stays on later statements | E15 |
+| A credit is a payment | E4 |
+| Grace comes back with the cycle after the credit | E1 |
+| Money that is claimed again is set aside twice | E45 |
+| Interest on a fee that came back stays | E5 |
+| The whole of a finding is credited | E49) |
+| The printed minimum contains a fee that came back | E50) |
+| The day of a credit is the first day of its window | E39) |
+| A cycle that need not have begun charged stays charged | E51) |
+| A claim above the places goes to the last place | E58) |
 | Which disputes are open is kept beside the table | the aimed kills of §19.6. The same stream without a stop is run on it as well and is expected to pass |
 | The mark on a statement is not said in its text | E31, by the line of S1 (`NC-GYM-CARD-PROOF-1433`). The invariant checker misses it |
 
