@@ -1,6 +1,7 @@
 // lane: oracle-settle
 //! Settlement: everything an accepted TICK does to the table (`rules-design.md` §6, facets SETTLE and
-//! STMT; `approval-life-design.md` §5, facet LIFE). Written from that text alone.
+//! STMT; `approval-life-design.md` §5, facet LIFE;
+//! `mid-year-rule-design.md` §6, facet LIMIT). Written from that text alone.
 //!
 //! What is stored in a field wraps at the field's width (`wrapping_*`). Slot ids, days, request
 //! numbers and comparisons are exact: they are computed in 64 bits, which accepted parameters cannot
@@ -42,6 +43,7 @@ mod auth {
     pub const DECISION_LOG: usize = 16; // u64
     pub const CREDIT_LIMIT: usize = 24; // u32
     pub const HOLDS_WINDOW: usize = 28; // u32
+    pub const CYCLE_REQUESTS: usize = 42; // u16, version 5
 }
 mod ledger {
     pub const POSTED_BALANCE: usize = 0; // i64
@@ -387,10 +389,12 @@ fn charge_late_fee(t: &mut Table, plan: &Plan, a: u64, current: u64, amounts: La
     t.add_i64(ledger, ledger::POSTED_BALANCE, i64::from(late_fee));
 }
 
-/// Cuts the account's next statement and starts its next cycle (`rules-design.md` §6.4).
+/// Cuts the account's next statement and starts its next cycle (`rules-design.md` §6.4). At version 5
+/// the count of its requests starts again (`mid-year-rule-design.md` §6).
 // @spec NC-GYM-CARD-RULES-STMT-009, NC-GYM-CARD-RULES-STMT-011, NC-GYM-CARD-RULES-STMT-012, NC-GYM-CARD-RULES-STMT-013, NC-GYM-CARD-RULES-STMT-014, NC-GYM-CARD-RULES-STMT-015, NC-GYM-CARD-RULES-STMT-016, NC-GYM-CARD-RULES-STMT-017, NC-GYM-CARD-RULES-STMT-018, NC-GYM-CARD-RULES-STMT-019, NC-GYM-CARD-RULES-STMT-020, NC-GYM-CARD-RULES-STMT-021, NC-GYM-CARD-RULES-STMT-022, NC-GYM-CARD-RULES-STMT-023, NC-GYM-CARD-RULES-STMT-024, NC-GYM-CARD-RULES-STMT-025, NC-GYM-CARD-RULES-STMT-026, NC-GYM-CARD-RULES-STMT-027, NC-GYM-CARD-RULES-STMT-028, NC-GYM-CARD-RULES-STMT-035
 // @spec NC-GYM-CARD-RULES-STMT-036, NC-GYM-CARD-RULES-STMT-037, NC-GYM-CARD-RULES-STMT-040, NC-GYM-CARD-RULES-STMT-041, NC-GYM-CARD-RULES-STMT-042, NC-GYM-CARD-RULES-STMT-043, NC-GYM-CARD-RULES-STMT-044, NC-GYM-CARD-RULES-WIRE-139
 // @spec NC-GYM-CARD-RULES-STMT-057, NC-GYM-CARD-RULES-STMT-058, NC-GYM-CARD-RULES-STMT-061
+// @spec NC-GYM-CARD-RULES-LIMIT-039, NC-GYM-CARD-RULES-LIMIT-040, NC-GYM-CARD-RULES-LIMIT-041
 fn close_cycle(t: &mut Table, plan: &Plan, a: u64, cycle_day: u64, closing_day: u64, cut_day: u64) {
     let ledger = plan.ledger(a);
     let c = t.u16(ledger, ledger::CYCLES_CLOSED);
@@ -444,6 +448,9 @@ fn close_cycle(t: &mut Table, plan: &Plan, a: u64, cycle_day: u64, closing_day: 
         t.set_u8(slot, statement::FLAGS, if past_due { PAST_DUE } else { 0 });
         t.set_i64(ledger, ledger::CYCLE_PAYMENTS, 0);
         t.set_u8(ledger, ledger::PAST_DUE, 0);
+    }
+    if plan.request_limits {
+        t.set_u16(plan.auth(a), auth::CYCLE_REQUESTS, 0);
     }
 }
 
@@ -526,6 +533,8 @@ struct Plan {
     version_2: bool,
     /// The two amounts where the run follows version 3, the late fee; `None` below it.
     late_fees: Option<LateFees>,
+    /// Version 5: a cycle close starts the count of an account's requests again.
+    request_limits: bool,
     /// The term of a hold in seconds, `HOLD_DAYS` days, where the run follows version 4; `None` below
     /// it, where no hold ends but by its clearing.
     hold_term_s: Option<i64>,
@@ -550,6 +559,7 @@ impl Plan {
             approvals: u64::from(params.approvals),
             cycles: civil(last_day).month - civil(first_day).month + 1,
             version_2: params.rules_version >= 2,
+            request_limits: params.rules_version >= 5,
             late_fees: (params.rules_version >= 3).then_some(LateFees {
                 first: params.late_fee_first,
                 repeat: params.late_fee_repeat,
