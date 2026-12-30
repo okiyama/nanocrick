@@ -1,0 +1,49 @@
+== without the correction
+
+running 24 tests
+test args::an_attack_on_no_suite_or_with_flags_that_contradict_each_other_is_a_usage_error ... ok
+test args::a_value_another_leaf_reads_is_a_usage_error_when_it_is_malformed ... ok
+test args::a_flag_that_takes_one_value_is_refused_when_it_is_given_twice ... ok
+test args::a_command_line_outside_the_grammar_is_a_usage_error ... ok
+test args::a_seed_of_a_stream_is_16_lowercase_hexadecimal_digits_and_nothing_else ... ok
+test args::fresh_together_with_explicit_kill_plans_is_refused ... ok
+test args::every_command_and_flag_is_read_into_its_field ... ok
+test args::flags_whose_values_other_leaves_read_are_read_into_their_fields ... ok
+test args::a_summary_of_one_account_is_refused_by_the_name_of_the_option_before_a_file_is_read ... ok
+test args::fresh_together_with_a_seeded_kill_run_is_refused_in_either_order ... ok
+test args::a_refused_mutation_request_leaves_no_directory_and_no_lock_file ... ok
+test args::the_flags_of_attack_and_life_are_read_into_their_fields ... ok
+test args::the_default_directory_name_hashes_the_parameter_version_and_mutation_lines ... ok
+test args::an_attack_on_one_case_is_not_recorded ... ok
+test args::the_usage_text_names_every_command_and_neither_life_nor_pause_at ... ok
+test args::refused_world_parameters_leave_no_directory_and_no_lock_file ... ok
+test args::a_mutation_of_a_directory_into_itself_is_refused_before_a_lock_is_taken ... ok
+test args::a_mutation_refused_by_the_world_itself_leaves_at_most_an_empty_command_lock ... ok
+test args::a_request_refused_by_the_world_itself_leaves_at_most_an_empty_command_lock ... ok
+test args::a_usage_error_of_the_binary_exits_64_and_creates_or_changes_no_file ... ok
+test args::generate_and_run_without_dir_name_one_directory_under_the_current_one ... ok
+test args::generate_and_run_of_a_mutated_fixture_without_dir_name_one_directory ... ok
+test args::refused_options_leave_no_directory_no_stream_and_no_lock_file ... FAILED
+test args::a_partition_of_four_operators_below_version_5_is_refused_before_anything_is_made_or_removed ... FAILED
+
+failures:
+
+---- args::refused_options_leave_no_directory_no_stream_and_no_lock_file stdout ----
+
+thread 'args::refused_options_leave_no_directory_no_stream_and_no_lock_file' (2803127) panicked at gym/card-year/tests/proof-core/args.rs:473:9:
+`run --partition 2,2 --dir d` left ["d", "d/command.lock", "d/ingress.bin", "d/ingress.manifest"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- args::a_partition_of_four_operators_below_version_5_is_refused_before_anything_is_made_or_removed stdout ----
+
+thread 'args::a_partition_of_four_operators_below_version_5_is_refused_before_anything_is_made_or_removed' (2803068) panicked at gym/card-year/tests/proof-core/args.rs:534:9:
+`run  --partition 4 --dir d` changed the directory
+
+
+failures:
+    args::a_partition_of_four_operators_below_version_5_is_refused_before_anything_is_made_or_removed
+    args::refused_options_leave_no_directory_no_stream_and_no_lock_file
+
+test result: FAILED. 22 passed; 2 failed; 0 ignored; 0 measured; 211 filtered out; finished in 13.01s
+
+== with it

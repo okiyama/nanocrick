@@ -24,13 +24,29 @@ Branch `cc/v5-pipe`, worktree `/home/julian/Projects/nanocrick-v5-pipe`, base `c
 
 ## Runs
 
-@RUNS@
+All under the machine lock, after a build with `--no-run`, no suspend in any of them. "Passed" counts single test functions.
+
+| Run | At | Result |
+|---|---|---|
+| `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast`, 30 December 01:45 to 01:59 | `45d1614a`, the head | 41 targets, 2,997 passed, 0 failed, 17 ignored |
+| `cargo test --release -p nc-gym-card --test settle` | the head | 208 passed, 0 failed |
+| the whole leg, 00:25 to 00:46 | `b2176eea` | 2,994 passed, **2 failed**, 17 ignored |
+| the whole leg, 29 December 22:48 to 23:02 | `d02f46f6` | 40 targets, 2,919 passed, 0 failed, 17 ignored |
+
+The two failures at `b2176eea` were an error of this branch: `card-year run --partition 2,2` on a stream below version 5 generated the stream before it refused. `45d1614a` corrects it. A new test covers it for versions 1 to 4, for `--fresh` over existing results and for `--kill-at` plans. It fails on the tree without the correction (`red-5-partition-of-four.log`).
+
+The logs are in `target/logs/` of the worktree: `leg-head-2.log`, `settle-release-2.log`, `leg-head.log`, `leg-wire-2.log`. The red runs from before the code are `red-1` to `red-4` beside this page. I did not run the base myself; the 2,911 of the brief are the coordinator's.
 
 ## Plants
 
 An error was planted in the code, one at a time, and the named test programs were run. `plants.py` and `plants-2.py` hold the exact edits, `plants.tsv` and `plants-2.tsv` the results.
 
-@PLANTS@
+89 plants were made (S01 and Q01 are one edit, run against different programs). 88 were built and run, and each of the 88 turned at least one test red. The remaining one, W03 (two AUTH fields change places), does not compile, because the layout is checked at compile time.
+
+- **The 38 misreadings of `limit_check.py`** are M01 to M38, without M36 (a `LIMIT_SET` behind END_OF_STREAM). M36 cannot be planted in this code: the engine stops reading there.
+- **By test program, 14 of the 156 runs stayed green.** In each case another program caught the plant. Ten are runs of `request-limit`, whose streams hold no such record or slot (O01, O02, O04, O05, O11, O12, O17, O19, O26, O27); there `tests/ops.rs` catches it. O09 is caught in `tests/settle.rs`. O22, O23 and O24 are caught in one of the two places that test partitions.
+- **O22 (four operators from version 4 on)** is caught by one unit test only and not through `start`.
+- **When they ran.** The plants were made on the code as it stood before `45d1614a`, which changes the command line only. The runner first cut its list of red tests at eight names, so `plants.tsv` gives full counts but not every name.
 
 ## Requirement lines
 

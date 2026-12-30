@@ -38,3 +38,10 @@ The zero-context inspection (`out/v5/text-inspect/INSPECT.md`) is asked for a vi
 - Code lanes follow `out/v5/text/FOR-BUILDERS.md` part B. Started: oracle (`cc/v5-oracle`) and wire plus pipeline (`cc/v5-pipe`). The world lane starts from the wire commit named in `out/v5/pipe/WIRE-DONE.md` once the oracle lane has landed too.
 - Open: nobody has timed `attack change` and the 25 new matrix cells against the five-minute fast tier.
 - Note for the owner of the engine's documents: `docs/high-level-design.md` line 20 and `docs/intent/core/core-design.md` line 14 say a chain runs in one to three stages; version 5 of the card year runs four. The core already tests four. Not changed on a card-year branch.
+
+## State on 30 December, early
+
+- Oracle lane handed back (`cc/v5-oracle` `c73a4fde`), inspection running. Pipeline lane handed back (`cc/v5-pipe` `45d1614a`; its wire commit is `d02f46f6`), inspection running. World lane started on `cc/v5-world` from `5d980e3e`, my merge of `c73a4fde` and `d02f46f6`; neither parent was inspected when it started.
+- For the join, from the pipeline author: `PROOF-530` and `PROOF-711` rely on `Options::validate`, which under `RUN-134` now accepts partitions of four; the early refusal stayed in `card-year run`, and the text should say so. `LIMIT-001` is `[x]` on the run constants alone. `RUN-210`, `225`, `226` stay `[ ]` until a version 5 manifest exists. The harness still plans partitions of three only.
+- From the oracle author, for a decision after its inspection: `PROOF-206`, `597`, `1065`, `1205`, `1206` may hold at the oracle now; left `[ ]`.
+- `cargo fmt --check` and `cargo clippy` are not legs of the gate in `AGENTS.md`; two lanes reported that the base fails them. My briefs wrongly asked for them. Nothing reformatted.
