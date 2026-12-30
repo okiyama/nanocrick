@@ -17,11 +17,11 @@ import limit_world as w
 from limit_world import DAY, Draw as D, day
 from parts_a import CHECKPOINT, CLEARED, DECIDE, END, EXPIRED, LIMIT, OPEN, OPENACC, PART, PAY, RECORD, REVERSE, REVERSED, TICK, Model, seal, u
 
-PARTS = dict(split=100, parts_max=4, open=200, reversal=20)
+PARTS = dict(part_split=100, parts_max=4, open=200, reversal=20)
 SPLIT_FROM = 33                                             # cents: every part and the rest get one at least
-limits7 = {**w.limits, 'R': 7, 'split': 0, 'reversal': 0, 'parts_max': 4, 'open': 0}
+limits7 = {**w.limits, 'R': 7, 'part_split': 0, 'reversal': 0, 'parts_max': 4, 'open': 0}
 parts = {**w.expiry, **w.LIMITS, **PARTS, **dict(
-    R=7, uncleared=100, limit_permille=500, limit_range=(20, 50), split=400, parts_max=6, open=250, reversal=150)}
+    R=7, uncleared=100, limit_permille=500, limit_range=(20, 50), part_split=400, parts_max=6, open=250, reversal=150)}
 year = {**w.SLICE, **w.PAYMENTS, **dict(R=2, end=day('2028-12-31'), N=2048, classes=((60, 300), (30, 900), (10, 2_000)))}
 
 
@@ -34,7 +34,7 @@ def messages(p, a, k, j, x, t0, T):
         back = 1 + r.below(x - 1)
         return 'reversed', [(t0 + r.below(T - t0), 7, back, 0, 0), (T, 4, x - back, 0, 0)]
     r = D(p['seed'], 14, a, k, j)
-    if not r.chance(p['split']) or x < SPLIT_FROM:
+    if not r.chance(p['part_split']) or x < SPLIT_FROM:
         return 'whole', [(T, 4, x, 0, 0)]
     n, left_open, way = 2 + r.below(p['parts_max'] - 1), r.chance(p['open']), r.below(3)
     way = 3 if left_open else way                           # 0 all of it, 1 a final part for less, 2 a reversal of the rest, 3 open
@@ -164,7 +164,7 @@ def generate(p):
         else:
             t = dy * DAY + r.weighted(p['hours']) * 3_600_000
             t += r.below(3_600_000)
-        for i, v in enumerate([x // 2, x - x // 2] if r.chance(p['split_pay']) and x >= 2 else [x]):
+        for i, v in enumerate([x // 2, x - x // 2] if r.chance(p['split']) and x >= 2 else [x]):
             if t < end:
                 heapq.heappush(heap, (t, 5, a, closing, i, v))
     for k, t in enumerate(range(p['start'] * DAY, end + 1, p['P'] * 1000), 1):
@@ -334,8 +334,6 @@ def attacks(p, tries=12):
 
 
 if __name__ == '__main__':
-    for q in (parts, limits7):                              # the two settings called `split` in one namespace
-        q['split_pay'] = w.PAYMENTS['split'] if 'split_pay' not in q else q['split_pay']
     if sys.argv[1:] == ['year']:
         print('year: busiest account', max(len(w.attempts(year, a)) for a in range(year['accounts'])))
         sys.exit()
