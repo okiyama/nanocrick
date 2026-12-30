@@ -229,19 +229,38 @@ def right(d, recs):
     return m.table(), b''.join(m.egress), b''.join(m.dlq), tables
 
 
+def ask(acc, cls, n, mode, t):
+    """Both legs of a request of one dollar for the n-th number of the account: by its number of that class, or by the number given."""
+    import numbers_examples as ex
+    v = cls if cls > 9 else ex.DRAWN[acc, cls]
+    app = 7 + 20 * (acc - 1) + n
+    legs = [f(acc, app, 100, t, merchant=77, mcc=5411, issuer=acc) for f in (A.DECIDE, A.RECORD)]
+    return [A.asked(A.shown(seal(r[:32] + v.to_bytes(8, 'little') + r[40:]), mode, value='good' if mode < 3 else None), 7, 20) for r in legs]
+
+
 def aimed():
     """N15 in little: a number used before it exists, in the pull and in the interval of its creation; and one interval more."""
     import numbers_examples as ex
     t, D = A.ts('2027-12-31T23:00'), ex.DRAWN
-
-    def ask(acc, cls, n, mode, t):
-        legs = [A.DECIDE(acc, 7 + 20 * (acc - 1) + n, 100, t, merchant=77, mcc=5411, issuer=acc), A.RECORD(acc, 7 + 20 * (acc - 1) + n, 100, t, merchant=77, mcc=5411, issuer=acc)]
-        return [A.asked(A.shown(seal(r[:32] + D[acc, cls].to_bytes(8, 'little') + r[40:]), mode, value='good' if mode < 3 else None), 7, 20) for r in legs]
     recs = [A.OPENED(1, 100_000, 15, t, D[1, 0]), *ask(1, 0, 0, 4, t), A.CHECKPOINT(1, t), *ask(1, 1, 1, 2, t), *ask(2, 0, 0, 4, t), A.CREDENTIALED(1, D[1, 1], t, 1, 3),
             A.OPENED(2, 50_000, 15, t, D[2, 0]), A.CHECKPOINT(2, t), *ask(1, 2, 2, 6, t), A.CREDENTIALED(1, D[1, 2], t, 3, 3), A.CREDENTIALED(1, 9100001121212128, t, 1, 3),
             *ask(1, 1, 3, 2, t), *ask(2, 0, 1, 4, t), A.CHECKPOINT(3, t), *ask(1, 2, 2, 6, t), *ask(1, 0, 4, 4, t), A.TICK(t + 3600 * 10**9), A.CHECKPOINT(4, t + 3600 * 10**9), A.END()]
     other = ask(1, 0, 5, 4, t)
     recs[-1:-1] = [seal(r[:16] + b'\1' + r[17:]) for r in other] + [A.CHECKPOINT(5, t + 3600 * 10**9)]
+    return dict(ex.BASE), recs
+
+
+def forms():
+    """What settles a place and what does not: an opening without a number, a CREDENTIAL with a number of class 0, an end before its
+    issue; and a request beyond the last number, and one without a CRC."""
+    import numbers_examples as ex
+    t, D = A.ts('2027-12-31T23:00'), ex.DRAWN
+    make_number = A.make_number
+    recs = [A.OPENED(1, 100_000, 15, t, 0), A.CREDENTIALED(2, D[2, 0], t, 1, 3), A.CHECKPOINT(1, t), A.OPENED(1, 100_000, 15, t, D[1, 0]), A.OPENED(2, 50_000, 15, t, make_number(0, 2, 77)),
+            *ask(1, 0, 0, 4, t), *ask(2, 0, 0, 4, t), *ask(2, make_number(0, 2, 77), 1, 4, t), A.CREDENTIALED(1, D[1, 1], t), A.CREDENTIALED(1, D[1, 1], t, 1, 3), *ask(1, 1, 1, 2, t),
+            *(seal(r[:68] + (20).to_bytes(4, 'little') + r[72:]) for r in ask(1, 0, 5, 4, t)), *(r[:40] + bytes(5) + r[45:] for r in ask(1, 0, 6, 4, t)),
+            A.CREDENTIALED(1, D[1, 2], t, 3, 3), *ask(1, 2, 2, 6, t), A.CREDENTIALED(1, D[1, 2], t), *ask(1, 2, 3, 6, t), A.CHECKPOINT(2, t), *ask(1, 2, 4, 6, t),
+            A.TICK(t + 3600 * 10**9), A.CHECKPOINT(3, t + 3600 * 10**9), A.END()]
     return dict(ex.BASE), recs
 
 

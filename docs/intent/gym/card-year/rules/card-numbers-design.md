@@ -51,7 +51,7 @@ The card year's source commits the length 0 at every version below 21.
 - Before `restore_sidecar` the engine seeks and pulls one record, to compare it with the image. The resolver gives that record as it comes and touches neither list nor file until `restore_sidecar`.
 - A source is never told whether a commit succeeded. The resolver writes ahead of the commit, and a kill between the two leaves a tail.
 
-**Not allotted, and needed:** one name of a refusal at the start, `CARD-E-NUMBERS`, for a `numbers.bin` that is too short or damaged. It is a placeholder until the names of errors are given out (`../engine/engine-design.md` §13.5). Nothing else is needed beyond what the version was given.
+**One name is new:** `CARD-E-NUMBERS`, the refusal of a start with a `numbers.bin` that is too short or damaged (`../engine/engine-design.md` §13.5).
 
 ## 3. The Number
 

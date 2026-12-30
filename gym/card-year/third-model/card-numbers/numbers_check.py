@@ -375,7 +375,7 @@ def outcome(make, d, recs):
 
 
 def misreadings(n, first=0, last=None):
-    cases = [(d, recs[:250]) for d, recs in map(streams.make, range(n))]
+    cases = [kills.aimed(), kills.forms(), *((d, recs[:250]) for d, recs in map(streams.make, range(n - 2)))]
     right = [outcome(new_b, d, recs) for d, recs in cases]
     missed, silent, files = 0, [], []
     for what, *pairs in W[first:last]:
@@ -419,8 +419,9 @@ def mutants():
 
 
 # -- files and images that a checker is given (proof-design.md section 19) --------------------------------------------------
-def planted():
-    """N16 to its end, with one thing another; the checksum of a changed entry is made anew, as a wrong program would make it."""
+def planted_rows():
+    """N16 to its end, with one thing another; the checksum of a changed entry is made anew, as a wrong program would make it:
+    (the change, what the checker has beside file, table and egress, what it reports)."""
     d, evs = ex.events(ex.named('N16'))
     recs, i = [], 0
     for *_, kind, b in evs:
@@ -432,7 +433,7 @@ def planted():
         h.feed(i, r, m.dlq[-1] if len(m.dlq) > n else None, ended)
         if r[22] == 0xFF and i < len(recs) - 1:
             earlier = m.disk
-    good, bad, D = m.disk, 0, ex.DRAWN
+    good, D = m.disk, ex.DRAWN
 
     def changed(k, **f):
         v, slot, cls, binds, _, index, *_ = inv.entries(good)[k]
@@ -454,26 +455,32 @@ def planted():
         ('the entry of account 1 names another record', changed(4, index=inv.entries(good)[4][5] - 1), None, 'its ingress', 'VN3'),
         ('the virtual card has other digits', changed(3, v=numbers_a.make_number(3, 1, 12_121_212)), None, 'the image before', 'VN4 VN6'),
     ]
+    assert not inv.check(m, good, len(recs) - 1, h, m.egress, earlier)
     for what, disk, field, known, want in rows:
         keep = bytes(m.auth(0).b)
         if field:
             setattr(m.auth(0), *field)
         got = sorted({x.split()[0] for x in inv.check(m, disk, len(recs) - 1, h if known == 'its ingress' else None, m.egress, earlier if known == 'the image before' else None)})
         m.auth(0).b[:] = keep
-        clean = inv.check(m, good, len(recs) - 1, h, m.egress, earlier)
-        ok = not clean and ' '.join(got) == (want or '')
-        bad += not ok
-        print('' if ok else 'WRONG', '|', what, '|', known or '—', '|', ' '.join(got) or 'nothing', '|', clean or '')
+        yield what, known or '—', ' '.join(got) or 'nothing', want or 'nothing'
+
+
+def planted():
+    bad = 0
+    for what, known, got, want in planted_rows():
+        bad += got != want
+        print('' if got == want else 'WRONG', '|', what, '|', known, '|', got)
     return not bad
 
 
 # -- vectors -------------------------------------------------------------------------------------------------------------
 def pool():
-    """The streams of the vectors: every played example up to its first kill, the aimed stream of numbers_kills.py, then seeded ones."""
+    """The streams of the vectors: every played example up to its first kill, the two streams of numbers_kills.py, then seeded ones."""
     for sec in ex.sections():
         if sec.split('.')[0] not in ex.SPECIAL:
             yield sec.split('.')[0], *ex.stream(sec)
     yield 'aimed', *kills.aimed()
+    yield 'forms', *kills.forms()
     for seed in range(10**6):
         d, recs = streams.make(seed)
         if d['R'] == 21:
