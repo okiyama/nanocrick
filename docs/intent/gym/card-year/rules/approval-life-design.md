@@ -127,7 +127,7 @@ For a stream in which every clearing stands after both legs of the approved requ
 | Stand-in | Only an open approval has a hold and a term. An approval that waits for anything stays `PENDING` and does not expire. Bytes 32 to 39 and the response codes are untouched |
 | The rest of the account | A late clearing is a purchase of the step that posts it. LEDGER, AUTH and STATEMENT gain no byte |
 | Disputes | `AFTER_END` and `OVER_CLEARED` mark what a cardholder may contest. Version 4 leaves byte 51 to the area that `rules-design.md` §12 holds it for |
-| A rule added to a running year | Bytes 40 to 47 stay free |
+| A rule added to a running year | Version 4 leaves bytes 40 to 47 free. Version 5 uses 40 to 45 of an AUTH slot (`mid-year-rule-design.md` §3) |
 
 ## 8. House Rules and Sources
 

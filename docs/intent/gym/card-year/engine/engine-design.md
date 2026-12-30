@@ -777,7 +777,7 @@ A savepoint written by the chain of version 4 is resumed by the chain of version
 
 | Step | Refused | Rule | Switched off by `unchecked_change` |
 |---|---|---|---|
-| 4 | `apply_version` is given and is neither the manifest's version nor 4 under a manifest of version 5 (`NC-GYM-CARD-ENGINE-RUN-216`) | `SWITCH-037` | no |
+| 4 | `apply_version` is given and is neither the manifest's version nor 4 under a manifest of version 5 (`NC-GYM-CARD-ENGINE-RUN-216`). `applied_constants` refuses it as well (`NC-GYM-CARD-ENGINE-RUN-227`) | `SWITCH-037` | no |
 | 4 | version 4 under a manifest of version 5, without `stop_at_epoch` (`NC-GYM-CARD-ENGINE-RUN-217`) | `SWITCH-009` | yes |
 | 6 | the same, with a `stop_at_epoch` that is not the `sequence_id` of a CHECKPOINT the run accepts (`NC-GYM-CARD-ENGINE-RUN-218`) | `SWITCH-010` | no |
 | 6 | the same, with a record of `status_flag` `0x01` and `category_code` 6 before that CHECKPOINT (`NC-GYM-CARD-ENGINE-RUN-219`) | `SWITCH-011` | yes |

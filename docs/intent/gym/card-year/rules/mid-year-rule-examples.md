@@ -1,6 +1,8 @@
 # rules — Worked Examples of the Request Limit and of a Year That Changes Its Rules
 
-Specs: `mid-year-rule-specs.md`. Design: `mid-year-rule-design.md`. K1 to K31 are runs of version 5 around a request limit. Y1 to Y17 are about a year in which version 5 follows version 4. Every value follows from the requirement lines; no example adds a rule.
+Specs: `mid-year-rule-specs.md`. Design: `mid-year-rule-design.md`. K1 to K33 are runs of version 5 around a request limit. Y1 to Y17 are about a year in which version 5 follows version 4. Every value follows from the requirement lines; no example adds a rule.
+
+What is stated is in the tables and in the lines "At the end". The sentences beside them explain. Where one of them seems to say something else than a table, the table holds.
 
 **The run of every example**, unless its line "Run" says otherwise:
 
@@ -643,6 +645,58 @@ Run: `R = 5`.
 At the end: 3 egress records, 0 dead letters.
 
 Request 2 is refused although one request is left, and it uses none up: request 4 is still approved.
+
+## K32: a limit from the day before the range
+
+Run: `R = 5`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 31 Dec 23:30 | `LIMIT_SET` 2 | accepted |
+| 5 Jan 10:05 | request 0 of 1,000 | code 1 |
+| 5 Jan 10:06 | request 1 of 1,000 | code 1 |
+| 5 Jan 10:07 | request 2 of 1,000 | code 5 |
+
+| At | Slot | `request_limit` | `cycle_requests` | `limit_next` | `window_next` | `decision_log` | `holds_window` | `open_to_buy` | Responses |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 Jan 00:00 | 1 | 2 | 0 | 0 | 0 | 0x0 | 0 | 1,000,000 | — |
+| 5 Jan 10:07 | 1 | 2 | 2 | 3 | 3 | 0x511 | 2,000 | 1,000,000 | — |
+| 5 Jan 11:00 | 1 | 2 | 2 | 3 | 3 | 0x0 | 0 | 998,000 | 1, 1, 5 |
+
+At the end: 2 egress records, 0 dead letters.
+
+A data record may be stamped from 31 December 00:00 on, a day before the first settlement step. That holds for a `LIMIT_SET` as for an `ACCOUNT_OPEN`.
+
+## K33: request numbers above 255
+
+Run: `R = 5`, `N = 512`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 12 Jan 09:00 | `LIMIT_SET` 3 | accepted |
+| 12 Jan 10:05 | request 255 of 1,000 | no code |
+| 12 Jan 11:05 | request 256 of 1,000 | code 1 |
+| 12 Jan 11:06 | leg 255 of 1,000 | no code |
+| 12 Jan 11:07 | request 257 of 1,000 | code 1 |
+| 12 Jan 11:08 | request 258 of 1,000 | code 5 |
+
+| At | Slot | `request_limit` | `cycle_requests` | `limit_next` | `window_next` | `decision_log` | `holds_window` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|
+| 12 Jan 10:05 | 1 | 3 | 1 | 256 | 256 | 0x0 | 0 | 1,000,000 |
+| 12 Jan 11:05 | 1 | 3 | 2 | 257 | 257 | 0x1 | 1,000 | 1,000,000 |
+| 12 Jan 11:06 | 1 | 3 | 2 | 257 | 257 | 0x1 | 1,000 | 1,000,000 |
+| 12 Jan 11:08 | 1 | 3 | 3 | 259 | 259 | 0x511 | 2,000 | 1,000,000 |
+| 12 Jan 12:00 | 1 | 3 | 3 | 259 | 259 | 0x0 | 0 | 998,000 |
+
+| At | Slot | `state` | `response` | `hold` | `settled_s` |
+|---|---|---|---|---|---|
+| 12 Jan 11:00 | 264 | 3 | 15 | 0 | 1,076,400 |
+| 12 Jan 12:00 | 265 | 1 | 1 | 1,000 | 1,080,000 |
+| 12 Jan 12:00 | 267 | 3 | 5 | 0 | 1,080,000 |
+
+At the end: 2 egress records, 0 dead letters.
+
+Request 255 lies beyond the log and is counted without a decision. A program that keeps `limit_next` in 8 bits holds 0 after it, and counts the repeated leg 255 a second time.
 
 # A year that changes its rules
 

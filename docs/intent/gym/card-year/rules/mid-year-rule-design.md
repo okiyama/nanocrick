@@ -235,7 +235,7 @@ N1 to N5 show that the comparison can fail. All five are made over every stream 
 **Who ran version 4.** Two things speak to it, and the bytes compared do not (§9.1).
 
 - Each life leaves a record of the executable it was started from, the version it applied, the epoch and the table it began with, and the first record it read (`SWITCH-018`). A changed run counts as one only when these records say so (`SWITCH-028`, `-041`). A run that began again at record 0 would give the right digest too.
-- A record can be wrong. The first part of N4 therefore has to dead-letter the first `LIMIT_SET` that version 5 accepts, and every life of the comparison has to be started from the same executable with the same arguments, apart from the version and from where it begins and ends (`SWITCH-029`). The executable is known by the SHA-256 of its file; two builds can bear one name.
+- A record can be wrong. The first part of N4 therefore has to dead-letter the first `LIMIT_SET` that version 5 accepts, and every life of the comparison has to be started from the same executable with the same arguments, apart from the version, from where it begins and ends, from its kill, and from the directory and files of its run (`SWITCH-029`). The executable is known by the SHA-256 of its file; two builds can bear one name.
 
 N1, N4 and N5 are changes a program refuses (§10.3), so it has one argument that switches the refusals off and does nothing else (`SWITCH-043`). Every life of a comparison gets it, also those that would not be refused. The witness N4 then differs from a changed run in its barrier alone. The refusals themselves are tested apart from the comparison (example Y15).
 
@@ -294,7 +294,7 @@ A comparison compares bytes and reads records. The first kind of doubt can be me
 |---|---|
 | nobody compared with the oracle, or the throughout run was itself restarted | `SWITCH-044`, `SWITCH-013` |
 | another executable of the same name, without version 4, made the changed runs | `SWITCH-029`, by the hash of the file |
-| N1, N4 or N5 had an argument the changed runs lacked | `SWITCH-029` |
+| N1, N4 or N5 had an argument the changed runs lacked, other than the names of the run's directory and files | `SWITCH-029` |
 | a life that stopped in order is called killed, or a kill fell elsewhere than the record says | `SWITCH-046`, by the restore after it |
 | bytes and records were put together without starting a program | `SWITCH-047`: such runs were not made |
 | a year stream has no history where it is changed | `SWITCH-048` |

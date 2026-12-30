@@ -1190,7 +1190,7 @@ An *expiry stream* is the stream of one of the examples L1 to L32 and X1 of `../
 
 ## 9. The request limit and the change of version (rules version 5)
 
-A *limit stream* is one of the 40 streams of `proof-design.md` §9.6, which are examples of `../rules/mid-year-rule-examples.md`. A line of this file about rules version 4 or higher holds for these streams too. The words *changed run*, *throughout run*, *early* and *offered barrier*, *life* and *comparison* are those of `../rules/mid-year-rule-specs.md`, and `SWITCH-` and `LIMIT-` abbreviate its ids.
+A *limit stream* is one of the 42 streams of `proof-design.md` §9.6, which are examples of `../rules/mid-year-rule-examples.md`. A line of this file about rules version 4 or higher holds for these streams too. The words *changed run*, *throughout run*, *early* and *offered barrier*, *life* and *comparison* are those of `../rules/mid-year-rule-specs.md`, and `SWITCH-` and `LIMIT-` abbreviate its ids.
 
 ### Commands and texts
 
@@ -1204,11 +1204,11 @@ A *limit stream* is one of the 40 streams of `proof-design.md` §9.6, which are 
 - [ ] **NC-GYM-CARD-PROOF-1245** — When `card-year run` is given `--apply-rules V` and `--stop-at-epoch ID`, it shall pass `V` as `apply_version` and `ID` as `stop_at_epoch` of `Options` to `start`, and leave the manifest and the ingress unchanged.
 - [ ] **NC-GYM-CARD-PROOF-1246** — If `card-year run` is given `--apply-rules` with neither `--stop-at-epoch` nor `--unchecked-change`, `--stop-at-epoch` without `--apply-rules`, or one of the two beside `--kill-seed`, `--kill-at`, `--fresh`, `--keep-images` or `--pause-at`, then it shall exit 64 and change no file.
 - [ ] **NC-GYM-CARD-PROOF-1247** — If the engine leaf refuses the version or the stop that `card-year run` or `card-year life` passed to it, then the command shall end with the exit code and the code name of that error and leave every file of the run unchanged.
-- [ ] **NC-GYM-CARD-PROOF-1248** — When `card-year run` is given `--apply-rules` and `--stop-at-epoch` and `stands_at_stop` of the engine leaf answers that the run stands at that barrier, the command shall apply no record, append no line to `epochs.tsv` and exit 0.
+- [ ] **NC-GYM-CARD-PROOF-1248** — When `card-year run` or `card-year life` is given `--apply-rules` and `--stop-at-epoch` and `stands_at_stop` of the engine leaf answers that the run stands at that barrier, the command shall apply no record, append no line to `epochs.tsv` and exit 0.
 - [ ] **NC-GYM-CARD-PROOF-1249** — When a run with `--apply-rules` and `--stop-at-epoch` has reached its barrier or stood there already, `card-year run` shall print as its last line `stopped`, padded to 11 characters, and `at epoch <ID>, rules <V> applied`, and write neither `export.bin` nor `digest.txt`.
 - [ ] **NC-GYM-CARD-PROOF-1250** — When `card-year run` or `card-year life` is given `--unchecked-change`, it shall pass `unchecked_change` as true to the engine leaf and otherwise behave as without the flag.
 - [ ] **NC-GYM-CARD-PROOF-1251** — When a life that applies another rules version than the manifest's has appended its `life` line to `epochs.tsv`, it shall append directly after it, before it applies a record, the line `applied` with the number of the life and the version it applies, and a life that applies the manifest's version none.
-- [ ] **NC-GYM-CARD-PROOF-1252** — If `epochs.tsv` has an `applied` line that does not directly follow the `life` line of its life, or that names the rules version of the manifest or a version other than 4, then each command that reads the file shall treat the line as malformed.
+- [ ] **NC-GYM-CARD-PROOF-1252** — If `epochs.tsv` has an `applied` line that does not directly follow the `life` line of its life, or that names a version other than 4 or stands beside a manifest of another rules version than 5, then each command that reads the file shall treat the line as malformed.
 
 ### Topology
 
@@ -1249,7 +1249,7 @@ A *limit stream* is one of the 40 streams of `proof-design.md` §9.6, which are 
 ### The limit cases
 
 - [ ] **NC-GYM-CARD-PROOF-1280** — When `Model::new` of `nc-gym-card-oracle` is given `R = 5` and values that it accepts for `R = 4`, it shall return a model that applies rules version 5.
-- [ ] **NC-GYM-CARD-PROOF-1281** — When `card-year attack oracle` runs, it shall run each of the examples K1 to K31, Y1, Y5 to Y9, Y12, Y13 and Y16 of `mid-year-rule-examples.md` as one stream with the run parameters of the example, and fail if it ran other than 40 limit streams.
+- [ ] **NC-GYM-CARD-PROOF-1281** — When `card-year attack oracle` runs, it shall run each of the examples K1 to K33, Y1, Y5 to Y9, Y12, Y13 and Y16 of `mid-year-rule-examples.md` as one stream with the run parameters of the example, and fail if it ran other than 42 limit streams.
 - [ ] **NC-GYM-CARD-PROOF-1282** — When `card-year attack oracle` runs a limit stream, it shall require of `card-year run` and the oracle equal sinks and, at every barrier, equal slots.
 - [ ] **NC-GYM-CARD-PROOF-1283** — When `card-year attack oracle` runs a limit stream, it shall require that the invariant checker reports no violation at any barrier of the run.
 - [ ] **NC-GYM-CARD-PROOF-1284** — When `card-year attack oracle` runs a limit stream, it shall require of the pipeline, by itself, every slot value that the example states and that stands in an image at a barrier of the stream, and the example's numbers of egress records and dead letters.
@@ -1279,6 +1279,8 @@ A *limit stream* is one of the 40 streams of `proof-design.md` §9.6, which are 
 - [ ] **NC-GYM-CARD-PROOF-1302** — Where the scale is `long`, `card-year attack change` shall make over `limits` a changed run for every offered barrier.
 - [ ] **NC-GYM-CARD-PROOF-1303** — When a test assembles the pipeline for the manifest of `limits`, it shall require that the pipeline for `apply_version` 4 accepts the partition `1,1,1`, has three operator threads with it and refuses `1,1,1,1`, and that the pipeline without `apply_version` accepts `1,1,1,1`, has four operator threads with it and refuses `1,1,1`, so that a life of the version before is shown to have three operators.
 - [ ] **NC-GYM-CARD-PROOF-1304** — When `card-year life` is given `--life-record FILE`, it shall write to `FILE`, before a planned kill takes effect, the lines that the table in `proof-design.md` §9.7 assigns to the life, with the version taken from the `R` of the constants that the operators and settlement were built with.
+- [ ] **NC-GYM-CARD-PROOF-1316** — Where `--life-record` is given to `card-year life`, it shall pass no expected value to `start`, whatever the kind of the stream and whether or not `--stop-at-epoch` is given.
+- [ ] **NC-GYM-CARD-PROOF-1317** — If a life that `card-year attack change` started, was not killed and ended by itself has an exit code other than 0, in a run N1 to N5 as in every other, then the result of the comparison shall be failed.
 - [ ] **NC-GYM-CARD-PROOF-1305** — When `card-year attack change` has made its runs, it shall judge them by the lines `SWITCH-012` to `SWITCH-036`, `SWITCH-040` to `SWITCH-042` and `SWITCH-044` to `SWITCH-052` that are about a comparison, and report exactly one of the results *passed*, *incomplete* and *failed*.
 - [ ] **NC-GYM-CARD-PROOF-1306** — When `card-year attack change` reports its result, the command shall exit 1 for *failed*, 2 for *incomplete*, with the number of each line that is not met, and 0 for *passed*, unless another suite of the command gives a higher rank in the order of the exit codes in `proof-design.md` §2.
 - [ ] **NC-GYM-CARD-PROOF-1307** — When `card-year attack change` reports its result, the report shall hold what `SWITCH-042`, `SWITCH-049` and `SWITCH-050` ask for, the sentence that the version of a first part is attested by the program and stands in no byte of the table included.
