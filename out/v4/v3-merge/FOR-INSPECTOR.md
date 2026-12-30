@@ -199,4 +199,15 @@ Tests that cite a reopened line keep the citation. They show the line at version
 | 545 | `check/tests.rs`: `inv_029_reports_…`, `invariants_are_named_as_the_specs_name_them` |
 | 1013 | `tests/proof-check.rs`: `check_requires_both_output_files_…` |
 
-@@FIXRUNS@@
+Runs of 30 December at `30a3fac8` on a clean tree, under the machine lock, after a build. The logs are in `logs/fix/`.
+
+| Run | Time | Result |
+|---|---|---|
+| `proof-check` with plant 14, filter `fees` | 13:36 to 13:37 | 19 passed, 1 failed, as it must |
+| `cargo test -p nc-gym-card --lib --test proof-errors --test proof-check --no-fail-fast` | 13:37 to 13:44 | 997 passed, 0 failed, 4 ignored |
+| `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast` | 18:07 to 18:39 | 3,067 passed, 0 failed, 17 ignored |
+| `cargo test --release -p nc-gym-card --test settle` | 18:39 to 18:41 | 203 passed, 0 failed |
+
+The leg is a repeat. The machine was suspended from 14:14:53 to 15:12:46 during the first one (started 13:44), so that one does not count. The kernel log shows no
+suspend inside the runs of the table. The leg has one test name more than the leg at `51fe1d8b`, the new kill run, and no name less. The release build was not run end to end again:
+between the two heads only documents, two comments and a test changed.

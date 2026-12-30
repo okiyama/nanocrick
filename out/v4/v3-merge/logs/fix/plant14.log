@@ -1,0 +1,67 @@
+start 2026-12-30T13:36:23-05:00 head 30a3fac8 dirty 0 suspends 14
+
+running 20 tests
+test late_fees::at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved ... ok
+test late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25 ... ok
+test late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too ... ok
+test late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field ... ok
+test late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement ... ok
+test late_fees::below_version_3_neither_v24_nor_v25_is_evaluated_or_skipped ... ok
+test late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant ... ok
+test late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are ... ok
+test late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle ... ok
+test late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before ... ok
+test late_fees::check_and_compare_name_a_fee_byte_of_a_version_2_run_as_a_reserved_one ... ok
+test late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements ... ok
+test late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant ... ok
+test late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too ... ok
+test late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases ... ok
+test late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone ... ok
+test late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file ... ok
+test late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants ... ok
+test late_fees::a_kill_run_over_fees_checks_every_epoch_and_exits_0 ... FAILED
+test late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures ... ok
+
+failures:
+
+---- late_fees::a_kill_run_over_fees_checks_every_epoch_and_exits_0 stdout ----
+
+thread 'late_fees::a_kill_run_over_fees_checks_every_epoch_and_exits_0' (1641186) panicked at gym/card-year/tests/proof-check/late_fees.rs:435:5:
+assertion `left == right` failed: --kill-at restore:0:9:-@1,2/b333/r4/v0+456,0,0x3748e7a14375dd52  # life 0: drew restore, restore_sidecar, survivor 0
+--kill-at egress:16:76:98@3/b3/r16/v1+256,144,0x31af580956479177  # life 1: drew egress, survivor 15
+--kill-at source:128:2548:-@2,1/b4096/r2/v0+430,412,0xdc896084707ab7f3  # life 2: drew dlq, survivor 127
+--kill-at commit:235:8:-@2,1/b3/r16/v0+381,61,0xd3589d4b66f7082f  # life 3: drew commit, cached, sync_data, survivor 234
+--kill-at egress:267:1486:120@1,1,1/b3/r1024/v0+302,397,0x99e1b2014fb0fd36  # life 4: drew egress, survivor 266
+--kill-at finish@3/b1/r1/v0+400,324,0x1689dbaf91c2de01  # life 5: finish
+identity   46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5
+rules      3
+stream     7301 records, 366 epochs, 366 ticks
+start      resumed from epoch 266 at record 5355
+responses  NONE:0 APPROVED:2025 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:15 CLEARED:2010 DECLINED:0
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 576 cut
+balances   8189420 posted, 242854 held
+payments   6764016 credited, 0 waiting
+minimums   1629058 due, 210 missed
+fees       536832 charged, 5800 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     2025 records  bd7d07f833b7a99949398a7098c30dc3e4c884bd5f12bf681c28effa7ec2beb0
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 366, 446464 bytes  48c2c321f19b94c8d437bcfcaf7bd3e7e6b769609e712275ca4a65a5081a582f
+checked    366 of 366 epochs
+skipped    V18 (evaluated at 365), V23 (evaluated at 365)
+digest     07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041
+not done: V1 to V30, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: the checker follows rules versions 1 to 3 alone
+
+  left: Some(2)
+ right: Some(0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    late_fees::a_kill_run_over_fees_checks_every_epoch_and_exits_0
+
+test result: FAILED. 19 passed; 1 failed; 0 ignored; 0 measured; 43 filtered out; finished in 51.29s
+
+end 2026-12-30T13:37:15-05:00 exit 101 suspends 14
