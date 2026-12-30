@@ -62,7 +62,7 @@ A run of version 4 differs from one of version 3 in settlement alone. The operat
 
 A run of version 5 differs from one of version 4 in all four places: one operator more, one record kind more at `card.edge`, one test more at `card.issuer`, and one field more that settlement writes (`NC-GYM-CARD-ENGINE-OPS-056`, `NC-GYM-CARD-ENGINE-OPS-057`, `NC-GYM-CARD-ENGINE-TICK-035`). `card.network` does the same at both, and `card.edge` for every other kind (`NC-GYM-CARD-ENGINE-OPS-071`, `NC-GYM-CARD-ENGINE-OPS-077`). A run whose manifest names version 4 or a lower one has the chain, the images and the sinks it has without version 5 (`NC-GYM-CARD-ENGINE-OPS-001`). Of the engine it needs one thing, that a savepoint restores under another chain, which the engine already does (§6).
 
-A run of version 6 has the chain of version 5 (`NC-GYM-CARD-ENGINE-OPS-079`). It differs in what `card.network` does with an `AUTH_DECIDE`, in one record kind and one field that `card.edge` lets pass (`NC-GYM-CARD-ENGINE-OPS-096`, `NC-GYM-CARD-ENGINE-OPS-097`), in what `card.issuer` does with the note of the network, and in the confirm rule and the reset of settlement. `card.limit` does the same at both (`NC-GYM-CARD-ENGINE-OPS-095`). It needs nothing of the engine that version 5 does not.
+A run of version 6 has the chain of version 5 (`NC-GYM-CARD-ENGINE-OPS-079`), and so has one of version 17, whose differences are in §11. It differs in what `card.network` does with an `AUTH_DECIDE`, in one record kind and one field that `card.edge` lets pass (`NC-GYM-CARD-ENGINE-OPS-096`, `NC-GYM-CARD-ENGINE-OPS-097`), in what `card.issuer` does with the note of the network, and in the confirm rule and the reset of settlement. `card.limit` does the same at both (`NC-GYM-CARD-ENGINE-OPS-095`). It needs nothing of the engine that version 5 does not.
 
 ## 3. Operators
 
@@ -958,3 +958,49 @@ Some lines state a property of the source text and are tested by a scan of it in
 - `../rules/rules-design.md`; `../rules/mid-year-rule-design.md`; `../decisions/intake-and-settlement.md`; `../world/world-design.md`; `../proof/proof-design.md`
 - `docs/intent/core/abi/abi-design.md` §4 to §9; `docs/intent/core/runtime/runtime-design.md` §2 to §7; `docs/intent/core/state/state-design.md` §4 to §6
 - `docs/intent/zoo/ants/ants-design.md` §2.3, §5: another tick handler with run constants and mixed slot kinds
+
+## 11. Stand-In Completed (Rules Version 17)
+
+A run at `R >= 17` has the chain, the partitions and the masks of version 6. The rules are those of `../rules/stand-in-complete-design.md`; this section says which operator does which part. Everything above that speaks of version 6 holds as well, except where a line below takes its place: the lines of `engine-specs.md` that end at 16.
+
+**Who does what with a `LATE_ANSWER`.** The record passes all four operators, and the three questions it raises are answered by the owners of the bytes:
+
+| Operator | Question | Leaves |
+|---|---|---|
+| `card.edge` | Is the record well formed? (`NC-GYM-CARD-ENGINE-OPS-100`) | `REJECT`, or `PASS` |
+| `card.network` | Does it name the account's issuer? | `op_scratch[1]`: 1 yes, 2 no (`NC-GYM-CARD-ENGINE-OPS-105`). It writes no slot byte: the network has answered already |
+| `card.limit` | Does the account stand at its request limit? | `op_scratch[2]`: 1 no, or no limit; 2 yes (`NC-GYM-CARD-ENGINE-OPS-107`). It counts nothing |
+| `card.issuer` | Is there an entry 6 to answer, is the account open, is the credit there? | the entry 12 and `holds_window`, when both bytes are 1 and its own tests pass (`NC-GYM-CARD-ENGINE-OPS-110`); always `DROP` (`NC-GYM-CARD-ENGINE-OPS-112`) |
+
+At a lower version `card.edge` rejects the kind (`NC-GYM-CARD-ENGINE-OPS-102`), and every other kind has at `R = 17` the verdict of version 6 (`NC-GYM-CARD-ENGINE-OPS-101`). `card.limit` changes no slot byte for a late answer (`NC-GYM-CARD-ENGINE-OPS-108`) and does for every other record what it does at `R = 5` (`NC-GYM-CARD-ENGINE-OPS-109`).
+
+For any other value of the two bytes the issuer does nothing (`NC-GYM-CARD-ENGINE-OPS-111`). So a chain without `card.limit` takes no late yes, as it approves no request.
+
+**`card.network`** holds the block in the three high bits of the byte it already owns. On an `AUTH_DECIDE` leg it reads sum, count and block, compares with the limits of the block's day, and writes the four fields together (`NC-GYM-CARD-ENGINE-OPS-104`). The value it leaves in `op_scratch[1]` has the meanings of §3.2 (`NC-GYM-CARD-ENGINE-OPS-103`). A block opened, counted or marked is in the image also when no TICK stood between the record and the CHECKPOINT (`NC-GYM-CARD-ENGINE-OPS-114`), and the first request after a restart is judged by the day in the image (`NC-GYM-CARD-ENGINE-OPS-116`).
+
+A byte 38 that no stream brings about, such as a count above the limit of its day, ends in a refusal and in no panic (`NC-GYM-CARD-ENGINE-OPS-106`).
+
+**`card.issuer`** compares the amount of an `ADVICE` with the recorded one before it sets the bit (`NC-GYM-CARD-ENGINE-OPS-113`). A CHECKPOINT between the network's approval and the late answer keeps the entry 6, one after a late yes the entry 12 with the credit (`NC-GYM-CARD-ENGINE-OPS-115`).
+
+**The settlement handler** does at a step, in this order, for each account: window close, approvals, cycle, and then the block (`NC-GYM-CARD-ENGINE-TICK-046`). At `R >= 17` it writes these bytes beside those of §4.3 at `R >= 5` (`NC-GYM-CARD-ENGINE-TICK-048`):
+
+| Slot | Bytes | When |
+|---|---|---|
+| AUTH | `32..36`, `38` | a day was closed and a block is open; never `36..38` nor `39` |
+| LEDGER | `28..30` (`block_first`) | the first window close of a block, and its end |
+| WORLD | `32..36` (`standin_breaks`) | a block ended with a difference |
+| APPROVAL | `50` (`flags`), bit 5 | the block of the approval ended |
+
+Without a block, a 6 and a 12 in the table it leaves the table that it leaves at version 6 (`NC-GYM-CARD-ENGINE-TICK-049`). Every account is looked at when a day is closed, also one that no record of the running process has addressed (`NC-GYM-CARD-ENGINE-TICK-047`). The handler reads bytes of `card.network` here, which it does not at version 6. A chain thread writes them, but settlement runs behind a drained pipeline as for `payments_window` (§4.3).
+
+**What the comparison visits.** At the end of a block the handler reads the approvals `block_first − 1` up to and without `window_base` of that account, once each (`NC-GYM-CARD-ENGINE-SETTLE-093`), after the confirm, post and expiry rules of the same step are done for the account (`NC-GYM-CARD-ENGINE-SETTLE-094`). They are at most the account's requests of four days. The range comes from the slots alone, so a restart inside a block changes neither the range nor the result (`NC-GYM-CARD-ENGINE-SETTLE-095`). An approval with `response` 12 is due at the close of its window like one with 1 (`NC-GYM-CARD-ENGINE-SETTLE-096`); one with `response` 6 is due when a report has taken effect (`NC-GYM-CARD-ENGINE-SETTLE-097`).
+
+**Parameters.** The six new values travel as `STANDIN_DAY_SUM` does: lines of the manifest, fields of the run parameters, constants of `card.network` (`NC-GYM-CARD-ENGINE-RUN-235`). `Settlement` needs none of them. `RunConstants::new` refuses a value outside its range, and after all ranges a limit lower than the one before it (`NC-GYM-CARD-ENGINE-RUN-236`). Below version 17 nothing depends on them (`NC-GYM-CARD-ENGINE-RUN-237`), and an image made under other values is refused as for the four of version 6 (`NC-GYM-CARD-ENGINE-RUN-238`).
+
+**`--apply-rules`.** A run under a version 17 manifest applies version 17 and no other, and no other manifest can be run under it (`NC-GYM-CARD-ENGINE-RUN-239`, `NC-GYM-CARD-ENGINE-RUN-240`).
+
+| Decision | Chosen | Rejected | Why |
+|---|---|---|---|
+| **Who judges the request limit for a late answer** | `card.limit`, by a scratch byte | `card.issuer` reads the field | An operator reads only bytes it owns (`NC-CORE-ABI`) |
+| **Who finds the end of a block** | Settlement | `card.network`, at the first request of a new day | An operator sees one slot and no clock; the comparison needs the approvals |
+| **`block_first`** | A field of LEDGER that settlement alone writes | A field of AUTH; a search over all approvals of the account | AUTH has one free byte. A search would grow with the year |

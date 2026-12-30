@@ -2083,8 +2083,8 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | A table alone shows that the limit was in force at the right time | **False**. A run that goes back to version 4 after a limit was set keeps the limit in its table and enforces none (run N5). Judged by version 5, such a table violates none of VL1 to VL4. In a run directory it is judged by the version of the life that committed it, and V13 reports the bytes of the limit |
 | — | A request limit agrees with the rules of a card network or an issuer | Not claimed. It is a house rule (`../rules/mid-year-rule-design.md` §11) |
 | — | The cost of the fourth operator | **Not measured**. P1 to P5 run over `slice` and `year`, which have three. P6 runs with four, over another stream, and is compared with nothing that has three |
-| — | A well-formed run shows that the network's counters survive a stop | **False**. Every CHECKPOINT of a well-formed stream follows the reset at midnight, so every image has counters of 0. The claim rests on S41 and S64. `standin-noon` adds little to it (§3) |
-| — | Both the issuer and the network answer one request | **Excluded by construction, not attacked**. A request has one answer time, and one comparison decides who answers. No clock runs, and no message is under way. A copy of the request with another answer time is a repeat and tests that (`../rules/stand-in-design.md` §10) |
+| — | A well-formed run shows that the network's counters survive a stop | **False** at version 6. Every CHECKPOINT of a well-formed stream follows the reset at midnight, so every image has counters of 0. At version 17 the block of an outage goes on over midnight, and the images hold it (§17). The claim rests on S41 and S64. `standin-noon` adds little to it (§3) |
+| — | Both the issuer and the network answer one request | **Excluded by construction below version 17, not attacked there**; at version 17 it is attacked (§17). A request has one answer time, and one comparison decides who answers. No clock runs, and no message is under way. A copy of the request with another answer time is a repeat and tests that (`../rules/stand-in-design.md` §10) |
 | — | A lost advice is noticed | **False** until a clearing comes. Until then, and without one to the end, the approval looks like one whose advice is on its way. The line `advices` counts both, as items that are open and that somebody would have to look for |
 | — | The invariants notice every wrong answer of the network | **False**, shown by the test of §8. The comparison with the oracle finds each, and the stand-in cases state the values |
 | — | Legs of an approval by the network that disagree, or a record leg that never comes, are counted | **False**. `recon_breaks` covers the issuer's own approvals |
@@ -2356,6 +2356,144 @@ Open:
 
 1. Whether the full product of commit and restore kills (§5.6) fits the long tier for more than one epoch.
 2. Whether 100 kills over `year` fit the long tier beside the rest.
+
+## 17. Stand-In Completed (Rules Version 17)
+
+A *version-17 stream* is one whose manifest gives rules version 17, with the rules of `../rules/stand-in-complete-design.md`. What this document says of a version-6 stream or image holds for it as well, except as this section says and as the lines of `proof-specs.md` that end at 16 say.
+
+### 17.1 Commands
+
+- `--rules-version 17` makes such a stream (`NC-GYM-CARD-PROOF-1378`). The eight settings of `../world/world-design.md` §15.1 are flags that need it (`NC-GYM-CARD-PROOF-1379`).
+- `run` prints `STANDIN_CONFIRMED` on the line `responses` directly after `STANDIN_DECLINED` (`NC-GYM-CARD-PROOF-1380`), as `report decisions` does by name (`NC-GYM-CARD-PROOF-1381`), and one more line after `advices` (`NC-GYM-CARD-PROOF-1382`):
+
+```
+blocks     <count> open, <count> ended with a difference, <count> approvals marked, <count> of them reported since
+```
+
+- The first number after "ended" is `WORLD.standin_breaks`. It is not zero in an ordinary year, and `run` exits 0 with it: a break is no failure of the run (`NC-GYM-CARD-PROOF-1383`).
+- An image or a report of a lower version names none of this (`NC-GYM-CARD-PROOF-1384`).
+- `--apply-rules 17` over any other stream, and another value over a version-17 stream, end with `CARD-E-VERSION` (`NC-GYM-CARD-PROOF-1385`).
+
+### 17.2 Streams
+
+| Name | Stream |
+|---|---|
+| `standin-days` | The world leaf's set `standin-days`. Well formed; four months, silences of up to five days (`NC-GYM-CARD-PROOF-1386`) |
+| `standin-answers` | `standin-days` with a CHECKPOINT directly before and directly after each `LATE_ANSWER`, stamped like the record before it, all CHECKPOINTs numbered anew; kind `edited` (`NC-GYM-CARD-PROOF-1387`) |
+| `hostile-standin-days` | `standin-days` with every mutation kind of version 17 once, under mutation seed 1 (`NC-GYM-CARD-PROOF-1389`) |
+| `hostile-standin-days-<kind>` | `standin-days` with one of the kinds 65 to 74 three times (`NC-GYM-CARD-PROOF-1390`) |
+
+`standin-answers` exists because a well-formed stream never has a barrier between the two answers (`../rules/stand-in-complete-design.md` §14). It must hold barriers with a log entry 6 whose late answer is still to come and then becomes 12, and barriers with an entry 12 (`NC-GYM-CARD-PROOF-1388`).
+
+| Suite | At every scale | From `release` on |
+|---|---|---|
+| `oracle` | `standin-days`, `standin-answers`, `hostile-standin-days`, every barrier (`NC-GYM-CARD-PROOF-1391`); the cases of §17.3 | each `hostile-standin-days-<kind>` |
+| `invariants` | the same three (`NC-GYM-CARD-PROOF-1392`) | each `hostile-standin-days-<kind>` |
+| `kills` | the aimed plans of §17.3 | `standin-answers` and `standin-days`: 3 seeds with 25 kills each (`NC-GYM-CARD-PROOF-1393`) |
+| `matrix` | `standin-days`, 25 cells (`NC-GYM-CARD-PROOF-1395`) | in full |
+| `determinism` | — | `standin-days` (`NC-GYM-CARD-PROOF-1396`) |
+
+**The kills must hit what they are for.** The suite counts the lives that were resumed from an image with an entry 6 whose late answer came afterwards and was taken, with an entry 12, and with a block on day 2 or later. When one of the three counts is 0 it fails (`NC-GYM-CARD-PROOF-1394`).
+
+### 17.3 The cases
+
+The examples S73 to S121 of `../rules/stand-in-complete-examples.md` are *day cases*, run like the stand-in cases of §9.8 (`NC-GYM-CARD-PROOF-1397`). S119, S120 and S121 are about parameters, bytes and a manifest and belong to unit tests (`NC-GYM-CARD-PROOF-1398`). The other **46** are one stream each, S118 at rules version 6 and all others at version 17, and the suite fails when it ran another number (`NC-GYM-CARD-PROOF-1399`). Pipeline and oracle agree on sinks and slots at every barrier, no invariant is violated, and each of the two is held by itself to every value that the example states (`NC-GYM-CARD-PROOF-1400`). Each stated value raised by one must be noticed (`NC-GYM-CARD-PROOF-1401`).
+
+**The older examples at version 17.** The 68 examples of `../rules/stand-in-examples.md` that play a stream at version 6 run at version 17 too, against the values printed there with the changes of the table at the end of `stand-in-complete-examples.md` (`NC-GYM-CARD-PROOF-1402`).
+
+**Versions 6 and 17.** Without a late request, a late answer and a report the two versions give one table and the same sinks, byte for byte. The suite runs the records of `limits` at both (`NC-GYM-CARD-PROOF-1403`), and the check is shown able to fail with the records of S73 (`NC-GYM-CARD-PROOF-1404`).
+
+**Aimed kills**, at every scale, each right after the commit of the CHECKPOINT that the example lists (`NC-GYM-CARD-PROOF-1405`):
+
+| Case | What the next life must do |
+|---|---|
+| S86, between the network's answer and the issuer's | find the entry 6, reserve the credit once, and refuse the next request for it |
+| S87, between a late answer that came first and its request | answer as if the first record had never been |
+| S88, after the late yes | drop the repeat, and refuse one cent more than what is left |
+| S102, at midnight on the third day of a block | judge by the limits of day 3, and find the block's first request when it ends |
+
+The image the second life began with must hold the entry, or the day, that the row names, or the kill has shown nothing (`NC-GYM-CARD-PROOF-1406`).
+
+### 17.4 Invariants
+
+`proof::check` evaluates VS1, VS5 and VS7 to VS11 and the version 17 forms of the older ones (`NC-GYM-CARD-PROOF-1407`), and names what it skipped (`NC-GYM-CARD-PROOF-1408`). It judges the flags of a well-formed stream by `STANDIN-169` (`NC-GYM-CARD-PROOF-1409`). Below version 17 it names none of VS7 to VS11 (`NC-GYM-CARD-PROOF-1410`).
+
+The checker must report exactly this for an image in which one field is another one than the example states (`NC-GYM-CARD-PROOF-1411`). The image is that of S102 at its CHECKPOINT, and that of S103 behind the TICK of 2 January 00:00:
+
+| Image | Field | Right | Planted | Judged with ingress and egress | Reported | The wrong rule behind it |
+|---|---|---|---|---|---|---|
+| S102 | byte 38 of AUTH slot 1 | day 3, 3 | day 1, 3 | no | VS7 | the day is lost |
+| S102 | the same | day 3, 3 | day 3, 2 | no | VS7 | an approval raises the sum and not the number |
+| S102 | the same | day 3, 3 | day 4, 3 | yes | VS9 | a step moves the block by two days |
+| S102 | the same | day 3, 3 | day 3 marked, 3 | yes | VS9 | something else than an answer in time marks |
+| S102 | `standin_sum` | 60,000 | 59,999 | yes | VS9 | an amount is not the request's |
+| S102 | `block_first` of LEDGER slot 3 | 1 | 0 | yes | VS8 and VS10 | the first request is not noted |
+| S102 | the same | 1 | 2 | no | VS10 | the block begins one request late |
+| S102 | `standin_breaks` | 0 | 1 | yes | VS11 | a break is counted before the block ends |
+| S102 | byte 30 of LEDGER slot 3 | 0 | 1 | no | V13 | |
+| S102 | byte 36 of the WORLD slot | 0 | 1 | no | V13 | |
+| S103 | `flags` of APPROVAL slot 27 | 32 | 0 | no | VS10 | a missing report is not marked |
+| S103 | `flags` of APPROVAL slot 29 | 0 | 32 | no | VS10 | an approval by the issuer is marked |
+| S103 | `standin_breaks` | 1 | 2 | yes | VS11 | a break for each side |
+
+Two plantings pass, and the comparison with the oracle alone finds them (`NC-GYM-CARD-PROOF-1412`): in S88 an entry 6 in the place of the 12 of a late yes, and in S103 the mark on APPROVAL slot 7, whose report came in time.
+
+### 17.5 Mutants
+
+`mutants.txt` holds each of these, with the case that must fail (`NC-GYM-CARD-PROOF-1413`):
+
+| Mutant | Caught by |
+|---|---|
+| A late yes counts after a refusal | S78 |
+| A late no takes the network's approval away | S75 |
+| A second late yes reserves twice | S80 |
+| A late yes reserves nothing | S73. The invariant checker misses it |
+| A late yes reserves the amount and leaves the entry 6 | S80 |
+| A late answer of another issuer counts | S83 |
+| A late answer is taken on an account that is not open | S81 |
+| A late answer does not look at the request limit | S112 |
+| A late answer is counted for the request limit | S112 |
+| A late yes for exactly what is left is refused | S80 |
+| `card.issuer` compares with `open_to_buy` alone | S88 |
+| The hold of a late yes waits for the report | S73 |
+| The late answer marks the block | S73 |
+| The limits of day 1 hold on every day | S89 |
+| An answer in time ends the count at once | S91 |
+| An answer in time marks nothing | S92 |
+| A repeat in time marks | S94 |
+| The mark is lost at a refusal by the issuer | S94 |
+| A block ends after three days | S89 |
+| A block does not end after day 4 | S89 |
+| A step over two days moves the block by one | S98 |
+| The first request of a block is taken from each window anew | S89 |
+| The comparison leaves out an approval that the same step changed | S113 |
+| The mark takes the place of `NO_APPROVAL` | S109 |
+| The comparison looks at the number alone | S106 |
+| A break is counted for each approval | S89 |
+| A cleared approval counts as reported | S109 |
+| A late yes is no part of the comparison | S105 |
+| A clearing overwrites the mark | S104 |
+| A report takes the mark back | S104 |
+| The amount of a report is not compared | S110 |
+| `card.limit` writes its scratch byte for an `AUTH_DECIDE` leg alone | S73 |
+| `card.network` forgets the day of a block in each process | the aimed kill over S102. S102 without a stop passes on it (`NC-GYM-CARD-PROOF-1414`) |
+| `card.issuer` remembers a late yes in its own memory | the aimed kill over S88. S88 without a stop passes on it (`NC-GYM-CARD-PROOF-1414`) |
+
+### 17.6 Claims
+
+Attacked: two parties answer one request inside one window, in either order and with a kill between them, and the network's answer stands; the limits of the network hold over a block of four days and a stop; a difference between the two books is counted at the end of a block, once.
+
+| Claim | State |
+|---|---|
+| A break means that a report is lost | **False**. A report that comes after the end of the block makes one too (`../rules/stand-in-complete-design.md` §10) |
+| A lost report and one that is on its way can be told apart at a barrier | **False** |
+| The invariants notice every wrong late answer | **False**. A late yes that reserves nothing passes them all (§17.5) |
+| A late answer that arrives after the next settlement step is right to have no effect | Not claimed of any payment system. It follows from the hourly step |
+| A year generated by the world leaf attacks two answers with a stop between them | **False**. `standin-answers` and the aimed kills do |
+| A year that changes into version 17 | Not claimed: a program refuses it. `../rules/stand-in-complete-design.md` §16 says at which barrier it could |
+| The limits, their four days and the messages agree with the rules of a card network | Not claimed. They are house rules (§18 and §19 there) |
+
+The oracle takes the six new parameters (`NC-GYM-CARD-PROOF-1415`), which `compare` reads from the manifest (`NC-GYM-CARD-PROOF-1416`), refuses what the rules do not accept (`NC-GYM-CARD-PROOF-1417`), and below version 17 depends on none of them (`NC-GYM-CARD-PROOF-1418`).
 
 ## References
 
