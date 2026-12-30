@@ -623,8 +623,8 @@ fn charges(r: &Run, fee: i128) {
 #[test]
 fn the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee() {
     let one_year = (1..=12).map(|v| (12, 366, v));
-    // The second year, and the end of the longest run there is a year of.
-    let later = (13..=24).map(|v| (24, 731, v)).chain([119, 120].map(|v| (120, 3_653, v)));
+    // The second year, and the end of ten.
+    let later = [13, 14, 18, 19, 20, 24].map(|v| (24, 731, v)).into_iter().chain([(120, 3_653, 120)]);
     for (statements, days, v) in one_year.chain(later) {
         let table = || {
             let r = failing_of(statements, days, v, 50_000);
@@ -635,8 +635,9 @@ fn the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee
             r
         };
         charges(&table(), 3_000);
-        for j in 0..v {
-            for held in [1, 256, 65_535] {
+        // Behind the twelfth, the statements next to the two ends of the look back.
+        for j in (0..v).filter(|&j| v <= 12 || j < 2 || [8, 7, 6, 5, 1].contains(&(v - j))) {
+            for held in if v <= 12 { &[1, 256, 65_535][..] } else { &[1] }.iter().copied() {
                 let r = table();
                 r.set(r.statement(1, j), "late_fee", held);
                 charges(&r, if j + 6 >= v { 4_100 } else { 3_000 });

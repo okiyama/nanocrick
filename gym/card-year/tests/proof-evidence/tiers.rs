@@ -128,7 +128,8 @@ fn calls(text: &str, name: &str) -> bool {
 
 /// The suites of the fast tier that no running test of these sources requires to pass at the scale `fast`. The test
 /// says `.passed()` itself. The call of the suite and the scale stand in its body, or in a function of its file that it
-/// calls and that is no test, one level deep; the scale may also stand in the function `context` that either calls.
+/// calls and that is no test, one level deep; the scale may also stand in the function `context` that either calls. A test
+/// that names a case there runs that case and not the suite.
 fn suites_nobody_requires(sources: &[String]) -> Vec<&'static str> {
     let mut bodies: Vec<String> = Vec::new();
     for source in sources {
@@ -143,7 +144,8 @@ fn suites_nobody_requires(sources: &[String]) -> Vec<&'static str> {
             bodies.push(body);
         }
     }
-    let required = |suite: &str| bodies.iter().any(|b| b.contains(&format!("{suite}(&")) && b.contains("Scale::Fast"));
+    let whole: Vec<&String> = bodies.iter().filter(|b| !b.contains("case: Some(")).collect();
+    let required = |suite: &str| whole.iter().any(|b| b.contains(&format!("{suite}(&")) && b.contains("Scale::Fast"));
     FAST_TIER.iter().map(|(_, suite)| *suite).filter(|suite| !required(suite)).collect()
 }
 
@@ -161,7 +163,7 @@ fn cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast() {
 
 // @spec NC-GYM-CARD-PROOF-412
 #[test]
-fn a_suite_required_only_by_an_ignored_test_or_two_calls_away_is_reported_as_not_run() {
+fn a_suite_required_only_by_an_ignored_test_or_for_one_case_or_two_calls_away_is_reported_as_not_run() {
     let missing = |source: &str| suites_nobody_requires(&[source.to_owned()]).contains(&"sim");
     let report = "\nfn fast_report() -> &'static SuiteReport {\n    REPORT.get_or_init(|| sim(&context(\"suite\", Scale::Fast)).unwrap())\n}\n";
     let test = "\n#[test]\nfn it_passes() {\n    let report = fast_report();\n    assert!(report.passed());\n}\n";
@@ -173,6 +175,7 @@ fn a_suite_required_only_by_an_ignored_test_or_two_calls_away_is_reported_as_not
         ("ignored", format!("{report}{}", test.replace("#[test]", "#[test]\n#[ignore = \"slow\"]"))),
         ("not required to pass", format!("{report}{}", test.replace("assert!(report.passed())", "drop(report)"))),
         ("another scale", format!("{}{test}", report.replace("Fast", "Release"))),
+        ("one case", format!("{}{test}", report.replace("&context(\"suite\", Scale::Fast)", "&SuiteContext { case: Some(\"c\".to_owned()), ..context(\"suite\", Scale::Fast) }"))),
         ("not called", format!("{report}{}", test.replace("fast_report", "other"))),
         ("a name that ends alike", format!("{report}{}", test.replace("fast_report", "not_fast_report"))),
         ("two calls away", format!("{report}\nfn middle() -> &'static SuiteReport {{\n    fast_report()\n}}\n{}", test.replace("fast_report", "middle"))),
