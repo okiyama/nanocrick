@@ -1,0 +1,10 @@
+The inspector's model of rules version 6 (stand-in), made from the version 5 inspector's model and extended from the documents alone, before the author's Python,
+vectors.json and page were opened. Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches.
+
+cardrules/          the model (model.py), the invariants with VS1 to VS6 (invariants.py), records and CRC (records.py)
+stated_v6.py [FILE] the examples S01 to S65 of stand-in-examples.md, value by value (S66 is a manifest and is not judged here)
+random_v6.py N SEED [--author DIR]   own streams: invariants, a restart at every barrier, versions 5 and 6 without anything late; with DIR the author's two models
+world_v6.py DIR     the author's stream `standin` through this model, and what WORLD-059, WORLD-127 and PROOF-186 say of it
+plants_v6.py TREE [WORD]   my own errors in copies of the author's tree, and which of the author's checks notices
+stated.py, stated_v4.py, stated_v5.py, random_v4.py, random_v5.py, streams.py, vectors_v4.py, mutants_v4.py   of the versions before; imported or kept to rerun
+DIR is .../gym/card-year/third-model/stand-in
