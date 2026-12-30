@@ -426,6 +426,17 @@ fn check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_ne
     assert!(text(&o).contains(&format!("failed: V25: epoch {}, slot {ledger}, field cycle_late_fee: expected ", h.epoch_id)), "{}", text(&o));
 }
 
+/// The lives of a kill run judge every epoch of a version 3 run between them, and nothing is left undone.
+// @spec NC-GYM-CARD-PROOF-196, NC-GYM-CARD-PROOF-194
+#[test]
+fn a_kill_run_over_fees_checks_every_epoch_and_exits_0() {
+    let d = scratch("fees-killed").join("run");
+    let o = card(&["run", "--fixture", "fees", "--dir", s(&d), "--check-invariants", "--kill-seed", "7", "--kills", "5"]);
+    ends(&o, 0);
+    assert!(stdout(&o).lines().any(|l| l == "checked    366 of 366 epochs"), "{}", text(&o));
+    assert!(!text(&o).contains("not done"), "{}", text(&o));
+}
+
 // ---- the fixtures ----
 
 // @spec NC-GYM-CARD-PROOF-1063, NC-GYM-CARD-PROOF-1056, NC-GYM-CARD-PROOF-586, NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-644
