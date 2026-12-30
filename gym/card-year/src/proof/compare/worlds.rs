@@ -240,7 +240,7 @@ fn first_run(manifest: &Manifest, ingress: &Arc<[WireRecord]>, assembly: &dyn As
     })?;
     let headers = headers.lock().unwrap_or_else(PoisonError::into_inner);
     let epochs = headers.iter().map(|header| EpochLine::from_header(Mark::Closed, 0, header)).collect();
-    Ok(FirstRun { epochs: Epochs { lives: vec![LifeLine { life: 0, epoch_id: 0, ingress: 0 }], epochs }, egress, dlq })
+    Ok(FirstRun { epochs: Epochs { lives: vec![LifeLine { life: 0, epoch_id: 0, ingress: 0 }], applied: Vec::new(), epochs }, egress, dlq })
 }
 
 /// What the second run says.

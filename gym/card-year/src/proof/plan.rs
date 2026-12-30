@@ -2,6 +2,7 @@
 //! The plan of one life: its type and its text form (`proof-design.md` §5.4).
 
 use super::ProofError;
+use crate::ops::chain::chain_len;
 use crate::run::Options;
 use std::fmt;
 
@@ -85,7 +86,7 @@ pub struct PlanTopology {
     pub verify: bool,
 }
 
-/// The engine's defaults, spelled out.
+/// The engine's defaults, spelled out, for the three operators below rules version 5.
 impl Default for PlanTopology {
     fn default() -> PlanTopology {
         PlanTopology { partition: vec![3], batch: 4096, ring: 1024, verify: false }
@@ -93,6 +94,10 @@ impl Default for PlanTopology {
 }
 
 impl PlanTopology {
+    /// The engine's defaults for a stream of this rules version: all its operators in one stage.
+    pub fn of(rules_version: u32) -> PlanTopology {
+        PlanTopology { partition: vec![chain_len(rules_version) as u64], ..PlanTopology::default() }
+    }
     /// The same as `start` takes it.
     pub fn to_topology(&self) -> crate::run::Topology {
         crate::run::Topology {
@@ -139,7 +144,7 @@ impl Plan {
         if plan.tail.egress.max(plan.tail.dlq) > MAX_TAIL {
             return Err(ProofError::usage(format!("{text:?}: a tail has at most {MAX_TAIL} bytes")));
         }
-        let options = Options { topology: plan.topology.to_topology(), stop_at_epoch: None };
+        let options = Options { topology: plan.topology.to_topology(), ..Options::default() };
         options.validate().map_err(|e| ProofError::usage(format!("{text:?}: {}", e.detail)))?;
         Ok(plan)
     }

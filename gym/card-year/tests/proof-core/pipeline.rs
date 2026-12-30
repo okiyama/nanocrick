@@ -338,6 +338,8 @@ fn a_life_runs_while_another_process_holds_the_command_lock() {
         evidence: None,
         pause_at: None,
         stop_at_epoch: None,
+        apply_rules: None,
+        unchecked_change: false,
         check_invariants: false,
         keep_images: None,
         raw: false,
@@ -870,7 +872,7 @@ fn a_manifest_that_is_refused_is_refused_for_itself_whatever_partition_the_run_o
     }
     let rows: [(Prepare, &str); 6] = [
         (|d| relabel(d, 0), "rules_version is 0,"),
-        (|d| relabel(d, 5), "rules_version is 5,"),
+        (|d| relabel(d, 5), "CARD-E-MANIFEST"),
         (|d| relabel(d, 6), "rules_version is 6,"),
         (|d| std::fs::write(d.join("ingress.manifest"), "no manifest").unwrap(), "CARD-E-MANIFEST"),
         (|d| lose(d, &["ingress.bin"]), "NC-E-INPUT-MISSING"),
@@ -880,7 +882,7 @@ fn a_manifest_that_is_refused_is_refused_for_itself_whatever_partition_the_run_o
     for (i, (prepare, named)) in rows.into_iter().enumerate() {
         for partition in ["3", "1,1,1", "4", "2,2"] {
             let sizes = partition.split(',').map(|n| n.parse().unwrap()).collect();
-            let options = Options { topology: Topology { partition: Some(sizes), ..Topology::default() }, stop_at_epoch: None };
+            let options = Options { topology: Topology { partition: Some(sizes), ..Topology::default() }, ..Options::default() };
             let plan = format!("run --dir {{}} --kill-at commit:2:9:57@{partition}/b7/r2/v1+0,0,0x0000000000000000");
             let given = format!("run --dir {{}} --partition {partition}");
             for (line, options) in [(given.clone(), &options), (format!("{given} --fresh"), &options), (plan, &Options::default())] {

@@ -73,6 +73,13 @@ impl TickHandler for Settlement {
     }
 }
 
+impl Settlement {
+    /// The constants this handler works with, those the operators beside it were given.
+    pub fn constants(&self) -> &RunConstants {
+        &self.constants
+    }
+}
+
 /// What the approvals of a step came to.
 #[derive(Clone, Copy, Default)]
 struct Settled {

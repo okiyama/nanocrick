@@ -141,6 +141,7 @@ fn header(g: u64) -> SavepointHeader {
 fn reference() -> Epochs {
     Epochs {
         lives: vec![LifeLine { life: 0, epoch_id: 0, ingress: 0 }],
+        applied: Vec::new(),
         epochs: (1..=6).map(|g| toy::epoch_line(Mark::Closed, 0, &header(g))).collect(),
     }
 }
@@ -306,7 +307,7 @@ impl Toy {
             fault: Fault::None,
             checks: false,
             predicted: predicted.to_vec(),
-            facts: StreamFacts { barriers: toy::barriers(), ticks: toy::ticks(), records: 151 },
+            facts: StreamFacts { rules_version: 1, barriers: toy::barriers(), ticks: toy::ticks(), records: 151 },
             limit: Duration::from_secs(60),
             keeps: false,
             lives: Vec::new(),
@@ -418,7 +419,7 @@ impl Subject for Toy {
         }
         Ok(self.predicted[self.killed_lives() - 1])
     }
-    fn with_finish(&self, mut plans: Vec<Plan>) -> Vec<Plan> {
+    fn with_finish(&self, mut plans: Vec<Plan>, _: u32) -> Vec<Plan> {
         plans.push(finish());
         plans
     }

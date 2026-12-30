@@ -197,19 +197,18 @@ fn a_stream_that_cannot_be_read_is_an_io_error() {
 // @spec NC-GYM-CARD-ENGINE-RUN-036
 #[test]
 fn a_manifest_of_another_rules_version_is_refused() {
-    // The rules know version 5, and no manifest can state its parameters.
-    for rules_version in [0, 5, 6] {
+    for rules_version in [0, 6, u32::MAX] {
         let mut m = manifest(&[]);
         m.params.rules = Rules::of(rules_version);
         let e = check_lines(&m, 1, 15).unwrap_err();
         assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65), "{e}");
-        assert!(e.detail.contains(&format!("rules_version is {rules_version}, this program follows 1 to 4")), "{e}");
+        assert!(e.detail.contains(&format!("rules_version is {rules_version}, this program follows 1 to 5")), "{e}");
     }
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-036, NC-GYM-CARD-ENGINE-RUN-144
 #[test]
-fn a_manifest_of_a_rules_version_from_1_to_4_passes_the_check_of_its_lines() {
+fn a_manifest_of_a_rules_version_from_1_to_5_passes_the_check_of_its_lines() {
     let payments = PaymentParams {
         payer_classes: vec![PayerClass { behaviour: Behaviour::Full, weight: 1 }],
         payment_lead_weights: vec![1],
@@ -219,7 +218,7 @@ fn a_manifest_of_a_rules_version_from_1_to_4_passes_the_check_of_its_lines() {
         payment_split_permille: 100,
         payment_edge_permille: 100,
     };
-    for rules in [Rules::V1, Rules::V2(payments), Rules::of(3), Rules::of(4)] {
+    for rules in [Rules::V1, Rules::V2(payments), Rules::of(3), Rules::of(4), Rules::of(5)] {
         let mut m = manifest(&[]);
         m.params.rules = rules;
         check_lines(&m, 1, 15).unwrap();

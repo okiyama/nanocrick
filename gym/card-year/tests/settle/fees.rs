@@ -375,7 +375,7 @@ fn assemble_hands_the_amounts_of_the_manifest_to_settlement_each_in_its_place() 
                 *seen.lock().unwrap() = table.as_bytes().to_vec();
             })
         };
-        assemble(&manifest, &Options { topology: Topology::default(), stop_at_epoch: None }, Path::new("/settle-fees/sp"), seams, wrap).unwrap().run().unwrap();
+        assemble(&manifest, &Options { topology: Topology::default(), ..Options::default() }, Path::new("/settle-fees/sp"), seams, wrap).unwrap().run().unwrap();
         // The first amount on S1, the repeat amount in the ledger; each at most the minimum missed, 6,000 for S0.
         let (l, s1, first) = (r.ledger(0), r.statement(0, 1), late_fee_first.min(6_000));
         let last = if first == 0 { 0 } else { late_fee_repeat };

@@ -642,7 +642,7 @@ fn in_the_pipeline_of_assemble_no_step_but_the_first_visits_more_than_its_window
         storage: SimStorage::new(&sim),
     };
     let batch = 64;
-    let options = Options { topology: Topology { batch_size: Some(batch), ..Topology::default() }, stop_at_epoch: None };
+    let options = Options { topology: Topology { batch_size: Some(batch), ..Topology::default() }, ..Options::default() };
     let log = visits.clone();
     let wrap = |mut settlement: Settlement| {
         Ok(move |id: u64, ts: u64, table: &StateTable| {

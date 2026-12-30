@@ -19,7 +19,7 @@ use nc_gym_card::proof::ProofError;
 use nc_gym_card::run::{run_constants, Topology};
 use nc_gym_card::settle::Settlement;
 use nc_gym_card::wire::{record, ApprovalSlot, AuthSlot, RunConstants, RunParams, WorldSlot, LAYOUT_ID, PROFILE_ID};
-use nc_gym_card::world::Manifest;
+use nc_gym_card::world::{self, Manifest, WorldParams};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::hint::black_box;
@@ -87,7 +87,7 @@ unsafe impl GlobalAlloc for Counting {
 #[global_allocator]
 static COUNTING: Counting = Counting;
 
-/// The operators in chain order, in the runs measured here, which are of versions 1 to 4.
+/// The operators in chain order, in the cases of §11.4, whose streams are of versions 1 and 2.
 const OPERATORS: [&str; 3] = ["card.edge", "card.network", "card.issuer"];
 /// The name of the handler in a finding.
 const HANDLER: &str = "Settlement";
@@ -1046,4 +1046,69 @@ fn no_operator_of_version_5_and_no_cycle_close_of_a_limited_account_allocates() 
     // The first step of a handler that scans, and the one that closes the cycle.
     let ((), made) = counted(|| (0..=24).for_each(|hour| settlement.on_tick(hour, ts + hour * 3_600_000_000_000, &table)));
     assert_eq!((made, auth().cycle_requests(), auth().limit_next()), (0, 0, 41));
+}
+
+/// The set `limits` through the engine from its first record to its last: every call of an operator and of the handler is
+/// measured, the limits, the requests they refuse, the expiries and the closes of limited accounts among them.
+// @spec NC-GYM-CARD-PROOF-1314, NC-GYM-CARD-ENGINE-OPS-031, NC-GYM-CARD-ENGINE-TICK-013
+#[test]
+fn nothing_allocates_in_a_run_of_version_5_through_the_engine() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(if cfg!(debug_assertions) { "alloc-limits-debug" } else { "alloc-limits-release" });
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let manifest = world::generate(&WorldParams::limits(), &dir).unwrap();
+    let records: Arc<[WireRecord]> = std::fs::read(dir.join("ingress.bin")).unwrap().chunks_exact(128).map(|c| record::from_bytes(c.try_into().unwrap())).collect();
+    let constants = run_constants(&manifest).unwrap();
+    let reference = run_in_memory(&manifest, records.clone(), &Topology::default(), false).unwrap();
+    let table = Image::from_bytes(&reference.export).unwrap();
+    let response = |slot: u32| table.slots[64 * slot as usize + 49];
+    let requests = (0..constants.accounts()).flat_map(|a| (0..constants.approvals()).map(move |n| (a, n)));
+    let refused = requests.filter(|&(a, n)| response(constants.approval(a, n)) == 5).count();
+    assert!(refused > 0 && manifest.records.limit_set > 5, "{refused} refused at {} limits", manifest.records.limit_set);
+    let control = |r: &&WireRecord| matches!(r.status_flag, status::TICK | status::CHECKPOINT | status::END_OF_STREAM);
+    let data = (records.len() - records.iter().filter(control).count()) as u64;
+    let run = |(partition, verify): (&'static [usize], bool)| {
+        let (world, handled) = (SimWorld::new(), Arc::new(Mutex::new(HandlerLog::default())));
+        let logs: [Arc<Mutex<OperatorLog>>; 4] = Default::default();
+        let (source, settlement) = Settlement::with_source(constants, SimSource::new(&world, records.clone()));
+        let measured = chain(&constants).into_iter().zip(&logs).map(|(inner, log)| -> Box<dyn Operator> {
+            Box::new(MeasuredOperator { inner, incoming: vec![], counts_lengths: false, log: log.clone() })
+        });
+        Pipeline::builder()
+            .layout(LAYOUT_ID)
+            .profile(PROFILE_ID)
+            .slot_count(constants.slot_count())
+            .operators(measured.collect::<Vec<_>>())
+            .verify_ownership(verify)
+            .partition(partition)
+            .source(source)
+            .sink(SimSink::new(&world, SinkKind::Egress))
+            .dlq(SimSink::new(&world, SinkKind::Dlq))
+            .storage(SimStorage::new(&world))
+            .savepoint(BASE)
+            .tick_handler(MeasuredHandler { inner: Box::new(settlement), constants, log: handled.clone() })
+            .build()
+            .unwrap()
+            .run()
+            .unwrap();
+        let case = format!("{partition:?}, verification {verify}");
+        assert!(bytes_of(&world.lock().egress) == reference.egress, "{case}");
+        let exported = export_bytes(&Image::from_bytes(&export(&world).unwrap().0).unwrap());
+        assert!(exported == reference.export, "{case}");
+        let mut threads: Vec<ThreadId> = vec![];
+        for (index, log) in logs.iter().enumerate() {
+            let log = log.lock().unwrap();
+            assert_eq!((log.handled, log.allocations), (data, 0), "operator {index} of {case}");
+            assert_eq!(log.longest > 1, !verify, "the longest call of operator {index} of {case} has {} records", log.longest);
+            threads.extend(&log.threads);
+        }
+        threads.sort_by_key(|t| format!("{t:?}"));
+        threads.dedup();
+        assert_eq!(threads.len(), partition.len(), "{case}");
+        let handler = handled.lock().unwrap();
+        assert_eq!((handler.calls, handler.allocations), (manifest.records.tick, 0), "{case}");
+        (partition, verify)
+    };
+    let cases: [(&'static [usize], bool); 4] = [(&[4], false), (&[4], true), (&[1, 1, 1, 1], false), (&[1, 1, 1, 1], true)];
+    assert_eq!(cases.map(run), cases);
 }

@@ -151,7 +151,7 @@ pub fn run_in_memory(
     topology: &Topology,
     keep_images: bool,
 ) -> Result<MemoryRun, ProofError> {
-    let options = Options { topology: topology.clone(), stop_at_epoch: None };
+    let options = Options { topology: topology.clone(), ..Options::default() };
     let mut witnessed = Topology::default();
     let raw = execute(ingress, keep_images, |seams| {
         let (pipeline, topology) = assemble_witnessed(manifest, &options, Path::new(BASE), seams, Ok)?;
@@ -159,7 +159,7 @@ pub fn run_in_memory(
         Ok(pipeline)
     })?;
     let image = |bytes: &[u8]| Image::from_bytes(bytes).map_err(|why| ProofError::new(70, format!("a committed image is not valid: {why}")));
-    let mut epochs = Epochs { lives: vec![LifeLine { life: 0, epoch_id: 0, ingress: 0 }], epochs: Vec::new() };
+    let mut epochs = Epochs { lives: vec![LifeLine { life: 0, epoch_id: 0, ingress: 0 }], applied: Vec::new(), epochs: Vec::new() };
     let mut images = Vec::new();
     for (header, file) in &raw.commits {
         epochs.epochs.push(EpochLine::from_header(Mark::Closed, 0, header));

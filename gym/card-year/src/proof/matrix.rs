@@ -481,7 +481,7 @@ mod tests {
     fn epochs(root: u8) -> Epochs {
         use super::super::epochs::{EpochLine, Mark};
         let line = |epoch_id| EpochLine { mark: Mark::Closed, life: 0, epoch_id, ingress: 9 * epoch_id, egress: epoch_id, dlq: 0, state_root: [root; 32], header: [7; 128] };
-        Epochs { lives: vec![], epochs: vec![line(1), line(2)] }
+        Epochs { lives: vec![], applied: Vec::new(), epochs: vec![line(1), line(2)] }
     }
 
     fn observed(n: u8, topology: &Topology) -> Observed {

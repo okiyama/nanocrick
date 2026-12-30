@@ -5,7 +5,7 @@
 use super::plan::Plan;
 use super::scale::Scale;
 use super::suite::Suite;
-use crate::run::Topology;
+use crate::run::{Options, Topology};
 use crate::world::{MutationRequest, WorldParams};
 use std::path::PathBuf;
 
@@ -132,6 +132,21 @@ pub struct RunArgs {
     pub kill: Option<KillChoice>,
     /// `--pause-at P`, internal (§5.2).
     pub pause_at: Option<u64>,
+    /// `--apply-rules V`.
+    pub apply_rules: Option<u32>,
+    /// `--stop-at-epoch ID`.
+    pub stop_at_epoch: Option<u64>,
+    /// `--unchecked-change`.
+    pub unchecked_change: bool,
+}
+
+impl RunArgs {
+    /// The options these arguments give to `start`, for a run without a kill.
+    // @spec NC-GYM-CARD-PROOF-1245, NC-GYM-CARD-PROOF-1250
+    pub fn options(&self) -> Options {
+        let RunArgs { topology, apply_rules, stop_at_epoch, unchecked_change, .. } = self;
+        Options { topology: topology.clone(), stop_at_epoch: *stop_at_epoch, apply_version: *apply_rules, unchecked_change: *unchecked_change }
+    }
 }
 
 /// `DIR` or `IMAGE --manifest FILE`.

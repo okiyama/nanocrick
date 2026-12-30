@@ -14,7 +14,7 @@ use super::{generate_cmd, image, parent, schedule, CommandEnd, ProofError};
 use entries::{judge_kinds, judge_kinds_of_a_life, Opens};
 use vouch::{exported, start_failed, vouch};
 use crate::run::error::IMAGE_UNTAGGED;
-use crate::run::{check_inputs, files, kind, lock_dir, start, Begun, EndValue, Expected, Options, Outcome, ResumePoint, Topology, Verdict};
+use crate::run::{change, check_inputs, files, kind, lock_dir, stands_at_stop, start, Begun, EndValue, Expected, Options, Outcome, ResumePoint, Topology, Verdict};
 use crate::wire::record;
 use crate::world::{Derivation, Kind, Manifest};
 use nanocrick::abi::status;
@@ -34,8 +34,9 @@ pub fn run(args: &RunArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofError
 /// [`run`] with the file operations outside the engine made through `ops`.
 pub fn run_with(args: &RunArgs, out: &mut dyn Write, ops: &mut dyn DirOps) -> Result<CommandEnd, ProofError> {
     // The whole request, before a directory or a lock file exists.
-    let options = Options { topology: args.topology.clone(), stop_at_epoch: None };
+    let options = args.options();
     options.validate()?;
+    check_change(args)?;
     args.kill.as_ref().map_or(Ok(()), schedule::check)?;
     generate_cmd::validate(&args.world)?;
     check_partitions(args)?;
@@ -74,18 +75,57 @@ pub fn run_with(args: &RunArgs, out: &mut dyn Write, ops: &mut dyn DirOps) -> Re
         check_invariants: args.check_invariants,
         ..ProbeOptions::default()
     };
+    if let (Some(applied), Some(epoch)) = (args.apply_rules, args.stop_at_epoch) {
+        let (resume, end) = first_part(dir, &manifest, &options, probe)?;
+        print(out, &digest::first_part(&manifest, resume.as_ref(), epoch, applied))?;
+        return Ok(end);
+    }
     let begun = Begun::note(dir, &manifest)?;
     let finished = run_stream(dir, &manifest, &begun, &options, probe)?;
     write_results(dir, &begun, &options, finished, out, ops)
+}
+
+/// What cannot be asked together with a change of the rules version (§2, *The first part of a changed run*).
+// @spec NC-GYM-CARD-PROOF-1246
+pub(super) fn check_change(args: &RunArgs) -> Result<(), ProofError> {
+    let usage = |why: String| Err(ProofError::usage(format!("run: {why}")));
+    let flag = match (args.apply_rules, args.stop_at_epoch) {
+        (None, None) => return Ok(()),
+        (Some(_), None) if !args.unchecked_change => return usage("--apply-rules needs --stop-at-epoch, the barrier up to which it holds".into()),
+        (None, Some(_)) => return usage("--stop-at-epoch needs --apply-rules".into()),
+        (Some(_), _) => "--apply-rules",
+    };
+    let excluded = [
+        ("a kill run", args.kill.is_some()),
+        ("--fresh", args.fresh),
+        ("--keep-images", args.keep_images.is_some()),
+        ("--pause-at", args.pause_at.is_some()),
+    ];
+    excluded.iter().find(|(_, given)| *given).map_or(Ok(()), |(other, _)| usage(format!("{flag} excludes {other}")))
+}
+
+/// Runs the first part of a changed run up to its barrier, or nothing when the run stands there already; then there is no
+/// resume point. A part has no result, so neither `export.bin` nor `digest.txt` is written.
+// @spec NC-GYM-CARD-PROOF-1247, NC-GYM-CARD-PROOF-1248, NC-GYM-CARD-PROOF-1249, NC-GYM-CARD-RULES-SWITCH-053
+fn first_part(dir: &Path, manifest: &Manifest, options: &Options, probe: ProbeOptions) -> Result<(Option<ResumePoint>, CommandEnd), ProofError> {
+    guard_images(dir)?;
+    if stands_at_stop(dir, options).map_err(explain)? {
+        return Ok((None, CommandEnd::default()));
+    }
+    let begun = Begun::note(dir, manifest)?;
+    let finished = run_stream(dir, manifest, &begun, options, probe)?;
+    vouch(dir, &begun, options, &finished, || Ok(image::newest(dir)?.map(|(_, image)| image.header)))?;
+    Ok((Some(finished.outcome.resume), finished.end))
 }
 
 fn directory(args: &RunArgs) -> Result<PathBuf, ProofError> {
     args.dir.clone().map_or_else(|| generate_cmd::default_dir(&args.world), Ok)
 }
 
-/// Refuses a partition, given for the run or in a plan, that does not split the operators of the rules version:
-/// `Options::validate` does not know the version and accepts the operators of every one. The version is that of the
-/// stream in the directory, or of the world whose stream would be made there.
+/// Refuses a partition, given for the run or in a plan, that does not split the operators of the rules version to be
+/// applied: `Options::validate` does not know the version and accepts the operators of every one. The version is that of
+/// the stream in the directory, or of the world whose stream would be made there, unless `--apply-rules` names the one
+/// before it. A version that such a world does not admit is refused here too, so that no stream is made for it.
 ///
 /// Only reads, and a manifest by `check_inputs` alone, which judges the partition of the run after the manifest and
 /// before the stream. What else it refuses is left to its call under the lock, behind the checks that come first there.
@@ -95,23 +135,27 @@ pub(super) fn check_partitions(args: &RunArgs) -> Result<(), ProofError> {
         Some(KillChoice::Plans(plans)) => plans.as_slice(),
         _ => &[],
     };
-    if args.topology.partition.is_none() && plans.is_empty() {
+    let any_partition = args.topology.partition.is_some() || !plans.is_empty();
+    if !any_partition && args.apply_rules.is_none() {
         return Ok(());
     }
-    let options = Options { topology: args.topology.clone(), stop_at_epoch: None };
+    let options = args.options();
     let dir = directory(args)?;
     let version = if exists(&dir.join(files::MANIFEST))? {
+        if !any_partition {
+            return Ok(());
+        }
         match check_inputs(&dir, &options) {
-            Ok(manifest) => manifest.rules_version(),
+            Ok(manifest) => change::applied_version(manifest.rules_version(), &options)?,
             Err(e) if e.code == "NC-E-USAGE" => return Err(e.into()),
             Err(_) => return Ok(()),
         }
     } else {
-        generate_cmd::params(&args.world)?.rules.version()
+        change::applied_version(generate_cmd::params(&args.world)?.rules.version(), &options)?
     };
     options.fits(version)?;
     plans.iter().try_for_each(|plan| {
-        let options = Options { topology: plan.topology.to_topology(), stop_at_epoch: None };
+        let options = Options { topology: plan.topology.to_topology(), ..Options::default() };
         options.fits(version).map_err(|e| ProofError::usage(format!("{plan}: {}", e.detail)))
     })
 }
@@ -247,7 +291,9 @@ fn run_stream(dir: &Path, manifest: &Manifest, begun: &Begun, options: &Options,
     let (barriers, prediction) = barriers(dir, manifest)?;
     let selected = probe.keep_images.as_ref().map(|selection| select_images(selection, &barriers)).transpose()?;
     // A run told to stop early meets none of the numbers of the whole stream (PROOF-544).
-    let expected = if options.stop_at_epoch.is_some() { Expected::default() } else { expected(manifest, prediction.as_ref())? };
+    // Nor does one that applies another version than the manifest's: they are those of the manifest's rules.
+    let partial = options.stop_at_epoch.is_some() || change::applied_version(manifest.rules_version(), options)? != manifest.rules_version();
+    let expected = if partial { Expected::default() } else { expected(manifest, prediction.as_ref())? };
     let check_invariants = probe.check_invariants;
 
     let mut probe = Probe::new(dir, manifest, probe)?;

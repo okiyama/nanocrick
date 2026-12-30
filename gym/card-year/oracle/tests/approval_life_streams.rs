@@ -493,6 +493,7 @@ fn until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_
 #[test]
 fn version_5_gives_the_outcomes_and_the_bytes_of_version_4_through_expiries() {
     let mut reached = Reached::default();
+    let mut owed = 0;
     for seed in 300..312 {
         let hold_days = if seed % 2 == 0 { 7 } else { 1 };
         let mut four = model(4, hold_days);
@@ -500,9 +501,15 @@ fn version_5_gives_the_outcomes_and_the_bytes_of_version_4_through_expiries() {
         half_year(seed, hold_days, Style::Any, &mut reached, |record, _| {
             assert_eq!(four.push(record), five.push(record), "seed {seed}");
             assert!(four.slots() == five.slots(), "seed {seed}");
+            for account in 0..=HALF_YEAR.accounts {
+                let last = four.last_statement(account);
+                assert_eq!(last, five.last_statement(account), "seed {seed}");
+                owed += u32::from(last.is_some_and(|last| last.minimum_due > 0));
+            }
         });
     }
     println!("versions 4 and 5: {reached:?}");
+    assert!(owed >= 1_000, "{owed} minimums owed");
     assert!(reached.expired >= 100 && reached.late >= 20, "{reached:?}");
 }
 

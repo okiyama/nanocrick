@@ -1,7 +1,7 @@
 // lane: proof-kill
 //! The evidence file's form, the arguments of a life, and what a life passes on.
 
-use super::super::plan::{Cut, Kill, KillClass, KillIndex, Tail};
+use super::super::plan::{Cut, Kill, KillClass, KillIndex, PlanTopology, Tail};
 use super::super::probe::toy;
 use super::*;
 
@@ -17,6 +17,8 @@ fn args(dir: &Path) -> LifeArgs {
         evidence: None,
         pause_at: None,
         stop_at_epoch: None,
+        apply_rules: None,
+        unchecked_change: false,
         check_invariants: false,
         keep_images: None,
         raw: false,
@@ -50,21 +52,25 @@ fn the_evidence_file_has_one_line_per_field_with_a_tab_and_a_dash_where_a_field_
     assert!(Evidence::read(&dir.join("life-0.tsv")).is_err());
 }
 
+fn split(options: &Options) -> &[usize] {
+    options.topology.partition.as_deref().unwrap()
+}
+
 /// Remembers how it was asked to run.
 #[derive(Default)]
 struct FakeRunner(Vec<String>);
 
 impl Runner for FakeRunner {
-    fn run_directory(&mut self, _: &Path, topology: &PlanTopology, probe: ProbeOptions) -> Result<CommandEnd, ProofError> {
-        self.0.push(format!("run_directory {:?} {:?} {:?} {:?} {}", topology.partition, probe.life, probe.kill, probe.pause_at, probe.check_invariants));
+    fn run_directory(&mut self, _: &Path, options: &Options, probe: ProbeOptions) -> Result<CommandEnd, ProofError> {
+        self.0.push(format!("run_directory {:?} {:?} {:?} {:?} {}", split(options), probe.life, probe.kill, probe.pause_at, probe.check_invariants));
         Ok(CommandEnd::default())
     }
-    fn start(&mut self, _: &Path, topology: &PlanTopology, stop: Option<u64>, expected: &Expected, probe: ProbeOptions) -> Result<CommandEnd, ProofError> {
-        self.0.push(format!("start {:?} {stop:?} {expected:?} {:?} {:?} {:?} {}", topology.partition, probe.life, probe.keep_images, probe.pause_at, probe.check_invariants));
+    fn start(&mut self, _: &Path, options: &Options, expected: &Expected, probe: ProbeOptions) -> Result<CommandEnd, ProofError> {
+        self.0.push(format!("start {:?} {:?} {expected:?} {:?} {:?} {:?} {}", split(options), options.stop_at_epoch, probe.life, probe.keep_images, probe.pause_at, probe.check_invariants));
         Ok(CommandEnd::default())
     }
-    fn raw(&mut self, _: &Path, topology: &PlanTopology, stop: Option<u64>, probe: ProbeOptions) -> Result<CommandEnd, ProofError> {
-        self.0.push(format!("raw {:?} {stop:?} {:?} {:?} {}", topology.partition, probe.life, probe.pause_at, probe.check_invariants));
+    fn raw(&mut self, _: &Path, options: &Options, probe: ProbeOptions) -> Result<CommandEnd, ProofError> {
+        self.0.push(format!("raw {:?} {:?} {:?} {:?} {}", split(options), options.stop_at_epoch, probe.life, probe.pause_at, probe.check_invariants));
         Ok(CommandEnd::default())
     }
 }

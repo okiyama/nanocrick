@@ -192,7 +192,7 @@ fn stop_at(epoch: u64) -> Options {
 
 fn topology(partition: Option<&[usize]>, batch_size: Option<usize>, ring_capacity: Option<usize>) -> Options {
     let topology = Topology { partition: partition.map(<[usize]>::to_vec), batch_size, ring_capacity, verify_ownership: false };
-    Options { topology, stop_at_epoch: None }
+    Options { topology, ..Options::default() }
 }
 
 /// A directory whose run was stopped after `epoch`.
@@ -1060,7 +1060,6 @@ fn a_manifest_changed_before_the_first_run_is_refused_as_damaged_whichever_line_
 fn a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused() {
     let edits = [
         ("rules_version = 1\n", "rules_version = 0\n"),
-        ("rules_version = 1\n", "rules_version = 5\n"),
         ("rules_version = 1\n", "rules_version = 6\n"),
         ("statements_per_account = 1\n", "statements_per_account = 2\n"),
         ("slot_count = 15\n", "slot_count = 16\n"),

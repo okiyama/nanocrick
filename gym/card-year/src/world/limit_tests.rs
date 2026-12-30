@@ -130,6 +130,23 @@ fn more_accounts_and_other_settings_leave_the_limits_of_the_existing_accounts_as
     assert_ne!(limits_told(&WorldParams { seed: p.seed + 1, ..p }).0, before);
 }
 
+/// Both numbers of days are above what a byte holds.
+// @spec NC-GYM-CARD-WORLD-415
+#[test]
+fn a_first_day_and_a_spread_above_255_days_time_the_limits_as_the_draws_say() {
+    let p = limited(40, 700, limit_settings(1_000, (1, 9), 300, 390));
+    let (told, counts) = limits_told(&p);
+    assert_eq!((told.len(), counts.limits_beyond_range), (40, 0));
+    let mut latest = 0;
+    for a in 0..40 {
+        let mut s = stream(p.seed, &[13, u64::from(a)]);
+        let (_, _, day, ms) = (s.next(), s.next(), s.next() % 390, s.next() % 86_400_000);
+        assert_eq!(told[&a].0, (u64::from(JAN_1) + 300 + day) * DAY_MS + ms, "account {a}");
+        latest = latest.max(day);
+    }
+    assert!(latest > 256, "a spread cut to a byte would show: {latest}");
+}
+
 /// A seed under which the time of day of an account's limit is 00:00:00.000. Found by a search over the seeds from 0 on.
 const AT_MIDNIGHT: (u64, u32) = (1_138_451, 40);
 
@@ -144,6 +161,20 @@ fn a_limit_exactly_at_the_end_of_the_range_is_counted_as_beyond_and_not_written(
         assert_eq!((told.contains_key(&account), told.len() as u64 + counts.limits_beyond_range), (inside, u64::from(account) + 1), "{days} days");
         assert_eq!(counts.limits_beyond_range, if inside { 0 } else { u64::from(account) + 1 }, "{days} days");
     }
+}
+
+/// A seed under which the time of day of an account's limit is 23:59:59.999, found in the same way.
+const BEFORE_MIDNIGHT: (u64, u32) = (1_649_104, 14);
+
+// @spec NC-GYM-CARD-WORLD-417
+#[test]
+fn a_limit_in_the_last_millisecond_of_the_range_is_written() {
+    let (seed, account) = BEFORE_MIDNIGHT;
+    let p = WorldParams { seed, ..limited(account + 1, 21, limit_settings(1_000, (1, 9), 20, 1)) };
+    let last = u64::from(JAN_1 + 21) * DAY_MS - 1;
+    assert_eq!(request_limit(&p, account).unwrap().0, last, "the seed gives the case");
+    let (told, counts) = limits_told(&p);
+    assert_eq!((told[&account].0, told.len(), counts.limits_beyond_range), (last, account as usize + 1, 0));
 }
 
 /// The ranks of adjacent events of one instant.

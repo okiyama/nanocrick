@@ -43,6 +43,9 @@ fn plain_run() -> RunArgs {
         fresh: false,
         kill: None,
         pause_at: None,
+        apply_rules: None,
+        stop_at_epoch: None,
+        unchecked_change: false,
     }
 }
 
@@ -432,6 +435,8 @@ fn the_flags_of_attack_and_life_are_read_into_their_fields() {
         evidence: Some(p("life-3.tsv")),
         pause_at: None,
         stop_at_epoch: None,
+        apply_rules: None,
+        unchecked_change: false,
         check_invariants: true,
         keep_images: None,
         raw: false,

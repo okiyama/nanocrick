@@ -24,8 +24,16 @@ pub const FILE_KIND: &str = "CARD-E-FILE-KIND";
 /// Something changed the files of the directory under a run; exit 65.
 pub const CHANGED: &str = "CARD-E-CHANGED";
 
+/// The process is asked to apply a rules version that the manifest does not admit, or the version before without a barrier
+/// at which that may end (§5.7); exit 64.
+pub const VERSION: &str = "CARD-E-VERSION";
+
 /// An `NcError` with a code name of this leaf and the exit code §5.6 gives it.
 pub fn refusal(code: &'static str, detail: impl Into<String>) -> NcError {
-    let exit_code = if code == LOCKED { 75 } else { 65 };
+    let exit_code = match code {
+        LOCKED => 75,
+        VERSION => 64,
+        _ => 65,
+    };
     NcError { exit_code, ..NcError::new(code, detail) }
 }

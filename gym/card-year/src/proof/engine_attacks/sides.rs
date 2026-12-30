@@ -258,6 +258,9 @@ pub fn run_args(dir: &Path, fresh: bool, pause_at: Option<u64>) -> RunArgs {
         fresh,
         kill: None,
         pause_at,
+        apply_rules: None,
+        stop_at_epoch: None,
+        unchecked_change: false,
     }
 }
 
@@ -271,6 +274,8 @@ pub fn life_args(dir: &Path, raw: bool, pause_at: Option<u64>, kill: Option<Kill
         evidence: kill.map(|_| rundir::life_path(dir, 1)),
         pause_at,
         stop_at_epoch: None,
+        apply_rules: None,
+        unchecked_change: false,
         check_invariants: false,
         keep_images: None,
         raw,

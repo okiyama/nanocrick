@@ -44,7 +44,7 @@ fn timeline(stream: &str) -> Timeline {
         EpochLine { mark: Mark::Closed, life: 0, epoch_id, ingress: 10 * g, egress: 4 * g, dlq: g, state_root: [g as u8; 32], header: header(g) }
     };
     let epochs: Vec<EpochLine> = ids(stream).iter().enumerate().map(line).collect();
-    Timeline { records: 10 * epochs.len() as u64 + 1, epochs, ticks: vec![] }
+    Timeline { rules_version: 1, records: 10 * epochs.len() as u64 + 1, epochs, ticks: vec![] }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -1283,6 +1283,8 @@ fn a_directory_is_prepared_by_a_life_that_stops_at_the_epoch_and_kills_nothing()
         evidence: None,
         pause_at: None,
         stop_at_epoch: Some(14),
+        apply_rules: None,
+        unchecked_change: false,
         check_invariants: false,
         keep_images: None,
         raw: false,

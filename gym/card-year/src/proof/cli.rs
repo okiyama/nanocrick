@@ -9,8 +9,8 @@ use super::common::{decimal, print, unhex};
 use super::plan::Plan;
 use super::{generate_cmd, schedule, CommandEnd, ProofError, Scale, Suite};
 use crate::limits::{check_limits, check_standard_output};
-use crate::run::{Options, Topology};
-use crate::world::{MutationRequest, WorldParams, PAYMENT_SETTINGS};
+use crate::run::Topology;
+use crate::world::{MutationRequest, WorldParams, HOLD_SETTINGS, LATE_FEE_SETTINGS, LIMIT_SETTINGS, PAYMENT_SETTINGS};
 use std::io::Write;
 use std::path::PathBuf;
 
@@ -22,6 +22,7 @@ usage:
   card-year run [WORLD] [--dir DIR] [TOPOLOGY] [--check-invariants] [--keep-images all|LIST] [--fresh]
   card-year run [WORLD] [--dir DIR] [--check-invariants] --kill-seed K [--kills M]
   card-year run [WORLD] [--dir DIR] [--check-invariants] --kill-at PLAN ...
+  card-year run [--dir DIR] [TOPOLOGY] --apply-rules 4 --stop-at-epoch ID
   card-year export DIR [--epoch ID] [--out FILE]
   card-year report statements|decisions (DIR | IMAGE --manifest FILE) [--account A]
   card-year report summary (DIR | IMAGE --manifest FILE)
@@ -32,8 +33,8 @@ usage:
   card-year measure --results FILE [--world slice|year] [--lock FILE] [--max-load L] [--wait S] [--runs R]
 
   DIR       a run directory; generate and run default to target/card-year/<name>-<digits>
-  WORLD     --world slice|year|payments, --rules-version 1|2 and any parameter below, or --fixture NAME;
-            default slice, at the rules version of the set
+  WORLD     --world slice|year|payments|fees|expiry|limits, --rules-version 1|2|3|4|5 and any parameter below,
+            or --fixture NAME; default slice, at the rules version of the set
   TOPOLOGY  --partition A,B,...  --batch N  --ring N  --verify-ownership
   ID        an epoch id; without it export and check take the last state the run recorded, or refuse
   LIST      epoch ids separated by commas
@@ -43,9 +44,16 @@ usage:
             external, mutants, or all, which is every suite but external and mutants
 
   --fresh   removes the results of earlier runs of the directory, once every check has passed
+  --apply-rules, --stop-at-epoch
+            run a stream of rules version 5 with the rules of version 4 up to that barrier, which must come
+            before the first request limit; the next run without the two applies version 5 from there on
+  --unchecked-change
+            lets --apply-rules 4 pass a request limit or run to the end, for comparisons of changed runs
 
-world parameters, each with a value as a manifest writes it (--seed takes a SEED); the last seven are
-payment settings and need rules version 2:
+world parameters, each with a value as a manifest writes it (--seed takes a SEED); the last sixteen are
+seven payment settings, which need rules version 2 or higher, two late fee amounts, which need version 3,
+the term of a hold and the share of purchases never cleared, which need version 4, and five settings of
+the request limits, which need version 5:
 ";
 
 /// The usage text. It names neither `life`, `timed-life` nor `--pause-at` (PROOF-013).
@@ -54,12 +62,13 @@ pub fn usage() -> String {
     USAGE.to_owned() + &parameters().map(|(_, flag)| format!("  {flag}\n")).collect::<String>()
 }
 
-/// Every world parameter, those of rules version 2 included: its name in a manifest and its flag, in the order of the
-/// manifest's lines.
+/// Every world parameter, those that only a higher rules version has included: its name in a manifest and its flag, in the
+/// order of the manifest's lines.
 fn parameters() -> impl Iterator<Item = (String, String)> {
     let lines = WorldParams::slice().lines();
     let names: Vec<String> = lines.lines().filter_map(|line| Some(line.split_once(" = ")?.0.to_owned())).collect();
-    names.into_iter().chain(PAYMENT_SETTINGS.map(str::to_owned)).map(|name| (name.clone(), format!("--{}", name.replace('_', "-"))))
+    let of_a_version = PAYMENT_SETTINGS.into_iter().chain(LATE_FEE_SETTINGS).chain(HOLD_SETTINGS).chain(LIMIT_SETTINGS).map(str::to_owned);
+    names.into_iter().chain(of_a_version).map(|name| (name.clone(), format!("--{}", name.replace('_', "-"))))
 }
 
 /// The arguments after the command's name, read from left to right.
@@ -148,7 +157,10 @@ impl WorldFlags {
                 let version = match rest.value(flag)? {
                     "1" => 1,
                     "2" => 2,
-                    other => return Err(ProofError::usage(format!("{flag}: {other:?} is neither 1 nor 2"))),
+                    "3" => 3,
+                    "4" => 4,
+                    "5" => 5,
+                    other => return Err(ProofError::usage(format!("{flag}: {other:?} is none of 1, 2, 3, 4 and 5"))),
                 };
                 once(&mut self.rules_version, flag, version)?;
             }
@@ -162,9 +174,10 @@ impl WorldFlags {
         }
         Ok(true)
     }
-    /// The choice. The named set is the start and the rules version comes next, wherever they stand on the line: only
-    /// version 2 has payment settings, so one at version 1 is refused here (PROOF-648, PROOF-654).
+    /// The choice. The named set is the start and the rules version comes next, wherever they stand on the line: a setting
+    /// that this version does not have is refused here (PROOF-648, PROOF-654, PROOF-1050, PROOF-1192, PROOF-1238).
     // @spec NC-GYM-CARD-PROOF-575, NC-GYM-CARD-PROOF-576, NC-GYM-CARD-PROOF-577, NC-GYM-CARD-PROOF-647, NC-GYM-CARD-PROOF-648, NC-GYM-CARD-PROOF-654
+    // @spec NC-GYM-CARD-PROOF-1050, NC-GYM-CARD-PROOF-1191, NC-GYM-CARD-PROOF-1192, NC-GYM-CARD-PROOF-1193, NC-GYM-CARD-PROOF-1237, NC-GYM-CARD-PROOF-1238, NC-GYM-CARD-PROOF-1239
     fn choice(self) -> Result<WorldChoice, ProofError> {
         if let Some(name) = self.fixture {
             if self.world.is_some() || self.rules_version.is_some() || !self.parameters.is_empty() {
@@ -181,7 +194,10 @@ impl WorldFlags {
             "slice" => WorldParams::slice(),
             "year" => WorldParams::year(),
             "payments" => WorldParams::payments(),
-            _ => return Err(ProofError::usage(format!("--world: {name:?} is not slice, year or payments"))),
+            "fees" => WorldParams::fees(),
+            "expiry" => WorldParams::expiry(),
+            "limits" => WorldParams::limits(),
+            _ => return Err(ProofError::usage(format!("--world: {name:?} is not slice, year, payments, fees, expiry or limits"))),
         };
         if let Some(version) = self.rules_version {
             params.set_rules_version(version)?;
@@ -267,6 +283,7 @@ fn run(mut rest: Reader) -> Result<Command, ProofError> {
     let mut world = WorldFlags::default();
     let (mut dir, mut partition, mut batch_size, mut ring_capacity, mut verify, mut invariants) = (None, None, None, None, None, None);
     let (mut keep_images, mut fresh, mut kill_seed, mut kills, mut plans, mut pause_at) = (None, None, None, None, Vec::new(), None);
+    let (mut apply_rules, mut stop_at_epoch, mut unchecked_change) = (None, None, None);
     while let Some(flag) = rest.next() {
         match flag {
             "--dir" => once(&mut dir, flag, rest.value(flag)?.into())?,
@@ -281,6 +298,9 @@ fn run(mut rest: Reader) -> Result<Command, ProofError> {
             "--kills" => once(&mut kills, flag, number(flag, rest.value(flag)?)?)?,
             "--kill-at" => plans.push(Plan::parse(rest.value(flag)?)?),
             "--pause-at" => once(&mut pause_at, flag, number(flag, rest.value(flag)?)?)?,
+            "--apply-rules" => once(&mut apply_rules, flag, number(flag, rest.value(flag)?)?)?,
+            "--stop-at-epoch" => once(&mut stop_at_epoch, flag, number(flag, rest.value(flag)?)?)?,
+            "--unchecked-change" => once(&mut unchecked_change, flag, ())?,
             _ if world.read(flag, &mut rest)? => {}
             _ => return unexpected("run", flag),
         }
@@ -305,7 +325,7 @@ fn run(mut rest: Reader) -> Result<Command, ProofError> {
     if let (Some(_), Some((flag, _))) = (&kill, not_in_a_kill_run.iter().find(|(_, given)| *given)) {
         return Err(ProofError::usage(format!("run: a kill run excludes {flag}")));
     }
-    Ok(Command::Run(RunArgs {
+    let args = RunArgs {
         world: world.choice()?,
         dir,
         topology: Topology { partition, batch_size, ring_capacity, verify_ownership: verify.is_some() },
@@ -314,7 +334,12 @@ fn run(mut rest: Reader) -> Result<Command, ProofError> {
         fresh: fresh.is_some(),
         kill,
         pause_at,
-    }))
+        apply_rules,
+        stop_at_epoch,
+        unchecked_change: unchecked_change.is_some(),
+    };
+    super::run_cmd::check_change(&args)?;
+    Ok(Command::Run(args))
 }
 
 fn export(mut rest: Reader) -> Result<Command, ProofError> {
@@ -488,7 +513,8 @@ fn check_request(command: &Command) -> Result<(), ProofError> {
             Ok(())
         }
         Command::Run(args) => {
-            Options { topology: args.topology.clone(), stop_at_epoch: None }.validate()?;
+            args.options().validate()?;
+            super::run_cmd::check_change(args)?;
             args.kill.as_ref().map_or(Ok(()), schedule::check)?;
             generate_cmd::validate(&args.world)?;
             super::run_cmd::check_partitions(args)

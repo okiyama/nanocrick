@@ -10,7 +10,10 @@ use nc_gym_card::proof::digest::{PaymentCounts, StateCounts, VERSION_LINE};
 use nc_gym_card::proof::image::Image;
 use nc_gym_card::proof::{cli, evidence, report_cmd, run_cmd, rundir};
 use nc_gym_card::wire::{RunConstants, RunParams};
-use nc_gym_card::world::{Behaviour, Derivation, Manifest, MutationRequest, PayerClass, PaymentParams, Rules, WorldParams};
+use nc_gym_card::world::{
+    Behaviour, Derivation, Manifest, MutationRequest, PayerClass, PaymentParams, Rules, WorldParams, HOLD_SETTINGS, LATE_FEE_SETTINGS, LIMIT_SETTINGS,
+    PAYMENT_SETTINGS,
+};
 use std::path::{Path, PathBuf};
 
 /// Every payment setting as a flag, with a value it accepts.
@@ -103,9 +106,9 @@ fn generate_and_run_make_a_stream_of_the_version_asked_for_or_else_of_the_set() 
 
 // @spec NC-GYM-CARD-PROOF-577
 #[test]
-fn a_rules_version_that_is_none_of_1_2_and_3_is_a_usage_error_about_that_flag() {
+fn a_rules_version_that_is_none_of_1_to_5_is_a_usage_error_about_that_flag() {
     for command in ["generate", "run"] {
-        for value in ["0", "4", "12", "x", "''", "01", "+1", "-1", "1,2", "4294967297"] {
+        for value in ["0", "6", "12", "x", "''", "01", "+1", "-1", "1,2", "4294967297"] {
             let (exit, message) = choice(&format!("{command} --rules-version {value}")).unwrap_err();
             // An unknown flag is refused with 64 too, and with its name.
             assert!(exit == 64 && message.contains("--rules-version") && !message.contains("unexpected"), "{command} {value:?}: {exit} {message}");
@@ -115,7 +118,7 @@ fn a_rules_version_that_is_none_of_1_2_and_3_is_a_usage_error_about_that_flag() 
             assert!(exit == 64 && message.contains("--rules-version") && !message.contains("unexpected"), "{command} {line}: {exit} {message}");
         }
     }
-    refused_before_anything_exists("version-4", &["generate --rules-version 4 --dir d", "run --rules-version 4 --dir d", "generate --rules-version 0"]);
+    refused_before_anything_exists("version-6", &["generate --rules-version 6 --dir d", "run --rules-version 6 --dir d", "generate --rules-version 0"]);
 }
 
 // @spec NC-GYM-CARD-PROOF-647
@@ -202,10 +205,13 @@ fn a_payment_flag_given_twice_or_without_a_value_is_a_usage_error() {
 
 // @spec NC-GYM-CARD-PROOF-575, NC-GYM-CARD-PROOF-576
 #[test]
-fn the_usage_text_names_the_version_flag_the_three_sets_and_every_payment_flag() {
+fn the_usage_text_names_the_version_flag_the_six_sets_and_the_flag_of_every_setting() {
     let usage = cli::usage();
     let words: Vec<&str> = usage.split([' ', '\n', ',', ';']).collect();
-    for word in ["--rules-version", "slice|year|payments"].into_iter().chain(PAYMENT_FLAGS.map(|f| f.split(' ').next().unwrap())) {
+    let of_a_version = PAYMENT_SETTINGS.iter().chain(&LATE_FEE_SETTINGS).chain(&HOLD_SETTINGS).chain(&LIMIT_SETTINGS);
+    let flags: Vec<String> = of_a_version.map(|name| format!("--{}", name.replace('_', "-"))).collect();
+    assert_eq!(flags.len(), 16);
+    for word in ["--rules-version", "1|2|3|4|5", "slice|year|payments|fees|expiry|limits"].into_iter().chain(flags.iter().map(String::as_str)) {
         assert!(words.contains(&word), "{word} is missing from:\n{usage}");
     }
 }
@@ -317,10 +323,10 @@ fn every_command_refuses_a_run_directory_of_an_unknown_rules_version() {
     }
 }
 
-/// No run constants follow from either manifest; both have the lines of version 1. The one that says version 4 states no term
-/// of a hold, and the reader refuses it. The one that says version 6 passes the reader, which accepts any number there; of
+/// No run constants follow from any of the manifests; all have the lines of version 1. Those that say versions 4 and 5 state no
+/// term of a hold, and the reader refuses them. The one that says version 6 passes the reader, which accepts any number there; of
 /// the manifests it accepts, only those of an unknown version give no run constants (`engine-design.md` §5.1). Every command
-/// that removes something of an earlier command refuses both first: a run started over, a comparison with the scratch of a
+/// that removes something of an earlier command refuses all three first: a run started over, a comparison with the scratch of a
 /// killed one, and a kill run in the directory of the one before.
 // @spec NC-GYM-CARD-PROOF-429, NC-GYM-CARD-ENGINE-RUN-037, NC-GYM-CARD-ENGINE-RUN-136
 #[test]
@@ -335,7 +341,7 @@ fn a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_cons
             assert_eq!(on_dir(&dir, kill).code, Some(0));
         }
         set_version(dir.join("ingress.manifest"), version);
-        assert_eq!(Manifest::read(&dir.join("ingress.manifest")).is_ok(), version > 4, "what the reader says of version {version}");
+        assert_eq!(Manifest::read(&dir.join("ingress.manifest")).is_ok(), version > 5, "what the reader says of version {version}");
         let before = tree_but_locks(&dir);
         let e = on_dir(&dir, line);
         assert_eq!((e.code, e.out.as_str()), (Some(65), ""), "{line}: {e:?}");
@@ -360,9 +366,8 @@ fn relabelled_version_2(version: u32) -> String {
 // @spec NC-GYM-CARD-PROOF-666
 #[test]
 fn every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2() {
-    let rows: [(Prepare, &str); 4] = [
+    let rows: [(Prepare, &str); 3] = [
         (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(0)).unwrap(), "rules_version is 0,"),
-        (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(5)).unwrap(), "rules_version is 5,"),
         (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(6)).unwrap(), "rules_version is 6,"),
         (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(u32::MAX)).unwrap(), "rules_version is 4294967295,"),
     ];

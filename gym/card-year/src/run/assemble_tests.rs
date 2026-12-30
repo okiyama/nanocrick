@@ -231,7 +231,7 @@ impl Bench {
 }
 
 fn topology(topology: Topology) -> Options {
-    Options { topology, stop_at_epoch: None }
+    Options { topology, ..Options::default() }
 }
 
 fn refused(result: Result<Pipeline, NcError>) -> (&'static str, i32) {
@@ -429,7 +429,7 @@ fn the_chain_of_version_5_is_built_in_each_partition_of_four_and_in_no_other() {
     let p = RunParams { accounts: 1, start_day: 21_184, days: 1, approvals: 1, issuers: 1, rules_version: 5, late_fee_first: 0, late_fee_repeat: 0, hold_days: 7, run_tag: 1 };
     let k = RunConstants::new(&p).unwrap();
     let build = |partition: Option<&[usize]>| {
-        let options = Options { topology: Topology { partition: partition.map(<[usize]>::to_vec), ..Topology::default() }, stop_at_epoch: None };
+        let options = Options { topology: Topology { partition: partition.map(<[usize]>::to_vec), ..Topology::default() }, ..Options::default() };
         let world = SimWorld::new();
         let seams = Seams {
             source: SimSource::new(&world, Vec::new().into()),

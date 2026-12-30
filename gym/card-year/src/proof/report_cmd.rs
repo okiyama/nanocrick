@@ -3,7 +3,7 @@
 
 use super::args::{ImageSource, ReportArgs, ReportKind};
 use super::common::print;
-use super::digest::{StateCounts, FLAGS};
+use super::digest::{StateCounts, flags_of};
 use super::image::{check_belongs, choose, Choice, Image, RunTag, Standing, Wanted, UNTAGGED};
 use super::{CommandEnd, ProofError};
 use super::rundir::EPOCHS;
@@ -115,6 +115,7 @@ pub fn statements(image: &Image, constants: &RunConstants, account: u32, text: &
 }
 
 /// A line for each request the image records: one whose slot holds a byte other than 0. Amounts are cents.
+// @spec NC-GYM-CARD-PROOF-1243
 fn decisions(image: &Image, constants: &RunConstants, account: u32, text: &mut String) {
     for number in 0..constants.approvals() {
         let slot = image.slot(constants.approval(account, number));
@@ -122,7 +123,7 @@ fn decisions(image: &Image, constants: &RunConstants, account: u32, text: &mut S
             continue;
         }
         let a = ApprovalSlot(slot);
-        let flags: String = FLAGS.iter().filter(|(bit, _)| a.flags() & bit != 0).map(|(_, name)| format!(" {name}")).collect();
+        let flags: String = flags_of(constants.rules_version()).iter().filter(|(bit, _)| a.flags() & bit != 0).map(|(_, name)| format!(" {name}")).collect();
         *text += &format!(
             "request account {account} number {number} {} {} requested {} held {} posted {}{flags}\n",
             response::name(a.response()),

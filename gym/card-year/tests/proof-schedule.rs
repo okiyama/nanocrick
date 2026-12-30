@@ -50,6 +50,7 @@ fn header(g: usize) -> [u8; 128] {
 /// END_OF_STREAM is record 60.
 fn timeline() -> Timeline {
     Timeline {
+        rules_version: 1,
         epochs: vec![
             epoch_line(10, 10, 4, 0, header(1)),
             epoch_line(20, 25, 4, 3, header(2)),
@@ -65,6 +66,7 @@ fn timeline() -> Timeline {
 /// `n` epochs with the ids 1 to `n`, ten records each, with one egress record, one dead letter and one TICK.
 fn uniform(n: u64) -> Timeline {
     Timeline {
+        rules_version: 1,
         epochs: (1..=n).map(|g| epoch_line(g, 10 * g, g, g, header((g % 100) as usize + 4))).collect(),
         ticks: (0..n).map(|g| 10 * g + 4).collect(),
         records: 10 * n + 1,
@@ -328,6 +330,23 @@ fn the_fifth_draw_picks_the_partition() {
         let mut d = first_four(0, 0, 0, 0);
         d[4] = d4;
         assert_eq!(plan_from_draws(&d, 3, 0, &timeline()).0.topology.partition, table[(d4 % 4) as usize], "d4 = {d4}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-1253, NC-GYM-CARD-PROOF-099
+#[test]
+fn from_version_5_on_the_fifth_draw_picks_among_the_eight_partitions_of_four_operators() {
+    let table: [&[u64]; 8] = [&[4], &[3, 1], &[2, 2], &[1, 3], &[2, 1, 1], &[1, 2, 1], &[1, 1, 2], &[1, 1, 1, 1]];
+    for d4 in (0..24u64).chain([u64::MAX]) {
+        let mut d = first_four(0, 0, 0, 0);
+        d[4] = d4;
+        let of = |rules_version| plan_from_draws(&d, 3, 0, &Timeline { rules_version, ..timeline() }).0;
+        assert_eq!(of(5).topology.partition, table[(d4 % 8) as usize], "d4 = {d4}");
+        for lower in 2..=4 {
+            assert_eq!(of(lower), of(1), "version {lower}, d4 = {d4}");
+        }
+        // Nothing else of the plan depends on the version.
+        assert_eq!(Plan { topology: of(1).topology, ..of(5) }, of(1), "d4 = {d4}");
     }
 }
 
@@ -794,10 +813,15 @@ fn explicit_plans_that_do_not_end_in_finish_get_a_finishing_life_with_defaults_a
     let a = parsed("source:1:0:-@2,1/b7/r2/v1+311,45,0x9f3c61d2a7b80e14");
     let end = parsed("finish@1,2/b64/r4/v0+0,77,0x03d1b2c4e5f60718");
     let added = parsed("finish@3/b4096/r1024/v0+0,0,0x0000000000000000");
-    assert_eq!(with_finish(vec![a.clone()]), vec![a.clone(), added.clone()]);
-    assert_eq!(with_finish(vec![a.clone(), a.clone()]), vec![a.clone(), a.clone(), added.clone()]);
-    assert_eq!(with_finish(Vec::new()), vec![added]);
-    assert_eq!(with_finish(vec![a.clone(), end.clone()]), vec![a, end], "a given finish stays as it is");
+    assert_eq!(with_finish(vec![a.clone()], 1), vec![a.clone(), added.clone()]);
+    assert_eq!(with_finish(vec![a.clone(), a.clone()], 1), vec![a.clone(), a.clone(), added.clone()]);
+    assert_eq!(with_finish(Vec::new(), 1), vec![added]);
+    assert_eq!(with_finish(vec![a.clone(), end.clone()], 1), vec![a, end], "a given finish stays as it is");
+    let of_four = parsed("finish@4/b4096/r1024/v0+0,0,0x0000000000000000");
+    for (rules_version, stages) in [(4, 3), (5, 4)] {
+        assert_eq!(with_finish(Vec::new(), rules_version)[0].topology.partition, [stages], "version {rules_version}");
+    }
+    assert_eq!(with_finish(Vec::new(), 5), vec![of_four], "all four operators of version 5 in one stage");
 }
 
 // ---------------------------------------------------------------- the kill list

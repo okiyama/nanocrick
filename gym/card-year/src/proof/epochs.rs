@@ -7,7 +7,8 @@ use super::common::{code, decimal, hex, unhex};
 use super::rundir::EPOCHS;
 use super::ProofError;
 use crate::run::error::{refusal, CHANGED};
-use crate::run::kind;
+use crate::run::{change, files, kind};
+use crate::world::Manifest;
 use nanocrick::abi::bytemuck;
 use nanocrick::{NcError, SavepointHeader};
 use std::fs::File;
@@ -44,6 +45,15 @@ pub struct LifeLine {
     pub epoch_id: u64,
     /// Ingress record offset of the resume point.
     pub ingress: u64,
+}
+
+/// An `applied` line: a life applied another rules version than the manifest's (§2.1; PROOF-1251).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AppliedLine {
+    /// The life's number, that of the `life` line before it.
+    pub life: u64,
+    /// The version whose rules it applied.
+    pub version: u32,
 }
 
 /// An `epoch` line (§2.1; PROOF-025).
@@ -97,6 +107,8 @@ impl EpochLine {
 pub struct Epochs {
     /// The `life` lines.
     pub lives: Vec<LifeLine>,
+    /// The `applied` lines.
+    pub applied: Vec<AppliedLine>,
     /// The `epoch` lines, repetitions included.
     pub epochs: Vec<EpochLine>,
 }
@@ -105,7 +117,7 @@ impl Epochs {
     /// Reads the file; an absent file reads as no lines, and a last line without an LF is ignored. 65 for
     /// another first line or a malformed line, for the line `changed`, and unopened for what is no regular file
     /// (§2.1; PROOF-023, PROOF-027, PROOF-994, PROOF-1155).
-    // @spec NC-GYM-CARD-PROOF-023, NC-GYM-CARD-PROOF-994, NC-GYM-CARD-PROOF-1155
+    // @spec NC-GYM-CARD-PROOF-023, NC-GYM-CARD-PROOF-994, NC-GYM-CARD-PROOF-1155, NC-GYM-CARD-PROOF-1252
     pub fn read(dir: &Path) -> Result<Epochs, ProofError> {
         let path = dir.join(EPOCHS);
         // Looked at before it is opened: the open of a FIFO would wait for a writer.
@@ -124,9 +136,17 @@ impl Epochs {
             return Err(refuse(format!("its first line is {first:?}, not {FORMAT_LINE:?}")));
         }
         let mut read = Epochs::default();
+        // The life whose line is the one before.
+        let mut begun = None;
         for (number, line) in (2u64..).zip(lines) {
+            let before = std::mem::take(&mut begun);
             match parse_line(line) {
-                Some(Line::Life(life)) => read.lives.push(life),
+                Some(Line::Life(life)) => {
+                    begun = Some(life.life);
+                    read.lives.push(life);
+                }
+                Some(Line::Applied(applied)) if before == Some(applied.life) && admits(dir, applied.version) => read.applied.push(applied),
+                Some(Line::Applied(_)) => return Err(refuse(format!("line {number} names a rules version for no life directly before it, or one that no life of this stream applies unless it is the manifest's"))),
                 Some(Line::Epoch(epoch)) => read.epochs.push(*epoch),
                 Some(Line::Changed) => return Err(refusal(CHANGED, format!("{}: a run found its files changed while it was alive, so the results here are not to be trusted; `card-year run --fresh` starts over", path.display())).into()),
                 None => return Err(refuse(format!("line {number} is neither a life nor an epoch that agrees with its header"))),
@@ -140,6 +160,13 @@ impl Epochs {
     }
 }
 
+/// Whether a life over the stream of this directory can have applied this version without its being the manifest's: the
+/// version before, to a stream of the version after it (`engine-design.md` §5.7). What is wrong with a manifest that cannot
+/// be read is for the reader of the manifest to say.
+fn admits(dir: &Path, version: u32) -> bool {
+    version == change::BEFORE && Manifest::read(&dir.join(files::MANIFEST)).map_or(true, |m| m.rules_version() == change::AFTER)
+}
+
 /// The length of the complete lines: up to and including the last LF.
 fn complete_length(bytes: &[u8]) -> usize {
     bytes.iter().rposition(|&b| b == b'\n').map_or(0, |last| last.wrapping_add(1))
@@ -147,6 +174,7 @@ fn complete_length(bytes: &[u8]) -> usize {
 
 enum Line {
     Life(LifeLine),
+    Applied(AppliedLine),
     Epoch(Box<EpochLine>),
     /// A run found its files changed at its end.
     Changed,
@@ -160,6 +188,7 @@ fn parse_line(line: &str) -> Option<Line> {
     match fields[..] {
         ["changed"] => Some(Line::Changed),
         ["life", life, epoch_id, ingress] => Some(Line::Life(LifeLine { life: decimal(life)?, epoch_id: decimal(epoch_id)?, ingress: decimal(ingress)? })),
+        ["applied", life, version] => Some(Line::Applied(AppliedLine { life: decimal(life)?, version: decimal(version)? })),
         ["epoch", mark, life, epoch_id, ingress, egress, dlq, state_root, header] => {
             let line = EpochLine {
                 mark: [Mark::Closed, Mark::Restored].into_iter().find(|m| m.name() == mark)?,
@@ -212,10 +241,12 @@ impl EpochsWriter {
     fn append(&mut self, line: &str) -> Result<(), ProofError> {
         self.file.write_all(line.as_bytes()).map_err(|e| NcError::io(self.path.display(), e).into())
     }
-    /// Appends a `life` line.
-    // @spec NC-GYM-CARD-PROOF-024
-    pub fn life(&mut self, line: &LifeLine) -> Result<(), ProofError> {
-        self.append(&format!("life\t{}\t{}\t{}\n", line.life, line.epoch_id, line.ingress))
+    /// Appends a `life` line, and in the same write the line `applied` of a life that applies another rules version than
+    /// the manifest's, so that a kill leaves the first without the second only where it tears the write.
+    // @spec NC-GYM-CARD-PROOF-024, NC-GYM-CARD-PROOF-1251
+    pub fn life(&mut self, line: &LifeLine, applied: Option<u32>) -> Result<(), ProofError> {
+        let applied = applied.map_or_else(String::new, |version| format!("applied\t{}\t{version}\n", line.life));
+        self.append(&format!("life\t{}\t{}\t{}\n{applied}", line.life, line.epoch_id, line.ingress))
     }
     /// Appends an `epoch` line.
     // @spec NC-GYM-CARD-PROOF-025, NC-GYM-CARD-PROOF-026

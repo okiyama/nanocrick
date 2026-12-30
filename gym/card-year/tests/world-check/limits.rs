@@ -15,6 +15,7 @@
 
 use super::payments::{version_4, version_5};
 use super::*;
+use nanocrick::abi::status;
 
 fn limit(message: u64, offset_ns: u64, a: u32, value: i64) -> WireRecord {
     record::limit_set(message, S + offset_ns, auth(a), value)
@@ -240,6 +241,32 @@ fn w15_places_a_limit_after_a_payment_of_its_instant() {
     };
     assert_eq!(of(&with_payment(20)), vec![at(18, 20)]);
     assert_eq!(of(&with_payment(21)), vec![at(15, 21), at(18, 21)]);
+}
+
+// @spec NC-GYM-CARD-WORLD-118
+#[test]
+fn w6_is_reported_at_a_limit_between_a_midnight_tick_and_its_checkpoint() {
+    let between = limited(|r| {
+        let mut moved = r.remove(21);
+        moved.timestamp_ns = S + 2 * DAY_NS;
+        r.insert(25, moved);
+    });
+    assert_eq!((between[24].status_flag, between[26].status_flag), (status::TICK, status::CHECKPOINT));
+    let broken = found(&between);
+    assert!(broken.contains(&at(6, 25)), "W6 at the limit, not at the CHECKPOINT behind it: {broken:?}");
+}
+
+// @spec NC-GYM-CARD-WORLD-119
+#[test]
+fn w7_is_reported_at_a_limit_behind_the_end_of_the_stream() {
+    let behind = limited(|r| {
+        let mut moved = r.remove(21);
+        moved.timestamp_ns = S + 2 * DAY_NS;
+        r.push(moved);
+    });
+    assert_eq!((behind[26].status_flag, behind[27].category_code), (status::END_OF_STREAM, 6));
+    let broken = found(&behind);
+    assert!(broken.contains(&at(7, 27)), "{broken:?}");
 }
 
 // ---- W20 ----

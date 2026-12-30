@@ -11,10 +11,11 @@ use super::life::{Evidence, LifeArgs, Phase};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use super::predict::{model, predict, Barrier};
 use super::rundir::process::{remove_held, run_life, Waiting};
-use super::probe::{evaluated_less, Checks, Host, CHECKED, SKIPPED, VIOLATED};
+use super::probe::{evaluated_less, Checks, CHECKED, SKIPPED, VIOLATED};
 use super::run_cmd::entries::refuse_foreign_kill_run;
 use super::schedule::{self, commit_kind, drawn_cut, tail_bytes, CommitKind, Timeline};
 use super::{image, rundir, CommandEnd, ProofError, Scale};
+use crate::run::change::Host;
 use crate::run::{files, kind, ResumePoint};
 use crate::world::Manifest;
 use nanocrick::{savepoint, SavepointHeader};
@@ -374,6 +375,8 @@ pub(crate) fn check_resumed(lives: &[LifeRecord]) -> Option<Checked> {
 /// What the parent has to know of a stream.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct StreamFacts {
+    /// The rules version of the manifest.
+    pub rules_version: u32,
     /// The barrier list.
     pub barriers: Vec<Barrier>,
     /// Positions of the accepted TICKs.
@@ -440,7 +443,7 @@ pub(crate) trait Subject {
     /// An error is a failed check of the run: the evidence names a call that the planned commit cannot make.
     fn survivor(&mut self, kill: &Kill, evidence: &Evidence, before: u64, timeline: &Timeline) -> Result<u64, ProofError>;
     /// Explicit plans with a finishing life at their end: `schedule::with_finish`.
-    fn with_finish(&self, plans: Vec<Plan>) -> Vec<Plan>;
+    fn with_finish(&self, plans: Vec<Plan>, rules_version: u32) -> Vec<Plan>;
     /// A plan as it turned out: `schedule::resolved`.
     fn resolved(&self, plan: &Plan, evidence: Option<&Evidence>) -> Plan;
     /// Whether the finished `reference/` equals what the oracle expects; `None` when this run does not ask (PROOF-700).
@@ -468,7 +471,7 @@ pub(crate) fn drive(spec: &KillRunSpec, subject: &mut dyn Subject) -> Result<Kil
     }
     let plans = match &spec.kill {
         KillChoice::Seeded { .. } => None,
-        KillChoice::Plans(plans) => Some(subject.with_finish(plans.clone())),
+        KillChoice::Plans(plans) => Some(subject.with_finish(plans.clone(), facts.rules_version)),
     };
     let planned = match (&spec.kill, &plans) {
         (KillChoice::Seeded { kills, .. }, _) => *kills,
@@ -490,6 +493,7 @@ pub(crate) fn drive(spec: &KillRunSpec, subject: &mut dyn Subject) -> Result<Kil
         subject,
         limit,
         killed,
+        rules_version: facts.rules_version,
         barriers: facts.barriers,
         checked: Checks::new(),
         stopped: false,
@@ -506,7 +510,7 @@ pub(crate) fn drive(spec: &KillRunSpec, subject: &mut dyn Subject) -> Result<Kil
     };
     if let Some((digest, epochs)) = parent.reference(&reference)? {
         let lines = parent.barriers.iter().filter_map(|b| epochs.epochs.iter().find(|e| e.epoch_id == b.epoch_id).cloned()).collect();
-        let timeline = Timeline { epochs: lines, ticks: facts.ticks, records: facts.records };
+        let timeline = Timeline { rules_version: facts.rules_version, epochs: lines, ticks: facts.ticks, records: facts.records };
         let mut before = 0;
         for j in 0..u64::from(planned) {
             let (plan, drawn) = parent.plan(plans.as_deref(), j, before, &timeline);
@@ -541,6 +545,8 @@ struct Parent<'a> {
     limit: Duration,
     /// The directory that is killed.
     killed: PathBuf,
+    /// The rules version of the manifest.
+    rules_version: u32,
     barriers: Vec<Barrier>,
     /// The epochs whose invariants the lives reported as checked, each with the invariants that all of them skipped there.
     checked: Checks,
@@ -604,10 +610,12 @@ impl Parent<'_> {
         let life = LifeArgs {
             dir: dir.to_path_buf(),
             life: None,
-            plan: Plan { kill: None, topology: PlanTopology::default(), tail: Tail::default() },
+            plan: Plan { kill: None, topology: PlanTopology::of(self.rules_version), tail: Tail::default() },
             evidence: None,
             pause_at: None,
             stop_at_epoch: None,
+            apply_rules: None,
+            unchecked_change: false,
             check_invariants: false,
             keep_images: None,
             raw: false,
@@ -656,6 +664,8 @@ impl Parent<'_> {
             evidence: evidence.map(Path::to_path_buf),
             pause_at: None,
             stop_at_epoch: None,
+            apply_rules: None,
+            unchecked_change: false,
             check_invariants: self.spec.check_invariants,
             keep_images: None,
             raw: false,
@@ -795,7 +805,7 @@ impl Subject for CardYear {
         let barriers = barrier_list(&self.stream)?;
         self.barriers = barriers.len() as u64;
         let (ticks, records) = accepted_ticks(&self.stream.join(files::INGRESS))?;
-        Ok(StreamFacts { barriers, ticks, records })
+        Ok(StreamFacts { rules_version: Manifest::read(&self.stream.join(files::MANIFEST))?.rules_version(), barriers, ticks, records })
     }
     // @spec NC-GYM-CARD-PROOF-116, NC-GYM-CARD-PROOF-117, NC-GYM-CARD-PROOF-665
     fn time_limit(&self) -> Result<Duration, ProofError> {
@@ -828,8 +838,8 @@ impl Subject for CardYear {
     fn survivor(&mut self, kill: &Kill, evidence: &Evidence, before: u64, timeline: &Timeline) -> Result<u64, ProofError> {
         schedule::predicted_survivor(kill, evidence, before, timeline)
     }
-    fn with_finish(&self, plans: Vec<Plan>) -> Vec<Plan> {
-        schedule::with_finish(plans)
+    fn with_finish(&self, plans: Vec<Plan>, rules_version: u32) -> Vec<Plan> {
+        schedule::with_finish(plans, rules_version)
     }
     fn resolved(&self, plan: &Plan, evidence: Option<&Evidence>) -> Plan {
         schedule::resolved(plan, evidence)

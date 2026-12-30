@@ -10,7 +10,7 @@ use nc_gym_card::run::{assemble, check_images, run_constants, run_tag, start, Ex
 use nc_gym_card::settle::Settlement;
 use nc_gym_card::wire::record::{account_open, checkpoint, end_of_stream, seal, tick};
 use nc_gym_card::wire::{Leg, RunConstants, RunParams, DAY_NS};
-use nc_gym_card::world::params::{HoldParams, LateFeeParams};
+use nc_gym_card::world::params::{HoldParams, LateFeeParams, LimitParams};
 use nc_gym_card::world::{ActivityClass, Behaviour, Category, Derivation, LimitBand, Manifest, PayerClass, PaymentParams, RecordCounts, Rules, WorldCounts, WorldParams};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -77,6 +77,11 @@ fn manifest_3(late_fee_first: u32, late_fee_repeat: u32) -> Manifest {
 /// [`manifest`] under rules version 4 with these late fee amounts and this term of a hold.
 fn manifest_4(late_fee_first: u32, late_fee_repeat: u32, hold_days: u32) -> Manifest {
     under(Rules::V4(payments(), LateFeeParams { late_fee_first, late_fee_repeat }, HoldParams { hold_days, uncleared_permille: 10 }))
+}
+
+fn manifest_5() -> Manifest {
+    let Rules::V4(payments, fees, holds) = manifest_4(3_000, 4_100, 7).params.rules else { unreachable!() };
+    under(Rules::V5(payments, fees, holds, LimitParams::default()))
 }
 
 fn under(rules: Rules) -> Manifest {
@@ -189,8 +194,8 @@ fn the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines() {
 }
 
 /// A manifest of each rules version that has rules, in their order.
-fn known() -> [Manifest; 4] {
-    [manifest(), manifest_2(), manifest_3(3_000, 4_100), manifest_4(3_000, 4_100, 7)]
+fn known() -> [Manifest; 5] {
+    [manifest(), manifest_2(), manifest_3(3_000, 4_100), manifest_4(3_000, 4_100, 7), manifest_5()]
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-149
@@ -351,7 +356,10 @@ fn no_parameter_but_the_manifest_or_the_run_directory_carries_a_run_constant() {
     assert_eq!(parameters(start, "start"), "dir: &Path, options: &Options, expected: &Expected, wrappers: &mut W");
     let fields = |source, name| section(source, &format!("pub struct {name}"), '{', "\n}");
     assert_eq!(fields(assemble, "Seams"), "pub source: S, pub egress: E, pub dlq: D, pub storage: St");
-    assert_eq!(fields(options, "Options"), "pub topology: Topology, pub stop_at_epoch: Option<u64>");
+    assert_eq!(
+        fields(options, "Options"),
+        "pub topology: Topology, pub stop_at_epoch: Option<u64>, pub apply_version: Option<u32>, pub unchecked_change: bool"
+    );
     assert_eq!(
         fields(options, "Topology"),
         "pub partition: Option<Vec<usize>>, pub batch_size: Option<usize>, pub ring_capacity: Option<usize>, pub verify_ownership: bool"
@@ -403,7 +411,7 @@ fn refusal_of_assemble(m: &Manifest, options: &Options) -> (&'static str, i32, u
 // @spec NC-GYM-CARD-ENGINE-RUN-145
 #[test]
 fn an_unknown_rules_version_is_refused_before_the_tick_function_and_before_the_options() {
-    let bad_partition = Options { topology: Topology { partition: Some(vec![5]), ..Topology::default() }, stop_at_epoch: None };
+    let bad_partition = Options { topology: Topology { partition: Some(vec![5]), ..Topology::default() }, ..Options::default() };
     let bad_epoch = Options { stop_at_epoch: Some(0), ..Options::default() };
     for version in UNKNOWN {
         for options in [Options::default(), bad_partition.clone(), bad_epoch.clone()] {
@@ -489,7 +497,7 @@ fn a_payment_taken_in_is_part_of_the_next_commit_without_a_tick_between_them() {
         end_of_stream(at + 21),
     ];
     for partition in [vec![3], vec![2, 1], vec![1, 2], vec![1, 1, 1]] {
-        let options = Options { topology: Topology { partition: Some(partition.clone()), ..Topology::default() }, stop_at_epoch: None };
+        let options = Options { topology: Topology { partition: Some(partition.clone()), ..Topology::default() }, ..Options::default() };
         let world = SimWorld::new();
         assemble(&m, &options, Path::new(BASE), sim_seams(&world, records.clone()), Ok).unwrap().run().unwrap();
         let want = [(3, payment_bytes(99_999_999, 1)), (4, payment_bytes(100_000_000, 2))];
@@ -611,7 +619,7 @@ fn an_error_of_the_tick_function_is_returned_as_it_is() {
 // @spec NC-GYM-CARD-ENGINE-RUN-011
 #[test]
 fn assemble_returns_the_engines_partition_error() {
-    let options = Options { topology: Topology { partition: Some(vec![2, 2]), ..Topology::default() }, stop_at_epoch: None };
+    let options = Options { topology: Topology { partition: Some(vec![2, 2]), ..Topology::default() }, ..Options::default() };
     let Err(e) = assemble(&manifest(), &options, Path::new(BASE), sim_seams(&SimWorld::new(), Vec::new()), Ok) else {
         panic!("a pipeline was built");
     };
@@ -645,7 +653,7 @@ fn what_start_would_refuse_is_still_assembled() {
 #[test]
 fn what_start_would_refuse_is_still_assembled_under_version_2_and_a_bad_partition_is_not() {
     assembles_what_start_refuses(&manifest_2());
-    let options = Options { topology: Topology { partition: Some(vec![2, 2]), ..Topology::default() }, stop_at_epoch: None };
+    let options = Options { topology: Topology { partition: Some(vec![2, 2]), ..Topology::default() }, ..Options::default() };
     assert_eq!(refusal_of_assemble(&manifest_2(), &options), ("NC-E-PARTITION", 78, 1));
 }
 
@@ -713,9 +721,9 @@ fn an_unknown_rules_version_is_refused_before_any_image_file_is_looked_for() {
     }
 }
 
-/// The lines of a manifest that rules version 2 adds, those that version 3 adds and those that version 4 adds
+/// The lines of a manifest that each of the rules versions 2, 3, 4 and 5 adds to those of the version before
 /// (`world-design.md` §6.1).
-const ADDED: [&[&str]; 3] = [
+const ADDED: [&[&str]; 4] = [
     &[
         "payer_classes",
         "payment_lead_weights",
@@ -730,6 +738,15 @@ const ADDED: [&[&str]; 3] = [
     ],
     &["late_fee_first", "late_fee_repeat"],
     &["hold_days", "uncleared_permille", "approvals_never_cleared"],
+    &[
+        "request_limit_permille",
+        "request_limit_min",
+        "request_limit_max",
+        "request_limit_first_day",
+        "request_limit_spread_days",
+        "records_limit_set",
+        "limits_beyond_range",
+    ],
 ];
 
 /// The names of the lines in which the texts of two manifests differ, a line that only one of them has among them.

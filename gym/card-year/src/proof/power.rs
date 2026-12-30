@@ -240,7 +240,7 @@ fn launch(files: &LostWrites, stream: &SweepStream, variant: Variant, partition:
     let world = SimWorld::new();
     let seams = Seams { source: SimSource::new(&world, stream.records.clone()), egress: files.sink(Path::new(EGRESS)), dlq: files.sink(Path::new(DLQ)), storage: files.storage() };
     let topology = Topology { partition: Some(partition.to_vec()), ..Topology::default() };
-    let options = Options { topology, stop_at_epoch };
+    let options = Options { topology, stop_at_epoch, ..Options::default() };
     let pipeline = begin(files, stream, variant).and_then(|()| assemble(&stream.manifest, &options, Path::new(BASE), seams, Ok));
     let ending = pipeline.map_or_else(Ending::Failed, |p| drive(p, limit));
     let last_seek = world.lock().run.last_seek;

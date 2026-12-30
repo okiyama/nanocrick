@@ -333,7 +333,7 @@ fn lines(ids: &[u64]) -> Vec<EpochLine> {
 fn failures(change: impl for<'a> FnOnce(&mut Findings<'a>, &'a Changed)) -> Vec<String> {
     let base = Changed::default();
     let (list, report, committed) = (barriers(&[1, 3, 7]), report(StopReason::EndOfStream), lines(&[1, 3, 7]));
-    let epochs = Epochs { lives: vec![], epochs: committed.clone() };
+    let epochs = Epochs { lives: vec![], applied: vec![], epochs: committed.clone() };
     let mut f = Findings {
         barriers: &list,
         promised: None,
@@ -446,7 +446,7 @@ fn two_lines_of_one_epoch_must_agree_in_every_field_but_the_mark_and_the_life() 
     let committed = lines(&[1, 3, 7]);
     let report = report(StopReason::EndOfStream);
     let check = |second: EpochLine| {
-        let mut epochs = Epochs { lives: vec![], epochs: committed.clone() };
+        let mut epochs = Epochs { lives: vec![], applied: vec![], epochs: committed.clone() };
         // Beside a line that agrees, so a comparison of neighbours alone would miss it.
         epochs.epochs.push(epoch_line(Mark::Restored, 1, 3));
         epochs.epochs.push(epoch_line(Mark::Closed, 1, 7));

@@ -108,13 +108,14 @@ impl StateCounts {
     pub fn of(image: &Image, constants: &RunConstants) -> StateCounts {
         let mut responses = [0u64; 256];
         let mut states = [0u64; 256];
-        let mut flagged = [0u64; FLAGS.len()];
+        let known_flags = flags_of(constants.rules_version());
+        let mut flagged = vec![0u64; known_flags.len()];
         let mut counts = StateCounts::default();
         for slot in slots_of(image, constants, SlotKind::Approval).filter(|slot| slot.iter().any(|&b| b != 0)) {
             let approval = ApprovalSlot(slot);
             add_one(&mut responses[usize::from(approval.response())]);
             add_one(&mut states[usize::from(approval.state())]);
-            for ((bit, _), count) in FLAGS.iter().zip(&mut flagged) {
+            for ((bit, _), count) in known_flags.iter().zip(&mut flagged) {
                 if approval.flags() & bit != 0 {
                     add_one(count);
                 }
@@ -133,9 +134,9 @@ impl StateCounts {
         counts.payments = (constants.rules_version() == 2).then(|| PaymentCounts::of(image, constants));
         let world = WorldSlot(image.slot(0));
         (counts.recon_breaks, counts.ticks_ignored) = (world.recon_breaks(), world.ticks_ignored());
-        counts.responses = named(&responses, &RESPONSES, response::name);
-        counts.states = named(&states, &STATES, state::name);
-        counts.flags = FLAGS.iter().zip(flagged).map(|((_, name), count)| (*name, count)).collect();
+        counts.responses = named(&responses, responses_of(constants.rules_version()), response::name);
+        counts.states = named(&states, states_of(constants.rules_version()), state::name);
+        counts.flags = known_flags.iter().zip(flagged).map(|((_, name), count)| (*name, count)).collect();
         counts
     }
     /// The lines as §4 prints them, each with its LF; also the text of `report summary` (PROOF-012).
@@ -157,13 +158,36 @@ impl StateCounts {
     }
 }
 
-/// The response codes of the rules, in the order of the codes.
-const RESPONSES: [u8; 6] =
-    [response::NONE, response::APPROVED, response::DECLINED_FUNDS, response::DECLINED_NOT_OPEN, response::DECLINED_NO_ROUTE, response::UNLOGGED];
-/// The approval states, in the order of the codes.
-const STATES: [u8; 4] = [state::PENDING, state::OPEN, state::CLEARED, state::DECLINED];
-/// The bits of `APPROVAL.flags`, in bit order.
-pub(super) const FLAGS: [(u8, &str); 2] = [(flags::NO_APPROVAL, "NO_APPROVAL"), (flags::OVER_CLEARED, "OVER_CLEARED")];
+/// The response codes that a rules version can give, in the order of the codes.
+// @spec NC-GYM-CARD-PROOF-1240, NC-GYM-CARD-PROOF-1241
+fn responses_of(rules_version: u32) -> &'static [u8] {
+    const ALL: [u8; 7] = [
+        response::NONE,
+        response::APPROVED,
+        response::DECLINED_FUNDS,
+        response::DECLINED_NOT_OPEN,
+        response::DECLINED_NO_ROUTE,
+        response::DECLINED_LIMIT,
+        response::UNLOGGED,
+    ];
+    const BELOW_5: [u8; 6] =
+        [response::NONE, response::APPROVED, response::DECLINED_FUNDS, response::DECLINED_NOT_OPEN, response::DECLINED_NO_ROUTE, response::UNLOGGED];
+    if rules_version >= 5 { &ALL } else { &BELOW_5 }
+}
+
+/// The states an approval can have at a rules version, in the order of the codes.
+// @spec NC-GYM-CARD-PROOF-1194, NC-GYM-CARD-PROOF-1195
+fn states_of(rules_version: u32) -> &'static [u8] {
+    const ALL: [u8; 5] = [state::PENDING, state::OPEN, state::CLEARED, state::DECLINED, state::EXPIRED];
+    if rules_version >= 4 { &ALL } else { &ALL[..4] }
+}
+
+/// The bits of `APPROVAL.flags` that a rules version sets, in bit order.
+// @spec NC-GYM-CARD-PROOF-1194, NC-GYM-CARD-PROOF-1195
+pub(super) fn flags_of(rules_version: u32) -> &'static [(u8, &'static str)] {
+    const ALL: [(u8, &str); 3] = [(flags::NO_APPROVAL, "NO_APPROVAL"), (flags::OVER_CLEARED, "OVER_CLEARED"), (flags::AFTER_END, "AFTER_END")];
+    if rules_version >= 4 { &ALL } else { &ALL[..2] }
+}
 
 /// The slots of one kind, in order.
 fn slots_of<'a>(image: &'a Image, constants: &RunConstants, kind: SlotKind) -> impl Iterator<Item = &'a [u8; 64]> {
@@ -284,7 +308,7 @@ pub fn dead_letter_reasons(dlq: &[u8]) -> Vec<(u16, u64)> {
 pub struct Summary {
     /// The stream identity.
     pub identity: [u8; 32],
-    /// The rules version of the manifest; the text names it only when it is 2.
+    /// The rules version of the manifest; the text does not name version 1.
     pub rules_version: u32,
     /// Complete records of the ingress.
     pub records: u64,
@@ -318,20 +342,37 @@ pub struct Summary {
     pub digest: [u8; 32],
 }
 
+/// The line `start`.
+fn start_line(resume: &ResumePoint) -> String {
+    match resume {
+        ResumePoint { resumed: true, epoch, first_record } => line("start", format_args!("resumed from epoch {epoch} at record {first_record}")),
+        _ => line("start", "fresh"),
+    }
+}
+
+/// What `run` prints for the first part of a changed run (§2, *The first part of a changed run*): the lines `identity`,
+/// `rules` and `start` of [`Summary`], the last of them only when a process ran, and the line `stopped`.
+// @spec NC-GYM-CARD-PROOF-1249
+pub fn first_part(manifest: &Manifest, resume: Option<&ResumePoint>, epoch: u64, applied: u32) -> String {
+    [
+        line("identity", hex(&manifest.identity())),
+        line("rules", manifest.rules_version()),
+        resume.map_or_else(String::new, start_line),
+        line("stopped", format_args!("at epoch {epoch}, rules {applied} applied")),
+    ]
+    .concat()
+}
+
 impl Summary {
     /// The text of §4, each line with its LF, `digest` last (PROOF-037 to PROOF-042, PROOF-427, PROOF-428).
     // @spec NC-GYM-CARD-PROOF-037, NC-GYM-CARD-PROOF-038, NC-GYM-CARD-PROOF-039, NC-GYM-CARD-PROOF-040, NC-GYM-CARD-PROOF-427, NC-GYM-CARD-PROOF-194, NC-GYM-CARD-PROOF-702
     // @spec NC-GYM-CARD-PROOF-581, NC-GYM-CARD-PROOF-582
     pub fn render(&self) -> String {
-        let start = match self.resume {
-            ResumePoint { resumed: true, epoch, first_record } => format!("resumed from epoch {epoch} at record {first_record}"),
-            _ => "fresh".to_owned(),
-        };
         let mut text = [
             line("identity", hex(&self.identity)),
-            if self.rules_version == 2 { line("rules", 2) } else { String::new() },
+            if self.rules_version >= 2 { line("rules", self.rules_version) } else { String::new() },
             line("stream", format_args!("{} records, {} epochs, {} ticks", self.records, self.barriers, self.ticks)),
-            line("start", start),
+            start_line(&self.resume),
             self.counts.render(),
             line("egress", format_args!("{} records  {}", self.egress.records, hex(&self.egress.sha256))),
             line("dlq", format_args!("{} records  {}  {}", self.dlq.records, hex(&self.dlq.sha256), pairs(&self.reasons))),

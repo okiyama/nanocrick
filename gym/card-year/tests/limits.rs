@@ -254,7 +254,7 @@ fn measure_a_run() {
     let [batch, ring, partition] = [0, 1, 2].map(|i| settings.split(' ').nth(i).map(numbers).unwrap());
     let stages = partition.len() as u128;
     let topology = Topology { partition: Some(partition), batch_size: Some(batch[0]), ring_capacity: Some(ring[0]), verify_ownership: false };
-    let options = Options { topology, stop_at_epoch: None };
+    let options = Options { topology, ..Options::default() };
     let dir = Path::new("d");
     let manifest = check_inputs(dir, &options).unwrap();
     let seams = Seams {

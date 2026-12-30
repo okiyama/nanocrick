@@ -352,14 +352,15 @@ fn the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here()
 }
 
 /// The arguments of `card-year run` for a set, and the digest the README shows for it.
-const README_DIGESTS: [(&str, &[&str], &str); 2] = [
+const README_DIGESTS: [(&str, &[&str], &str); 3] = [
     ("slice", &[], "fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c"),
     ("payments", &["--world", "payments"], "9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962"),
+    ("limits", &["--world", "limits"], "a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142"),
 ];
 
 // @spec NC-GYM-CARD-PROOF-757
 #[test]
-fn a_run_of_slice_and_of_payments_prints_the_digests_the_readme_shows() {
+fn a_run_of_slice_of_payments_and_of_limits_prints_the_digests_the_readme_shows() {
     let readme = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md")).unwrap();
     for (name, world, held) in README_DIGESTS {
         let around = scratch(&format!("readme-{name}"));
@@ -822,7 +823,7 @@ fn epoch(life: u64, epoch_id: u64) -> EpochLine {
 }
 
 fn process(life: u64) -> ProcessRun {
-    ProcessRun { digest: [5; 32], epochs: Epochs { lives: vec![LifeLine { life, epoch_id: 0, ingress: 0 }], epochs: vec![epoch(life, 1), epoch(life, 2)] } }
+    ProcessRun { digest: [5; 32], epochs: Epochs { lives: vec![LifeLine { life, epoch_id: 0, ingress: 0 }], applied: Vec::new(), epochs: vec![epoch(life, 1), epoch(life, 2)] } }
 }
 
 // @spec NC-GYM-CARD-PROOF-239

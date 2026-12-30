@@ -221,6 +221,44 @@ fn the_greatest_request_number_fills_limit_next_without_wrapping() {
     }
 }
 
+/// 32,768 is the first number that is negative in sixteen bits with a sign.
+// @spec NC-GYM-CARD-RULES-LIMIT-020, NC-GYM-CARD-RULES-LIMIT-022, NC-GYM-CARD-RULES-LIMIT-023
+// @spec NC-GYM-CARD-RULES-LIMIT-024
+#[test]
+fn a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign() {
+    let world = World {
+        accounts: 2,
+        approvals: 65_535,
+        ..SMALL
+    };
+    for (limit_next, n, counted) in [
+        (101, 40_000, true),
+        (40_001, 100, false),
+        (32_767, 32_768, true),
+        (32_768, 32_767, false),
+        (0, 32_768, true),
+        (65_535, 0, false),
+    ] {
+        let before = AuthSlot {
+            status: 1,
+            window_base: n,
+            window_next: n.max(limit_next),
+            open_to_buy: 100,
+            request_limit: 9,
+            cycle_requests: 3,
+            limit_next,
+            ..AuthSlot::default()
+        };
+        let (after, code) = after_decide(before, n, 7, true);
+        let fields = if counted { (4, n + 1, 1) } else { (3, limit_next, 5) };
+        assert_eq!((after.cycle_requests, after.limit_next, code), fields);
+        let mut model = limited(&world, before.bytes());
+        let approved = model.push(&leg(&world, DECIDE, 1, n.into(), 7)).egress;
+        assert_eq!(approved, counted, "request {n}, limit_next {limit_next}");
+        assert_eq!(slot(&model.table, 2), after.bytes(), "request {n}");
+    }
+}
+
 // @spec NC-GYM-CARD-RULES-LIMIT-010, NC-GYM-CARD-RULES-LIMIT-014, NC-GYM-CARD-RULES-LIMIT-016
 // @spec NC-GYM-CARD-RULES-LIMIT-017, NC-GYM-CARD-RULES-LIMIT-018, NC-GYM-CARD-RULES-LIMIT-019
 // @spec NC-GYM-CARD-RULES-LIMIT-037

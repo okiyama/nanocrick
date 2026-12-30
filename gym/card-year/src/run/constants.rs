@@ -1,7 +1,9 @@
 // lane: run-assemble
 //! From a parsed manifest to the run tag and the run constants (`engine-design.md` §5.1, §5.2).
 
+use super::change;
 use super::error::{refusal, MANIFEST};
+use super::Options;
 use crate::wire::{RunConstants, RunParams};
 use crate::world::Manifest;
 use nanocrick::NcError;
@@ -45,6 +47,19 @@ pub fn run_constants(manifest: &Manifest) -> Result<RunConstants, NcError> {
         run_tag: run_tag(manifest),
     };
     RunConstants::new(&params).map_err(|e| refusal(MANIFEST, e.message))
+}
+
+/// The constants a process works with: those of [`run_constants`], with `R` 4 where the options ask for it
+/// and the manifest names 5. `RUN_TAG` stays the manifest's (§5.7). Any other version
+/// that is not the manifest's own is refused with `CARD-E-VERSION`, after what [`run_constants`] refuses.
+// @spec NC-GYM-CARD-ENGINE-RUN-211, NC-GYM-CARD-ENGINE-RUN-227, NC-GYM-CARD-ENGINE-RUN-213
+pub fn applied_constants(manifest: &Manifest, options: &Options) -> Result<RunConstants, NcError> {
+    let constants = run_constants(manifest)?;
+    let rules_version = change::applied_version(constants.rules_version(), options)?;
+    if rules_version == constants.rules_version() {
+        return Ok(constants);
+    }
+    RunConstants::new(&RunParams { rules_version, ..*constants.params() }).map_err(|e| refusal(MANIFEST, e.message))
 }
 
 #[cfg(test)]

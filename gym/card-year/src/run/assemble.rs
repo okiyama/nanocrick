@@ -1,7 +1,7 @@
 // lane: run-assemble
 //! `assemble`, the one place where a card-year pipeline is built (`engine-design.md` §2, §5.1).
 
-use super::{run_constants, Options, Topology};
+use super::{applied_constants, Options, Topology};
 use crate::ops::chain;
 use crate::settle::Settlement;
 use crate::wire::{LAYOUT_ID, PROFILE_ID};
@@ -28,7 +28,7 @@ pub struct Seams<S, E, D, St> {
 /// RUN-001 to RUN-019, RUN-098 to RUN-100). `base` is the savepoint base path. `wrap_tick` is called once
 /// with the run's `Settlement`; a caller without a wrapper passes `Ok`. The source is given to the engine inside
 /// the wrapper that tells `Settlement` which approvals the records address (§4.1).
-// @spec NC-GYM-CARD-ENGINE-RUN-001, NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-004, NC-GYM-CARD-ENGINE-RUN-011, NC-GYM-CARD-ENGINE-RUN-012, NC-GYM-CARD-ENGINE-RUN-013, NC-GYM-CARD-ENGINE-RUN-016, NC-GYM-CARD-ENGINE-RUN-018, NC-GYM-CARD-ENGINE-RUN-019, NC-GYM-CARD-ENGINE-RUN-098, NC-GYM-CARD-ENGINE-RUN-100, NC-GYM-CARD-ENGINE-RUN-143, NC-GYM-CARD-ENGINE-RUN-145
+// @spec NC-GYM-CARD-ENGINE-RUN-001, NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-004, NC-GYM-CARD-ENGINE-RUN-011, NC-GYM-CARD-ENGINE-RUN-012, NC-GYM-CARD-ENGINE-RUN-013, NC-GYM-CARD-ENGINE-RUN-016, NC-GYM-CARD-ENGINE-RUN-018, NC-GYM-CARD-ENGINE-RUN-019, NC-GYM-CARD-ENGINE-RUN-098, NC-GYM-CARD-ENGINE-RUN-100, NC-GYM-CARD-ENGINE-RUN-143, NC-GYM-CARD-ENGINE-RUN-145, NC-GYM-CARD-ENGINE-RUN-210, NC-GYM-CARD-ENGINE-RUN-212, NC-GYM-CARD-ENGINE-RUN-214, NC-GYM-CARD-ENGINE-RUN-215, NC-GYM-CARD-ENGINE-RUN-221, NC-GYM-CARD-ENGINE-RUN-226
 pub fn assemble<S, E, D, St, T, F>(
     manifest: &Manifest,
     options: &Options,
@@ -65,7 +65,7 @@ where
     T: TickHandler,
     F: FnOnce(Settlement) -> Result<T, NcError>,
 {
-    let constants = run_constants(manifest)?;
+    let constants = applied_constants(manifest, options)?;
     let Seams { source, egress, dlq, storage } = seams;
     let (source, settlement) = Settlement::with_source(constants, source);
     let tick = wrap_tick(settlement)?;

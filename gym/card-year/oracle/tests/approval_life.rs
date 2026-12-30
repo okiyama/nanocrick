@@ -1572,9 +1572,12 @@ fn at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name() {
 
 // @spec NC-GYM-CARD-PROOF-1065, NC-GYM-CARD-RULES-WIRE-141, NC-GYM-CARD-RULES-WIRE-142
 #[test]
-fn at_version_4_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad() {
+fn from_version_4_on_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad() {
     // 65,536 is 0 in sixteen bits.
-    for hold_days in [7, 0, 3_661, u32::MAX] {
+    for (rules_version, hold_days) in [4, 5]
+        .into_iter()
+        .flat_map(|version| [7, 0, 3_661, u32::MAX].map(|days| (version, days)))
+    {
         for amount in [65_536, u32::MAX] {
             for (first, repeat, name) in [
                 (amount, 4_100, "LATE_FEE_FIRST"),
@@ -1584,7 +1587,7 @@ fn at_version_4_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad(
                 let refused = Params {
                     late_fee_first: first,
                     late_fee_repeat: repeat,
-                    ..params(&SMALL, 4, hold_days)
+                    ..params(&SMALL, rules_version, hold_days)
                 };
                 assert_eq!(named_in_refusal(refused), [name], "{refused:?}");
             }

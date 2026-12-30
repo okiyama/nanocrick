@@ -118,7 +118,7 @@ pub struct WithoutFiles {
 // @spec NC-GYM-CARD-PROOF-390
 pub fn run_without_files(manifest: &Manifest, ingress: Arc<[WireRecord]>, clock: Clock) -> Result<WithoutFiles, ProofError> {
     let topology = Topology { partition: Some(vec![3]), batch_size: Some(1), ..Topology::default() };
-    let options = Options { topology, stop_at_epoch: None };
+    let options = Options { topology, ..Options::default() };
     let world = SimWorld::new();
     // One pull for each record, and one that finds the end.
     let log = Arc::new(Mutex::new(Vec::with_capacity(ingress.len() + 1)));

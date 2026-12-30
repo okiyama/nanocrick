@@ -14,6 +14,8 @@ use std::fmt::Write;
 /// What a schedule depends on besides `K` and `M`: functions of the stream alone (§5.4).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Timeline {
+    /// The rules version of the manifest: how many operators a partition splits.
+    pub rules_version: u32,
     /// The reference's `epoch` lines, one for each entry of the barrier list, in its order.
     pub epochs: Vec<EpochLine>,
     /// Ingress positions of the TICKs that pass host validation, ascending.
@@ -66,7 +68,7 @@ pub fn plan(seed: u64, kills: u32, life: u64, survivor: u64, timeline: &Timeline
 }
 
 /// [`plan`] from given draws: `kills_left` counts the life being planned, and 0 gives the finishing life.
-// @spec NC-GYM-CARD-PROOF-099, NC-GYM-CARD-PROOF-100, NC-GYM-CARD-PROOF-101, NC-GYM-CARD-PROOF-126, NC-GYM-CARD-PROOF-445, NC-GYM-CARD-PROOF-446
+// @spec NC-GYM-CARD-PROOF-100, NC-GYM-CARD-PROOF-101, NC-GYM-CARD-PROOF-126, NC-GYM-CARD-PROOF-445, NC-GYM-CARD-PROOF-446
 pub fn plan_from_draws(draws: &[u64; 11], kills_left: u64, survivor: u64, timeline: &Timeline) -> (Plan, KillClass) {
     let [d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10] = *draws;
     let drawn = class_of(d0);
@@ -77,14 +79,22 @@ pub fn plan_from_draws(draws: &[u64; 11], kills_left: u64, survivor: u64, timeli
             kill_in(drawn, survivor + 1 + d1 % w, d2, d3, survivor, timeline)
         }
     });
-    let partitions: [&[u64]; 4] = [&[3], &[2, 1], &[1, 2], &[1, 1, 1]];
     let topology = PlanTopology {
-        partition: partitions[(d4 % 4) as usize].to_vec(),
+        partition: partition_of(d4, timeline.rules_version),
         batch: [1, 2, 3, 7, 64, 333, 4096][(d5 % 7) as usize],
         ring: [1, 2, 4, 16, 1024][(d6 % 5) as usize],
         verify: d7 % 2 == 1,
     };
     (Plan { kill, topology, tail: Tail { egress: d8 % 512, dlq: d9 % 512, fill_seed: d10 } }, drawn)
+}
+
+/// The partition `d4` selects among all of the chain of this rules version.
+// @spec NC-GYM-CARD-PROOF-099, NC-GYM-CARD-PROOF-1253
+fn partition_of(d4: u64, rules_version: u32) -> Vec<u64> {
+    let of_three: [&[u64]; 4] = [&[3], &[2, 1], &[1, 2], &[1, 1, 1]];
+    let of_four: [&[u64]; 8] = [&[4], &[3, 1], &[2, 2], &[1, 3], &[2, 1, 1], &[1, 2, 1], &[1, 1, 2], &[1, 1, 1, 1]];
+    let partitions: &[&[u64]] = if rules_version >= 5 { &of_four } else { &of_three };
+    partitions[(d4 % partitions.len() as u64) as usize].to_vec()
 }
 
 /// The class `d0` selects, also when the kill then becomes one of another class.
@@ -246,9 +256,9 @@ pub fn check(kill: &KillChoice) -> Result<(), ProofError> {
 
 /// Explicit plans, with a finishing life after them when the last is not `finish` (§5.4; PROOF-124).
 // @spec NC-GYM-CARD-PROOF-124
-pub fn with_finish(mut plans: Vec<Plan>) -> Vec<Plan> {
+pub fn with_finish(mut plans: Vec<Plan>, rules_version: u32) -> Vec<Plan> {
     if plans.last().is_none_or(|p| p.kill.is_some()) {
-        plans.push(Plan { kill: None, topology: PlanTopology::default(), tail: Tail::default() });
+        plans.push(Plan { kill: None, topology: PlanTopology::of(rules_version), tail: Tail::default() });
     }
     plans
 }

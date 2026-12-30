@@ -3,11 +3,11 @@
 //! evidence file of a kill (`proof-design.md` §2, §5.2).
 
 use super::args::EpochSelection;
-use super::plan::{Plan, PlanTopology};
+use super::plan::Plan;
 use super::probe::{kill_this_process, Probe, ProbeOptions};
 use super::rundir::process::end_with_the_parent;
 use super::{run_cmd, CommandEnd, ProofError};
-use crate::run::{assemble, files, start, Expected, Options, Seams, Verdict, Wrappers};
+use crate::run::{assemble, files, stands_at_stop, start, Expected, Options, Seams, Verdict, Wrappers};
 use crate::world::Manifest;
 use nanocrick::savepoint::FsStorage;
 use nanocrick::{FileSink, FileSource};
@@ -34,6 +34,10 @@ pub struct LifeArgs {
     pub pause_at: Option<u64>,
     /// `--stop-at-epoch`: prepares a directory for the suite `barriers` (§5.6).
     pub stop_at_epoch: Option<u64>,
+    /// `--apply-rules`: the rules version to apply, where it is not the manifest's (§2, §9.7).
+    pub apply_rules: Option<u32>,
+    /// `--unchecked-change`.
+    pub unchecked_change: bool,
     /// `--check-invariants`.
     pub check_invariants: bool,
     /// `--keep-images`.
@@ -55,8 +59,9 @@ impl LifeArgs {
         flag("--evidence", self.evidence.as_ref().map(|p| p.to_string_lossy().into_owned()));
         flag("--pause-at", self.pause_at.map(|n| n.to_string()));
         flag("--stop-at-epoch", self.stop_at_epoch.map(|n| n.to_string()));
+        flag("--apply-rules", self.apply_rules.map(|n| n.to_string()));
         flag("--keep-images", self.keep_images.as_ref().map(selection_text));
-        args.extend([(self.check_invariants, "--check-invariants"), (self.raw, "--raw")].iter().filter(|f| f.0).map(|f| f.1.to_owned()));
+        args.extend([(self.unchecked_change, "--unchecked-change"), (self.check_invariants, "--check-invariants"), (self.raw, "--raw")].iter().filter(|f| f.0).map(|f| f.1.to_owned()));
         args
     }
     /// Reads those arguments; `cli::parse` calls it.
@@ -66,8 +71,8 @@ impl LifeArgs {
         let mut given: BTreeMap<&str, &str> = BTreeMap::new();
         while let Some(name) = args.next() {
             let value = match name.as_str() {
-                "--check-invariants" | "--raw" => "",
-                "--plan" | "--life" | "--evidence" | "--pause-at" | "--stop-at-epoch" | "--keep-images" => {
+                "--check-invariants" | "--raw" | "--unchecked-change" => "",
+                "--plan" | "--life" | "--evidence" | "--pause-at" | "--stop-at-epoch" | "--apply-rules" | "--keep-images" => {
                     args.next().ok_or_else(|| ProofError::usage(format!("life: {name} needs a value")))?
                 }
                 _ => return Err(ProofError::usage(format!("life: unknown argument {name:?}"))),
@@ -84,6 +89,10 @@ impl LifeArgs {
             evidence: given.get("--evidence").map(PathBuf::from),
             pause_at: number("--pause-at")?,
             stop_at_epoch: number("--stop-at-epoch")?,
+            apply_rules: number("--apply-rules")?
+                .map(|version| version.try_into().map_err(|_| ProofError::usage(format!("life: --apply-rules: {version} is no rules version"))))
+                .transpose()?,
+            unchecked_change: given.contains_key("--unchecked-change"),
             check_invariants: given.contains_key("--check-invariants"),
             keep_images: given.get("--keep-images").map(|v| selection(v)).transpose()?,
             raw: given.contains_key("--raw"),
@@ -139,18 +148,11 @@ pub fn life(args: &LifeArgs) -> i32 {
 /// The three ways a life runs its directory; a seam, so that what a life passes on can be tested alone.
 pub(crate) trait Runner {
     /// Through `run_cmd::run_directory`.
-    fn run_directory(&mut self, dir: &Path, topology: &PlanTopology, probe: ProbeOptions) -> Result<CommandEnd, ProofError>;
+    fn run_directory(&mut self, dir: &Path, options: &Options, probe: ProbeOptions) -> Result<CommandEnd, ProofError>;
     /// Through `start` with the probe as wrappers.
-    fn start(
-        &mut self,
-        dir: &Path,
-        topology: &PlanTopology,
-        stop_at_epoch: Option<u64>,
-        expected: &Expected,
-        probe: ProbeOptions,
-    ) -> Result<CommandEnd, ProofError>;
+    fn start(&mut self, dir: &Path, options: &Options, expected: &Expected, probe: ProbeOptions) -> Result<CommandEnd, ProofError>;
     /// Through `assemble` with the probe and nothing else.
-    fn raw(&mut self, dir: &Path, topology: &PlanTopology, stop_at_epoch: Option<u64>, probe: ProbeOptions) -> Result<CommandEnd, ProofError>;
+    fn raw(&mut self, dir: &Path, options: &Options, probe: ProbeOptions) -> Result<CommandEnd, ProofError>;
 }
 
 /// Chooses how the life runs and with which probe (§2; PROOF-543, PROOF-544).
@@ -169,28 +171,25 @@ pub(crate) fn carry_out(args: &LifeArgs, runner: &mut dyn Runner) -> Result<Comm
         check_invariants: args.check_invariants,
         timed: false,
     };
-    let (dir, topology) = (&args.dir, &args.plan.topology);
+    let dir = &args.dir;
+    let options = Options {
+        topology: args.plan.topology.to_topology(),
+        stop_at_epoch: args.stop_at_epoch,
+        apply_version: args.apply_rules,
+        unchecked_change: args.unchecked_change,
+    };
     if args.raw {
-        runner.raw(dir, topology, args.stop_at_epoch, probe)
+        runner.raw(dir, &options, probe)
     } else if args.stop_at_epoch.is_some() {
         // The end of the whole stream is not this run's end, so nothing is expected of it.
-        runner.start(dir, topology, args.stop_at_epoch, &Expected::default(), probe)
+        runner.start(dir, &options, &Expected::default(), probe)
     } else {
-        runner.run_directory(dir, topology, probe)
+        runner.run_directory(dir, &options, probe)
     }
 }
 
 /// The runs of the card year.
 struct CardYear;
-
-impl CardYear {
-    /// The manifest, the options and the probe of a life.
-    fn prepare(dir: &Path, topology: &PlanTopology, stop_at_epoch: Option<u64>, probe: ProbeOptions) -> Result<(Manifest, Options, Probe), ProofError> {
-        let manifest = Manifest::read(&dir.join(files::MANIFEST))?;
-        let probe = Probe::new(dir, &manifest, probe)?;
-        Ok((manifest, Options { topology: topology.to_topology(), stop_at_epoch }, probe))
-    }
-}
 
 /// The violations a probe saw, as failed checks.
 fn violated(probe: &Probe) -> CommandEnd {
@@ -198,35 +197,33 @@ fn violated(probe: &Probe) -> CommandEnd {
 }
 
 impl Runner for CardYear {
-    fn run_directory(&mut self, dir: &Path, topology: &PlanTopology, probe: ProbeOptions) -> Result<CommandEnd, ProofError> {
-        let options = Options { topology: topology.to_topology(), stop_at_epoch: None };
-        Ok(run_cmd::run_directory(dir, &options, probe)?.end)
+    fn run_directory(&mut self, dir: &Path, options: &Options, probe: ProbeOptions) -> Result<CommandEnd, ProofError> {
+        Ok(run_cmd::run_directory(dir, options, probe)?.end)
     }
-    fn start(
-        &mut self,
-        dir: &Path,
-        topology: &PlanTopology,
-        stop_at_epoch: Option<u64>,
-        expected: &Expected,
-        probe: ProbeOptions,
-    ) -> Result<CommandEnd, ProofError> {
-        let (_, options, mut probe) = CardYear::prepare(dir, topology, stop_at_epoch, probe)?;
-        let outcome = start(dir, &options, expected, &mut probe)?;
+    // @spec NC-GYM-CARD-PROOF-1247, NC-GYM-CARD-PROOF-1248
+    fn start(&mut self, dir: &Path, options: &Options, expected: &Expected, probe: ProbeOptions) -> Result<CommandEnd, ProofError> {
+        // Only where a version is named: for every other stop `start` says what is wrong with a barrier already reached.
+        if options.apply_version.is_some() && stands_at_stop(dir, options)? {
+            return Ok(CommandEnd::default());
+        }
+        let mut probe = Probe::new(dir, &Manifest::read(&dir.join(files::MANIFEST))?, probe)?;
+        let outcome = start(dir, options, expected, &mut probe)?;
         let mut end = violated(&probe);
         if let Verdict::Fail(checks) = outcome.verdict {
             end.failed.extend(checks.iter().map(|c| format!("{:?}: required {:?}, found {:?}", c.check, c.required, c.found)));
         }
         Ok(end)
     }
-    fn raw(&mut self, dir: &Path, topology: &PlanTopology, stop_at_epoch: Option<u64>, probe: ProbeOptions) -> Result<CommandEnd, ProofError> {
-        let (manifest, options, mut probe) = CardYear::prepare(dir, topology, stop_at_epoch, probe)?;
+    fn raw(&mut self, dir: &Path, options: &Options, probe: ProbeOptions) -> Result<CommandEnd, ProofError> {
+        let manifest = Manifest::read(&dir.join(files::MANIFEST))?;
+        let mut probe = Probe::new(dir, &manifest, probe)?;
         let seams = Seams {
             source: probe.source(FileSource::open(&dir.join(files::INGRESS))?)?,
             egress: probe.egress(FileSink::open_lazy(&dir.join(files::EGRESS))?)?,
             dlq: probe.dlq(FileSink::open_lazy(&dir.join(files::DLQ))?)?,
             storage: probe.storage(FsStorage)?,
         };
-        assemble(&manifest, &options, &dir.join(files::SAVEPOINT_BASE), seams, |settlement| probe.tick(settlement))?.run()?;
+        assemble(&manifest, options, &dir.join(files::SAVEPOINT_BASE), seams, |settlement| probe.tick(settlement))?.run()?;
         Ok(violated(&probe))
     }
 }

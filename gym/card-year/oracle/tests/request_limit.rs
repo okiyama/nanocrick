@@ -459,6 +459,7 @@ fn kind_6_is_known_from_version_5_on_and_no_kind_above_it() {
     for rules_version in 1..=4 {
         assert_eq!(effect(rules_version, &good), (unknown(), vec![]));
     }
+    assert_eq!(effect(5, &good), (DROPPED, vec![(1, 40)]));
     // 262 and 1,542 are 6 in one of their bytes.
     for kind in [0, 7, 8, 255, 262, 1_536, 1_542, u16::MAX] {
         let shapes = [
@@ -494,4 +495,25 @@ fn a_limit_after_the_end_of_the_stream_has_no_outcome_and_no_effect() {
         assert_eq!(model.push(&record), DROPPED);
         assert!(model.slots() == before);
     }
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-048
+#[test]
+fn a_limit_does_not_let_the_epoch_before_it_be_repeated() {
+    let mut model = lived_in(5);
+    let at = SMALL.start_ns();
+    let accepted = Outcome {
+        checkpoint: true,
+        ..DROPPED
+    };
+    assert_eq!(model.push(&control(CHECKPOINT, 1, at)), accepted);
+    assert_eq!(model.push(&control(CHECKPOINT, 2, at)), accepted);
+    assert_eq!(model.push(&limit_set(&SMALL, 0, 9)), DROPPED);
+    for epoch in [1, 2] {
+        assert_eq!(
+            model.push(&control(CHECKPOINT, epoch, at)),
+            rejected(9, 0xFF)
+        );
+    }
+    assert_eq!(model.push(&control(CHECKPOINT, 3, at)), accepted);
 }

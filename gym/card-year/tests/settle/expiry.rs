@@ -294,7 +294,7 @@ impl Example {
                     })
                 };
                 let topology = Topology { partition: Some(sizes.to_vec()), batch_size: Some(batch), ring_capacity: Some(ring), verify_ownership: false };
-                let pipeline = assemble(&self.manifest(), &Options { topology, stop_at_epoch }, Path::new("/settle-expiry/sp"), seams, wrap);
+                let pipeline = assemble(&self.manifest(), &Options { topology, stop_at_epoch, ..Options::default() }, Path::new("/settle-expiry/sp"), seams, wrap);
                 let report = pipeline.expect("the pipeline is assembled").run().expect("the pipeline runs");
                 let tables = std::mem::take(&mut *tables.lock().unwrap());
                 (report.stop, tables)

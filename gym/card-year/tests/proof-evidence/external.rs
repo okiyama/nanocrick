@@ -25,6 +25,7 @@ fn line(mark: Mark, life: u64, nth: usize) -> EpochLine {
 
 fn reference() -> Reference {
     let epochs = Epochs {
+        applied: Vec::new(),
         lives: vec![LifeLine { life: 0, epoch_id: 0, ingress: 0 }],
         epochs: (0..IDS.len()).map(|n| line(Mark::Closed, 0, n)).collect(),
     };

@@ -235,7 +235,7 @@ pub fn run(world: &SimWorld, setup: &RunSetup<'_>) -> SimRun {
         storage: SimStorage::new(world),
     };
     let topology = Topology { partition: Some(setup.partition.to_vec()), batch_size: setup.batch, ring_capacity: setup.ring, verify_ownership: false };
-    let options = Options { topology, stop_at_epoch: setup.stop_at };
+    let options = Options { topology, stop_at_epoch: setup.stop_at, ..Options::default() };
     let ending = match assemble(&setup.stream.manifest, &options, Path::new(BASE), seams, Ok) {
         Ok(pipeline) => drive(pipeline, setup.limit),
         Err(e) => Ending::Failed(e),
@@ -267,7 +267,7 @@ pub fn baseline(stream: &SweepStream, limit: Duration) -> Result<Baseline, Proof
     }
     let line = |header: &[u8; 128]| EpochLine::from_header(Mark::Closed, 0, &bytemuck::pod_read_unaligned::<SavepointHeader>(header));
     let epochs = run.obs.header_writes.iter().map(|w| line(&w.header)).collect();
-    let timeline = Timeline { epochs, ticks: Vec::new(), records: stream.records.len() as u64 };
+    let timeline = Timeline { rules_version: stream.manifest.rules_version(), epochs, ticks: Vec::new(), records: stream.records.len() as u64 };
     Ok(Baseline { outputs: outputs(&world), log: run.obs.log, restore_ops: run.obs.restore_ops.unwrap_or(0), timeline })
 }
 

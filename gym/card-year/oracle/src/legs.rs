@@ -50,13 +50,13 @@ const DECLINED_LIMIT: u64 = 5;
 
 const LOG_ENTRIES: u64 = 16;
 
-/// The limit of an AUTH slot, `u16` each (`mid-year-rule-design.md` §4).
+/// The limit of an AUTH slot, `u16` each (`mid-year-rule-design.md` §3).
 const REQUEST_LIMIT: usize = 40;
 const CYCLE_REQUESTS: usize = 42;
 const LIMIT_NEXT: usize = 44;
 
 /// One slot of the table. Offsets are those of `rules-design.md` §4.3, §4.4 and §4.6, and of
-/// `mid-year-rule-design.md` §4.
+/// `mid-year-rule-design.md` §3.
 struct Slot<'a>(&'a mut [u8]);
 
 impl Slot<'_> {
@@ -189,7 +189,7 @@ fn response_code(slot: &Slot, amount: u32, routed: bool, within: bool) -> u64 {
     }
 }
 
-/// `LIMIT_SET` (`mid-year-rule-design.md` §3), version 5: the first one sets the limit, a later one
+/// `LIMIT_SET` (`mid-year-rule-design.md` §4), version 5: the first one sets the limit, a later one
 /// changes nothing.
 // @spec NC-GYM-CARD-RULES-LIMIT-016, NC-GYM-CARD-RULES-LIMIT-017, NC-GYM-CARD-RULES-LIMIT-018
 // @spec NC-GYM-CARD-RULES-LIMIT-019, NC-GYM-CARD-RULES-LIMIT-037

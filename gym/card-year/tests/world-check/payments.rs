@@ -46,6 +46,12 @@ fn version_2() -> Rules {
     })
 }
 
+/// Rules version 3 with the payment settings of [`version_2`].
+fn version_3() -> Rules {
+    let Rules::V2(payments) = version_2() else { unreachable!() };
+    Rules::V3(payments, LateFeeParams { late_fee_first: 65_535, late_fee_repeat: 0 })
+}
+
 /// Rules version 4 with this term and the payment settings of [`version_2`].
 pub(super) fn version_4(hold_days: u32) -> Rules {
     let Rules::V2(payments) = version_2() else { unreachable!() };
@@ -432,6 +438,12 @@ fn w11_w13_w14_w17_and_w18_pass_over_a_record_of_no_known_kind_at_versions_2_to_
 fn w16_is_reported_when_payments_is_not_the_number_of_payment_legs() {
     for payments in [0, 4, 6, u64::MAX] {
         assert_eq!(found_with(version_2(), |m| m.world.payments = payments), vec![W16], "{payments}");
+    }
+    for rules in [version_3(), version_4(3_660), version_5(3_660, 9, 41)] {
+        assert_eq!(found_with(rules.clone(), |_| ()), vec![], "{rules:?}");
+        for payments in [0, 4, 6, u64::MAX] {
+            assert_eq!(found_with(rules.clone(), |m| m.world.payments = payments), vec![W16], "{payments} under {rules:?}");
+        }
     }
     assert_eq!(found_with(version_2(), |m| m.world.payments_beyond_range = 99), vec![], "that line describes the world");
 }

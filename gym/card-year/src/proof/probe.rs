@@ -11,6 +11,7 @@ use super::life::{Evidence, Phase};
 use super::plan::{Cut, Kill, KillClass, KillIndex};
 use super::schedule::{drawn_cut, CLOSING_SYNC};
 use super::{rundir, ProofError};
+use crate::run::change::Host;
 use crate::run::error::IMAGE_FOREIGN;
 use crate::run::{files, run_constants, Wrappers};
 use crate::settle::Settlement;
@@ -19,7 +20,6 @@ use crate::world::{Kind, Manifest};
 use nanocrick::savepoint::{FsStorage, OpenMode, Storage};
 use nanocrick::{FileSink, FileSource, NcError, SavepointHeader, Sink, Source, StateTable, TickHandler, WireRecord};
 use nc_abi::{bytemuck, status};
-use nanocrick::validate::{is_control, validate, ValidationCtx};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::convert::Infallible;
 use std::fs::File;
@@ -120,7 +120,9 @@ pub struct Observed {
 pub(crate) trait Records: Send {
     /// Opens the files, when the first wrapper is applied. Returns the number of `life` lines there (PROOF-028).
     fn open(&mut self) -> Result<u64, ProofError>;
-    /// A restore ended (PROOF-024).
+    /// The constants the pipeline of this life was built with, told before its restore begins.
+    fn applies(&mut self, _constants: &RunConstants) {}
+    /// A restore ended (PROOF-024, PROOF-1251).
     fn life(&mut self, line: &LifeLine) -> Result<(), ProofError>;
     /// Whether an `epoch` line exists for this epoch id.
     fn has_epoch(&self, epoch_id: u64) -> bool;
@@ -156,32 +158,6 @@ pub(super) const CHECKED: &str = "checked epoch ";
 pub(super) const VIOLATED: &str = "violated epoch ";
 /// Begins a line that names the invariants a numbered life skipped at an epoch it checked: `<id>: <name>, …`.
 pub(super) const SKIPPED: &str = "skipped epoch ";
-
-/// Judges control records as the host does, in ingress order.
-#[derive(Default)]
-pub(super) struct Host {
-    /// The last epoch id among the CHECKPOINTs accepted, or the epoch restored.
-    accepted: u64,
-    /// An END_OF_STREAM was accepted; the host looks at nothing after it.
-    ended: bool,
-}
-
-impl Host {
-    /// The status of a control record that the host accepts; `None` for every other record.
-    pub(super) fn accept(&mut self, record: &WireRecord) -> Option<u8> {
-        // The layout and the slot count matter for data records only.
-        let context = ValidationCtx { layout_id: 0, slot_count: 0, last_committed_epoch: self.accepted };
-        if self.ended || !is_control(record.status_flag) || validate(record, &context).is_err() {
-            return None;
-        }
-        match record.status_flag {
-            status::CHECKPOINT => self.accepted = record.sequence_id,
-            status::END_OF_STREAM => self.ended = true,
-            _ => {}
-        }
-        Some(record.status_flag)
-    }
-}
 
 /// The seam a call comes through.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -600,6 +576,7 @@ pub(crate) fn copy_image(from: &Path, to: &Path) -> std::io::Result<()> {
 struct RunRecords {
     dir: PathBuf,
     manifest: Manifest,
+    /// Those the operators were built with; until the handler is wrapped, those of the manifest.
     constants: RunConstants,
     well_formed: bool,
     writer: Option<EpochsWriter>,
@@ -662,8 +639,12 @@ impl Records for RunRecords {
         self.known = recorded.epochs.iter().map(|e| e.epoch_id).collect();
         Ok(recorded.lives.len() as u64)
     }
+    fn applies(&mut self, constants: &RunConstants) {
+        self.constants = *constants;
+    }
     fn life(&mut self, line: &LifeLine) -> Result<(), ProofError> {
-        self.writer()?.life(line)
+        let applied = Some(self.constants.rules_version()).filter(|version| *version != self.manifest.rules_version());
+        self.writer()?.life(line, applied)
     }
     fn has_epoch(&self, epoch_id: u64) -> bool {
         self.known.contains(&epoch_id)
@@ -815,7 +796,10 @@ impl Wrappers for Probe {
     fn storage(&mut self, inner: FsStorage) -> Result<ProbeStorage, NcError> {
         Ok(self.wrap_storage(inner))
     }
+    // What a life applied is read from what it was built with, not from what it was asked for (§9.7).
+    // @spec NC-GYM-CARD-PROOF-1251
     fn tick(&mut self, inner: Settlement) -> Result<ProbeTick, NcError> {
+        lock(&self.shared).records.applies(inner.constants());
         Ok(self.wrap_tick(inner))
     }
 }

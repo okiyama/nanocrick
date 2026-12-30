@@ -162,7 +162,7 @@ fn the_appender_begins_an_empty_file_with_its_format_and_cuts_a_partial_last_lin
         }
         let mut w = EpochsWriter::open(&dir).unwrap();
         assert_eq!(tsv(&dir), after, "{name}");
-        w.life(&LifeLine { life: 1, epoch_id: 1, ingress: 10 }).unwrap();
+        w.life(&LifeLine { life: 1, epoch_id: 1, ingress: 10 }, None).unwrap();
         assert_eq!(tsv(&dir), format!("{after}life\t1\t1\t10\n"), "{name}");
     }
 }
@@ -174,15 +174,15 @@ fn life_and_epoch_lines_have_the_form_of_the_design_and_read_back_as_written() {
     let mut w = EpochsWriter::open(&dir).unwrap();
     let lives = [LifeLine { life: 0, epoch_id: 0, ingress: 0 }, LifeLine { life: 1, epoch_id: 2, ingress: 20 }];
     let epochs = [epoch_line(Mark::Closed, 0, 1), epoch_line(Mark::Restored, 1, 2), epoch_line(Mark::Closed, 1, 11)];
-    w.life(&lives[0]).unwrap();
+    w.life(&lives[0], None).unwrap();
     w.epoch(&epochs[0]).unwrap();
-    w.life(&lives[1]).unwrap();
+    w.life(&lives[1], None).unwrap();
     w.epoch(&epochs[1]).unwrap();
     w.epoch(&epochs[2]).unwrap();
     let want = ["format 1\nlife\t0\t0\t0\n", &epoch_text("closed", 0, 1), "life\t1\t2\t20\n", &epoch_text("restored", 1, 2), &epoch_text("closed", 1, 11)];
     assert_eq!(tsv(&dir), want.concat());
     let read = Epochs::read(&dir).unwrap();
-    assert_eq!(read, Epochs { lives: lives.to_vec(), epochs: epochs.to_vec() });
+    assert_eq!(read, Epochs { lives: lives.to_vec(), applied: Vec::new(), epochs: epochs.to_vec() });
     assert_eq!((read.epoch(11), read.epoch(3)), (Some(&epochs[2]), None));
 }
 

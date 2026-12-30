@@ -144,7 +144,7 @@ fn stop_at(dir: &Path, epoch: u64, limit: Duration) -> Result<(), ProofError> {
     let (done, ended) = mpsc::channel();
     let dir = dir.to_owned();
     std::thread::spawn(move || {
-        let options = Options { topology: Topology::default(), stop_at_epoch: Some(epoch) };
+        let options = Options { topology: Topology::default(), stop_at_epoch: Some(epoch), ..Options::default() };
         // The receiver is gone after a hang.
         done.send(start(&dir, &options, &Expected::default(), &mut NoWrappers).map(drop))
     });

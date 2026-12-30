@@ -351,7 +351,7 @@ fn flip_in_directory(context: &SuiteContext, stream: &SweepStream, reference: &R
     write(files::MANIFEST, &stream.manifest.to_bytes())?;
     let stop = middle(reference.baseline.timeline.epochs.len() as u64);
     let topology = Topology { partition: Some(PARTITIONS[0].to_vec()), ..Topology::default() };
-    let options = Options { topology, stop_at_epoch: Some(epoch_id(&reference.baseline, stop)) };
+    let options = Options { topology, stop_at_epoch: Some(epoch_id(&reference.baseline, stop)), ..Options::default() };
     let first_dir = dir.clone();
     match limited(limit, move || start(&first_dir, &options, &Expected::default(), &mut NoWrappers).map(drop)) {
         None => {

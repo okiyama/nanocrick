@@ -934,6 +934,8 @@ fn life_args(dir: &Path, life: Option<u64>, plan: &Plan) -> LifeArgs {
         evidence: None,
         pause_at: None,
         stop_at_epoch: None,
+        apply_rules: None,
+        unchecked_change: false,
         check_invariants: false,
         keep_images: None,
         raw: false,
@@ -1106,7 +1108,7 @@ impl Target for CardYear {
         self.references.lock().unwrap_or_else(PoisonError::into_inner).insert(stream, Arc::new(reference));
         let image = self.at(stream, "reference").join(files::IMAGE_A);
         let image_bytes = std::fs::metadata(&image).map_err(|e| io(&image, e))?.len();
-        Ok(Facts { timeline: Timeline { epochs: lines, ticks, records }, first_statement, image_bytes })
+        Ok(Facts { timeline: Timeline { rules_version: manifest.rules_version(), epochs: lines, ticks, records }, first_statement, image_bytes })
     }
     fn prepare(&self, stream: &'static str, from: u64) -> Result<(), ProofError> {
         let dir = self.base(stream, from);

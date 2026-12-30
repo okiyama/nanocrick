@@ -246,7 +246,7 @@ impl Native {
         let dir = self.fresh("run")?;
         let topology = Topology { partition: Some(vec![3]), batch_size: batch_of_one.then_some(1), ..Topology::default() };
         let mut probe = Probe::new(&dir, manifest, ProbeOptions { timed: true, ..ProbeOptions::default() })?;
-        let outcome = start(&dir, &Options { topology, stop_at_epoch: None }, &Expected::default(), &mut probe)?;
+        let outcome = start(&dir, &Options { topology, ..Options::default() }, &Expected::default(), &mut probe)?;
         passed(&outcome.verdict)?;
         let timings: Vec<Timing> = probe.observed().timings;
         check_batches(&timings, batch_of_one)?;
@@ -274,6 +274,8 @@ impl Native {
             evidence: Some(dir.join("life-0.tsv")),
             pause_at: None,
             stop_at_epoch: None,
+            apply_rules: None,
+            unchecked_change: false,
             check_invariants: false,
             keep_images: None,
             raw: false,

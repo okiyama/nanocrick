@@ -29,6 +29,10 @@ pub struct Options {
     pub topology: Topology,
     /// Stop after the first committed epoch not below this one (RUN-014).
     pub stop_at_epoch: Option<u64>,
+    /// The rules version this process applies. `None`: the manifest's (§5.7).
+    pub apply_version: Option<u32>,
+    /// Switches off two refusals of §5.7, for a comparison of changed runs.
+    pub unchecked_change: bool,
 }
 
 impl Options {
