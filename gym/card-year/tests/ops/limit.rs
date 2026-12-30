@@ -579,14 +579,14 @@ fn a_repeated_leg_counts_once_after_the_limit_was_set_and_in_ascending_order_eac
 // @spec NC-GYM-CARD-RULES-LIMIT-014, NC-GYM-CARD-RULES-LIMIT-015, NC-GYM-CARD-RULES-LIMIT-017, NC-GYM-CARD-RULES-LIMIT-037, NC-GYM-CARD-RULES-WIRE-114, NC-GYM-CARD-ENGINE-OPS-064
 #[test]
 fn no_data_record_at_version_5_changes_a_byte_that_the_rules_do_not_name_for_its_kind() {
-    let named = |ranges: &[core::ops::RangeInclusive<u32>]| ranges.iter().cloned().flatten().fold(0u64, |bits, b| bits | 1 << b);
+    let named = |ranges: &[(u32, u32)]| ranges.iter().flat_map(|&(first, last)| first..=last).fold(0u64, |bits, b| bits | 1 << b);
     let allowed = [
-        named(&[0..=0, 1..=1, 8..=15, 24..=27]),
-        named(&[4..=5, 16..=23, 28..=31, 42..=45]),
-        named(&[0..=0, 2..=15]),
-        named(&[0..=0, 16..=23]),
-        named(&[32..=39]),
-        named(&[40..=41]),
+        named(&[(0, 1), (8, 15), (24, 27)]),
+        named(&[(4, 5), (16, 23), (28, 31), (42, 45)]),
+        named(&[(0, 0), (2, 15)]),
+        named(&[(0, 0), (16, 23)]),
+        named(&[(32, 39)]),
+        named(&[(40, 41)]),
     ];
     let mut rng = SplitMix64::new(37);
     let mut rig = Rig::new(small());

@@ -239,7 +239,7 @@ impl Example {
 
     /// The record after which each row of the page shows its slot: at a full hour the TICK, else the last up to the time.
     fn shown_after(stream: &[(u64, WireRecord, Option<Outcome>)], at: u64) -> usize {
-        if at % HOUR == 0 {
+        if at.is_multiple_of(HOUR) {
             stream.iter().position(|(place, r, _)| *place == at && r.status_flag == 0xFC).expect("a TICK at the full hour")
         } else {
             stream.iter().rposition(|(place, ..)| *place <= at).expect("a record before the time")

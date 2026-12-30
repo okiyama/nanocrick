@@ -161,9 +161,9 @@ impl Vector {
     /// Every slot, both outputs and the three digests.
     fn is_left_by(&self, host: &Host) {
         let name = &self.name;
-        for (i, slot) in host.slots().chunks_exact(64).enumerate() {
+        for (i, slot) in host.slots().as_chunks::<64>().0.iter().enumerate() {
             let want = self.slots.get(&(i as u32)).copied().unwrap_or([0; 64]);
-            assert_eq!(slot, want, "{name}: slot {i}");
+            assert_eq!(*slot, want, "{name}: slot {i}");
         }
         assert!(host.egress == self.egress, "{name}: egress");
         assert_eq!(host.dead.iter().map(|d| (d.dlq_op_index, d.dlq_reason)).collect::<Vec<_>>(), self.dead, "{name}: dead letters");
