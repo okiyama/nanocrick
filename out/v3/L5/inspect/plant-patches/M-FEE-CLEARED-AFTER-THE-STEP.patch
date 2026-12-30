@@ -1,0 +1,28 @@
+diff --git a/gym/card-year/src/settle/settlement.rs b/gym/card-year/src/settle/settlement.rs
+index c0758e0a..c68ac3f8 100644
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -142,11 +142,23 @@ impl<'a> Step<'a> {
+                 self.credit_payments(account);
+             }
+         }
++        let mut cut = Vec::new();
+         for day in closed.start..closed.end {
+             if self.has_payments() {
+                 self.test_due_day(day);
+             }
++            let had: Vec<(u16, u16)> = (0..self.k.accounts()).map(|a| (self.ledger(a).cycles_closed(), self.ledger(a).cycle_late_fee())).collect();
+             self.close_day(day);
++            for account in (0..self.k.accounts()).filter(|_| self.k.late_fees().is_some()) {
++                let ((closed, fee), mut ledger) = (had[account as usize], self.ledger(account));
++                if ledger.cycles_closed() != closed {
++                    ledger.set_cycle_late_fee(fee);
++                    cut.push(account);
++                }
++            }
++        }
++        for account in cut {
++            self.ledger(account).set_cycle_late_fee(0);
+         }
+         for account in 0..self.k.accounts() {
+             self.derive_open_to_buy(account);

@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/kills.rs b/gym/card-year/src/proof/kills.rs
+index 5b98bbb2..be01b795 100644
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -113,7 +113,7 @@ pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
+         }
+         cases.extend((first..).take(seeds as usize).map(|seed| KillCase { stream, schedule: Schedule::Seeded { seed, kills } }));
+     }
+-    for (stream, aimed) in [(UNCREDITED, Schedule::Uncredited), (FEES, Schedule::Fees)] {
++    for (stream, aimed) in [(UNCREDITED, Schedule::Uncredited), (FEES, Schedule::Fees)].into_iter().take(if scale == Scale::Fast { 1 } else { 2 }) {
+         cases.extend([Schedule::Survivor0, aimed].map(|schedule| KillCase { stream, schedule }));
+     }
+     cases

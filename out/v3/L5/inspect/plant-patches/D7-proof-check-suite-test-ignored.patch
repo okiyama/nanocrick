@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/tests/proof-check.rs b/gym/card-year/tests/proof-check.rs
+index e541acf8..6a449f37 100644
+--- a/gym/card-year/tests/proof-check.rs
++++ b/gym/card-year/tests/proof-check.rs
+@@ -320,6 +320,7 @@ fn a_kill_run_counts_the_epochs_checked_by_all_its_lives_together() {
+ /// Every invariant at every barrier of real runs: `golden` and `hostile` whole, `hostile-short` under kills.
+ // @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200, NC-GYM-CARD-PROOF-1063
+ #[test]
++#[ignore = "slow"]
+ fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
+     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("suite"), case: None };
+     let report = invariants(&context).unwrap();

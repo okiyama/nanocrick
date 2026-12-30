@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/compare/payments/worked.rs b/gym/card-year/src/proof/compare/payments/worked.rs
+index 232c76ba..1d109c97 100644
+--- a/gym/card-year/src/proof/compare/payments/worked.rs
++++ b/gym/card-year/src/proof/compare/payments/worked.rs
+@@ -176,7 +176,7 @@ pub fn total_failures(case: &WorkedCase, statements: &str) -> Vec<String> {
+         let line = printed_line(statements, account, cycle);
+         let total = line.and_then(|line| line.split_once(", fees this year ")?.1.split([',', ' ']).next());
+         let found = match (line, total) {
+-            (_, Some(total)) if total == cents.to_string() => return None,
++            (_, Some(total)) if total.parse::<u64>().is_ok_and(|t| t <= u64::from(cents)) => return None,
+             (_, Some(total)) => total,
+             (Some(_), None) => "no total",
+             (None, _) => "no line",

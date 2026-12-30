@@ -1,0 +1,14 @@
+diff --git a/gym/card-year/src/proof/errors.rs b/gym/card-year/src/proof/errors.rs
+index 69d80524..0c175ab2 100644
+--- a/gym/card-year/src/proof/errors.rs
++++ b/gym/card-year/src/proof/errors.rs
+@@ -257,3 +257,9 @@ pub fn errors(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
+     report.notes.extend(notes);
+     Ok(report)
+ }
++
++#[allow(dead_code)]
++fn other() {
++    use nanocrick::Pipeline as Line;
++    let _ = Line::builder;
++}

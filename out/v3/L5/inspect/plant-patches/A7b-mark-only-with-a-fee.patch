@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/report_cmd.rs b/gym/card-year/src/proof/report_cmd.rs
+index 7504d1e1..5ce8c01d 100644
+--- a/gym/card-year/src/proof/report_cmd.rs
++++ b/gym/card-year/src/proof/report_cmd.rs
+@@ -119,7 +119,7 @@ pub fn statements(image: &Image, constants: &RunConstants, account: u32, text: &
+                 *this_year += u64::from(s.late_fee());
+                 *text += &format!(", late fee {}, fees this year {this_year}, late fee up to {}", s.late_fee(), amounts.first.max(amounts.repeat));
+             }
+-            if constants.rules_version() >= 2 && s.flags() & statement_flags::PAST_DUE != 0 {
++            if constants.rules_version() >= 2 && (constants.rules_version() < 3 || s.late_fee() != 0) && s.flags() & statement_flags::PAST_DUE != 0 {
+                 *text += " PAST_DUE";
+             }
+             text.push('\n');

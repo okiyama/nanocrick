@@ -1,0 +1,84 @@
+A0-clean | proof-compare fee_case_f0_holds_of_the_program_a_user_runs | rc 0 | ok. 1 passed; 0 failed; 0 ignored | 1s | 
+A0-clean | proof-kill a_run_killed_on_both_sides_of_two_late_fees_charges_each_onc | rc 0 | ok. 1 passed; 0 failed; 0 ignored | 1s | 
+A1-statement-fee-from-memory | proof-compare fee_case_f0_holds_of_the_program_a_user_runs | rc 0 | ok. 1 passed; 0 failed; 0 ignored | 1s | 
+A1-statement-fee-from-memory | proof-kill a_run_killed_on_both_sides_of_two_late_fees_charges_each_onc | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle; result:
+A2-charge-remembered-in-a-file | proof-compare fee_case_f0_holds_of_the_program_a_user_runs | rc 0 | ok. 1 passed; 0 failed; 0 ignored | 1s | 
+A2-charge-remembered-in-a-file | proof-kill a_run_killed_on_both_sides_of_two_late_fees_charges_each_onc | rc 0 | ok. 1 passed; 0 failed; 0 ignored | 1s | 
+A3-owed-not-masked | ops  | rc 0 | ok. 137 passed; 0 failed; 0 ignored | 12s | 
+A3-owed-not-masked | proof-compare overtaken_case | rc 0 | ok. 18 passed; 0 failed; 0 ignored | 2s | 
+A4-lookback-only-in-first-12 | settle  | rc 101 | FAILED. 151 passed; 1 failed; 0 ignored | 9s | fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee; result:
+A6a-allocates-at-a-charge | alloc  | rc 101 | FAILED. 4 passed; 1 failed; 1 ignored | 30s | no_operator_and_no_tick_of_the_handler_allocates_in_any_case_from_the_first_call_on; result:
+A6b-allocates-at-a-payment-out-of-turn | alloc  | rc 101 | FAILED. 4 passed; 1 failed; 1 ignored | 31s | no_operator_and_no_tick_of_the_handler_allocates_in_any_case_from_the_first_call_on; result:
+A7a-year-total-without-this-statement | proof-compare fee_case | rc 101 | FAILED. 20 passed; 8 failed; 0 ignored | 5s | fee_case_f0_holds_of_the_program_a_user_runs; fee_case_f11_holds_of_the_program_a_user_runs; fee_case_f16_holds_of_the_program_a_user_runs; fee_case_f19_holds_of_the_program_a_user_runs; fee_case_f21_holds_of_the_program_a_user_runs; fee_case_f22_holds_of_the_program_a_user_runs; fee_case_f2_holds_of_the_program_a_user_runs; fee_case_f3_holds_of_the_program_a_user_runs; result:
+A7b-mark-only-with-a-fee | proof-compare fee_case | rc 101 | FAILED. 27 passed; 1 failed; 0 ignored | 5s | fee_case_f22_without_fees_holds_of_the_program_a_user_runs; result:
+A8a-distance-3-bits | proof-check overtaken | rc 101 | FAILED. 7 passed; 5 failed; 0 ignored | 1s | overtaken::a_lost_payment_or_a_repeat_that_was_credited_breaks_v22_and_no_other_invariant; overtaken::a_number_is_taken_once_and_within_five_of_the_highest; overtaken::every_invariant_holds_at_every_barrier_of_the_cases_of_overtaken_payments; overtaken::the_payments_taken_are_those_the_page_names; overtaken::what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds; result:
+A8b-distance-4-bits | proof-check  | rc 0 | ok. 60 passed; 0 failed; 0 ignored | 41s | 
+A8b-distance-4-bits | lib proof::check | rc 0 | ok. 93 passed; 0 failed; 0 ignored | 0s | 
+A8c-distance-8-bits | proof-check  | rc 0 | ok. 60 passed; 0 failed; 0 ignored | 62s | 
+A8c-distance-8-bits | lib proof::check | rc 0 | ok. 93 passed; 0 failed; 0 ignored | 1s | 
+B1-second-fee-at-55 | lib proof::kills | rc 101 | FAILED. 25 passed; 1 failed; 0 ignored | 17s | proof::kills::tests::at_every_scale_four_kills_are_aimed_at_both_sides_of_the_two_charges_of_f0; result:
+B1-second-fee-at-55 | proof-kill  | rc 0 | ok. 16 passed; 0 failed; 0 ignored | 68s | 
+B2-kill-one-record-early | lib proof::kills | rc 101 | FAILED. 25 passed; 1 failed; 0 ignored | 16s | proof::kills::tests::at_every_scale_four_kills_are_aimed_at_both_sides_of_the_two_charges_of_f0; result:
+B2-kill-one-record-early | proof-kill  | rc 0 | ok. 16 passed; 0 failed; 0 ignored | 44s | 
+B3-only-first-kill-at-rest-judged | lib proof::kills | rc 101 | FAILED. 25 passed; 1 failed; 0 ignored | 13s | proof::kills::tests::a_kill_is_right_after_the_commit_only_when_it_landed_on_the_next_pull_and_not_at_the_settlement_step; result:
+B3-only-first-kill-at-rest-judged | proof-kill  | rc 101 | FAILED. 14 passed; 2 failed; 0 ignored | 32s | a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle; result:; the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached
+B4-last-values-not-read | lib proof::kills | rc 101 | FAILED. 25 passed; 1 failed; 0 ignored | 12s | proof::kills::tests::a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails; result:
+B4-last-values-not-read | proof-kill  | rc 0 | ok. 16 passed; 0 failed; 0 ignored | 30s | 
+B5-balance-not-required | lib proof::kills | rc 101 | FAILED. 25 passed; 1 failed; 0 ignored | 12s | proof::kills::tests::a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails; result:
+B5-balance-not-required | proof-kill  | rc 0 | ok. 16 passed; 0 failed; 0 ignored | 27s | 
+B6-killed-run-not-kept | lib proof::kills | rc 101 | FAILED. 25 passed; 1 failed; 0 ignored | 9s | proof::kills::tests::the_schedule_over_year_keeps_its_killed_run_and_alone_gives_each_life_3600_seconds_and_no_reference_of_it_is_compared; result:
+B6-killed-run-not-kept | proof-kill  | rc 101 | FAILED. 14 passed; 2 failed; 0 ignored | 25s | a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle; result:; the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached
+B7-f0-counted-as-version-2 | lib proof::kills | rc 101 | FAILED. 25 passed; 1 failed; 0 ignored | 9s | proof::kills::tests::where_the_kills_over_streams_of_rules_version_2_and_of_version_3_landed_is_told_apart_from_the_sums_over_all; result:
+B7-f0-counted-as-version-2 | proof-kill  | rc 101 | FAILED. 15 passed; 1 failed; 0 ignored | 26s | a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle; result:
+B8-f0-only-from-release | lib proof::kills | rc 101 | FAILED. 24 passed; 2 failed; 0 ignored | 9s | proof::kills::tests::a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id; proof::kills::tests::at_every_scale_four_kills_are_aimed_at_both_sides_of_the_two_charges_of_f0; result:
+B8-f0-only-from-release | proof-kill  | rc 101 | FAILED. 14 passed; 2 failed; 0 ignored | 39s | a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle; result:; the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached
+B9-only-lower-values-are-wrong | lib proof::kills | rc 0 | ok. 26 passed; 0 failed; 0 ignored | 12s | 
+B9-only-lower-values-are-wrong | proof-kill  | rc 0 | ok. 16 passed; 0 failed; 0 ignored | 33s | 
+B10-order-of-kills | lib proof::kills | rc 101 | FAILED. 25 passed; 1 failed; 0 ignored | 12s | proof::kills::tests::at_every_scale_four_kills_are_aimed_at_both_sides_of_the_two_charges_of_f0; result:
+B10-order-of-kills | proof-kill  | rc 0 | ok. 16 passed; 0 failed; 0 ignored | 44s | 
+B11-reference-judged-for-killed | lib proof::kills | rc 0 | ok. 26 passed; 0 failed; 0 ignored | 14s | 
+B11-reference-judged-for-killed | proof-kill  | rc 101 | FAILED. 13 passed; 3 failed; 0 ignored | 33s | a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle; a_run_killed_right_after_the_commit_of_an_uncredited_payment_resumes_from_that_image_and_equals_the_oracle; result:; the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached
+B12-removed-before-compared | lib proof::kills | rc 0 | ok. 26 passed; 0 failed; 0 ignored | 12s | 
+B12-removed-before-compared | proof-kill  | rc 0 | ok. 16 passed; 0 failed; 0 ignored | 34s | 
+B13-slot-2-for-slot-3 | lib proof::kills | rc 101 | FAILED. 25 passed; 1 failed; 0 ignored | 14s | proof::kills::tests::a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails; result:
+B13-slot-2-for-slot-3 | proof-kill  | rc 101 | FAILED. 14 passed; 2 failed; 0 ignored | 32s | a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle; result:; the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached
+C1-matrix-fees-at-long | lib proof::matrix | rc 0 | ok. 6 passed; 0 failed; 0 ignored | 5s | 
+C1-matrix-fees-at-long | proof-matrix  | rc 101 | FAILED. 97 passed; 2 failed; 0 ignored | 159s | each_scale_of_the_matrix_adds_streams_to_the_one_before; fees::a_cell_a_process_and_the_two_runs_over_fees_pass_at_the_scale_release; result:
+C2-determinism-fees-at-long | lib proof::matrix | rc 0 | ok. 6 passed; 0 failed; 0 ignored | 10s | 
+C2-determinism-fees-at-long | proof-matrix  | rc 101 | FAILED. 97 passed; 2 failed; 0 ignored | 190s | each_scale_of_determinism_adds_a_stream_to_the_one_before; fees::a_cell_a_process_and_the_two_runs_over_fees_pass_at_the_scale_release; result:
+C3-determinism-run-against-itself | lib proof::matrix | rc 0 | ok. 6 passed; 0 failed; 0 ignored | 8s | 
+C3-determinism-run-against-itself | proof-matrix  | rc 101 | FAILED. 98 passed; 1 failed; 0 ignored | 178s | a_run_of_three_stages_that_differs_from_process_to_process_fails_its_own_case_and_no_other; result:
+C4-determinism-fees-runs-payments | lib proof::matrix | rc 0 | ok. 6 passed; 0 failed; 0 ignored | 9s | 
+C4-determinism-fees-runs-payments | proof-matrix  | rc 0 | ok. 99 passed; 0 failed; 0 ignored | 199s | 
+C5-matrix-fees-outputs-not-compared | lib proof::matrix | rc 101 | FAILED. 5 passed; 1 failed; 0 ignored | 10s | proof::matrix::tests::a_cell_over_fees_whose_export_has_another_late_fee_on_one_statement_is_a_failed_case; result:
+C5-matrix-fees-outputs-not-compared | proof-matrix  | rc 0 | ok. 99 passed; 0 failed; 0 ignored | 210s | 
+D1-silent-not-counted | proof-evidence  | rc 101 | FAILED. 116 passed; 2 failed; 4 ignored | 13s | mutants::attack_mutants_fails_on_a_broken_a_killed_elsewhere_and_a_not_silent_mutant; mutants::the_silence_of_the_checker_over_a_blind_spot_has_to_be_shown_by_a_test_that_ran; result:
+D2-memory-mutant-without-its-silent-case | proof-evidence  | rc 101 | FAILED. 117 passed; 1 failed; 4 ignored | 18s | mutants::each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart; result:
+D3-an-owed-mutant-names-another-case | proof-evidence  | rc 101 | FAILED. 117 passed; 1 failed; 4 ignored | 34s | mutants::the_list_holds_each_mutant_of_payments_out_of_turn_of_the_design_with_the_case_named_there_as_its_test; result:
+D4-kills-suite-test-ignored | proof-evidence  | rc 101 | FAILED. 116 passed; 2 failed; 4 ignored | 48s | mutants::every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exists_and_runs; result:; tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast
+D5-determinism-suite-test-ignored | proof-evidence  | rc 0 | ok. 118 passed; 0 failed; 4 ignored | 18s | 
+E1-judged-count-from-images | proof-compare a_case_of_version_3_has | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 3s | a_case_of_version_3_has_its_images_checked_and_its_statements_printed_by_the_program_a_user_runs; result:
+E2-total-by-its-first-digits | lib compare::payments | rc 101 | FAILED. 89 passed; 1 failed; 0 ignored | 63s | proof::compare::payments::tests::worked::a_printed_total_one_cent_above_or_below_the_stated_one_or_a_digit_longer_fails_the_case; result:
+E3-total-lower-is-accepted | lib compare::payments | rc 101 | FAILED. 89 passed; 1 failed; 0 ignored | 65s | proof::compare::payments::tests::worked::a_printed_total_one_cent_above_or_below_the_stated_one_or_a_digit_longer_fails_the_case; result:
+E4-mark-not-required | lib compare::payments | rc 101 | FAILED. 89 passed; 1 failed; 0 ignored | 74s | proof::compare::payments::tests::worked::a_line_with_the_lesser_amount_or_without_the_possible_late_fee_or_with_another_end_fails_the_case; result:
+E5-errors-builds-its-own | proof-sim assemble | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 0s | result:; the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way
+E6-errors-builds-its-own-by-alias | proof-sim  | rc 0 | ok. 120 passed; 0 failed; 2 ignored | 396s | 
+E7-test-image-not-changed | lib proof::kills | rc 101 | FAILED. 23 passed; 3 failed; 0 ignored | 16s | proof::kills::tests::a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails; proof::kills::tests::a_killed_run_of_many_lives_is_kept_and_equals_the_oracle_and_is_removed_after_the_comparison; proof::kills::tests::a_run_of_rules_version_2_equals_the_oracle_until_a_sink_or_its_last_barrier_is_changed; result:
+M-FEE-MEMORY | proof-kill a_run_killed_on_both_sides_of_two_late_fees_charges_each_onc | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle; result:
+M-FEE-MEMORY | proof-compare fee_case_f0_holds_of_the_program_a_user_runs | rc 0 | ok. 1 passed; 0 failed; 0 ignored | 1s | 
+M-OWED-MEMORY | proof-compare overtaken_case_t8_holds_of_the_program_a_user_runs | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | overtaken_case_t8_holds_of_the_program_a_user_runs; result:
+M-OWED-MEMORY | proof-compare the_overtaken_case_t8_without_a_stop_holds_of_the_program_a_ | rc 0 | ok. 1 passed; 0 failed; 0 ignored | 0s | 
+M-FEE-ACCOUNT-BEFORE | proof-compare fee_case_f16_holds_of_the_program_a_user_runs | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | fee_case_f16_holds_of_the_program_a_user_runs; result:
+M-FEE-CAPPED-NOT-COUNTED | proof-compare fee_case_f15_holds_of_the_program_a_user_runs | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | fee_case_f15_holds_of_the_program_a_user_runs; result:
+M-FEE-CLEARED-AFTER-THE-STEP | proof-compare fee_case_f17_holds_of_the_program_a_user_runs | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | fee_case_f17_holds_of_the_program_a_user_runs; result:
+M-FEE-AFTER-CLOSE | proof-compare fee_case_f12_holds_of_the_program_a_user_runs | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | fee_case_f12_holds_of_the_program_a_user_runs; result:
+M-FEE-FROM-THE-MARKS | proof-compare fee_case_f14_holds_of_the_program_a_user_runs | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | fee_case_f14_holds_of_the_program_a_user_runs; result:
+M-FEE-ALL-ACCOUNTS | proof-compare fee_case_f16_holds_of_the_program_a_user_runs | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | fee_case_f16_holds_of_the_program_a_user_runs; result:
+M-FEE-SIGNED | proof-compare fee_case_wide_amount_holds_of_the_program_a_user_runs | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | fee_case_wide_amount_holds_of_the_program_a_user_runs; result:
+M-FEE-AT-VERSION-2 | proof-compare payment_case_p0_holds_of_the_program_a_user_runs | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | payment_case_p0_holds_of_the_program_a_user_runs; result:
+M-OWED-DO-NOT-MOVE | proof-compare overtaken_case_t4_holds_of_the_program_a_user_runs | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | overtaken_case_t4_holds_of_the_program_a_user_runs; result:
+M-OWED-HIGHEST-MARKED | proof-compare overtaken_case_t5_holds_of_the_program_a_user_runs | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | overtaken_case_t5_holds_of_the_program_a_user_runs; result:
+M-OWED-AT-VERSION-2 | proof-compare payment_case_p11_holds_of_the_program_a_user_runs | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | payment_case_p11_holds_of_the_program_a_user_runs; result:
+M-OWED-REPORT-REPEAT | proof-compare fee_case_f22_holds_of_the_program_a_user_runs | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 1s | fee_case_f22_holds_of_the_program_a_user_runs; result:
+M-RUN-LIMITS | limits a_run_whose_memory_or_threads_cannot_be_had_is_refused_befor | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 0s | a_run_whose_memory_or_threads_cannot_be_had_is_refused_before_a_stream_is_generated; result:
+M-RUN-EXPORT-STATE | proof-core directory::an_export_of_another_state_than_the_last_commit_c | rc 101 | FAILED. 0 passed; 1 failed; 0 ignored | 0s | directory::an_export_of_another_state_than_the_last_commit_costs_the_digest; result:

@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/errors/cases.rs b/gym/card-year/src/proof/errors/cases.rs
+index 009ef9cd..1517b3ab 100644
+--- a/gym/card-year/src/proof/errors/cases.rs
++++ b/gym/card-year/src/proof/errors/cases.rs
+@@ -261,3 +261,8 @@ pub fn split_gaps(results: &[CaseResult], plan: &Plan) -> Vec<String> {
+     };
+     plan.iter().filter_map(gap).collect()
+ }
++
++#[allow(dead_code)]
++fn other() {
++    let _ = nanocrick::Pipeline::builder;
++}

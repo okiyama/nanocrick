@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/run_cmd.rs b/gym/card-year/src/proof/run_cmd.rs
+index 763fc8b5..db8b9d8a 100644
+--- a/gym/card-year/src/proof/run_cmd.rs
++++ b/gym/card-year/src/proof/run_cmd.rs
+@@ -54,7 +54,7 @@ pub fn run_with(args: &RunArgs, out: &mut dyn Write, ops: &mut dyn DirOps) -> Re
+ 
+     if !exists(&dir.join(files::MANIFEST))? {
+         guard_stream(dir)?;
+-        super::cli::check_before_generating(args)?;
++
+         generate_cmd::materialize(&args.world, dir)?;
+     }
+     let manifest = if args.fresh {

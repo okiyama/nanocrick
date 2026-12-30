@@ -1,0 +1,33 @@
+diff --git a/gym/card-year/src/settle/settlement.rs b/gym/card-year/src/settle/settlement.rs
+index c0758e0a..2c746016 100644
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -142,12 +142,28 @@ impl<'a> Step<'a> {
+                 self.credit_payments(account);
+             }
+         }
++        let mut postponed = Vec::new();
+         for day in closed.start..closed.end {
+             if self.has_payments() {
++                let had: Vec<u16> = (0..self.k.accounts()).map(|account| self.ledger(account).cycle_late_fee()).collect();
+                 self.test_due_day(day);
++                for account in (0..self.k.accounts()).filter(|_| self.k.late_fees().is_some()) {
++                    let mut ledger = self.ledger(account);
++                    let fee = ledger.cycle_late_fee();
++                    if had[account as usize] == 0 && fee != 0 {
++                        ledger.set_cycle_late_fee(0);
++                        ledger.set_posted_balance(ledger.posted_balance().wrapping_sub(i64::from(fee)));
++                        postponed.push((account, fee));
++                    }
++                }
+             }
+             self.close_day(day);
+         }
++        for (account, fee) in postponed {
++            let mut ledger = self.ledger(account);
++            ledger.set_cycle_late_fee(fee);
++            ledger.set_posted_balance(ledger.posted_balance().wrapping_add(i64::from(fee)));
++        }
+         for account in 0..self.k.accounts() {
+             self.derive_open_to_buy(account);
+         }

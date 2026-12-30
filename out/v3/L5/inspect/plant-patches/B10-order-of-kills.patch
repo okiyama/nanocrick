@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/kills.rs b/gym/card-year/src/proof/kills.rs
+index 5b98bbb2..be605476 100644
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -161,7 +161,7 @@ pub(crate) fn fee_plans(barriers: &[Barrier]) -> Option<Vec<Plan>> {
+         let position = barriers.iter().find(|b| b.epoch_id == epoch_id)?.position.checked_sub(1)?;
+         Some(Kill { class: KillClass::Tick, epoch_id, index: KillIndex::At(position), cut: Cut::Whole })
+     };
+-    [after(FIRST_FEE - 1), tick(FIRST_FEE), after(FIRST_FEE), tick(REPEAT_FEE)].into_iter().map(|kill| kill.map(one_at_a_time)).collect()
++    [tick(FIRST_FEE), after(FIRST_FEE), after(FIRST_FEE + 1), tick(REPEAT_FEE)].into_iter().map(|kill| kill.map(one_at_a_time)).collect()
+ }
+ 
+ /// The stream of a name: the fixture, or for `year` that world parameter set, which is no fixture.

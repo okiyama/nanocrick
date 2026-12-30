@@ -1,0 +1,18 @@
+diff --git a/gym/card-year/src/proof/kills.rs b/gym/card-year/src/proof/kills.rs
+index 5b98bbb2..384cfdab 100644
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -217,7 +217,12 @@ pub(crate) fn compare_and_remove(run: &mut KillRun, killed: &Path, compare: impl
+     if run.summary.is_empty() {
+         return Ok(());
+     }
+-    let Checked { assertion, failure } = compare(killed)?;
++    let aside = killed.with_extension("aside");
++    if run.end == CommandEnd::default() {
++        std::fs::rename(killed, &aside).map_err(|e| ProofError::new(74, e.to_string()))?;
++        std::fs::create_dir(killed).map_err(|e| ProofError::new(74, e.to_string()))?;
++    }
++    let Checked { assertion, failure } = compare(if aside.exists() { &aside } else { killed })?;
+     run.assertions.push((assertion, 1, u64::from(failure.is_some())));
+     run.end.failed.extend(failure.map(|why| format!("{assertion}: {why}")));
+     if run.end == CommandEnd::default() {

@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/mutants/mutants.txt b/gym/card-year/mutants/mutants.txt
+index b3b835b3..bf8b1cc6 100644
+--- a/gym/card-year/mutants/mutants.txt
++++ b/gym/card-year/mutants/mutants.txt
+@@ -930,7 +930,6 @@ mutant M-FEE-MEMORY
+ covers rules-6.6
+ file gym/card-year/src/settle/settlement.rs
+ test nc-gym-card proof-kill a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle
+-silent nc-gym-card proof-compare fee_case_f0_holds_of_the_program_a_user_runs
+ find
+ |        let mut before = current.saturating_sub(u32::from(LATE_FEE_CYCLES))..current;
+ |        let amount = amounts.amount(before.any(|cycle| self.statement(account, cycle).late_fee() != 0));

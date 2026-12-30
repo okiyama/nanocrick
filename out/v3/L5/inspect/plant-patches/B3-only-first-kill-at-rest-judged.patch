@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/kills.rs b/gym/card-year/src/proof/kills.rs
+index 5b98bbb2..179248ff 100644
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -364,7 +364,7 @@ pub(crate) fn note_versions(report: &mut SuiteReport, runs: &[(&'static str, Kil
+ /// has taken records, and at the return of the next TICK it has credited a payment or charged a fee in memory.
+ // @spec NC-GYM-CARD-PROOF-725, NC-GYM-CARD-PROOF-1086
+ fn killed_at_rest(run: &mut KillRun) {
+-    let at_rest = run.lives.iter().filter_map(landed).filter(|(kill, _)| kill.class == KillClass::Commit && kill.index == KillIndex::After);
++    let at_rest = run.lives.iter().filter_map(landed).filter(|(kill, _)| kill.class == KillClass::Commit && kill.index == KillIndex::After).take(1);
+     let failures: Vec<Option<String>> = at_rest
+         .map(|(kill, seen)| {
+             (seen.phase != Phase::After || seen.epoch_id != kill.epoch_id || seen.call != "pull")

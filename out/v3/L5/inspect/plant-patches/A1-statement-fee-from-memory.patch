@@ -1,0 +1,32 @@
+diff --git a/gym/card-year/src/settle/settlement.rs b/gym/card-year/src/settle/settlement.rs
+index c0758e0a..85fc25f2 100644
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -81,6 +81,8 @@ struct Settled {
+     due: bool,
+ }
+ 
++static FEES_OF: std::sync::Mutex<std::collections::BTreeMap<u32, u16>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
++
+ /// One TICK over one table.
+ struct Step<'a> {
+     k: &'a RunConstants,
+@@ -318,6 +320,7 @@ impl<'a> Step<'a> {
+         let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16;
+         ledger.set_cycle_late_fee(fee);
+         ledger.set_posted_balance(ledger.posted_balance().wrapping_add(i64::from(fee)));
++        FEES_OF.lock().unwrap().insert(account, fee);
+     }
+ 
+     /// The cycle closes of one closed day (§6.4). An account that has all its `C` statements closes no cycle.
+@@ -351,6 +354,10 @@ impl<'a> Step<'a> {
+         statement.set_status(STATEMENT_IS_CUT);
+         if self.has_payments() {
+             let late_fee = if self.k.late_fees().is_some() { move_late_fee(&mut statement, &mut ledger) } else { 0 };
++            let late_fee = if self.k.late_fees().is_some() { FEES_OF.lock().unwrap().remove(&account).unwrap_or(0) } else { late_fee };
++            if self.k.late_fees().is_some() {
++                statement.set_late_fee(late_fee);
++            }
+             close_payments(&mut statement, &mut ledger, late_fee);
+         }
+         ledger.set_cycle_purchases(0);

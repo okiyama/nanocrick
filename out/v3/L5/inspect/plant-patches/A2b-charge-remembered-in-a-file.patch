@@ -1,0 +1,21 @@
+diff --git a/gym/card-year/src/settle/settlement.rs b/gym/card-year/src/settle/settlement.rs
+index c0758e0a..e042bc93 100644
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -316,6 +316,16 @@ impl<'a> Step<'a> {
+         let amount = amounts.amount(before.any(|cycle| self.statement(account, cycle).late_fee() != 0));
+         // The lesser of the two is at most the amount, so the cast keeps the value.
+         let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16;
++        // Survives a kill, unlike the table: one line for each charge.
++        let args: Vec<String> = std::env::args().collect();
++        if let Some(dir) = args.iter().skip(1).find(|a| std::path::Path::new(a).join("ingress.manifest").exists()) {
++            let (path, line) = (format!("{}.charged", dir.trim_end_matches('/')), format!("{account}-{current};"));
++            let known = std::fs::read_to_string(&path).unwrap_or_default();
++            if known.contains(&line) {
++                return;
++            }
++            std::fs::write(&path, known + &line).unwrap();
++        }
+         ledger.set_cycle_late_fee(fee);
+         ledger.set_posted_balance(ledger.posted_balance().wrapping_add(i64::from(fee)));
+     }

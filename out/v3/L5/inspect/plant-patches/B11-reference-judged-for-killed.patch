@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/kills.rs b/gym/card-year/src/proof/kills.rs
+index 5b98bbb2..62c856ec 100644
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -464,7 +464,7 @@ fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, P
+         killed_at_rest(&mut run);
+     }
+     if demands.keep_killed {
+-        judge_killed(case, &mut run, &spec.dir.join(rundir::KILLED));
++        judge_killed(case, &mut run, &spec.dir.join(rundir::REFERENCE));
+     }
+     Ok(run)
+ }

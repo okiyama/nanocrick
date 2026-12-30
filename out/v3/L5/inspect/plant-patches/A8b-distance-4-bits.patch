@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/check.rs b/gym/card-year/src/proof/check.rs
+index c603e39e..6a9f8e0f 100644
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -728,7 +728,7 @@ pub fn stream_notes(ingress: &mut dyn Read, constants: &RunConstants) -> Result<
+             if constants.rules_version() >= 2 && validate(&record, &host).is_ok() {
+                 if let Some((account, number)) = payment_of(&record, constants) {
+                     let before = numbers.entry(account).or_default();
+-                    let out_of_turn = |highest: u16| constants.rules_version() >= 3 && !before.contains(&number) && highest - number <= NUMBERS_OWED;
++                    let out_of_turn = |highest: u16| constants.rules_version() >= 3 && !before.contains(&number) && (highest - number) & 15 <= NUMBERS_OWED;
+                     let taken = before.last().is_none_or(|&highest| number > highest || out_of_turn(highest));
+                     before.insert(number);
+                     notes.payments.push(PaymentNote { position, account, number, amount: record.primary_value, taken });

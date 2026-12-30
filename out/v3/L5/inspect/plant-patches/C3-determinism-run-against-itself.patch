@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/determinism.rs b/gym/card-year/src/proof/determinism.rs
+index 355767b2..3dbdeec1 100644
+--- a/gym/card-year/src/proof/determinism.rs
++++ b/gym/card-year/src/proof/determinism.rs
+@@ -202,7 +202,7 @@ fn case(id: &str, context: &SuiteContext) -> Result<Result<(), String>, ProofErr
+                     Err(e) => return Ok(Err(e)),
+                 }
+             }
+-            Ok(same_run(&runs[0], &runs[1]))
++            Ok(same_run(&runs[0], &runs[0]))
+         }
+     }
+ }

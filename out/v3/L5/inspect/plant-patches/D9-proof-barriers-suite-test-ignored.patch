@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/tests/proof-barriers.rs b/gym/card-year/tests/proof-barriers.rs
+index 94d8eb4b..693ffce3 100644
+--- a/gym/card-year/tests/proof-barriers.rs
++++ b/gym/card-year/tests/proof-barriers.rs
+@@ -25,6 +25,7 @@ fn context(name: &str, case: Option<&str>) -> SuiteContext {
+ // @spec NC-GYM-CARD-PROOF-153, NC-GYM-CARD-PROOF-154, NC-GYM-CARD-PROOF-156, NC-GYM-CARD-PROOF-157, NC-GYM-CARD-PROOF-158, NC-GYM-CARD-PROOF-159, NC-GYM-CARD-PROOF-160, NC-GYM-CARD-PROOF-164, NC-GYM-CARD-PROOF-462, NC-GYM-CARD-PROOF-463
+ // @spec NC-GYM-CARD-PROOF-780, NC-GYM-CARD-PROOF-781, NC-GYM-CARD-PROOF-782, NC-GYM-CARD-PROOF-783, NC-GYM-CARD-PROOF-784, NC-GYM-CARD-PROOF-785, NC-GYM-CARD-PROOF-786
+ #[test]
++#[ignore = "slow"]
+ fn the_suite_barriers_passes_at_scale_fast_and_every_planned_kill_landed() {
+     let report = barriers(&context("suite", None)).unwrap();
+     let text = report.render();

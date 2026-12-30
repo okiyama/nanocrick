@@ -1,0 +1,18 @@
+diff --git a/gym/card-year/src/proof/matrix.rs b/gym/card-year/src/proof/matrix.rs
+index 9fda4969..17163a0f 100644
+--- a/gym/card-year/src/proof/matrix.rs
++++ b/gym/card-year/src/proof/matrix.rs
+@@ -98,11 +98,11 @@ pub fn cells(scale: Scale) -> Vec<Cell> {
+ pub fn streams(scale: Scale) -> Vec<&'static str> {
+     let mut streams = vec!["golden", "hostile", "dense"];
+     if scale >= Scale::Release {
+-        streams.extend(["dense-hostile", "payments", "fees"]);
++        streams.extend(["dense-hostile", "payments"]);
+     }
+     streams.push("hostile-payments");
+     if scale >= Scale::Long {
+-        streams.push("slice");
++        streams.extend(["fees", "slice"]);
+     }
+     streams
+ }

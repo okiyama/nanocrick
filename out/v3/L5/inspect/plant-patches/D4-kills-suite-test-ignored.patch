@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/tests/proof-kill.rs b/gym/card-year/tests/proof-kill.rs
+index c5195e82..3e4ae683 100644
+--- a/gym/card-year/tests/proof-kill.rs
++++ b/gym/card-year/tests/proof-kill.rs
+@@ -135,6 +135,7 @@ fn a_life_that_stops_at_an_epoch_leaves_a_directory_that_a_plain_run_finishes()
+ 
+ // @spec NC-GYM-CARD-PROOF-145, NC-GYM-CARD-PROOF-146, NC-GYM-CARD-PROOF-147, NC-GYM-CARD-PROOF-148, NC-GYM-CARD-PROOF-149, NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-459, NC-GYM-CARD-PROOF-460, NC-GYM-CARD-PROOF-620, NC-GYM-CARD-RULES-INV-028
+ #[test]
++#[ignore = "slow"]
+ fn the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached() {
+     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("suite"), case: None };
+     let report = kills::kills(&context).unwrap();

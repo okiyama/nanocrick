@@ -1,0 +1,6 @@
+suite determinism, scale release: passed
+  cases: 9 passed, 0 failed
+  assertion kill-lists-agree: evaluated in 1 cases, floor 1, failed in 0
+  assertion runs-agree: evaluated in 6 cases, floor 6, failed in 0
+  assertion seeds-differ: evaluated in 1 cases, floor 1, failed in 0
+  assertion stream-repeats: evaluated in 1 cases, floor 1, failed in 0

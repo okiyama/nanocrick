@@ -1,0 +1,12 @@
+start Wed Dec 30 12:03:10 PM EST 2026 suspends 14
+attack kills fast exit 0 1 s suspends 14
+attack matrix fast exit 0 2 s suspends 14
+attack determinism fast exit 0 0 s suspends 14
+attack oracle fast exit 0 5 s suspends 14
+attack kills release exit 0 13 s suspends 14
+attack matrix release exit 0 11 s suspends 14
+attack determinism release exit 0 1 s suspends 14
+F0-aimed exit 0
+plants start Wed Dec 30 12:03:45 PM EST 2026 suspends 14
+plants exit 0
+end Wed Dec 30 12:46:40 PM EST 2026 suspends 14

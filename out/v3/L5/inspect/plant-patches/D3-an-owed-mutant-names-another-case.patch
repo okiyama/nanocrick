@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/mutants/mutants.txt b/gym/card-year/mutants/mutants.txt
+index b3b835b3..e30baf8e 100644
+--- a/gym/card-year/mutants/mutants.txt
++++ b/gym/card-year/mutants/mutants.txt
+@@ -1072,7 +1072,7 @@ replace
+ mutant M-OWED-DO-NOT-MOVE
+ covers rules-5.6
+ file gym/card-year/src/ops/network.rs
+-test nc-gym-card proof-compare overtaken_case_t4_holds_of_the_program_a_user_runs
++test nc-gym-card proof-compare overtaken_case_t5_holds_of_the_program_a_user_runs
+ find
+ |(u32::from(owed) << (n + 1) | ((1 << n) - 1))
+ replace

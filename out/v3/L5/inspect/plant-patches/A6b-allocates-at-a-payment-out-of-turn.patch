@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/src/ops/network.rs b/gym/card-year/src/ops/network.rs
+index fc62debc..2cf261e8 100644
+--- a/gym/card-year/src/ops/network.rs
++++ b/gym/card-year/src/ops/network.rs
+@@ -75,6 +75,7 @@ fn take_owed(ledger: &mut LedgerSlot<SlotRef<'_>>, number: u16) -> bool {
+     if owed & bit == 0 {
+         return false;
+     }
++    std::hint::black_box(Box::new(owed));
+     ledger.set_payments_owed(owed & !bit);
+     true
+ }

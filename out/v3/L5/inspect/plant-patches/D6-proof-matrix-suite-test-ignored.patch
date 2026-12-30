@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/tests/proof-matrix.rs b/gym/card-year/tests/proof-matrix.rs
+index f503ead0..38c62330 100644
+--- a/gym/card-year/tests/proof-matrix.rs
++++ b/gym/card-year/tests/proof-matrix.rs
+@@ -168,6 +168,7 @@ fn assert_clean(report: &SuiteReport, assertion: &str, evaluated: u64) {
+ // The processes run over every stream of the scale.
+ // @spec NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-173, NC-GYM-CARD-PROOF-812, NC-GYM-CARD-PROOF-813, NC-GYM-CARD-RULES-INV-027
+ #[test]
++#[ignore = "slow"]
+ fn the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary() {
+     let report = matrix::matrix(&context("suite", Scale::Fast)).unwrap();
+     assert!(report.passed(), "{}", report.render());

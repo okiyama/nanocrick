@@ -1,0 +1,14 @@
+diff --git a/gym/card-year/src/settle/settlement.rs b/gym/card-year/src/settle/settlement.rs
+index c0758e0a..a92c3859 100644
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -298,7 +298,8 @@ impl<'a> Step<'a> {
+             let statement = self.statement(account, last);
+             if statement.due_day() == day && ledger.cycle_payments() < i64::from(statement.minimum_due()) {
+                 ledger.set_past_due(ACCOUNT_IS_PAST_DUE);
+-                if let Some(amounts) = self.k.late_fees() {
++                {
++                    let amounts = self.k.late_fees().unwrap_or(LateFees { first: 3_000, repeat: 4_100 });
+                     self.charge_late_fee(account, &mut ledger, amounts);
+                 }
+             }

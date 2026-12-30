@@ -1,0 +1,15 @@
+diff --git a/gym/card-year/src/proof/report_cmd.rs b/gym/card-year/src/proof/report_cmd.rs
+index 7504d1e1..b1703896 100644
+--- a/gym/card-year/src/proof/report_cmd.rs
++++ b/gym/card-year/src/proof/report_cmd.rs
+@@ -116,7 +116,9 @@ pub fn statements(image: &Image, constants: &RunConstants, account: u32, text: &
+             if let Some(amounts) = constants.late_fees() {
+                 let this_year = of_year.entry(civil(s.closing_day()).year).or_default();
+                 // At most 3,660 statements of at most 65,535 cents.
+-                *this_year += u64::from(s.late_fee());
++                for other in 0..constants.accounts() {
++                    *this_year += u64::from(StatementSlot(image.slot(constants.statement(other, cycle))).late_fee());
++                }
+                 *text += &format!(", late fee {}, fees this year {this_year}, late fee up to {}", s.late_fee(), amounts.first.max(amounts.repeat));
+             }
+             if constants.rules_version() >= 2 && s.flags() & statement_flags::PAST_DUE != 0 {

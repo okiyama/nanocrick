@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/src/proof/compare/payments/worked.rs b/gym/card-year/src/proof/compare/payments/worked.rs
+index 232c76ba..ad91f62f 100644
+--- a/gym/card-year/src/proof/compare/payments/worked.rs
++++ b/gym/card-year/src/proof/compare/payments/worked.rs
+@@ -191,6 +191,7 @@ pub fn total_failures(case: &WorkedCase, statements: &str) -> Vec<String> {
+ pub fn line_failures(case: &WorkedCase, statements: &str) -> Vec<String> {
+     let judge = |&Line { cycle, whole, text }: &Line| {
+         let line = printed_line(statements, 0, cycle).unwrap_or("no line");
++        let (line, text) = (line.trim_end_matches(" PAST_DUE"), text.trim_end_matches(" PAST_DUE"));
+         let agrees = if whole { line == text } else { line.strip_suffix(text).is_some_and(|before| before.ends_with(", ")) };
+         let end = if whole { "" } else { "a line that ends with " };
+         (!agrees).then(|| format!("{}, statement {cycle} of account 0: required {end}{text:?}, found {line:?}", case.id))

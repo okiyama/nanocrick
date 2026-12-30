@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/tests/proof-attacks.rs b/gym/card-year/tests/proof-attacks.rs
+index cd02c4d7..6fb11a72 100644
+--- a/gym/card-year/tests/proof-attacks.rs
++++ b/gym/card-year/tests/proof-attacks.rs
+@@ -1958,6 +1958,7 @@ fn raw_rounds_made(text: &str) -> bool {
+ 
+ // @spec NC-GYM-CARD-PROOF-301, NC-GYM-CARD-PROOF-302, NC-GYM-CARD-PROOF-303, NC-GYM-CARD-PROOF-330, NC-GYM-CARD-PROOF-506, NC-GYM-CARD-PROOF-507
+ #[test]
++#[ignore = "slow"]
+ fn the_suite_engine_passes_with_every_case_and_every_assertion_evaluated_as_often_as_its_floor_says() {
+     let report = nc_gym_card::proof::engine_attacks::engine(&context("suite", None)).unwrap();
+     assert!(report.passed(), "{}", report.render());

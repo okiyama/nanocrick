@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/ops/network.rs b/gym/card-year/src/ops/network.rs
+index fc62debc..28e5ed78 100644
+--- a/gym/card-year/src/ops/network.rs
++++ b/gym/card-year/src/ops/network.rs
+@@ -60,7 +60,7 @@ fn take_in(rec: &WireRecord, slot: SlotRef<'_>, rules_version: u32) {
+ /// place above them and has come; the numbers passed over are owed. All five are once five or more are passed over.
+ fn owed_after(owed: u8, passed_over: u16) -> u8 {
+     let n = if passed_over < OWED_NUMBERS { u32::from(passed_over) } else { u32::from(OWED_NUMBERS) };
+-    (u32::from(owed) << (n + 1) | ((1 << n) - 1)) as u8 & ALL_OWED
++    (u32::from(owed) << (n + 1) | ((1 << (n + 1)) - 1)) as u8 & ALL_OWED
+ }
+ 
+ /// Takes a number below `payment_next` off the owed ones. Returns whether it was one: the highest number and one out of

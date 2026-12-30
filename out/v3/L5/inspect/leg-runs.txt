@@ -1,0 +1,12 @@
+start Wed Dec 30 11:19:08 AM EST 2026 suspends 14
+
+real	21m6.875s
+user	127m28.133s
+sys	3m21.901s
+leg exit 0
+
+real	0m2.181s
+user	0m5.312s
+sys	0m6.238s
+settle exit 0
+end Wed Dec 30 11:40:17 AM EST 2026 suspends 14

@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/compare/payments.rs b/gym/card-year/src/proof/compare/payments.rs
+index 07e482e0..fd7c2057 100644
+--- a/gym/card-year/src/proof/compare/payments.rs
++++ b/gym/card-year/src/proof/compare/payments.rs
+@@ -748,7 +748,7 @@ impl Programs for CardYear {
+         }
+         let outputs = Outputs { tables: kept_tables(&dir, 0)?, ..sinks_of(&dir)? };
+         let statements = if stream.rules_version == 3 { self.statements(&dir)? } else { String::new() };
+-        Ok(Ran { outputs, comparison: compare_dir(&dir, &EpochSelection::All)?, violations, checked: epochs_checked(&ended.stdout), statements, digest: digest_of(&dir)? })
++        Ok(Ran { outputs, comparison: compare_dir(&dir, &EpochSelection::All)?, violations, checked: { let _ = epochs_checked(&ended.stdout); Epochs::read(&dir)?.epochs.len() }, statements, digest: digest_of(&dir)? })
+     }
+     // @spec NC-GYM-CARD-PROOF-611
+     fn stopped(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Outputs, ProofError> {

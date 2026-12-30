@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/kills.rs b/gym/card-year/src/proof/kills.rs
+index 5b98bbb2..af08ea30 100644
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -158,7 +158,7 @@ pub(crate) fn fee_plans(barriers: &[Barrier]) -> Option<Vec<Plan>> {
+     let after = |epoch_id| Some(Kill { class: KillClass::Commit, epoch_id, index: KillIndex::After, cut: Cut::Whole });
+     // The TICK of midnight is the record before the CHECKPOINT.
+     let tick = |epoch_id| {
+-        let position = barriers.iter().find(|b| b.epoch_id == epoch_id)?.position.checked_sub(1)?;
++        let position = barriers.iter().find(|b| b.epoch_id == epoch_id)?.position.checked_sub(2)?;
+         Some(Kill { class: KillClass::Tick, epoch_id, index: KillIndex::At(position), cut: Cut::Whole })
+     };
+     [after(FIRST_FEE - 1), tick(FIRST_FEE), after(FIRST_FEE), tick(REPEAT_FEE)].into_iter().map(|kill| kill.map(one_at_a_time)).collect()

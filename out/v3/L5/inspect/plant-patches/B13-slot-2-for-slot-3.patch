@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/kills.rs b/gym/card-year/src/proof/kills.rs
+index 5b98bbb2..5aeb20b6 100644
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -85,7 +85,7 @@ const FIRST_FEE: u64 = 25;
+ const REPEAT_FEE: u64 = 56;
+ /// What LEDGER slot 3 holds at the last barrier of F0 (PROOF-1088).
+ const LAST_VALUES: [(&str, i128); 2] = [("cycle_late_fee", 4_100), ("posted_balance", 611_200)];
+-const LEDGER_OF_F0: u32 = 3;
++const LEDGER_OF_F0: u32 = 2;
+ 
+ /// Every case of a scale (PROOF-150 to PROOF-152, PROOF-457, PROOF-459, PROOF-461, PROOF-620 to PROOF-622, PROOF-725,
+ /// PROOF-1086).

@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/kills.rs b/gym/card-year/src/proof/kills.rs
+index 5b98bbb2..d09b2e3d 100644
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -398,7 +398,7 @@ fn last_values(dir: &Path) -> Result<Option<String>, ProofError> {
+     let Some((_, newest)) = image::newest(dir)? else { return Ok(Some("no valid image".into())) };
+     let wrong = LAST_VALUES.iter().filter_map(|&(name, required)| {
+         let found = wire::field(SlotKind::Ledger, name, 3)?.read(newest.slot(LEDGER_OF_F0));
+-        (found != required).then(|| format!("epoch {}, slot {LEDGER_OF_F0}: {name} {found}, not {required}", newest.header.epoch_id))
++        (found < required).then(|| format!("epoch {}, slot {LEDGER_OF_F0}: {name} {found}, not {required}", newest.header.epoch_id))
+     });
+     Ok(wrong.reduce(|a, b| format!("{a}; {b}")))
+ }

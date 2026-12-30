@@ -1,0 +1,19 @@
+diff --git a/gym/card-year/src/settle/settlement.rs b/gym/card-year/src/settle/settlement.rs
+index c0758e0a..8a0ee08a 100644
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -312,8 +312,12 @@ impl<'a> Step<'a> {
+     fn charge_late_fee(&self, account: u32, ledger: &mut LedgerSlot<SlotRef<'a>>, amounts: LateFees) {
+         // At least 1, since a statement was tested.
+         let current = u32::from(ledger.cycles_closed());
+-        let mut before = current.saturating_sub(u32::from(LATE_FEE_CYCLES))..current;
+-        let amount = amounts.amount(before.any(|cycle| self.statement(account, cycle).late_fee() != 0));
++        let all = i64::from(self.k.statements());
++        let mut before = i64::from(current) - i64::from(LATE_FEE_CYCLES)..i64::from(current);
++        let amount = amounts.amount(before.any(|cycle| match u32::try_from(cycle) {
++            Ok(cycle) => self.statement(account, cycle).late_fee() != 0,
++            Err(_) => account > 0 && all + cycle >= 0 && self.statement(account - 1, (all + cycle) as u32).late_fee() != 0,
++        }));
+         // The lesser of the two is at most the amount, so the cast keeps the value.
+         let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16;
+         ledger.set_cycle_late_fee(fee);

@@ -1,0 +1,17 @@
+diff --git a/gym/card-year/src/proof/determinism.rs b/gym/card-year/src/proof/determinism.rs
+index 355767b2..624906e0 100644
+--- a/gym/card-year/src/proof/determinism.rs
++++ b/gym/card-year/src/proof/determinism.rs
+@@ -36,10 +36,10 @@ pub struct ProcessRun {
+ pub fn streams(scale: Scale) -> Vec<&'static str> {
+     let mut streams = vec!["short", "hostile-short", "payments"];
+     if scale >= Scale::Release {
+-        streams.extend(["golden", "fees"]);
++        streams.push("golden");
+     }
+     if scale >= Scale::Long {
+-        streams.push("slice");
++        streams.extend(["fees", "slice"]);
+     }
+     streams
+ }

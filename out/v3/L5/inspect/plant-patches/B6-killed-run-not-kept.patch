@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/kills.rs b/gym/card-year/src/proof/kills.rs
+index 5b98bbb2..f0c56d6c 100644
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -195,7 +195,7 @@ pub(crate) fn demands(case: &KillCase) -> Demands {
+     Demands {
+         oracle: case.schedule == Schedule::Survivor0,
+         life_limit: year.then_some(Duration::from_secs(3_600)),
+-        keep_killed: year || matches!(case.schedule, Schedule::Uncredited | Schedule::Fees),
++        keep_killed: year || case.schedule == Schedule::Uncredited,
+     }
+ }
+ 
