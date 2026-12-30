@@ -86,3 +86,24 @@ Numbers follow the landing order and are not fixed until an area's text is accep
 - **Entry limits:** the card counter is dropped (a stated omission), so AUTH `46..48` and payload `22..24` are free again and held. Acquirers and entry limits are two versions; a third document may add card numbers resolved in front of the engine.
 - **Chargebacks** may take APPROVAL `36..40` as its draft asked, in place of `44..48`, if kinds of authorization's revision leaves it free.
 - New areas from the triage: record kind 20 a returned payment (payments completed, with a slot kind PAYMENT); 21 a change to an account (with a slot kind CHANGE); 22 the fee correction of statement completeness.
+
+## APPROVAL `36..48`, settled after the revisions of the first drafts (30 December, evening)
+
+| Bytes | Given to |
+|---|---|
+| `36..40` | chargebacks (the amount not honoured late) |
+| `40..42` | acquirers (`acquirer`) |
+| `42` | acquirers (the mark on a charge that names another merchant than the approved one) |
+| `43` | free, held |
+| `44..46` | kinds of authorization (the first approval's number of an extending request), if its revision needs a place on the slot |
+| `46..48` | free, held |
+
+Who may write `40..48` is settled by the first text that lands there (the acquirers draft's fallback is settlement).
+
+## Texts written side by side: who renumbers
+
+Requirement ids in the shared facets (ENGINE-OPS, ENGINE-RUN, ENGINE-SETTLE, ENGINE-TICK, PROOF, WORLD), mutation kinds, draw concerns, stream ranks and world properties are taken by each text lane as "the next free on my base", so lanes written on the same base collide. That is accepted. **The branch that is brought onto another moves; the branch already accepted keeps its numbers.** The step that brings a text onto the line renumbers it by script (old id, new id, as a table kept in the notes), reruns the lane's Python checks at the new head, and is inspected on the changed lines only. The order of the line is the order of the versions.
+
+## Card numbers
+
+The revision of the entry-limits draft confirmed in the code that the card year's own source can resolve a card number to its account before the engine looks up the slot, with no engine change. It is taken as an area of its own after tokens (`decisions/card-numbers.md` on `cc/sk-entry-limits`): the list of numbers is a side file that a kill can lose, which is the failure it brings the proof. The reviewer would have kept "check only"; the register carries both views.
