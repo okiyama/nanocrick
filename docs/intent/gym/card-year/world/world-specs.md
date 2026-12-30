@@ -721,18 +721,18 @@ Design: `world-design.md` §17. The *right bank* of a record is `1 + (merchant m
 
 - [ ] **NC-GYM-CARD-WORLD-624** — The parameter set `acquirers` shall be the set `refunds` with `rules_version = 19` and `acquirers = 3`.
 - [ ] **NC-GYM-CARD-WORLD-625** — When `WorldParams::set_rules_version(19)` is called on parameters of a lower known rules version, the parameters shall have `acquirers` 3, each other setting that they had, and for each setting of `world-design.md` §15.1 and §16.1 that they lacked the value that `set_rules_version(9)` gives it.
-- [ ] **NC-GYM-CARD-WORLD-626** — When `WorldParams::set_rules_version` is called with 19 on parameters of rules version 19, it shall change nothing, and with a lower known version it shall remove `acquirers` and leave what the same call leaves of parameters of rules version 9 with the same other settings.
+- [ ] **NC-GYM-CARD-WORLD-626** — When `WorldParams::set_rules_version` is called with 19 or a lower known version on parameters of rules version 19, it shall change nothing when the version is 19 and otherwise remove `acquirers` and leave what the same call leaves of parameters of rules version 9 with the same other settings.
 - [ ] **NC-GYM-CARD-WORLD-627** — If `WorldParams::set` is called with the name `acquirers` on parameters of another rules version than 19, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains `acquirers`.
 - [ ] **NC-GYM-CARD-WORLD-628** — If parameters of rules version 19 have an `acquirers` of 0 or above 65,534, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains `acquirers`.
 - [ ] **NC-GYM-CARD-WORLD-629** — `WorldParams::validate` shall accept parameters of rules version 19 with an `acquirers` of 1 and of 65,534, when it accepts them with 3 and `slot_count` stays at most `2^32 − 1`.
-- [ ] **NC-GYM-CARD-WORLD-630** — `Rules::of` shall return for 19 a `V19` with the settings that its `V9` for 9 has and 3 acquirers, `Rules::parts` and `Rules::refunds` shall return the part and the refund settings of a `V19`, and `Rules::acquirers` shall return the number of acquirers of a `V19` and none for every other version.
+- [ ] **NC-GYM-CARD-WORLD-630** — `Rules::of` shall return for 19 a `V19` with the settings that its `V9` for 9 has and 3 acquirers, `Rules::parts` and `Rules::refunds` the part and the refund settings of a `V19`, and `Rules::acquirers` the number of acquirers of a `V19` and none for every other version.
 
 ### The stream
 
 - [ ] **NC-GYM-CARD-WORLD-631** — Where the rules version is 19 or higher, `world::generate` shall write `1 + (merchant mod Q)`, with `Q` the setting `acquirers`, into payload bytes 36 and 37, little-endian, of every `AUTH_DECIDE`, `AUTH_RECORD`, `CLEARING`, `REVERSAL` and `REFUND`, and 0 there in every other data record.
 - [ ] **NC-GYM-CARD-WORLD-632** — `world::generate` shall write for parameters of rules version 19 the `ingress.bin` that it writes for the parameters that `WorldParams::set_rules_version(9)` makes of them, but for the record bytes 40 to 43, 100 and 101 of the five kinds of record that name a bank.
 - [ ] **NC-GYM-CARD-WORLD-633** — When two accepted parameter sets of rules version 19 differ only in `acquirers`, the two streams of `world::generate` shall differ in no byte but the record bytes 40 to 43, 100 and 101 of the five kinds of record that name a bank.
-- [ ] **NC-GYM-CARD-WORLD-634** — Where the rules version is 19 or higher, the table of the `nc-gym-card-oracle` model that has taken the stream of `world::generate` shall hold no refund with `wrong_bank` 1, no approval whose `acquirer` is `Q + 1` and an unassigned bank whose `position` is 0, and the model shall have written no dead letter.
+- [ ] **NC-GYM-CARD-WORLD-634** — Where the rules version is 19 or higher, the table of the `nc-gym-card-oracle` model that has taken the stream of `world::generate` shall hold no refund with `wrong_bank` 1, no approval whose `acquirer` is `Q + 1` and an unassigned bank whose `position` is 0, with no dead letter written by the model.
 - [ ] **NC-GYM-CARD-WORLD-635** — If the stream of the parameter set `acquirers` has another `ingress_sha256` or another stream identity than the ones the repository holds for the current `GENERATOR_VERSION`, or the repository holds none for it, then the `world` module's version test shall fail.
 - [ ] **NC-GYM-CARD-WORLD-636** — If the stream of the parameter set `acquirers`, mutated with every kind of rules version 19 once under mutation seed 1, has another `ingress_sha256` than the one the repository holds for the current `GENERATOR_VERSION`, or the repository holds none for it, then the `world` module's version test shall fail.
 
@@ -746,8 +746,8 @@ Design: `world-design.md` §17. The *right bank* of a record is `1 + (merchant m
 
 ### Manifest
 
-- [ ] **NC-GYM-CARD-WORLD-642** — Where the rules version is 19, the card year's manifest writer shall write the line `acquirers`, as a decimal integer, directly after the line `refund_days_max`, and `WorldParams::lines` shall return the lines from `seed` to `acquirers` as this manifest holds them.
-- [ ] **NC-GYM-CARD-WORLD-643** — Where the rules version is 19, the manifest's line `slot_count` shall be `1 + A × (2 + C + N + F) + I + Q + 1`, with `F` its `refunds_per_account`, `I` its `issuers` and `Q` its `acquirers`, and the manifest reader shall refuse any other value with exit code 65.
+- [ ] **NC-GYM-CARD-WORLD-642** — Where the rules version is 19, the card year's manifest writer shall write the line `acquirers`, as a decimal integer, directly after the line `refund_days_max`, and `WorldParams::lines` return the lines from `seed` to `acquirers` as this manifest holds them.
+- [ ] **NC-GYM-CARD-WORLD-643** — Where the rules version is 19, the manifest's line `slot_count` shall be `1 + A × (2 + C + N + F) + I + Q + 1`, with `F` its `refunds_per_account`, `I` its `issuers` and `Q` its `acquirers`, any other value being refused by the manifest reader with exit code 65.
 - [ ] **NC-GYM-CARD-WORLD-644** — If a manifest whose `rules_version` is not 19 has a line `acquirers`, or one whose `rules_version` is 19 lacks it or has a value outside `1 ..= 65,534` in it, then the manifest reader shall refuse it with exit code 65.
 - [ ] **NC-GYM-CARD-WORLD-645** — `Manifest::to_bytes` shall write the line `acquirers` when the rules version is 19, and not when it is any other number.
 

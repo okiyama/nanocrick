@@ -23,7 +23,7 @@ class History(nine.History):
         super().feed(r, did)
         if did == 'tick':
             self.window += 1
-        if r[22] != 1 or did not in ('applied', 'ignored'):
+        if self.m.R < 19 or r[22] != 1 or did not in ('applied', 'ignored'):
             return
         kind, h = u(r, 20, 2), u(r, 16, 4)
         if kind == 3 and h not in self.record:

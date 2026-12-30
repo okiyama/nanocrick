@@ -231,14 +231,14 @@ What areas that are not on the tree need from this one, or give to it:
 
 | Id | Rule | Value |
 |---|---|---|
-| HR-P1 | The bank of a merchant | `1 + (merchant mod Q)`, for the whole run |
-| HR-P2 | A request from the wrong bank | no route, code 4; it counts toward the request limit |
-| HR-P3 | A charge from the wrong bank | a dead letter; the approval is untouched |
-| HR-P4 | A refund from the wrong bank | credited, booked to the bank of its merchant, marked |
-| HR-P5 | A reversal from the wrong bank | takes effect |
-| HR-P6 | A charge that names another merchant | posted, and the bank of the approved merchant is owed |
-| HR-P7 | A charge without a record of its request | owed to the unassigned bank, for good |
-| HR-P8 | The net of a day | what the steps up to the one that closes it have booked |
+| HR-Q1 | The bank of a merchant | `1 + (merchant mod Q)`, for the whole run |
+| HR-Q2 | A request from the wrong bank | no route, code 4; it counts toward the request limit |
+| HR-Q3 | A charge from the wrong bank | a dead letter; the approval is untouched |
+| HR-Q4 | A refund from the wrong bank | credited, booked to the bank of its merchant, marked |
+| HR-Q5 | A reversal from the wrong bank | takes effect |
+| HR-Q6 | A charge that names another merchant | posted, and the bank of the approved merchant is owed |
+| HR-Q7 | A charge without a record of its request | owed to the unassigned bank, for good |
+| HR-Q8 | The net of a day | what the steps up to the one that closes it have booked |
 
 **What the sources say.** The manual is Mastercard's Transaction Processing Rules, edition of 9 June 2026; the rules are the Mastercard Rules, edition of 1 December 2026; the regulation is 12 CFR Part 1026.
 
@@ -255,7 +255,7 @@ What areas that are not on the tree need from this one, or give to it:
 | Rules 8.1, 8.3 | An interchange fee passes between acquirer and issuer | read as text |
 | 1026.12(e)(2) | The issuer credits a refund within 3 business days of receiving the credit statement. It names no exception for one that came through the wrong bank | read as text (`refunds-design.md` §12) |
 
-**No source covers a wrong bank.** The manual and the rules were searched for a claim by an acquirer that is not the merchant's, and nothing was found. The network's clearing specifications and its Chargeback Guide were not opened. HR-P2 to HR-P7 are therefore house rules. The nearest text for HR-P3 is manual 2.18.1: what is rejected is corrected and sent again. The nearest for HR-P4 is the regulation, and for HR-P5 manual 2.11.2.
+**No source covers a wrong bank.** The manual and the rules were searched for a claim by an acquirer that is not the merchant's, and nothing was found. The network's clearing specifications and its Chargeback Guide were not opened. HR-Q2 to HR-Q7 are therefore house rules. The nearest text for HR-Q3 is manual 2.18.1: what is rejected is corrected and sent again. The nearest for HR-Q4 is the regulation, and for HR-Q5 manual 2.11.2.
 
 ### 12.1 Where the card year departs from the sources
 
