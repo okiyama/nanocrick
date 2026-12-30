@@ -170,6 +170,69 @@ fn v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements() {
     assert_eq!(of(&before, 25), [(l, "cycle_late_fee")]);
 }
 
+/// F2 and F3 seven statements later: 10,000 is paid on the 20th of every month but August 2028 and February or March 2029.
+/// The minimum of S7 is missed and costs the first fee, on S8. S14 looks back to S8, and S15 no more.
+// @spec NC-GYM-CARD-RULES-INV-036, NC-GYM-CARD-RULES-INV-037, NC-GYM-CARD-PROOF-1061, NC-GYM-CARD-PROOF-1060
+#[test]
+fn the_look_back_reaches_six_statements_behind_the_twelfth_too() {
+    // The month of 2029 without a payment, the statement with the second fee, the fee, and a wrong one.
+    for (missed, second, fee, other) in [(2, 14, 4_100, 3_000), (3, 15, 3_000, 4_100)] {
+        let mut case = bought(471, 600_000);
+        let months = (1..=12).map(|m| (2028, m)).chain((1..=3).map(|m| (2029, m))).filter(|m| ![(2028, 8), (2029, missed)].contains(m));
+        case.payments = (0..).zip(months).map(|(n, (year, month))| (0, (year, month, 20, 12, 0, 0), n, 10_000)).collect();
+        let run = case.run();
+        let (l, st) = (run.constants.ledger(0), |c| run.constants.statement(0, c));
+        for image in &run.images {
+            assert_eq!(broken(&run.judge(image, None)), [], "S{second}, epoch {}", image.header.epoch_id);
+        }
+        let last = run.last();
+        let with_a_fee: Vec<_> = (0..=second).map(|c| (c, run.get(&run.images[last], st(c), stmt::FEE))).filter(|f| f.1 != 0).collect();
+        assert_eq!(with_a_fee, [(8, 3_000), (second, fee)]);
+        assert_eq!(of(&run.alone(&run.with(last, &[(st(second), stmt::FEE, other)])), 24), [(st(second), "late_fee")]);
+        // While the fee is in the open cycle.
+        let open = run.at(2029, missed, 25);
+        let expected = [("V25".to_owned(), l, "cycle_late_fee", fee.to_string(), other.to_string())];
+        assert_eq!(broken(&run.alone(&run.moved(open, 0, other - fee, &[(l, ledger::CYCLE_FEE, other)]))), expected);
+    }
+}
+
+/// F0 with a payment between the TICK of 26 February and its CHECKPOINT.
+// @spec NC-GYM-CARD-RULES-INV-036, NC-GYM-CARD-RULES-INV-037, NC-GYM-CARD-PROOF-1056
+#[test]
+fn a_wrong_fee_is_found_at_an_unclean_barrier_too() {
+    let mut case = fee_case("F0");
+    (case.before_checkpoint, case.payments) = (true, vec![(0, (2028, 2, 26, 0, 0, 0), 0, 1_000)]);
+    let run = case.run();
+    let (at, l, s1) = (run.at(2028, 2, 26), run.constants.ledger(0), run.constants.statement(0, 1));
+    let right = run.judge(&run.images[at], None);
+    assert_eq!(broken(&right), []);
+    assert_eq!((names(&right).0.contains(&v(24)), names(&right).1.contains(&v(14))), (true, true), "the barrier is unclean");
+    // The fee of the open cycle, and that of S1 with the balance and the minimum that follow from it: 6,029 + 2,999.
+    let rows = [
+        (vec![(l, ledger::CYCLE_FEE, 4_099)], ("V25".to_owned(), l, "cycle_late_fee", "4100".to_owned(), "4099".to_owned())),
+        (
+            vec![(s1, stmt::FEE, 2_999), (s1, stmt::NEW, 602_999), (s1, stmt::MINIMUM, 9_028)],
+            ("V24".to_owned(), s1, "late_fee", "3000".to_owned(), "2999".to_owned()),
+        ),
+    ];
+    for (changes, expected) in rows {
+        assert_eq!(broken(&run.judge(&run.moved(at, 0, -1, &changes), None)), [expected]);
+    }
+}
+
+/// `cycles_closed` one above the number of statements is a break of V3; the ledger's fee is still held to the statements there are.
+// @spec NC-GYM-CARD-RULES-INV-037, NC-GYM-CARD-PROOF-201
+#[test]
+fn v25_judges_an_account_that_claims_more_closed_cycles_than_there_are() {
+    const CYCLES_CLOSED: F = F(24, 2);
+    let run = fee_case("F0").run();
+    let (l, all) = (run.constants.ledger(0), i64::from(run.constants.statements()));
+    assert_eq!(run.get(&run.images[run.last()], l, CYCLES_CLOSED), all, "every statement is cut");
+    let judged = |fee| run.alone(&run.with(run.last(), &[(l, CYCLES_CLOSED, all + 1), (l, ledger::CYCLE_FEE, fee)]));
+    assert_eq!((of(&judged(4_100), 25), of(&judged(4_099), 25)), (vec![], vec![(l, "cycle_late_fee")]));
+    assert!(of(&judged(4_100), 3).contains(&(l, "cycles_closed")));
+}
+
 // ---- the late fee in the invariants of version 1 and 2 -------------------------------------------
 
 // @spec NC-GYM-CARD-RULES-INV-002, NC-GYM-CARD-RULES-INV-003, NC-GYM-CARD-RULES-INV-004, NC-GYM-CARD-PROOF-174, NC-GYM-CARD-PROOF-201
@@ -185,6 +248,8 @@ fn v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle() {
     }
     let report = judged(l, ledger::CYCLE_FEE, 4_099);
     assert_eq!((of(&report, 2), of(&report, 3), of(&report, 4)), (posted.to_vec(), vec![], posted.to_vec()));
+    // V3 counts the fee of a statement whether or not it has the mark.
+    assert_eq!(of(&judged(s1, stmt::FLAGS, 0), 3), []);
     // 611,200 is 600,000 and three fees.
     let report = judged(l, ledger::POSTED, 600_000);
     assert_eq!(broken(&report)[0], ("V2".to_owned(), l, "posted_balance", "611200".to_owned(), "600000".to_owned()));

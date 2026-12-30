@@ -122,7 +122,7 @@ fn a_rules_version_that_is_none_of_1_2_and_3_is_a_usage_error_about_that_flag() 
 #[test]
 fn a_fixture_excludes_the_flag_rules_version_in_either_order() {
     for command in ["generate", "run"] {
-        for flags in ["--fixture short --rules-version 1", "--rules-version 1 --fixture short", "--rules-version 2 --fixture short"] {
+        for flags in ["--fixture short --rules-version 1", "--rules-version 1 --fixture short", "--rules-version 2 --fixture short", "--rules-version 3 --fixture short", "--fixture fees --rules-version 3"] {
             let (exit, message) = choice(&format!("{command} {flags}")).unwrap_err();
             assert!(exit == 64 && message.contains("--fixture") && message.contains("--rules-version"), "{command} {flags}: {exit} {message}");
         }

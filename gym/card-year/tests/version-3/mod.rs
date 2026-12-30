@@ -385,7 +385,7 @@ pub struct Overtaken {
     pub end: [i64; 5],
 }
 
-/// The fifteen streams of §10.4. A row of a case: time, number, cents, whether it is taken, `payments_owed`, `payment_next`.
+/// Every case of §10.4. A row of a case: time, number, cents, whether it is taken, `payments_owed`, `payment_next`.
 pub fn overtaken_cases() -> Vec<Overtaken> {
     type Row = (Time, u16, i64, bool, i64, i64);
     let on = |d, h, m, s| (2028, 1, d, h, m, s);

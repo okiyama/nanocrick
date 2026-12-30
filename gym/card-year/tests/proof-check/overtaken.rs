@@ -59,6 +59,24 @@ fn a_number_is_taken_once_and_within_five_of_the_highest() {
     assert_eq!(broken(&run.judge(&run.images[run.last()], None)), []);
 }
 
+/// Whether a payment out of turn is taken does not depend on its amount, up to the largest there is.
+// @spec NC-GYM-CARD-PROOF-1171, NC-GYM-CARD-PROOF-590, NC-GYM-CARD-RULES-INV-033
+#[test]
+fn a_large_payment_out_of_turn_is_taken_like_a_small_one() {
+    // The amount and `posted_balance` at the end. 32,001 pays the minimum of S0 and leaves 567,899, whose minimum is
+    // missed on 24 February: a first fee of 3,000. The others leave a credit balance.
+    for (amount, posted) in [(32_001, 570_899), (1_000_000, -400_100), (99_999_999, -99_400_099)] {
+        let mut case = bought(60, 600_000);
+        case.payments = vec![(0, (2028, 1, 10, 12, 0, 0), 1, 100), (0, (2028, 1, 10, 12, 1, 0), 0, amount)];
+        let run = case.run();
+        assert_eq!(run.notes.payments.iter().map(|p| (p.amount, p.taken)).collect::<Vec<_>>(), [(100, true), (amount, true)]);
+        for image in &run.images {
+            assert_eq!(broken(&run.judge(image, None)), [], "{amount}, epoch {}", image.header.epoch_id);
+        }
+        assert_eq!(run.get(&run.images[run.last()], run.constants.ledger(0), ledger::POSTED), posted, "{amount}");
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-174, NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-588, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-644, NC-GYM-CARD-PROOF-1056
 // @spec NC-GYM-CARD-PROOF-1171, NC-GYM-CARD-RULES-INV-032, NC-GYM-CARD-RULES-INV-019
 #[test]

@@ -6,13 +6,13 @@ use crate::args::{refused_before_anything_exists, split};
 use crate::inputs::{beside, slots, AT, LINES};
 use crate::pipeline::{copy, finished, read, refused_rows, text, Prepare, SHORT};
 use crate::support::*;
-use crate::version_3::{fee_case, fee_cases, overtaken_case};
+use crate::version_3::{bought, fee_case, fee_cases, overtaken_case, Case, F, OCT_1};
 use nc_gym_card::proof::args::{Command, WorldChoice};
 use nc_gym_card::proof::digest::{StateCounts, VERSION_LINE};
 use nc_gym_card::proof::image::Image;
 use nc_gym_card::proof::{cli, report_cmd, run_cmd, rundir};
 use nc_gym_card::wire::{RunConstants, RunParams};
-use nc_gym_card::world::{Derivation, LateFeeParams, Manifest, PaymentParams, Rules, WorldParams};
+use nc_gym_card::world::{Derivation, LateFeeParams, Manifest, MutationRequest, PaymentParams, Rules, WorldParams};
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -166,6 +166,17 @@ fn the_default_directory_name_of_version_3_hashes_its_own_version_line() {
     assert!(dir.join("ingress.manifest").exists(), "{:?}", tree(&cwd).keys());
 }
 
+/// The version line stands before the lines of the request, as at version 2.
+// @spec NC-GYM-CARD-PROOF-004, NC-GYM-CARD-PROOF-005
+#[test]
+fn the_default_directory_name_of_a_mutated_stream_of_version_3_hashes_the_version_before_the_mutations() {
+    let slice = WorldParams { rules: version_3(3_000, 4_100), ..WorldParams::slice() };
+    let request = MutationRequest { seed: 7, kinds: vec![("drop_leg".into(), 2)] };
+    let hashed = slice.lines() + "generator_version = 1\nrules_version = 3\nmutation_seed = 0000000000000007\nmutation = drop_leg:2\n";
+    let name = rundir::default_name("hostile", &slice, Some(&request)).unwrap();
+    assert_eq!(name, format!("hostile-{}", &hex(&sha256(hashed.as_bytes()))[..16]));
+}
+
 // ---- the stream in the directory ----
 
 // @spec NC-GYM-CARD-PROOF-646
@@ -225,8 +236,11 @@ fn every_command_names_the_unknown_version_of_a_manifest_with_the_lines_of_versi
 
 /// `report statements` over a finished run of a fee case, by lines.
 fn statements_of(name: &str) -> Vec<String> {
+    statements_of_case(name, &fee_case(name))
+}
+fn statements_of_case(name: &str, case: &Case) -> Vec<String> {
     let dir = scratch(&format!("statements-{}", name.to_lowercase().replace([' ', ','], "-"))).join("run");
-    fee_case(name).write(&dir);
+    case.write(&dir);
     let e = on_dir(&dir, "run --dir {}");
     assert_eq!(e.code, Some(0), "{name}: {e:?}");
     let e = on_dir(&dir, "report statements {}");
@@ -274,6 +288,42 @@ fn fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day
         for (line, (fee, total)) in own.into_iter().zip(amounts) {
             assert!(line.contains(&format!(", late fee {fee}, fees this year {total}, late fee up to 4100")), "{name}, {fee}, {total}: {line}");
         }
+    }
+}
+
+/// F19 without a TICK from 28 December 23:00 to 3 January 00:00: S2 closes on 28 December and is cut in the new year. Its
+/// due day is the first 23rd at least 21 days after that, 23 February, so nothing is missed before S3 closes.
+// @spec NC-GYM-CARD-PROOF-1053, NC-GYM-CARD-RULES-STMT-064
+#[test]
+fn a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day() {
+    let mut case = fee_case("F19");
+    case.silent.push(((2028, 12, 28, 23, 0, 0), (2029, 1, 3, 0, 0, 0)));
+    let run = case.run();
+    let last = &run.images[run.last()];
+    // `closing_day` and `cut_day` of S2: 28 December 2028 and 3 January 2029.
+    let days = [F(24, 4), F(28, 4)].map(|f| run.get(last, run.constants.statement(0, 2), f));
+    assert_eq!(days, [21_546, 21_552]);
+    let lines = statements_of_case("cut-in-the-new-year", &case);
+    let rows = [("2028-10-28", 0, 0), ("2028-11-28", 3_000, 3_000), ("2028-12-28", 4_100, 7_100), ("2029-01-28", 0, 0)];
+    assert!(lines[2].contains(" due 2029-02-23 "), "{}", lines[2]);
+    for (cycle, (closed, fee, total)) in rows.into_iter().enumerate() {
+        let line = &lines[cycle];
+        assert!(line.starts_with(&format!("statement account 0 cycle {cycle} closed {closed} ")), "{line}");
+        assert!(line.contains(&format!(", late fee {fee}, fees this year {total}, ")), "{line}");
+    }
+}
+
+/// Nothing is ever paid from 1 October 2028 on. S3 closes on 1 January 2029 and S12 on 1 October 2029, ten fees of 4,100 later.
+// @spec NC-GYM-CARD-PROOF-1053, NC-GYM-CARD-RULES-STMT-064
+#[test]
+fn the_total_of_a_year_runs_on_past_the_twelfth_statement_of_the_account() {
+    let case = Case { start: OCT_1, purchases: vec![(0, OCT_1, 0, 600_000)], ..bought(400, 600_000) };
+    let totals = [0, 3_000, 7_100, 4_100, 8_200, 12_300, 16_400, 20_500, 24_600, 28_700, 32_800, 36_900, 41_000, 45_100];
+    let lines = statements_of_case("fourteen-statements", &case);
+    let own: Vec<&String> = lines.iter().filter(|l| l.starts_with("statement account 0 ")).collect();
+    assert_eq!(own.len(), totals.len());
+    for (line, total) in own.into_iter().zip(totals) {
+        assert!(line.contains(&format!(", fees this year {total}, ")), "{total}: {line}");
     }
 }
 

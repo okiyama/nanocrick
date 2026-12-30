@@ -318,7 +318,7 @@ fn a_kill_run_counts_the_epochs_checked_by_all_its_lives_together() {
 }
 
 /// Every invariant at every barrier of real runs: `golden` and `hostile` whole, `hostile-short` under kills.
-// @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200
+// @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200, NC-GYM-CARD-PROOF-1063
 #[test]
 fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("suite"), case: None };
@@ -330,6 +330,10 @@ fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
     // Per stream, so that neither may stand in for the other. `golden` has 32 barriers: day 0 and the end of
     // each day of January, all clean.
     let count = |stream: &str, name: &str| report.assertions.get(&format!("{stream}: {name}")).map_or(0, |a| a.evaluated);
+    // An invariant of version 3 that is evaluated at one barrier fewer fails the suite: each floor is the number of its barriers.
+    for (name, a) in report.assertions.iter().filter(|(name, _)| name.starts_with("fees: ") || name.starts_with("hostile-fees: ")) {
+        assert!(a.floor > 0 && a.floor == a.evaluated, "{name}: {} of {}", a.evaluated, a.floor);
+    }
     let everywhere: Vec<String> = (1..=13).chain([17]).map(|n| format!("V{n}")).chain(["INV-029".into()]).collect();
     let when_clean = ["V14", "V15", "V16"];
     let when_well_formed = ["recon_breaks", "ticks_ignored", "approval_flags"];
