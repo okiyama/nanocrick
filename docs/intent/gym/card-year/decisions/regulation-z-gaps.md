@@ -137,6 +137,6 @@ Gap 1 joins version 3 and gets no version of its own, because version 3 is not b
 
 **What would reopen it**
 
-- Interest lands. The refund of gap 2 is then weighed again, with the bytes that are left. Whether a statement shows the estimates of (b)(12) is decided with that area too.
+- A second rate or another kind of fee lands. The refund of gap 2 is then weighed again. With interest at one rate (`../rules/interest-design.md`) a credit balance is still carried, earns nothing and is charged nothing. The estimates of (b)(12) are for a rules version that completes the statement.
 - An official text states the late-fee amounts in force.
 - An area gives every payment a slot of its own. Gap 1 would then have no limit of five, and the statement could list its payments.

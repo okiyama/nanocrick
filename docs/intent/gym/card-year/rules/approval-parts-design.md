@@ -228,10 +228,10 @@ Both kinds of merchant occur: those who close a split order properly, by a final
 | Payments, minimum payment, late fee | A part is a purchase of the step that posts it. None of their rules changes. LEDGER, AUTH and STATEMENT gain no byte |
 | Request limit | Counts requests. A part, a reversal, an expiry and the end of an approval neither use a place nor give one back |
 | Stand-in | Bit 2 of `legs`, bytes 32 to 39 and kind 7 are untouched. An approval that waits for anything stays `PENDING`: a reversal waits with it, and a part does not |
-| Interest | **It needs the amount that a step added to `posted`, and not `posted` itself.** The post rule has it as `d`; no slot keeps it, nor the day on which it was posted. A rule that charges by the day of each posting has to take `d` in the step |
+| Interest | **It needs the amount that a step added to `posted`, and not `posted` itself.** The post rule has it as `d`; no slot keeps it, nor the day on which it was posted. A rule that charges by the day of each posting has to take `d` in the step, as version 8 does (`interest-design.md` §6.2) |
 | Disputes | **The parts of one purchase can stand on two statements,** each with a part of `posted`. One byte on the approval cannot name the statement on which a disputed amount stood, so a dispute has to name the posting. `AFTER_END`, `OVER_CLEARED` and bit 4 of `legs` mark what a cardholder may contest |
 | Merchant refunds | A reversal never credits what is posted. **The step of an approval's first posting is known in the post rule and nowhere else**: it is the step in which `d > 0` and `posted` was 0 before, and the cycle that is open for the account at that point is the one whose statement shows that posting. Bytes 32 to 35 and 51 of APPROVAL stay reserved and zero in version 7, so that a later version can keep something of a posting there |
-| A change of version inside a run | None is defined to or from version 7 |
+| A change of version inside a run | None is defined to or from version 7, nor to or from version 8 |
 
 ## 12. House Rules and Sources
 

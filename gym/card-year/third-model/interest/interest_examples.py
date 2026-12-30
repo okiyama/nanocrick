@@ -209,7 +209,7 @@ def example(sec, make):
         b = seven.table(m)[64:128]
         got = [(f, int.from_bytes(b[o:o + n], 'little')) for f in ('credit_limit', 'cycle_day', 'rate') for o, n, _ in [A.F['AUTH'][f]]]
         cmp('slot', got, fields(sec.split('changes nothing')[1].split('A third')[0]))
-        cmp('dead letters', len(m.dlq), 1)
+        cmp('dead letters', [d[46] + 256 * d[47] for d in m.dlq], [int(re.search(r'`dlq_reason` (\d+)', sec)[1])])
     elif k == 41:
         rec = A.OPENRATE(1, 50_000, 1, num(re.search(f'`rate` {NUM}', sec)[1]), num(re.search(r'\(`([\d,]+)`\)', sec)[1]), seq=1)
         hexes = re.findall(r'^([0-9a-f]{32})', sec, re.M)
@@ -315,12 +315,13 @@ def raised(make):
             if line.startswith('| S') and k != 51:
                 yes = head.count('|') > 1 or 'closes' in head
             elif line.startswith('| '):
-                yes = {39: head.count('|') == 4, 45: True, 46: True, 51: head.count('|') < 5}.get(k, False)
+                n_th = head.count('|')
+                yes = {39: n_th == 4, 45: n_th > 2, 46: n_th == 4, 51: 1 < n_th < 5}.get(k, False) and '| `' not in line
             else:
                 yes = (line.startswith('After the TICK at') and ': ' in head
                        or re.search(r'year to date (?:is|are) [\d, and]*$|those of late fees [\d, and]*$', head)
                        or k in (40, 42, 44) and re.search(r'`\w+` $', head) and not re.search('An opening|followed|A third', head[-90:])
-                       or k == 40 and re.search(r'changes nothing: .*`\w+` $', head)
+                       or k == 40 and re.search(r'changes nothing: .*`(credit_limit|cycle_day|dlq_reason)` $|2,499\. .*x$|changes nothing: [^.]*`rate` $', head)
                        or k == 42 and re.search(r'930,000, interest $', head)
                        or k == 43 and re.search(r'`open_to_buy` is $|30,930 = $', head) or k == 47 and re.search(r'Interest Rate $|Interest $|period and $|totals are [\d, and]*$', head))
             if not yes or line.startswith('Run:'):
@@ -328,7 +329,7 @@ def raised(make):
             n += 1
             try:
                 told = example(sec[:i] + f'{num(m[1]) + 1:,}' + sec[j:], make)[1]
-            except (ValueError, KeyError):                  # no such day
+            except (ValueError, KeyError, OverflowError):   # no such day, or no field holds it
                 told = True
             if not told:
                 silent.append((f'E{k}', line[:70], m[1]))
