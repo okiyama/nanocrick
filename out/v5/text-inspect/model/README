@@ -1,0 +1,14 @@
+The inspector's model of rules version 5 and of a run that changes from version 4 to 5. Written from the documents alone, before the author's models were read.
+Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. Documents are read from /home/julian/Projects/nanocrick-v5-text.
+
+cardrules/          the model (model.py), the invariants (invariants.py), records and CRC (records.py)
+stated.py [DOCS]    the values the older rules documents state
+stated_v4.py        the examples of version 4 (one row of X2 differs, see INSPECT.md, finding 1)
+stated_v5.py [-q]   the examples K1 to K31 and Y1 to Y16
+vectors_v4.py FILE  a vectors.json, of version 4 or of version 5
+random_v5.py N SEED [--author DIR] [--all] [--edges]
+                    random streams against my own invariants and changed runs, and against limit_a and limit_b in DIR (the directory mid-year-rule);
+                    --all changes at every early barrier; --edges adds what no example, vector or stream of the author has
+mutants_v5.py       35 mutants of proof-design section 11.2, each against the example the table names
+planted_v5.py [DIR] the planted images of proof-design section 9.6; with DIR also the stream of `limits`
+streams.py, random_v4.py, mutants_v4.py   what the files above import
