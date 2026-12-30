@@ -371,7 +371,7 @@ Run: `R = 14`.
 | 12 Jan 00:00 | 17 | `legs` 3, `state` 2, `marks` 0, `taken_back_day` 21,194 |
 | 12 Jan 00:00 | 3 | `posted_balance` 0, `open_to_buy` 100,000 |
 
-Credited on 10 January, day 21,193. The window of the take-back ends on day 21,194, one day later.
+Credited on 10 January, day `21,184 + 9 = 21,193`. The window of the take-back ends on day 21,194, one day later.
 
 ## CB20: one window too late
 
@@ -726,7 +726,7 @@ Run: `R = 14`.
 | 16 Jan 11:00 | 3 | `posted_balance` 0, `open_to_buy` 100,000 |
 | 25 Jan 00:00 | 3 | `posted_balance` 0, `open_to_buy` 100,000, `past_due` 0 |
 
-The first refund took the oldest charge, the 12,000 of the statement. Taken back, it gives them back to that charge. So the refund of 15 January finds them open again and is old, and that of 16 January takes the 18,000 charged since. All three add up to 42,000, more than the 30,000 posted, and none is marked, because the first no longer counts.
+The first refund took the oldest charge, the 12,000 of the statement. Taken back, it gives them back to that charge. So the refund of 15 January finds them open again and is old, and that of 16 January takes the 18,000 charged since. All three add up to `12,000 + 12,000 + 18,000 = 42,000`, more than the 30,000 posted, and none is marked, because the first no longer counts.
 
 ## CB39: a new part is free again, an old one stays old
 
@@ -862,7 +862,7 @@ Run: `R = 14`.
 | 1 Mar 00:00 | 25 | `legs` 1, `state` 1, `received_day` 21,241, `ended` 0 |
 | 1 Mar 00:00 | 3 | `posted_balance` −10,000, `open_to_buy` 110,000 |
 
-The last day of the run is 29 February, day 21,243, and the pay day `21,241 + 5 = 21,246`. The run ends before its answer.
+The last day of the run is 29 February, day `21,244 − 1 = 21,243`, and the pay day `21,241 + 5 = 21,246`. The run ends before its answer.
 
 ## CB46: no TICK over the pay day
 
