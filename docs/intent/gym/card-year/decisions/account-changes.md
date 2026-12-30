@@ -2,458 +2,456 @@
 node: card-year
 ---
 
-# Decision: An Account That Changes During the Year
+# Decision: Changing the Limits of an Account
 
 **Status: draft for decision. Nothing described here is built, and no option is chosen until Julian chooses it.**
 
 ## 1. Context
 
-An account of the card year is opened before the first day and keeps its terms to the last. No message raises or lowers a credit limit, moves the day on which the statement closes, or changes a rate. A limit on the number of requests is set once and never changed or removed. A token or virtual card is issued and ended, never suspended. No account opens during the year, although the rules allow it, and the day of an opening is stored nowhere.
+An account of the card year keeps its terms from its opening to the last day. No message raises or lowers a credit limit. A limit on the number of requests in a cycle is set once and never changed or removed (rules version 5). The day on which the statement closes does not move, a rate does not change, and a token or virtual card is issued and ended but never suspended.
 
-This page asks which of these is worth building, and how. Its answer in short:
+This page asks which of these an issuer should be able to change during the run, and how. Its answer in short:
 
-| Order of worth | Part | Finding |
-|---|---|---|
-| 1 | Accounts that open during the year, and their opening day | **Worth a version.** Small. It repairs a statement that covers days before the account existed |
-| 2 | Credit limit raised and lowered | **Worth a version.** No published rule needs it shown. It is the first message whose order decides about money |
-| 3 | Cycle day moved | **Worth it, in the same version as 2.** The one change that a published rule can be broken by: a careless rule loses due days and late fees |
-| 4 | Request limit raised, lowered, removed | **Worth adding while 2 is built, and not otherwise.** It brings the proof little of its own |
-| 5 | Token or virtual card suspended and resumed | **Not worth it.** A stated omission: no rule asks for it, and it repeats what 2 shows |
-| 6 | Rate changed | **Not worth it.** A stated omission: a rise is unlawful on nearly every day of the year the card year shows, and two rates on one account are what the area of the second rate is about |
+| Term | Finding |
+|---|---|
+| Credit limit, raised or lowered | **Worth a version.** No published rule needs it shown. It is the first message that replaces a value, so the first whose order decides about money |
+| Request limit, raised, lowered or removed | **Worth adding to the same version, and not alone.** It closes a gap of version 5 at small cost |
+| Cycle day | **A stated omission.** An account keeps its cycle day for the whole run. An issuer may move it (comment 7(b)(11)-7) and need not |
+| Rate | **A stated omission.** An issuer may change a rate in some cases and never must |
+| Token or virtual card, suspended and resumed | **A stated omission** |
 
-If time is short, parts 2 to 4 can be left out as a whole. No money is wrong without them. Part 1 should stay.
+If time is short, the whole version can be left out. No money is wrong without it.
 
-Closing an account is outside the card year for good and is not discussed.
+Accounts that open during the year are a page of their own (`account-openings.md`), and neither page needs the other. Closing an account is outside the card year for good.
 
-Words are used as the leaves define them: *leg*, *intake*, *window*, *settlement step*, *due test* and *current cycle* in `../rules/rules-design.md` §1.1, *barrier* and *clean barrier* in its §7. More are used here:
+Words are used as the leaves define them: *leg*, *intake*, *window*, *settlement step*, *hold*, *current cycle* in `../rules/rules-design.md` §1.1, *barrier* and *clean barrier* in its §7. More are used here:
 
 | Word | Meaning |
 |---|---|
 | Change | One message by which the issuer sets one term of one account to a new value |
-| Kind | Which term a change sets: credit limit, cycle day or request limit |
-| Number | The place of a change among the changes of its account, given by the issuer in ascending order |
-| Overtaken | Of a change: a change of the same kind with a higher number has arrived |
-| Moved cycle | A billing cycle in which a change of the cycle day took effect |
-| Opening day | The day from which an account counts as open |
+| Kind | Which term a change sets: the credit limit or the request limit |
+| Number | The place of a change among the changes of its account, given by the issuer in ascending order from 0 |
+| Overtaken | Of a change: one of the same kind with a higher number is in force |
+| Left | The open-to-buy: credit limit less balance less open holds |
+| Cut | A change that lowers the credit limit |
 
 **What published text says**
 
 | Source | State | What it settles |
 |---|---|---|
-| 12 CFR 1026.9(c)(2)(vi); comment 9(c)(2)(v)-1.i | opened and read | A lower credit limit needs 45 days' notice only before an over-the-limit fee or a penalty rate is charged for exceeding it. No other notice of a changed limit is asked for by this section |
-| 12 CFR 1026.9(c)(2)(i), (ii), (v)(A); comments 9(c)(2)-1 to -4, 9(c)(2)(v)-1.iv | opened and read | 45 days' written notice before a "significant change in account terms". Lowering a charge and suspending credit privileges need none. A change of the day on which cycles end needs one only if it affects a disclosed term, such as the length of the grace period |
-| 12 CFR 1026.56(b); comments 56-1, 56(b)(2)-1 | opened; the comments in part | An issuer may pay a transaction above the limit without the cardholder's consent if it charges no fee for it |
+| 12 CFR 1026.9(c)(2)(vi); comment 9(c)(2)(v)-1.i | opened and read | A lower credit limit needs 45 days' notice only before an over-the-limit fee or a penalty rate is charged for exceeding it. This section asks for no other notice of a changed limit |
+| 12 CFR 1026.56(b)(2); comments 56-1, 56(b)(2)-1 | the section read; the comments in part | An issuer may pay a transaction above the limit without the cardholder's consent if it charges no fee for it |
 | 12 CFR 1026.51(a) | opened and read | Before it raises a limit an issuer considers the cardholder's ability to make the required payments |
-| 12 CFR 1002.2(c)(1)(ii), (c)(2); 1002.9(a)(1)(iii), (a)(2) | opened and read | An unfavorable change in the terms of one account, unless agreed or taken because of delinquency or inactivity, is an adverse action. The issuer notifies the cardholder within 30 days *after* it, with the reasons or the right to ask for them |
-| 12 CFR 1026.2(a)(4); comments 2(a)(4)-1 to -4 | opened and read | Billing cycles are equal and no longer than a quarter of a year. Equality is not asked of the first cycle, nor of the "transitional billing cycle" when an issuer occasionally changes its cycles |
-| 12 CFR 1026.7(b)(11)(i)(A); comments 7(b)(11)-1 to -9 | opened and read | The due date is the same day of each month. An issuer may change it "from time to time", for instance at the cardholder's wish, if the new day then stays the same |
-| 12 CFR 1026.5(b)(2)(ii)(A) | opened and read | A payment received within 21 days of the statement is not late |
-| 12 CFR 1026.55(a), (b), (c); comments 55(b)-1 to -5, 55(b)(3)-1 to -7, 55(c)(1)-1 to -3 | opened and read | No rate is raised in an account's first year, except in listed cases. After it, a rise needs the notice of 1026.9 and applies only to transactions more than 14 days after that notice; older balances keep their rate. Lowering a rate is always allowed |
-| 12 CFR 1026.12(b)(1)(ii), (3) | opened and read | A cardholder's liability for unauthorized use ends when the issuer is told of the loss. That asks for an end of the card, not for a suspension |
-| Transaction Processing Rules (Mastercard), edition of 9 June 2026 | searched for "credit limit", "credit line" and "suspend" | The credit limit appears only in the wording of a decline. Nothing was found on how or when an issuer changes an account. The rest was not read for this page |
+| 12 CFR 1002.2(c)(1)(ii), (c)(2); 1002.9(a)(1)(iii), (a)(2) | opened and read | An unfavorable change in the terms of an account that does not affect all or substantially all accounts of a class is an adverse action, unless the cardholder agreed or it was taken because of delinquency or inactivity. The issuer notifies the cardholder within 30 days *after* it, with the reasons or the right to ask for them |
+| 12 CFR 1026.11(a)(2) | opened and read | A credit balance is refunded within seven business days of a written request |
+| 12 CFR 1026.55(b)(1) to (6), (c)(1); 1026.9(c)(2)(v)(C); comments 55(b)-1, 55(b)(2)-1, 55(b)(3)-6, 55(b)(4)-1, -3, 55(c)(1)-2 | opened and read | When a rate may rise (choice H) |
+| 12 CFR 1026.2(a)(4), comment 2(a)(4)-3; comments 7(b)(11)-7, -8 | opened and read | An issuer may move the day of the month on which cycles end or payments are due (choice G, appendix) |
+| Mastercard's Transaction Processing Rules (9 June 2026), Rules (1 December 2026), Switch Rules, and Security Rules (merchant edition) | searched for "credit limit", "credit line" and "billing cycle"; the first also for "suspend" | Nothing on how an issuer changes the terms of an account that is open |
 
-The regulation's text is the eCFR issue of 2026-12-22. **No source was found for how often issuers change limits or cycle days, how fast a change takes effect, or what an issuer does when its own messages arrive out of order.** Those rules are house rules here.
-
-So the published rules ask the card year to show little:
-
-- **Lowered limit:** nothing. The card year has no over-the-limit fee and no penalty rate.
-- **Moved cycle day:** at least 21 days for every statement, one due day a month, and no cycle longer than a quarter.
-- **Changed rate:** nothing, as long as no rate rises.
+The regulation's text is the eCFR issue of 2026-12-22. **No source was found for how often issuers change limits, how fast a change takes effect, or what an issuer does when its own messages arrive out of order.** Those rules are house rules here.
 
 ## 2. Criteria
 
 In the project's order; the first two are gates.
 
 - **G1, no change to the engine** (inherited, `intake-and-settlement.md`).
-- **G2, earlier rules versions keep every byte.** What a new version claims is reserved, zero or rejected below it.
-- **K1, a changed term never lets an obligation disappear.** No statement loses its due test, no approval its charge, and no change vanishes without a trace.
-- **K2, one outcome.** The value that holds in the end follows from the changes received, not from the order in which they came.
+- **G2, earlier rules versions keep every byte.** What a new version claims is reserved, zero or rejected below it. The request limit of versions 5 and later stays as built below this version.
+- **K1, no change vanishes without a trace,** and no approval loses its charge.
+- **K2, one outcome.** The value that holds in the end follows from the changes received, as far as possible not from the order in which they came.
 - **K3, an attack that can fail lands with it.** A part that brings none has to be needed by a published rule.
 - **K4, an outcome can be checked from the table** at a barrier.
 - **K5, state bounded by the run parameters.**
 - **K6, room.** A record reaches one slot, and an operator writes only bytes it owns.
 
-| | Free on the tree at rules version 5 | Free when the areas planned before this one have landed |
-|---|---|---|
-| Record kinds | 7 and up | 21 is held for this area |
-| Response codes | 6 to 14 | one, held |
-| AUTH bytes | `6..8`, `32..40`, `46..64` | `46..48`, held |
-| LEDGER bytes | `28..32`, `40..48`, `57`, `60..64` | `28..32` and `60..64`, held |
-| STATEMENT bytes | `56..64` | none |
-| APPROVAL `legs` | bits 2 to 7 | none or two |
-| Slot kinds | — | one more costs slots, and no byte of an existing one |
-
-The terms themselves have a place already: `AUTH.credit_limit`, `AUTH.cycle_day` and `AUTH.request_limit`. What has none is the memory of which change was the last, and the opening day.
+The terms have a place already: `AUTH.credit_limit` and `AUTH.request_limit`. What has none is the memory of which change was the last. AUTH is full but for two bytes. Record kind 21 and a slot kind are held for this area, and one more slot kind costs slots and no byte of an existing one.
 
 ## 3. The Choices
 
-### Choice A. Which parts, and in how many versions?
+### Choice A. How is a change recorded?
 
-What each part adds to the proof decides this, since the published rules ask for little.
+**A1. The record writes the term at once.** It is addressed to the AUTH slot and replaces the value at intake.
 
-Every message of the card year so far is one of two sorts. Either it is added to a sum, where order does not matter, or it moves something forward once. **A change is the first that replaces a value.** Two changes in the wrong order leave the wrong value for good, and every later approval depends on it. That is one new failure, and one kind of change is enough to bring it.
+**A2. A record kind for each term,** each with a number stored on AUTH.
 
-| Part | New failure it brings | Needed by a published rule | Cost |
+**A3. One record kind, and `Q` numbered places for each account** in a slot kind of its own. Intake stores the change in its place. The next settlement step puts it into force.
+
+| | A1 | A2 | A3 |
 |---|---|---|---|
-| Opening during the year | an account that begins between two barriers; statements before it existed | no; without it 1026.2(a)(4) is not tested on a first cycle | two bytes, a rule, the generator |
-| Credit limit | order; a limit below the debt | no | a record kind, a slot kind, a parameter |
-| Cycle day | a term that moves deadlines; a change that has to wait for days, over restarts | the three rules of §1 can be broken by it | a rule for the moved cycle |
-| Request limit | a field that an operator counts against and settlement replaces | no | one value of the kind; three invariants restated |
-| Suspended credential | none after the credit limit | no | one value; a state in the tokens' bytes |
-| Changed rate | none after the second rate | no, unless a rate rises | a notice, a protected balance, a longer run |
-
-**A1. One version with everything.**
-
-**A2. Two versions: first openings, then changes of credit limit, cycle day and request limit. Suspension and rates are stated omissions.**
-
-**A3. Openings alone.** The rest is a stated omission.
-
-**A4. Nothing.** All of it is a stated omission, and the fault of choice B stays.
-
-**Recommended: A2**, and A3 if time is short. The two halves need nothing of each other, and the first has no new record and no new slot.
-
-### Choice B. From which day is an account open?
-
-The rules allow an `ACCOUNT_OPEN` at any time. They close a new account's cycle on every day that the settlement step closes, "also on days before the timestamp of its `ACCOUNT_OPEN` record" (`NC-GYM-CARD-RULES-STMT-008`). While all openings precede the first day this cannot be seen.
-
-**B1. As today.** No day is stored.
-
-**B2. The day the message states.** It needs a place that the opening can write, which is the AUTH slot, and AUTH has only two bytes left, `46..48`, held for others.
-
-**B3. The day in which its window ends,** written on LEDGER by the first settlement step that finds the account open. The rule is the same as for the day of a payment. The first cycle closes on a later day than the opening day.
-
-**B4. A slot of its own** for each opening, with a second leg.
-
-Cases, in 2028, with an hourly TICK unless stated. Each account buys for 10,000 cents right after its opening, cleared within the same window as the opening or the next.
-
-| Case | B1 | B2 | B3 |
-|---|---|---|---|
-| **O1** Opened 10 Jan 14:00, cycle day 20 | first statement 20 Jan | the same | the same |
-| **O2** Opened 10 Jan 14:00, cycle day 10 | statement on 10 Jan, for ten hours, minimum 2,500 due 5 Feb | first statement 10 Feb, minimum due 5 Mar | as B2 |
-| **O3** Opened 10 Jan, cycle day 5; no TICK between 3 Jan 00:00 and 12 Jan 00:00 | **a statement for 5 Jan, five days before the account existed.** It is due 28 Feb, after the next close, so it is never tested | first statement 5 Feb, due 28 Feb | as B2; the opening day is 11 Jan |
-| **O4** Opened 10 Jan, cycle day 1; no TICK between 2 Jan 00:00 and 2 Mar 00:00 | two statements, for 1 Feb and 1 Mar, both due 24 Mar | the same two | none; the opening day is 1 Mar, and the first statement is that of 1 Apr, due 24 Apr |
-| **O5** Opened on the last day of the year | no statement | the same | the same |
-| **O6** A purchase requested an hour before the opening, a payment a day before it | declined, and stays declined; the payment is credited | the same | the same, and the first statement shows the payment |
-
-B1 is wrong in O3 and odd in O2. O2 needs no missing TICK, so it appears as soon as accounts open during the year. B3 differs from B2 only when TICKs are missing for days, and then in the cardholder's favour: a statement comes later.
-
-**Recommended: B3**, in two of the LEDGER bytes `28..32`: the day counted from the day before the range, which is 1, so that 0 means "not open yet". Interest counts days from the opening day on. A statement needs no new field; the first one starts from a balance of 0 on that day.
-
-### Choice C. How is a change recorded?
-
-**C1. The record writes the term at once.** It is addressed to the AUTH slot and replaces the value at intake.
-
-**C2. A record kind for each term**, each with a number stored on AUTH.
-
-**C3. One record kind, and `Q` numbered places for each account** in a slot kind of its own. Intake stores the change in its place. The next settlement step puts it into force.
-
-| | C1 | C2 | C3 |
-|---|---|---|---|
-| Costs | a record kind | three kinds, three to six bytes on AUTH that do not exist | a record kind, a slot kind, a parameter |
+| Costs | a record kind | two record kinds, and bytes on AUTH that do not exist | a record kind, a slot kind, a parameter |
 | The same change twice | sets the old value again, after a newer one | recognised | recognised by its place |
 | A change for an account not open | lost: the opening overwrites it | the same | waits in its place |
 | History, for a check from the table | none | none | each change with its day and the value it replaced |
 | Takes effect | for the next request | for the next request | at the end of its window |
 
-**Recommended: C3.** The place is the number. A second record for a taken place changes nothing, also when it states another value. A number beyond the last place is a dead letter. With `Q = 8` an account has eight changes of any kind in a run and pays 512 bytes, under 1% of its slots in a year.
+**Recommended: A3.** The place is the number. A number beyond the last place is a dead letter. With `Q = 8` an account has eight changes in a run and pays 512 bytes, under 1% of its slots in a year.
 
-What C3 gives up is speed: for up to one window, an hour by default, requests are decided under the old limit.
+**What it gives up is speed.** Until the next settlement step, requests are decided under the old limit. That is up to an hour with the default period, and as long as it takes when TICKs are missing. What can still be lent in that time is what was left under the old limit, and no more.
 
-### Choice D. Which change wins?
+**A number used twice.** The first record that arrives for a place holds, as for payments. A second one with the same kind and value is a repeat. One with another kind or value has no effect, and sets a mark in the place, so that the contradiction can be seen. Which of the two holds depends on their order; no rule can repair that, because nothing says which is right.
 
-**D1. The one that takes effect last.** Each settlement step applies what has arrived, in ascending number.
+### Choice B. Which change wins?
 
-**D2. Strictly in turn.** A change waits until all lower numbers have arrived.
+**B1. The one that takes effect last.** Each settlement step applies what has arrived, in ascending number.
 
-**D3. The highest number of its kind.** A change that arrives after a higher one of the same kind is marked as overtaken and has no effect.
+**B2. Strictly in turn.** A change waits until all lower numbers have arrived.
 
-An account has a limit of 100,000 and owes 60,000. The issuer sends change 1, a limit of 50,000, and then change 2, a limit of 90,000. Then a purchase of 20,000 is requested.
+**B3. The highest number of its kind.** A change that arrives after a higher one of the same kind is marked as overtaken and has no effect.
 
-| Case | D1 | D2 | D3 |
+An account has a limit of 100,000 and owes 60,000. The issuer sends change 0, a limit of 50,000, and then change 1, a limit of 90,000. Then a purchase of 20,000 is requested.
+
+| Case | B1 | B2 | B3 |
 |---|---|---|---|
 | **N1** Both in order, in two windows | 90,000; approved | 90,000; approved | 90,000; approved |
 | **N2** Reversed, in two windows | **50,000 for good; declined** | 90,000; approved | 90,000; approved |
 | **N3** Reversed, in one window | 90,000; approved | 90,000; approved | 90,000; approved |
-| **N4** Change 1 never arrives | 90,000; approved | **100,000 for good.** Approved, and so is a second one of 20,000, which 90,000 does not cover | 90,000; approved |
-| **N5** In order, then change 1 again | 90,000; approved | 90,000; approved | 90,000; approved |
-| **N6** Change 2, a kill and restart, then change 1 | 50,000; declined | 90,000; approved | 90,000; approved |
+| **N4** Change 0 never arrives | 90,000; approved | **100,000 for good.** Approved, and so is a second one of 20,000, which 90,000 does not cover | 90,000; approved |
+| **N5** In order, then change 0 again | 90,000; approved | 90,000; approved | 90,000; approved |
+| **N6** Change 1, a kill and restart, then change 0 | 50,000; declined | 90,000; approved | 90,000; approved |
 
-N2 and N3 differ under D1 only by a TICK between the two records.
+N2 and N3 differ under B1 only by a TICK between the two records.
 
-**Recommended: D3.** For the value in force, a received change counts exactly when no higher one of its kind has been received. The kinds are independent. What D3 cannot make equal is *when* a value began to hold; that is the position of the record in the stream, as for every message.
+**Recommended: B3.** The two kinds share one series of numbers and are otherwise independent: a late change of the credit limit is not overtaken by a change of the request limit. When a value began to hold still depends on the position of the record in the stream, as for every message.
 
-A settlement step reads every change slot of every account, as it reads every LEDGER slot. No list of waiting changes exists that a restart could lose.
+A settlement step reads every change place of every account, as it reads every LEDGER slot. No list of waiting changes exists that a restart could lose.
 
-### Choice E. What does a lower credit limit do to what is already there?
+### Choice C. What if a number is far too high?
 
-**E1. Nothing.** Approvals stand and are charged when they clear. The limit decides about new requests only. Open-to-buy may be negative.
+Under B3 one wrong high number ends all changes of its kind for the year. Change 7 arrives after change 0; every later change, 1 to 6, is overtaken, and there is no place 8.
 
-**E2. It waits** until the account owes no more than the new limit.
+Intake cannot stop it. The record reaches its own place and no other, so nothing at intake knows the highest number so far, and a dead letter is not possible. Settlement sees all places.
 
-**E3. Approvals above the new limit are taken back.**
+**C1. No bound.**
 
-The limit is 100,000. "Left" is the open-to-buy.
+**C2. Refused.** Settlement takes the new changes of an account in ascending order. One is marked as refused, for good, when more than 2 places between it and the highest number taken so far are empty; before the first change all places below it count. A place that holds a refused change is not empty.
 
-| Case | E1 | E2 | E3 |
+**C3. It waits** until no more than 2 lower numbers are missing.
+
+**C4. The places are reused.** The number stands in the record, and number `n` goes to place `n mod Q`, over an older one.
+
+| Case | C1 | C2 | C3 | C4 |
+|---|---|---|---|---|
+| **J1** Change 0 (90,000), then by mistake 7 (a limit of 1), then 1 (80,000) | **a limit of 1 for the rest of the year** | 7 is refused; 80,000, and changes 2 to 6 go on | 7 waits; 80,000. **When change 4 has arrived, months later, 7 takes effect: a limit of 1** | as C1: 7 is the highest |
+| **J2** Change 3 first, then 0, 1, 2, each in its own window | change 3 holds | **3 is refused; change 2 holds.** The issuer has to send its value again as change 4 | change 3 holds in the end | change 3 holds |
+| **J3** 0 taken; 1, 2 and 3 are lost; then 4, 5 and 6 | 6 holds | **all refused.** The issuer repeats one of 1 to 3; then 7 is taken, with at most 2 places empty | 4 waits, 5 waits, 6 waits; 0 holds | 6 holds |
+| **J4** A hostile stream: 2, 5, 7 | frozen by 7 alone | **frozen after three records** | 7 waits for ever unless others come | frozen by one record |
+| **J5** All of 0 to 7 used, then a further change | dead letter | dead letter | dead letter | taken; the history of the first is gone |
+
+**Recommended: C2.** A mistake in one record then costs one place, stands visibly in the table, and never acts later. Its price is J2 and J3: a change that arrives a window or more before three others is lost, and three losses in a row stop the account's changes until the issuer repeats one. The table shows both as refused changes, and the run's report counts them. C3 keeps the outcome independent of the order in every case, but a wrong change acts long after it was sent.
+
+So K2 holds within a distance: the value in force is that of the highest number not refused, in whatever order the changes came.
+
+**What a hostile stream can still do.** Whoever can send changes in the issuer's name can change limits; no numbering prevents that. Three records in ascending order use up the numbers. One record in the place of a change to come silences that change, and its mark is the only trace. All of it stays within one account.
+
+### Choice D. What does a lower credit limit do to what is already there?
+
+**D1. Nothing.** Approvals stand and are charged when they clear. The limit decides about new requests only. What is left may be negative.
+
+**D2. It waits** until debt and holds together are no more than the new limit.
+
+**D3. Approvals above the new limit are taken back.**
+
+The limit is 100,000.
+
+| Case | D1 | D2 | D3 |
 |---|---|---|---|
-| **L1** Owes 60,000; lowered to 70,000 | left 10,000 | left 10,000 | left 10,000 |
-| **L2** Owes 60,000; lowered to 40,000; then pays 30,000 | left −20,000, then 10,000 | limit still 100,000, left 40,000. A purchase of 40,000 before the payment is approved, so the debt grows to 100,000 | as E1 |
-| **L3** Owes 60,000, approved 20,000; lowered to 70,000; the purchase clears | left −10,000; after the clearing owes 80,000, left −10,000 | no effect while 80,000 are owed or promised | the approval is taken back, left 10,000. A new 10,000 is approved. Both clear: **owes 90,000**, since a late clearing is posted in full |
-| **L4** Owes 60,000; in one window a request for 30,000 and a limit of 70,000 | approved, left −20,000 | no effect | as L3 |
-| **L5** Lowered to 0 with 5,000 in credit | left 5,000: the cardholder can spend the credit | the same | the same |
+| **L1** Owes 60,000; cut to 70,000 | left 10,000 | left 10,000 | left 10,000 |
+| **L2** Owes 60,000; cut to 40,000; then pays 30,000 | left −20,000, then 10,000 | limit still 100,000, left 40,000. A purchase of 40,000 before the payment is approved, so the debt grows to 100,000 | as D1 |
+| **L3** Owes 60,000, held 20,000; cut to 70,000; the purchase clears | left −10,000; after the clearing owes 80,000, left −10,000 | no effect while 80,000 are owed or held | the approval is taken back, left 10,000. A new 10,000 is approved. Both clear: **owes 90,000**, since a late clearing is posted in full |
+| **L4** Owes 60,000; in one window a request for 30,000 and a cut to 70,000 | approved, left −20,000 | no effect | as L3 |
+| **L5** 5,000 in credit; cut to 0 | left 5,000: the cardholder can spend the credit | the same | the same |
 | **L6** Owes 60,000; raised to 150,000; a request for 50,000 in the same window | declined; left 90,000 from the next window | the same | the same |
 
-E2 lets a cardholder avoid the lower limit by spending. E3 protects nobody: the merchant holds an approval, so the money is owed all the same, and L3 ends worse than under E1.
+D2 lets a cardholder avoid the lower limit by spending. D3 protects nobody: the merchant holds an approval, so the money is owed all the same, and L3 ends worse than under D1.
 
-**Recommended: E1.** An account above its limit pays no fee for it, its minimum payment follows from the balance alone, and its statement does not change. So no money but that of new requests moves. A limit of 0 stops all credit without closing the account.
+**Recommended: D1.** An account above its limit pays no fee for it, its minimum payment follows from the balance alone, and its statement does not change. A limit of 0 is allowed and stops all credit without closing the account.
+
+What arrives later meets the new limit like this. In all four the limit was 100,000, 60,000 are owed and 20,000 are held.
+
+| Case | Outcome under D1 |
+|---|---|
+| **L7** Late clearing. Cut to 70,000; the hold expires; a purchase of 10,000 is made; then the first purchase clears for 20,000 | left −10,000, then 10,000, then 0. The late clearing is posted in full and flagged, as today: owes 80,000, holds 10,000, left −20,000. No fee |
+| **L8** Refund. Cut to 50,000; a refund of 30,000 | left −30,000, then 0. A request for 1 cent is declined. The refund lowers the debt before it frees anything |
+| **L9** An extension that raises an approved estimate (`authorization-kinds.md`). Cut to 70,000; the hotel asks for 10,000 more on its 20,000 | it asks for new credit, so it is **declined**; the hold of 20,000 stays. If the hotel claims 30,000 all the same, 30,000 are posted: owes 90,000. Asked in the window of the cut, before the step, it is approved: holds 30,000, left −20,000 |
+| **L10** An extension by 0, after a cut to 70,000 | approved, if that page's recommendation is taken: it asks for no new credit. The hold of 20,000 lasts longer, left stays −10,000 |
 
 With no over-the-limit fee and no penalty rate, **nothing of 1026.9(c)(2)(vi) is left to show.** The notice that remains is that of Regulation B, 30 days after the action. The card year writes no letters, so it is a stated omission. So is the check of 1026.51(a) before a rise: the message is the issuer's decision, made outside the stream.
 
-### Choice F. When does the first cycle close after the cycle day has moved?
+### Choice E. May a cut keep a cardholder from a credit balance?
 
-A statement's due day lies 23 to 26 days after its closing day, on a day of the month that follows from the cycle day. Only the *last* statement of an account has a due test. A close before the due day therefore takes the test away: no mark, no late fee, no loss of the grace period.
+The area of the credit balance pays out what the cardholder asks for as long as the open-to-buy stays at 0 or above (`credit-balance.md`, choice C, rule O3). Open holds are first set against the unused limit, and only what goes beyond it is kept back. Its reason is that a payout must never take an account over its limit. That was written for a limit that never changes. With a cut, the issuer's own act makes the payout smaller, and 1026.11(a)(2) lets nobody off for that.
 
-**F1. On the next day that is the new cycle day.**
+**E1. The limit in force.** The rule as it stands.
 
-**F2. Once more on the old day, then as F1.**
+**E2. The request waits** until the holds have ended.
 
-**F3. On the first new cycle day that comes after the last statement's due day and lies in a later calendar month than its closing day.** Before the first statement, on the next new cycle day.
+**E3. Holds that were open at a cut are measured against the limit under which they were approved.** The payout is the lesser of the credit and *left plus an allowance*. The allowance is the least of three amounts: the open holds now, the open holds at the cut, and the amount by which the old limit exceeds the present one. With several cuts the largest allowance counts. A cut older than the longest life of a hold gives none.
 
-In every case the minimum of the last statement is 2,500 and nothing is paid. "Fee" is the late fee on that statement, 2,500, the lesser of the first-time amount and the minimum.
+**E4. Every cut is ignored for a payout.**
 
-| Case, 2028 | F1 | F2 | F3 |
-|---|---|---|---|
-| **M1** Closed 20 Jan, due 15 Feb; moved on 25 Jan from day 20 to 5 | closes 5 Feb, 16 days. **No fee** | 20 Feb with the fee, then 5 Mar, 14 days. **The February statement, due 15 Mar, is never tested** | 5 Mar, 45 days. Fee |
-| **M2** The same, moved on 22 Jan to day 25 | 25 Jan, 5 days: two statements in January. **No fee** | 20 Feb with the fee, then 25 Feb: two in February, **the first never tested** | 25 Feb, 36 days. Fee |
-| **M3** Closed 10 Mar, due 5 Apr; moved on 12 Mar to day 9 | 9 Apr, 30 days. Fee | 10 Apr, then 9 May. Fee | 9 Apr, 30 days. Fee |
-| **M4** Closed 1 Jan, due 24 Jan; moved on 5 Jan to day 28 | 28 Jan, 27 days. Fee. Two statements in January and **13 closes in a year that has room for 12** | 1 Feb and 28 Feb; 13 closes | 28 Feb, 58 days. Fee. 12 closes |
-| **M5** Closed 6 Jan, due 1 Feb; moved on 9 Jan to day 1 | 1 Feb, 26 days, on the due day itself. Fee, but only because a day's due test comes before its close | 6 Feb with the fee, then 1 Mar, on the due day of the second | 1 Mar, 55 days. Fee |
-| **M6** As M1; the issuer moves the day after every close: 10, 1, 20, 10, 1, 20 | closes 10 Feb, 1 Mar, 20 Mar, 10 Apr, 1 May, 20 May. **Each comes before the due day of the one before: a cardholder who pays nothing gets no late fee at all** | — | closes 10 Mar, 1 May, 20 Jun, 10 Aug, 1 Oct, 20 Nov. Every due day is tested |
+| Case | E1 | E2 | E3 | E4 |
+|---|---|---|---|---|
+| **Y1** Limit 100,000, credit 5,000, held 20,000. Cut to 10,000; the cardholder asks | left −5,000: **pays 0, and the request has ended** | 0 now. If the hold expires, 5,000 after days or weeks; if it clears, the credit is gone and nothing is paid | allowance 20,000: pays 5,000. The hold clears: owes 20,000, above the limit of 10,000, without a fee | pays 5,000 |
+| **Y2** Limit 100,000, credit 5,000,000, held 5,000,000. Cut to 0; the cardholder asks | pays 0 | 0 until the holds clear, then nothing is left | allowance 100,000: pays 100,000 and later owes 100,000, **as if there had been no cut** | the same |
+| **Y3** Cut to 10,000 first. Then credit 50,000 and new approvals of 60,000 | left 0: pays 0 | pays 0 | allowance 0: pays 0 | **pays 50,000 and owes 60,000 on a limit of 10,000** |
+| **Y4** Y1, with the cut after the payout | pays 5,000 | the same | the same | the same |
 
-Over every closing day of 2027 to 2029 and every new day, 27,216 pairs, a calculation gives for F3:
+Under E1 the issuer decides by a cut whether it pays, and Y1 and Y4 differ only by its choice of the day. Under E3 a payout leaves no more owed and held than the old limit allowed, and purchases approved after the cut are measured by the new one. Its cost is Y2: an issuer that cuts a limit because it fears a loss still pays out what the old limit covered.
 
-- the moved cycle has 24 to 58 days, and more than 45 in 37% of the pairs;
-- a month has no statement in 37% of the pairs, never two months in a row, and no month has two;
-- the due day is again 23 to 26 days after the close, so nobody gets fewer than 21 days;
-- the condition on the month matters in 360 pairs only, those like M4.
+The same allowance applies to a payout after six months, which is made in full or not at all.
 
-A first cycle can have up to 61 days when the day is moved on its last day. All of this is below a quarter of a year, and 1026.2(a)(4) allows the unequal cycle by its comment.
+**Recommended: E3.** It needs one amount in the change's place, the open holds at the cut. If E1 is taken instead, the rules have to say that a cut can end a request for the cardholder's own money unpaid.
 
-**One move for each cycle.** Without a bound, a new move just before each new day would postpone the statement for ever. So a second change of the cycle day waits until the next close, also when it only moves the day back, and then takes effect at once. It waits in its place, over days and restarts. If a higher one arrives while it waits, that one takes effect instead.
+One effect stays. That area refuses a merchant's correction of a mistaken refund when the account would end over its limit. After a cut this happens more often: the cardholder keeps the mistaken refund, and the merchant bears it.
 
-**Recommended: F3 with one move for each cycle.** Without missing TICKs the longer cycle costs the cardholder nothing: interest counts days, and the old statement keeps its due day and its grace. What it does cost is a statement: in a month without one, nobody is asked for a payment.
+### Choice F. How is a request limit changed, and what does "removed" mean?
 
-A move received after the account's last close of the year takes effect and closes nothing.
+`LIMIT_SET` writes a request limit only where there is none, so a repeated one is harmless. A change of this kind sets any value.
 
-### Choice G. How is a request limit changed?
+**F1. Removed means 0,** the value of an account that never had a limit.
 
-`LIMIT_SET` writes a request limit only where there is none, so a repeated one is harmless. A change of this kind sets any value. The question is what "removed" leaves behind.
+**F2. Removed means 65,535, and the test treats it as an ordinary limit.** No account can use it up, because request numbers end at 65,534.
 
-**G1. Removed means 0,** the value of an account that never had a limit.
+**F3. Removed means 65,535, and from this version on the test treats it as no limit:** within the limit, nothing written.
 
-**G2. Removed means 65,535,** a limit that no account can reach, since request numbers end at 65,534.
-
-**G3. No removal,** only other values.
-
-| Case | G1 | G2 | G3 |
+| Case | F1 | F2 | F3 |
 |---|---|---|---|
 | **Q1** Limit 10, 7 used; lowered to 5 | the eighth request is refused until the next close, then 5 are free | the same | the same |
 | **Q2** Q1, then raised to 10 in the same cycle | 3 more | the same | the same |
-| **Q3** Limit 3, removed; then the old `LIMIT_SET` of 3 is repeated | **the limit of 3 is back** | no limit | — |
+| **Q3** Limit 3, removed; then the old `LIMIT_SET` of 3 is repeated | **the limit of 3 is back** | no limit | no limit |
 | **Q4** No limit; a change sets 3 | counts from 0; 3 requests | the same | the same |
 | **Q5** `LIMIT_SET` 3 arrives after a change to 8 | 8 | 8 | 8 |
-| **Q6** Limit 10, 7 used, removed, then set to 9 in the same cycle | the count must be cleared; 9 more | the count went on; 2 more, less what was used meanwhile | — |
+| **Q6** Limit 10, removed. Then request 11 and after it request 10, each for 1,000 with 50,000 left | both approved | 11 approved, **10 refused with code 5, "over the limit"** | both approved |
+| **Q7** Limit 10, 7 used, removed, 3 requests, then set to 9 in the same cycle | depends on what the removal cleared | the 3 were counted: none left, 10 of 9 used | the 3 were not counted: 2 more |
 
-**Recommended: G2.** The count is never touched by a change, so it can stand above a lowered limit until the next close.
+Q6 is why F2 is wrong. An account that never had a limit decides an overtaken request on its amount. An account with a limit refuses it, so that reordering cannot evade the limit. A cardholder whose limit was removed must be in the first case.
 
-### Choice H. Suspending and resuming a token or virtual card
+**What stays as built.** From version 5 up to the version before this one, a `LIMIT_SET` of 65,535 is an ordinary limit, and an overtaken request on such an account gets code 5. That does not move. From this version on the first row of the limit test reads: "`request_limit` is 0 or 65,535: nothing written, within the limit". It holds for a 65,535 set by `LIMIT_SET` too. The other rows stay.
 
-**H1. Two more values of the kind,** with a state "suspended" in the one free value of a credential's state bits. A credential goes between active and suspended; an end wins over both.
+After a removal the count and the highest tested number stand still. When a limit is set again, requests decided in between count if their legs are repeated, as they do today when a first limit is set.
 
-**H2. A stated omission.**
+**Recommended: F3.** A lowered limit leaves the count alone, so it can stand above the limit until the next close.
 
-The draft for tokens gives suspension up because the two messages, reversed, leave opposite results and there is no room for a number (`tokens.md`). The numbered places of choice C remove that reason. Four cases show what would then be seen:
+### Choice G. Does the cycle day move?
 
-| Case | H1 | H2 |
-|---|---|---|
-| **T1** Suspended at 09:20, purchase at 09:40, TICK at 10:00 | approved: the suspension holds from 10:00 | — |
-| **T2** Suspended and resumed in one window | nothing happens | — |
-| **T3** Resumed arrives before suspended | stays active by its number, as N2 | — |
-| **T4** Ended, then resumed | stays ended | — |
+**G1. Yes, with a bridge** from the old day to the new one. The appendix has a worked rule.
 
-T3 is N2 again, and T4 is a rule the tokens area has. T1 is the weak point: a cardholder who mislays a card wants it stopped now, and only a write at intake does that.
+**G2. No, a stated omission.**
 
-**Recommended: H2.** A lost card is ended, at once, by the message that exists. A credit limit of 0 stops the account.
+It would bring one new failure, a decision about a day that moves all later deadlines of an account. No published rule asks for it: a change of cycles is something the comments permit. Against that:
 
-### Choice I. Changing a rate
+- **It reopens what other areas have settled,** because all of them count on cycles that run from one day of the month to the same day:
 
-**I1. A rise with its notice.** One record carries both, so that a rise without notice cannot be expressed. It applies from the first cycle that begins 45 days or more after the record, to purchases made more than 14 days after it. Older purchases form a protected balance that keeps its rate.
+| Area | What would change |
+|---|---|
+| Base rules | the due day of the month as a function of the cycle day (V6); the five days between a due day and the next close |
+| Interest | the proof that a sum fits its field, for cycles of up to 87 days instead of 31; interest charged for longer |
+| Credit balance | "six statements in credit" can last longer than the six months of 1026.11(a)(3) |
+| Second rate | an offer of six cycles can be shorter than the six months of 1026.55(b)(1) |
+| Disputes | the stored last day of two complete cycles |
+| Limits for a cycle | a used-up request limit locks an account for up to 61 days instead of 31 |
+| Statement completeness | the period, the totals of a year with fewer statements, repayment estimates that assume a month |
 
-**I2. Lowering only,** for the whole account, from the next cycle.
+- **It costs some cardholders money.** One who has lost the grace period pays interest until that cycle closes. In the case of the appendix a move adds 1,052 cents.
+- **It rests on two house rules for which no source was found:** how the gap is bridged, and how often a day may move.
 
-**I3. A stated omission.**
+**Recommended: G2.**
+
+### Choice H. Does a rate change?
+
+1026.55(a) forbids a rise except as 1026.55(b) allows. Each exception stands alone, "even if that increase would not be permitted under a different exception". Several are open in an account's first year:
+
+| Rise | Paragraph | In the first year | Shown in the card year? |
+|---|---|---|---|
+| A temporary rate of six months or more ends, as disclosed before | (b)(1) | yes | by the second rate, for a promotional rate and deferred interest |
+| A variable rate follows a public index that the issuer does not control | (b)(2) | yes, for old balances too, and without a notice (1026.9(c)(2)(v)(C)) | **no** |
+| By 45 days' notice, for purchases made more than 14 days after it; older balances are protected | (b)(3) | no | **no**, and so no protected balance |
+| The minimum payment is more than 60 days late | (b)(4) | yes, after a 45-day notice, for old balances too. Six payments on time in a row undo it for the older ones | **no** |
+| A hardship arrangement ends, or the relief for service members | (b)(5), (6) | yes, within the old rate for old balances | **no** |
+
+**H1. A variable rate:** a public index as a message, and accounts whose rate follows it.
+
+**H2. A rise for a payment more than 60 days late.**
+
+**H3. A rise by notice, with a protected balance.**
+
+**H4. Lowering a rate,** which is always lawful.
+
+**H5. None of these.**
 
 | Case | Outcome |
 |---|---|
-| **R1** An account of the named year, opened on 31 December 2027 | No rise before 31 December 2028, the last day of the run. The last close is on 28 December at the latest, so **no statement of the year can show one** |
-| **R2** An account opened during the year | later still |
-| **R3** Notice in November 2028, in the first year | allowed (comment 55(b)(3)-6), and it takes effect after the run |
-| **R4** Lowered from 20% to 12% by change 1, set to 15% by change 2 | in order, the second is a rise and unlawful; reversed, change 1 is overtaken and 15% was a lowering. The number no longer decides alone |
-| **R5** Lowered for new purchases only | two balances with two rates in the first year: the promotional rate of `second-rate.md` |
+| **R1** H1: the index rises in March | every account's rate rises, without a notice. Many cards work so. Interest stores one sum of a cycle and one rate, so a change within a cycle needs a sum for each rate |
+| **R2** H2: a minimum due 24 January 2028 is not paid by 24 March; notice on 25 March | the higher rate from 9 May. Six payments on time end it for the older balances. All of it fits into the named year |
+| **R3** H3: an account opened on 31 December 2027 | no rise before 31 December 2028, and the last close is on 28 December: no statement of the year can show it. A protected balance does not exist in the first year (comment 55(c)(1)-2) |
+| **R4** H4: 24% is lowered to 12% | the interest of a statement is not stored; it is worked out from its sum and `AUTH.rate`. A statement with 2,193,872 cent-days was cut with 1,442 cents and would now give 721, so every statement cut before would be wrong. Each statement would need its own rate |
 
-A rise could be shown only by a run of more than about 13 months, or by an opening message that says the account is older than the run. Its machinery, a second balance and the order of payments between the two, is what `second-rate.md` builds. I2 changes one factor of one multiplication.
+**The reason to leave them out is not that they are unlawful.** H1 and H2 are lawful from the first month on. It is that each is something an issuer may do and never must. An issuer with one fixed rate for each account, which never raises it, keeps 1026.55 completely. The second rate already shows a rate that ends and two balances with two rates. H1 to H4 need a rate stored for each statement, which has no room.
 
-**Recommended: I3.** The card year never raises a rate. So it keeps 1026.55, and no notice, no right to reject a change and no protected balance arises. The rules should say this in one sentence.
+**Recommended: H5.** The rules should name what is not shown: variable rates, a penalty rate with its cure, a rise by notice, and protected balances. "The card year's issuer uses fixed rates and never changes one" is the sentence.
 
-### Choice J. Is a notice a message?
+### Choice I. Is a token or virtual card suspended and resumed?
 
-**J1. No.** None of the recommended changes needs a notice beforehand under Regulation Z (choices E and F, and suspending credit in 1026.9(c)(2)(v)(A), which is wider than a request limit).
-
-**J2. Each change names the day of a notice,** and one without it is refused.
-
-J2 would refuse lawful changes: a lower limit without notice (L1 to L4) and a due day moved at the cardholder's wish (M1 to M3).
-
-**Recommended: J1.** Rises of a rate are the only change for which the 45 days would decide anything.
+**Recommended: no, a stated omission.** The two messages in the wrong order are case N2 again, a lost card is ended at once by the message that exists, and a suspension that begins only with the next settlement step is of little use to someone who has mislaid a card. Issuers do let cardholders lock and unlock a card, so the omission has to be stated.
 
 ## 4. Recommended First Slice
 
-Two rules versions, each the next free one when it lands.
+One rules version, the next free one when it lands, made of A3, B3, C2, D1, E3, F3, G2, H5.
 
-### 4.1 First version: accounts that open during the year
-
-Choice B3. It claims two of the LEDGER bytes `28..32`, written by settlement alone. It claims no record kind, no slot kind, no parameter, no response code.
-
-- **Rule.** The first settlement step that finds `status = 1` and no opening day writes the day in which its window ends. In that step and later ones, a closed day `d` closes the account's cycle only when `d` lies after the opening day.
-- **Unchanged.** Requests before the opening are declined. Clearings and payments before it are booked, and the first statement shows them.
-- **Change in mid-year.** The layout would allow it, since no slot is added. It is not offered: accounts that are open already would need a day that the table does not know.
-- **Generator.** One account in ten opens during the range, some on its first and its last day, some on their own cycle day. Purchases begin after the opening. The share is the card year's own number.
-- **Invariants.** An open account has an opening day at every clean barrier; it never changes; every closing day of the account lies after it. With the ingress: in a stream without missing TICKs it is the day of the `ACCOUNT_OPEN` record.
-
-### 4.2 Second version: a change to an account
-
-Choices C3, D3, E1, F3, G2, J1.
-
-**It claims** record kind 21; a slot kind; one run parameter. It claims no response code, no approval state, no bit of `legs` or `flags`, and no byte of WORLD, AUTH, LEDGER, STATEMENT or APPROVAL. **It needs no change to the engine and no new operator.** The issuer's operator writes the first half of the new slots, which it owns on every slot kind. Settlement, which no mask binds, writes the rest and the three terms on AUTH. That is new for `credit_limit`, `cycle_day` and `request_limit`, which only intake writes today, so the requirement lines that say settlement leaves or ignores them are restated.
+**It claims** record kind 21; a slot kind; one run parameter. It claims no response code, no approval state, no bit of an existing `legs` or `flags`, and no byte of WORLD, AUTH, LEDGER, STATEMENT or APPROVAL. **It needs no change to the engine and no new operator.** The issuer's operator writes the first half of the new slots, which it owns on every slot kind. Settlement, which no mask binds, writes the rest and the two terms on AUTH. Only intake writes `credit_limit` and `request_limit` today, so the lines that say settlement leaves or ignores them are restated (`NC-GYM-CARD-RULES-SETTLE-022`, `NC-GYM-CARD-ENGINE-TICK-037`, the table of `../engine/engine-design.md` §4.3).
 
 **No change into it during a run.** The new slots change `slot_count`.
 
-**Parameter.** `Q`, changes per account in the run: `0 ..= 255`, 8 by default. With `Q = 0` there are no slots, and every change is a dead letter.
+**Parameter.** `Q`, changes per account in the run: `0 ..= 255`, 8 by default. With `Q = 0` there are no slots, and every change is a dead letter. The 2 empty places of choice C are fixed by the version.
 
-**Record.** `ACCOUNT_CHANGE`, from the issuer, addressed to place `j` of the account. The amount is the new value. The payload has the `account_slot` and the kind. A dead letter is: an unknown kind, an `account_slot` that does not match the place, a cycle day outside 1 to 28, a request limit outside 1 to 65,535, a credit limit above the largest an opening may state.
+**Record.** `ACCOUNT_CHANGE`, from the issuer, addressed to place `j` of the account. The amount is the new value. The payload has the `account_slot` and the kind; everything else is zero. A dead letter is: an unknown kind; an `account_slot` that does not match the place; a credit limit outside `0 ..= MAX_AMOUNT`, so also a negative one; a request limit outside `1 ..= 65,535`, where 65,535 removes it. The check of today that an amount is above 0 does not hold for this kind.
 
 **Slot.** The offsets are a proposal for the design text.
 
 | Off | Field | Written |
 |---|---|---|
-| 0 | `legs`: bit 0, received | at intake |
-| 1 | `kind`: 1 credit limit, 2 cycle day, 3 request limit | at intake |
+| 0 | `legs`: bit 0, received; bit 1, a later record for this place had another kind or value | at intake |
+| 1 | `kind`: 1 credit limit, 2 request limit | at intake |
 | 4 | `value` | at intake |
 | 12 | `change_s`, the second of the record | at intake; decides nothing |
-| 48 | `state`: 0 waiting, 1 applied, 2 overtaken | at settlement, once |
-| 50 | `cycle`: the account's closed cycles when it was applied | at settlement |
+| 40 | `held_before`, eight bytes: the open holds of the account when a change of the credit limit was applied | at settlement |
+| 48 | `state`: 0 waiting, 1 applied, 2 overtaken, 3 refused | at settlement, once |
 | 52 | `day`: the day in which its window ends | at settlement |
 | 56 | `old_value`: what it replaced | at settlement |
 
-**Settlement.** The changes come after the due tests, late fees and closes of all days the step closes, and before open-to-buy is computed. So a change never touches a day that is over, a move that waited for a close takes effect in the step of that close, and a new limit is in the open-to-buy of the same step. For each open account and each kind:
+**Settlement.** The changes come after everything the step does for its closed days, payouts included, and before open-to-buy is written. So a change never touches a day that is over, and a new limit is in the open-to-buy of the same step. For each account that is open:
 
-1. Every received change below the highest received one that is still waiting becomes overtaken.
-2. The highest, if waiting, is applied. A change of the cycle day goes on waiting when another was applied in the current cycle.
+1. The received changes that are still waiting are taken in ascending number. One with more than 2 empty places between it and the highest number taken is refused. *Taken* are the changes that are applied or overtaken, and those that this step has let pass.
+2. For each kind, the highest of the others is applied when it is above every applied one of its kind. The rest is overtaken.
 
-For an account that is not open everything waits. A change that came before its opening is applied by the step that finds the account open.
+Applying a change that sets the value already in force is no special case: it is applied and uses its place.
 
-**Closing a moved cycle.** The current cycle is a moved one when a change of the cycle day with `cycle` equal to `cycles_closed` was applied. In it, a day closes the cycle only when it also lies after the last statement's due day and in a later month than its closing day. All other cycles close as they do today.
+For an account that is not open everything waits. A change that came before the opening is applied by the first step that finds the account open, and replaces the limit of the opening.
 
-**What a statement shows.** Its closing and due day, as always; a reader sees a moved cycle by its length. Nothing says that a limit has changed, and nothing in 1026.7(b), which was searched for this page and not read whole, asks for such a line. A text form can list the applied changes of the cycle from their slots.
+**The payout** of a credit balance uses the allowance of choice E from this version on. It reads the applied cuts whose `day` is no longer ago than the longest life of a hold, the greater of the two settings that earlier versions have for it.
 
-**Generator.** Draws under concern numbers of their own. Of 1,000 accounts and year: 80 rises and 40 cuts of the credit limit, a third of the cuts to below the balance; 30 moves of the cycle day, some twice in one cycle; 40 changes of a request limit. Of 1,000 changes 5 are repeated and 10 arrive behind their successor. All are the card year's own numbers. The generator refuses a `Q` below the largest count.
+**What a statement shows.** Nothing new. Nothing in 1026.7(b), which was searched for this page and not read whole, asks for a line about a limit. A text form can list the applied changes by their day.
+
+**Generator.** Draws under concern numbers of their own. Of 1,000 accounts and year: 80 rises and 40 cuts of the credit limit, a third of the cuts to below the balance, some while the account is in credit and has open holds; 40 changes of a request limit, a quarter of them removals. Of 1,000 changes 5 are repeated and 10 arrive behind their successor. All are the card year's own numbers. The generator refuses a `Q` below the largest count.
 
 **Invariants that change or are added**
 
-- At a clean barrier, each received change except the highest of its kind is applied or overtaken. The highest is applied, or waits because the account is not open or because of a move in the current cycle.
-- The term on AUTH is the `value` of the highest applied change of its kind; without one, that of the opening or of `LIMIT_SET`. The `old_value` of each applied change is the `value` of the applied one before it.
-- No two applied moves of an account have the same `cycle`.
-- V6 is restated: the day of the month of a closing day is the cycle day that held in that cycle, by the applied moves with `cycle` up to it, and the due day follows from the closing day.
-- New: a closing day in a moved cycle is the first day that meets F3. No calendar month has two closes of one account.
-- VL1, VL2, VL4 and VL5 of the request limit (`../rules/mid-year-rule-design.md`) are restated for a limit that changes: the count may exceed a lowered limit until the next close, and rises only while it is below.
-- V14 stays as it is, and judges the limit in force.
+- At a clean barrier, no received change of an open account is waiting. No overtaken change has a higher number than the highest applied one of its kind.
+- The term on AUTH is the `value` of the highest applied change of its kind; without one, that of the opening or of `LIMIT_SET`. The `old_value` of each applied change is the `value` of the applied one of its kind before it.
+- A `state` above 0 never changes, nor do the fields written with it.
+- V14 stays, and judges the limit in force.
+- VL1 and VL3 stay. VL2: the count is at most the greatest of the present request limit and the `old_value` of the applied changes of it. VL4: a request limit that is not 0 changes only by an applied change, and is never 0 again. VL5: the count is replayed with the changes at the steps that applied them, and requests under a limit of 65,535 are left out.
+- At the barrier behind a step that made a payout, what the account owes and has on hold is at most the greatest credit limit in force within the longest life of a hold, plus what that step charged after the payout.
+- With the ingress: for each account and kind, the changes and their states are those of a replay.
 
 **What is given up**
 
 - A change beyond the last place has no effect. It stands in the dead letters.
-- A lower limit takes effect up to one window late.
+- A refused change uses its place, and three lost ones in a row stop an account's changes until one is repeated (J3).
+- Of two records with one number and different values, the first holds.
+- A lower limit takes effect up to one window late, and later when TICKs are missing.
 - No notice under Regulation B, no check of the ability to pay, no reason for a change.
-- No suspension of a token or virtual card, no change of a rate.
 - No temporary limit that ends by itself. It is two changes.
-- A month without a statement after some moves.
-- No refusal by the issuer's own rules, such as one move a year.
+- After a cut, more mistaken refunds stay with the cardholder.
+- No moved cycle day, no changed rate, no suspended token or card.
 
-### 4.3 What the neighbours need
+**What the neighbours need**
 
-- **Interest.** A free or charged cycle can have up to 61 days. The text proves that a sum fits its eight bytes by counting at most 31 balances (`interest-design.md` §5, on its branch). With 61, the stated bound of 1.65 × 10^17 cents for a balance no longer keeps the sum below `2^63`. The true maximum is lower, but the proof has to be made again. Days before the opening day add nothing.
-- **Late fee.** Nothing. The higher amount looks back six *billing cycles*, as 1026.52(b)(1)(ii) does.
-- **Credit balance.** The payout after six months counts statements. With a moved cycle six statements can span a month more, so a payout can come after the six months of 1026.11(a)(3). It should count calendar months between closing days. The two are the same without a move.
-- **Second rate.** An offer's six months are six cycles. After one move, six cycles were up to four days shorter than six months in 13% of the cases calculated. The offer should end with the first close at or after the date six months on. Otherwise a move has to wait until the offer has ended.
-- **Disputes.** The time to resolve one is two complete cycles and at most 90 days. A stored last day must be computed again when a move brings a close forward. Taking the earlier of the two days is always lawful.
-- **Tokens, stand-in, refunds, parts.** Nothing. Stand-in's own limits do not read the credit limit, and its holds may exceed it already.
-- **The generator's rules.** "None follows" about openings (W8) falls with the first version. The bound of an opening's cycle day and limit (W13) stays for openings and needs a partner for changes. Cardholders who pay by their statement need no change.
+- *Credit balance.* Its rule O3 and its invariant on the open-to-buy after a payout are restated by this version as above. Its own version needs nothing, because no limit changes in it.
+- *Kinds of authorization.* Nothing. An extension is decided on the open-to-buy like any request (L9, L10).
+- *Reversal and parts, refunds, stand-in.* Nothing. Stand-in's own limits do not read the credit limit, and its holds may exceed it already.
+- *Interest, second rate, disputes, statements.* Nothing. None of them reads a limit.
+- *Tokens.* Nothing. If this version is not built, the reason there for leaving suspension out stands by itself.
 
 ## 5. The Attack That Lands with It
 
 | Edge | Cases |
 |---|---|
-| Opening | on the first and the last day; on its own cycle day and the day before; in a step that closes several days with the cycle day before and after the opening; a purchase in the window before and in the same window; a repeated opening after a changed limit, which must not bring the old one back |
-| Restart | killed with a change received and not applied; with a move that waits for a close, on each of several days; after the step that applies it; the same record again afterwards; between change 2 and the late change 1 |
-| Repeat and order | the same place with another value; reversed in one window, in two, across a close; a lower number after two higher ones; two kinds interleaved; a number never sent |
+| Restart | killed with a change received and not applied; after the step that applies it; the same record again afterwards; between change 1 and the late change 0; with a cut applied and a payout still to come |
+| Repeat and order | the same place with the same value and with another; reversed in one window, in two, across a close; a lower number after two higher ones; the two kinds interleaved; a number never sent |
+| Distance | 2 empty places before a change and 3; the first number 2 and 3; the gap filled in the same window and in the next; a refused change inside the gap |
 | Place | the last place and the one behind it, for the last account of the table too; another account's place |
-| Credit limit | to the balance exactly, one cent below, below balance and holds; to 0; raised in the window of a request that needs it; a clearing after the cut; a request for exactly what is left |
-| Cycle day | the due day equal to the new day, a day before, a day after; old day 1 to new day 28; back to the old day within the cycle; before the first statement; February; the change of the year; after the last close; two moves in one cycle; missing TICKs over a moved cycle |
-| Payment | one cent below the minimum on the last day of the old due day, in a moved cycle |
-| Request limit | lowered below the count, to it, above it; removed and `LIMIT_SET` repeated; changed in the step of a close |
+| Opening | a change before it; a repeated opening after a change, which must not bring the old limit back |
+| Credit limit | to debt and holds exactly, one cent below; to 0 and below 0; raised in the window of a request that needs it; a request for exactly what is left; L7 to L10 |
+| Payout | Y1 to Y4; two cuts; a cut on the pay day; a cut as old as the longest hold and a day older |
+| Request limit | lowered below the count, to it, above it; removed and `LIMIT_SET` repeated; removed and requests overtaken; changed in the step of a close; 65,535 set by `LIMIT_SET`, in this version and in the one before |
 
-It brings failures that nothing before it has. An old message can undo a new one. A decision taken once, about a day of the month, moves all later deadlines of an account. And a received message can rightly wait for weeks, so "everything received has been settled" is no longer the test for a clean table.
+Every message before these is added to a sum, where order does not matter, or moves something forward once. **A change is the first that replaces a value.** Two changes in the wrong order leave the wrong value for good, and every later approval depends on it.
 
 **How it could pass while the feature is wrong**
 
-1. **Order never matters.** If changes arrive in order, D1, D2 and D3 give one result. *Prevention:* floors that require, for D3 against each of the others, a request that they decide differently.
+1. **Order never matters.** If changes arrive in order, B1, B2 and B3 give one result. *Prevention:* floors that require, for B3 against each of the others, a request that they decide differently.
 2. **The limit never binds.** Most accounts are far from their limit. *Prevention:* floors for requests that are declined under the new limit and approved under the old one, and the reverse.
-3. **No due day falls into a moved cycle's gap.** For M3 all three rules agree. *Prevention:* floors that require a late fee that F1 would not charge, and a moved cycle that skips a month.
-4. **A wrong rule that agrees with itself.** One program writes `cycle` and also closes by it. *Prevention:* the invariant on closing days computed from the calendar alone, the comparison with the oracle, and the cases M1 to M6 with the dates of choice F.
+3. **No cut meets a payout.** *Prevention:* a floor that requires a payout with an allowance above 0 that decides the amount.
+4. **Nobody asks after a removal.** *Prevention:* a floor that requires an overtaken request on an account whose limit was removed.
 
-Planted defects to be caught: open-to-buy computed before the limit is changed; a change applied before the closes of its step; an overtaken change applied after a restart; a repeated record that replaces the stored value; a moved cycle closed on the old day as well; a waiting move forgotten at a restart; a second move in one cycle; a due day computed from the new cycle day for a statement already cut; a count cleared when the limit changes; a removal that writes 0; an opening day written again by a later step; a cycle closed before the opening day.
+Planted defects to be caught: open-to-buy computed before the limit is changed; an overtaken change applied after a restart; a repeated record that replaces the stored value; a refused change that counts as the highest number; a refused change whose place counts as empty; "overtaken" judged across kinds; approvals taken back at a cut; a count cleared when the limit changes; a removal that writes 0; an allowance that also covers later approvals; a change applied to an account that is not open and lost at its opening.
 
 ## 6. What Only Julian Can Decide
 
-For a reader who does not know the project: the card year is a simulation of US credit card accounts with invented data and one set of rules. Messages are handled as they come, and once an hour a *settlement step* posts purchases and credits payments. At midnight it closes the day and, once a month for each account, cuts a statement that asks for a minimum payment. The day of the month on which that happens is the account's *cycle day*. Missing the payment by its *due day* costs a late fee. Results are compared byte for byte between two independent programs while one of them is killed at random, so every case needs exactly one answer. Rules are added in numbered versions and an old version never changes. "Reversing later" therefore always means a new version, and what is named below is its extra cost.
+For a reader who does not know the project: the card year is a simulation of US credit card accounts with invented data and one set of rules. Messages are handled as they come, and once an hour a *settlement step* posts purchases, credits payments and, here, puts changed limits into force. An account has a credit limit, and it can have a limit on the number of purchases in a month. Results are compared byte for byte between two independent programs while one of them is killed at random, so every case needs exactly one answer. Rules are added in numbered versions and an old version never changes. "Reversing later" therefore always means a new version, and what is named below is its extra cost.
 
-1. **Do accounts open during the year, in a small version of its own?** Recommended: yes, even if everything else on this page is left out.
-   *Rests on:* the rules allow it, and case O3, where the present rule cuts a statement for days before the account existed. *Reversing later:* cheap. The generator opens all accounts before the first day again.
-2. **Does an account count as open from the day in which the hour of its opening ends, whatever date the message states?** Recommended: yes.
-   *Rests on:* a house rule, the one that payments follow. The two days differ only when settlement has not run for a day or more. *Reversing later:* moderate. The date of the message needs two bytes that a message can write, and only two are left.
-3. **Is the first statement cut on a later day than the opening, never on the same day?** Recommended: yes.
-   *Rests on:* a house rule; the regulation leaves the first cycle's length open (comment 2(a)(4)-3). *Reversing later:* cheap.
-4. **Is a changed credit limit worth a version, although no published rule needs it shown?** Recommended: yes, unless time is short.
+1. **Is a changed credit limit worth a version, although no published rule needs it shown?** Recommended: yes, unless time is short.
    *Rests on:* it is the first message that replaces a value instead of adding to one, so a late message can undo a newer one. *Reversing later:* moderate. A record kind and a slot kind fall out of use.
-5. **Does each change get a numbered place, eight for an account in a run, although a ninth would be rejected?** Recommended: yes.
-   *Rests on:* a repeated message has to be recognised. The eight is a guess and a setting. *Reversing later:* the number is cheap to change, the numbering expensive.
-6. **When two changes of the same term arrive in the wrong order, does the higher number win and the late one have no effect?** Recommended: yes.
+2. **Does each change get a numbered place, with a fixed number of places for an account in a run?** Recommended: yes, eight.
+   *Rests on:* a repeated message has to be recognised. The eight is a guess and a setting; a ninth change is rejected. *Reversing later:* the number is cheap to change, the numbering expensive.
+3. **When two changes of the same limit arrive in the wrong order, does the higher number win and the late one have no effect?** Recommended: yes.
    *Rests on:* a house rule, and cases N2 and N4. No source was found. *Reversing later:* cheap in the layout, costly in results.
-7. **Does a changed limit hold only from the next hourly settlement step on, so that a purchase in the hour of a cut is still approved under the old limit?** Recommended: yes.
+4. **Is a change refused for good when three or more numbers before it are missing?** Recommended: yes.
+   *Rests on:* case J1: without a bound one wrong number freezes a limit for the year. The price is that a change far ahead of its predecessors, or after three lost ones, is refused although it was meant. The number three is a guess. *Reversing later:* cheap in the layout.
+5. **When one number is used twice with different values, does the first hold, with a visible mark?** Recommended: yes.
+   *Rests on:* a house rule, the one that payments follow, with the mark added. *Reversing later:* cheap.
+6. **Does a changed limit hold only from the next settlement step on, so that a purchase shortly after a cut is still approved under the old limit?** Recommended: yes.
    *Rests on:* the layout. A message reaches one place, and the balance is known only at settlement. An issuer would act at once. *Reversing later:* expensive.
-8. **Does a limit lowered below what is owed leave everything approved in place, with no fee and only new purchases declined?** Recommended: yes.
-   *Rests on:* 12 CFR 1026.56(b) for the charge without a fee; 1026.9(c)(2)(vi), which then asks for no notice; case L3 against taking approvals back. *Reversing later:* cheap in the layout, costly in results.
-9. **Are the letters around a changed limit left out: the notice of an adverse action (Regulation B, 30 days afterwards) and the check of the ability to pay before a rise?** Recommended: yes, stated as omissions.
-   *Rests on:* 12 CFR 1002.9(a) and 1026.51(a). Neither moves money in the card year. *Reversing later:* cheap.
-10. **May the cycle day of an account move during the year?** Recommended: yes, in the same version as the credit limit.
-    *Rests on:* comment 7(b)(11)-7, which allows it from time to time, and case M6, which shows how a careless rule loses every late fee. *Reversing later:* cheap. One kind of change is no longer sent.
-11. **After a move, does the next statement wait until the last one's due day has passed and a new month has begun, although the cycle can then have up to 58 days and a month can have no statement?** Recommended: yes.
-    *Rests on:* 12 CFR 1026.2(a)(4) and its comment on a transitional cycle; cases M1 to M6. The rule itself is a house rule; how issuers bridge the gap was not found and is a question for a specialist. *Reversing later:* cheap in the layout, costly in results: due days and late fees move.
-12. **Is there at most one move in a billing cycle, with a second one waiting for the next statement?** Recommended: yes.
-    *Rests on:* a house rule. Without it a series of moves postpones the statement for ever. *Reversing later:* cheap.
-13. **Can a limit on the number of requests be raised, lowered and removed by the same message?** Recommended: yes, if the credit limit is built; not on its own.
+7. **Does a limit lowered below what is owed or approved leave every approval in place, with no fee and only new purchases declined?** Recommended: yes.
+   *Rests on:* 12 CFR 1026.56(b)(2) for the charge without a fee; 1026.9(c)(2)(vi), which then asks for no notice; case L3 against taking approvals back. *Reversing later:* cheap in the layout, costly in results.
+8. **Can a credit limit be set to 0?** Recommended: yes.
+   *Rests on:* a house rule. It stops all new credit without closing the account, and the cardholder can still spend a credit balance. *Reversing later:* cheap.
+9. **When a cardholder asks for a credit balance after a cut, are purchases approved before the cut measured against the old limit, so that the cut does not stop the payout?** Recommended: yes.
+   *Rests on:* 12 CFR 1026.11(a)(2), which asks for the refund within seven business days, and case Y1, in which the issuer would otherwise keep 5,000 cents by its own act. The price is case Y2: an issuer that cuts a limit for fear of a loss still pays out what the old limit covered. *Reversing later:* cheap in the layout, costly in results.
+10. **Is the notice to the cardholder after a cut left out (Regulation B, within 30 days)?** Recommended: yes, stated as an omission.
+    *Rests on:* 12 CFR 1002.9(a). It moves no money. *Reversing later:* cheap.
+11. **Is the check of the cardholder's ability to pay before a rise left out?** Recommended: yes, stated as an omission.
+    *Rests on:* 12 CFR 1026.51(a). The message is the issuer's decision, made before it is sent. *Reversing later:* cheap.
+12. **Can a limit on the number of requests be changed by the same message?** Recommended: yes, if question 1 is answered with yes; not on its own.
     *Rests on:* no source; it closes a gap of version 5 at small cost. *Reversing later:* cheap.
-14. **When such a limit is lowered below the number already used, are further requests refused until the next statement?** Recommended: yes.
-    *Rests on:* a house rule, case Q1. The other way would clear the count and give the cardholder more. *Reversing later:* cheap.
-15. **Is suspending and resuming a token or virtual card left out?** Recommended: yes.
-    *Rests on:* no rule read asks for it. A lost card can be ended at once, and a suspension that begins up to an hour late helps nobody. *Reversing later:* cheap: one more kind of change.
-16. **Is changing a rate left out, with the sentence that the card year never raises one?** Recommended: yes.
-    *Rests on:* 12 CFR 1026.55(b)(3)(iii). In the year 2028 no rise could reach a statement. Two rates on one account are shown by the second rate. *Reversing later:* expensive: a longer run, a notice and a third balance.
+13. **Is an account whose request limit was removed treated exactly like one that never had a limit, also for a request that arrives out of order?** Recommended: yes, from this version on.
+    *Rests on:* case Q6. Under the test as built, such a request would be declined as "over the limit" on an account without one. Versions 5 and later stay as they are. *Reversing later:* cheap.
+14. **When a request limit is lowered below the number already used, are further requests refused until the next statement?** Recommended: yes.
+    *Rests on:* a house rule, case Q1. Clearing the count would give the cardholder more. *Reversing later:* cheap.
+15. **Does every account keep the day on which its statement closes for the whole run?** Recommended: yes, stated as an omission.
+    *Rests on:* comment 7(b)(11)-7 permits a move and does not require one. A move would reopen seven areas for one new failure, and could cost a cardholder interest. *Reversing later:* expensive, for the same reason; the appendix has the start of a rule.
+16. **Are changes of a rate left out: variable rates, a higher rate after a payment more than 60 days late, a rise by notice, and a lower rate?** Recommended: yes, stated as an omission.
+    *Rests on:* 12 CFR 1026.55(b), which allows such rises and requires none. A specialist will say that many cards have variable rates; that is so, and the card year does not show them. *Reversing later:* expensive: a rate for each statement, and for some of them a notice and a protected balance.
+17. **Is suspending and resuming a token or virtual card left out?** Recommended: yes, stated as an omission.
+    *Rests on:* no rule read asks for it, and a lost card can be ended at once. *Reversing later:* cheap, as one more kind of change.
+
+## Appendix. A Moved Cycle Day, If It Were Ever Added
+
+Not recommended (choice G). This is where a design would start.
+
+**The bridge.** A statement's due day lies 23 to 26 days after its closing day, on a day of the month that follows from the cycle day. Only the last statement of an account has a due test, so a close before the due day takes the test away. After a move, the cycle therefore closes *on the first new cycle day that comes after the last statement's due day and lies in a later calendar month than its closing day*. Before the first statement it closes on the next new cycle day.
+
+| Case, 2028; the minimum of 2,500 is not paid | On the next new day | By the bridge |
+|---|---|---|
+| Closed 20 Jan, due 15 Feb; moved on 25 Jan from day 20 to 5 | 5 Feb, 16 days: **no test, no late fee** | 5 Mar, 45 days, with the fee |
+| The same, moved on 22 Jan to day 25 | 25 Jan: two statements in January, no fee | 25 Feb, 36 days, with the fee |
+| Closed 1 Jan, due 24 Jan; moved on 5 Jan to day 28 | 28 Jan: 13 closes in a year with room for 12 | 28 Feb, 58 days, 12 closes |
+| Closed 6 Jan, due 1 Feb; moved on 9 Jan to day 1 | 1 Feb, 26 days, on the due day | 1 Mar, 55 days |
+| Closed 20 Jan; moved after every close to 10, 1, 20, 10, … | every close comes before the due day of the one before: **never a late fee** | every due day is tested |
+
+**Its figures.** Over every closing day of 2027 to 2029, every new day and every day on which the move can take effect, 828,576 cases:
+
+- the moved cycle has 24 to 61 days, and more than 45 in 38% of the cases. Closed 20 July 2028 and moved to day 19 on 20 August: 19 September, 61 days;
+- a month has no statement in 38% of the cases, never two running, and no month has two. Comment 7(b)(11)-8 allows regular cycles of two or three months, so a month without a due date is not forbidden as such;
+- the due day is again 23 to 26 days after the close;
+- behind a late cut the cycle can be longer: closed 6 March 2027, cut 12 March, due 1 May, moved to day 1: 1 June, 87 days. That is below a quarter of a year (1026.2(a)(4)).
+
+**What it costs a cardholder.** At 24% and cycle day 20: 50,000 are bought on 5 January and only 2,500 are paid by the due day, 15 February, so grace is lost. The February statement of 48,468 is paid in full on 25 February. On 1 March 100,000 are bought. Without a move the cycle closes on 20 March with 1,442 cents of interest. Moved to day 5 on 25 February, it closes on 5 April with 2,494 cents. The move costs 1,052 cents, although the cardholder owed nothing when it was made.
+
+**What such a design still has to settle**
+
+- *Which day closes the cycle must follow from the table.* A change applied by the step at midnight takes effect after that day's close. So the place has to store the first day not yet closed, `S / DAY_NS`, and not the day in which its window ends. The invariant is then: the closing day is the first day from there on that meets the bridge.
+- *The due day itself could be allowed.* A day's due test comes before its close, so the fourth case could close on 1 February. The invariant on the past-due mark (V20) would have to say "on or before".
+- *A second move in one cycle* has to wait for the next close, or a series of moves postpones the statement for ever. Then an undone mistake costs a second odd cycle: moved from 20 to 5 and back a day later, the account closes on 5 March and 20 April.
+- *How often.* Comment 2(a)(4)-3 excuses the unequal cycle of a creditor that "occasionally" changes its cycles, and comment 7(b)(11)-7 wants the new day to stay the same. A move in every cycle is outside both.
+- *Everything in the table of choice G.* The interest proof has to hold for 87 days.
