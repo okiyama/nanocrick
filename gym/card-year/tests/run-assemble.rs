@@ -593,8 +593,8 @@ fn an_unknown_rules_version_is_refused_before_any_image_file_is_looked_for() {
     }
 }
 
-/// The lines of a manifest that rules version 2 adds (`world-design.md` §6.1).
-const DIFFERENT: [&str; 11] = [
+/// The lines of a manifest that rules versions 2 and 3 add (`world-design.md` §6.1), and the hash.
+const DIFFERENT: [&str; 13] = [
     "payer_classes",
     "payment_lead_weights",
     "payment_late_max_days",
@@ -602,6 +602,8 @@ const DIFFERENT: [&str; 11] = [
     "payment_over_max",
     "payment_split_permille",
     "payment_edge_permille",
+    "late_fee_first",
+    "late_fee_repeat",
     "records_payment",
     "payments",
     "payments_beyond_range",
@@ -610,21 +612,24 @@ const DIFFERENT: [&str; 11] = [
 
 // @spec NC-GYM-CARD-ENGINE-RUN-147
 #[test]
-fn an_image_of_the_same_stream_under_the_other_rules_version_is_foreign() {
-    let (one, two) = (manifest(), manifest_2());
-    // The two manifests differ as the requirement says, and in nothing else.
+fn an_image_of_the_same_stream_under_another_rules_version_is_foreign() {
+    let (one, two, mut three) = (manifest(), manifest_2(), manifest_2());
+    let Rules::V2(payments) = three.params.rules else { panic!("a manifest of version 2") };
+    three.params.rules = Rules::V3(payments, LateFeeParams { late_fee_first: 3_000, late_fee_repeat: 4_100 });
+    // Any two of the manifests differ as the requirement says, and in nothing else.
     let lines = |m: &Manifest| -> Vec<String> {
         let text = String::from_utf8(m.to_bytes()).unwrap();
         let common = text.lines().filter(|l| !DIFFERENT.contains(&l.split(" = ").next().unwrap()));
         common.map(|l| if l.starts_with("rules_version = ") { "rules_version" } else { l }.to_string()).collect()
     };
     assert_eq!(lines(&one), lines(&two));
-    for (ran, other) in [(&one, &two), (&two, &one)] {
+    assert_eq!(lines(&one), lines(&three));
+    for (ran, other) in [(&one, &two), (&two, &one), (&one, &three), (&three, &one), (&two, &three), (&three, &two)] {
         let world = SimWorld::new();
         run_in(&world, ran, shortest_stream());
         assert_eq!(check_for(ran, &world, Path::new(BASE)), Ok(Images::Valid));
         let (code, exit_code, _) = check_for(other, &world, Path::new(BASE)).unwrap_err();
-        assert_eq!((code, exit_code), ("CARD-E-IMAGE-FOREIGN", 65), "ran under {}", ran.rules_version());
+        assert_eq!((code, exit_code), ("CARD-E-IMAGE-FOREIGN", 65), "ran under {}, judged under {}", ran.rules_version(), other.rules_version());
     }
 }
 
