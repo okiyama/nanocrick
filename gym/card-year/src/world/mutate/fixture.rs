@@ -4,7 +4,7 @@
 
 use crate::world::files::{Files, OsFiles, OutFile};
 use crate::world::{
-    ActivityClass, Behaviour, Category, Derivation, HoldParams, LateFeeParams, LimitBand, Manifest, PayerClass, PaymentParams, RecordCounts,
+    ActivityClass, Behaviour, Category, Derivation, HoldParams, LateFeeParams, LimitBand, LimitParams, Manifest, PayerClass, PaymentParams, RecordCounts,
     Rules, WorldCounts, WorldParams,
 };
 use nanocrick::WireRecord;
@@ -125,6 +125,32 @@ pub fn at_4(p: &WorldParams) -> WorldParams {
 pub fn at_version_4(mut of: Base) -> Base {
     of.manifest.params = at_4(&of.manifest.params);
     of.manifest.world.approvals_never_cleared = 5;
+    of
+}
+
+/// These parameters of version 4 at version 5, with limit settings of which none is the default.
+pub fn four_at_5(p: &WorldParams) -> WorldParams {
+    let Rules::V4(payments, fees, holds) = &p.rules else { panic!("a base of version 4") };
+    let limits = LimitParams {
+        request_limit_permille: 321,
+        request_limit_min: 9,
+        request_limit_max: 41,
+        request_limit_first_day: 3,
+        request_limit_spread_days: 5,
+    };
+    WorldParams { rules: Rules::V5(payments.clone(), fees.clone(), holds.clone(), limits), ..p.clone() }
+}
+
+/// The parameters of a base of version 2 at version 5: those of [`at_4`] and of [`four_at_5`].
+pub fn at_5(p: &WorldParams) -> WorldParams {
+    four_at_5(&at_4(p))
+}
+
+/// The base `of` version 2 at version 5, with limits beyond the range: the same records under another manifest.
+pub fn at_version_5(of: Base) -> Base {
+    let mut of = at_version_4(of);
+    of.manifest.params = four_at_5(&of.manifest.params);
+    of.manifest.world.limits_beyond_range = 4;
     of
 }
 
@@ -260,6 +286,17 @@ impl Builder {
         self.records.push(sealed(r));
     }
 
+    /// Account `a`'s request limit: category 6, addressed to `auth(a)`, with the limit as its amount and no payload.
+    pub fn limit(&mut self, a: u32, at: u64, limit: i64) {
+        self.messages += 1;
+        let mut r = blank(self.messages, self.start + at, 0x01);
+        r.domain_id = 1 + a;
+        r.category_code = 6;
+        r.layout_id = 0xA0;
+        r.primary_value = limit;
+        self.records.push(sealed(r));
+    }
+
     pub fn finish(mut self, targets: Targets) -> Base {
         let end = self.start + (self.ticks - 1) * self.period_h * HOUR;
         self.records.push(sealed(blank(0, end, 0xFE)));
@@ -273,7 +310,8 @@ impl Builder {
                 (_, 2) => &mut c.auth_decide,
                 (_, 3) => &mut c.auth_record,
                 (_, 4) => &mut c.clearing,
-                _ => &mut c.payment,
+                (_, 5) => &mut c.payment,
+                _ => &mut c.limit_set,
             } += 1;
         }
         let world = WorldCounts {
@@ -285,6 +323,7 @@ impl Builder {
             payments: c.payment,
             payments_beyond_range: if self.params.rules == Rules::V1 { 0 } else { 2 },
             approvals_never_cleared: 0,
+            limits_beyond_range: 0,
         };
         let bytes = file_bytes(&self.records);
         let p = &self.params;
@@ -500,20 +539,85 @@ pub fn expiring() -> Base {
     at_version_4(b.finish(super::tests::holds::targets_of_expiring))
 }
 
+/// A stream of rules version 5: `A = 3`, four days from 2028-01-05, `P` = 12 h, `N = 34`, so `slot_count = 112` and
+/// `auth(a) = 1 + a`. The accounts close on the first, second and third day. Hours count from the start:
+///
+/// ```text
+///  0.. 2  openings                       20 TICK 36 h
+///  3 TICK 0 h    4 CHECKPOINT 1          21     clearing a1 n0 37 h
+///  5, 6  request a0 n0  1 h              22 TICK 48 h   23 CHECKPOINT 3
+///  7     limit   a1     2 h   9          24,25  request a2 n1 49 h
+///  8, 9  request a1 n0  3 h              26 TICK 60 h
+/// 10     limit   a0     4 h  12          27     clearing a2 n0 61 h
+/// 11 TICK 12 h                           28 TICK 72 h   29 CHECKPOINT 4
+/// 12     clearing a0 n0 13 h             30     clearing a0 n1 73 h
+/// 13,14  request a2 n0 14 h              31 TICK 84 h
+/// 15 TICK 24 h  16 CHECKPOINT 2          32     limit   a2    85 h  41
+/// 17     payment a0 m0 25 h              33 TICK 96 h   34 CHECKPOINT 5   35 END_OF_STREAM
+/// 18,19  request a0 n1 26 h
+/// ```
+pub fn limited() -> Base {
+    limited_to([9, 12, 41])
+}
+
+/// As [`limited`], with limits at both ends of the accepted ones and one between, and the range that holds them.
+pub fn limited_from_1_to_65_535() -> Base {
+    let mut base = limited_to([1, 30_000, 65_535]);
+    let Rules::V5(.., limits) = &mut base.manifest.params.rules else { unreachable!() };
+    (limits.request_limit_min, limits.request_limit_max) = (1, 65_535);
+    base
+}
+
+fn limited_to(limits: [i64; 3]) -> Base {
+    let mut b = Builder::at(version_2(), 3, (NEW_YEAR + 4, 4, 1), 12, 34);
+    b.request(0, HOUR, 1_000);
+    b.limit(1, 2 * HOUR, limits[0]);
+    b.request(1, 3 * HOUR, 2_000);
+    b.limit(0, 4 * HOUR, limits[1]);
+    b.tick();
+    b.clearing(0, 0, 13 * HOUR);
+    b.request(2, 14 * HOUR, 3_000);
+    b.tick();
+    b.payment(0, 25 * HOUR, 1_000);
+    b.request(0, 26 * HOUR, 4_000);
+    b.tick();
+    b.clearing(1, 0, 37 * HOUR);
+    b.tick();
+    b.request(2, 49 * HOUR, 5_000);
+    b.tick();
+    b.clearing(2, 0, 61 * HOUR);
+    b.tick();
+    b.clearing(0, 1, 73 * HOUR);
+    b.tick();
+    b.limit(2, 85 * HOUR, limits[2]);
+    b.tick();
+    at_version_5(b.finish(super::tests::limits::targets_of_limited))
+}
+
 /// Many targets of every kind: ten days of four windows; in each window every account makes one request,
 /// and every second request is cleared in the next window.
 pub fn wide(accounts: u32) -> Base {
-    wide_from(Builder::new(accounts, (NEW_YEAR, 10, 1), 6, 64), accounts, |_, _| false)
+    wide_from(Builder::new(accounts, (NEW_YEAR, 10, 1), 6, 64), accounts, |_, _| false, false)
 }
 
 /// As [`wide`], at rules version 2 and from 5 January, the closing day of account 0: from the end of its
 /// closing day on, every account pays once in each window.
 pub fn wide_paid(accounts: u32) -> Base {
     let b = Builder::at(version_2(), accounts, (NEW_YEAR + 4, 10, 1), 6, 64);
-    wide_from(b, accounts, |w, a| w >= 4 * (a + 1))
+    wide_from(b, accounts, |w, a| w >= 4 * (a + 1), false)
 }
 
-fn wide_from(mut b: Builder, accounts: u32, pays: fn(u32, u32) -> bool) -> Base {
+/// As [`wide_paid`], at rules version 5: every account is given a limit in its window from the sixth on, more than it asks
+/// for in a cycle.
+pub fn wide_limited(accounts: u32) -> Base {
+    let b = Builder::at(version_2(), accounts, (NEW_YEAR + 4, 10, 1), 6, 64);
+    let mut base = at_version_5(wide_from(b, accounts, |w, a| w >= 4 * (a + 1), true));
+    let Rules::V5(.., limits) = &mut base.manifest.params.rules else { unreachable!() };
+    limits.request_limit_max = 1_000;
+    base
+}
+
+fn wide_from(mut b: Builder, accounts: u32, pays: fn(u32, u32) -> bool, limited: bool) -> Base {
     const MINUTE: u64 = HOUR / 60;
     for w in 0..40u32 {
         let open = u64::from(w) * 6 * HOUR;
@@ -525,6 +629,9 @@ fn wide_from(mut b: Builder, accounts: u32, pays: fn(u32, u32) -> bool) -> Base 
         }
         for a in (0..accounts).filter(|&a| pays(w, a)) {
             b.payment(a, open + 3 * HOUR + MINUTE * u64::from(a), 2_500 + i64::from(w));
+        }
+        if limited && (6..6 + accounts).contains(&w) {
+            b.limit(w - 6, open + 4 * HOUR, 100 + i64::from(w));
         }
         b.tick();
     }

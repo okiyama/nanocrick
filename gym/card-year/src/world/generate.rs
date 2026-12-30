@@ -7,7 +7,7 @@ use super::population::{account, merchant, Account, Merchant};
 use super::purchases::{each_attempt, end_ms, largest_count, midnight_ms, Attempt, DAY_MS};
 use super::{Derivation, Kind, Manifest, OracleModel, PaymentParams, RecordCounts, ReferenceModel, StatementAsked, WorldCounts, WorldError, WorldParams};
 use crate::wire::date::dom;
-use crate::wire::record::{account_open, checkpoint, classify, end_of_stream, payment, tick, to_bytes};
+use crate::wire::record::{account_open, checkpoint, classify, end_of_stream, limit_set, payment, tick, to_bytes};
 use crate::wire::{Leg, RunConstants, RunParams};
 use nanocrick::WireRecord;
 use std::cmp::Reverse;
@@ -199,6 +199,7 @@ fn encode(ids: &RunConstants, event: &Event) -> (WireRecord, Option<WireRecord>)
         Event::Payment { message, at_ns, account, number, amount } => {
             (payment(*message, *at_ns, ids.ledger(*account), ids.auth(*account), *number, *amount), None)
         }
+        Event::Limit { message, at_ns, account, limit } => (limit_set(*message, *at_ns, ids.auth(*account), *limit), None),
         Event::End { at_ns } => (end_of_stream(*at_ns), None),
     }
 }
@@ -218,6 +219,8 @@ pub(crate) enum Event {
     Clearing { message: u64, at_ns: u64, number: u32, mcc: u16, attempt: Attempt },
     /// A payment, payment `number` of its account.
     Payment { message: u64, at_ns: u64, account: u32, number: u16, amount: i64 },
+    /// The request limit an account is given.
+    Limit { message: u64, at_ns: u64, account: u32, limit: i64 },
     /// The END_OF_STREAM.
     End { at_ns: u64 },
 }

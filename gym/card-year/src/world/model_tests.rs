@@ -1,9 +1,9 @@
 // lane: world-gen
 //! Unit tests of the adapter between the generator and the oracle.
 
-use super::super::{ActivityClass, Behaviour, Category, HoldParams, LateFeeParams, LimitBand, PayerClass, PaymentParams, Rules, WorldParams};
+use super::super::{ActivityClass, Behaviour, Category, HoldParams, LateFeeParams, LimitParams, LimitBand, PayerClass, PaymentParams, Rules, WorldParams};
 use super::{ModelAnswer, OracleModel, ReferenceModel, StatementAsked};
-use expected::{at_3, at_4, auth, end_ms, leg_payload, payments, record, small, DAY_MS, JAN_1, MS_NS};
+use expected::{at_3, at_4, at_5, auth, end_ms, leg_payload, limit_settings, payments, record, small, DAY_MS, JAN_1, MS_NS};
 
 #[path = "gen_expected.rs"]
 mod expected;
@@ -38,7 +38,7 @@ fn is_built_from_the_run_parameters(p: &WorldParams) {
 
 // @spec NC-GYM-CARD-WORLD-349, NC-GYM-CARD-WORLD-052
 #[test]
-fn the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_or_four_world_and_none_below_it() {
+fn the_generators_oracle_charges_the_late_fee_amounts_of_a_world_of_version_three_to_five_and_none_below_it() {
     // The account of `rules-design.md` §10.4, F0 and F1: cycle day 1, a purchase of 600,000 cents, no payment. The balance on
     // its third statement is the purchase, the first fee and the repeat fee.
     let two = WorldParams { accounts: 1, end_date: JAN_1 + 90, ..payments() };
@@ -69,12 +69,14 @@ fn the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_or_four
         let Rules::V3(set, fees) = three.rules.clone() else { unreachable!() };
         let four = WorldParams { rules: Rules::V4(set, fees, HoldParams { hold_days: 7, uncleared_permille: 10 }), ..three };
         assert_eq!(third_balance(&four), 600_000 + charged, "{first}, {repeat} at version 4");
+        let five = at_5(&four, limit_settings(500, (10, 40), 14, 14));
+        assert_eq!(third_balance(&five), 600_000 + charged, "{first}, {repeat} at version 5");
     }
 }
 
 // @spec NC-GYM-CARD-WORLD-387, NC-GYM-CARD-WORLD-052
 #[test]
-fn the_generators_oracle_ends_a_hold_after_the_term_of_a_version_four_world() {
+fn the_generators_oracle_ends_a_hold_after_the_term_of_a_world_of_version_four_or_five() {
     // A purchase of 40,000 cents on 1 January against a limit of 50,000, never cleared, and another try on each later day.
     // The step at the end of 1 January confirms it, so with a term of H days the step at the beginning of day 1 + H releases it.
     let world = WorldParams { accounts: 1, ..payments() };
@@ -102,8 +104,34 @@ fn the_generators_oracle_ends_a_hold_after_the_term_of_a_version_four_world() {
     };
     for hold_days in [1, 3, 7] {
         assert_eq!(first_approved(&at_4(&world, hold_days, 0)), Some(1 + hold_days), "{hold_days} days");
+        let five = at_5(&at_4(&world, hold_days, 0), limit_settings(500, (10, 40), 14, 14));
+        assert_eq!(first_approved(&five), Some(1 + hold_days), "{hold_days} days at version 5");
     }
     assert_eq!(first_approved(&at_3(&world, 3_000, 4_100)), None, "a hold of version 3 does not end");
+}
+
+// @spec NC-GYM-CARD-WORLD-052
+#[test]
+fn the_generators_oracle_refuses_at_a_request_limit_in_a_version_five_world_alone() {
+    // Three purchases of one cent after a limit of two.
+    let four = at_4(&WorldParams { accounts: 1, ..payments() }, 7, 0);
+    let approved = |p: &WorldParams| {
+        let mut oracle = OracleModel::new(p).unwrap();
+        let at = |hour: u64| (u64::from(JAN_1) * DAY_MS + hour * 3_600_000) * MS_NS;
+        oracle.push(&record(1, at(0) - 1, auth(0), 1, 1, 0xA0, 50_000, &[28]));
+        oracle.push(&record(1, at(0), 0, 0, 0xFC, 0, 0, &[]));
+        let limit_rejected = oracle.push(&record(2, at(1), auth(0), 6, 1, 0xA0, 2, &[])).dead_lettered;
+        let answers = [0, 1, 2].map(|n| {
+            let approval = 1 + (2 + 3) + n;
+            let payload = leg_payload(auth(0), approval, 1, 5411, 1);
+            let answer = oracle.push(&record(3 + u64::from(n), at(2), auth(0), 2, 1, 0xA0, 1, &payload));
+            oracle.push(&record(3 + u64::from(n), at(2), approval, 3, 1, 0xA0, 1, &payload));
+            answer.egress
+        });
+        (limit_rejected, answers)
+    };
+    assert_eq!(approved(&at_5(&four, limit_settings(500, (10, 40), 14, 14))), (false, [true, true, false]));
+    assert_eq!(approved(&four), (true, [true, true, true]));
 }
 
 // @spec NC-GYM-CARD-WORLD-207

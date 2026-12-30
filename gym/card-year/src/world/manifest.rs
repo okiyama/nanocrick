@@ -47,6 +47,8 @@ pub struct RecordCounts {
     pub clearing: u64,
     /// `records_payment`: a line at rules versions 2, 3 and 4 only, 0 at version 1.
     pub payment: u64,
+    /// `records_limit_set`: a line at rules version 5 only, 0 at any other.
+    pub limit_set: u64,
     /// `records_tick`.
     pub tick: u64,
     /// `records_checkpoint`.
@@ -97,6 +99,8 @@ pub struct WorldCounts {
     pub payments_beyond_range: u64,
     /// `approvals_never_cleared`: a line at rules version 4 only, 0 at any other.
     pub approvals_never_cleared: u64,
+    /// `limits_beyond_range`: a line at rules version 5 only, 0 at any other.
+    pub limits_beyond_range: u64,
 }
 
 /// One `applied` line (§6.2; WORLD-148).
@@ -197,6 +201,7 @@ impl Manifest {
                 auth_record: lines.read("records_auth_record", decimal)?,
                 clearing: lines.read("records_clearing", decimal)?,
                 payment: payment_line(&mut lines, "records_payment")?,
+                limit_set: 0,
                 tick: lines.read("records_tick", decimal)?,
                 checkpoint: lines.read("records_checkpoint", decimal)?,
                 end_of_stream: lines.read("records_end_of_stream", decimal)?,
@@ -211,6 +216,7 @@ impl Manifest {
                 payments: payment_line(&mut lines, "payments")?,
                 payments_beyond_range: payment_line(&mut lines, "payments_beyond_range")?,
                 approvals_never_cleared: if has_holds { lines.read("approvals_never_cleared", decimal)? } else { 0 },
+                limits_beyond_range: 0,
             },
             ingress_bytes: lines.read("ingress_bytes", decimal)?,
             ingress_sha256: lines.read("ingress_sha256", sha256_of_hex)?,

@@ -1,6 +1,6 @@
 // lane: world-mutate
-//! Tests of `mutate` on streams of rules versions 2, 3 and 4, by the same model as version 1's. `super::mutated` tries every
-//! base of version 2 at versions 3 and 4 as well; what only version 4 has is in `holds`.
+//! Tests of `mutate` on streams of rules versions 2 to 5, by the same model as version 1's. `super::mutated` tries every
+//! base of version 2 at the later versions as well; what version 4 adds is in `holds` and what version 5 adds in `limits`.
 
 use super::*;
 use nc_abi::bytemuck;
@@ -122,10 +122,11 @@ pub(super) fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
 }
 
 /// The column "Breaks" of `world-design.md` §8.3, by kind number.
-pub(super) const BREAKS: [&[u8]; 46] = [
+pub(super) const BREAKS: [&[u8]; 53] = [
     &[9], &[4, 10], &[9], &[9], &[4], &[9], &[9], &[2], &[2], &[2], &[2], &[12], &[3], &[11], &[11], &[11], &[10],
     &[10], &[11], &[10], &[4], &[5], &[3], &[3], &[3], &[3], &[3], &[3], &[4, 6], &[3], &[11], &[14], &[8],
     &[4, 10, 17], &[17], &[17], &[17], &[12], &[11], &[5], &[4, 5], &[4, 5, 8, 18], &[8, 18], &[4, 5, 18], &[9], &[4, 5, 6, 19],
+    &[4, 10, 20], &[4, 10, 20], &[20], &[5], &[3], &[4, 5, 8, 20], &[4, 10],
 ];
 
 /// Every kind of versions 2 and 3 once.
@@ -137,10 +138,10 @@ fn all_kinds() -> Vec<(usize, u32)> {
 pub(super) fn rejected_records(base: &Base, records: &[WireRecord]) -> Vec<(WireRecord, u16)> {
     let p = &base.manifest.params;
     let (late_fee_first, late_fee_repeat) = match &p.rules {
-        Rules::V3(_, fees) | Rules::V4(_, fees, _) => (fees.late_fee_first, fees.late_fee_repeat),
+        Rules::V3(_, fees) | Rules::V4(_, fees, _) | Rules::V5(_, fees, ..) => (fees.late_fee_first, fees.late_fee_repeat),
         _ => (0, 0),
     };
-    let hold_days = if let Rules::V4(.., holds) = &p.rules { holds.hold_days } else { 0 };
+    let hold_days = if let Rules::V4(.., holds) | Rules::V5(.., holds, _) = &p.rules { holds.hold_days } else { 0 };
     let mut model = nc_gym_card_oracle::Model::new(&nc_gym_card_oracle::Params {
         accounts: p.accounts,
         start_day: p.start_date,
@@ -170,15 +171,15 @@ pub(super) fn dead_letters(base: &Base, records: &[WireRecord]) -> BTreeSet<u16>
 
 #[test]
 fn the_oracle_takes_every_record_of_the_hand_built_bases() {
-    for base in [paid(), wide_paid(8), wide_paid(1), at_version_3(paid()), at_version_3(wide_paid(8)), at_version_4(paid()), at_version_4(wide_paid(8))] {
+    for base in [paid(), wide_paid(8), wide_paid(1), at_version_3(paid()), at_version_3(wide_paid(8)), at_version_4(paid()), at_version_4(wide_paid(8)), at_version_5(paid()), wide_limited(12)] {
         assert_eq!(dead_letters(&base, &base.records), BTreeSet::new());
         assert!(base.manifest.records.payment >= 9);
     }
 }
 
-// @spec NC-GYM-CARD-WORLD-287
+// @spec NC-GYM-CARD-WORLD-287, NC-GYM-CARD-WORLD-443
 #[test]
-fn version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_all_46_and_no_other_version_any() {
+fn version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_46_version_5_all_53_and_no_other_version_any() {
     let added = [
         "payment_repeated",
         "payment_numbers_exchanged",
@@ -198,7 +199,17 @@ fn version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_all_
     assert_eq!(mutation_kinds(2), [mutation_kinds(1), &added[..]].concat());
     assert_eq!(mutation_kinds(3), mutation_kinds(2));
     assert_eq!(mutation_kinds(4), [mutation_kinds(3), &["clearing_after_expiry"]].concat());
-    for version in [0, 5, 6, 258, 259, 260, u32::MAX] {
+    let of_limits = [
+        "limit_repeated",
+        "limit_changed",
+        "limit_out_of_range",
+        "limit_bad_timestamp",
+        "limit_payload_nonzero",
+        "limit_before_opening",
+        "request_repeated_after_limit",
+    ];
+    assert_eq!(mutation_kinds(5), [mutation_kinds(4), &of_limits[..]].concat());
+    for version in [0, 6, 7, 261, 258, 259, 260, u32::MAX] {
         assert!(mutation_kinds(version).is_empty(), "version {version}");
     }
 }
@@ -213,9 +224,11 @@ fn kinds_that_choose_any_message_or_a_data_record_choose_payments_too() {
 
 // @spec NC-GYM-CARD-WORLD-164, NC-GYM-CARD-WORLD-289
 #[test]
-fn at_versions_2_3_and_4_an_unknown_kind_is_0_or_6_or_65535_and_never_the_code_of_a_payment() {
+fn an_unknown_kind_is_0_or_65535_or_6_at_versions_2_to_4_and_7_at_version_5_and_never_the_code_of_a_known_kind() {
     one_application_on(&paid(), 13);
     one_application_on(&at_version_4(paid()), 13);
+    one_application_on(&at_version_5(paid()), 13);
+    one_application_on(&limited(), 13);
 }
 
 // @spec NC-GYM-CARD-WORLD-165, NC-GYM-CARD-WORLD-289
@@ -490,9 +503,9 @@ fn a_payment_kind_over_a_version_1_base_is_refused_with_64_after_base_and_target
 
 // @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-134
 #[test]
-fn a_base_of_a_rules_version_other_than_1_2_3_and_4_is_refused_with_65() {
+fn a_base_of_a_rules_version_other_than_1_to_5_is_refused_with_65() {
     let (dir, base) = with_base("rules-versions");
-    for version in [0, 5, u32::MAX] {
+    for version in [0, 6, u32::MAX] {
         let mut manifest = base.manifest.clone();
         manifest.params.rules = Rules::of(version);
         let name = format!("rules-{version}");
@@ -501,10 +514,10 @@ fn a_base_of_a_rules_version_other_than_1_2_3_and_4_is_refused_with_65() {
     }
 }
 
-// @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-135, NC-GYM-CARD-WORLD-147, NC-GYM-CARD-WORLD-150, NC-GYM-CARD-WORLD-364, NC-GYM-CARD-WORLD-394
+// @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-135, NC-GYM-CARD-WORLD-147, NC-GYM-CARD-WORLD-150, NC-GYM-CARD-WORLD-364, NC-GYM-CARD-WORLD-394, NC-GYM-CARD-WORLD-447
 #[test]
-fn mutate_accepts_a_base_of_rules_version_2_3_or_4_and_writes_its_stream_and_manifest() {
-    for base in [paid(), at_version_3(paid()), at_version_4(paid())] {
+fn mutate_accepts_a_base_of_rules_version_2_to_5_and_writes_its_stream_and_manifest() {
+    for base in [paid(), at_version_3(paid()), at_version_4(paid()), at_version_5(paid())] {
         writes_stream_and_manifest(base);
     }
     // The amounts of the base stand in the text, each in its own line.
@@ -514,6 +527,11 @@ fn mutate_accepts_a_base_of_rules_version_2_3_or_4_and_writes_its_stream_and_man
     let text = std::fs::read_to_string(scratch_path("version-4").join("target/ingress.manifest")).expect("the manifest");
     assert!(text.contains("\nlate_fee_repeat = 1234\nhold_days = 2\nuncleared_permille = 333\nstatements_per_account"), "{text}");
     assert!(text.contains("\npayments_beyond_range = 2\napprovals_never_cleared = 5\ningress_bytes"), "{text}");
+    // And the five settings and the count of version 5.
+    let text = std::fs::read_to_string(scratch_path("version-5").join("target/ingress.manifest")).expect("the manifest");
+    let settings = "\nuncleared_permille = 333\nrequest_limit_permille = 321\nrequest_limit_min = 9\nrequest_limit_max = 41\n\
+                    request_limit_first_day = 3\nrequest_limit_spread_days = 5\nstatements_per_account";
+    assert!(text.contains(settings) && text.contains("\napprovals_never_cleared = 5\nlimits_beyond_range = 4\ningress_bytes"), "{text}");
 }
 
 fn writes_stream_and_manifest(base: Base) {
@@ -558,14 +576,14 @@ fn a_version_2_base_with_a_payment_of_no_account_or_without_an_opening_is_refuse
 
 // @spec NC-GYM-CARD-WORLD-151
 #[test]
-fn check_reports_the_property_each_kind_of_versions_2_and_4_is_said_to_break() {
+fn check_reports_the_property_each_kind_of_versions_2_4_and_5_is_said_to_break() {
     let dir = scratch("breaks-version-2");
     let file = dir.join("ingress.bin");
     for base in [wide_paid(1), wide_paid(8)] {
         std::fs::write(&file, file_bytes(&base.records)).expect("stream");
         assert_eq!(check(&file, &base.manifest), Ok(Vec::new()), "the hand-built base is well formed");
     }
-    for (base, kinds) in [(paid(), 45), (at_version_4(paid()), 46)] {
+    for (base, kinds) in [(paid(), 45), (at_version_4(paid()), 46), (limited(), 53)] {
         breaks_what_the_design_names(&file, &base, kinds);
     }
 }
@@ -578,7 +596,8 @@ fn breaks_what_the_design_names(file: &Path, base: &Base, kinds: usize) {
             for count in 1..=2 {
                 let asked = request(seed, &[(k, count)]);
                 let Ok(stream) = mutate_records(&base.records, &base.manifest.params, &asked) else {
-                    assert!(count > 1, "kind {k}");
+                    // The stream with limits has one payment, and so none whose number can change places with the next.
+                    assert!(count > 1 || (base.manifest.rules_version(), k) == (5, 35), "kind {k}");
                     continue;
                 };
                 let bytes = file_bytes(&stream.records);
@@ -599,7 +618,7 @@ fn breaks_what_the_design_names(file: &Path, base: &Base, kinds: usize) {
 pub(super) fn reason_of(k: usize) -> Option<u16> {
     match k {
         8..=10 => Some(4),
-        11..=14 | 16 | 19 | 22 | 37..=40 => Some(11),
+        11..=14 | 16 | 19 | 22 | 37..=40 | 49..=51 => Some(11),
         15 => Some(8),
         23 => Some(3),
         24 => Some(1),
@@ -630,7 +649,7 @@ pub(super) fn is_damaged(k: usize, target: &WireRecord, r: &WireRecord) -> bool 
 #[test]
 fn with_all_kinds_in_one_stream_each_shows_its_property_and_its_reason_at_its_own_record() {
     let dir = scratch("all-kinds-version-2");
-    for (base, kinds) in [(wide_paid(8), 45), (at_version_4(wide_paid(8)), 46)] {
+    for (base, kinds) in [(wide_paid(8), 45), (at_version_4(wide_paid(8)), 46), (wide_limited(12), 53)] {
         each_kind_shows(&dir.join("ingress.bin"), &base, kinds);
     }
 }

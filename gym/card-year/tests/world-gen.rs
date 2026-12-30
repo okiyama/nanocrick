@@ -6,7 +6,7 @@
 
 use expected::*;
 use nc_gym_card::world::{
-    check, generate, generate_with, mutate, mutation_kinds, ActivityClass, Behaviour, Category, HoldParams, LateFeeParams, LimitBand, Manifest, ModelAnswer, MutationRequest,
+    check, generate, generate_with, mutate, mutation_kinds, ActivityClass, Behaviour, Category, HoldParams, LateFeeParams, LimitBand, LimitParams, Manifest, ModelAnswer, MutationRequest,
     OracleModel, PayerClass, PaymentParams, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldParams, GENERATOR_VERSION,
 };
 use std::cell::RefCell;
@@ -21,6 +21,9 @@ mod fees;
 /// Rules version 4: the purchases never cleared, the term and the set `expiry`.
 #[path = "world-gen/expiry.rs"]
 mod expiry;
+/// Rules version 5: the request limits and the set `limits`.
+#[path = "world-gen/limits.rs"]
+mod limits;
 
 /// A directory that does not exist yet.
 fn fresh(name: &str) -> PathBuf {
@@ -69,6 +72,7 @@ impl Rec {
             (_, 2 | 3) => (REQUEST, code),
             (_, 4) => (CLEARING, 4),
             (_, 5) => (PAYMENT, 5),
+            (_, 6) => (LIMIT, 6),
             other => panic!("status and kind {other:?} are none a generator writes"),
         }
     }
@@ -331,6 +335,7 @@ fn the_manifest_counts_the_records_of_the_file_and_the_models_answers() {
         payments: 0,
         payments_beyond_range: 0,
         approvals_never_cleared: 0,
+        limits_beyond_range: 0,
     };
     assert_eq!(manifest.world, want);
 }
@@ -477,15 +482,20 @@ fn a_version_one_stream_holds_no_payment_and_its_model_is_asked_for_no_statement
 }
 
 // @spec NC-GYM-CARD-WORLD-253, NC-GYM-CARD-WORLD-270, NC-GYM-CARD-WORLD-271, NC-GYM-CARD-WORLD-277
+// @spec NC-GYM-CARD-WORLD-416, NC-GYM-CARD-WORLD-417
 #[test]
-fn a_version_two_three_or_four_file_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick() {
-    for p in [paying(), at_3(&paying(), 3_000, 4_100), at_4(&paying(), 7, 0), at_4(&paying(), 7, 250)] {
+fn a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick() {
+    let of_4 = at_4(&paying(), 7, 250);
+    let limited = |permille, first_day| at_5(&of_4, limit_settings(permille, (1, 65_535), first_day, 5));
+    // The range has 66 days, 0 to 65: some limits of the last world lie beyond it.
+    let of_5 = [limited(0, 0), limited(500, 0), limited(1_000, 30), limited(1_000, 63)];
+    for p in [paying(), at_3(&paying(), 3_000, 4_100), at_4(&paying(), 7, 0), of_4.clone()].into_iter().chain(of_5) {
         is_the_expected_stream(&p);
     }
 }
 
 fn is_the_expected_stream(p: &WorldParams) {
-    let dir = fresh(&format!("version-{}-{}", p.rules.version(), requests(p).iter().filter(|(x, _)| never_cleared(p, x)).count()));
+    let dir = fresh(&format!("version-{}-{}-{:?}", p.rules.version(), requests(p).iter().filter(|(x, _)| never_cleared(p, x)).count(), p.rules.limits()));
     let bill = |a, closing| Some(billed(a, closing));
     let mut model = Stub { bill: Some(&bill), ..Stub::new(p, &mixed) };
     let manifest = generate_with(p, &dir, &mut model).unwrap();
@@ -499,6 +509,11 @@ fn is_the_expected_stream(p: &WorldParams) {
     let payments = of_kind(&got, (PAYMENT, 5)).len() as u64;
     assert!(payments > 10 && beyond > 0);
     assert_eq!((manifest.records.payment, manifest.world.payments, manifest.world.payments_beyond_range), (payments, payments, beyond));
+    let limits = of_kind(&got, (LIMIT, 6));
+    assert_eq!((manifest.records.limit_set, manifest.world.limits_beyond_range), (limits.len() as u64, limits_beyond(p)));
+    for r in limits {
+        assert_eq!((r.status(), r.0[23], r.payload(), r.int(32, 8)), (0x01, 0xA0, &[0; 64][..], 0), "{r:?}");
+    }
     // The question comes behind the TICK that ends the closing day and before the CHECKPOINT, by account.
     let mut questions = Vec::new();
     for (i, r) in got.iter().enumerate().filter(|(_, r)| r.kind().0 == TICK && r.at_ns() % 86_400_000_000_000 == 0) {

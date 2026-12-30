@@ -256,6 +256,34 @@ impl HoldParams {
     }
 }
 
+/// Which accounts get a request limit, how high and when (§2.7), in the order of their lines.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LimitParams {
+    /// Accounts per 1,000 that get a request limit.
+    pub request_limit_permille: u32,
+    /// Lowest request limit, requests per cycle.
+    pub request_limit_min: u32,
+    /// Highest request limit, requests per cycle.
+    pub request_limit_max: u32,
+    /// Days after `start_date` before which no limit is set.
+    pub request_limit_first_day: u32,
+    /// Days over which the limits are spread.
+    pub request_limit_spread_days: u32,
+}
+
+impl Default for LimitParams {
+    /// The defaults of §2.7.
+    fn default() -> Self {
+        LimitParams {
+            request_limit_permille: 500,
+            request_limit_min: 10,
+            request_limit_max: 40,
+            request_limit_first_day: 14,
+            request_limit_spread_days: 14,
+        }
+    }
+}
+
 /// All seven behaviours in the order of the table of §2.4, with these weights.
 fn payer_classes(weights: [u32; 7]) -> Vec<PayerClass> {
     Behaviour::ALL.into_iter().zip(weights).map(|(behaviour, weight)| PayerClass { behaviour, weight }).collect()
@@ -278,6 +306,10 @@ pub const LATE_FEE_SETTINGS: [&str; 2] = ["late_fee_first", "late_fee_repeat"];
 /// The names of the hold settings, in the order of their lines (§2.6, §6.1).
 pub const HOLD_SETTINGS: [&str; 2] = ["hold_days", "uncleared_permille"];
 
+/// The names of the limit settings, in the order of their lines (§2.7, §6.1).
+pub const LIMIT_SETTINGS: [&str; 5] =
+    ["request_limit_permille", "request_limit_min", "request_limit_max", "request_limit_first_day", "request_limit_spread_days"];
+
 /// The rules version with what belongs to it. Versions 2 to 4 always carry their payment settings, versions 3 and 4 their
 /// late fee amounts and version 4 its hold settings, and no other version can (§11; WORLD-303).
 #[derive(Clone, Debug, PartialEq)]
@@ -290,6 +322,8 @@ pub enum Rules {
     V3(PaymentParams, LateFeeParams),
     /// Version 4.
     V4(PaymentParams, LateFeeParams, HoldParams),
+    /// Version 5.
+    V5(PaymentParams, LateFeeParams, HoldParams, LimitParams),
     /// Any other number, as a manifest can name it.
     Unknown(UnknownRules),
 }
@@ -313,23 +347,27 @@ impl Rules {
     /// The payment settings, `None` at a version that has none.
     pub fn payments(&self) -> Option<&PaymentParams> {
         match self {
-            Rules::V2(payments) | Rules::V3(payments, _) | Rules::V4(payments, ..) => Some(payments),
+            Rules::V2(payments) | Rules::V3(payments, _) | Rules::V4(payments, ..) | Rules::V5(payments, ..) => Some(payments),
             Rules::V1 | Rules::Unknown(_) => None,
         }
     }
     /// The amounts of the late fee, `None` at a version that has none.
     pub fn late_fees(&self) -> Option<&LateFeeParams> {
         match self {
-            Rules::V3(_, fees) | Rules::V4(_, fees, _) => Some(fees),
+            Rules::V3(_, fees) | Rules::V4(_, fees, _) | Rules::V5(_, fees, ..) => Some(fees),
             Rules::V1 | Rules::V2(_) | Rules::Unknown(_) => None,
         }
     }
     /// The term of a hold and the share never cleared, `None` at a version that has none.
     pub fn holds(&self) -> Option<&HoldParams> {
         match self {
-            Rules::V4(.., holds) => Some(holds),
+            Rules::V4(.., holds) | Rules::V5(_, _, holds, _) => Some(holds),
             Rules::V1 | Rules::V2(_) | Rules::V3(..) | Rules::Unknown(_) => None,
         }
+    }
+    /// The limit settings, `None` at a version that has none.
+    pub fn limits(&self) -> Option<&LimitParams> {
+        None
     }
     /// The number.
     pub fn version(&self) -> u32 {
@@ -338,6 +376,7 @@ impl Rules {
             Rules::V2(_) => 2,
             Rules::V3(..) => 3,
             Rules::V4(..) => 4,
+            Rules::V5(..) => 5,
             Rules::Unknown(UnknownRules(other)) => *other,
         }
     }
@@ -531,6 +570,10 @@ impl WorldParams {
             clearing_lag_weights: vec![40, 30, 30],
             ..WorldParams::slice()
         }
+    }
+    /// The small world of rules version 5 (§2.7).
+    pub fn limits() -> Self {
+        WorldParams::expiry()
     }
     /// Gives the parameters the settings of this version: missing ones at their defaults, present ones kept, those of
     /// a higher version removed. 64 for a value other than 1, 2, 3 and 4 (§2.4, §2.5, §2.6, §11).

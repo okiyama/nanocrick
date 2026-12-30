@@ -3,7 +3,7 @@
 //! digest `tests/world-gen.rs` holds. The tests of every edit's exact bytes stand beside the module.
 
 use nc_gym_card::world::{
-    check, generate, manifest_for_edited, mutate, mutation_kinds, HoldParams, LateFeeParams, Manifest, MutationRequest,
+    check, generate, manifest_for_edited, mutate, mutation_kinds, HoldParams, LateFeeParams, LimitParams, Manifest, MutationRequest,
     RecordCountChoice, Rules, WorldParams, GENERATOR_VERSION,
 };
 use std::collections::BTreeMap;
@@ -122,10 +122,10 @@ fn the_mutated_payments_break_every_property_a_kind_is_aimed_at() {
 /// A new oracle for a run over the stream of these parameters.
 fn oracle(p: &WorldParams) -> nc_gym_card_oracle::Model {
     let (late_fee_first, late_fee_repeat) = match &p.rules {
-        Rules::V3(_, fees) | Rules::V4(_, fees, _) => (fees.late_fee_first, fees.late_fee_repeat),
+        Rules::V3(_, fees) | Rules::V4(_, fees, _) | Rules::V5(_, fees, ..) => (fees.late_fee_first, fees.late_fee_repeat),
         _ => (0, 0),
     };
-    let hold_days = if let Rules::V4(.., holds) = &p.rules { holds.hold_days } else { 0 };
+    let hold_days = if let Rules::V4(.., holds) | Rules::V5(.., holds, _) = &p.rules { holds.hold_days } else { 0 };
     let run = nc_gym_card_oracle::Params {
         accounts: p.accounts,
         start_day: p.start_date,
@@ -291,6 +291,242 @@ fn the_set_expiry_with_every_mutation_of_version_4_once_has_the_digest_held_for_
     let digest: String = mutated.ingress_sha256.iter().map(|b| format!("{b:02x}")).collect();
     println!("ingress_sha256 = {digest}, {} records", mutated.records.total);
     let held = MUTATED_EXPIRY.iter().find(|(version, _)| *version == GENERATOR_VERSION);
+    let held = held.expect("a digest is held for the current GENERATOR_VERSION").1;
+    assert_eq!(digest, held, "raise GENERATOR_VERSION when the bytes change");
+}
+
+/// The set `payments` at version 5 with this term, this share never cleared and this share of accounts given a limit of 3
+/// to 30 requests, on the days 20 to 39.
+fn payments_at_5(hold_days: u32, uncleared_permille: u32, request_limit_permille: u32) -> WorldParams {
+    let Rules::V4(payments, fees, holds) = payments_at_4(hold_days, uncleared_permille).rules else { unreachable!() };
+    let limits = LimitParams {
+        request_limit_permille,
+        request_limit_min: 3,
+        request_limit_max: 30,
+        request_limit_first_day: 20,
+        request_limit_spread_days: 20,
+    };
+    WorldParams { rules: Rules::V5(payments, fees, holds, limits), ..WorldParams::payments() }
+}
+
+/// The column "Breaks" of `world-design.md` §8.3 for the kinds 47 to 53.
+const LIMIT_BREAKS: [&[u8]; 7] = [&[4, 10, 20], &[4, 10, 20], &[20], &[5], &[3], &[4, 5, 8, 20], &[4, 10]];
+
+/// `ingress_sha256` of the parameter set `limits` with every kind of rules version 5 once under mutation seed 1, by
+/// generator version. The digest of a version is entered here once
+/// `every_kind_once_breaks_on_a_version_5_stream_what_the_design_names_and_draws_every_reason` passes on that stream.
+const MUTATED_LIMITS: &[(u32, &str)] = &[];
+
+fn breaks_of_version_5() -> Vec<&'static [u8]> {
+    [&BREAKS[..], &PAYMENT_BREAKS[..], &HOLD_BREAKS[..], &LIMIT_BREAKS[..]].concat()
+}
+
+/// A stream of the set `limits` in `dir`, mutated as asked.
+fn limits_mutated(base: &Path, dir: &Path, seed: u64, kinds: &[(&str, u32)]) -> (Manifest, Vec<[u8; 128]>) {
+    let request = MutationRequest { seed, kinds: kinds.iter().map(|(k, n)| (k.to_string(), *n)).collect() };
+    let manifest = mutate(base, dir, &request).expect("mutate");
+    let records = records_in(dir);
+    std::fs::remove_dir_all(dir).expect("this test's stream");
+    (manifest, records)
+}
+
+// @spec NC-GYM-CARD-WORLD-151, NC-GYM-CARD-WORLD-232, NC-GYM-CARD-WORLD-447
+#[test]
+fn every_kind_once_breaks_on_a_version_5_stream_what_the_design_names_and_draws_every_reason() {
+    let root = fresh("all-kinds-of-version-5");
+    for (name, params) in [("payments", payments_at_5(5, 100, 800)), ("limits", WorldParams::limits())] {
+        let (base, dir) = (root.join(name), root.join(format!("{name}-mutated")));
+        let of_base = generate(&params, &base).expect("the base");
+        assert!(of_base.records.limit_set > 7);
+        let broken = broken_by(&base, &dir, 1, mutation_kinds(5));
+        assert!(breaks_of_version_5().concat().iter().all(|w| broken.contains(w)), "{name}: {broken:?}");
+        assert_eq!(reasons_in(&params, &dir), (1..=11).collect::<Vec<u16>>(), "{name}");
+        let written = Manifest::read(&dir.join("ingress.manifest")).expect("the manifest");
+        assert_eq!((written.params, written.world), (params, of_base.world), "{name}");
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-151, NC-GYM-CARD-WORLD-289, NC-GYM-CARD-WORLD-445
+#[test]
+fn each_kind_alone_breaks_on_the_set_limits_what_the_design_names() {
+    let root = fresh("each-kind-of-version-5");
+    let base = root.join("base");
+    generate(&WorldParams::limits(), &base).expect("the set limits");
+    let breaks = breaks_of_version_5();
+    assert_eq!(mutation_kinds(5).len(), breaks.len());
+    for (kind, named) in mutation_kinds(5).iter().zip(breaks) {
+        for seed in 1..=4 {
+            let broken = broken_by(&base, &root.join("mutated"), seed, &[kind]);
+            std::fs::remove_dir_all(root.join("mutated")).expect("this test's stream");
+            assert!(named.iter().all(|w| broken.contains(w)), "{kind}, seed {seed}: {broken:?} without {named:?}");
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-446, NC-GYM-CARD-WORLD-164
+#[test]
+fn one_request_of_kinds_1_to_46_over_equal_streams_of_versions_4_and_5_gives_one_file_but_for_unknown_kind() {
+    let root = fresh("versions-4-and-5");
+    let (four, five) = (root.join("4"), root.join("5"));
+    generate(&payments_at_4(5, 100), &four).expect("the payments at version 4");
+    generate(&payments_at_5(5, 100, 0), &five).expect("the payments at version 5");
+    assert!(records_in(&four) == records_in(&five), "without a limit both versions make one stream");
+    let known: Vec<&str> = mutation_kinds(4).iter().copied().filter(|kind| *kind != "unknown_kind").collect();
+    assert_eq!(known.len(), 45);
+    let both = |name: &str, seed: u64, kinds: &[&str]| {
+        [&four, &five].map(|base| {
+            let request = MutationRequest { seed, kinds: kinds.iter().map(|k| (k.to_string(), 1)).collect() };
+            let dir = root.join(format!("{name}-{seed}-{}", base.file_name().unwrap().display()));
+            mutate(base, &dir, &request).expect("mutate");
+            let records = records_in(&dir);
+            std::fs::remove_dir_all(&dir).expect("this test's stream");
+            records
+        })
+    };
+    for (i, kinds) in known.iter().map(|kind| vec![*kind]).chain([known.clone()]).enumerate() {
+        for seed in 1..=3 {
+            let made = both(&format!("mutated-{i}"), seed, &kinds);
+            assert!(made[0] == made[1], "seed {seed}: {kinds:?}");
+        }
+    }
+    // `unknown_kind` offers one above the highest kind: 6 at version 4 and 7 at version 5, and else the same.
+    let mut codes = std::collections::BTreeSet::new();
+    for seed in 0..12 {
+        let [of_4, of_5] = both("unknown-kind", seed, &["unknown_kind"]);
+        let base = records_in(&four);
+        let at = (0..base.len()).find(|i| of_4[*i] != base[*i]).expect("a changed record");
+        let code = |r: &[u8; 128]| u16::from_le_bytes([r[20], r[21]]);
+        codes.insert((code(&of_4[at]), code(&of_5[at])));
+        assert!((0..base.len()).all(|i| i == at || (of_4[i] == base[i] && of_5[i] == base[i])), "seed {seed}");
+    }
+    assert_eq!(codes.into_iter().collect::<Vec<_>>(), [(0, 0), (6, 7), (65_535, 65_535)]);
+}
+
+// @spec NC-GYM-CARD-WORLD-463
+#[test]
+fn a_limit_repeated_or_changed_leaves_every_table_and_the_egress_as_they_were_and_no_dead_letter() {
+    let root = fresh("limits-without-effect");
+    let (base, params) = (root.join("base"), WorldParams::limits());
+    let limits = generate(&params, &base).expect("the set limits").records.limit_set as u32;
+    let before = records_in(&base);
+    for kind in ["limit_repeated", "limit_changed"] {
+        for (seed, count) in [(1, 1), (2, 3), (3, limits)] {
+            let (_, after) = limits_mutated(&base, &root.join("mutated"), seed, &[(kind, count)]);
+            assert_eq!(after.len(), before.len() + count as usize);
+            let (mut of_base, mut of_mutated) = (oracle(&params), oracle(&params));
+            // Both up to and with their next CHECKPOINT, side by side.
+            let mut rest = after.iter();
+            let mut barriers = 0;
+            for r in &before {
+                let was = of_base.push(r);
+                assert!(was.dead_letter.is_none());
+                loop {
+                    let next = rest.next().expect("the mutated stream is the longer one");
+                    let is = of_mutated.push(next);
+                    assert!(is.dead_letter.is_none(), "{kind}, seed {seed}");
+                    if next == r {
+                        assert_eq!(is.egress, was.egress, "{kind}, seed {seed}");
+                        break;
+                    }
+                    assert!(next[20..22] == [6, 0] && !is.egress, "{kind}, seed {seed}: only copies of limits are new, and none is in egress");
+                }
+                if r[22] == 0xFF {
+                    barriers += 1;
+                    assert!(of_base.slots() == of_mutated.slots(), "{kind}, seed {seed}: CHECKPOINT {barriers}");
+                }
+            }
+            assert_eq!((barriers, rest.next()), (367, None));
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-464
+#[test]
+fn a_damaged_limit_is_the_one_dead_letter_and_its_account_has_no_limit() {
+    let root = fresh("damaged-limits");
+    let (base, params) = (root.join("base"), WorldParams::limits());
+    generate(&params, &base).expect("the set limits");
+    let before = records_in(&base);
+    // `request_limit` is bytes 40 and 41 of the AUTH slot 1 + a.
+    let limits_of = |table: &[u8]| (1..=24).map(|slot| u16::from_le_bytes([table[slot * 64 + 40], table[slot * 64 + 41]])).collect::<Vec<_>>();
+    let mut model = oracle(&params);
+    before.iter().for_each(|r| assert!(model.push(r).dead_letter.is_none()));
+    let of_base = limits_of(&model.slots());
+    for kind in ["limit_out_of_range", "limit_bad_timestamp", "limit_payload_nonzero"] {
+        for seed in 0..12 {
+            let (_, after) = limits_mutated(&base, &root.join("mutated"), seed, &[(kind, 1)]);
+            let changed: Vec<usize> = (0..before.len()).filter(|i| before[*i] != after[*i]).collect();
+            assert_eq!((after.len(), changed.len()), (before.len(), 1), "{kind}, seed {seed}");
+            let mut model = oracle(&params);
+            let dead: Vec<(usize, u16)> = (0..).zip(&after).filter_map(|(i, r)| model.push(r).dead_letter.map(|d| (i, d.reason))).collect();
+            assert_eq!(dead, [(changed[0], 11)], "{kind}, seed {seed}");
+            let account = u32::from_le_bytes(before[changed[0]][16..20].try_into().unwrap()) as usize - 1;
+            let mut expected = of_base.clone();
+            assert_ne!(std::mem::take(&mut expected[account]), 0);
+            assert_eq!(limits_of(&model.slots()), expected, "{kind}, seed {seed}");
+        }
+    }
+}
+
+/// The stream the proof leaf attacks the count of a limit with: three requests repeated, under mutation seed 1.
+// @spec NC-GYM-CARD-WORLD-454
+#[test]
+fn a_request_from_before_a_limit_that_is_repeated_after_it_is_counted_for_one_of_three_accounts_at_least() {
+    let root = fresh("requests-counted-again");
+    let (base, params) = (root.join("base"), WorldParams::limits());
+    generate(&params, &base).expect("the set limits");
+    let (manifest, records) = limits_mutated(&base, &root.join("mutated"), 1, &[("request_repeated_after_limit", 3)]);
+    println!("{:?}", manifest.derivation);
+    let mut model = oracle(&params);
+    // Request numbers by account before its first accepted limit, and the accounts that have one.
+    let mut before: BTreeMap<usize, Vec<u32>> = BTreeMap::new();
+    let mut limited = std::collections::BTreeSet::new();
+    let (mut repeated, mut counted) = (Vec::new(), Vec::new());
+    for r in &records {
+        let slot = u32::from_le_bytes(r[16..20].try_into().unwrap()) as usize;
+        let count = |model: &nc_gym_card_oracle::Model| {
+            let table = model.slots();
+            u16::from_le_bytes([table[slot * 64 + 42], table[slot * 64 + 43]])
+        };
+        match (r[22], r[20]) {
+            (1, 6) => {
+                assert!(model.push(r).dead_letter.is_none());
+                limited.insert(slot);
+            }
+            (1, 2) => {
+                let number = u32::from_le_bytes(r[68..72].try_into().unwrap());
+                let again = limited.contains(&slot) && before.get(&slot).is_some_and(|of| of.contains(&number));
+                let was = if again { count(&model) } else { 0 };
+                assert!(model.push(r).dead_letter.is_none());
+                if again {
+                    repeated.push(slot - 1);
+                    if count(&model) == was + 1 {
+                        counted.push(slot - 1);
+                    }
+                } else if !limited.contains(&slot) {
+                    before.entry(slot).or_default().push(number);
+                }
+            }
+            _ => {
+                model.push(r);
+            }
+        }
+    }
+    println!("repeated for the accounts {repeated:?}, counted for {counted:?}");
+    assert_eq!(repeated.len(), 3);
+    assert!(!counted.is_empty(), "no repeated request is counted: {repeated:?}");
+}
+
+// @spec NC-GYM-CARD-WORLD-442
+#[test]
+fn the_set_limits_with_every_mutation_of_version_5_once_has_the_digest_held_for_this_generator_version() {
+    let root = fresh("limits-digest");
+    generate(&WorldParams::limits(), &root.join("base")).expect("the set limits");
+    let kinds = mutation_kinds(5).iter().map(|k| (k.to_string(), 1)).collect();
+    let mutated = mutate(&root.join("base"), &root.join("mutated"), &MutationRequest { seed: 1, kinds }).expect("mutate");
+    let digest: String = mutated.ingress_sha256.iter().map(|b| format!("{b:02x}")).collect();
+    println!("ingress_sha256 = {digest}, {} records", mutated.records.total);
+    let held = MUTATED_LIMITS.iter().find(|(version, _)| *version == GENERATOR_VERSION);
     let held = held.expect("a digest is held for the current GENERATOR_VERSION").1;
     assert_eq!(digest, held, "raise GENERATOR_VERSION when the bytes change");
 }

@@ -26,7 +26,7 @@ use nanocrick::WireRecord;
 use nc_datagen::SplitMix64;
 use nc_gym_card::wire::{self, record, AccountOpenPayload, Leg, LegPayload, DAY_NS, MAX_AMOUNT, SECOND_NS};
 use nc_gym_card::world::{
-    self, ActivityClass, Applied, Category, Derivation, HoldParams, Kind, LateFeeParams, LimitBand, Manifest, MutationRequest, RecordCounts, Rules, WorldCounts, WorldParams,
+    self, ActivityClass, Applied, Category, Derivation, HoldParams, Kind, LateFeeParams, LimitBand, LimitParams, Manifest, MutationRequest, RecordCounts, Rules, WorldCounts, WorldParams,
 };
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -36,6 +36,8 @@ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 mod payments;
 #[path = "world-check/holds.rs"]
 mod holds;
+#[path = "world-check/limits.rs"]
+mod limits;
 
 const TICK: u8 = 0xFC;
 const END: u8 = 0xFE;
@@ -191,6 +193,7 @@ fn manifest(bytes: &[u8], records: RecordCounts) -> Manifest {
             payments: 0,
             payments_beyond_range: 0,
             approvals_never_cleared: 0,
+            limits_beyond_range: 0,
         },
         records,
         ingress_bytes: bytes.len() as u64,
@@ -210,6 +213,7 @@ fn counts(records: &[WireRecord]) -> RecordCounts {
         auth_record: data(3),
         clearing: data(4),
         payment: 0,
+        limit_set: 0,
         tick: of(&|r| r.status_flag == TICK),
         checkpoint: of(&|r| r.status_flag == CHECKPOINT),
         end_of_stream: of(&|r| r.status_flag == END),
@@ -239,12 +243,35 @@ fn at_4(m: &Manifest) -> Option<Manifest> {
     Some(Manifest { params: WorldParams { rules, ..m.params.clone() }, world, ..m.clone() })
 }
 
+/// The manifest of rules version 4 at version 5, for a stream without a data record of `category_code` 6. That code is all
+/// that the properties W1 to W16 treat otherwise at version 5, and W20 judges limits alone.
+fn at_5(bytes: &[u8], m: &Manifest) -> Option<Manifest> {
+    let Rules::V4(payments, fees, holds) = &m.params.rules else { return None };
+    if has_code(bytes, 6) {
+        return None;
+    }
+    let limits = LimitParams {
+        request_limit_permille: 1_000,
+        request_limit_min: 65_535,
+        request_limit_max: 65_535,
+        request_limit_first_day: 0,
+        request_limit_spread_days: 366,
+    };
+    let rules = Rules::V5(payments.clone(), fees.clone(), holds.clone(), limits);
+    let world = WorldCounts { limits_beyond_range: 55, ..m.world.clone() };
+    Some(Manifest { params: WorldParams { rules, ..m.params.clone() }, world, ..m.clone() })
+}
+
+/// Whether a complete data record of these bytes has this `category_code`.
+fn has_code(bytes: &[u8], code: u8) -> bool {
+    bytes.chunks_exact(128).any(|r| !is_control(r[22]) && r[20..22] == [code, 0])
+}
+
 /// The manifest of rules version 1 at version 2, for a stream without a data record of `category_code` 5. That code is all
 /// that the properties W1 to W16 treat otherwise at version 2 (§7), and W17 and W18 judge payments alone, so the findings
 /// are those of version 1.
 fn at_2(bytes: &[u8], m: &Manifest) -> Option<Manifest> {
-    let code_5 = |r: &&[u8]| !is_control(r[22]) && r[20..22] == [5, 0];
-    if m.params.rules != Rules::V1 || bytes.chunks_exact(128).any(|r| code_5(&r)) {
+    if m.params.rules != Rules::V1 || has_code(bytes, 5) {
         return None;
     }
     let mut params = m.params.clone();
@@ -253,30 +280,37 @@ fn at_2(bytes: &[u8], m: &Manifest) -> Option<Manifest> {
 }
 
 /// What `check` finds in these bytes under this manifest. A manifest of version 1 is tried at version 2 as well where
-/// [`at_2`] allows it, and one of version 2 at versions 3 and 4. The findings have to be the same, so what a test says of the
+/// [`at_2`] allows it, one of version 2 at versions 3 and 4, and one of version 4 at version 5 where [`at_5`] allows it. The findings have to be the same, so what a test says of the
 /// lowest of these versions holds at the others.
-// @spec NC-GYM-CARD-WORLD-362
+// @spec NC-GYM-CARD-WORLD-362, NC-GYM-CARD-WORLD-439
 fn check_bytes(name: &str, bytes: &[u8], manifest: &Manifest) -> Vec<Finding> {
     let found = check_bytes_once(name, bytes, manifest);
     let two = at_2(bytes, manifest);
     if let Some(two) = &two {
         assert_eq!(check_bytes_once(name, bytes, two), found, "version 2 is judged otherwise than version 1");
     }
+    let mut four = Some(manifest.clone());
     if let Some(three) = at_3(two.as_ref().unwrap_or(manifest)) {
         assert_eq!(check_bytes_once(name, bytes, &three), found, "version 3 is judged otherwise than version 2");
-        let four = at_4(&three).expect("a manifest of version 3");
-        assert_eq!(check_bytes_once(name, bytes, &four), found, "version 4 is judged otherwise than version 3");
+        four = at_4(&three);
+        assert_eq!(check_bytes_once(name, bytes, four.as_ref().expect("a manifest of version 3")), found, "version 4 is judged otherwise than version 3");
+    }
+    if let Some(five) = four.and_then(|four| at_5(bytes, &four)) {
+        assert_eq!(check_bytes_once(name, bytes, &five), found, "version 5 is judged otherwise than version 4");
     }
     found
 }
 
-// A guard of the harness: without it the tests of this file would say nothing of versions 2, 3 and 4.
+// A guard of the harness: without it the tests of this file would say nothing of versions 2 to 5.
 #[test]
-fn a_stream_without_a_record_of_code_5_is_judged_at_all_four_versions_and_one_with_such_a_record_at_its_own() {
+fn a_stream_without_a_record_of_code_5_or_6_is_judged_at_all_five_versions_and_one_with_code_5_at_its_own() {
     let bytes = file_bytes(&clean());
     let two = at_2(&bytes, &manifest(&bytes, counts(&clean()))).expect("no data record of code 5");
     let three = at_3(&two).expect("a manifest of version 2");
-    assert_eq!((two.rules_version(), three.rules_version(), at_4(&three).map(|m| m.rules_version())), (2, 3, Some(4)));
+    let four = at_4(&three).expect("a manifest of version 3");
+    let five = at_5(&bytes, &four).expect("no data record of code 6");
+    assert_eq!([two, three, four.clone(), five].map(|m| m.rules_version()), [2, 3, 4, 5]);
+    assert_eq!(at_5(&file_bytes(&edited(|r| r[21].category_code = 6)), &four), None);
     let bytes = file_bytes(&edited(|r| r[21].category_code = 5));
     assert_eq!(at_2(&bytes, &manifest(&bytes, RecordCounts::default())), None);
 }
@@ -376,7 +410,7 @@ fn garbage(rng: &mut SplitMix64, len: usize) -> Vec<u8> {
     bytes
 }
 
-/// What holds of every answer, whatever the file.
+/// What holds of every answer of W1 to W16, whatever the file.
 fn assert_answer_has_the_promised_form(found: &[Finding], complete_records: u64, context: &str) {
     assert!(found.windows(2).all(|w| w[0].0 < w[1].0), "ascending, each once: {found:?} ({context})");
     for (property, position) in found {
@@ -416,6 +450,7 @@ fn a_manifest_at_the_limits_of_the_reader_is_judged_without_a_panic() {
         auth_record: max,
         clearing: max,
         payment: 0,
+        limit_set: 0,
         tick: max,
         checkpoint: max,
         end_of_stream: max,
@@ -583,6 +618,7 @@ fn records_are_counted_by_status_then_by_category_whatever_their_crc() {
         auth_record: 5,
         clearing: 2,
         payment: 0,
+        limit_set: 0,
         tick: 5,
         checkpoint: 3,
         end_of_stream: 1,

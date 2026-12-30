@@ -6,6 +6,9 @@
 use super::super::{Listener, Place};
 use super::*;
 
+#[path = "limit_tests.rs"]
+mod limits;
+
 /// Hears the world and answers as a model built by hand: `approve(account, number)` and
 /// `bill(account, closing day)`, the closing day being the one that the last TICK ended.
 struct ByHand<'a> {
@@ -41,14 +44,16 @@ fn hear_once(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool, bill: &dyn Fn(
     (model.events, model.asked, counts)
 }
 
-/// What happens in this world, and what the model is asked. A world of version 2 is played at version 3 as well, and at
-/// version 4 without a purchase never cleared. With these answers it has to be the same one whatever the late fee and the
-/// term are, so every test of this file holds at all three.
+/// What happens in this world, and what the model is asked. A world of version 2 is played at version 3 as well, at
+/// version 4 without a purchase never cleared, and at version 5 without an account that is given a limit. With these answers
+/// it has to be the same one whatever the late fee and the term are, so every test of this file holds at all four.
 fn hear(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool, bill: &dyn Fn(u32, u32) -> Option<Bill>) -> Heard {
     let heard = hear_once(p, approve, bill);
     if p.rules.version() == 2 {
         assert!(hear_once(&at_3(p, 65_535, 1), approve, bill) == heard, "version 3 tells another world than version 2");
         assert!(hear_once(&at_4(p, 40, 0), approve, bill) == heard, "version 4 tells another world than version 2");
+        let five = at_5(&at_4(p, 40, 0), limit_settings(0, (1, 65_535), 0, 1));
+        assert!(hear_once(&five, approve, bill) == heard, "version 5 tells another world than version 2");
     }
     heard
 }
@@ -200,9 +205,9 @@ fn purchases(events: &[Want]) -> Vec<(u32, u64, u32, i64, u32)> {
     of_rank(events, REQUEST).iter().map(|w| (w.account, w.at_ns, w.merchant, w.value, w.number)).collect()
 }
 
-// @spec NC-GYM-CARD-WORLD-245
+// @spec NC-GYM-CARD-WORLD-245, NC-GYM-CARD-WORLD-419
 #[test]
-fn the_rules_version_and_every_payment_setting_leave_each_purchase_attempt_as_it_was() {
+fn the_rules_version_and_every_setting_of_versions_2_to_5_leave_each_purchase_attempt_as_it_was() {
     let one = WorldParams { rules: Rules::V1, ..payments() };
     let before = purchases(&hear(&one, &mixed, &|_, _| None).0);
     assert!(before.len() > 500);
@@ -231,6 +236,12 @@ fn the_rules_version_and_every_payment_setting_leave_each_purchase_attempt_as_it
     for (hold_days, permille) in [(7, 10), (3_660, 10), (7, 1_000)] {
         let events = hear(&at_4(&two, hold_days, permille), &mixed, &|a, closing| Some(varied(a, closing))).0;
         assert_eq!(purchases(&events), before, "a term of {hold_days} days, {permille} per 1,000 never cleared");
+    }
+    for (permille, range, first_day, spread_days) in [(0, (10, 40), 14, 14), (1_000, (1, 1), 0, 1), (1_000, (1, 65_535), 0, 60), (500, (10, 40), 3_660, 366)] {
+        let five = at_5(&at_4(&two, 7, 10), limit_settings(permille, range, first_day, spread_days));
+        let events = hear(&five, &mixed, &|a, closing| Some(varied(a, closing))).0;
+        assert_eq!(purchases(&events), before, "{permille} per 1,000 are given a limit in {range:?}");
+        assert_eq!(of_rank(&events, LIMIT).is_empty(), permille == 0 || first_day == 3_660);
     }
 }
 

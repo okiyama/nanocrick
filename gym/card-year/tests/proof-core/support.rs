@@ -350,7 +350,7 @@ pub fn manifest(params: WorldParams, checkpoints: u64, derivation: Derivation, i
         statements_per_account,
         params,
         records: RecordCounts { total: ingress.len() as u64 / 128, checkpoint: checkpoints, ..RecordCounts::default() },
-        world: WorldCounts { requests: 20, requests_expected_approved: 17, requests_expected_declined: 3, clearings: 11, clearings_beyond_range: 1, payments: 0, payments_beyond_range: 0, approvals_never_cleared: 0 },
+        world: WorldCounts { requests: 20, requests_expected_approved: 17, requests_expected_declined: 3, clearings: 11, clearings_beyond_range: 1, payments: 0, payments_beyond_range: 0, approvals_never_cleared: 0, limits_beyond_range: 0 },
         ingress_bytes: ingress.len() as u64,
         ingress_sha256: sha256(ingress),
         derivation,
