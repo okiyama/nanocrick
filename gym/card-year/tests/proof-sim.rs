@@ -137,17 +137,24 @@ fn finish_checks(observed: &Observed) -> CaseResult {
 
 // @spec NC-GYM-CARD-PROOF-269
 #[test]
-fn both_sweeps_build_their_pipelines_with_assemble_and_in_no_other_way() {
+fn the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof");
     let read = |file: &str| std::fs::read_to_string(root.join(file)).unwrap();
-    for file in ["sim.rs", "sim/runner.rs", "sim/cases.rs", "sim/judge.rs", "sim/tally.rs", "power.rs", "power/model.rs"] {
-        let text = read(file);
-        for other in ["Pipeline::builder", "PipelineBuilder", "scenario::pipeline", "run_once("] {
-            assert!(!text.contains(other), "{file} uses {other}");
+    // Every file of the directory of a suite, so that one added later is read as well.
+    for (suite, files) in [("sim", 4), ("power", 1), ("errors", 5)] {
+        let mut of_suite = vec![format!("{suite}.rs")];
+        of_suite.extend(std::fs::read_dir(root.join(suite)).unwrap().map(|entry| format!("{suite}/{}", entry.unwrap().file_name().into_string().unwrap())));
+        assert!(of_suite.len() > files, "{of_suite:?}");
+        for file in of_suite {
+            let text = read(&file);
+            for other in ["Pipeline::builder", "PipelineBuilder", "scenario::pipeline", "run_once("] {
+                assert!(!text.contains(other), "{file} uses {other}");
+            }
         }
     }
-    assert!(read("sim/runner.rs").contains("assemble("), "the runner of attack sim does not call assemble");
-    assert!(read("power.rs").contains("assemble("), "the runner of attack power does not call assemble");
+    for (suite, runner) in [("sim", "sim/runner.rs"), ("power", "power.rs"), ("errors", "errors.rs")] {
+        assert!(read(runner).contains("assemble("), "the runner of attack {suite} does not call assemble");
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-270

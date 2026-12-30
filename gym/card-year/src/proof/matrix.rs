@@ -525,6 +525,33 @@ mod tests {
         }
     }
 
+    // @spec NC-GYM-CARD-PROOF-1091
+    #[test]
+    fn a_cell_over_fees_whose_export_has_another_late_fee_on_one_statement_is_a_failed_case() {
+        let stream = Stream::load("fees", &super::super::probe::toy::scratch("matrix-one-late-fee").join("fees")).unwrap();
+        let cell = Cell { partition: &[2, 1], batch_size: Some(7), ring_capacity: Some(2), verify_ownership: false };
+        let run = run_in_memory(&stream.manifest, stream.records.clone(), &cell.topology(), false).unwrap();
+        let separate = in_memory(&stream, &Topology { partition: Some(vec![3]), ..Topology::default() }).unwrap();
+        let report_of = |export: Vec<u8>| {
+            let found = Observed { outputs: outputs_of(&stream, &MemoryRun { export, ..run.clone() }), topology: topology_line(&run.topology), epochs: run.epochs.clone() };
+            let mut report = SuiteReport::new(Suite::Matrix, Scale::Release);
+            enter(&mut report, "cells-equal", "fees", &Expected { outputs: separate.outputs, epochs: separate.epochs.clone() }, &[(cell, Ok(found))], Cell::name, Cell::topology);
+            report
+        };
+        let sound = report_of(run.export.clone());
+        assert_eq!((sound.cases_passed, sound.cases_failed), (1, 0), "{:?}", sound.failures);
+
+        // The slots stand behind the header page of the export. `late_fee` is at byte 42 of a STATEMENT slot.
+        let constants = run_constants(&stream.manifest).unwrap();
+        let mut export = run.export.clone();
+        let fee = constants.slots(crate::wire::SlotKind::Statement).map(|slot| 4096 + slot as usize * 64 + 42).find(|&at| export[at..at + 2] != [0, 0]).expect("a late fee");
+        export[fee] ^= 1;
+        let report = report_of(export);
+        assert_eq!((report.cases_passed, report.cases_failed), (0, 1));
+        let [failure] = report.failures.as_slice() else { panic!("{:?}", report.failures) };
+        assert!(failure.starts_with("fees:2,1/b7/r2/v0: ") && failure.contains("in: export, digest"), "{failure}");
+    }
+
     type Shape = (Option<Vec<usize>>, Option<usize>, Option<usize>, bool);
 
     fn shape(t: &Topology) -> Shape {

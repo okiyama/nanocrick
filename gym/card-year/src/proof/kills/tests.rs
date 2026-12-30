@@ -17,7 +17,7 @@ fn seeded(scale: Scale) -> Vec<(&'static str, u64, u32)> {
         .iter()
         .filter_map(|c| match c.schedule {
             Schedule::Seeded { seed, kills } => Some((c.stream, seed, kills)),
-            Schedule::Survivor0 | Schedule::Uncredited => None,
+            Schedule::Survivor0 | Schedule::Uncredited | Schedule::Fees => None,
         })
         .collect()
 }
@@ -28,7 +28,7 @@ fn each_scale_runs_its_number_of_seeded_schedules_over_each_of_its_streams() {
     let all = ["short", "hostile-short", "golden", "hostile"];
     for (scale, streams, seeds) in [(Scale::Fast, &all[..2], 3), (Scale::Release, &all[..], 20), (Scale::Long, &all[..], 100)] {
         // The schedules of rules version 2 have a test of their own.
-        let runs: Vec<_> = seeded(scale).into_iter().filter(|r| !VERSION_2.contains(&r.0)).collect();
+        let runs: Vec<_> = seeded(scale).into_iter().filter(|r| is_of_version_1(r.0)).collect();
         for stream in streams {
             let of: Vec<_> = runs.iter().filter(|r| r.0 == *stream).collect();
             assert!(of.iter().all(|r| r.2 == 25), "25 kills each");
@@ -43,6 +43,12 @@ fn each_scale_runs_its_number_of_seeded_schedules_over_each_of_its_streams() {
 
 /// The streams of rules version 2.
 const VERSION_2: [&str; 4] = ["payments", "hostile-payments", "year", "P2"];
+/// The stream of rules version 3.
+const VERSION_3: &str = "F0";
+
+fn is_of_version_1(stream: &str) -> bool {
+    !VERSION_2.contains(&stream) && stream != VERSION_3
+}
 
 /// Number of schedules and kills of each, over one stream.
 fn schedules(scale: Scale, stream: &str) -> Vec<u32> {
@@ -70,7 +76,7 @@ fn the_cases_over_streams_of_rules_version_1_keep_their_seeds_their_kills_and_th
     };
     let four = [("short", 15), ("hostile-short", 116), ("golden", 216), ("hostile", 316)];
     let slice = ["slice-survivor-0".to_owned(), "slice-seed-416".to_owned()];
-    let old = |scale| -> Vec<String> { cases(scale).iter().filter(|c| !VERSION_2.contains(&c.stream)).map(KillCase::id).collect() };
+    let old = |scale| -> Vec<String> { cases(scale).iter().filter(|c| is_of_version_1(c.stream)).map(KillCase::id).collect() };
     assert_eq!(old(Scale::Fast), table(&four[..2], 3));
     assert_eq!(old(Scale::Release), table(&four, 20));
     assert_eq!(old(Scale::Long), [table(&four, 100), slice.to_vec()].concat());
@@ -91,8 +97,8 @@ fn the_stream_year_is_the_world_parameter_set_of_that_name_at_rules_version_2_an
 // @spec NC-GYM-CARD-PROOF-622, NC-GYM-CARD-PROOF-625
 #[test]
 fn every_stream_of_every_scale_can_be_made() {
-    // The stream of a payment case is written by hand and is no fixture.
-    for case in cases(Scale::Long).into_iter().filter(|c| c.stream != "P2") {
+    // The streams of a payment case and of a worked example are written by hand and are no fixtures.
+    for case in cases(Scale::Long).into_iter().filter(|c| !["P2", VERSION_3].contains(&c.stream)) {
         assert!(stream_of(case.stream).is_some(), "{}", case.stream);
     }
     assert_eq!(stream_of("hostile-payments"), fixture("hostile-payments"));
@@ -105,8 +111,8 @@ fn the_schedule_over_year_keeps_its_killed_run_and_alone_gives_each_life_3600_se
     for scale in [Scale::Fast, Scale::Release, Scale::Long] {
         for case in cases(scale) {
             let year = case.stream == "year";
-            // The aimed case is compared through its killed run as well (PROOF-725).
-            let keep_killed = year || case.schedule == Schedule::Uncredited;
+            // The aimed cases are compared through their killed runs as well (PROOF-725, PROOF-1087).
+            let keep_killed = year || [Schedule::Uncredited, Schedule::Fees].contains(&case.schedule);
             let want = Demands { oracle: case.schedule == Schedule::Survivor0, life_limit: if year { hour } else { None }, keep_killed };
             assert_eq!(demands(&case), want, "{}", case.id());
         }
@@ -207,7 +213,7 @@ fn the_kept_run_is_compared_while_its_outputs_are_there_and_removed_only_when_it
     assert!(dir.exists());
 }
 
-// @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-142
+// @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-142, NC-GYM-CARD-PROOF-1087, NC-GYM-CARD-PROOF-1088
 #[test]
 fn a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case_or_in_the_suite() {
     let passes = |id: &str, single_case: bool, assertions: Vec<(&'static str, u64, u64)>| {
@@ -229,14 +235,19 @@ fn a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single
         for missing in [vec![], vec![compared], vec![aimed], vec![compared, (assertion::AT_REST, 1, 1)]] {
             assert!(!passes("P2-uncredited", single, missing));
         }
+        let (aimed, fees) = ((assertion::AT_REST, 2, 0), (assertion::FEES, 1, 0));
+        assert!(passes("F0-aimed", single, vec![compared, aimed, fees]));
+        for missing in [vec![], vec![aimed, fees], vec![compared, fees], vec![compared, aimed], vec![compared, (assertion::AT_REST, 1, 0), fees], vec![compared, aimed, (assertion::FEES, 1, 1)]] {
+            assert!(!passes("F0-aimed", single, missing));
+        }
     }
 }
 
-/// Flips a bit of a slot in the newest image of a directory and seals the image again.
-fn change_the_last_barrier(dir: &Path) {
+/// Changes the slots of the newest image of a directory and seals the image again.
+fn change_the_last_barrier(dir: &Path, change: impl FnOnce(&mut [u8])) {
     let (path, newest) = super::super::image::newest(dir).unwrap().unwrap();
     let mut slots = newest.slots.clone();
-    slots[64] ^= 1;
+    change(&mut slots);
     let table = nanocrick::StateTable::new(newest.header.slot_count);
     table.load(&slots);
     let h = &newest.header;
@@ -276,7 +287,7 @@ fn every_change_is_found(dir: &Path, sinks: &[(&str, &str)]) {
         std::fs::write(dir.join(sink), whole).unwrap();
     }
     assert_eq!(equal().failure, None);
-    change_the_last_barrier(dir);
+    change_the_last_barrier(dir, |slots| slots[64] ^= 1);
     let failure = equal().failure.expect("the last barrier is compared");
     assert!(failure.contains("slot 1,"), "{failure}");
 }
@@ -372,18 +383,111 @@ fn a_kill_is_right_after_the_commit_only_when_it_landed_on_the_next_pull_and_not
     assert!(!at(Phase::After, 25, "on_tick"), "that step has credited the payment in memory");
     assert!(!at(Phase::After, 26, "pull"));
     assert!(!at(Phase::Commit, 25, "pull"));
+    // Each kill right after a commit is judged, by the epoch of its own plan; one at a TICK is none.
+    let mut lives = vec![];
+    for (kill, phase, epoch, call) in [("Commit:24:after:-", Phase::After, 24, "pull"), ("Tick:25:603:-", Phase::Tick, 24, "on_tick"), ("Commit:25:after:-", Phase::After, 25, "on_tick")] {
+        let (mut record, dlq) = life(kill, None, phase, None, epoch, 1);
+        let seen = record.evidence.as_mut().unwrap();
+        (seen.epoch_id, seen.call) = (epoch, call.into());
+        lives.push((record, dlq));
+    }
+    let mut killed = KillRun { assertions: vec![], ..run(lives) };
+    killed_at_rest(&mut killed);
+    assert_eq!((killed.assertions, killed.end.failed.len()), (vec![(assertion::AT_REST, 2, 1)], 1));
     // A kill that never landed is a failure already, and is not judged.
     let mut none = KillRun { assertions: vec![], ..run(vec![finishing()]) };
     killed_at_rest(&mut none);
     assert_eq!((none.assertions.len(), none.end), (0, CommandEnd::default()));
 }
 
-// @spec NC-GYM-CARD-PROOF-724
+// @spec NC-GYM-CARD-PROOF-1086
 #[test]
-fn where_the_kills_over_streams_of_rules_version_2_landed_is_told_apart_from_the_sums_over_all() {
+fn at_every_scale_four_kills_are_aimed_at_both_sides_of_the_two_charges_of_f0() {
+    for scale in [Scale::Fast, Scale::Release, Scale::Long] {
+        let over: Vec<_> = cases(scale).into_iter().filter(|c| c.stream == "F0").map(|c| (c.schedule, c.id())).collect();
+        assert_eq!(over, [(Schedule::Survivor0, "F0-survivor-0".to_owned()), (Schedule::Fees, "F0-aimed".to_owned())], "{scale:?}");
+        assert_eq!(cases(scale).iter().filter(|c| c.schedule == Schedule::Fees).count(), 1, "and over no other stream");
+    }
+    let stream = toy::scratch("plans-of-f0").join("F0");
+    make_stream("F0", &stream).unwrap();
+    let plans = fee_plans(&barrier_list(&stream).unwrap()).unwrap();
+    let records = &super::super::compare::payments::worked::fee_cases().into_iter().find(|c| c.id == "F0").unwrap().stream.records;
+    // The TICKs of 25 January and 25 February 2028 at 00:00, by the days from 1970 on.
+    let tick_of = |day: u64| records.iter().position(|r| r.status_flag == nc_abi::status::TICK && r.timestamp_ns == day * 86_400 * 1_000_000_000).unwrap() as u64;
+    let kills: Vec<_> = plans.iter().map(|p| p.kill.expect("four lives are killed")).map(|k| (k.class, k.epoch_id, k.index, k.cut)).collect();
+    use KillClass::{Commit, Tick};
+    let want = [
+        (Commit, 24, KillIndex::After, Cut::Whole),
+        (Tick, 25, KillIndex::At(tick_of(21_208)), Cut::Whole),
+        (Commit, 25, KillIndex::After, Cut::Whole),
+        (Tick, 56, KillIndex::At(tick_of(21_239)), Cut::Whole),
+    ];
+    assert_eq!(kills, want);
+    for plan in plans.iter().filter(|p| p.kill.unwrap().class == Commit) {
+        assert_eq!((plan.topology.batch, plan.topology.ring), (1, 1), "nothing is pulled ahead of the barrier");
+    }
+    // A list without the barrier of 25 February has no such plans.
+    assert_eq!(fee_plans(&barrier_list(&stream).unwrap()[..55]), None);
+}
+
+/// A finished run of F0 in a new directory.
+fn run_of_f0(name: &str) -> std::path::PathBuf {
+    let dir = toy::scratch(name).join("killed");
+    make_stream("F0", &dir).unwrap();
+    super::super::run_cmd::run_directory(&dir, &Default::default(), Default::default()).unwrap();
+    dir
+}
+
+// @spec NC-GYM-CARD-PROOF-1087, NC-GYM-CARD-PROOF-1088, NC-GYM-CARD-PROOF-1089
+#[test]
+fn a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails() {
+    let case = KillCase { stream: "F0", schedule: Schedule::Fees };
+    let judged = |dir: &Path| {
+        let mut run = KillRun { summary: "digest x\n".into(), ..sound() };
+        judge_killed(&case, &mut run, dir);
+        let count = |name: &str| run.assertions.iter().filter(|a| a.0 == name).map(|a| (a.1, a.2)).collect::<Vec<_>>();
+        (count(assertion::FEES), count(assertion::KILLED_ORACLE), run.end.failed)
+    };
+    // LEDGER slot 3: `posted_balance` at byte 0 in 8 bytes, `cycle_late_fee` at byte 58 in 2.
+    let ledger = |fee: u16, balance: i64| {
+        move |slots: &mut [u8]| {
+            assert_eq!((&slots[3 * 64 + 58..][..2], &slots[3 * 64..][..8]), (&4_100u16.to_le_bytes()[..], &611_200i64.to_le_bytes()[..]));
+            slots[3 * 64 + 58..][..2].copy_from_slice(&fee.to_le_bytes());
+            slots[3 * 64..][..8].copy_from_slice(&balance.to_le_bytes());
+        }
+    };
+    let dir = run_of_f0("f0-sound");
+    assert_eq!(judged(&dir), (vec![(1, 0)], vec![(1, 0)], vec![]));
+    assert!(!dir.exists(), "what passed is removed, and was judged before that");
+
+    for (name, fee, balance, found) in [("f0-fee", 3_000, 611_200, "cycle_late_fee 3000"), ("f0-balance", 4_100, 610_100, "posted_balance 610100")] {
+        let dir = run_of_f0(name);
+        change_the_last_barrier(&dir, ledger(fee, balance));
+        let (fees, _, failed) = judged(&dir);
+        assert_eq!((fees, dir.exists()), (vec![(1, 1)], true), "{name}");
+        assert!(failed.iter().any(|f| f.starts_with(assertion::FEES) && f.contains(found)), "{name}: {failed:?}");
+    }
+
+    let dir = run_of_f0("f0-egress");
+    let mut egress = std::fs::read(dir.join("egress.bin")).unwrap();
+    egress[64] ^= 1;
+    std::fs::write(dir.join("egress.bin"), egress).unwrap();
+    let (fees, compared, failed) = judged(&dir);
+    assert_eq!((fees, compared, dir.exists()), (vec![(1, 0)], vec![(1, 1)], true));
+    assert!(failed.len() == 1 && failed[0].contains("egress"), "{failed:?}");
+
+    // A run that did not finish has no last barrier to judge.
+    let mut unfinished = sound();
+    judge_killed(&case, &mut unfinished, &dir);
+    assert!(unfinished.assertions.iter().all(|a| a.0 != assertion::FEES && a.0 != assertion::KILLED_ORACLE));
+}
+
+// @spec NC-GYM-CARD-PROOF-724, NC-GYM-CARD-PROOF-1099
+#[test]
+fn where_the_kills_over_streams_of_rules_version_2_and_of_version_3_landed_is_told_apart_from_the_sums_over_all() {
     let notes = |runs: &[(&'static str, KillRun)]| {
         let mut report = SuiteReport::new(Suite::Kills, Scale::Fast);
-        note_version_2(&mut report, runs);
+        note_versions(&mut report, runs);
         assert!(report.failures.is_empty() && report.assertions.is_empty(), "a reader is told; nothing is demanded");
         report.notes
     };
@@ -411,6 +515,24 @@ fn where_the_kills_over_streams_of_rules_version_2_landed_is_told_apart_from_the
         assert!(told.contains(&line), "{line}: {told:?}");
     }
     assert_eq!(notes(&[("short", run(complete())), ("hostile", run(complete()))]), Vec::<String>::new());
+
+    // Rules version 3 has lines of its own, of the same counts, and adds nothing to those of version 2.
+    let of = |prefix: &str, notes: &[String]| -> Vec<String> { notes.iter().filter_map(|n| n.strip_prefix(prefix)).map(str::to_owned).collect() };
+    let mut few = complete();
+    few.truncate(3);
+    let of_3 = notes(&[("short", run(complete())), ("F0", run(few))]);
+    assert_eq!(of("rules version 3: ", &of_3).len(), of_3.len(), "{of_3:?}");
+    assert_eq!(of_3.len(), told.len());
+    for line in ["commit drawn 3, landed 3", "tick drawn 0, landed 0", "a kill landed inside a cached commit: 1", "a life was killed with survivor 0: 0"] {
+        assert!(of("rules version 3: ", &of_3).iter().any(|l| l == line), "{line}: {of_3:?}");
+    }
+    let mut few = complete();
+    few.truncate(3);
+    let [of_short, of_p2, of_hostile] = runs;
+    let both = notes(&[of_short, of_p2, ("F0", run(few)), of_hostile]);
+    assert_eq!(of("rules version 2: ", &both), of("rules version 2: ", &told));
+    assert_eq!(of("rules version 3: ", &both), of("rules version 3: ", &of_3));
+    assert_eq!(both.len(), told.len() + of_3.len());
 }
 
 // @spec NC-GYM-CARD-PROOF-701
@@ -458,8 +580,8 @@ fn a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id() {
     let ids = |s| cases(s).iter().map(KillCase::id).collect::<BTreeSet<_>>();
     let (fast, release, long) = (ids(Scale::Fast), ids(Scale::Release), ids(Scale::Long));
     assert!(fast.is_subset(&release) && release.is_subset(&long));
-    // The second summands are the cases over streams of rules version 2.
-    assert_eq!((fast.len(), release.len(), long.len()), (2 * 4 + 2 + 2, 4 * 21 + 2 * 6 + 2, 4 * 101 + 2 + 2 * 6 + 1 + 2), "the ids are distinct");
+    // The summands behind those of version 1 are the cases over streams of rules version 2, and the last the two over F0.
+    assert_eq!((fast.len(), release.len(), long.len()), (2 * 4 + 2 + 2 + 2, 4 * 21 + 2 * 6 + 2 + 2, 4 * 101 + 2 + 2 * 6 + 1 + 2 + 2), "the ids are distinct");
 }
 
 /// A life killed by `kill`, drawn as class `drawn`, with this evidence phase.

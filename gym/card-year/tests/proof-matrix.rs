@@ -126,12 +126,12 @@ fn a_stream_with_one_cell_too_few_or_too_many_fails_the_suite() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619
+// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619, NC-GYM-CARD-PROOF-1090
 #[test]
 fn each_scale_of_the_matrix_adds_streams_to_the_one_before() {
     assert_eq!(matrix::streams(Scale::Fast), ["golden", "hostile", "dense", "hostile-payments"]);
-    assert_eq!(matrix::streams(Scale::Release), ["golden", "hostile", "dense", "dense-hostile", "payments", "hostile-payments"]);
-    assert_eq!(matrix::streams(Scale::Long), ["golden", "hostile", "dense", "dense-hostile", "payments", "hostile-payments", "slice"]);
+    assert_eq!(matrix::streams(Scale::Release), ["golden", "hostile", "dense", "dense-hostile", "payments", "fees", "hostile-payments"]);
+    assert_eq!(matrix::streams(Scale::Long), ["golden", "hostile", "dense", "dense-hostile", "payments", "fees", "hostile-payments", "slice"]);
 }
 
 fn outputs(n: u8) -> Golden {
@@ -870,12 +870,12 @@ fn two_kill_lists_agree_byte_for_byte_and_empty_ones_do_not_count() {
     assert!(same_kill_list(b"", b"").is_err());
 }
 
-// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-617
+// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-617, NC-GYM-CARD-PROOF-1092
 #[test]
 fn each_scale_of_determinism_adds_a_stream_to_the_one_before() {
     assert_eq!(determinism::streams(Scale::Fast), ["short", "hostile-short", "payments"]);
-    assert_eq!(determinism::streams(Scale::Release), ["short", "hostile-short", "payments", "golden"]);
-    assert_eq!(determinism::streams(Scale::Long), ["short", "hostile-short", "payments", "golden", "slice"]);
+    assert_eq!(determinism::streams(Scale::Release), ["short", "hostile-short", "payments", "golden", "fees"]);
+    assert_eq!(determinism::streams(Scale::Long), ["short", "hostile-short", "payments", "golden", "fees", "slice"]);
 }
 
 // @spec NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241
@@ -886,6 +886,8 @@ fn every_stream_a_suite_names_is_a_fixture() {
             assert!(NAMES.contains(&name), "{name}");
             if payments::OF_VERSION_TWO.contains(&name) {
                 payments::over_payments(name);
+            } else if fees::OF_VERSION_THREE.contains(&name) {
+                assert_eq!(fixture(name).expect(name).params.rules.version(), 3, "{name}");
             } else {
                 named(name);
             }

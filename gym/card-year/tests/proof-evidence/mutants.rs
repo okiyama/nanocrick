@@ -78,9 +78,38 @@ fn the_list_covers_each_operator_each_settlement_section_each_check_of_run_and_t
 
 // @spec NC-GYM-CARD-PROOF-378
 #[test]
-fn the_operators_and_the_sections_5_6_and_6_1_to_6_5_of_the_rules_are_required_and_each_has_an_entry() {
-    for word in ["card.edge", "card.network", "card.issuer", "rules-5.6", "rules-6.1", "rules-6.2", "rules-6.3", "rules-6.4", "rules-6.5"] {
+fn the_operators_and_the_sections_5_6_and_6_1_to_6_6_of_the_rules_are_required_and_each_has_an_entry() {
+    for word in ["card.edge", "card.network", "card.issuer", "rules-5.6", "rules-6.1", "rules-6.2", "rules-6.3", "rules-6.4", "rules-6.5", "rules-6.6"] {
         assert!(REQUIRED.contains(&word), "{word} is not required");
+        assert!(!covering(word).is_empty(), "{word} has no entry");
+    }
+}
+
+/// The checks of `run` by its steps in `proof-design.md` §2.2: the memory and the threads before it generates (1), the
+/// directory it is given (2), what the run committed (3, 4), and the files and the export before it prints (5).
+// @spec NC-GYM-CARD-PROOF-378
+#[test]
+fn each_check_of_run_is_required_by_a_word_of_its_own_and_has_an_entry() {
+    let words = [
+        "run-memory-and-threads",
+        "run-stream-differs",
+        "run-stream-lost",
+        "run-images-lost",
+        "run-expected-last-epoch",
+        "run-expected-egress",
+        "run-expected-dead-letters",
+        "run-committed-epochs",
+        "run-barrier-count",
+        "run-record-balance",
+        "run-export-cursors",
+        "run-epoch-lines-agree",
+        "run-no-valid-image",
+        "run-files-changed",
+        "run-export-is-the-last-commit",
+    ];
+    let required: Vec<&str> = REQUIRED.iter().copied().filter(|word| word.starts_with("run-")).collect();
+    assert_eq!(required.iter().collect::<BTreeSet<_>>(), words.iter().collect());
+    for word in words {
         assert!(!covering(word).is_empty(), "{word} has no entry");
     }
 }
@@ -91,13 +120,15 @@ fn place(word: &str) -> &'static [&'static str] {
         "card.edge" => &["gym/card-year/src/ops/edge.rs"],
         "card.network" | "rules-5.6" => &["gym/card-year/src/ops/network.rs"],
         "card.issuer" | "swapped-decline-codes" => &["gym/card-year/src/ops/issuer.rs"],
-        "rules-6.1" | "rules-6.2" | "rules-6.3" | "rules-6.4" | "rules-6.5" | "settlement-with-a-memory" => &["gym/card-year/src/settle/settlement.rs"],
+        "rules-6.1" | "rules-6.2" | "rules-6.3" | "rules-6.4" | "rules-6.5" | "rules-6.6" | "settlement-with-a-memory" => &["gym/card-year/src/settle/settlement.rs"],
         "digest" => &["gym/card-year/src/proof/digest.rs"],
         "harness-probe-never-kills" => &["gym/card-year/src/proof/probe.rs"],
         "harness-parent-skips-resume-check" | "harness-restart-deletes-savepoint" => &["gym/card-year/src/proof/parent.rs"],
         "harness-comparison-always-equal" => &["gym/card-year/src/proof/compare.rs"],
         "harness-sweep-plans-no-fault" => &["gym/card-year/src/proof/sim.rs", "gym/card-year/src/proof/power.rs", "gym/card-year/src/proof/barriers.rs"],
         "storage-syncs-ignored" => &["gym/card-year/src/proof/power/model.rs"],
+        "report-late-fee" => &[REPORT],
+        "run-files-changed" | "run-export-is-the-last-commit" => &["gym/card-year/src/proof/run_cmd/vouch.rs"],
         word if word.starts_with("run-") => &["gym/card-year/src/proof/run_cmd.rs"],
         other => panic!("{other} has no place"),
     }
@@ -153,8 +184,8 @@ fn every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exist
         for test in [Some(&m.test), m.silent.as_ref()].into_iter().flatten() {
             assert_eq!(test.package, "nc-gym-card", "{}", m.id);
             let name = test.name.rsplit("::").next().unwrap();
-            if PAYMENT_MUTANTS.iter().any(|row| killer(row.case) == *test) {
-                // Judged by `every_payment_case_the_list_names_is_a_test_that_runs`.
+            if rows().any(|row| row.case != F0_AIMED && killer(row.case) == *test) {
+                // Judged by `every_case_the_list_names_is_a_test_that_runs`.
                 continue;
             }
             let found: Vec<bool> = target_sources(&test.target).iter().flat_map(|s| tests_of(s)).filter(|(n, _, _)| n == name).map(|(_, ignored, _)| ignored).collect();
@@ -221,13 +252,16 @@ fn the_invariants_hold_over_a_stream_with_both_decline_codes() {
     assert!(codes.contains(&response::DECLINED_FUNDS) && codes.contains(&response::DECLINED_NOT_OPEN), "{codes:?}");
 }
 
-// ---- The payment mutants ------------------------------------------------------------------------
+// ---- The mutants of the design's tables ------------------------------------------------------------------------
 
 const EDGE: &str = "gym/card-year/src/ops/edge.rs";
 const NETWORK: &str = "gym/card-year/src/ops/network.rs";
 const SETTLEMENT: &str = "gym/card-year/src/settle/settlement.rs";
+const REPORT: &str = "gym/card-year/src/proof/report_cmd.rs";
+/// The kill schedule over F0, a case of `attack kills`.
+const F0_AIMED: &str = "F0-aimed";
 
-/// A row of the table of payment mutants in `proof-design.md` §11.2.
+/// A row of a table of mutants in `proof-design.md` §11.2.
 struct Row {
     /// The id of the entry.
     id: &'static str,
@@ -244,7 +278,7 @@ struct Row {
     without: &'static str,
 }
 
-/// The table in its order.
+/// The table of the payment mutants in its order.
 #[rustfmt::skip]
 const PAYMENT_MUTANTS: [Row; 24] = [
     Row { id: "M-PAY-AT-VERSION-1", covers: "card.edge", file: EDGE, case: "P1-at-version-1",
@@ -321,36 +355,188 @@ const PAYMENT_MUTANTS: [Row; 24] = [
         with: "payment.payment_number() <= MAX_PAYMENT_NUMBER", without: "reserved_is_zero()" },
 ];
 
-/// The test of a case of `proof-design.md` §9.3, which runs it through the program a user runs.
+/// The table of the mutants of the late fee, in its order.
+#[rustfmt::skip]
+const FEE_MUTANTS: [Row; 21] = [
+    Row { id: "M-FEE-FIVE-CYCLES", covers: "rules-6.6", file: SETTLEMENT, case: "F2",
+        find: &["current.saturating_sub(u32::from(LATE_FEE_CYCLES))..current"],
+        with: "saturating_sub(u32::from(LATE_FEE_CYCLES) - 1)..current", without: "+ 1" },
+    Row { id: "M-FEE-SEVEN-CYCLES", covers: "rules-6.6", file: SETTLEMENT, case: "F3",
+        find: &["current.saturating_sub(u32::from(LATE_FEE_CYCLES))..current"],
+        with: "saturating_sub(u32::from(LATE_FEE_CYCLES) + 1)..current", without: "- 1" },
+    Row { id: "M-FEE-ACCOUNT-BEFORE", covers: "rules-6.6", file: SETTLEMENT, case: "F16",
+        find: &["current.saturating_sub(u32::from(LATE_FEE_CYCLES))..current", "self.statement(account, cycle).late_fee()"],
+        with: "self.statement(account - 1, ", without: "saturating_sub" },
+    Row { id: "M-FEE-NO-CAP", covers: "rules-6.6", file: SETTLEMENT, case: "F4",
+        find: &["u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16"],
+        with: "let fee = amount;", without: "minimum_due" },
+    Row { id: "M-FEE-CAP-IS-UNPAID-PART", covers: "rules-6.6", file: SETTLEMENT, case: "F6",
+        find: &["u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16"],
+        with: "minimum_due() - ledger.cycle_payments() as u32", without: "let fee = amount;" },
+    Row { id: "M-FEE-AMOUNTS-EXCHANGED", covers: "rules-6.6", file: SETTLEMENT, case: "F0",
+        find: &["amounts.amount(before.any("],
+        with: "amounts.amount(!before.any(", without: "PAST_DUE" },
+    Row { id: "M-FEE-FROM-THE-MARKS", covers: "rules-6.6", file: SETTLEMENT, case: "F14",
+        find: &["self.statement(account, cycle).late_fee() != 0"],
+        with: "self.statement(account, cycle).flags() & statement_flags::PAST_DUE != 0", without: "late_fee()" },
+    Row { id: "M-FEE-ONLY-FIRST-COUNTS", covers: "rules-6.6", file: SETTLEMENT, case: "F2",
+        find: &["self.statement(account, cycle).late_fee() != 0"],
+        with: "self.statement(account, cycle).late_fee() == amounts.first", without: "amounts.repeat" },
+    Row { id: "M-FEE-CAPPED-NOT-COUNTED", covers: "rules-6.6", file: SETTLEMENT, case: "F15",
+        find: &["self.statement(account, cycle).late_fee() != 0"],
+        with: "[amounts.first, amounts.repeat].contains(&self.statement(account, cycle).late_fee())", without: "== amounts.first" },
+    Row { id: "M-FEE-AFTER-CLOSE", covers: "rules-6.1", file: SETTLEMENT, case: "F12",
+        find: &["self.test_due_day(day);", "self.close_day(day);"],
+        with: "postponed.push((account, fee));", without: "closing" },
+    Row { id: "M-FEE-IS-A-PURCHASE", covers: "rules-6.6", file: SETTLEMENT, case: "F0",
+        find: &["ledger.set_cycle_late_fee(fee);"],
+        with: "ledger.set_cycle_purchases(ledger.cycle_purchases().wrapping_add(i64::from(fee)));", without: "set_cycle_purchase_count" },
+    Row { id: "M-FEE-CLEARED-AFTER-THE-STEP", covers: "rules-6.4", file: SETTLEMENT, case: "F17",
+        find: &["self.test_due_day(day);", "self.close_day(day);"],
+        with: "self.ledger(account).set_cycle_late_fee(0);", without: "postponed" },
+    Row { id: "M-FEE-DUE-TESTS-FIRST", covers: "rules-6.1", file: SETTLEMENT, case: "F18",
+        find: &["self.test_due_day(day);", "self.close_day(day);"],
+        with: "self.test_due_day(day);\n            }\n        }\n        for day in closed.start..closed.end {\n            self.close_day(day);", without: "set_cycle_late_fee" },
+    Row { id: "M-FEE-NOT-IN-MINIMUM", covers: "rules-6.5", file: SETTLEMENT, case: "F0",
+        find: &["(balance / MINIMUM_PAYMENT_DIVISOR + i64::from(late_fee))"],
+        with: "(balance / MINIMUM_PAYMENT_DIVISOR)", without: "i64::from(late_fee)" },
+    Row { id: "M-FEE-AT-VERSION-2", covers: "rules-6.6", file: SETTLEMENT, case: "P0",
+        find: &["if let Some(amounts) = self.k.late_fees() {"],
+        with: "unwrap_or(LateFees { first: 3_000, repeat: 4_100 })", without: "if let" },
+    Row { id: "M-FEE-MEMORY", covers: "rules-6.6", file: SETTLEMENT, case: F0_AIMED,
+        find: &["let mut before = ", "self.statement(account, cycle).late_fee() != 0", "ledger.set_cycle_late_fee(fee);"],
+        with: "static CHARGED: ", without: "late_fee() != 0" },
+    Row { id: "M-FEE-YEAR-OF-DUE-DAY", covers: "report-late-fee", file: REPORT, case: "F19",
+        find: &["of_year.entry(civil(s.closing_day()).year)"],
+        with: "of_year.entry(civil(s.due_day()).year)", without: "closing_day" },
+    Row { id: "M-FEE-ALL-YEARS", covers: "report-late-fee", file: REPORT, case: "F11",
+        find: &["of_year.entry(civil(s.closing_day()).year)"],
+        with: "of_year.entry(0)", without: "civil" },
+    Row { id: "M-FEE-ALL-ACCOUNTS", covers: "report-late-fee", file: REPORT, case: "F16",
+        find: &["*this_year += u64::from(s.late_fee());"],
+        with: "constants.accounts()", without: "statement(account," },
+    Row { id: "M-FEE-CAP-16-BITS", covers: "rules-6.6", file: SETTLEMENT, case: "wide-minimum",
+        find: &["u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16"],
+        with: "minimum_due() as u16", without: "as i16" },
+    Row { id: "M-FEE-SIGNED", covers: "rules-6.6", file: SETTLEMENT, case: "wide-amount",
+        find: &["u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16", "i64::from(fee)"],
+        with: "i64::from(amount as i16)", without: "u32::from(amount)" },
+];
+
+/// The table of the mutants of payments out of turn, in its order.
+#[rustfmt::skip]
+const OWED_MUTANTS: [Row; 14] = [
+    Row { id: "M-OWED-IS-MONEY", covers: "rules-6.5", file: SETTLEMENT, case: "T7",
+        find: &["ledger.payments_window(self.k.rules_version()) as i64"],
+        with: "ledger.payments_window(2) as i64", without: "rules_version" },
+    Row { id: "M-OWED-CLEARED-BY-STEP", covers: "rules-6.5", file: SETTLEMENT, case: "T7",
+        find: &["ledger.set_payments_window(0, self.k.rules_version());"],
+        with: "ledger.set_payments_window(0, 2);", without: "rules_version" },
+    Row { id: "M-OWED-REACH-OF-FOUR", covers: "rules-5.6", file: NETWORK, case: "T2",
+        find: &["below > OWED_NUMBERS + 1"],
+        with: "below > OWED_NUMBERS {", without: "+" },
+    Row { id: "M-OWED-SIXTH-TAKEN", covers: "rules-5.6", file: NETWORK, case: "T2",
+        find: &["below < 2 || below > OWED_NUMBERS + 1", "return false;"],
+        with: "return below == OWED_NUMBERS + 2;", without: "return false;" },
+    Row { id: "M-OWED-BIT-KEPT", covers: "rules-5.6", file: NETWORK, case: "T10",
+        find: &["ledger.set_payments_owed(owed & !bit);"],
+        with: "true", without: "set_payments_owed" },
+    Row { id: "M-OWED-LOWERS-NEXT", covers: "rules-5.6", file: NETWORK, case: "T1",
+        find: &["ledger.set_payments_owed(owed & !bit);"],
+        with: "ledger.set_payment_next(number);", without: "wrapping_add" },
+    Row { id: "M-OWED-DO-NOT-MOVE", covers: "rules-5.6", file: NETWORK, case: "T4",
+        find: &["u32::from(owed) << (n + 1) | ((1 << n) - 1)"],
+        with: "u32::from(owed) | ((1 << n) - 1)", without: "<< (n + 1)" },
+    Row { id: "M-OWED-FORGOTTEN", covers: "rules-5.6", file: NETWORK, case: "T5",
+        find: &["u32::from(owed) << (n + 1) | ((1 << n) - 1)"],
+        with: "((1 << n) - 1)", without: "u32::from(owed)" },
+    Row { id: "M-OWED-NOT-MARKED", covers: "rules-5.6", file: NETWORK, case: "T1",
+        find: &["u32::from(owed) << (n + 1) | ((1 << n) - 1)"],
+        with: "u32::from(owed) << (n + 1)", without: "((1 << n) - 1)" },
+    Row { id: "M-OWED-HIGHEST-MARKED", covers: "rules-5.6", file: NETWORK, case: "T5",
+        find: &["u32::from(owed) << (n + 1) | ((1 << n) - 1)"],
+        with: "u32::from(owed) << (n + 1) | ((1 << (n + 1)) - 1)", without: "((1 << n) - 1)" },
+    Row { id: "M-OWED-MEMORY", covers: "card.network", file: NETWORK, case: "T8",
+        find: &["ledger.set_payments_owed(owed_after(", "!take_owed(&mut ledger, number)"],
+        with: "static OWED: ", without: "rules_version < 3" },
+    Row { id: "M-OWED-AT-VERSION-2", covers: "rules-5.6", file: NETWORK, case: "P11",
+        find: &["rules_version < 3 || !take_owed(&mut ledger, number)"],
+        with: "rules_version >= 3 && !take_owed(&mut ledger, number)", without: "||" },
+    Row { id: "M-OWED-REPORT-FIRST", covers: "report-late-fee", file: REPORT, case: "F0",
+        find: &["amounts.first.max(amounts.repeat)"],
+        with: "amounts.first", without: "amounts.repeat" },
+    Row { id: "M-OWED-REPORT-REPEAT", covers: "report-late-fee", file: REPORT, case: "F22",
+        find: &["amounts.first.max(amounts.repeat)"],
+        with: "amounts.repeat", without: "amounts.first" },
+];
+
+/// The rows of the three tables.
+fn rows() -> impl Iterator<Item = &'static Row> {
+    PAYMENT_MUTANTS.iter().chain(&FEE_MUTANTS).chain(&OWED_MUTANTS)
+}
+
+/// The test of a case of `proof-design.md` §9.3 and §9.4, which runs it through the program a user runs.
 fn killer(case: &str) -> NamedTest {
+    if case == F0_AIMED {
+        let name = "a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle".to_owned();
+        return NamedTest { package: "nc-gym-card".into(), target: "proof-kill".into(), name };
+    }
     let name = match case {
         "P1-at-version-1" => "p1_at_rules_version_1_has_its_payment_rejected".to_owned(),
         _ => match case.strip_prefix("P1-") {
             Some(change) => format!("p1_with_a_rejected_payment_{}", change.replace('-', "_")),
-            None => format!("payment_case_{}_holds_of_the_program_a_user_runs", case.to_lowercase()),
+            None => {
+                let family = if case.starts_with('T') { "overtaken" } else if case.starts_with('P') { "payment" } else { "fee" };
+                format!("{family}_case_{}_holds_of_the_program_a_user_runs", case.to_lowercase().replace('-', "_"))
+            }
         },
     };
     NamedTest { package: "nc-gym-card".into(), target: "proof-compare".into(), name }
 }
 
+/// The rows without an entry that makes their change in their file against their case, and any entry whose id begins
+/// like theirs and that is none of them.
+fn unlisted(table: &'static [Row], begin: &str) -> Vec<String> {
+    let list = list();
+    let missing = table.iter().filter_map(|row| {
+        let Some(m) = list.iter().find(|m| m.id == row.id) else {
+            return Some(format!("{}: missing", row.id));
+        };
+        let named = m.covers == row.covers && m.file == row.file && m.test == killer(row.case);
+        let planted = m.replace.contains(row.with) && !m.replace.contains(row.without);
+        (!named || !planted || !row.find.iter().all(|text| m.find.contains(text))).then(|| format!("{}: {m:?}", row.id))
+    });
+    let further = list.iter().filter(|m| m.id.starts_with(begin) && table.iter().all(|row| row.id != m.id)).map(|m| format!("{}: not in the table", m.id));
+    missing.chain(further).collect()
+}
+
 // @spec NC-GYM-CARD-PROOF-640
 #[test]
 fn the_list_holds_each_payment_mutant_of_the_design_with_the_case_named_there_as_its_test() {
+    assert_eq!(unlisted(&PAYMENT_MUTANTS, "M-PAY-"), Vec::<String>::new());
+}
+
+// @spec NC-GYM-CARD-PROOF-1094
+#[test]
+fn the_list_holds_each_mutant_of_the_late_fee_of_the_design_with_the_case_named_there_as_its_test() {
+    assert_eq!(unlisted(&FEE_MUTANTS, "M-FEE-"), Vec::<String>::new());
+}
+
+// @spec NC-GYM-CARD-PROOF-1189
+#[test]
+fn the_list_holds_each_mutant_of_payments_out_of_turn_of_the_design_with_the_case_named_there_as_its_test() {
+    assert_eq!(unlisted(&OWED_MUTANTS, "M-OWED-"), Vec::<String>::new());
+}
+
+/// What the defect changes shows after a restart alone, so the same case without one has to pass on it.
+// @spec NC-GYM-CARD-PROOF-1095, NC-GYM-CARD-PROOF-1096, NC-GYM-CARD-PROOF-1190
+#[test]
+fn each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart() {
     let list = list();
-    let wrong: Vec<String> = PAYMENT_MUTANTS
-        .iter()
-        .filter_map(|row| {
-            let Some(m) = list.iter().find(|m| m.id == row.id) else {
-                return Some(format!("{}: missing", row.id));
-            };
-            let named = m.covers == row.covers && m.file == row.file && m.test == killer(row.case);
-            let planted = m.replace.contains(row.with) && !m.replace.contains(row.without);
-            (!named || !planted || !row.find.iter().all(|text| m.find.contains(text))).then(|| format!("{}: {m:?}", row.id))
-        })
-        .collect();
-    assert_eq!(wrong, Vec::<String>::new());
-    let of_payments = list.iter().filter(|m| m.id.starts_with("M-PAY-")).count();
-    assert_eq!(of_payments, PAYMENT_MUTANTS.len(), "an entry M-PAY-… that the table does not have");
+    let silent = |id: &str| list.iter().find(|m| m.id == id).unwrap_or_else(|| panic!("{id}: missing")).silent.clone();
+    assert_eq!(silent("M-FEE-MEMORY"), Some(killer("F0")));
+    let without_a_stop = NamedTest { name: "the_overtaken_case_t8_without_a_stop_holds_of_the_program_a_user_runs".into(), ..killer("T8") };
+    assert_eq!(silent("M-OWED-MEMORY"), Some(without_a_stop));
 }
 
 /// Two entries that plant the same defect would be one mutant counted twice.
@@ -386,14 +572,15 @@ fn a_case_that_is_ignored_or_commented_out_is_told_from_one_that_runs() {
     assert_eq!(edge_cases(source), [row("one", "P1", false), row("two", "P2", true), row("four", "P4", false)]);
 }
 
-// @spec NC-GYM-CARD-PROOF-640
+// @spec NC-GYM-CARD-PROOF-640, NC-GYM-CARD-PROOF-1094, NC-GYM-CARD-PROOF-1189
 #[test]
-fn every_payment_case_the_list_names_is_a_test_that_runs() {
+fn every_case_the_list_names_is_a_test_that_runs() {
     let found: Vec<_> = target_sources("proof-compare").iter().flat_map(|s| edge_cases(s)).collect();
-    for Row { id, case, .. } in PAYMENT_MUTANTS {
+    // The kill schedule has a test of the usual form, which the test of the fragments looks for.
+    for Row { id, case, .. } in rows().filter(|row| row.case != F0_AIMED) {
         let test = killer(case).name;
         let of_it: Vec<_> = found.iter().filter(|(name, _, _)| *name == test).collect();
-        assert_eq!(of_it, [&(test.clone(), case.to_owned(), false)], "{id}");
+        assert_eq!(of_it, [&(test.clone(), case.to_string(), false)], "{id}");
     }
 }
 
@@ -529,6 +716,27 @@ fn the_payment_mutants_and_the_two_with_a_repaired_fragment_are_killed() {
     let list: Vec<Mutant> = list().into_iter().filter(part).collect();
     assert_eq!(list.len(), PAYMENT_MUTANTS.len() + 2);
     let copy = scratch("mutants-part").join("copy");
+    copy_workspace(&workspace(), &copy).unwrap();
+    let run = run_mutants(&list, &copy, &mut ProcessCargo::from_env()).unwrap();
+    println!("{}", run.render(&[]));
+    assert_eq!(run.exit_code(), 0, "{}", run.render(&[]));
+}
+
+/// The part of `attack mutants` that rules version 3 and the checks of `run` added, over the same baseline. With
+/// `NC_CARD_MUTANTS` set, only those whose ids it holds, separated by commas.
+// @spec NC-GYM-CARD-PROOF-1094, NC-GYM-CARD-PROOF-1095, NC-GYM-CARD-PROOF-1096, NC-GYM-CARD-PROOF-1189, NC-GYM-CARD-PROOF-1190
+#[test]
+#[ignore = "run by hand: a part of `attack mutants`, which is in no fast tier"]
+fn the_mutants_of_rules_version_3_and_of_the_added_checks_of_run_are_killed() {
+    let added = ["run-memory-and-threads", "run-files-changed", "run-export-is-the-last-commit"];
+    let part = |m: &Mutant| m.id.starts_with("M-FEE-") || m.id.starts_with("M-OWED-") || added.contains(&m.covers.as_str());
+    let mut list: Vec<Mutant> = list().into_iter().filter(part).collect();
+    assert_eq!(list.len(), FEE_MUTANTS.len() + OWED_MUTANTS.len() + added.len());
+    if let Ok(ids) = std::env::var("NC_CARD_MUTANTS") {
+        list.retain(|m| ids.split(',').any(|id| id == m.id));
+        assert_eq!(list.len(), ids.split(',').count(), "{ids}");
+    }
+    let copy = scratch("mutants-of-version-3").join("copy");
     copy_workspace(&workspace(), &copy).unwrap();
     let run = run_mutants(&list, &copy, &mut ProcessCargo::from_env()).unwrap();
     println!("{}", run.render(&[]));

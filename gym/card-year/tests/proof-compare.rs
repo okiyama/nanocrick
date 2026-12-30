@@ -4,7 +4,7 @@
 
 use nanocrick::savepoint::{chunk_count, file_size, header_crc32, image, merkle_leaves, merkle_root, validate_bytes, CommitHeader};
 use nanocrick::{SavepointHeader, StateTable};
-use nc_gym_card::proof::compare::payments::worked::{fee_cases, overtaken_cases};
+use nc_gym_card::proof::compare::payments::worked::{fee_cases, overtaken_cases, savepoint_failures, value_failures};
 use nc_gym_card::proof::compare::payments::{assertion, payment_cases, versions_2_and_3, CardYear, EdgeStream, Programs};
 use nc_gym_card::proof::{compare, Scale, SuiteContext};
 use std::collections::BTreeMap;
@@ -843,6 +843,19 @@ fn worked_case(id: &str) -> EdgeStream {
     fee_cases().into_iter().chain(overtaken_cases()).find(|c| c.id == id).unwrap_or_else(|| panic!("no case {id}")).stream
 }
 
+/// The payment that comes late after the restart is taken without one as well. The suite `mutants` runs this test on a
+/// `card.network` that decides from its own memory, where it has to pass as it does here.
+// @spec NC-GYM-CARD-PROOF-1190
+#[test]
+fn the_overtaken_case_t8_without_a_stop_holds_of_the_program_a_user_runs() {
+    let case = overtaken_cases().into_iter().find(|c| c.id == "T8").unwrap();
+    let ran = CardYear { binary: EXE.into(), scratch: scratch("t8-without-a-stop") }.pipeline("T8", &case.stream).unwrap();
+    assert!(ran.comparison.passed() && ran.comparison.sinks_whole == Some(true), "{:?}", ran.comparison.difference);
+    assert_eq!((ran.comparison.compared.len(), ran.checked, &ran.violations), (ran.outputs.tables.len(), ran.outputs.tables.len(), &vec![]));
+    assert_eq!(value_failures(&case, "pipeline", &ran.outputs), Vec::<String>::new());
+    assert_eq!(savepoint_failures("pipeline", &ran.outputs), Vec::<String>::new());
+}
+
 /// A finished run of a stream in a directory of its own, every image kept.
 fn finished_run(name: &str, stream: &EdgeStream) -> PathBuf {
     let dir = scratch(name);
@@ -964,6 +977,15 @@ fn a_case_of_version_3_has_its_images_checked_and_its_statements_printed_by_the_
         assert!(log.len() == 2 && log[0][..2] == ["0", "run"] && log[1][..3] == ["0", "report", "statements"], "{log:?}");
         assert!(has(&log[0], "--check-invariants") && has(&log[0], "--keep-images"), "{log:?}");
     }
+    // Every image is kept and the report is whole, but the run says that it judged one barrier fewer than there are.
+    let dir = scratch("checked-one-fewer");
+    let fewer = "[ \"$1\" = run ] && { '{EXE}' \"$@\" | sed 's/^\\(checked  *\\)92 of 92 epochs/\\191 of 92 epochs/'; exit \"${PIPESTATUS[0]}\"; }".replace("{EXE}", EXE);
+    let program = CardYear { binary: logging(&dir, &fewer, ""), scratch: dir.join("runs") };
+    let ran = program.pipeline("F0", &worked_case("F0")).unwrap();
+    assert_eq!((ran.checked, ran.outputs.tables.len(), ran.violations.len()), (91, 92, 0));
+    let report = compare::oracle(&SuiteContext { scale: Scale::Fast, binary: program.binary, scratch: dir.join("suite"), case: Some("F0".into()) }).unwrap();
+    assert_eq!((report.cases_failed, report.assertions[assertion::FEE_INVARIANTS].failed), (1, 1), "{}", report.render());
+    assert!(report.failures.iter().any(|f| f.contains("judged 91 of 92 barriers")), "{:?}", report.failures);
     // A report that fails is no report without lines.
     let dir = scratch("report-fails");
     let program = CardYear { binary: logging(&dir, "", "[ \"$1\" = report ] && code=1"), scratch: dir.join("runs") };

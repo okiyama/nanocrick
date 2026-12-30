@@ -34,6 +34,8 @@ pub(crate) enum Schedule {
     Survivor0,
     /// The explicit plans of [`uncredited_plans`].
     Uncredited,
+    /// The explicit plans of [`fee_plans`].
+    Fees,
 }
 
 /// One kill run of the suite.
@@ -52,6 +54,7 @@ impl KillCase {
             Schedule::Seeded { seed, .. } => format!("{}-seed-{seed}", self.stream),
             Schedule::Survivor0 => format!("{}-survivor-0", self.stream),
             Schedule::Uncredited => format!("{}-uncredited", self.stream),
+            Schedule::Fees => format!("{}-aimed", self.stream),
         }
     }
 }
@@ -128,6 +131,12 @@ pub(crate) fn uncredited_plans() -> Vec<Plan> {
         tail: Tail { egress: 200, dlq: 100, fill_seed: 1 },
     }]
 }
+
+pub(crate) fn fee_plans(_: &[Barrier]) -> Option<Vec<Plan>> {
+    None
+}
+
+pub(crate) fn judge_killed(_: &KillCase, _: &mut KillRun, _: &Path) {}
 
 /// The stream of a name: the fixture, or for `year` that world parameter set, which is no fixture.
 // @spec NC-GYM-CARD-PROOF-622
@@ -300,7 +309,7 @@ pub(crate) fn judge<'a>(report: &mut SuiteReport, runs: impl IntoIterator<Item =
 /// Notes where the kills over the streams of rules version 2 alone landed. The sums of [`judge`] are over all streams,
 /// and those of version 1 reach them by themselves.
 // @spec NC-GYM-CARD-PROOF-724
-pub(crate) fn note_version_2(report: &mut SuiteReport, runs: &[(&'static str, KillRun)]) {
+pub(crate) fn note_versions(report: &mut SuiteReport, runs: &[(&'static str, KillRun)]) {
     let of_2 = |stream: &str| stream == UNCREDITED || stream_of(stream).is_some_and(|s| s.params.rules.version() == 2);
     let runs: Vec<&KillRun> = runs.iter().filter(|(stream, _)| of_2(stream)).map(|(_, run)| run).collect();
     if runs.is_empty() {
@@ -357,7 +366,7 @@ pub fn kills(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     report.count(assertion::ORACLE).floor = cases.iter().filter(|c| c.schedule == Schedule::Survivor0).count() as u64;
     let runs = run_all(&mut report, cases, |case| one(case, &dir, context));
     judge(&mut report, runs.iter().map(|(_, run)| run));
-    note_version_2(&mut report, &runs);
+    note_versions(&mut report, &runs);
     Ok(report)
 }
 
@@ -367,6 +376,7 @@ fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, P
     let kill = match case.schedule {
         Schedule::Seeded { seed, kills } => KillChoice::Seeded { seed, kills },
         Schedule::Uncredited => KillChoice::Plans(uncredited_plans()),
+        Schedule::Fees => return Err(ProofError::new(70, "not made yet")),
         Schedule::Survivor0 => {
             let plans = barrier_list(&stream)?.first().and_then(survivor_0_plans);
             KillChoice::Plans(plans.ok_or_else(|| ProofError::new(1, "no record lies before the first CHECKPOINT"))?)

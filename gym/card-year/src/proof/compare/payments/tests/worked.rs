@@ -1224,31 +1224,39 @@ fn the_module_holds_the_lines_of_the_rules_and_no_other() {
     assert_eq!(fee_cases().iter().filter(|c| !c.lines.is_empty()).map(|c| c.id).collect::<Vec<_>>(), ["F0", "F22", "F22-without-fees"]);
 }
 
-/// Adds to the first number behind the words, on the line of a statement.
-fn add_to(text: &mut String, statement: &str, words: &str, more: u64) {
+/// Puts another number in the place of the first one behind the words, on the line of a statement.
+fn renumber(text: &mut String, statement: &str, words: &str, other: impl FnOnce(u64) -> String) {
     let line = text.find(statement).unwrap_or_else(|| panic!("no {statement}: {text}"));
     let at = line + text[line..].find(words).unwrap() + words.len();
     let end = at + text[at..].find(|c: char| !c.is_ascii_digit()).unwrap();
     let number: u64 = text[at..end].parse().unwrap();
-    text.replace_range(at..end, &(number + more).to_string());
+    text.replace_range(at..end, &other(number));
 }
 
 // @spec NC-GYM-CARD-PROOF-1075, NC-GYM-CARD-PROOF-1074
 #[test]
-fn a_printed_total_one_cent_above_the_stated_one_fails_the_case() {
+fn a_printed_total_one_cent_above_or_below_the_stated_one_or_a_digit_longer_fails_the_case() {
     for (id, account, cycle, cents) in totals() {
         let case = worked(id);
-        let mut text = printed(&case.stream, &oracle(&case.stream));
-        assert_eq!(total_failures(&case, &text), Vec::<String>::new(), "{id}");
-        add_to(&mut text, &format!("statement account {account} cycle {cycle} "), "fees this year ", 1);
-        let failures = total_failures(&case, &text);
-        let [failure] = &failures[..] else { panic!("{id}, S{cycle} of account {account}: {failures:?}") };
-        for part in [format!("{id}, statement {cycle} of account {account}"), format!("required {cents}"), format!("found {}", cents + 1)] {
-            assert!(failure.contains(&part), "{part}: {failure}");
+        let right = printed(&case.stream, &oracle(&case.stream));
+        assert_eq!(total_failures(&case, &right), Vec::<String>::new(), "{id}");
+        // No total is below 0.
+        let below = cents.checked_sub(1).map(|less| less.to_string());
+        for other in [Some((cents + 1).to_string()), below, Some(format!("{cents}0")), Some(format!("1{cents}"))].into_iter().flatten() {
+            let mut text = right.clone();
+            renumber(&mut text, &format!("statement account {account} cycle {cycle} "), "fees this year ", |found| {
+                assert_eq!(found, cents);
+                other.clone()
+            });
+            let failures = total_failures(&case, &text);
+            let [failure] = &failures[..] else { panic!("{id}, S{cycle} of account {account}, {other}: {failures:?}") };
+            for part in [format!("{id}, statement {cycle} of account {account}"), format!("required {cents},"), format!("found {other}")] {
+                assert!(failure.contains(&part), "{part}: {failure}");
+            }
         }
     }
     // Through the attack, and a report without the line or the words.
-    let more = Twin { pipeline: |_, ran| add_to(&mut ran.statements, "account 1 cycle 1 ", "fees this year ", 1), ..SOUND };
+    let more = Twin { pipeline: |_, ran| renumber(&mut ran.statements, "account 1 cycle 1 ", "fees this year ", |n| (n + 1).to_string()), ..SOUND };
     assert_eq!(failures("F16", &more), [assertion::YEAR_TOTALS]);
     for id in ["F2", "F3", "F11", "F19", "F21"] {
         assert_eq!(failures(id, &Twin { pipeline: |_, ran| ran.statements.clear(), ..SOUND }), [assertion::YEAR_TOTALS], "{id}");
@@ -1258,7 +1266,7 @@ fn a_printed_total_one_cent_above_the_stated_one_fails_the_case() {
 
 // @spec NC-GYM-CARD-PROOF-1179
 #[test]
-fn a_line_with_the_lesser_amount_or_without_the_possible_late_fee_fails_the_case() {
+fn a_line_with_the_lesser_amount_or_without_the_possible_late_fee_or_with_another_end_fails_the_case() {
     // The greater amount is the repeat amount in F0 and the first one in F22.
     let lesser = Twin { pipeline: |_, ran| ran.statements = ran.statements.replace("late fee up to 4100", "late fee up to 3000"), ..SOUND };
     for id in ["F0", "F22"] {
@@ -1280,6 +1288,25 @@ fn a_line_with_the_lesser_amount_or_without_the_possible_late_fee_fails_the_case
         // F0 has totals as well, which an empty report does not show either.
         let none = failures(id, &Twin { pipeline: |_, ran| ran.statements.clear(), ..SOUND });
         assert!(none.iter().any(|f| f == assertion::FEE_LINES), "{id}: {none:?}");
+    }
+    // The mark behind the words, taken off the lines that end with it and put on those that do not.
+    let mark = " PAST_DUE";
+    for id in ["F0", "F22", "F22-without-fees"] {
+        let unmarked = Twin { pipeline: |_, ran| ran.statements = ran.statements.replace(" PAST_DUE\n", "\n"), ..SOUND };
+        assert_eq!(failures(id, &unmarked), [assertion::FEE_LINES], "{id}");
+        let case = worked(id);
+        let text = printed(&case.stream, &oracle(&case.stream));
+        let ends: Vec<bool> = case.lines.iter().map(|l| l.text.ends_with(mark)).collect();
+        assert!(ends.contains(&true) && ends.contains(&false), "{id}: lines of both kinds");
+        for line in &case.lines {
+            let begin = format!("statement account 0 cycle {} ", line.cycle);
+            let other = text.lines().map(|l| match l.strip_suffix(mark) {
+                _ if !l.starts_with(&begin) => format!("{l}\n"),
+                Some(before) => format!("{before}\n"),
+                None => format!("{l}{mark}\n"),
+            });
+            assert_eq!(line_failures(&case, &other.collect::<String>()).len(), 1, "{id}, S{}", line.cycle);
+        }
     }
     // A whole line is held whole: another balance before the words.
     let other = Twin { pipeline: |_, ran| ran.statements = ran.statements.replace("new balance 604100", "new balance 604101"), ..SOUND };

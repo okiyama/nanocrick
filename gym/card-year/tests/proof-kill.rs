@@ -140,10 +140,10 @@ fn the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivo
     let report = kills::kills(&context).unwrap();
     println!("{}", report.render());
     assert!(report.passed(), "{}", report.render());
-    // Three schedules over each of two streams of rules version 1, one over `hostile-payments`, and the fixed plans; over P2 two runs of explicit plans.
-    assert_eq!(report.cases_passed, 2 * (3 + 1) + (1 + 1) + 2);
+    // Three schedules over each of two streams of rules version 1, one over `hostile-payments`, and the fixed plans; over P2 and over F0 two runs of explicit plans each.
+    assert_eq!(report.cases_passed, 2 * (3 + 1) + (1 + 1) + 2 + 2);
     let landed: u64 = report.faults.values().map(|f| f.landed).sum();
-    assert_eq!(landed, 2 * (3 * 25 + 2) + (25 + 2) + (2 + 1));
+    assert_eq!(landed, 2 * (3 * 25 + 2) + (25 + 2) + (2 + 1) + (2 + 4));
     // The floors are half of what the suite evaluates, and follow it when cases are added.
     for floor in FLOORS.iter().filter(|f| f.suite == Suite::Kills) {
         let (half, set) = (report.assertions[floor.assertion].evaluated / 2, floor.floors[0]);
@@ -162,6 +162,22 @@ fn a_run_killed_right_after_the_commit_of_an_uncredited_payment_resumes_from_tha
     assert_eq!((compared.evaluated, compared.failed), (1, 0));
     let landed = &report.assertions["the aimed kill landed before the next record"];
     assert_eq!((landed.evaluated, landed.failed), (1, 0));
+}
+
+// @spec NC-GYM-CARD-PROOF-1086, NC-GYM-CARD-PROOF-1087, NC-GYM-CARD-PROOF-1088, NC-GYM-CARD-PROOF-1095, NC-GYM-CARD-PROOF-1099
+#[test]
+fn a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle() {
+    let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("f0-aimed"), case: Some("F0-aimed".into()) };
+    let report = kills::kills(&context).unwrap();
+    assert!(report.passed(), "{}", report.render());
+    assert_eq!((report.faults["commit"].landed, report.faults["tick"].landed), (2, 2));
+    assert_eq!((report.lives_fresh, report.lives_resumed), (1, 4));
+    let counts = |name: &str| (report.assertions[name].evaluated, report.assertions[name].failed);
+    assert_eq!(counts("killed run equals the oracle"), (1, 0));
+    assert_eq!(counts("the killed run ends with the last fee and the balance of F0"), (1, 0));
+    assert_eq!(counts("the aimed kill landed before the next record"), (2, 0));
+    assert!(report.notes.iter().any(|n| n == "rules version 3: tick drawn 0, landed 2"), "{:?}", report.notes);
+    assert!(report.notes.iter().all(|n| !n.starts_with("rules version 2: ")), "{:?}", report.notes);
 }
 
 // @spec NC-GYM-CARD-PROOF-621

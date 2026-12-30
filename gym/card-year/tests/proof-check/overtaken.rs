@@ -34,7 +34,7 @@ fn the_payments_taken_are_those_the_page_names() {
 // @spec NC-GYM-CARD-PROOF-1171, NC-GYM-CARD-RULES-INV-033
 #[test]
 fn a_number_is_taken_once_and_within_five_of_the_highest() {
-    let rows: [(&[u16], &[bool]); 5] = [
+    let rows: [(&[u16], &[bool]); 8] = [
         (&[5, 0, 0], &[true, true, false]),
         (&[6, 0], &[true, false]),
         // 1 is taken out of turn; the highest stays 6, so 2 is four below it.
@@ -42,6 +42,10 @@ fn a_number_is_taken_once_and_within_five_of_the_highest() {
         // The highest before 4 is 9.
         (&[4, 9, 4, 8], &[true, true, false, true]),
         (&[0, 0, 1], &[true, false, true]),
+        // Far behind: a distance of which only some bits are read would be taken.
+        (&[8, 0], &[true, false]),
+        (&[10, 0], &[true, false]),
+        (&[65_534, 0], &[true, false]),
     ];
     for (numbers, taken) in rows {
         let mut case = bought(60, 600_000);
