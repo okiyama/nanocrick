@@ -6,7 +6,7 @@ node: card-year
 
 **Status: draft for decision. Nothing described here is built, and no option is chosen until Julian chooses it.**
 
-**One document is missing.** The network's rules for chargebacks stand in its Chargeback Guide, which was not opened. What is said here about the network comes from its Transaction Processing Rules, which mention chargebacks and refer to the guide for the procedure. No time frame of a chargeback and no condition of a reason code is taken from memory: where one is needed, the value is the card year's own and says so.
+**One document is not public.** The network's rules for chargebacks in detail stand in its Chargeback Guide, which it offers to its members only. The network publishes the shape of an exchange, in a short overview and in its two rule manuals, and this draft rests on those. It is complete without the guide: a time frame or a condition that nothing published states is the card year's own, says so, and stays that way.
 
 ## 1. Context
 
@@ -38,8 +38,11 @@ Words are used as the leaves define them: *leg*, *intake*, *window*, *settlement
 
 | Source | State | What it settles |
 |---|---|---|
-| Chargeback Guide (Mastercard), current edition | **not opened.** Its publisher does not serve it to a script | Nothing here. It would settle the time frames, the conditions of each reason code, whether an answer may be partial, and what follows an answer |
-| Transaction Processing Rules (Mastercard), edition of 9 June 2026 | searched in full for "chargeback"; the rules named below read in their own text | Below |
+| Chargeback Guide (Mastercard) | **not opened, not public** | Nothing here. According to the overview it has the reason codes and the details of each step |
+| Chargebacks Made Simple Guide (Mastercard), July 2025, 16 pages, *the overview* here | read as text, in full. It says that it does not replace the guide and that the rules hold where they differ | The steps of an exchange, who may take each, and which way the money moves. Below |
+| Mastercard Rules, edition of 1 December 2026, *the network's Rules* here | searched in full for "chargeback"; every passage read as text | When an issuer must charge back a disputed purchase (6.2.3). The other passages concern wallets, installments, agents, regions and monitoring |
+| Security Rules and Procedures (Mastercard), Merchant Edition, 4 August 2026 | searched for "chargeback"; the passages cited read as text | One time frame, for a kind that is not modelled (8.4.7) |
+| Transaction Processing Rules (Mastercard), edition of 9 June 2026, *the manual* here | searched in full for "chargeback"; the rules named below read in their own text | Below |
 | 12 CFR 1026.13 with its interpretations | opened and read | What the cardholder is owed, and until when a credit may be reversed. Below |
 | 12 CFR 1026.12(b), (c) with their interpretations | opened and read | Unauthorized use costs the cardholder at most $50. For goods not as agreed, claims against the merchant may be raised against the issuer, up to the credit still outstanding for the purchase, after an attempt to settle with the merchant and, with exceptions, above $50 and near home |
 
@@ -48,15 +51,25 @@ The regulation's text is the eCFR issue of 2026-12-22 (`../card-year-design.md` 
 What the manual says, in substance:
 
 - **The procedure is elsewhere.** The guide has it. A chargeback must be made in good faith and after careful review of the rules and the facts (2.18.2).
-- **The messages.** An appendix on unattended terminals names four in passing: first presentment (1240), chargeback (1442), second presentment (1240) and arbitration chargeback (1442) (Appendix D). Nothing read here says when each may be sent.
+- **The messages.** An appendix on unattended terminals names four in passing: first presentment (1240), chargeback (1442), second presentment (1240) and arbitration chargeback (1442) (Appendix D). The manual does not say when each may be sent.
 - **The protection period.** Reason code 4808 is the authorization-related chargeback. An approval protects the merchant from it for 30 calendar days "from the authorization approval date" when it was a preauthorization, and for 7 when it was final or of undefined kind. After that the approved amount "is deemed to be zero". Refunds have five days, and purchases on certain installment plans have no limit. Other chargeback rights are not affected (2.8). A further preauthorization renews the period (2.9).
-- **Late claims.** The merchant's bank must present a purchase no later than 30 days after the *latest* approval of a preauthorization, or 7 days after any other, "in order to avoid an Expired Chargeback Protection Period chargeback" (3.15.1). For claims in parts the manual speaks of an authorization-related or a late presentment chargeback (2.10.1.1). Whether these are one right or two is for the guide.
+- **Late claims.** The merchant's bank must present a purchase no later than 30 days after the *latest* approval of a preauthorization, or 7 days after any other, "in order to avoid an Expired Chargeback Protection Period chargeback" (3.15.1). For claims in parts the manual speaks of an authorization-related or a late presentment chargeback (2.10.1.1). The overview lists the expired protection period as a kind of its own among the authorization-related chargebacks, beside the required authorization that was not obtained, and has no kind called late presentment (4).
 - **A part after the final part.** A part marked as final says that the approval is closed, and "no subsequent clearing messages may be submitted" (2.10.1.1).
 - **A limit on the issuer.** It must accept a claim beyond the time frame "if the Cardholder's Account is in good standing or the Transaction can be otherwise honored and posted" (3.15.1). The manual does not define either condition.
 - **Errors.** A bank that has been "unjustly enriched because of an error" must reimburse the bank that bore the loss (2.20).
 - **Tips.** In the United States a tip may be added after the approval, up to 30% of the approved amount, for named kinds of purchase: card present with stripe, key entry or a chip with signature, and restaurants without the card. It may not when the approval was marked as final. A larger tip needs a further approval "for the amount in excess of the authorized amount", so for all of the tip and not only for what lies above 30% (3.3.1 with its United States text; the global text has 20%).
 - **Stand-in.** The issuer is liable for every purchase that the network's stand-in service approved for it (2.2.2).
 - **A spoken approval code** is no remedy against an authorization-related chargeback (3.3.1).
+
+What the overview and the network's Rules say, in substance:
+
+- **Only an issuer can start** a chargeback (overview, 3.1).
+- **Money moves with each message.** With the chargeback the network credits the issuer and debits the acquirer, and with the second presentment it does the reverse (overview, 5.1).
+- **The acquirer accepts and bears the loss, or sends the purchase back** with its reasons. The issuer then accepts that and bears the loss, or takes the case further (overview, 5.1): pre-arbitration where it is required, arbitration, a ruling by the network with fees, and an appeal within 45 days (5.2 to 5.6).
+- **Silence** is described for pre-arbitration alone: when the acquirer does nothing for 30 calendar days, it bears the loss (overview, 5.2). What silence after a first chargeback means is not said.
+- **Each kind of chargeback has its own conditions and its own time frame**, from a least to a greatest number of days (overview, 4.1). The numbers are not given. One published example, for a merchant that the network has declared questionable, is 120 days from the announcement and not from the purchase (Security Rules and Procedures, 8.4.7).
+- **When an issuer must charge back.** Within 60 calendar days of the cardholder's notice, if it has not otherwise resolved the dispute and a right is available. It need not when it has reimbursed the cardholder by a statement credit (Mastercard Rules, 6.2.3).
+- **A cardholder credited twice**, by the issuer through the chargeback and by the merchant's refund of the same purchase, is no ground for a compliance case, the network's other procedure (overview, 6.1). How it is put right is not said.
 
 What the regulation says that bears on the exchange:
 
@@ -105,7 +118,7 @@ A chargeback moves money between the issuer of the account and the bank of the m
 
 **A2. One total for each issuer.** What this issuer owes the network for purchases, less what the network owes it for refunds and chargebacks.
 
-**A3. A position for every bank, issuer and acquirer,** on the bank slots that the area on acquirers brings. A chargeback of 10,000 moves the issuer's position up by 10,000 and that of the acquirer of the purchase down by as much. An answer moves both back.
+**A3. A position for every bank, issuer and acquirer,** on the bank slots that the area on acquirers brings. A chargeback of 10,000 moves the issuer's position up by 10,000 and that of the acquirer of the purchase down by as much. An answer moves both back. The network books it in the same way (overview, 5.1).
 
 | | A1 | A2 | A3 |
 |---|---|---|---|
@@ -161,7 +174,7 @@ C2 has one weakness that must be said, and is a simplification for its sake. The
 
 **What it names.** The account; the approval; a reason, dispute or authorization; the dispute's slot when that is the reason; and the amount. It does not name one part of a purchase that was cleared in parts. The table keeps the sum of the parts and not each one, so a part number could not be checked.
 
-**Before or after the issuer has decided a dispute?** An issuer can contest first and use the merchant's answer as evidence for its own finding; 1026.13(f) asks for a reasonable investigation. A merchant that proves its case then leads to a denied claim, and not to a loss of the issuer as in choice E. Or the issuer decides first and recovers after. The first needs an answer within the time for the claim, and a second kind of ending for a dispute. In the second the two clocks run one after the other. *Recommended: after.* It is the smaller rule, and it keeps the cardholder's right independent of the merchant's side. What it costs is that no answer can ever help the issuer to a finding.
+**Before or after the issuer has decided a dispute?** An issuer can contest first and use the merchant's answer as evidence for its own finding; 1026.13(f) asks for a reasonable investigation. A merchant that proves its case then leads to a denied claim, and not to a loss of the issuer as in choice E. Or the issuer decides first and recovers after. The first needs an answer within the time for the claim, and a second kind of ending for a dispute. In the second the two clocks run one after the other. *Recommended: after.* It is the smaller rule, and it keeps the cardholder's right independent of the merchant's side. It costs two things. No answer can ever help the issuer to a finding. And rule 6.2.3 of the network's Rules is broken when a claim is still undecided 60 days after the notice, since the regulation gives up to 90: the issuer should have charged back by then. Its cardholder loses nothing, being credited by day 90 at the latest. After the credit the chargeback is a right of the issuer and no longer a duty, so one that is never sent breaks no rule.
 
 **Recommended: C2,** with C3 named as the better form once the engine can write records. C1 is the fallback if the text grows too large: what is new for the proof, a wait that moves money because nothing came, survives in it.
 
@@ -191,7 +204,7 @@ There are four grounds: a purchase without an approval, an amount above it, a cl
 - *No approval.* The purchase was declined, or no request for it is known. Exception: **the network approved it, or the approval came late.** What counts is what the table knows when the chargeback is applied: the report of a stand-in approval has arrived (bit 2 of `legs`), or the missing record of an ordinary approval. The answer code alone does not say it, because the code of a stand-in approval stands there before any report.
 - *Above the approval.* More was posted than the approval still stands at after reversals. Exception: **it may be a tip.** The card year does not know which purchase had one. An excess of at most 30% of what the approval stands at is let pass, and of a larger one the whole excess is contestable. The jump is the manual's: a larger tip needs an approval for all of it. The test compares `excess × 100` with `approved × 30`, so nothing is rounded.
 - *Late.* The term of the approval had run out when the part was posted, **not merely that its hold was gone.** A hold also ends when the final part is taken or when the parts have used it up, and rule 2.8 goes on protecting such an approval. Late is therefore: the approval has expired; or it has ended in another way, and a full term has passed since the last step that changed it. That step is never earlier than the approval, so no protected part is ever taken for late. A late one can escape when an earlier part was posted in between; the error is in the merchant's favour. Exception: **the account could honour it.** The step that posts the part looks at the account as the step found it. It can honour the part when it is in good standing **or** when the part fits into its open-to-buy. Only when both fail is the part contestable.
-- *After the final part.* The merchant had closed the approval. Exception: **the final part may have overtaken this one** on the way. The parts of an approval are numbered in the order they are sent. When the step that posts the final part finds all numbers from 0 up to the highest without a gap, nothing was on its way, and it sets a bit on the approval. Any part that a later step posts was sent after the final one and is contestable in full, whatever the account looks like: 3.15.1 speaks of late claims only. Without the bit the part is let pass here, and can still be late or above the approval.
+- *After the final part.* The merchant had closed the approval. That this is a ground is our reading of rule 2.10.1.1; the overview's list of kinds does not name it. Exception: **the final part may have overtaken this one** on the way. The parts of an approval are numbered in the order they are sent. When the step that posts the final part finds all numbers from 0 up to the highest without a gap, nothing was on its way, and it sets a bit on the approval. Any part that a later step posts was sent after the final one and is contestable in full, whatever the account looks like: 3.15.1 speaks of late claims only. Without the bit the part is let pass here, and can still be late or above the approval.
 
 **Good standing has one reading.** The account did not miss the minimum of its last statement whose due day has passed. When the last statement cut has had its due test, the mark on the ledger says so. Before that, the mark of the test before stands on that statement (`PAST_DUE`). An account without a tested statement is in good standing. A payment that comes after the due day does not lift the mark, so an account that has paid everything a day late is still not in good standing until its next test. This is the card year's own reading; the manual has none.
 
@@ -322,7 +335,7 @@ What G1 does with a purchase of 60,000:
 2. **A dispute ends with at most what is left** at the moment it ends, whether by a verdict or by lapse.
 3. **An authorization chargeback** is at most the contestable amount less what was contested on that ground before. **A dispute chargeback** is at most what its dispute credited for the purchase less what was charged back for it before, and at most what the issuer is out of pocket: the standing credit less what it holds. **All chargebacks of a purchase together** are at most what was posted less its refunds. Money that the merchant's side has taken again counts in all of these, except in what the issuer holds.
 4. **When an exchange ends, the cardholder is credited** what the merchant's side has finally given up for the purchase, in all its ended exchanges, less the standing credit, never below 0 and at most what is left. After a dispute credit this is normally 0.
-5. **When an exchange ends, the issuer keeps from the merchant's side no more than the standing credit.** Anything above is owed back to the acquirer, and the positions move back by as much in that step. A refund that comes after the end does the same. Rule 2.20 is the reason: the bank that is "unjustly enriched because of an error" reimburses the other. That a merchant who both refunds and loses a chargeback has paid by error is our reading. While the exchange is open nothing goes back, because an answer may still take the money.
+5. **When an exchange ends, the issuer keeps from the merchant's side no more than the standing credit.** Anything above is owed back to the acquirer, and the positions move back by as much in that step. A refund that comes after the end does the same. Rule 2.20 is the reason: the bank that is "unjustly enriched because of an error" reimburses the other. That a merchant who both refunds and loses a chargeback has paid by error is our reading. The overview names this very case and says only which procedure is not open for it (6.1). The books do what the rule demands without waiting for anybody to ask. While the exchange is open nothing goes back, because an answer may still take the money.
 6. **At a due test there comes off a statement,** for each purchase, first the old part of its refunds less their debits and of its credits, and then the old part of the *greater* of the open disputed and the open contested amount, at most what is left of the purchase. The old part counts whichever statement the purchase stood on, also one long paid, as for a refund.
 
 It follows that at the end the cardholder, the issuer and the merchant's side together have borne exactly what was posted less the refunds, and that **the issuer never bears more than the merchant's side has won by its answers, plus credits that nobody tried to recover.**
@@ -379,14 +392,14 @@ The 40,000 that nobody questions are asked for in every row. In O10 the merchant
 
 ### Choice H. How long does each side have?
 
-No source that was read gives a time frame. Two are needed.
+Nothing published gives a time frame for the two kinds of chargeback modelled here, or for an answer. Two are needed.
 
 | | Counted from | Proposed | Beyond it |
 |---|---|---|---|
 | `SEND_DAYS`, to send a chargeback | the day of the issuer's credit; for want of approval, the day of the last posting to the approval | **60 days, the card year's own number** | the chargeback is refused and the issuer bears the loss |
 | `ANSWER_DAYS`, to answer it | the day the chargeback is applied | **30 days, the card year's own number** | the exchange has ended; the answer has no effect |
 
-**These are not the network's time frames.** They are chosen so that a run of a year holds many cases on each side of both limits, and so that an answer can come on the other side of a statement and of a due day. Both are run parameters. When the guide has been read, its numbers replace the defaults, and no rule changes unless the guide counts from other events.
+**These are not the network's time frames,** and the agreement with two published numbers is no source for them. The 60 days of rule 6.2.3 run from the cardholder's notice and are a duty, not a limit on the right. The 30 days of the overview are the silence in pre-arbitration, a later step. Ours are chosen so that a run of a year holds many cases on each side of both limits, and so that an answer can come on the other side of a statement and of a due day. Both are run parameters. Two things that the overview says of real time frames are missing here: they differ by kind of chargeback, and they have a least number of days, while here a chargeback can go out on the day of its cause.
 
 **H1. Counted in days, last day included.** The last day is stored in the exchange as a day.
 
@@ -414,9 +427,9 @@ A late step thus favours whoever sent the message, on both sides.
 
 The last posting is not always the right start. A part that is posted later moves the clock of an earlier one, in the issuer's favour. The approval has no room for a day of its own for each part. A reversal that creates an excess afterwards starts no new clock.
 
-**What happens in silence.** If no answer comes, the merchant's side has accepted. That is the only reading that lets an exchange end, and it is the card year's own rule.
+**What happens in silence.** If no answer comes, the merchant's side has accepted. It is the card year's own rule. The overview says the same of silence in pre-arbitration and leaves it open here.
 
-**Recommended: H1,** with 60 and 30 as stand-ins for the guide's numbers.
+**Recommended: H1,** with 60 and 30 as house numbers.
 
 ### Choice I. What if the messages do not fit?
 
@@ -530,7 +543,7 @@ Bytes `2..4`, `32..48` and `51` stay free, and an arbitration step could stand t
 
 - Of 1,000 purchases, 4 have a ground for an authorization chargeback: one is claimed after a decline, one 31% to 60% above its approval, one after its term, one in a part that follows a complete final part. For the late one the generator takes, while there is any, an account that has missed its minimum and has no room; otherwise the exception for good standing would hide nearly all of them.
 - One purchase in 1,000 is claimed 1% to 30% above its approval, and must be let pass.
-- Of the issuer's credits and of the contestable purchases, eight in ten are charged back. The rest are left, as issuers leave small amounts.
+- Of the issuer's credits and of the contestable purchases, eight in ten are charged back. The rest are left, which the network's Rules allow once the cardholder has been reimbursed (6.2.3).
 - A chargeback comes 0 to 70 days after its cause, so some are too late.
 - Four in ten are answered, one in four of these in part, 0 to 35 days after the chargeback.
 - One in ten contested purchases is also refunded, and one in ten also disputed, before or after the exchange ends.
@@ -551,14 +564,15 @@ The generator runs the reference model beside its draws, so it knows what was cr
 
 **What is given up**
 
-- **What follows an answer.** Arbitration, and whatever may come before it, does not exist. The manual names an arbitration chargeback, so the network's exchange is longer than this one. The issuer always gives in, so any answer in time wins, good or bad. It can be added: the slot has room, and one more state and a third record kind would carry it.
+- **What follows an answer.** Pre-arbitration, arbitration, the network's ruling with its fees, and the appeal do not exist. The network lets an issuer accept the answer and bear the loss, and here it always does, so any answer in time wins, good or bad. Pre-arbitration could be added with a published time frame, 30 days of silence: the slot has room, and a few states and two more record kinds would carry the case and its response. A ruling would need an outcome that nobody in this world decides.
 - Compliance cases, and reports of fraud to the network. Neither moves money here.
 - The evidence that both sides attach.
 - **All reason codes but the two kinds.** Among those not modelled are the network's own for fraud, for goods, for refunds that never came, for installments and for small online purchases. They could be added as values of `reason`, each with its limit.
 - The programmes that count a merchant's chargebacks and charge its bank for too many.
 - Fees and interchange on the exchange. The card year has no fees beyond the late fee.
 - Claims under 1026.12(c), as in the disputes area.
-- Different time frames for different reasons, until the guide is read.
+- Different time frames for different kinds of chargeback, and a least number of days.
+- The duty to charge back an undecided claim within 60 days (choice C).
 - A late fee and interest that a contested purchase has caused, when the issuer's desk does not return them.
 - An answer that helps the issuer to a finding in a dispute (choice C).
 - A warning when the issuer forgets a chargeback. It can be read from the table and is not marked.
@@ -611,59 +625,59 @@ Planted defects to be caught: an exchange that restarts its 30 days after a rest
 
 For a reader who does not know the project: the card year is a simulation of US credit card accounts with invented data, several invented banks and one set of rules. Messages are handled as they come, and once an hour a *settlement step* posts purchases, credits payments, and at midnight closes days and cuts statements. Every purchase that a merchant claims is posted in full, and marked if it was not validly approved. A statement asks for a minimum payment, and missing it costs a late fee of at most that minimum. Results are compared byte for byte between two independent programs while one of them is killed at random, so every case needs exactly one answer. Rules are added in numbered versions and an old version never changes. "Reversing later" therefore always means a new version, and what is named below is its extra cost.
 
-The network's Chargeback Guide has not been read. Each question ends with what it means for the answer: *waits* (ask again with the guide open), *in part*, or *no*.
+The network's Chargeback Guide is not public. Each question therefore ends with what the published texts carry: *settled*, they say it; *in part*; *open*, it is a rule of the network that they do not state, so the answer stays the card year's own; or *none*, the question is not about the network's rules. A specialist with access to the guide can check the open ones.
 
 1. **Does every bank, issuer and acquirer, have a position that a chargeback moves on one side and the other?** Recommended: yes.
-   *Rests on:* the area on acquirers, which brings these positions. *Reversing later:* cheap here, since the slots are that area's. *Guide:* no.
+   *Rests on:* the network's own bookings, and the area on acquirers, which brings these positions. *Reversing later:* cheap here, since the slots are that area's. *Published:* settled. With a chargeback the network credits the issuer and debits the acquirer, and with an answer the reverse (overview, 5.1).
 2. **Does each account get a fixed number of places for chargebacks (16), although one beyond the last would be rejected, at the issuer's cost?** Recommended: yes.
-   *Rests on:* a repeated message has to be recognised. The number follows from the number of disputes allowed. *Reversing later:* the number is a setting; the record's own place is expensive to give up. *Guide:* in part. More stages or a second chargeback for another reason would need more places.
+   *Rests on:* a repeated message has to be recognised. The number follows from the number of disputes allowed. *Reversing later:* the number is a setting; the record's own place is expensive to give up. *Published:* none.
 3. **Does the order to charge back arrive as a message from the issuer's dispute desk, which the books check and send on, instead of being raised by the books themselves?** Recommended: yes.
-   *Rests on:* only then can it be lost, late or repeated, which is what the simulation tests. The price is that a forgotten chargeback is not prevented, only visible. *Reversing later:* cheap for raising it in the books; writing it as an outgoing message needs a change to the engine. *Guide:* no.
+   *Rests on:* only then can it be lost, late or repeated, which is what the simulation tests. The price is that a forgotten chargeback is not prevented, only visible. *Reversing later:* cheap for raising it in the books; writing it as an outgoing message needs a change to the engine. *Published:* none.
 4. **Is a purchase claimed after its approval had lapsed still charged to the cardholder in full first, and contested with the merchant after that?** Recommended: yes.
-   *Rests on:* rule 3.15.1, which tells the issuer to accept such claims under its conditions. *Reversing later:* expensive. Every area since the first version relies on it. *Guide:* waits.
+   *Rests on:* rule 3.15.1, which tells the issuer to accept such claims under its conditions. *Reversing later:* expensive. Every area since the first version relies on it. *Published:* settled for the duty to accept.
 5. **Is a purchase that was declined, or never requested, treated the same way: charged first, contested after?** Recommended: yes.
-   *Rests on:* a house rule. An issuer could refuse to post it. *Reversing later:* expensive, as question 4. *Guide:* waits.
+   *Rests on:* a house rule. An issuer could refuse to post it. *Reversing later:* expensive, as question 4. *Published:* open, for whether an issuer may send such a claim back at the door.
 6. **Is a claim that came after the approval had lapsed contested only if the account had missed its last minimum payment and the amount did not fit into its available credit either?** Recommended: yes.
-   *Rests on:* rule 3.15.1, "in good standing or … otherwise honored and posted". What the two conditions mean to an issuer is our reading, and "good standing" may well mean more than one missed minimum. *Reversing later:* cheap in the layout, costly in results. *Guide:* waits. It may not make this a condition of the chargeback at all.
+   *Rests on:* rule 3.15.1, "in good standing or … otherwise honored and posted". What the two conditions mean to an issuer is our reading, and "good standing" may well mean more than one missed minimum. *Reversing later:* cheap in the layout, costly in results. *Published:* in part. The overview lists the expired protection period as a kind of chargeback; whether its conditions mention the account is open.
 7. **Is a claim of up to 30% above the approved amount left alone, because it may contain a tip, and a larger one contested for the whole excess?** Recommended: yes.
-   *Rests on:* the United States text of rule 3.3.1, which allows the 30% for some kinds of purchase only. The card year cannot tell which kind it has. With the others the cardholder pays the excess unless he complains. *Reversing later:* cheap. The percentage is a setting. *Guide:* waits, for whether the whole excess may be charged back or only what lies above 30%.
+   *Rests on:* the United States text of rule 3.3.1, which allows the 30% for some kinds of purchase only. The card year cannot tell which kind it has. With the others the cardholder pays the excess unless he complains. *Reversing later:* cheap. The percentage is a setting. *Published:* in part. The 30% is published; whether the whole excess may be charged back or only what lies above 30% is open.
 8. **Does the issuer never contest a purchase that the network's stand-in service approved, once it knows of that approval?** Recommended: yes.
-   *Rests on:* rule 2.2.2, the issuer is liable. *Reversing later:* cheap. *Guide:* waits, though probably nothing changes.
+   *Rests on:* rule 2.2.2, the issuer is liable. *Reversing later:* cheap. *Published:* settled for the liability.
 9. **Is a further claim contested when the merchant had already marked an earlier one as the last, unless the two may have crossed on the way?** Recommended: yes.
-   *Rests on:* rule 2.10.1.1, no further message may follow the final one. Rule 2.8 protects an approved purchase for its 7 or 30 days, so one that was only overtaken is let pass. *Reversing later:* cheap in the layout, costly in results. *Guide:* waits, for whether this is a ground and under which reason.
+   *Rests on:* rule 2.10.1.1, no further message may follow the final one. Rule 2.8 protects an approved purchase for its 7 or 30 days, so one that was only overtaken is let pass. *Reversing later:* cheap in the layout, costly in results. *Published:* in part. That no message may follow is published; that this is a ground is not, and the overview's list of kinds does not name it.
 10. **When the issuer contests a purchase of which the cardholder has not complained, does the cardholder get the money only when the merchant has let the time pass or has taken back less than all of it?** Recommended: yes.
-    *Rests on:* a house rule. Crediting at once would show credit that may vanish again. Whether issuers credit such a purchase at all, and when, is the first thing to ask a specialist. *Reversing later:* moderate. A second debit and new results. *Guide:* in part, for whether the reason asks anything about the cardholder's account or a complaint.
+    *Rests on:* a house rule. Crediting at once would show credit that may vanish again. Whether issuers credit such a purchase at all, and when, is the first thing to ask a specialist. *Reversing later:* moderate. A second debit and new results. *Published:* open, for whether the kind of chargeback asks anything about the cardholder's account or a complaint.
 11. **On a due day on which such an exchange is still open, is the contested amount left out of what the statement requires, for the late fee and for the grace period?** Recommended: yes.
-    *Rests on:* a house rule, after the pattern of 1026.13(d)(1) for amounts the cardholder disputes, which does not cover this case. Cases T5 and T6 are the reason: otherwise one day of the merchant's silence costs a grace period. The cardholder is not told that less is required. *Reversing later:* cheap in the layout, costly in results. *Guide:* in part. If the merchant has longer than 30 days to answer, one exchange regularly spans two due days, and the rule gives twice as much.
+    *Rests on:* a house rule, after the pattern of 1026.13(d)(1) for amounts the cardholder disputes, which does not cover this case. Cases T5 and T6 are the reason: otherwise one day of the merchant's silence costs a grace period. The cardholder is not told that less is required. *Reversing later:* cheap in the layout, costly in results. *Published:* none. But with a longer time to answer, one exchange would regularly span two due days, and the rule would give twice as much.
 12. **When such a purchase is credited, does the interest charged on it before stay, unless the issuer returns it with a message of its own?** Recommended: yes.
-    *Rests on:* 1026.13(e)(1) and comment 13(c)(2)-2 return related charges after a cardholder's notice, and there was none. *Reversing later:* expensive; the rules would have to recount closed days. *Guide:* no.
+    *Rests on:* 1026.13(e)(1) and comment 13(c)(2)-2 return related charges after a cardholder's notice, and there was none. *Reversing later:* expensive; the rules would have to recount closed days. *Published:* none.
 13. **Does a late fee that this purchase alone has caused stay in the same way, unless the issuer returns it?** Recommended: yes.
-    *Rests on:* the same. **This cardholder is worse off than one who complains**, who gets the fee back by law. Nothing is left of the purchase to complain about after the credit. *Reversing later:* expensive, as question 12. *Guide:* no.
+    *Rests on:* the same. **This cardholder is worse off than one who complains**, who gets the fee back by law. Nothing is left of the purchase to complain about after the credit. *Reversing later:* expensive, as question 12. *Published:* none.
 14. **When the cardholder was credited in a dispute and the merchant then wins, does the cardholder keep the credit, so that the issuer bears the loss?** Recommended: yes.
-    *Rests on:* comment 13(c)-2, which lets an issuer credit a claim without any investigation, and comment 13(c)(2)-2, which forbids taking a credit back after two billing cycles and at most 90 days. **Before that day the issuer could take it back**, if the credit was provisional: it would explain why (1026.13(f)) and give the usual time to pay ((g)(2)). We believe many issuers do so. For the simulation that alternative would bring one more thing to test, a single day that decides who bears the whole purchase. *Reversing later:* moderate. A second debit, a notice, and a dispute that can end twice; harder once credit balances have been paid out. *Guide:* in part. If answers normally come after that day, the alternative is nearly empty; if before, this answer gives away more.
+    *Rests on:* comment 13(c)-2, which lets an issuer credit a claim without any investigation, and comment 13(c)(2)-2, which forbids taking a credit back after two billing cycles and at most 90 days. **Before that day the issuer could take it back**, if the credit was provisional: it would explain why (1026.13(f)) and give the usual time to pay ((g)(2)). We believe many issuers do so. For the simulation that alternative would bring one more thing to test, a single day that decides who bears the whole purchase. *Reversing later:* moderate. A second debit, a notice, and a dispute that can end twice; harder once credit balances have been paid out. *Published:* none. Who then bears the loss is settled: an issuer that accepts an answer does (overview, 5.1).
 15. **Does the issuer decide the cardholder's claim first and charge back after, instead of waiting for the merchant's answer to decide it?** Recommended: yes.
-    *Rests on:* a house rule. An issuer that contests first can use the answer in its own investigation (1026.13(f)), and a merchant that is right then leads to a denied claim and not to a loss. *Reversing later:* expensive. The two clocks would run side by side. *Guide:* in part, for the time an answer takes.
-16. **May the time to send a chargeback be 60 days until the guide has been read?** Recommended: yes, as a setting with no claim to be the network's.
-    *Rests on:* nothing but the needs of the test. *Reversing later:* cheap while only the number changes; moderate if the guide counts from another event or by reason. *Guide:* waits.
-17. **May the time to answer be 30 days until then?** Recommended: yes, in the same way.
-    *Rests on* and *reversing later:* as question 16. *Guide:* waits.
+    *Rests on:* a house rule. **It departs from rule 6.2.3 of the network's Rules** for a claim that takes longer than 60 days to decide. An issuer that contests first can use the answer in its own investigation (1026.13(f)), and a merchant that is right then leads to a denied claim and not to a loss. *Reversing later:* expensive. The two clocks would run side by side. *Published:* in part, and against this answer in one case: a claim still undecided 60 days after the notice must be charged back by then (Mastercard Rules, 6.2.3).
+16. **Is the time to send a chargeback 60 days, as a house number?** Recommended: yes, as a setting with no claim to be the network's.
+    *Rests on:* nothing but the needs of the test. *Reversing later:* cheap for the number; moderate for a number that differs by kind, counts from another event, or has a least number of days. *Published:* open. Published is that each kind has its own, with a least and a greatest number of days (overview, 4.1).
+17. **Is the time to answer it 30 days, as a house number?** Recommended: yes, in the same way.
+    *Rests on* and *reversing later:* as question 16. *Published:* open.
 18. **Does the merchant's side lose the money when it does not answer in time?** Recommended: yes.
-    *Rests on:* a house rule; the exchange has to end. *Reversing later:* expensive. Every ending depends on it. *Guide:* waits.
+    *Rests on:* a house rule; the exchange has to end. *Reversing later:* expensive. Every ending depends on it. *Published:* in part. It is said of silence in pre-arbitration (overview, 5.2) and not of silence after a first chargeback.
 19. **Does the exchange end with one answer, so that the issuer always gives in, whatever the answer says?** Recommended: yes for this version.
-    *Rests on:* the order of work. **The network's exchange goes on**: the manual names an arbitration chargeback. *Reversing later:* moderate. There is room in the slot for one more round. *Guide:* waits.
+    *Rests on:* the overview, which gives the issuer the choice, and the order of work. **The network's exchange can go on** to pre-arbitration and arbitration. *Reversing later:* moderate. There is room in the slot for one more round. *Published:* settled that the issuer may accept an answer (overview, 5.1). That it always does is the simplification.
 20. **May the merchant's side take back only a part?** Recommended: yes.
-    *Rests on:* a house rule. *Reversing later:* cheap. *Guide:* waits.
+    *Rests on:* a house rule. *Reversing later:* cheap. *Published:* open.
 21. **Has it then accepted the rest?** Recommended: yes.
-    *Rests on:* a house rule; one answer ends the exchange. *Reversing later:* moderate. A second answer needs a place. *Guide:* waits.
+    *Rests on:* a house rule; one answer ends the exchange. *Reversing later:* moderate. A second answer needs a place. *Published:* open.
 22. **Is a chargeback for more than may be taken back refused as a whole, and not lowered to the right amount?** Recommended: yes.
-    *Rests on:* a house rule: what goes out is what the issuer's desk ordered, or nothing. It can send a corrected order while there is time. *Reversing later:* cheap in the layout, costly in results. *Guide:* waits, for whether the network refuses or corrects.
+    *Rests on:* a house rule: what goes out is what the issuer's desk ordered, or nothing. It can send a corrected order while there is time. *Reversing later:* cheap in the layout, costly in results. *Published:* open, for whether the network refuses or corrects.
 23. **Is money that the merchant's side has taken again closed to any further chargeback, whatever the reason given?** Recommended: yes.
-    *Rests on:* a house rule. The network may allow a second one for another reason. *Reversing later:* cheap. *Guide:* waits.
+    *Rests on:* a house rule. The network may allow a second one for another reason. *Reversing later:* cheap. *Published:* open.
 24. **When the merchant refunds a purchase that the issuer has already credited, does the issuer take its own credit back in the same moment, by as much as the two together exceed the purchase?** Recommended: yes.
-    *Rests on:* comment 13(c)(2)-2, which allows it once the merchant's credit has posted. That a refund of the same purchase corrects the same error is our reading. For a credit without a complaint no clause was found that forbids it. *Reversing later:* expensive. Every rule about one purchase rests on it. *Guide:* no.
+    *Rests on:* comment 13(c)(2)-2, which allows it once the merchant's credit has posted. That a refund of the same purchase corrects the same error is our reading. For a credit without a complaint no clause was found that forbids it. *Reversing later:* expensive. Every rule about one purchase rests on it. *Published:* none.
 25. **When the merchant's side has both refunded a purchase and lost the chargeback, does the issuer owe back what it holds above its own credits?** Recommended: yes.
-    *Rests on:* rule 2.20, on a bank enriched because of an error. That this is such an error is our reading. Otherwise the issuer keeps money that belongs to nobody on its side. In practice the merchant's bank may have to ask for it. *Reversing later:* cheap. *Guide:* in part, for how a refund already given is raised in the exchange.
+    *Rests on:* rule 2.20, on a bank enriched because of an error. That this is such an error is our reading. Otherwise the issuer keeps money that belongs to nobody on its side. In practice the merchant's bank may have to ask for it. *Reversing later:* cheap. *Published:* in part. Rule 2.20 is general; for this very case the overview says only that a compliance case is not the way (6.1).
 26. **Is an order to contest a purchase refused when it comes before the purchase has been charged, instead of being kept until then?** Recommended: yes.
-    *Rests on:* a house rule. The charge may never come. *Reversing later:* cheap. *Guide:* no.
+    *Rests on:* a house rule. The charge may never come. *Reversing later:* cheap. *Published:* none.
 27. **Do both kinds of chargeback land in one version?** Recommended: yes.
-    *Rests on:* they share the record, the clocks, the place and the rules for one purchase. *Reversing later:* does not arise. The cut can be made while the text is written. *Guide:* no.
+    *Rests on:* they share the record, the clocks, the place and the rules for one purchase. *Reversing later:* does not arise. The cut can be made while the text is written. *Published:* none.
