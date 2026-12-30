@@ -2623,6 +2623,7 @@ In each image below the values of one row are other ones than the example states
 | RQ2, epoch 2 | — | 25 and 26 | `position` and `last_net` | −27,000 and −4,000 | −4,000 and −27,000 | VQ4 | the issuers are exchanged |
 | RQ1, epoch 3 | — | 31 | `last_net` | 0 | 1 | VQ5 | the net of a quiet day is not what was booked |
 | RQ1, epoch 2 | — | 31 | `last_day` | 21,184 | 21,185 | VQ6 | the day of the TICK |
+| RQ1, epoch 2 | — | 25; 31 | `last_net` and `day_net`; the same | −10,000 and 0; 10,000 and 0 | 0 and −10,000; 0 and 10,000 | VQ6 | the day closes before the step posts |
 | RQ13, epoch 3 | epoch 2 | 9; 31; 32 | `acquirer`; `position` and `last_net`; the same | 4; 0 and 0; 10,000 and 4,000 | 3; 10,000 and 10,000; 0 and −6,000 | VQ7 | the money moves when the record comes later |
 | RQ16, epoch 11 | its ingress | 17 | `wrong_bank` | 1 | 0 | VQ8 | the mark is forgotten |
 | RQ1, epoch 2 | — | 31 | reserved byte 28 | 0 | 1 | V13 | a field that no rule defines |
@@ -2674,10 +2675,51 @@ The mutants of acquirers are made in `card.edge`, `card.network`, `card.issuer`,
 | Without a record of the request, bank 1 is owed: the merchant is taken for 0 | RQ13 |
 | A declined request that is charged is owed to nobody | RQ15 |
 | Each part is owed to the bank that sent it | RQ8 |
+| Bank m mod Q, without the 1 | RQ1 |
+| A charge from bank 0 is an old record and is posted | RQ31 |
+| A charge from the wrong bank takes the part | RQ6 |
+| A charge that names another merchant than the approval is refused | RQ8 |
+| A request through the wrong bank is a dead letter | RQ3 |
+| A request through the wrong bank leaves its number free | RQ3 |
+| A reversal through the wrong bank is a dead letter | RQ23 |
+| A refund from the wrong bank is not marked | RQ16 |
+| A repeat from the right bank takes the mark away | RQ16 |
+| A marked refund is credited and not booked | RQ16 |
+| A refund is booked to the bank of its purchase | RQ19 |
+| A refund moves the positions the way a charge does | RQ16 |
+| The approved amount is owed, not the posted one | RQ10 |
+| The acquirers stand before the issuers | RQ1 |
+| Two charges of one step exchange their banks | RQ2 |
+| The day closes before the step posts | RQ25 |
+| `last_net` adds up the days | RQ1 |
+| `last_day` is the day of the TICK | RQ1 |
+| The position starts again each day | RQ1 |
+| The bytes behind the number are not read | RQ34 |
 | Without a record of the request, the bank of the charge is owed | RQ13 |
 | An approval of merchant 0 is taken for one without a record | RQ32 |
 | The bank is named anew when the record comes later | RQ13 |
 | The bank is named with the record, before anything is posted | RQ3 |
+| A charge from the wrong bank is posted, and the merchant's bank is owed | RQ6 |
+| A charge from the wrong bank vanishes without a dead letter | RQ6 |
+| A charge from the wrong bank releases the hold | RQ6 |
+| A request through the wrong bank is answered as any other | RQ3 |
+| A request through the wrong bank does not count toward the limit | RQ4 |
+| An `AUTH_RECORD` through the wrong bank is a dead letter | RQ3 |
+| A refund from the wrong bank is a dead letter | RQ16 |
+| A repeat from the wrong bank sets the mark | RQ17 |
+| A refund that names another merchant than its purchase is marked | RQ19 |
+| A refund from the wrong bank is booked to its sender | RQ16 |
+| A refund moves no position | RQ16 |
+| A bank gives back no more than it is owed | RQ19 |
+| A payment moves the issuer's position | RQ29 |
+| One issuer owes for all accounts | RQ2 |
+| The unassigned bank is the last acquirer | RQ13 |
+| Two charges of one step are booked crosswise under the right names | RQ2 |
+| The net of the day is not set back | RQ1 |
+| `last_net` and `last_day` are left alone on a day without postings | RQ1 |
+| `last_day` is the first of the days that a step closes | RQ25 |
+| A refund can be put on a bank's slot | RQ33 |
+| A late fee moves the issuer's position | RQ29 |
 | Settlement writes `day_net` as it should and closes the day with a sum kept in its own memory | `RQ28-aimed` of the suite `kills`. RQ28 without a stop is run on it as well and has to pass (`NC-GYM-CARD-PROOF-1477`) |
 
 The allocation test of §11.4 also runs `acquirers`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1478`).

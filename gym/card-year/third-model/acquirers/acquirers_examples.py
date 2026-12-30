@@ -13,7 +13,7 @@ five = nine.five
 EXAMPLES = os.path.join(HERE, '../../../../docs/intent/gym/card-year/rules/acquirers-examples.md')
 BASE = {**nine.BASE, 'R': 19, 'Q': 3}
 HOUR, AT, NUM, num, when, tables = nine.HOUR, nine.AT, nine.NUM, nine.num, nine.when, nine.tables
-VALUES = 941                                                # so many values the examples state: a row that is lost shows here
+VALUES = 948                                                # so many values the examples state: a row that is lost shows here
 
 
 def sections():

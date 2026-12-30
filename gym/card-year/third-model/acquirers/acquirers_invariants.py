@@ -112,6 +112,7 @@ def check(m, earlier=(), history=None):
         need(p.last_day == (m.START_DAY + closed - 1 if closed else 0) and (closed or not p.last_net), 'VQ6', h)
         need(closed or p.day_net == p.position, 'VQ6', h)
         need(closed != 1 or p.position == p.last_net + p.day_net, 'VQ6', h)
+        need(not closed or m.slot(0).last_settle_ns % (86_400 * 10**9) or not p.day_net, 'VQ6', h)
         for old in earlier:
             days, (pos, net, last) = closed - old[2], old[1][h]
             if days == 0:

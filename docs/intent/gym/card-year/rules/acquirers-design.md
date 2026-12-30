@@ -175,7 +175,7 @@ A step that closes at least one day ends with this, for every PARTY slot, whethe
 | VQ3 | one table | The position of an acquirer, and of the unassigned bank, is the sum of `posted` over the approvals that name it, less the credited refunds of its merchants |
 | VQ4 | one table | The position of an issuer is the sum of the credited refunds of its accounts, less the sum of `posted` over their approvals |
 | VQ5 | one table | The positions of all banks add up to 0, and so do `day_net` and `last_net` |
-| VQ6 | one table | `last_day` is the last closed day. After one closed day `last_net + day_net` is the position |
+| VQ6 | one table | `last_day` is the last closed day. After one closed day `last_net + day_net` is the position. Behind a step at 00:00 that closed a day `day_net` is 0 |
 | VQ7 | two tables | A bank once named and the mark of a refund once received stay. Between two barriers at most one closed day apart, each position moves by what the nets say |
 | VQ8 | one table and the ingress before the barrier | Each refund carries the mark that its first record deserves, and each approval the bank that the order of its records gives |
 
@@ -189,7 +189,8 @@ All hold at every barrier of every stream, clean or not. In a run with `R <= 18`
 - **That a bank is owed money which another bank claimed.** This follows from the first point. The bank of the approved merchant is owed the money, whether or not it ever sent a charge. A later version that wants to close this has to store the bank or the merchant of a charge on the approval, in a byte that the operator at intake may write, and then say who is owed when the two differ.
 - **Who is owed what stands under the unassigned bank.** `acquirer = Q + 1` says that nobody knew at the time. A record that comes later names the merchant, and the money stays where it is.
 - **Why a request got code 4.** The code has two causes, the wrong issuer and the wrong bank. The slot keeps the code and not the cause.
-- **That a request from the wrong bank was approved.** Such a table satisfies every invariant, with the ingress at hand as well: they tie an approval to its hold and its postings and do not ask why it was given. The comparison with the oracle finds it (example RQ3).
+- **That a request from the wrong bank was approved, or did not use up its number.** Such a table satisfies every invariant, with the ingress at hand as well: they tie an approval to its hold and its postings and do not ask why it was given. The comparison with the oracle finds both (example RQ3).
+- **That a refused charge left no dead letter.** The invariants read the table, and the table is right. The comparison of the outputs finds it (example RQ6).
 - **That a reversal or an `AUTH_RECORD` came from the wrong bank.**
 - **The nets of single days behind missing TICKs** (§7.3).
 - **That a refused charge was never sent again.** The dead letters hold it, the table does not. The merchant's bank is then not paid for a sale, and no cardholder is charged.

@@ -1,8 +1,8 @@
 """The world generator of world-design.md at rules version 19 (its section 17) in Python, with model A in place of the oracle, to
 choose and check the values of the named set `acquirers` before any code is written.
 
-    python3 acquirers_world.py          the stream beside that of version 9; the acquirer floor; the property W25; the invariants
-                                        at every barrier
+    python3 acquirers_world.py          the stream beside that of version 9; the acquirer floor; the property W25
+    python3 acquirers_world.py judged   version 19 beside version 9 on the set; the invariants at every barrier
     python3 acquirers_world.py attacks  the mutation kinds 80 to 89 on it
 
 The generator draws nothing for a bank, so the stream is the one of ../refunds/refunds_world.py with a number put into its records."""
@@ -105,9 +105,16 @@ def mutated(recs, par, kind, i, merchants, v=0):
     return recs
 
 
+def taken(recs, par):
+    m = Model(**par)
+    for r in recs:
+        m.push(r)
+    return m
+
+
 def attacks(p, tries=3):
     recs, par, _ = generate(p)
-    m0, *_ = played(recs, par)
+    m0 = taken(recs, par)
     img = lambda m: {h: bytes(s.b) for h, s in m.slots.items() if any(s.b)}
     for kind in range(80, 90):
         seen, n = collections.Counter(), 0
@@ -116,7 +123,7 @@ def attacks(p, tries=3):
             out = mutated(recs, par, kind, i, p['M'], v=n)
             if out is None:
                 continue
-            m, *_ = played(out, par)
+            m = taken(out, par)
             a, b = img(m0), img(m)
             seen['W25 broken' if wrong(out, par) else 'W25 holds'] += 1
             seen['table as the base'] += a == b
@@ -137,6 +144,10 @@ if __name__ == '__main__':
     if sys.argv[1:] == ['attacks']:
         sys.exit(attacks(acquirer_set))
     recs, par, count = generate(acquirer_set)
+    if sys.argv[1:] == ['judged']:
+        beside, bad = check.beside_nine(par, recs), check.judged(par, recs)
+        print('version 19 beside version 9:', beside, ' invariants violated:', bad or 'none')
+        sys.exit(bool(bad))
     old = nine.generate(dict(acquirer_set, R=9))[0]
     bare = lambda r: r[:40] + bytes(4) + r[44:AT] + bytes(2) + r[AT + 2:]
     print('the stream of version 9 but for the bank and the CRC:', [bare(r) for r in recs] == [bare(r) for r in old], len(recs), 'records')
@@ -145,5 +156,3 @@ if __name__ == '__main__':
     print('W25 broken:', wrong(recs, par)[:5], ' dead letters', len(m.dlq))
     print('positions', [m.issuer(i).position for i in range(1, m.I + 1)], [m.acquirer(q).position for q in range(1, m.Q + 2)])
     print('sha256', hashlib.sha256(b''.join(recs)).hexdigest())
-    print('version 19 beside version 9:', check.beside_nine(par, recs))
-    print('invariants violated:', check.judged(par, recs) or 'none')
