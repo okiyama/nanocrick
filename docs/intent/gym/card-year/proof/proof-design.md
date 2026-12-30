@@ -100,7 +100,7 @@ What can be read only from a stream or from a base cannot be judged so early. Th
 | `card-year attack matrix --write-golden` | Rewrites the committed goldens (§3). Exit 1 when it refuses |
 | `card-year measure --results FILE [--world slice\|year] [--lock FILE] [--max-load L] [--wait S] [--runs R]` | Measures P1 to P6 over `slice`, the default, or over `year` (§12.3) |
 
-- `WORLD` is a named parameter set of the world leaf (`--world NAME`, default `slice`), any of its parameters as flags, or `--fixture NAME` (§3). `--rules-version 1|2|3|4|5` chooses the rules version; without it the set does. It takes effect before any other flag, since only version 2 and higher have payment settings, only version 3 and higher the fee amounts `--late-fee-first` and `--late-fee-repeat`, only version 4 and higher `--hold-days` and `--uncleared-permille`, and only version 5 the five of the request limits, from `--request-limit-permille` to `--request-limit-spread-days`; a flag for a setting that the version lacks is a usage error. With `--rules-version 3`, a set of rules version 1 or 2 and no fee amount, the run has the default amounts of the rules leaf. With `--rules-version 4` (`NC-GYM-CARD-PROOF-1191`) a set of a lower version gets the default term of 7 days and the world leaf's default for purchases never cleared in the same way (`NC-GYM-CARD-PROOF-1193`); either flag at a lower version is the usage error just named (`NC-GYM-CARD-PROOF-1192`). With `--rules-version 5` (`NC-GYM-CARD-PROOF-1237`) a set of a lower version gets the world leaf's defaults for the limits as well (`NC-GYM-CARD-PROOF-1239`), and a flag for one of them at a lower version is the same usage error (`NC-GYM-CARD-PROOF-1238`). The version is that which the flags name, also when the directory already holds a stream of another. A fixture fixes its own version, so the flag beside `--fixture` is a usage error too. `--rules-version` counts among the flags that name a stream: alone it names `slice` at that version. When the directory holds another stream than the flags name, `run` refuses with 65 (`CARD-E-STREAM-DIFFERS`, or `CARD-E-MANIFEST` where the manifest's rules version is none of 1, 2, 3, 4 and 5) and `generate` with 64 (`../world/world-design.md` §5.4). Without such a flag `run`, and every command that only reads, takes the version from the manifest.
+- `WORLD` is a named parameter set of the world leaf (`--world NAME`, default `slice`), any of its parameters as flags, or `--fixture NAME` (§3). `--rules-version 1|2|3|4|5|7` chooses the rules version; without it the set does. It takes effect before any other flag, since only version 2 and higher have payment settings, only version 3 and higher the fee amounts `--late-fee-first` and `--late-fee-repeat`, only version 4 and higher `--hold-days` and `--uncleared-permille`, only version 5 and higher the five of the request limits, and only version 7 those of §17.1. The flags of the limits run from `--request-limit-permille` to `--request-limit-spread-days`; a flag for a setting that the version lacks is a usage error. With `--rules-version 3`, a set of rules version 1 or 2 and no fee amount, the run has the default amounts of the rules leaf. With `--rules-version 4` (`NC-GYM-CARD-PROOF-1191`) a set of a lower version gets the default term of 7 days and the world leaf's default for purchases never cleared in the same way (`NC-GYM-CARD-PROOF-1193`); either flag at a lower version is the usage error just named (`NC-GYM-CARD-PROOF-1192`). With `--rules-version 5` (`NC-GYM-CARD-PROOF-1237`) a set of a lower version gets the world leaf's defaults for the limits as well (`NC-GYM-CARD-PROOF-1239`), and a flag for one of them at a lower version is the same usage error (`NC-GYM-CARD-PROOF-1238`). The version is that which the flags name, also when the directory already holds a stream of another. A fixture fixes its own version, so the flag beside `--fixture` is a usage error too. `--rules-version` counts among the flags that name a stream: alone it names `slice` at that version. When the directory holds another stream than the flags name, `run` refuses with 65 (`CARD-E-STREAM-DIFFERS`, or `CARD-E-MANIFEST` where the manifest's rules version is none of 1, 2, 3, 4, 5 and 7) and `generate` with 64 (`../world/world-design.md` §5.4). Without such a flag `run`, and every command that only reads, takes the version from the manifest.
 - `TOPOLOGY` is `--partition a,b,…`, `--batch N`, `--ring N`, `--verify-ownership`, with the defaults of the engine leaf.
 - The flag of a world parameter is its name in the manifest with hyphens for underscores, such as `--burst-permille`. `--seed` and `--mutation-seed` are written as the manifest writes them, 16 lowercase hexadecimal digits without a prefix; `--kill-seed` and `--kills` are decimal.
 - A flag that takes one value and is given twice is a usage error.
@@ -151,7 +151,7 @@ Two more of its refusals have names of the engine leaf: `CARD-E-FILE-KIND` (65) 
 **Commands that read a run without running it.** `report`, `check` and `compare` must not describe one run by the parameters of another.
 
 - Given a run directory, each calls `check_inputs` of the engine leaf with default options before it reads anything else there, and ends with its error if it returns one. A directory that does not exist is `NC-E-INPUT-MISSING` (66) and is not created.
-- The manifest reader accepts a rules version other than 1, 2, 3, 4 and 5 (`../world/world-design.md` §6.1), but there are no rules to run or judge such a stream by. `run`, `compare`, `report` and `check` refuse it with the engine leaf's `CARD-E-MANIFEST` (65) before they print anything, whether the manifest lies in a run directory or is given beside an image, and name the version. They do so too when the reader refuses the manifest for another reason first, such as payment lines, which it knows from version 2 on, the lines of the fee amounts, which it knows from version 3 on, those of a term and of purchases never cleared, which it knows from version 4 on, or those of the request limits, which it knows for version 5 only. A manifest whose last line does not state the hash of the rest is damaged, and every command says that and nothing of a version, whatever its line `rules_version` reads. `run` refuses before it compares its flags with the manifest. `generate` and `mutate` refuse it as the world leaf says (`../world/world-design.md` §5.4, §8.1).
+- The manifest reader accepts a rules version other than 1, 2, 3, 4, 5 and 7 (`../world/world-design.md` §6.1), but there are no rules to run or judge such a stream by. `run`, `compare`, `report` and `check` refuse it with the engine leaf's `CARD-E-MANIFEST` (65) before they print anything, whether the manifest lies in a run directory or is given beside an image, and name the version. They do so too when the reader refuses the manifest for another reason first, such as payment lines, which it knows from version 2 on, the lines of the fee amounts, which it knows from version 3 on, those of a term and of purchases never cleared, which it knows from version 4 on, those of the request limits, which it knows from version 5 on, or those of parts and reversals, which it knows for version 7 only. A manifest whose last line does not state the hash of the rest is damaged, and every command says that and nothing of a version, whatever its line `rules_version` reads. `run` refuses before it compares its flags with the manifest. `generate` and `mutate` refuse it as the world leaf says (`../world/world-design.md` §5.4, §8.1).
 - Given an image and a manifest file, `report` and `check` read no ingress; no command reads an ingress file beside a separate manifest. The function of this leaf that checks an ingress file against a manifest refuses one whose length or SHA-256 is not the manifest's, with `CARD-E-INGRESS-MISMATCH` (65).
 - Every image one of them reads, that of `--previous` included, must have the slot count and profile derived from the manifest and a `WORLD.run_tag` that is the manifest's `RUN_TAG` or 0. Any other is refused with the engine leaf's name for it, `CARD-E-IMAGE-FOREIGN` (65), except that `check DIR` counts a kept image of another slot count or profile, which it only compares with, as a failed check (§8). A tag of 0 is that of an image committed before settlement handled any TICK. It is accepted, and the output says that the image carries no run tag, so that nobody takes the match for proven.
 
@@ -949,7 +949,7 @@ Over a version-5 stream the full matrix has 6 cells for the partition `4` and 18
 
 ## 8. Invariants at every barrier (`attack invariants`)
 
-The rules leaf defines the invariants V1 to V30 and VL1 to VL5 and the points at which each holds (`../rules/rules-design.md` §7, `../rules/approval-life-design.md` §6, `../rules/mid-year-rule-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, the rules version among them, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
+The rules leaf defines the invariants V1 to V30, VL1 to VL5 and, for version 7, VP1 to VP8 (§17.4) and the points at which each holds (`../rules/rules-design.md` §7, `../rules/approval-life-design.md` §6, `../rules/mid-year-rule-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, the rules version among them, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
 
 | Invariants | Need | Evaluated |
 |---|---|---|
@@ -1845,7 +1845,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | R4, in part | A change after the first record of kind 6, back to version 4, or between other versions | Not claimed: the rules exclude the first two, and a program refuses the third (`../rules/mid-year-rule-design.md` §9.2) |
 | R5, in part | Settlement positions across the network sum to zero | The rules define no network settlement yet |
 | R6 | Stand-in is correct around the issuer's timer | The rules define no stand-in yet |
-| R7, in part | Reversal and partial clearing | The rules define neither |
+| R7, in part | Reversal and clearing in parts beyond what §17.5 claims | Its table says what is not attacked there |
 | R8, in part | The account obeys Regulation Z beyond the statement dates of V6 and the payments of §13.1 | No interest, fee other than the late fee, refund of a credit balance or minimum-payment warning. The minimum and the amounts of the late fee are house rules, and so is the cut-off at the end of the UTC day |
 | — | The invariants notice a payment that is credited after the cycle close and so lands on the next statement | **False**, shown by the test of §8 and a mutant of §11.2. Only the comparison with the oracle and case P6 find it |
 | — | A payment that arrives after one with a higher number is not lost | **False** by rule: at version 2 it has no effect, and at version 3 neither when its number is more than five below the highest. It leaves no dead letter. Only a comparison with the stream shows it (V22) |
@@ -2194,6 +2194,176 @@ Open:
 
 1. Whether the full product of commit and restore kills (§5.6) fits the long tier for more than one epoch.
 2. Whether 100 kills over `year` fit the long tier beside the rest.
+
+## 17. Rules Version 7: Reversal and Clearing in Parts
+
+What this document says of a version-5 stream or image holds for one of version 7 as well, with the same exceptions and with what this section adds. A *version-7 stream* is one whose manifest gives rules version 7 (`../rules/approval-parts-design.md`). There is no version 6: every command refuses it like any other unknown number.
+
+### 17.1 Commands
+
+- `--rules-version 7` makes a stream of version 7 (`NC-GYM-CARD-PROOF-1318`). A set of a lower version gets the world leaf's defaults for what it lacks (`NC-GYM-CARD-PROOF-1320`). The four settings of `../world/world-design.md` §15.1 have flags from `--split-permille` to `--reversal-permille`, which are usage errors at every other version (`NC-GYM-CARD-PROOF-1319`). The set `year` needs `--approvals-per-account 1024` beside it, since version 7 has at most 2,047 (`NC-GYM-CARD-PROOF-1321`).
+- `run` prints `REVERSED` as the last name on the line `states` (`NC-GYM-CARD-PROOF-1322`). Below version 7 no text names it or one of the invariants VP1 to VP8 (`NC-GYM-CARD-PROOF-1323`).
+- A statement line is that of version 5 (`NC-GYM-CARD-PROOF-1324`). It has the postings of the cycle, so the parts of one purchase can stand on two lines.
+- Version 7 is a version for a whole run. `--apply-rules` with another version is refused over a version-7 stream, and 7 over any other (`NC-GYM-CARD-PROOF-1325`).
+
+### 17.2 Streams in the suites
+
+| Name | Stream |
+|---|---|
+| `parts` | The world leaf's set `parts`, its small world of rules version 7. Well formed; 70 days, with purchases cleared in up to six parts, closed in each way or left open, and taken back (`NC-GYM-CARD-PROOF-1326`) |
+| `hostile-parts` | `parts` with every mutation kind of version 7 (`mutation_kinds(7)`) applied once (`NC-GYM-CARD-PROOF-1327`) |
+| `hostile-parts-<kind>` | `parts` with one of the fifteen kinds that version 5 does not have, applied three times (`NC-GYM-CARD-PROOF-1328`) |
+
+What `parts` has to hold is required by the world leaf. `hostile-parts` has a floor of its own (`NC-GYM-CARD-PROOF-1329`, `NC-GYM-CARD-PROOF-1330`), because no well-formed stream has a repeat, a part after the end or a second final part.
+
+| Suite | `fast` | `release` adds |
+|---|---|---|
+| `oracle` | `parts`, `hostile-parts`, every barrier (`NC-GYM-CARD-PROOF-1331`); the parts cases and the comparisons of versions 5 and 7 (§17.3) | each `hostile-parts-<kind>`, every barrier (`NC-GYM-CARD-PROOF-1332`) |
+| `invariants` | `parts`, `hostile-parts` (`NC-GYM-CARD-PROOF-1333`) | each `hostile-parts-<kind>` |
+| `kills` | the stream of the parts case P21: the fixed plans and `P21-aimed` (§17.6) | `parts`: 3 seeds with 25 kills each (`NC-GYM-CARD-PROOF-1334`) |
+| `matrix` | — | `parts` in full (`NC-GYM-CARD-PROOF-1335`) |
+| `determinism` | — | `parts` (`NC-GYM-CARD-PROOF-1336`) |
+
+`long` adds nothing, and the other suites run no version-7 stream. `matrix` and `determinism` are shown able to fail with one other `parts` (`NC-GYM-CARD-PROOF-1337`). No version-7 stream has goldens or texts.
+
+### 17.3 Parts cases
+
+The worked examples of `../rules/approval-parts-examples.md` are cases of `attack oracle`, at every scale. X4 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1359`). The others are one stream each, so the suite has **46 parts streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1352`). X2 and X6 run at rules version 5, all others at version 7.
+
+- **Streams.** The attack writes each stream itself, as for the expiry cases of §9.5, with a manifest of kind `edited` that states the example's `hold_days`, an `uncleared_permille` of 0 and the default settings of the world leaf for limits and parts.
+- **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot (`NC-GYM-CARD-PROOF-1353`), and no invariant may be violated (`NC-GYM-CARD-PROOF-1354`).
+- **The stated values.** Pipeline (`NC-GYM-CARD-PROOF-1355`) and oracle (`NC-GYM-CARD-PROOF-1356`) are each held by themselves to the values of the example, at the barriers that §9.4 gives. The check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1357`).
+- **Stopped and resumed.** Each stream of version 7 is also run in two lives (`NC-GYM-CARD-PROOF-1358`).
+- **A run that changes its version.** X6 is also run with version 4 up to its third epoch (`NC-GYM-CARD-PROOF-1360`), and its table of refusals is asked of the command (`NC-GYM-CARD-PROOF-1361`).
+- **The oracle** accepts `R = 7` (`NC-GYM-CARD-PROOF-1350`) with at most 2,047 approvals an account (`NC-GYM-CARD-PROOF-1351`). It is written from the rules leaf alone, as for every version.
+
+**Versions 5 and 7.** On a stream without a reversal whose clearings are all single and final, the two versions give one table but for the marks of the clearing (`NC-GYM-CARD-RULES-LIFE-039`). The suite runs the records of `limits` and of Y1 at both (`NC-GYM-CARD-PROOF-1362`) and requires the marks where they belong (`NC-GYM-CARD-PROOF-1363`). The records of P1 show the check able to fail (`NC-GYM-CARD-PROOF-1364`).
+
+**`card.issuer` writes one slot.** For a clearing or a reversal a test hands the operator the record alone and looks at the whole table afterwards (`NC-GYM-CARD-PROOF-1365`). An operator that lowers `hold` itself must fail it (`NC-GYM-CARD-PROOF-1366`).
+
+### 17.4 Invariants
+
+| Invariants | Need | Evaluated |
+|---|---|---|
+| VP1, VP2, VP3 | one image | at every barrier of any version-7 stream, clean or not (`NC-GYM-CARD-PROOF-1338`) |
+| VP4, VP5, VP6 | one image, and the ingress to know that the barrier is clean | where V14 to V16 are (`NC-GYM-CARD-PROOF-1339`) |
+| VP7 | two images | wherever V18 is (`NC-GYM-CARD-PROOF-1340`) |
+| VP8 | an image and the ingress | at every barrier, clean or not, for a run directory (`NC-GYM-CARD-PROOF-1341`) |
+
+V8, V9, V11, V18 and V27 have another form at version 7 (`NC-GYM-CARD-PROOF-1342`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1343`). A report names the slot and a field (`NC-GYM-CARD-PROOF-1344`). Below version 7 the checker names none of the eight (`NC-GYM-CARD-PROOF-1345`), and the bytes 24 to 31 of an APPROVAL slot are reserved bytes, for `check` (`NC-GYM-CARD-PROOF-1346`) and for `compare` (`NC-GYM-CARD-PROOF-1347`).
+
+For VP8 the checker notes for each approval its accepted clearings and reversals, with part number, amount, `more` and time. Which of two records with one number is the first follows from the ingress alone, never from `parts` in the image.
+
+In each image below one field is another one than the example states, and every other byte is right, but for VP4, where `confirmed_holds` and `open_to_buy` of the account follow the planted hold. The checker must report the invariant of the row and nothing else (`NC-GYM-CARD-PROOF-1348`):
+
+| Image | Judged with | Slot 7 | Right | Planted | Reported | The wrong rule behind it |
+|---|---|---|---|---|---|---|
+| P10, epoch 4 | — | `legs` | 11 | 27 | VP1 | one final part counts as two |
+| B1, epoch 3 | — | `reversed_amount` | 30,000 | 29,999 | VP2 | an approval is `REVERSED` with something left |
+| P7, epoch 6 | — | `legs` | 11 | 3 | VP3 | a part that is not final ends the approval |
+| P4, epoch 5 | clean barrier | `hold` | 18,000 | 17,999 | VP4 | the release is not what the part used |
+| P4, epoch 5 | clean barrier | `clearing_amount` | 12,000 | 12,001 | VP5 | a claim is not posted in full |
+| B7, epoch 6 | clean barrier | `flags` | 2 | 0 | VP6 | a reversal after the last posting raises no flag |
+| B12, epoch 12 | epoch 11 | `reversed_amount` | 30,000 | 29,999 | VP7 | the reversed total falls |
+| B12, epoch 12 | its ingress | `reversed_amount` | 30,000 | 29,999 | VP8 | the total is not the greatest that a record named |
+| P4, epoch 5 | — | reserved byte 32 | 0 | 1 | V13 | a field that no rule defines |
+| P4, epoch 5 | — | reserved byte 51 | 0 | 1 | V13 | the same |
+| X2, epoch 5 | — | reserved byte 24 | 0 | 1 | V13 | version 5 notes a part |
+
+Eight wrong programs satisfy every invariant. The table in `../rules/approval-parts-design.md` §9 lists them, and the checker is run on them and expected to miss them (`NC-GYM-CARD-PROOF-1349`).
+
+### 17.5 Claims
+
+| Id | Claim | Attacks |
+|---|---|---|
+| R7, in part | At rules version 7 an approval is cleared in up to 32 parts, each posted once by the step that ends its window; what a merchant takes back is released once, by the step that ends the window of the reversal; and neither prolongs the term. This holds also when a message is repeated, comes out of order or comes late, and when the run was killed between two of them | the parts cases of §17.3, stopped and resumed as well; `parts` and `hostile-parts`; VP1 to VP8 and V26 to V30; `P21-aimed` and, from the scale `release` on, seeded kills over `parts` |
+
+Not attacked, or known to be false:
+
+| Id | Claim | Why not |
+|---|---|---|
+| — | Parts and reversals under storage faults, lost writes, failed calls, exhaustive kills, the engine attacks and kills from outside | **Not attacked**. `sim`, `power`, `errors`, `barriers`, `engine` and `external` run no version-7 stream, and `matrix` and `determinism` run one from the scale `release` on |
+| — | The invariants notice every wrong part or reversal | **False**, shown by the test of §17.4 for eight kinds. The comparison with the oracle finds each, and the parts cases state the values |
+| — | A repeated part number with another amount leaves a trace | **False**. The record is accepted and changes no byte (`../rules/approval-parts-design.md` §9). Only the ingress has it |
+| — | A run that changes from version 5 to 7 | Not claimed. The rules refuse it |
+| — | A merchant sends the reversals that a card network requires of it | Not claimed. The rules take what comes and ask for nothing |
+| — | A part above `MAX_AMOUNT`, or parts whose sum overflows a field | The first is dead-lettered. The second cannot happen: X5 has the greatest sum |
+| — | Parts over a full-size year | **Not attacked**. `parts` is small, and `year` is a version-2 stream |
+
+### 17.6 Kills between parts: `P21-aimed`
+
+At every scale `attack kills` makes one run of explicit plans over the stream of P21 (`NC-GYM-CARD-PROOF-1367`). Part 0 stands on 3 January, in interval 4, the same part again on 5 January, in interval 6, and the final part on 6 January, in interval 7. Four lives are killed, in this order:
+
+| Kill | Survivor | What the next life must do |
+|---|---|---|
+| when the handler returns from the TICK of 3 January 13:00 | 3 | take part 0 and post it: both were in memory only |
+| right after the commit of epoch 4 | 4 | know the record of 5 January as a repeat of a part it has not seen |
+| when the handler returns from the TICK of 6 January 13:00 | 6 | take and post the final part, and end the approval, once |
+| right after the commit of epoch 7 | 7 | leave the approval as it is |
+
+Sinks and last barrier are compared with the oracle, and slot 7 with the values of the example (`NC-GYM-CARD-PROOF-1368`); the checks are shown able to fail (`NC-GYM-CARD-PROOF-1369`). Kills over version-7 streams are counted on lines of their own (`NC-GYM-CARD-PROOF-1370`).
+
+### 17.7 Mutants and allocations
+
+The mutants of reversal and parts are made in `card.edge`, in `card.issuer` and in settlement (`NC-GYM-CARD-PROOF-1371`). "P", "B" and "X" name a parts case:
+
+| Mutant | Caught by |
+|---|---|
+| The term runs again from a step that posts a part | P4 |
+| The term runs again from a step that releases a reversed part | B11 |
+| The term is counted from `clearing_s` once a part is taken | P4 |
+| An approval with something posted does not expire | P4 |
+| The step looks for expiries before it posts | P6. The invariant checker misses it |
+| A number used twice adds its amount | P9 |
+| A repeat with `more` 0 marks the approval as final | P9 |
+| A second final part sets no bit | P10 |
+| A part after the final one is not taken | P2 |
+| A part after the end is not posted | P2 |
+| A second reversal is added to the first | B3 |
+| The last reversal counts and not the greatest | B3 |
+| A reversal names the amount that stays approved | B2 |
+| A reversal is cut to the requested amount | B4 |
+| A reversal before its request is lost | B8 |
+| A reversal lowers `posted_balance` | B6 |
+| A reversal after a part releases nothing | B5 |
+| The next request sees the credit of a reversal before the step | B14. The invariant checker misses it |
+| A final part below the rest leaves the rest held | P7 |
+| Every part ends the approval | P1 |
+| An approval that parts have used up stays `OPEN` | P8 |
+| A part does not lower the hold | P4 |
+| An approval that a reversal ends is `REVERSED` also with something posted | B6 |
+| An approval with nothing left and nothing posted is `CLEARED` | B1 |
+| `OVER_CLEARED` compares with the requested amount | B4 |
+| `OVER_CLEARED` is judged only when the step posts | B7 |
+| `OVER_CLEARED` also beside `NO_APPROVAL` | P12 |
+| A part after the final one has no `AFTER_END` | P2. The invariant checker misses it |
+| A part after the end leaves `settled_s` | P2. The invariant checker misses it |
+| `AFTER_END` also on a declined approval | P17 |
+| A further part without an approval has no `AFTER_END` | P12. The invariant checker misses it |
+| Each part of a step counts as a purchase | P3. The invariant checker misses it |
+| An approval counts as one purchase however many steps post to it | P1. The invariant checker misses it |
+| `cycle_purchases` rises by the whole `posted` of the approval | P14 |
+| A part that is not final leaves an approval without a request `PENDING` | P12 |
+| A `part` above 15 is rejected | P13 |
+| A `part` of 32 is taken as 0 | X1 |
+| A `more` of 2 is accepted | X1 |
+| A clearing with `more` 1 is accepted at version 5 | X2 |
+| A part uses up a place of the request limit | P20 |
+| A reversal gives a place of the request limit back | P20 |
+| `card.issuer` keeps the numbers of the parts in its own memory | `P21-aimed` of the suite `kills`. P21 without a stop is run on it as well and is expected to pass (`NC-GYM-CARD-PROOF-1372`) |
+| `card.issuer` lowers `hold` when it takes a reversal | the test of single steps in §17.3 |
+
+The allocation test of §11.4 also runs `parts`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1373`). A step that visits every approval and one that visits noted approvals are both required of it, an ignored TICK is not.
+
+### 17.8 Decisions & Alternatives
+
+| Decision | Chosen | Alternatives | Reason |
+|---|---|---|---|
+| **Expected values of the parts cases** | Those of `../rules/approval-parts-examples.md`, by reference | A table here | A copy would be a second place to correct. |
+| **Fixtures** | `parts`, `hostile-parts` and one for each new mutation kind | One for each of the 68 kinds | The other kinds act on version 7 as on the versions before it. |
+| **`parts` in `matrix`** | From the scale `release` on | At `fast` as well | Version 7 adds no operator. `matrix` runs `limits` at `fast`, with the same chain. |
+| **The aimed run** | Over the case with a repeat after a restart | Over an expiry after a part | The set of the parts is the state that version 7 adds. The term is attacked by `L26-aimed`. |
+| **Reversals in the output of `run`** | The state on the line `states` | A line with the cents taken back | No balance is explained by a reversal, since it returns no money. |
 
 ## References
 
