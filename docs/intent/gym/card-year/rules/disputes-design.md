@@ -296,7 +296,7 @@ Because each result is truncated by itself, the credit can be a cent more or les
 5. **What a statement did not ask for while a claim was open** may have let a test pass. If the dispute is then credited, no fee and no interest is charged for a test that would have failed without the purchase.
 6. **A fee that would have been higher** stays as it was charged. This can happen only where the amount for a repeat is below the one for a first miss.
 
-The difference is bounded: the account never owes more than in a year without the purchase, and never less by more than the late fees and the interest charged to it from the statement that shows the purchase on. On the streams of the models no other reason was found (`gym/card-year/third-model/disputes/disputes_check.py twins`). 1026.54(b)(1) leaves an issuer free in an adjustment after a dispute, so none of the six breaks a limit on interest.
+**The bound.** The account never owes more than in a year without the purchase. It never owes less by more than the late fees and the interest that such a year would have charged from the statement that shows the purchase on: purchases and payments are the same in both, and no kept charge is below 0. On the streams of the models no other reason was found (`gym/card-year/third-model/disputes/disputes_check.py twins`). 1026.54(b)(1) leaves an issuer free in an adjustment after a dispute, so none of the six breaks a limit on interest.
 
 ### 7.5 The running cycle
 
