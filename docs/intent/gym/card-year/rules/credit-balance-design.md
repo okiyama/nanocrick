@@ -311,7 +311,7 @@ A payout of the credit adds nothing to that. After it a purchase can take the ba
 
 ## 10. Invariants
 
-V1 to V30, VL1 to VL5, VP1 to VP8 and VR1 to VR8 hold as in version 9, eleven of them in this form:
+V1 to V30, VL1 to VL5, VP1 to VP8 and VR1 to VR8 hold as in version 9, ten of them in this form:
 
 | Id | In version 14 |
 |---|---|
