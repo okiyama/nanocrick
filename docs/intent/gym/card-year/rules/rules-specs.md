@@ -12,6 +12,8 @@ Design: `rules-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` d
 
 **Rules version 5.** The lines of what version 5 adds, a limit on the number of requests, and those about a change of version inside a run are in `mid-year-rule-specs.md`. A line here that says "where `R` is 4 or lower" has a counterpart there for 5 and higher; every other line that holds at version 4 holds at version 5 as well.
 
+**Rules version 6.** The lines of what version 6 adds, the network's answer for a late issuer and its advice, are in `stand-in-specs.md`, with its four run parameters. A line here, in `approval-life-specs.md` or in `mid-year-rule-specs.md` that says "where `R` is 5 or lower" or "where `R` is 5" and is untrue at 6 has a counterpart there; every other line that holds at version 5 holds at version 6 as well.
+
 A line that names several fields (a layout, a worked example, an invariant) is met only when every one of them is right. The properties of a well-formed stream (`rules-design.md` §9) are requirements on the generator and are specified in `../world/world-specs.md`; no line here assumes them unless it says so.
 
 **Tables outside the rules.** No stream brings `LEDGER.cycles_closed` (`u16` at byte 24) of any account above `C`. No SETTLE or STMT line applies to a TICK that finds such a table: a program may stop there (`rules-design.md` §6.4). The INV lines do judge it.

@@ -78,6 +78,25 @@ def blind(tab, A):
     return bytes(t)
 
 
+def hold_apart(d, base, recs, seen, name):
+    """What an edit of advices may change: the hold is missing or later, so the issuer has more to lend.  Every answer that
+    differs is the issuer's own, approved against declined for funds, on an account with an edited advice; no answer of the
+    network differs and no dead letter does."""
+    def told(stream):
+        m, out = new_a(d), {}
+        for r in stream:
+            got = m.push(r)
+            if streams.is_(r, 2):
+                out.setdefault(u(r, 68, 4), got)
+        return m, out
+    (x, was), (y, now) = told(base), told(recs)
+    where = lambda s: {(i, u(r, 68, 4)) for i, r in enumerate([r for r in s if r[22] == 0xFC or streams.is_(r, 7)]) if streams.is_(r, 7)}
+    edited = {(k - x.P0) // x.N for _, k in where(base) ^ where(recs)}
+    apart = [k for k in was if was[k] != now[k]]
+    seen[f'edited: {name}, another answer of the issuer'] += len(apart)
+    return x.dlq == y.dlq and all((k - x.P0) // x.N in edited and {was[k], now[k]} == {'code 1', 'code 2'} for k in apart)
+
+
 def compare(n, first=0):
     diffs, bad, seen = [], [], collections.Counter()
     for seed in range(first, first + n):
@@ -129,7 +148,7 @@ def compare(n, first=0):
                 diffs.append((seed, name))
             bad += [(seed, name, v) for v in judged(d, recs)]
             now = state(played(new_a, d, recs)[0])
-            if now[1:] != was[1:] or name == 'repeated' and now != was:
+            if name == 'repeated' and now != was or not hold_apart(d, base, recs, seen, name):
                 bad.append((seed, name, 'changes more than it may'))
             seen['edited: ' + name + ', another table at the end'] += now[0] != was[0]
     print(n, 'streams;', len(diffs), 'differences;', len(bad), 'violations')

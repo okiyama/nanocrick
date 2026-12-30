@@ -48,7 +48,7 @@ flowchart LR
 ```
 
 1. **Legs.** A record reaches one 64-byte slot. A payment message is therefore split into *legs*, one record for each slot it concerns.
-2. **Intake.** A chain of operators handles each leg as it is read, three of them up to version 4 and four from version 5 on. The edge rejects malformed legs, the network checks routing and takes in cardholder payments, and the issuer records the other legs. The fourth, before the issuer, counts the requests of an account that has a request limit. For an authorization the issuer takes the credit decision there and then, from fields in the account's slot.
+2. **Intake.** A chain of operators handles each leg as it is read, three of them up to version 4 and four from version 5 on. The edge rejects malformed legs, the network checks routing and takes in cardholder payments, and the issuer records the other legs. In version 6 the network also answers a request whose issuer is late. The fourth, before the issuer, counts the requests of an account that has a request limit. For an authorization the issuer takes the credit decision there and then, from fields in the account's slot.
 3. **Settlement.** TICK records in the stream mark settlement steps, one per virtual hour by default. At each step the engine has drained, and one handler does all work that joins slots: it confirms approvals, releases holds, posts clearings, credits payments, closes cycles, cuts statements and tests on each due day whether the minimum payment was made and, from version 3 on, charges the late fee when it was not. From version 4 on it also ends the holds whose term has run out. Between two steps lies a *window*.
 4. **Provisional and authoritative figures.** During a window the account's slot carries provisional figures so that the next decision is right. Settlement replaces them with figures derived from the approvals.
 5. **A static stream.** The generator writes the whole ingress file before the run. Clearings follow approvals, so it runs a model of the rules in its loop. The engine's run is then a function of one file.
@@ -100,7 +100,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4 or 5 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5 or 6 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -109,7 +109,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Merchant | simplified | a number and a category, carried through |
 | Acquirer | absent (clearing positions) | the stream enters as if from one acquirer |
 | Network: routing | simplified | an issuer number, checked against the account's issuer |
-| Network: stand-in | absent (stand-in) | the issuer always answers |
+| Network: stand-in | simplified (version 6) | the network answers when the issuer is later than a timer, within an amount, a daily sum and a daily number, and tells the issuer by an advice; timer, limits and advice are house rules; below version 6 the issuer always answers |
 | Issuer: decision | built | open account, correct route, amount within open-to-buy; in version 5 also, for an account that has one, a limit on its requests in a statement cycle |
 | Life of the approval | simplified | open, cleared or declined; in version 4 a hold expires when its term has run out, and a later clearing is posted and flagged; no reversal and no clearing in parts |
 | Clearing | built | one final presentment per approval, posted at the next settlement step |
@@ -128,7 +128,7 @@ An area is done when its rules, its events in the generator, its invariants, its
 | 1 | The slice | One month, 1,000 accounts: opening, authorization, clearing, statement | Seeded and exhaustive kills; storage faults; every topology; invariants at every barrier; the oracle; hostile streams |
 | 2 | Payments and the minimum payment | The cardholder pays; the statement asks for a minimum and shows whether the last one was missed | Payments on both sides of the cut-off; every cycle day; month ends |
 | 3 | Full year and scale | 2028 with 29 February; more accounts | A year under hundreds of kills; growth until memory or time runs out |
-| 4 | Stand-in | The network answers when the issuer is late, within limits, and advises the issuer | Issuer silent for windows around the timer; an answer just before, on and after the deadline; advices lost, repeated and reordered; limits exhausted within a window |
+| 4 | Stand-in | The network answers when the issuer is late, within limits, and advises the issuer | Issuer silent for windows around the timer; an answer just before, on and after the deadline; advices lost, repeated and late; limits exhausted within a window; kills between an approval and its advice |
 | 5 | Life of an approval | Expiry; reversal and clearing in parts | Clearing just before, at and after the expiry, and restarts within a term; every message late, repeated and out of order; two final clearings; reversal after clearing or above the hold |
 | 6 | The rest of the account | Interest, fees and the late fee under Regulation Z | Interest against exact rational arithmetic; late payments around the due day, with their fee; month ends |
 | 7 | A rule added mid-year | An operator that claims the slack bytes of a running year; its rule is a limit on an account's requests in a cycle | Savepoint of the old chain resumed under the new, at every barrier it is offered at and with kills on both sides; compared byte for byte with a year run under the new chain throughout, and that one with the oracle. That the old chain ran is attested by the record each life leaves |
@@ -141,6 +141,8 @@ Acquirers, and with them clearing and settlement positions, land with the first 
 Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are a later version (`decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own, which lands before area 8.
 
 Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record.
+
+Area 4 is rules version 6 and stands on version 5 (`rules/stand-in-design.md`, `decisions/stand-in.md`). It is the first area in which two parties hold different books, those of the network and those of the issuer. A year is run under version 6 as a whole. That an issuer and the network both answer one request cannot occur in it, so no attack of the card year says anything about that defect.
 
 An area that has not landed is described in no result as working.
 
@@ -175,7 +177,7 @@ Third-party documents are not copied into the repository.
 | 1 | EMV Integrated Circuit Card Specifications, Books 1 to 4 (EMVCo) | 4.4 | https://www.emvco.com/document-search/ (search page; no page of its own found) | reported, not opened | area 10 |
 | 1 | EMV 3-D Secure Protocol and Core Functions Specification (EMVCo) | 2.3.1.1 | https://www.emvco.com/?p=90401 (article on the version) | reported, not opened | area 10 |
 | 1 | Payment Request API (W3C) | Candidate Recommendation Draft, 17 November 2026 | https://www.w3.org/TR/2026/CRD-payment-request-20261117/ | reported, not opened | area 10 |
-| 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | read as a summary, for the global text of rules 2.2.2, 2.3, 2.7 to 2.9, 2.10.1.1 and 2.11.2 | areas 4 and 5; the reported time limit named in `decisions/intake-and-settlement.md` |
+| 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | rules 2.2.2 and 2.3 and the definition of stand-in read as text, for the global text and that of the United States Region; rules 2.7 to 2.9, 2.10.1.1 and 2.11.2 read as a summary of the global text | areas 4 and 5; the reported time limit named in `decisions/intake-and-settlement.md` |
 | 3 | Regulation Z, 12 CFR Part 1026, with Supplement I and Appendix M1 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1026 | opened and verified, for the sections of §8.2 | the slice's statement; areas 2, 6 and 8 |
 | 3 | Credit Card Penalty Fees (Regulation Z), final rule of the CFPB | 89 FR 19128, 15 March 2024 | https://www.govinfo.gov/content/pkg/FR-2024-03-15/html/2024-05011.htm | opened and verified, for its effective date, its amounts and its comment 52(b)(1)(ii)-2 | the note under §8.2; area 6 |
 | 3 | Order staying that rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 10 May 2024 | docket 4:24-cv-00213-P, document 82: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.82.0.pdf | opened and verified; SHA-256 `ab9d3ccc883aa760731d6b4847121696c65d103e2bade09e6da08a89ee125b94` | the note under §8.2; area 6 |
