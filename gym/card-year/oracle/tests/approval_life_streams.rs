@@ -488,6 +488,24 @@ fn until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_
     assert!(alike >= 5_000 && apart >= 5_000);
 }
 
+/// These streams have no limit, so what the other tests here say of version 4 holds at version 5.
+// @spec NC-GYM-CARD-RULES-LIMIT-002
+#[test]
+fn version_5_gives_the_outcomes_and_the_bytes_of_version_4_through_expiries() {
+    let mut reached = Reached::default();
+    for seed in 300..312 {
+        let hold_days = if seed % 2 == 0 { 7 } else { 1 };
+        let mut four = model(4, hold_days);
+        let mut five = model(5, hold_days);
+        half_year(seed, hold_days, Style::Any, &mut reached, |record, _| {
+            assert_eq!(four.push(record), five.push(record), "seed {seed}");
+            assert!(four.slots() == five.slots(), "seed {seed}");
+        });
+    }
+    println!("versions 4 and 5: {reached:?}");
+    assert!(reached.expired >= 100 && reached.late >= 20, "{reached:?}");
+}
+
 /// The checker has to be able to fail: each kind of damage is seen by the invariant that speaks of it.
 #[test]
 fn a_damaged_table_violates_the_invariant_that_speaks_of_the_damage() {

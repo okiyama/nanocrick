@@ -374,14 +374,17 @@ fn every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25() {
 // @spec NC-GYM-CARD-RULES-INV-033, NC-GYM-CARD-RULES-INV-034, NC-GYM-CARD-RULES-INV-036
 // @spec NC-GYM-CARD-RULES-INV-037
 #[test]
-fn every_barrier_of_pseudo_random_years_at_version_4_holds_v19_to_v25() {
-    let mut reached = Reached::default();
-    for seed in 0..6 {
-        pseudo_random_year(200 + seed, 4, [3_000, 4_100], &mut reached);
+fn every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25() {
+    for rules_version in [4, 5] {
+        let mut reached = Reached::default();
+        for seed in 0..6 {
+            let seed = u64::from(rules_version) * 50 + seed;
+            pseudo_random_year(seed, rules_version, [3_000, 4_100], &mut reached);
+        }
+        println!("version {rules_version}: {reached:?}");
+        assert!(reached.barriers >= 750 && reached.marks >= 25 && reached.fees >= 10);
+        assert!(reached.out_of_turn >= 150);
     }
-    println!("version 4: {reached:?}");
-    assert!(reached.barriers >= 750 && reached.marks >= 25 && reached.fees >= 10);
-    assert!(reached.out_of_turn >= 150);
 }
 
 // @spec NC-GYM-CARD-RULES-INV-030, NC-GYM-CARD-RULES-INV-031, NC-GYM-CARD-RULES-INV-032

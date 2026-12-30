@@ -259,9 +259,13 @@ struct Account<'a> {
 
 /// Pushes the stream of `run` at version 3 and compares every byte of the accounts' LEDGER and
 /// STATEMENT slots at the views, and `open_to_buy` after every TICK. Returns the model at the end.
-/// Every purchase is cleared on its day, so version 4, which has all rules of version 3, shows the same.
+/// Every purchase is cleared on its day, so versions 4 and 5, which have all rules of version 3, show
+/// the same.
 fn check(run: &Run, name: &str, accounts: &[Account]) -> Model {
-    check_at(4, run, &format!("{name} at version 4"), accounts);
+    for rules_version in [4, 5] {
+        let name = format!("{name} at version {rules_version}");
+        check_at(rules_version, run, &name, accounts);
+    }
     check_at(3, run, name, accounts)
 }
 
@@ -1158,7 +1162,7 @@ fn at_version_3_every_other_parameter_is_judged_as_at_version_2() {
     assert_eq!(with(|p| p.run_tag = 0), ["RUN_TAG"]);
     assert_eq!(with(|p| p.accounts = u32::MAX), ["A", "N"]);
     // 259 is 3 in eight bits, 65,539 in sixteen.
-    for rules_version in [0, 5, 259, 65_539, u32::MAX] {
+    for rules_version in [0, 6, 259, 65_539, u32::MAX] {
         for fees in [FEES, [u32::MAX, u32::MAX]] {
             let bad = params(&SMALL, rules_version, fees);
             assert_eq!(named_in_refusal(bad), ["rules_version"]);

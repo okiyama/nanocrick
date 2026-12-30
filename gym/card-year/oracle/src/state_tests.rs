@@ -3,6 +3,7 @@
 //! the table by hand from the layouts of `rules-design.md` §4, and parameter sets whose table no
 //! machine should have to hold.
 
+mod limit;
 #[path = "../tests/support/mod.rs"]
 mod support;
 
@@ -237,6 +238,9 @@ const LATER: AuthSlot = AuthSlot {
     decision_log: 0x21,
     credit_limit: 90_000,
     holds_window: 30_000,
+    request_limit: 0,
+    cycle_requests: 0,
+    limit_next: 0,
 };
 
 /// `LATER` after request `n` was logged as `log` and `held` cents were added to the window's holds.
@@ -843,7 +847,7 @@ fn the_plan_of_a_table_does_not_depend_on_the_rules_version() {
         late_fee_repeat: 4_100,
         hold_days: 7,
     };
-    for rules_version in 1..=4 {
+    for rules_version in 1..=5 {
         let plan = Plan::derive(&Params {
             rules_version,
             ..largest
@@ -852,7 +856,7 @@ fn the_plan_of_a_table_does_not_depend_on_the_rules_version() {
         assert_eq!((plan.statements, plan.slot_count), (1, 4_294_967_294));
     }
     let refused = Params {
-        rules_version: 5,
+        rules_version: 6,
         ..largest
     };
     assert!(Plan::derive(&refused).is_err());

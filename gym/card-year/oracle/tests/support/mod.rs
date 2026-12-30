@@ -15,6 +15,8 @@ pub const DECIDE: u16 = 2;
 pub const RECORD: u16 = 3;
 pub const CLEARING: u16 = 4;
 pub const PAYMENT: u16 = 5;
+/// Rules version 5.
+pub const LIMIT_SET: u16 = 6;
 
 pub const TICK: u8 = 0xFC;
 pub const END: u8 = 0xFE;
@@ -209,6 +211,16 @@ pub fn payment(world: &World, a: u32, number: u16, amount: i64) -> Record {
     payment_at(world, a, number, amount, world.at(34_200))
 }
 
+/// A well-addressed `LIMIT_SET` of rules version 5, `mid-year-rule-design.md` §3.
+pub fn limit_set_at(world: &World, a: u32, limit: i64, timestamp_ns: u64) -> Record {
+    sealed(data(LIMIT_SET, world.auth(a), limit, timestamp_ns))
+}
+
+/// The same, stamped 34,200 seconds (09:30) into the range.
+pub fn limit_set(world: &World, a: u32, limit: i64) -> Record {
+    limit_set_at(world, a, limit, world.at(34_200))
+}
+
 pub fn control(status: u8, sequence_id: u64, timestamp_ns: u64) -> Record {
     let mut record = [0; 128];
     put(&mut record, 0, &sequence_id.to_le_bytes());
@@ -273,7 +285,7 @@ fn fill(slot: &mut [u8; 64], offset: usize, bytes: &[u8]) {
     slot[offset..offset + bytes.len()].copy_from_slice(bytes);
 }
 
-/// An AUTH slot, `rules-design.md` §4.3. `bytes` leaves every reserved byte zero.
+/// An AUTH slot, `rules-design.md` §4.3; the last three fields are those of rules version 5. `bytes` leaves every reserved byte zero.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct AuthSlot {
     pub status: u8,
@@ -284,6 +296,9 @@ pub struct AuthSlot {
     pub decision_log: u64,
     pub credit_limit: u32,
     pub holds_window: u32,
+    pub request_limit: u16,
+    pub cycle_requests: u16,
+    pub limit_next: u16,
 }
 
 impl AuthSlot {
@@ -297,6 +312,9 @@ impl AuthSlot {
         fill(&mut slot, 16, &self.decision_log.to_le_bytes());
         fill(&mut slot, 24, &self.credit_limit.to_le_bytes());
         fill(&mut slot, 28, &self.holds_window.to_le_bytes());
+        fill(&mut slot, 40, &self.request_limit.to_le_bytes());
+        fill(&mut slot, 42, &self.cycle_requests.to_le_bytes());
+        fill(&mut slot, 44, &self.limit_next.to_le_bytes());
         slot
     }
 }
@@ -436,6 +454,82 @@ impl SplitMix64 {
     pub fn one_in(&mut self, n: u64) -> bool {
         self.below(n) == 0
     }
+}
+
+/// SHA-256 (FIPS 180-4) in lower-case hexadecimal.
+pub fn sha256(bytes: &[u8]) -> String {
+    const PRIMES: [u64; 64] = {
+        let mut primes = [0; 64];
+        let (mut count, mut candidate) = (0, 2);
+        while count < 64 {
+            let mut divisor = 2;
+            while candidate % divisor != 0 {
+                divisor += 1;
+            }
+            if divisor == candidate {
+                primes[count] = candidate;
+                count += 1;
+            }
+            candidate += 1;
+        }
+        primes
+    };
+    /// The first 32 bits of the fraction of the root of `n`, the square root or the cube root.
+    fn fraction(n: u64, cube: bool) -> u32 {
+        let n = u128::from(n);
+        let power = |x: u128| if cube { x * x * x } else { x * x };
+        let scaled = if cube { n << 96 } else { n << 64 };
+        let mut root = 0_u128;
+        for bit in (0..40).rev() {
+            let next = root | 1 << bit;
+            if power(next) <= scaled {
+                root = next;
+            }
+        }
+        root as u32
+    }
+    let k = PRIMES.map(|p| fraction(p, true));
+    let mut h: [u32; 8] = std::array::from_fn(|i| fraction(PRIMES[i], false));
+    let mut message = bytes.to_vec();
+    message.push(0x80);
+    while message.len() % 64 != 56 {
+        message.push(0);
+    }
+    message.extend((bytes.len() as u64 * 8).to_be_bytes());
+    for block in message.chunks(64) {
+        let mut w = [0_u32; 64];
+        for (word, bytes) in w.iter_mut().zip(block.chunks(4)) {
+            *word = bytes
+                .iter()
+                .fold(0, |word, &byte| word << 8 | u32::from(byte));
+        }
+        for t in 16..64 {
+            let (x, y) = (w[t - 15], w[t - 2]);
+            let s0 = x.rotate_right(7) ^ x.rotate_right(18) ^ (x >> 3);
+            let s1 = y.rotate_right(17) ^ y.rotate_right(19) ^ (y >> 10);
+            w[t] = w[t - 16]
+                .wrapping_add(s0)
+                .wrapping_add(w[t - 7])
+                .wrapping_add(s1);
+        }
+        let mut v = h;
+        for t in 0..64 {
+            let [a, b, c, d, e, f, g, last] = v;
+            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
+            let t1 = last
+                .wrapping_add(s1)
+                .wrapping_add((e & f) ^ (!e & g))
+                .wrapping_add(k[t])
+                .wrapping_add(w[t]);
+            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
+            let t2 = s0.wrapping_add((a & b) ^ (a & c) ^ (b & c));
+            v = [t1.wrapping_add(t2), a, b, c, d.wrapping_add(t1), e, f, g];
+        }
+        for (sum, word) in h.iter_mut().zip(v) {
+            *sum = sum.wrapping_add(word);
+        }
+    }
+    h.iter().map(|word| format!("{word:08x}")).collect()
 }
 
 /// The table positions at which `before` and `after` differ, as (slot, byte of the slot).

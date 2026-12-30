@@ -1302,8 +1302,12 @@ impl Example {
 
 /// Runs an example and compares every value it states.
 fn check(example: &Example) {
+    check_at(example.rules_version, example);
+}
+
+fn check_at(rules_version: u32, example: &Example) {
     let Example { name, world, .. } = example;
-    let mut model = model(world, example.rules_version, example.hold_days);
+    let mut model = model(world, rules_version, example.hold_days);
     let mut seen = 0;
     for (record, expected) in example.stream() {
         assert_eq!(model.push(&record), expected, "{name}");
@@ -1360,6 +1364,15 @@ fn check(example: &Example) {
         assert_eq!(slot(&table, id), wanted.bytes(), "{name}: want {wanted:?}");
         assert!(c < usize::from(cut), "{name}: statement {c} is cut");
     }
+}
+
+/// No example has a limit, so the examples of version 4 show the same at version 5.
+// @spec NC-GYM-CARD-RULES-LIMIT-002
+#[test]
+fn the_examples_of_version_4_hold_at_version_5() {
+    let of_version_4 = EXAMPLES.iter().filter(|example| example.rules_version == 4);
+    let checked = of_version_4.map(|example| check_at(5, example)).count();
+    assert!(checked >= 30, "{checked}");
 }
 
 macro_rules! worked_examples {
@@ -1504,7 +1517,9 @@ fn x2_run_parameters_at_their_bounds() {
         (4, 3_661, Some("HOLD_DAYS")),
         (3, 0, None),
         (1, 3_661, None),
-        (5, 7, Some("rules_version")),
+        (5, 0, Some("HOLD_DAYS")),
+        (5, 7, None),
+        (6, 7, Some("rules_version")),
     ] {
         let row = params(&EXAMPLE, rules_version, hold_days);
         match refused_for {
@@ -1581,7 +1596,7 @@ fn at_version_4_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad(
 #[test]
 fn an_unknown_rules_version_is_named_before_a_bad_amount_and_a_bad_term() {
     // 260 is 4 in eight bits, 65,540 in sixteen.
-    for rules_version in [0, 5, 260, 65_540, u32::MAX] {
+    for rules_version in [0, 6, 260, 65_540, u32::MAX] {
         for hold_days in [7, 0, 3_661, u32::MAX] {
             for amount in [3_000, 65_536] {
                 let refused = Params {

@@ -248,6 +248,9 @@ fn the_worked_example_holds_its_log_in_the_window_that_the_tick_at_ten_ends() {
         decision_log: 0x21,
         credit_limit: 50_000,
         holds_window: 30_000,
+        request_limit: 0,
+        cycle_requests: 0,
+        limit_next: 0,
     };
     assert_eq!(slot(&model.slots(), 1), expected.bytes());
 }

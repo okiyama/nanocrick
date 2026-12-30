@@ -361,9 +361,10 @@ fn hour_of(world: &World, record: &Record) -> u64 {
 }
 
 /// Pushes the stream of `case` at version 3 and compares every value §10.4 states for it, and after
-/// every other record whatever follows from them. The purchase is cleared on its day, so version 4,
-/// which has all rules of version 3, shows the same.
+/// every other record whatever follows from them. The purchase is cleared on its day, so versions
+/// 4 and 5, which have all rules of version 3, show the same.
 fn check(case: &Case) -> Model {
+    check_at(5, case);
     check_at(4, case);
     check_at(3, case)
 }

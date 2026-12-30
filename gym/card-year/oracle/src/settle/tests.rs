@@ -10,6 +10,7 @@ mod approval_life;
 mod late_fee;
 mod overtaken;
 mod payments;
+mod request_limit;
 
 // ---------------------------------------------------------------------------------------------
 // Time and calendar of the tests
