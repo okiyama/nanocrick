@@ -82,7 +82,12 @@ fn stream(seed: u64, limits: Limits) -> Vec<Record> {
             let k = a as usize;
             if step == opens[k] {
                 let day = 1 + mix.below(28) as u8;
-                records.push(open(&SPRING, a, 400_000 + mix.below(400_000) as i64, day));
+                records.push(open(
+                    &SPRING,
+                    a,
+                    4_000_000 + mix.below(4_000_000) as i64,
+                    day,
+                ));
             }
             let mut requests = mix.below(3);
             if mix.one_in(90) {
@@ -115,7 +120,7 @@ fn stream(seed: u64, limits: Limits) -> Vec<Record> {
                 }
                 for n in numbers {
                     let amount = if mix.one_in(15) {
-                        900_000
+                        9_000_000
                     } else {
                         1 + mix.below(9_000) as i64
                     };
@@ -129,7 +134,8 @@ fn stream(seed: u64, limits: Limits) -> Vec<Record> {
                     if !mix.one_in(10) {
                         records.push(leg_at(&SPRING, RECORD, a, n, amount, at));
                     }
-                    if !mix.one_in(4) {
+                    // What is far too much is not cleared: it would use up the credit for good.
+                    if amount < 9_000_000 && !mix.one_in(4) {
                         records.push(leg_at(&SPRING, CLEARING, a, n, amount, at));
                     }
                 }
@@ -376,7 +382,8 @@ fn compare(records: &[Record], met: &mut Met) {
                     histories[a].push(Limit(value));
                 }
                 DECIDE => {
-                    let n = u32::from_le_bytes(std::array::from_fn(|b| record[64 + b]));
+                    let approval = u32::from_le_bytes(std::array::from_fn(|b| record[68 + b]));
+                    let n = approval - SPRING.approval(id - 1, 0);
                     let amount = i64::from_le_bytes(std::array::from_fn(|b| record[24 + b]));
                     let issuer = u16::from_le_bytes([record[78], record[79]]);
                     let history = &histories[a];
@@ -449,7 +456,7 @@ fn assert_equal_runs(old: (u32, &[Record]), new: (u32, &[Record]), claimed: bool
         let (mut outcomes, mut tables) = (Vec::new(), Vec::new());
         for record in records {
             let outcome = model.push(record);
-            let limit = record[20..23] == [6, 0, 0];
+            let limit = record[20..23] == [6, 0, 1];
             if !limit || !claimed {
                 outcomes.push(outcome);
             }
