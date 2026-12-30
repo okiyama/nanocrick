@@ -8,14 +8,38 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 fn declared() -> Vec<OpInfo> {
-    chain(&World::small().constants).iter().map(|op| op.info()).collect()
+    declared_at(1)
+}
+fn declared_at(rules_version: u32) -> Vec<OpInfo> {
+    chain(&World::small().at(rules_version).constants).iter().map(|op| op.info()).collect()
 }
 
 // @spec NC-GYM-CARD-ENGINE-OPS-001
 #[test]
 fn the_chain_is_edge_then_network_then_issuer() {
-    let names: Vec<&str> = declared().iter().map(|i| i.name).collect();
-    assert_eq!(names, ["card.edge", "card.network", "card.issuer"]);
+    for version in 1..=4 {
+        let names: Vec<&str> = declared_at(version).iter().map(|i| i.name).collect();
+        assert_eq!(names, ["card.edge", "card.network", "card.issuer"], "version {version}");
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-OPS-056, NC-GYM-CARD-ENGINE-OPS-057, NC-GYM-CARD-ENGINE-OPS-002, NC-GYM-CARD-ENGINE-OPS-003, NC-GYM-CARD-ENGINE-OPS-004, NC-GYM-CARD-ENGINE-OPS-005
+#[test]
+fn at_version_5_card_limit_stands_before_the_issuer_and_the_others_declare_what_they_always_do() {
+    let infos = declared_at(5);
+    let owned: Vec<_> = infos.iter().map(|i| (i.name, i.owned_slot_bytes, i.owned_scratch_bytes)).collect();
+    assert_eq!(
+        owned,
+        [
+            ("card.edge", 0, 0),
+            ("card.network", 0x0000_00FF_0000_0000, 0b010),
+            ("card.limit", 0x0000_FF00_0000_0000, 0b100),
+            ("card.issuer", 0x0000_0000_FFFF_FFFF, 0),
+        ]
+    );
+    for i in infos {
+        assert_eq!((i.abi_version, i.layout_id, i.profile_id), (1, 0xA0, 0x8020), "{}", i.name);
+    }
 }
 
 // @spec NC-GYM-CARD-ENGINE-OPS-002
@@ -62,7 +86,7 @@ fn sources() -> Vec<(String, String)> {
     let mut names: Vec<String> = std::fs::read_dir(dir).unwrap().map(|f| f.unwrap().file_name().into_string().unwrap()).collect();
     names.retain(|n| n != "mod.rs" && n != "chain.rs");
     names.sort();
-    for operator in ["edge.rs", "issuer.rs", "network.rs"] {
+    for operator in ["edge.rs", "issuer.rs", "limit.rs", "network.rs"] {
         assert!(names.iter().any(|n| n == operator), "the scan does not see {operator}");
     }
     names
@@ -75,7 +99,7 @@ fn sources() -> Vec<(String, String)> {
         .collect()
 }
 
-// @spec NC-GYM-CARD-ENGINE-OPS-029
+// @spec NC-GYM-CARD-ENGINE-OPS-029, NC-GYM-CARD-ENGINE-OPS-067
 #[test]
 fn no_operator_source_mentions_apply_batch() {
     for (name, code) in sources() {
@@ -109,11 +133,12 @@ const CORE_CALLS: [&str; 17] = [
     "ApprovalSlot", "LedgerSlot", "LegPayload", "AccountOpenPayload", "PaymentPayload",
 ];
 /// Functions of `wire` an operator may call, with the file whose text is scanned for them.
-const WIRE_CALLS: [(&str, &str); 12] = [
+const WIRE_CALLS: [(&str, &str); 13] = [
     ("src/wire/plan.rs", "open_ns"),
     ("src/wire/plan.rs", "end_ns"),
     ("src/wire/plan.rs", "account_of_auth"),
     ("src/wire/plan.rs", "request_in_block"),
+    ("src/wire/plan.rs", "approval"),
     ("src/wire/plan.rs", "issuer_of"),
     ("src/wire/plan.rs", "stored_second"),
     ("src/wire/plan.rs", "rules_version"),
@@ -150,7 +175,7 @@ fn body<'a>(code: &'a str, name: &str) -> &'a str {
 
 /// A source scan; `tests/alloc.rs` counts the allocations (`NC-GYM-CARD-PROOF-955`). No operator names a way to allocate,
 /// each calls only what is listed here, and the listed functions of `wire` name none either.
-// @spec NC-GYM-CARD-ENGINE-OPS-031
+// @spec NC-GYM-CARD-ENGINE-OPS-031, NC-GYM-CARD-ENGINE-OPS-067, NC-GYM-CARD-ENGINE-OPS-078
 #[test]
 fn neither_an_operator_nor_a_function_it_calls_names_a_way_to_allocate() {
     let clean = |what: &str, code: &str| {

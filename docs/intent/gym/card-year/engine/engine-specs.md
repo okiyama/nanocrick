@@ -78,28 +78,28 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 
 ## Operators: `card.limit`, and what version 5 changes in the others
 
-- [ ] **NC-GYM-CARD-ENGINE-OPS-056** — Where `R` is 5 or higher, the intake chain shall be `card.edge` at chain index 0, `card.network` at index 1, `card.limit` at index 2 and `card.issuer` at index 3.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-057** — `card.limit` shall declare ABI version 1, layout `0xA0`, profile `0x8020`, `owned_slot_bytes = 0x0000_FF00_0000_0000` (slot bytes `40..48`) and, as its only scratch byte, `op_scratch[2]`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-058** — `card.limit` shall return `PASS` for every record it receives.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-059** — When `card.limit` receives a `LIMIT_SET` that passes every application check of `rules-design.md` §3.4, it shall change the addressed AUTH slot exactly as `../rules/mid-year-rule-design.md` §4 prescribes.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-060** — When `card.limit` receives an `AUTH_DECIDE` leg, it shall change the addressed AUTH slot exactly as `../rules/mid-year-rule-design.md` §5.2 prescribes, with a `cycle_requests` above `request_limit`, which no stream brings about, treated as one equal to it.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-061** — When `card.limit` receives an `AUTH_DECIDE` leg, it shall set `op_scratch[2]` to 1 where the limit test takes the request as within the limit, that of an account without a limit included, and to 2 where it refuses it.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-062** — When a record is not an `AUTH_DECIDE` leg, also when its `category_code` names no record kind, `card.limit` shall leave `op_scratch[2]` unchanged.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-063** — When a data record is neither an `AUTH_DECIDE` leg nor a `LIMIT_SET`, `card.limit` shall leave every byte of the addressed slot unchanged.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-064** — When the `domain_id` of a record is not an AUTH slot (`1 ..= A`), `card.limit` shall leave every byte of the addressed slot unchanged, whatever the `category_code` is and also when the operator is called directly and not behind `card.edge`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-065** — The slot bytes and the scratch byte that `card.limit` writes for a record shall be the same for any content of bytes `0..40` and `48..64` of the addressed slot.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-066** — When `card.limit` is called directly with an `AUTH_DECIDE` leg for request number 65,535 that is not below `limit_next`, it shall return without a panic, in a build with overflow checks as well, with `limit_next` 0 and bytes `0..40` and `46..64` of the slot unchanged.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-067** — `card.limit` shall meet each of `NC-GYM-CARD-ENGINE-OPS-027`, `-029`, `-030`, `-031`, `-033`, `-034` and `-037` as if the line named it.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-068** — `card.limit` shall leave every byte of a record unchanged except `op_scratch[2]`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-069** — Where `R` is 5 or higher, when `card.issuer` receives an `AUTH_DECIDE` leg, it shall change bytes `0..32` of the addressed AUTH slot exactly as `rules-design.md` §5.2 and `../rules/mid-year-rule-design.md` §5.3 prescribe, with test 1 of the credit decision decided by `op_scratch[1]` as `NC-GYM-CARD-ENGINE-OPS-018` states and test 3 by `op_scratch[2]` as `NC-GYM-CARD-ENGINE-OPS-070` states.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-070** — Where `R` is 5 or higher, when `card.issuer` takes the credit decision on an `AUTH_DECIDE` leg, it shall treat the test whether the request is within the limit as passed when `op_scratch[2]` is 1 and as failed for any other value of that byte.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-071** — Where `R` is 5 or higher, `card.network` shall write for every record the slot bytes and the scratch byte that it writes at `R` = 4 for the same record and the same slot.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-072** — Where `R` is 5 or higher, when `card.issuer` receives a `LIMIT_SET`, it shall return `DROP`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-073** — Where `R` is 5 or higher, when `card.issuer` receives a `LIMIT_SET`, it shall leave every byte of the addressed slot unchanged.
+- [x] **NC-GYM-CARD-ENGINE-OPS-056** — Where `R` is 5 or higher, the intake chain shall be `card.edge` at chain index 0, `card.network` at index 1, `card.limit` at index 2 and `card.issuer` at index 3.
+- [x] **NC-GYM-CARD-ENGINE-OPS-057** — `card.limit` shall declare ABI version 1, layout `0xA0`, profile `0x8020`, `owned_slot_bytes = 0x0000_FF00_0000_0000` (slot bytes `40..48`) and, as its only scratch byte, `op_scratch[2]`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-058** — `card.limit` shall return `PASS` for every record it receives.
+- [x] **NC-GYM-CARD-ENGINE-OPS-059** — When `card.limit` receives a `LIMIT_SET` that passes every application check of `rules-design.md` §3.4, it shall change the addressed AUTH slot exactly as `../rules/mid-year-rule-design.md` §4 prescribes.
+- [x] **NC-GYM-CARD-ENGINE-OPS-060** — When `card.limit` receives an `AUTH_DECIDE` leg, it shall change the addressed AUTH slot exactly as `../rules/mid-year-rule-design.md` §5.2 prescribes, with a `cycle_requests` above `request_limit`, which no stream brings about, treated as one equal to it.
+- [x] **NC-GYM-CARD-ENGINE-OPS-061** — When `card.limit` receives an `AUTH_DECIDE` leg, it shall set `op_scratch[2]` to 1 where the limit test takes the request as within the limit, that of an account without a limit included, and to 2 where it refuses it.
+- [x] **NC-GYM-CARD-ENGINE-OPS-062** — When a record is not an `AUTH_DECIDE` leg, also when its `category_code` names no record kind, `card.limit` shall leave `op_scratch[2]` unchanged.
+- [x] **NC-GYM-CARD-ENGINE-OPS-063** — When a data record is neither an `AUTH_DECIDE` leg nor a `LIMIT_SET`, `card.limit` shall leave every byte of the addressed slot unchanged.
+- [x] **NC-GYM-CARD-ENGINE-OPS-064** — When the `domain_id` of a record is not an AUTH slot (`1 ..= A`), `card.limit` shall leave every byte of the addressed slot unchanged, whatever the `category_code` is and also when the operator is called directly and not behind `card.edge`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-065** — The slot bytes and the scratch byte that `card.limit` writes for a record shall be the same for any content of bytes `0..40` and `48..64` of the addressed slot.
+- [x] **NC-GYM-CARD-ENGINE-OPS-066** — When `card.limit` is called directly with an `AUTH_DECIDE` leg for request number 65,535 that is not below `limit_next`, it shall return without a panic, in a build with overflow checks as well, with `limit_next` 0 and bytes `0..40` and `46..64` of the slot unchanged.
+- [x] **NC-GYM-CARD-ENGINE-OPS-067** — `card.limit` shall meet each of `NC-GYM-CARD-ENGINE-OPS-027`, `-029`, `-030`, `-031`, `-033`, `-034` and `-037` as if the line named it.
+- [x] **NC-GYM-CARD-ENGINE-OPS-068** — `card.limit` shall leave every byte of a record unchanged except `op_scratch[2]`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-069** — Where `R` is 5 or higher, when `card.issuer` receives an `AUTH_DECIDE` leg, it shall change bytes `0..32` of the addressed AUTH slot exactly as `rules-design.md` §5.2 and `../rules/mid-year-rule-design.md` §5.3 prescribe, with test 1 of the credit decision decided by `op_scratch[1]` as `NC-GYM-CARD-ENGINE-OPS-018` states and test 3 by `op_scratch[2]` as `NC-GYM-CARD-ENGINE-OPS-070` states.
+- [x] **NC-GYM-CARD-ENGINE-OPS-070** — Where `R` is 5 or higher, when `card.issuer` takes the credit decision on an `AUTH_DECIDE` leg, it shall treat the test whether the request is within the limit as passed when `op_scratch[2]` is 1 and as failed for any other value of that byte.
+- [x] **NC-GYM-CARD-ENGINE-OPS-071** — Where `R` is 5 or higher, `card.network` shall write for every record the slot bytes and the scratch byte that it writes at `R` = 4 for the same record and the same slot.
+- [x] **NC-GYM-CARD-ENGINE-OPS-072** — Where `R` is 5 or higher, when `card.issuer` receives a `LIMIT_SET`, it shall return `DROP`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-073** — Where `R` is 5 or higher, when `card.issuer` receives a `LIMIT_SET`, it shall leave every byte of the addressed slot unchanged.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-074** — Where `R` is 5 or higher, when a CHECKPOINT commits after a `LIMIT_SET` that set a limit or an `AUTH_DECIDE` leg that was counted, with no TICK between the two, the savepoint image shall hold `request_limit`, `cycle_requests` and `limit_next` of the addressed AUTH slot as `../rules/mid-year-rule-design.md` §4 and §5.2 leave them.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-075** — Where `R` is 4 or lower, if a data record has `category_code` 6, then `card.edge` shall return `REJECT`, whatever the rest of the record holds.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-076** — Where `R` is 4 or lower, the verdict and the writes of `card.issuer` for a record shall be the same for any value of `op_scratch[2]`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-077** — Where `R` is 5 or higher, `card.edge` shall return for every data record with a `category_code` other than 6 the verdict that it returns at `R` = 4.
+- [x] **NC-GYM-CARD-ENGINE-OPS-075** — Where `R` is 4 or lower, if a data record has `category_code` 6, then `card.edge` shall return `REJECT`, whatever the rest of the record holds.
+- [x] **NC-GYM-CARD-ENGINE-OPS-076** — Where `R` is 4 or lower, the verdict and the writes of `card.issuer` for a record shall be the same for any value of `op_scratch[2]`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-077** — Where `R` is 5 or higher, `card.edge` shall return for every data record with a `category_code` other than 6 the verdict that it returns at `R` = 4.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-078** — `card.limit` shall allocate no heap memory while it handles a record.
 
 ## Settlement: effect of a TICK

@@ -1,6 +1,7 @@
 // lane: ops
 //! `card.issuer` (`engine-design.md` §3.3).
 
+use super::limit::{LIMIT_SCRATCH, WITHIN_LIMIT};
 use super::network::{ROUTE_AGREES, ROUTE_SCRATCH};
 use crate::wire::{
     legs, log_entry, response, with_log_entry, AccountOpenPayload, ApprovalSlot, AuthSlot, LegPayload, RecordKind, RunConstants, ACCOUNT_IS_OPEN,
@@ -16,7 +17,7 @@ pub const OWNED_SLOT_BYTES: u64 = 0x0000_0000_FFFF_FFFF;
 /// Scratch bytes the operator owns (§3; OPS-005).
 pub const OWNED_SCRATCH_BYTES: u32 = 0;
 
-/// Performs every slot write of intake on AUTH and APPROVAL and takes the credit decision (§3.3; OPS-016 to OPS-026, OPS-035, OPS-036, OPS-042, OPS-043; facet `AUTH` of the rules leaf).
+/// Performs every slot write of intake on AUTH and APPROVAL and takes the credit decision (§3.3; OPS-016 to OPS-026, OPS-035, OPS-036, OPS-042, OPS-043, OPS-069, OPS-070, OPS-072, OPS-073, OPS-076; facets `AUTH` and `LIMIT` of the rules leaf).
 #[derive(Clone, Debug)]
 pub struct CardIssuer {
     constants: RunConstants,
@@ -43,7 +44,7 @@ impl CardIssuer {
     }
 
     /// `AUTH_DECIDE` (`rules-design.md` §5.2). Comparisons are on `u32`, wider than every field compared.
-    // @spec NC-GYM-CARD-ENGINE-OPS-017, NC-GYM-CARD-ENGINE-OPS-022, NC-GYM-CARD-ENGINE-OPS-023, NC-GYM-CARD-ENGINE-OPS-037, NC-GYM-CARD-RULES-AUTH-008, NC-GYM-CARD-RULES-AUTH-009, NC-GYM-CARD-RULES-AUTH-010, NC-GYM-CARD-RULES-AUTH-011, NC-GYM-CARD-RULES-AUTH-012, NC-GYM-CARD-RULES-AUTH-013, NC-GYM-CARD-RULES-AUTH-014, NC-GYM-CARD-RULES-AUTH-015, NC-GYM-CARD-RULES-AUTH-016, NC-GYM-CARD-RULES-AUTH-017, NC-GYM-CARD-RULES-AUTH-018, NC-GYM-CARD-RULES-AUTH-019, NC-GYM-CARD-RULES-AUTH-020, NC-GYM-CARD-RULES-AUTH-021, NC-GYM-CARD-RULES-AUTH-022, NC-GYM-CARD-RULES-AUTH-023, NC-GYM-CARD-RULES-AUTH-024, NC-GYM-CARD-RULES-AUTH-030, NC-GYM-CARD-RULES-AUTH-031, NC-GYM-CARD-RULES-AUTH-032
+    // @spec NC-GYM-CARD-ENGINE-OPS-017, NC-GYM-CARD-ENGINE-OPS-022, NC-GYM-CARD-ENGINE-OPS-023, NC-GYM-CARD-ENGINE-OPS-037, NC-GYM-CARD-RULES-AUTH-008, NC-GYM-CARD-RULES-AUTH-009, NC-GYM-CARD-RULES-AUTH-010, NC-GYM-CARD-RULES-AUTH-011, NC-GYM-CARD-RULES-AUTH-012, NC-GYM-CARD-RULES-AUTH-013, NC-GYM-CARD-RULES-AUTH-014, NC-GYM-CARD-RULES-AUTH-015, NC-GYM-CARD-RULES-AUTH-016, NC-GYM-CARD-RULES-AUTH-017, NC-GYM-CARD-RULES-AUTH-018, NC-GYM-CARD-RULES-AUTH-019, NC-GYM-CARD-RULES-AUTH-020, NC-GYM-CARD-RULES-AUTH-021, NC-GYM-CARD-RULES-AUTH-022, NC-GYM-CARD-RULES-AUTH-023, NC-GYM-CARD-RULES-AUTH-024, NC-GYM-CARD-RULES-AUTH-030, NC-GYM-CARD-RULES-AUTH-031, NC-GYM-CARD-RULES-AUTH-032, NC-GYM-CARD-ENGINE-OPS-069, NC-GYM-CARD-RULES-LIMIT-032, NC-GYM-CARD-RULES-LIMIT-033, NC-GYM-CARD-RULES-LIMIT-034, NC-GYM-CARD-RULES-LIMIT-035, NC-GYM-CARD-RULES-LIMIT-036
     fn decide(&self, rec: &WireRecord, slot: SlotRef<'_>) -> Verdict {
         let leg = LegPayload(&rec.payload);
         let request = self.constants.account_of_auth(leg.account_slot()).and_then(|a| self.constants.request_in_block(a, leg.approval_slot()));
@@ -66,7 +67,7 @@ impl CardIssuer {
         if entry >= LOG_ENTRIES {
             return DROP;
         }
-        let code = credit_decision(rec, &auth);
+        let code = credit_decision(rec, &auth, self.constants.rules_version());
         auth.set_decision_log(with_log_entry(log, entry, code));
         if code != response::APPROVED {
             return DROP;
@@ -105,14 +106,18 @@ impl CardIssuer {
     }
 }
 
-/// The response code for a leg (`rules-design.md` §5.3): the first test that fails gives it.
-// @spec NC-GYM-CARD-ENGINE-OPS-018, NC-GYM-CARD-ENGINE-OPS-019, NC-GYM-CARD-ENGINE-OPS-037, NC-GYM-CARD-RULES-AUTH-025, NC-GYM-CARD-RULES-AUTH-026, NC-GYM-CARD-RULES-AUTH-027, NC-GYM-CARD-RULES-AUTH-028, NC-GYM-CARD-RULES-AUTH-029
-fn credit_decision(rec: &WireRecord, auth: &AuthSlot<SlotRef<'_>>) -> u8 {
+/// The response code for a leg (`rules-design.md` §5.3, from version 5 on `mid-year-rule-design.md` §5.3): the first test
+/// that fails gives it. Below version 5 `card.limit` is not in the chain, and its scratch byte is not looked at.
+// @spec NC-GYM-CARD-ENGINE-OPS-018, NC-GYM-CARD-ENGINE-OPS-019, NC-GYM-CARD-ENGINE-OPS-037, NC-GYM-CARD-RULES-AUTH-025, NC-GYM-CARD-RULES-AUTH-026, NC-GYM-CARD-RULES-AUTH-027, NC-GYM-CARD-RULES-AUTH-028, NC-GYM-CARD-RULES-AUTH-029, NC-GYM-CARD-ENGINE-OPS-070, NC-GYM-CARD-ENGINE-OPS-076, NC-GYM-CARD-RULES-LIMIT-028, NC-GYM-CARD-RULES-LIMIT-029, NC-GYM-CARD-RULES-LIMIT-030, NC-GYM-CARD-RULES-LIMIT-031
+fn credit_decision(rec: &WireRecord, auth: &AuthSlot<SlotRef<'_>>, rules_version: u32) -> u8 {
     if rec.op_scratch[ROUTE_SCRATCH] != ROUTE_AGREES {
         return response::DECLINED_NO_ROUTE;
     }
     if auth.status() != ACCOUNT_IS_OPEN {
         return response::DECLINED_NOT_OPEN;
+    }
+    if rules_version >= 5 && rec.op_scratch[LIMIT_SCRATCH] != WITHIN_LIMIT {
+        return response::DECLINED_LIMIT;
     }
     // In 128 bits, where the difference is exact for any slot.
     let left = i128::from(auth.open_to_buy()).wrapping_sub(i128::from(auth.holds_window()));
@@ -136,14 +141,14 @@ impl Operator for CardIssuer {
             algebra: Algebra::default(),
         }
     }
-    // @spec NC-GYM-CARD-ENGINE-OPS-024, NC-GYM-CARD-ENGINE-OPS-025, NC-GYM-CARD-ENGINE-OPS-026, NC-GYM-CARD-ENGINE-OPS-027, NC-GYM-CARD-ENGINE-OPS-028, NC-GYM-CARD-ENGINE-OPS-029, NC-GYM-CARD-ENGINE-OPS-030, NC-GYM-CARD-ENGINE-OPS-031, NC-GYM-CARD-ENGINE-OPS-033, NC-GYM-CARD-ENGINE-OPS-034, NC-GYM-CARD-ENGINE-OPS-035, NC-GYM-CARD-ENGINE-OPS-036, NC-GYM-CARD-ENGINE-OPS-042, NC-GYM-CARD-ENGINE-OPS-043, NC-GYM-CARD-ENGINE-OPS-044, NC-GYM-CARD-RULES-AUTH-048, NC-GYM-CARD-RULES-AUTH-052, NC-GYM-CARD-RULES-WIRE-114
+    // @spec NC-GYM-CARD-ENGINE-OPS-024, NC-GYM-CARD-ENGINE-OPS-025, NC-GYM-CARD-ENGINE-OPS-026, NC-GYM-CARD-ENGINE-OPS-027, NC-GYM-CARD-ENGINE-OPS-028, NC-GYM-CARD-ENGINE-OPS-029, NC-GYM-CARD-ENGINE-OPS-030, NC-GYM-CARD-ENGINE-OPS-031, NC-GYM-CARD-ENGINE-OPS-033, NC-GYM-CARD-ENGINE-OPS-034, NC-GYM-CARD-ENGINE-OPS-035, NC-GYM-CARD-ENGINE-OPS-036, NC-GYM-CARD-ENGINE-OPS-042, NC-GYM-CARD-ENGINE-OPS-043, NC-GYM-CARD-ENGINE-OPS-044, NC-GYM-CARD-ENGINE-OPS-072, NC-GYM-CARD-ENGINE-OPS-073, NC-GYM-CARD-RULES-LIMIT-019, NC-GYM-CARD-RULES-AUTH-048, NC-GYM-CARD-RULES-AUTH-052, NC-GYM-CARD-RULES-WIRE-114
     fn apply(&mut self, _ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict {
         match RecordKind::from_code(rec.category_code, self.constants.rules_version()) {
             Some(RecordKind::AccountOpen) => self.open(rec, slot),
             Some(RecordKind::AuthDecide) => self.decide(rec, slot),
             Some(RecordKind::AuthRecord) => self.record(rec, slot),
             Some(RecordKind::Clearing) => self.clear(rec, slot),
-            // A payment has had its whole effect in `card.network`; a limit has none here.
+            // A payment has had its whole effect in `card.network`, a limit in `card.limit`.
             Some(RecordKind::Payment | RecordKind::LimitSet) | None => DROP,
         }
     }

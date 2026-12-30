@@ -75,6 +75,9 @@ pub const SHAPES: [Shape; 6] = [
     Shape { partition: &[1, 1, 1], batch: 2, ring: 1, verify: false },
 ];
 
+/// The eight ways to split the four operators of rules version 5 (`engine-design.md` §2).
+pub const PARTITIONS_5: [&[usize]; 8] = [&[4], &[3, 1], &[2, 2], &[1, 3], &[2, 1, 1], &[1, 2, 1], &[1, 1, 2], &[1, 1, 1, 1]];
+
 pub struct Ran {
     pub egress: Vec<WireRecord>,
     pub dead: Vec<WireRecord>,
@@ -108,8 +111,11 @@ pub fn run(name: &str, w: &World, records: &[WireRecord], shape: Shape) -> Ran {
         .tick_handler(move |_: u64, _: u64, state: &StateTable| {
             *seen.lock().unwrap() = state.as_bytes().to_vec();
             for a in 0..accounts {
-                let auth = Auth::read(&state.read_slot(1 + a));
-                state.write_slot(1 + a, &Auth { window_base: auth.window_next, decision_log: 0, holds_window: 0, ..auth }.bytes());
+                let mut slot = state.read_slot(1 + a);
+                let auth = Auth::read(&slot);
+                let closed = Auth { window_base: auth.window_next, decision_log: 0, holds_window: 0, ..auth };
+                slot[..32].copy_from_slice(&closed.bytes()[..32]);
+                state.write_slot(1 + a, &slot);
             }
         })
         .build()
@@ -246,6 +252,7 @@ pub fn mixed(w: &World, seed: u64, count: usize) -> Vec<WireRecord> {
             9 | 10 => stream.push(w.leg(AUTH_RECORD, a, n, 100)),
             11 => stream.push(w.leg(CLEARING, a, n, 100)),
             12 if rng.next() % 4 == 0 => stream.push(tick()),
+            13 | 14 if w.r >= 5 && rng.next() % 4 == 0 => stream.push(w.limit(a, 1 + i64::from(below(&mut rng, 40)))),
             13 | 14 if w.r >= 2 => stream.push(w.payment(a, n as u16, 100)),
             _ => stream.push(w.any_record(&mut rng)),
         }
