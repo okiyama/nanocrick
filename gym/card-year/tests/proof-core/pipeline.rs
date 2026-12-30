@@ -899,6 +899,25 @@ fn a_manifest_that_is_refused_is_refused_for_itself_whatever_partition_the_run_o
     }
 }
 
+/// The look at the manifest for a partition's sake reports nothing but a partition: of two faults the same one is named
+/// with a partition as without.
+// @spec NC-GYM-CARD-PROOF-540
+#[test]
+fn a_partition_that_fits_does_not_bring_the_refusal_of_a_manifest_forward() {
+    let dir = copy(&finished(SHORT).0, "two-faults");
+    std::fs::write(dir.join("ingress.manifest"), "no manifest").unwrap();
+    std::fs::remove_file(dir.join("egress.bin")).unwrap();
+    std::fs::create_dir(dir.join("egress.bin")).unwrap();
+    let before = tree_but_locks(&dir);
+    let without = on_dir(&dir, "run --dir {}");
+    assert!(without.code != Some(0) && without.last_error_line().contains("egress.bin"), "{without:?}");
+    for given in ["--partition 1,1,1", "--kill-at commit:2:9:57@1,2/b7/r2/v1+0,0,0x0000000000000000"] {
+        let with = on_dir(&dir, &format!("run --dir {{}} {given}"));
+        assert_eq!((with.code, with.last_error_line()), (without.code, without.last_error_line()), "{given}");
+    }
+    assert_eq!(tree_but_locks(&dir), before);
+}
+
 // @spec NC-GYM-CARD-PROOF-533
 #[test]
 fn report_check_and_compare_refuse_a_broken_stream_before_they_read_the_run() {
