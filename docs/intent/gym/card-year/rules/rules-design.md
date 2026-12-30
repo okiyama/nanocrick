@@ -179,7 +179,7 @@ The two right-hand columns of the table are what a producer writes. §3.3 and §
 | 5 | `PAYMENT` (version 2) | LEDGER | amount paid | the issuer's own event |
 | 6 | `LIMIT_SET` (version 5) | AUTH | the request limit, a number of requests | the issuer's own event |
 
-An authorization request is one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg, in that order. The message names are correspondences, not claims of conformance (§13).
+An authorization request is one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg, in that order. The message names are correspondences, not claims of conformance (§13). `wire-edge-mapping.md` sets every field beside its place in ISO 8583 and ISO 20022.
 
 **Payload of `ACCOUNT_OPEN`.** Byte 0: `cycle_day`, `u8`. Bytes 1 to 63: zero.
 
@@ -1137,7 +1137,7 @@ Grades and full references are in the registry of `card-year-design.md` §8. Unl
 | Totals of fees for the statement period and the calendar year to date | 12 CFR 1026.7(b)(6)(iii) | opened and verified |
 | The calendar year may be the 12 monthly cycles that begin in December to November | comment 7(b)(6)-3.i.B | opened and verified |
 | The statement names the late fee that may be imposed; where it can vary, the highest with an indication that it could be lower will do, such as "up to". The text form of version 3 does this (§6.4) | 12 CFR 1026.7(b)(11)(i)(B) and comment 7(b)(11)-4 | opened and verified |
-| Names of the authorization and financial messages | ISO 20022 ATICA, cain.001 and cain.003 | reported, not opened |
+| Names of the authorization and financial messages | ISO 20022 ATICA, cain.001 and cain.003 | names from a generated copy |
 
 None of these fixes how large a minimum payment is. 1026.7(b)(13) only says where the statement shows it, and comment 53-1 says that 1026.53 does not limit the issuer's ability to determine it, consistent with other law and guidance. Comment 52(b)(2)(ii)-1.i takes both cases as lawful, a next minimum that includes the missed one and the fee, and one that includes neither.
 
@@ -1152,7 +1152,7 @@ None of these fixes how large a minimum payment is. 1026.7(b)(13) only says wher
 - *Not established.* Which amounts are in force since the vacatur. The order that vacated the rule and the CFPB's page name none. That $30 and $41 apply is an inference, though a strong one: they are the text that the rule would have replaced, and the opinion of 6 December 2024 calls them "the current safe harbor". That was said in passing, while the rule was stayed and before it was vacated. Comment 52(b)(1)(ii)-2.i.J, which gives $30 and $41 as the limits through 13 May 2024, does not settle it: it speaks of the time before, and the vacated rule itself added it.
 - *What the card year does.* Its defaults equal the older pair, and its two amounts and six cycles follow the structure of the older text, which the issue of 2026-12-22 keeps for smaller issuers. They are above the printed $8 and below the printed $32 and $43. How many accounts its issuers hold beyond the simulated ones is not said, so neither printed limit is claimed as theirs. With both parameters at 800 a run charges at most what the printed safe harbor allows any issuer; 3,200 and 4,300 are its amounts for a smaller one.
 
-No element path, field length or code value of ISO 20022 is used or claimed.
+No rule uses an element path, a field length or a code value of ISO 20022 or ISO 8583. `wire-edge-mapping.md` names some of them beside the card year's fields, each with the grade of its source, and claims no conformance.
 
 ## 14. Specification Facets
 
@@ -1252,4 +1252,5 @@ The properties of §9 are requirements on the generator and belong to `../world/
 - `docs/intent/core/abi/abi-design.md` §3 to §6: envelope, status codes, validation order, output forms
 - `approval-life-design.md`: the expiry of an approval
 - `mid-year-rule-design.md`: the request limit, and a change of version during a run
+- `wire-edge-mapping.md`: the records beside the messages of ISO 8583 and ISO 20022
 - `../engine/engine-design.md`, `../world/world-design.md`, `../proof/proof-design.md`
