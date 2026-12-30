@@ -1,0 +1,70 @@
+## Rules version 20: limits by entry method, and giving back to a virtual card
+
+Design: `proof-design.md` §19. The *entry cases* are the examples E01 to E12 and E14 to E34 of `../rules/entry-limits-examples.md`, each as one stream. *Limited*, *cost*, *marked* and *amount left* are the words of `../rules/entry-limits-design.md` §1. A line above that says "where the rules version is 10 or higher", or 12, holds at 20 as well. `NC-GYM-CARD-PROOF-1470` ends at version 19, and its counterpart is `NC-GYM-CARD-PROOF-1516`.
+
+### Commands and output
+
+- [ ] **NC-GYM-CARD-PROOF-1480** — When `--rules-version 20` is given to `card-year generate`, or to `card-year run` on a directory without a manifest, beside flags that name a stream which rules version 20 accepts, the command shall make a stream of rules version 20.
+- [ ] **NC-GYM-CARD-PROOF-1481** — If a flag of `card-year generate` or `card-year run` names one of the ten parameters of `world-design.md` §17.1 and the parameters that the command line names have a rules version other than 20, whatever stream an existing directory holds, then the command shall exit 64 and change no file.
+- [ ] **NC-GYM-CARD-PROOF-1482** — Where `--rules-version 20` is given beside a world parameter set of a lower rules version, `card-year generate`, and `card-year run` on a directory without a manifest, shall write for each of the ten parameters of `world-design.md` §17.1, and for each setting of §2.4 to §2.8, §15.1 and §16.1 there that the set lacks, that no flag names, the default value of the world leaf into the manifest.
+- [ ] **NC-GYM-CARD-PROOF-1483** — Where the rules version of the manifest is 20 or higher, when `card-year run` completes, it shall print on the line `responses` the name `DECLINED_ENTRY` with the number of approvals that have the code 11, 0 included, between the entries of `DECLINED_CONTROL` and `UNLOGGED`.
+- [ ] **NC-GYM-CARD-PROOF-1484** — Where the rules version of the manifest is 20 or higher, when `card-year run` completes, it shall print after the line `credentials` one line `entry` with the sum of `entry_points` over the AUTH slots, named `points`, and the number of APPROVAL slots with bit 7 of `presentation` set, named `marked`, 0 included.
+- [ ] **NC-GYM-CARD-PROOF-1485** — Where the rules version of the manifest is 20 or higher, `card-year report decisions` shall print the response code 11 as `DECLINED_ENTRY`.
+- [ ] **NC-GYM-CARD-PROOF-1486** — Where the rules version of the manifest is below 20, no line that `card-year run`, `card-year report`, `card-year check` or `card-year compare` prints about an image on which every invariant holds shall contain `DECLINED_ENTRY`, the label `entry`, the field name `entry_points`, or one of the names VE1 to VE6.
+- [ ] **NC-GYM-CARD-PROOF-1487** — If `card-year run` is given `--apply-rules` with a value other than 20 over a stream of rules version 20, or `--apply-rules 20` over a stream of another rules version, then it shall end with `CARD-E-VERSION` (exit code 64) and change no file.
+
+### Streams and suites
+
+- [ ] **NC-GYM-CARD-PROOF-1488** — The fixture `limited` shall be the world parameter set `limited` of the world leaf, with every parameter as in that set.
+- [ ] **NC-GYM-CARD-PROOF-1489** — The fixture `hostile-limited` shall be the result of one `mutate` request over `limited` that names every mutation kind the world leaf offers for rules version 20 with the count 1, under mutation seed 1.
+- [ ] **NC-GYM-CARD-PROOF-1490** — For each of the mutation kinds 85 to 90 of `world-design.md` §17.6 there shall be a fixture `hostile-limited-<kind>`, the result of one `mutate` request over `limited` that names this kind alone with the count 3, under mutation seed 1.
+- [ ] **NC-GYM-CARD-PROOF-1491** — When `card-year attack oracle` runs, it shall compare every barrier of `limited` and `hostile-limited`, at every scale.
+- [ ] **NC-GYM-CARD-PROOF-1492** — Where the scale is `release` or `long`, `card-year attack oracle` shall also compare every barrier of each fixture of NC-GYM-CARD-PROOF-1490.
+- [ ] **NC-GYM-CARD-PROOF-1493** — When `card-year attack invariants` runs, it shall evaluate the invariants at every barrier of `limited` and `hostile-limited`, at every scale, and where the scale is `release` or `long` also at every barrier of each fixture of NC-GYM-CARD-PROOF-1490.
+- [ ] **NC-GYM-CARD-PROOF-1494** — Where the scale is `release` or `long`, `card-year attack kills` shall also run `limited` under 3 seeds with 25 kills each.
+- [ ] **NC-GYM-CARD-PROOF-1495** — `card-year attack matrix` shall run over `limited` at every scale, and where the scale is `release` or `long` as the full matrix.
+- [ ] **NC-GYM-CARD-PROOF-1496** — Where the scale is `release` or `long`, `card-year attack determinism` shall require equal digests and equal epoch lines, apart from the life number, from two processes that run `limited`.
+- [ ] **NC-GYM-CARD-PROOF-1497** — If, over all rules version 20 streams of `card-year attack oracle`, there is no request with the response 11 in the oracle that a second oracle in the same state approves with the four ceilings 0, or none that it approves with `ENTRY_POINTS` 0, every other run parameter unchanged, then the suite shall fail.
+- [ ] **NC-GYM-CARD-PROOF-1498** — When `Model::new` of `nc-gym-card-oracle` is given `R = 20`, it shall accept and refuse the parameters as `../rules/entry-limits-design.md` §2.1 says, and for accepted ones return a model that applies rules version 20.
+
+### Entry cases
+
+- [ ] **NC-GYM-CARD-PROOF-1499** — When `card-year attack oracle` runs, it shall run each entry case with the run parameters of the example, E34 at rules version 12 and every other at rules version 20, with a CHECKPOINT directly after each TICK, at each row of state and after the last record, beside those the example lists and never two in a row, and with a new life from the last image at each row that says so, and fail if it ran other than 33 entry cases.
+- [ ] **NC-GYM-CARD-PROOF-1500** — When `card-year attack oracle` runs an entry case, it shall require of `card-year run` and the oracle equal sinks and, at every barrier, equal slots, and of the invariant checker no violation at any barrier of the run.
+- [ ] **NC-GYM-CARD-PROOF-1501** — When `card-year attack oracle` runs an entry case, it shall require of the pipeline and of the oracle, each by itself, every slot value that the example states, in the image of the barrier at that row, and the example's egress records and dead letters.
+- [ ] **NC-GYM-CARD-PROOF-1502** — When a check of NC-GYM-CARD-PROOF-1501 is given values read in which one stated value is changed by one, a test shall require, for each stated value in turn, that it fails.
+- [ ] **NC-GYM-CARD-PROOF-1503** — For each cell of the example E13 and each row of E35 of `entry-limits-examples.md`, a test shall require of the pipeline and of the oracle, each by itself, the outcome that the example states.
+- [ ] **NC-GYM-CARD-PROOF-1504** — When a test gives the streams of `gym/card-year/third-model/entry-limits/vectors.json` to the pipeline and to the oracle, it shall require of each by itself the tables, egress records and dead letters that the file holds for them.
+- [ ] **NC-GYM-CARD-PROOF-1505** — When `card-year attack oracle` runs, it shall run the records of `presented` and `hostile-presented` at rules version 12, and the same records at rules version 20 with the five run parameters of `../rules/entry-limits-design.md` §2.1 at 0, and require of the pipeline and of the oracle, each by itself, equal sinks and, at every barrier, equal slots but for the pipeline's `WORLD.run_tag`.
+- [ ] **NC-GYM-CARD-PROOF-1506** — When `card-year attack oracle` runs, it shall run a stream of the world parameter set `presented` with `swipe_permille`, `keyed_permille`, `on_file_permille`, `authentication_no_result_permille` and `forged_claim_permille` 0 and `authentication_permille` 1000 at rules version 12, and the same records at rules version 20 with the default values of the five run parameters, require of the pipeline and of the oracle, each by itself, what NC-GYM-CARD-PROOF-1505 requires, and fail if the stream holds a claimed request.
+- [ ] **NC-GYM-CARD-PROOF-1507** — When the check of NC-GYM-CARD-PROOF-1505 is given for its two runs the records of `presented` at rules version 12 and at rules version 20 with the default values of the five run parameters, a test shall require that it fails for the pipeline and for the oracle, each by itself.
+
+### Masks
+
+- [ ] **NC-GYM-CARD-PROOF-1508** — The tests of NC-GYM-CARD-PROOF-1461 and NC-GYM-CARD-PROOF-1462 shall also be made with the data records of the entry cases and of `hostile-limited` and with the operators of the rules version 20 chain, and require that no byte of the slot has changed but those that a line of `engine-specs.md` lets the operator change for this kind of record and slot at rules version 20.
+
+### Kills
+
+- [ ] **NC-GYM-CARD-PROOF-1509** — At every scale, `card-year attack kills` shall make over each of the entry cases E18 and E33 one kill run with explicit plans, beside the run of NC-GYM-CARD-PROOF-459 over the same stream, whose first three lives are killed, for E18, at the return of `card.network` from the `AUTH_DECIDE` leg of request 0, inside the commit of the first CHECKPOINT behind that request before its header is written, and right after that commit, and, for E33, at the return of the settlement handler from the TICK of 2028-01-01T10:00Z, inside the commit of the first CHECKPOINT behind that TICK before its header is written, and right after that commit.
+- [ ] **NC-GYM-CARD-PROOF-1510** — When the kill runs of NC-GYM-CARD-PROOF-1509 have finished, the suite shall fail unless the sinks and every barrier of each killed run equal those of the oracle, and the images from which the second, the third and the fourth life were resumed hold in AUTH slot 1 an `entry_points` of 0, 0 and 2 for E18 and a `card_left` of 2,000, 2,000 and 4,000 for E33.
+- [ ] **NC-GYM-CARD-PROOF-1511** — When `card-year attack kills` has run a case over a stream of rules version 20, it shall print the counts that NC-GYM-CARD-PROOF-724 names for rules version 20 on lines of their own, marked `rules version 20:`, and count no kill over that stream on the lines of another rules version.
+
+### Invariants
+
+- [ ] **NC-GYM-CARD-PROOF-1512** — Where the rules version of the manifest is 20 or higher, when the invariant checker evaluates an image, it shall evaluate VE1 of `../rules/entry-limits-design.md` §8, whether or not the barrier is clean and whether or not the image lies in a run directory.
+- [ ] **NC-GYM-CARD-PROOF-1513** — Where the rules version of the manifest is 20 or higher, when the invariant checker evaluates V18 between two images, it shall also evaluate VE6 between them.
+- [ ] **NC-GYM-CARD-PROOF-1514** — Where the rules version of the manifest is 20 or higher, when the invariant checker evaluates an image of a run directory, it shall evaluate VE2, VE3 and VE4 from the ingress and the egress before the barrier, whether or not the barrier is clean.
+- [ ] **NC-GYM-CARD-PROOF-1515** — Where the rules version of the manifest is 20 or higher and the manifest is of kind `well-formed`, when the invariant checker evaluates an image of a run directory at a clean barrier, it shall evaluate VE5 from the ingress before the barrier.
+- [ ] **NC-GYM-CARD-PROOF-1516** — Where the rules version of the manifest is 20 or higher, the invariant checker shall evaluate V13, VF1, VF3, VT1, VT3 and VT6 in the form that `../rules/entry-limits-design.md` §8 gives them, and VS5, VF2 and VF4 in the form that `../rules/tokens-design.md` §8 gives them.
+- [ ] **NC-GYM-CARD-PROOF-1517** — Where the rules version of the manifest is 20 or higher, if an image is judged without its ingress, its egress or an earlier image, or its manifest is not of kind `well-formed`, then the output of the invariant checker shall name each of VE2 to VE6 that was not evaluated for that reason as skipped.
+- [ ] **NC-GYM-CARD-PROOF-1518** — Where the rules version of the manifest is below 20, the output of the invariant checker shall name none of VE1 to VE6, neither as evaluated nor as skipped.
+- [ ] **NC-GYM-CARD-PROOF-1519** — Where the rules version of the manifest is below 20, if byte 39 of an AUTH slot is not 0 in an image, then the invariant checker shall report V13 for it, and `card-year compare` call a difference there one in a reserved byte.
+- [ ] **NC-GYM-CARD-PROOF-1520** — When an image that the table of planted images in `proof-design.md` §19.4 names is given the planted value there and judged with what the table names, a test shall require that the invariant checker reports the invariant of the row and no other.
+- [ ] **NC-GYM-CARD-PROOF-1521** — When the images of the rows of the table of planted images in `proof-design.md` §19.4 that are judged with their ingress are judged without it, a test shall require that the invariant checker reports no violation.
+
+### Mutants and allocations
+
+- [ ] **NC-GYM-CARD-PROOF-1522** — The list `mutants.txt` shall hold each mutant of the table in `proof-design.md` §19.6, with the case named there as the test expected to fail.
+- [ ] **NC-GYM-CARD-PROOF-1523** — When the tests of the invariant checker give it the outputs of each mutant that the table in `proof-design.md` §19.6 marks as missed by it, over the example that the table names, they shall require that no invariant is reported and that the comparison with the oracle reports a difference.
+- [ ] **NC-GYM-CARD-PROOF-1524** — When the allocation test runs its cases, it shall also run `limited` from its first record to its last in the partitions `4` and `1,1,1,1`, each with ownership verification on and off, at the engine's default batch size and ring capacity, and fail if one of these 4 cases was not run.
+- [ ] **NC-GYM-CARD-PROOF-1525** — For the defective subject D40 of the table in `proof-design.md` §19.6, a test shall run the harness of the allocation test over it, in a debug and in a release build, and require exactly the finding the table names for it.

@@ -1,6 +1,6 @@
 ## 13. Rules Version 21
 
-Card numbers that are resolved in front of the engine are the matter of `../rules/card-numbers-design.md`. A run of version 21 has the operators, masks, scratch bytes and settlement of version 12. What is new stands between the source and the engine: a **resolver**, which gives each request its account, and its file `numbers.bin`. The engine is as it is; `../rules/card-numbers-design.md` §2 names the places in it that this rests on.
+Card numbers that are resolved in front of the engine are the matter of `../rules/card-numbers-design.md`. A run of version 21 has the operators, masks, scratch bytes and settlement of version 12. `card.edge` asks another form of a number (`NC-GYM-CARD-ENGINE-OPS-140`), and asks it by the function that the resolver uses (`NC-GYM-CARD-ENGINE-OPS-143`); what the other three do with a resolved record is what they do at version 12 with its twin (`../rules/card-numbers-design.md` §7.1; `NC-GYM-CARD-ENGINE-OPS-141`, `NC-GYM-CARD-ENGINE-OPS-142`). What is new stands between the source and the engine: a **resolver**, which gives each request its account, and its file `numbers.bin`. The engine is as it is; `../rules/card-numbers-design.md` §2 names the places in it that this rests on.
 
 ### 13.1 The order of the wrappers
 
@@ -8,7 +8,7 @@ Card numbers that are resolved in front of the engine are the matter of `../rule
 engine → addressed approvals (§4.1) → resolver → the observer of start (§5.4) → the caller's source → ingress.bin
 ```
 
-`assemble` puts the resolver around the source it is given, and the wrapper of §4.1 around the resolver (`NC-GYM-CARD-ENGINE-SETTLE-095`). That wrapper reads the approval's slot in `domain_id` of the record legs. In front of the resolver this field is 0 in every one of them, and no approval would ever be found due. At `R <= 20` there is no resolver.
+`assemble` puts the resolver around the source it is given, and the wrapper of §4.1 around the resolver (`NC-GYM-CARD-ENGINE-SETTLE-095`). That wrapper reads the approval's slot in `domain_id` of the record legs. In front of the resolver this field is 0 in every one of them, and no approval would ever be found due. At `R <= 20` there is no resolver (`NC-GYM-CARD-ENGINE-SETTLE-107`).
 
 `SETTLE-078` said that the source which `assemble` builds returns the caller's records unchanged. It ends at version 20. From 21 on the outer wrapper still changes nothing, and the resolver changes the four fields of the rules on the two kinds of leg, and no other byte (`NC-GYM-CARD-ENGINE-SETTLE-096`).
 
@@ -21,13 +21,13 @@ The resolver has a buffer of one batch, allocated once. In `pull`:
 1. When nothing is held back, it pulls the inner source once, for as many records as it was asked for.
 2. It takes the records one after the other: judges a creation, resolves a leg, hands on.
 3. It stops behind the first record whose `status_flag` is `0xFF`, whether or not the engine will accept it, and holds back the rest.
-4. Behind such a record it writes and syncs the entries that are new, and returns.
+4. Behind such a record it writes and syncs the entries that are new, and returns (`NC-GYM-CARD-ENGINE-SETTLE-099`).
 
 It never pulls the inner source while something is held back (`NC-GYM-CARD-ENGINE-SETTLE-097`, `NC-GYM-CARD-ENGINE-SETTLE-098`). So `sidecar_offset()` always speaks of exactly the records that were handed on (`NC-CORE-RT-074`). It returns 32 times the number of entries that are written and synced (`NC-GYM-CARD-ENGINE-SETTLE-100`).
 
 A CHECKPOINT that the engine rejects also ends a pull and may write. That costs a sync and does no harm: the next commit counts the entries.
 
-After an END_OF_STREAM that the engine accepts the resolver changes and writes nothing more. The engine asks for nothing then, but a source must not rely on it.
+After an END_OF_STREAM that the engine accepts the resolver changes and writes nothing more (`NC-GYM-CARD-ENGINE-SETTLE-105`). The engine asks for nothing then, but a source must not rely on it.
 
 A write or a sync that fails ends the pull with that error. No record of the pull is handed on, and the engine ends the run (`NC-GYM-CARD-ENGINE-SETTLE-103`).
 
@@ -46,27 +46,27 @@ Before `restore_sidecar` the engine calls `seek` and pulls one record, to compar
 
 The call to the inner source is the last, because the probe of the proof leaf takes it for the end of the restore (`NC-GYM-CARD-PROOF-078`).
 
-The sinks are cut before. A kill between the two leaves sinks that are cut and a file that is not. The next restore chooses the same image and cuts what is left.
+The sinks are cut before. A kill between the two leaves sinks that are cut and a file that is not. The next restore chooses the same image and cuts what is left. What a stopped and resumed run gives is what one gives that was never stopped (`NC-GYM-CARD-ENGINE-SETTLE-106`).
 
 ### 13.4 The file in the start sequence
 
-`numbers.bin` is reached through a `Storage`, the engine's interface for the savepoint, and not through `std::fs`. It has a seam of its own, since the savepoint's storage is moved into the engine: `Seams::numbers`. Whatever wraps the one can wrap the other, and that is how the fault injection of the proof leaf reaches it.
+`numbers.bin` is reached through a `Storage`, the engine's interface for the savepoint, and not through `std::fs`. It has a seam of its own, since the savepoint's storage is moved into the engine: `Seams::numbers`. Whatever wraps the one can wrap the other, and that is how the fault injection of the proof leaf reaches it (`NC-GYM-CARD-ENGINE-RUN-251`).
 
 The steps of §5.4 at `R >= 21`:
 
 | Step | What is added |
 |---|---|
-| 7 | `numbers.bin`, when it exists, is a plain file. A valid image whose `slab_write_offset` is no multiple of 32 or above `128 × A` is refused |
-| 8 | When an image is valid, `numbers.bin` exists as the sinks do |
-| 9 | `numbers.bin` is at least as long as the newest valid image counts, and its entries up to there pass the check of §13.3. Nothing is cut |
+| 7 | `numbers.bin`, when it exists, is a plain file (`NC-GYM-CARD-ENGINE-RUN-247`). A valid image whose `slab_write_offset` is no multiple of 32 or above `128 × A` is refused |
+| 8 | When an image is valid, `numbers.bin` exists as the sinks do (`NC-GYM-CARD-ENGINE-RUN-248`) |
+| 9 | `numbers.bin` is at least as long as the newest valid image counts, and its entries up to there pass the check of §13.3. Nothing is cut (`NC-GYM-CARD-ENGINE-RUN-249`) |
 | 10 | Nothing: the sum stays a lower bound, and the list is not in it |
-| `create_sinks` | creates `numbers.bin` with the two sinks by the same rule, and syncs the directory after all three |
+| `create_sinks` | creates `numbers.bin` with the two sinks by the same rule, and syncs the directory after all three (`NC-GYM-CARD-ENGINE-RUN-250`) |
 
-These checks come before any wrapper is called and any sink is cut, like all others. The resolver makes them again, since `assemble` can be called without `start`.
+These checks come before any wrapper is called and any sink is cut, like all others. The resolver makes them again, since `assemble` can be called without `start` (`NC-GYM-CARD-ENGINE-SETTLE-104`).
 
-At `R <= 20` no step looks at the name, and a file that has it is left alone.
+At `R <= 20` no step looks at the name, and a file that has it is left alone (`NC-GYM-CARD-ENGINE-RUN-255`).
 
-**At the end of a run** the file may be longer than the last commit counts: entries behind the last accepted CHECKPOINT. `stream_digest` and every comparison take the first `slab_write_offset` bytes of it, as the sinks are read up to the counts of the image.
+**At the end of a run** the file may be longer than the last commit counts: entries behind the last accepted CHECKPOINT. `stream_digest` and every comparison take the first `slab_write_offset` bytes of it, as the sinks are read up to the counts of the image (`NC-GYM-CARD-ENGINE-RUN-252`).
 
 ### 13.5 Refusals
 
@@ -75,7 +75,7 @@ At `R <= 20` no step looks at the name, and a file that has it is left alone.
 | `CARD-E-FILE-KIND` | 65 | `numbers.bin` is not plain |
 | `CARD-E-SINK-MISSING` | 65 | `numbers.bin` is gone and a valid image counts it |
 | `CARD-E-NUMBERS` | 65 | `numbers.bin` is shorter than a valid image counts, one of its entries is damaged or belongs elsewhere, or the image counts a length that no run writes |
-| `CARD-E-VERSION` | 64 | 21 is to be applied to a run of another version, or another to one of 21 |
+| `CARD-E-VERSION` | 64 | 21 is to be applied to a run of another version, or another to one of 21 (`NC-GYM-CARD-ENGINE-RUN-253`, `NC-GYM-CARD-ENGINE-RUN-254`) |
 
 `CARD-E-NUMBERS` is a new name.
 
@@ -116,6 +116,8 @@ pub struct Seams<S, E, D, St, Nu> { pub source: S, pub egress: E, pub dlq: D, pu
 ```
 
 `Wrappers::storage` is called a second time for `numbers`, so a caller that wraps the storage of the savepoint wraps this one without another method, and is told by the path which file a call concerns.
+
+The parameters are those of version 12 (`NC-GYM-CARD-ENGINE-RUN-245`), and so are the record kinds and the names of the fields (`NC-GYM-CARD-ENGINE-RUN-246`).
 
 ### 13.7 Decisions & Alternatives
 

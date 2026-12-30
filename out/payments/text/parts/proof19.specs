@@ -1,0 +1,74 @@
+## 12. A place for each payment, and payments that come back
+
+Design: `proof-design.md` §19. `PV` is the number of the rules version of `../rules/payments-design.md` §1. A *payment-place stream* is one of this rules version; the NSTREAMS streams of §19.3 there are examples of `../rules/payments-examples.md`. A line of this file about rules version 8 or higher holds for the streams of `PV` too, unless it says otherwise.
+
+### Commands and texts
+
+- [ ] make — When `--rules-version` with the value `PV` is given to `card-year generate`, or to `card-year run` on a directory without a manifest, beside flags that name a stream which this rules version accepts, the command shall make a stream of rules version `PV`.
+- [ ] flags — If a flag of `card-year generate` or `card-year run` names a setting of `world-design.md` §17.1 and the parameters that the command line names have another rules version than `PV`, whatever stream an existing directory holds, then the command shall exit 64 and change no file.
+- [ ] lacks — Where `--rules-version` with the value `PV` is given beside a world parameter set of a lower rules version, `card-year generate`, and `card-year run` on a directory without a manifest, shall write for each of the settings of `world-design.md` §2.5 to §2.7, §15.1, §16.1 and §17.1 that the set does not have and no flag names the default value of the world leaf into the manifest.
+- [ ] apply — If `card-year run` or `card-year life` is given `--apply-rules` with another version than `PV` on a directory whose manifest has rules version `PV`, or with `PV` on one whose manifest has another version, then the command shall exit 64 with the code name `CARD-E-VERSION` and leave every file of the run unchanged.
+- [ ] payline — Where the rules version of the manifest is `PV` or higher, when `card-year run` completes, it shall print the lines `payments` and `refused` in the form of `proof-design.md` §19.1, with the numbers and sums that {p:s_report} names and those of the credited and of the returned payments over all PAYMENT slots of the last table, also where each is 0.
+- [ ] silentlow — Where the rules version of the manifest is lower than `PV`, no line that `card-year run`, `card-year report`, `card-year check` or `card-year compare` prints about an image on which every invariant holds shall contain the word `returned` or `refused` or one of the names VY1 to VY10.
+- [ ] backtext — Where the rules version of the manifest is `PV` or higher, `card-year report statements` shall print on the line of each cut statement, directly after the interest of the period, the texts of `proof-design.md` §19.1 for each payment that {p:s_back} and {p:s_added} prescribe, in ascending payment number.
+- [ ] totaltext — Where the rules version of the manifest is `PV` or higher, `card-year report statements` shall print before the text `, interest this year` the text `, interest this period <t>` with the amount of {p:s_total} for each statement on which a returned payment added interest and for no other, and as the total of the year the amount of {p:s_year}.
+- [ ] feetext — Where the rules version of the manifest is `PV` or higher, `card-year report statements` shall print directly after the late fee of a statement for which {p:s_fee} prescribes a date the text `, for the minimum due <YYYY-MM-DD>` with that date.
+
+### Fixtures and suites
+
+- [ ] fx — The fixture `returns` shall be the world parameter set `returns` of the world leaf, with every parameter as in that set.
+- [ ] fxall — The fixture `hostile-returns` shall be the result of one `mutate` request over `returns` that names every mutation kind the world leaf offers for rules version `PV` with the count 1, under mutation seed 1.
+- [ ] fxkind — For each of the mutation kinds 73 to 82 of `world-design.md` §17.5 and for `payment_number_unusable` and `payment_flood` there shall be a fixture named `hostile-returns-` followed by the name of the kind, which is the result of a `mutate` request over `returns` with that kind alone and the count 3, under mutation seed 1.
+- [ ] fxfloor — When `hostile-returns` has been run, its dead letters shall hold a `PAYMENT_RETURN`, and its last table a last place and another PAYMENT slot with a `refused_count` above 0, one with a `returns_refused` above 0, one with `legs` 2 and one with the mark `TOO_LATE`.
+- [ ] or — When `card-year attack oracle` runs, it shall compare every barrier of `returns` and `hostile-returns`, at every scale.
+- [ ] orkind — Where the scale is `release` or `long`, `card-year attack oracle` shall also compare every barrier of each fixture `hostile-returns-<kind>`.
+- [ ] inv — When `card-year attack invariants` runs, it shall evaluate the invariants at every barrier of `returns` and `hostile-returns`, at every scale, and where the scale is `release` or `long` also at every barrier of each fixture `hostile-returns-<kind>`.
+- [ ] kills — Where the scale is `release` or `long`, `card-year attack kills` shall also run `returns` under 3 seeds with 25 kills each.
+- [ ] killsfloor — When `card-year attack kills` runs `returns`, it shall fail unless at least one kill of each seed left as its last committed image one with a credited payment that a later life takes back in a later cycle than that of its credit.
+- [ ] matrixfast — At every scale, `card-year attack matrix` shall run `returns` in the partitions `4` and `1,1,1,1` and require equal sinks and equal exports.
+- [ ] matrix — Where the scale is `release` or `long`, `card-year attack matrix` shall also run the full matrix over `returns`.
+- [ ] det — Where the scale is `release` or `long`, `card-year attack determinism` shall require equal digests and equal epoch lines, apart from the life number, from two processes that run `returns`.
+- [ ] detfail — When a run of `returns` that `card-year attack matrix` or `card-year attack determinism` compares ends with an export in which one HISTORY slot has another `balance` and every other byte is right, a test shall require, for each of the two suites, that the comparison fails.
+
+### The invariants
+
+- [ ] inv1 — Where the rules version of the manifest is `PV` or higher, when the invariant checker evaluates an image, it shall evaluate VY2, VY3, VY5 and VY6 of `../rules/payments-design.md` §12, of VY1 what one image shows, and at a clean barrier VY4, whether or not the image lies in a run directory.
+- [ ] inv2 — Where the rules version of the manifest is `PV` or higher, when the invariant checker evaluates an image of a run directory, it shall evaluate VY1, VY7, VY8 and VY9 from the ingress before the barrier, control records included, whether or not the barrier is clean, and evaluate neither V22 nor VI5.
+- [ ] inv3 — Where the rules version of the manifest is `PV` or higher, when the invariant checker evaluates V18 on an image against an earlier one, it shall evaluate VY10 on the same two images.
+- [ ] invform — Where the rules version of the manifest is `PV` or higher, the invariant checker shall evaluate V2, V3, V4, V13 and V19 in the form that {p:i_v2} to {p:i_v19} give them and none of the invariants that {p:i_gone} names.
+- [ ] invskip — Where the rules version of the manifest is `PV` or higher, if the invariant checker has no ingress to judge an image with, then its output shall name VY7, VY8 and VY9 as skipped and VY1 as evaluated in part.
+- [ ] invname — When the invariant checker reports a violation of one of VY1 to VY10, the report shall name the slot of the field that is wrong, the PAYMENT slot for a place, the LEDGER slot for a sum over places and the HISTORY slot for a kept figure, and the field.
+- [ ] inv9 — The invariant checker shall compute VY7 and VY9 without a function of the engine's settlement and without reading a balance, a sum of daily balances, an `interest_added` or a HISTORY slot of the image before the comparison.
+- [ ] planted — When an image that the table of planted payments in `proof-design.md` §19.4 names is given the planted values there and judged with the ingress or the earlier image where the table names one, and with neither where it does not, a test shall require that the invariant checker reports the invariants of the row and no other, and none for a row that names none.
+
+### The payment-place cases
+
+- [ ] orc — When `Model::new` of `nc-gym-card-oracle` is given `R` `PV`, a `payment_places` within the range of {p:refuse_places} and values that it accepts for `R = 8`, it shall return a model that applies rules version `PV`, and with a `payment_places` outside that range an error that names `payment_places`.
+- [ ] cases — When `card-year attack oracle` runs, at every scale, it shall run each example of `payments-examples.md` that has a line "Run" as one stream with the run parameters of the example, and fail if it ran other than NSTREAMS payment-place streams.
+- [ ] agree — When `card-year attack oracle` runs one of the NSTREAMS payment-place streams, it shall require of `card-year run` and the oracle equal sinks and, at every barrier, equal slots.
+- [ ] caseinv — When `card-year attack oracle` runs one of the NSTREAMS payment-place streams, it shall require that the invariant checker reports no violation at any barrier of the run.
+- [ ] pval — When `card-year attack oracle` runs one of the NSTREAMS payment-place streams, it shall require of the pipeline, by itself, every slot value that the example states and that stands in an image at a barrier of the stream, and the interest of each statement that the example states.
+- [ ] oval — When `card-year attack oracle` runs one of the NSTREAMS payment-place streams, it shall require of the oracle, by itself, what {pval} requires of the pipeline.
+- [ ] valfail — When a check of {pval} or {oval} is given values read in which one stated value is raised by one, a test shall require, for each stated value in turn, that it fails.
+- [ ] lives — When `card-year attack oracle` runs one of the NSTREAMS payment-place streams, it shall also run it with `card-year life --stop-at-epoch`, up to the first epoch at which a payment is credited that comes back at a later one, or up to its fifth epoch where there is none, and then with `card-year run`, and require the sinks, the digest and, at every later barrier, the slots of the uninterrupted run.
+- [ ] records — For the two records of the example P44 of `payments-examples.md` and each row of the table of P45, a test shall require of the pipeline and of the oracle, each by itself, the bytes and the outcome that the example states.
+- [ ] equal — When `card-year attack oracle` has run `returns` or one of the NSTREAMS payment-place streams, it shall require of the pipeline and of the oracle, each by itself, that at each barrier `LEDGER.posted_balance`, `LEDGER.interest_sum` and `LEDGER.grace` of every account equal those of the second run that `proof-design.md` §19.3 describes for the payments returned so far.
+- [ ] equalfail — When the check of {equal} is given a table in which one `LEDGER.interest_sum` is higher by one cent-day, a test shall require that it fails.
+- [ ] count — When `card-year attack oracle` has run a stream of rules version `PV`, it shall require of the pipeline and of the oracle, each by itself, the equality of {p:in_kept} for every account, in number and in amount, with the accepted payments counted from the ingress alone.
+- [ ] countfail — When the check of {count} is given a table in which one `PAYMENT.refused_count` is lower by one and its `refused_sum` by the amount of a refused payment, a test shall require that it fails.
+- [ ] as8 — When `card-year attack oracle` runs, it shall run the records of `payments` and of `interest` at rules version 8 and, with the `domain_id` of each `PAYMENT` changed to its place, at rules version `PV`, and require of the pipeline and of the oracle, each by itself, equal sinks and, at every barrier before the first at which a PAYMENT slot has a `held` above 0, equal slots up to the last APPROVAL slot, but for `WORLD.run_tag` and bytes 32 to 39 of LEDGER slots.
+- [ ] as8fail — When the check of {as8} is given the records of the example P29 of `payments-examples.md` and is not told of the held money, a test shall require that it fails for the pipeline and for the oracle, each by itself.
+
+### Kills between a credit and its return
+
+- [ ] aimed — At every scale, `card-year attack kills` shall make over the stream of the example P5 of `payments-examples.md` one kill run with explicit plans, whose first three lives are killed at the return of the settlement handler from the TICK of 2029-01-29T00:00Z, right after the commit of epoch 93, and at the return of the settlement handler from the TICK of 2029-03-30T00:00Z.
+- [ ] aimedval — When the kill run of {aimed} has finished, the suite shall fail unless the sinks and the last barrier of the killed run equal those of the oracle, slot 9 holds there `new_balance` 33,796 and `minimum_due` 3,181 and slot 23 `state` 2 and `interest_added` 1,828.
+- [ ] aimedfail — When the checks of {aimedval} are given, one at a time, a last table in which slot 23 has `interest_added` 898, one in which slot 9 has `new_balance` 32,836, and a killed run whose egress differs in one byte from the oracle's, a test shall require that they fail for each.
+- [ ] aimedcount — When `card-year attack kills` has run a case over a stream of rules version `PV`, it shall print the counts that NC-GYM-CARD-PROOF-724 names for this rules version on lines of their own, marked with its number, and count no kill over that stream on the lines of another rules version.
+
+### Mutants and allocations
+
+- [ ] mutants — The list `mutants.txt` shall hold each mutant of the table in `proof-design.md` §19.7, with the case named there as the test expected to fail.
+- [ ] silentmut — When `card-year attack mutants` runs a mutant whose settlement keeps the figures of closed days or what is missing on a statement in its own memory, it shall fail unless the example P5 of `payments-examples.md`, run without a stop, passes on it.
+- [ ] alloc — When the allocation test runs its cases, it shall also run `returns` from its first record to its last in the partitions `4` and `1,1,1,1`, each with ownership verification on and off, at the engine's default batch size and ring capacity, and fail if one of these 4 cases was not run.
+- [ ] missed — When the tests of the invariant checker give it the outputs of each wrong program of the table in `../rules/payments-design.md` §13, over the example that the table names, they shall require that no invariant is reported and that the values of the example are not met.

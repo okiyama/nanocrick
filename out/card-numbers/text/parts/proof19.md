@@ -19,7 +19,7 @@ One question is new: **does a run bring back what stands beside the table, in st
 | `resolved` | The world leaf's set `resolved`, its small world of rules version 21. Well formed (`NC-GYM-CARD-PROOF-1488`) |
 | `hostile-resolved` | `resolved` with every mutation kind of version 21 applied once (`NC-GYM-CARD-PROOF-1489`) |
 | `hostile-resolved-<kind>` | `resolved` with one of the nine kinds that version 12 does not have, applied three times (`NC-GYM-CARD-PROOF-1490`) |
-| `numbers-aimed` | The stream `aimed` of `gym/card-year/third-model/card-numbers/vectors.json`: 32 records and five CHECKPOINTs. In each of its first three intervals a number is used before it is created, and in the next one after it (`NC-GYM-CARD-PROOF-1491`) |
+| `numbers-aimed` | The stream `aimed` of `gym/card-year/third-model/card-numbers/vectors.json`: 30 records and five CHECKPOINTs. In its second and in its third interval a number is used before it is created, and used again in the interval after that (`NC-GYM-CARD-PROOF-1491`) |
 | `numbers-flood` | `resolved`, and behind each of its requests ten more by numbers that nobody has, each number another one (`NC-GYM-CARD-PROOF-1492`) |
 
 | Suite | `fast` | `release` adds |

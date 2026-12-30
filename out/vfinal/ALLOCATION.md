@@ -157,3 +157,7 @@ Checked by search over every text branch, after two mistakes by the coordinator.
 ## The last version number (30 December, 18:15)
 
 Account changes (credit limit and request limit by numbered records) is planned as rules version 24, the last, so that no number already given to a text moves: 18 accounts opened during the year, 19 acquirers, 20 entry limits, 21 card numbers, 22 statement completeness, 23 chargebacks, 24 account changes.
+
+## Card numbers after its text (30 December, 19:30)
+
+Given: the error name `CARD-E-NUMBERS` (the side file of numbers is missing, torn or longer than committed), which the text needed and the allotment had not foreseen. The reading "build it" stands; the decision page gives both readings with their costs. World property W24 and the mutation kinds it took overlap with neighbouring texts and move at the joining step.

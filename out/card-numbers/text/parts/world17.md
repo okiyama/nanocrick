@@ -10,7 +10,7 @@ Version 21 parameters have one setting beside those of §16.1, and no other para
 |---|---|---|---|
 | `early_number_permille` | 50 | `0 … 1000` | Issues per 1,000 directly before which the number is tried already |
 
-The value is the card year's own; no published figure stands behind it. `set_rules_version` adds the default when it makes version 21 (`NC-GYM-CARD-WORLD-645`), changes nothing at version 21 (`NC-GYM-CARD-WORLD-646`) and removes the setting when it makes a lower version (`NC-GYM-CARD-WORLD-647`).
+The value is the card year's own; no published figure stands behind it. One above 1,000 is refused (`NC-GYM-CARD-WORLD-649`). `set_rules_version` adds the default when it makes version 21 (`NC-GYM-CARD-WORLD-645`), changes nothing at version 21 (`NC-GYM-CARD-WORLD-646`) and removes the setting when it makes a lower version (`NC-GYM-CARD-WORLD-647`).
 
 More than 50,000,000 accounts at one issuer are refused under the name of `issuers` (`NC-GYM-CARD-WORLD-650`). Up to there at least every second draw of §17.3 finds a free number.
 
@@ -56,6 +56,8 @@ The digests of `resolved`, and of `resolved` mutated with every kind once, are p
 
 A version 21 manifest has `rules_version = 21`, the lines of version 12, and two more (`NC-GYM-CARD-WORLD-665`): `early_number_permille` directly after `number_misuse_permille`, and `requests_unresolved`, the requests that find no account, directly after `requests_numbered`. The reader refuses the two at another version, their absence at 21, and a value outside §17.1 (`NC-GYM-CARD-WORLD-666`).
 
+`mutate` and an edit carry both lines over from their base (`NC-GYM-CARD-WORLD-663`).
+
 Four counts of the versions before have to say what they mean here (`NC-GYM-CARD-WORLD-667`):
 
 | Line | At version 21 |
@@ -75,7 +77,7 @@ W1 to W23 hold for a version 21 stream, with these readings (`NC-GYM-CARD-WORLD-
 - W9 wants the two legs to agree in `domain_id` too.
 - W10 leaves early requests out, and does not ask whose a request is that finds no account. A gap in an account's request numbers has to be one that such a request fills.
 - W11, W14, W15, W19, W21 and W22 read a leg behind the resolver, and pass over a request that finds no account. Clearings and advices name their account as before.
-- W23 takes for the number of an account's class the one that its creation brought.
+- W23 takes for the number of an account's class the one that its creation brought, and lets a leg carry that of class 0 as well.
 
 One property is added (`NC-GYM-CARD-WORLD-669`):
 
@@ -94,10 +96,10 @@ Version 21 has the 84 kinds of version 12 and nine more (`NC-GYM-CARD-WORLD-670`
 | 85 | `request_number_unknown` | requests | the request | The eight digits rise by one, and again until the number is nobody's | none | W24 |
 | 86 | `request_digit_changed` | requests | the request | The check digit rises by one, from 9 to 0 | none | W24 |
 | 87 | `request_names_account` | requests | the request | `account_slot` becomes the account's, and `domain_id` that of the account on the `AUTH_DECIDE` leg | none | W24 |
-| 88 | `request_beyond_n` | requests | the request | The request number becomes `N` | none | W24 |
-| 89 | `request_before_creation` | the first request by each number | the request | It is moved directly before the creation of its number and takes its timestamp | none | W10, W24 |
+| 88 | `request_beyond_n` | requests | the request | The request number becomes `N` | none | W10, W24 |
+| 89 | `request_before_creation` | the first request by each number | the request | It is moved directly before the creation of its number and takes its timestamp | none | W24 |
 | 90 | `opening_without_number` | openings | the record | `secondary_value` becomes 0 | none | W24 |
-| 91 | `number_given_twice` | issues | the record | An issue of the same number for the next account of the issuer stands directly before it, the first after the last | none | W24 |
+| 91 | `number_given_twice` | issues | the record | An issue of the same number for another account stands directly before it: the next one of the issuer, the first after the last, whose place of that class nothing before has settled. An issue without such an account is no target | none | W24 |
 | 92 | `place_given_twice` | issues | the record | An issue for the same place, with a number that is nobody's, stands directly behind it | none | W24 |
 | 93 | `end_of_another_number` | ends | the record | The number becomes one that is nobody's | none | W24 |
 
@@ -105,8 +107,20 @@ What each does (`NC-GYM-CARD-WORLD-673`, `NC-GYM-CARD-WORLD-674`):
 
 - **A dead letter without an account (85 to 89).** Both legs, with reason 11 and `domain_id` 0.
 - **An account that never opens (90).** The opening is dead-lettered, and every request by the card's own number is one that finds no account.
-- **Another account pays (91).** The second creation settles its place without a number. Requests by the number find the account that got it first.
+- **Another account pays (91).** The second creation settles its place without a number. Requests by the number find the account that got it first. That account's own number of the class, issued later, finds its place settled, so requests by that one find no account.
 - **Nothing changes (92, 93).** The table is the base's, byte for byte, and so are the numbers in the file. For 93 the word ends as in the base.
+
+**The kinds 76 to 84 at this version** (`NC-GYM-CARD-WORLD-675`). "Requests with a number" are those by a number of class 1 to 3 that find their account, and a leg that had the right evidence value has the one for the account that it was meant for, with its new number. What they do is not always what §16.6 says:
+
+| No. | What becomes of the request | Breaks |
+|---|---|---|
+| 76, 78 | It finds no account | W24 |
+| 77 | It is by the card itself, and is judged as such | W23 |
+| 79 | It is judged by the other number where the account holds that, and finds no account where it does not | W22 where the value was right and the number is held, W24 where it is not |
+| 80 | The record leg finds no account and is a dead letter | W9, W24 |
+| 81, 84 | Every later one by the number finds no account | as in §16.6, and W24 |
+| 82 | As in §16.6 | as in §16.6, and W24 |
+| 83 | The end settles the place, so the issue brings no number. Every later one by it finds no account | as in §16.6, and W24 |
 
 A mutation that only this version can show needs no kind of its own: a file that was cut short, exchanged or changed is no matter of the stream (`../proof/proof-design.md` §19.5).
 

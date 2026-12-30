@@ -18,10 +18,11 @@ An account pays at most eight returned amounts again. That is a constant, becaus
 
 The numbers are the card year's own invention and describe no bank. `set_rules_version` adds the defaults when it makes `PV` of parameters without them ({adds}), changes nothing at `PV` ({keeps}) and removes them when it makes a lower version ({removes}). When `payment_places` is not given, it follows the range of dates ({follows}). Values outside the table are refused ({outside}), and those on its bounds are not ({onbounds}). Parameters whose `slot_count` does not fit are refused ({toomany}).
 
-**The set `returns`** is `interest` (§16.1) at this version, with `payment_return_permille = 400`, `payment_return_days_max = 62`, `payment_again_permille = 700` and `payment_again_days_max = 5`, and `payment_places` at its default, 79 ({set}).
+**The set `returns`** is `interest` (§16.1) at this version, with `payment_return_permille = 400`, `payment_return_days_max = 62`, `payment_again_permille = 700` and `payment_again_days_max = 5`, `limit_bands` (1, 100,000, 300,000), `payment_over_max = 400,000`, and `payment_places` at its default, 79 ({set}).
 
 - **Fourteen months**, because what a return costs shows on the statements after it, and a return can belong to the calendar year after its payment.
 - **Up to 62 days** from a payment to its return, so that some come after two closes and some too late.
+- **Limits below what some accounts pay too much**, so that held money is missing where a purchase would need it.
 - **Every payment behaviour.** A payment of the whole balance that comes back takes the period free of interest with it; one of the minimum brings a late fee.
 
 What the oracle shows for this stream is the *return floor*. Like the other floors it stays when the values of the set change:
@@ -47,7 +48,7 @@ What the oracle shows for this stream is the *return floor*. Like the other floo
 
 A payment that is written comes back when the first draw is a hit: by one `PAYMENT_RETURN`, stamped the drawn number of days after the payment's UTC day, at the drawn millisecond ({make}). If the fourth draw is a hit too and the account has paid fewer than eight amounts again, a payment of the same amount follows, stamped the drawn number of days after the day of the return ({again}). It is a payment like any other: it takes the account's next number, and can come back. What would be stamped after the range is not written; a return is then counted in `returns_beyond_range`, a payment in `payments_beyond_range`. At one time a return stands behind a payment, a limit and a reversal.
 
-Payments are addressed to their places ({address}). No purchase attempt, limit, rate or payment behaviour changes with these settings ({stays}); what an account pays can, since it follows the statement. With `payment_return_permille = 0` the ingress differs from that of the version 8 world in the `domain_id`s of the payments alone ({as8}).
+Payments are addressed to their places ({address}). No purchase attempt, limit, rate or payment behaviour changes with these settings ({stays}); what an account pays can, since it follows the statement. With `payment_return_permille = 0` the ingress differs from that of the version 8 world in the `domain_id`s of the payments alone, up to the first request that held money declines ({as8}).
 
 The oracle needs `payment_places` and no other setting of this section ({oracle}). The digests of the set `returns`, and of the set mutated with every kind once, are pinned like those of the other sets (§3.4; {digest}).
 
@@ -67,7 +68,7 @@ It has two further counts: `records_payment_return` after `records_reversal`, an
 
 ### 17.4 Well-formed streams
 
-The properties of a version 8 stream hold for one of this version. A return is a message of one leg ({w3}, {w9}), which stands behind the reversals of its instant, by slot id ({w15}), and is counted like the others ({w1}). W11 asks that a payment and a return are addressed to the place of their number ({w11}). There is one property more, which no other stream is judged by ({notw24}):
+The properties of a version 8 stream hold for one of this version. A return is a message of one leg ({w3}, {w9}), which stands behind the reversals of its instant, by slot id ({w15}), and is counted like the others ({w1}). W11 asks that a payment and a return are addressed to the place of their number ({w11}). Records of no known kind are passed over as at version 8 ({passes}). There is one property more, which no other stream is judged by ({notw24}):
 
 | # | Property |
 |---|---|
@@ -83,14 +84,14 @@ The properties of a version 8 stream hold for one of this version. A return is a
 | 74 | `return_other_time` | returns | the return | `paid_ns` one nanosecond later | none | W24 |
 | 75 | `return_repeated` | returns | the return | A copy is inserted directly after the next TICK | none | W4, W10, W24 |
 | 76 | `return_after_60_days` | returns for which that TICK stands in the stream and is not its last | the return | It moves to directly after the first TICK that is stamped 62 days or more after the payment's UTC day | none | W4, W5, W6 |
-| 77 | `return_before_payment` | returns | the return and its payment | It moves to directly before the payment | none | W4, W5 where a TICK stands between, W10, W24 |
+| 77 | `return_before_payment` | returns | the return and its payment | It moves to directly before the payment | none | W4, W5, W24 |
 | 78 | `return_of_no_payment` | returns | the return | `payment_number` becomes `payment_places − 1`, and `domain_id` its place | none | W24 |
 | 79 | `return_misaddressed` | returns | the return | `domain_id` becomes the same number's place of the next account, or the LEDGER slot of its own | `below(2)` | W11 |
 | 80 | `return_byte_nonzero` | returns | the return | One payload byte of 6, 7 and 16 to 63 becomes 1 | `v = below(50)`; byte `6 + v` for `v < 2`, else `14 + v` | W3 |
 | 81 | `return_out_of_range` | returns | the return | `primary_value` becomes the drawn value | `below(3)`; offers 0, −1, 100,000,000 | W12, W24 |
 | 82 | `payment_number_reused` | payments with a number above 0 | the payment | It gets the number before its own, and that number's place | none | W17, and W24 where it comes back |
 
-Their edits are {e73} to {e82}, and what they break is {breaks}. A return is one more message and its leg one more data record for the kinds 1 to 72 ({targets}). Of these, the kinds that write a payment number write the `domain_id` of its place with it ({follow}), `payment_wrong_account` aims at the same number's place of the other account, and `wrong_slot_kind` takes the PAYMENT slots as the right kind of a payment and a return ({kindright}). The settings stay as they are ({carry}), and the choice `file` of §8.4 counts returns as a kind ({filecount}).
+Their edits are {e73} to {e82}, and what they break is {breaks}. A return is one more message and its leg one more data record for the kinds 1 to 72 ({targets}). Of these, the kinds that write a payment number write the `domain_id` of its place with it ({follow}), `payment_wrong_account` aims at the same number's place of the other account, and `wrong_slot_kind` takes the PAYMENT slots as the right kind of a payment and a return ({kindright}). A kind that gives a payment another number, amount or time breaks W24 as well where that payment comes back. The settings stay as they are ({carry}), and the choice `file` of §8.4 counts returns as a kind ({filecount}).
 
 - **Rejected returns (79 to 81).** Each is dead-lettered with reason 11, and the payment stays credited ({o_dead}).
 - **Returns that fit nothing (73 to 75).** Each is counted at its place. In 73 and 74 the payment stays credited; in 75 no other byte of the last table changes ({o_refused}).

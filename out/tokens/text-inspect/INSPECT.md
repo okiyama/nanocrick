@@ -63,7 +63,7 @@ Code lanes should not start from this text as it is. Three places in the require
 6. The page (fork 1) says that nobody gains a purchase from a `CREDENTIAL` on an account that is not open. That holds in time only. When the issuer is late the network approves such a token with code 6 (T27, request 1), as it approves the card itself since version 6. The design text is right.
 7. Design §12 does not mention that bit 7 of APPROVAL byte 1 is allotted to the later area as "made with a virtual card" (`ALLOCATION.md`). "An approval does not say which number it came under" becomes partly untrue then, and nothing says which leg decides when the two disagree (T35).
 8. The author's document checks read no requirement line for its meaning (see "Errors that I planted").
-9. An ended token, as opposed to one never issued, is in no example or vector that has a request limit. A program that does not count the request of an ended token toward the limit breaks nothing. One row more in T28 closes it.
+9. Two rules stand in the lines and in no example or vector. (a) `TOKEN-057` and `TICK-047` end the numbers of every account, open or not. A settlement step that skips accounts which are not open breaks nothing that is stated, and it is an easy mistake. (b) The request of an ended token counts toward the request limit; T28 shows it for a number never issued only. On 60 random streams of mine (a) shows on 4 and (b) on 10, and VT5 and VL5 report them, so the invariants stand behind both. One account that is not open in T30, and one row more in T28, would close both.
 10. Faults of the base, not of this branch: `proof-design.md` §2 "none of 1, 2, 3, 4 and 5" is stale, and `rules-design.md` §6.3 lacks a comma before "`mid-year-rule-design.md` §6".
 
 ## What I ran
@@ -80,12 +80,15 @@ My model is in `model/` (its `README` says how to run it). It extends the versio
 | In the same run: a request refused for its number, replayed with a wrong issuer | 1,112 refusals; both leave the same tables but for the code. This is the comparison in which an earlier run of the author gave 4 violations. With my own judge there are none, so I agree that the fault was in his checking program |
 | In the same run: "the date of a request ends the number" | shows on 6 of 240 streams, since I aimed them at a lost TICK at the turn of a month (the author: 1 of 400) |
 | Requirement lines, by script | 2,981 became 3,174; none lost, none twice; 193 new, all `[ ]`; 143 changed, no marker changed. The page's table of 143 lines names exactly the lines of the diff |
-@@EVIDENCE@@
+| The author's `examples`, `planted`, `vectors`, `raised` and `tokens_docs.py lines`, `facts`, `planted`, on a copy | The same numbers as on his page |
+| His `tokens_world.py` | The same counts and the same digest (`134cbef0…92b7`); kinds 76 to 84 as stated |
+| His `compare 200 0`, and `compare 200 1000` with seeds that he did not use | 400 streams, 100,639 records, 28,398 restarts, no difference and no violation (both end with code 0) |
+| His `misreadings 80` | 70 misreadings, each breaks an example, 69 show on the 80 streams, 12 pass every invariant on the streams looked at: as on his page. The command ends with code 1 because "the date of a request ends the number" shows on none of the 80 |
 @@RUST@@
 
 ### Errors that I planted
 
-**In my model: 41 wrong rules.** @@PLANTS@@
+**In my model: 41 wrong rules.** The examples show 39 of them and the vectors 36. Two show in neither, the two of non-blocking 9. Of the 41, 17 pass all my invariants, both over the examples and over the vectors: 6 change only which code a declined request gets or decline the last cent, 6 refuse a `CREDENTIAL` that is well formed or accept one that is not, and 5 are about ends, months and the request limit that those streams do not put at a barrier in the right place. The random streams bring two of these last five in front of an invariant.
 
 **In the documents: 24 wrong facts at once**, 12 of them in requirement lines. The author's `lines` check says ok, and `facts` finds one, the bytes of the issuer's mask in engine §12.1. The other 23 pass. Among them: `TOKEN-033` with code 10 for 9, `TOKEN-037` with 9 for 10, `TOKEN-040` with code 6 for a late virtual card, `TOKEN-050` with "add" for "subtract", `OPS-129` with scratch value 7 for 6, `PROOF-1465` with 5,000 for 4,000, and "three tokens" on the decision page. "230 numbers and names agree" is true and says nothing about the rest. The requirement lines rest on reading, and on the tests that will cite them.
 
@@ -101,7 +104,7 @@ In part. What is new is written in two ways: model A keeps records and follows t
 4. **An account that is not open.** The author is right that no "no effect and counted" rule exists. `LIMIT-010`, `LIMIT-016` and `WIRE-134` say the opposite, and no counter exists. A stranger who can write a `CREDENTIAL` can end a number before it is issued, which loses it for the year, or issue it first with values of his own. Design §9 and HR-T10 say so.
 5. **Forward only.** Out of order, repeated, and an end of a number never issued agree with my model. An expired number is usable until the next step (T31, T32). A third token cannot be named. A run that needs a ninth digit is refused at the start (T39); with eleven issuers or more it cannot occur.
 6. **The keyed value.** The field lies inside the message that version 10 already covers, so there is no second layout. A value for another amount, merchant or number is wrong (T08). One key serves every number, so "another token's key" does not exist (HR-T15).
-7. **The misreadings that pass every invariant.** Named in proof §18.6 and each caught by an example. @@MISS@@
+7. **The misreadings that pass every invariant.** Named in proof §18.6 and each caught by an example. I planted five of his fourteen marked rows in my own model (the open account before the number, the network seeing that a virtual card has ended, the last cent, another merchant as a bad number, the controls before the request limit), and my invariants are silent on the same five.
 8. **Rust.** See the table above.
 9. **Later areas.** Design §12 is precise enough for reversals, for cards resolved in front of the engine and for kinds of authorization. It is not for limits by entry method (non-blocking 7).
 

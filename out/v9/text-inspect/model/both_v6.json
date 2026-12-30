@@ -1,0 +1,427 @@
+{
+ "NC-GYM-CARD-ENGINE-TICK-036": [
+  "Where `R` is 5 or higher, `Settlement` shall change no byte outside those that `NC-GYM-CARD-ENGINE-TICK-024` names for `R` = 4 and bytes `42..44` of AUTH slots.",
+  "Where `R` is 5, `Settlement` shall change no byte outside those that `NC-GYM-CARD-ENGINE-TICK-024` names for `R` = 4 and bytes `42..44` of AUTH slots.",
+  "Where `R` is 5 to 8, `Settlement` shall change no byte outside those that `NC-GYM-CARD-ENGINE-TICK-024` names for `R` = 4 and bytes `42..44` of AUTH slots."
+ ],
+ "NC-GYM-CARD-ENGINE-RUN-144": [
+  "When the rules version in `ingress.manifest` is 1, 2, 3, 4 or 5, `Options::apply_version` is `None` and no start check fails, `start` shall run the stream with that version as `R`.",
+  "When the rules version in `ingress.manifest` is 1, 2, 3, 4, 5 or 6, `Options::apply_version` is `None` and no start check fails, `start` shall run the stream with that version as `R`.",
+  "When the rules version in `ingress.manifest` is 1, 2, 3, 4, 5, 7 or 9, `Options::apply_version` is `None` and no start check fails, `start` shall run the stream with that version as `R`."
+ ],
+ "NC-GYM-CARD-ENGINE-RUN-145": [
+  "If `assemble` is given a `Manifest` whose rules version is none of 1, 2, 3, 4 and 5, then it shall return `CARD-E-MANIFEST` (exit code 65) without calling the tick function, also when the options hold a partition that the engine would refuse.",
+  "If `assemble` is given a `Manifest` whose rules version is none of 1, 2, 3, 4, 5 and 6, then it shall return `CARD-E-MANIFEST` (exit code 65) without calling the tick function, also when the options hold a partition that the engine would refuse.",
+  "If `assemble` is given a `Manifest` whose rules version is none of 1, 2, 3, 4, 5, 7 and 9, then it shall return `CARD-E-MANIFEST` (exit code 65) without calling the tick function, also when the options hold a partition that the engine would refuse."
+ ],
+ "NC-GYM-CARD-ENGINE-RUN-146": [
+  "If `run_constants` is given a `Manifest` whose rules version is none of 1, 2, 3, 4 and 5, then it shall return `CARD-E-MANIFEST` (exit code 65).",
+  "If `run_constants` is given a `Manifest` whose rules version is none of 1, 2, 3, 4, 5 and 6, then it shall return `CARD-E-MANIFEST` (exit code 65).",
+  "If `run_constants` is given a `Manifest` whose rules version is none of 1, 2, 3, 4, 5, 7 and 9, then it shall return `CARD-E-MANIFEST` (exit code 65)."
+ ],
+ "NC-GYM-CARD-ENGINE-RUN-148": [
+  "If `check_images` is given a `Manifest` whose rules version is none of 1, 2, 3, 4 and 5, then it shall refuse with `CARD-E-MANIFEST` (exit code 65), whether or not a savepoint image file exists.",
+  "If `check_images` is given a `Manifest` whose rules version is none of 1, 2, 3, 4, 5 and 6, then it shall refuse with `CARD-E-MANIFEST` (exit code 65), whether or not a savepoint image file exists.",
+  "If `check_images` is given a `Manifest` whose rules version is none of 1, 2, 3, 4, 5, 7 and 9, then it shall refuse with `CARD-E-MANIFEST` (exit code 65), whether or not a savepoint image file exists."
+ ],
+ "NC-GYM-CARD-ENGINE-RUN-036": [
+  "If the rules version in `ingress.manifest` is none of 1, 2, 3, 4 and 5, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).",
+  "If the rules version in `ingress.manifest` is none of 1, 2, 3, 4, 5 and 6, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).",
+  "If the rules version in `ingress.manifest` is none of 1, 2, 3, 4, 5, 7 and 9, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65)."
+ ],
+ "NC-GYM-CARD-PROOF-575": [
+  "`card-year generate`, and `card-year run` on a directory without a manifest, shall generate a stream of the rules version that the flag `--rules-version` gives, 1, 2, 3, 4 or 5.",
+  "`card-year generate`, and `card-year run` on a directory without a manifest, shall generate a stream of the rules version that the flag `--rules-version` gives, 1, 2, 3, 4, 5 or 6.",
+  "`card-year generate`, and `card-year run` on a directory without a manifest, shall generate a stream of the rules version that the flag `--rules-version` gives, 1, 2, 3, 4, 5, 7 or 9."
+ ],
+ "NC-GYM-CARD-PROOF-577": [
+  "If the value of `--rules-version` is none of 1, 2, 3, 4 and 5, then `card-year` shall exit 64.",
+  "If the value of `--rules-version` is none of 1, 2, 3, 4, 5 and 6, then `card-year` shall exit 64.",
+  "If the value of `--rules-version` is none of 1, 2, 3, 4, 5, 7 and 9, then `card-year` shall exit 64."
+ ],
+ "NC-GYM-CARD-PROOF-646": [
+  "If `--rules-version` is given to `card-year run` on a directory whose manifest has rules version 1, 2, 3, 4 or 5 and is not that of the stream its flags name, which is the world parameter set `slice` at that version where no other flag names a set or a parameter, then `card-year run` shall exit 65 with the code name `CARD-E-STREAM-DIFFERS` and leave every file unchanged.",
+  "If `--rules-version` is given to `card-year run` on a directory whose manifest has rules version 1, 2, 3, 4, 5 or 6 and is not that of the stream its flags name, which is the world parameter set `slice` at that version where no other flag names a set or a parameter, then `card-year run` shall exit 65 with the code name `CARD-E-STREAM-DIFFERS` and leave every file unchanged.",
+  "If `--rules-version` is given to `card-year run` on a directory whose manifest has rules version 1, 2, 3, 4, 5, 7 or 9 and is not that of the stream its flags name, which is the world parameter set `slice` at that version where no other flag names a set or a parameter, then `card-year run` shall exit 65 with the code name `CARD-E-STREAM-DIFFERS` and leave every file unchanged."
+ ],
+ "NC-GYM-CARD-PROOF-666": [
+  "If the manifest that `card-year run`, `card-year compare`, `card-year report` or `card-year check` reads, in a run directory or in the file given by `--manifest`, has a last line `identity` that states the SHA-256 of all bytes before it and a `rules_version` other than 1, 2, 3, 4 and 5, also one that the manifest reader refuses for another reason first, then the command shall exit 65 with the code name `CARD-E-MANIFEST` and a message that names the version, before it prints anything to stdout or changes a file other than a lock file.",
+  "If the manifest that `card-year run`, `card-year compare`, `card-year report` or `card-year check` reads, in a run directory or in the file given by `--manifest`, has a last line `identity` that states the SHA-256 of all bytes before it and a `rules_version` other than 1, 2, 3, 4, 5 and 6, also one that the manifest reader refuses for another reason first, then the command shall exit 65 with the code name `CARD-E-MANIFEST` and a message that names the version, before it prints anything to stdout or changes a file other than a lock file.",
+  "If the manifest that `card-year run`, `card-year compare`, `card-year report` or `card-year check` reads, in a run directory or in the file given by `--manifest`, has a last line `identity` that states the SHA-256 of all bytes before it and a `rules_version` other than 1, 2, 3, 4, 5, 7 and 9, also one that the manifest reader refuses for another reason first, then the command shall exit 65 with the code name `CARD-E-MANIFEST` and a message that names the version, before it prints anything to stdout or changes a file other than a lock file."
+ ],
+ "NC-GYM-CARD-PROOF-597": [
+  "If `Model::new` of `nc-gym-card-oracle` is given a rules version other than 1, 2, 3, 4 and 5, then it shall return an error that names `rules_version`.",
+  "If `Model::new` of `nc-gym-card-oracle` is given a rules version other than 1, 2, 3, 4, 5 and 6, then it shall return an error that names `rules_version`.",
+  "If `Model::new` of `nc-gym-card-oracle` is given a rules version other than 1, 2, 3, 4, 5, 7 and 9, then it shall return an error that names `rules_version`."
+ ],
+ "NC-GYM-CARD-RULES-LIMIT-042": [
+  "Where the run parameter `R` is 5 or higher, when an effective TICK is applied, the card year shall change no bytes of any slot other than those that `SETTLE-057` names for `R = 4` and bytes 42 to 43 of AUTH slots, and these only as a SETTLE, STMT, LIFE or LIMIT line states.",
+  "Where the run parameter `R` is 5, when an effective TICK is applied, the card year shall change no bytes of any slot other than those that `SETTLE-057` names for `R = 4` and bytes 42 to 43 of AUTH slots, and these only as a SETTLE, STMT, LIFE or LIMIT line states.",
+  "Where the run parameter `R` is 5 to 8, when an effective TICK is applied, the card year shall change no bytes of any slot other than those that `SETTLE-057` names for `R = 4` and bytes 42 to 43 of AUTH slots, and these only as a SETTLE, STMT, LIFE or LIMIT line states."
+ ],
+ "NC-GYM-CARD-RULES-WIRE-124": [
+  "If the run parameter `R` (the rules version the run follows) is none of 1, 2, 3, 4 and 5, then the card year shall refuse the run.",
+  "If the run parameter `R` (the rules version the run follows) is none of 1, 2, 3, 4, 5 and 6, then the card year shall refuse the run.",
+  "If the run parameter `R` (the rules version the run follows) is none of 1, 2, 3, 4, 5, 7 and 9, then the card year shall refuse the run."
+ ],
+ "NC-GYM-CARD-RULES-WIRE-013": [
+  "Where a program records the version of the rules it follows, in a manifest, a report or its output, it shall record the rules version that the run follows, the run parameter `R` (1, 2, 3, 4 or 5), in a manifest as the value of its line `rules_version`, except that the record of one life of a run whose lives apply different versions names the version that this life applied (`SWITCH-018`).",
+  "Where a program records the version of the rules it follows, in a manifest, a report or its output, it shall record the rules version that the run follows, the run parameter `R` (1, 2, 3, 4, 5 or 6), in a manifest as the value of its line `rules_version`, except that the record of one life of a run whose lives apply different versions names the version that this life applied (`SWITCH-018`).",
+  "Where a program records the version of the rules it follows, in a manifest, a report or its output, it shall record the rules version that the run follows, the run parameter `R` (1, 2, 3, 4, 5, 7 or 9), in a manifest as the value of its line `rules_version`, except that the record of one life of a run whose lives apply different versions names the version that this life applied (`SWITCH-018`)."
+ ],
+ "NC-GYM-CARD-RULES-INV-013": [
+  "When a CHECKPOINT is accepted in any stream (a barrier), the reserved bytes shall be zero: 32 to 63 of the WORLD slot; 6 to 7 and 32 to 63 of every AUTH slot, its bytes 40 to 45 excepted where the run parameter `R` is 5 or higher; 28 to 31, 40 to 47, 57 and 60 to 63 of every LEDGER slot; 56 to 63 of every STATEMENT slot; 1, 24 to 47 and 51 of every APPROVAL slot; where the run parameter `R` is 1 or 2, 58 to 59 of every LEDGER slot and 42 to 43 of every STATEMENT slot; and, where `R` is 1, all of 28 to 63 of every LEDGER slot and 41 to 63 of every STATEMENT slot.",
+  "When a CHECKPOINT is accepted in any stream (a barrier), the reserved bytes shall be zero: 32 to 63 of the WORLD slot; 6 to 7 and 32 to 63 of every AUTH slot, its bytes 40 to 45 excepted where the run parameter `R` is 5 or higher and its bytes 32 to 38 where it is 6 or higher; 28 to 31, 40 to 47, 57 and 60 to 63 of every LEDGER slot; 56 to 63 of every STATEMENT slot; 1, 24 to 47 and 51 of every APPROVAL slot; where the run parameter `R` is 1 or 2, 58 to 59 of every LEDGER slot and 42 to 43 of every STATEMENT slot; and, where `R` is 1, all of 28 to 63 of every LEDGER slot and 41 to 63 of every STATEMENT slot.",
+  "Where the run parameter `R` is 8 or lower, when a CHECKPOINT is accepted in any stream (a barrier), the reserved bytes shall be zero: 32 to 63 of the WORLD slot; 6 to 7 and 32 to 63 of every AUTH slot, its bytes 40 to 45 excepted where the run parameter `R` is 5 or higher; 28 to 31, 40 to 47, 57 and 60 to 63 of every LEDGER slot; 56 to 63 of every STATEMENT slot; 1, 24 to 47 and 51 of every APPROVAL slot, its bytes 24 to 31 excepted where the run parameter `R` is 7 or higher; where the run parameter `R` is 1 or 2, 58 to 59 of every LEDGER slot and 42 to 43 of every STATEMENT slot; and, where `R` is 1, all of 28 to 63 of every LEDGER slot and 41 to 63 of every STATEMENT slot."
+ ],
+ "NC-GYM-CARD-WORLD-005": [
+  "If `world::generate` refuses a parameter as outside its accepted values, then its error message shall contain the name of the parameter in whose row of `world-design.md` \u00a72.1, \u00a72.2, \u00a72.4, \u00a72.5, \u00a72.6 or \u00a72.7 the broken bound stands.",
+  "If `world::generate` refuses a parameter as outside its accepted values, then its error message shall contain the name of the parameter in whose row of `world-design.md` \u00a72.1, \u00a72.2, \u00a72.4, \u00a72.5, \u00a72.6, \u00a72.7 or \u00a72.8 the broken bound stands.",
+  "If `world::generate` refuses a parameter as outside its accepted values, then its error message shall contain the name of the parameter in whose row of `world-design.md` \u00a72.1, \u00a72.2, \u00a72.4, \u00a72.5, \u00a72.6, \u00a72.7, \u00a715.1 or \u00a716.1 the broken bound stands."
+ ],
+ "NC-GYM-CARD-WORLD-243": [
+  "If `WorldParams::set_rules_version` is called with a value other than 1, 2, 3, 4 and 5, then it shall fail with exit code 64 and change nothing.",
+  "If `WorldParams::set_rules_version` is called with a value other than 1, 2, 3, 4, 5 and 6, then it shall fail with exit code 64 and change nothing.",
+  "If `WorldParams::set_rules_version` is called with a value other than 1, 2, 3, 4, 5, 7 and 9, then it shall fail with exit code 64 and change nothing."
+ ],
+ "NC-GYM-CARD-WORLD-244": [
+  "If `WorldParams::set` is called with the name of a payment setting on parameters of another rules version than 2, 3, 4 and 5, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains that name.",
+  "If `WorldParams::set` is called with the name of a payment setting on parameters of another rules version than 2, 3, 4, 5 and 6, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains that name.",
+  "If `WorldParams::set` is called with the name of a payment setting on parameters of another rules version than 2, 3, 4, 5, 7 and 9, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains that name."
+ ],
+ "NC-GYM-CARD-WORLD-303": [
+  "For every value of type `Manifest` that the public interface of module `world` can build, `Manifest::to_bytes` shall return a text without a panic; the text of a value that comes from `Manifest::parse`, `Manifest::read`, `world::generate`, `world::mutate` or `world::manifest_for_edited`, and so every manifest that a command writes, shall have the seven payment settings and the lines `records_payment`, `payments` and `payments_beyond_range` when the rules version is 2, 3, 4 or 5, and none of them when it is any other number, shall have the lines `late_fee_first` and `late_fee_repeat` when the rules version is 3, 4 or 5, and neither of them when it is any other number, and shall have the hold settings and the line `approvals_never_cleared` when the rules version is 4 or 5, and none of them when it is any other number.",
+  "For every value of type `Manifest` that the public interface of module `world` can build, `Manifest::to_bytes` shall return a text without a panic; the text of a value that comes from `Manifest::parse`, `Manifest::read`, `world::generate`, `world::mutate` or `world::manifest_for_edited`, and so every manifest that a command writes, shall have the seven payment settings and the lines `records_payment`, `payments` and `payments_beyond_range` when the rules version is 2, 3, 4, 5 or 6, and none of them when it is any other number, shall have the lines `late_fee_first` and `late_fee_repeat` when the rules version is 3, 4, 5 or 6, and neither of them when it is any other number, and shall have the hold settings and the line `approvals_never_cleared` when the rules version is 4, 5 or 6, and none of them when it is any other number.",
+  "For every value of type `Manifest` that the public interface of module `world` can build, `Manifest::to_bytes` shall return a text without a panic; the text of a value that comes from `Manifest::parse`, `Manifest::read`, `world::generate`, `world::mutate` or `world::manifest_for_edited`, and so every manifest that a command writes, shall have the seven payment settings and the lines `records_payment`, `payments` and `payments_beyond_range` when the rules version is 2, 3, 4, 5, 7 or 9, and none of them when it is any other number, shall have the lines `late_fee_first` and `late_fee_repeat` when the rules version is 3, 4, 5, 7 or 9, and neither of them when it is any other number, and shall have the hold settings and the line `approvals_never_cleared` when the rules version is 4, 5, 7 or 9, and none of them when it is any other number."
+ ],
+ "NC-GYM-CARD-WORLD-305": [
+  "If the rules version of its parameters is none of 1, 2, 3, 4 and 5, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains `rules_version`.",
+  "If the rules version of its parameters is none of 1, 2, 3, 4, 5 and 6, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains `rules_version`.",
+  "If the rules version of its parameters is none of 1, 2, 3, 4, 5, 7 and 9, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains `rules_version`."
+ ],
+ "NC-GYM-CARD-WORLD-344": [
+  "If `WorldParams::set` is called with `late_fee_first` or `late_fee_repeat` on parameters of another rules version than 3, 4 and 5, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains that name.",
+  "If `WorldParams::set` is called with `late_fee_first` or `late_fee_repeat` on parameters of another rules version than 3, 4, 5 and 6, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains that name.",
+  "If `WorldParams::set` is called with `late_fee_first` or `late_fee_repeat` on parameters of another rules version than 3, 4, 5, 7 and 9, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains that name."
+ ],
+ "NC-GYM-CARD-WORLD-345": [
+  "If `late_fee_first` or `late_fee_repeat` of rules version 3, 4 or 5 parameters lies above 65,535, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains that name.",
+  "If `late_fee_first` or `late_fee_repeat` of rules version 3, 4, 5 or 6 parameters lies above 65,535, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains that name.",
+  "If `late_fee_first` or `late_fee_repeat` of rules version 3, 4, 5, 7 or 9 parameters lies above 65,535, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains that name."
+ ],
+ "NC-GYM-CARD-WORLD-346": [
+  "`WorldParams::validate` shall accept rules version 3, 4 or 5 parameters whose `late_fee_first` and `late_fee_repeat` are any values of `0 ..= 65,535`, 0 for either and a `late_fee_repeat` below `late_fee_first` included, when it accepts them with the default late fee amounts.",
+  "`WorldParams::validate` shall accept rules version 3, 4, 5 or 6 parameters whose `late_fee_first` and `late_fee_repeat` are any values of `0 ..= 65,535`, 0 for either and a `late_fee_repeat` below `late_fee_first` included, when it accepts them with the default late fee amounts.",
+  "`WorldParams::validate` shall accept rules version 3, 4, 5, 7 or 9 parameters whose `late_fee_first` and `late_fee_repeat` are any values of `0 ..= 65,535`, 0 for either and a `late_fee_repeat` below `late_fee_first` included, when it accepts them with the default late fee amounts."
+ ],
+ "NC-GYM-CARD-WORLD-374": [
+  "If `WorldParams::set` is called with `hold_days` or `uncleared_permille` on parameters of another rules version than 4 and 5, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains that name.",
+  "If `WorldParams::set` is called with `hold_days` or `uncleared_permille` on parameters of another rules version than 4, 5 and 6, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains that name.",
+  "If `WorldParams::set` is called with `hold_days` or `uncleared_permille` on parameters of another rules version than 4, 5, 7 and 9, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains that name."
+ ],
+ "NC-GYM-CARD-WORLD-375": [
+  "If `hold_days` of rules version 4 or 5 parameters lies outside `1 ..= 3,660` or their `uncleared_permille` above 1,000, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains that name.",
+  "If `hold_days` of rules version 4, 5 or 6 parameters lies outside `1 ..= 3,660` or their `uncleared_permille` above 1,000, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains that name.",
+  "If `hold_days` of rules version 4, 5, 7 or 9 parameters lies outside `1 ..= 3,660` or their `uncleared_permille` above 1,000, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains that name."
+ ],
+ "NC-GYM-CARD-WORLD-376": [
+  "If `hold_days` of rules version 4 or 5 parameters is less than the number of their `clearing_lag_weights`, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains `hold_days`.",
+  "If `hold_days` of rules version 4, 5 or 6 parameters is less than the number of their `clearing_lag_weights`, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains `hold_days`.",
+  "If `hold_days` of rules version 4, 5, 7 or 9 parameters is less than the number of their `clearing_lag_weights`, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains `hold_days`."
+ ],
+ "NC-GYM-CARD-WORLD-377": [
+  "`WorldParams::validate` shall accept rules version 4 or 5 parameters whose `hold_days` equals the number of their `clearing_lag_weights` or is 3,660, and whose `uncleared_permille` is 0 or 1,000, when it accepts them with the default hold settings.",
+  "`WorldParams::validate` shall accept rules version 4, 5 or 6 parameters whose `hold_days` equals the number of their `clearing_lag_weights` or is 3,660, and whose `uncleared_permille` is 0 or 1,000, when it accepts them with the default hold settings.",
+  "`WorldParams::validate` shall accept rules version 4, 5, 7 or 9 parameters whose `hold_days` equals the number of their `clearing_lag_weights` or is 3,660, and whose `uncleared_permille` is 0 or 1,000, when it accepts them with the default hold settings."
+ ],
+ "NC-GYM-CARD-WORLD-409": [
+  "If `WorldParams::set` is called with the name of a limit setting on parameters of another rules version than 5, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains that name.",
+  "If `WorldParams::set` is called with the name of a limit setting on parameters of another rules version than 5 and 6, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains that name.",
+  "If `WorldParams::set` is called with the name of a limit setting on parameters of another rules version than 5, 7 and 9, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains that name."
+ ],
+ "NC-GYM-CARD-WORLD-410": [
+  "If parameters of rules version 5 have a `request_limit_permille` above 1,000, a `request_limit_min` or `request_limit_max` outside `1 ..= 65,535`, a `request_limit_first_day` above 3,660 or a `request_limit_spread_days` outside `1 ..= 366`, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains that name.",
+  "If parameters of rules version 5 or 6 have a `request_limit_permille` above 1,000, a `request_limit_min` or `request_limit_max` outside `1 ..= 65,535`, a `request_limit_first_day` above 3,660 or a `request_limit_spread_days` outside `1 ..= 366`, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains that name.",
+  "If parameters of rules version 5, 7 or 9 have a `request_limit_permille` above 1,000, a `request_limit_min` or `request_limit_max` outside `1 ..= 65,535`, a `request_limit_first_day` above 3,660 or a `request_limit_spread_days` outside `1 ..= 366`, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains that name."
+ ],
+ "NC-GYM-CARD-WORLD-411": [
+  "If parameters of rules version 5 have a `request_limit_min` above their `request_limit_max`, then `world::generate` and `WorldParams::validate` shall each refuse them with exit code 64 and a message that contains `request_limit_min`, after every other rule that judges one parameter or joins two, and before the limit on `slot_count`.",
+  "If parameters of rules version 5 or 6 have a `request_limit_min` above their `request_limit_max`, then `world::generate` and `WorldParams::validate` shall each refuse them with exit code 64 and a message that contains `request_limit_min`, after every other rule that judges one parameter or joins two, and before the limit on `slot_count`.",
+  "If parameters of rules version 5, 7 or 9 have a `request_limit_min` above their `request_limit_max`, then `world::generate` and `WorldParams::validate` shall each refuse them with exit code 64 and a message that contains `request_limit_min`, after every other rule that judges one parameter or joins two, and before the limit on `slot_count`."
+ ],
+ "NC-GYM-CARD-WORLD-412": [
+  "`WorldParams::validate` shall accept parameters of rules version 5 whose `request_limit_permille` is 0 or 1,000, whose `request_limit_min` and `request_limit_max` are equal, both 1 or both 65,535, whose `request_limit_first_day` is 0 or lies beyond the date range, or whose `request_limit_spread_days` is 1 or 366, when it accepts them with the default limit settings.",
+  "`WorldParams::validate` shall accept parameters of rules version 5 or 6 whose `request_limit_permille` is 0 or 1,000, whose `request_limit_min` and `request_limit_max` are equal, both 1 or both 65,535, whose `request_limit_first_day` is 0 or lies beyond the date range, or whose `request_limit_spread_days` is 1 or 366, when it accepts them with the default limit settings.",
+  "`WorldParams::validate` shall accept parameters of rules version 5, 7 or 9 whose `request_limit_permille` is 0 or 1,000, whose `request_limit_min` and `request_limit_max` are equal, both 1 or both 65,535, whose `request_limit_first_day` is 0 or lies beyond the date range, or whose `request_limit_spread_days` is 1 or 366, when it accepts them with the default limit settings."
+ ],
+ "NC-GYM-CARD-WORLD-085": [
+  "If the target directory of `world::generate` holds a manifest of another `kind` than `well-formed`, or with another parameter value than requested, another rules version than that of the requested parameters (1, 2, 3, 4 or 5), or another generator version than the program's, then `world::generate` shall fail with exit code 64.",
+  "If the target directory of `world::generate` holds a manifest of another `kind` than `well-formed`, or with another parameter value than requested, another rules version than that of the requested parameters (1, 2, 3, 4, 5 or 6), or another generator version than the program's, then `world::generate` shall fail with exit code 64.",
+  "If the target directory of `world::generate` holds a manifest of another `kind` than `well-formed`, or with another parameter value than requested, another rules version than that of the requested parameters (1, 2, 3, 4, 5, 7 or 9), or another generator version than the program's, then `world::generate` shall fail with exit code 64."
+ ],
+ "NC-GYM-CARD-WORLD-088": [
+  "While the target directory holds a `well-formed` manifest with the requested parameters, their rules version, be it 1, 2, 3, 4 or 5, and the program's generator version, and `ingress.bin` has that manifest's length and SHA-256, `world::generate` shall succeed.",
+  "While the target directory holds a `well-formed` manifest with the requested parameters, their rules version, be it 1, 2, 3, 4, 5 or 6, and the program's generator version, and `ingress.bin` has that manifest's length and SHA-256, `world::generate` shall succeed.",
+  "While the target directory holds a `well-formed` manifest with the requested parameters, their rules version, be it 1, 2, 3, 4, 5, 7 or 9, and the program's generator version, and `ingress.bin` has that manifest's length and SHA-256, `world::generate` shall succeed."
+ ],
+ "NC-GYM-CARD-WORLD-091": [
+  "The card year's manifest writer shall write the lines of a `well-formed` manifest with the names and in the order of the example in `world-design.md` \u00a76.1, and at rules versions 2 to 5 with the additional lines at the places given there.",
+  "The card year's manifest writer shall write the lines of a `well-formed` manifest with the names and in the order of the example in `world-design.md` \u00a76.1, and at rules versions 2 to 6 with the additional lines at the places given there.",
+  "The card year's manifest writer shall write the lines of a `well-formed` manifest with the names and in the order of the example in `world-design.md` \u00a76.1, and at rules versions 2 to 5, 7 and 9 with the additional lines at the places given there."
+ ],
+ "NC-GYM-CARD-WORLD-216": [
+  "If a manifest has a parameter outside the accepted values of `world-design.md` \u00a72.1, \u00a72.2, \u00a72.4, \u00a72.5, \u00a72.6 or \u00a72.7, or parameters that give a `slot_count` above `2^32 \u2212 1`, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest has a parameter outside the accepted values of `world-design.md` \u00a72.1, \u00a72.2, \u00a72.4, \u00a72.5, \u00a72.6, \u00a72.7 or \u00a72.8, or parameters that give a `slot_count` above `2^32 \u2212 1`, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest has a parameter outside the accepted values of `world-design.md` \u00a72.1, \u00a72.2, \u00a72.4, \u00a72.5, \u00a72.6, \u00a72.7, \u00a715.1 or \u00a716.1, or parameters that give a `slot_count` above `2^32 \u2212 1`, then the manifest reader shall refuse it with exit code 65."
+ ],
+ "NC-GYM-CARD-WORLD-273": [
+  "Where the rules version is 2, 3, 4 or 5, the card year's manifest writer shall write the payment settings directly after the line `prompt_max_s`, in the order of the table in `world-design.md` \u00a72.4.",
+  "Where the rules version is 2, 3, 4, 5 or 6, the card year's manifest writer shall write the payment settings directly after the line `prompt_max_s`, in the order of the table in `world-design.md` \u00a72.4.",
+  "Where the rules version is 2, 3, 4, 5, 7 or 9, the card year's manifest writer shall write the payment settings directly after the line `prompt_max_s`, in the order of the table in `world-design.md` \u00a72.4."
+ ],
+ "NC-GYM-CARD-WORLD-276": [
+  "Where the rules version is 2, 3, 4 or 5, the card year's manifest shall carry the number of `PAYMENT` records in the line `records_payment`, directly after `records_clearing`.",
+  "Where the rules version is 2, 3, 4, 5 or 6, the card year's manifest shall carry the number of `PAYMENT` records in the line `records_payment`, directly after `records_clearing`.",
+  "Where the rules version is 2, 3, 4, 5, 7 or 9, the card year's manifest shall carry the number of `PAYMENT` records in the line `records_payment`, directly after `records_clearing`."
+ ],
+ "NC-GYM-CARD-WORLD-278": [
+  "If a manifest whose `rules_version` is none of 2, 3, 4 and 5 has a payment setting or one of the lines `records_payment`, `payments` and `payments_beyond_range`, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest whose `rules_version` is none of 2, 3, 4, 5 and 6 has a payment setting or one of the lines `records_payment`, `payments` and `payments_beyond_range`, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest whose `rules_version` is none of 2, 3, 4, 5, 7 and 9 has a payment setting or one of the lines `records_payment`, `payments` and `payments_beyond_range`, then the manifest reader shall refuse it with exit code 65."
+ ],
+ "NC-GYM-CARD-WORLD-279": [
+  "If a manifest whose `rules_version` is 2, 3, 4 or 5 lacks a payment setting or one of the lines `records_payment`, `payments` and `payments_beyond_range`, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest whose `rules_version` is 2, 3, 4, 5 or 6 lacks a payment setting or one of the lines `records_payment`, `payments` and `payments_beyond_range`, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest whose `rules_version` is 2, 3, 4, 5, 7 or 9 lacks a payment setting or one of the lines `records_payment`, `payments` and `payments_beyond_range`, then the manifest reader shall refuse it with exit code 65."
+ ],
+ "NC-GYM-CARD-WORLD-358": [
+  "Where the rules version is 3, 4 or 5, the card year's manifest writer shall write the lines `late_fee_first` and `late_fee_repeat`, in this order, directly after the line `payment_edge_permille`, as decimal integers.",
+  "Where the rules version is 3, 4, 5 or 6, the card year's manifest writer shall write the lines `late_fee_first` and `late_fee_repeat`, in this order, directly after the line `payment_edge_permille`, as decimal integers.",
+  "Where the rules version is 3, 4, 5, 7 or 9, the card year's manifest writer shall write the lines `late_fee_first` and `late_fee_repeat`, in this order, directly after the line `payment_edge_permille`, as decimal integers."
+ ],
+ "NC-GYM-CARD-WORLD-359": [
+  "If a manifest whose `rules_version` is none of 3, 4 and 5 has a line `late_fee_first` or `late_fee_repeat`, then the manifest reader shall refuse it with exit code 65, whatever the value of the line.",
+  "If a manifest whose `rules_version` is none of 3, 4, 5 and 6 has a line `late_fee_first` or `late_fee_repeat`, then the manifest reader shall refuse it with exit code 65, whatever the value of the line.",
+  "If a manifest whose `rules_version` is none of 3, 4, 5, 7 and 9 has a line `late_fee_first` or `late_fee_repeat`, then the manifest reader shall refuse it with exit code 65, whatever the value of the line."
+ ],
+ "NC-GYM-CARD-WORLD-360": [
+  "If a manifest whose `rules_version` is 3, 4 or 5 lacks the line `late_fee_first` or `late_fee_repeat`, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest whose `rules_version` is 3, 4, 5 or 6 lacks the line `late_fee_first` or `late_fee_repeat`, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest whose `rules_version` is 3, 4, 5, 7 or 9 lacks the line `late_fee_first` or `late_fee_repeat`, then the manifest reader shall refuse it with exit code 65."
+ ],
+ "NC-GYM-CARD-WORLD-361": [
+  "If a rules version 3, 4 or 5 manifest has a `late_fee_first` or `late_fee_repeat` above 65,535, then the manifest reader shall refuse it with exit code 65.",
+  "If a rules version 3, 4, 5 or 6 manifest has a `late_fee_first` or `late_fee_repeat` above 65,535, then the manifest reader shall refuse it with exit code 65.",
+  "If a rules version 3, 4, 5, 7 or 9 manifest has a `late_fee_first` or `late_fee_repeat` above 65,535, then the manifest reader shall refuse it with exit code 65."
+ ],
+ "NC-GYM-CARD-WORLD-381": [
+  "Where the rules version is 4 or 5, the card year's manifest writer shall write the lines `hold_days` and `uncleared_permille`, in this order, directly after the line `late_fee_repeat`, as decimal integers.",
+  "Where the rules version is 4, 5 or 6, the card year's manifest writer shall write the lines `hold_days` and `uncleared_permille`, in this order, directly after the line `late_fee_repeat`, as decimal integers.",
+  "Where the rules version is 4, 5, 7 or 9, the card year's manifest writer shall write the lines `hold_days` and `uncleared_permille`, in this order, directly after the line `late_fee_repeat`, as decimal integers."
+ ],
+ "NC-GYM-CARD-WORLD-382": [
+  "Where the rules version is 4 or 5, the card year's manifest writer shall write the line `approvals_never_cleared` directly after the line `payments_beyond_range`, as a decimal integer.",
+  "Where the rules version is 4, 5 or 6, the card year's manifest writer shall write the line `approvals_never_cleared` directly after the line `payments_beyond_range`, as a decimal integer.",
+  "Where the rules version is 4, 5, 7 or 9, the card year's manifest writer shall write the line `approvals_never_cleared` directly after the line `payments_beyond_range`, as a decimal integer."
+ ],
+ "NC-GYM-CARD-WORLD-383": [
+  "If a manifest whose `rules_version` is neither 4 nor 5 has one of the lines `hold_days`, `uncleared_permille` and `approvals_never_cleared`, then the manifest reader shall refuse it with exit code 65, whatever the value of the line.",
+  "If a manifest whose `rules_version` is none of 4, 5 and 6 has one of the lines `hold_days`, `uncleared_permille` and `approvals_never_cleared`, then the manifest reader shall refuse it with exit code 65, whatever the value of the line.",
+  "If a manifest whose `rules_version` is none of 4, 5, 7 and 9 has one of the lines `hold_days`, `uncleared_permille` and `approvals_never_cleared`, then the manifest reader shall refuse it with exit code 65, whatever the value of the line."
+ ],
+ "NC-GYM-CARD-WORLD-384": [
+  "If a manifest whose `rules_version` is 4 or 5 lacks one of the lines `hold_days`, `uncleared_permille` and `approvals_never_cleared`, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest whose `rules_version` is 4, 5 or 6 lacks one of the lines `hold_days`, `uncleared_permille` and `approvals_never_cleared`, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest whose `rules_version` is 4, 5, 7 or 9 lacks one of the lines `hold_days`, `uncleared_permille` and `approvals_never_cleared`, then the manifest reader shall refuse it with exit code 65."
+ ],
+ "NC-GYM-CARD-WORLD-385": [
+  "If a rules version 4 or 5 manifest has a `hold_days` outside `1 ..= 3,660` or below the number of its `clearing_lag_weights`, or an `uncleared_permille` above 1,000, then the manifest reader shall refuse it with exit code 65.",
+  "If a rules version 4, 5 or 6 manifest has a `hold_days` outside `1 ..= 3,660` or below the number of its `clearing_lag_weights`, or an `uncleared_permille` above 1,000, then the manifest reader shall refuse it with exit code 65.",
+  "If a rules version 4, 5, 7 or 9 manifest has a `hold_days` outside `1 ..= 3,660` or below the number of its `clearing_lag_weights`, or an `uncleared_permille` above 1,000, then the manifest reader shall refuse it with exit code 65."
+ ],
+ "NC-GYM-CARD-WORLD-423": [
+  "Where the rules version is 5, the card year's manifest writer shall write the lines `request_limit_permille`, `request_limit_min`, `request_limit_max`, `request_limit_first_day` and `request_limit_spread_days`, in this order, directly after the line `uncleared_permille`, as decimal integers.",
+  "Where the rules version is 5 or 6, the card year's manifest writer shall write the lines `request_limit_permille`, `request_limit_min`, `request_limit_max`, `request_limit_first_day` and `request_limit_spread_days`, in this order, directly after the line `uncleared_permille`, as decimal integers.",
+  "Where the rules version is 5, 7 or 9, the card year's manifest writer shall write the lines `request_limit_permille`, `request_limit_min`, `request_limit_max`, `request_limit_first_day` and `request_limit_spread_days`, in this order, directly after the line `uncleared_permille`, as decimal integers."
+ ],
+ "NC-GYM-CARD-WORLD-424": [
+  "Where the rules version is 5, the card year's manifest writer shall write the line `records_limit_set`, the number of `LIMIT_SET` records, directly after the line `records_payment`, and the line `limits_beyond_range` directly after the line `approvals_never_cleared`, as decimal integers.",
+  "Where the rules version is 5 or 6, the card year's manifest writer shall write the line `records_limit_set`, the number of `LIMIT_SET` records, directly after the line `records_payment`, and the line `limits_beyond_range` directly after the line `approvals_never_cleared`, as decimal integers.",
+  "Where the rules version is 5, 7 or 9, the card year's manifest writer shall write the line `records_limit_set`, the number of `LIMIT_SET` records, directly after the line `records_payment`, and the line `limits_beyond_range` directly after the line `approvals_never_cleared`, as decimal integers."
+ ],
+ "NC-GYM-CARD-WORLD-425": [
+  "If a manifest whose `rules_version` is not 5 has a line of a limit setting, `records_limit_set` or `limits_beyond_range`, then the manifest reader shall refuse it with exit code 65, whatever the value of the line.",
+  "If a manifest whose `rules_version` is neither 5 nor 6 has a line of a limit setting, `records_limit_set` or `limits_beyond_range`, then the manifest reader shall refuse it with exit code 65, whatever the value of the line.",
+  "If a manifest whose `rules_version` is none of 5, 7 and 9 has a line of a limit setting, `records_limit_set` or `limits_beyond_range`, then the manifest reader shall refuse it with exit code 65, whatever the value of the line."
+ ],
+ "NC-GYM-CARD-WORLD-426": [
+  "If a manifest whose `rules_version` is 5 lacks a line of a limit setting, `records_limit_set` or `limits_beyond_range`, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest whose `rules_version` is 5 or 6 lacks a line of a limit setting, `records_limit_set` or `limits_beyond_range`, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest whose `rules_version` is 5, 7 or 9 lacks a line of a limit setting, `records_limit_set` or `limits_beyond_range`, then the manifest reader shall refuse it with exit code 65."
+ ],
+ "NC-GYM-CARD-WORLD-427": [
+  "If a manifest of rules version 5 has a limit setting outside the accepted values of `world-design.md` \u00a72.7, a `request_limit_min` above its `request_limit_max` included, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest of rules version 5 or 6 has a limit setting outside the accepted values of `world-design.md` \u00a72.7, a `request_limit_min` above its `request_limit_max` included, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest of rules version 5, 7 or 9 has a limit setting outside the accepted values of `world-design.md` \u00a72.7, a `request_limit_min` above its `request_limit_max` included, then the manifest reader shall refuse it with exit code 65."
+ ],
+ "NC-GYM-CARD-WORLD-429": [
+  "`Manifest::to_bytes` shall write the lines of the limit settings, `records_limit_set` and `limits_beyond_range` when the rules version is 5, and none of them when it is any other number, whatever the counts of the value hold.",
+  "`Manifest::to_bytes` shall write the lines of the limit settings, `records_limit_set` and `limits_beyond_range` when the rules version is 5 or 6, and none of them when it is any other number, whatever the counts of the value hold.",
+  "`Manifest::to_bytes` shall write the lines of the limit settings, `records_limit_set` and `limits_beyond_range` when the rules version is 5, 7 or 9, and none of them when it is any other number, whatever the counts of the value hold."
+ ],
+ "NC-GYM-CARD-WORLD-280": [
+  "The manifest reader shall accept a manifest that has the lines of rules version 1, a `rules_version` other than 1, 2, 3, 4 and 5 and nothing else to refuse, and `Manifest::rules_version` shall return that number.",
+  "The manifest reader shall accept a manifest that has the lines of rules version 1, a `rules_version` other than 1, 2, 3, 4, 5 and 6 and nothing else to refuse, and `Manifest::rules_version` shall return that number.",
+  "The manifest reader shall accept a manifest that has the lines of rules version 1, a `rules_version` other than 1, 2, 3, 4, 5, 7 and 9 and nothing else to refuse, and `Manifest::rules_version` shall return that number."
+ ],
+ "NC-GYM-CARD-WORLD-313": [
+  "The manifest reader shall apply to the parameters of a manifest every refusal of `WorldParams::validate` except the one of a rules version other than 1, 2, 3, 4 and 5.",
+  "The manifest reader shall apply to the parameters of a manifest every refusal of `WorldParams::validate` except the one of a rules version other than 1, 2, 3, 4, 5 and 6.",
+  "The manifest reader shall apply to the parameters of a manifest every refusal of `WorldParams::validate` except the one of a rules version other than 1, 2, 3, 4, 5, 7 and 9."
+ ],
+ "NC-GYM-CARD-WORLD-325": [
+  "If any single bit of a manifest that the card year's manifest writer wrote is inverted, be the manifest `well-formed`, `mutated` or `edited` and its rules version 1, 2, 3, 4 or 5, then the manifest reader shall refuse it with exit code 65.",
+  "If any single bit of a manifest that the card year's manifest writer wrote is inverted, be the manifest `well-formed`, `mutated` or `edited` and its rules version 1, 2, 3, 4, 5 or 6, then the manifest reader shall refuse it with exit code 65.",
+  "If any single bit of a manifest that the card year's manifest writer wrote is inverted, be the manifest `well-formed`, `mutated` or `edited` and its rules version 1, 2, 3, 4, 5, 7 or 9, then the manifest reader shall refuse it with exit code 65."
+ ],
+ "NC-GYM-CARD-WORLD-109": [
+  "`world::check` shall report every property W1 to W19 of `world-design.md` \u00a77, and W20 where the manifest's rules version is 5, that the stream breaks, not only the first.",
+  "`world::check` shall report every property W1 to W19 of `world-design.md` \u00a77, and W20 where the manifest's rules version is 5 or 6 and W21 where it is 6, that the stream breaks, not only the first.",
+  "`world::check` shall report every property W1 to W19 of `world-design.md` \u00a77, W20 where the manifest's rules version is 5, 7 or 9, W21 and W22, in place of W14, where it is 7 or 9, and W23 and W24 where it is 9, that the stream breaks, not only the first."
+ ],
+ "NC-GYM-CARD-WORLD-113": [
+  "Where the manifest's rules version is not 5, if a data record of a stream has a status other than `0x01`, a layout other than `0xA0`, a `category_code` that is neither 1 to 4 nor, where the manifest's rules version is 2, 3 or 4, 5, a non-zero `secondary_value`, or a non-zero payload byte that `rules-design.md` \u00a73.2 lists as zero, then `world::check` shall report property W3.",
+  "Where the manifest's rules version is neither 5 nor 6, if a data record of a stream has a status other than `0x01`, a layout other than `0xA0`, a `category_code` that is neither 1 to 4 nor, where the manifest's rules version is 2, 3 or 4, 5, a non-zero `secondary_value`, or a non-zero payload byte that `rules-design.md` \u00a73.2 lists as zero, then `world::check` shall report property W3.",
+  "Where the manifest's rules version is none of 5, 7 and 9, if a data record of a stream has a status other than `0x01`, a layout other than `0xA0`, a `category_code` that is neither 1 to 4 nor, where the manifest's rules version is 2, 3 or 4, 5, a non-zero `secondary_value`, or a non-zero payload byte that `rules-design.md` \u00a73.2 lists as zero, then `world::check` shall report property W3."
+ ],
+ "NC-GYM-CARD-WORLD-121": [
+  "Where the manifest's rules version is not 5, if a message of a stream is not exactly one `ACCOUNT_OPEN`, one `AUTH_DECIDE` followed by one `AUTH_RECORD`, one `CLEARING`, or, where the manifest's rules version is 2, 3 or 4, one `PAYMENT`, or its legs differ in timestamp, amount or payload, then `world::check` shall report property W9.",
+  "Where the manifest's rules version is neither 5 nor 6, if a message of a stream is not exactly one `ACCOUNT_OPEN`, one `AUTH_DECIDE` followed by one `AUTH_RECORD`, one `CLEARING`, or, where the manifest's rules version is 2, 3 or 4, one `PAYMENT`, or its legs differ in timestamp, amount or payload, then `world::check` shall report property W9.",
+  "Where the manifest's rules version is none of 5, 7 and 9, if a message of a stream is not exactly one `ACCOUNT_OPEN`, one `AUTH_DECIDE` followed by one `AUTH_RECORD`, one `CLEARING`, or, where the manifest's rules version is 2, 3 or 4, one `PAYMENT`, or its legs differ in timestamp, amount or payload, then `world::check` shall report property W9."
+ ],
+ "NC-GYM-CARD-WORLD-127": [
+  "If the nearest message whose first leg stands before a `CLEARING` leg and is an `AUTH_DECIDE` or `AUTH_RECORD` with that leg's `approval_slot`, the message that holds the `CLEARING` leg included, does not exist, does not have a smaller timestamp, differs from the leg in amount or payload, or is also the one an earlier `CLEARING` leg names, then `world::check` shall report property W14.",
+  "Where the manifest's rules version is 1, 2, 3, 4 or 5, if the nearest message whose first leg stands before a `CLEARING` leg and is an `AUTH_DECIDE` or `AUTH_RECORD` with that leg's `approval_slot`, the message that holds the `CLEARING` leg included, does not exist, does not have a smaller timestamp, differs from the leg in amount or payload, or is also the one an earlier `CLEARING` leg names, then `world::check` shall report property W14.",
+  "Where the manifest's rules version is neither 7 nor 9, if the nearest message whose first leg stands before a `CLEARING` leg and is an `AUTH_DECIDE` or `AUTH_RECORD` with that leg's `approval_slot`, the message that holds the `CLEARING` leg included, does not exist, does not have a smaller timestamp, differs from the leg in amount or payload, or is also the one an earlier `CLEARING` leg names, then `world::check` shall report property W14."
+ ],
+ "NC-GYM-CARD-WORLD-128": [
+  "Where the manifest's rules version is not 5, if, in a stream taken without its data records of no known kind (`category_code` neither 1 to 4 nor, where the manifest's rules version is 2, 3 or 4, 5), a record and the record directly before it have equal timestamps and do not stand in the order TICK, CHECKPOINT, `ACCOUNT_OPEN` by `domain_id` as a number, whatever slot that names, authorization request legs by `approval_slot`, `CLEARING` by `approval_slot`, `PAYMENT` by `account_slot` and then `payment_number`, END_OF_STREAM, then `world::check` shall report property W15; records with equal keys in that order do not break it.",
+  "Where the manifest's rules version is neither 5 nor 6, if, in a stream taken without its data records of no known kind (`category_code` neither 1 to 4 nor, where the manifest's rules version is 2, 3 or 4, 5), a record and the record directly before it have equal timestamps and do not stand in the order TICK, CHECKPOINT, `ACCOUNT_OPEN` by `domain_id` as a number, whatever slot that names, authorization request legs by `approval_slot`, `CLEARING` by `approval_slot`, `PAYMENT` by `account_slot` and then `payment_number`, END_OF_STREAM, then `world::check` shall report property W15; records with equal keys in that order do not break it.",
+  "Where the manifest's rules version is none of 5, 7 and 9, if, in a stream taken without its data records of no known kind (`category_code` neither 1 to 4 nor, where the manifest's rules version is 2, 3 or 4, 5), a record and the record directly before it have equal timestamps and do not stand in the order TICK, CHECKPOINT, `ACCOUNT_OPEN` by `domain_id` as a number, whatever slot that names, authorization request legs by `approval_slot`, `CLEARING` by `approval_slot`, `PAYMENT` by `account_slot` and then `payment_number`, END_OF_STREAM, then `world::check` shall report property W15; records with equal keys in that order do not break it."
+ ],
+ "NC-GYM-CARD-WORLD-223": [
+  "Where the manifest's rules version is not 5, `world::check` shall count the records of a stream, whatever their CRC, as TICK, CHECKPOINT or END_OF_STREAM by `status_flag`, otherwise by `category_code` when that is 1 to 4 or, where the manifest's rules version is 2, 3 or 4, 5, otherwise as `records_other`.",
+  "Where the manifest's rules version is neither 5 nor 6, `world::check` shall count the records of a stream, whatever their CRC, as TICK, CHECKPOINT or END_OF_STREAM by `status_flag`, otherwise by `category_code` when that is 1 to 4 or, where the manifest's rules version is 2, 3 or 4, 5, otherwise as `records_other`.",
+  "Where the manifest's rules version is none of 5, 7 and 9, `world::check` shall count the records of a stream, whatever their CRC, as TICK, CHECKPOINT or END_OF_STREAM by `status_flag`, otherwise by `category_code` when that is 1 to 4 or, where the manifest's rules version is 2, 3 or 4, 5, otherwise as `records_other`."
+ ],
+ "NC-GYM-CARD-WORLD-225": [
+  "Where the manifest's rules version is not 5, when the records of a stream are judged for the properties W11, W13 and W14, `world::check` shall pass over data records of no known kind (`category_code` neither 1 to 4 nor, where the manifest's rules version is 2, 3 or 4, 5).",
+  "Where the manifest's rules version is neither 5 nor 6, when the records of a stream are judged for the properties W11, W13 and W14, `world::check` shall pass over data records of no known kind (`category_code` neither 1 to 4 nor, where the manifest's rules version is 2, 3 or 4, 5).",
+  "Where the manifest's rules version is none of 5, 7 and 9, when the records of a stream are judged for the properties W11, W13 and W14, `world::check` shall pass over data records of no known kind (`category_code` neither 1 to 4 nor, where the manifest's rules version is 2, 3 or 4, 5)."
+ ],
+ "NC-GYM-CARD-WORLD-281": [
+  "If the `account_slot` of a `PAYMENT` leg of a stream of rules version 2, 3, 4 or 5 is not `auth(a)` of the account `a` whose LEDGER slot is its `domain_id`, then `world::check` shall report property W11.",
+  "If the `account_slot` of a `PAYMENT` leg of a stream of rules version 2, 3, 4, 5 or 6 is not `auth(a)` of the account `a` whose LEDGER slot is its `domain_id`, then `world::check` shall report property W11.",
+  "If the `account_slot` of a `PAYMENT` leg of a stream of rules version 2, 3, 4, 5, 7 or 9 is not `auth(a)` of the account `a` whose LEDGER slot is its `domain_id`, then `world::check` shall report property W11."
+ ],
+ "NC-GYM-CARD-WORLD-282": [
+  "If, in a stream of rules version 2, 3, 4 or 5, the manifest's `payments` differs from the number of `PAYMENT` legs, then `world::check` shall report property W16.",
+  "If, in a stream of rules version 2, 3, 4, 5 or 6, the manifest's `payments` differs from the number of `PAYMENT` legs, then `world::check` shall report property W16.",
+  "If, in a stream of rules version 2, 3, 4, 5, 7 or 9, the manifest's `payments` differs from the number of `PAYMENT` legs, then `world::check` shall report property W16."
+ ],
+ "NC-GYM-CARD-WORLD-283": [
+  "If, in a stream of rules version 2, 3, 4 or 5, the `PAYMENT` legs with `account_slot = auth(a)` of an account `a` do not have the `payment_number`s `0, 1, 2, \u2026` in file order, then `world::check` shall report property W17, which judges the order alone, so that a `payment_number` of 65,535 on the account's 65,536th `PAYMENT` leg does not break it.",
+  "If, in a stream of rules version 2, 3, 4, 5 or 6, the `PAYMENT` legs with `account_slot = auth(a)` of an account `a` do not have the `payment_number`s `0, 1, 2, \u2026` in file order, then `world::check` shall report property W17, which judges the order alone, so that a `payment_number` of 65,535 on the account's 65,536th `PAYMENT` leg does not break it.",
+  "If, in a stream of rules version 2, 3, 4, 5, 7 or 9, the `PAYMENT` legs with `account_slot = auth(a)` of an account `a` do not have the `payment_number`s `0, 1, 2, \u2026` in file order, then `world::check` shall report property W17, which judges the order alone, so that a `payment_number` of 65,535 on the account's 65,536th `PAYMENT` leg does not break it."
+ ],
+ "NC-GYM-CARD-WORLD-284": [
+  "If, in a stream of rules version 2, 3, 4 or 5, a `PAYMENT` leg with `account_slot = auth(a)` stands before the first `ACCOUNT_OPEN` leg with `domain_id = auth(a)`, or there is no such `ACCOUNT_OPEN` leg, then `world::check` shall report property W18.",
+  "If, in a stream of rules version 2, 3, 4, 5 or 6, a `PAYMENT` leg with `account_slot = auth(a)` stands before the first `ACCOUNT_OPEN` leg with `domain_id = auth(a)`, or there is no such `ACCOUNT_OPEN` leg, then `world::check` shall report property W18.",
+  "If, in a stream of rules version 2, 3, 4, 5, 7 or 9, a `PAYMENT` leg with `account_slot = auth(a)` stands before the first `ACCOUNT_OPEN` leg with `domain_id = auth(a)`, or there is no such `ACCOUNT_OPEN` leg, then `world::check` shall report property W18."
+ ],
+ "NC-GYM-CARD-WORLD-285": [
+  "If, in a stream of rules version 2, 3, 4 or 5, a `PAYMENT` leg with `account_slot = auth(a)`, of an account whose first `ACCOUNT_OPEN` leg stands before it and carries a cycle day `e` with `1 <= e <= 28`, does not stand after the TICK that ends the first day of the date range whose day of the month is `e`, that TICK found by its number in the file, or the range has no such day, then `world::check` shall report property W18; for an account whose cycle day lies outside 1 to 28, which breaks W13, this line reports nothing.",
+  "If, in a stream of rules version 2, 3, 4, 5 or 6, a `PAYMENT` leg with `account_slot = auth(a)`, of an account whose first `ACCOUNT_OPEN` leg stands before it and carries a cycle day `e` with `1 <= e <= 28`, does not stand after the TICK that ends the first day of the date range whose day of the month is `e`, that TICK found by its number in the file, or the range has no such day, then `world::check` shall report property W18; for an account whose cycle day lies outside 1 to 28, which breaks W13, this line reports nothing.",
+  "If, in a stream of rules version 2, 3, 4, 5, 7 or 9, a `PAYMENT` leg with `account_slot = auth(a)`, of an account whose first `ACCOUNT_OPEN` leg stands before it and carries a cycle day `e` with `1 <= e <= 28`, does not stand after the TICK that ends the first day of the date range whose day of the month is `e`, that TICK found by its number in the file, or the range has no such day, then `world::check` shall report property W18; for an account whose cycle day lies outside 1 to 28, which breaks W13, this line reports nothing."
+ ],
+ "NC-GYM-CARD-WORLD-286": [
+  "Where the manifest's rules version is none of 2, 3, 4 and 5, `world::check` shall report neither property W17 nor property W18.",
+  "Where the manifest's rules version is none of 2, 3, 4, 5 and 6, `world::check` shall report neither property W17 nor property W18.",
+  "Where the manifest's rules version is none of 2, 3, 4, 5, 7 and 9, `world::check` shall report neither property W17 nor property W18."
+ ],
+ "NC-GYM-CARD-WORLD-388": [
+  "If, in a stream whose manifest has rules version 4 or 5, a `CLEARING` leg stands after the TICK of the first boundary at 00:00 UTC that lies at least `hold_days` days after the boundary of the first TICK that follows the first leg of the request it names, both TICKs found by their number in the file, then `world::check` shall report property W19.",
+  "If, in a stream whose manifest has rules version 4, 5 or 6, a `CLEARING` leg stands after the TICK of the first boundary at 00:00 UTC that lies at least `hold_days` days after the boundary of the first TICK that follows the first leg of the request it names, both TICKs found by their number in the file, then `world::check` shall report property W19.",
+  "If, in a stream whose manifest has rules version 4, 5, 7 or 9, a `CLEARING` leg stands after the TICK of the first boundary at 00:00 UTC that lies at least `hold_days` days after the boundary of the first TICK that follows the first leg of the request it names, both TICKs found by their number in the file, then `world::check` shall report property W19."
+ ],
+ "NC-GYM-CARD-WORLD-389": [
+  "Where the manifest's rules version is neither 4 nor 5, where a `CLEARING` leg names no earlier request or one that no TICK follows, or where the boundary at which the term of its request ends lies after the range, `world::check` shall not report property W19 for it.",
+  "Where the manifest's rules version is none of 4, 5 and 6, where a `CLEARING` leg names no earlier request or one that no TICK follows, or where the boundary at which the term of its request ends lies after the range, `world::check` shall not report property W19 for it.",
+  "Where the manifest's rules version is none of 4, 5, 7 and 9, where a `CLEARING` leg names no earlier request or one that no TICK follows, or where the boundary at which the term of its request ends lies after the range, `world::check` shall not report property W19 for it."
+ ],
+ "NC-GYM-CARD-WORLD-437": [
+  "Where the manifest's rules version is 5, if the `domain_id` of a `LIMIT_SET` leg is not an AUTH slot, then `world::check` shall report property W11 and not judge the leg for property W20.",
+  "Where the manifest's rules version is 5 or 6, if the `domain_id` of a `LIMIT_SET` leg is not an AUTH slot, then `world::check` shall report property W11 and not judge the leg for property W20.",
+  "Where the manifest's rules version is 5, 7 or 9, if the `domain_id` of a `LIMIT_SET` leg is not an AUTH slot, then `world::check` shall report property W11 and not judge the leg for property W20."
+ ],
+ "NC-GYM-CARD-WORLD-438": [
+  "Where the manifest's rules version is 5, if a `LIMIT_SET` leg with `domain_id = auth(a)` stands after another one with that `domain_id`, or not after an `ACCOUNT_OPEN` leg with that `domain_id`, or has a `primary_value` outside `request_limit_min ..= request_limit_max` of the manifest, then `world::check` shall report property W20.",
+  "Where the manifest's rules version is 5 or 6, if a `LIMIT_SET` leg with `domain_id = auth(a)` stands after another one with that `domain_id`, or not after an `ACCOUNT_OPEN` leg with that `domain_id`, or has a `primary_value` outside `request_limit_min ..= request_limit_max` of the manifest, then `world::check` shall report property W20.",
+  "Where the manifest's rules version is 5, 7 or 9, if a `LIMIT_SET` leg with `domain_id = auth(a)` stands after another one with that `domain_id`, or not after an `ACCOUNT_OPEN` leg with that `domain_id`, or has a `primary_value` outside `request_limit_min ..= request_limit_max` of the manifest, then `world::check` shall report property W20."
+ ],
+ "NC-GYM-CARD-WORLD-439": [
+  "Where the manifest's rules version is not 5, `world::check` shall not report property W20.",
+  "Where the manifest's rules version is neither 5 nor 6, `world::check` shall not report property W20.",
+  "Where the manifest's rules version is none of 5, 7 and 9, `world::check` shall not report property W20."
+ ],
+ "NC-GYM-CARD-WORLD-312": [
+  "Where the manifest's rules version is none of 1, 2, 3, 4 and 5, `world::check` shall judge the stream by the record kinds and the slot plan of rules version 1.",
+  "Where the manifest's rules version is none of 1, 2, 3, 4, 5 and 6, `world::check` shall judge the stream by the record kinds and the slot plan of rules version 1.",
+  "Where the manifest's rules version is none of 1, 2, 3, 4, 5, 7 and 9, `world::check` shall judge the stream by the record kinds and the slot plan of rules version 1."
+ ],
+ "NC-GYM-CARD-WORLD-132": [
+  "If the base manifest of `world::mutate` is refused by the manifest reader, is not of kind `well-formed`, has another generator version than the program, or has a rules version other than 1, 2, 3, 4 and 5, or the base `ingress.bin` does not have that manifest's length and SHA-256, then `world::mutate` shall fail with exit code 65.",
+  "If the base manifest of `world::mutate` is refused by the manifest reader, is not of kind `well-formed`, has another generator version than the program, or has a rules version other than 1, 2, 3, 4, 5 and 6, or the base `ingress.bin` does not have that manifest's length and SHA-256, then `world::mutate` shall fail with exit code 65.",
+  "If the base manifest of `world::mutate` is refused by the manifest reader, is not of kind `well-formed`, has another generator version than the program, or has a rules version other than 1, 2, 3, 4, 5, 7 and 9, or the base `ingress.bin` does not have that manifest's length and SHA-256, then `world::mutate` shall fail with exit code 65."
+ ],
+ "NC-GYM-CARD-WORLD-150": [
+  "`world::mutate` shall copy `requests`, `requests_expected_approved`, `requests_expected_declined`, `clearings`, `clearings_beyond_range` and, at rules version 2, 3, 4 or 5, `payments` and `payments_beyond_range` from the base manifest.",
+  "`world::mutate` shall copy `requests`, `requests_expected_approved`, `requests_expected_declined`, `clearings`, `clearings_beyond_range` and, at rules version 2, 3, 4, 5 or 6, `payments` and `payments_beyond_range` from the base manifest.",
+  "`world::mutate` shall copy `requests`, `requests_expected_approved`, `requests_expected_declined`, `clearings`, `clearings_beyond_range` and, at rules version 2, 3, 4, 5, 7 or 9, `payments` and `payments_beyond_range` from the base manifest."
+ ],
+ "NC-GYM-CARD-WORLD-289": [
+  "Where the base stream has rules version 2, 3, 4 or 5, `world::mutate` shall count payments among the messages, and their legs among the data records, from which the kinds described as choosing any message or a data record draw their targets.",
+  "Where the base stream has rules version 2, 3, 4, 5 or 6, `world::mutate` shall count payments among the messages, and their legs among the data records, from which the kinds described as choosing any message or a data record draw their targets.",
+  "Where the base stream has rules version 2, 3, 4, 5, 7 or 9, `world::mutate` shall count payments among the messages, and their legs among the data records, from which the kinds described as choosing any message or a data record draw their targets."
+ ],
+ "NC-GYM-CARD-WORLD-445": [
+  "Where the base stream has rules version 5, `world::mutate` shall count limits among the messages, and their legs among the data records, from which the kinds described as choosing any message or a data record draw their targets.",
+  "Where the base stream has rules version 5 or 6, `world::mutate` shall count limits among the messages, and their legs among the data records, from which the kinds described as choosing any message or a data record draw their targets.",
+  "Where the base stream has rules version 5, 7 or 9, `world::mutate` shall count limits among the messages, and their legs among the data records, from which the kinds described as choosing any message or a data record draw their targets."
+ ],
+ "NC-GYM-CARD-WORLD-364": [
+  "`world::mutate` and `world::manifest_for_edited` shall carry the `late_fee_first` and `late_fee_repeat` of a rules version 3, 4 or 5 base unchanged into the manifest they write.",
+  "`world::mutate` and `world::manifest_for_edited` shall carry the `late_fee_first` and `late_fee_repeat` of a rules version 3, 4, 5 or 6 base unchanged into the manifest they write.",
+  "`world::mutate` and `world::manifest_for_edited` shall carry the `late_fee_first` and `late_fee_repeat` of a rules version 3, 4, 5, 7 or 9 base unchanged into the manifest they write."
+ ],
+ "NC-GYM-CARD-WORLD-394": [
+  "`world::mutate` and `world::manifest_for_edited` shall carry the `hold_days`, the `uncleared_permille` and the `approvals_never_cleared` of a rules version 4 or 5 base unchanged into the manifest they write.",
+  "`world::mutate` and `world::manifest_for_edited` shall carry the `hold_days`, the `uncleared_permille` and the `approvals_never_cleared` of a rules version 4, 5 or 6 base unchanged into the manifest they write.",
+  "`world::mutate` and `world::manifest_for_edited` shall carry the `hold_days`, the `uncleared_permille` and the `approvals_never_cleared` of a rules version 4, 5, 7 or 9 base unchanged into the manifest they write."
+ ],
+ "NC-GYM-CARD-WORLD-447": [
+  "`world::mutate` and `world::manifest_for_edited` shall carry the limit settings and the `limits_beyond_range` of a rules version 5 base unchanged into the manifest they write.",
+  "`world::mutate` and `world::manifest_for_edited` shall carry the limit settings and the `limits_beyond_range` of a rules version 5 or 6 base unchanged into the manifest they write.",
+  "`world::mutate` and `world::manifest_for_edited` shall carry the limit settings and the `limits_beyond_range` of a rules version 5, 7 or 9 base unchanged into the manifest they write."
+ ],
+ "NC-GYM-CARD-WORLD-191": [
+  "Where the base manifest's rules version is not 5 and the caller of `world::manifest_for_edited` chooses file counts, `world::manifest_for_edited` shall count each complete 128-byte record of the edited stream, whatever its CRC, as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise by its `category_code` when that is 1 to 4 or, where the base manifest's rules version is 2, 3 or 4, 5, otherwise in `records_other`.",
+  "Where the base manifest's rules version is neither 5 nor 6 and the caller of `world::manifest_for_edited` chooses file counts, `world::manifest_for_edited` shall count each complete 128-byte record of the edited stream, whatever its CRC, as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise by its `category_code` when that is 1 to 4 or, where the base manifest's rules version is 2, 3 or 4, 5, otherwise in `records_other`.",
+  "Where the base manifest's rules version is none of 5, 7 and 9 and the caller of `world::manifest_for_edited` chooses file counts, `world::manifest_for_edited` shall count each complete 128-byte record of the edited stream, whatever its CRC, as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise by its `category_code` when that is 1 to 4 or, where the base manifest's rules version is 2, 3 or 4, 5, otherwise in `records_other`."
+ ],
+ "NC-GYM-CARD-WORLD-194": [
+  "`world::manifest_for_edited` shall copy `requests`, `requests_expected_approved`, `requests_expected_declined`, `clearings`, `clearings_beyond_range` and, at rules version 2, 3, 4 or 5, `payments` and `payments_beyond_range` from the base manifest.",
+  "`world::manifest_for_edited` shall copy `requests`, `requests_expected_approved`, `requests_expected_declined`, `clearings`, `clearings_beyond_range` and, at rules version 2, 3, 4, 5 or 6, `payments` and `payments_beyond_range` from the base manifest.",
+  "`world::manifest_for_edited` shall copy `requests`, `requests_expected_approved`, `requests_expected_declined`, `clearings`, `clearings_beyond_range` and, at rules version 2, 3, 4, 5, 7 or 9, `payments` and `payments_beyond_range` from the base manifest."
+ ]
+}

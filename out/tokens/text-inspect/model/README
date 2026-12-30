@@ -10,4 +10,6 @@ random_v12.py N SEED --author TOKENS   own streams: invariants, restarts, the au
                                        often "the date of a request ends the number" shows
 mask_test.py                           what the test of PROOF-1462 sees of an operator that forgot which kind of slot it writes to
 plants_v12.py EXAMPLES VECTORS         41 wrong rules of my own in my model, and what notices them
+plants_inv.py EXAMPLES                 which of the 41 my invariants see over the examples
+plants_random.py N SEED                the two of the 41 that no example and no vector shows, over random streams
 The other files belong to the versions before and are imported or kept to rerun (stated_v10.py and stated_v6.py still pass on their examples).

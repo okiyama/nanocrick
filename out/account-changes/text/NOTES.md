@@ -16,3 +16,4 @@ Base `cc/v7-text` 8836746e, branch `cc/changes-text`. Regulation text: eCFR issu
 
 - The gap bound (2 empty places) is fixed by the version, since one run setting is allotted and it goes to Q.
 - Facet CHANGE, invariants VG1 to VG7, house rules HR-G1 on.
+- Examples worked by hand first (commit "61 worked examples", before any model). Model A gave all 1,953 values at the first run. Model B failed twice through its own code: a method name that hid version 5's, and version 5's test `count == limit`, which is only enough while no limit can be lowered. The second is a trap for the builders: the test has to be `count < limit`.

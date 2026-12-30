@@ -209,7 +209,7 @@ open 0 1,000,000
 1 Jan 09:33 | request: account 0, request 3, 20,001, keyed > d
 1 Jan 09:33 | = AUTH 1: `decision_log` `0x55b1`, `cycle_requests` 2, `entry_points` 2
 ''')
-ex('Tokens', 'A phone proves each purchase and uses nothing. A number in the file of merchant 77 is claimed each time and uses points like the card itself; used at merchant 78 it is not good and uses none.', '''
+ex('Tokens', 'A phone proves each purchase and uses nothing. A number in the file of merchant 77 is claimed each time and uses points like the card itself; used at merchant 78 it is not good and uses none. Neither leaves the mark of a virtual card on its approval.', '''
 open 0 1,000,000
 31 Dec 23:10 | `CREDENTIAL` account 0, issue first token, device wallet, last month 3 > d
 31 Dec 23:11 | `CREDENTIAL` account 0, issue second token, merchant's file, merchant 77, last month 3 > d
@@ -219,7 +219,7 @@ open 0 1,000,000
 1 Jan 09:33 | request: account 0, request 3, 100, on file, second token > e
 1 Jan 09:34 | request: account 0, request 4, 100, on file, second token > d
 1 Jan 09:35 | request: account 0, request 5, 100, contactless, first token > e
-1 Jan 09:35 | = AUTH 1: `entry_points` 2, `decision_log` `0x1b1911`
+1 Jan 09:35 | = AUTH 1: `entry_points` 2, `decision_log` `0x1b1911`; APPROVAL 7: `presentation` 34; APPROVAL 8: `presentation` 69
 ''', '`ENTRY_POINTS = 2`')
 ex('A cost above 255', 'No ceiling. Request 0 costs 256 points and request 1 costs 10,000; neither number fits into the byte that keeps the points, and neither may be cut to it. Request 2 costs 255.', '''
 open 0 99,999,999

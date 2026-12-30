@@ -1,0 +1,15 @@
+== engine/engine-specs.md: ids base 291, v4 303 (12 new), v3 291 (0 new); changed on v4 alone 33, on v3 alone 0, on both 0; twice []
+
+   undecided: []
+== proof/proof-specs.md: ids base 981, v4 1027 (46 new), v3 981 (0 new); changed on v4 alone 43, on v3 alone 17, on both 0; twice []
+
+   undecided: []
+== world/world-specs.md: ids base 362, v4 398 (36 new), v3 362 (0 new); changed on v4 alone 51, on v3 alone 0, on both 0; twice []
+
+   undecided: []
+== rules/rules-specs.md: ids base 460, v4 460 (0 new), v3 460 (0 new); changed on v4 alone 12, on v3 alone 0, on both 0; twice []
+
+   undecided: []
+== rules/approval-life-specs.md: ids base 0, v4 37 (37 new), v3 0 (0 new); changed on v4 alone 0, on v3 alone 0, on both 0; twice []
+
+   undecided: []

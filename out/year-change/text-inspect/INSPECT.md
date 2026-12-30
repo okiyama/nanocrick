@@ -6,7 +6,7 @@ Inspected: branch `cc/year-change-text`, `792f11d5..a4af7ff3`, documents and Pyt
 
 The rules themselves are right. My own model, written from the text, gives the stated value at each of the 951 places of J01 to J27, and agrees with both of the author's models on 400 streams of my own. The second manifest holds against every attack but one small one (N2).
 
-What stops a code lane is the requirement lines. The page says that every old line which the change makes untrue was bounded, and names 21. At least 18 more are untrue or say the opposite of a new line, and 14 of these are marked `[x]`, held and tested. For one of the four commands of the documented recipe the text gives two exit codes. The repair is a day-sheet of bounds, no rule changes, and the same inspector's script can check it.
+What stops a code lane is the requirement lines. The page says that every old line which the change makes untrue was bounded, and names 21. I found 20 more that are untrue or say the opposite of a new line, and 16 of these are marked `[x]`, held and tested. For one of the four commands of the documented recipe the text gives two exit codes. The repair is a set of bounds on existing lines. No rule changes.
 
 ## Blocking
 
@@ -90,7 +90,8 @@ The texts of versions 7, 8, 9, 11, 13 and openings say that the only change is f
 | My model on J01 to J27 | 951 values, 0 differ |
 | My directory checks on J28 to J30 | 48 rows, 0 differ |
 | My model against both of the author's, 400 streams (seeds from 1,000; 307 from 5 to 6, 93 from 4 to 5; 97,954 records), with and without a restart at every barrier | 0 differences, 0 violated invariants |
-| The same streams against the whole year where SWITCH-068 or -069 allows it | 173 compared, 0 differences |
+| My model on the author's 80 vectors (11,117 records) | 0 differ |
+| The same 400 streams against the whole year where SWITCH-068 or -069 allows it | 173 compared, 0 differences |
 | Requirement lines | 2,899 at the head, 122 new, ids unique, all new ones `[ ]` with one "shall", every cited id exists |
 | New bytes, record kinds, response codes, versions | none. One new code name, `CARD-E-PREDECESSOR`, as allotted. No network named in what was added |
 
@@ -98,15 +99,33 @@ The texts of versions 7, 8, 9, 11, 13 and openings say that the only change is f
 
 ## Evidence of the author, run again in my copy
 
-@@EVIDENCE@@
+| Command | My result | As on his page |
+|---|---|---|
+| `change_check.py examples` | 30 of 30, 999 values in both models | yes |
+| `change_check.py raised` | 363 numbers, 0 not noticed | yes |
+| `change_check.py vectors` | 80, 0 differences | yes |
+| `change_check.py misreadings 120` | 49 of 49 shown on a stream and by an example, 8 pass every invariant | yes |
+| `change_check.py every 200` | loses the number: J24, 103 of 120, 38 of 50. With every TICK levelling: 78 of 120 streams of any order, 0 of 50 well-formed. Loses nothing: 0 everywhere | yes |
+| `change_check.py compare 1000` | not run again; my own 400 streams stand in for it | |
+| `change_docs.py lines`, `bounded 792f11d5`, `facts`, `planted` | 2,899 and 122; 2,777 and 21; 73 places, 200 values; 0 of 200 changes not noticed | yes |
+| `change_world.py` | ran to its end | digests agree with the documents through `facts`; I did not rebuild the generator |
+| `standin_check.py examples`, `vectors`; `standin_docs.py facts`; `standin_world.py` | 72 of 72; 100, 0 differences; 412 places, 1,102 values; the last ran to its end, and with no silence and no slow answer its stream is that of version 5 but for the answer times | yes |
 
-**My own errors planted in his scripts: @@PLANTS@@**
 
-**Errors in sentences.** I changed 16 sentences or lines, each to say something false. `facts` noticed one (3 to 4 in the table of pairs). `lines`, `facts` and `examples` passed with the other 15 in place together. Among these: a start that writes a sink before it refuses, `succeed` exiting with another code, the levelling on open accounts only, the locks taken in the other order. The page says that a false sentence without a number is noticed by nobody. That is so, and it is why B1 went unseen.
+**My own errors planted in his scripts.** 27 plants, one at a time. The checks were `examples`, `compare 40` and `vectors` for the models, `examples` for the directories, `facts` and `change_world.py` for the generator. 13 were noticed and 14 were not. Of the 14:
+
+- *Two are no errors.* "At least `window_next`" is the same rule, and turning at the first CHECKPOINT at or after `E` is the same here.
+- *Three are gaps in the streams.* A **rejected** late request that still counts for the network, a **rejected** TICK that still levels, and entry 15 of the decision log taken as beyond the log. Two short streams of mine show the first two in model B (`model/reject.py`), one shows the third in model A (`model/log15.py`). Worth two examples: a damaged late request and a damaged TICK between `E` and the first good TICK. A builder can easily get the second one wrong.
+- *Five are missing rows of J29 and J30.* A start that does not compare `issuers`, does not compare the dead letters, accepts equal tags, takes an image at another record position, or accepts a stream with no CHECKPOINT after the TICK.
+- *Two are in the invariants.* No bound at all in the stretch, and the table at `E` judged by the newer version. No check here plants a bad table for them. I did not run them against the 49 misreadings.
+- *Two are in the generator.* A limit on the day before `E` allowed, and a request at the very instant of `E` without an answer time. No generated year has either case.
+
+
+**Errors in sentences.** I changed 16 sentences or lines, each to say something false. `facts` noticed one (3 to 4 in the table of pairs). `lines`, `facts` and `examples` passed with the other 15 in place together. Among these: the levelling on open accounts only, a stream without a TICK after `E` accepted instead of refused, a refusal with 64 instead of 65, the first tag left out of the check of the image of `E`, the locks taken in the other order. The page says that a false sentence without a number is noticed by nobody. That is so, and it is why B1 went unseen.
 
 ## Rust
 
-@@RUST@@
+**Not finished.** The three targets (`--lib`, `proof-core`, `proof-errors`) build without an error at `a4af7ff3` in a clone of mine. Their run has been waiting for the machine lock since 17:32 on 30 December. No count is claimed here. What can be said without it: no Rust source, test or manifest differs from the base, and the two passages of the documents that tests read are byte for byte the base's.
 
 **Places in Rust that will need changing.** The author's list is right: `src/world/manifest.rs:173` and `:257`, `tests/world-params.rs:1010` and `:1210`, `tests/run-start.rs:1354`. To add, for B1: the tests of the lines that need a bound, `src/proof/compare/tests.rs:42` to `:175`, `src/proof/compare_cmd/tests.rs:48`, `tests/proof-compare.rs:121` and `:214`, `tests/run-start.rs:1919`, `tests/proof-core/pipeline.rs:1249`, `:1257` and `:1503`. They stay true for ordinary manifests and each needs a sister for the new form. Two tests read the documents: `tests/proof-errors.rs:164` (proof §6.6) and `tests/proof-core/versions.rs:606` (world lines of scale `release`). Both texts are byte for byte those of the base.
 
@@ -140,8 +159,7 @@ Trial merges with `git merge-tree`, which left unreferenced tree objects in the 
 
 ## Not verified
 
-@@NOTVERIFIED@@
+- The Rust tests at the head: built, not yet run (see *Rust*).
 - The oracle in Rust was not compared with any of the Python models. No code for version 5 or above is on this branch.
 - What a killed `succeed` leaves (PROOF-1384, -1412) is argued from the order of its steps, by the author and by me. A program that is killed at each call would confirm it.
-- I did not compare my model with the author's `vectors.json`; his models agree with it, and mine with his models on other streams.
 - The digests of the changed years come from the author's generator and writer alone.

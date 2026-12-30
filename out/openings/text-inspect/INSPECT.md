@@ -88,7 +88,8 @@ The vectors show every one of the 25. Change: add the rows, or begin the table w
 | First cycles against the calendar | 11,984 accounts, 0 wrong |
 | Skipping every close after the first at version 7 | 17 of 60 streams end with another table; 1,917 barriers, no invariant of versions 1 to 7 violated. Design §8 is right |
 | Requirement lines by script | 135 new, all `[ ]`, one "shall" each, no gap and no duplicate; none lost; no marker changed; 130 reworded, 69 of them `[x]`, as the author lists |
-| PLACEHOLDER-AUTHOR | |
+| The author's commands, in a scratch copy | `examples` 37 of 37 in both models, 1,576 values each; `vectors` 160, 0 differences; `compare 300 1000` 375 streams, 116,661 records, 0 differences, 0 violations; `pairs` 10,276, 0 wrong; `planted` 8 as stated; `raised` 1,356 numbers, 0 not noticed; `openings_prose.py` 328 raised, 0 not noticed; `openings_world.py` 9,237 records, W18 and W23 hold, floors met; `attacks` 12 targets for each of the kinds 69 to 72, as stated; `misreadings 48` 37 of 37 shown by a stream and by an example, the same four silent |
+| The older checks at this head | versions 1 to 4: 34 examples; versions 4 and 5: 49; version 7: 47, and its prose check 268 raised, 0 not noticed |
 | Errors of my own, 53 in all | 25 wrong programs planted in model B: each shown by the author's vectors, 9 by no example, 9 by no invariant. 28 wrong facts in the documents: none noticed (finding 13). 5 controls in checked tables: 4 of 4 tried were noticed, the fifth did not finish |
 | PLACEHOLDER-RUST | |
 

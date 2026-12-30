@@ -23,3 +23,24 @@ Worktree `/home/julian/Projects/nanocrick-pay-text`, branch `cc/pay-text`, base 
 ## Runs
 
 - Years experiment: `pay_years.py`, TICKs only around records and closes; 240 plays byte for byte equal to daily TICKs (table from slot 1 on).
+- Comparison of years, seeds 0 to 5999 (`pay_years.py 3000 0` and `pay_years.py 3000 3000`): numbers in the design §17 and `parts/years.md`.
+
+## More decisions on the way
+
+6. **Order inside a step: take back, credit, take back again.** With the credit first, a cheque that replaces a returned one meets no debt and is held whole (P8).
+7. **The purchases figure of a day is kept as `max(0, …)`, the balance figure is not** (P52): an account in credit that loses a payment must not start from 0.
+8. **The bound** (§9.3) is proved with `B = D + W`, not from the room alone. The draft's reasoning from the room did not cover a hold that expires.
+9. **The added interest stays in the minimum.** The condition of the rulings page ("no year ends dearer") is not met by leaving it out: 180 of 6,000 years stay dearer (639 with it in), because the fee of the return is in the minimum too.
+10. **V4 and V14 of the tree had no upper version.** Both are untrue at `PV` as worded; bounded.
+11. **W24, floor 9** (a purchase refused that held money would have paid) was not reached by the first world set: lower limits and larger overpayments, 24 accounts.
+12. **Three misreadings broke no example** (the day figure lifted to 0; the day figure with what the step itself posted; a payment of the due day): P52, P53, P54. One was missing from the statements (P51).
+13. **Two restart misreadings were first counted as silent for the invariants**, only because the judge's run never restarted. Judged with a restart after every barrier, VY8 and VY7 find them. `pay_check.py` now does that.
+14. **The fee capped by its own minimum alone** showed on 0 of 90 streams. The shape `fees` in `pay_streams.py` was written for it.
+
+## Hand work
+
+Every number of `payments-examples.md` was worked by hand before a model saw it, with the division 1,000 cent-days = 1 cent at the rate 3,650. Two hand values were wrong and the models right, and the example was corrected, not the model: P53's `interest_sum` of S1 (10,000 written for 0: a cycle that is still in grace adds nothing), and the number of records in the sentence of P35.
+
+## Generated files
+
+`rules/payments-design.md` from `parts/payments-design.tpl` (`parts/fill_design.py`), `rules/payments-specs.md` from `parts/pay-specs.tpl` (`parts/make_specs.py`), the end sections of engine, world and proof from `parts/*.md` and `*.specs` (`parts/expand.py`), and every edit of a shared file from the base (`shared_edits.py`, `list` prints the bounded lines). After an edit by hand in the tree these are out of date.

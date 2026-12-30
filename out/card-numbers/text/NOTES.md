@@ -23,3 +23,8 @@ Worktree `/home/julian/Projects/nanocrick-numbers-text`, branch `cc/numbers-text
 ## Log
 
 - 30 Dec 17:30: reading finished but for the last pages; nothing written before this file.
+- 30 Dec 18:00: engine §13, world §17, proof §19 written in `parts/`; shared edits by `shared_edits.py` + `edits.py` from the base commit, so they can be run again.
+- `number_given_twice` first gave the number to an account whose place was settled: nothing changed in half of the cases. The model of the generator and world §17.6 now ask for a free place.
+- Three misreadings about creations and two about the form of a request showed on no stream: stream `forms` in `numbers_kills.py`.
+- "14 among the values in rule 2.7.1" in the draft is right (I had doubted it); the nearer place is the section on declined purchases without a card.
+- 30 Dec 18:53: all runs of `FOR-INSPECTOR.md` finished; no suspend since 15:12.
