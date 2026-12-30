@@ -15,6 +15,7 @@ class History(five.History):
     def __init__(self, m):
         super().__init__(m)
         self.given, self.loose, self.sent, self.closed, self.asked = {}, set(), 0, 0, {}
+        self.tidy, self.out = True, set()                   # each clearing: after both legs of its emitted request, not too much, in time
 
     def feed(self, r, did):
         super().feed(r, did)
@@ -30,6 +31,11 @@ class History(five.History):
                 self.loose.add(a)                           # what the network said of it is seen in the counters alone
             if len(m.egress) > self.sent and late:
                 self.given.setdefault(a, []).append(u(r, 24, 8))
+            if len(m.egress) > self.sent:
+                self.out.add(u(r, 68, 4))
+        if r[22] == 1 and u(r, 20, 2) == 4:
+            q = m.slot(u(r, 16, 4))
+            self.tidy &= u(r, 16, 4) in self.out and bool(q.legs & 1) and u(r, 24, 8) <= q.request_amount and q.state != 4
         self.sent = len(m.egress)
         if did == 'tick' and m.slot(0).days_closed != self.closed:
             self.closed, self.given, self.loose = m.slot(0).days_closed, {}, set()
@@ -60,7 +66,8 @@ def view(m):
 
 
 def check(m, earlier=(), history=None, regular=False):
-    """Names of violated lines. regular: the stream is well formed, so VS4, VS5 and the flags are judged too."""
+    """Names of violated lines. regular: the stream is well formed, so VS4 and VS5 are judged too, and the flags
+    (STANDIN-085) where its clearings are in order as well: History.tidy."""
     if m.R < 6:
         return five.check(m, [e[0] for e in earlier], history)
     bad = []
@@ -92,7 +99,7 @@ def check(m, earlier=(), history=None, regular=False):
                 need(q.state or not m.clean or q.legs & 5 != 5, 'V16', (a, n))
                 if q.legs & 1:
                     days.setdefault(q.request_s // 86_400, []).append(q.request_amount)
-            if regular:
+            if regular and history and history.tidy:
                 need(not q.flags or q.response == 6 and q.flags == 1, 'STANDIN-085', (a, n))
             if regular and q.response not in (0, 4, 15) and history:
                 need((q.response in (6, 7)) == history.asked.get((a, n), False), 'VS5', (a, n))

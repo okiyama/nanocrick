@@ -108,6 +108,16 @@ def compare(n, first=0):
         if at is not None:
             diffs.append((seed, at))
         bad += [(seed, v) for v in judged(d, recs, regular=regular)]
+        if d['R'] == 6:
+            m = new_a(d)
+            h = inv.History(m)
+            for r in recs:
+                h.feed(r, m.push(r))
+            flags = {(m.slot(k).response == 6, m.slot(k).flags) for k in range(m.P0, m.slot_count)}
+            if h.tidy and flags - {(False, 0), (True, 0), (True, 1)}:
+                bad.append((seed, 'STANDIN-085'))           # a flag is never cleared, so the end shows every barrier
+            seen['streams with every clearing in order (STANDIN-085)'] += h.tidy and any(streams.is_(r, 4) for r in recs)
+            seen['of them with a NO_APPROVAL'] += h.tidy and (True, 1) in flags
         seen['records'] += len(recs)
         seen['barriers'] += len(d_ok(recs))
         seen[f"streams at R {d['R']}"] += 1
