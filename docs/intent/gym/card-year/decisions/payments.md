@@ -26,7 +26,7 @@ Words are used as the leaves define them: *leg*, *intake*, *window*, *settlement
 | Required amount | What a statement asks for in its due test: the lesser of its minimum payment and what is left of it after refunds of older purchases (`refunds.md`, choice D) |
 | In time | Of a payment: credited no later than by the step that made the due test |
 | Full-balance test | The test on the due day whether the whole statement was paid. Failing it ends the interest-free period, called grace |
-| Statement-first | The order in which a cycle's payments count: the last statement, then money that came back, then new purchases |
+| Day figures | What an account owed on a closed day, and how much of it were new purchases of the cycle: the two amounts from which interest is reckoned |
 | Held money | The part of a payment that was more than the account owed when it was credited, while the payment can still come back |
 | Remade test | A due test or full-balance test worked out again because a payment that counted in it was returned |
 
@@ -73,9 +73,9 @@ The first two are gates.
 | | Needed | Found |
 |---|---|---|
 | Record kinds | one, for a return | 20 is unused and set aside for this message. `PAYMENT` keeps kind 5 |
-| Slot kinds | one, PAYMENT | a new kind makes the slot table longer |
+| Slot kinds | two: PAYMENT, and HISTORY for the day figures (choice I) | a new kind makes the slot table longer |
 | Response codes | none | — |
-| LEDGER | eight bytes for one sum (choice I) | `32..40`, which the window of payment numbers leaves unused from version `N` on (choice L). No bit of `grace` is needed |
+| LEDGER | eight bytes for the interest that returns add in a cycle (choice I) | `32..40`, which the window of payment numbers leaves unused from version `N` on (choice L). No bit of `grace` is needed |
 | STATEMENT, APPROVAL, AUTH | none | — |
 | Run parameters | two: places per account, and the days within which a payment can come back | — |
 | Engine | no change | — |
@@ -232,7 +232,7 @@ F1 makes a bad cheque as good as a payment. F2 does the same for a cheque sent a
 - It fails at most once for one statement. If a fee was already charged for that statement, nothing more follows (T9, T10).
 - *In the same cycle* the past-due mark is set, as if the ordinary test had failed. *In the next cycle* no mark moves: the current mark speaks of a later statement, and the earlier statements are cut. The slot of the payment then records the missed minimum, and the fee stands on the statement of the cycle in which it was charged.
 - The returned money itself is asked for by the next statement, as part of its balance. Nothing is due earlier.
-- **A statement whose late fee was corrected is not tested again.** The fee correction of `statement-completeness.md` says that its payment was in time. When that payment comes back later, neither test of that statement is remade, whichever of the two messages came first. The money bears interest from the day of the return, like money that comes back after a close.
+- **A statement whose late fee was corrected is not tested again.** The fee correction of `statement-completeness.md` says that its payment was in time. When that payment comes back later, neither test of that statement is remade, whichever of the two messages came first. That statement keeps its grace, and choice I then charges less than without the payment, never more.
 
 ### Choice G. Can two late fees fall in one cycle?
 
@@ -297,61 +297,86 @@ The comments take the minimum "due immediately prior to assessment". In the seco
 
 ### Choice I. What happens to interest?
 
-A payment of the whole balance keeps the account free of interest. If it comes back, that was wrong. And whoever sends a bad cheque each month, for whatever is owed, has a balance of 0 on every statement: no minimum, no late fee, no test that could fail. So interest on returned money cannot hang on a test.
+A payment of the whole balance keeps the account free of interest. If it comes back, that was wrong. And whoever sends a bad cheque each month, for whatever is owed, has a balance of 0 on every statement: no minimum, no late fee, no test that could fail. So interest on returned money cannot hang on a test of the current statement alone.
 
 **I1. Interest never looks back.** The balance rises, and grace that was granted stays.
 **I2. The full-balance test is remade until the next close.** After it nothing happens.
 **I3. As I2, and money that comes back after a close bears interest from the day of the return** until it is repaid, whether or not a test fails.
-**I4. As I3, and a payment that comes back has repaid nothing.** Where it had repaid money that came back earlier, the days on which it stood are charged on that part.
-**I5. As I4, and everything the closed cycles missed is charged as well.**
+**I4. As I3, and the days on which a payment had covered such money** are charged when that payment comes back too.
+**I5. A payment that comes back has repaid nothing.** The account's days, tests and interest become what they would have been without it, from the day it was credited. No statement already cut is rewritten: what its cycle was charged too little is charged at the return and stands on the next statement.
 
 S0 shows 30,000 at a rate of 24%, paid in full on 20 January. To show interest alone, late fees are left out. Interest on S1, S2 and S3:
 
-| Case | I1 | I2 | I3 | I4 | I5 |
+| Case | I1 | I2 | I3, I4 | I5 | Without the payment |
 |---|---|---|---|---|---|
-| W1. Returned 22 January, repaid 20 March | 611, 583, 369 | the same | the same | the same | the same |
-| W2. Returned 27 January, repaid 20 March | **0**, 572, 361 | 572, 582, 368 | as I2 | as I2 | as I2 |
-| W3. Returned 3 February, repaid 5 February | 0 | 0 | 0, 39 | 0, 39 | 0, 670 |
-| W4. Returned 3 February, repaid 20 March | 0 | 0 | 0, 552 | 0, 552 | 0, 1,183 |
+| W1. Returned 22 January, repaid 20 March | 611, 583, 369 | the same | the same | the same | 611, 583, 369 |
+| W2. Returned 27 January, repaid 20 March | **0**, 572, 361 | 572, 582, 368 | as I2 | 611, 583, 369 | 611, 583, 369 |
+| W3. Returned 3 February, repaid 5 February | 0, 0, 0 | 0, 0, 0 | 0, 39, 0 | 0, 611 + 60, 1 | 611, 60, 1 |
+| W4. Returned 3 February, repaid 20 March | 0, 0, 0 | 0, 0, 0 | 0, 552, 0 | 0, 611 + 583, 369 | 611, 583, 369 |
 
-Now the same cardholder, who never has the money. A new cheque for the whole balance comes each month. Interest up to 1 December:
+Now the same cardholder, who never has the money. A new cheque for the whole balance comes each month, or each second month. Interest up to 1 December:
 
-| Case | I1, I2 | I3 | I4 | Never pays |
-|---|---|---|---|---|
-| W5. A cheque on the 3rd of each month, back on the 3rd of the next, when the new one comes | 0 | **0** | 5,745 | 7,304 |
-| W6. On the 20th, back on the 3rd | 0 | 3,487 | 6,092 | 7,304 |
-| W7. On the 20th, back on the 2nd two closes later | 0 | 1,799 | 5,295 | 7,304 |
+| Case | I1, I2 | I3 | I4 | I5 | Never pays |
+|---|---|---|---|---|---|
+| W5. A cheque on the 3rd of each month, back on the 3rd of the next, when the new one comes | 0 | **0** | 5,745 | 6,607 | 7,304 |
+| W6. On the 20th, back on the 3rd | 0 | 3,487 | 6,092 | 7,015 | 7,304 |
+| W7. On the 20th, back on the 2nd two closes later | 0 | 1,799 | 5,295 | 6,983 | 7,304 |
+| W8. On the 3rd of January, March, May and so on, back on the 3rd of the month after | 0 | 2,990 | **2,990** | 6,607 | 7,304 |
 
-W5 decides between I3 and I4. The returned money is never outstanding at the end of a day, because the next bad cheque covers it. Under I3 an account owes 30,000 for the whole year and is charged nothing.
+Under I5 the rest is only late. It belongs to the cheque that still stands on 1 December and is charged when that one comes back. With no further cheque, and the last one back on 2 or 3 December, W5 to W8 have each been charged 8,064 on 1 January. So has an account that never paid.
 
-**W5 for three months under I4.** Each day from the first return on is charged once, when the cheque that covered it comes back:
+I3 and I4 say what an amount owed on the day of the return should cost. They have to guess for how long it was owed, and they guess wrong both ways. W8 keeps every second month free. And I4 can charge more than would have been owed: it takes the amount owed on the day of the return back over the days before it, also over days before the purchases that made the debt, or when good money had already paid it. I5 does not guess, because it works from the days themselves.
 
-| Days covered by a bad cheque | Cent-days | Interest | On the statement of |
+**Recommended: I5.**
+
+**What has to be kept.** Interest is a sum of daily figures, so those are what a return needs. *Per closed day*, for the last 92 days: the two figures the day's addition reads, before anything below 0 is cut off. They are the posted balance and the cycle's new purchases, each less what was posted after the day. *Per statement*, for the last four: what is missing to pay it in full, the interest its cycle has been charged so far, and whether the cycle after it began charged. A payment can come back for 60 days (choice J), and the cycle in which it was credited began at most 31 days before. This takes 24 slots of 64 bytes per account: four days in each of 23, the four statements in the last.
+
+**The rule.** An amount `x`, credited on day `p`, comes back. The step that applies the return does this before it closes a day:
+
+1. The posted balance rises by `x`, and so does the balance figure of every kept day from `p` on.
+2. For each cycle from that of the credit to the current one, in this order, the statement before it is judged again and the sum is formed again:
+   - What is missing on that statement rises by `x`: the payment had either paid it in time or lowered the balance it shows. A payment that came after the due test of a statement changes nothing on that one. A test that was made fails if anything is missing now. A test not made yet is made on its day.
+   - The cycle's cent-days are those of the ordinary rule, with the new figures:
+
+     | The cycle is now | Its cent-days |
+     |---|---|
+     | free: no test failed | none are charged |
+     | charged because its test failed on the due day | what is missing, times the days from cut to due day; the new purchases on each day up to the due day; the whole balance on each day after it |
+     | charged from its start, because the statement before failed | the whole balance on each day |
+
+     A day in credit adds 0.
+   - If the cycle is closed, its interest is worked out with a division of its own, as a close does. What it exceeds the interest already charged by is added to the posted balance, to the balance figure of all later days, to what is missing on the statements cut since, to the slot of the payment and to a sum on LEDGER.
+   - If it is the current cycle, its cent-days up to yesterday replace the running sum, and the marks of lost grace are set as judged. From there on the ordinary rule goes on.
+3. Several returns are applied one after the other. Their order makes no difference.
+
+**Which cent-days a return adds.** In a cycle that was charged anyway: `x` times the days from the credit to the return, less what on each day would have been covered by a credit without the payment too. In a cycle that was free only because of the payment: also the days of other debts and purchases, since they were in grace only if the statement was paid. In a cycle that would have been free without the payment as well: none.
+
+**Exact to the cent.** After the step of a return, the balance, the running sum and the marks are those of the same account without the payment. Interest is truncated once per statement, and here too each cycle has its own division, so nothing is lost or gained by rounding and no bound is needed. "The same account" means that all other movements are as they were: purchases, other payments, and late fees as charged. A return never lowers a cycle's interest, because no figure falls.
+
+This was tested with a model of version 8 extended by this rule: 57,000 random streams with 373,871 returned payments, each compared with the same stream without them, at every step from the return on. There was no difference in either direction. Refunds, payouts, disputes and offers were not in it.
+
+**By hand: the next statement is not paid.** S0 = 30,000, paid by a bad cheque on 20 January and back on 3 February. Purchases of 50,000 on 10 January, so S1 = 50,000. S1 is not paid.
+
+| Cycle | Cent-days without the cheque | Interest | Charged before |
 |---|---|---|---|
-| 3 February to 2 March, 29 days | 870,000 | 572 | 1 April |
-| 3 March to 2 April, 31 days | 930,000 | 611 | 1 May |
-| 3 April to 2 May, 30 days | 900,000 | 591, and 12 on the 572 | 1 June |
+| to 1 February | 30,000 × 23 days from cut to due day, 50,000 × 15 days from 10 to 24 January, 80,000 × 8 days after: 2,080,000 | 1,367 | 0 |
+| to 1 March | charged from its start: 81,367 × 29 = 2,359,643 | 1,551 | — |
 
-30,000 owed for the same 29, 31 and 30 days costs 572, 611 and 591. So from the first return on, the stream costs what carrying the money costs. The month before it, 3 January to 2 February, stays free: S0 had said that paying in full avoids interest, and choice F charges a fee of 2,500 for its minimum.
+S2 shows 1,367 as interest added for a returned payment and 1,551 of its own, together **2,918**. I4 charges 1,505. It leaves out the 20 January to 2 February, and the purchases of January, which were in grace only through the cheque.
 
-I5 is lawful by (b)(2), but it charges W3 670 for two days, most of it for a month whose statement said that no interest was due, and it has to replay closed cycles.
+*The cheque is replaced on the day it bounces (W5).* On 3 February the first cheque is back: 611 for the cycle to 1 February. The balance is 30,611, and only 2 February bears it, since a second cheque of 30,611 arrives the same day: 20 for that cycle at the close. On 3 March that cheque is back as well. The cycle to 1 March is formed again with 30,611 on each of its 29 days, 887,719 cent-days: 583, of which 20 have been charged. S3 shows the other 563 as added, and 20 of its own.
 
-**Recommended: I4.** The rule:
+*Every second month (W8).* S2 shows 611 + 583. The cheque of 3 March covers the cycle to 1 April but for one day and comes back on 3 April: S4 shows 615 as added, and 627 of its own. No month stays free.
 
-- **Which money.** At the end of each step, *returned money* is what came back in this cycle after the close of the cycle in which it was credited. Outstanding of it is, by the statement-first order, the posted balance less the cycle's new purchases and late fee, at least 0 and at most the money that came back.
-- **What is charged.** In a cycle that is free of interest, each day adds the returned money outstanding to a sum of its own, on LEDGER. In a cycle that is charged, or from the day after a failed test on, the ordinary rule already takes the whole balance, and nothing is added. At the close, this sum is charged besides the ordinary one, also when grace is kept.
-- **What a payment covered.** When a payment repays returned money, its slot keeps the amount and the day. If it comes back, that amount is charged for the days from then to the day before the return. If other money stands in its place by then, that money takes over the amount from the day it was credited, the newest first, and only the days before are charged.
-- **At the next statement** what is still outstanding is part of its balance and gets that statement's grace, like all it shows.
+*A purchase that was in grace anyway.* Nothing was owed before; a purchase of 30,000 on 5 February, a cheque on the 10th, back on 3 March, good money on the 20th. Without the cheque the purchase would have been on S2, due on 24 March. Interest: **0**.
 
-*No day twice.* S0 = 30,000 paid by a bad cheque, back on 3 February; purchases of 50,000 on 10 January, so S1 = 50,000. S1 is not paid. The returned money counts for the 22 days from 3 to 24 February, the unpaid statement for the 23 days from its cut to its due day, the whole balance for the 6 days after: 30,000 × 22 + 50,000 × 23 + 80,000 × 6 = 2,290,000 cent-days, **1,505**. Charging the whole balance from the return and then applying the ordinary rule for S1 as well would give 2,229.
+*A payment that comes back in its own cycle.* S0 = 30,000, 10,000 and 5,000 paid on 18 and 19 January; on 27 January the 10,000 come back. 25,000 are missing: 25,000 × 23 days and 25,000 × 8 days are 775,000 cent-days, **509**, the same as for an account that paid only the 5,000.
 
-*Purchases paid in time.* The same, and S1 is paid in full on 20 February. Only the returned money is charged: 30,000 × 28 = 840,000, **552**. The 50,000 cost nothing, as S1 had promised.
+**What the regulation says.** 1026.54(a) forbids interest on days of earlier cycles, and on parts repaid in time, when grace is lost. By (b)(2) it does not apply to "Adjustments to finance charges as a result of the return of a payment", and that is what this is. The clause has no official comment.
 
-*A payment that comes back in its own cycle.* The remade test adds only what the return made newly unpaid, for each day from the cut to the due day. S0 = 30,000, 10,000 and 5,000 paid in time, so the test adds 15,000 × 23. On 27 January the 10,000 come back: another 10,000 × 23. With the days after the due day that makes 755,000 cent-days, **496**; an account that paid nothing is charged 611. The days after the due day on which the payment still stood are not charged. That is why W2 shows 572 and not 611. New purchases enter with their days up to the due day.
+**One doubt, for the specialist.** Take the first case again, with S1 paid in full by good money on 20 February. S1 had said that paying its 50,000 by the 24th avoids interest. I5 still charges the cycle to 1 March from its start, because S0 turned out unpaid: 81,367 × 18 and 31,367 × 11 days, 1,809,643 cent-days, **1,189**, and the cycle after it as well, since 81,367 and not 50,000 were owed on S1. Without the cheque it would be the same. But 1026.5(b)(2)(ii)(B) forbids interest for lost grace when a payment that meets the terms of the grace period arrives within 21 days of the statement, and (b)(2) lifts only 1026.54. The reading here is that this interest comes from the grace of S0 and not of S1. The kinder reading spares the 50,000 their 18 days in February: 909,643 cent-days, 598.
 
-**What the regulation says to this.** From the day of a return, only days of the current cycle are charged. The days a bad cheque had covered can lie in earlier cycles. 1026.54(a) forbids interest on such days when grace is lost; by (b)(2) it does not apply to "Adjustments to finance charges as a result of the return of a payment", and that is what this is. The clause has no official comment.
-
-**What stays open.** Money that is outstanding at a cut is on the statement and in its grace. A bad cheque that pays *that* statement gets one more free month if it comes back after the next close. With a cheque every second month the account above is charged 2,990 up to 1 December, not 7,304. Each such cheque also misses a minimum: with fees, 3,636 of interest and 18,182 of late fees. Someone who pays each minimum with good money saves every second month's interest. An account with a rate of 0 pays no interest here either.
+An account with a rate of 0 pays no interest here either.
 
 ### Choice J. How long can a payment come back?
 
@@ -397,19 +422,19 @@ The credit limit is 50,000. What the account owes in the end:
 - **K5** is the tightest, but it refuses a cardholder's money. That is one more payment that is not credited, and the flood of choice B would be refused with it.
 - **K6** answers R3 only when the return comes on the day between.
 
-**Recommended: K4.** One sum over the account's payment slots when the room is written. **The loss is at most one credit limit for each payment that comes back**, whenever it comes back, spent or paid out or both: an account that began within its limit never owes more than the limit times one plus the number of its returned payments. The usual payment, of what is owed or less, gives its room at once. What it costs is R5: whoever pays ahead, in order to buy for more than the limit, waits 60 days. The set `year` has accounts that overpay, by at most 20,000; their room no longer exceeds the limit by that sum while it is held.
+**Recommended: K4.** One sum over the account's payment slots when the room is written. **The loss is at most one credit limit for each payment that comes back**, whenever it comes back, spent or paid out or both: an account that began within its limit never owes more than the limit times one plus the number of its returned payments, fees and interest apart. The usual payment, of what is owed or less, gives its room at once. What it costs is R5: whoever pays ahead, in order to buy for more than the limit, waits 60 days. The set `year` has accounts that overpay, by at most 20,000; their room no longer exceeds the limit by that sum while it is held.
 
 The remaining loss, one limit per bad cheque, could be closed by K2 for accounts that had a return before. It is left open and stated.
 
 **The answer to the credit balance.** `credit-balance.md` asks whether a payout leaves out money that can still come back, and for how long. **Yes: a payout is made as long as the room, with held money taken off it, stays at 0 or above. Held money is left out for 60 days from its credit, or until its payment has come back. Up to one credit limit of it is paid all the same.** That is the rule `credit-balance.md` has for open holds, with the room of K4 in it, and it needs no rule of its own. In R3 the payout is 50,000 and 99,949,999 stay in credit. The return on the 10th takes the 99,999,999 back, and 50,000 are owed.
 
-*A stated departure.* 1026.11(a)(2) wants the credit balance paid within seven business days and makes no exception for fresh payments. Here a credit is kept back where it exceeds the limit and comes from a payment younger than 60 days. A credit up to the limit is paid in time (R6).
+This departs from 1026.11(a)(2) for a credit above the limit; §4 states the departure under "What is given up". A credit up to the limit is paid in time (R6).
 
 A return after a payout is handled like any other: the payout stands, and the balance rises. It can also bring a late fee. S0 = 30,000; 80,000 paid on 5 January; a payout of 50,000 on the 11th; the payment back on the 13th; nothing more is paid. On 24 January the minimum is missed: a fee of 2,500, and 82,500 are owed.
 
 ### Choice L. What becomes of the window of payment numbers?
 
-From version `N` on, LEDGER `32..40` no longer holds a window. Choice I needs eight bytes for a sum that settlement writes.
+From version `N` on, LEDGER `32..40` no longer holds a window. Choice I needs eight bytes for a sum that settlement writes: the interest added by returns in the current cycle, in cents. The close reads it for the minimum payment and sets it to 0.
 
 **L1. The bytes hold that sum** in a run of version `N` or higher.
 **L2. The bytes are zero, and the sum goes elsewhere.** LEDGER has four other bytes, too few.
@@ -424,7 +449,7 @@ From version `N` on, LEDGER `32..40` no longer holds a window. Choice I needs ei
 
 **Recommended: L1.** A run follows one version from its manifest. The older code and its tests stay as they are, and version `N` takes another path at intake and at settlement.
 
-**What "the same" means in the first row.** The stream itself differs, because a payment has another address. Take a stream in which every number has a place, none is used twice or lost in the window, no payment comes back, and none is larger than what is owed. With the payments re-addressed, versions `N − 1` and `N` should agree in AUTH, STATEMENT and APPROVAL whole; in LEDGER without `32..40` and without the interest sum of a cycle that is free; in WORLD without the run's tag; and in egress and dead letters but for slot numbers. This is an argument from the rules, to be tested.
+**What "the same" means in the first row.** The stream itself differs, because a payment has another address. Take a stream in which every number has a place, none is used twice or lost in the window, no payment comes back, and none is larger than what is owed. With the payments re-addressed, versions `N − 1` and `N` should agree in AUTH, STATEMENT and APPROVAL whole; in LEDGER without `32..40`; in WORLD without the run's tag; and in egress and dead letters but for slot numbers. This is an argument from the rules, to be tested.
 
 ### Choice M. Can a running year change into this version?
 
@@ -454,22 +479,33 @@ Both are dead-lettered with reason 11 unless account, number and slot agree, the
 | `8..12` | `returned_amount` | at intake |
 | `12..16` | second of the payment's time stamp | at intake |
 | `32..36` | `held`: the part beyond what was owed (choice K) | at settlement |
-| `36..40`, `40..48` | `covered`: returned money that this payment has repaid, and the sum of amount times day from which its days are counted (choice I) | at settlement |
+| `40..48` | `interest_added`: interest of closed cycles charged because this payment came back (choice I) | at settlement |
 | 48 | `state`: 1 credited, 2 returned | at settlement |
 | 49 | `marks`: `AFTER_TEST`, `RETURN_REFUSED`, `MINIMUM_MISSED`, `GRACE_LOST` | at settlement |
 | `50..52`, `52..54` | cycle and day of the credit | at settlement |
 | `54..56`, `56..58` | cycle and day of the return | at settlement |
 | `58..60` | `fee_charged`: the late fee charged because of this return | at settlement |
 
-All other bytes are zero. Intake for both legs is `card.issuer`, which may write bytes `0..32` of any slot; `card.network` no longer takes payments. `AFTER_TEST` means that the last statement had its due test in an earlier step. The day cannot say that when a TICK is missing.
+All other bytes are zero.
+
+**The HISTORY slots,** 24 for each account when a payment can come back for 60 days; `(days + 32) / 4`, rounded up, and one more in general. All are written at settlement.
+
+| Slot | Holds |
+|---|---|
+| the first 23 | four days in each, a day at its number modulo 92: posted balance and new purchases of the cycle, 8 bytes each, signed. A day on which the account was not open holds the smallest value and counts nothing |
+| the last | the last four statements, 16 bytes each: what is missing to pay it in full, signed; the interest charged for the cycle that it closed, with two marks in the highest bits: its full-balance test was made, and the cycle after it began charged |
+
+In the set `year` they add 24,000 slots, 1.5 MB, to a table of 2,062,001 slots: 1.2%. Each closed day writes 16 bytes per open account.
+
+Intake for both legs is `card.issuer`, which may write bytes `0..32` of any slot; `card.network` no longer takes payments. `AFTER_TEST` means that the last statement had its due test in an earlier step. The day cannot say that when a TICK is missing.
 
 **Settlement.** For each account:
 
 1. Window close and approvals, as before.
 2. New payments are credited, in ascending number, each with its held part.
 3. Returns whose payment is credited are applied if they come within 60 days: the balance rises, the slot becomes *returned*. Then refunds and take-backs, as before.
-4. If a return was applied, the tests it touches are remade where they had been made, the earlier statement first. This happens once, after all money of the step has moved, so the order of records inside a window makes no difference. When several payments of one statement came back in the step, the lowest number carries the marks and the fee. Then what each payment covers is brought up to date.
-5. For each closed day, as before: the day's interest and the returned money outstanding, the due tests, payouts, the cycle close. The due test counts the payments in time that have not come back.
+4. If a return was applied, interest is formed again as choice I says. Then the tests of the minimum it touches are remade where they had been made, the earlier statement first. This happens once, after all money of the step has moved, so the order of records inside a window makes no difference. When several payments of one statement came back in the step, the lowest number carries the marks and the fee.
+5. For each closed day, as before: the day's interest, with its two figures written to HISTORY, the due tests, payouts, the cycle close. The due test counts the payments in time that have not come back.
 6. The room for purchases is written: credit limit, less posted balance, open holds and held money.
 
 **A return and a refund in one step.** S0 shows 30,000 and asks for 2,500; 2,500 is paid on 20 January. The whole purchase is refunded.
@@ -509,8 +545,8 @@ S1 still says that a payment of $40.00 was received. It was, on that day.
 | VQ6 | *Nothing changes back.* A returned slot stays as it is | two tables |
 | VQ7 | *None is lost.* Every accepted payment stands in its slot, is a copy of the one that does, or is in the slot's count and sum of refused payments. Every accepted return stands in its slot, is a copy, or is counted | table and stream |
 | VQ8 | *The room.* Credit limit less posted balance, open holds and the held part of every payment that can still come back | one clean barrier |
-| VQ9 | *Interest on returned money.* The sum on LEDGER and in each statement, recounted day by day from the records | table and stream |
-| VQ10 | *Nobody pays for a day twice.* An account's cent-days are never more than it would have owed had the returned payments never been sent | table and stream |
+| VQ9 | *A payment that came back has repaid nothing.* Behind a step, the balance, the running sum and the marks of lost grace are those of the same records without the payments returned so far, with late fees as charged | table and stream |
+| VQ10 | *The interest added.* LEDGER `32..40` is the sum of `interest_added` over the payments returned in the current cycle, and none is negative. For each kept statement, the interest charged in HISTORY is that of the statement and what returns added for its cycle | one table for the first, table and stream for the second |
 
 The invariants on balances and statements gain a term for returns. Those on mark and fee take returned payments off before they compare, and allow a fee without a past-due mark when a slot explains it. The one on the window of numbers is not evaluated from version `N` on.
 
@@ -519,19 +555,19 @@ The invariants on balances and statements gain a term for returns. Those on mark
 - No returned-payment fee, whatever its amount. The regulation allows one in place of a late fee. **Leaving it out is a stated omission**: the card year has one fee, the late fee.
 - No late fee, when the other payments in time meet the minimum.
 - Never two fees for one statement, nor two in one cycle.
-- No interest for a day before the return, once that day's cycle is closed, except where the payment had repaid money that came back before.
-- No interest on purchases that were paid in time with good money.
+- No more interest than if it had never been sent, reckoned up to any statement, with late fees as charged. A single statement can show more, because it also bears what earlier ones were charged too little.
 - No change of a statement already cut.
 
 **What is given up**
 
 - A payment or return beyond the last place is not applied. It stands in the dead letters. A payment under a used number is not credited; its slot counts it. Both depart from 1026.10(a) and (c).
-- A return more than one close after its credit brings no fee. A cardholder whose bad cheques always pay the whole balance therefore pays interest but few fees: in W7 none. That is the consequence of leaving out the returned-payment fee.
-- A bad cheque that pays a statement can gain one free month every second month (choice I).
-- *Dearer than a cheque never sent.* Someone who owes nothing buys for 30,000 on 5 February and sends a cheque on the 10th; it comes back on 3 March, and good money follows on the 20th. The returned money costs 335. Without the cheque the purchase would have been on S2, due on 24 March, and free.
-- *VQ10 has exceptions.* In 50,000 random streams, with up to seven payments of which most come back, 4 were charged for more than they would have owed, at worst 153 cents at 24%. All have three or more returns between large credits. The rule for what a payment covered has to be sharpened for them, or the invariant limited, before a rules text says "never".
+- A return more than one close after its credit brings no fee. A cardholder whose bad cheques always pay the whole balance therefore pays all the interest but few fees. That is the consequence of leaving out the returned-payment fee.
+- **Interest is late, never lost.** What a bad cheque kept away is charged at its return, up to 60 days later. At the end of the run a cheque that still stands has kept it away for good.
+- **Late fees are still saved.** With fees, an account that owes 30,000 from S0 on and never pays is charged 46,955 in late fees up to 1 January. A bad cheque each month (W5) brings 2,708, one each second month (W8) 22,977, one that comes back two closes later (W7) 2,519. The interest on fees that were never charged goes with them.
+- **A bad cheque can also bring a late fee more.** The interest and the fee added at its return stand on one statement, and its minimum asks for all of it. A payment in time that would have met the smaller minimum then misses this one. In 5,000 random years with payments that came back, 10 ended dearer than the same year without those payments, by at most 2,549, and 848 cheaper; the interest reckoned with equal fees was the same in all. Leaving the added interest out of the minimum would probably lessen it; that was not tried.
+- **A credit above the limit is paid out late.** 1026.11(a)(2) has the issuer refund a credit balance within seven business days of the cardholder's written request, and leaves no room for payments that may still come back. Here the part of a credit that exceeds the credit limit and comes from a payment younger than 60 days is kept back until that payment is 60 days old (choice K). It stays the cardholder's, and the statement shows it. A credit up to the limit is paid in time.
 - A bad payment can still cost the issuer one credit limit.
-- A cardholder who pays ahead gets no room beyond the limit for 60 days, and no payout beyond it.
+- A cardholder who pays ahead gets no room beyond the limit for 60 days.
 - A return cannot be taken back. If the bank erred, the payment comes again under a new number, on a later day. A fee caused meanwhile could be given back by a fee correction (`statement-completeness.md`).
 - The reason for a return is not carried.
 - A return can charge a fee to a credit balance. 4,000 are paid with a bad cheque on 20 January and 500,000 with good money on the 28th. Back on 3 February, the fee of 3,000 is taken from the credit. Back on 26 February there is none: S1 asked for 0 and is due, so by H2b the limit is 0.
@@ -540,11 +576,11 @@ The invariants on balances and statements gain a term for returns. Those on mark
 **What the neighbours need**
 
 - **From the rules of versions 3 on:** one sentence is limited. `../rules/rules-design.md` §6.6, "No fee without a minimum", ends: "A fee therefore never uses up a credit balance." It follows from testing on the due day and stays true for versions 3 to `N − 1`. From version `N` on it reads: a fee charged by a due test on its due day never uses up a credit balance; a fee charged because a payment came back can. The same limit applies to the sentence and the check in `refunds.md` that no fee is charged to an account that owes nothing.
-- **From interest,** as needs on its sum in cent-days. *(a)* A second sum, on LEDGER, that is charged at the close beside the ordinary one, also in a cycle free of interest, and is part of the sum the statement shows. *(b)* In a cycle whose full-balance test has passed, new purchases are no longer added after the due day. Today that sum is dropped; a remade test would charge it, and with it days on which the purchases had been paid. *(c)* The remade test adds the newly unpaid part times the days from cut to due day, and sets the mark of lost grace. *(d)* The invariant that a statement's sum is 0 unless grace was lost must allow for returned money, and so must the date that avoids interest: returned money bears interest whatever is paid by that date.
-- **From refunds:** what was left of a statement on its due day, computable later from the refund slots. The mark for refunds after the test, planned there, is enough.
+- **From interest,** nothing in how a day, a test or a close is reckoned. *(a)* The two figures of the day's addition are written down before the greater of 0 is taken. *(b)* Its recount from the records takes a returned payment as credited up to the return and as never credited after it. A cut statement keeps its sum of cent-days. *(c)* After a return, the mark that a cycle is charged from its start no longer equals the mark on the last statement. *(d)* Interest added by returns is a line of its own on the statement, naming the payment, and counts in the total interest of the period and of the year. The minimum payment contains it like other interest. It is not in the statement's sum of cent-days, whose days belong to that statement's own cycle.
+- **From refunds:** what was left of a statement on its due day, computable later from the refund slots. The day figures are taken after refunds, and what is missing on a statement falls with them. The mark for refunds after the test, planned there, is enough.
 - **From disputes:** the same for amounts in dispute on the due day. The part of a late fee that is given back with a disputed item must be worked out without returned payments.
 - **From the credit balance:** its rule for payouts and take-backs reads the room, which now has held money taken off. A payout of old credit is then never made in full while the room does not allow it, and that may delay it by one or two closes. Two sentences there become false: that an account in credit has covered its last statement, so both of its tests pass; and that a payout never causes a fee. The case at the end of choice K shows both.
-- **To the second interest rate.** *Which balance rises* is worked out there from the split with and without the payment. *Accrued deferred interest* is decided here: **it is charged when the payment that completed the offer comes back in the offer's last cycle or in the one after it, and not later.** The end of an offer is a test like the full-balance test, and choice F gives a test that long. It is charged at the close of the cycle of the return, as the sum the offer had gathered up to its end.
+- **To the second interest rate.** *Which balance rises* is worked out there from the split with and without the payment. *Accrued deferred interest* is decided here, by choice I: **a payment that comes back has completed no offer.** If the offer then was not paid off by its end, the interest it had gathered is charged, at the return, whenever a return is still accepted. The rules of that area keep what an ended offer had gathered for 60 days after the payment that completed it.
 
   *Case:* a sofa for 60,000 on 10 February, no interest if paid by 1 September, 24%. A cheque for 60,000 on 20 August completes it. The offer has gathered 192 days, 11,520,000 cent-days, 7,574.
 
@@ -552,10 +588,11 @@ The invariants on balances and statements gain a term for returns. Those on mark
   |---|---|
   | 25 August, before the end; nothing more is paid | charged at the end, the ordinary rule |
   | 25 August; good money of 60,000 on 30 August | 0, the ordinary rule |
-  | 4 September | **7,574**, on the statement of 1 October. The 60,000 bear interest from 4 September |
-  | 2 October | 0. The 60,000 bear interest from 2 October |
+  | 4 September | **7,574**, on the statement of 1 October, and the 60,000 bear interest as without the cheque |
+  | 2 October | **7,574**, on the statement of 1 November, and the same |
+  | 25 October, 66 days after the credit | refused; 0 |
 
-  Without this, a bad cheque on the last day would save the whole charge. The words of 1026.54(b)(2) cover it: a finance charge adjusted because a payment was returned.
+  Without this, a bad cheque on the last day would save the whole charge. The words of 1026.54(b)(2) cover it: a finance charge adjusted because a payment was returned. No model of an offer with returns has been run.
 - **To statement completeness:** the PAYMENT slot, for listing payments with their days. The late fee for a missed statement can stand on the statement after the next one; the slot of the returned payment names both cycles and the amount, and a waiver or correction has to look there. A corrected statement is not tested again (choice F).
 
 ## 5. The Attack That Lands with It
@@ -570,11 +607,11 @@ What this proves that nothing before it does: a later message turns a passed tes
 | Close | return on the closing day, on the next, on the last day of the next cycle and the first after it |
 | Minimum | what remains in time is one cent below the required amount, equal to it, one above |
 | Fees | two returns for one statement; a return and a missed minimum in one cycle, in both orders; a fee six and seven statements earlier |
-| Interest | full balance less one cent after the return; cycle already charged; new purchases in the cycle of the return; the next statement paid and not paid; W5 to W7 for a year, with a floor above 0 for the interest; two bad cheques standing at once; good money sent while a bad cheque stands |
+| Interest | full balance less one cent after the return; the cycle already charged; new purchases in the cycle of the credit and of the return; the next statement paid and not paid; W5 to W8 for a year, each equal to never paying; two bad cheques standing at once; good money sent while a bad cheque stands; a credit of which a part comes back before the purchase that uses it; a return on day 60 that reaches back over three closes |
 | Money out | R1 to R3, repeated; return before, on and after the day of a payout; day 60 and day 61; room one cent above the limit; return and refund in one step |
 | Restart | killed between payment and return; with a return waiting; between the due test and the return; after the step that charges the fee and before the savepoint |
 
-Planted defects to be caught: a return applied twice; a waiting return forgotten at a restart; the remade test counting a late payment; a second fee for a statement that had one; the fee in the closed cycle; the return taken off the new cycle's payments; grace left in place; interest charged from the credit instead of from the return; the returned money added in a cycle that is already charged; the days of a covering cheque forgotten, or charged to two cheques; held money released a day early; held money counted for a payment that has come back; payment and return added in the wrong cycle; a payment in the last place dropped.
+Planted defects to be caught: a return applied twice; a waiting return forgotten at a restart; the remade test counting a late payment; a second fee for a statement that had one; the fee in the closed cycle; the return taken off the new cycle's payments; grace left in place; a closed cycle not charged; the interest added not carried into the later days; the statement after the first one judged with its old balance; one division for several cycles; a day figure cut off at 0 before it is written; held money released a day early; held money counted for a payment that has come back; payment and return added in the wrong cycle; a payment in the last place dropped.
 
 **How it could pass while the feature is wrong.** Two programs that share a wrong reading of choice F, H, I or K agree with each other. Only the cases above, worked by hand from the text, speak against that. A set without a return across a close never remakes a test of an earlier statement, so the run counts those and fails when there are none. And a stream without a late payment number says nothing about the window; the edited streams have to supply it.
 
@@ -610,29 +647,29 @@ For a reader who does not know the project: the card year is a simulation of US 
     *Rests on:* an inference from comment 52(b)(1)(ii)-1.i. *Reversing later:* cheap, fees change.
 13. **Is a fee charged in the next cycle limited to the lesser of the missed minimum and the latest one already due?** Recommended: yes.
     *Rests on:* 1026.52(b)(2)(i)(A) and its comments. *Reversing later:* cheap.
-14. **Does money that comes back after a close bear interest from the day of the return, even when no test fails?** Recommended: yes.
-    *Rests on:* a house rule inside 1026.54; case W4. *Reversing later:* moderate, a sum on LEDGER.
-15. **Is that interest charged on the returned money alone, and not on purchases of a statement that is paid in time?** Recommended: yes.
-    *Rests on:* 1026.54(a)(1)(ii) and the date that the statement names. *Reversing later:* cheap in layout, interest changes.
-16. **When a payment comes back that had repaid returned money, are the days on which it stood charged on that part?** Recommended: yes.
-    *Rests on:* 1026.54(b)(2), and on case W5, which is free for ever without it. *Reversing later:* cheap: two fields of the slot fall away.
-17. **When a payment comes back before the close, does the full-balance test add only what became newly unpaid?** Recommended: yes.
-    *Rests on:* the rules of interest. *Reversing later:* cheap in layout, interest changes.
+14. **When a payment comes back, is the account charged the interest it would have been charged without that payment, also for cycles already closed?** Recommended: yes.
+    *Rests on:* 1026.54(b)(2), and on cases W5 to W8, all of which keep free months under every weaker rule. *Reversing later:* expensive, the day figures need slots.
+15. **Does that hold also when good money paid the next statement in full and in time?** Recommended: yes.
+    *Rests on:* reading that interest as a consequence of the first statement, which turned out unpaid. 1026.5(b)(2)(ii)(B) can be read against it; the kinder reading is worked out in choice I, 598 instead of 1,189. *Reversing later:* cheap in layout, interest changes.
+16. **Is the difference charged at the return and shown on the next statement as a line of its own, with no statement already cut rewritten?** Recommended: yes.
+    *Rests on:* 1026.54(b)(2), which speaks of adjustments, and a house rule for the day. *Reversing later:* moderate.
+17. **Are the day figures of the last 92 days kept for every account, in 24 more slots each?** Recommended: yes.
+    *Rests on:* the 60 days of question 18 and the longest cycle of 31 days. Fewer days would make the result inexact. *Reversing later:* expensive, the table's layout changes.
 18. **Is a return refused when it comes more than 60 days after the credit?** Recommended: yes.
     *Rests on:* a house number. The rules for bank debits were not opened. *Reversing later:* cheap, a run parameter; without any limit question 19 has no end.
 19. **Is the part of a payment beyond what was owed kept out of the room for purchases while the payment can still come back?** Recommended: yes.
     *Rests on:* a house rule; no source asks for it or forbids it. It brings a loss of 99,999,999 down to one credit limit. *Reversing later:* moderate, a term in the room.
-20. **Does a payout leave out such money as far as it exceeds what the credit limit still allows?** Recommended: yes.
-    *Rests on:* a house rule that departs from 1026.11(a)(2) for credits above the limit. *Reversing later:* cheap; it follows from question 19.
+20. **Is the part of a credit that exceeds the credit limit and comes from a payment younger than 60 days kept back from a payout?** Recommended: yes.
+    *Rests on:* a house rule that departs from 1026.11(a)(2). *Reversing later:* cheap; it follows from question 19.
 21. **Is a returned-payment fee left out?** Recommended: yes, as a stated omission.
     *Rests on:* 1026.52(b)(2)(ii), which allows one of the two fees; the card year keeps the late fee. *Reversing later:* moderate. It needs an amount, and a rule for which fee is charged.
 22. **May a late fee found out by a return fall on an account that a later payment has put in credit?** Recommended: yes.
     *Rests on:* 1026.52, which asks what was due and whether it was met. It can happen only until the next due day (question 13). *Reversing later:* cheap, but an exception needs a mark in the slot, or no invariant can check it.
-23. **Do LEDGER bytes `32..40` hold the sum for returned money from this version on?** Recommended: yes.
+23. **Do LEDGER bytes `32..40` hold the interest that returns have added in the cycle, from this version on?** Recommended: yes.
     *Rests on:* the window needs them no more, and no other eight bytes are free there. *Reversing later:* expensive.
 24. **Does a statement whose late fee was corrected stay untested when its payment comes back later?** Recommended: yes.
     *Rests on:* one fee for one event, and on the order of the two messages making no difference. *Reversing later:* cheap.
-25. **Is accrued deferred interest charged when the payment that completed the offer comes back within the cycle after the offer's end?** Recommended: yes.
-    *Rests on:* the words of 1026.54(b)(2), and on question 9 for the limit. *Reversing later:* cheap, interest changes.
+25. **Is accrued deferred interest charged when the payment that completed the offer comes back after the offer's end, within the 60 days?** Recommended: yes.
+    *Rests on:* the words of 1026.54(b)(2), and on questions 14 and 18. *Reversing later:* cheap, interest changes.
 26. **Is a change into this version in mid-year ruled out?** Recommended: yes.
     *Rests on:* the table grows and a record changes its address. *Reversing later:* expensive.
