@@ -112,7 +112,7 @@ fn out_of_turn(constants: &RunConstants, records: &[WireRecord]) -> [usize; 2] {
 // @spec NC-GYM-CARD-PROOF-1186
 #[test]
 fn the_floor_counts_a_number_not_seen_before_by_its_distance_to_the_highest_of_its_own_account() {
-    let params = RunParams { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 4, rules_version: 3, late_fee_first: 0, late_fee_repeat: 0, run_tag: 1 };
+    let params = RunParams { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 4, rules_version: 3, late_fee_first: 0, late_fee_repeat: 0, hold_days: 0, run_tag: 1 };
     let constants = RunConstants::new(&params).unwrap();
     let at = 21_190 * DAY_NS;
     let to = |account: u32, number: u16| record::payment(1, at, 3 + account, 1 + account, number, 100);

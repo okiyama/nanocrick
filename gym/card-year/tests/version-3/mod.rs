@@ -86,7 +86,7 @@ impl Case {
 
     fn params(&self) -> RunParams {
         let &Case { start: start_day, days, rules_version, fees: (late_fee_first, late_fee_repeat), .. } = self;
-        RunParams { accounts: 2, start_day, days, approvals: 4, issuers: 4, rules_version, late_fee_first, late_fee_repeat, run_tag: 7 }
+        RunParams { accounts: 2, start_day, days, approvals: 4, issuers: 4, rules_version, late_fee_first, late_fee_repeat, hold_days: 0, run_tag: 7 }
     }
     pub fn constants(&self) -> RunConstants {
         RunConstants::new(&self.params()).unwrap()
@@ -155,6 +155,7 @@ impl Case {
             run_tag: p.run_tag,
             late_fee_first: p.late_fee_first,
             late_fee_repeat: p.late_fee_repeat,
+            hold_days: p.hold_days,
         })
         .unwrap();
         let (mut egress, mut images) = (Vec::new(), Vec::new());
