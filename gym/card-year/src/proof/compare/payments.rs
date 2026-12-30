@@ -48,7 +48,7 @@ pub struct EdgeStream {
     pub issuers: u32,
     /// `R`.
     pub rules_version: u32,
-    /// `LATE_FEE_FIRST` and `LATE_FEE_REPEAT`, which only rules version 3 has.
+    /// `LATE_FEE_FIRST` and `LATE_FEE_REPEAT`, which rules version 3 and higher have.
     pub late_fees: [u32; 2],
     /// Seconds from one TICK to the next.
     pub period_s: u32,

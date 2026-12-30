@@ -101,7 +101,7 @@ impl PaymentCounts {
     }
 }
 
-/// The counts of the line `fees`, which only rules version 3 has (§4; PROOF-1055).
+/// The counts of the line `fees`, which rules version 3 and higher have (§4; PROOF-1055).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FeeCounts {
     /// Late fees on all cut statements, cents.
