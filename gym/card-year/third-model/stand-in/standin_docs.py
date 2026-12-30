@@ -186,7 +186,7 @@ def facts():
 def mutants(docs):
     """The table of stand-in mutants names each misreading of standin_check.py, with an example that it breaks."""
     t = docs['proof/proof-design.md'].split('Stand-in has these mutants')[1].split('\n\n')[1]
-    rows = dict(re.findall(r'^\| (.*?) \| (S\d+)', t, re.M))
+    rows = {k[0].upper() + k[1:]: n for k, n in re.findall(r'^\| (.*?) \| (S\d+)', t.replace('| `network_next`', '| network_next').replace('| `window_next`', '| window_next'), re.M)}
     err = [('mutant without a row', x[0]) for x in c.W if x[0][0].upper() + x[0][1:] not in rows]
     for what, *pairs in c.W:
         n = rows.get(what[0].upper() + what[1:])

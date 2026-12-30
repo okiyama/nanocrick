@@ -1495,9 +1495,9 @@ A file that has another SHA-256 when the comparison is judged was changed after 
 
 **Stand-in cases.** The worked examples of `../rules/stand-in-examples.md` are cases of `attack oracle`, at every scale. S44, S45 and S66 are about parameters, bytes and a manifest and belong to unit tests. The other **63** are one stream each, S43 at rules version 5 and all others at version 6, and the suite fails when it ran another number (`NC-GYM-CARD-PROOF-1356`).
 
-- **Streams.** The attack writes each stream itself, as for the limit cases of §9.6, with a manifest of kind `edited` that states the example's four stand-in parameters. It puts a CHECKPOINT after each TICK, beside those the example lists, and numbers them in stream order. A barrier changes no slot, so the values of the examples stay as they are, and nearly all of them stand in an image.
+- **Streams.** The attack writes each stream itself, as for the limit cases of §9.6, with a manifest of kind `edited` that states the example's four stand-in parameters. It puts a CHECKPOINT after each TICK, at each row of state and after the last record, beside those the example lists and never two in a row, and numbers them in stream order. A barrier changes no slot, so the values of the examples stay as they are. With one at each row of state, every value stands in an image, those in the middle of a window as well.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot (`NC-GYM-CARD-PROOF-1357`). No invariant may be violated at any barrier (`NC-GYM-CARD-PROOF-1358`).
-- **The stated values.** The pipeline (`NC-GYM-CARD-PROOF-1359`) and the oracle (`NC-GYM-CARD-PROOF-1360`) are each held by themselves to every slot value that the example states and that stands in an image, and to its numbers of egress records and dead letters.
+- **The stated values.** The pipeline (`NC-GYM-CARD-PROOF-1359`) and the oracle (`NC-GYM-CARD-PROOF-1360`) are each held by themselves to every slot value that the example states, and to its numbers of egress records and dead letters.
 
 **`card.network` writes AUTH bytes 32 to 38, its LEDGER bytes, and nothing else.** Its mask covers the bytes 32 to 39 of every slot, so the engine's check of ownership does not see a write to an APPROVAL slot. A test hands every record of the stand-in cases and of `hostile-standin` to the operator alone and compares the whole table (`NC-GYM-CARD-PROOF-1364`). An operator that also counts on the APPROVAL slot must fail it (`NC-GYM-CARD-PROOF-1365`).
 
@@ -1745,10 +1745,10 @@ Stand-in has these mutants, made in `card.edge`, in `card.network`, in `card.iss
 | A declined request uses the limits up | S07 |
 | An overtaken request is approved | S20 |
 | An overtaken request in time is declined by the network | S20. The invariant checker misses it |
-| Network_next is the number itself | S01 |
-| Network_next rises only with late requests | S01 |
-| Network_next rises only with routed requests | S05 |
-| Network_next is kept in 8 bits | S65 |
+| `network_next` is the number itself | S01 |
+| `network_next` rises only with late requests | S01 |
+| `network_next` rises only with routed requests | S05 |
+| `network_next` is kept in 8 bits | S65 |
 | A repeat counts again | S17 |
 | The network looks at the credit | S23 |
 | The network looks at the status | S25 |
@@ -1759,14 +1759,14 @@ Stand-in has these mutants, made in `card.edge`, in `card.network`, in `card.iss
 | An approval by the network is a hold of the window | S02. The invariant checker misses it |
 | A stand-in approval has the code of the issuer's | S02. Of the invariants only VS5 finds it, over `standin` |
 | A stand-in decline has the code of the funds | S07. Of the invariants only VS5 finds it, over `standin` |
-| Window_next stays for a late request | S02 |
+| `window_next` stays for a late request | S02 |
 | Beyond the log the network counts nothing | S22. The invariant checker misses it |
 | Beyond the log an approval reaches egress | S22 |
 | A declined request reaches egress | S07 |
 | The counters end with every step | S02 |
 | The counters end only for open accounts | S25 |
 | The sum ends with the day and the number does not | S11 |
-| Network_next ends with the day | S11 |
+| `network_next` ends with the day | S11 |
 | The counters never end | S11 |
 | The advice alone makes the hold | S37 |
 | An approval is confirmed without its advice | S03 |
@@ -2320,7 +2320,7 @@ A row leaves this table in the change that adds its attack. No other document or
 | **The note of a version in `epochs.tsv`** | A line only for a life that applies another version than the manifest's | A field in every `life` line | The files of every run without a change stay as they are, to the byte. |
 | **A request limit in the output of `run`** | The response code on the line `responses` | A line with the number of limits and refusals | The code is what the rule does to a request. The number of limits is in the manifest. |
 | **Fixtures of rules version 6** | `standin`, `standin-noon`, `hostile-standin` and one for each of the eleven new mutation kinds | CHECKPOINTs inside the day in `standin` itself | A well-formed stream has its CHECKPOINTs at midnight, for every version. An exception in the world leaf would change what the word means for all. |
-| **CHECKPOINTs of the stand-in cases** | One after each TICK | One at each midnight | The counters are above 0 only between midnights, so the values that matter would stand in no image. |
+| **CHECKPOINTs of the stand-in cases** | One after each TICK, at each row of state and at the end | One at each midnight | The counters are above 0 only between midnights, so the values that matter would stand in no image. |
 | **An advice in the output of `run`** | One line with the approvals by the network and those without an advice | A list of those without one; a failure when there is one at the end | A well-formed run may end with some: their advice lies beyond the range. |
 
 ## 16. Open questions and requests to other segments
