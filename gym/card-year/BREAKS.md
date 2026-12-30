@@ -2171,15 +2171,17 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-101 `attack errors` could build its pipeline without `assemble` and no test would notice
 
 - Class: harness
-- Status: open
+- Status: fixed
 - Claim: `attack sim`, `attack power` and `attack errors` build every pipeline with `assemble` (NC-GYM-CARD-PROOF-269)
 - Found by: inspection of the merged tree by reading, then by a planted line at `f37b083`
-- Reproduce: add to `gym/card-year/src/proof/errors.rs` a function with `let _ = nanocrick::Pipeline::builder;` and run
+- Reproduce: at `f37b083` add to `gym/card-year/src/proof/errors.rs` a function with `let _ = nanocrick::Pipeline::builder;` and run
   `cargo test -p nc-gym-card --test proof-sim -- both_sweeps_build_their_pipelines_with_assemble_and_in_no_other_way`
 - What happened: expected, a failure. Observed, a pass. The same function in `gym/card-year/src/proof/sim.rs` fails the test
 - Root cause: the test reads only the files of `attack sim` and `attack power`
-- Fix: none yet
-- Guard: none yet
+- Fix: `a163ae19`: the test reads every file of the three suites and asks that each of them calls `assemble`. The suites
+  themselves did so all along
+- Guard: `gym/card-year/tests/proof-sim.rs`:
+  `the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way`
 
 ## B-102 An `export` that was killed inside `killed/` stops every later kill run of the directory around it
 

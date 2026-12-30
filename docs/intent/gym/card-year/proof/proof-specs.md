@@ -699,7 +699,7 @@ The *allocation test* is the test binary `tests/alloc.rs` of `nc-gym-card`, and 
 
 ### Runner
 
-- [ ] **NC-GYM-CARD-PROOF-269** — `card-year attack sim`, `card-year attack power` and `card-year attack errors` shall build every pipeline with `assemble`.
+- [x] **NC-GYM-CARD-PROOF-269** — `card-year attack sim`, `card-year attack power` and `card-year attack errors` shall build every pipeline with `assemble`.
 - [x] **NC-GYM-CARD-PROOF-270** — When `card-year attack sim` and `card-year attack power` restart a run after a fault, they shall use another partition than the run before the fault.
 - [x] **NC-GYM-CARD-PROOF-271** — When a run of `card-year attack sim` and `card-year attack power` finishes after a fault, the suite shall fail unless egress, DLQ and export equal those of a run without faults.
 - [x] **NC-GYM-CARD-PROOF-272** — When a run of `card-year attack sim` restarts after a fault, the suite shall fail unless the source was positioned at the ingress offset of the predicted survivor.
@@ -917,7 +917,7 @@ The *allocation test* is the test binary `tests/alloc.rs` of `nc-gym-card`, and 
 - [x] **NC-GYM-CARD-PROOF-375** — If no test fails on a mutant, then `card-year attack mutants` shall list the mutant as survived and exit 1.
 - [x] **NC-GYM-CARD-PROOF-376** — If the source fragment of a mutant is missing, occurs more than once, or gives a copy that does not compile, then `card-year attack mutants` shall list the mutant as broken and exit 1.
 - [x] **NC-GYM-CARD-PROOF-377** — If `cargo` is not available, then `card-year attack mutants` shall exit 2.
-- [ ] **NC-GYM-CARD-PROOF-378** — The list `mutants.txt` shall hold at least one mutant for each of `card.edge`, `card.network` and `card.issuer`, for each of §5.6 and §6.1 to §6.6 of `rules-design.md`, and for each check of `card-year run` in `proof-design.md` §2.2.
+- [x] **NC-GYM-CARD-PROOF-378** — The list `mutants.txt` shall hold at least one mutant for each of `card.edge`, `card.network` and `card.issuer`, for each of §5.6 and §6.1 to §6.6 of `rules-design.md`, and for each check of `card-year run` in `proof-design.md` §2.2.
 - [x] **NC-GYM-CARD-PROOF-379** — The list `mutants.txt` shall hold a probe that never kills, a parent that skips the resume check, a comparison that always reports equality, a restart that deletes the savepoint first, and a sweep that plans no fault.
 - [x] **NC-GYM-CARD-PROOF-380** — The list `mutants.txt` shall hold a settlement handler that keeps `windows_settled` in its own memory, with a test of the kill schedule as the test expected to fail.
 - [x] **NC-GYM-CARD-PROOF-381** — The list `mutants.txt` shall hold a `card.issuer` that exchanges the codes `DECLINED_FUNDS` and `DECLINED_NOT_OPEN`, with a test of the comparison with the oracle as the test expected to fail.
@@ -1001,7 +1001,7 @@ The *allocation test* is the test binary `tests/alloc.rs` of `nc-gym-card`, and 
 
 - [x] **NC-GYM-CARD-PROOF-410** — When `card-year attack all` runs, it shall run every suite except `external` and `mutants`.
 - [x] **NC-GYM-CARD-PROOF-411** — Where `--scale` is not given, `card-year attack` shall run at scale `release`.
-- [ ] **NC-GYM-CARD-PROOF-412** — When `cargo test -p nc-gym-card -p nc-gym-card-oracle` runs, it shall run the suites `kills`, `barriers`, `sim`, `power`, `errors`, `matrix`, `invariants`, `oracle`, `determinism` and `engine` at scale `fast`.
+- [x] **NC-GYM-CARD-PROOF-412** — When `cargo test -p nc-gym-card -p nc-gym-card-oracle` runs, it shall run the suites `kills`, `barriers`, `sim`, `power`, `errors`, `matrix`, `invariants`, `oracle`, `determinism` and `engine` at scale `fast`.
 - [x] **NC-GYM-CARD-PROOF-667** — When `cargo test --release -p nc-gym-card scale_release -- --ignored` runs, it shall run every test that a line of the world leaf assigns to the scale `release`.
 - [x] **NC-GYM-CARD-PROOF-413** — When a suite of `card-year attack` other than `external` and `mutants` runs on a machine with more than one available core, it shall run its cases on more than one thread.
 - [x] **NC-GYM-CARD-PROOF-414** — The suite `external` shall run one life at a time.
@@ -1097,25 +1097,25 @@ The *default fee amounts* are `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100
 
 ### Kills, matrix, determinism
 
-- [ ] **NC-GYM-CARD-PROOF-1086** — At every scale, `card-year attack kills` shall make over the stream of the worked example F0 of `rules-design.md` §10.3 one kill run with explicit plans, beside the run of NC-GYM-CARD-PROOF-459 over the same stream, whose first four lives are killed right after the commit of epoch 24, at the return of the settlement handler from the TICK of 2028-01-25T00:00Z, right after the commit of epoch 25, and at the return of the settlement handler from the TICK of 2028-02-25T00:00Z.
-- [ ] **NC-GYM-CARD-PROOF-1087** — When the kill run of `card-year attack kills` around the late fees of the worked example F0 of `rules-design.md` §10.3 has finished, the suite shall compare the sinks and the last barrier of the killed run with the oracle before the outputs of that run are removed.
-- [ ] **NC-GYM-CARD-PROOF-1088** — When the kill run of `card-year attack kills` around the late fees of the worked example F0 of `rules-design.md` §10.3 has finished, the suite shall fail unless LEDGER slot 3 at the last barrier of the killed run holds `cycle_late_fee` 4,100 and `posted_balance` 611,200.
-- [ ] **NC-GYM-CARD-PROOF-1089** — When the checks after the kill run over the worked example F0 of `rules-design.md` §10.3 are given, one at a time, a LEDGER slot 3 with `cycle_late_fee` 3,000 and `posted_balance` 611,200, one with 4,100 and 610,100, and a killed run whose egress differs in one byte from the oracle's, a test shall require that they fail for each.
-- [ ] **NC-GYM-CARD-PROOF-1090** — Where the scale is `release` or `long`, `card-year attack matrix` shall also run the full matrix over `fees`.
-- [ ] **NC-GYM-CARD-PROOF-1091** — When a matrix cell over `fees` ends with an export in which one `STATEMENT.late_fee` differs from that of the separate run, a test shall require that `card-year attack matrix` counts the cell as failed.
-- [ ] **NC-GYM-CARD-PROOF-1092** — Where the scale is `release` or `long`, `card-year attack determinism` shall require equal digests and equal epoch lines, apart from the life number, from two processes that run `fees`.
-- [ ] **NC-GYM-CARD-PROOF-1093** — When the outputs of two runs of `fees` that `card-year attack determinism` compares differ in one `STATEMENT.late_fee` of the export, a test shall require that the comparison fails.
+- [x] **NC-GYM-CARD-PROOF-1086** — At every scale, `card-year attack kills` shall make over the stream of the worked example F0 of `rules-design.md` §10.3 one kill run with explicit plans, beside the run of NC-GYM-CARD-PROOF-459 over the same stream, whose first four lives are killed right after the commit of epoch 24, at the return of the settlement handler from the TICK of 2028-01-25T00:00Z, right after the commit of epoch 25, and at the return of the settlement handler from the TICK of 2028-02-25T00:00Z.
+- [x] **NC-GYM-CARD-PROOF-1087** — When the kill run of `card-year attack kills` around the late fees of the worked example F0 of `rules-design.md` §10.3 has finished, the suite shall compare the sinks and the last barrier of the killed run with the oracle before the outputs of that run are removed.
+- [x] **NC-GYM-CARD-PROOF-1088** — When the kill run of `card-year attack kills` around the late fees of the worked example F0 of `rules-design.md` §10.3 has finished, the suite shall fail unless LEDGER slot 3 at the last barrier of the killed run holds `cycle_late_fee` 4,100 and `posted_balance` 611,200.
+- [x] **NC-GYM-CARD-PROOF-1089** — When the checks after the kill run over the worked example F0 of `rules-design.md` §10.3 are given, one at a time, a LEDGER slot 3 with `cycle_late_fee` 3,000 and `posted_balance` 611,200, one with 4,100 and 610,100, and a killed run whose egress differs in one byte from the oracle's, a test shall require that they fail for each.
+- [x] **NC-GYM-CARD-PROOF-1090** — Where the scale is `release` or `long`, `card-year attack matrix` shall also run the full matrix over `fees`.
+- [x] **NC-GYM-CARD-PROOF-1091** — When a matrix cell over `fees` ends with an export in which one `STATEMENT.late_fee` differs from that of the separate run, a test shall require that `card-year attack matrix` counts the cell as failed.
+- [x] **NC-GYM-CARD-PROOF-1092** — Where the scale is `release` or `long`, `card-year attack determinism` shall require equal digests and equal epoch lines, apart from the life number, from two processes that run `fees`.
+- [x] **NC-GYM-CARD-PROOF-1093** — When the outputs of two runs of `fees` that `card-year attack determinism` compares differ in one `STATEMENT.late_fee` of the export, a test shall require that the comparison fails.
 
 ### Mutants
 
-- [ ] **NC-GYM-CARD-PROOF-1094** — The list `mutants.txt` shall hold each late fee mutant of the table in `proof-design.md` §11.2, with the case named there as the test expected to fail.
-- [ ] **NC-GYM-CARD-PROOF-1095** — The list `mutants.txt` shall hold a settlement handler that decides between `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` from its own memory of the fees it has charged, with the kill run around the late fees of the worked example F0 of `rules-design.md` §10.3 as the test expected to fail.
-- [ ] **NC-GYM-CARD-PROOF-1096** — When `card-year attack mutants` runs the mutant that decides the amount of a late fee from the handler's own memory, it shall fail unless the worked example F0 of `rules-design.md` §10.3, run without a kill, passes on it.
-- [ ] **NC-GYM-CARD-PROOF-1189** — The list `mutants.txt` shall hold each mutant of the table of payments out of turn in `proof-design.md` §11.2, with the case or stream named there as the test expected to fail.
-- [ ] **NC-GYM-CARD-PROOF-1190** — When `card-year attack mutants` runs the mutant of `card.network` that decides whether a number is owed from a copy in its own memory, it shall fail unless the case T8 of `rules-design.md` §10.4, run without a stop, passes on it.
+- [x] **NC-GYM-CARD-PROOF-1094** — The list `mutants.txt` shall hold each late fee mutant of the table in `proof-design.md` §11.2, with the case named there as the test expected to fail.
+- [x] **NC-GYM-CARD-PROOF-1095** — The list `mutants.txt` shall hold a settlement handler that decides between `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` from its own memory of the fees it has charged, with the kill run around the late fees of the worked example F0 of `rules-design.md` §10.3 as the test expected to fail.
+- [x] **NC-GYM-CARD-PROOF-1096** — When `card-year attack mutants` runs the mutant that decides the amount of a late fee from the handler's own memory, it shall fail unless the worked example F0 of `rules-design.md` §10.3, run without a kill, passes on it.
+- [x] **NC-GYM-CARD-PROOF-1189** — The list `mutants.txt` shall hold each mutant of the table of payments out of turn in `proof-design.md` §11.2, with the case or stream named there as the test expected to fail.
+- [x] **NC-GYM-CARD-PROOF-1190** — When `card-year attack mutants` runs the mutant of `card.network` that decides whether a number is owed from a copy in its own memory, it shall fail unless the case T8 of `rules-design.md` §10.4, run without a stop, passes on it.
 
 ### Texts of version 2, hostile fees and counts of kills
 
 - [x] **NC-GYM-CARD-PROOF-1097** — The directory `gym/card-year/fixtures/payments/` shall hold the texts `stdout.txt`, `statements.txt`, `check.txt` and `compare.txt`, which are what the program of the revision named in the file `texts-from.txt` beside them, one that knows the rules versions 1 and 2 alone, printed to stdout for a fresh `card-year run --fixture payments` and then for `card-year report statements`, `card-year check` and `card-year compare --epochs all` over its directory.
 - [x] **NC-GYM-CARD-PROOF-1098** — When `fees` and `hostile-fees` have been run, at least one `STATEMENT.late_fee` or `LEDGER.cycle_late_fee` shall differ between their exports.
-- [ ] **NC-GYM-CARD-PROOF-1099** — When `card-year attack kills` has run a case over the stream of the worked example F0 of `rules-design.md` §10.3, it shall print the counts that NC-GYM-CARD-PROOF-724 names for rules version 3 on lines of their own, and count no kill over that stream on the lines of rules version 2.
+- [x] **NC-GYM-CARD-PROOF-1099** — When `card-year attack kills` has run a case over the stream of the worked example F0 of `rules-design.md` §10.3, it shall print the counts that NC-GYM-CARD-PROOF-724 names for rules version 3 on lines of their own, and count no kill over that stream on the lines of rules version 2.
