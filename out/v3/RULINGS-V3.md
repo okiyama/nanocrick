@@ -42,3 +42,17 @@ Found by the inspection of the merge (`out/v3/L1/INSPECT.md`, other finding 1): 
 ## Added 29 December: the mutation seed of `hostile-fees` (working)
 
 Under mutation seed 1 the fixture `hostile-fees` holds five payments taken out of turn and none lost by more than five, so the floor of PROOF-1186 does not hold while PROOF-1085 names seed 1. The floor stands and the seed gives way: `hostile-fees` is made under mutation seed 3 (4 near, 2 far by the comparison lane's count). Every other mutated fixture keeps seed 1. For Julian to see.
+
+## Added 30 December: the five-minute limit of the `fast` tier (open, for Julian)
+
+Proof design section 15 limits the tier `fast` to 5 minutes on the reference machine. The attacks lane (L5) reports that the
+card-year leg takes about 14 minutes on the laptop (i7-1255U, other lanes compiling beside it), and that it already did at
+`80e9dedc`; its own additions cost about 10 s. Longest test programs: `proof-sim` 218 s, `proof-matrix` 128 s,
+`proof-errors` 103 s. Nothing was moved and the text is unchanged.
+
+Working position: no change now. The limit is stated for the reference machine, and these times were taken on another
+machine under load. Measure the leg on the main PC, alone, at the handoff; then either the row "Fast" changes or work of
+those three programs moves to `release`. This is one of the things to rerun on the second machine.
+
+Seven smaller text points of the same lane (proof design sections 5.5, 11.2, 11.4, 13, 13.2) are in
+`out/v3/L5/FOR-INSPECTOR.md` under "Text"; they go to the closing lane (L6).
