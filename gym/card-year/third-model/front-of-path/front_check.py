@@ -12,8 +12,8 @@ python3 front_check.py misreadings [N [FIRST LAST]]  wrong readings planted in f
                                  breaks; fails when one shows on no stream or breaks no example
 python3 front_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/front-of-path-examples.md
 python3 front_check.py raised    raises every number of the examples' results by one and deletes every row, one at a time
-python3 front_check.py mutants   the rows of the table of mutants (proof-design.md section 17.7)
-python3 front_check.py planted   images with one field another, and what a checker of one table reports (proof-design.md section 17)
+python3 front_check.py mutants   the rows of the table of mutants (proof-design.md section 20.7)
+python3 front_check.py planted   images with one field another, and what a checker of one table reports (proof-design.md section 20)
 python3 front_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
 import collections
@@ -401,7 +401,7 @@ def titled(w):
 
 
 def mutants():
-    """The rows of the table of mutants in proof-design.md section 17.7: each misreading, the example it breaks that the fewest
+    """The rows of the table of mutants in proof-design.md section 20.7: each misreading, the example it breaks that the fewest
     others break, and whether the invariants say nothing about the wrong tables of that example, with its ingress at hand."""
     secs = {s.split('.')[0]: s for s in ex.sections()}
     makes = [(what, lambda d, mod=planted_module(pairs): new_b(d, mod)) for what, *pairs in W]
@@ -423,7 +423,7 @@ def broken(sec, make):
     return ex.wrong(sec, make)
 
 
-# -- images that a checker of the invariants is given (proof-design.md section 17) ----------------------------------------
+# -- images that a checker of the invariants is given (proof-design.md section 20) ----------------------------------------
 PLANTED = [  # example, (slot, byte, size, planted), what else the checker has, reported
     ('F27', (7, 1, 1, 97), '', 'VF1'),                      # no record leg yet
     ('F05', (7, 1, 1, 0), '', 'VF1'),
