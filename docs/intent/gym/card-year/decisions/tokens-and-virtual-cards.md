@@ -6,7 +6,7 @@ node: card-year
 
 ## Context
 
-An account of the card year is its number. A request names the account by its slot, and up to rules version 10 nothing on it says that the cardholder showed anything but the card.
+An account of the card year is its slot. A request names it by that slot, and up to rules version 10 nothing on it says that the cardholder showed anything but the card.
 
 Two kinds of number stand for a card in life, and different parties keep them:
 

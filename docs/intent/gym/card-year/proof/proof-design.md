@@ -2769,7 +2769,7 @@ The mutants are made in `card.edge`, `card.network`, `card.issuer`, `card.limit`
 | The number is not in the message | T01 |
 | A value made for the card is good for its token | T08 |
 
-The rows marked as missed are run on the checker with the ingress at hand, and it is expected to stay silent (`NC-GYM-CARD-PROOF-1477`).
+The rows marked as missed are run on the checker with the ingress at hand, and it is expected to stay silent (`NC-GYM-CARD-PROOF-1477`). T29 is a table of answers and no stream, so its rows have no mark. Two of them pass every invariant too: the number before the route, and the funds before the controls.
 
 The allocation test of §11.4 also runs `credentialed`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1478`). One defective subject is added to its table (`NC-GYM-CARD-PROOF-1479`):
 

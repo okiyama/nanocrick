@@ -145,6 +145,7 @@ def numbered(p, r, c, fake=None):
 def additions(p, n):
     """The lines that a version 12 manifest has beside those of version 10: [(the line they follow, [lines])]."""
     return [('forged_claim_permille', ['%s = %d' % (k, p[v]) for k, v in LINES.items()]),
+            ('records_advice', ['records_credential = %d' % (n['credentials_issued'] + n['credentials_ended'])]),
             ('requests_forged_claimed', ['%s = %d' % (k, n[k]) for k in COUNTS])]
 
 

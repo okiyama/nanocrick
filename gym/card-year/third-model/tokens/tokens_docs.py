@@ -89,7 +89,7 @@ def facts():
          WORDS[next(i for i in range(1, 99) if ((2**32 - 2) // 4 - 1) // i <= A.MOST)])   # four slots an account at least, and WORLD
     cred = A.CREDENTIAL(1, 3, 0, 7, 11, 901, 25_000)
     says(D, r'Category code (\d+), `domain_id` the AUTH slot', u(cred, 20, 2))
-    says(D, r'`primary_value` is the limit of a virtual card in cents, 1 to ([\d,]+), when one is issued\. On every other `CREDENTIAL` it is ([\d,]+)', comma(A.MOST), u(A.CREDENTIAL(1, 1, 0), 24, 8) and comma(A.MOST))
+    says(D, r'`primary_value` is the limit of a virtual card in cents, 1 to ([\d,]*\d), when one is issued\. On every other `CREDENTIAL` it is ([\d,]*\d)', comma(A.MOST), u(A.CREDENTIAL(1, 1, 0), 24, 8) and comma(A.MOST))
     top = max(x for x in range(2**20 - 4, 2**20 + 4) if m.credential_ok(A.CREDENTIAL(1, 3, m.OPEN_NS, 7, 11, x, 25_000)))
     says(D, r'\| `4\.\.8` \| u32 \| `merchant` \| 0 to ([\d,]+) for kinds 2, 6 and 7', comma(top))
     says(D, r'a merchant beyond ([\d,]+) is accepted', comma(top))
@@ -128,7 +128,7 @@ def facts():
     says(P, r'both are code 7 \((T\d+)\)', *named('A virtual card and a late'))
     says(P, r'the limit binds approvals \((T\d+)\)', *named('A charge above'))
     # ---- masks and lists
-    mask = lambda *spans: '0x%s' % '_'.join(re.findall('.{4}', '%016X' % sum(255 << 8 * i for a, b in spans for i in range(a, b))))
+    mask = lambda *spans: '0x%s' % '_'.join(re.findall('.{4}', '%016X' % sum(1 << i for a, b in spans for i in range(a, b))))
     net, iss = mask((32, 40), (48, 56)), mask((0, 32), (56, 64))
     says(G, r'\| `card\.network` \| `32\.\.40`, `0x0000_00FF_0000_0000` \| `32\.\.40` and `48\.\.56`, `(\w+)` \|', net)
     says(G, r'\| `card\.issuer` \| `0\.\.32`, `0x0000_0000_FFFF_FFFF` \| `0\.\.32` and `56\.\.64`, `(\w+)` \|', iss)
@@ -153,7 +153,7 @@ def facts():
     recs, par, n = w.generate(w.credentialed)
     asks = [r for r in recs if r[22] == 1 and u(r, 20, 2) == 2]
     says(W_, r'It has ([\d,]+) records with ([\d,]+) requests, ([\d,]+) of them with a number; (\d+) numbers are issued and (\d+) ended by a record',
-         comma(len(recs)), comma(len(asks)), n['requests_numbered'], n['credentials_issued'], n['credentials_ended'])
+         comma(len(recs)), comma(len(asks)), comma(n['requests_numbered']), n['credentials_issued'], n['credentials_ended'])
     says(W_, r'The limit of a virtual card is `100 × \(1 \+ v\)`', )
     says(W_, r'`below\(M \+ 1\)`; `below\((\d+)\)`; `chance\(credential_ended_permille\)`', w.SPAN)
     added = sum(len(l) for _, l in w.additions(w.credentialed, n))
@@ -203,10 +203,13 @@ def pairs():
         if opened:
             m.push(A.OPENACC(1, 100 if poor else 100_000, 15, t))
         if used_up:
+            first = bytearray(A.DECIDE(1, m.P0, 1, day))
+            first[84:86] = 3, 0
             m.push(A.LIMIT(1, 1, t))
-            m.push(A.DECIDE(1, m.P0, 1, day, issuer=9))
+            assert m.push(A.seal(bytes(first))).startswith('code')          # the one request that the limit allows
         if good and cls:
-            m.push(A.CREDENTIAL(1, cls, t, {1: 1, 3: 4}[cls], 3, 0, 10 if control else 50_000))
+            assert m.push(A.CREDENTIAL(1, cls, t, {1: 1, 3: 4}[cls], 3, 0, A.MOST if cls == 1 else 10 if control else 50_000)) != 'dead'
+            assert m.auth(0).b[48:64] != bytes(16)
         r = bytearray(A.DECIDE(1, m.P0 + used_up, 20_001 if much else 5_000, day, issuer=issuer, answer_ms=A.NEVER if late else 0))
         r[84], r[85] = {0: (3, 0), 1: (2, 1), 3: (6, 5 if refused else 0)}[cls]
         r = bytearray(A.carrying(A.seal(bytes(r)), cls))
