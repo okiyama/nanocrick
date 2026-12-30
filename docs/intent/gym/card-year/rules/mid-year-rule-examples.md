@@ -1,6 +1,6 @@
 # rules — Worked Examples of the Request Limit and of a Year That Changes Its Rules
 
-Specs: `mid-year-rule-specs.md`. Design: `mid-year-rule-design.md`. K1 to K31 are runs of version 5 around a request limit. Y1 to Y14 are about one year in which version 5 follows version 4. Every value follows from the requirement lines; no example adds a rule.
+Specs: `mid-year-rule-specs.md`. Design: `mid-year-rule-design.md`. K1 to K31 are runs of version 5 around a request limit. Y1 to Y17 are about a year in which version 5 follows version 4. Every value follows from the requirement lines; no example adds a rule.
 
 **The run of every example**, unless its line "Run" says otherwise:
 
@@ -8,7 +8,8 @@ Specs: `mid-year-rule-specs.md`. Design: `mid-year-rule-design.md`. K1 to K31 ar
 - The slots are AUTH 1 and 2, LEDGER 3 and 4, STATEMENT 5 and 6 for account 0 and 7 and 8 for account 1, APPROVAL `9 + n` for request `n` of account 0 and `41 + n` for request `n` of account 1.
 - `ACCOUNT_OPEN` for slot 1, limit 1,000,000, cycle day 10, stamped 23:00 on the day before the range. Account 1 is not opened. The cycles of account 0 close with the TICKs of 11 January 00:00 and 11 February 00:00.
 - One TICK at each full hour from `START_NS` to `END_NS`, with a CHECKPOINT after each one at 00:00. The CHECKPOINTs are numbered 1, 2, 3, …, so epoch `g` is committed at 00:00 on the `g`-th day of the range: epoch 1 on 1 January, 38 on 7 February, 61 on 1 March.
-- A record stands after every TICK and CHECKPOINT stamped at or before its own time, and before the next.
+- A record stands after every TICK and CHECKPOINT stamped at or before its own time, and before the next. An END_OF_STREAM ends the stream.
+- Every request and clearing has merchant 77 and category 5411, and every data record `sequence_id` 0. No value here but the digests depends on them.
 
 **How to read the tables.** Times are UTC of the year 2028, amounts cents. A *request* `n` is an `AUTH_DECIDE` and after it an `AUTH_RECORD`, both at the given time and to the account's own issuer. A *leg* `n` is an `AUTH_DECIDE` alone. Records are for account 0 unless they name account 1. "Code 1" is an approval, and the record is emitted. "No code" means that the leg gets no decision and leaves the decision log alone. A row of the second table at a full hour shows the slot after that TICK, and a row at another time shows it after the last record up to that time. "Responses" are the `APPROVAL.response` of the account's requests from 0 on, `×` a repetition; every request not listed has 0. A dash says that the example makes no statement there.
 
@@ -963,7 +964,7 @@ A program is asked to apply version 4 to a stream whose manifest says 5. When it
 
 # The stream Z
 
-`Z` has every case that a comparison must contain (`SWITCH-014` to `SWITCH-024`, `SWITCH-051`, `SWITCH-052`). It differs from the setup in `DAYS = 91`, so that `C = 3`, `slot_count = 75`, the STATEMENT slots are 5 to 7 and 8 to 10 and the APPROVAL slots `11 + n` and `43 + n`; in TICKs at 00:00 and 12:00 only; and in one CHECKPOINT inside a window, epoch 31, after which every epoch number is one higher than the day. It has 308 records and 93 epochs.
+`Z` has every case that a comparison must contain (`SWITCH-014` to `SWITCH-016`, `SWITCH-019` to `SWITCH-024`, `SWITCH-051`, `SWITCH-052`). It differs from the setup in `DAYS = 91`, so that `C = 3`, `slot_count = 75`, the STATEMENT slots are 5 to 7 and 8 to 10 and the APPROVAL slots `11 + n` and `43 + n`; in TICKs at 00:00 and 12:00 only; and in one CHECKPOINT inside a window, epoch 31, after which every epoch number is one higher than the day. It has 308 records and 93 epochs.
 
 ## Y16: the throughout run of Z
 
