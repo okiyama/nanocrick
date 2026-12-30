@@ -526,28 +526,41 @@ fn a_partition_of_four_operators_below_version_5_is_refused_before_anything_is_m
             [format!("--partition {partition}"), format!("--fresh --partition {partition}"), two_plans]
         })
         .collect();
-    let refused = |cwd: &Path, line: &str| {
+    let refused = |cwd: &Path, line: &str, version: u32| {
         let before = tree(cwd);
         let e = card_year(cwd, &split(line));
         assert_eq!(e.code, Some(64), "`{line}`: {e:?}");
-        assert!(e.err.contains("does not split the 3 operators of rules version"), "`{line}`: {e:?}");
+        assert!(e.err.contains(&format!("does not split the 3 operators of rules version {version} ")), "`{line}`: {e:?}");
         assert!(tree(cwd) == before, "`{line}` changed the directory");
     };
     let cwd = scratch("partition-of-four-on-nothing");
-    for world in ["", "--fixture short", "--world payments", "--rules-version 2"] {
-        lines.iter().for_each(|line| refused(&cwd, &format!("run {world} {line} --dir d")));
+    for (world, version) in [("", 1), ("--fixture short", 1), ("--world payments", 2), ("--rules-version 2", 2)] {
+        lines.iter().for_each(|line| refused(&cwd, &format!("run {world} {line} --dir d"), version));
     }
-    // The command line makes no stream of version 3 or 4, but runs one it finds.
+    // The command line makes no stream of version 3 or 4, but runs one it finds. The version is that of the stream and
+    // not that of the flags, which without a word on the world is 1.
     for params in [small_params(8), WorldParams::fees(), WorldParams::expiry()] {
         let version = params.rules.version();
         let cwd = scratch(&format!("partition-of-four-version-{version}"));
         std::fs::create_dir(cwd.join("d")).unwrap();
         nc_gym_card::world::generate(&params, &cwd.join("d")).unwrap();
-        lines.iter().for_each(|line| refused(&cwd, &format!("run {line} --dir d")));
+        lines.iter().for_each(|line| refused(&cwd, &format!("run {line} --dir d"), version));
+        refused(&cwd, "run --rules-version 2 --partition 2,2 --dir d", version);
     }
     let cwd = scratch("partition-of-four-on-results");
     assert_eq!(card_year(&cwd, &["run", "--fixture", "short", "--dir", "d"]).code, Some(0));
-    lines.iter().for_each(|line| refused(&cwd, &format!("run {line} --dir d")));
+    lines.iter().for_each(|line| refused(&cwd, &format!("run {line} --dir d"), 1));
+}
+
+/// Suites call `run` without a command line and so without its look at the request.
+// @spec NC-GYM-CARD-PROOF-530
+#[test]
+fn run_called_without_a_command_line_refuses_a_partition_that_does_not_fit_before_it_makes_a_directory() {
+    let cwd = scratch("partition-without-a-command-line");
+    let Ok(Command::Run(args)) = cli::parse(&split(&format!("run --fixture short --partition 2,2 --dir {}", cwd.join("d").display()))) else { panic!("no run") };
+    let e = nc_gym_card::proof::run_cmd::run(&args, &mut Vec::new()).err().expect("a refusal");
+    assert_eq!(e.exit, 64, "{e}");
+    assert!(tree(&cwd).is_empty(), "left {:?}", tree(&cwd).keys());
 }
 
 // @spec NC-GYM-CARD-PROOF-529

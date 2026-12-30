@@ -85,24 +85,31 @@ fn directory(args: &RunArgs) -> Result<PathBuf, ProofError> {
 
 /// Refuses a partition, given for the run or in a plan, that does not split the operators of the rules version:
 /// `Options::validate` does not know the version and accepts the operators of every one. The version is that of the
-/// stream in the directory, or of the world whose stream would be made there. Only reads; a manifest that cannot be
-/// read is left to `check_inputs`, which refuses it.
+/// stream in the directory, or of the world whose stream would be made there.
+///
+/// Only reads, and a manifest by `check_inputs` alone, which judges the partition of the run after the manifest and
+/// before the stream. What else it refuses is left to its call under the lock, behind the checks that come first there.
 // @spec NC-GYM-CARD-PROOF-530, NC-GYM-CARD-PROOF-711
 pub(super) fn check_partitions(args: &RunArgs) -> Result<(), ProofError> {
-    let manifest = directory(args)?.join(files::MANIFEST);
-    let version = if exists(&manifest)? {
-        if !matches!(kind::readable(&manifest), Ok(true)) {
-            return Ok(());
-        }
-        match std::fs::read(&manifest).ok().and_then(|text| Manifest::parse(&text).ok()) {
-            Some(manifest) => manifest.rules_version(),
-            None => return Ok(()),
+    let plans = match &args.kill {
+        Some(KillChoice::Plans(plans)) => plans.as_slice(),
+        _ => &[],
+    };
+    if args.topology.partition.is_none() && plans.is_empty() {
+        return Ok(());
+    }
+    let options = Options { topology: args.topology.clone(), stop_at_epoch: None };
+    let dir = directory(args)?;
+    let version = if exists(&dir.join(files::MANIFEST))? {
+        match check_inputs(&dir, &options) {
+            Ok(manifest) => manifest.rules_version(),
+            Err(e) if e.code == "NC-E-USAGE" => return Err(e.into()),
+            Err(_) => return Ok(()),
         }
     } else {
         generate_cmd::params(&args.world)?.rules.version()
     };
-    Options { topology: args.topology.clone(), stop_at_epoch: None }.fits(version)?;
-    let Some(KillChoice::Plans(plans)) = &args.kill else { return Ok(()) };
+    options.fits(version)?;
     plans.iter().try_for_each(|plan| {
         let options = Options { topology: plan.topology.to_topology(), stop_at_epoch: None };
         options.fits(version).map_err(|e| ProofError::usage(format!("{plan}: {}", e.detail)))

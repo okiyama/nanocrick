@@ -6,7 +6,7 @@ use super::files::{self, RECORD_BYTES};
 use super::lock::require_dir;
 use super::{kind, run_constants, Options};
 use crate::wire::RULES_VERSIONS;
-use crate::world::{manifest::stated_lines, Manifest};
+use crate::world::{manifest::stated_lines, Manifest, Rules};
 use nanocrick::abi::status::{CHECKPOINT, END_OF_STREAM};
 use nanocrick::NcError;
 use sha2::{Digest, Sha256};
@@ -46,13 +46,20 @@ pub fn check_inputs(dir: &Path, options: &Options) -> Result<Manifest, NcError> 
 pub(crate) fn unread(path: &Path, text: &[u8], why: &str) -> NcError {
     let text = String::from_utf8_lossy(stated_lines(text).unwrap_or_default());
     let version = text.lines().find_map(|line| line.strip_prefix("rules_version = "));
-    let unknown = version.filter(|v| !v.parse().is_ok_and(|v: u32| RULES_VERSIONS.contains(&v)));
+    let unknown = version.filter(|v| !v.parse().is_ok_and(is_followed));
     let why = unknown.map_or(why.to_owned(), unknown_version);
     refusal(MANIFEST, format!("{}: {why}", path.display()))
 }
 
+/// Whether this program runs a stream whose manifest has this rules version: the rules know it, and a manifest can state
+/// its parameters.
+fn is_followed(rules_version: u32) -> bool {
+    RULES_VERSIONS.contains(&rules_version) && !matches!(Rules::of(rules_version), Rules::Unknown(_))
+}
+
 fn unknown_version(version: impl std::fmt::Display) -> String {
-    format!("rules_version is {version}, this program follows {} to {}", RULES_VERSIONS.start(), RULES_VERSIONS.end())
+    let last = RULES_VERSIONS.rev().find(|v| is_followed(*v)).unwrap_or_default();
+    format!("rules_version is {version}, this program follows {} to {last}", RULES_VERSIONS.start())
 }
 
 /// Opens an input file once it is known to be a regular one: a FIFO would wait for its other end, and a directory opens
@@ -69,7 +76,7 @@ fn open_input(path: &Path) -> Result<File, NcError> {
 fn check_lines(manifest: &Manifest, statements: u32, slot_count: u64) -> Result<(), NcError> {
     let refuse = |why: String| Err(refusal(MANIFEST, format!("{}: {why}", files::MANIFEST)));
     let rules_version = manifest.rules_version();
-    if !RULES_VERSIONS.contains(&rules_version) {
+    if !is_followed(rules_version) {
         return refuse(unknown_version(rules_version));
     }
     if manifest.statements_per_account != statements {

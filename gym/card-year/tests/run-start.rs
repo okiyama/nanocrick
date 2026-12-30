@@ -1060,6 +1060,7 @@ fn a_manifest_changed_before_the_first_run_is_refused_as_damaged_whichever_line_
 fn a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused() {
     let edits = [
         ("rules_version = 1\n", "rules_version = 0\n"),
+        ("rules_version = 1\n", "rules_version = 5\n"),
         ("rules_version = 1\n", "rules_version = 6\n"),
         ("statements_per_account = 1\n", "statements_per_account = 2\n"),
         ("slot_count = 15\n", "slot_count = 16\n"),

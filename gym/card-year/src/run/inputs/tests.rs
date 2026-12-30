@@ -197,11 +197,13 @@ fn a_stream_that_cannot_be_read_is_an_io_error() {
 // @spec NC-GYM-CARD-ENGINE-RUN-036
 #[test]
 fn a_manifest_of_another_rules_version_is_refused() {
-    for rules_version in [0, 6] {
+    // The rules know version 5, and no manifest can state its parameters.
+    for rules_version in [0, 5, 6] {
         let mut m = manifest(&[]);
         m.params.rules = Rules::of(rules_version);
         let e = check_lines(&m, 1, 15).unwrap_err();
         assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65), "{e}");
+        assert!(e.detail.contains(&format!("rules_version is {rules_version}, this program follows 1 to 4")), "{e}");
     }
 }
 

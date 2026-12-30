@@ -327,7 +327,7 @@ fn every_command_refuses_a_run_directory_of_an_unknown_rules_version() {
 fn a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants() {
     let kill = "run --dir {} --kill-seed 1 --kills 1";
     let mut wrong = Vec::new();
-    for (version, line) in [4, 6].into_iter().flat_map(|v| ["run --fresh --dir {}", "compare {}", kill].map(|line| (v, line))) {
+    for (version, line) in [4, 5, 6].into_iter().flat_map(|v| ["run --fresh --dir {}", "compare {}", kill].map(|line| (v, line))) {
         let dir = copy(&finished(SHORT).0, "no-run-constants");
         std::fs::create_dir(dir.join("compare.tmp")).unwrap();
         std::fs::write(dir.join("compare.tmp/epochs.tsv"), "left by a killed compare").unwrap();
@@ -335,7 +335,7 @@ fn a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_cons
             assert_eq!(on_dir(&dir, kill).code, Some(0));
         }
         set_version(dir.join("ingress.manifest"), version);
-        assert_eq!(Manifest::read(&dir.join("ingress.manifest")).is_ok(), version == 6, "what the reader says of version {version}");
+        assert_eq!(Manifest::read(&dir.join("ingress.manifest")).is_ok(), version > 4, "what the reader says of version {version}");
         let before = tree_but_locks(&dir);
         let e = on_dir(&dir, line);
         assert_eq!((e.code, e.out.as_str()), (Some(65), ""), "{line}: {e:?}");
@@ -360,8 +360,9 @@ fn relabelled_version_2(version: u32) -> String {
 // @spec NC-GYM-CARD-PROOF-666
 #[test]
 fn every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2() {
-    let rows: [(Prepare, &str); 3] = [
+    let rows: [(Prepare, &str); 4] = [
         (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(0)).unwrap(), "rules_version is 0,"),
+        (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(5)).unwrap(), "rules_version is 5,"),
         (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(6)).unwrap(), "rules_version is 6,"),
         (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(u32::MAX)).unwrap(), "rules_version is 4294967295,"),
     ];
