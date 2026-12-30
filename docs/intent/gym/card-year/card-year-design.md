@@ -142,6 +142,8 @@ Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal a
 
 Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record.
 
+No area brings a published message format. The records are set beside two of them in `rules/wire-edge-mapping.md`, where each later area adds its own; a converter between files may follow areas 9 and 10 (`decisions/wire-edge.md`).
+
 An area that has not landed is described in no result as working.
 
 ## 7. Words
@@ -161,7 +163,7 @@ Each word is defined once, in the document that owns it, and used in that sense 
 
 What a payment system must do comes from published documents, in tier order. A question no source settles becomes a *house rule*: a named value labelled as the card year's own (`rules/rules-design.md` §11).
 
-**Grades.** *Opened and verified*: the text was read at the publisher and compared with the use made of it. *Reported, not opened*: known from a catalogue listing or a secondary report; cited for structure and names only, never for wording or field paths. *Read as a summary*: the text at the publisher's link was read through a tool that returns a summary of it, not the text; cited by rule number for substance, never for wording. A figure from a source of the last two grades may be mentioned only with the word "reported" at the figure, and is never the basis of a behaviour. The default settlement period, for example, is the card year's own house rule.
+**Grades.** *Opened and verified*: the text was read at the publisher and compared with the use made of it. *Reported, not opened*: known from a catalogue listing or a secondary report; cited for structure and names only, never for wording or field paths. *Read as a summary*: the text at the publisher's link was read through a tool that returns a summary of it, not the text; cited by rule number for substance, never for wording. A figure from a source of the last two grades may be mentioned only with the word "reported" at the figure, and is never the basis of a behaviour. *Read in part, as text*: the passages named were read in the publisher's own words, the rest was not; cited for what those passages say. *Names from a generated copy*: element names, types and lengths taken from code that a third party generated from the publisher's schemas; cited for names only. *Secondary*: a description by someone other than the publisher, outside the tiers; cited for names and lengths, never for a behaviour. The default settlement period, for example, is the card year's own house rule.
 
 Third-party documents are not copied into the repository.
 
@@ -169,20 +171,22 @@ Third-party documents are not copied into the repository.
 
 | Tier | Title | Version | Link | Grade | Used by |
 |---|---|---|---|---|---|
-| 0 | ISO 20022, Acquirer to Issuer Card Messages (ATICA) | cain.001 to cain.006 V05; others V04 | https://www.iso20022.org/iso-20022-message-definitions | reported, not opened | names of messages |
+| 0 | ISO 20022, Acquirer to Issuer Card Messages (ATICA) | cain.001 to cain.006 V05; others V04 | https://www.iso20022.org/iso-20022-message-definitions | names from a generated copy: package `rust_iso20022` 0.1.6, commit `760787ff5b5014d045bc22a974a952e7af1bf057`. Schemas and definition report not opened | names of messages; `rules/wire-edge-mapping.md` |
+| — | `moov-io/iso8583`, an open-source description of ISO 8583:1987. The standard itself was not opened | commit `a94a3c21e8cfae2d4aed4765a99404401f2030a2` | https://github.com/moov-io/iso8583 | secondary; `specs/spec87ascii.go` and `docs/mti.md` read whole | `rules/wire-edge-mapping.md` |
+| — | Message function codes of ISO 20022, republished in the package `@taprsvp/iso20022_external_codes` | 1.0.1 | https://www.npmjs.com/package/@taprsvp/iso20022_external_codes | secondary; one file read | `rules/wire-edge-mapping.md` |
 | 0 | ISO 18245, Retail financial services, Merchant category codes | ISO 18245:2023, edition 2 | https://www.iso.org/standard/79450.html (catalogue) | reported, not opened | the generator's merchant categories; the codes are carried and decide nothing |
 | 1 | EMV Payment Tokenisation Specification, Technical Framework (EMVCo) | 2.4, 9 July 2026 | https://www.emvco.com/?p=10888 | reported, not opened | area 9 |
 | 1 | EMV Integrated Circuit Card Specifications, Books 1 to 4 (EMVCo) | 4.4 | https://www.emvco.com/document-search/ (search page; no page of its own found) | reported, not opened | area 10 |
 | 1 | EMV 3-D Secure Protocol and Core Functions Specification (EMVCo) | 2.3.1.1 | https://www.emvco.com/?p=90401 (article on the version) | reported, not opened | area 10 |
 | 1 | Payment Request API (W3C) | Candidate Recommendation Draft, 17 November 2026 | https://www.w3.org/TR/2026/CRD-payment-request-20261117/ | reported, not opened | area 10 |
-| 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | read as a summary, for the global text of rules 2.2.2, 2.3, 2.7 to 2.9, 2.10.1.1 and 2.11.2 | areas 4 and 5; the reported time limit named in `decisions/intake-and-settlement.md` |
+| 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | read as a summary, for the global text of rules 2.2.2, 2.3, 2.7 to 2.9, 2.10.1.1 and 2.11.2; read in part, as text, for the message types and data elements that `rules/wire-edge-mapping.md` marks M | areas 4 and 5; the reported time limit named in `decisions/intake-and-settlement.md`; `rules/wire-edge-mapping.md` |
 | 3 | Regulation Z, 12 CFR Part 1026, with Supplement I and Appendix M1 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1026 | opened and verified, for the sections of §8.2 | the slice's statement; areas 2, 6 and 8 |
 | 3 | Credit Card Penalty Fees (Regulation Z), final rule of the CFPB | 89 FR 19128, 15 March 2024 | https://www.govinfo.gov/content/pkg/FR-2024-03-15/html/2024-05011.htm | opened and verified, for its effective date, its amounts and its comment 52(b)(1)(ii)-2 | the note under §8.2; area 6 |
 | 3 | Order staying that rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 10 May 2024 | docket 4:24-cv-00213-P, document 82: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.82.0.pdf | opened and verified; SHA-256 `ab9d3ccc883aa760731d6b4847121696c65d103e2bade09e6da08a89ee125b94` | the note under §8.2; area 6 |
 | 3 | Opinion and order refusing to lift the stay, same case | 6 December 2024 | document 128: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.128.0.pdf | opened and verified; SHA-256 `8f74668932a837bb7f47a30b5190175f6588c3105c196d7d876d79ae66d226c8` | the note under §8.2; area 6 |
 | 3 | Order vacating the 2024 credit card penalty fee rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 15 April 2025 | docket 4:24-cv-00213-P, document 150: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.150.0.pdf, linked from the CFPB's page on the rule, https://www.consumerfinance.gov/compliance/compliance-resources/consumer-cards-resources/credit-card-penalty-fees/ | opened and verified; SHA-256 `fb568908603e730ee56ad84ca6fb640e29d533bc17e8d15ee4c5de88e2dc9ca8` | the note under §8.2; area 6 |
 
-Retrieval date of tier 3: 2026-12-23; of the 2024 rule, the two orders of 2024, 1026.14, 1026.60 and Supplement I as of 2024-05-01: 2026-12-25. Tiers 0 to 2: listings, and the summary of the Mastercard rules, read on 2026-12-25; no document retrieved, SHA-256 not obtained.
+Retrieval date of tier 3: 2026-12-23; of the 2024 rule, the two orders of 2024, 1026.14, 1026.60 and Supplement I as of 2024-05-01: 2026-12-25. Tiers 0 to 2: listings, and the summary of the Mastercard rules, read on 2026-12-25; no document retrieved, SHA-256 not obtained. What `rules/wire-edge-mapping.md` uses, the three packages and the text of the Mastercard rules, was read on 2026-12-30.
 
 ### 8.2 Regulation Z files
 
