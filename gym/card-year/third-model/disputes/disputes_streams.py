@@ -6,7 +6,7 @@ days; claims that name another posting, another day or nothing; claims of paymen
 both sides of the last day, before their claim, and none. Some accounts pay next to nothing for a while, so that fees and
 interest have been charged before the claim. Payments of a disputed account are often made to fall on what a statement
 still asks for, in all or at least, and one cent to either side. Every sixteenth stream has a version below 11.
-regular: every property of a well-formed stream (disputes-design.md 11).
+regular: every property of a well-formed stream (DISP-111, DISP-112).
 story: one or two accounts with few purchases of round amounts, missed and met statements, and payments that would meet a statement if
 one purchase were not on it; most fees and interest that are credited come from here."""
 import os
@@ -187,6 +187,7 @@ def story(seed):
         put(OPENRATE(a + 1, 99_999_999, rng.choice((1, 1, 2, 5, 6, 15, 28, rng.randint(1, 28))), rng.choice((0, 999, 2_499, 2_499, 7_300, 10_000)), m.START_NS))
         for n in range(rng.choice((1, 2, 2, 3, 4, 6))):
             plan.append((at(start + rng.choice((0, 1, rng.randrange(5), rng.randrange(35), rng.randrange(days)))), a, 'buy', n))
+    edge = random.Random(41 * 10**9 + seed) if seed % 5 == 3 else None
     late = rng.random() < .25                               # a stream with missing TICKs
     day, epoch, t0 = start, 0, start * DAY_NS
     while day < start + days:
@@ -207,6 +208,9 @@ def story(seed):
                     q = z.due_day + rng.choice((-15, -3, 0, 0, 1, 2, 5))
                     plan.append((max(t0, at(q)), a, 'pay', x))
             for n, part, x, seen, g in w['items']:
+                if edge and g < v and w['used'] < 8 and day - m.statement(a, g).cut_day in (60, 61) and edge.random() < .5:
+                    plan.append((max(t0, day * DAY_NS + edge.choice((0, DAY_NS - 1))), a, 'claim', (m.P0 + a * m.N + n, x, seen, g, 3, part)))
+                    w['used'] += 1                          # on the last day of a claim, or on the day after
                 hard = led.grace or v > 1 and m.statement(a, v - 1).late_fee
                 if w['used'] < 8 and rng.random() < (.07 if hard else .01) * step and (rng.random() < .1 or (n, part) not in w['later']):
                     w['later'].append((n, part))

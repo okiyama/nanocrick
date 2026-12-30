@@ -2601,7 +2601,7 @@ What this document says of a version-8 stream or image holds for one of version 
 
 ### 19.3 Dispute cases
 
-The worked examples of `../rules/disputes-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **52 dispute streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1441`). The other five are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1442`). The examples with a merchant refund, in `../rules/disputes-refunds-examples.md`, are no cases: the rules of a refund are not part of version 11 as it stands here.
+The worked examples of `../rules/disputes-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **53 dispute streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1441`). The other five are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1442`). The examples with a merchant refund, in `../rules/disputes-refunds-examples.md`, are no cases: the rules of a refund are not part of version 11 as it stands here.
 
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1443`).
 - **The stated values.** Each program is held by itself to the values of the example, and the check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1444`, `NC-GYM-CARD-PROOF-1445`).
@@ -2701,12 +2701,35 @@ The mutants of disputes are made in `card.edge`, in `card.issuer`, in settlement
 | After a denial the amount is free until the next cut | E15 |
 | The unpaid part contains the disputed amount | E15 |
 | A verdict has the first day of its window | E38 |
+| 59 days | E34 |
+| The 60 days run from the closing day | E34 |
+| A payment not credited may be claimed at any time | E51 |
+| The 90 days are no bound | E34 |
+| A dispute lapses a day early | E31 |
+| Silence denies | E31 |
+| What was credited does not lower what can be disputed | E42 |
+| One dispute for a part, whatever the error | E41 |
 | Late fees do not come back | E1 |
 | Only the fee for the first statement that shows the amount comes back | E2 |
 | A kept fee is not capped by the smaller minimum | E8 |
 | A fee that came back counts as a miss before | E6 |
 | The past-due mark goes with the fee | E1 |
 | Withholding costs grace | E15 |
+| A claim after the due day counts for the statement too | E1 |
+| A later fee is asked for as a repeat | E18 |
+| The disputed amount costs interest while it is in dispute | E15 |
+| Interest runs from the denial on | E15 |
+| A withdrawn claim has the time of a denied one | E30 |
+| A verdict has the last day of its window | E37 |
+| A notice is received on the last day of its window | E39 |
+| 61 days | E34 |
+| Unauthorized use has 60 days as well | E3 |
+| Two cycles are counted from the cycle of the receipt | E1 |
+| 90 days are always allowed | E1 |
+| A dispute lapses on the day after its last | E31 |
+| A finding in part credits the whole | E10 |
+| The claimed amount is taken as it is | E42 |
+| What was denied lowers what can be disputed | E41 |
 | Which disputes are open is kept beside the table | the aimed kills of §19.6. The same stream without a stop is run on it as well and is expected to pass |
 | The mark on a statement is not said in its text | E31, by the line of S1 (`NC-GYM-CARD-PROOF-1433`). The invariant checker misses it |
 

@@ -166,15 +166,14 @@ def mutated(recs, par, kind, i):
     return recs
 
 
-def attacks(p, tries=10):
+def attacks(p, tries=5):
     recs, par, _ = generate(p)
 
     def played(recs):
-        m, t = da.Model(**par), []
+        m = da.Model(**par)
         for r in recs:
             m.push(r)
-            t += [m.table()] if r[22] == 0xFF else []
-        return m, t
+        return m, [m.table()]
     m0, t0 = played(recs)
     for kind in range(73, 83):
         seen, n = collections.Counter(), 0
@@ -183,9 +182,12 @@ def attacks(p, tries=10):
             if out is None or n == tries:
                 continue
             n += 1
-            bad, m = held(out, par)
+            bad, m = held(out, par)                         # the model after the last record
             seen['breaks ' + '+'.join(sorted({v for _, v in bad})) if bad else 'holds'] += 1
-            seen['last table as the base'] += m.table() == t0[-1]
+            a, b = m.table(), t0[-1]
+            seen['last table as the base'] += a == b
+            apart = [x for x in range(len(a)) if a[x] != b[x]] if a != b and len(a) == len(b) else []
+            seen['but for legs of one slot'] += len(apart) == 1 and apart[0] == 64 * u(recs[i], 16, 4)
             seen['dead letters'] += len(m.dlq)
             d0, d = m0.slot(u(recs[i], 16, 4)), m.slot(u(recs[i], 16, 4))
             seen[f'state {d0.state} -> {d.state}, legs {d.legs}'] += 1

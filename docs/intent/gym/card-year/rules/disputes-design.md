@@ -24,7 +24,7 @@ Version 11 adds two record kinds, one slot kind with a run parameter, and one bi
 
 **Only the issuer's side exists.** Nobody recovers a credit from the merchant or the merchant's bank, so the issuer bears it. Bytes 32 to 39 of the new slot are kept free for a version that does (§13).
 
-**Beside version 8.** A stream without a claim and a verdict gives the same egress, dead letters and slots under both versions, except that the table of version 11 has further slots at its end, all zero (`DISP-007`; E57).
+**Beside version 8.** A stream without a claim and a verdict gives the same egress, dead letters and slots under both versions, except that the table of version 11 has further slots at its end, all zero (`DISP-007`; E58).
 
 **A version for a whole run.** `slot_count` depends on the version, and a savepoint of one count cannot be resumed with another. So no run changes into version 11 or out of it: `SWITCH-037` refuses the attempt in both directions, and what an operator sees is in `../engine/engine-design.md` §13 (`DISP-008`).
 
@@ -176,13 +176,13 @@ A claim can be made before a statement shows the posting. 1026.13 speaks of erro
 - **The same error** is the same part of the same approval for the same reason. With `reason` 4 it is the same day and the same amount. A second claim of it ends in state 9, also when the first was denied. A claim that was withdrawn can be made again.
 - **The common bound.** What is *left* of an approval is what was posted to it, less the disputed amounts of its open disputes, less what its ended disputes credited. A dispute is about at most that, and a claim that finds nothing left ends in state 11 (`DISP-052`, `DISP-053`). So no cent is credited twice, whatever claims arrive (E41).
 
-Two payments of one day and one amount cannot be told apart by what a claim says. If neither was credited, the second claim is refused as the same error (E51).
+Two payments of one day and one amount cannot be told apart by what a claim says. If neither was credited, the second claim is refused as the same error (E52).
 
 **Money that is disputed again.** A part found not to be unauthorized can still have been delivered broken. Then two disputes are about the same money, one ended and one open, and both would count for a statement that was cut while the first was open. The marks `TAKEN_UP` and `AGAIN` prevent that: the later dispute stands for the money, and the earlier one only for what lies above it (`DISP-057`, `DISP-071`, E44, E45).
 
 ### 5.3 Sixty days
 
-A claim of `reason` 3 or 4 is in time when the day of receipt is at most `cut_day + 60`, with the cut of the first statement that shows the part. `cut_day` is the day on which a statement is delivered (HR-15), and the regulation counts from the transmittal. Both ends of the count are days, so the 60th day belongs to the time in full. For the statement cut on 2 January the last day is 2 March 2028, over a leap day, and 3 March 2027 (E34, E56). Each part has its own 60 days (E40).
+A claim of `reason` 3 or 4 is in time when the day of receipt is at most `cut_day + 60`, with the cut of the first statement that shows the part. `cut_day` is the day on which a statement is delivered (HR-15), and the regulation counts from the transmittal. Both ends of the count are days, so the 60th day belongs to the time in full. For the statement cut on 2 January the last day is 2 March 2028, over a leap day, and 3 March 2027 (E34, E57). Each part has its own 60 days (E40).
 
 A claim of `reason` 1 is never late, because 1026.12(b) stands beside 1026.13 and knows no such limit (comment 12(b)(3)-3). That a claim after the 60 days also has the clock and the lapse of 1026.13 is a house rule.
 
@@ -224,7 +224,7 @@ Two tests are made at a due day, and both leave the same things out:
 
 What remains is the balance that is asked for. The minimum payment is worked out from it by the ordinary formula, not as a share of the printed minimum (`DISP-087`). The full-balance test compares payments with all of it (`DISP-086`). A bill of $300 with $2 in dispute keeps its grace by a payment of $298 and loses it by one of $297.99 (E24, E25); this is the example of comment 13(d)(1)-3.
 
-A payment in dispute (`reason` 4) works on the other side: the statement asks for the same, and the claimed amount counts as paid while the dispute is open (`DISP-085`, E48). A claim of 60,000 against a statement of 50,000 leaves nothing to be paid.
+A payment in dispute (`reason` 4) works on the other side: the statement asks for the same, and the claimed amount counts as paid while the dispute is open (`DISP-085`, E49). A claim of 60,000 against a statement of 50,000 leaves nothing to be paid.
 
 ### 6.3 No mark, no fee
 
@@ -389,7 +389,7 @@ Nine are new:
 
 DV4 and DV5 repeat the arithmetic of §7 on the table alone and need no history. A checker that shares this arithmetic with the program under test would share its faults, so it has to be written apart from it. The two models of `gym/card-year/third-model/disputes/` were written in two ways; their invariants use the arithmetic of the first.
 
-**A restart.** All that a dispute carries is in its slot, and the kept book is worked out from the slots each time. Nothing beside the table is needed (`DISP-106`, E52).
+**A restart.** All that a dispute carries is in its slot, and the kept book is worked out from the slots each time. Nothing beside the table is needed (`DISP-106`, E53).
 
 ### 12.1 What No Check Can See
 
@@ -525,7 +525,7 @@ The lines are in `disputes-specs.md`; the numbers stand for `NC-GYM-CARD-RULES-D
 | §11 | 107 to 110 |
 | §12 | 106, 111 to 137 |
 
-Lines of the other files that end at version 10, or name 11 as well, because of version 11: @BOUND@.
+Lines of the other rules files that end at version 10, or name 11 as well, because of version 11: `WIRE-030`, `SETTLE-069` to `-073`, `STMT-045` and `-046`, `INV-004`, `INV-036` and `-037`, `INTEREST-018` to `-021`, `-032`, `-036`, `-039`, `-040`, `-054`, `-066`, `-067`, `-069`, `-070`, `-072`, `-073` and `-075` to `-077` end there; `WIRE-007`, `WIRE-013`, `WIRE-124` and `LIMIT-048` name 11. The lines of this file stand in the place of the first.
 
 ## 18. Open Questions
 
