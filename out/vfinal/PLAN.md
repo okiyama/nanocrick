@@ -36,3 +36,15 @@
 ---
 
 Approved by Julian on 30 December 2026 ("go"), after he asked: "I want VFinal to really, truly be VFINAL. Can you at least plan out what it would take to cover absolutely everything, including the 'set aside' items? We should be parallelizing and working on as much as possible." The "never" list above is taken as confirmed by that; it goes into the review register as his.
+
+---
+
+## Second issue of the version line (30 December 2026, afternoon)
+
+After the two backlog sweeps (`BACKLOG-DESIGN.md`, 453 items; `BACKLOG-NOTES.md`, 255 loose ends), their placement (`TRIAGE-DESIGN.md`, `OWNERS.md`), the first drafts of versions 13 to 19 and the first reviews. Coordinator's recommendations; Julian has not seen them one by one. Numbers follow the landing order and are not fixed until a text is accepted.
+
+1 to 5 built or in proof lanes. 6 stand-in. 7 reversal and clearing in parts. 8 interest. 9 merchant refunds. 10 the front of the path. 11 disputes. 12 tokens and virtual cards. 13 kinds of authorization. 14 paying out a credit balance, and taking a refund back. **15 payments completed** (new: a place per payment, returned payments; closes the lost payment of the window of five). 16 a second interest rate with payment allocation. 17 stand-in completed (its draft asks for the change of version in a running year as a landing of its own, with no rules version, right after 6: decided when its review is in). **18 an account that changes during the year** (new; the first to drop if time runs short). 19 acquirers. 20 limits by entry method, and giving back a virtual card's limit. 21 card numbers resolved in front of the engine (if its revision finds it worth building; the first review found it needs no engine change). 22 statement completeness and fee correction. 23 chargebacks.
+
+Dropped with a stated omission: the card transaction counter. Not a version: the message converter; the hardening package of seven work packages after the last version; the clean-up lane for the design text of versions 1 and 2; the engine list for Julian (18 items from the design backlog and the engine breaks of the notes backlog).
+
+Acquirers were named under version 10 in the first issue; the ruling on the front of the path split them off, and they stand at 19.
