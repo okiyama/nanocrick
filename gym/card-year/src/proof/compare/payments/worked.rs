@@ -171,14 +171,37 @@ pub fn value_failures(case: &WorkedCase, program: &str, outputs: &Outputs) -> Ve
 
 /// Where the text of `report statements` over a run does not show a year-to-date total the rules state for the example.
 // @spec NC-GYM-CARD-PROOF-1074, NC-GYM-CARD-PROOF-1075
-pub fn total_failures(_case: &WorkedCase, _statements: &str) -> Vec<String> {
-    vec![]
+pub fn total_failures(case: &WorkedCase, statements: &str) -> Vec<String> {
+    let judge = |&Total { account, cycle, cents }: &Total| {
+        let line = printed_line(statements, account, cycle);
+        let total = line.and_then(|line| line.split_once(", fees this year ")?.1.split([',', ' ']).next());
+        let found = match (line, total) {
+            (_, Some(total)) if total == cents.to_string() => return None,
+            (_, Some(total)) => total,
+            (Some(_), None) => "no total",
+            (None, _) => "no line",
+        };
+        Some(format!("{}, statement {cycle} of account {account}: fees this year: required {cents}, found {found}", case.id))
+    };
+    case.totals.iter().filter_map(judge).collect()
 }
 
 /// Where the text of `report statements` over a run has other lines than the rules write out for the example.
 // @spec NC-GYM-CARD-PROOF-1179
-pub fn line_failures(_case: &WorkedCase, _statements: &str) -> Vec<String> {
-    vec![]
+pub fn line_failures(case: &WorkedCase, statements: &str) -> Vec<String> {
+    let judge = |&Line { cycle, whole, text }: &Line| {
+        let line = printed_line(statements, 0, cycle).unwrap_or("no line");
+        let agrees = if whole { line == text } else { line.strip_suffix(text).is_some_and(|before| before.ends_with(", ")) };
+        let end = if whole { "" } else { "a line that ends with " };
+        (!agrees).then(|| format!("{}, statement {cycle} of account 0: required {end}{text:?}, found {line:?}", case.id))
+    };
+    case.lines.iter().filter_map(judge).collect()
+}
+
+/// The line of `report statements` for a statement.
+fn printed_line(statements: &str, account: u32, cycle: u32) -> Option<&str> {
+    let begin = format!("statement account {account} cycle {cycle} ");
+    statements.lines().find(|line| line.starts_with(&begin))
 }
 
 /// Where the image of T8 between its two payments does not hold the sum and the owed number together.

@@ -20,7 +20,7 @@ use crate::world::{manifest_for_edited, Derivation, LateFeeParams, Manifest, Rec
 use nanocrick::abi::status;
 use nanocrick::WireRecord;
 use crate::proof::rundir::process::run_limited;
-use nc_conformance::cell::one_line;
+use nc_conformance::cell::{one_line, Finished};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::RangeInclusive;
@@ -606,16 +606,13 @@ pub struct Resumed {
     pub digest: String,
 }
 
-/// The highest rules version whose tables the invariant checker judges. A stream of a higher one runs without it.
-const CHECKED_UP_TO: u32 = 2;
-
 /// The two programs that are held to the cases; a seam, so that a test can damage what one of them returns.
 ///
 /// The name of a run is the id of its case. A case of two runs adds to it the rules version, as in
 /// `P0-versions-2`, or the payment case, as in `P1-and-P2-P2`.
 pub trait Programs: Sync {
-    /// `card-year run` over the stream, every image kept and, up to rules version 2, the invariants checked at every
-    /// barrier.
+    /// `card-year run` over the stream, every image kept and the invariants checked at every barrier; at rules version 3
+    /// then `card-year report statements`.
     fn pipeline(&self, name: &str, stream: &EdgeStream) -> Result<Ran, ProofError>;
     /// `card-year life --stop-at-epoch`, then `card-year run`: the sinks and the slots of the last barrier.
     fn stopped(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Outputs, ProofError>;
@@ -643,17 +640,16 @@ impl CardYear {
         stream.write(&dir, &name.to_ascii_lowercase())?;
         Ok(dir)
     }
-    /// Starts a command and waits for it; its exit code and stderr.
-    fn command(&self, command: &mut Command) -> Result<(Option<i32>, String), ProofError> {
-        let finished = run_limited(command, Some(life_time_limit(None)?)).map_err(|why| ProofError::new(74, format!("{command:?}: {why}")))?;
-        Ok((finished.status.code(), finished.stderr))
+    /// Starts a command and waits for it.
+    fn command(&self, command: &mut Command) -> Result<Finished, ProofError> {
+        run_limited(command, Some(life_time_limit(None)?)).map_err(|why| ProofError::new(74, format!("{command:?}: {why}")))
     }
     /// The stream run by a life that stops at a barrier and then by `card-year run`: the directory, and the slots of the
     /// image between the two.
     fn finished_after_stop(&self, dir: &str, name: &str, stream: &EdgeStream, epoch_id: u64, further: &[&str]) -> Result<(PathBuf, Vec<u8>), ProofError> {
         let dir = self.prepared(dir, name, stream)?;
         let ended = self.command(&mut stopping_life(&dir, epoch_id).command(&self.binary))?;
-        if ended.0 != Some(0) {
+        if ended.status.code() != Some(0) {
             return Err(ended_wrong("card-year life --stop-at-epoch", &dir, &ended));
         }
         let left = image::newest(&dir)?.map(|(_, image)| image);
@@ -664,7 +660,7 @@ impl CardYear {
         // Without `--check-invariants`: a resumed process can check only the epochs it commits itself, and ends with 2
         // because the life before it committed the others.
         let ended = self.run(&dir, further)?;
-        if ended.0 != Some(0) {
+        if ended.status.code() != Some(0) {
             return Err(ended_wrong("card-year run after the stopping life", &dir, &ended));
         }
         // A run that starts over ends with the same sinks and slots. Where the last life began is in `epochs.tsv`.
@@ -678,14 +674,22 @@ impl CardYear {
         Ok((dir, left.slots))
     }
     /// `card-year run` over the directory.
-    fn run(&self, dir: &Path, further: &[&str]) -> Result<(Option<i32>, String), ProofError> {
+    fn run(&self, dir: &Path, further: &[&str]) -> Result<Finished, ProofError> {
         self.command(Command::new(&self.binary).arg("run").arg("--dir").arg(dir).args(further))
+    }
+    /// The text of `card-year report statements` over the directory.
+    fn statements(&self, dir: &Path) -> Result<String, ProofError> {
+        let ended = self.command(Command::new(&self.binary).args(["report", "statements"]).arg(dir))?;
+        if ended.status.code() != Some(0) {
+            return Err(ended_wrong("card-year report statements", dir, &ended));
+        }
+        Ok(String::from_utf8_lossy(&ended.stdout).into_owned())
     }
 }
 
 /// The error of a command that did not end as it has to.
-fn ended_wrong(what: &str, dir: &Path, (code, stderr): &(Option<i32>, String)) -> ProofError {
-    ProofError::new(1, format!("{what} of {} ended with {code:?}: {}", dir.display(), one_line(stderr)))
+fn ended_wrong(what: &str, dir: &Path, ended: &Finished) -> ProofError {
+    ProofError::new(1, format!("{what} of {} ended with {:?}: {}", dir.display(), ended.status.code(), one_line(&ended.stderr)))
 }
 
 /// The violation in a line of stderr. `card-year` writes `failed: ` before every failed check, and a violated
@@ -694,6 +698,13 @@ fn violation(line: &str) -> Option<&str> {
     let text = line.strip_prefix("failed: ")?;
     let (number, _) = text.strip_prefix('V')?.split_once(':')?;
     (!number.is_empty() && number.bytes().all(|b| b.is_ascii_digit())).then_some(text)
+}
+
+/// At how many epochs a run checked the invariants, from its line `checked`.
+fn epochs_checked(stdout: &[u8]) -> usize {
+    let text = String::from_utf8_lossy(stdout);
+    let line = text.lines().find_map(|line| line.strip_prefix("checked "));
+    line.and_then(|line| line.split_whitespace().next()?.parse().ok()).unwrap_or(0)
 }
 
 /// The sinks of a run directory, without tables.
@@ -724,19 +735,20 @@ fn digest_of(dir: &Path) -> Result<String, ProofError> {
 }
 
 impl Programs for CardYear {
-    // @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-662
+    // @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-662, NC-GYM-CARD-PROOF-1073, NC-GYM-CARD-PROOF-1074, NC-GYM-CARD-PROOF-1179, NC-GYM-CARD-PROOF-1183
     fn pipeline(&self, name: &str, stream: &EdgeStream) -> Result<Ran, ProofError> {
         let dir = self.prepared(name, name, stream)?;
-        let further = ["--keep-images", "all", "--check-invariants"];
-        let ended = self.run(&dir, if stream.rules_version <= CHECKED_UP_TO { &further } else { &further[..2] })?;
-        let violations: Vec<String> = ended.1.lines().filter_map(violation).map(str::to_owned).collect();
+        let ended = self.run(&dir, &["--keep-images", "all", "--check-invariants"])?;
+        let violations: Vec<String> = ended.stderr.lines().filter_map(violation).map(str::to_owned).collect();
         // A violated invariant is a finding of the case; any other failure is no run.
-        let failed = ended.1.lines().filter(|line| line.starts_with("failed: ")).count();
-        if ended.0 != Some(0) && (ended.0 != Some(1) || violations.is_empty() || violations.len() != failed) {
+        let failed = ended.stderr.lines().filter(|line| line.starts_with("failed: ")).count();
+        let code = ended.status.code();
+        if code != Some(0) && (code != Some(1) || violations.is_empty() || violations.len() != failed) {
             return Err(ended_wrong("card-year run", &dir, &ended));
         }
         let outputs = Outputs { tables: kept_tables(&dir, 0)?, ..sinks_of(&dir)? };
-        Ok(Ran { outputs, comparison: compare_dir(&dir, &EpochSelection::All)?, violations, checked: 0, statements: String::new(), digest: digest_of(&dir)? })
+        let statements = if stream.rules_version == 3 { self.statements(&dir)? } else { String::new() };
+        Ok(Ran { outputs, comparison: compare_dir(&dir, &EpochSelection::All)?, violations, checked: epochs_checked(&ended.stdout), statements, digest: digest_of(&dir)? })
     }
     // @spec NC-GYM-CARD-PROOF-611
     fn stopped(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Outputs, ProofError> {
@@ -873,30 +885,36 @@ impl EdgeCase {
         }
     }
     /// The assertions the case has to reach: its share of their floors.
-    fn owed(&self) -> &'static [&'static str] {
-        match self {
+    fn owed(&self) -> Vec<&'static str> {
+        let owed: &[&str] = match self {
             EdgeCase::Payment(_) => &[AGREES, assertion::PIPELINE, assertion::ORACLE, assertion::STOPPED, assertion::INVARIANTS],
             EdgeCase::Rejected(_) => &[AGREES, assertion::REJECTED],
             EdgeCase::Calendar => &[AGREES, assertion::MARKS],
             EdgeCase::Versions(_) => &[AGREES, assertion::VERSIONS],
             EdgeCase::Sides => &[AGREES, assertion::SIDES],
-            EdgeCase::Fee(_) => &[AGREES, assertion::FEE_PIPELINE, assertion::FEE_ORACLE],
+            EdgeCase::Fee(case) => {
+                let mut owed = vec![AGREES, assertion::FEE_PIPELINE, assertion::FEE_ORACLE, assertion::FEE_INVARIANTS];
+                owed.extend((!case.totals.is_empty()).then_some(assertion::YEAR_TOTALS));
+                owed.extend((!case.lines.is_empty()).then_some(assertion::FEE_LINES));
+                return owed;
+            }
             EdgeCase::CalendarFees => &[AGREES, assertion::CALENDAR_FEES],
             EdgeCase::WithoutCharge(_) => &[AGREES, assertion::VERSIONS_2_AND_3],
             EdgeCase::Overtaken(case) if case.id == T8 => {
-                &[AGREES, assertion::OVERTAKEN_PIPELINE, assertion::OVERTAKEN_ORACLE, assertion::RESUMED, assertion::SAVEPOINT]
+                &[AGREES, assertion::OVERTAKEN_PIPELINE, assertion::OVERTAKEN_ORACLE, assertion::OVERTAKEN_INVARIANTS, assertion::RESUMED, assertion::SAVEPOINT]
             }
-            EdgeCase::Overtaken(_) => &[AGREES, assertion::OVERTAKEN_PIPELINE, assertion::OVERTAKEN_ORACLE, assertion::RESUMED],
-        }
+            EdgeCase::Overtaken(_) => &[AGREES, assertion::OVERTAKEN_PIPELINE, assertion::OVERTAKEN_ORACLE, assertion::OVERTAKEN_INVARIANTS, assertion::RESUMED],
+        };
+        owed.to_vec()
     }
-    /// Runs the case: for each assertion of [`EdgeCase::owed`], in that order, what is wrong. Only a payment case has
-    /// an assertion over the invariants; what is violated in a run of another case goes to `violated`.
+    /// Runs the case: for each assertion of [`EdgeCase::owed`], in that order, what is wrong. The payment cases and the
+    /// worked examples have an assertion over the invariants; what is violated in a run of another case goes to `violated`.
     fn judge(&self, context: &SuiteContext, programs: &dyn Programs, violated: &mut Vec<String>, compared: &mut Vec<usize>) -> Result<Vec<Vec<String>>, ProofError> {
         let id = self.id();
         let mut count = |ran: &Ran| compared.push(ran.comparison.compared.len());
         let mut pipeline = |name: &str, stream: &EdgeStream| -> Result<Ran, ProofError> {
-            let mut ran = programs.pipeline(name, stream)?;
-            violated.append(&mut ran.violations);
+            let ran = programs.pipeline(name, stream)?;
+            violated.extend(unsound(&ran));
             Ok(ran)
         };
         Ok(match self {
@@ -913,7 +931,7 @@ impl EdgeCase {
                     stated_failures(case, "pipeline", &ran.outputs),
                     stated_failures(case, "oracle", &oracle),
                     resumed.map(|d| format!("the stopped run against the uninterrupted one: {d}")).into_iter().collect(),
-                    ran.violations,
+                    unsound(&ran),
                 ]
             }
             EdgeCase::Rejected(case) => {
@@ -963,9 +981,17 @@ impl EdgeCase {
                 vec![disagreements(&a, &oracle_a, &b, &oracle_b), engine.into_iter().chain(judge("oracle", &oracle_a, &oracle_b)).collect()]
             }
             EdgeCase::Fee(case) => {
-                let (ran, oracle) = (pipeline(id, &case.stream)?, programs.oracle(&case.stream)?);
+                let (ran, oracle) = (programs.pipeline(id, &case.stream)?, programs.oracle(&case.stream)?);
                 count(&ran);
-                vec![disagreement(&ran, &oracle), worked::value_failures(case, "pipeline", &ran.outputs), worked::value_failures(case, "oracle", &oracle)]
+                let mut judged = vec![
+                    disagreement(&ran, &oracle),
+                    worked::value_failures(case, "pipeline", &ran.outputs),
+                    worked::value_failures(case, "oracle", &oracle),
+                    unsound(&ran),
+                ];
+                judged.extend((!case.totals.is_empty()).then(|| worked::total_failures(case, &ran.statements)));
+                judged.extend((!case.lines.is_empty()).then(|| worked::line_failures(case, &ran.statements)));
+                judged
             }
             EdgeCase::CalendarFees => {
                 let stream = calendar::calendar().with_late_fees(DEFAULT_LATE_FEES);
@@ -986,13 +1012,14 @@ impl EdgeCase {
                 vec![disagreements(&a, &oracle_a, &b, &oracle_b), engine.into_iter().chain(oracle).collect()]
             }
             EdgeCase::Overtaken(case) => {
-                let (ran, oracle) = (pipeline(id, &case.stream)?, programs.oracle(&case.stream)?);
+                let (ran, oracle) = (programs.pipeline(id, &case.stream)?, programs.oracle(&case.stream)?);
                 count(&ran);
                 let resumed = programs.resumed(id, &case.stream, STOPPED_AMONG_OVERTAKEN)?;
                 let mut judged = vec![
                     disagreement(&ran, &oracle),
                     worked::value_failures(case, "pipeline", &ran.outputs),
                     worked::value_failures(case, "oracle", &oracle),
+                    unsound(&ran),
                     resumed_failures(&case.stream.constants(1)?, &ran, &resumed),
                 ];
                 if id == T8 {
@@ -1019,6 +1046,15 @@ fn disagreement(ran: &Ran, oracle: &Outputs) -> Vec<String> {
     } else {
         vec![]
     }
+}
+
+/// What the invariant checker reported of a run, and whether it judged fewer barriers than the run has: a checker that is
+/// not asked reports nothing.
+// @spec NC-GYM-CARD-PROOF-662, NC-GYM-CARD-PROOF-1073, NC-GYM-CARD-PROOF-1183
+fn unsound(ran: &Ran) -> Vec<String> {
+    let barriers = ran.outputs.tables.len();
+    let unjudged = (ran.checked != barriers).then(|| format!("the invariant checker judged {} of {barriers} barriers", ran.checked));
+    ran.violations.iter().cloned().chain(unjudged).collect()
 }
 
 /// [`disagreement`] of the two runs of a case that compares them with each other: alone, that comparison also passes
@@ -1093,7 +1129,7 @@ fn counted(runs: &[usize]) -> Option<String> {
 const FINDINGS_PRINTED: usize = 8;
 
 /// Runs the cases, or the one `context` names, and reports them.
-// @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-608, NC-GYM-CARD-PROOF-609, NC-GYM-CARD-PROOF-610, NC-GYM-CARD-PROOF-611, NC-GYM-CARD-PROOF-612, NC-GYM-CARD-PROOF-613, NC-GYM-CARD-PROOF-614, NC-GYM-CARD-PROOF-616, NC-GYM-CARD-PROOF-649, NC-GYM-CARD-PROOF-650, NC-GYM-CARD-PROOF-662, NC-GYM-CARD-PROOF-1069, NC-GYM-CARD-PROOF-1070, NC-GYM-CARD-PROOF-1077, NC-GYM-CARD-PROOF-1078, NC-GYM-CARD-PROOF-1079, NC-GYM-CARD-PROOF-1081, NC-GYM-CARD-PROOF-1180, NC-GYM-CARD-PROOF-1181, NC-GYM-CARD-PROOF-1184, NC-GYM-CARD-PROOF-1185
+// @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-608, NC-GYM-CARD-PROOF-609, NC-GYM-CARD-PROOF-610, NC-GYM-CARD-PROOF-611, NC-GYM-CARD-PROOF-612, NC-GYM-CARD-PROOF-613, NC-GYM-CARD-PROOF-614, NC-GYM-CARD-PROOF-616, NC-GYM-CARD-PROOF-649, NC-GYM-CARD-PROOF-650, NC-GYM-CARD-PROOF-662, NC-GYM-CARD-PROOF-1069, NC-GYM-CARD-PROOF-1070, NC-GYM-CARD-PROOF-1073, NC-GYM-CARD-PROOF-1074, NC-GYM-CARD-PROOF-1077, NC-GYM-CARD-PROOF-1078, NC-GYM-CARD-PROOF-1079, NC-GYM-CARD-PROOF-1081, NC-GYM-CARD-PROOF-1179, NC-GYM-CARD-PROOF-1180, NC-GYM-CARD-PROOF-1181, NC-GYM-CARD-PROOF-1183, NC-GYM-CARD-PROOF-1184, NC-GYM-CARD-PROOF-1185
 pub fn attack(context: &SuiteContext, programs: &dyn Programs) -> Result<SuiteReport, ProofError> {
     let mut cases = EdgeCase::all();
     if let Some(id) = &context.case {

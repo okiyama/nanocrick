@@ -290,6 +290,16 @@ impl Example {
         self.silences.push(Silence { after, before });
         self
     }
+    /// Year-to-date totals of an account: statement, cents.
+    fn totals(mut self, account: u32, totals: &[(u32, u64)]) -> Example {
+        self.totals.extend(totals.iter().map(|&(cycle, cents)| Total { account, cycle, cents }));
+        self
+    }
+    /// The line of a statement of account 0, whole or its end.
+    fn prints(mut self, cycle: u32, whole: bool, text: &'static str) -> Example {
+        self.lines.push(Line { cycle, whole, text });
+        self
+    }
     fn fees(self, first: u32, repeat: u32) -> Example {
         Example { late_fees: [first, repeat], ..self }
     }
@@ -364,6 +374,8 @@ pub fn fee_examples() -> Vec<Example> {
             .statement(1, [0, 4_100, 604_100, 10_141, 1])
             .since(on(FEB, 2), FIRST_STATEMENT + 1, &[("previous_balance", 600_000)])
             .at(feb_25, LEDGER, &[("cycle_late_fee", 3_000), ("posted_balance", 607_100)])
+            .prints(0, true, "statement account 0 cycle 0 closed 2028-01-01 due 2028-01-24 previous 0 purchases 600000 in 1 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, fees this year 0, late fee up to 4100")
+            .prints(1, true, "statement account 0 cycle 1 closed 2028-02-01 due 2028-02-24 previous 600000 purchases 0 in 0 postings, new balance 604100, payments 0, minimum due 10141, late fee 4100, fees this year 4100, late fee up to 4100 PAST_DUE")
             .ends([1, 3_000, 607_100]),
         two_months("F22-without-fees", 600_000)
             .fees(0, 0)
@@ -372,6 +384,8 @@ pub fn fee_examples() -> Vec<Example> {
             .statement(1, [0, 0, 600_000, 6_000, 1])
             .since(on(FEB, 2), FIRST_STATEMENT + 1, &[("previous_balance", 600_000)])
             .at(feb_25, LEDGER, &[("cycle_late_fee", 0)])
+            .prints(0, true, "statement account 0 cycle 0 closed 2028-01-01 due 2028-01-24 previous 0 purchases 600000 in 1 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, fees this year 0, late fee up to 0")
+            .prints(1, true, "statement account 0 cycle 1 closed 2028-02-01 due 2028-02-24 previous 600000 purchases 0 in 0 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, fees this year 0, late fee up to 0 PAST_DUE")
             .ends([1, 0, 600_000]),
         // `proof-design.md` §9.4, the table of the wide cases: a row for account 0 and one for account 1.
         wide("wide-minimum", [3_000, 4_100], [
@@ -401,6 +415,9 @@ fn f0_and_f1() -> Example {
         .statement(2, [0, 4_100, 607_100, 10_171, 1])
         .since(on(MAR, 2), FIRST_STATEMENT + 2, &[("previous_balance", 603_000)])
         .at(on(MAR, 25), LEDGER, &[("cycle_late_fee", 4_100), ("posted_balance", 611_200)])
+        .totals(0, &[(1, 3_000), (2, 7_100)])
+        .prints(0, false, "late fee 0, fees this year 0, late fee up to 4100")
+        .prints(1, false, "late fee 3000, fees this year 3000, late fee up to 4100 PAST_DUE")
         .ends([1, 4_100, 611_200])
 }
 
@@ -424,6 +441,7 @@ fn f2() -> Example {
     nine_months("F2", &[])
         .at(on(JUL, 25), LEDGER, &[("cycle_late_fee", 4_100)])
         .statement(7, [0, 4_100, 557_100, 9_671, 1])
+        .totals(0, &[(7, 7_100)])
         // Below the table of the ends: the due test of S7 fails too.
         .at(on(AUG, 25), LEDGER, &[("past_due", 1)])
         .since(on(SEP, 2), last, &[("late_fee", 4_100), ("new_balance", 561_200), ("minimum_due", 9_712), ("flags", 1)])
@@ -434,6 +452,7 @@ fn f3() -> Example {
     let last = FIRST_STATEMENT + 8;
     nine_months("F3", &[(on(JUL, 20), NOON, 10_000)])
         .statement(7, [10_000, 0, 543_000, 5_430, 0])
+        .totals(0, &[(8, 6_000)])
         .at(on(AUG, 25), LEDGER, &[("cycle_late_fee", 3_000)])
         .since(on(SEP, 2), last, &[("late_fee", 3_000), ("new_balance", 546_000), ("minimum_due", 8_460), ("flags", 1)])
         .ends([1, 4_100, 550_100])
@@ -508,6 +527,7 @@ fn f11() -> Example {
         .at(on(DEC, 25), LEDGER, &[("cycle_late_fee", 4_100)])
         .since(on(JAN_2029, 2), FIRST_STATEMENT + 3, &row(4_100, 611_200, 10_212))
         .at(on(JAN_2029, 25), LEDGER, &[("cycle_late_fee", 4_100)])
+        .totals(0, &[(0, 0), (1, 3_000), (2, 7_100), (3, 4_100)])
         .ends([1, 4_100, 615_300])
 }
 
@@ -540,6 +560,9 @@ fn f16() -> Example {
         .at(on(JAN, 25), LEDGER_OF_1, &[("cycle_late_fee", 0)])
         .since(on(FEB, 2), S1_OF_1, &[("payments", 10_000), ("late_fee", 0), ("new_balance", 590_000), ("minimum_due", 5_900)])
         .at(on(FEB, 25), LEDGER_OF_1, &[("cycle_late_fee", 3_000), ("posted_balance", 593_000)])
+        // `proof-design.md` §9.4: a total belongs to one account.
+        .totals(0, &[(1, 3_000)])
+        .totals(1, &[(1, 0)])
         .ends([1, 4_100, 607_100])
         .ends_for(LEDGER_OF_1, [1, 3_000, 593_000])
 }
@@ -571,6 +594,7 @@ fn f19() -> Example {
         .since(21_517, FIRST_STATEMENT + 1, &[("late_fee", 3_000)])
         .since(21_547, FIRST_STATEMENT + 2, &[("late_fee", 4_100)])
         .since(21_578, FIRST_STATEMENT + 3, &[("late_fee", 4_100)])
+        .totals(0, &[(0, 0), (1, 3_000), (2, 7_100), (3, 4_100)])
         .ends([0, 0, 611_200])
 }
 
@@ -600,6 +624,7 @@ fn f21() -> Example {
         .statement(2, [10_000, 0, 593_000, 5_930, 0])
         .statement(3, [10_000, 0, 583_000, 5_830, 0])
         .at(on(JAN_2029, 25), LEDGER, &[("cycle_late_fee", 4_100), ("posted_balance", 587_100)])
+        .totals(0, &[(1, 3_000), (2, 3_000), (3, 0)])
         .ends([1, 4_100, 587_100])
 }
 
