@@ -123,3 +123,7 @@ Given: record kind 21; a slot kind of its own; LEDGER `30..32`. Free and held on
 ## Payments completed (30 December, evening)
 
 Given: record kind 20 (a returned payment); a slot kind PAYMENT; bit 2 of `LEDGER.grace` (byte 57; bits 0 and 1 are interest's). It frees LEDGER `32..40` from its own version on (versions 3 to N−1 keep the window of five there); those bytes are held by the coordinator and given to nobody yet.
+
+## Statement completeness after its revision (30 December, evening)
+
+Given: record kind 22 (a late fee waived or corrected); one slot kind of its own; two run settings for the house ceiling of the late-fee amounts. No byte of an existing slot.
