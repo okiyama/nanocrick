@@ -114,7 +114,7 @@ After the TICK of 1 Jan 11:00, slot 1 has `cycle_requests` 1, `limit_next` 3.
 
 After the TICK of 1 Jan 11:00, slot 11 has `state` 3, `response` 4.
 
-The limit counts requests before anything else is asked, so the request without a route takes the one place of the cycle. The right one is refused for the limit. The third request is beyond the limit and comes from the wrong bank: the missing route is looked at first. In RQ3, without a limit, it is approved.
+The limit counts requests before anything else is asked, so the request without a route takes the one place of the cycle. The right one is refused for the limit. The third request is beyond the limit and comes from the wrong bank: the missing route is looked at first. In RQ3, where there is no limit, the right request is approved.
 
 ## RQ5: an `AUTH_RECORD` through the wrong bank
 

@@ -24,7 +24,7 @@ SPECS, DECISION = nine.read('rules', 'acquirers-specs.md'), nine.read('decisions
 PROOF = nine.read('proof', 'proof-design.md')
 PROOF = PROOF[PROOF.index('## 19. Rules Version 19'):]
 RULE = {plain(w[0]): w for w in judge.W}
-NOT_PLANTED = 'Settlement keeps the net of a day in its own memory and writes it at midnight'
+NOT_PLANTED = 'Settlement writes `day_net` as it should and closes the day with a sum kept in its own memory'
 TABLES = {}
 
 

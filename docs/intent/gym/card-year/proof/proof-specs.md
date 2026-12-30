@@ -1520,5 +1520,5 @@ An *acquirer stream* is one of the 36 streams of `proof-design.md` §19.3, which
 ### Mutants and allocations
 
 - [ ] **NC-GYM-CARD-PROOF-1476** — The list `mutants.txt` shall hold each mutant of the table in `proof-design.md` §19.7, with the case named there as the test expected to fail.
-- [ ] **NC-GYM-CARD-PROOF-1477** — When `card-year attack mutants` runs the mutant whose settlement keeps the net of a day in its own memory, it shall fail unless the example RQ28 of `acquirers-examples.md`, run without a stop, passes on it.
+- [ ] **NC-GYM-CARD-PROOF-1477** — When `card-year attack mutants` runs the mutant whose settlement closes a day with a sum kept in its own memory, it shall fail unless the example RQ28 of `acquirers-examples.md`, run without a stop, passes on it.
 - [ ] **NC-GYM-CARD-PROOF-1478** — When the allocation test runs its cases, it shall also run `acquirers` from its first record to its last in the partitions `4` and `1,1,1,1`, each with ownership verification on and off, at the engine's default batch size and ring capacity, and fail if one of these 4 cases was not run.

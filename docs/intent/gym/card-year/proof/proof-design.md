@@ -2678,7 +2678,7 @@ The mutants of acquirers are made in `card.edge`, `card.network`, `card.issuer`,
 | An approval of merchant 0 is taken for one without a record | RQ32 |
 | The bank is named anew when the record comes later | RQ13 |
 | The bank is named with the record, before anything is posted | RQ3 |
-| Settlement keeps the net of a day in its own memory and writes it at midnight | `RQ28-aimed` of the suite `kills`. RQ28 without a stop is run on it as well and is expected to pass at its barriers of 00:00 (`NC-GYM-CARD-PROOF-1477`) |
+| Settlement writes `day_net` as it should and closes the day with a sum kept in its own memory | `RQ28-aimed` of the suite `kills`. RQ28 without a stop is run on it as well and has to pass (`NC-GYM-CARD-PROOF-1477`) |
 
 The allocation test of §11.4 also runs `acquirers`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1478`).
 

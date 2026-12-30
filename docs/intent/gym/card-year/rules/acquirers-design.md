@@ -189,6 +189,7 @@ All hold at every barrier of every stream, clean or not. In a run with `R <= 18`
 - **That a bank is owed money which another bank claimed.** This follows from the first point. The bank of the approved merchant is owed the money, whether or not it ever sent a charge. A later version that wants to close this has to store the bank or the merchant of a charge on the approval, in a byte that the operator at intake may write, and then say who is owed when the two differ.
 - **Who is owed what stands under the unassigned bank.** `acquirer = Q + 1` says that nobody knew at the time. A record that comes later names the merchant, and the money stays where it is.
 - **Why a request got code 4.** The code has two causes, the wrong issuer and the wrong bank. The slot keeps the code and not the cause.
+- **That a request from the wrong bank was approved.** Such a table satisfies every invariant, with the ingress at hand as well: they tie an approval to its hold and its postings and do not ask why it was given. The comparison with the oracle finds it (example RQ3).
 - **That a reversal or an `AUTH_RECORD` came from the wrong bank.**
 - **The nets of single days behind missing TICKs** (§7.3).
 - **That a refused charge was never sent again.** The dead letters hold it, the table does not. The merchant's bank is then not paid for a sale, and no cardholder is charged.

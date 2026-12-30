@@ -1154,7 +1154,7 @@ A step follows `../rules/acquirers-design.md` §7 (`NC-GYM-CARD-ENGINE-TICK-048`
 
 ### 13.3 A restart
 
-Positions and nets are committed in the image with the balances they belong to, so a run resumed in the middle of a day goes on as one that never stopped (`NC-GYM-CARD-ENGINE-SETTLE-101`). A handler that keeps the sums of a day in its own memory and writes them at midnight passes every run without a restart.
+Positions and nets are committed in the image with the balances they belong to, so a run resumed in the middle of a day goes on as one that never stopped (`NC-GYM-CARD-ENGINE-SETTLE-101`). A handler that closes the day with a sum kept in its own memory, and not with the `day_net` of the slot, passes every run without a restart.
 
 ### 13.4 Interface
 
