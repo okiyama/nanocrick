@@ -29,3 +29,12 @@ The eleven forks are listed in `out/v5/text/FOR-INSPECTOR.md` under "Forks taken
 - The generated year alone gives "incomplete"; the comparison passes only beside the hand-made stream `Z`.
 
 The zero-context inspection (`out/v5/text-inspect/INSPECT.md`) is asked for a view on each fork.
+
+## State on 29 December, evening
+
+- The text passed its zero-context inspection (`out/v5/text-inspect/INSPECT.md`, MERGE, no blocking finding) and a fix round. Accepted head `c4abb633`; pushed as `cc/v5-text` and as `cc/v5`, the branch the code lanes merge into.
+- Fork 12, new, for Julian: a life started with `--life-record` gets no expected record counts, so the runs N1 to N5 that must differ still have to exit 0 (`PROOF-1316`, `PROOF-1317`).
+- The inspector's view on forks 1 to 11 is in its report; I proceed on them as working readings.
+- Code lanes follow `out/v5/text/FOR-BUILDERS.md` part B. Started: oracle (`cc/v5-oracle`) and wire plus pipeline (`cc/v5-pipe`). The world lane starts from the wire commit named in `out/v5/pipe/WIRE-DONE.md` once the oracle lane has landed too.
+- Open: nobody has timed `attack change` and the 25 new matrix cells against the five-minute fast tier.
+- Note for the owner of the engine's documents: `docs/high-level-design.md` line 20 and `docs/intent/core/core-design.md` line 14 say a chain runs in one to three stages; version 5 of the card year runs four. The core already tests four. Not changed on a card-year branch.

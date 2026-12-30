@@ -1,6 +1,6 @@
 # Rules version 5, the request limit and the mid-year rule: for the inspector
 
-Branch `cc/v5-text`, base `cc/v4` at `7c39fd22`, head `4db0a73f`, seven commits, not pushed. Worktree `/home/julian/Projects/nanocrick-v5-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/mid-year-rule/`. Source: `origin/claude/sk-mid-year-rule` at `5835ebf2`.
+Branch `cc/v5-text`, base `cc/v4` at `7c39fd22`, head `c4abb633`, nine commits, not pushed. The last two are the fix round, described in the section *Fix round*; the other sections describe `4db0a73f`, except that the table of changed lines at the end is that of the head. Worktree `/home/julian/Projects/nanocrick-v5-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/mid-year-rule/`. Source: `origin/claude/sk-mid-year-rule` at `5835ebf2`.
 
 Read in this order: `rules/mid-year-rule-design.md`, `rules/mid-year-rule-examples.md` (K1, K4, K8, K19, K31; Y1, Y9, Y11, Y12, Y14 to Y17), `rules/mid-year-rule-specs.md`, `decisions/mid-year-rule.md`; then engine §3.5 and §5.7, world §2.7 and §4.7, proof §7 to §9.7 and §13.
 
@@ -75,7 +75,7 @@ Each with the reading that is cheaper to reverse; that reading is also my recomm
 
 ## Existing lines changed
 
-108 lines; before and after of each are at the end of this page. Two markers changed (fork 5). `ENGINE-OPS-055` and `ENGINE-TICK-024` said "or higher" and are narrowed to end at 4; `ENGINE-OPS-077` and `ENGINE-TICK-036` say what holds at 5. The headers of the four specs files name the new versions.
+108 lines at `4db0a73f`, 111 at the head; before and after of each are at the end of this page. Two markers changed (fork 5), and a third in the fix round. `ENGINE-OPS-055` and `ENGINE-TICK-024` said "or higher" and are narrowed to end at 4; `ENGINE-OPS-077` and `ENGINE-TICK-036` say what holds at 5. The headers of the four specs files name the new versions.
 
 A script searched the unchanged lines of the rules and engine leaves for AUTH slots, response codes, record kinds, the operators, the cycle close, and the words "no other", "only", "never" and "unchanged". I read the hits against the new lines, leaving out those on payments and fees and many of them only in their first 300 characters, and found no contradiction. In the world and proof leaves I looked only at lines that name a version, a partition or the operators.
 
@@ -94,6 +94,57 @@ A script searched the unchanged lines of the rules and engine leaves for AUTH sl
 - The judge attacks itself (Y17), but judge and models come from one author. Their agreement is weaker evidence than two strangers would give.
 - The 78 proof lines were checked against the design by reading, not by a second reader.
 - No published source for a request limit was looked for beyond what the card year has opened; it is labelled a house rule.
+
+## Fix round
+
+After `text-inspect/INSPECT.md`. Commits `a64b76d9` (documents) and `c4abb633` (models, vectors). 288 new lines now: `ENGINE-RUN-227`, `PROOF-1316` and `PROOF-1317` were added.
+
+| Finding | What changed |
+|---|---|
+| 1 | `SWITCH-029` lets lives differ in the directory and files of their run as well. The sentence to match was in rules design §10.1, not §10.5; the row on N1, N4 and N5 in §10.5 says it too |
+| 2 | Fork 12 below. Proof §9.7, *The exit code of a life*; `PROOF-1316`, `PROOF-1317` |
+| 3 | `approval-life-examples.md`, X2: 6 is the unknown version. The oracle test that rests on it still uses 5 and is in `FOR-BUILDERS.md` |
+| 4 | `WIRE-020` leaves out a `LIMIT_SET`, whose value is a count and no amount. It keeps `[x]` |
+| 5 | `ENGINE-RUN-136` is `[ ]`. Not split, as you reasoned |
+| 6 | No Rust touched. All tests found that use 5 as the unknown version are in `FOR-BUILDERS.md`, part A4: 15 files |
+| 7 | K32 (a limit stamped 31 December 23:30) and K33 (`N` = 512, request numbers 255 to 258). Two vectors for what no example can state: a `LIMIT_SET` after END_OF_STREAM, and a CHECKPOINT repeated after the change at 38, which a restart that forgets its last epoch accepts. Streams from seed 120 on contain the first three situations. Three new misreadings, and the restart as a plant in `limit_check.py planted` |
+| 8 | `WORLD-242` speaks of parameters of version 1 to 4; `WORLD-408` has version 5 |
+| 9 | `card-year-design.md`: three operators up to version 4, four from version 5 on. The note for the owner of the engine documents is below |
+| 10 | Byte 40 to 47 in `approval-life-design.md`; `WORLD-109` with W20; `PROOF-1252` and proof §2.1 with a manifest of another version; `PROOF-1248` with `card-year life`; `ENGINE-RUN-227` for `applied_constants`, since `RUN-221` covers `assemble` alone; the fast matrix is not decided, see *Timing* |
+| Prose beside the tables | `limit_examples.py` has a function `prose` that works out the numbers in the sentences of K4, Y1, Y3, Y6, Y9, Y10, Y14 and Y16 from runs. 15 of 15 planted errors in them were noticed. The head of the examples file says that the tables hold where a sentence seems to say something else. Other sentences are read by nobody but the reader |
+
+**Declined:** nothing. Finding 1 named the wrong section for its second sentence.
+
+### Runs
+
+29 December, from 21:37 on, on the files of `c4abb633`. The last run ended at 21:54; no suspend in that time (`journalctl -k`).
+
+| Command | Result |
+|---|---|
+| `limit_check.py examples` | 49 of 49 groups, 2,258 values for each model (46 and 2,105 before) |
+| `limit_check.py raised` | 1,222 numbers raised by one, 0 not noticed (1,147 before) |
+| `limit_check.py misreadings 300` | 38 of 38 shown by a stream, and by a worked example or, for the `LIMIT_SET` after the end, by its vector alone. That one shows on 1 stream of 300, a request beyond the log on 8. Six pass every invariant |
+| `limit_check.py compare 1500` | 1,500 streams, 403,276 records, 68,912 barriers, 10,826 changed runs: 0 differences, 0 violated invariants. A change after the limit differs in 2,690 of 2,690 |
+| `limit_check.py planted` | as before, and the restart that forgets its epoch gives another run |
+| `limit_check.py vectors` | 124 vectors, 0 differences: 113 at version 5, 11 below, 103 with a change, 65 with a code 5, 93 with a dead-lettered kind 6. The 120 old ones are unchanged |
+| `judge.py` | all cases as wanted, no refusal that disagrees |
+| `limit_world.py`, `limit_world.py change` | as before the round: the digests of `fees` and `expiry` as pinned, `limits` 11,034 records; *passed* beside `Z`, *incomplete* alone |
+| approval-life `check.py examples` | 34 of 34 for both models, X2 with 6 |
+
+By script: 2,513 lines, 288 new, ids unique, none lost; 111 old lines changed; markers changed on `ENGINE-RUN-045`, `-134`, `-136` alone. No Rust was built; that N1 to N5 pass the remaining end checks was read in `src/run/outcome.rs` and `src/proof/probe.rs`, not run. `tests/proof-errors.rs` reads one table of the proof design; that table is the same as at `4db0a73f`.
+
+### Fork 12, for Julian
+
+**Which exit code the runs N1 to N5 have.** `start` compares the counts of egress and dead letters with those expected for the whole stream at the manifest's version, and N1 to N5 must miss them. Taken: a life with `--life-record` gets no expected counts, so every life that is not killed must exit 0, N1 to N5 included. It is one more condition where `--stop-at-epoch` already does this, and T0 against the oracle and every run against T0 lose nothing. Not taken: to tie it to `--unchecked-change`, which by `SWITCH-043` has no other effect; or to let the suite accept the exit code of a missed count for N1 to N5, which needs a rule for telling that failure from others.
+
+### Timing, open
+
+Nobody has measured it. The pipeline lane must time `attack change` and the 25 cells at `fast` early. `PROOF-1268` and `PROOF-1300` ("at every scale") are the lines to change if the five-minute tier cannot hold them. `PROOF-1268` also adds a fifth stream to `tests/proof-matrix.rs:130`, which fixes four. This is part of fork 10 and not decided here.
+
+### For the owner of the engine documents
+
+`docs/high-level-design.md` line 20 and `docs/intent/core/core-design.md` line 14 say that an operator chain runs in one to three stages. The card year at version 5 has four operators and asks for the partition `1,1,1,1`. A test of the core already runs four stages (`crates/nanocrick-core/tests/topology.rs:235`). Please say what the engine supports. Not edited here.
+
 
 ## The changed lines, before and after
 
@@ -120,7 +171,7 @@ A script searched the unchanged lines of the rules and engine leaves for AUTH sl
 | ENGINE-RUN-036 | 2, 3 and ... and 4, then | 2, 3, 4 and ... and 5, then |
 | ENGINE-RUN-045 | manifest content, length of ... the stream, kind of ... marker [x] | manifest content, the version to be applied, a partition that does not fit its chain, length of ... the stream, a change of version that the stream does not allow, kind of ... marker [ ] |
 | ENGINE-RUN-134 | its checks of partition, ... of partition, batch ... marker [x] | its checks that need no manifest, of a ... of a partition into stages of three or of four operators, batch ... marker [ ] |
-| ENGINE-RUN-136 | the stream), then | the stream, and what `engine-design.md` §5.7 refuses there), then |
+| ENGINE-RUN-136 | the stream), then ... marker [x] | the stream, and what `engine-design.md` §5.7 refuses there), then ... marker [ ] |
 
 ### proof/proof-specs.md
 
@@ -145,6 +196,7 @@ A script searched the unchanged lines of the rules and engine leaves for AUTH sl
 |---|---|---|
 | RULES-WIRE-124 | 2, 3 and ... and 4, then | 2, 3, 4 and ... and 5, then |
 | RULES-WIRE-013 | 2, 3 or ... or 4), in ... line `rules_version`. | 2, 3, 4 or ... or 5), in ... line `rules_version`, except that the record of one life of a run whose lives apply different versions names the version that this life applied (`SWITCH-018`). |
+| RULES-WIRE-020 | data record as the | data record but a `LIMIT_SET` (`category_code` 6, which exists where the run parameter `R` is 5 or higher) as the |
 | RULES-WIRE-070 | If a | Where the run parameter `R` is 4 or lower, if a |
 | RULES-WIRE-103 | The card | Where the run parameter `R` is 4 or lower, the card |
 | RULES-WIRE-109 | The card | Where the run parameter `R` is 4 or lower, the card |
@@ -166,6 +218,7 @@ A script searched the unchanged lines of the rules and engine leaves for AUTH sl
 | Line | Before | After |
 |---|---|---|
 | WORLD-005 | §2.4, §2.5 or ... or §2.6 the | §2.4, §2.5, §2.6 or ... or §2.7 the |
+| WORLD-242 | is called, it | is called on parameters of rules version 1, 2, 3 or 4, it |
 | WORLD-243 | 2, 3 and ... and 4, then | 2, 3, 4 and ... and 5, then |
 | WORLD-244 | 2, 3 and ... and 4, an | 2, 3, 4 and ... and 5, an |
 | WORLD-303 | 2, 3 or ... or 4, and ... is 3 or ... or 4, and ... is 4, and | 2, 3, 4 or ... or 5, and ... is 3, 4 or ... or 5, and ... is 4 or 5, and |
@@ -203,6 +256,7 @@ A script searched the unchanged lines of the rules and engine leaves for AUTH sl
 | WORLD-280 | 2, 3 and ... and 4 and | 2, 3, 4 and ... and 5 and |
 | WORLD-313 | 2, 3 and ... and 4. | 2, 3, 4 and ... and 5. |
 | WORLD-325 | 2, 3 or ... or 4, then | 2, 3, 4 or ... or 5, then |
+| WORLD-109 | `world-design.md` §7 that | `world-design.md` §7, and W20 where the manifest's rules version is 5, that |
 | WORLD-113 | If a | Where the manifest's rules version is not 5, if a |
 | WORLD-121 | If a | Where the manifest's rules version is not 5, if a |
 | WORLD-128 | If, in | Where the manifest's rules version is not 5, if, in |
