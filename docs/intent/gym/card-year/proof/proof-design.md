@@ -686,6 +686,8 @@ At the end of the run: the kills landed number `M`; the finishing life's verdict
 
 One kill is aimed. The case `P2-uncredited` kills directly after the commit of epoch 25 over the stream of P2. The image of that epoch holds a payment that has arrived and is not yet credited, so the next life has to credit it from the image alone. The killed run is compared with the oracle, as the one over `year` is. P2 also has its run of the explicit plans below.
 
+**A stream of rules version 3.** The suite runs the stream of the fee case F0 at every scale, with the run of the explicit plans below and with the aimed kill `F0-aimed` (§9.4). The report has the same lines for the streams of version 3, marked `rules version 3:`. They too inform and are no check.
+
 **What only `attack barriers` is certain to hit.** The sums ask for classes and commit kinds, not for single calls. A seeded schedule meets a given call only by chance, and the smaller scales make too few kills to promise each one: the `rename` that installs a creation or a replacement, or a torn header, may be met by none, and `attack kills` passes all the same. `attack barriers` (§5.6) counts through the calls of each commit it attacks, so the `rename`, both `sync`s, every `set_len`, `write_at` and `sync_data`, and the tears of slots, trailer and header are hit by construction. What `attack kills` adds is what that suite holds fixed: many kills in one run, drawn topologies, and the kills between commits.
 
 **The reference against the oracle.** The killed run is compared with `reference/`, which the same binary wrote, so a defect that corrupts both alike passes every check above. For one run over each stream other than `year`, that of the explicit plans below, the suite therefore compares `reference/` with the oracle, as `card-year compare DIR` does (§9.2): the last epoch and both sinks over their whole length. A difference fails the suite, and no life of that run is started.
@@ -1290,6 +1292,7 @@ Each behaviour of the engine that this table shows to be unsafe on its own (N1 t
 
 - **Killed**: the named test fails, or exceeds its time limit; a hang is listed as such. **Killed elsewhere**: the named test passes and another one fails; the entry's expectation is wrong and has to be corrected. **Survived**: nothing fails. **Broken**: the fragment is missing, occurs more than once, the copy does not compile, or an error or a panic ended the trial. Survived, broken and killed elsewhere all make the suite exit 1, after the remaining mutants have run.
 - Each operator, each of §5.6 and §6.1 to §6.6 of `rules-design.md` and each check of §2.2 has at least one mutant: a comparison turned around, a step left out, a constant changed by one, a missing bound.
+- Each entry says in a word what it covers. The words for the checks of §2.2 begin with `run-`: among them are `run-memory-and-threads`, for the refusals before the start, `run-files-changed` and `run-export-is-the-last-commit`. `rules-6.6` stands for the late fee in settlement and `report-late-fee` for that in a statement line.
 - The harness has mutants as well: a probe that never kills, a parent that skips the resume check, a comparison that always reports equality, a restart that deletes the savepoint first, a sweep that plans no fault.
 - Two mutants aim at a known blind spot. **Settlement with a memory**: the handler keeps `windows_settled` in its own memory and writes it to the slot. The engine does not notice, an uninterrupted run is right, and the kill schedule must catch it. **Swapped decline codes**: `card.issuer` writes `DECLINED_FUNDS` for `DECLINED_NOT_OPEN` and the reverse. The comparison with the oracle must catch it. The invariant checker is run on it as well over a stream that holds both codes, and is expected to miss it (§8); the entry says so, and a checker that starts to report it makes the entry wrong and the suite fail.
 
@@ -1337,7 +1340,7 @@ The late fee has these mutants, made in settlement but for the three of the repo
 | A capped fee does not count as an earlier fee | F15 |
 | The fee is charged after the cycle closes of its step | F12 |
 | The fee is added to `cycle_purchases` as well | F0 |
-| `cycle_late_fee` is cleared at the end of the step and not at each close | F17 |
+| `cycle_late_fee` is cleared at the end of a step that closed a cycle, and not at each close | F17 |
 | All due tests of a step are made before its closes | F18 |
 | The fee is left out of the minimum | F0 |
 | A fee is charged at `R = 2` | P0 |
@@ -1363,7 +1366,7 @@ Payments out of turn have these mutants, made in `card.network`, but for the fir
 | The numbers just passed over are not marked | T1 |
 | The number that was the highest is marked as owed | T5 |
 | The operator writes the owed numbers to the slot and decides from a copy in its own memory | T8, stopped and resumed. T8 without a stop is run on it as well and is expected to pass |
-| A payment is taken out of turn at `R = 2` | P11 |
+| At `R = 2` a payment with any number below `payment_next` is taken | P11 |
 | The report names the first amount as the possible late fee | F0 |
 | The report names the repeat amount as the possible late fee | F22 |
 
@@ -1389,13 +1392,13 @@ The engine leaf requires that no operator allocates while it handles a record (`
 
 **What a failure says.** The stream, the topology, the operator or the handler, the number of allocations it made in the whole case, and where the first was made: for an operator the ingress position of the first record it handled in that call, for the handler the id of the TICK. With verification on a call has one record, and the position is that of the record itself.
 
-**The cases.** Each stream of the table runs from its first record to its last, in memory, in the partitions `3` and `1,1,1`, with ownership verification on and off, at the engine's default batch size and ring capacity: 28 cases. `short`, `golden` and `hostile` have rules version 1, `payments`, `hostile-payments` and `calendar` (§9.3) version 2. No fixture has an ignored TICK, which takes a branch of its own in the handler. The rules know two kinds, a timestamp outside the run and one not after the last effective TICK, and both must occur. `ignored-ticks` is therefore made by the test: the records of `short`, with a TICK of timestamp 0 before the first record and its tenth TICK given twice.
+**The cases.** Each stream of the table runs from its first record to its last, in memory, in the partitions `3` and `1,1,1`, with ownership verification on and off, at the engine's default batch size and ring capacity: 48 cases. `short`, `golden` and `hostile` have rules version 1, `payments`, `hostile-payments` and `calendar` (§9.3) version 2. Five streams have version 3: `fees`, `hostile-fees`, and three of §9.4, which are `calendar-fees`, in which an account of every cycle day is charged; `T5`, with a payment for each of the five owed numbers; and `F17`, in which a step over many days charges a fee. No fixture has an ignored TICK, which takes a branch of its own in the handler. The rules know two kinds, a timestamp outside the run and one not after the last effective TICK, and both must occur. `ignored-ticks` is therefore made by the test: the records of `short`, with a TICK of timestamp 0 before the first record and its tenth TICK given twice.
 
 | Stream | A step that visits every approval | A step that visits noted approvals | A TICK ignored for a timestamp outside the run | A TICK ignored as not after the last effective one |
 |---|---|---|---|---|
-| `short`, `golden`, `hostile`, `payments`, `hostile-payments` | required | required | — | — |
+| `short`, `golden`, `hostile`, `payments`, `hostile-payments`, `fees`, `hostile-fees` | required | required | — | — |
 | `ignored-ticks` | required | required | required | required |
-| `calendar` | required | — | — | — |
+| `calendar`, `calendar-fees`, `T5`, `F17` | required | — | — | — |
 
 The columns are the ways in which the handler deals with a TICK (`../engine/engine-design.md` §4.1), and a case fails when one that is required for its stream did not occur. A step *visits noted approvals* when it visits more than those of the accounts' windows and fewer than all, so a handler that always scans, or whose queue is always empty, does not pass for the real one. `calendar` cannot have such a step: it has one approval an account and fits into one pull, so every step finds every approval noted.
 
@@ -1517,7 +1520,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | R9 | One seed gives one output | §11.1 |
 | R10 | A malformed record of the kinds the mutations produce reaches the dead letters with the right reason, in order, without a crash | §9 over `hostile`, N3, N9 |
 | R11 | Year rollover, 29 February, and more than one statement per account | `calendar` in §9.3, `payments` in §3 and, at version 3, `fees` and the cases F11, F19 and F21 in §9.4 at every scale; at the scale `long` only, `year` against the oracle at every barrier, for three seeds (§9.2), and `year` under kills, with the last barrier compared |
-| — | `card.edge`, `card.network` and `card.issuer` allocate no heap memory while they handle a record, nor `Settlement` while it handles a TICK, from the first call on | §11.4, over seven streams of the rules versions 1 and 2, ignored TICKs among them, in one stage and in three, with ownership verification on and off. The gate counts in a debug build, the scale `release` in a release build |
+| — | `card.edge`, `card.network` and `card.issuer` allocate no heap memory while they handle a record, nor `Settlement` while it handles a TICK, from the first call on | §11.4, over twelve streams of the rules versions 1, 2 and 3, with ignored TICKs and late fees among them, in one stage and in three, with ownership verification on and off. The gate counts in a debug build, the scale `release` in a release build |
 
 ### 13.2 Not attacked, or known to be false
 
@@ -1575,7 +1578,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | No write to `RESULTS.md` is ever lost | The new text is synced and renamed into place, but the directory is not synced, so a power cut may bring back the old text. The lock of §12.2 keeps out only programs that take it: what an editor or Git writes at the same moment can be lost |
 | — | The operators that `assemble` hands to the engine are the ones the allocation test measures | An allocation leaves no trace in egress, dead letters or export, so an operator wrapped inside `assemble` that allocates for each record passes. That `assemble` hands over `chain` and `Settlement` as they are is read, not tested |
 | — | Every branch of the operators and the handler is measured for allocations | The streams never reach: in `card.edge`, a leg whose `account_slot` names no account and a payment whose `domain_id` is no LEDGER slot; in `card.issuer`, `ACCOUNT_OPEN` for an open account and a leg that names no request; in the handler, a step that closes more than one day, an account that already has all its statements, and an approval still due after a step |
-| — | The operators and the handler allocate nothing in every situation | §11.4 counts over seven streams that run from record 0. It has no resumed run, none of the partitions `1,2` and `2,1`, no batch or ring other than the default, and no queue of noted approvals that overflows. That the handler forgets the approvals noted in an earlier pull is measured only in streams longer than one batch, and nothing requires that one of them is. The build that users run is counted at the scale `release` alone. The test sees only what goes through Rust's global allocator, not memory taken from the C library or the kernel directly. An allocation made on a thread that an operator starts is not counted, but starting the thread is |
+| — | The operators and the handler allocate nothing in every situation | §11.4 counts over twelve streams that run from record 0. It has no resumed run, none of the partitions `1,2` and `2,1`, no batch or ring other than the default, and no queue of noted approvals that overflows. That the handler forgets the approvals noted in an earlier pull is measured only in streams longer than one batch, and nothing requires that one of them is. The build that users run is counted at the scale `release` alone. The test sees only what goes through Rust's global allocator, not memory taken from the C library or the kernel directly. An allocation made on a thread that an operator starts is not counted, but starting the thread is |
 | — | Noting the addressed approvals allocates nothing (`NC-GYM-CARD-ENGINE-SETTLE-079`), on the side of the source | Not measured. §11.4 counts inside `on_tick`, where the handler takes the noted slots, and not inside `pull`, where they are noted. A test of the engine leaf looks at the buffers |
 | R9, in part | The same output on other processors, on file systems other than ext4 and under another allocator | The suites ran on two machines, both with Intel processors and ext4, one under WSL2 and one under native Linux, and they use the default allocator |
 | R10, in part | Arbitrary bytes at the ingress | The mutations are a fixed list of kinds; there is no fuzzer |
@@ -1619,7 +1622,6 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | The order of due test and cycle close within one day | No stream shows it, since no due day is a cycle day. The two settlement halves are tested directly on tables that no stream produces |
 | — | Metamorphic relations: reordering unrelated accounts, scaling every amount | The generator keeps existing accounts' purchases when accounts are added, but no suite uses the relation |
 | — | The late fee and the owed payment numbers under storage faults, lost writes, failed calls, exhaustive kills, the engine attacks and kills from outside | `sim`, `power`, `errors`, `barriers`, `engine` and `external` run no version-3 stream, and `matrix` and `determinism` run one from the scale `release` on, so none in the merge gate. A commit does not look at what a slot means, but these suites do not show it for the fee fields and for `payments_owed`. `matrix` and `determinism` run `fees`, in which `payments_owed` is 0 throughout. `kills` runs F0, which has no payment, so no kill meets a set bit either |
-| — | `Settlement` allocates no heap memory while it charges a late fee | **Not attacked**. The streams of §11.4 have rules version 1 or 2 |
 | — | Seeded kills over a version-3 stream | None. `F0-aimed` and the fixed plans over the stream of F0 are the only kills at version 3, and that stream has one account that is charged |
 | — | Late fees over a full-size year | `fees` is small, and `year` is a version-2 stream |
 | — | The invariants notice a wrong mark together with the fee that belongs to it | **False** where V20 is silent (§8): V24 and V25 take the mark as given. The comparison with the oracle finds it, and F13 states the values for one such case |
