@@ -1,4 +1,4 @@
-"""VL1 to VL5 (LIMIT-040 to -044) and V1 to V30 at version 5, as predicates over a table of model A at a barrier.
+"""VL1 to VL5 (LIMIT-043 to -047) and V1 to V30 at version 5, as predicates over a table of model A at a barrier.
 
 VL5 is computed from the records and the TICKs alone: the numbers of each account's requests since its limit, and which of them
 are above all before them. That is a third way to say the limit test, beside the two models."""
@@ -46,7 +46,7 @@ def check(m, earlier=(), history=None):
     """Names of violated lines. earlier: snapshots (snap) of earlier barriers."""
     slots = [m.auth(a) for a in range(m.A)]
     keep = [bytes(s.b[40:46]) for s in slots]
-    if m.R >= 5:                                            # LIMIT-045: V13 leaves these six bytes to VL1 to VL5
+    if m.R >= 5:                                            # INV-013: V13 leaves these six bytes to VL1 to VL5
         for s in slots:
             s.b[40:46] = bytes(6)
     bad = life.check(m, [e[0] for e in earlier])

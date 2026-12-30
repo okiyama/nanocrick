@@ -135,7 +135,7 @@ It is the last operator, the only one that may emit. An operator added later goe
 - **Wrapping arithmetic** (`NC-CORE-RT-030`). Every sum, difference and product that is stored in a slot field wraps in two's complement at the width of that field, in every operator. Comparisons and the bounds of range conditions are another matter: they are evaluated on exact integers, in a width that cannot overflow, as the rules require (`rules-design.md` §2.3), so a bound such as `window_base + 16` never wraps. The bounds of `rules-design.md` §2.3 keep the sums of a real run clear of a wrap; the explicit operations keep debug and release builds alike if a bound is ever wrong.
 - **No panic**, whatever the slot holds and whatever record that passed the host checks arrives.
 - **Nothing remembered.** What an operator does with a record depends on the record, its slot and the run constants, never on records it handled before. A restart loses nothing.
-- **No allocation** per record (`NC-CORE-RT-033`).
+- **No allocation** per record (`NC-CORE-RT-033`), in `card.limit` neither (`NC-GYM-CARD-ENGINE-OPS-078`).
 
 ### 3.5 `card.limit`
 
@@ -914,7 +914,7 @@ Needs this design meets in the engine. None blocks the slice, and each is for th
 | `SETTLE` | §4.1: which approvals a step visits, what a late fee reads, and the look for holds at their end |
 | `RUN` | §2, §5: interface, binding, lock, start and resume, a process that applies the version before, end of run, errors |
 
-Some lines state a property of the source text and are tested by a scan of it in the leaf's tests: `NC-GYM-CARD-ENGINE-OPS-029`, `NC-GYM-CARD-ENGINE-TICK-008`, `NC-GYM-CARD-ENGINE-TICK-009` and `NC-GYM-CARD-ENGINE-RUN-004`. The lines on allocation (`NC-GYM-CARD-ENGINE-OPS-031`, `NC-GYM-CARD-ENGINE-TICK-013`) are tested twice. The leaf's tests scan the source: no operator, no listed function an operator calls and no file of the handler's module names a way to allocate. The scan does not see an allocation inside a function of another module. The allocation test of the proof leaf does: it counts the allocations inside every call of an operator and of the handler (`../proof/proof-design.md` §11.4). The scans for `Settlement` also read the file of the queue of §4.1, whose construction allocates; the tests name these allocations as exceptions, and `NC-GYM-CARD-ENGINE-SETTLE-079` is tested on the buffers themselves.
+Some lines state a property of the source text and are tested by a scan of it in the leaf's tests: `NC-GYM-CARD-ENGINE-OPS-029`, `NC-GYM-CARD-ENGINE-TICK-008`, `NC-GYM-CARD-ENGINE-TICK-009` and `NC-GYM-CARD-ENGINE-RUN-004`. The lines on allocation (`NC-GYM-CARD-ENGINE-OPS-031`, `NC-GYM-CARD-ENGINE-OPS-078`, `NC-GYM-CARD-ENGINE-TICK-013`) are tested twice. The leaf's tests scan the source: no operator, no listed function an operator calls and no file of the handler's module names a way to allocate. The scan does not see an allocation inside a function of another module. The allocation test of the proof leaf does: it counts the allocations inside every call of an operator and of the handler (`../proof/proof-design.md` §11.4). The scans for `Settlement` also read the file of the queue of §4.1, whose construction allocates; the tests name these allocations as exceptions, and `NC-GYM-CARD-ENGINE-SETTLE-079` is tested on the buffers themselves.
 
 ## 10. References
 

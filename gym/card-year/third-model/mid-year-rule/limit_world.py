@@ -1,7 +1,10 @@
 """The world generator of world-design.md in Python, with model A in place of the oracle, to choose and check the values of
 the named set `limits` before any code is written.
 
-    python3 limit_world.py            the pinned digests of `fees` and `expiry`, then the limit floor of `limits` (section 2.7)
+    python3 limit_world.py            the pinned digests of `fees` and `expiry`, the limit floor of `limits` (section 2.7)
+                                      and the mutation kinds 47 to 53 on it (section 8.3)
+    python3 limit_world.py change     judge.py over the stream of `limits`, changed at its first and last offered barrier and
+                                      at one in July: alone, and beside the stream Z of the worked examples
 
 It writes ingress bytes only, no manifest.  `fees` and `expiry` are made to show that the generator is the one described."""
 import datetime
@@ -354,7 +357,27 @@ def attacks(p):
                   'first barrier that differs', next((e + 1 for e in range(len(t)) if t[e] != t0[e]), None))
 
 
+def change(p):
+    import judge as J
+    recs, par, _ = generate(p)
+    pool, table = {}, J.Life.table                          # equal tables are kept once: a year has 367 of 415 KB for each run
+    J.Life.table = lambda self: (lambda b: pool.setdefault(hashlib.sha256(b).digest(), b))(table(self))
+    f = J.FACTS[J.sha(b''.join(recs))] = J.Facts(par, recs)
+    due = lambda t, a: f.at(t, 1 + p['accounts'] + a, 56, 1) and f.at(t, 1 + p['accounts'] + a, 58, 2)
+    july = next(e for e in f.in_july(f.offered) if any(due(f.tables[e], a) for a in range(p['accounts'])))
+    keep = f.offered[0], july, f.offered[-1]
+    year = J.build(kw=par, recs=recs, without=tuple('E%d' % e for e in f.offered if e not in keep))
+    ok = True
+    for what, sets, want in (('beside Z', [J.build(), year], ('passed', True)), ('alone', [year], ('incomplete', False))):
+        r = J.report(sets)
+        ok &= (r['result'], r['shown_for_a_year']) == want
+        print('limits', what, 'changed at', keep, r['result'], r['lines'], 'shown for a year:', r['shown_for_a_year'])
+    return ok
+
+
 if __name__ == '__main__':
+    if sys.argv[1:] == ['change']:
+        sys.exit(not change(limits))
     for name, p, pin in (('fees', fees, '0782b09435cc908c9a9f7571a103b73a9d5cfe28f823c048ab1add5edcddc14e'),
                          ('expiry', expiry, 'c7bbd2d91f97245376b2799404496aa1afbaa3d3458c4454ce4ae0d5216c7697')):
         recs, _, c = generate(p)

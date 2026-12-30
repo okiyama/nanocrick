@@ -100,6 +100,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-OPS-075** — Where `R` is 4 or lower, if a data record has `category_code` 6, then `card.edge` shall return `REJECT`, whatever the rest of the record holds.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-076** — Where `R` is 4 or lower, the verdict and the writes of `card.issuer` for a record shall be the same for any value of `op_scratch[2]`.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-077** — Where `R` is 5 or higher, `card.edge` shall return for every data record with a `category_code` other than 6 the verdict that it returns at `R` = 4.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-078** — `card.limit` shall allocate no heap memory while it handles a record.
 
 ## Settlement: effect of a TICK
 

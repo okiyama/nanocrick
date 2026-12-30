@@ -40,7 +40,7 @@ class Model(life.Model):
         s.request_limit = u(r, 24, 8)
         return 'applied'
 
-    def limit_test(self, s, n):                             # LIMIT-020 to -026; True: within the limit
+    def limit_test(self, s, n):                             # LIMIT-020 to -027; True: within the limit
         if s.request_limit == 0:
             return True
         if n < s.limit_next:
@@ -85,7 +85,7 @@ class Model(life.Model):
             self.egress.append(bytes(out))
         return 'code %d' % code
 
-    def cycle_close(self, a, d, cut):                       # LIMIT-035, -036
+    def cycle_close(self, a, d, cut):                       # LIMIT-039 to -041
         before = self.ledger(a).cycles_closed
         super().cycle_close(a, d, cut)
         if self.R >= 5 and self.ledger(a).cycles_closed != before:

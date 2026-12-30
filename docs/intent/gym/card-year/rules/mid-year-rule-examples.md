@@ -1066,4 +1066,4 @@ The complete comparison passes. It has a changed run for each `E` from 1 to 53; 
 
 A stream of 365 days beside `Z` passes, and the report claims the year, when account 0 clears 600,000 on 5 June and does not pay, has a request of 50,000 on 7 July that is cleared on 12 July and one of 7,000 on 2 July that is never cleared, and gets its limit on 20 July: at the CHECKPOINT of 8 July both holds are open and `cycle_late_fee` is above 0.
 
-Two comparisons pass although they show nothing: one whose records, evidence and hashes are all written by hand to fit, and one of a single executable that applies version 5 at offered barriers, version 4 in N4, and records 4 in both. They are forgeries, which no line about a comparison finds (`mid-year-rule-design.md` §8.5).
+Two comparisons pass although they show nothing: one whose records, evidence and hashes are all written by hand to fit, and one of a single executable that applies version 5 at offered barriers, version 4 in N4, and records 4 in both. They are forgeries, which no line about a comparison finds (`mid-year-rule-design.md` §10.5).

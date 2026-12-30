@@ -9,6 +9,7 @@ python3 limit_check.py misreadings [N]  wrong readings planted in limit_b.py: in
                                  when one shows on no stream or breaks no example
 python3 limit_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/mid-year-rule-examples.md
 python3 limit_check.py raised    raises every number of the examples' results by one, one at a time; each has to be noticed
+python3 limit_check.py planted   images with one field another, and the wrong programs that no invariant sees (proof-design.md 9.6)
 python3 limit_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
 import collections
@@ -267,6 +268,51 @@ def misreadings(n):
     return not missed
 
 
+# -- images that a checker of the invariants is given (../../../../docs/intent/gym/card-year/proof/proof-design.md, 9.6) -----
+PLANTED = [  # example, version, epoch, epoch of the earlier image, (slot, byte, u16 planted), with the ingress, reported
+    ('K2', 5, 13, None, (1, 44, 1), False, 'VL1'),
+    ('Y1', 5, 40, None, (1, 42, 3), False, 'VL2'),
+    ('Y1', 5, 41, None, (1, 44, 5), False, 'VL3'),
+    ('Y1', 5, 41, 40, (1, 42, 1), False, 'VL4'),
+    ('Y1', 5, 40, 39, (1, 42, 1), True, 'VL5'),
+    ('Y1', 5, 40, 39, (1, 44, 6), False, 'VL2'),
+    ('Y1', 5, 40, None, (1, 46, 1), False, 'INV-013'),
+    ('Y1', 4, 38, None, (1, 42, 1), False, 'INV-013'),
+]
+SILENT = {'an overtaken request is within the limit and not counted': 'K8 K31', 'funds before code 5': 'K4',
+          'a refused request leaves no log entry': 'K1 K4', 'a refused request has the code of the funds': 'K1 K4',
+          'a second LIMIT_SET is dead-lettered': 'K19', 'a limit of 0 is accepted': 'K28'}
+
+
+def planted():
+    bad = 0
+    for name, R, epoch, before, (slot, off, v), ingress, want in PLANTED:
+        kw, ev = ex.stream(ex.named(name))
+        m, h, old = new_a({**kw, 'R': R}), None, []
+        h = inv.History(m)
+        for r, *_ in ev:
+            h.feed(r, m.push(r))
+            if m.epoch == before and r[22] == 0xFF:
+                old = [inv.snap(m)]
+            if m.epoch == epoch and r[22] == 0xFF:
+                break
+        clean = inv.check(m, old, h)
+        was = u(m.slot(slot).b, off, 2)
+        m.slot(slot).b[off:off + 2] = v.to_bytes(2, 'little')
+        got = sorted({x.split()[0] for x in inv.check(m, old, h if ingress else None)})
+        bad += bool(clean) or got != [want]
+        print(name, 'epoch', epoch, 'slot', slot, 'byte', off, 'right', was, 'planted', v, 'reported', got, 'wanted', want)
+    for what, *pairs in W:
+        for name in SILENT.get(what, '').split():
+            make = lambda d, mod=plant(pairs): new_b(d, mod)
+            kw, ev = ex.stream(ex.named(name))
+            recs = [e[0] for e in ev]
+            same, found = state(played(make, kw, recs)[0]) == state(played(new_a, kw, recs)[0]), judged(kw, recs, onto=make)
+            bad += same or bool(found)
+            print(name, what, '- as right' if same else '- another run,', 'invariants', sorted(found) or 'silent')
+    return not bad
+
+
 # -- vectors -------------------------------------------------------------------------------------------------------
 def pack(run, recs, d, name):
     t = run[1]
@@ -334,5 +380,5 @@ def vectors():
 if __name__ == '__main__':
     cmd, arg = (sys.argv[1:2] or ['compare'])[0], [int(x) for x in sys.argv[2:]]
     ok = {'compare': lambda: compare(*(arg or [1000])), 'misreadings': lambda: misreadings(*(arg or [200])), 'examples': examples,
-          'raised': raised, 'write': lambda: write(*(arg or [120])), 'vectors': vectors}[cmd]()
+          'raised': raised, 'planted': planted, 'write': lambda: write(*(arg or [120])), 'vectors': vectors}[cmd]()
     sys.exit(not ok)

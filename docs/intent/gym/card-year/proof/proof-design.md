@@ -6,7 +6,7 @@ prefix: NC-GYM-CARD-PROOF
 # proof — Commands, Digest and Attack Suite (`NC-GYM-CARD-PROOF`)
 
 Parent: `docs/intent/gym/card-year/card-year-design.md`
-Depends on: `NC-GYM-CARD-RULES` (byte layouts, payment rules, invariants V1 to V30), `NC-GYM-CARD-ENGINE` (assembly, binding, start, end and exit codes of a run), `NC-GYM-CARD-WORLD` (generator, manifest, mutations), `NC-CORE-STATE` (storage seam, commit, restore, export), `NC-CORE-RT` (sources, sinks, partitions, ticks), `NC-DST-SIM` (`SimWorld` and its faults), `NC-DST-CONF` (process helpers of `nc_conformance::cell`)
+Depends on: `NC-GYM-CARD-RULES` (byte layouts, payment rules, invariants V1 to V30 and VL1 to VL5, the comparison of a year that changes its version), `NC-GYM-CARD-ENGINE` (assembly, binding, start, end and exit codes of a run), `NC-GYM-CARD-WORLD` (generator, manifest, mutations), `NC-CORE-STATE` (storage seam, commit, restore, export), `NC-CORE-RT` (sources, sinks, partitions, ticks), `NC-DST-SIM` (`SimWorld` and its faults), `NC-DST-CONF` (process helpers of `nc_conformance::cell`)
 Specs: `proof-specs.md`
 Targets: `gym/card-year/src/main.rs`, `gym/card-year/src/proof/`, `gym/card-year/tests/`, `gym/card-year/oracle/` (interface), `gym/card-year/fixtures/`, `gym/card-year/mutants/`, `gym/card-year/rerun.sh`, `gym/card-year/BREAKS.md`, `gym/card-year/RESULTS.md`
 
@@ -34,6 +34,8 @@ Principles:
 - **Version-1 stream, version-2 stream**: a stream whose manifest gives that rules version, the run parameter `R` of `../rules/rules-design.md` §2.1. Only a version-2 stream can hold accepted payments, and only its statements have a minimum payment.
 - **Version-3 stream**: one whose manifest gives rules version 3, which is version 2 with a late fee. What this document says of a version-2 stream or image holds for one of version 3 as well, except where it speaks of version 2 alone or names a stream.
 - **Version-4 stream**: one whose manifest gives rules version 4, which is version 3 with an end to every hold (`../rules/approval-life-design.md`). What this document says of a version-3 stream or image holds for it as well, with the same exceptions.
+- **Version-5 stream**: one whose manifest gives rules version 5, which is version 4 with a request limit that a record can set (`../rules/mid-year-rule-design.md`). What this document says of a version-4 stream or image holds for it as well, with the same exceptions. Its pipeline has four operators, that of every lower version three.
+- **Changed run**: a run of a version-5 stream whose first lives apply version 4 up to a barrier and whose later lives apply version 5 (`../rules/mid-year-rule-design.md` §1). The words of a comparison of such runs are those of `../rules/mid-year-rule-specs.md`.
 
 ### 1.2 Modules
 
@@ -51,6 +53,7 @@ Principles:
 | `matrix`, `determinism` | Topology matrix (§7); repeated runs (§11.1) |
 | `check` | Evaluation of the invariants over images (§8) |
 | `compare` | Comparison with the oracle, disagreement report (§9) |
+| `change` | Comparison of changed runs with the run that applies one version throughout (§9.7) |
 | `engine_attacks` | Attacks that need no payment rule (§10) |
 | `mutants` | Mutation runner (§11.2) |
 | `measure` | Measurements P1 to P6 (§12.3) |
@@ -87,24 +90,33 @@ What can be read only from a stream or from a base cannot be judged so early. Th
 | `card-year run [WORLD] [--dir DIR] [TOPOLOGY] [--check-invariants] [--keep-images all\|LIST]` | Runs or resumes the stream of the directory, exports, prints the summary and the digest |
 | `card-year run --fresh …` | The same, after removing the results of earlier runs of the directory (§2.3) |
 | `card-year run … --kill-seed K [--kills M]` | Runs the stream once uninterrupted and once under the seeded kill schedule; prints the kill list, the same summary and the same digest |
+| `card-year run [--dir DIR] --apply-rules 4 --stop-at-epoch ID` | Runs or resumes the stream of the directory with the rules of version 4 up to that barrier and ends there (*The first part of a changed run*, below) |
 | `card-year run … --kill-at PLAN …` | The same with explicit plans, one per life in order, to replay a break |
 | `card-year export DIR [--epoch ID] [--out FILE]` | `savepoint export` of the last state the run recorded, or of the epoch asked for (*The last recorded state*, below), to `DIR/export.bin` by default. Exit 66 without an image file, 65 when none is valid or the last recorded state cannot be shown, 64 when `FILE` is a directory or a name that a run directory reaches (§2.1) |
 | `card-year report statements\|decisions\|summary (DIR\|IMAGE --manifest FILE) [--account A]` | Renders statements, authorization decisions or the summary counts of an image as text. Each statement is one line that begins with `statement` (below), each decision one that begins with `request`. The requests of an image are its approval slots with a non-zero byte. `summary` counts the whole table, so `--account` beside it is a usage error that names the option |
 | `card-year check (DIR [--epoch ID]\|IMAGE --manifest FILE) [--previous IMAGE]` | Evaluates the invariants (§8) on the last state the run recorded, on the epoch asked for, or on one image. `--epoch` beside `--manifest` is a usage error |
 | `card-year compare DIR [--epochs last\|all\|LIST]` | Compares a run with the oracle (§9). `LIST` is epoch ids separated by commas; default `last` |
-| `card-year attack SUITE… [--scale fast\|release\|long] [--record] [--case ID]` | Runs attack suites: `kills`, `barriers`, `sim`, `power`, `errors`, `matrix`, `invariants`, `oracle`, `determinism`, `engine`, `external`, `mutants`, or `all` (every suite but `external` and `mutants`). The default scale is `release`. `--case` runs one case of one suite, without floors, as the command printed for a failed case does |
+| `card-year attack SUITE… [--scale fast\|release\|long] [--record] [--case ID]` | Runs attack suites: `kills`, `barriers`, `sim`, `power`, `errors`, `matrix`, `invariants`, `oracle`, `change`, `determinism`, `engine`, `external`, `mutants`, or `all` (every suite but `external` and `mutants`). The default scale is `release`. `--case` runs one case of one suite, without floors, as the command printed for a failed case does |
 | `card-year attack matrix --write-golden` | Rewrites the committed goldens (§3). Exit 1 when it refuses |
 | `card-year measure --results FILE [--world slice\|year] [--lock FILE] [--max-load L] [--wait S] [--runs R]` | Measures P1 to P6 over `slice`, the default, or over `year` (§12.3) |
 
-- `WORLD` is a named parameter set of the world leaf (`--world NAME`, default `slice`), any of its parameters as flags, or `--fixture NAME` (§3). `--rules-version 1|2|3|4` chooses the rules version; without it the set does. It takes effect before any other flag, since only version 2 and higher have payment settings, only version 3 and higher the fee amounts `--late-fee-first` and `--late-fee-repeat`, and only version 4 `--hold-days` and `--uncleared-permille`; a flag for a setting that the version lacks is a usage error. With `--rules-version 3`, a set of rules version 1 or 2 and no fee amount, the run has the default amounts of the rules leaf. With `--rules-version 4` (`NC-GYM-CARD-PROOF-1191`) a set of a lower version gets the default term of 7 days and the world leaf's default for purchases never cleared in the same way (`NC-GYM-CARD-PROOF-1193`); either flag at a lower version is the usage error just named (`NC-GYM-CARD-PROOF-1192`). The version is that which the flags name, also when the directory already holds a stream of another. A fixture fixes its own version, so the flag beside `--fixture` is a usage error too. `--rules-version` counts among the flags that name a stream: alone it names `slice` at that version. When the directory holds another stream than the flags name, `run` refuses with 65 (`CARD-E-STREAM-DIFFERS`, or `CARD-E-MANIFEST` where the manifest's rules version is none of 1, 2, 3 and 4) and `generate` with 64 (`../world/world-design.md` §5.4). Without such a flag `run`, and every command that only reads, takes the version from the manifest.
+- `WORLD` is a named parameter set of the world leaf (`--world NAME`, default `slice`), any of its parameters as flags, or `--fixture NAME` (§3). `--rules-version 1|2|3|4|5` chooses the rules version; without it the set does. It takes effect before any other flag, since only version 2 and higher have payment settings, only version 3 and higher the fee amounts `--late-fee-first` and `--late-fee-repeat`, only version 4 and higher `--hold-days` and `--uncleared-permille`, and only version 5 the five of the request limits, from `--request-limit-permille` to `--request-limit-spread-days`; a flag for a setting that the version lacks is a usage error. With `--rules-version 3`, a set of rules version 1 or 2 and no fee amount, the run has the default amounts of the rules leaf. With `--rules-version 4` (`NC-GYM-CARD-PROOF-1191`) a set of a lower version gets the default term of 7 days and the world leaf's default for purchases never cleared in the same way (`NC-GYM-CARD-PROOF-1193`); either flag at a lower version is the usage error just named (`NC-GYM-CARD-PROOF-1192`). With `--rules-version 5` (`NC-GYM-CARD-PROOF-1237`) a set of a lower version gets the world leaf's defaults for the limits as well (`NC-GYM-CARD-PROOF-1239`), and a flag for one of them at a lower version is the same usage error (`NC-GYM-CARD-PROOF-1238`). The version is that which the flags name, also when the directory already holds a stream of another. A fixture fixes its own version, so the flag beside `--fixture` is a usage error too. `--rules-version` counts among the flags that name a stream: alone it names `slice` at that version. When the directory holds another stream than the flags name, `run` refuses with 65 (`CARD-E-STREAM-DIFFERS`, or `CARD-E-MANIFEST` where the manifest's rules version is none of 1, 2, 3, 4 and 5) and `generate` with 64 (`../world/world-design.md` §5.4). Without such a flag `run`, and every command that only reads, takes the version from the manifest.
 - `TOPOLOGY` is `--partition a,b,…`, `--batch N`, `--ring N`, `--verify-ownership`, with the defaults of the engine leaf.
 - The flag of a world parameter is its name in the manifest with hyphens for underscores, such as `--burst-permille`. `--seed` and `--mutation-seed` are written as the manifest writes them, 16 lowercase hexadecimal digits without a prefix; `--kill-seed` and `--kills` are decimal.
 - A flag that takes one value and is given twice is a usage error.
 - `DIR` defaults to `target/card-year/<name>-<16 hex>` under the current directory. `<name>` is the fixture name, else the name of the parameter set the flags start from. The digits are the first 16 of a SHA-256 over text: the parameter lines of the manifest (`WorldParams::lines`, `../world/world-design.md` §11), the line `generator_version = <n>`, at rules version 2 or higher the line `rules_version = <R>`, and for a mutated fixture the lines of its mutation request (`MutationRequest::lines`), each with its LF. All of it is known before the stream exists, so a second `run` finds and resumes the first, and `generate` and `run` name the same directory.
 - `run` on a directory that holds a manifest needs no `WORLD`. The default `slice` applies only where there is none.
 - `PLAN` is defined in §5.4.
-- `card-year life`, which the parent of §5 and the attacks of §10 use to start one process, is internal, as are the flag `--pause-at` (§5.2) and `card-year timed-life`, the recovering process that `measure` times for P4 (§12.3). The usage text names none of them. `card-year life --raw` runs `assemble` with the probe and nothing else, for the attacks of §10 that need an unguarded process. `card-year life --stop-at-epoch ID` runs through `start` with the probe, passes the epoch id as `stop_at_epoch` and no expected values, and so leaves a sound run directory that ends at that epoch, `epochs.tsv` included (§5.6).
+- `card-year life`, which the parent of §5 and the attacks of §10 use to start one process, is internal, as are the flag `--pause-at` (§5.2) and `card-year timed-life`, the recovering process that `measure` times for P4 (§12.3). The usage text names none of them. `card-year life --raw` runs `assemble` with the probe and nothing else, for the attacks of §10 that need an unguarded process. `card-year life --stop-at-epoch ID` runs through `start` with the probe, passes the epoch id as `stop_at_epoch` and no expected values, and so leaves a sound run directory that ends at that epoch, `epochs.tsv` included (§5.6). It takes `--apply-rules` and `--unchecked-change` as `run` does, and with `--life-record FILE` it writes a life record (§9.7).
 - `--kill-seed` and `--kill-at` exclude the `TOPOLOGY` flags, since each plan carries its own, and `--fresh`, `--keep-images` and `--pause-at`. Any of these together is a usage error.
+
+**The first part of a changed run.** `card-year run --apply-rules V --stop-at-epoch ID` gives both values to the engine leaf as `apply_version` and `stop_at_epoch` (`NC-GYM-CARD-PROOF-1245`). The stream and its identity stay as they are; the process applies the rules of version `V` to it. The next `card-year run` without the two flags applies the version of the manifest and finishes the run (`../engine/engine-design.md` §5.7).
+
+- `--apply-rules` needs `--stop-at-epoch` or `--unchecked-change`, and `--stop-at-epoch` needs `--apply-rules`. Both exclude `--kill-seed`, `--kill-at`, `--fresh`, `--keep-images` and `--pause-at`. Anything else is a usage error (`NC-GYM-CARD-PROOF-1246`).
+- What may be asked is decided by the engine leaf. Its refusals, `CARD-E-VERSION` (64) and for a barrier that the run has passed `NC-E-USAGE` (64), end the command as any error of `start` does, with every file unchanged (`NC-GYM-CARD-PROOF-1247`).
+- Before it calls `start`, the command asks `stands_at_stop`. When the run stands at the barrier already, it applies nothing and ends as below (`NC-GYM-CARD-PROOF-1248`).
+- A part has no result. The command prints the lines `identity`, `rules`, `start` and, as the last one, `stopped    at epoch <ID>, rules <V> applied`, exits 0, and writes neither `export.bin` nor `digest.txt` (`NC-GYM-CARD-PROOF-1249`). In the case before, the line `start` is left out.
+- `--unchecked-change` passes `unchecked_change`. It is accepted with and without the other two and is there for comparisons, whose lives must have equal arguments (`NC-GYM-CARD-PROOF-1250`).
 
 **Exit codes.** The first row that applies decides.
 
@@ -139,7 +151,7 @@ Two more of its refusals have names of the engine leaf: `CARD-E-FILE-KIND` (65) 
 **Commands that read a run without running it.** `report`, `check` and `compare` must not describe one run by the parameters of another.
 
 - Given a run directory, each calls `check_inputs` of the engine leaf with default options before it reads anything else there, and ends with its error if it returns one. A directory that does not exist is `NC-E-INPUT-MISSING` (66) and is not created.
-- The manifest reader accepts a rules version other than 1, 2, 3 and 4 (`../world/world-design.md` §6.1), but there are no rules to run or judge such a stream by. `run`, `compare`, `report` and `check` refuse it with the engine leaf's `CARD-E-MANIFEST` (65) before they print anything, whether the manifest lies in a run directory or is given beside an image, and name the version. They do so too when the reader refuses the manifest for another reason first, such as payment lines, which it knows from version 2 on, the lines of the fee amounts, which it knows from version 3 on, or those of a term and of purchases never cleared, which it knows for version 4 only. A manifest whose last line does not state the hash of the rest is damaged, and every command says that and nothing of a version, whatever its line `rules_version` reads. `run` refuses before it compares its flags with the manifest. `generate` and `mutate` refuse it as the world leaf says (`../world/world-design.md` §5.4, §8.1).
+- The manifest reader accepts a rules version other than 1, 2, 3, 4 and 5 (`../world/world-design.md` §6.1), but there are no rules to run or judge such a stream by. `run`, `compare`, `report` and `check` refuse it with the engine leaf's `CARD-E-MANIFEST` (65) before they print anything, whether the manifest lies in a run directory or is given beside an image, and name the version. They do so too when the reader refuses the manifest for another reason first, such as payment lines, which it knows from version 2 on, the lines of the fee amounts, which it knows from version 3 on, those of a term and of purchases never cleared, which it knows from version 4 on, or those of the request limits, which it knows for version 5 only. A manifest whose last line does not state the hash of the rest is damaged, and every command says that and nothing of a version, whatever its line `rules_version` reads. `run` refuses before it compares its flags with the manifest. `generate` and `mutate` refuse it as the world leaf says (`../world/world-design.md` §5.4, §8.1).
 - Given an image and a manifest file, `report` and `check` read no ingress; no command reads an ingress file beside a separate manifest. The function of this leaf that checks an ingress file against a manifest refuses one whose length or SHA-256 is not the manifest's, with `CARD-E-INGRESS-MISMATCH` (65).
 - Every image one of them reads, that of `--previous` included, must have the slot count and profile derived from the manifest and a `WORLD.run_tag` that is the manifest's `RUN_TAG` or 0. Any other is refused with the engine leaf's name for it, `CARD-E-IMAGE-FOREIGN` (65), except that `check DIR` counts a kept image of another slot count or profile, which it only compares with, as a failed check (§8). A tag of 0 is that of an image committed before settlement handled any TICK. It is accepted, and the output says that the image carries no run tag, so that nobody takes the match for proven.
 
@@ -221,9 +233,9 @@ statement account 0 cycle 1 closed 2028-02-01 due 2028-02-24 previous 600000 pur
 
 The words `, late fee ` stand twice on the line. The fee that was charged is the first, and what follows the second is `up to`.
 
-Version 4 adds nothing to the line. An expiry is no posting and leaves no trace on a statement, and a late clearing is one of its purchases (`NC-GYM-CARD-PROOF-1196`).
+Version 4 adds nothing to the line. An expiry is no posting and leaves no trace on a statement, and a late clearing is one of its purchases (`NC-GYM-CARD-PROOF-1196`). Neither does version 5: a statement tells nothing of a request limit (`NC-GYM-CARD-PROOF-1242`).
 
-**A version-1 stream prints what version 1 defines.** Every line, column and invariant name that belongs to payments appears only where the manifest says version 2 or higher, and what belongs to the late fee only where it says version 3 or higher. The state `EXPIRED`, the flag `AFTER_END` and the invariants V26 to V30 are named only where it says version 4. The text of a version-1 run is therefore the same from any program that follows these rules, whether or not it also knows a later one, and `digest.txt` files stay comparable. The golden test holds four texts to this byte by byte: those of `run`, `report statements`, `check`, up to its last line, and `compare` over `golden` (§3). Four texts over `payments` hold version 2 in the same way, that of `check` with its last line. For the others, only the form is required (§13.2).
+**A version-1 stream prints what version 1 defines.** Every line, column and invariant name that belongs to payments appears only where the manifest says version 2 or higher, and what belongs to the late fee only where it says version 3 or higher. The state `EXPIRED`, the flag `AFTER_END` and the invariants V26 to V30 are named only where it says version 4 or higher, and the response code `DECLINED_LIMIT` and the invariants VL1 to VL5 only where it says version 5 (`NC-GYM-CARD-PROOF-1241`). The text of a version-1 run is therefore the same from any program that follows these rules, whether or not it also knows a later one, and `digest.txt` files stay comparable. The golden test holds four texts to this byte by byte: those of `run`, `report statements`, `check`, up to its last line, and `compare` over `golden` (§3). Four texts over `payments` hold version 2 in the same way, that of `check` with its last line. For the others, only the form is required (§13.2).
 
 ### 2.1 The run directory
 
@@ -244,12 +256,14 @@ The engine leaf defines `ingress.bin`, `ingress.manifest`, `sp.a`, `sp.b`, `egre
 
 ```
 life   <life> <epoch id> <ingress offset>
+applied <life> <version>
 epoch  closed|restored <life> <epoch id> <ingress offset> <egress offset> <DLQ offset> <state_root> <header>
 changed
 ```
 
 - The line `changed` says that a run found its files changed at its end (§2.2, step 5). A command that reads the file refuses it; `export`, `check` and `report` first say what is wrong with the images (§2).
 - The `life` line is appended when a restore ends and gives the resume point, `0 0` on a fresh start.
+- The line `applied` is appended directly after its `life` line by a life that applies another rules version than the manifest's, and by no other (`NC-GYM-CARD-PROOF-1251`). So the file of a run without a change has no such line. A second one for a life, one that names the version of the manifest, or one that does not follow the `life` line of its life is malformed (`NC-GYM-CARD-PROOF-1252`).
 - An `epoch` line is appended when a commit closes, marked `closed`. When a restore ends at an epoch that has no line yet, the restoring life appends the line after its own `life` line, marked `restored` (§5.2). An `epoch` line is the evidence that the epoch was committed.
 - Offsets are record counts in decimal; `state_root` is 64 and `header` 256 lowercase hexadecimal digits, the first 128 bytes of the savepoint header. The header repeats the epoch id, the offsets and the root. A line in which the two differ is malformed for every reader, so one changed digit cannot turn a later epoch into an earlier one.
 
@@ -372,6 +386,9 @@ Every stream comes from the world leaf: from `generate`, from `mutate`, or from 
 | `expiry` | The world leaf's set `expiry`, its small world of rules version 4. Well formed; a term of three days, one purchase in five never cleared |
 | `hostile-expiry` | `expiry` with every mutation kind of version 4 (`mutation_kinds(4)`) applied once |
 | `hostile-expiry-clearing_after_expiry` | `expiry` with the one mutation kind that version 3 does not have applied three times |
+| `limits` | The world leaf's set `limits`, its small world of rules version 5. Well formed; a year of 366 days, request limits set from August on |
+| `hostile-limits` | `limits` with every mutation kind of version 5 (`mutation_kinds(5)`) applied once |
+| `hostile-limits-<kind>` | `limits` with one mutation kind applied three times, for each of the seven kinds that version 4 does not have, such as `hostile-limits-limit_changed` |
 
 The suites also run the world leaf's set `year`, its full year of rules version 2. It is a world set and no fixture: `--world year` names it, and `--fixture year` is refused with 64 like any unknown name.
 
@@ -390,6 +407,8 @@ A fixture's name stands on the command line and in the name of the default direc
 `hostile-fees` has a floor as well, because every well-formed stream leaves `LEDGER.payments_owed` 0 and would pass a program that knows nothing of it (`../rules/rules-design.md` §9). It holds at least one payment that is taken out of turn and at least one that is lost because its number is more than five below the highest, both by the definition of V22 and so read from the stream alone; and an image with a `payments_owed` other than 0.
 
 The two mutated fixtures of version 4 have a floor for the same reason: a well-formed stream has no clearing after an expiry, and would pass a program that does not post one. `hostile-expiry` and `hostile-expiry-clearing_after_expiry` each hold, at their last barrier, at least one approval that is `EXPIRED`, has a `posted` other than 0 and carries `AFTER_END` (`NC-GYM-CARD-PROOF-1219`, `NC-GYM-CARD-PROOF-1220`). What `expiry` itself has to hold is required by the world leaf (`../world/world-design.md` §2.6).
+
+The mutated fixtures of version 5 have a floor because a well-formed stream leaves out what a limit has to withstand. `hostile-limits` holds a dead-lettered `LIMIT_SET`, an accepted one for an account that is limited already with another value, and one that stands before the opening of its account (`NC-GYM-CARD-PROOF-1262`). `hostile-limits-request_repeated_after_limit` holds a leg from before a limit that is counted after it (`NC-GYM-CARD-PROOF-1263`). What `limits` itself has to hold is required by the world leaf (`../world/world-design.md` §2.7).
 
 When a fixture misses the floor its parameters or its seed change, never the floor. The floor asks for situations and never for a number of records, so a world can be tuned without touching it.
 
@@ -443,6 +462,19 @@ Version-2 streams have no goldens. The oracle judges them at every barrier, and 
 
 `long` adds nothing, and the other suites run no version-4 stream (§13.2). The seeded kills are there because a hold in `expiry` lives through three commits or four: nearly every kill falls between an approval and its expiry. No version-4 stream has goldens or texts.
 
+**Version-5 streams in the suites.** They join where a count that lives in the table can go wrong, and where a fourth operator can. The fixture `limits` is the world leaf's set of that name (`NC-GYM-CARD-PROOF-1259`), `hostile-limits` that stream with every mutation kind of version 5 applied once (`NC-GYM-CARD-PROOF-1260`), and each `hostile-limits-<kind>` that stream with one new kind applied three times (`NC-GYM-CARD-PROOF-1261`):
+
+| Suite | `fast` | `release` adds |
+|---|---|---|
+| `oracle` | `limits`, `hostile-limits`, every barrier (`NC-GYM-CARD-PROOF-1264`); the limit cases and the comparisons of versions 4 and 5 (§9.6) | each `hostile-limits-<kind>`, every barrier (`NC-GYM-CARD-PROOF-1265`) |
+| `invariants` | `limits`, `hostile-limits` (`NC-GYM-CARD-PROOF-1266`) | each `hostile-limits-<kind>` |
+| `kills` | the stream of the limit case Y1: the fixed plans and `Y1-aimed` (§9.6) | `limits`: 3 seeds with 25 kills each (`NC-GYM-CARD-PROOF-1267`) |
+| `matrix` | `limits`, 25 cells (§7) | `limits` in full (`NC-GYM-CARD-PROOF-1268`) |
+| `determinism` | — | `limits` (`NC-GYM-CARD-PROOF-1269`) |
+| `change` | the streams of Y1 and Z (§9.7) | `limits`, changed at three barriers; at `long`, at every offered one |
+
+`long` adds nothing but what the last row says, and the other suites run no version-5 stream (§13.2). `matrix` runs one in the merge gate, unlike at versions 3 and 4, because version 5 changes the chain and not only what settlement computes. No version-5 stream has goldens or texts.
+
 ## 4. The digest
 
 ```
@@ -479,7 +511,7 @@ kept       <n> of <m> images                          only with --keep-images
 digest     <64 hex>
 ```
 
-Each label is padded to 11 characters. Names are those of the rules leaf in the order of their codes, reasons are numbers in ascending order, and a count of 0 is printed: the reasons 1 to 11 always, and any other that is found. At rules version 4 the line `states` therefore ends with `EXPIRED` and the line `flags` with `AFTER_END`, both with their counts (`NC-GYM-CARD-PROOF-1194`); below it neither name is printed (`NC-GYM-CARD-PROOF-1195`). The approvals counted are the approval slots with a non-zero byte. Square brackets mark what is printed only when it applies, and are not printed themselves: `incomplete, exit 2` follows on the line `checked` when fewer than `E` epochs were checked. The line `skipped` names, in the order of their names, the invariants that were not evaluated at every epoch the line `checked` counts, each with the number of epochs at which it was (§8). `ticks` counts every record with the `status_flag` of a TICK. A kill run prints its kill list before these lines, which are then those of the finishing life.
+Each label is padded to 11 characters. Names are those of the rules leaf in the order of their codes, reasons are numbers in ascending order, and a count of 0 is printed: the reasons 1 to 11 always, and any other that is found. At rules version 4 and higher the line `states` therefore ends with `EXPIRED` and the line `flags` with `AFTER_END`, both with their counts (`NC-GYM-CARD-PROOF-1194`); below it neither name is printed (`NC-GYM-CARD-PROOF-1195`). At rules version 5 the line `responses` has `DECLINED_LIMIT` with its count between `DECLINED_NO_ROUTE` and `UNLOGGED` (`NC-GYM-CARD-PROOF-1240`), and `report decisions` prints that name for the code 5 (`NC-GYM-CARD-PROOF-1243`). No line counts limits: how many a stream sets is in its manifest. The approvals counted are the approval slots with a non-zero byte. Square brackets mark what is printed only when it applies, and are not printed themselves: `incomplete, exit 2` follows on the line `checked` when fewer than `E` epochs were checked. The line `skipped` names, in the order of their names, the invariants that were not evaluated at every epoch the line `checked` counts, each with the number of epochs at which it was (§8). `ticks` counts every record with the `status_flag` of a TICK. A kill run prints its kill list before these lines, which are then those of the finishing life.
 
 - **`payments`.** *Credited* is what settlement has taken off the accounts' balances: the payments on all cut statements and those of the open cycles. *Waiting* is what has arrived since the last settlement step, the sum of `payments_window` over the ledgers. From version 3 on that is 43 bits of its six bytes, and the owed numbers beside it are no money and enter no line. It is 0 at the end of a well-formed stream.
 - **`minimums`.** *Due* is the sum of the minimum payments of all cut statements. *Missed* counts the marks on statements and those still on a ledger. A mark moves from the ledger to the next statement, so each missed minimum counts once.
@@ -624,7 +656,7 @@ A commit in place writes its slots in one `write_at` per run of consecutive dirt
 
 A torn slot or trailer write in place leaves the target invalid or stale and the other image untouched: `g-1`.
 
-**Topology.** `d4 mod 4` selects a partition from `3`, `2,1`, `1,2`, `1,1,1`; `d5 mod 7` a batch size from 1, 2, 3, 7, 64, 333, 4096; `d6 mod 5` a ring capacity from 1, 2, 4, 16, 1024; ownership verification is on when `d7` is odd.
+**Topology.** Below rules version 5 `d4 mod 4` selects a partition from `3`, `2,1`, `1,2`, `1,1,1`, and at version 5 `d4 mod 8` one from `4`, `3,1`, `2,2`, `1,3`, `2,1,1`, `1,2,1`, `1,1,2`, `1,1,1,1` (`NC-GYM-CARD-PROOF-1253`); `d5 mod 7` a batch size from 1, 2, 3, 7, 64, 333, 4096; `d6 mod 5` a ring capacity from 1, 2, 4, 16, 1024; ownership verification is on when `d7` is odd.
 
 **Garbage tail.** Before a life starts, the parent appends `d8 mod 512` bytes to egress and then `d9 mod 512` to the DLQ. They are consecutive bytes of one stream, the successive draws of `SplitMix64::new(d10)`, eight little-endian bytes each; the DLQ tail begins at the byte after the last one egress took. The tail belongs to the life about to start and is part of its plan. Most lengths end inside a record. The first life has tails too, since a fresh start must cut them, and the finishing life takes topology and tails from its own draws.
 
@@ -900,12 +932,14 @@ The axes, in process with in-memory source, sinks and storage:
 
 | Axis | Values |
 |---|---|
-| Partition | `3`, `2,1`, `1,2`, `1,1,1`: every composition of the three operators |
+| Partition | `3`, `2,1`, `1,2`, `1,1,1`: every composition of the three operators. For a version-5 stream, which has four: `4`, `3,1`, `2,2`, `1,3`, `2,1,1`, `1,2,1`, `1,1,2`, `1,1,1,1` |
 | Batch size | 1, 7, 4096 |
-| Ring capacity | 1, 2, 1024 (for the partition `3`, which has no ring, only an explicit 1024) |
+| Ring capacity | 1, 2, 1024 (for the partitions `3` and `4`, which have no ring, only an explicit 1024) |
 | Ownership verification | on, off |
 
-The full matrix has 60 cells per stream. The `fast` scale runs, per stream, every partition at the default batch size and ring capacity, and every combination of batch size 1 or 4,096, ring capacity 1 or 1,024 and verification on or off for the partitions `2,1` and `1,1,1`. One more cell runs the partition `3` at the defaults with verification: between stages the engine does not check the bytes that operators of other stages own, so only a single stage compares every operator with every other. That is 4 + 16 + 1 = 21 cells. The suite fails when it ran another number of cells than 60 or 21.
+Below version 5 the full matrix has 60 cells per stream. The `fast` scale runs, per stream, every partition at the default batch size and ring capacity, and every combination of batch size 1 or 4,096, ring capacity 1 or 1,024 and verification on or off for the partitions `2,1` and `1,1,1`. One more cell runs the partition `3` at the defaults with verification: between stages the engine does not check the bytes that operators of other stages own, so only a single stage compares every operator with every other. That is 4 + 16 + 1 = 21 cells. The suite fails when it ran another number of cells than 60 or 21.
+
+Over a version-5 stream the full matrix has 6 cells for the partition `4` and 18 for each of the seven others, 132 in all (`NC-GYM-CARD-PROOF-1254`). The `fast` scale runs the eight partitions at the defaults, `4` once more with verification, and the eight combinations for each of `3,1` and `1,1,1,1`: 25 cells (`NC-GYM-CARD-PROOF-1255`). Another number fails the suite (`NC-GYM-CARD-PROOF-1256`). What this section says below of the partition `3` holds there for `4` (`NC-GYM-CARD-PROOF-1257`), and the partitions that run through the binary are `4`, `3,1` and `1,1,1,1` (`NC-GYM-CARD-PROOF-1258`).
 
 - **Equality.** Every cell over `golden` or `hostile` must equal the committed goldens. Every cell over another stream must equal a separate run of it with the partition `3` and default settings, which is not counted as a cell. Outputs alone would hide a table that differs at a barrier and is right again at the end, so the `epoch` lines of every cell and process, with the state root and the offsets of each barrier, must equal those of such a separate run as well, over `golden` and `hostile` too.
 - **The topology is witnessed.** Equal outputs do not show that a cell ran under its own topology. `assemble` notes each value where it hands it to the engine's builder, and the case fails when what was noted is not what it asked for. `card-year run` prints the noted values as a line of their own before its results, unless the engine was left its defaults; the line is not part of `digest.txt`. The engine tells nobody its own settings, so that the builder obeys them is left to the unit tests of the assembly, which observe threads, pull lengths and rings.
@@ -915,7 +949,7 @@ The full matrix has 60 cells per stream. The `fast` scale runs, per stream, ever
 
 ## 8. Invariants at every barrier (`attack invariants`)
 
-The rules leaf defines the invariants V1 to V30 and the points at which each holds (`../rules/rules-design.md` §7, `../rules/approval-life-design.md` §6). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, the rules version among them, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
+The rules leaf defines the invariants V1 to V30 and VL1 to VL5 and the points at which each holds (`../rules/rules-design.md` §7, `../rules/approval-life-design.md` §6, `../rules/mid-year-rule-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, the rules version among them, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
 
 | Invariants | Need | Evaluated |
 |---|---|---|
@@ -931,15 +965,24 @@ The rules leaf defines the invariants V1 to V30 and the points at which each hol
 | V18 | two images | between an image and the latest one of an earlier epoch in `images/` or the other savepoint file, and between it and that of `--previous`. When `--previous` is older than a kept image, both comparisons are made |
 | V23 | two images | wherever V18 is, for a version-2 stream |
 | V29, V30 | two images, and the term of the manifest | wherever V18 is, for a version-4 stream (`NC-GYM-CARD-PROOF-1198`) |
+| VL1, VL2, VL3 | one image | at every barrier of any version-5 stream, clean or not (`NC-GYM-CARD-PROOF-1270`) |
+| VL4 | two images | wherever V18 is, for a version-5 stream (`NC-GYM-CARD-PROOF-1271`) |
+| VL5 | an image and the ingress | at every barrier of a version-5 stream, clean or not, for a run directory (`NC-GYM-CARD-PROOF-1272`) |
 | `recon_breaks = 0`, `ticks_ignored = 0`, no approval flag | one image | for a well-formed stream; for any other they are named as skipped, as `recon_breaks`, `ticks_ignored` and `approval_flags` |
 
 **Clean barriers.** The table does not record whether a barrier is clean, so the checker decides it from the ingress. It does so by structure and without the oracle: the checker is a second line of evidence, and must not borrow the first one's reading of the rules. Among the records before the CHECKPOINT, take the last TICK that passes the host checks, is stamped within `START_NS ..= END_NS`, and is stamped later than every earlier such TICK. The barrier is clean when every record between that TICK and the CHECKPOINT is a control record, which is decided by its `status_flag` alone (`../world/world-design.md` §1.1); when there is no such TICK, when every record before the CHECKPOINT is one. A data record that is itself rejected makes a barrier count as not clean, so the rule errs only towards skipping.
 
 **Payments the stream holds.** V22 compares the ledger with the payments that arrived. The checker reads the ingress once and notes, for each accepted PAYMENT, its position, account, number and amount, and whether it is taken. At version 2 that is when its number is above every earlier one of the account. From version 3 on it is also when the account has had no accepted PAYMENT with its number and the highest number before it is at most five above. The checker decides this from the numbers of the stream, by a list of those that each account has had, and never from `payments_owed`, which is what it judges: from the same list it derives the five bits for the image and requires them bit for bit. An image is then compared with the notes up to its ingress offset. A PAYMENT is accepted when it passes the host checks of `../rules/rules-design.md` §3.3 and the application checks of `../rules/rules-design.md` §3.4 and stands before an accepted END_OF_STREAM. For the host checks the checker uses the engine's own validation, as for clean barriers. The application checks it has written out itself and calls nothing of `ops` or `settle`: with the operators' own test, a payment wrongly refused would be missing on both sides. A test takes such a payment out of the table and puts it among the dead letters, and requires V22 to be reported.
 
-**The field a violation names** is the one on the left of the relation as the rules state it: `minimum_due` for V19; `past_due` for V20, or `flags` where the mark is on a statement; `payments_window` for V21; `payment_next`, for the sum `payments_window` and for the owed numbers `payments_owed` for V22, each reported when it is wrong; `past_due` for V23; `late_fee` for V24; `cycle_late_fee` for V25; `settled_s` for V26, V29 and V30; `flags` for V27; for V28 the first of `legs`, `response`, `hold` and `flags` that is wrong (`NC-GYM-CARD-PROOF-1201`).
+**Requests the stream holds.** VL5 compares the three fields of a limit with the records. The checker notes, for each account, its first accepted `LIMIT_SET` and every accepted `AUTH_DECIDE` after it, with position and request number. Accepted is decided as for a PAYMENT, by the checker's own reading of the application checks. The step that closed the account's last cycle is taken from `cut_day` of its last statement in the image, which other invariants judge. The checker never reads `limit_next` to decide which requests count (`NC-GYM-CARD-PROOF-1272`).
+
+**The field a violation names** is the one on the left of the relation as the rules state it: `minimum_due` for V19; `past_due` for V20, or `flags` where the mark is on a statement; `payments_window` for V21; `payment_next`, for the sum `payments_window` and for the owed numbers `payments_owed` for V22, each reported when it is wrong; `past_due` for V23; `late_fee` for V24; `cycle_late_fee` for V25; `settled_s` for V26, V29 and V30; `flags` for V27; for V28 the first of `legs`, `response`, `hold` and `flags` that is wrong (`NC-GYM-CARD-PROOF-1201`). For VL1 to VL5 it is the first of `request_limit`, `cycle_requests` and `limit_next` that breaks the relation, for VL3 `limit_next`, `request_limit` or `status`, always of the account's AUTH slot (`NC-GYM-CARD-PROOF-1273`).
 
 **Below rules version 4** the checker names none of V26 to V30, neither as evaluated nor as skipped (`NC-GYM-CARD-PROOF-1199`), and allows no approval to pass from `OPEN` to `EXPIRED` under V18.
+
+**Below rules version 5** the checker names none of VL1 to VL5, neither as evaluated nor as skipped (`NC-GYM-CARD-PROOF-1274`). The bytes 40 to 47 of an AUTH slot are reserved bytes there, for `check` and `compare`, and one of them that is not 0 violates V13 alone (`NC-GYM-CARD-PROOF-1275`, `NC-GYM-CARD-PROOF-1276`).
+
+**Which version judges an image.** A table of a changed run is judged by the version of the life that committed it (`NC-GYM-CARD-RULES-LIMIT-050`). `epochs.tsv` tells that version: an `epoch` line marked `closed` names the life that committed it, and that life applied what its line `applied` says, or without one the version of the manifest. A line marked `restored` was written by the life after; the table was committed by the last life before the writer whose `life` line gives another epoch id. A life between the two that was killed right after its restore names the epoch itself (`NC-GYM-CARD-PROOF-1277`). An image outside a run directory comes without such a file and is judged by the version of the manifest given with it. `run --check-invariants` judges by the version it applies.
 
 **Rules version 2.** Below version 3 the checker names neither V24 nor V25, neither as evaluated nor as skipped. It reads all 48 bits at LEDGER 32 as `payments_window` and does not know the name `payments_owed`. LEDGER bytes 58 to 59 and STATEMENT bytes 42 to 43 are reserved bytes for `check` and `compare`, for the reasons given next for version 1.
 
@@ -951,7 +994,7 @@ failed: V13: epoch <epoch id>, slot <slot>, field reserved: expected 0, found 0x
 
 The checker reports how many barriers it took as clean and how many it skipped, counted over the accepted CHECKPOINTs of the whole ingress. A CHECKPOINT that host validation rejects is no barrier. In a well-formed stream every barrier must be clean, and one that is not is a failure.
 
-An invariant that could not be evaluated is named as skipped in the output, never counted as passed. For an image outside a run directory `card-year check` evaluates V1 to V13 and `INV-029`, for a version-2 image V19 and V20 as well, for a version-3 image also V24 and V25, for a version-4 image also V26 to V28, and V18, for a version-2 image V23 and for a version-4 image V29 and V30 as well, when `--previous` gives it a second image, which must be of an earlier epoch (else 64). Skipped invariants do not change its exit code: it was asked for what the image allows.
+An invariant that could not be evaluated is named as skipped in the output, never counted as passed. For an image outside a run directory `card-year check` evaluates V1 to V13 and `INV-029`, for a version-2 image V19 and V20 as well, for a version-3 image also V24 and V25, for a version-4 image also V26 to V28, for a version-5 image also VL1 to VL3, and V18, for a version-2 image V23, for a version-4 image V29 and V30 and for a version-5 image VL4 as well, when `--previous` gives it a second image, which must be of an earlier epoch (else 64). Skipped invariants do not change its exit code: it was asked for what the image allows.
 
 **Which image a run directory is judged by.** `card-year check DIR` judges the newest valid savepoint image, or with `--epoch ID` the image of that epoch (§2), once. A clean judgement of an old state must not pass for one of the final state, so without `--epoch` the command judges the last state the run recorded, and says so when it cannot:
 
@@ -994,7 +1037,9 @@ Some wrong expiries pass V1 to V30; `../rules/approval-life-design.md` §6 lists
 | L7 | from 10 January on | slot 7: `flags` 6 | 4 | a late clearing has no `OVER_CLEARED` |
 | L5 | 10 January alone | slot 3: `cycle_purchase_count` 1 | 0 | a late clearing is not counted |
 
-- `card-year run --check-invariants` checks each image when its commit closes, reading it back from disk, so what is checked is what was committed and not the live table. For V18 the earlier image is the one checked before in the same process. The first check of a process has none in memory and takes the latest earlier one the directory holds, as `card-year check` does, so the step from the epoch a life resumed from to the first it commits is judged like any other. When that image is of another run, `run` ends with `CARD-E-IMAGE-FOREIGN` (65). A violation is recorded, the run continues, and `run` exits 1 at its end with the first violating epoch. The line `skipped` names the invariants that were evaluated at fewer epochs than were checked: V18, and at rules version 4 V29 and V30 (`NC-GYM-CARD-PROOF-1200`), when the first epoch of the stream is among them, which has no earlier one, V14 to V16 when a barrier is not clean, and over a stream that is not well formed the three checks that need one, with 0. The line `checked` gives how many of the `E` epochs were checked. When that is fewer than `E`, as over a directory whose run was resumed or already finished, `run` exits 2 and the line says so. In a kill run the epochs checked by all lives count together: each life reports the epochs whose invariants it checked, and what it skipped at each, on standard error, in lines the parent parses.
+Six wrong programs around a request limit pass V1 to V30 and VL1 to VL5 as well; the table in `../rules/mid-year-rule-design.md` §7 lists them with the examples that state the right values. They are mutants of §11.2, and the checker is run on them and expected to miss them (`NC-GYM-CARD-PROOF-1279`).
+
+- `card-year run --check-invariants` checks each image when its commit closes, reading it back from disk, so what is checked is what was committed and not the live table. For V18 the earlier image is the one checked before in the same process. The first check of a process has none in memory and takes the latest earlier one the directory holds, as `card-year check` does, so the step from the epoch a life resumed from to the first it commits is judged like any other. When that image is of another run, `run` ends with `CARD-E-IMAGE-FOREIGN` (65). A violation is recorded, the run continues, and `run` exits 1 at its end with the first violating epoch. The line `skipped` names the invariants that were evaluated at fewer epochs than were checked: V18, from rules version 4 on V29 and V30 (`NC-GYM-CARD-PROOF-1200`) and at rules version 5 VL4 (`NC-GYM-CARD-PROOF-1278`), when the first epoch of the stream is among them, which has no earlier one, V14 to V16 when a barrier is not clean, and over a stream that is not well formed the three checks that need one, with 0. The line `checked` gives how many of the `E` epochs were checked. When that is fewer than `E`, as over a directory whose run was resumed or already finished, `run` exits 2 and the line says so. In a kill run the epochs checked by all lives count together: each life reports the epochs whose invariants it checked, and what it skipped at each, on standard error, in lines the parent parses.
 - `card-year check` does the same for a run directory, or for an exported or kept image.
 - The suite checks every barrier of its streams, and of one killed run.
 
@@ -1048,7 +1093,7 @@ pub fn record_crc(record: &[u8; 128]) -> u32;
 ```
 
 - All items are public, and `Model` is a struct whose fields are private.
-- `new` refuses parameters that `rules-design.md` §2 does not accept, with a message that names the parameter. The two fee amounts are parameters at `R >= 3` only. Below that `new` refuses no value of theirs and nothing the model does depends on them. The same holds of `hold_days` below `R = 4`; at `R = 4` a value outside `1 ..= 3,660` is refused (`NC-GYM-CARD-PROOF-1205`, `NC-GYM-CARD-PROOF-1206`).
+- `new` refuses parameters that `rules-design.md` §2 does not accept, with a message that names the parameter. The two fee amounts are parameters at `R >= 3` only. Below that `new` refuses no value of theirs and nothing the model does depends on them. The same holds of `hold_days` below `R = 4`; at `R >= 4` a value outside `1 ..= 3,660` is refused (`NC-GYM-CARD-PROOF-1205`, `NC-GYM-CARD-PROOF-1206`). At `R = 5` the parameters are those of `R = 4`, and the model takes `LIMIT_SET` records (`NC-GYM-CARD-PROOF-1280`).
 - Whoever writes the oracle works from the text of the rules leaf and this section alone: not from the code or the tests of the pipeline, nor from the text of the engine leaf. Two programs written from each other would agree on a shared error.
 - `push` takes every complete record of the stream in order, control records included. `egress` and `dead_letter` never both apply. An accepted control record, a dropped leg or an accepted PAYMENT has neither.
 - After an accepted END_OF_STREAM, `push` changes nothing and returns an outcome with nothing set.
@@ -1098,7 +1143,7 @@ The slot reported in detail is the differing one with the lowest id. Field names
 
 A disagreement is a finding in the engine side, the oracle or the rules text. The report does not say which. Neither side is changed until the rules text has been read again and, when it allows both readings, corrected first.
 
-The generator asks the oracle which purchases to clear and which minimum a cardholder meets or misses, so a well-formed stream is shaped by the oracle's reading of the rules. The mutated streams, the payment cases of §9.3 and the cases of §9.4 and §9.5 are what take both sides outside it.
+The generator asks the oracle which purchases to clear and which minimum a cardholder meets or misses, so a well-formed stream is shaped by the oracle's reading of the rules. The mutated streams, the payment cases of §9.3 and the cases of §9.4 to §9.6 are what take both sides outside it.
 
 **The comparison is attacked too.** A test changes one byte in each of a slot, an egress record and a DLQ record of a finished run, and requires `compare` to report exactly that place. The slot is changed in a kept image whose hashes are then recomputed; otherwise the image would be refused as invalid before any slot is looked at.
 
@@ -1327,6 +1372,93 @@ For V26 to V30 a test writes into images what a wrong program would have left, w
 | L1, 8 January | 7 January | `OPEN`, `hold` 30,000, `settled_s` 122,400 | `EXPIRED`, `hold` 0, `settled_s` 691,200 | V29 | the term is a day short |
 | L1, 6 January | 5 January | `settled_s` 122,400 | `settled_s` 518,400 | V30 | each day starts the term again |
 
+### 9.6 Request limits
+
+**Limit cases.** The worked examples of `../rules/mid-year-rule-examples.md` are cases of `attack oracle`, at every scale. K1 to K31 are one stream each. Of the examples about a change, Y1, Y5, Y6, Y7, Y8, Y9, Y12, Y13 and Y16 have records of their own and are one stream each. So the suite has **40 limit streams**, and it fails when it ran another number (`NC-GYM-CARD-PROOF-1281`). K29 runs at rules version 4, all others at version 5.
+
+- **Streams.** The attack writes each stream itself, as for the expiry cases of §9.5, with a manifest of kind `edited` that states the example's `hold_days`, an `uncleared_permille` of 0 and the default settings of the world leaf for the limits. Y5 and Y16 have a CHECKPOINT inside a window, and K24 has fewer CHECKPOINTs than days.
+- **Pipeline and oracle.** `card-year run` and the oracle must agree on both sinks and, at every barrier, on every slot (`NC-GYM-CARD-PROOF-1282`). No invariant may be violated at any barrier (`NC-GYM-CARD-PROOF-1283`).
+- **The stated values.** The pipeline (`NC-GYM-CARD-PROOF-1284`) and the oracle (`NC-GYM-CARD-PROOF-1285`) are each held by themselves to every slot value that the example states and that stands in an image at a barrier of its stream, and to its numbers of egress records and dead letters. Which barrier a value belongs to is decided as in §9.4. Every value of a table row that stands between two barriers is held by the unit tests of the operators and of settlement.
+- **Digests.** For Y1 and Y16 the examples give the SHA-256 of tables. They rest on `RUN_TAG` 77, so the oracle is held to them by a model with that tag (`NC-GYM-CARD-PROOF-1286`). The pipeline, whose tag comes from the manifest, is held to the same tables with `WORLD.run_tag` set to 77 in the bytes read.
+
+**`card.limit` writes AUTH and nothing else.** The oracle would find a write to another slot as a difference, but only where the slot is not written back later. So a test looks at each step: it hands every record of the 40 streams and of `hostile-limits` to the operator alone, over the table the oracle has before that record, and requires that no slot but the AUTH slot the record addresses has another byte afterwards, and in that slot only the bytes 40 to 45 (`NC-GYM-CARD-PROOF-1287`). An operator that also notes the count in the LEDGER slot of the account, where version 5 reserves nothing for it, must fail it (`NC-GYM-CARD-PROOF-1288`).
+
+**Versions 4 and 5.** As long as no `LIMIT_SET` is accepted, the two versions give one table (`NC-GYM-CARD-RULES-LIMIT-002`). The suite runs the records of `expiry` and those of the expiry case L1 at version 4 and at version 5. Pipeline and oracle each have to give equal tables and sinks, but for `WORLD.run_tag` in the pipeline's (`NC-GYM-CARD-PROOF-1289`). The check is shown able to fail with the records of K1 (`NC-GYM-CARD-PROOF-1290`).
+
+**Kills around a count: `Y1-aimed`.** At every scale `attack kills` makes one run of explicit plans over the stream of Y1 (`NC-GYM-CARD-PROOF-1291`). The `LIMIT_SET` stands on 7 February, in interval 39, the two requests that use it up on 8 February, in interval 40, the refused one on 9 February, in interval 41, and the cycle closes with the TICK of 11 February 00:00, in interval 42. Four lives are killed, in this order:
+
+| Kill | Survivor | What the next life must do |
+|---|---|---|
+| when the handler returns from the TICK of 8 February 11:00 | 39 | count the requests 3 and 4 again, from 0: the count was in memory only |
+| right after the commit of epoch 40 | 40 | refuse request 5 by a count of which it sees no record |
+| when the handler returns from the TICK of 11 February 00:00 | 41 | set the count back to 0 again: the reset was in memory only |
+| right after the commit of epoch 42 | 42 | approve request 6 |
+
+The stream is one of the streams of `attack kills`, so the run of explicit plans of §5.5 is made over it as well. The kills over version-5 streams are counted on lines of their own, marked `rules version 5:` (`NC-GYM-CARD-PROOF-1292`). The checks of §5.5 apply. In addition the sinks and the last barrier of the killed run are compared with the oracle, and its last AUTH slot 1 must hold `request_limit` 2, `cycle_requests` 1 and `limit_next` 7 (`NC-GYM-CARD-PROOF-1293`). An operator that keeps the count in its own memory passes every uninterrupted run and fails here. It is a mutant of §11.2.
+
+**The checks are attacked too.** Each is given a subject with a defect and has to fail:
+
+| Assertion | Defective subject |
+|---|---|
+| The stated values of a limit case, for the pipeline and for the oracle | each stated value in turn, changed by one in the values read (`NC-GYM-CARD-PROOF-1294`) |
+| Equality of versions 4 and 5 | the records of K1 (`NC-GYM-CARD-PROOF-1290`) |
+| `Y1-aimed` | the mutant that remembers; a last table with `cycle_requests` 2, one with `limit_next` 6, and a killed run with another egress (`NC-GYM-CARD-PROOF-1295`) |
+| VL1 to VL5 and V13 | the images below (`NC-GYM-CARD-PROOF-1296`) |
+| `matrix` and `determinism` over `limits` | an output of `limits` in which one AUTH slot has another `cycle_requests` (`NC-GYM-CARD-PROOF-1297`) |
+
+In each image below one field is another one than the example states, and every other byte is right. "Before" names the image given as the earlier one. Only the fifth is judged with its ingress. The checker must report the invariant of the row and nothing else:
+
+| Image | Before | AUTH slot 1 | Right | Planted | Reported | The wrong rule behind it |
+|---|---|---|---|---|---|---|
+| K2, 13 January | — | `limit_next` | 0 | 1 | VL1 | an account without a limit is counted |
+| Y1, epoch 40 | — | `cycle_requests` | 2 | 3 | VL2 | one request more than the limit is within it |
+| Y1, epoch 41 | — | `limit_next` | 6 | 5 | VL3 | a refused request is not noted |
+| Y1, epoch 41 | epoch 40 | `cycle_requests` | 2 | 1 | VL4 | the count falls within a cycle |
+| Y1, epoch 40, with its ingress | epoch 39 | `cycle_requests` | 2 | 1 | VL5 | a request is not counted |
+| Y1, epoch 40 | — | reserved byte 46 | 0 | 1 | V13 | a third counter |
+| Y1, epoch 38, committed with version 4 | — | `cycle_requests` | 0 | 1 | V13 | the version before writes the bytes that the new rule claims |
+
+### 9.7 A year that changes its rules (`attack change`)
+
+`../rules/mid-year-rule-design.md` §9 states the claim, §10 the comparison that supports it, and `../rules/mid-year-rule-specs.md` the lines a comparison has to meet. This suite is the program that makes the comparison and reports its result. It is part of `attack all`.
+
+**The runs.** Every life is a process of its own, started from the file of the running `card-year` (`NC-GYM-CARD-PROOF-1298`), as `card-year life` with `--unchecked-change` and `--life-record`, and for a part that ends at a barrier with `--stop-at-epoch` (`NC-GYM-CARD-PROOF-1299`). The suite makes for each stream the runs T0 to T3 and N1 to N5 of the rules leaf:
+
+| Run | Over Y1 | Over `Z` (Y16) | Over `limits` |
+|---|---|---|---|
+| T0 | one life | one life | one life |
+| T1: a change at each of | epochs 1 to 38 | epochs 1 to 53 | the first offered epoch, the earliest one in July at which the cases of `SWITCH-048` stand, and the last offered one; at `long` every offered epoch |
+| T2: a change at the last offered epoch, with one kill for each run | in the first part while it reads; in the commit of that epoch; in its restore by the second part; right after the commit of epoch 40 | the same three; right after the commit of epoch 54 | the same three; right after the commit of the first epoch at which an account has a count above 0 |
+| T3 | version 4 to epoch 10, 5 to 20, 4 to 30, 5 to 35, 4 to 38, then 5 | version 4 to epoch 3, 5 to 6, 4 to 53, then 5 | version 4 to the third offered epoch, 5 to the sixth, 4 to the last, then 5 |
+| N1 | version 4 throughout | the same | the same |
+| N2 | the fourth run of T2, with every count set to 0 in the image resumed from | the same | the same |
+| N3 | a change at the last offered epoch, with an image of zero slots in place of the committed one | the same | the same |
+| N4 | version 4 to epoch 39, then 5 | version 4 to epoch 54, then 5 | version 4 to the first epoch after the first `LIMIT_SET`, then 5 |
+| N5 | version 5 to epoch 40, then 4 | version 5 to epoch 54, then 4 | version 5 to the epoch of the fourth run of T2, then 4 |
+
+`Y1` and `Z` run at every scale (`NC-GYM-CARD-PROOF-1300`), `limits` from `release` on (`NC-GYM-CARD-PROOF-1301`) and at `long` with a change at every offered barrier (`NC-GYM-CARD-PROOF-1302`). Over a well-formed year alone the comparison is incomplete: it has no barrier inside a window and no payment owed (`../rules/mid-year-rule-design.md` §10.4). `Z` brings both. Images for N2 and N3 are written by the suite between two lives, with a valid header, and the life that restores one cannot tell.
+
+**The chain of a first part.** What a life applied is attested by its own record and by no byte of the table. The record says what the assembled pipeline was built from, not what was asked for. Beside it a test looks at the pipeline from outside: for the manifest of `limits` it assembles with `apply_version` 4 and with none. The first has to accept the partition `1,1,1` and to refuse `1,1,1,1`, the second the reverse, and with one operator in each stage the first has to run on three operator threads and the second on four (`NC-GYM-CARD-PROOF-1303`). So a life of the version before has three operators and no `card.limit`. The test shows this for the assembly that the lives use. It does not observe the lives of a comparison.
+
+**The life record.** With `--life-record FILE` a life writes text lines `name = value` as it goes, and the suite adds what only the starter of a process can know (`NC-GYM-CARD-PROOF-1304`):
+
+| Written by | Lines | Taken from |
+|---|---|---|
+| the suite, before the start | `executable`, `arguments` | the SHA-256 of the file it starts, computed by itself; the argument list |
+| the life | `rules` | `R` of the constants that `assemble` gave to the operators and to settlement (`../engine/engine-design.md` §5.7), never the flag |
+| the life, when its restore ends | `restored`, `table` | the epoch and the position from the engine; the SHA-256 of the slot region it begins with |
+| the life, as it reads | `first`, `phase`, `reached` | the first position pulled; `reading`, `commit <epoch>` or `restore <epoch>` at each change of phase; the position reached, at each barrier and directly before a planned kill |
+| the life, at an orderly end | `stopped` or `ended`, `records` | the barrier it was given, or the end of the stream; the number of records read |
+| the suite, after the process | `signal`, `exit`, `record_sha256` | the status of the process; the SHA-256 of what the life wrote |
+
+A file that has another SHA-256 when the comparison is judged was changed after the life ended.
+
+**The result.** The suite judges the comparison by the lines of the rules leaf and reports one of three words (`NC-GYM-CARD-PROOF-1305`): *failed* ends the command with exit code 1, *incomplete*, with the number of each line that is not met, with 2, and *passed* with 0 (`NC-GYM-CARD-PROOF-1306`). It prints each stream with its parameters, each `E`, each run with its lives and digests, and the sentences that `SWITCH-049` and `SWITCH-050` ask for: that no change was tried after the first record of kind 6, that the version of a first part is attested by the program and stands in no byte of the table, and whether the claim is shown for a year (`NC-GYM-CARD-PROOF-1307`). At `fast` it is not, and the text says so. The images of every changed run are also judged by the invariants, each by the version of the life that committed it (`NC-GYM-CARD-PROOF-1308`).
+
+**What the suite cannot see.** Two forgeries pass it. Evidence that is written by hand to fit, with the claim that the lives were started, meets every line. So does an executable that applies version 5 where the bytes cannot tell and records 4. The first is met only by a second party that repeats the runs from the digests of the report, the second only by reading the source. A pass therefore reads: if the records are what the lives left, and the program does not lie about its version, the claim holds for these streams, barriers and kills (`../rules/mid-year-rule-design.md` §10.5).
+
+**The judge is attacked too.** Each row of the example Y17 changes one thing in a complete comparison over `Z` and states the result and the line. A test makes each and requires both (`NC-GYM-CARD-PROOF-1309`). The two forgeries are among the cases and have to pass: a judge that starts to fail them makes the text above wrong (`NC-GYM-CARD-PROOF-1310`). The refusals of the example Y15 are cases as well, asked of `card-year run` and of `card-year life`, with every file of the run compared before and after (`NC-GYM-CARD-PROOF-1311`).
+
 ## 10. Engine attacks that need no payment rule (`attack engine`)
 
 Each attack runs twice. **Raw** calls `assemble` alone, without the engine leaf's start checks and without this leaf's guard, and records what the engine does. **Guarded** is `card-year run`, which goes through `start`. A raw run that has to be a process of its own is `card-year life --raw`. The raw expectation is asserted too, so a later engine fix turns the test red and the entry in `BREAKS.md` is revisited.
@@ -1479,6 +1611,50 @@ The expiry has these mutants, made in settlement (`NC-GYM-CARD-PROOF-1231`). "L"
 | A clearing after the expiry lowers `confirmed_holds` again | L12 |
 | The handler lists the ends of terms in its own memory as it confirms, and expires what the list names | `L26-aimed` of the suite `kills`. L26 without a stop is run on it as well and is expected to pass (`NC-GYM-CARD-PROOF-1232`) |
 
+The request limit has these mutants, made in `card.limit`, in `card.issuer` and in settlement (`NC-GYM-CARD-PROOF-1312`). "K" and "Y" name a limit case of §9.6:
+
+| Mutant | Caught by |
+|---|---|
+| A request below `window_base` is not tested | K14 |
+| A request beyond the log is not tested | K11 |
+| A request with a taken log entry is not tested | K10 |
+| A request of an account that is not open is not tested | K6 |
+| A request with a wrong issuer is not tested | K3 |
+| A request declined for its amount is not counted | K3 |
+| `limit_next` stays when the limit is used up | K1 |
+| `limit_next` becomes the number itself | K1 |
+| An overtaken request is counted and not refused | K8 |
+| An overtaken request is within the limit and not counted | K8. The invariant checker misses it |
+| An overtaken request uses one up | K7 |
+| Numbers that were left out are counted | K9 |
+| One request more than the limit is approved | K1 |
+| The close also clears `limit_next` | K21 |
+| The close also clears `request_limit` | K21 |
+| The count is never set back | K21 |
+| The count is set back on the first of each month | K22 |
+| The count is set back by every step that closes a day | K18 |
+| A close sets the count of every account back | K25 |
+| A later `LIMIT_SET` replaces the first | K19 |
+| A `LIMIT_SET` sets the count back | K19 |
+| A `LIMIT_SET` needs an open account | K6 |
+| A second `LIMIT_SET` is dead-lettered | K19. The invariant checker misses it |
+| The limit starts with the requests of the window | K5 |
+| `limit_next` starts from `window_next` | K14 |
+| The limit is tested before the route | K4 |
+| The limit is tested before the open account | K6 |
+| The funds are tested before the limit | K4. The invariant checker misses it |
+| A refused request leaves no entry in the log | K1. The invariant checker misses it |
+| A refused request does not raise `window_next` | K1 |
+| A refused request gets `DECLINED_FUNDS` | K1. The invariant checker misses it |
+| A limit of 65,536 is accepted, and stored as 0 | K28 |
+| A limit of 0 is accepted | K28. The invariant checker misses it |
+| The payload of a `LIMIT_SET` is not looked at | K28 |
+| Kind 6 is known at version 4 | K29 |
+| `card.limit` keeps the count in its own memory | `Y1-aimed` of the suite `kills`. Y1 without a stop is run on it as well and is expected to pass (`NC-GYM-CARD-PROOF-1313`) |
+| `card.limit` writes the count into the LEDGER slot as well | the test of single steps in §9.6 |
+| `card.issuer` reads the scratch byte at version 4 | K29 |
+| `apply_version` is noted in the life record and not given to the chain | the test on the assembled chain in §9.7 |
+
 **Each mutant is built from nothing.** Cargo decides by file times whether a build is current. Where the wall clock of a machine steps back, a source just written can be older than the last build, and the program of the last mutant would answer for this one: a mutant that no test notices could be listed as killed. So the runner removes the copy's target directory, whole, after it has applied a mutant and again after it has put the source back. It relies on nothing inside that directory, because how Cargo arranges its intermediate output is internal to Cargo and differs between its releases. Every call of Cargo gets the directory `target` of the copy both as its target directory (`CARGO_TARGET_DIR`) and as the directory for intermediate output (`CARGO_BUILD_BUILD_DIR`), and these variables take precedence over Cargo's configuration files. So no setting of the user can keep a build where the removal does not reach it, and no mutant's program stays behind in the user's own build. A removal that fails is an error like any other: the mutant just applied is broken, and when it fails after the source was put back, so are the mutants that remain. The price is one debug build of the dependency tree for each mutant.
 
 The copy has no `.git`, and tests of the fast tier ask Git for the repository they are in. They find the one around the workspace, so without one the suite says so and stops before it copies anything. When the unmutated copy fails, the suite prints each failed test with the first line of its first panic. The copy is removed however the suite ends; when it cannot be put back after a mutant, its builds included, the mutants that remain are broken, since the next would be judged together with the last.
@@ -1501,11 +1677,11 @@ The engine leaf requires that no operator allocates while it handles a record (`
 
 **What a failure says.** The stream, the topology, the operator or the handler, the number of allocations it made in the whole case, and where the first was made: for an operator the ingress position of the first record it handled in that call, for the handler the id of the TICK. With verification on a call has one record, and the position is that of the record itself.
 
-**The cases.** Each stream of the table runs from its first record to its last, in memory, in the partitions `3` and `1,1,1`, with ownership verification on and off, at the engine's default batch size and ring capacity: 28 cases. `short`, `golden` and `hostile` have rules version 1, `payments`, `hostile-payments` and `calendar` (§9.3) version 2. No fixture has an ignored TICK, which takes a branch of its own in the handler. The rules know two kinds, a timestamp outside the run and one not after the last effective TICK, and both must occur. `ignored-ticks` is therefore made by the test: the records of `short`, with a TICK of timestamp 0 before the first record and its tenth TICK given twice.
+**The cases.** Below version 5, each stream of the table runs from its first record to its last, in memory, in the partitions `3` and `1,1,1`, with ownership verification on and off, at the engine's default batch size and ring capacity: 28 cases. `short`, `golden` and `hostile` have rules version 1, `payments`, `hostile-payments` and `calendar` (§9.3) version 2. `limits` runs at rules version 5 in the partitions `4` and `1,1,1,1`, with verification on and off: 4 cases more (`NC-GYM-CARD-PROOF-1314`). No fixture has an ignored TICK, which takes a branch of its own in the handler. The rules know two kinds, a timestamp outside the run and one not after the last effective TICK, and both must occur. `ignored-ticks` is therefore made by the test: the records of `short`, with a TICK of timestamp 0 before the first record and its tenth TICK given twice.
 
 | Stream | A step that visits every approval | A step that visits noted approvals | A TICK ignored for a timestamp outside the run | A TICK ignored as not after the last effective one |
 |---|---|---|---|---|
-| `short`, `golden`, `hostile`, `payments`, `hostile-payments` | required | required | — | — |
+| `short`, `golden`, `hostile`, `payments`, `hostile-payments`, `limits` | required | required | — | — |
 | `ignored-ticks` | required | required | required | required |
 | `calendar` | required | — | — | — |
 
@@ -1516,8 +1692,8 @@ A case that ends with an error or a panic is a failed case, reported with the re
 **What makes a count of zero mean something.** Each case is held to more than its count:
 
 - Egress, dead letters and export equal those of a run of the same stream through `assemble` in the same topology, so what was measured is the card year's pipeline. Over `golden` and `hostile` they equal the committed goldens as well, so the run they are compared with is not the test's own copy.
-- Each operator handled, inside measured calls, exactly the records that reached it, and the handler exactly the valid TICKs. The expected numbers come from the ingress and the dead letters: `card.edge` gets every data record but those the host rejected, the other two get those without the ones `card.edge` rejected, and the handler gets the TICKs that are not among the dead letters. The length of a batch is not the number handled. After a rejection the engine hands the rest of the batch over again, and in one stage a rejected record stays in the batch that later operators skip through. A call has handled the first `m` records, where `m` is what it returned, less those that came to `card.network` or `card.issuer` with a verdict other than `PASS`.
-- The topology is the one the case names. The three operators ran on one thread or on three. With verification on, no operator had a call with more than one record; with it off, each operator had one.
+- Each operator handled, inside measured calls, exactly the records that reached it, and the handler exactly the valid TICKs. The expected numbers come from the ingress and the dead letters: `card.edge` gets every data record but those the host rejected, every later operator gets those without the ones `card.edge` rejected, and the handler gets the TICKs that are not among the dead letters. The length of a batch is not the number handled. After a rejection the engine hands the rest of the batch over again, and in one stage a rejected record stays in the batch that later operators skip through. A call has handled the first `m` records, where `m` is what it returned, less those that came to a later operator with a verdict other than `PASS`.
+- The topology is the one the case names. The three operators ran on one thread or on three, the four of version 5 on one or on four. With verification on, no operator had a call with more than one record; with it off, each operator had one.
 
 **Shown able to fail.** The harness runs each defective subject below and requires exactly the findings in the last column, no more and no fewer. Where no stream is named it is `short`.
 
@@ -1548,6 +1724,8 @@ A case that ends with an error or a panic is a failed case, reported with the re
 | D32 | As D5, in one stage without verification | one allocation, of `card.edge`, at the first record of the call |
 | D33 | A handler that reports a step below a full scan as having visited the approvals of the windows alone | no step visited noted approvals |
 | D34 | `card.issuer` allocates at the first record it handles and returns an undefined verdict at the hundredth | one allocation, of `card.issuer`, at the first record; the case ended with the engine's error |
+| D35 | `card.limit` allocates once, at the first record it handles, over `limits`; in both partitions, verification on | one allocation, of `card.limit`, at that record (`NC-GYM-CARD-PROOF-1315`) |
+| D36 | The partition is `4` where the case over `limits` names `1,1,1,1`, and the reverse | threads (`NC-GYM-CARD-PROOF-1315`) |
 
 ## 12. Evidence files and measurements
 
@@ -1627,6 +1805,8 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | R8, in part | At rules version 3 each missed minimum costs one late fee, of the first or the repeat amount and never above that minimum, posted by the step that closes the due day and shown on the statement of its cycle with the total of the calendar year and the most that a late payment can cost | the fee cases and `calendar-fees` of §9.4, `fees` and `hostile-fees` in §9; V24 and V25 in §8; `F0-aimed` in §5 |
 | R8, in part | At rules version 3 a payment that arrives after a higher number is credited once, by the step that ends its own window, when its number is at most five below the highest | the cases T1 to T12 of §9.4, stopped and resumed as well; `hostile-fees` in §9 and V22 over it in §8 |
 | R7, in part | At rules version 4 a hold that no clearing has ended in its term is released once, by the first step that stands at or after the end of the term and closes a day, also in a run that was killed or stopped in between; a clearing that comes later is posted in full and flagged | the expiry cases of §9.5, stopped and resumed as well; `expiry` and `hostile-expiry` in §9; V26 to V30 in §8; `L26-aimed` and, from the scale `release` on, seeded kills over `expiry` in §5 |
+| R8, in part | At rules version 5 an account with a request limit is refused every request beyond the limit in its cycle, whether or not the run was killed after the requests that used it up, and is served again after the cycle closes | the limit cases of §9.6; `limits` and `hostile-limits` in §9; VL1 to VL5 in §8; `Y1-aimed` and, from the scale `release` on, seeded kills over `limits` in §5 |
+| R4 | A savepoint committed at a barrier before the first record of kind 6, by lives that applied rules version 4 **as their own records attest**, is continued under version 5, whose fourth operator keeps its state on bytes no earlier rule uses, without a conversion and with the bytes of the run that applied version 5 throughout | `attack change` in §9.7: over Y1 and `Z` at every scale, over a year changed in July from the scale `release` on. The test on the assembled chain there shows that the program has a chain of three operators for version 4 |
 | R9 | One seed gives one output | §11.1 |
 | R10 | A malformed record of the kinds the mutations produce reaches the dead letters with the right reason, in order, without a crash | §9 over `hostile`, N3, N9 |
 | R11 | Year rollover, 29 February, and more than one statement per account | `calendar` in §9.3, `payments` in §3 and, at version 3, `fees` and the cases F11, F19 and F21 in §9.4 at every scale; at the scale `long` only, `year` against the oracle at every barrier, for three seeds (§9.2), and `year` under kills, with the last barrier compared |
@@ -1658,7 +1838,9 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | The invariants notice a run tag of 0 in a state that settlement has written | **False**. `check` prints that the image carries no run tag and accepts it. The comparison with the oracle finds it |
 | — | A commit that writes only the pages that changed is correct | Not attacked. A handled TICK makes the engine mark the whole table dirty, and every interval contains one, so every commit writes every page. There are two exceptions: the first interval of N12 (§10), whose commit creates its file and writes it whole, and an interval of P21 (§9.3), whose table is a single page. The engine's own tests cover partial commits |
 | R3, in part | Parties run as several pipelines give the same output as one | The design is one pipeline; there is no second form to compare |
-| R4 | A savepoint survives an operator added mid-year on slack bytes | The rules define no such operator yet |
+| R4, in part | That version 4 ran before the change | **Attested, not observed**. No byte of a table, of a savepoint header or of an output bears witness to the version of a first part. It stands in the record that the life wrote about itself. Evidence forged to fit and a program that applies version 5 and records 4 both pass `attack change` (§9.7) |
+| R4, in part | A rule that nobody had foreseen when the year began | Not claimed. The manifest names version 5 from the first record, and one program holds both versions. A first part under a manifest that knows nothing of version 5 needs a second manifest that names its predecessor. That is the next step, and nothing here defines it |
+| R4, in part | A change after the first record of kind 6, back to version 4, or between other versions | Not claimed: the rules exclude the first two, and a program refuses the third (`../rules/mid-year-rule-design.md` §9.2) |
 | R5, in part | Settlement positions across the network sum to zero | The rules define no network settlement yet |
 | R6 | Stand-in is correct around the issuer's timer | The rules define no stand-in yet |
 | R7, in part | Reversal and partial clearing | The rules define neither |
@@ -1743,6 +1925,12 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | A generated stream has a step off midnight that closes a day | **Not claimed**. `expiry` has a TICK at every midnight, and `hostile-expiry` loses one only where a mutation damages or drops it. That the second of the step decides, and that one such step ends several holds of an account, is attacked by L31 alone |
 | — | A look for expiries that remembers a bounded number of holds is found | **Not attacked**. No version-4 stream has more than 24 × 256 approvals |
 | — | A well-formed stream shows anything about a clearing after an expiry | **False**: the world leaf refuses a term shorter than the longest lag. Only mutated streams and streams written by hand hold one |
+| — | A change of version under storage faults, lost writes, failed calls, exhaustive kills and kills from outside | **Not attacked**. `sim`, `power`, `errors`, `barriers`, `engine` and `external` run no version-5 stream. The kills of `change` fall while a life reads, in the commit of `E`, in the restore of `E` and after a later commit, once each over a stream |
+| — | A changed run in other topologies | **Not attacked**. Every life of a comparison has the default topology, because its arguments have to be equal. `matrix` runs `limits` with version 5 throughout |
+| — | The invariants notice every wrong request limit | **False**, shown by the test of §8 for six kinds. The comparison with the oracle finds each, and the limit cases state the values |
+| — | A table alone shows that the limit was in force at the right time | **False**. A run that goes back to version 4 after a limit was set keeps the limit in its table and enforces none (run N5). Judged by version 5, such a table violates none of VL1 to VL4. In a run directory it is judged by the version of the life that committed it, and V13 reports the bytes of the limit |
+| — | A request limit agrees with the rules of a card network or an issuer | Not claimed. It is a house rule (`../rules/mid-year-rule-design.md` §11) |
+| — | The cost of the fourth operator | **Not measured**. P1 to P6 run over `slice` and `year`, which have three |
 | — | The term agrees with the rules of a card network | Not claimed. It is a house rule (`../rules/approval-life-design.md` §8) |
 | — | The year-to-date total on every statement line | Attacked only where §10.3 of the rules leaf states a total. No slot holds it, so neither the oracle nor an invariant judges it elsewhere |
 
@@ -1767,6 +1955,9 @@ A row leaves this table in the change that adds its attack. No other document or
 | X13 | No allocation is counted because the counter is blind, an operator ran outside it, or something other than the card year's pipeline ran | The counter's check at the start of every run of cases, the defective subjects, record and TICK counts, and outputs equal to those of `assemble` (§11.4) |
 | X14 | "Every barrier" of a long stream was only some of them, or the images compared came from another run than the outputs | A required number of savepoints written down for each world set; the header of every image must be the one of the run whose outputs are compared (§9.2) |
 | X15 | An injected error never reached the run, or the run ended because of another error | An error lands only when the wrapper returned it; the run must end with that error's text; counts for each pair of call and error, in one stage and in several (§6.6). Runs that swallow a failed sync, or commit after a failed write, are handed to the suite and must fail it by the name of the assertion |
+| X16 | A changed run never changed: both parts applied version 5, or the second began again at record 0 | The version in a life record is read from the constants the operators were built with; the record names the restored epoch, the table and the first position; N4 has to dead-letter the limit; the test on the assembled chain (§9.7). A program that lies in its record is not found (§13.2) |
+| X17 | The runs are equal because nothing in the stream depended on the state carried over, or because a check cannot fail | The floors of `../rules/mid-year-rule-specs.md`, without which the result is *incomplete*, and the runs N1 to N5, each of which must differ in a decision |
+| X18 | A kill of a comparison was an orderly stop, or fell where nothing was at stake | It counts only when it cut a life short by the evidence of the life, its parent and the next restore; the last kill falls after a barrier with a count above 0 (§9.7) |
 
 ## 15. Tiers
 
@@ -1978,6 +2169,14 @@ A row leaves this table in the change that adds its attack. No other document or
 | **Fixtures of rules version 4** | `expiry`, `hostile-expiry` and one for the new mutation kind | One for each of the 46 kinds; `payments` at version 4 | The other kinds act on version 4 as on the versions before it. In `payments` at version 4 the few purchases never cleared would end beside a term of 7 days, and a program that has 7 built in would pass. |
 | **Kills at version 4** | An aimed run and, from `release` on, seeded schedules over `expiry` | An aimed run alone, as at version 3 | A charge falls into one step, while a hold stands through days. A seeded kill lands between an approval and its expiry nearly every time, and with many holds at once. |
 | **Holds that expired in the output of `run`** | Counted as a state and a flag on the lines that exist | A line of their own with the cents released | The counts show that a stream reached the rule. What was released is no money that was owed, and no balance is explained by it. |
+| **Expected values of the limit cases** | Those of `../rules/mid-year-rule-examples.md`, by reference | A table here | A copy would be a second place to correct. |
+| **Fixtures of rules version 5** | `limits`, `hostile-limits` and one for each of the seven new mutation kinds | One for each of the 53 kinds | The other kinds act on version 5 as on the versions before it, and `hostile-limits` holds each of them once. |
+| **Partitions at version 5** | All eight in the full matrix; `4`, `3,1` and `1,1,1,1` where three are chosen | The four of the lower versions with `card.limit` in the stage of a neighbour | `3,1` puts the boundary between the operator that writes the count and the one that reads its verdict. That is the hand-over version 5 adds. |
+| **Where the comparison of changed runs is made** | A suite of its own, `change` | Cases of `oracle` or of `kills` | It has a result of three values and a report that a second party can repeat, and it starts every life itself. |
+| **Streams of the comparison** | Y1 and `Z` at every scale, the generated year from `release` on | The year alone | The generated stream has no barrier inside a window and no overtaken payment, so over it alone the result is *incomplete* by rule. |
+| **How a life says which version it applied** | From the constants handed to the operators | The flag it was given; a new line in the savepoint header | A flag shows what was asked. The header belongs to the engine core, and a program that writes a wrong record would write a wrong header as well. |
+| **The note of a version in `epochs.tsv`** | A line only for a life that applies another version than the manifest's | A field in every `life` line | The files of every run without a change stay as they are, to the byte. |
+| **A request limit in the output of `run`** | The response code on the line `responses` | A line with the number of limits and refusals | The code is what the rule does to a request. The number of limits is in the manifest. |
 
 ## 16. Open questions and requests to other segments
 
