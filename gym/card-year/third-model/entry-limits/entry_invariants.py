@@ -1,0 +1,139 @@
+"""VE1 to VE6 and the invariants of version 12 at version 20, as predicates over a table of model A at a barrier.
+
+The invariants of version 12 judge a view of the table without limits by entry method: a request refused by them (11) shows as one that
+was not routed (4), bit 7 of every presentation and byte 39 of every AUTH slot are 0, and the amount left is what version 12 would have
+left.  What the view hides is judged here.  VE2 to VE5 are computed from the records and the egress.
+
+VE5 is a line for well-formed streams.  Here it is asked of every account whose legs agree, at every barrier, clean or not."""
+import os
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tokens'))
+import tokens_invariants as twelve
+from entry_a import CARD, LOWEST, MARK, MOST, cost, parts, result, CLAIMED, u
+from tokens_invariants import bare, cls
+
+
+class History(twelve.History):
+    """`cycle`: by decision leg, the cycles that its account had closed when it came; `leg`: by approval, (class, amount, whether a charge
+    stood before it) of the first record leg; `asked`: by approval, (class, amount) of the answered decision, and its code; `charged`:
+    by account, what was charged to marked approvals; `early`: accounts with such a charge before the card was issued."""
+    def __init__(self, m):
+        super().__init__(m)
+        self.cycle, self.leg, self.asked, self.cleared, self.charged, self.early = {}, {}, {}, set(), {}, set()
+
+    def feed(self, r, did):
+        super().feed(r, did)
+        m = self.m
+        if m.R < 20 or did == 'after-end' or did.startswith('dead') or r[22] != 1 or u(r, 20, 2) not in (2, 3, 4):
+            return
+        at = divmod((u(r, 68, 4) if u(r, 20, 2) != 4 else u(r, 16, 4)) - m.P0, m.N)
+        if u(r, 20, 2) == 2:
+            self.cycle.setdefault(bare(r), m.ledger(at[0]).cycles_closed)
+            if did.startswith('code'):
+                self.asked[at] = cls(r), u(r, 24, 8), int(did.split()[1])
+        elif u(r, 20, 2) == 3:
+            self.leg.setdefault(at, (cls(r), u(r, 24, 8), at in self.cleared))
+        elif at not in self.cleared:
+            self.cleared.add(at)
+            self.charged[at[0]] = self.charged.get(at[0], 0) + u(r, 24, 8)
+            if (at[0], CARD) not in self.issued:
+                self.early.add(at[0])
+
+    def agree(self, a):
+        """No approved request of the account has a record leg that says something else, and nothing can have met a stop."""
+        return a not in self.early and self.charged.get(a, 0) < 2**31 - MOST and all(
+            self.leg.get(at, (c, x))[:2] == (c, x) for at, (c, x, code) in self.asked.items() if at[0] == a and code in (1, 6))
+
+
+def would_be(m, a, history):
+    """What version 12 would have left: the limit issued less every approval by the card."""
+    got = history.issued.get((a, CARD)) if history else None
+    return max(0, u(got, 24, 8) - sum(u(r, 24, 8) for r in m.egress if u(r, 64, 4) == a + 1 and cls(r) == CARD)) if got else 0
+
+
+def view(m, history):
+    keep = {}
+
+    def change(h, off, b):
+        keep.setdefault(h, bytes(m.slot(h).b))
+        m.slot(h).b[off:off + len(b)] = b
+    for a in range(m.A):
+        s = m.auth(a)
+        log, left = s.decision_log, would_be(m, a, history)
+        change(1 + a, 16, sum((4 if e == 11 else e) << 4 * i for i in range(16) for e in (log >> 4 * i & 15,)).to_bytes(8, 'little'))
+        change(1 + a, 39, b'\0')
+        change(1 + a, 56, left.to_bytes(4, 'little'))
+        for n in range(m.N):
+            q, h = m.approval(a, n), m.P0 + a * m.N + n
+            if q.presentation & MARK:
+                change(h, 1, bytes([q.presentation & ~MARK]))
+            if q.response == 11:
+                change(h, 49, b'\4')
+    return keep
+
+
+back = twelve.back
+
+
+def facts(m):
+    return [(m.auth(a).entry_points, m.ledger(a).cycles_closed, [(m.approval(a, n).legs & 1, m.approval(a, n).presentation & MARK) for n in range(m.N)])
+            for a in range(m.A)]
+
+
+def check(m, earlier=(), history=None, regular=False):
+    """Names of violated lines."""
+    if m.R < 20:
+        return twelve.check(m, [e[0] for e in earlier], history, regular)
+    bad = []
+
+    def need(ok, name, at):
+        if not ok:
+            bad.append('%s %s' % (name, at))
+    now = facts(m)
+    used = [0] * m.A
+    for r in m.egress if history else ():
+        a, x = u(r, 64, 4) - 1, u(r, 24, 8)
+        if result(r) == CLAIMED and u(r, 80, 4) <= m.TIMER:
+            need(not m.CEILING[r[84]] or x <= m.CEILING[r[84]], 'VE3', a)
+            used[a] += cost(x) * (history.cycle.get(bare(r)) == now[a][1])
+    for a, (points, closed, marks) in enumerate(now):
+        s = m.auth(a)
+        need(points <= m.POINTS and LOWEST <= s.card_left <= MOST and (parts(s.card_word)[0] or not s.card_left)
+             and all(leg or not mark for leg, mark in marks), 'VE1', a)
+        for e in earlier:
+            points0, closed0, marks0 = e[1][a]
+            need((closed != closed0 or points >= points0) and all(not leg0 or mark == mark0 for (leg0, mark0), (_, mark) in zip(marks0, marks)), 'VE6', a)
+        if not history:
+            continue
+        need(not m.POINTS or used[a] <= points, 'VE3', a)
+        use = 0
+        for n, (_, mark) in enumerate(marks):
+            q, at = m.approval(a, n), (a, n)
+            c, x, early = history.leg.get(at, (0, 0, True))
+            need(bool(mark) == (c == CARD and not early), 'VE2', at)
+            i = n - s.window_base
+            code = q.response or (s.decision_log >> 4 * i & 15 if 0 <= i < 16 else 0)
+            if code == 11:
+                _, late, routed, byte = history.decided.get(at, (0, True, False, 0))
+                need(routed and not late and byte >> 5 == CLAIMED, 'VE4', at)
+            use += (q.hold + q.posted) * bool(mark)
+            c, x, code = history.asked.get(at, (0, 0, 0))
+            if c == CARD and code == 1 and (not mark or not q.state or not q.response):
+                use += x
+        got = history.issued.get((a, CARD))
+        if got and history.agree(a):
+            need(u(got, 24, 8) - s.card_left == use, 'VE5', a)
+    keep = view(m, history)
+    bad += twelve.check(m, [e[2] for e in earlier], history, regular)
+    back(m, keep)
+    return bad
+
+
+def snap(m, history=None):
+    if m.R < 20:
+        return twelve.snap(m), None, None
+    now = facts(m)
+    keep = view(m, history)
+    got = twelve.snap(m)
+    back(m, keep)
+    return None, now, got
