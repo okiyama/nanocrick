@@ -10,36 +10,36 @@ Paths are under `out/` unless they start with another folder.
 
 ## Counts
 
-247 items.
+255 items.
 
 | Kind | done later | in the plan | OPEN AND UNOWNED | all |
 |---|---|---|---|---|
-| test gap | 10 | 34 | 49 | 93 |
-| text | 14 | 29 | 25 | 68 |
-| decision waiting on the owner | 3 | 24 | 10 | 37 |
+| test gap | 10 | 36 | 49 | 95 |
+| text | 14 | 33 | 23 | 70 |
+| decision waiting on the owner | 3 | 28 | 10 | 41 |
 | source not read | 0 | 4 | 10 | 14 |
 | machine | 4 | 4 | 9 | 17 |
-| tidy-up | 3 | 4 | 11 | 18 |
-| **all** | 34 | 99 | 114 | 247 |
+| tidy-up | 4 | 5 | 9 | 18 |
+| **all** | 35 | 110 | 110 | 255 |
 
 | Version or lane | done later | in the plan | OPEN AND UNOWNED |
 |---|---|---|---|
-| Versions 1 and 2, engine and tools | 18 | 4 | 80 |
+| Versions 1 and 2, engine and tools | 19 | 4 | 79 |
 | 3 | 5 | 15 | 9 |
-| 4 | 6 | 17 | 9 |
+| 4 | 6 | 18 | 8 |
 | 5 | 2 | 21 | 5 |
 | 6 | 0 | 8 | 3 |
 | 7 | 1 | 6 | 1 |
 | 8 | 0 | 4 | 0 |
 | 9 | 1 | 6 | 2 |
-| 10 | 0 | 2 | 2 |
+| 10 | 0 | 4 | 1 |
 | 11 | 0 | 2 | 1 |
 | 12 | 0 | 2 | 1 |
-| 13 | 0 | 1 | 0 |
+| 13 | 0 | 4 | 0 |
 | 14 | 0 | 1 | 0 |
 | 15 | 0 | 1 | 0 |
 | 16 | 0 | 2 | 0 |
-| 17 | 0 | 1 | 1 |
+| 17 | 0 | 6 | 0 |
 | 18 | 0 | 1 | 0 |
 | 19 | 0 | 1 | 0 |
 | Wire edge (no version) | 1 | 4 | 0 |
@@ -48,7 +48,7 @@ Paths are under `out/` unless they start with another folder.
 
 The number is the item in the full list. Versions not shown have none.
 
-### Versions 1 and 2: engine, test tools, sources, older work (80)
+### Versions 1 and 2: engine, test tools, sources, older work (79)
 
 - 2 (test gap). Break B-072 (a break is a numbered known fault in `BREAKS.md`) stays open in one of its three ways: a failed directory sync.
 - 3 (test gap). Break B-003: damage to committed output or dead letters is not noticed at resume.
@@ -103,7 +103,6 @@ The number is the item in the full list. Versions not shown have none.
 - 65 (machine). The export mount test needs `unshare` and user namespaces. It was never run on the WSL2 machine, and the design does not say the gate needs them.
 - 66 (test gap). Three items for a break entry after landing the export fix: the order of refusals 1156 and 1005, a silent 742, and standard output at step 1.
 - 67 (test gap). Refusals for want of memory and `images/` that cannot be listed were never tried as a pair.
-- 68 (tidy-up). The design holds step 1 of `run` twice in two versions.
 - 69 (test gap). Plant RUN-175 does not turn its test red; a sister test holds the line. The `proof-sim` file list is short.
 - 70 (test gap). The merged card year tree of 25 December had no inspection as a whole.
 - 71 (machine). The reference machine owes the measurements (`rerun.sh`), the rest of the long tier, the full packaging dry run and the long `nanocrick-dst` property suite.
@@ -143,9 +142,8 @@ The number is the item in the full list. Versions not shown have none.
 - 125 (test gap). Rules lines cited by no oracle test (among them WIRE-013, 143, STMT-063, 064, 075, 101 and INV lines).
 - 130 (source not read). Two agency notices on late fee thresholds stay out of the source list until someone opens them.
 
-### Version 4: expiry of a hold (9)
+### Version 4: expiry of a hold (8)
 
-- 132 (tidy-up). The version 3 line (`cc/v3` head `80e9dedc`) is merged on `cc/v4-v3` but not yet in `cc/v4`, `cc/v5` or `cc/card-year`.
 - 135 (text). `world-design.md` 8.3 cites step 4 of 8.1 for a refusal that is step 5.
 - 136 (text). Step 4 of engine design 5.4 does not list the run constants, so PROOF-429 holds only by the code.
 - 137 (test gap). A flush of standard error in `end_holds` turns no test red.
@@ -178,22 +176,17 @@ The number is the item in the full list. Versions not shown have none.
 - 220 (source not read). Not checked: the chargeback guide, other networks, rules 2.1, 2.2 and 3.8.4, state law, TILA, pending amendments, final texts of versions 6 to 8.
 - 221 (decision waiting on the owner). Returned payments do not exist in the rules (silence 13).
 
-### Version 10: front of the path (2)
+### Version 10: front of the path (1)
 
-- 225 (text). The plan puts acquirers in version 10; the rulings pages for the front of path and interest put them in 17.
 - 227 (source not read). EMV Books and 3-D Secure were not opened (click-through; the owner would download them).
 
 ### Version 11: disputes (1)
 
-- 230 (test gap). The disputes draft had no second blind reader.
+- 231 (test gap). The disputes draft had no second blind reader.
 
 ### Version 12: tokens and virtual cards (1)
 
-- 232 (source not read). The EMVCo tokenisation framework was not opened.
-
-### Version 17: limits by entry method and card slots (1)
-
-- 240 (text). Giving back what a virtual card had spent.
+- 233 (source not read). The EMVCo tokenisation framework was not opened.
 
 ## All items
 
@@ -401,7 +394,7 @@ The number is the item in the full list. Versions not shown have none.
     - test gap; 1-2 / engine and tools; **OPEN AND UNOWNED**. No later page.
     - Source: `land-fix-export/INSPECT-2.md`, `INSPECT-3.md` "Not verified".
 68. The design holds step 1 of `run` twice in two versions.
-    - tidy-up; 1-2 / engine and tools; **OPEN AND UNOWNED**. `cc/card-year` now has the step line once. Treat as to be confirmed by a reader.
+    - tidy-up; 1-2 / engine and tools; done later. `cc/card-year` now has the step line once (branch check).
     - Source: `fix-export/REPORT.md`, "For the coordinator".
 69. Plant RUN-175 does not turn its test red; a sister test holds the line. The `proof-sim` file list is short.
     - test gap; 1-2 / engine and tools; **OPEN AND UNOWNED**. No later page.
@@ -599,7 +592,7 @@ The number is the item in the full list. Versions not shown have none.
 ### Version 4: expiry of a hold
 
 132. The version 3 line (`cc/v3` head `80e9dedc`) is merged on `cc/v4-v3` but not yet in `cc/v4`, `cc/v5` or `cc/card-year`.
-    - tidy-up; version 4; **OPEN AND UNOWNED**. The fast-forward is named in `v4/TODO.md`, so treat as waiting. No lane is named for the later lines beyond "by their merges".
+    - tidy-up; version 4; in the plan. `v4/TODO.md` names the fast-forward of `cc/v4`, and says later lines get it by their merges.
     - Source: `v4/TODO.md`, last section; `v4/v3-merge/INSPECT.md` (30 Dec); branch check 30 Dec.
 133. The release settlement test must be added to the card-year leg in `AGENTS.md` (ENGINE-SETTLE-087 is only tested in release).
     - test gap; version 4; in the plan. Ruled yes. The line is not yet in `AGENTS.md` on any branch checked. `v4/TODO.md` gives the place. The register still calls it unanswered (D-206).
@@ -785,7 +778,7 @@ The number is the item in the full list. Versions not shown have none.
 ### Version 6: stand-in
 
 192. Two contradictions in old lines stop a code lane: WORLD-059, 127 and 171 (payload) and PROOF-186 (flags).
-    - text; version 6; in the plan. Verdict DO NOT MERGE. No later commit on `cc/v6-text` shows the fix. `PLAN.md` has version 6 in progress.
+    - text; version 6; in the plan. Verdict DO NOT MERGE. A fix round was sent (notes commit `9f23afc5`, 13:06). No commit on `cc/v6-text` showed it at the time of the sweep.
     - Source: `v6/text-inspect/INSPECT.md`, "Blocking" (30 Dec).
 193. Seventeen other findings of the version 6 text (measure for PROOF-397, two meanings of "late", output of PROOF-1323, missing oracle entry for 1330, counts, preamble, row citations and more).
     - text; version 6; in the plan. Same fix round.
@@ -892,106 +885,130 @@ The number is the item in the full list. Versions not shown have none.
 
 ### Version 10: front of the path
 
-224. The front of the path text is being written; nothing is in `out/fop/text` yet.
-    - text; version 10; in the plan. `PLAN.md` version 10, step 3.
+224. The front of the path text is being written and is not inspected.
+    - text; version 10; in the plan. `PLAN.md` version 10, step 3. Author's notes: `fop/text/NOTES.md` (13:08).
     - Source: `fop/RULINGS-FOP.md` (28 to 30 Dec).
 225. The plan puts acquirers in version 10; the rulings pages for the front of path and interest put them in 17.
-    - text; version 10; **OPEN AND UNOWNED**. The pages conflict. No page settles it.
+    - text; version 10; in the plan. The pages conflict. `PLAN.md` step 2, the version map, fixes order and numbers. `sk-entry-limits/REPORT.md` puts banks first as a version of its own.
     - Source: `vfinal/PLAN.md` (30 Dec); `fop/RULINGS-FOP.md`; `v8/RULINGS-V8.md`; D-158.
-226. The source list lacks sources this draft opened, and RFC 4231 was only searched.
-    - source not read; version 10; in the plan. Version 10 text lane.
+226. The source list lacks sources this draft opened.
+    - source not read; version 10; in the plan. Version 10 text lane. RFC 4231, only searched before, is now read as text (`fop/text/NOTES.md`).
     - Source: `sk-front-of-path/REPORT.md` (25 Dec).
 227. EMV Books and 3-D Secure were not opened (click-through; the owner would download them).
     - source not read; version 10; **OPEN AND UNOWNED**. No later page.
     - Source: `sk-front-of-path/REPORT.md` (25 Dec).
+228. Forks of the front of path text so far: a forged request counts against the request limit, and an entry method of 0 is malformed.
+    - decision waiting on the owner; version 10; in the plan. The text lane, then the register.
+    - Source: `fop/text/NOTES.md`, "Decided, with the reason" (30 Dec).
 
 ### Version 11: disputes
 
-228. Disputes must be reworked against parts, interest and refunds, including where the credit date of a verdict goes on the statement (1026.7(b)(3)) and host checks.
+229. Disputes must be reworked against parts, interest and refunds, including where the credit date of a verdict goes on the statement (1026.7(b)(3)) and host checks.
     - text; version 11; in the plan. `PLAN.md` version 11.
     - Source: `rulings/RULINGS-LIST.md` 2.5 (28 Dec); `sk-disputes/REPORT.md`.
-229. Pairs without rules: disputes with parts, disputes with interest, and one order on a closed day.
+230. Pairs without rules: disputes with parts, disputes with interest, and one order on a closed day.
     - decision waiting on the owner; version 11; in the plan. `PLAN.md` version 11.
     - Source: `DECISIONS-FOR-REVIEW.md` "Open" 10.
-230. The disputes draft had no second blind reader.
+231. The disputes draft had no second blind reader.
     - test gap; version 11; **OPEN AND UNOWNED**. No later page.
     - Source: `sk-disputes/REPORT.md`.
 
 ### Version 12: tokens and virtual cards
 
-231. Token and virtual card questions.
+232. Token and virtual card questions.
     - decision waiting on the owner; version 12; in the plan. `PLAN.md` version 12.
     - Source: `rulings/RULINGS-LIST.md` 4.2; D-163 to D-167; `DECISIONS-FOR-REVIEW.md` "Open" 8.
-232. The EMVCo tokenisation framework was not opened.
+233. The EMVCo tokenisation framework was not opened.
     - source not read; version 12; **OPEN AND UNOWNED**. No one is asked to get it.
     - Source: `DECISIONS-FOR-REVIEW.md` (D-163 to 167); `sk-tokens-vcn/REPORT.md`.
-233. Feasibility and decode cost are unmeasured, one rule case cannot be expressed, and widened masks need a test; the draft had no inspector.
+234. Feasibility and decode cost are unmeasured, one rule case cannot be expressed, and widened masks need a test; the draft had no inspector.
     - test gap; version 12; in the plan. `PLAN.md` version 12 and its quality bar.
     - Source: `sk-tokens-vcn/REPORT.md`.
 
 ### Version 13: kinds of authorization
 
-234. Estimate against final authorization, two hold periods, the extending request and refund authorization.
-    - text; version 13; in the plan. `PLAN.md` version 13. Draft lane `cc/sk-auth-kinds` started, no report yet.
+235. Estimate against final authorization, two hold periods, the extending request and refund authorization.
+    - text; version 13; in the plan. `PLAN.md` version 13. Draft report written at 13:09.
     - Source: `DECISIONS-FOR-REVIEW.md` set-aside list.
+236. Twenty-three questions of the authorization kinds draft; 7, 8, 17, 10 and the day count of 3 are for a specialist first.
+    - decision waiting on the owner; version 13; in the plan. Draft review, then the register (`PLAN.md` quality bar).
+    - Source: `sk-auth-kinds/REPORT.md`, "Questions and recommendations" (30 Dec).
+237. Not verified in that draft: how issuers answer odd extensions, the day count, no limit on extensions, no reader of `mcc`, invented rates; no build or model in the repository.
+    - test gap; version 13; in the plan. Draft review and the rules text.
+    - Source: `sk-auth-kinds/REPORT.md`, "Rested on and not verified".
+238. What the draft asks of its neighbours: flags that a later version can widen, an advice of 0, three more refund states, and the clash with single-use virtual cards.
+    - text; version 13; in the plan. `PLAN.md` step 2, the version map, and the later texts.
+    - Source: `sk-auth-kinds/REPORT.md`, "Findings" and "What the neighbours must know".
 
 ### Version 14: credit balance and refunds taken back
 
-235. Paying out a credit balance, and taking back a refund sent in error.
+239. Paying out a credit balance, and taking back a refund sent in error.
     - text; version 14; in the plan. `PLAN.md` version 14. Draft lane started, no report yet.
     - Source: `DECISIONS-FOR-REVIEW.md` set-aside list; `rulings/RULINGS-LIST.md` 2.6.
 
 ### Version 15: second rate
 
-236. A second interest rate with payment allocation.
+240. A second interest rate with payment allocation.
     - text; version 15; in the plan. `PLAN.md` version 15. Draft lane started, no report yet.
     - Source: `DECISIONS-FOR-REVIEW.md` set-aside list.
 
 ### Version 16: stand-in completed
 
-237. A successor manifest, so the mid-year claim can be observed.
+241. A successor manifest, so the mid-year claim can be observed.
     - text; version 16; in the plan. `PLAN.md` version 16.
     - Source: `DECISIONS-FOR-REVIEW.md` set-aside list (D-046); `HANDOVER.md` table (header holds no rules version).
-238. A separate answer record, so "issuer and network both answered" can be attacked.
+242. A separate answer record, so "issuer and network both answered" can be attacked.
     - text; version 16; in the plan. `PLAN.md` version 16.
     - Source: `DECISIONS-FOR-REVIEW.md` set-aside list (D-065).
 
 ### Version 17: limits by entry method and card slots
 
-239. Limits by entry method, a card counter, and a slot per card number.
-    - text; version 17; in the plan. `PLAN.md` version 17. Draft lane `cc/sk-entry-limits` started.
+243. Limits by entry method, a card counter, and a slot per card number.
+    - text; version 17; in the plan. `PLAN.md` version 17. Draft report written at 13:08.
     - Source: `DECISIONS-FOR-REVIEW.md` set-aside list.
-240. Giving back what a virtual card had spent.
-    - text; version 17; **OPEN AND UNOWNED**. `PLAN.md` names the slot per card number but not the give-back.
+244. Giving back what a virtual card had spent.
+    - text; version 17; in the plan. `PLAN.md` does not name the give-back. The draft `sk-entry-limits/REPORT.md` asks about it (questions 9 and 10).
     - Source: `DECISIONS-FOR-REVIEW.md` set-aside list (D-164, D-166).
+245. A true swap of card numbers cannot be shown without an engine change. The draft recommends not building it and saying so.
+    - decision waiting on the owner; version 17; in the plan. Marked there as a decision for the owner. `PLAN.md` "Main risk" says such a case goes to him.
+    - Source: `sk-entry-limits/REPORT.md`, "Engine change" (30 Dec).
+246. Eleven questions of the entry limits draft; numbers 3 and 10 decide money and 4 and 5 have no source.
+    - decision waiting on the owner; version 17; in the plan. Draft review, then the register.
+    - Source: `sk-entry-limits/REPORT.md`, "Questions".
+247. The draft needs two versions, not one, which adds a version to the planned line; other areas' texts must be corrected when it lands.
+    - text; version 17; in the plan. `PLAN.md` step 2, the version map.
+    - Source: `sk-entry-limits/REPORT.md`, "For the coordinator".
+248. Not verified in that draft: how a chip counter and entry limits work in practice, a clearing from the wrong bank, giving back on real virtual cards; no model and no second reader.
+    - test gap; version 17; in the plan. Draft review and the rules text.
+    - Source: `sk-entry-limits/REPORT.md`, "Rested on and not verified".
 
 ### Version 18: statement completeness
 
-241. Statement completeness under Regulation Z, and fee waiver and reversal.
+249. Statement completeness under Regulation Z, and fee waiver and reversal.
     - text; version 18; in the plan. `PLAN.md` version 18. Draft lane `cc/sk-statement` started.
     - Source: `rulings/regulation-z-gaps.md`; `rules-cite-fixes/REPORT.md`.
 
 ### Version 19: chargebacks
 
-242. The network's side of disputes (chargebacks).
+250. The network's side of disputes (chargebacks).
     - text; version 19; in the plan. `PLAN.md` version 19. Draft lane `cc/sk-chargebacks` started.
     - Source: `PLAN.md`; `sk-disputes/REPORT.md`.
 
 ### No version: the wire edge
 
-243. Wire mapping questions: how finely time and cents are written, which elements are mandatory, the presentment function code, the element for the amount left after a partial reversal, DE 37 in a 1240.
+251. Wire mapping questions: how finely time and cents are written, which elements are mandatory, the presentment function code, the element for the amount left after a partial reversal, DE 37 in a 1240.
     - decision waiting on the owner; no version; in the plan. Register; `PLAN.md` "No version".
     - Source: `wire-edge/REPORT.md`, "Open"; `DECISIONS-FOR-REVIEW.md` "Open" 9.
-244. Eight forks of the wire mapping, the last one new: refuse a wrong issuer or carry it.
+252. Eight forks of the wire mapping, the last one new: refuse a wrong issuer or carry it.
     - decision waiting on the owner; no version; in the plan. Register.
     - Source: `wire-edge/REPORT.md`, "The forks, as they stand now".
-245. Not verified: the ISO 20022 schemas, one file hash, and DE 11, 37 and 62 in a real 1240.
+253. Not verified: the ISO 20022 schemas, one file hash, and DE 11, 37 and 62 in a real 1240.
     - source not read; no version; in the plan. Fetch by hand, below. `PLAN.md` "No version".
     - Source: `wire-edge/REPORT.md`, "Not verified".
-246. Five blocking and several smaller findings of the wire mapping.
+254. Five blocking and several smaller findings of the wire mapping.
     - text; no version; done later. Fix round `89c106a5` (`wire-edge/REPORT.md`, "Fix round"). One house-form point declined.
     - Source: `wire-edge/INSPECT.md`.
-247. A message converter, and perhaps a live listener later.
+255. A message converter, and perhaps a live listener later.
     - text; no version; in the plan. `PLAN.md` "No version"; the listener is in `NEVER.md`.
     - Source: `DECISIONS-FOR-REVIEW.md` set-aside list (D-168 to D-170).
 
@@ -1095,13 +1112,15 @@ Addresses are given only where a page gives one.
 | Schemas `cain.027.001.04` and `cain.028.001.04` | same page | Chargebacks (versions 11 and 19) | same |
 | Message definition report of the ATICA set | same page | Mandatory elements, minor units, response codes | same |
 | External code sets file (`ExternalMessageFunction1Code`) | same page | The function code of a presentment | same |
-| Current Mastercard Chargeback Guide | No current address. `mastercard.us` served the 13 December 2018 edition; the `.com` path failed. | Disputes and chargebacks (11, 19) | `cite-other/REPORT.md`; `sk-refunds/REVIEW.md` 8 |
+| Current Mastercard Chargeback Guide | No current address. `mastercard.us` served the 13 December 2018 edition; the `.com` path failed. | Disputes and chargebacks (11, 19); authorization kinds (13); entry limits (17) | `cite-other/REPORT.md`; `sk-refunds/REVIEW.md` 8; `sk-auth-kinds/REPORT.md`; `sk-entry-limits/REPORT.md` |
 | Visa Core Rules | No document link on the public page | Other-network claims | `cite-other/REPORT.md` |
 | Registered copy of the court order | CourtListener, 403 | Nothing now: later pages opened the orders (`rules-cite-port/INSPECT.md`) | `cite-other/REPORT.md` |
 | Texts of ISO 18245, the ISO 20022 message definition report, EMVCo specifications | No address on the page (listings only) | The rules source list | `cite-other/REPORT.md` |
 | ISO 8583 text | No address (member or paid) | Wire mapping | `sk-wire-edge/REPORT.md`; `wire-edge/REPORT.md` |
-| EMVCo tokenisation framework | No address on the page | Tokens (version 12) | register D-163 to D-167 |
-| EMV Books and EMV 3-D Secure | No address (click-through; the owner would download them) | Front of the path (version 10) | `sk-front-of-path/REPORT.md` |
+| EMVCo payment tokenisation framework | https://www.emvco.com/?p=10888 | Tokens (version 12) | `sk-entry-limits/REPORT.md`; register D-163 to D-167 |
+| EMV Books 1 to 4 | https://www.emvco.com/document-search/ (click-through) | The card counter (17); front of the path (10) | `sk-entry-limits/REPORT.md`; `sk-front-of-path/REPORT.md` |
+| EMV 3-D Secure | No address on the page (click-through; the owner would download it) | Front of the path (version 10) | `sk-front-of-path/REPORT.md` |
+| The network's authorization and clearing message specifications, and Form 041f | No address on the page | Entry limits and stand-in limits (17) | `sk-entry-limits/REPORT.md` |
 | Check that the Visa rules of April 2024 are still the current edition | `bo.review.visa.com` | Stand-in (version 6) | `sk-stand-in` pages |
 | ISO pages (`iso.org`, `iso20022.org`) and the Mastercard rules pages | 403 to a script | Source list rows HR-10 and HR-11 (the Mastercard manual text is now saved by hand) | `rules-cite-port/NOTES.md` |
 
@@ -1112,7 +1131,9 @@ Addresses are given only where a page gives one.
 - `rulings/regulation-z-gaps.md` and `rulings/decision-drafts.md` were read in part.
 - `vfinal/TEXT-INSPECT-BRIEF.md` was not read.
 - `v3/L5/INSPECT.md` was still being written: its non-blocking section was empty.
-- The draft lanes for versions 13 to 19 had written no report. The interest and front of path text lanes had no pages under `out/`.
+- Of the draft lanes for versions 13 to 19, the reports for 13 and 17 arrived during the sweep and are in. Those for 14, 15, 16, 18 and 19 had not arrived. Add their open points when they do.
+- The interest text lane had no pages under `out/`. The front of path lane wrote its first notes during the sweep.
+- Another sweep of the design tree made its own backlog (notes commit `9f23afc5`). It was not read or merged with this one.
 - Notes, logs, scripts, models and evidence folders were mostly not opened.
 - The old provisional texts' inspections (`out/sk-*`) and their model disagreement pages were not traced point by point to the rebuilt texts.
 - Branch checks were spot checks on a few lines, not a comparison of every marker.
