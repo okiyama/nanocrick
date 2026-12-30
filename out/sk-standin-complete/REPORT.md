@@ -76,3 +76,100 @@ Taken up: 110, 112, 113, 121 and 124 (as far as the front of the path has checks
 - The bounds on two and four days under A2 are by reasoning.
 - "3 to 4 looks possible" is an impression, marked so in the draft; 1 to 2, 2 to 3 and 7 to 8 are not judged.
 - Nobody but its author has read the draft.
+
+# Revision
+
+30 December 2026, after `REVIEW.md`. Commit `28d74d6b` on `cc/sk-standin-complete`, on top of `e5780c61`; not pushed. The tables above this heading describe the first version. **There are now two documents:**
+
+- `docs/intent/gym/card-year/decisions/year-change.md`, the change of version in a running year; 7 questions, all for the project.
+- `docs/intent/gym/card-year/decisions/stand-in-complete.md`; 18 questions, 16 of them for a specialist.
+
+Documents only. No build and no repository test was run. A scratch script of mine computed the limit cases, four bounds and 20,000 random streams for the block invariants; it is not committed and is no second author's model. No engine change is needed.
+
+## For the coordinator to decide or note
+
+1. **I changed an accepted recommendation.** The review called A2 sound and named a middle option. I now recommend that option (A5): an answer in time ends the count at the next midnight. It repairs L4 and the reviewer's slow Monday (L9), and fits the same three bits. Price: an issuer that answers something each day gets daily limits, as in version 6.
+2. **Item 126 is only half true.** Inside a block a missing midnight step gives nobody a second day's limits. At the end of a block it does: up to $1,250 less a cent on one day (M2). The draft says so.
+3. **Item 142 is closed only for years changed with a successor manifest.** It stays open for version 5's own form, for `unchecked_change`, and for a bare `assemble`.
+4. **Code 13 is not needed under E4.** It stays unused until question 9 is answered.
+5. **Room beyond the allotment, asked for and not taken** (choice F, items 116, 129, 130): two bytes of LEDGER (`28..30` or `60..62`), four of WORLD, one bit of APPROVAL `flags`. Without them choice F becomes a stated omission; nothing else depends on it.
+6. **E4 rests on two facts, not one:** the issuer is told that it was late, *and* what the network answered. If only the first is true, E1 fits and the late-answer record drops out. They are questions 9 and 10.
+
+## Each finding
+
+| Finding | What I did |
+|---|---|
+| 1, no full rule for the hold | Taken. Every pairing of the two answers, and a table of later events with state, flags, hold and money. E4 removes the hold on a refused purchase. The finding does not vanish wholly with E4: VP2 names only code 1, and needs code 6 as soon as versions 6 and 7 meet, and code 12 here |
+| 2, premise not asked, option missing | Taken. E4 added and recommended; questions 9 and 10 |
+| 3, contents of the late answer | Taken. Each contradiction has an outcome. With another amount, that amount is reserved, the recorded one is held, and `recon_breaks` rises by 1. Under E4 the reviewer's $1 case does nothing |
+| 4a, overtaken request approved | Confirmed (N5). The pair 5 to 6 is offered only where `window_base = window_next` for every account, which every generated savepoint meets |
+| 4b, ignored TICK | Confirmed in `settlement.rs`: the `else` branch writes the tag. The levelling hangs on the first accepted TICK, in both branches (N6) |
+| 4c, VS1 and VS6 | VS6 needs a bound, stated. **VS1 needs none**, against the review: finding 5's rule puts an accepted TICK before the first barrier after `E`, and the table at `E` is judged as version 5's |
+| 4d, the mask | Taken. Up to `E` compare with the old version, nothing masked; after it with the new one, only the tag masked |
+| 5a, 5b, manifest | Taken. A copy of the first manifest lies beside it, common parameters are repeated and compared, and a wrongly named version is found by the start |
+| 5c, image exception | Confirmed and constructed. Exactly one image, that of `E` with the named root; a stream without a TICK before the next CHECKPOINT is refused |
+| 6, the witness | Taken. 5 to 6: in every year with a request before `E`. 4 to 5: impossible in a generated year (`world-design.md` §4.5). Demanded of the comparison as a whole. Claims per forgery and pair: closed, narrowed or open |
+| 7a, block invariant | Confirmed ($701 case). Restated from egress and ingress, exempting an account with a late request beyond the log. No difference in 20,000 random streams outside that exemption |
+| 7b, 7c, limits | Taken. Falling limits are refused; the number is at most 31 |
+| 8, place in the scheme | Taken. The first part's version and `E` are run parameters, the levelling belongs to the pair, and the texts to edit are named. Lands after versions 6 and 7 are merged |
+| Other 1, 3 to 11, 13 | Taken. On 11, the card check is left to the front of the path, whose text settles it |
+| Other 2, no kill can hit a late answer in a generated year | Taken, with a floor |
+| Other 12, fifth condition | Taken, as condition 4 |
+
+## Items from the triage
+
+| Item | Outcome |
+|---|---|
+| 112 | Stated: a late no leaves no trace, and neither does a late yes to a refused request |
+| 116, 129, 130 | Taken in as one comparison **when the block ends**, not every day: during an outage no report can have come, and the network's figures are totals of the block. A break is counted, unreported approvals are marked |
+| 117 | Taken in: a report with another amount has no effect. It costs no byte. Gap: one that arrives before the record leg cannot be compared |
+| 119 | Taken in as a matter of the generator. The rules need no new message. The network's limit is not given back |
+| 126, 142 | Half closed, see above |
+| 136 | Works, case N7. For 4 to 5 a change after a rejected limit record is now defined too |
+
+## Final questions: `year-change.md`
+
+| New | Was | Question, short | Recommended |
+|---|---|---|---|
+| 1 | 13, narrowed | Change from 5 to 6 allowed? | yes |
+| 2 | new | Only where no window is open? | yes |
+| 3 | new | An old late repeat may use up limit in the first hour? | yes, stated |
+| 4 | 14, split | Two manifests? | yes |
+| 5 | 14, split | Exactly one foreign savepoint accepted? | yes |
+| 6 | new | A witness somewhere in the comparison is enough? | yes, stated |
+| 7 | 15, changed | Lands alone, after 6 and 7 are merged? | yes |
+
+## Final questions: `stand-in-complete.md`
+
+| New | Was | Question, short | Recommended |
+|---|---|---|---|
+| 1 | 1, corrected | Limits add up over a silence of up to four days? | yes; the manual says "daily" for credit |
+| 2 | 2, split | Day 1 is that of the first approval? | yes |
+| 3 | 2, **reversed** | An answer in time ends the count at the next midnight? | yes |
+| 4 | 3 | Fresh count after day 4? | yes |
+| 5 | 4, split | $500, $750, $750, $750? | yes, settings |
+| 6 | 4, split | 5, 8, 8, 8? | yes, settings |
+| 7 | 5, source corrected | "Never" against "too late" is enough? | yes |
+| 8 | 6 | Network's answer always stands? | yes |
+| 9 | new | Is the issuer told at once that it was late? | assumed yes, **a fact to find out** |
+| 10 | new | Is it told what the network answered? | assumed yes, **a fact to find out** |
+| 11 | 7, **changed** | Reserve on a late yes only where the network approved? | yes |
+| 12 | new | A report with a wrong amount is disregarded? | yes |
+| 13 | new | Compare at the end of the block and mark? | yes |
+| 14 | new | Mark only, no reservation? | yes for now |
+| 15 | new | Reversal when the answer never reached the shop? | yes |
+| 16 | new | It still counts against the network's limit? | yes, stated |
+| 17 | 11 | Late answer as a message, without a race? | yes |
+| 18 | 12, basis corrected | No effect after the next settlement step? | yes, stated |
+
+Dropped: old 8 and 9 (a stranded hold and reports of refusals exist only under E3) and old 10 (card checks, settled by the front of the path).
+
+## Not closed, and why
+
+- **Questions 9 and 10.** No text I read answers them, and the message guides look members-only. A specialist can.
+- **The year-change document can bring no witness into a generated 4 to 5 year.** It says so.
+- **Case N2** stays. Only a conversion of the savepoint would avoid it.
+- **Changes 1 to 2, 2 to 3, 3 to 4, 7 to 8 and 15 to 16** are not worked through.
+- **Whether a generator can reach each floor** is not tried.
+- Cases R, H, F, G, N and the two event tables are worked by hand by me alone. Nobody has read the revision.
+- Of the engine side I read the tick handler and the search results for the tag check myself. That the engine needs no change rests otherwise on the design and on the reviewer's reading.
