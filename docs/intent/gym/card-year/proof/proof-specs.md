@@ -1339,7 +1339,7 @@ A *parts stream* is one of the 46 streams of `proof-design.md` §17.3, which are
 - [ ] **NC-GYM-CARD-PROOF-1346** — If a byte in 24 to 31 of an APPROVAL slot is not 0 in an image that is judged by rules version 5 or lower, then the invariant checker shall report V13 for it and no other invariant.
 - [ ] **NC-GYM-CARD-PROOF-1347** — Where the rules version of the manifest is 5 or lower, when `card-year compare` reports a difference in the bytes 24 to 31 of an APPROVAL slot, it shall call them reserved and use neither of the names `parts` and `reversed_amount`.
 - [ ] **NC-GYM-CARD-PROOF-1348** — When an image that the table of planted parts in `proof-design.md` §17.4 names is given the planted value there and judged with the earlier image and the ingress that the table names, or without them where it names none, a test shall require that the invariant checker reports the invariant of the row and no other.
-- [ ] **NC-GYM-CARD-PROOF-1349** — When the tests of the invariant checker give it the outputs of each of the eight wrong programs of the table in `../rules/approval-parts-design.md` §9, over the example that the table names, they shall require that no invariant is reported and that the comparison with the oracle reports a difference.
+- [ ] **NC-GYM-CARD-PROOF-1349** — When the tests of the invariant checker give it the outputs of each of the twelve wrong programs of the table in `../rules/approval-parts-design.md` §9, over the example that the table names, they shall require that no invariant is reported and that the comparison with the oracle reports a difference.
 
 ### The parts cases
 

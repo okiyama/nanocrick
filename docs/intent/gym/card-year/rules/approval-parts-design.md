@@ -204,8 +204,12 @@ An approval has no flag at any barrier when each of its parts stands after both 
 | Expiries are looked for before the step posts | P6 | `flags` 0 | 4 |
 | A part after the final one carries no `AFTER_END` | P2 | `flags` 4 | 0 |
 | A posting after the end leaves `settled_s` | P2 | 478,800 | 306,000 |
+| A posting to a `PENDING` approval leaves `settled_s` | P12 | 219,600 | 0 |
+| A posting to a `DECLINED` approval leaves `settled_s` | P17 | 306,000 | 122,400 |
+| A request that is declined leaves `settled_s` | P17 | 122,400 | 0 |
 | A further part without an approval carries no `AFTER_END` | P12 | `flags` 5 | 1 |
 | Each part counts as a purchase | P3 | `cycle_purchase_count` 1 | 2 |
+| A posting to a declined approval is no purchase | P17 | `cycle_purchase_count` 2 | 0 |
 | An approval counts once, however many steps post to it | P1 | `cycle_purchase_count` 2 | 1 |
 | A reversal gives the credit back at intake, not at the step | B14 | `response` of slot 8 is 2 | 1 |
 
@@ -249,12 +253,13 @@ Both kinds of merchant occur: those who close a split order properly, by a final
 
 | Rule | Substance |
 |---|---|
-| 2.7 | A final authorization is presented within seven calendar days of its approval, for the amount that was authorized |
+| 2.7 | Where a purchase is authorized and cleared by separate messages, a final authorization is presented within seven calendar days of its approval, for the amount that was authorized |
 | 2.8 | The protection of an approval lasts 30 calendar days for a preauthorization, seven for a final authorization and five for one of a refund, counted from the day of the approval. The issuer releases the hold at the latest when it has ended, and the approved amount then counts as zero. A preauthorization for a purchase billed in installments is excepted |
 | 2.9 | A further preauthorization for the same purchase extends the period, for an amount of zero or for more |
 | 2.10.1.1 | Several clearing messages with partial amounts may be linked to one approval, whether a preauthorization or a final authorization. A code marks each as partial or as the final one, after which none may follow. The issuer is advised to release what a partial one cleared, and all the rest on a final one. When a preauthorized purchase ends with one that was not final and something is left, a reversal of the rest is required. All have to fall within the time frame of 2.8 and 3.15.1 |
-| 2.11, 2.11.1 | A reversal is full or partial. A partial one names the amount that replaces the approved one. It is sent within 24 hours of a cancellation, or of a purchase finalized for less; not in the second case when the clearing follows within 24 hours |
+| 2.11, 2.11.1 | A reversal is full or partial. A partial one names the amount that replaces the approved one. It is sent within 24 hours of a cancellation, of the finding that the request was sent in error (from 1 July 2026), or of a purchase finalized for less; not in the last case when the clearing follows within 24 hours. Automated fuel dispensers and two kinds of transit payment are exempt |
 | 2.11.2 | The issuer releases the hold by the amount reversed within 60 minutes of matching the reversal to the approval |
+| 2.11.3 | A merchant or its acquirer that suspects fraud in an approved card-not-present purchase can turn the approval into a decline, by a full reversal within 72 hours of the request |
 | 3.15.1 | A purchase is presented within 30 or seven days of the approval; for a preauthorization the latest approval counts. An issuer has to accept one that comes later when the account is in good standing or the purchase can otherwise be honored and posted |
 
 No sentence of these rules says that a clearing message or a reversal starts the period again. 2.9 is the only one that names a way to extend it, beside the exception for installments.
@@ -282,7 +287,7 @@ The card year takes the structure of these rules and claims no conformance. It d
 | 2.10.1.1: the merchant reverses the rest of a preauthorized purchase | Nobody enforces it. The rest ends with the term |
 | 2.10.1.1: no greatest number of partial clearings is named there | At most 32 |
 | 2.11: a partial reversal names the replacement amount | A reversal names the total reversed so far |
-| 2.11.1: 24 hours for the merchant | No rule asks when a reversal was sent |
+| 2.11.1, 2.11.3: 24 or 72 hours for the merchant, by the reason of the reversal, and an exempt trade | A reversal carries no reason, and no rule asks when it was sent or by whom |
 | 2.11.2: 60 minutes for the issuer | The release waits for the next effective TICK. It comes within 60 minutes of the reversal's place in the stream where the TICKs are at most 3,600 seconds apart, and no more is claimed |
 
 ## 13. Decisions & Alternatives
@@ -317,7 +322,7 @@ The lines are in `approval-parts-specs.md`; the numbers stand for `NC-GYM-CARD-R
 | §6, a part | 060 to 066 |
 | §6, a reversal | 067 to 069 |
 | §6, what intake leaves alone | 070, 071 |
-| §7, order of the rules, and *Confirm* | 072 to 074 |
+| §7, order of the rules, and *Confirm* | 072 to 074, 117 |
 | §7, *Post* | 075 to 084 |
 | §7, *Release* | 085 to 090 |
 | §7, *Over-clearing* | 091 to 093 |

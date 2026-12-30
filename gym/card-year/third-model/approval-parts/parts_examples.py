@@ -13,6 +13,7 @@ EXAMPLES = os.path.join(HERE, '../../../../docs/intent/gym/card-year/rules/appro
 BASE = dict(R=7, A=2, START_DAY=21_184, DAYS=31, N=4, I=4, RUN_TAG=1, LATE_FEE_FIRST=3_000, LATE_FEE_REPEAT=4_100, HOLD_DAYS=7)
 HOUR = 3_600 * NS
 AT = r'(\d+ \w+ \d\d:\d\d)'
+STATES = 'PENDING', 'OPEN', 'CLEARED', 'DECLINED', 'EXPIRED', 'REVERSED'
 LEDGER = 'posted_balance', 'confirmed_holds', 'cycle_purchases', 'cycle_purchase_count'
 num, when, tables, table = five.num, five.when, five.tables, five.table
 
@@ -23,7 +24,8 @@ def sections():
 
 def record(cell, t):
     """The records of one row."""
-    slot = re.search(r'slot (\d+), ([\d,]+)', cell)
+    slot, stamp = re.search(r'slot (\d+), ([\d,]+)', cell), re.search(r'stamped (\d+ \w+ [\d:]*\d)', cell)
+    t = when(stamp.group(1)) if stamp else t
     if cell.startswith('`LIMIT_SET`'):
         return [A.LIMIT(1, num(cell.split(': ')[1]), t)]
     if cell.startswith('`PAYMENT`'):
@@ -105,6 +107,8 @@ def example(sec, make):
     shown = [t for t in tables(sec) if t[0][0] == 'After the TICK']
     for r in shown[0][1:]:
         for f, c in zip((h.strip('`') for h in shown[0][0][2:]), r[2:]):
+            if f == 'state':
+                cmp((r[0], 'name of the state'), STATES[num(c)] if num(c) < 6 else None, c.split('`')[1])
             want[when(r[0])].append((1 if f == 'open_to_buy' else 3 if f in LEDGER else int(r[1]), f, num(c)))
     for t, h, text in re.findall(f'^After the TICK of {AT}, slot (\\d+) has (.*)\\.$', sec, re.M):
         want[when(t)] += [(int(h), f, num(v)) for f, v in re.findall(r'`(\w+)` ([\d,]*\d)', text)]
@@ -125,7 +129,7 @@ def example(sec, make):
         elif out != 'checkpoint':
             emitted, dead = len(m.egress) > told[0], m.dlq[told[1]][45:48] if len(m.dlq) > told[1] else None
             leg = u(r, 20, 2) == 3 and dead is None         # the outcome of a request is that of its AUTH_DECIDE
-            cmp((i, 'outcome'), (emitted, dead), (out.startswith('approved') and not leg, five.DEAD if out.startswith('dead') else None))
+            cmp((i, 'outcome'), (emitted, dead), (out.startswith('approved') and not leg, bytes((0, int(re.search(r'reason (\d+)', out).group(1)), 0)) if out.startswith('dead') else None))
             if u(r, 20, 2) == 2:
                 answers[u(r, 68, 4)] = 1 if out.startswith('approved') else int(re.search(r'code (\d)', out).group(1))
     recs = [e[0] for e in evs]
@@ -155,7 +159,8 @@ def raised(make):
             cells = sec[row:i].count('|')
             result = (line.startswith('|') and cells >= 3 and '|---' not in line and 'Record at' not in line and ' 2028 ' not in line
                       and re.match(r'\| \d+ \w+ \d\d:\d\d \| \d+ \|', line) or line.startswith('`statement') and i > row + line.find(':')
-                      or line.startswith('After the TICK of') and i > row + line.find(' has '))
+                      or line.startswith('After the TICK of') and i > row + line.find(' has ')
+                      or line.startswith('|') and re.search(r'\| (dead-lettered, reason|declined, code) $', sec[row:i]))
             if not result:
                 continue                                    # prose, a record, a time or a slot number: parts_prose.py has the prose
             n += 1

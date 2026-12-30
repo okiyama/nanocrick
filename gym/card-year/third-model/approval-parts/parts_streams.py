@@ -1,10 +1,11 @@
-"""Seeded random record streams for rules version 7.  make(seed) -> (params, records), regular(seed) -> (params, records)
+"""Seeded random record streams for rules version 7.  make(seed), regular(seed) and edges(seed) -> (params, records)
 
 make: a version 5 stream (../mid-year-rule/limit_streams.py) with parts and reversals between its records, many of them close to
 the end of the term: numbers used twice, two final parts, parts and reversals before their request, after the end and after a
 final part, reversals above the approval, records repeated and moved, malformed ones. Every tenth stream has a version below 7,
 where kind 8 and the two bytes of a part are unknown. Every tenth plus one has no reversal and only single final clearings.
-regular: every property of a well-formed stream (approval-parts-design.md 10)."""
+regular: every property of a well-formed stream (approval-parts-design.md 10).
+edges: a stream of make with parts and reversals of new numbers and amounts stamped at and beyond the edges of the range."""
 import os
 import random
 import sys
@@ -128,3 +129,17 @@ def regular(seed):
             q = m.START_NS + rng.randrange(m.DAYS * DAY_NS)
             ev.append((q, PAY(a, 2, k, rng.choice((3_000, 40_000)), q)))
     return par, life.weave(rng, ev, [m.START_NS + i * 6 * HOUR for i in range(4 * m.DAYS + 1)])
+
+
+def edges(seed):
+    rng = random.Random(17 * 10**9 + seed)
+    par, recs = make(10 * seed + 5)
+    m, out = Model(**par), list(recs)
+    late = (m.END_NS, m.END_NS + rng.randrange(1, DAY_NS), 2**64 - 1)
+    for t in (0, m.OPEN_NS - 1, m.OPEN_NS, m.START_NS - 1, m.START_NS, m.END_NS - 1, *late):
+        for part in (True, False):
+            app, y = rng.randrange(m.P0, m.slot_count), rng.randrange(1, 9_000)
+            acc = 1 + (app - m.P0) // m.N
+            r = PART(acc, app, y, t, rng.randrange(4, 31), 1) if part else REVERSE(acc, app, y, t)
+            out.insert(rng.randrange(len(out) // 10, len(out) // 2), r)
+    return par, out

@@ -7,12 +7,21 @@ python3 parts_prose.py     1 every equation between backticks holds;
                            4 the table of wrong programs in approval-parts-design.md section 9 has the values that the models give;
                            5 the table of planted images in proof-design.md section 17.4 is the one parts_check.py tries;
                            6 every example that a document of version 7 names exists;
-                           then raises every number of 1 to 5 by one, one at a time: each has to be noticed.
-"""
+                           7 every number beside the name of a state or a flag is the number of that name, in the examples, the
+                             design and the requirement lines of version 7 in every leaf;
+                           8 the legend of `legs` in the examples is the one of LIFE-055, and both have the bits of the model;
+                           9 every "`SLOT.field` (`u32` at byte 16)" and every row of the design's tables of bytes has the offset
+                             and the width of the model;
+                          10 the index in section 14 of the design names every requirement line once;
+                          11 the records that LIFE-052 and LIFE-053 write out have the checksums and the contents stated there;
+                           then raises every number of 1 to 5, 7, 8 and 9 by one, one at a time: each has to be noticed.
+
+What a requirement line or a sentence says beyond these numbers and names is held by no script."""
 import os
 import re
 import sys
 import parts_check as check
+import parts_a as A
 import parts_examples as ex
 
 LEAF = os.path.join(check.HERE, '..', '..', '..', '..', 'docs', 'intent', 'gym', 'card-year')
@@ -20,9 +29,14 @@ NUM = r'\d{1,3}(?:,\d{3})+|\d+'
 read = lambda *p: open(os.path.join(LEAF, *p), encoding='utf-8').read()
 num = lambda s: int(s.replace(',', ''))
 EXAMPLES, DESIGN = read('rules', 'approval-parts-examples.md'), read('rules', 'approval-parts-design.md')
+SPECS = read('rules', 'approval-parts-specs.md')
 PROOF = read('proof', 'proof-design.md')
 PROOF7 = PROOF[PROOF.index('## 17. Rules Version 7'):]
-WRONG = {'closes no day': 'expiry at a step that closes no day', 'before the step posts': 'expiry before the posting',
+OTHERS = [t[t.index(a):] for t, a in ((read('engine', 'engine-specs.md'), '## Rules version 7'), (read('proof', 'proof-specs.md'), '## 10. '))]
+OTHERS += ['\n'.join(l for l in read('world', 'world-specs.md').split('\n') if re.match(r'- \[.\] \*\*NC-GYM-CARD-WORLD-(46[5-9]|4[7-9]\d|5\d\d)\*\*', l))]
+WRONG = {'to a `PENDING`': 'a posting to a pending approval leaves settled_s', 'to a `DECLINED`': 'a posting to a declined approval leaves settled_s',
+         'that is declined': 'a declined request leaves settled_s', 'is no purchase': 'a posting to a declined approval is no purchase',
+         'closes no day': 'expiry at a step that closes no day', 'before the step posts': 'expiry before the posting',
          'after the final one': 'a part after the final one carries no AFTER_END', 'leaves `settled_s`': 'a part after the end leaves settled_s',
          'further part': 'a second part without an approval carries no AFTER_END', 'Each part': 'each part counts as a purchase',
          'counts once': 'an approval counts as one purchase, however often it is posted', 'at intake': 'a reversal returns the credit at intake'}
@@ -120,6 +134,68 @@ def names(*texts):
     return [n for t in texts for n in re.findall(r'\b([PB]\d{1,2}|X[1-6])\b', t) if n not in have]
 
 
+FLAGS = {'NO_APPROVAL': 1, 'OVER_CLEARED': 2, 'AFTER_END': 4}
+NAMED = re.compile(r'(\bbit )?\b(\d+) \(?`(%s)`(?: and `(%s)`)?' % ('|'.join((*ex.STATES, *FLAGS)), '|'.join(FLAGS)))
+
+
+def named(text):
+    """Numbers that stand beside the name of another state or flag."""
+    bad = []
+    for bit, n, a, b in NAMED.findall(text):
+        want = FLAGS.get(a, 0) + FLAGS.get(b, 0) if a in FLAGS else ex.STATES.index(a)
+        if (1 << min(int(n), 9) if bit else int(n)) != want or bit and a not in FLAGS:
+            bad.append((bit + n, a, b))
+    return bad
+
+
+LEGS = (1, '`AUTH_RECORD` received', 'an accepted `AUTH_RECORD` was received'), (A.TAKEN, 'a part taken', 'a part was taken'), \
+    (A.FINAL, 'a final part taken', 'a final part was taken'), (A.SECOND_FINAL, 'a second final part taken', 'a second final part was taken'), \
+    (A.BACK, 'a `REVERSAL` received', 'an accepted `REVERSAL` was received')
+
+
+def legend(examples, specs):
+    line = '`legs` is the sum of ' + ', '.join(f'{v} {t}' for v, t, _ in LEGS[:-1]) + f' and {LEGS[-1][0]} {LEGS[-1][1]}.'
+    bits = [f'bit {v.bit_length() - 1} of `APPROVAL.legs` (`u8` at byte 0) for "{t}"' if v == 1 else f'bit {v.bit_length() - 1} for "{t}"' for v, _, t in LEGS]
+    return [s for s, where in ((line, examples), (', '.join(bits[:-1]) + ' and ' + bits[-1], specs)) if s not in where]
+
+
+FIELD = re.compile(r'`(WORLD|AUTH|LEDGER|STATEMENT|APPROVAL)\.(\w+)` \(`[ui](\d+)` at byte (\d+)\)')
+ROW = re.compile(r'^\| (\d+) \| u(\d+) \| `(\w+)` \|', re.M)
+PAYLOAD = {'account_slot': (0, 4), 'approval_slot': (4, 4), 'merchant': (8, 4), 'mcc': (12, 2), 'issuer': (14, 2), 'part': (16, 1), 'more': (17, 1)}
+
+
+def offsets(text):
+    """Offsets and widths of fields that are not those of the model."""
+    bad = [(k, f, o, w) for k, f, w, o in FIELD.findall(text) if A.F[k][f][:2] != (int(o), int(w) // 8)]
+    payload, slot = text.find('## 4. '), text.find('## 5. ')
+    for m in ROW.finditer(text):
+        at = PAYLOAD if payload < m.start() < slot else A.F['APPROVAL']
+        if at[m.group(3)][:2] != (int(m.group(1)), int(m.group(2)) // 8):
+            bad.append(m.groups())
+    return bad
+
+
+def index(design, specs):
+    """Requirement lines that the index of the design does not name exactly once."""
+    got = [n for _, cells in re.findall(r'^\| (§[^|]*) \| ([^|]*) \|$', design[design.index('## 14. '):design.index('## 15. ')], re.M)
+           for a, b in re.findall(r'(\d{3})(?: to (\d{3}))?', cells) for n in range(int(a), int(b or a) + 1)]
+    have = [int(n) for n in re.findall(r'^- \[.\] \*\*NC-GYM-CARD-RULES-LIFE-(\d+)\*\*', specs, re.M)]
+    return sorted(set(got) ^ set(have)) + [n for n in set(got) if got.count(n) > 1] + [n for n in set(have) if have.count(n) > 1]
+
+
+def known_records(specs):
+    bad, t = [], A.ts('2028-01-03T12:20:00')
+    want = {8: lambda x: A.REVERSE(1, 7, 10_000, x), 4: lambda x: A.PART(1, 7, 12_000, x, 0, 1)}
+    lines = re.findall(r'`record_crc32 = 0x([0-9A-F]{8})` for the 128-byte record `([0-9a-f ]+)` followed by (\d+) zero bytes', specs)
+    for crc, text, rest in lines:
+        r = bytes.fromhex(text) + bytes(int(rest))
+        built = want[A.u(r, 20, 2)](A.u(r, 8, 8))
+        same = all(built[a:b] == r[a:b] for a, b in ((8, 40), (44, 45), (64, 72), (80, 128)))
+        if len(r) != 128 or A.u(A.seal(r), 40, 4) != int(crc, 16) or A.u(r, 40, 4) != int(crc, 16) or not same:
+            bad.append(crc)
+    return bad if len(lines) == 2 else bad + [len(lines)]
+
+
 def noticed(text, judge, spots):
     """Numbers at the spots that can be raised by one without the judge seeing it."""
     out = []
@@ -135,6 +211,9 @@ def main():
     design9 = DESIGN[DESIGN.index('## 9. '):DESIGN.index('## 10. ')]
     found = {'equations': equations(EXAMPLES) + equations(DESIGN), 'numbers in sentences': [(s[3:8], loose(s)) for s in secs if loose(s)],
              'dates': dates(EXAMPLES), 'wrong programs': wrong_programs(DESIGN), 'planted images': images(PROOF7),
+             'names of states and flags': [b for t in (EXAMPLES, DESIGN, SPECS, PROOF7, *OTHERS) for b in named(t)],
+             'legend of legs': legend(EXAMPLES, SPECS), 'offsets': [b for t in (DESIGN, SPECS, *OTHERS) for b in offsets(t)],
+             'index of the lines': index(DESIGN, SPECS), 'known records': known_records(SPECS),
              'names': names(DESIGN, EXAMPLES, read('rules', 'approval-parts-specs.md'), PROOF7)}
     for k, v in found.items():
         print(f'{k}:', v or 'right')
@@ -158,6 +237,17 @@ def main():
     rows = [m.span(k) for m in re.finditer(r'^\| [PBX]\d+, epoch (\d+) \| [^|]+ \| [^|]+ \| ([\d,]+) \| ([\d,]+) \|', PROOF7, re.M) for k in (1, 2, 3)]
     n += len(rows)
     silent += noticed(PROOF7, images, rows)
+    for text in (EXAMPLES, DESIGN, SPECS, PROOF7, *OTHERS):
+        spots = [m.span(2) for m in NAMED.finditer(text)]
+        n += len(spots)
+        silent += noticed(text, named, spots)
+        spots = [m.span(4) for m in FIELD.finditer(text)] + [m.span(1) for m in ROW.finditer(text)]
+        n += len(spots)
+        silent += noticed(text, offsets, spots)
+    line = EXAMPLES.index('`legs` is the sum of')
+    spots = [(line + m.start(), line + m.end()) for m in re.finditer(r'\b\d+\b(?= )', EXAMPLES[line:EXAMPLES.index('.', line)])]
+    n += len(spots)
+    silent += noticed(EXAMPLES, lambda t: legend(t, SPECS), spots)
     print(n, 'numbers raised by one;', len(silent), 'not noticed', *silent[:20], sep='\n  ')
     return not silent and not any(found.values())
 

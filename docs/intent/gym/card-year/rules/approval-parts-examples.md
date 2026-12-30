@@ -10,7 +10,7 @@ Specs: `approval-parts-specs.md`. Design: `approval-parts-design.md`. P1 to P23 
 - One TICK at each full hour from `START_NS` to `END_NS`, with a CHECKPOINT after each one at 00:00. A record stands after every TICK stamped at or before its own time and before the next.
 - Every request goes to issuer 1. The two legs of a request have the same time and amount.
 
-**How to read the tables.** Times are UTC, amounts cents. "Dropped" means accepted without output. The second table of an example shows the table after the named TICK: the approval's slot first, then LEDGER slot 3 from `posted_balance` to `cycle_purchase_count`, and `open_to_buy` of AUTH slot 1. `legs` is the sum of 1 `AUTH_RECORD` received, 2 a part taken, 8 a final part taken, 16 a second final part taken and 32 a `REVERSAL` received. `flags` is the sum of 1 `NO_APPROVAL`, 2 `OVER_CLEARED` and 4 `AFTER_END`. `parts` is the sum of `2^k` over the parts taken. `response` is 1 after an approved request and `WORLD.recon_breaks` is 0 at the end of a run.
+**How to read the tables.** Times are UTC, amounts cents. "Dropped" means accepted without output. "Stamped" gives the timestamp of a record where it is another than the time of its place in the stream. The second table of an example shows the table after the named TICK: the approval's slot first, then LEDGER slot 3 from `posted_balance` to `cycle_purchase_count`, and `open_to_buy` of AUTH slot 1. `legs` is the sum of 1 `AUTH_RECORD` received, 2 a part taken, 8 a final part taken, 16 a second final part taken and 32 a `REVERSAL` received. `flags` is the sum of 1 `NO_APPROVAL`, 2 `OVER_CLEARED` and 4 `AFTER_END`. `parts` is the sum of `2^k` over the parts taken. `response` is 1 after an approved request and `WORLD.recon_breaks` is 0 at the end of a run.
 
 **Stored seconds** are easy to check by hand: the day before the range counts as day 0, so with the usual range 00:00 on the `n`-th of January is second `n × 86,400`, and a term of seven days is `7 × 86,400 = 604,800`. A request of 1 Jan 09:30 is confirmed at 10:00, second 122,400, and its hold ends at 9 Jan 00:00 unless something ends it before.
 
@@ -99,7 +99,7 @@ Run: `R = 7`.
 | 9 Jan 00:00 | 7 | 3 | 1 | 12,000 | 0 | 4 `EXPIRED` | 0 | 12,000 | 0 | 777,600 | 12,000 | 0 | 12,000 | 1 | 38,000 |
 | 10 Jan 10:00 | 7 | 11 | 3 | 30,000 | 0 | 4 `EXPIRED` | 0 | 30,000 | 4 | 900,000 | 30,000 | 0 | 30,000 | 2 | 20,000 |
 
-The part is late, although only six days lie between the two. It is posted in full, `12,000 + 18,000 = 30,000`, flagged, and the state stays `EXPIRED`. `settled_s` is `10 × 86,400 + 36,000 = 900,000`.
+The part is late, although less than six days lie between the two. It is posted in full, `12,000 + 18,000 = 30,000`, flagged, and the state stays `EXPIRED`. `settled_s` is `10 × 86,400 + 36,000 = 900,000`.
 
 ## P6: a part in the last window of the term, the rest expires in the same step
 
@@ -760,14 +760,27 @@ Run: `R = 7`.
 | 3 Jan 12:14 | `REVERSAL`, payload byte 0 set to 2: slot 7, 12,000 | dead-lettered, reason 11 |
 | 3 Jan 12:15 | `REVERSAL`, `category_code` 7: slot 7, 12,000 | dead-lettered, reason 11 |
 | 3 Jan 12:16 | `REVERSAL`, `category_code` 9: slot 7, 12,000 | dead-lettered, reason 11 |
+| 3 Jan 12:17 | `CLEARING`, `part` 0, `more` 1, stamped 1 Feb 00:00: slot 7, 12,000 | dead-lettered, reason 11 |
+| 3 Jan 12:18 | `REVERSAL`, stamped 1 Feb 00:00: slot 7, 12,000 | dead-lettered, reason 11 |
+| 3 Jan 12:19 | `CLEARING`, `part` 0, `more` 1, stamped 30 Dec 23:59:59: slot 7, 12,000 | dead-lettered, reason 11 |
+| 3 Jan 12:20 | `REVERSAL`, stamped 30 Dec 23:59:59: slot 7, 12,000 | dead-lettered, reason 11 |
 | 3 Jan 14:20 | `CLEARING`, `part` 31, `more` 1: slot 7, 1,000 | dropped |
+| 3 Jan 16:20 | `CLEARING`, `part` 30, `more` 1, stamped 31 Dec 00:00: slot 7, 500 | dropped |
+| 3 Jan 16:21 | `REVERSAL`, stamped 31 Jan 23:59:59: slot 7, 4,000 | dropped |
 
 | After the TICK | Slot | `legs` | `parts` | `clearing_amount` | `reversed_amount` | `state` | `hold` | `posted` | `flags` | `settled_s` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 3 Jan 13:00 | 7 | 1 | 0 | 0 | 0 | 1 `OPEN` | 30,000 | 0 | 0 | 122,400 | 0 | 30,000 | 0 | 0 | 20,000 |
 | 3 Jan 15:00 | 7 | 3 | 2,147,483,648 | 1,000 | 0 | 1 `OPEN` | 29,000 | 1,000 | 0 | 122,400 | 1,000 | 29,000 | 1,000 | 1 | 20,000 |
+| 3 Jan 17:00 | 7 | 35 | 3,221,225,472 | 1,500 | 4,000 | 1 `OPEN` | 24,500 | 1,500 | 0 | 122,400 | 1,500 | 24,500 | 1,500 | 2 | 24,000 |
 
-Payload byte 0 is the lowest byte of `account_slot`, so the third reversal names account 1 with an approval of account 0. None of the seven records changes a slot. Part 31 is the last number there is.
+After the TICK of 3 Jan 15:00, slot 7 has `clearing_s` 310,800.
+
+After the TICK of 3 Jan 17:00, slot 7 has `clearing_s` 0.
+
+Payload byte 0 is the lowest byte of `account_slot`, so the reversal of 12:14 names account 1 with an approval of account 0. The range ends with 31 January: 1 Feb 00:00 is `END_NS`, the first time that is too late, and 30 Dec 23:59:59 is the last whole second before `OPEN_NS`. None of the eleven records changes a slot. Part 31 is the last number there is.
+
+The last two records have a timestamp at the edges that are still accepted, 31 Dec 00:00, which is `OPEN_NS`, and the last whole second of the range. Neither says when the record counts: both are used by the step at 17:00, after which `30,000 − 4,000 − 1,000 − 500 = 24,500` stay held. `parts` is `2^31 + 2^30 = 3,221,225,472`, `legs` is `1 + 2 + 32 = 35`, and `clearing_s` is the stored second of the timestamp of part 30, which is 0.
 
 ## X2: a part and a reversal below version 7
 

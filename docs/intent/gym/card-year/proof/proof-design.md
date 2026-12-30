@@ -2270,7 +2270,7 @@ In each image below one field is another one than the example states, and every 
 | P4, epoch 5 | — | reserved byte 51 | 0 | 1 | V13 | the same |
 | X2, epoch 5 | — | reserved byte 24 | 0 | 1 | V13 | version 5 notes a part |
 
-Eight wrong programs satisfy every invariant. The table in `../rules/approval-parts-design.md` §9 lists them, and the checker is run on them and expected to miss them (`NC-GYM-CARD-PROOF-1349`).
+Twelve wrong programs satisfy every invariant. The table in `../rules/approval-parts-design.md` §9 lists them, and the checker is run on them and expected to miss them (`NC-GYM-CARD-PROOF-1349`).
 
 ### 17.5 Claims
 
@@ -2283,7 +2283,7 @@ Not attacked, or known to be false:
 | Id | Claim | Why not |
 |---|---|---|
 | — | Parts and reversals under storage faults, lost writes, failed calls, exhaustive kills, the engine attacks and kills from outside | **Not attacked**. `sim`, `power`, `errors`, `barriers`, `engine` and `external` run no version-7 stream, and `matrix` and `determinism` run one from the scale `release` on |
-| — | The invariants notice every wrong part or reversal | **False**, shown by the test of §17.4 for eight kinds. The comparison with the oracle finds each, and the parts cases state the values |
+| — | The invariants notice every wrong part or reversal | **False**, shown by the test of §17.4 for twelve kinds. The comparison with the oracle finds each, and the parts cases state the values |
 | — | A repeated part number with another amount leaves a trace | **False**. The record is accepted and changes no byte (`../rules/approval-parts-design.md` §9). Only the ingress has it |
 | — | A run that changes from version 5 to 7 | Not claimed. The rules refuse it |
 | — | A merchant sends the reversals that a card network requires of it | Not claimed. The rules take what comes and ask for nothing |
@@ -2338,15 +2338,22 @@ The mutants of reversal and parts are made in `card.edge`, in `card.issuer` and 
 | `OVER_CLEARED` also beside `NO_APPROVAL` | P12 |
 | A part after the final one has no `AFTER_END` | P2. The invariant checker misses it |
 | A part after the end leaves `settled_s` | P2. The invariant checker misses it |
+| A posting to a `PENDING` approval leaves `settled_s` | P12. The invariant checker misses it |
+| A posting to a `DECLINED` approval leaves `settled_s` | P17. The invariant checker misses it |
+| A request that is declined leaves `settled_s` | P17. The invariant checker misses it |
 | `AFTER_END` also on a declined approval | P17 |
 | A further part without an approval has no `AFTER_END` | P12. The invariant checker misses it |
 | Each part of a step counts as a purchase | P3. The invariant checker misses it |
+| A posting to a declined approval is no purchase | P17. The invariant checker misses it |
 | An approval counts as one purchase however many steps post to it | P1. The invariant checker misses it |
 | `cycle_purchases` rises by the whole `posted` of the approval | P14 |
 | A part that is not final leaves an approval without a request `PENDING` | P12 |
 | A `part` above 15 is rejected | P13 |
 | A `part` of 32 is taken as 0 | X1 |
 | A `more` of 2 is accepted | X1 |
+| The timestamp of a reversal is not judged | X1 |
+| A part stamped `END_NS` is accepted | X1 |
+| A part or a reversal stamped before the first day of the range is refused | X1 |
 | A clearing with `more` 1 is accepted at version 5 | X2 |
 | A part uses up a place of the request limit | P20 |
 | A reversal gives a place of the request limit back | P20 |

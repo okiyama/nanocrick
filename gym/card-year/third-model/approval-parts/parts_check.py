@@ -1,6 +1,6 @@
 """Compares parts_a and parts_b on seeded streams, on the worked examples and on vectors.json. Standard library only.
 
-python3 parts_check.py compare [N [FIRST]]  N mixed and N // 4 regular streams: the addressed slot after every data record, the
+python3 parts_check.py compare [N [FIRST]]  N mixed, N // 4 regular and N // 10 edges streams: the addressed slot after every data record, the
                                  table after every control record, the outputs at the end; the invariants at every CHECKPOINT;
                                  a restart after every barrier (sampled above 12), from the bytes of the table alone; version 5
                                  beside version 7 on the plain streams (LIFE-039); no flag where LIFE-112 allows none, and so on
@@ -11,7 +11,7 @@ python3 parts_check.py misreadings [N]  wrong readings planted in parts_b.py: in
 python3 parts_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/approval-parts-examples.md
 python3 parts_check.py raised    raises every number in the results of the examples by one, one at a time; each has to be noticed
 python3 parts_check.py planted   one wrong value at a time in the table of an example; one invariant has to name it, and no other
-python3 parts_check.py write [N], vectors   writes vectors.json from N streams; both models against it
+python3 parts_check.py write [N], vectors   writes vectors.json from the examples and streams up to N, and N // 16 edges streams; both models against it
 """
 import collections
 import hashlib
@@ -109,6 +109,8 @@ def pool(n, first=0):
         yield f'mixed {seed}', *parts_streams.make(seed)
     for seed in range(first, first + n // 4):
         yield f'regular {seed}', *parts_streams.regular(seed)
+    for seed in range(first, first + n // 10):
+        yield f'edges {seed}', *parts_streams.edges(seed)
 
 
 def compare(n, first=0):
@@ -190,6 +192,8 @@ OVER = "        above = claimed + back > asked and claimed > 0      # more is po
 AFTER = "            if fresh:\n                flags |= 4\n                since = now\n"
 FRESH = "        if fresh:\n            self.post_amount(led, fresh)\n"
 OUT = "        self.t[64 * h + 48:64 * h + 64]"
+WITHOUT = "                flags |= 1\n                since = now\n"
+TWIN = "        if kind == 8:\n            twin[20] = 3\n"
 DIFF = "        fresh = claimed - posted\n"
 W = [  # what is misread, then pairs of text of parts_b.py and text put in its place
     ("a posted part renews the term", (OUT, "        since = now if was == OPEN and fresh else since\n" + OUT)),
@@ -224,16 +228,23 @@ W = [  # what is misread, then pairs of text of parts_b.py and text put in its p
     ("OVER_CLEARED also without an approval", ("            if above and not flags & 1:\n", "            if above:\n")),
     ("a part after the final one carries no AFTER_END", (AFTER, "            if fresh:\n                flags |= 4 * (was != CLEARED)\n                since = now\n")),
     ("a part after the end leaves settled_s", (AFTER, "            if fresh:\n                flags |= 4\n")),
+    ("a posting to a pending approval leaves settled_s", (WITHOUT, WITHOUT.replace("= now", "= now if was == DECLINED else since"))),
+    ("a posting to a declined approval leaves settled_s", (WITHOUT, WITHOUT.replace("= now", "= now if was == PENDING else since"))),
+    ("a declined request leaves settled_s", ("DECLINED, now\n", "DECLINED, now if answer == 1 else since\n")),
     ("AFTER_END also on a declined approval", ("                flags |= 1\n", "                flags |= 5 if was == DECLINED and posted else 1\n")),
     ("a second part without an approval carries no AFTER_END", (AFTER, "            if fresh:\n                flags |= 0 if flags & 1 else 4\n                since = now\n")),
     ("each part counts as a purchase", (FRESH, FRESH + "            self.add(led, 26, 2, bin(self.g(h, 24, 4)).count('1') - self.seen.get(h, 0) - 1)\n            self.seen[h] = bin(self.g(h, 24, 4)).count('1')\n"), ("self.held = p, v, None\n", "self.held = p, v, None\n        self.seen = {}\n")),
     ("an approval counts as one purchase, however often it is posted", (FRESH, FRESH + "            self.add(led, 26, 2, -(posted > 0))\n")),
+    ("a posting to a declined approval is no purchase", (FRESH, FRESH + "            self.add(led, 26, 2, -(was == DECLINED))\n")),
     ("a statement shows the whole posted amount of an approval", (FRESH, FRESH + "            self.add(led, 16, 8, posted)\n")),
     ("a part before its request waits for it", (DIFF, "        if was == PENDING:\n            claimed = 0\n" + DIFF)),
     ("a part that is not final leaves a pending approval pending", ("state = CLEARED if was == PENDING else DECLINED", "state = CLEARED if was == PENDING and legs & 8 else was")),
     ("part numbers end at 15", ("part < 32 and more < 2", "part < 16 and more < 2")),
     ("part 32 is part 0", ("part < 32 and more < 2", "part <= 32 and more < 2"), ("        part, more, _ = self.held\n", "        part, more, _ = self.held\n        part %= 32\n")),
     ("a more above 1 counts as 1", ("part < 32 and more < 2", "part < 32")),
+    ("the timestamp of a reversal is not judged", (TWIN, TWIN + "            twin[8:16] = self.open_ns.to_bytes(8, 'little')\n")),
+    ("the last second of the range is accepted on a part", (TWIN, "        if kind == 4 and rec[8:16] == self.end_ns.to_bytes(8, 'little'):\n            twin[8:16] = self.open_ns.to_bytes(8, 'little')\n" + TWIN)),
+    ("a part or a reversal stamped before the first day is refused", (TWIN, "        if int.from_bytes(rec[8:16], 'little') < self.start_ns:\n            twin[8:16] = bytes(8)\n" + TWIN)),
     ("version 5 reads the two bytes", ("if self.R < 7 or self.ended", "if self.R < 5 or self.ended")),
     ("a part uses up a place of the request limit", ("        self.bits(h, 2 if more", "        au = 1 + (h - self.ap0) // self.p.n\n        self.s(au, 42, 2, min(self.g(au, 40, 2), self.g(au, 42, 2) + 1))\n        self.bits(h, 2 if more")),
     ("a reversal gives back a place of the request limit", (MAXI, MAXI + "                au = 1 + (h - self.ap0) // self.p.n\n                self.s(au, 42, 2, max(0, self.g(au, 42, 2) - 1))\n")),
@@ -329,6 +340,9 @@ def write(n):
         d, recs = parts_streams.regular(seed) if seed % 10 == 9 else parts_streams.make(seed)
         add(f"{'regular' if seed % 10 == 9 else 'mixed'} {seed}", d, recs[:300])
         seed += 1
+    for seed in range(n // 16):
+        d, recs = parts_streams.edges(seed)
+        add(f'edges {seed}', d, recs[:300])
     head = ("Hex, trailing zero bytes left out: a record or egress record has 128 bytes, a slot 64. Slots not named are zero. The "
             "state is the one after the last record. dead_letters: [dlq_op_index, dlq_reason] in order; the hashes are over whole "
             "records. Synthetic data.")
