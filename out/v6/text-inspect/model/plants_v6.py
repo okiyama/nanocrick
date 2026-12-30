@@ -40,10 +40,18 @@ P = [  # name, file, old, new
  ('world design: the set standin has 17 accounts', WD, "`accounts = 16`, `end_date = 2028-03-15`", "`accounts = 17`, `end_date = 2028-03-15`"),
  ('world design: the sample manifest says standin_day_sum = 40000', WD, "\nstandin_day_sum = 50000\n", "\nstandin_day_sum = 40000\n"),
  ('world design: concern ANSWER has number 17', WD, "| `ANSWER` | 15 |", "| `ANSWER` | 17 |"),
- ('world design: the floor table cites one line too low (it does already)', WD, "(`NC-GYM-CARD-WORLD-490`) | for the amount", "(`NC-GYM-CARD-WORLD-489`) | for the amount"),
+ ('world design: the floor table cites one line too low', WD, "(`NC-GYM-CARD-WORLD-491`) | for the amount", "(`NC-GYM-CARD-WORLD-490`) | for the amount"),
  ('world specs: WORLD-478 draws below(outage_max_s) first', WS, "`chance(outage_permille)`, `below(86,400,000)` and `below(outage_max_s)`", "`chance(outage_permille)`, `below(outage_max_s)` and `below(86,400,000)`"),
  ('proof design: standin-noon has the kill plan of 30 kills', PD, "`standin-noon`: 3 seeds with 25 kills each", "`standin-noon`: 3 seeds with 30 kills each"),
  ('proof specs: VS3 is evaluated at START_NS too', PS, "stands at 00:00 UTC and not at `START_NS`", "stands at 00:00 UTC, also at `START_NS`"),
+ ('new: WORLD-536 gives a clearing the bytes 0..20', WS, "the payload bytes `0..16` of the authorization request it clears, and zero in its payload bytes `16..64`", "the payload bytes `0..20` of the authorization request it clears, and zero in its payload bytes `20..64`"),
+ ('new: WORLD-059 says version 6 as well', WS, "Where the rules version is 1, 2, 3, 4 or 5, `world::generate` shall give a `CLEARING`", "Where the rules version is 1, 2, 3, 4, 5 or 6, `world::generate` shall give a `CLEARING`"),
+ ('new: PROOF-1376 allows the flag on response 7', PS, "when an approval whose `response` is not 6 has a flag set, or one whose `response` is 6", "when an approval whose `response` is not 7 has a flag set, or one whose `response` is 7"),
+ ('new: PROOF-1376 allows OVER_CLEARED', PS, "has another flag set than `NO_APPROVAL`", "has another flag set than `OVER_CLEARED`"),
+ ('new: PROOF-186 without its bound', PS, "or, where the rules version of the manifest is 1, 2, 3, 4 or 5, when an approval", "or when an approval"),
+ ('new: PROOF-1356 wants 68 cases', PS, "other than 69 stand-in cases", "other than 68 stand-in cases"),
+ ('new: P6 over the partition 3', PS, "in the partition `4` at batch size 1", "in the partition `3` at batch size 1"),
+ ('new: proof 9.8, the planted amount is allowed', PD, "| 2,285 | 15,001 |", "| 2,285 | 15,000 |"),
 ]
 def edit(s, old, new):
     if old is not None: assert old in s, old; return s.replace(old, new, 1)

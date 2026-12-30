@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Works S01 to S65 of stand-in-examples.md with the model and compares every value the file states.  stated_v6.py [FILE]
+"""Works S01 to S72 of stand-in-examples.md with the model and compares every value the file states.  stated_v6.py [FILE]
 Importable: load(FILE) -> list of (name, prose, params, R, records, checks)."""
 import sys, re, struct
 from cardrules import *
@@ -28,8 +28,10 @@ def recs(p, t, w):
     m = re.match(r'sixteen requests, 0 to 15: account 0, 100 each', w)
     if m: return [f(p, 0, n, t, 100, answer=0, **kw) for n in range(16) for f in (auth_decide, auth_record)]
     m = re.match(r'(request:|AUTH_DECIDE|AUTH_RECORD|ADVICE|CLEARING) account (\d), request (\d+), (\d[\d,]*\d|\d)', w); k, a, n, x = m[1], int(m[2]), int(m[3]), num(m[4])
-    if k == 'ADVICE': return [advice(p, a, n, t, x, **kw)]
-    if k == 'CLEARING': return [clearing(p, a, n, t, x, **kw)]
+    if k in ('ADVICE', 'CLEARING'):
+        b = bytearray((advice if k == 'ADVICE' else clearing)(p, a, n, t, x, **kw))
+        if 'answer_ms' in w: b[80:84] = struct.pack('<I', ms()); seal(b)                 # S72: a payload copied whole
+        return [bytes(b)]
     kw['answer'] = ms()
     return [f(p, a, n, t, x, **kw) for f in {'request:': (auth_decide, auth_record), 'AUTH_DECIDE': (auth_decide,), 'AUTH_RECORD': (auth_record,)}[k]]
 def s42(p, t, w):

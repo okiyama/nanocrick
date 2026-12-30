@@ -1,7 +1,8 @@
 # The merge of version 3 into version 4
 
 The branch `cc/v4-v3` of the repository `nanocrick`, worktree `/home/julian/Projects/nanocrick-v4-v3`, holds one merge of
-`cc/v3` (`80e9dedc`) into `cc/v4` (`7c39fd22`) and four repairs; its head is `51fe1d8b`. The merge base is `29448e9f`. Nothing was pushed.
+`cc/v3` (`80e9dedc`) into `cc/v4` (`7c39fd22`) and four repairs; its head was `51fe1d8b` when it was inspected. The section "Fix round" at the end
+says what followed, and corrects what this page says before it. The merge base is `29448e9f`. Nothing was pushed.
 
 | Commit | What it is |
 |---|---|
@@ -93,7 +94,8 @@ stream after `mutate` with every kind of version 4. No command makes these strea
 | `attack oracle` | Runs no stream of version 4. 151 cases passed | 0 |
 | `attack invariants` | Runs no stream of version 4. 53 cases passed | 0 |
 
-If a stream of version 4 is added to one of the two suites before the checker follows it, both fail and do not pass silently:
+If a stream of version 4 is added to one of the two suites before the checker follows it, both fail when they run whole. `attack invariants --case` has
+no floors and would pass silently.
 `attack oracle` requires that as many barriers were judged as the stream has, and `attack invariants` has a floor for every invariant. This was
 read in the code and not run.
 
@@ -156,3 +158,45 @@ the initializers of `bd28f410`.
   output of the runs above has the lines. No figure in it was compared with a value worked out by hand, and no test covers it.
 - Places that ask for one version by equality were read and left: `src/proof/kills.rs:304` and `src/proof/measure/section.rs:290`
   (version 2) and `src/proof/compare/payments.rs:750` (version 3, the statements of the fee cases). None is reached by a stream of version 4 today.
+
+## Fix round
+
+After the inspection (`INSPECT.md`). I checked each finding against the tree; all of them hold. The head is `30a3fac8`, not pushed.
+
+| Commit | What it is |
+|---|---|
+| `d0df0f08` | Design §8 and the table of exit codes in §2 |
+| `d1ccdc0d` | Ten requirement lines |
+| `775a21ee` | Two comments |
+| `30a3fac8` | The kill run over `fees` |
+
+| Finding | What was done |
+|---|---|
+| Blocking 1 | Done as its smallest fix says. §8 has a paragraph on a rules version the checker does not follow: no invariant evaluated, each named as skipped, no epoch counted as checked, exit 2, or 1 when another check fails. The sentence that skipped invariants do not change the exit code is limited to a judgement that evaluated at least one. No requirement line was added: PROOF-015, 188, 194 and 195 ask for this behaviour, and the reworded 466 no longer contradicts them |
+| Not blocking 1 | `late_fees::a_kill_run_over_fees_checks_every_epoch_and_exits_0` in `tests/proof-check/late_fees.rs` requires exit 0, `366 of 366` and no `not done` line. With plant 14 (`>=` for `>` in `not_followed`) it fails with exit 2 where 0 is required (`logs/fix/plant14.log`), and the 19 other tests of that filter pass. Without the plant it passes |
+| Not blocking 2 | Not changed in the code; it is a line in `out/v4/TODO.md` for the checker lane. The sentence of this page that said otherwise is corrected |
+| Not blocking 3 | Both comments say "version 3 and higher" now |
+| Not blocking 4 | Declined here, and noted in `out/v4/TODO.md`. The proposed sentence counts a version for a line once *the command it is about* follows it. That would close the lines about the checker again, which finding 1 opens. Which reading holds needs a decision |
+
+Markers changed in `proof-specs.md`. The file has 894 lines at `[x]` now, 903 before. `report.txt` and `check.txt` describe the merge commit and not this round.
+
+| Line | Before | After |
+|---|---|---|
+| PROOF-175, 183, 184, 185, 186, 190, 191, 545, 1013 | `[x]` | `[ ]` |
+| PROOF-466 | `[x]` | `[x]`, with the new text "evaluated at least one invariant, finds none violated and …" |
+
+Tests that cite a reopened line keep the citation. They show the line at versions 1 to 3.
+
+| Line | Tests that cite it |
+|---|---|
+| 175 | `check/tests.rs`: the tests of V14, V15 and V16; `check_cmd/tests.rs`: `in_a_run_directory_v17_is_evaluated_…` |
+| 183 | `tests/proof-check.rs`: `previous_must_be_of_an_earlier_epoch`; `check_cmd/tests.rs`: `the_previous_image_makes_v18_part_of_the_check`, `v18_uses_the_latest_…`, `a_violation_against_both_earlier_images_…`, `v23_uses_the_latest_…` |
+| 184 | `tests/proof-check.rs`: `a_finished_run_passes_…`, `a_run_directory_whose_egress_lost_…`; `check/tests.rs`: the three tests of V17; `check_cmd/tests.rs`: `in_a_run_directory_v17_is_evaluated_…` |
+| 185 | `check_cmd/tests.rs`: `v18_uses_the_latest_…`, `a_violation_against_both_earlier_images_…`, `v23_uses_the_latest_…`; `tests/proof-kill.rs`: `the_first_commit_of_a_life_…`, `an_epoch_checked_at_a_restore_…`; `tests/proof-check.rs`: `a_finished_run_passes_…`, `without_kept_images_v18_…` |
+| 186 | `check/tests.rs`: `a_well_formed_stream_allows_no_recon_break_…` |
+| 190 | `probe/tests.rs`: `invariants_are_checked_on_the_image_on_disk_…`; `tests/proof-kill.rs`: `the_first_commit_of_a_life_…`; `tests/proof-check.rs`: `run_checks_every_epoch_it_commits_…` |
+| 191 | `probe/tests.rs`: `invariants_are_checked_on_the_image_on_disk_…`; `tests/proof-kill.rs`: `an_epoch_checked_at_a_restore_…`; `tests/proof-check.rs`: `run_checks_a_restored_epoch_…`, `run_with_check_invariants_evaluates_v22_…` |
+| 545 | `check/tests.rs`: `inv_029_reports_…`, `invariants_are_named_as_the_specs_name_them` |
+| 1013 | `tests/proof-check.rs`: `check_requires_both_output_files_…` |
+
+@@FIXRUNS@@

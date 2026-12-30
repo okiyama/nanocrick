@@ -135,3 +135,9 @@ Given: APPROVAL `44..46` (the first approval's number of an extending request, w
 ## Payments completed after its revision (30 December, night)
 
 Changed: the area keeps LEDGER `32..40` for itself from its own version on (a count and a sum of refused payments, in place of the window of five, which versions 2 to N−1 keep there); bit 2 of `LEDGER.grace` goes back and is held. Record kind 20 and the slot kind PAYMENT stand.
+
+## Series names, completed (30 December, afternoon)
+
+VB and HR-B are chargebacks' alone. Statement completeness takes VM and HR-M (its page first said VB by the coordinator's mistake; corrected before any line was committed). Accounts opened during the year VO and HR-O; account changes VG and HR-G; payments completed VY and HR-Y; card numbers VN and HR-N. Stand-in completed continues VS and HR-S. The year-change landing takes no series.
+
+Acquirers: the draft's report asks for APPROVAL `44..46` and `46`; what is given is `40..42` and the mark at `42`. Who may write byte `42` (which operator's mask covers it) is for the acquirers text to show from the code, before any line relies on it.

@@ -1,6 +1,7 @@
 # The attack suites at rules version 3: for the inspector
 
-Branch `cc/v3-attacks`, worktree `/home/julian/Projects/nanocrick-v3-attacks`, start `80e9dedc`, head `96abff4b`.
+Branch `cc/v3-attacks`, worktree `/home/julian/Projects/nanocrick-v3-attacks`, start `80e9dedc`, head `e1e45c60`.
+The sections up to "Not verified" were written for `96abff4b`; what changed after the inspection is in "Fix round" at the end.
 All paths below are inside `gym/card-year/` unless they begin with `docs/`.
 
 ## Commits
@@ -11,15 +12,17 @@ All paths below are inside `gym/card-year/` unless they begin with `docs/`.
 - `decd4093` card-year: a test of one case no longer counts as a run of its suite
 - `8bc45d92` card-year: B-101 is fixed; the attack lines of rules version 3 are marked
 - `96abff4b` card-year: BREAKS.md records the run of the 38 added mutants
+- `d0fade61` card-year: the checks of the attack suites see six defects they passed
+- `e1e45c60` card-year: BREAKS.md: B-105 and B-106, two holes in tests that were taken for closed
 
 Nothing under `crates/` or `conformance/` changed, and no fixture. `git diff cc/card-year -- gym/card-year/fixtures/golden
 gym/card-year/fixtures/hostile` is empty. No text of a requirement or a design changed; only markers did.
 
 ## What was built
 
-**Kills around the two late fees (`src/proof/kills.rs`).** F0 is the worked example in which one account misses two
-minimum payments: the TICK of 25 January 2028 charges 3,000 cents, and that of 25 February charges 4,100, because the first
-fee is on a statement within the look back. At every scale `attack kills` now runs F0 twice. `F0-survivor-0` has the two
+**Kills around two late fees (`src/proof/kills.rs`).** F0 is the worked example in which one account misses three
+minimum payments: the TICK of 25 January 2028 charges 3,000 cents, that of 25 February charges 4,100, because the first
+fee is on a statement within the look back, and that of 25 March charges 4,100 again. The kills are around the first two. At every scale `attack kills` now runs F0 twice. `F0-survivor-0` has the two
 plans that every stream has. `F0-aimed` kills four lives: right after the commit of epoch 24 (before the first charge),
 at the return of the TICK that makes the first charge (epoch 25, charge in memory only), right after the commit of
 epoch 25 (charge on disk), and at the return of the TICK of the second charge (epoch 56). The survivors are 24, 24, 25
@@ -27,7 +30,8 @@ and 55. The third kill is the one that matters for a program with a memory of it
 charge never saw the first.
 
 When the killed run has finished, the suite first reads LEDGER slot 3 of its newest image and requires `cycle_late_fee`
-4,100 and `posted_balance` 611,200. Then it compares the whole run with the oracle, sinks and last barrier, and only
+4,100 and `posted_balance` 611,200 (600,000 and the three fees). A program that charges the second fee as a first one still ends with
+`cycle_late_fee` 4,100, by the third charge; its balance is 610,100, and that gives it away. Then it compares the whole run with the oracle, sinks and last barrier, and only
 then removes the outputs. Each of the two kills "right after a commit" must have landed on the pull that follows it.
 The report prints where the kills over F0 landed on lines that begin with `rules version 3:`, and those lines never
 mix with the lines of version 2.
@@ -48,9 +52,9 @@ All seventeen are `[x]`.
 
 | Line | What shows it |
 |---|---|
-| 1086 | `kills/tests.rs`: `at_every_scale_four_kills_are_aimed_at_both_sides_of_the_two_charges_of_f0`; `tests/proof-kill.rs`: `a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle` |
+| 1086 | `kills/tests.rs`: `at_every_scale_four_kills_are_aimed_around_the_first_two_charges_of_f0`; `tests/proof-kill.rs`: `a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle` |
 | 1087, 1088, 1089 | `kills/tests.rs`: `a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails` (fee 3,000 with 611,200; fee 4,100 with 610,100; one bit of egress), and the run above |
-| 1090, 1092 | `tests/proof-matrix.rs`: `each_scale_of_the_matrix_...`, `each_scale_of_determinism_...`; `tests/proof-matrix/fees.rs`: `a_cell_a_process_and_the_two_runs_over_fees_pass_at_the_scale_release` runs one cell, one process case and the double run |
+| 1090, 1092 | `tests/proof-matrix.rs`: `each_scale_of_the_matrix_...`, `each_scale_of_determinism_...`; `tests/proof-matrix/fees.rs`: `a_cell_and_a_process_over_fees_and_the_two_runs_of_each_added_stream_pass_at_the_scale_release` runs one cell, one process case and the double run |
 | 1091 | `src/proof/matrix.rs`: `a_cell_over_fees_whose_export_has_another_late_fee_on_one_statement_is_a_failed_case` |
 | 1093 | `tests/proof-matrix/fees.rs`: `two_runs_of_fees_whose_exports_differ_in_one_late_fee_do_not_agree` |
 | 1094, 1189 | `tests/proof-evidence/mutants.rs`: the two tables `FEE_MUTANTS` and `OWED_MUTANTS`, typed from the design, and `the_list_holds_each_mutant_of_...` |
@@ -62,7 +66,9 @@ All seventeen are `[x]`.
 
 **A gap in the test of 412.** The test reads the sources and asks that some running test requires each suite to pass at
 `fast`. It also accepted a test that runs one case of the suite. I took the requirement out of the real test of `errors`, and
-the scan stayed green because a test of a single case remained. The scan now passes over a test that names a case.
+the scan stayed green because a test of a single case remained. The repair of `decd4093` passed over
+a test that names a case in the spelling `case: Some(` and no other, and the claim that this closed the gap was wrong: five suites could
+still be left out (B-105). See "Fix round".
 
 ## The mutants
 
@@ -114,7 +120,7 @@ None survives. `T` and `F` names are cases of `tests/proof-compare.rs`, which ru
 
 Each plant is one defect put into a clone of the branch by `plants.py` (beside this page); the logs are `plants.log` and `plants-2.log`. There are 48 plants. Forty-six were caught when first
 tried. Two were missed: the suite `errors` run without a requirement to pass, and its test ignored. They showed the
-gap in the test of 412 above, and both are caught since the test was repaired. None is missed now.
+gap in the test of 412 above, and both are caught since `decd4093`. That repair was too narrow, as the inspection showed; see "Fix round".
 
 What they were, by group:
 
@@ -171,7 +177,8 @@ So the additions cost about 10 s together. `attack kills --scale fast` alone tak
 
 ## Breaks
 
-No new break: no attack found a defect in the program. B-101 (a gap in a test, not in the program) is now fixed and says so.
+No attack found a defect in the program. B-101 (a gap in a test, not in the program) is fixed and says so. The fix round added B-105 and
+B-106, two gaps in tests that had been taken for closed.
 
 ## Text
 
@@ -184,7 +191,8 @@ Nothing here was edited. Each needs a decision by whoever owns the text.
    section 15 changes, or work of those three moves to `release`. I moved nothing.
 2. The same file, section 11.4 and the row on allocation in section 13: "seven streams", "28 cases", versions 1 and 2. There
    are now twelve streams and 48 cases, five of them of version 3.
-3. Section 13.2, row "`Settlement` allocates no heap memory while it charges a late fee": "Not attacked". It is attacked now.
+3. Section 13.2, row "`Settlement` allocates no heap memory while it charges a late fee": "Not attacked". It is attacked now. The row "The
+   operators and the handler allocate nothing in every situation" of the same section still says seven streams; there are twelve.
 4. Section 5.5, "Streams of rules version 2" and "One kill is aimed": silent on F0 and on the lines `rules version 3:`.
    Section 9.4 and lines 1086 and 1099 say it, and I followed those.
 5. The table of mutants in section 11.2 names no mutants for the three checks of `run` in section 2.2; line 378 asks for one
