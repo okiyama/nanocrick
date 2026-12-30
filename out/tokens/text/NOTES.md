@@ -27,3 +27,5 @@ None after that until the end of the work (checked with `journalctl -k`); every 
 ## Settled late
 - `unknown_kind` at version 12 draws 13, the lowest code above the highest kind (`WORLD-164`).
 - `records_credential` is a manifest line of its own, so the manifest has eleven lines more.
+- No example had a virtual card that the network declines near a used-up request limit; T28 has one now.
+- `compare` gave 4 violations in 200 streams (4, 116, 148, 180), all in `elsewhere`, the replay by version 10. It sent every numbered request beyond the log to a wrong issuer. A late request by a good token beyond the log is counted by the network, as version 6 says (`stand-in-design.md` §5.3), so it must keep its issuer. The rules and both models were right. The mended check still sees the fault it is for: with a model that lets a refused late number beyond the log use the network's limits, it fails on all 7 of 48 streams where that changes the table.

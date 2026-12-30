@@ -1,6 +1,6 @@
 # Rules version 9, merchant refunds: for the inspector
 
-Branch `cc/v9-text`, base `cc/v7-text` at `8836746e`, head `@@HEAD@@`, not pushed. Worktree `/home/julian/Projects/nanocrick-v9-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/refunds/`. Source: `decisions/refunds.md` on `cc/sk-refunds` at `c2b994eb`.
+Branch `cc/v9-text`, base `cc/v7-text` at `8836746e`, head `c9e66137`, not pushed. Worktree `/home/julian/Projects/nanocrick-v9-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/refunds/`. Source: `decisions/refunds.md` on `cc/sk-refunds` at `c2b994eb`.
 
 ## First: the draft's rule fails in one case
 
@@ -17,11 +17,30 @@ Everything else of the revised rule held: in 11 cases of the review and 36 of my
 
 ## What to read
 
-`rules/refunds-design.md`, `rules/refunds-examples.md` (RF1, RF2, RF6, RF8, RF16 to RF22, RF28, RF39, RF44 to RF46, RF50 to RF53, RX2), `rules/refunds-specs.md`, `decisions/refunds.md`; then engine design §12, world design §16, proof design §18, each with its lines at the end of the specs file; `rules/refunds-interest-examples.md` last.
+`rules/refunds-design.md`, `rules/refunds-examples.md` (RF1, RF2, RF6, RF8, RF16 to RF22, RF28, RF39, RF44 to RF46, RF50 to RF56, RX2), `rules/refunds-specs.md`, `decisions/refunds.md`; then engine design §12, world design §16, proof design §18, each with its lines at the end of the specs file; `rules/refunds-interest-examples.md` last.
 
 ## What was run
 
-@@RUN@@
+On 30 December 2026, Python 3, no lock, on a machine with a load of 40 to 60, so times mean nothing. All of it in the worktree, with the models of the head.
+
+| Command (in `gym/card-year/third-model/refunds/`) | Result |
+|---|---|
+| `refunds_check.py examples` | both models equal the hand-worked values on 62 of 62 examples, 2,417 values each |
+| `refunds_check.py raised` | 1,821 numbers of the results raised by one, one at a time: 0 not noticed |
+| `refunds_check.py dropped` | 445 rows of records and results left out, one at a time: 0 not noticed |
+| `refunds_check.py misreadings 100`, in shares | 46 of 46 planted misreadings show on a stream and break an example. Two are rare on the streams: a refund of the last window before the due day (first on seed 524) and a late fee bounded by the printed minimum (first on seed 124). Not one run: 41 ran before RF54 to RF56 were added, and the five that showed on no stream or in no example ran again after it, on up to 1,000 streams |
+| `refunds_check.py compare 160 0` and `160 160`, each with 40 regular streams | 400 streams, 132,368 records, 25,487 barriers: 0 differences between the models, 0 violated invariants, 4,414 restarts equal. 1,040 due tests, 590 of them after a refund. Newest first asks for another amount on 14 of them and marks 3 otherwise. |
+| `refunds_check.py planted` | 10 of 10 planted images report the invariant of their row and no other; 4 wrong tables pass every invariant, as the design says |
+| `refunds_check.py write 120`, `vectors` | 120 vectors, 60 examples and 60 seeded streams, 0 differences. 11.6 MB, version 7 has 8.4 MB |
+| `refunds_world.py` | the set `parts` made at version 9 without refunds has the bytes of version 7 (8,210 records). The set `refunds`: 8,966 records, 1,218 refunds, at most 58 for one account, 144 due tests. All 14 situations of the floor occur; the scarcest are a fee below the printed minimum (2) and an amount that newest first gets wrong (3) |
+| `refunds_world.py attacks` | the kinds 69 to 79, three targets each, act as world design §16.5 says. The script judges W23 and W24 only; what the table says of W3 to W12 is read off their definitions. Its W24 did not compare the account at first and missed one edit of kind 75; corrected, and kind 75 tried again on 8 targets: W24 on each |
+| `refunds_prose.py` | the equations, the numbers in the sentences, the wrong programs, the mutants, the planted images and the names agree with the models; 333 numbers raised by one: 0 not noticed |
+| `refunds_interest.py` | 10 pair examples, 168 values, 0 wrong, over my own reading of interest |
+| examples of versions 4, 5 and 7 with their own scripts | 34 of 34, 49 of 49, 47 of 47, unchanged |
+
+Scripts in this folder: `lines_check.py` (2,762 lines before, 2,998 now, 236 new; ids unique, none lost, every new line cited by a design, every cited id exists, no marker changed, no network named, the 132 reworded lines are exactly those of `bound.json`) and `sections_check.py` (269 references between sections, none empty).
+
+**The two scarce rows of the floor** (`WORLD-578`, `WORLD-583`) hold by 2 and 3 due tests. A change of the generator can move them to 0; then the set needs another seed or more accounts.
 
 **Rust: not run.** Two test files read a design document: `tests/proof-errors.rs:164` reads the table of proof design §6.6, which I did not touch, and `tests/proof-core/versions.rs:606` reads the lines of `world-specs.md` that name scale `release`: two before, two now. No `.rs`, `.toml`, `README.md` or `BREAKS.md` differs from the base.
 
@@ -182,7 +201,8 @@ An oracle built from the examples should be run on `vectors.json` as well.
 - Refunds beside interest only by hand and by a layer over my own model, not by version 8's models.
 - How often a link is missing, how many purchases are refunded, and what an issuer's agreement says about refunds and the minimum. No source found.
 - The sentences without a number. `refunds_prose.py` checks equations, numbers of four digits or more in the examples, the two tables of wrong programs, the planted images and the names of examples.
-- @@NOTV@@
+- The properties W3 to W12 under the new mutation kinds, and `merchant`, `mcc` and `issuer` in W24: no model of mine judges them.
+- "One shall each": seven of my lines have a second verb that a script flags (`REFUND-065`, `-069`, `-071`, `-074`, `WORLD-558`, `-584`, `-586`). I read them as one demand each.
 
 ## The changed lines, before and after
 

@@ -48,10 +48,10 @@ At 24%: 23 months 44,145 to 45,729; 24 from 45,730; 29 to 54,610; 30 from 54,611
 
 ## After the first comparison: examples that misreadings asked for
 
-- F62, F63: a waived fee six and seven statements back (repeat or first). F64: the right fee seven back beside a corrected wrong one; 5,200 back. They were missing: "the repeat amount looks at seven statements" passed every example.
-- F65: a repeat amount below the first (4,100 and 3,000, ceilings 4,100 and 4,100); 4,000 back and nothing more charged. Without it "a correction can charge more" passed.
-- F66: two corrections in one window that ask for one interest. The bound counts what both return.
-- F67: a TICK inside a day after a credit; open-to-buy 104,000 at once.
+- J62, J63: a waived fee six and seven statements back (repeat or first). J64: the right fee seven back beside a corrected wrong one; 5,200 back. They were missing: "the repeat amount looks at seven statements" passed every example.
+- J65: a repeat amount below the first (4,100 and 3,000, ceilings 4,100 and 4,100); 4,000 back and nothing more charged. Without it "a correction can charge more" passed.
+- J66: two corrections in one window that ask for one interest. The bound counts what both return.
+- J67: a TICK inside a day after a credit; open-to-buy 104,000 at once.
 - The streams `spaced` were added for the same misreadings: two missed payments five to eight statements apart.
 
 ## What was learned on the way

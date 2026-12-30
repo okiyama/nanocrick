@@ -62,7 +62,7 @@ The mended function (`misrouted` in `front_check.py`) does see it now. I planted
 
 **In the author's model A, 13 errors.** 12 are noticed; the thirteenth turned out to change nothing. The timer edge again: no example, no vector, one of 60 streams.
 
-**In the worked examples**: @@EP@@
+**In the worked examples**: I raised 80 numbers drawn at random by one. My model notices 62. The other 18 are days of a date, row labels, a sentence of explanation, or inputs whose neighbour gives the same result; none is a stated result. The author's own run changes the results alone, and all are noticed.
 
 **In the prose and the requirement lines, 33 errors: none is noticed by any program.** I turned rules around in the design (the order of refusals, what a refused request uses up, house rule HR-F11, "no year can change into version 10", VF4 without its exception), in requirement lines (`FRONT-001`, `-025`, `-036`, `OPS-116`, `WORLD-579`, `PROOF-1429`), in the table of mutation kinds and in the measurement. `front_docs.py` compares 254 numbers and names that it lists and nothing else. That is what it says it does, and all 254 are noticed when I repeat the author's run. But it means that the lines from which the code is built are held to the models by reading alone. I read all 209; my model is built from the 55 of `RULES-FRONT`, and I found no error in the other 154 beyond findings 7 and 8. Version 6 has added such a check for its own rules leaf since (`requirements()` in `standin_docs.py`); the same for `RULES-FRONT` would be worth its hour before the code starts. This is non-blocking finding 15.
 

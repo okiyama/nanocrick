@@ -2,7 +2,7 @@
 
 Branch `cc/statement-text`, base `cc/v8-text` at `0b46ff5a`, head `@HEAD@`, not pushed. Worktree `/home/julian/Projects/nanocrick-statement-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/statement/`. Source: the draft `decisions/statement-completeness.md` on `cc/sk-statement` at `6a73193a`. Versions 6 and 9 to 21 are not under this text; version 8 was still under inspection when it was written.
 
-Read in this order: `rules/statement-design.md`; `rules/statement-examples.md` (F1, F3, F5, F12, F13, F18, F25, F30, F33, F38, F39, F40, F52, F57, F64 to F68); `rules/statement-specs.md`; `decisions/statement-completeness.md`; then engine §13, world §17, proof §19; then the shared text (below).
+Read in this order: `rules/statement-design.md`; `rules/statement-examples.md` (J1, J3, J5, J12, J13, J18, J25, J30, J33, J38, J39, J40, J52, J57, J64 to J68); `rules/statement-specs.md`; `decisions/statement-completeness.md`; then engine §13, world §17, proof §19; then the shared text (below).
 
 ## First: what Julian and the coordinator should see
 
@@ -14,12 +14,12 @@ Read in this order: `rules/statement-design.md`; `rules/statement-examples.md` (
 
 | Case | Stays with the cardholder |
 |---|---|
-| F1: 100,000 paid two days late, corrected ten days after the due day | 733 cents, the interest of the running cycle; the issuer can name it only once it is billed, and one record per statement is taken |
-| F4: the same, corrected a cycle later | 0, but the money is back a month later |
-| F5: corrected after a second fee | 1,078, of which 110 more than without the mistake (F6 has 968 in the same months) |
-| F39: corrected after the next due day, grace lost because the wrong fee was not paid | 888; 0 if corrected before that day (F38) |
-| F3: the issuer names no interest | 3,205 |
-| F49: a waiver | 49 cents of interest on the waived fee |
+| J1: 100,000 paid two days late, corrected ten days after the due day | 733 cents, the interest of the running cycle; the issuer can name it only once it is billed, and one record per statement is taken |
+| J4: the same, corrected a cycle later | 0, but the money is back a month later |
+| J5: corrected after a second fee | 1,078, of which 110 more than without the mistake (J6 has 968 in the same months) |
+| J39: corrected after the next due day, grace lost because the wrong fee was not paid | 888; 0 if corrected before that day (J38) |
+| J3: the issuer names no interest | 3,205 |
+| J49: a waiver | 49 cents of interest on the waived fee |
 
 **A cheap exact rule exists, and it is not taken.** The place of a statement would hold two more sums of daily balances (8 bytes each): the cycle as if grace had held, and the cycle as if it had ended at the due day; and the correction would name the amount and the two days of the payment. Then the interest follows from the table and the issuer names none. A prototype (`exact.py` beside this page) gave the interest of the same account without the mistake in 298 of 298 cycles, 178 of which were wrong before. It is exact while the balance never falls below 0 and the payment entered before the next cut. It costs 16 bytes (8 are free at 56 to 63; the others need `months_cost` and `payment_36` to move to the text), two additions for each account and day, and a record that carries days again, which nothing can check. The working ruling gives the running cycle's interest up; I followed it. It is fork 1.
 
@@ -27,11 +27,11 @@ Read in this order: `rules/statement-design.md`; `rules/statement-examples.md` (
 
 - The rulings page speaks of "a ceiling on waivers and corrections by two run settings". The draft and `ALLOCATION.md` give the two settings to the *amounts* of the late fee. I followed these two. Nothing limits how often an issuer waives.
 - The draft stores no estimate (its C3). The rulings page and my prompt put the notices into the place. I followed them: a wrong figure is then found by every comparison of tables.
-- The draft's 2,442 after a waiver of 27 February is 2,436 (F8 has the days).
+- The draft's 2,442 after a waiver of 27 February is 2,436 (J8 has the days).
 - The draft says that the notice of (b)(12)(ii), "never repays", cannot arise. It can, for huge balances: `MAX_AMOUNT` cuts the minimum. That begins at about 1.06 thousand million cents at 100%, 3.3 at 24%.
 - The saving at 36 months can be negative at a rate of 0, by the rounding of 36 payments. It is shown as 0 (HR-M20).
 
-**5. One judgement with disputes, and two differences.** `cc/v11-text` (looked at again at `3052370d`) has "the kept book", the same walk over the cut statements with the same cap and the same rule for a repeat. It differs in two points: it counts all payments of a cycle, those after the due day too, where I count what the due test found; and it gives grace back where I do not. Design §7.6 states both. Whoever joins the two areas has to choose for each source of a wrong amount. For a wrongly charged *fee* the first difference is money: in F13 a missing cent that came a day late would take 3,000 back.
+**5. One judgement with disputes, and two differences.** `cc/v11-text` (looked at again at `3052370d`) has "the kept book", the same walk over the cut statements with the same cap and the same rule for a repeat. It differs in two points: it counts all payments of a cycle, those after the due day too, where I count what the due test found; and it gives grace back where I do not. Design §7.6 states both. Whoever joins the two areas has to choose for each source of a wrong amount. For a wrongly charged *fee* the first difference is money: in J13 a missing cent that came a day late would take 3,000 back.
 
 ## What was run
 
@@ -55,21 +55,21 @@ No `.rs`, `.toml`, `README.md` or `BREAKS.md` differs from the base. The inspect
 | Condition | Where |
 |---|---|
 | The page against 1026.7(b), paragraph by paragraph | design §3.1, §9; `PAGE`-083 to -108 |
-| The three notices, to the cent and the month | design §8; `PAGE`-063 to -073; F52 to F55; twenty-two accounts worked in exact fractions before any model |
-| A correction is one judgement of the later fees | design §7; F11 to F24, F30, F35, F62 to F65 |
-| Interest given back is bounded | design §6.4; F8, F9, F40, F57, F66 |
-| Ceiling, odd records, restarts, missing TICKs | F58 to F60; F18, F10; F45 to F47, F68 |
+| The three notices, to the cent and the month | design §8; `PAGE`-063 to -073; J52 to J55; twenty-two accounts worked in exact fractions before any model |
+| A correction is one judgement of the later fees | design §7; J11 to J24, J30, J35, J62 to J65 |
+| Interest given back is bounded | design §6.4; J8, J9, J40, J57, J66 |
+| Ceiling, odd records, restarts, missing TICKs | J58 to J60; J18, J10; J45 to J47, J68 |
 | Pairs with versions 2 to 5, 7 and 8 | design §13, with an example for each |
 | No fee credit, no difference | `PAGE`-003 and -077; proof §19.3 |
-| `slot_count` grows, no change in mid-year | F61; design §1, §4; engine §13.4 |
+| `slot_count` grows, no change in mid-year | J61; design §1, §4; engine §13.4 |
 | Needs of areas not under this one | design §13 |
 
 ## Claims to check
 
 1. **The order in a pass** (design §6.1): places in ascending order, in each the correction before the waiver, at the start of the first pass after the record; a credit of that pass is in the balance of that very day.
-2. **What a test asks for** (§7.2): what a correction found wrong is wrong from the start; what a waiver or an interest credit gave back counts from its day. F25, F37, F42 and F49 fail under the other reading.
-3. **A repeat goes by the fees that hold**, six statements back (F62 to F64). A waived fee counts (comment 52(b)(1)(ii)-1.i), a corrected one does not.
-4. **The bound of interest** (§6.4) is the least over every later statement, not the range of the place alone (F57, F66).
+2. **What a test asks for** (§7.2): what a correction found wrong is wrong from the start; what a waiver or an interest credit gave back counts from its day. J25, J37, J42 and J49 fail under the other reading.
+3. **A repeat goes by the fees that hold**, six statements back (J62 to J64). A waived fee counts (comment 52(b)(1)(ii)-1.i), a corrected one does not.
+4. **The bound of interest** (§6.4) is the least over every later statement, not the range of the place alone (J57, J66).
 5. **The checker's judgement** for VM1 and the two models' are three pieces of code by one author.
 6. **`PAGE`-107**: no text claims that 1026.7(b) is met.
 7. **@SILENTN@ wrong programs satisfy every invariant** (design §11).
@@ -77,7 +77,7 @@ No `.rs`, `.toml`, `README.md` or `BREAKS.md` differs from the base. The inspect
 
 ## Changed against the source, and why
 
-- The draft had questions and two cases of its own numbering; the examples are F1 to F68, 58 of them streams. F62 to F68 were added because a planted misreading passed all the others.
+- The draft had questions and two cases of its own numbering; the examples are J1 to J68, 58 of them streams. J62 to J68 were added because a planted misreading passed all the others.
 - The place holds the estimates, the interest that was asked for, `counted`, and three days. The draft left the layout open.
 - `counted` is what the due test found. Without it a second judgement would have to guess which payments were in time.
 - The decision page has no questions and no draft marks. Engine, world and proof text is new.
@@ -92,13 +92,13 @@ Rules version 22 (named in `statement-design.md` §1 alone; everywhere else `R_S
 
 Each is the reading that is cheaper to reverse, and my recommendation unless it says otherwise.
 
-1. **The interest of a correction is an amount that the issuer names, within a bound.** Case F1: a cardholder paid 1,000.00 on time, the bank entered it two days late. The bank gives back the fee of 25.00 and the 24.42 of interest billed by then. Another 7.33 arises in the cycle that is running, and stays. *Other option:* the exact rule above, 0 left, 16 bytes and a record that carries dates. *Rests on:* 1026.10(c), "the charges imposed", which may well cover the 7.33. Reversing later means two sums per cycle and another record layout; no earlier byte moves. **A specialist should look at this one first.**
-2. **Grace is not judged again.** Case F39: because of the wrong fee the cardholder did not pay "everything" and lost the interest-free period; the correction comes after that day, and 8.88 stay. *Other option:* give grace back too, as the disputes text does. It needs the same sums as fork 1.
-3. **A waiver is a favour, a correction an admission.** A waived missed payment still counts as missed and makes a later fee a repeat (F62: 41.00 instead of 30.00). The regulation allows it and does not ask for it. The kinder rule changes one line and four examples.
-4. **Interest on a waived fee stays** (F49: 49 cents). Nothing asks for it back. A bank that wants to can correct instead.
-5. **Payments after the due day do not count when a later statement is judged again** (F13: one cent short, 30.00 stay). Disputes decide otherwise. One rule for both would be easier to explain; the regulation says nothing.
+1. **The interest of a correction is an amount that the issuer names, within a bound.** Case J1: a cardholder paid 1,000.00 on time, the bank entered it two days late. The bank gives back the fee of 25.00 and the 24.42 of interest billed by then. Another 7.33 arises in the cycle that is running, and stays. *Other option:* the exact rule above, 0 left, 16 bytes and a record that carries dates. *Rests on:* 1026.10(c), "the charges imposed", which may well cover the 7.33. Reversing later means two sums per cycle and another record layout; no earlier byte moves. **A specialist should look at this one first.**
+2. **Grace is not judged again.** Case J39: because of the wrong fee the cardholder did not pay "everything" and lost the interest-free period; the correction comes after that day, and 8.88 stay. *Other option:* give grace back too, as the disputes text does. It needs the same sums as fork 1.
+3. **A waiver is a favour, a correction an admission.** A waived missed payment still counts as missed and makes a later fee a repeat (J62: 41.00 instead of 30.00). The regulation allows it and does not ask for it. The kinder rule changes one line and four examples.
+4. **Interest on a waived fee stays** (J49: 49 cents). Nothing asks for it back. A bank that wants to can correct instead.
+5. **Payments after the due day do not count when a later statement is judged again** (J13: one cent short, 30.00 stay). Disputes decide otherwise. One rule for both would be easier to explain; the regulation says nothing.
 6. **The past-due mark on a statement already sent stays**, and no rule reads it for a corrected statement. The next page says that the payment was in time.
-7. **The estimate is by the bank's own minimum formula, starting afresh**, not from the printed minimum, which can hold a late fee. Appendix M1 asks for the formula. Case F1: 30 months at the minimum for 549.42.
+7. **The estimate is by the bank's own minimum formula, starting afresh**, not from the printed minimum, which can hold a late fee. Appendix M1 asks for the formula. Case J1: 30 months at the minimum for 549.42.
 8. **The totals of the year keep a fee that was given back** (comment 7(b)(6)-5 allows both). Lowering them changes text only.
 9. **Shares of waivers and late entries in the generator are invented** (world §17.1). Nothing depends on them.
 
@@ -128,7 +128,7 @@ Rust tests that will need a change (found by a search, so perhaps not all):
 - Both models, the judge, the examples and the checks come from one author.
 - The exact rule of fork 1 is a prototype on random accounts at one kind of mistake, with no worked example and no text.
 - The floors of the hostile sets (proof §19) and all run times were not computed; the digest of the set `statement` comes from the Python generator alone. Four of its floor situations occur once only.
-- `F18-aimed`: what the survivors hold was read off model A. No kill was made.
+- `J18-aimed`: what the survivors hold was read off model A. No kill was made.
 - The mutants of proof §19.7 are the misreadings of the Python model. Whether each can be made in one place in Rust is for the lane that builds it.
 - No two estimates with a second rate, no joint example with disputes: those texts are not under this one.
 - Prose that `statement_prose.py` does not read was checked by reading only.
