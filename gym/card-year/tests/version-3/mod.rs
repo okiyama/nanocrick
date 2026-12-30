@@ -1,6 +1,6 @@
 // lane: proof-check
 //! The worked examples of rules version 3 as streams: the fee cases F0 to F22 of `rules-design.md` §10.3 and the cases
-//! of overtaken payments T1 to T12 of §10.4, every number typed in from the page. A stream can be run through the
+//! of overtaken payments T1 to T14 of §10.4, every number typed in from the page. A stream can be run through the
 //! oracle, which gives an image at every barrier, or be written into a run directory for the command.
 #![allow(dead_code)]
 
@@ -479,6 +479,13 @@ pub fn overtaken_cases() -> Vec<Overtaken> {
             &[(at(10), 5, 2_500, true, 31, 6), (at(20), 3, 1_000, true, 29, 6), (at(30), 4, 1_000, true, 28, 6)],
             [28, 6, 1, 2_500, 28_000],
         ),
+        made(
+            "T13",
+            600_000,
+            &[(at(10), 9, 1_000, true, 31, 10), (at(20), 2, 2_000, false, 31, 10), (at(30), 0, 4_000, false, 31, 10)],
+            [31, 10, 1, 4_100, 606_100],
+        ),
+        made("T14", 600_000, &[(at(10), 3, 1_000, true, 7, 4), (at(20), 0, 6_000, true, 3, 4)], [3, 4, 1, 3_000, 596_000]),
     ]
 }
 

@@ -1076,6 +1076,17 @@ fn every_scale_covers_payments_and_hostile_payments() {
     }
 }
 
+// @spec NC-GYM-CARD-PROOF-1063
+#[test]
+fn every_scale_covers_fees_and_hostile_fees() {
+    for scale in [Scale::Fast, Scale::Release, Scale::Long] {
+        let cases = cases(scale);
+        for fixture in ["fees", "hostile-fees"] {
+            assert_eq!(cases.iter().filter(|c| **c == case(fixture, false)).count(), 1, "{fixture}, {scale:?}");
+        }
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-596, NC-GYM-CARD-PROOF-198
 #[test]
 fn the_larger_scales_add_a_payment_fixture_for_each_kind_that_only_version_2_has() {

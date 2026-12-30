@@ -1044,6 +1044,18 @@ struct Twin {
     model: Option<usize>,
 }
 
+/// The text of `report statements` over the last table of a run at rules version 3.
+fn printed(stream: &EdgeStream, outputs: &Outputs) -> String {
+    let mut text = String::new();
+    if stream.rules_version == 3 {
+        let slots = outputs.tables.last_key_value().expect("a barrier").1.clone();
+        let image = Image { header: nanocrick::abi::bytemuck::Zeroable::zeroed(), slots };
+        let constants = stream.constants(1).unwrap();
+        (0..stream.accounts).for_each(|account| crate::proof::report_cmd::statements(&image, &constants, account, &mut text));
+    }
+    text
+}
+
 /// The digest of every run of [`Twin`].
 const SAME: &str = "the digest";
 
@@ -1053,7 +1065,8 @@ impl Programs for Twin {
     fn pipeline(&self, name: &str, stream: &EdgeStream) -> Result<Ran, ProofError> {
         let outputs = oracle(stream);
         let comparison = Comparison { compared: outputs.tables.keys().copied().collect(), sinks_whole: Some(true), ..Comparison::default() };
-        let mut ran = Ran { outputs, comparison, violations: vec![], digest: SAME.to_owned() };
+        let (checked, statements) = (outputs.tables.len(), printed(stream, &outputs));
+        let mut ran = Ran { outputs, comparison, violations: vec![], checked, statements, digest: SAME.to_owned() };
         (self.pipeline)(name, &mut ran);
         Ok(ran)
     }
@@ -1121,6 +1134,10 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
         (assertion::FEE_PIPELINE, 28),
         (assertion::FEE_ORACLE, 28),
         (assertion::FEE_STREAMS, 1),
+        (assertion::FEE_INVARIANTS, 28),
+        (assertion::YEAR_TOTALS, 7),
+        (assertion::FEE_LINES, 3),
+        (assertion::OVERTAKEN_INVARIANTS, 17),
         (assertion::CALENDAR_FEES, 1),
         (assertion::VERSIONS_2_AND_3, 2),
         (assertion::OVERTAKEN_PIPELINE, 17),
@@ -1226,6 +1243,21 @@ fn a_stopped_run_that_ends_otherwise_fails_its_case() {
 fn a_violated_invariant_fails_a_payment_case() {
     let violated = Twin { pipeline: |_, ran| ran.violations.push("V19: epoch 25".into()), ..SOUND };
     assert_eq!(failures("P2", &violated), [assertion::INVARIANTS]);
+}
+
+/// A checker that was not asked, or stopped early, reports nothing either.
+// @spec NC-GYM-CARD-PROOF-662, NC-GYM-CARD-PROOF-1073, NC-GYM-CARD-PROOF-1183
+#[test]
+fn a_run_whose_barriers_were_not_all_judged_by_the_checker_fails_its_case() {
+    let one_less = Twin { pipeline: |_, ran| ran.checked -= 1, ..SOUND };
+    for (id, assertion) in [("P2", assertion::INVARIANTS), ("F0", assertion::FEE_INVARIANTS), ("T4", assertion::OVERTAKEN_INVARIANTS)] {
+        assert_eq!(failures(id, &one_less), [assertion], "{id}");
+    }
+    for id in ["P1-byte-127", "calendar", "P0-versions", "P1-and-P2", "calendar-fees", "F8-versions-2-3"] {
+        let report = attacked(&format!("unjudged-{id}"), Some(id), &one_less);
+        assert_eq!((report.cases_passed, report.cases_failed), (0, 1), "{id}");
+        assert!(report.failures.iter().any(|f| f.contains("judged")), "{id}: {:?}", report.failures);
+    }
 }
 
 #[test]

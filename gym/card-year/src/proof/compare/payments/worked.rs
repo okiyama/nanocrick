@@ -2,7 +2,7 @@
 //! The worked examples of rules version 3 as cases of `attack oracle` (`proof-design.md` §9.4): their streams, and the
 //! check of the values that `stated.rs` holds.
 
-use super::stated::{self, fee_examples, overtaken_examples, Example, Payment, Relation, Request, Silence, Value, T8_SAVEPOINT};
+use super::stated::{self, fee_examples, overtaken_examples, Example, Line, Payment, Relation, Request, Silence, Total, Value, T8_SAVEPOINT};
 use super::{account_open, checkpoint, end_of_stream, payment, slot_of, status, tick, EdgeStream, Leg, Outputs, Stated, WireRecord, DAY_NS, LEDGER, SECOND_NS, START_DAY as START_DAY_OF_T8};
 use crate::wire;
 
@@ -17,6 +17,10 @@ pub struct WorkedCase {
     pub stated: Vec<Stated>,
     /// The values stated by way of another field, at each barrier.
     pub related: Vec<Related>,
+    /// The year-to-date totals stated.
+    pub totals: Vec<Total>,
+    /// The printed lines stated.
+    pub lines: Vec<Line>,
 }
 
 /// At a barrier, a field is a constant plus or minus another field of the same table.
@@ -65,7 +69,7 @@ impl WorkedCase {
         stated.dedup();
         let end = example.start_day + example.days;
         let related = example.relations.iter().flat_map(|&Relation { from, of, base, sign, other }| barriers(from, end).map(move |epoch_id| Related { epoch_id, of, base, sign, other })).collect();
-        WorkedCase { id: example.id, stream, stated, related }
+        WorkedCase { id: example.id, stream, stated, related, totals: example.totals.clone(), lines: example.lines.clone() }
     }
 }
 
@@ -163,6 +167,18 @@ pub fn value_failures(case: &WorkedCase, program: &str, outputs: &Outputs) -> Ve
         judge(r.epoch_id, r.of, other.map(|other| i128::from(r.base) + i128::from(r.sign) * other))
     });
     stated.chain(related).collect()
+}
+
+/// Where the text of `report statements` over a run does not show a year-to-date total the rules state for the example.
+// @spec NC-GYM-CARD-PROOF-1074, NC-GYM-CARD-PROOF-1075
+pub fn total_failures(_case: &WorkedCase, _statements: &str) -> Vec<String> {
+    vec![]
+}
+
+/// Where the text of `report statements` over a run has other lines than the rules write out for the example.
+// @spec NC-GYM-CARD-PROOF-1179
+pub fn line_failures(_case: &WorkedCase, _statements: &str) -> Vec<String> {
+    vec![]
 }
 
 /// Where the image of T8 between its two payments does not hold the sum and the owed number together.

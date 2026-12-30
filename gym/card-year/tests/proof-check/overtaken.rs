@@ -175,7 +175,15 @@ fn an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant() {
 // @spec NC-GYM-CARD-PROOF-1171, NC-GYM-CARD-PROOF-589
 #[test]
 fn a_lost_payment_or_a_repeat_that_was_credited_breaks_v22_and_no_other_invariant() {
-    for (name, cents, credited) in [("T2", 8_000, 7_000), ("T3b", 4_000, 3_000), ("T10", 9_000, 7_000)] {
+    for (name, cents, credited) in [
+        ("T2", 8_000, 7_000),
+        ("T3b", 4_000, 3_000),
+        ("T10", 9_000, 7_000),
+        // Seven behind, nine behind, and both.
+        ("T13", 2_000, 1_000),
+        ("T13", 4_000, 1_000),
+        ("T13", 6_000, 1_000),
+    ] {
         let run = overtaken_case(name).run();
         let (l, at) = (run.constants.ledger(0), run.at(2028, 1, 11));
         assert_eq!(run.get(&run.images[at], l, ledger::CYCLE_PAYMENTS), credited, "{name}");

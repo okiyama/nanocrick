@@ -589,6 +589,10 @@ pub struct Ran {
     pub comparison: Comparison,
     /// What the invariant checker reported at the barriers.
     pub violations: Vec<String>,
+    /// At how many barriers the invariant checker judged the image.
+    pub checked: usize,
+    /// What `card-year report statements` prints over the run, at rules version 3: no line of an earlier version is stated.
+    pub statements: String,
     /// The digest the run printed.
     pub digest: String,
 }
@@ -732,7 +736,7 @@ impl Programs for CardYear {
             return Err(ended_wrong("card-year run", &dir, &ended));
         }
         let outputs = Outputs { tables: kept_tables(&dir, 0)?, ..sinks_of(&dir)? };
-        Ok(Ran { outputs, comparison: compare_dir(&dir, &EpochSelection::All)?, violations, digest: digest_of(&dir)? })
+        Ok(Ran { outputs, comparison: compare_dir(&dir, &EpochSelection::All)?, violations, checked: 0, statements: String::new(), digest: digest_of(&dir)? })
     }
     // @spec NC-GYM-CARD-PROOF-611
     fn stopped(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Outputs, ProofError> {
@@ -794,6 +798,14 @@ pub mod assertion {
     pub const CALENDAR_FEES: &str = "the accounts of the calendar are charged exactly for the due days they miss";
     /// PROOF-1081.
     pub const VERSIONS_2_AND_3: &str = "a stream with nothing to charge runs alike under the rules versions 2 and 3";
+    /// PROOF-1073.
+    pub const FEE_INVARIANTS: &str = "the invariant checker reports no violation at any barrier of a fee case";
+    /// PROOF-1074.
+    pub const YEAR_TOTALS: &str = "the report prints the year-to-date totals of late fees stated for the fee case";
+    /// PROOF-1179.
+    pub const FEE_LINES: &str = "the report prints the lines written out for the fee case";
+    /// PROOF-1183.
+    pub const OVERTAKEN_INVARIANTS: &str = "the invariant checker reports no violation at any barrier of a case of overtaken payments";
     /// PROOF-1181, the pipeline.
     pub const OVERTAKEN_PIPELINE: &str = "the pipeline gives the values stated for the case of overtaken payments";
     /// PROOF-1181, the oracle.

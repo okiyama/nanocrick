@@ -5,7 +5,7 @@
 use nanocrick::savepoint::{chunk_count, file_size, header_crc32, image, merkle_leaves, merkle_root, validate_bytes, CommitHeader};
 use nanocrick::{SavepointHeader, StateTable};
 use nc_gym_card::proof::compare::payments::worked::{fee_cases, overtaken_cases};
-use nc_gym_card::proof::compare::payments::{payment_cases, versions_2_and_3, CardYear, EdgeStream, Programs};
+use nc_gym_card::proof::compare::payments::{assertion, payment_cases, versions_2_and_3, CardYear, EdgeStream, Programs};
 use nc_gym_card::proof::{compare, Scale, SuiteContext};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -774,19 +774,19 @@ fn a_second_run_that_starts_over_is_an_error_of_the_stopped_case() {
     assert!(log.len() == 2 && log[1][..2] == ["0", "run"] && log[1].last().unwrap() == "--fresh", "{log:?}");
 }
 
-/// Runs a payment case from a savepoint of epoch 25 in which one field of the LEDGER slot was changed.
-fn from_a_wrong_table(name: &str, version: u32, byte: usize) -> Vec<String> {
-    let (dir, stream) = (scratch(name), payment_case("P0").at_version(version));
+/// A program that resumes the stream with this label from a savepoint of epoch 25 in which bits of one byte of LEDGER
+/// slot 3 were turned over.
+fn resuming_a_wrong_table(dir: &Path, stream: &EdgeStream, label: &str, byte: usize, bits: u8) -> PathBuf {
     let prepared = dir.join("prepared");
     // The same label gives the same manifest and so the same run tag.
-    stream.write(&prepared, "p0").unwrap();
+    stream.write(&prepared, label).unwrap();
     let life = ["life", prepared.to_str().unwrap(), "--plan", "finish@3/b64/r4/v0+0,0,0x0000000000000000", "--stop-at-epoch", "25"];
     let e = card_year(&life);
     assert_eq!(e.code, 0, "{}", e.text);
-    alter(&pair_file(&prepared, 25), |file| file[4096 + 3 * 64 + byte] ^= 4);
+    alter(&pair_file(&prepared, 25), |file| file[4096 + 3 * 64 + byte] ^= bits);
     // `life` keeps no images and the case wants one of every epoch, so a whole run gives those up to 25.
     let whole = dir.join("whole");
-    stream.write(&whole, "p0").unwrap();
+    stream.write(&whole, label).unwrap();
     assert_eq!(card_year(&["run", "--dir", whole.to_str().unwrap(), "--keep-images", "all"]).code, 0);
     std::fs::create_dir(prepared.join("images")).unwrap();
     for epoch in 1..=25 {
@@ -794,7 +794,13 @@ fn from_a_wrong_table(name: &str, version: u32, byte: usize) -> Vec<String> {
         std::fs::rename(whole.join(&image), prepared.join(&image)).unwrap();
     }
     let copy = format!("[ \"$1\" = run ] && cp -r '{0}'/images '{0}'/sp.* '{0}'/*.bin '{0}'/epochs.tsv \"$3\"", prepared.display());
-    let program = CardYear { binary: logging(&dir, &copy, ""), scratch: dir.join("runs") };
+    logging(dir, &copy, "")
+}
+
+/// Runs a payment case from a savepoint of epoch 25 in which one field of the LEDGER slot was changed.
+fn from_a_wrong_table(name: &str, version: u32, byte: usize) -> Vec<String> {
+    let (dir, stream) = (scratch(name), payment_case("P0").at_version(version));
+    let program = CardYear { binary: resuming_a_wrong_table(&dir, &stream, "p0", byte, 4), scratch: dir.join("runs") };
     let ran = program.pipeline("P0", &stream).unwrap();
     assert!(!ran.comparison.passed(), "the oracle's table is another");
     ran.violations
@@ -929,4 +935,37 @@ fn a_resumed_case_stops_a_life_at_epoch_11_and_gives_every_barrier_from_there_on
     let program = CardYear { binary: logging(&dir, "[ \"$1\" = run ] && set -- \"$@\" --fresh", ""), scratch: dir.join("runs") };
     let e = program.resumed("T7", &t7, 11).err().expect("the second run started over");
     assert!(e.message.contains("epoch 11"), "{e}");
+}
+
+/// The fee of 25 January, 3,000, is one cent higher in the savepoint from which the run of the case goes on.
+// @spec NC-GYM-CARD-PROOF-1064, NC-GYM-CARD-PROOF-1073
+#[test]
+fn a_fee_one_cent_higher_in_an_image_of_f0_fails_the_check_of_the_invariants_in_attack_oracle() {
+    let dir = scratch("f0-one-cent");
+    let binary = resuming_a_wrong_table(&dir, &worked_case("F0"), "f0", 58, 1);
+    let report = compare::oracle(&SuiteContext { scale: Scale::Fast, binary, scratch: dir.join("runs"), case: Some("F0".into()) }).unwrap();
+    assert!(!report.passed() && report.cases_failed == 1, "{}", report.render());
+    assert_eq!(report.assertions[assertion::FEE_INVARIANTS].failed, 1, "{}", report.render());
+    let named = |f: &String| f.contains("V25: epoch 26, slot 3, field cycle_late_fee: expected 3000, found 3001");
+    assert!(report.failures.iter().any(named), "{:?}", report.failures);
+}
+
+// @spec NC-GYM-CARD-PROOF-1073, NC-GYM-CARD-PROOF-1074, NC-GYM-CARD-PROOF-1179, NC-GYM-CARD-PROOF-1183
+#[test]
+fn a_case_of_version_3_has_its_images_checked_and_its_statements_printed_by_the_program_a_user_runs() {
+    let has = |line: &[String], word: &str| line.iter().any(|w| w == word);
+    for (id, barriers) in [("F0", 92), ("F17", 25), ("T8", 61)] {
+        let dir = scratch(&format!("commands-of-{id}"));
+        let program = CardYear { binary: logging(&dir, "", ""), scratch: dir.join("runs") };
+        let ran = program.pipeline(id, &worked_case(id)).unwrap();
+        assert_eq!((ran.checked, ran.outputs.tables.len(), ran.violations.len()), (barriers, barriers, 0), "{id}");
+        assert!(ran.statements.starts_with("statement account 0 cycle 0 ") && ran.statements.contains(", late fee up to 4100"), "{}", ran.statements);
+        let log = logged(&dir);
+        assert!(log.len() == 2 && log[0][..2] == ["0", "run"] && log[1][..3] == ["0", "report", "statements"], "{log:?}");
+        assert!(has(&log[0], "--check-invariants") && has(&log[0], "--keep-images"), "{log:?}");
+    }
+    // A report that fails is no report without lines.
+    let dir = scratch("report-fails");
+    let program = CardYear { binary: logging(&dir, "", "[ \"$1\" = report ] && code=1"), scratch: dir.join("runs") };
+    assert!(program.pipeline("F0", &worked_case("F0")).is_err());
 }

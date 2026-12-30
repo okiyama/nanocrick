@@ -5,7 +5,7 @@
 
 use super::super::calendar::{fee_failures, FEES};
 use super::super::stated::{self, T8_SAVEPOINT};
-use super::super::worked::{fee_cases, overtaken_cases, savepoint_failures, value_failures, Related, WorkedCase};
+use super::super::worked::{fee_cases, line_failures, overtaken_cases, savepoint_failures, total_failures, value_failures, Related, WorkedCase};
 use super::*;
 use crate::wire::parse_date;
 use std::collections::BTreeSet;
@@ -978,7 +978,7 @@ fn a_program_that_misses_any_stated_value_by_one_fails_the_case_by_name() {
                 ends.entry((slot, field)).or_insert([(epoch, value); 2])[1] = (epoch, value);
             }
             let mut outputs = sound.clone();
-            let mut one = WorkedCase { id: case.id, stream: case.stream.clone(), stated: vec![], related: vec![] };
+            let mut one = WorkedCase { id: case.id, stream: case.stream.clone(), stated: vec![], related: vec![], totals: vec![], lines: vec![] };
             for ((slot, field), ends) in ends {
                 for (epoch, value) in ends {
                     one.stated = case.stated.iter().filter(|s| s.epoch_id == epoch).copied().collect();
@@ -1155,6 +1155,135 @@ fn a_suite_that_ran_another_number_of_worked_examples_fails() {
     }
     // One case alone is not a suite with too few of them.
     assert!(attacked("one-worked", Some("F13"), &SOUND).passed());
+}
+
+// @spec NC-GYM-CARD-PROOF-1073, NC-GYM-CARD-PROOF-1183
+#[test]
+fn a_violated_invariant_fails_every_worked_example_by_its_own_assertion() {
+    let violated = Twin { pipeline: |_, ran| ran.violations.push("V25: epoch 25".into()), ..SOUND };
+    for (ids, assertion) in [(&FEE_IDS[..], assertion::FEE_INVARIANTS), (&OVERTAKEN_IDS[..], assertion::OVERTAKEN_INVARIANTS)] {
+        for id in ids {
+            assert_eq!(failures(id, &violated), [assertion], "{id}");
+        }
+    }
+}
+
+// ---- what the report prints ----
+
+/// §10.3 of the rules.
+fn late_fees() -> &'static str {
+    RULES.split_once("\n### 10.3 ").unwrap().1.split_once("\n### 10.4 ").unwrap().0
+}
+
+/// The year-to-date totals of §10.3 a second time: example, account, statement, cents. Those of F11 and F21 are read from
+/// the last column of their tables.
+fn totals() -> Vec<(&'static str, u32, u32, u64)> {
+    let mut all = vec![("F0", 0, 1, 3_000), ("F0", 0, 2, 7_100), ("F2", 0, 7, 7_100), ("F3", 0, 8, 6_000), ("F16", 0, 1, 3_000), ("F16", 1, 1, 0)];
+    all.extend([("F19", 0, 0, 0), ("F19", 0, 1, 3_000), ("F19", 0, 2, 7_100), ("F19", 0, 3, 4_100)]);
+    for (id, behind) in [("F11", "**F11, the end of the year.**"), ("F21", "**F21, a repeat fee for a fee of the year before.**")] {
+        for row in table(late_fees(), behind) {
+            all.push((id, 0, row[0][1..2].parse().unwrap(), cents(row.last().unwrap()) as u64));
+        }
+    }
+    all.sort_unstable();
+    all
+}
+
+// @spec NC-GYM-CARD-PROOF-1074
+#[test]
+fn the_module_holds_the_year_to_date_totals_of_the_rules_and_no_other() {
+    let mut held: Vec<_> = fee_cases().iter().flat_map(|c| c.totals.iter().map(|t| (c.id, t.account, t.cycle, t.cents)).collect::<Vec<_>>()).collect();
+    held.sort_unstable();
+    assert_eq!(held, totals());
+    assert!(overtaken_cases().iter().all(|c| c.totals.is_empty() && c.lines.is_empty()));
+    // The places of the text that state one, so that a further one is noticed: F0, F1, F2, F3 and F19 in sentences, F11 and
+    // F21 in the heads of their tables, and the sentence of F11 on S3. F16 is in the proof text.
+    for (sentence, times) in [("ear-to-date total", 7), ("Year-to-date total of S1: 3,000 |", 1), ("Year-to-date total of S2: 7,100 |", 1), ("total of S7 is 7,100", 1), ("total of 6,000", 1)] {
+        assert_eq!(late_fees().matches(sentence).count(), times, "{sentence}");
+    }
+    assert!(late_fees().contains("the year-to-date totals 0, 3,000, 7,100 and 4,100"));
+    assert!(PROOF.contains("it must show 3,000 on S1 of account 0 and 0 on S1 of account 1"));
+}
+
+// @spec NC-GYM-CARD-PROOF-1179
+#[test]
+fn the_module_holds_the_lines_of_the_rules_and_no_other() {
+    let blocks: Vec<&str> = late_fees().split("```").skip(1).step_by(2).collect();
+    let [with, without] = blocks[..] else { panic!("{} blocks of lines in §10.3", blocks.len()) };
+    let of = |id: &str| fee_cases().into_iter().find(|c| c.id == id).unwrap().lines;
+    for (id, block) in [("F22", with), ("F22-without-fees", without)] {
+        let lines = of(id);
+        assert!(lines.iter().all(|l| l.whole), "{id}");
+        assert_eq!(lines.iter().map(|l| (l.cycle, l.text)).collect::<Vec<_>>(), (0..).zip(block.trim().lines()).collect::<Vec<_>>(), "{id}");
+    }
+    let (_, sentence) = late_fees().split_once("In F0, where the repeat amount is the greater, the line of S0 ends with `").unwrap();
+    let ends: Vec<&str> = sentence.lines().next().unwrap().split('`').step_by(2).collect();
+    let lines = of("F0");
+    assert!(lines.iter().all(|l| !l.whole));
+    assert_eq!(lines.iter().map(|l| (l.cycle, l.text)).collect::<Vec<_>>(), [(0, ends[0]), (1, ends[1])]);
+    assert_eq!(fee_cases().iter().filter(|c| !c.lines.is_empty()).map(|c| c.id).collect::<Vec<_>>(), ["F0", "F22", "F22-without-fees"]);
+}
+
+/// Adds to the first number behind the words, on the line of a statement.
+fn add_to(text: &mut String, statement: &str, words: &str, more: u64) {
+    let line = text.find(statement).unwrap_or_else(|| panic!("no {statement}: {text}"));
+    let at = line + text[line..].find(words).unwrap() + words.len();
+    let end = at + text[at..].find(|c: char| !c.is_ascii_digit()).unwrap();
+    let number: u64 = text[at..end].parse().unwrap();
+    text.replace_range(at..end, &(number + more).to_string());
+}
+
+// @spec NC-GYM-CARD-PROOF-1075, NC-GYM-CARD-PROOF-1074
+#[test]
+fn a_printed_total_one_cent_above_the_stated_one_fails_the_case() {
+    for (id, account, cycle, cents) in totals() {
+        let case = worked(id);
+        let mut text = printed(&case.stream, &oracle(&case.stream));
+        assert_eq!(total_failures(&case, &text), Vec::<String>::new(), "{id}");
+        add_to(&mut text, &format!("statement account {account} cycle {cycle} "), "fees this year ", 1);
+        let failures = total_failures(&case, &text);
+        let [failure] = &failures[..] else { panic!("{id}, S{cycle} of account {account}: {failures:?}") };
+        for part in [format!("{id}, statement {cycle} of account {account}"), format!("required {cents}"), format!("found {}", cents + 1)] {
+            assert!(failure.contains(&part), "{part}: {failure}");
+        }
+    }
+    // Through the attack, and a report without the line or the words.
+    let more = Twin { pipeline: |_, ran| add_to(&mut ran.statements, "account 1 cycle 1 ", "fees this year ", 1), ..SOUND };
+    assert_eq!(failures("F16", &more), [assertion::YEAR_TOTALS]);
+    for id in ["F2", "F3", "F11", "F19", "F21"] {
+        assert_eq!(failures(id, &Twin { pipeline: |_, ran| ran.statements.clear(), ..SOUND }), [assertion::YEAR_TOTALS], "{id}");
+        assert_eq!(failures(id, &Twin { pipeline: |_, ran| ran.statements = ran.statements.replace("fees this year", "fees"), ..SOUND }), [assertion::YEAR_TOTALS], "{id}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-1179
+#[test]
+fn a_line_with_the_lesser_amount_or_without_the_possible_late_fee_fails_the_case() {
+    // The greater amount is the repeat amount in F0 and the first one in F22.
+    let lesser = Twin { pipeline: |_, ran| ran.statements = ran.statements.replace("late fee up to 4100", "late fee up to 3000"), ..SOUND };
+    for id in ["F0", "F22"] {
+        assert_eq!(failures(id, &lesser), [assertion::FEE_LINES], "{id}");
+        let case = worked(id);
+        let text = printed(&case.stream, &oracle(&case.stream));
+        assert_eq!(line_failures(&case, &text), Vec::<String>::new());
+        assert_eq!(line_failures(&case, &text.replacen("up to 4100", "up to 3000", 1)).len(), 1, "{id}: on one line alone");
+    }
+    fn without(ran: &mut Ran) {
+        let lines = ran.statements.lines().map(|l| {
+            let (before, after) = l.split_once(", late fee up to ").unwrap();
+            format!("{before}{}\n", after.trim_start_matches(|c: char| c.is_ascii_digit()))
+        });
+        ran.statements = lines.collect();
+    }
+    for id in ["F0", "F22", "F22-without-fees"] {
+        assert_eq!(failures(id, &Twin { pipeline: |_, ran| without(ran), ..SOUND }), [assertion::FEE_LINES], "{id}");
+        // F0 has totals as well, which an empty report does not show either.
+        let none = failures(id, &Twin { pipeline: |_, ran| ran.statements.clear(), ..SOUND });
+        assert!(none.iter().any(|f| f == assertion::FEE_LINES), "{id}: {none:?}");
+    }
+    // A whole line is held whole: another balance before the words.
+    let other = Twin { pipeline: |_, ran| ran.statements = ran.statements.replace("new balance 604100", "new balance 604101"), ..SOUND };
+    assert_eq!(failures("F22", &other), [assertion::FEE_LINES]);
 }
 
 // @spec NC-GYM-CARD-PROOF-1078, NC-GYM-CARD-PROOF-1079, NC-GYM-CARD-PROOF-1080

@@ -35,6 +35,10 @@ pub struct Example {
     pub values: Vec<Value>,
     /// The values stated by way of another one.
     pub relations: Vec<Relation>,
+    /// The year-to-date totals stated.
+    pub totals: Vec<Total>,
+    /// The lines of `report statements` written out, whole or by their ends.
+    pub lines: Vec<Line>,
     /// `closing_day`, `cut_day`, `due_day` of each statement cut.
     dates: Vec<[u32; 3]>,
 }
@@ -67,6 +71,28 @@ pub struct Payment {
     pub before_checkpoint: bool,
     /// The amount.
     pub amount: i64,
+}
+
+/// The late fees of a calendar year up to a statement, which stand in no slot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Total {
+    /// The account.
+    pub account: u32,
+    /// The statement.
+    pub cycle: u32,
+    /// The cents.
+    pub cents: u64,
+}
+
+/// What `report statements` prints for a statement of account 0.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Line {
+    /// The statement.
+    pub cycle: u32,
+    /// Whether `text` is the whole line. Otherwise the line ends with it.
+    pub whole: bool,
+    /// The text.
+    pub text: &'static str,
 }
 
 /// No TICK and no CHECKPOINT after the TICK of one hour and before that of another, each a day and an hour of it.
@@ -179,6 +205,8 @@ impl Example {
             silences: vec![],
             values: vec![],
             relations: vec![],
+            totals: vec![],
+            lines: vec![],
             dates: vec![],
         }
     }

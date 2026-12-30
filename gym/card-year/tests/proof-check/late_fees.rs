@@ -3,10 +3,12 @@
 //! The tables are the oracle's; every value that is planted or required is typed in from the page or worked out here.
 
 use crate::version_3::*;
-use crate::{card, check_image, ends, names_in, newest, read, s, scratch, stdout, text, write, PROFILE};
-use nc_gym_card::proof::check::{CheckReport, Invariant};
+use crate::{card, check_image, ends, kept, names_in, newest, read, s, scratch, stdout, text, write, EXE, PROFILE};
+use nc_gym_card::proof::check::{invariants, CheckReport, Invariant};
 use nc_gym_card::proof::image::Image;
+use nc_gym_card::proof::{Scale, SuiteContext};
 use nc_gym_card::world::{generate, WorldParams};
+use std::path::PathBuf;
 
 fn v(n: u8) -> Invariant {
     Invariant::V(n)
@@ -357,4 +359,93 @@ fn check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_ne
     let o = check_image(&d, &newest, &[]);
     ends(&o, 1);
     assert!(text(&o).contains(&format!("failed: V25: epoch {}, slot {ledger}, field cycle_late_fee: expected ", h.epoch_id)), "{}", text(&o));
+}
+
+// ---- the fixtures ----
+
+// @spec NC-GYM-CARD-PROOF-1063, NC-GYM-CARD-PROOF-1056, NC-GYM-CARD-PROOF-586, NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-644
+#[test]
+fn the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures() {
+    for (id, barriers) in [("fees", 366), ("hostile-fees", 364)] {
+        let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch(&format!("suite-{id}")), case: Some(id.to_owned()) };
+        let report = invariants(&context).unwrap();
+        assert!(report.passed(), "{}", report.render());
+        let count = |name: &str| report.assertions.get(&format!("{id}: {name}")).map_or(0, |a| a.evaluated);
+        for name in (1..=13).chain([17, 19, 20, 22, 24, 25]).map(|n| format!("V{n}")).chain(["INV-029".into()]) {
+            assert_eq!(count(&name), barriers, "{id}: {name}");
+        }
+        assert_eq!((count("V18"), count("V23")), (barriers - 1, barriers - 1), "{id}");
+        let clean = count("V14");
+        assert!(if id == "fees" { clean == barriers } else { clean > 300 && clean < barriers }, "{id}: {clean}");
+        assert_eq!([count("V15"), count("V16"), count("V21")], [clean; 3], "{id}");
+    }
+}
+
+/// A finished run of a fixture with every image kept, and its epochs.
+fn whole_run(fixture: &str, name: &str) -> (PathBuf, Vec<u64>) {
+    let d = scratch(name).join("run");
+    ends(&card(&["run", "--fixture", fixture, "--dir", s(&d), "--keep-images", "all"]), 0);
+    let files = std::fs::read_dir(d.join("images")).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap());
+    let mut epochs: Vec<u64> = files.map(|f| f.strip_prefix("epoch-").unwrap().strip_suffix(".img").unwrap().parse().unwrap()).collect();
+    epochs.sort_unstable();
+    (d, epochs)
+}
+
+/// Between the run and the judgement of the suite an image of the run is replaced by one with a fee one cent higher.
+// @spec NC-GYM-CARD-PROOF-1064
+#[test]
+fn a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants() {
+    use std::os::unix::fs::PermissionsExt;
+    let (d, epochs) = whole_run("fees", "suite-one-cent");
+    let c = nc_gym_card::run::run_constants(&nc_gym_card::world::Manifest::read(&d.join("ingress.manifest")).unwrap()).unwrap();
+    let fee = |slots: &[u8], a: u32| u16::from_le_bytes(slots[c.ledger(a) as usize * 64 + 58..][..2].try_into().unwrap());
+    let mut charged = epochs.iter().flat_map(|&epoch| {
+        let (h, slots) = read(&kept(&d, epoch));
+        (0..c.accounts()).filter(|&a| fee(&slots, a) > 0).map(|a| (epoch, a, h, slots.clone())).collect::<Vec<_>>()
+    });
+    let (epoch, account, h, mut slots) = charged.next().expect("an account that is charged");
+    let more = fee(&slots, account) + 1;
+    slots[c.ledger(account) as usize * 64 + 58..][..2].copy_from_slice(&more.to_le_bytes());
+    let changed = d.with_file_name("changed.img");
+    write(&changed, &h, PROFILE, &slots);
+    // The suite calls `run --fixture fees --dir DIR --keep-images all`.
+    let script = d.with_file_name("card-year.sh");
+    let text = format!("#!/bin/bash\n'{EXE}' \"$@\" || exit\ncp '{}' \"$5/images/epoch-{epoch}.img\"\n", changed.display());
+    std::fs::write(&script, text).unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let report = invariants(&SuiteContext { scale: Scale::Fast, binary: script, scratch: d.with_file_name("suite"), case: Some("fees".into()) }).unwrap();
+    assert!(!report.passed() && report.cases_failed == 1, "{}", report.render());
+    assert_eq!(report.assertions["fees: V25"].failed, 1, "{}", report.render());
+    let (at, found) = (format!("epoch {epoch}, slot {}, field cycle_late_fee", c.ledger(account)), format!("found {more}"));
+    assert!(report.failures.iter().any(|f| f.contains("V25: ") && f.contains(&at) && f.contains(&found)), "{:?}", report.failures);
+}
+
+/// At the last barrier, in a slot with owed numbers and in one without.
+// @spec NC-GYM-CARD-PROOF-1175, NC-GYM-CARD-PROOF-1173
+#[test]
+fn each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone() {
+    let (d, epochs) = whole_run("hostile-fees", "owed-bits");
+    let last = *epochs.last().unwrap();
+    let c = nc_gym_card::run::run_constants(&nc_gym_card::world::Manifest::read(&d.join("ingress.manifest")).unwrap()).unwrap();
+    // The file that `check` reads the newest epoch from.
+    let image = newest(&d);
+    let (h, slots) = read(&image);
+    ends(&card(&["check", s(&d), "--epoch", &last.to_string()]), 0);
+    let owed = |a: u32| slots[c.ledger(a) as usize * 64 + 37] >> 3;
+    let of = |wanted: &dyn Fn(u32) -> bool| (0..c.accounts()).find(|&a| wanted(a)).expect("an account of this kind");
+    for account in [of(&|a| owed(a) != 0), of(&|a| owed(a) == 0)] {
+        let slot = c.ledger(account) as usize;
+        for bit in 0..5 {
+            let mut changed = slots.clone();
+            changed[slot * 64 + 37] ^= 8 << bit;
+            write(&image, &h, PROFILE, &changed);
+            let o = card(&["check", s(&d), "--epoch", &last.to_string()]);
+            ends(&o, 1);
+            let err = String::from_utf8_lossy(&o.stderr).into_owned();
+            let failed: Vec<&str> = err.lines().filter_map(|l| l.strip_prefix("failed: ")).collect();
+            let right = owed(account);
+            let only = format!("V22: epoch {last}, slot {slot}, field payments_owed: expected {right}, found {}", right ^ 1 << bit);
+            assert_eq!(failed, [only.as_str()], "account {account}, bit {bit}");
+        }
+    }
 }
