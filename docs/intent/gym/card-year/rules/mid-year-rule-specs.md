@@ -73,7 +73,7 @@ Design: `mid-year-rule-design.md`. Worked examples: `mid-year-rule-examples.md`.
 - [ ] **NC-GYM-CARD-RULES-LIMIT-039** — Where the run parameter `R` is 5 or higher, when a cycle closes for account `a` (`STMT-005`), the card year shall set `AUTH.cycle_requests` (`u16` at byte 42) of `auth(a)` to 0, whether or not the account is limited.
 - [ ] **NC-GYM-CARD-RULES-LIMIT-040** — Where the run parameter `R` is 5 or higher, when a cycle closes for account `a` (`STMT-005`), the card year shall leave `AUTH.request_limit` (`u16` at byte 40) and `AUTH.limit_next` (`u16` at byte 44) of `auth(a)` unchanged.
 - [ ] **NC-GYM-CARD-RULES-LIMIT-041** — Where the run parameter `R` is 5 or higher, when `LIMIT-023` counts an `AUTH_DECIDE` record, the card year shall count it for the cycle that is closed by the next effective TICK after the record whose step closes a cycle of its account, whatever the record's `timestamp_ns`.
-- [ ] **NC-GYM-CARD-RULES-LIMIT-042** — Where the run parameter `R` is 5 or higher, when an effective TICK is applied, the card year shall change no bytes of any slot other than those that `SETTLE-057` names for `R = 4` and bytes 42 to 43 of AUTH slots, and these only as a SETTLE, STMT, LIFE or LIMIT line states.
+- [ ] **NC-GYM-CARD-RULES-LIMIT-042** — Where the run parameter `R` is 5 or higher, when an effective TICK is applied, the card year shall change no bytes of any slot other than those that `SETTLE-057` names for `R = 4`, bytes 42 to 43 of AUTH slots and, where `R` is 18 or higher, bytes 30 to 31 of LEDGER slots, and these only as a SETTLE, STMT, LIFE, LIMIT or OPEN line states.
 
 ## LIMIT: invariants
 

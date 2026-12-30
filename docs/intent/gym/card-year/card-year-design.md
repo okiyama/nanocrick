@@ -100,10 +100,11 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5 or 7 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 7 or 18 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
+| Opening of an account | simplified | one message with a credit limit and a cycle day, accepted on any day; in version 18 the day is stored, and the first cycle closes on the first cycle day after it; no application, no check of the ability to pay and no disclosures |
 | Card or wallet | absent (tokens) | an account is its number |
 | Terminal or online checkout | absent (front of the path) | a purchase is an event of the generator |
 | Merchant | simplified | a number and a category, carried through |
@@ -142,6 +143,8 @@ Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal a
 
 Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record.
 
+Accounts that open during the year are rules version 18 (`rules/account-openings-design.md`, `decisions/account-openings.md`). They belong to area 3: a year in which no account opens is not a full one. Their attack is a set of openings on and beside the days on which cycles close, with TICKs missing around them and kills between the opening and the step that finds it.
+
 An area that has not landed is described in no result as working.
 
 ## 7. Words
@@ -176,13 +179,13 @@ Third-party documents are not copied into the repository.
 | 1 | EMV 3-D Secure Protocol and Core Functions Specification (EMVCo) | 2.3.1.1 | https://www.emvco.com/?p=90401 (article on the version) | reported, not opened | area 10 |
 | 1 | Payment Request API (W3C) | Candidate Recommendation Draft, 17 November 2026 | https://www.w3.org/TR/2026/CRD-payment-request-20261117/ | reported, not opened | area 10 |
 | 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | read as text for rules 2.7 to 2.11.2 and 3.15.1, read as a summary for rules 2.2.2 and 2.3 | areas 4 and 5; the reported time limit named in `decisions/intake-and-settlement.md` |
-| 3 | Regulation Z, 12 CFR Part 1026, with Supplement I and Appendix M1 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1026 | opened and verified, for the sections of §8.2 | the slice's statement; areas 2, 6 and 8 |
+| 3 | Regulation Z, 12 CFR Part 1026, with Supplement I and Appendix M1 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1026 | opened and verified, for the sections of §8.2 | the slice's statement; areas 2, 3, 6 and 8 |
 | 3 | Credit Card Penalty Fees (Regulation Z), final rule of the CFPB | 89 FR 19128, 15 March 2024 | https://www.govinfo.gov/content/pkg/FR-2024-03-15/html/2024-05011.htm | opened and verified, for its effective date, its amounts and its comment 52(b)(1)(ii)-2 | the note under §8.2; area 6 |
 | 3 | Order staying that rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 10 May 2024 | docket 4:24-cv-00213-P, document 82: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.82.0.pdf | opened and verified; SHA-256 `ab9d3ccc883aa760731d6b4847121696c65d103e2bade09e6da08a89ee125b94` | the note under §8.2; area 6 |
 | 3 | Opinion and order refusing to lift the stay, same case | 6 December 2024 | document 128: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.128.0.pdf | opened and verified; SHA-256 `8f74668932a837bb7f47a30b5190175f6588c3105c196d7d876d79ae66d226c8` | the note under §8.2; area 6 |
 | 3 | Order vacating the 2024 credit card penalty fee rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 15 April 2025 | docket 4:24-cv-00213-P, document 150: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.150.0.pdf, linked from the CFPB's page on the rule, https://www.consumerfinance.gov/compliance/compliance-resources/consumer-cards-resources/credit-card-penalty-fees/ | opened and verified; SHA-256 `fb568908603e730ee56ad84ca6fb640e29d533bc17e8d15ee4c5de88e2dc9ca8` | the note under §8.2; area 6 |
 
-Retrieval date of tier 3: 2026-12-23; of the 2024 rule, the two orders of 2024, 1026.14, 1026.60 and Supplement I as of 2024-05-01: 2026-12-25. Tiers 0 to 2: listings, and the summary of the Mastercard rules, read on 2026-12-25; the PDF of those rules (edition of 9 June 2026, SHA-256 `bba82793625e3e41747beca388ff5e7260c55571000c685f98ea9faa15e910fa`) read as text on 2026-12-30. No other document retrieved, SHA-256 not obtained.
+Retrieval date of tier 3: 2026-12-23; of the 2024 rule, the two orders of 2024, 1026.14, 1026.60 and Supplement I as of 2024-05-01: 2026-12-25; 1026.6 and 1026.51: 2026-12-30. Tiers 0 to 2: listings, and the summary of the Mastercard rules, read on 2026-12-25; the PDF of those rules (edition of 9 June 2026, SHA-256 `bba82793625e3e41747beca388ff5e7260c55571000c685f98ea9faa15e910fa`) read as text on 2026-12-30. No other document retrieved, SHA-256 not obtained.
 
 ### 8.2 Regulation Z files
 
@@ -192,6 +195,7 @@ SHA-256 of the XML served by the eCFR, for the issue of 2026-12-22 unless the ro
 |---|---|
 | 1026.2 | `1c945d2eb7e2d7a9306a39a3aee99e639714d0be3ae91ac22090988ea0581b7e` |
 | 1026.5 | `da398b52e53583015c39664fcc6b47b4064a60491b6ac70cb7c6782a8c8837f1` |
+| 1026.6 | `1317bd9301b8bf98f6ac270be694d9700e532a13bb89105394e08f97a1105309` |
 | 1026.7 | `cec7f74c90ce867e73a90981ce0a6f6718d7516fafbe1ec6058dccb68e7bce8d` |
 | 1026.8 | `b1cb8db808fe3d7841d32057a00ba43f597a59de43d215b22413fad825766f2e` |
 | 1026.10 | `8ba7cc0be0e33268a3f56d6781d0bdb81ff85f0f1f1e8ca04c3760b5aa9f5d8d` |
@@ -199,6 +203,7 @@ SHA-256 of the XML served by the eCFR, for the issue of 2026-12-22 unless the ro
 | 1026.12 | `c4b8895e2e492f97884b0ae344be89e437715fc16f521b5ef6f56e5264d38f67` |
 | 1026.13 | `9f1b70e91cc67739e1bc86196ee187d5d77448c1bd9a47b7e589fa66711c3d3b` |
 | 1026.14 | `616d2daa460f6ac9a9a10e3740d5dd210b432f744d3dc08f4e6bb68c6f0869da` |
+| 1026.51 | `3c406116cd9b9b036ca75dd7d1029540bced8a015bdea76e9d514c34181dc03f` |
 | 1026.52 | `fd25248828f3a706348274f1143cfaaca9df15d895d4047fa8305ab344cbd8ee` |
 | 1026.52, as of 2024-05-01 | `93528f0a6238bc5fc52ba7d5037ec010bc628f95b3c1e5dbd2d81d20c9e282cc` |
 | 1026.53 | `b726fd015bd3d2a9fe5db7bc362d08c777e5a37e4e276f7aaae9d32e17a13a82` |
@@ -236,6 +241,7 @@ Three choices strain the project design (`docs/high-level-design.md`). Each is t
 | **When attacks are written** | Each area lands with its attack | All features, then all attacks | A break in the base is cheapest to find while little stands on it. |
 | **What follows the slice** | Payments and the minimum payment, then the full year; stand-in and the life of an approval after that | Stand-in and the life of an approval first, payments with the rest of the account | Without payments every account reaches its limit within months, and in a year of traffic four requests in five are declined. Such a year proves little: it tests declines, and hardly any clearings, postings or changing balances. |
 | **Where the card year does less than Regulation Z** | Stated in the rules; version 3, with the late fee, credits an overtaken payment whose number is at most five below the highest and names the possible late fee on a statement (`decisions/regulation-z-gaps.md`) | Repairing all of these gaps at once; leaving them unstated | Of these gaps only the overtaken payment loses money, and the possible late fee costs one phrase of text. The rest is stated at no cost, and a repair would change outcomes, take bytes that interest needs, or be an area of its own. |
+| **From which day an account opened during the year counts** | The day in which the settlement window of its opening ends, stored once (`decisions/account-openings.md`) | The day the message states; no stored day | It is the rule for the day of a payment. Without a stored day a step cuts statements for days before the account existed. |
 | **Use of sources that could not be opened** | Cited for names and structure, or for substance where a summary was read, and graded so; a figure only as "reported" | Leaving them out; citing them as read; banning figures altogether | The reader learns where a rule's shape comes from and how far to trust it. |
 
 ## 11. Open Questions & Future Decisions
