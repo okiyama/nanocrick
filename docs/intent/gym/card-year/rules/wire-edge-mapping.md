@@ -33,7 +33,24 @@ The schemas, the definition report and the code lists of ISO 20022 were not open
 
 An ATICA path is written below the message's root element, with the short element names of the schemas. The versions are V05 for cain.001 to cain.006 and V04 for the others.
 
-**Two editions of ISO 8583 meet here.** The first digit of a message type is the edition (P): 0 for 1987, 1 for 1993. The manual's authorization messages are 0100, 0110 and 0400, its clearing messages 1240 and 1442 (M). A data element can change its meaning between them. DE 25 is a point-of-service condition code in the 1987 table (P) and a message reason code in the 1240 (M). The merchant category is DE 18 in a 0100 and DE 26 in a 1240 (M).
+**Where M was read**, by the manual's own numbers:
+
+| Rule | Data elements and types |
+|---|---|
+| 2.1, 2.2 | DE 3 value 00; DE 39 value 00; DE 105 repeated through the life of a transaction; 0100, 0110, 0120, 0400, 0420 |
+| 2.6, 2.7, 2.7.1 | DE 61 subfield 7, DE 48 subelement 61 (final amount); retries after a decline |
+| 2.8 | The end of a hold; reason 4808 |
+| 2.9 | DE 22; DE 48 subelement 63; DE 63; DE 104; DE 15 |
+| 2.10.1 | 1240; DE 25 values 1403 and 1404; DE 6; matching a clearing |
+| 2.11, 2.11.1 | DE 95, DE 90; DE 39 values of a reversal |
+| 2.13 to 2.13.2 | DE 3 value 20; answers to a refund; link to the purchase |
+| 3.3.1 | DE 39 value 10 with DE 6; DE 48 subelement 84; values that bar a retry |
+| 3.8.4, 4.1, 4.9, 4.10.1 | DE 49; DE 55, DE 35; DE 54, DE 28; DE 4 in a 1240 |
+| 4.5.5 | Names of most DE 39 values; DE 2 in a 1240 |
+| 5.4.2, 5.5.1, 5.5.2, 6.1 | DE 42; DE 38; DE 43, DE 18, DE 26; DE 3 value 28 |
+| Appendices C and D | DE 12, DE 45; 1442 |
+
+**Two editions of ISO 8583 meet here.** The first digit of a message type is the edition (P): 0 for 1987, 1 for 1993. The manual's authorization messages are 0100, 0110 and 0400, its clearing messages 1240 and 1442 (M). A data element can change its meaning between them. DE 25 is a point-of-service condition code in the 1987 table (P) and a message reason code in the 1240 (M). The merchant category is DE 18 in a 0100 and DE 26 in a 1240 (M). P alone therefore says nothing about a 1240, and such an entry is marked **P, 1987 only**: the element is a guess carried over from the older edition.
 
 ## 3. What Every Record Has
 
@@ -64,7 +81,7 @@ Both records together are one request: **0100** (M, P) or **cain.001** `Authoris
 | `approval_slot` | DE 37, 12 characters | P | `TxId/LifeCyclId`, 36 characters | G | The card year's sender knows the approval's place before it asks. In the manual the network gives the identifier in the *answer*, and later messages repeat it: DE 63 with DE 15, and DE 105 subelement 001 (M). §4.4 |
 | `merchant` | DE 42, 15 characters | M, P | `Accptr/Id`, 35 characters | G | A number without a name or a place. Written as digits |
 | `mcc` | DE 18, 4 digits | M, P | `Cntxt/MrchntCtgyCd` | G | The record admits up to 65,535; a message has four digits. Every code of the generator has four |
-| `issuer` | none | — | `Issr/Id`, 11 digits | G | In ISO 8583 the issuer follows from the card number. In the card year it is what the sender claims, and a wrong one is a reason to decline |
+| `issuer` | none | — | `Issr/Id`, 11 digits | G | In ISO 8583 no source read has an element for it; the card number leads to the issuer. In the card year it is what the sender claims, and a wrong one is a reason to decline |
 
 - **Two records, one message.** A reader writes both records from the one message. A writer refuses a request whose two records disagree or of which one is missing: it has no message form.
 - **What `AUTH_RECORD` is.** The issuer's own record of the request. It is never sent anywhere, and no second message corresponds to it.
@@ -85,15 +102,15 @@ The answer is **0110** (M, P) or **cain.002** `AuthorisationResponse`, root `Aut
 
 ### 4.3 Response codes
 
-The values are the names that the manual prints for DE 39 (M). They are read here from lists made for other purposes, such as which declines may be tried again; no source read defines them. The type of `PrcgRslt/RspnCd` is called an ISO 8583 response code (G), so the same values are written there, unread.
+The values are the names that the manual prints for DE 39 (M). They are read here from lists made for other purposes, such as which declines may be tried again; no source read defines them. The type of `PrcgRslt/RspnCd` is called an ISO 8583 response code (G), so the same values are assumed there. The type states neither a list of values nor a length, nor the edition it follows.
 
 | Card year | Value | Its name in the manual | How well it fits |
 |---|---|---|---|
 | 1 `APPROVED` | 00 | Approved or completed successfully | Well |
 | 2 `DECLINED_FUNDS` | 51 | Insufficient funds/over credit limit | Well |
-| 3 `DECLINED_NOT_OPEN` | 14 | Invalid card number | A choice (HR-W3). The issuer knows nothing of the account until it is opened. 72, account not yet activated, supposes that it does; 46, closed account, does not occur |
-| 4 `DECLINED_NO_ROUTE` | 92 | Unable to route transaction | A choice (HR-W4). The message names an issuer that does not hold the account. 15, invalid issuer, is the other reading |
-| 5 `DECLINED_LIMIT` (version 5) | 65 | Exceeds withdrawal count limit | A choice (HR-W5). The one value read that speaks of a count. The card year counts requests, also declined ones; the name speaks of withdrawals |
+| 3 `DECLINED_NOT_OPEN` | 14 | Invalid card number | A choice (HR-W3). The issuer knows nothing of the account until it is opened. The manual bars another attempt after 14 for a card-not-present purchase, and in the resubmission of a deferred request (M), while an account of the card year may be opened later and then approve. 72, account not yet activated, supposes that the issuer knows the account, and the manual lists it with 14 as unrecoverable (M); 46, closed account, does not occur |
+| 4 `DECLINED_NO_ROUTE` | 92 | Unable to route transaction | A choice (HR-W4). The message names an issuer that does not hold the account. 15, invalid issuer, is the other reading. In ISO 8583 no message can lead to this code, because none names an issuer (§9.1) |
+| 5 `DECLINED_LIMIT` (version 5) | 65 | Exceeds withdrawal count limit | A choice (HR-W5). The one value read that speaks of a count. The card year counts requests, also declined ones; the name speaks of withdrawals. The manual lets a declined deferred request be tried again after 65 (M), which suits a limit that starts anew each cycle |
 | 15 `UNLOGGED` | no message | — | A choice (HR-W6). Nobody decided the request and nobody was told. It counts as declined in the books. 91, authorization system or issuer system inoperative, would be an answer the card year did not give |
 | 0, no code yet | no message | — | The request's window is open, or its `AUTH_DECIDE` never came |
 
@@ -105,18 +122,18 @@ Codes 6 to 14 are reserved and occur in no stream. A repeated request gets no se
 
 | Field | ISO 8583 | Grade | ATICA | Grade | Where the meanings differ |
 |---|---|---|---|---|---|
-| `sequence_id` | DE 11, its last six digits | P | `Hdr/XchgId` | G | As in the request (§9.3) |
-| `timestamp_ns` | DE 7 | P | `TxId/TrnsmssnDtTm` | G | The time at which the merchant submits. DE 12, by the manual's account, is the date on which the goods change hands or are shipped (M), which the record does not have; the nearest is the time of the approval's request. No source read says that a 1240 has a DE 7 |
-| `primary_value` | DE 4 | M, P | `TxAmts/Amt` | G | The final amount. The issuer posts what is billed to the cardholder, DE 6 (M); with one currency the two are equal |
+| `sequence_id` | DE 11, its last six digits | P, 1987 only | `Hdr/XchgId` | G | As in the request (§9.3). No source read has a DE 11 in a 1240 |
+| `timestamp_ns` | DE 7 | P, 1987 only | `TxId/TrnsmssnDtTm` | G | The time at which the merchant submits. DE 12, by the manual's account, is the date on which the goods change hands or are shipped (M), which the record does not have; the nearest is the time of the approval's request. No source read says that a 1240 has a DE 7 |
+| `primary_value` | DE 4 | M, P | `TxAmts/Amt` | G | The final amount. The manual states the hold that a clearing of a partial amount releases in DE 6, the amount billed to the cardholder (M); with one currency it equals DE 4. Which amount an issuer posts was not read |
 | `account_slot` | DE 2 | M, P | `Card/PAN` or `AcctFr/Id` | G | As in the request |
-| `approval_slot` | DE 37 | P | `TxId/LifeCyclId`, exactly 15 characters | G | Below |
+| `approval_slot` | DE 37 | P, 1987 only | `TxId/LifeCyclId`, exactly 15 characters | G | Below. No source read has a DE 37 in a 1240 |
 | `merchant` | DE 42 | M, P | `Accptr/Id` | G | Carried; the card year does not compare it with the request |
 | `mcc` | DE 26, not DE 18 | M | `Cntxt/MrchntCtgyCd` | G | The manual asks for the same value as in the request, in the case of instalments |
 | `issuer` | none | — | `Issr/Id` | G | Carried and not read |
 
-**How a clearing finds its request.** In the manual the issuer compares identifiers that the network assigned: DE 63 subfield 2 of the 1240 with DE 63 subfield 2 and DE 15 of the authorization, and DE 105 subelement 001 (M). A match can fail. In the card year the record names the approval, so a match never fails, and a clearing without a request is one whose approval slot is empty. That is a property of the card year and of no message.
+**How a clearing finds its request.** For a clearing marked 1403 or 1404 the manual has the issuer compare identifiers that the network assigned: DE 63 subfield 2 of the 1240 with DE 63 subfield 2 and DE 15 of the authorization, and DE 105 subelement 001 (M). How it matches an unmarked clearing was not read. Such a match can fail. In the card year the record names the approval, so a match never fails, and a clearing without a request is one whose approval slot is empty. That is a property of the card year and of no message.
 
-**The length of the identifier.** `TxId/LifeCyclId` holds up to 36 characters in cain.001, 002, 004, 005 and 006 and exactly 15 in cain.003 and wherever a message names an original transaction (G). One text can serve all of them only if it has 15 characters. HR-W1 gives it that length.
+**The length of the identifier.** `TxId/LifeCyclId` holds up to 36 characters in cain.001, 002, 004, 005 and 006 and exactly 15 in cain.003, cain.027 and cain.028 and wherever a message names an original transaction (G). One text can serve all of them only if it has 15 characters. HR-W1 gives it that length.
 
 **One presentment.** Nothing in the record says that it is final, because every clearing of versions 1 to 5 is. DE 25 (M) stays empty: 1403 and 1404 speak of partial amounts.
 
@@ -232,16 +249,39 @@ The card year has no value for these. A writer that filled them would invent, an
 
 ## 9. In the Card Year, Not in Any Message
 
+*Well-formed* means here and in the decision a stream with the properties W1 to W20 of `../world/world-design.md` §7. They are stricter than the list in `rules-design.md` §9: W11 also fixes the issuer of every leg, and W13 the category codes, which have four digits.
+
 ### 9.1 What is missing from a file of messages
+
+**Every field of a record, and where a reader gets it.** *Message*: a request or a clearing. *Event*: an opening, a payment or a limit, which stands in the companion file (§9.2).
+
+| Field | Message, ISO 8583 | Message, ATICA | Event |
+|---|---|---|---|
+| `sequence_id` | DE 62, checked against DE 11 | `Hdr/XchgId` | companion |
+| `timestamp_ns` | DE 7 and DE 62 | `TxId/TrnsmssnDtTm`, if it is fine enough (§9.3) | companion |
+| `domain_id` | computed from the account and the approval | computed, the same | computed from the account and the kind |
+| `category_code` | message type | the message | companion |
+| `primary_value` | DE 4 | `TxAmts/Amt` | companion |
+| `account_slot` | computed from `approval_slot`; DE 2 from area 9 on | `AcctFr/Id` | companion, as the account number |
+| `approval_slot` | DE 37 | `TxId/LifeCyclId` | not on the record |
+| `merchant` | DE 42 | `Accptr/Id` | not on the record |
+| `mcc` | DE 18, in a clearing DE 26 | `Cntxt/MrchntCtgyCd` | not on the record |
+| `issuer` | **computed**: `1 + (a mod I)`. Right only because of W11 | `Issr/Id` | not on the record |
+| `cycle_day`, `payment_number` | not on the record | not on the record | companion |
+| `status_flag`, `layout_id`, `record_flags` | constant | constant | constant |
+| `secondary_value`, `dlq_op_index`, `dlq_reason`, `op_scratch` | zero | zero | zero |
+| `record_crc32` | computed | computed | computed |
+
+**The issuer.** A stream in which a request names a wrong issuer keeps every property of `rules-design.md` §9 and is declined with code 4. Read back from ISO 8583 it would name the right issuer and might be approved. A writer of ISO 8583 therefore refuses a request or clearing whose issuer is not its account's. In ATICA `Issr/Id` carries the value, also a wrong one. HR-W9 names the alternative.
+
+**Everything else that a stream or a run needs:**
 
 | What | Can a reader do without it? |
 |---|---|
 | Openings, payments and request limits (§5) | No. They change decisions and balances |
 | Run parameters: rules version, accounts, dates, approvals per account, issuers, the two late fee amounts, the term of a hold | No. The slot of an account and an approval depends on them, and so does every rule |
-| `TICK`, `CHECKPOINT`, `END_OF_STREAM` | Yes, for a well-formed stream: they follow from the dates and the settlement period (`rules-design.md` §9). The period is a parameter of the generator and has to be stated |
+| `TICK`, `CHECKPOINT`, `END_OF_STREAM` | Yes, for a well-formed stream: they follow from the dates and the settlement period (W5 to W7). The period is a parameter of the generator and has to be stated |
 | Order of the records | Yes, given the message numbers: messages stand in ascending order, and each after every TICK stamped at or before its time |
-| Envelope constants, CRC, slot numbers | Yes. They are computed |
-| Message number, year, fraction of a second | Not in ISO 8583 (§9.3) |
 | Provisional figures: `decision_log`, `holds_window`, `window_base`, `window_next`, `payments_window` | Yes. They are state between two settlement steps and stand on no record. A run over the converted stream starts at its first record and builds them again. A converter therefore never carries a savepoint, and a run cannot be continued from messages in its middle |
 
 ### 9.2 The companion file
@@ -262,7 +302,7 @@ Three ways to carry what §9.1 says cannot be done without:
 | One line per event, in ascending message number | message number; kind; `timestamp_ns`; account number; then for `ACCOUNT_OPEN` the credit limit and the cycle day, for `PAYMENT` the amount and the payment number, for `LIMIT_SET` the number of requests |
 
 - **A check that costs nothing.** After a round trip the stream must have the `ingress_sha256` of the header. It then has the same manifest, and so the same `RUN_TAG` and the same digest.
-- **After a change.** When a message was edited, the stream is another one. The world leaf has a manifest for it, of kind `edited`, which names the base and has a label of up to 64 characters (`../world/world-design.md` §8.4). The SHA-256 of the message file in hexadecimal is such a label.
+- **After a change.** When a message was edited, the stream is another one. The world leaf has a manifest for it, of kind `edited`, which names the base and has a label of up to 64 characters (`../world/world-design.md` §8.4). The SHA-256 of the message file in hexadecimal is such a label. The base is always the stream of the header. A stream of kind `edited` cannot be a base in its turn, so a second change starts from the same header again.
 - **What the header must not do.** It holds the seed, from which the whole stream can be generated without a look at any message. A reader that did so would pass every round trip. The test that changes a message and expects the changed record finds it (`../decisions/wire-edge.md`, *The attack*).
 - **Messages of another origin** have no manifest. They need the run parameters alone, and a way to find an approval from foreign identifiers. Neither is designed.
 
@@ -276,7 +316,7 @@ DE 11 has six digits, so it repeats after 999,999 messages, which a large world 
 | Count again: the numbers of a well-formed stream are 1, 2, 3, … | Needs no element. It fails on the first message that is left out or added, silently, and gives every later one another number |
 | Recover the higher digits from the order in the file | Works while no more than 999,999 events of the companion file stand between two messages. A world with more accounts than that opens with such a gap |
 
-**Recommended: the first.** In ISO 8583 the same private element holds what DE 7 cannot: the year, and the nanoseconds within the second. It is DE 62, "reserved (private)" in the table read (P), and not DE 48, whose content the manual defines (M):
+**Recommended: the first.** In ISO 8583 the same private element holds what DE 7 cannot: the year, and the nanoseconds within the second. It is DE 62, "reserved (private)" in the table read (P), and not DE 48, whose content the manual defines (M). That a 1240 has a DE 11 or a DE 62 is said by no source read (**P, 1987 only**). If it has not, the clearing needs another private place, and the content stays as below:
 
 | Characters | Content |
 |---|---|
@@ -291,15 +331,15 @@ It holds nothing else. A reader refuses a message whose DE 11 is not the last si
 When an area lands it adds its tables to this document. This is what each has to answer.
 
 - **Stand-in (area 4).**
-  - `ADVICE`: 0120 (M, P), or cain.001 with the function `ADVC`, whose published text asks for a response (L). Does the card year's advice have a response, 0130 (P)?
+  - The message that tells the issuer what was answered for it: 0120 (M, P), or cain.001 with the function `ADVC`, whose text asks for a response (L). Will the area have that response, 0130 (P)?
   - Who answered: `PrcgRslt/RspnSrcTp`, and the reason for the advice.
   - The time of the answer, which the records of versions 1 to 5 lack.
   - The DE 39 values of a stand-in approval and a stand-in decline.
 - **Reversal (area 5).**
-  - `REVERSAL`: 0400, or 0420 as an advice (M, P), or cain.005 `ReversalInitiation` (G). The answer is 0410 (P) or cain.006.
-  - The amount. The card year's record holds the total reversed so far; DE 95 holds the amount that remains (M). Remaining = approved amount − total reversed. A writer and a reader therefore both need the approved amount. A total equal to the approved amount is a full reversal: DE 95 zero or absent (M). Which ATICA element holds the remaining amount was not found by its name.
+  - The message: 0400, or 0420 as an advice (M, P), or cain.005 `ReversalInitiation` (G). The answer is 0410 (P) or cain.006.
+  - The amount. DE 95 holds what *remains* of the approved amount, and is zero or absent for a full reversal (M). Will the area's record hold the same, or the amount taken back? If it holds the total taken back so far, then remaining = approved amount − total, and a writer and a reader both need the approved amount. Which ATICA element holds the remaining amount was not found by its name.
   - The reference to the original request: DE 90, and DE 48 subelement 63 (M).
-  - The reason in DE 39, 32 for a part, 06 and 17 for the whole (M), which the record does not state.
+  - The reason in DE 39, 32 for a part, 06 and 17 for the whole (M). Will the record state one?
 - **Clearing in parts (area 5).**
   - The mark in DE 25: 1403 when more may follow, 1404 when this part is the last (M). In ATICA `TxChrtcs/MsgRsn` (G).
   - The number of the part: `TxId/PresntmntSeqNb` and `TxId/PresntmntSeqCnt`, two digits each (G).
@@ -320,18 +360,19 @@ A new response code needs a row in §4.3, and a new run parameter needs none, be
 
 ## 11. House Rules, and What a Specialist Should Check
 
-Each is the cheaper choice to reverse: no program depends on it, and a change edits this document alone until a converter exists. After that it also changes the converter and the files made with it, and never a record, a slot or a digest.
+The values of HR-W3 to HR-W6 rest on names in lists that the manual prints for other purposes, and on no definition (§4.3). Each choice is the cheaper one to reverse: no program depends on it, and a change edits this document alone until a converter exists. After that it also changes the converter and the files made with it, and never a record, a slot or a digest.
 
 | Id | Choice | Alternative | It rests on |
 |---|---|---|---|
-| HR-W1 | The approval is named by its slot number in decimal, zeros in front: 12 digits in DE 37, 15 in `LifeCyclId` | Account (10 digits) and request number (5): the same 15 characters, readable without the run parameters, too long for DE 37 | The length of 15 in cain.003 (G) and of 12 in DE 37 (P); a slot number has at most 10 digits |
-| HR-W2 | The whole message number travels, in `XchgId` or the private DE 62 | §9.3 | The six digits of DE 11 (P) |
-| HR-W3 | `DECLINED_NOT_OPEN` is 14 | 72 | The issuer has no account, no limit and no cycle day before the opening |
-| HR-W4 | `DECLINED_NO_ROUTE` is 92 | 15 | The issuer named exists, and the message reached the wrong one |
-| HR-W5 | `DECLINED_LIMIT` is 65 | 61, which speaks of an amount, or 05, do not honor | It is a limit on a count |
-| HR-W6 | `UNLOGGED` has no answer | 91 or 96, system error | No answer was given |
+| HR-W1 | The approval is named by its slot number in decimal, zeros in front: 12 digits in DE 37, 15 in `LifeCyclId` | Account (10 digits) and request number (5): the same 15 characters, readable without the run parameters, too long for DE 37 | The length of 15 in cain.003 (G) and of 12 in DE 37 (P, 1987 only: open for a 1240); a slot number has at most 10 digits |
+| HR-W2 | The whole message number travels, in `XchgId` or the private DE 62 | §9.3 | The six digits of DE 11 (P, 1987 only: open for a 1240, as DE 62 is) |
+| HR-W3 | `DECLINED_NOT_OPEN` is 14 | 72 | The issuer has no account, no limit and no cycle day before the opening. Against it: after 14 a merchant may be barred from trying again (M), though the account may be opened later |
+| HR-W4 | `DECLINED_NO_ROUTE` is 92 | 15, or 14, the answer an issuer might give for an account it does not hold | The issuer named exists, and the message reached the wrong one |
+| HR-W5 | `DECLINED_LIMIT` is 65 | 61, which speaks of an amount, or 05, do not honor | It is a limit on a count, and the manual allows a retry after 65 (M) |
+| HR-W6 | `UNLOGGED` has no answer | 91 or 96, system error | No answer was given. Stand-in (area 4) opens the question again |
 | HR-W7 | Openings, payments and limits stand in a companion file whose header is the manifest | §9.2 | No card message was found for them |
 | HR-W8 | A clearing is a 1240, the message of a system that authorizes and clears in two steps | 0220, the advice of a system that does both in one | The card year holds first and posts later |
+| HR-W9 | In ISO 8583 the issuer is computed, and a leg with a wrong one has no form as a message | Five more digits in the private DE 62. A wrong issuer could then be written and read back, by an element that no real message has | In a real message the card number leads to the issuer, and area 9 brings card numbers |
 
 **What would raise the grade of the ATICA names.** The publisher's own files, fetched with a browser and kept out of the repository: the schemas of cain.001 to cain.006, `001.05` each, and of cain.027 and cain.028, `001.04`; the message definition report of the set, for meanings and mandatory elements; and the external code sets, for `MsgFctn`. The generated copy states the SHA-256 of each schema it was made from, so equal hashes confirm every path of these messages at once:
 
@@ -353,4 +394,4 @@ Each is the cheaper choice to reverse: no program depends on it, and a change ed
 - **No meaning from a name.** For an element graded P or G alone, what it carries is inferred from its name and length.
 - **No network's dialect.** The manual shows how one network uses some elements. Its formats are in documents that are not public, and the card year's network is fictional.
 - **No tested round trip.** §9 says what one would need. Nothing here has been run.
-- **Well-formed streams only.** A stream with repeated, damaged or contradictory records has no defined form as messages.
+- **Well-formed streams only.** A stream with repeated, damaged or contradictory records has no defined form as messages, and neither has one that names a wrong issuer (§9).

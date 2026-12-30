@@ -14,7 +14,8 @@ Neither supplies the card year's behaviour. Both say how a request or an answer 
 
 **What the comparison of the fields shows** (`../rules/wire-edge-mapping.md`)
 
-- A request and its clearing carry amount, time, merchant, category and response in both formats without much loss.
+- Amount, time, merchant and category of a request have a place in both formats, and so has the response in its answer. For a clearing in ISO 8583 the places of the message number, the time and the approval are not confirmed by any source read.
+- The issuer has a place in ATICA and none in ISO 8583, where it is computed from the account.
 - The fields an engineer looks at first have no value in the card year: card number, acquirer, how the card was read. Areas 9 and 10 bring them.
 - Account openings, cardholder payments and request limits are the issuer's own events. No card message was found for them.
 - Egress holds approvals only. A decline is a code in the table, so a file of all answers needs the savepoint export as well.
@@ -92,7 +93,7 @@ Neither supplies the card year's behaviour. Both say how a request or an answer 
 **What is given up**
 
 - No program reads or writes a published format.
-- Hostile streams, which carry most of the attack on the rules, will not pass a converter: only a well-formed stream has a form as messages.
+- Hostile streams, which carry most of the attack on the rules, will not pass a converter: only a well-formed stream, W1 to W20 of `../world/world-design.md` §7, has a form as messages. A request sent to a wrong issuer is therefore never converted.
 - Nobody can send the card year a message of their own.
 - A payments engineer who judges by a live client is not served.
 
@@ -110,7 +111,7 @@ Neither supplies the card year's behaviour. Both say how a request or an answer 
 |---|---|
 | Values | amounts 1 and 99,999,999; the first and last instant of the range; 29 February; message numbers 999,999 and 1,000,000; the greatest account, request, merchant and issuer number |
 | Messages | cut at every byte; two run together; an element missing, repeated or out of order; a wrong bitmap bit; a length beyond the end; bytes that are not text; an XML entity that expands |
-| Meaning | another currency; a clearing before its request; the same message twice; two messages with one identifier and different amounts |
+| Meaning | another currency; a wrong issuer, refused by the writer of ISO 8583 and carried by that of ATICA; a clearing before its request; the same message twice; two messages with one identifier and different amounts |
 | Companion file | absent; from another stream; an event missing; two events, or an event and a message, with one number |
 | Files | a kill while a file is written; a message changed after conversion |
 
@@ -119,6 +120,6 @@ A bad message ends in a list of refusals with its position and reason, never in 
 **How it could pass while the edge is wrong**
 
 1. **Writer and reader share a mistake.** With merchant and category exchanged in both, the round trip is perfect. The outside reader finds it, and a planted exchange of two fields must be caught.
-2. **The message carries the record.** A private element with all 128 bytes makes every round trip succeed. The one private element holds the message number, the year and the fraction of a second and nothing else. For each mapped field a test changes that field alone in the message and expects exactly the matching record field to change.
+2. **The message carries the record.** A private element with all 128 bytes makes every round trip succeed. The one private element holds the message number, the year and the fraction of a second and nothing else. For each field that the message carries (`../rules/wire-edge-mapping.md` §9.1) a test changes that field alone in the message and expects exactly the matching record field to change.
 3. **The reader generates instead of reading.** The manifest in the companion file holds the seed. The same test finds it.
 4. **Validity is taken for meaning.** A schema and a codec accept any well-formed value. Results say "valid against the schema" or "agrees with `moov-io/iso8583`", never "conformant".
