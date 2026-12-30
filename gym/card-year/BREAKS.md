@@ -2286,6 +2286,24 @@ that command and a line it printed; where none does, the reproduction says so.
 - Guard: `gym/card-year/tests/proof-core/pipeline.rs`:
   `a_manifest_that_is_refused_is_refused_for_itself_whatever_partition_the_run_or_a_plan_has`
 
+## B-107 `card-year check` reports violations over a correct run of rules versions 3, 4 and 5
+
+- Class: harness
+- Status: open (`check` and `run --check-invariants` follow rules versions 1 and 2 only; the README says so)
+- Claim: `check` names no violation of a table on which every invariant of its rules version holds
+  (NC-GYM-CARD-RULES-INV-021, NC-GYM-CARD-RULES-LIFE-034, NC-GYM-CARD-RULES-LIMIT-048, all open)
+- Found by: runs of the sets `fees`, `expiry` and `limits` that `compare --epochs all` accepts, each followed by `check`
+- Reproduce: `card-year run --world expiry --dir d`; `card-year compare d --epochs all`; `card-year check d`; the same with
+  `--world limits` and `--world fees`
+- What happened: expected, no violation, since every slot at every barrier is the oracle's. Observed, `compare` finds no
+  difference and `check` reports 80 violations over `expiry` and 286 over `limits`: 253 of V3, 24 of V2, 7 of V4 and 2 of
+  V18. Over the set `fees`, of version 3, it reports 542
+- Root cause: `gym/card-year/src/proof/check.rs` asks whether the rules version is 2 where it means 2 or higher, and has no
+  form of an invariant for a late fee, an expired approval or a request limit. A stream of version 3 or higher is judged
+  as one of version 1, whose tables hold no payment
+- Fix: none. The invariants of the three versions are a piece of work of their own
+- Guard: none.
+
 ## Surviving mutants
 
 None of the suite's mutants survives. The run of `card-year attack mutants` at `8bbba11`, over the mutants of both rules

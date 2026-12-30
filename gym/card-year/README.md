@@ -86,7 +86,7 @@ Paths are relative to `gym/card-year/`.
 
 | Part | Where | What it does |
 |---|---|---|
-| Operators | `src/ops/` | `card.edge` rejects malformed records, `card.network` checks routing, `card.issuer` decides and records |
+| Operators | `src/ops/` | `card.edge` rejects malformed records, `card.network` checks routing, `card.limit`, a stage of rules version 5 only, counts the requests of an account with a limit, `card.issuer` decides and records |
 | Settlement | `src/settle/` | Once per virtual hour: confirms approvals, releases holds, posts clearings, closes cycles, cuts statements |
 | Start checks | `src/run/` | Binds a run directory to its stream, locks it, and refuses a foreign or invalid savepoint |
 | World generator | `src/world/` | Writes the stream from a seed; also makes hostile streams from a fixed list of mutations |
@@ -156,6 +156,7 @@ The bare engine also accepts a swapped stream, two processes on one directory, l
 - **B-076**: `export --out` refuses the files of the run directories it knows of, but not in every case. It can still overwrite one where a mount, or a link of `/proc`, makes a path lead elsewhere than its text says, and one of a run directory that neither the exported directory's path nor the file's leads to.
 - **B-099, B-100, B-102**: a kill run made by hand inside the `killed/` directory of another one, or the temporary file of an `export` killed there, stops the outer one from being repeated, with exit 65, until it is removed; and a kill run given a time limit it cannot read exits 64 only after it has written files.
 - **B-103**: a FIFO in the place of a savepoint file or a kept image makes each of `export`, `check`, `report` and `compare` that reads the file wait for ever, and one in the place of an output file `compare`. `run` refuses such files, and every command that reads `epochs.tsv` refuses one of that name.
+- **B-107**: `check` and `run --check-invariants` report violations over a correct run of rules version 3, 4 or 5.
 - **B-037**: a wrong count of one kind in a manifest, under a recomputed identity, passes `check-stream`.
 
 **In the suites and the oracle**
@@ -176,7 +177,8 @@ The full list is in [proof design §13.2](../../docs/intent/gym/card-year/proof/
 - **Arbitrary input bytes.** The hostile streams come from a fixed list of mutations; there is no fuzzer.
 - **Growth** in accounts and transactions until memory or time runs out.
 - **Other machines.** The suites ran on two, both with Intel processors: one under WSL2 and one under native Linux ([which suites where](#the-attack-suites)). Other processors, file systems other than ext4 and other allocators are not covered.
-- **Rules that do not exist yet:** stand-in, reversals, partial clearing, interest, fees other than a late fee, disputes, tokens. The program follows the rules versions 1 and 2, and version 3, which adds the late fee, in part. The generator, the pipeline, the oracle, `run`, `compare` and `mutate` follow it. `check`, `run --check-invariants` and `report` do not yet: over a correct run at version 3 the first two report violations, and `report` leaves out payments and late fees. `generate` and `run` have no flag that makes a version 3 stream; `run` takes one that already stands in its directory. No attack suite uses one. Version 4 adds the expiry of an approval that is not cleared within a number of days, and the program follows it in part too: the generator, `check-stream`, `mutate`, the pipeline, the oracle, `run` and `compare` do. Over a correct run at version 4 `check` and `run --check-invariants` report violations, `run` and `report summary` print `?` for the name of the state of an expired approval, no command shows the mark of a clearing that was posted after the expiry, and `report statements` leaves out payments and late fees. No command makes a version 4 stream: a test or a program that calls `world::generate` does, and `run` takes one that already stands in its directory. No attack suite uses one. Version 5 adds a limit on the number of requests an account makes in a cycle; the generator, `check-stream`, `mutate` and the oracle follow it, and here too only a test or a program that calls `world::generate` makes a stream.
+- **Rules that do not exist yet:** stand-in, reversals, partial clearing, interest, fees other than a late fee, disputes, tokens.
+- **Rules versions 3, 4 and 5, in part.** Version 3 adds the late fee, version 4 the expiry of an approval that is not cleared within a number of days, version 5 a limit on the number of requests an account makes in a cycle. The generator, `check-stream`, `mutate`, the pipeline, the oracle, `run`, `compare`, `report decisions` and `report summary` follow all three; [below](#rules-versions-3-to-5-in-part) is how a stream of each is made. `check` and `run --check-invariants` follow versions 1 and 2 only: over a correct run of a higher version they report violations (`BREAKS.md` B-107). `report` leaves payments and late fees out there. No attack suite uses a stream of these versions, and nothing compares the lives of a year that changes its rules, beyond the tests.
 - **The invariants alone miss many errors**, such as a wrong decline reason or an exceeded credit limit. Only the oracle finds those, and a misreading of the rules shared by both programs would pass.
 - **The fault suites have holes of their own.** `BREAKS.md` B-041 to B-044 and B-069 to B-071 describe defects that `sim`, `power` and `barriers` once let through. Those are fixed; the design lists the limits that remain, such as a second power cut during the recovery from a first.
 
@@ -203,3 +205,38 @@ digest     9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962
 With `--kill-seed 7` added, the digest is the same. The suites `kills`, `errors`, `matrix`, `invariants`, `oracle` and `determinism` include version 2 streams, and `oracle` adds worked payment cases on both sides of a due date and of a statement cut. At `--scale long` only, `oracle` compares the year with the oracle at each of its 367 savepoints, in memory and for three seeds, and `kills` runs it under kills and compares the last savepoint.
 
 Not attacked: payment fields under `barriers`, `sim`, `power`, `engine` and `external`, which use version 1 streams. Returned, reversed or disputed payments do not exist. The size of the minimum and the end-of-day cut-off are house rules.
+
+## Rules versions 3 to 5, in part
+
+`--world fees`, `--world expiry` and `--world limits` are small worlds of the versions 3, 4 and 5; `--rules-version` makes any other world at a version. What follows these versions and what does not yet is said [above](#what-was-not-attacked).
+
+```console
+$ cargo run --release -p nc-gym-card --bin card-year -- run --world limits --dir target/card-year/demo-limits
+…
+rules      5
+stream     11034 records, 367 epochs, 367 ticks
+…
+responses  NONE:0 APPROVED:2926 DECLINED_FUNDS:261 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:411 UNLOGGED:0
+states     PENDING:0 OPEN:9 CLEARED:2770 DECLINED:672 EXPIRED:147
+…
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+```
+
+Version 5 can come into force in the middle of a year. Up to a savepoint that stands before the first record that sets a limit, a process may apply version 4 to the stream; the next one applies version 5, whose fourth operator keeps its state in bytes that no earlier rule uses. The digest is that of the run above.
+
+```console
+$ cargo run --release -p nc-gym-card --bin card-year -- generate --world limits --dir target/card-year/demo-change
+…
+$ cargo run --release -p nc-gym-card --bin card-year -- run --dir target/card-year/demo-change --apply-rules 4 --stop-at-epoch 200
+…
+rules      5
+start      fresh
+stopped    at epoch 200, rules 4 applied
+$ cargo run --release -p nc-gym-card --bin card-year -- run --dir target/card-year/demo-change
+…
+rules      5
+stream     11034 records, 367 epochs, 367 ticks
+start      resumed from epoch 200 at record 6032
+…
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+```
