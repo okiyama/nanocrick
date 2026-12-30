@@ -17,30 +17,38 @@ impl Run {
         self.set_all(&[(s, "request_limit", request_limit.into()), (s, "cycle_requests", cycle_requests.into()), (s, "limit_next", limit_next.into())]);
     }
 
-    /// Applies the TICK at version 4 and holds two more runs against it, in which bytes `40..48` of every AUTH slot hold a
-    /// value: version 4 leaves them, and version 5 sets `cycle_requests` to 0 where a cycle closed. All else is equal.
+    /// Applies the TICK at version 4 and holds more runs against it, in which bytes `40..48` of every AUTH slot are filled:
+    /// version 4 leaves them, and version 5 sets `cycle_requests` to 0 where a cycle closed. All else is equal.
+    ///
+    /// Each account in turn has a count above its limit, a count without a limit and a count below its limit. The first
+    /// two come from no stream: the settlement step is not to look at the limit.
     // @spec NC-GYM-CARD-ENGINE-TICK-037, NC-GYM-CARD-ENGINE-TICK-038, NC-GYM-CARD-ENGINE-TICK-036
     pub(super) fn tick_at_4_and_5(&self, timestamp_ns: u64) {
         let closed = |bytes: &[u8]| -> Vec<i128> { (0..self.accounts).map(|a| read(&bytes[self.ledger(a) as usize * 64..][..64], self.field(self.ledger(a), "cycles_closed"))).collect() };
-        let filled = |mut bytes: Vec<u8>| {
+        // `request_limit`, `cycle_requests`, `limit_next` and the two bytes after them.
+        const FILLS: [[u16; 4]; 3] = [[3, 0x5152, 0x6162, 0x7172], [0, 7, 9, 1], [0x8182, 2, 65_535, 0]];
+        let filled = |mut bytes: Vec<u8>, turn: usize| {
             for a in 0..self.accounts {
-                bytes[self.auth(a) as usize * 64 + 40..][..8].fill(0x51 + a as u8);
+                let fill = FILLS[(a as usize + turn) % FILLS.len()].map(u16::to_le_bytes);
+                bytes[self.auth(a) as usize * 64 + 40..][..8].copy_from_slice(fill.as_flattened());
             }
             bytes
         };
-        let before = closed(&self.bytes());
-        let (fourth, fifth) = (self.copy(), self.copy().at_version_5());
-        for r in [&fourth, &fifth] {
-            r.load(&filled(self.bytes()));
+        let before = self.bytes();
+        let step = |r: &Run| catch_unwind(AssertUnwindSafe(|| Settlement::new(r.constants).on_tick(1, timestamp_ns, &r.table)));
+        let call = step(self);
+        let after = self.bytes();
+        let set_back: Vec<Change> = (0..self.accounts).filter(|&a| closed(&before)[a as usize] != closed(&after)[a as usize]).map(|a| (self.auth(a), "cycle_requests", 0)).collect();
+        for turn in 0..FILLS.len() {
+            let (fourth, fifth) = (self.copy(), self.copy().at_version_5());
+            for r in [&fourth, &fifth] {
+                r.load(&filled(before.clone(), turn));
+                assert_eq!(step(r).is_err(), call.is_err(), "versions 4 and 5 panic at the same tables");
+            }
+            let want = filled(after.clone(), turn);
+            fourth.assert_changed(&want, &[]);
+            fifth.assert_changed(&want, &set_back);
         }
-        let calls = [self, &fourth, &fifth].map(|r| catch_unwind(AssertUnwindSafe(|| Settlement::new(r.constants).on_tick(1, timestamp_ns, &r.table))));
-        assert!(calls.iter().all(|c| c.is_err() == calls[0].is_err()), "versions 4 and 5 panic at the same tables");
-        let want = filled(self.bytes());
-        fourth.assert_changed(&want, &[]);
-        let after = closed(&want);
-        let set_back: Vec<Change> = (0..self.accounts).filter(|&a| before[a as usize] != after[a as usize]).map(|a| (self.auth(a), "cycle_requests", 0)).collect();
-        fifth.assert_changed(&want, &set_back);
-        let [call, ..] = calls;
         call.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
     }
 }
