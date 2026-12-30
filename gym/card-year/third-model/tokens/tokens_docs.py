@@ -163,10 +163,10 @@ def facts():
     says(W_, r'(\w+) counts stand directly after `(\w+)` \([^)]*\): `(\w+)` and `(\w+)`, the `CREDENTIAL` records with action 1 and 2, and `(\w+)`', WORDS[len(w.COUNTS)].capitalize(), 'requests_forged_claimed', *w.COUNTS)
     for name, number_ in (('HOLDS', w.HOLDS), ('SHOWS', w.SHOWS)):
         says(W_, r'\| `%s` \| (\d+) \|' % name, number_)
-    says(W_, r'and (\d+) and (\d+) those of version 12', w.HOLDS, w.SHOWS)
-    says(W_, r'and version 12 the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
+    says(W_, r'(\d+) and (\d+) those of version 12', w.HOLDS, w.SHOWS)
+    says(W_, r'version 12 the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
     says(W_, r'Version 12 has the (\d+) kinds of version 10 and (\w+) more', min(w.KINDS) - 1, WORDS[len(w.KINDS)])
-    says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', max(w.KINDS))
+    says(W_, r'the first (\d+) for 12', max(w.KINDS))
     for k, name in w.KINDS.items():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
     says(W_, r'\| 84 \| `\w+` \|[^\n]*`below\((\d+)\)`', w.OFFERS[84])

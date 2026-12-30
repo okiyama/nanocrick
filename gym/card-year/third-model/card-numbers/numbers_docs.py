@@ -98,8 +98,9 @@ def facts():
     says(D, r'\| (T\d+), (T\d+), (T\d+), (T\d+), (T\d+), (T\d+), (T\d+) \| A request with a number that was never issued', *[n for n, err in twelve.items() if err and n != 'T27'])
     says(D, r'\| (T\d+) \| The one row with a second token', *[n for n, err in twelve.items() if err and n == 'T27'])
     # ---- examples
-    for (acc, cls), v in ex.DRAWN.items():
-        says(E, r'(%d)' % v, v)
+    for slot in (1, 2, 5):
+        mine = [ex.DRAWN[slot, cls] for cls in range(4) if (slot, cls) in ex.DRAWN]
+        says(E, r'\n\| %d \| (\d) \| ' % (slot - 1) + r' \| '.join([r'(\d{16})'] * len(mine)), 1 + (slot - 1) % ex.BASE['I'], *mine)
     # ---- the engine
     says(G, r'(?s)### 13\.6.*?RULES_VERSIONS: \[u32; (\d)\] = \[1, 2, 3, 4, 5, 6, 10, 12, (\d+)\]', 9, 21)
     says(G, r'NUMBERS_ENTRY: usize = (\d+)', len(one))

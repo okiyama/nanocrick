@@ -1848,7 +1848,7 @@ What each does (`NC-GYM-CARD-WORLD-673`, `NC-GYM-CARD-WORLD-674`):
 
 - **A dead letter without an account (85 to 89).** Both legs, with reason 11 and `domain_id` 0.
 - **An account that never opens (90).** The opening is dead-lettered, and every request by the card's own number is one that finds no account.
-- **Another account pays (91).** The second creation settles its place without a number. Requests by the number find the account that got it first.
+- **Another account pays (91).** The second creation settles its place without a number. Requests by the number find the account that got it first. That account's own number of the class, issued later, finds its place settled, so requests by that one find no account.
 - **Nothing changes (92, 93).** The table is the base's, byte for byte, and so are the numbers in the file. For 93 the word ends as in the base.
 
 **The kinds 76 to 84 at this version** (`NC-GYM-CARD-WORLD-675`). "Requests with a number" are those by a number of class 1 to 3 that find their account, and a leg that had the right evidence value has the one for the account that it was meant for, with its new number. What they do is not always what §16.6 says:
