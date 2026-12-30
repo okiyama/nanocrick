@@ -2,7 +2,7 @@
 choose and check the values of the named set `disputes` before any code is written.
 
     python3 -B disputes_world.py          version 11 without claims beside version 8 (the set `interest`); the disputes floor of
-                                          `disputes`; that its stream is well formed (DISP-106, DISP-107)
+                                          `disputes`; that its stream is well formed (DISP-111, DISP-112)
     python3 -B disputes_world.py attacks  the mutation kinds 73 to 82 on it
 
 It writes ingress bytes only, no manifest. What versions 1 to 8 bring is taken from ../interest/interest_world.py and

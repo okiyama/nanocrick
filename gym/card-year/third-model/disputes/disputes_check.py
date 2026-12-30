@@ -3,7 +3,7 @@
 python3 disputes_check.py compare [N [FIRST]]  N mixed streams, N // 4 regular ones and N stories: the addressed slot after every
                                  data record, the table after every control record, the outputs at the end; the invariants at every
                                  CHECKPOINT; a restart after every barrier, and after 3 of them alone, from the bytes of the table;
-                                 of every fifth stream without its claims and verdicts version 8 beside version 11 (DISP-006)
+                                 of every fifth stream without its claims and verdicts version 8 beside version 11 (DISP-007)
 python3 disputes_check.py twins [N [FIRST]]  stories with one dispute, credited in full, beside the same stream without the purchase
                                  at version 8: the account may never owe more, and owes the same in the cases of disputes-design.md 7.4
 python3 disputes_check.py misreadings [N [K M]]  wrong readings planted in disputes_b.py (with K and M every M-th from the K-th on): in
@@ -104,7 +104,7 @@ def compare(n, first=0):
         if d['R'] < 11:
             continue
         census(a, seen)
-        if name[0] == 'r':                                  # a regular stream leaves no dead letter, no refusal and no second record (DISP-117)
+        if name[0] == 'r':                                  # a regular stream leaves no dead letter, no refusal and no second record (DISP-111)
             bad += [(name, 'dead letters')] * bool(a.dlq) + [
                 (name, 'refused', e.state) for z in range(a.A) for e in a.disputes(z) if e.state > 6 or e.legs > 3 or e.disputed != e.claim_amount]
         for make in (new_a, new_b):
@@ -126,7 +126,7 @@ def compare(n, first=0):
                     if r[22] == 0xFF or i == len(plain) - 1:
                         s, t = table(old), table(new)
                         if (s, old.egress, old.dlq) != (t[:len(s)], new.egress, new.dlq) or any(t[len(s):]):
-                            bad.append((name, 'DISP-006', i))
+                            bad.append((name, 'DISP-007', i))
                             break
         if total % 50 == 0:
             print(total, len(diffs), len(bad), flush=True)

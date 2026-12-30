@@ -159,7 +159,7 @@ Intake writes bytes 0 to 26 and settlement the rest, so an engine can split them
 
 ### 5.1 Does the posting exist?
 
-The table can say three things about the named posting, and a claim that fails one of them ends in state 8 (`DISP-044`):
+The table can say three things about the named posting, and a claim that fails one of them ends in state 8 (`DISP-048`):
 
 - the bit of the part is set, and the approval has something posted;
 - the statement is one that has been cut, or the one that the running cycle will give;
@@ -174,11 +174,11 @@ A claim can be made before a statement shows the posting. 1026.13 speaks of erro
 1026.13(h) spares a creditor only a second notice of the same error. So another part of a purchase can be disputed, and the same part for another reason:
 
 - **The same error** is the same part of the same approval for the same reason. With `reason` 4 it is the same day and the same amount. A second claim of it ends in state 9, also when the first was denied. A claim that was withdrawn can be made again.
-- **The common bound.** What is *left* of an approval is what was posted to it, less the disputed amounts of its open disputes, less what its ended disputes credited. A dispute is about at most that, and a claim that finds nothing left ends in state 11 (`DISP-048`, `DISP-049`). So no cent is credited twice, whatever claims arrive (E41).
+- **The common bound.** What is *left* of an approval is what was posted to it, less the disputed amounts of its open disputes, less what its ended disputes credited. A dispute is about at most that, and a claim that finds nothing left ends in state 11 (`DISP-052`, `DISP-053`). So no cent is credited twice, whatever claims arrive (E41).
 
 Two payments of one day and one amount cannot be told apart by what a claim says. If neither was credited, the second claim is refused as the same error (E51).
 
-**Money that is disputed again.** A part found not to be unauthorized can still have been delivered broken. Then two disputes are about the same money, one ended and one open, and both would count for a statement that was cut while the first was open. The marks `TAKEN_UP` and `AGAIN` prevent that: the later dispute stands for the money, and the earlier one only for what lies above it (`DISP-053`, `DISP-067`, E44, E45).
+**Money that is disputed again.** A part found not to be unauthorized can still have been delivered broken. Then two disputes are about the same money, one ended and one open, and both would count for a statement that was cut while the first was open. The marks `TAKEN_UP` and `AGAIN` prevent that: the later dispute stands for the money, and the earlier one only for what lies above it (`DISP-057`, `DISP-071`, E44, E45).
 
 ### 5.3 Sixty days
 
@@ -209,7 +209,7 @@ Payments differ: every payment of a window counts as in time on each day that th
 
 ### 6.1 Which disputes count
 
-A dispute counts for a statement when the statement shows the disputed amount, the notice came by the statement's due day, and the dispute had not ended when the statement was cut (`DISP-066`). It goes on counting for that statement when it ends later. A cardholder who withholds an amount in good faith on the 10th is not late because of a denial on the 20th: the amount is asked for by the next statement, whose due day is at least 21 days after its cut. That is more than the 10 days of 1026.13(g)(3) and the same time to pay as for any other amount.
+A dispute counts for a statement when the statement shows the disputed amount, the notice came by the statement's due day, and the dispute had not ended when the statement was cut (`DISP-070`). It goes on counting for that statement when it ends later. A cardholder who withholds an amount in good faith on the 10th is not late because of a denial on the 20th: the amount is asked for by the next statement, whose due day is at least 21 days after its cut. That is more than the 10 days of 1026.13(g)(3) and the same time to pay as for any other amount.
 
 A claim after the due day comes too late for that statement. The amount was due, and the due test stands until a credit judges it again.
 
@@ -219,16 +219,16 @@ Two tests are made at a due day, and both leave the same things out:
 
 - the disputed amount;
 - the late fee for an earlier statement that asked for the disputed amount before the notice, in full (HR-D9);
-- of a later late fee, what lies above the first-time amount: only the withheld one may have made it a repeat (`DISP-078`);
-- of the interest, what the disputed amount and the withheld charges put into the sum (`DISP-079`).
+- of a later late fee, what lies above the first-time amount: only the withheld one may have made it a repeat (`DISP-082`);
+- of the interest, what the disputed amount and the withheld charges put into the sum (`DISP-083`).
 
-What remains is the balance that is asked for. The minimum payment is worked out from it by the ordinary formula, not as a share of the printed minimum (`DISP-083`). The full-balance test compares payments with all of it (`DISP-082`). A bill of $300 with $2 in dispute keeps its grace by a payment of $298 and loses it by one of $297.99 (E24, E25); this is the example of comment 13(d)(1)-3.
+What remains is the balance that is asked for. The minimum payment is worked out from it by the ordinary formula, not as a share of the printed minimum (`DISP-087`). The full-balance test compares payments with all of it (`DISP-086`). A bill of $300 with $2 in dispute keeps its grace by a payment of $298 and loses it by one of $297.99 (E24, E25); this is the example of comment 13(d)(1)-3.
 
-A payment in dispute (`reason` 4) works on the other side: the statement asks for the same, and the claimed amount counts as paid while the dispute is open (`DISP-081`, E48). A claim of 60,000 against a statement of 50,000 leaves nothing to be paid.
+A payment in dispute (`reason` 4) works on the other side: the statement asks for the same, and the claimed amount counts as paid while the dispute is open (`DISP-085`, E48). A claim of 60,000 against a statement of 50,000 leaves nothing to be paid.
 
 ### 6.3 No mark, no fee
 
-A test that is met leaves no past-due mark and brings no late fee. So withholding never costs one, whatever the verdict turns out to be. The late fee of a test that fails is capped by the minimum that was asked for, not by the printed one (`DISP-095`).
+A test that is met leaves no past-due mark and brings no late fee. So withholding never costs one, whatever the verdict turns out to be. The late fee of a test that fails is capped by the minimum that was asked for, not by the printed one (`DISP-100`).
 
 A past-due mark that was set before a credit stays, also when the credit shows that the smaller minimum was met (HR-D12). It says that the test of its day failed. Nothing in the card year reports a delinquency to anybody, which is what 1026.13(d)(2) forbids. A version that reports from the mark has to revisit this.
 
@@ -240,16 +240,16 @@ A past-due mark that was set before a credit stays, also when the credit shows t
 
 A late fee stands in the next balance, raises the next minimum, bears interest, and makes the next fee a repeat. Interest does the same but the last. So the cut statements are judged in ascending order, each with what the ones before it have kept:
 
-1. **What it asks for.** Its balance, less the credited amounts on it, less what has come back of the earlier fees and the earlier interest (`DISP-080`).
-2. **The fee for missing it.** The minimum of this balance is compared with the payments of its cycle. If it is met, the fee goes. If not, the least of the fee charged, the new minimum and the amount for a first or a repeated miss is kept (`DISP-085`).
-3. **Grace.** The same with the whole balance (`DISP-073`).
-4. **The interest of the next cycle.** What the removed amounts had put into its sum is taken out, and the interest is worked out from the new sum (`DISP-074`, `DISP-076`).
+1. **What it asks for.** Its balance, less the credited amounts on it, less what has come back of the earlier fees and the earlier interest (`DISP-084`).
+2. **The fee for missing it.** The minimum of this balance is compared with the payments of its cycle. If it is met, the fee goes. If not, the least of the fee charged, the new minimum and the amount for a first or a repeated miss is kept (`DISP-089`).
+3. **Grace.** The same with the whole balance (`DISP-077`).
+4. **The interest of the next cycle.** What the removed amounts had put into its sum is taken out, and the interest is worked out from the new sum (`DISP-078`, `DISP-080`).
 
-**It ends at the last cut statement.** After it the running cycle is set right: the late fee charged in it is judged as the fee for missing the last statement, the marks of grace follow the kept book, and the sum of the days so far loses what the removed amounts put in (`DISP-087`, `DISP-088`). From there on version 8's rules go on as if the credit had always been there, so nothing is left to settle later. A payment credited later in the same cycle is the one exception: it can still meet a smaller minimum, and the step that credits it judges again (`DISP-089`, E12).
+**It ends at the last cut statement.** After it the running cycle is set right: the late fee charged in it is judged as the fee for missing the last statement, the marks of grace follow the kept book, and the sum of the days so far loses what the removed amounts put in (`DISP-091`, `DISP-092`). From there on version 8's rules go on as if the credit had always been there, so nothing is left to settle later. A payment credited later in the same cycle is the one exception: it can still meet a smaller minimum, and the step that credits it judges again (`DISP-093`, E12).
 
 **A test is judged again only where the credit lowers what it asked for.** Where the minimum stays the same, the fee would have been charged all the same, and stays (E10). This holds against a payment that came after the due day too: it can undo a fee only together with a credit.
 
-**What the recursion never does** (`DISP-090`, `DISP-064`):
+**What the recursion never does** (`DISP-095`, `DISP-068`):
 
 - it raises no fee and no interest, and charges none that was not charged;
 - it changes no byte of a cut statement; the credit shows on the next one;
@@ -259,7 +259,7 @@ A late fee stands in the next balance, raises the next minimum, bears interest, 
 
 ### 7.2 Several credits
 
-Each ending is complete before the next begins, and each gives what the kept book has lost by it. The sum over an account's disputes is therefore always the charges made less the charges kept, whatever the order (`DISP-122`, `DISP-123`). How the sum is divided among disputes that share a fee does depend on the order: E13 and E14 have the same three records and the same total.
+Each ending is complete before the next begins, and each gives what the kept book has lost by it. The sum over an account's disputes is therefore always the charges made less the charges kept, whatever the order (`DISP-127`, `DISP-128`). How the sum is divided among disputes that share a fee does depend on the order: E13 and E14 have the same three records and the same total.
 
 A value of the kept book is always taken at a level, "with the credits up to this cycle". The statement that asked for a payment in March is judged with the credits of its time, and judged again with those of April. Without levels, a credit of April would be measured against an amount that a credit of March had already lowered.
 
@@ -291,7 +291,7 @@ Because each result is truncated by itself, the credit can be a cent more or les
 
 1. **Days in credit.** Without the purchase the account would have been in credit on some days. A daily balance below 0 counts as 0 in a real cycle; in a sum, the negative day takes something off the others.
 2. **Payments after the due day** count when a statement is judged again (§7.3).
-3. **A cycle that began charged and need not have.** When grace at its start comes back and is lost at its due day all the same, the days before each payment are not in the table. Every payment of the cycle is taken as made on the due day (`DISP-075`).
+3. **A cycle that began charged and need not have.** When grace at its start comes back and is lost at its due day all the same, the days before each payment are not in the table. Every payment of the cycle is taken as made on the due day (`DISP-079`).
 4. **A running cycle that turns free before its due day** begins again with a sum of 0. If grace is lost on the due day after all, the days of purchases made in between are not charged.
 5. **What a statement did not ask for while a claim was open** may have let a test pass. If the dispute is then credited, no fee and no interest is charged for a test that would have failed without the purchase.
 6. **A fee that would have been higher** stays as it was charged. This can happen only where the amount for a repeat is below the one for a first miss.
@@ -302,7 +302,7 @@ The difference is bounded: the account never owes more than in a year without th
 
 | Mark of grace before and after the credit | What happens to the sum so far |
 |---|---|
-| charged, still charged | the credited amount, fees and interest leave it with their days (`DISP-088`) |
+| charged, still charged | the credited amount, fees and interest leave it with their days (`DISP-092`) |
 | charged, then free | it is 0, and the cycle goes on with new purchases only |
 | free, still free | a purchase of this very cycle leaves it with its days (E32); it is dropped at the close, but it has to be right in case grace is lost |
 | free, then charged | cannot happen: a credit never takes grace away |
@@ -320,7 +320,7 @@ Whether the disputed amount bears interest while the claim is open depends on th
 
 ### 8.2 After a denial
 
-Comment 13(g)(2)-1 gives the account time to pay without interest if it had that time when the notice was sent. The next statement asks for the denied amount, so the amount stays set aside until that statement's due day has passed (`DISP-091`). If the account pays the statement in full, no interest was charged on it at any time (E22). If not, the days after the due day are charged and the days before it are not (E23). This departs from version 8, which charges the unpaid part from the cut when grace is lost, and it does so for this amount alone.
+Comment 13(g)(2)-1 gives the account time to pay without interest if it had that time when the notice was sent. The next statement asks for the denied amount, so the amount stays set aside until that statement's due day has passed (`DISP-096`). If the account pays the statement in full, no interest was charged on it at any time (E22). If not, the days after the due day are charged and the days before it are not (E23). This departs from version 8, which charges the unpaid part from the cut when grace is lost, and it does so for this amount alone.
 
 For an account without grace at the notice nothing changes (E27). The same rule holds for the rest of an amount of which a part was found wrong (E28).
 
@@ -336,7 +336,7 @@ The account has one balance and one rate, so no payment is marked with what it r
 - **For the cardholder.** The credit is the amount of the verdict, at most the disputed amount.
 - **Against, or withdrawn.** Nothing is credited.
 - **Silence.** When `resolve_on` closes on an open dispute, the whole disputed amount is credited, after the due tests of that day. Comment 13(c)(2)-2 makes a creditor credit that did not comply in time, and takes away the way back. A verdict that comes later is kept in the slot and changes nothing (E36).
-- **An ending is final.** Three bytes of an ended dispute can still change: the mark `TAKEN_UP`, and the two credited charges when a payment of the same cycle meets a smaller minimum (`DISP-065`).
+- **An ending is final.** Three bytes of an ended dispute can still change: the mark `TAKEN_UP`, and the two credited charges when a payment of the same cycle meets a smaller minimum (`DISP-069`).
 
 A credit can leave the account in credit, when the amount had been paid already (E33). It stays there like any other credit balance (`rules-design.md`).
 
@@ -345,7 +345,7 @@ A credit can leave the account in credit, when the amount had been paid already 
 ## 10. The Close of a Cycle
 
 - `new_balance`, `purchases` and `late_fee` of a statement contain what is in dispute, as 1026.13(d)(4) allows.
-- `minimum_due` is printed for the whole balance, less nothing for the disputed part. Bit 2 of `flags`, `IN_DISPUTE`, says that part of it need not be paid (`DISP-100`). Only the late fee in it is that of the kept book: a fee that has come back is not asked for (`DISP-099`).
+- `minimum_due` is printed for the whole balance, less nothing for the disputed part. Bit 2 of `flags`, `IN_DISPUTE`, says that part of it need not be paid (`DISP-105`). Only the late fee in it is that of the kept book: a fee that has come back is not asked for (`DISP-104`).
 - The credits of a cycle are in `new_balance` and in no other field.
 
 The bit is set when a dispute of the account is open at the close. A dispute that is opened between the close and the due day counts for the statement without a bit on it.
@@ -354,10 +354,10 @@ The bit is set when a dispute of the account is open at the close. A dispute tha
 
 A program that shows a statement as text says two things more than version 8 asks:
 
-- with `IN_DISPUTE`, that amounts are in dispute and that they and the charges related to them need not be paid meanwhile (1026.13(d)(4), `DISP-102`);
-- the credits of the period: the amount by which the balance is lower than its parts say (`DISP-103`). 1026.7(b)(3) also asks for the date of each credit; the DISPUTE slots have it for as long as they are at hand.
+- with `IN_DISPUTE`, that amounts are in dispute and that they and the charges related to them need not be paid meanwhile (1026.13(d)(4), `DISP-107`);
+- the credits of the period: the amount by which the balance is lower than its parts say (`DISP-108`). 1026.7(b)(3) also asks for the date of each credit; the DISPUTE slots have it for as long as they are at hand.
 
-The totals for the year to date stay as charged, as comment 7(b)(6)-5 allows (`DISP-104`). No text claims more of 1026.13 than §3 lists (`DISP-105`).
+The totals for the year to date stay as charged, as comment 7(b)(6)-5 allows (`DISP-109`). No text claims more of 1026.13 than §3 lists (`DISP-110`).
 
 ## 12. Invariants
 
@@ -389,12 +389,12 @@ Nine are new:
 
 DV4 and DV5 repeat the arithmetic of §7 on the table alone and need no history. A checker that shares this arithmetic with the program under test would share its faults, so it has to be written apart from it. The two models of `gym/card-year/third-model/disputes/` were written in two ways; their invariants use the arithmetic of the first.
 
-**A restart.** All that a dispute carries is in its slot, and the kept book is worked out from the slots each time. Nothing beside the table is needed (`DISP-101`, E52).
+**A restart.** All that a dispute carries is in its slot, and the kept book is worked out from the slots each time. Nothing beside the table is needed (`DISP-106`, E52).
 
 ### 12.1 What No Check Can See
 
 - **Whether there was an error.** The verdict says so.
-- **Whether the claim names the right day, statement and amount.** One table has the part's bit and the total of the approval. A wrong day on the right statement moves the interest that comes back by a day of the amount. A claim above the amount of its part is bounded by the whole approval. With the ingress at hand both can be found; `DISP-107` asks it of a well-formed stream.
+- **Whether the claim names the right day, statement and amount.** One table has the part's bit and the total of the approval. A wrong day on the right statement moves the interest that comes back by a day of the amount. A claim above the amount of its part is bounded by the whole approval. With the ingress at hand both can be found; `DISP-112` asks it of a well-formed stream.
 - **Whether the acknowledgement came in 30 days** (§5.4).
 - **Whether a timestamp is true.** A verdict that is late and carries the second of the day before is in time.
 - **That the issuer's liability of $0 for unauthorized use was applied.** No limit is computed that could be wrong (HR-D3).
@@ -420,7 +420,7 @@ Each of them is shown by an example. A comparison with a program that was writte
 
 **What later areas need.** Nothing of it is written here.
 
-- **Merchant refunds.** A refund and a dispute can concern one purchase, and the same money must come off once. What is left of an approval (`DISP-048`) has to be less by what was refunded; a statement that leaves out a refund takes off only the part of the disputed amount that lies above it; and an open dispute that is overtaken by a refund ends with less to credit (comment 13(c)(2)-2 speaks of the merchant's credit). `disputes-refunds-examples.md` has the cases. A refund that nobody posted is claimed with `reason` 4.
+- **Merchant refunds.** A refund and a dispute can concern one purchase, and the same money must come off once. What is left of an approval (`DISP-052`) has to be less by what was refunded; a statement that leaves out a refund takes off only the part of the disputed amount that lies above it; and an open dispute that is overtaken by a refund ends with less to credit (comment 13(c)(2)-2 speaks of the merchant's credit). `disputes-refunds-examples.md` has the cases. A refund that nobody posted is claimed with `reason` 4.
 - **The network's side** recovers a credit from the merchant's bank. It finds here: the credit apart from its charges (`credited`, `fee_credited`, `interest_credited`) with its day; a common bound per approval, to which its own claims and the merchant's refunds add a term each; the certainty that an ended dispute does not change its credit; the amount and the approval of an open one; and bytes 32 to 39. A credit is given back by nothing in this version, which the network's side has to accept or to change with a rule of its own.
 - **A statement that is corrected** could count as met after a credit. The past-due mark is where it would show (§6.3).
 - **A second rate** needs the rate of the disputed amount in the kept book and the order of comment 53-3 written out: undisputed amounts first, then by rate.
@@ -472,10 +472,10 @@ Regulation Z was opened at the eCFR's versioner service in the issue of 2026-12-
 | 13(e)(2), 13(f)(1): a notice of the correction, an explanation, copies of evidence | none; the state of the slot is the answer | — |
 | 13(g)(1): a written notice of what is owed and when | the next statement | §6.1 |
 | 13(g)(4): a report as delinquent has to say that the amount is disputed | nothing is reported | HR-D12 |
-| 13(h): substantially the same error | the same part and reason, exactly | `DISP-045` |
+| 13(h): substantially the same error | the same part and reason, exactly | `DISP-049` |
 | 12(b)(1)(ii): a cardholder can be liable up to $50 | never | HR-D3 |
 | 12(c) | left out (§14) | — |
-| 7(b)(3): the date of a credit on the statement | in the DISPUTE slot | `DISP-103` |
+| 7(b)(3): the date of a credit on the statement | in the DISPUTE slot | `DISP-108` |
 
 ## 16. Decisions & Alternatives
 
@@ -510,20 +510,20 @@ The lines are in `disputes-specs.md`; the numbers stand for `NC-GYM-CARD-RULES-D
 |---|---|
 | §1 | 004, 006 to 008 |
 | §4.1 | 001 to 005, 009, 010 to 011 |
-| §4.2 | 012 to 029, 035 to 038 |
-| §4.3 | 030 to 034, 042 |
-| §5.1 | 043, 044 |
-| §5.2 | 045, 048 to 049, 053, 055 |
-| §5.3 | 046 to 047 |
-| §5.4 | 050 to 051 |
-| §5.5 | 050, 056 |
-| §6 | 054, 066 to 068, 078 to 083, 094 to 096, 098 |
-| §7 | 069 to 077, 084 to 090 |
-| §8 | 052, 091 to 093, 097 |
-| §9 | 039 to 041, 056 to 065 |
-| §10 | 099 to 100 |
-| §11 | 102 to 105 |
-| §12 | 101, 106 to 132 |
+| §4.2 | 012 to 030, 038 to 041 |
+| §4.3 | 031 to 037, 046 |
+| §5.1 | 047, 048 |
+| §5.2 | 049, 052 to 053, 057, 059 |
+| §5.3 | 050 to 051 |
+| §5.4 | 054 to 055 |
+| §5.5 | 054, 060 |
+| §6 | 058, 070 to 072, 082 to 087, 099 to 101, 103 |
+| §7 | 073 to 081, 088 to 095 |
+| §8 | 056, 096 to 098, 102 |
+| §9 | 042 to 045, 060 to 069 |
+| §10 | 104 to 105 |
+| §11 | 107 to 110 |
+| §12 | 106, 111 to 137 |
 
 Lines of the other files that end at version 10, or name 11 as well, because of version 11: @BOUND@.
 

@@ -4,12 +4,12 @@ Design: `disputes-design.md` §13. **These examples wait for merchant refunds (r
 
 **What the two need from each other.** A refund is the merchant's money, a credit after a dispute the issuer's. Both can concern one purchase.
 
-- **T1, the common bound.** What is left of an approval (`DISP-048`) is what was posted, less the credited refunds that name it, less the terms of its disputes.
+- **T1, the common bound.** What is left of an approval (`DISP-052`) is what was posted, less the credited refunds that name it, less the terms of its disputes.
 - **T2, once off a statement.** The old part of a refund comes off what a statement asks for, as version 9 says. Of the amounts in dispute on the same approval only so much comes off as well as was posted to it by that statement and not refunded.
-- **T3, the credit.** A dispute that ends credits at most what T1 leaves for it at that moment. State 2 or 5 then stands beside a `credited` below `disputed`, which `DISP-119` forbids while no refund exists.
+- **T3, the credit.** A dispute that ends credits at most what T1 leaves for it at that moment. State 2 or 5 then stands beside a `credited` below `disputed`, which `DISP-124` forbids while no refund exists.
 - **T4, the charges.** The kept book leaves out the whole amount that was found wrong, also the part that the merchant has returned meanwhile: 1026.13(e)(1) asks for the charges on the disputed amount, whoever returned it.
 - **T5, a purchase of the running cycle.** The sum of a free cycle takes a new purchase off once, for the refund first and for the dispute only as far as something remains.
-- **T6, a refund after the credit** is credited in full, as every refund is. The account then has the money twice. Comment 13(c)(2)-2 lets an issuer take its credit back when the merchant has credited the same error. `DISP-065` does not allow it yet; which of the two a year with both versions does is to be decided with them.
+- **T6, a refund after the credit** is credited in full, as every refund is. The account then has the money twice. Comment 13(c)(2)-2 lets an issuer take its credit back when the merchant has credited the same error. `DISP-069` does not allow it yet; which of the two a year with both versions does is to be decided with them.
 
 **The run of every example** is that of `disputes-examples.md`. "S`c`" is `statement(0, c)`; S0 is cut on 2 January and due on 24 January. *Both off* is what a program finds that takes the refund and the dispute off without looking at each other.
 

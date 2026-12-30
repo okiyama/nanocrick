@@ -27,7 +27,7 @@ def error_place(d):                                         # disputes with one 
 
 
 class Book:
-    """The cut statements of an account judged again (DISP-060 to -089). Every function has the level t last: the credits given
+    """The cut statements of an account judged again (DISP-070 to -089). Every function has the level t last: the credits given
     in the cycles up to t. All are worked out from the table as it stands when the Book is made."""
     def __init__(self, m, a):
         self.m, self.v = m, m.ledger(a).cycles_closed
