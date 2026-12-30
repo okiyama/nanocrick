@@ -260,13 +260,16 @@ fn named_in_refusal(refused: Params) -> Vec<&'static str> {
     .collect()
 }
 
+/// A change of accepted parameters, and what the refusal names; nothing where they stay accepted.
+type Change = (fn(&mut Params), &'static [&'static str]);
+
 /// What `Model::new` says of `R = 5` is what it says of `R = 4`, word for word.
 // @spec NC-GYM-CARD-RULES-LIMIT-001, NC-GYM-CARD-PROOF-1280, NC-GYM-CARD-PROOF-206
 // @spec NC-GYM-CARD-PROOF-207, NC-GYM-CARD-PROOF-1065, NC-GYM-CARD-PROOF-1205
 #[test]
 fn version_5_accepts_and_refuses_the_parameters_that_version_4_does() {
     let good = params(&SMALL, 5);
-    let changes: [(fn(&mut Params), &[&str]); 22] = [
+    let changes: [Change; 22] = [
         (|_| {}, &[]),
         (|p| p.accounts = 1, &[]),
         (|p| p.accounts = 0, &["A"]),

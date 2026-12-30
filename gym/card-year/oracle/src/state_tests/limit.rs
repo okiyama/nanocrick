@@ -146,6 +146,38 @@ fn a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision(
     assert!(codes.iter().all(|&count| count >= 15), "{codes:?}");
 }
 
+// @spec NC-GYM-CARD-RULES-LIMIT-025
+#[test]
+fn the_limit_test_reads_only_the_request_number_and_the_three_claimed_fields() {
+    let mix = &mut SplitMix64(25);
+    let mut left = [0; 3];
+    for _ in 0..300 {
+        let n = mix.below(40) as u16;
+        let limit = mix.below(4) as u16;
+        let before = AuthSlot {
+            request_limit: limit,
+            cycle_requests: mix.below(u64::from(limit) + 1) as u16,
+            limit_next: if limit == 0 { 0 } else { mix.below(40) as u16 },
+            ..AuthSlot::default()
+        };
+        let after = after_decide(before, n, 1, true).0.bytes();
+        left[usize::from(after != before.bytes()) + usize::from(limit == 0)] += 1;
+        for _ in 0..10 {
+            let mut slot: [u8; 64] = std::array::from_fn(|_| mix.next() as u8);
+            slot[40..46].copy_from_slice(&before.bytes()[40..46]);
+            let mut model = limited(&SMALL, slot);
+            let amount = 1 + mix.below(MAX_AMOUNT as u64) as i64;
+            let mut record = leg(&SMALL, DECIDE, 1, n.into(), amount);
+            // Merchant, category of the merchant and issuer.
+            put(&mut record, 72, &mix.next().to_le_bytes());
+            assert_eq!(model.push(&sealed(record)).dead_letter, None);
+            let found = super::support::slot(&model.table, 2);
+            assert_eq!(found[40..46], after[40..46], "request {n} on {before:?}");
+        }
+    }
+    assert!(left.iter().all(|&count| count >= 40), "{left:?}");
+}
+
 // @spec NC-GYM-CARD-RULES-LIMIT-023, NC-GYM-CARD-RULES-LIMIT-024
 #[test]
 fn the_greatest_request_number_fills_limit_next_without_wrapping() {
@@ -262,7 +294,7 @@ fn at_version_4_a_request_reads_and_writes_none_of_the_claimed_bytes() {
 // ---- runs in lives --------------------------------------------------------------------------------
 
 /// What is done to a table before a life begins with it: gets the number of the life, from 0.
-type Tamper = fn(usize, &mut Vec<u8>);
+type Tamper = fn(usize, &mut [u8]);
 
 /// A run in lives. Each applies one version up to and including the CHECKPOINT of an epoch; the next
 /// one knows the run parameters, the table and that epoch, and nothing else.
@@ -329,7 +361,7 @@ impl Subject for Lives {
     }
 }
 
-fn as_left(_: usize, _: &mut Vec<u8>) {}
+fn as_left(_: usize, _: &mut [u8]) {}
 
 fn params_of(example: &Example) -> Params {
     Params {
@@ -406,7 +438,7 @@ type MustDiffer = (
     &'static str,
 );
 
-fn no_count(life: usize, table: &mut Vec<u8>) {
+fn no_count(life: usize, table: &mut [u8]) {
     if life == 2 {
         for id in [1, 2] {
             table[64 * id + 42..64 * id + 44].fill(0);
@@ -414,7 +446,7 @@ fn no_count(life: usize, table: &mut Vec<u8>) {
     }
 }
 
-fn no_table(_: usize, table: &mut Vec<u8>) {
+fn no_table(_: usize, table: &mut [u8]) {
     table.fill(0);
 }
 

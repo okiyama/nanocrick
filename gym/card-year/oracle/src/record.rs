@@ -242,7 +242,8 @@ fn well_addressed(fields: &Fields, plan: &Plan) -> Option<Leg> {
     }
 
     if category == 6 {
-        // Below version 5 this is an unknown kind. The other values of the amount are bounded above.
+        // Below version 5 this is an unknown kind. The number of requests is at least 1 like every
+        // amount, and at most what the field of the slot holds.
         plan.account_of_auth(slot).filter(|_| plan.request_limits)?;
         let requests = u16::try_from(amount).ok()?;
         return all_zero(fields.payload()).then_some(Leg {

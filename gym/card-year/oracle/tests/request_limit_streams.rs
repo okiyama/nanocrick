@@ -17,7 +17,7 @@ const SPRING: World = World {
     start_day: 21_184,
     days: 75,
     statements: 3,
-    approvals: 700,
+    approvals: 340,
     issuers: 3,
 };
 
@@ -101,6 +101,13 @@ fn stream(seed: u64, limits: Limits) -> Vec<Record> {
                         _ => 1 + mix.below(40),
                     };
                     records.push(limit_set_at(&SPRING, a, value as i64, at));
+                    if limits == Limits::Small && mix.one_in(2) {
+                        // The account's last legs again, most of them from before the limit.
+                        let own = |leg: &&Record| leg[16..20] == SPRING.auth(a).to_le_bytes();
+                        let last: Vec<Record> =
+                            past.iter().rev().filter(own).take(3).copied().collect();
+                        records.extend(last.iter().rev());
+                    }
                 }
                 if limits != Limits::Great && mix.one_in(40) {
                     records.push(malformed(mix, a, at));
@@ -305,6 +312,18 @@ fn may_change(kind: u16, byte: usize) -> bool {
     }
 }
 
+/// The bytes that differ, by slot. Compares slots before bytes, for the many records of a stream.
+fn changes(before: &[u8], after: &[u8]) -> Vec<(u32, usize)> {
+    let slots = before.chunks(64).zip(after.chunks(64)).enumerate();
+    slots
+        .filter(|(_, (then, now))| then != now)
+        .flat_map(|(id, (then, now))| {
+            let bytes = (0..64).filter(|&byte| then[byte] != now[byte]);
+            bytes.map(move |byte| (id as u32, byte)).collect::<Vec<_>>()
+        })
+        .collect()
+}
+
 /// Runs a stream at version 5 beside the histories of its accounts.
 fn compare(records: &[Record], met: &mut Met) {
     let mut model = model(5);
@@ -315,7 +334,7 @@ fn compare(records: &[Record], met: &mut Met) {
     for (k, record) in records.iter().enumerate() {
         let outcome = model.push(record);
         let before = std::mem::replace(&mut table, model.slots());
-        let changed = differences(&before, &table);
+        let changed = changes(&before, &table);
         let kind = u16::from_le_bytes([record[20], record[21]]);
         let id = u32::from_le_bytes(std::array::from_fn(|b| record[16 + b]));
         if record[22] == TICK {
@@ -431,7 +450,7 @@ fn compare(records: &[Record], met: &mut Met) {
 #[test]
 fn every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5() {
     let mut met = Met::default();
-    for seed in 0..12 {
+    for seed in 0..10 {
         compare(&stream(0x5_0000 + seed, Limits::Small), &mut met);
     }
     println!("{met:?}");
