@@ -490,7 +490,8 @@ fn check_request(command: &Command) -> Result<(), ProofError> {
         Command::Run(args) => {
             Options { topology: args.topology.clone(), stop_at_epoch: None }.validate()?;
             args.kill.as_ref().map_or(Ok(()), schedule::check)?;
-            generate_cmd::validate(&args.world)
+            generate_cmd::validate(&args.world)?;
+            super::run_cmd::check_partitions(args)
         }
         _ => Ok(()),
     }

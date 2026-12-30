@@ -61,7 +61,7 @@ impl Options {
 
     /// The part of step 4 of §5.4 that concerns the options: whether the partition splits the chain of this rules version.
     // @spec NC-GYM-CARD-ENGINE-RUN-029, NC-GYM-CARD-ENGINE-RUN-210, NC-GYM-CARD-ENGINE-RUN-225
-    pub(super) fn fits(&self, rules_version: u32) -> Result<(), NcError> {
+    pub(crate) fn fits(&self, rules_version: u32) -> Result<(), NcError> {
         let operators = chain_len(rules_version);
         match &self.topology.partition {
             Some(sizes) if !splits(sizes, operators) => Err(NcError::new(

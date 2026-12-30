@@ -1,6 +1,6 @@
 // lane: proof-core
 //! Argument parsing (`proof-design.md` §2): every flag, every refusal, and nothing touched by a refusal.
-use crate::support::{assert_left_empty, card_year, hex, scratch, sha256, tree};
+use crate::support::{assert_left_empty, card_year, hex, scratch, sha256, small_params, tree};
 use nc_gym_card::proof::args::{
     AttackArgs, CheckArgs, Command, CompareArgs, EpochSelection, GenerateArgs, ImageSource, KillChoice, MeasureArgs, MeasuredWorld, MutateArgs, ReportArgs,
     ReportKind, RunArgs, WorldChoice,
@@ -10,7 +10,7 @@ use nc_gym_card::proof::plan::Plan;
 use nc_gym_card::proof::{cli, Scale, Suite};
 use nc_gym_card::run::Topology;
 use nc_gym_card::world::{MutationRequest, WorldParams};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The arguments of a line, which are separated by single spaces; `''` is an empty argument.
 pub fn split(line: &str) -> Vec<String> {
@@ -512,6 +512,42 @@ fn a_mutation_of_a_directory_into_itself_is_refused_before_a_lock_is_taken() {
 #[test]
 fn refused_options_leave_no_directory_no_stream_and_no_lock_file() {
     refused_before_anything_exists("options-refused", &["run --batch 0 --dir d", "run --ring 3", "run --partition 2,2 --dir d", "run --fresh --batch 0 --dir d"]);
+}
+
+/// `Options::validate` cannot refuse a partition of four operators, since it does not know the rules version.
+// @spec NC-GYM-CARD-PROOF-530, NC-GYM-CARD-PROOF-711
+#[test]
+fn a_partition_of_four_operators_below_version_5_is_refused_before_anything_is_made_or_removed() {
+    let plan = |partition: &str| format!("commit:2:9:57@{partition}/b7/r2/v1+0,0,0x0000000000000000");
+    let lines: Vec<String> = ["4", "3,1", "2,2", "1,1,1,1"]
+        .iter()
+        .flat_map(|partition| {
+            let two_plans = format!("--kill-at {} --kill-at {}", plan("1,2"), plan(partition));
+            [format!("--partition {partition}"), format!("--fresh --partition {partition}"), two_plans]
+        })
+        .collect();
+    let refused = |cwd: &Path, line: &str| {
+        let before = tree(cwd);
+        let e = card_year(cwd, &split(line));
+        assert_eq!(e.code, Some(64), "`{line}`: {e:?}");
+        assert!(e.err.contains("does not split the 3 operators of rules version"), "`{line}`: {e:?}");
+        assert!(tree(cwd) == before, "`{line}` changed the directory");
+    };
+    let cwd = scratch("partition-of-four-on-nothing");
+    for world in ["", "--fixture short", "--world payments", "--rules-version 2"] {
+        lines.iter().for_each(|line| refused(&cwd, &format!("run {world} {line} --dir d")));
+    }
+    // The command line makes no stream of version 3 or 4, but runs one it finds.
+    for params in [small_params(8), WorldParams::fees(), WorldParams::expiry()] {
+        let version = params.rules.version();
+        let cwd = scratch(&format!("partition-of-four-version-{version}"));
+        std::fs::create_dir(cwd.join("d")).unwrap();
+        nc_gym_card::world::generate(&params, &cwd.join("d")).unwrap();
+        lines.iter().for_each(|line| refused(&cwd, &format!("run {line} --dir d")));
+    }
+    let cwd = scratch("partition-of-four-on-results");
+    assert_eq!(card_year(&cwd, &["run", "--fixture", "short", "--dir", "d"]).code, Some(0));
+    lines.iter().for_each(|line| refused(&cwd, &format!("run {line} --dir d")));
 }
 
 // @spec NC-GYM-CARD-PROOF-529
