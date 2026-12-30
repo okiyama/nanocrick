@@ -4,6 +4,7 @@ A section is a line "Run:", a table of records, and tables of slots at given tim
 change them, and may say in a line "Lives:" which version applies the stream up to which epoch; each life then goes on from
 the bytes of the last table alone, and the run is also compared with the throughout run of the same stream."""
 import collections
+import datetime
 import hashlib
 import os
 import re
@@ -314,3 +315,112 @@ def year(make):
     z = stream(named('Y16'))[1]
     cmp('Z', (len(z), sum(e[2] == 'checkpoint' for e in z)), (308, 93))
     return count, err
+
+
+def date(ns):
+    d = datetime.datetime.fromtimestamp(ns // NS, datetime.timezone.utc)
+    return d.day, '%d %s' % (d.day, d.strftime('%B')), d.strftime('%H:%M')
+
+
+def spans(epochs):
+    """[31, 38, 39, 40] -> '31, 38 to 40'"""
+    out = []
+    for e in epochs:
+        if out and out[-1][1] == e - 1:
+            out[-1][1] = e
+        else:
+            out.append([e, e])
+    return ', '.join(str(a) if a == b else '%d to %d' % (a, b) for a, b in out)
+
+
+def prose(make):
+    """The sentences beside the tables that repeat a number or say what would happen otherwise, each worked out from runs.
+    Returns (values compared, mismatches)."""
+    err, count = [], 0
+
+    def says(name, pattern, *want):
+        nonlocal count
+        got = re.search(pattern, whole_text(name))
+        count += len(want)
+        if not got or got.groups() != tuple(str(w) for w in want):
+            err.append((name, pattern[:50], 'text', got and got.groups(), 'model', want))
+
+    def code(run, par, n):
+        return run[1][64 * (A.Model(**par).P0 + n) + 49]
+    comma = lambda v: format(v, ',')
+    get = lambda tab, h, off, size: int.from_bytes(tab[64 * h + off:64 * h + off + size], 'little')
+
+    par, evs = stream(named('K4'))                          # K4: the answer without the limit, and with the right issuer
+    recs = [e[0] for e in evs]
+    run = play(make, par, recs, [(5, None)])
+    free = play(make, par, [r for r in recs if r[20:23] != b'\6\0\1'], [(5, None)])
+    par2, ev2 = stream(named('K4').replace(', issuer 2', ''))
+    routed = play(make, par2, [e[0] for e in ev2], [(5, None)])
+    says('K4', r'Request 1 exceeds the open-to-buy as well and gets (\d), not (\d)', code(run, par, 1), code(free, par, 1))
+    says('K4', r'Request 2 is refused by the limit as well and gets (\d), not (\d)', code(run, par, 2), code(routed, par, 2))
+
+    par, evs = stream(named('Y1'))
+    recs = [e[0] for e in evs]
+    y1 = play(make, par, recs, [(5, None)])
+    start, open_ns = A.Model(**par).START_NS, A.Model(**par).OPEN_NS
+    six = next(i for i, r in enumerate(recs) if r[20:23] == b'\6\0\1')
+    last = max(u(r, 0, 8) for r in recs[:six] if r[22] == 0xFF)
+    equal = [e for e in y1[0] if play(make, par, recs, [(4, e), (5, None)]) == y1]
+    says('Y1', r'The epochs (.*?) are early: the `LIMIT_SET` is the first data record after the CHECKPOINT of epoch (\d+)', spans(equal), last)
+    says('Y3', r'for the change at each of the epochs (.*?)\.', spans(equal[1:]))
+
+    counted = [r for r in recs[:next(i for i, e in enumerate(evs) if e[1] > when('9 Feb 09:10'))] if r[22] == 1 and r[20] == 2]
+    says('Y6', r'leg (\d+) of', (u(counted[-1], 68, 4) - A.Model(**par).P0) % par['N'])  # the last request counted before it
+
+    approval = A.Model(**par).P0 + 1                         # Y9: the hold of request 1
+    begun = open_ns + get(y1[0][27], approval, 60, 4) * NS
+    ends = begun + par['HOLD_DAYS'] * DAY_NS
+    gone = next(e for e in y1[0] if get(y1[0][e], approval, 48, 1) == 4)
+    change = start + (last - 1) * DAY_NS
+    says('Y9', r'confirms the hold on (\d+ \w+) at ([\d:]+)\.', *date(begun)[1:])
+    says('Y9', r'term of (\d+) days ends on (\d+ \w+) at ([\d:]+), (\w+) days into version 5', par['HOLD_DAYS'], *date(ends)[1:],
+         {1: 'one', 2: 'two', 3: 'three'}[(ends - change) // DAY_NS])
+    says('Y9', r'the step of (\d+ \w+) ([\d:]+) ends it', *date(start + (gone - 1) * DAY_NS)[1:])
+    says('Y9', r'counted from (\d+ \w+) it would end on (\d+ \w+)\.', date(change)[1], date(change + par['HOLD_DAYS'] * DAY_NS)[1])
+
+    due = get(y1[0][36], 5, 32, 4)                           # Y10: STATEMENT 5
+    says('Y10', r'`minimum_due` ([\d,]+) and `due_day` ([\d,]+), the (\d+)th of (\w+)', comma(get(y1[0][36], 5, 44, 4)), comma(due),
+         date(due * DAY_NS)[0], date(due * DAY_NS)[1].split()[1])
+    says('Y10', r'finds ([\d,]+) paid', comma(get(y1[0][36], 3, 48, 8)))
+
+    n2 = [(4, 38), (5, 40), (5, None)]                       # Y14
+    lost = spoiled('every count at 0')
+    a, b = play(make, par, recs, n2, at=lost)[0][41], y1[0][41]
+    says('Y14', r'N2 has `cycle_requests` (\d+) and `open_to_buy` ([\d,]+) at epoch 41, where Y1 has (\d+) and ([\d,]+)\.',
+         get(a, 1, 42, 2), comma(get(a, 1, 8, 8)), get(b, 1, 42, 2), comma(get(b, 1, 8, 8)))
+    closed = next(e for e in y1[0] if e > 40 and not get(y1[0][e], 1, 42, 2))   # the first barrier at which the count is 0 again
+    same = play(make, par, recs, [(4, 38), (5, closed), (5, None)], at=lost) == y1
+    says('Y14', r'With the kill at epoch (\d+) instead it equals Y1', closed if same else 'none')
+    n3 = play(make, par, recs, [(4, 38), (5, None)], at=spoiled('zero bytes'))
+    says('Y14', r'N3 has `status` (\d) on AUTH 1, so every later request gets code (\d)', n3[1][64], code(n3, par, 5))
+    n5 = play(make, par, recs, [(5, 40), (4, None)])[0][41]
+    says('Y14', r'N5 has `limit_next` (\d+) beside `window_next` (\d+) at epoch 41', get(n5, 1, 44, 2), get(n5, 1, 4, 2))
+
+    par, evs = stream(named('Y16'))
+    recs = [e[0] for e in evs]
+    m = A.Model(**par)
+    six = next(i for i, r in enumerate(recs) if r[20:23] == b'\6\0\1')
+    offered = [u(r, 0, 8) for r in recs[:six] if r[22] == 0xFF]
+    stamp = next(u(r, 8, 8) for r in recs if r[22] == 0xFF and u(r, 0, 8) == offered[-1])
+    says('Y16', r'The epochs (.*?) are offered\. The last, (\d+), is the CHECKPOINT of (\d+ \w+) ([\d:]+)', spans(offered), offered[-1], *date(stamp)[1:])
+    tab = play(make, par, recs, [(5, None)])[0]
+    held = lambda n: spans([e for e in offered if get(tab[e], m.P0 + n, 48, 1) == 1])
+    row = lambda line: r'\| `SWITCH-%s` \| `E(?: = |` from )([\d a-z]+)`?:' % line
+    says('Y16', row('015'), spans([e for e in offered if get(tab[e], 1, 16, 8)]))
+    says('Y16', row('016'), held(1))
+    says('Y16', row('019'), spans([e for e in offered if get(tab[e], 3, 58, 2)]))
+    says('Y16', row('020'), spans([e for e in offered if get(tab[e], 6, 42, 2)]))
+    says('Y16', row('051'), held(2))
+    says('Y16', row('052'), spans([e for e in offered if get(tab[e], 4, 32, 6) >> 43]))
+    first = next(e for e in tab if get(tab[e], 1, 42, 2))
+    says('Y16', r'a kill after the commit of epoch (\d+): the count is (\d) of (\d)\.', first, get(tab[first], 1, 42, 2), get(tab[first], 1, 40, 2))
+    return count, err
+
+
+def whole_text(name):
+    return re.search(r'^## %s:.*?(?=^#|\Z)' % name, open(EXAMPLES, encoding='utf-8').read(), re.M | re.S).group(0)

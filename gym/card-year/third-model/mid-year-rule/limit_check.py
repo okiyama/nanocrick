@@ -5,8 +5,8 @@ python3 limit_check.py compare [N [FIRST]]  N streams: the addressed slot after 
                                  LIMIT-002, SWITCH-001 and SWITCH-002 (version 4 and version 5 agree at every early barrier) and
                                  the changed runs of SWITCH-003 to -007, each life from the bytes of a table alone, on both models
 python3 limit_check.py misreadings [N]  wrong readings planted in limit_b.py: in how many of N streams each differs, which
-                                 invariants reject the wrong tables of the first 20, and which worked examples it breaks; fails
-                                 when one shows on no stream or breaks no example
+                                 invariants reject the wrong tables of the first 20, and which worked examples it breaks, or named
+                                 vectors where it breaks no example; fails when one shows on no stream or breaks neither
 python3 limit_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/mid-year-rule-examples.md
 python3 limit_check.py raised    raises every number of the examples' results by one, one at a time; each has to be noticed
 python3 limit_check.py planted   images with one field another, and the wrong programs that no invariant sees (proof-design.md 9.6)
@@ -64,8 +64,7 @@ OK = {}
 
 def d_ok(recs):
     """Indices of the CHECKPOINTs that are accepted."""
-    k = id(recs)
-    if OK.get('of') != k:
+    if OK.get('of') is not recs:
         got, epoch = [], 0
         for i, r in enumerate(recs):
             if r[22] == 0xFF and u(r, 0, 8) > epoch:
@@ -73,7 +72,7 @@ def d_ok(recs):
                 got.append(i)
             elif r[22] == 0xFE:
                 break
-        OK.update(of=k, got=got)
+        OK.update(of=recs, got=got)
     return OK['got']
 
 
@@ -178,7 +177,7 @@ def played(make, d, recs):
 def examples():
     ok = True
     for name, make in (('limit_a', new_a), ('limit_b', new_b)):
-        res = [(s.split(':')[0], *ex.example(s, make)) for s in ex.sections()] + [('Y3, Y13, Y14', *ex.year(make))]
+        res = [(s.split(':')[0], *ex.example(s, make)) for s in ex.sections()] + [('Y3, Y13, Y14', *ex.year(make)), ('sentences', *ex.prose(make))]
         for n, _, err in res:
             if err:
                 ok = False
@@ -200,6 +199,7 @@ GIVE = "            if free and issuer == 1 + a % self.p.issuers and self.g(h, 0
 RESET = "            self.s(h, 40, 6, word - word // ONE % ONE * ONE)\n"
 SET = "            if self.g(h, 40, 2) == 0:\n                self.add(h, 40, 6, limit)\n"
 BASE_ = "n - self.g(h, 2, 2)"
+LEN = "        if self.R >= 5 and len(self.dlq) > k"
 W = [  # what is misread, then pairs of text of limit_b.py and text put in its place
     ("a request below window_base is not tested", (TEST, f"if self.R >= 5 and {BASE_} >= 0 and self.refused(h, n):")),
     ("a request beyond the log is not tested", (TEST, f"if self.R >= 5 and {BASE_} < 16 and self.refused(h, n):")),
@@ -235,6 +235,9 @@ W = [  # what is misread, then pairs of text of limit_b.py and text put in its p
     ("a limit of 65,536 is accepted", ("0 < limit < 65_536", "0 < limit <= 65_536")),
     ("a limit of 0 is accepted", ("0 < limit < 65_536", "0 <= limit < 65_536")),
     ("the payload of a LIMIT_SET is not read", (" and not any(rec[64:])", "")),
+    ("a LIMIT_SET stamped in the day before the range is dead-lettered", ("not self.open_ns <= ts < self.end_ns", "not self.open_ns + DAY_NS <= ts < self.end_ns")),
+    ("a LIMIT_SET after END_OF_STREAM counts", (LEN, "        if self.R >= 5 and self.ended and rec[20:22] == b\"\\6\\0\" and self.good(rec) and not self.g(rec[16], 40, 2):\n            self.add(rec[16], 40, 6, int.from_bytes(rec[24:26], \"little\"))\n" + LEN)),
+    ("limit_next is kept in 8 bits", ("(n + 1) * HIGH", "(n + 1) % 256 * HIGH")),
     ("kind 6 is known to version 4", ("        if self.R >= 5 and len(self.dlq) > k", "        if self.R >= 4 and len(self.dlq) > k")),
 ]
 
@@ -261,10 +264,11 @@ def misreadings(n):
         hit = [c for c, r in zip(cases, right) if state(played(make, *c)[0]) != r]
         found = collections.Counter(v for c in hit[:20] for v in judged(*c, onto=make))
         shown = [s.split(':')[0] for s in ex.sections('K') if ex.example(s, make)[1]]
+        shown = shown or ['vector ' + name for name, d, recs in named_streams() if state(played(make, d, recs)[0]) != state(played(new_a, d, recs)[0])]
         missed += not hit or not shown
         print(f"{len(hit):5} of {n}  {what}  (invariants, first {min(20, len(hit))}: "
               f"{', '.join(f'{k} {v}' for k, v in sorted(found.items())) or 'silent'}; examples: {' '.join(shown) or 'none'})", flush=True)
-    print(len(W) - missed, 'of', len(W), 'misreadings shown by a stream and by an example')
+    print(len(W) - missed, 'of', len(W), 'misreadings shown by a stream and by an example or a named vector')
     return not missed
 
 
@@ -310,6 +314,16 @@ def planted():
             same, found = state(played(make, kw, recs)[0]) == state(played(new_a, kw, recs)[0]), judged(kw, recs, onto=make)
             bad += same or bool(found)
             print(name, what, '- as right' if same else '- another run,', 'invariants', sorted(found) or 'silent')
+    d, recs = next((d, r) for name, d, r in named_streams() if name == 'an epoch again')
+    for forgets in (False, True):                           # a restart that forgets the last epoch accepts its CHECKPOINT again
+        def make(d):
+            m = new_a(d)
+            load = m.load
+            m.load = lambda t, e: load(t, 0 if forgets else e)
+            return m
+        differs = ex.play(make, d, recs, [(4, 38), (5, None)]) != ex.play(make, d, recs, [(5, None)])
+        bad += differs != forgets
+        print('an epoch again, changed at 38,', 'the restart forgets the last epoch' if forgets else 'right', '- differs' if differs else '- equal')
     return not bad
 
 
@@ -324,12 +338,24 @@ def pack(run, recs, d, name):
                 table_sha256=h(t), egress_sha256=h(run[2]), dead_letters_sha256=h(run[3]))
 
 
+def named_streams():
+    """Two situations that no worked example can state, since `start` or the harness of the examples ends the stream first."""
+    d, evs = ex.stream(ex.named('K1'))
+    recs = [e[0] for e in evs]
+    yield 'a limit after the end', d, recs + [limit_a.LIMIT(1, 9, evs[-1][1] - ex.HOUR), limit_a.LIMIT(2, 9, evs[-1][1] - ex.HOUR)]
+    d, evs = ex.stream(ex.named('Y1'))
+    recs = [e[0] for e in evs]
+    at = 1 + next(i for i, r in enumerate(recs) if r[22] == 0xFF and u(r, 0, 8) == 38)
+    yield 'an epoch again', d, recs[:at] + [recs[at - 1], limit_a.CHECKPOINT(20)] + recs[at:]
+
+
 def pool():
-    """The streams of the vectors: five of the worked examples, then seeded ones."""
+    """The streams of the vectors: worked examples, the two named ones, then seeded ones."""
     for sec in ex.sections('KY'):
         d, evs = ex.stream(sec)
-        if sec[0] == 'Y' and sec.split(':')[0] in ('Y1', 'Y5', 'Y9', 'Y12', 'Y16'):
+        if sec[0] == 'Y' and sec.split(':')[0] in ('Y1', 'Y5', 'Y9', 'Y12', 'Y16') or sec.split(':')[0] in ('K32', 'K33'):
             yield sec.split(':')[0], d, [e[0] for e in evs]
+    yield from named_streams()
     for seed in range(10**6):
         d, recs = limit_streams.make(seed)
         yield f'seed {seed}', d, recs[:250]
@@ -380,5 +406,5 @@ def vectors():
 if __name__ == '__main__':
     cmd, arg = (sys.argv[1:2] or ['compare'])[0], [int(x) for x in sys.argv[2:]]
     ok = {'compare': lambda: compare(*(arg or [1000])), 'misreadings': lambda: misreadings(*(arg or [200])), 'examples': examples,
-          'raised': raised, 'planted': planted, 'write': lambda: write(*(arg or [120])), 'vectors': vectors}[cmd]()
+          'raised': raised, 'planted': planted, 'write': lambda: write(*(arg or [124])), 'vectors': vectors}[cmd]()
     sys.exit(not ok)
