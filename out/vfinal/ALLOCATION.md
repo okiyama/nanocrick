@@ -149,3 +149,7 @@ LEDGER `30..32` belongs to **accounts opened during the year** alone (the openin
 ## Payments completed after its second revision (30 December, 17:20)
 
 Slot kinds PAYMENT and HISTORY (24 HISTORY slots per account). LEDGER `32..40` holds the interest added in the cycle, from that version on. Record kind 20 stands.
+
+## Series names, checked against the texts (30 December, 18:00)
+
+Checked by search over every text branch, after two mistakes by the coordinator. **In use before today's lanes:** invariants V1 to V31, VL1 to VL5 (life of an approval), VP1 to VP8 (version 7, reversal and parts), VS (stand-in); house rules HR-M (the request limit and the mid-year change, HR-M1 to HR-M9), HR-L, HR-S. **Given, one area each:** VI/HR-I interest; VR/HR-R refunds; VF/HR-F front of the path; DV/HR-D disputes; VT/HR-T tokens; VK/HR-K kinds of authorization; VC/HR-C credit balance; VY/HR-Y payments completed; VA/HR-A second rate; VO/HR-O accounts opened during the year; VG/HR-G account changes; **VQ/HR-Q acquirers** (not VP, which is version 7's); VE/HR-E entry limits; VN/HR-N card numbers; **VM/HR-W statement completeness** (its invariants keep VM; its house rules move from HR-M10 on to HR-W1 on at its fix round, because HR-M is the request limit's); VB/HR-B chargebacks.

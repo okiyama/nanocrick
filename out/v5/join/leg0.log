@@ -2205,3 +2205,6 @@ test short_survives_a_crash_after_every_operation_every_tear_and_every_flip_of_t
 test power::a_cut_that_loses_nothing_breaks_nothing_in_the_model_whose_syncs_do_nothing ... ok
 test every_stall_over_a_stream_with_dead_letters_begins_ends_and_leaves_the_outputs_as_they_were ... ok
 test short_survives_a_crash_after_every_operation_every_tear_and_every_flip_of_the_fast_scale ... ok
+test power::attack_power_finds_nothing_at_scale_fast_and_counts_the_cuts_of_its_controls_apart ... ok
+test power::the_report_of_attack_power_passes_and_prints_the_cuts_of_its_controls_apart ... ok
+test power::a_model_whose_syncs_do_nothing_breaks_a_requirement_of_the_sweep ... ok

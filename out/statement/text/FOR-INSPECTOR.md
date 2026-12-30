@@ -1,6 +1,6 @@
 # A complete statement, and waiving and correcting a late fee (planned as rules version 22): for the inspector
 
-Branch `cc/statement-text`, base `cc/v8-text` at `0b46ff5a`, head `@HEAD@`, not pushed. Worktree `/home/julian/Projects/nanocrick-statement-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/statement/`. Source: the draft `decisions/statement-completeness.md` on `cc/sk-statement` at `6a73193a`. Versions 6 and 9 to 21 are not under this text; version 8 was still under inspection when it was written.
+Branch `cc/statement-text`, base `cc/v8-text` at `0b46ff5a`, head `5d0c1a30`, not pushed. Worktree `/home/julian/Projects/nanocrick-statement-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/statement/`. Source: the draft `decisions/statement-completeness.md` on `cc/sk-statement` at `6a73193a`. Versions 6 and 9 to 21 are not under this text; version 8 was still under inspection when it was written.
 
 Read in this order: `rules/statement-design.md`; `rules/statement-examples.md` (J1, J3, J5, J12, J13, J18, J25, J30, J33, J38, J39, J40, J52, J57, J64 to J68); `rules/statement-specs.md`; `decisions/statement-completeness.md`; then engine §13, world §17, proof §19; then the shared text (below).
 
@@ -39,10 +39,10 @@ Python 3 in the worktree on 30 December, no lock. The laptop was last suspended 
 
 | Command | Result |
 |---|---|
-| `statement_check.py examples` | both models equal the worked values on 68 of 68 examples, 4,191 values each |
+| `statement_check.py examples` | both models equal the stated values on 68 of 68 examples, 4,191 values each. For most examples model A wrote the tables, so its own agreement says little there (see *Not verified*) |
 | `statement_check.py raised` | 3,274 numbers of the results raised by one, one at a time: 0 not noticed |
-| `statement_check.py compare 320 1000` | @CMP@ |
-| `statement_check.py misreadings 96` (in two halves) | 70 of 70 planted misreadings show on a stream and break at least one example. 11 pass every invariant. Rare ones: two to three of the first 120 streams |
+| `statement_check.py compare 320 1000` | 400 streams (320 mixed, 80 regular), 0 differences, 0 violated invariants; 129,430 records, 44,246 barriers, 2,160 single restarts, 82,188 restarts in a row; 360 streams at this version, 40 at version 8; 720 pairs of version 8 and this version agree when the fee credits are left out; 413 corrections, 190 waivers, 18 fees that hold in part, 91 interest amounts cut by the bound; 1,600 settings of fees and ceilings start or are refused alike |
+| `statement_check.py misreadings 96` (in two halves) | 70 of 70 planted misreadings show on a stream and break at least one example. 11 pass every invariant. Ten are rare: they show on one to three of the 120 streams |
 | `statement_check.py planted` | 20 of 20 planted images give the invariant wanted, or none where none is expected |
 | `statement_check.py world 300` | 243 accounts at rate 0 with one or two payments entered late and corrected end to the cent as the same accounts without the mistake (311 wrong fees, 43 corrections that took later fees along); 57 left out, because the range ended first or the payment came after the cut |
 | `statement_check.py vectors` | 110 vectors, 30,039 records, 0 differences, both models |
@@ -135,6 +135,7 @@ Rust tests that will need a change (found by a search, so perhaps not all):
 ## Not verified
 
 - No Rust was written, and no line was tested against a program.
+- **Not every example was worked by hand before the models ran**, as the brief asks. Worked first, in `NOTES.md`: the 22 accounts of J52, the edges of J55, twelve cases of corrections and waivers, and J68; the draft's N1 to N6 and L6 to L8 were worked in the draft. The tables of the other examples were printed by model A and hold because model B, written another way, gives the same and because the arithmetic in the sentences was written and checked against them afterwards. An inspector who works some of J17 to J51 and J62 to J67 by hand adds evidence that I do not have.
 - Both models, the judge, the examples and the checks come from one author.
 - The exact rule of fork 1 is a prototype on random accounts at one kind of mistake, with no worked example and no text.
 - The floors of the hostile sets (proof §19) and all run times were not computed; the digest of the set `statement` comes from the Python generator alone. Four of its floor situations occur once only.
