@@ -1,0 +1,1419 @@
+Wed Dec 30 05:18:29 AM EST 2026
+Wed Dec 30 05:18:29 AM EST 2026
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running unittests src/lib.rs (target/debug/build/nc-gym-card/438c01df985d21a3/out/nc_gym_card-438c01df985d21a3)
+
+running 64 tests
+test proof::compare::payments::tests::every_case_is_the_stream_of_the_worked_example_but_for_what_the_table_names ... ok
+test proof::compare::payments::tests::worked::a_stream_of_version_3_is_written_with_the_amounts_of_its_case ... ok
+test proof::compare::payments::tests::worked::each_of_the_five_owed_bits_turned_over_fails_every_case_of_overtaken_payments ... ok
+test proof::compare::payments::tests::worked::each_program_is_held_to_the_fees_of_the_calendar_by_itself ... ok
+test proof::compare::payments::tests::worked::a_run_stopped_among_the_overtaken_payments_that_goes_on_otherwise_fails_its_case ... ok
+test proof::compare::payments::tests::worked::every_worked_example_is_the_stream_the_rules_describe ... ok
+test proof::compare::payments::tests::worked::a_fee_that_is_charged_fails_the_comparison_of_the_versions_2_and_3 ... ok
+test proof::compare::payments::tests::worked::the_cases_of_overtaken_payments_hold_every_value_of_their_three_tables ... ok
+test proof::compare::payments::tests::worked::the_fee_cases_hold_every_value_of_the_table_of_the_ends ... ok
+test proof::compare::payments::tests::worked::one_cent_more_for_a_late_account_or_for_one_that_pays_in_time_fails_the_calendar_with_fees ... ok
+test proof::compare::payments::tests::worked::the_model_of_a_comparison_has_the_fee_amounts_of_the_manifest ... ok
+test proof::compare::payments::tests::worked::the_fee_cases_hold_the_values_of_the_sentences ... ok
+test proof::compare::payments::tests::worked::the_module_holds_the_lines_of_the_rules_and_no_other ... ok
+test proof::compare::payments::tests::worked::a_program_that_misses_any_stated_value_by_one_fails_the_case_by_name ... ok
+test proof::compare::payments::tests::worked::the_module_of_the_stated_values_has_45_examples ... ok
+test proof::compare::payments::tests::worked::the_module_holds_the_year_to_date_totals_of_the_rules_and_no_other ... ok
+test proof::compare::payments::tests::worked::the_module_of_the_stated_values_names_nothing_of_the_oracle_the_operators_or_the_settlement ... ok
+test proof::compare::payments::tests::worked::the_oracle_charges_the_accounts_of_the_calendar_exactly_for_the_due_days_they_miss ... ok
+test proof::compare::payments::tests::worked::the_savepoint_of_t8_holds_the_sum_and_the_owed_number_in_the_bytes_of_the_rules ... ok
+test proof::compare::payments::tests::worked::the_fee_cases_hold_every_value_of_the_other_tables_of_the_late_fees ... ok
+test proof::kills::tests::a_case_over_year_runs_when_every_other_has_ended_and_beside_none_and_the_others_run_side_by_side ... ok
+test proof::kills::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_run ... ok
+test proof::kills::tests::a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case_or_in_the_suite ... FAILED
+test proof::kills::tests::a_kill_is_right_after_the_commit_only_when_it_landed_on_the_next_pull_and_not_at_the_settlement_step ... FAILED
+test proof::kills::tests::a_kill_that_was_never_started_did_not_land_and_one_that_could_not_be_judged_is_in_neither_count ... ok
+test proof::kills::tests::a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails ... FAILED
+test proof::compare::payments::tests::worked::a_line_with_the_lesser_amount_or_without_the_possible_late_fee_or_with_another_end_fails_the_case ... ok
+test proof::kills::tests::a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id ... FAILED
+test proof::kills::tests::a_run_adds_its_planned_and_landed_kills_its_checks_and_its_lives_to_the_report ... ok
+test proof::kills::tests::a_run_in_which_a_check_was_never_made_does_not_pass_in_the_suite_or_as_a_single_case ... ok
+test proof::compare::payments::tests::worked::every_worked_case_holds_the_general_sentences_at_every_barrier ... ok
+test proof::compare::payments::tests::worked::a_program_that_runs_a_stream_otherwise_at_version_3_fails_the_case_of_the_two_versions ... ok
+test proof::kills::tests::at_every_scale_four_kills_are_aimed_at_both_sides_of_the_two_charges_of_f0 ... FAILED
+test proof::kills::tests::each_scale_adds_its_schedules_over_the_streams_of_rules_version_2 ... ok
+test proof::kills::tests::each_scale_runs_its_number_of_seeded_schedules_over_each_of_its_streams ... ok
+test proof::kills::tests::every_stream_of_every_scale_can_be_made ... ok
+test proof::kills::tests::at_every_scale_a_kill_is_aimed_right_after_the_commit_of_an_image_that_holds_an_uncredited_payment ... ok
+test proof::kills::tests::every_stream_of_every_scale_gets_one_run_of_explicit_plans_that_leaves_survivor_0_twice ... ok
+test proof::kills::tests::no_two_schedules_of_a_scale_share_a_seed_so_that_no_stream_repeats_the_draws_of_another ... ok
+test proof::kills::tests::the_cases_over_streams_of_rules_version_1_keep_their_seeds_their_kills_and_their_order ... ok
+test proof::kills::tests::the_kept_run_is_compared_while_its_outputs_are_there_and_removed_only_when_it_passed ... ok
+test proof::kills::tests::the_process_of_a_life_of_the_card_year ... ok
+test proof::kills::tests::the_schedule_over_year_keeps_its_killed_run_and_alone_gives_each_life_3600_seconds_and_no_reference_of_it_is_compared ... ok
+test proof::kills::tests::the_kills_drawn_and_the_kills_landed_as_each_class_are_printed_side_by_side ... ok
+test proof::kills::tests::the_stream_year_is_the_world_parameter_set_of_that_name_at_rules_version_2_and_every_other_is_its_fixture ... ok
+test proof::kills::tests::the_suite_fails_when_a_class_a_commit_kind_an_after_a_dlq_kill_or_survivor_0_was_never_reached ... ok
+test proof::kills::tests::where_the_kills_over_streams_of_rules_version_2_and_of_version_3_landed_is_told_apart_from_the_sums_over_all ... FAILED
+test proof::matrix::tests::a_cell_fails_for_another_output_another_barrier_or_any_other_topology_than_its_own ... ok
+test proof::matrix::tests::a_cell_that_ends_with_an_error_fails_with_the_text_of_the_error ... ok
+test proof::matrix::tests::a_cell_that_panics_is_a_failed_case_with_the_message_and_the_other_cells_are_judged ... ok
+test proof::matrix::tests::every_cell_runs_once_under_its_own_topology_and_is_judged_by_its_own_outputs ... ok
+test proof::matrix::tests::the_names_of_the_cells_of_a_stream_are_distinct ... ok
+test world::generate::tests::limits_cycle_days_and_rates_of_the_default_world_are_the_ones_worked_out_by_hand ... ok
+test proof::compare::payments::tests::worked::the_oracle_gives_every_value_stated_for_every_worked_example ... ok
+test proof::compare::payments::tests::worked::a_run_of_version_3_that_differs_from_the_oracle_fails_its_case ... ok
+test proof::compare::payments::tests::worked::a_printed_total_one_cent_above_or_below_the_stated_one_or_a_digit_longer_fails_the_case ... ok
+test proof::compare::payments::tests::worked::the_savepoint_of_t8_is_judged_in_the_run_in_the_oracle_and_in_the_image_the_stop_leaves ... ok
+test proof::compare::payments::tests::worked::a_suite_that_ran_another_number_of_worked_examples_fails ... ok
+test proof::compare::payments::tests::worked::the_module_holds_the_values_of_the_second_list_and_no_other ... ok
+test proof::matrix::tests::a_cell_over_fees_whose_export_has_another_late_fee_on_one_statement_is_a_failed_case ... ok
+test proof::kills::tests::a_run_of_rules_version_2_equals_the_oracle_until_a_sink_or_its_last_barrier_is_changed ... ok
+test proof::compare::payments::tests::worked::a_violated_invariant_fails_every_worked_example_by_its_own_assertion ... ok
+test proof::kills::tests::a_killed_run_of_many_lives_is_kept_and_equals_the_oracle_and_is_removed_after_the_comparison ... ok
+test proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself ... ok
+
+failures:
+
+---- proof::kills::tests::a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case_or_in_the_suite stdout ----
+
+thread 'proof::kills::tests::a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case_or_in_the_suite' (1443851) panicked at gym/card-year/src/proof/kills/tests.rs:241:13:
+assertion failed: !passes("F0-aimed", single, missing)
+
+---- proof::kills::tests::a_kill_is_right_after_the_commit_only_when_it_landed_on_the_next_pull_and_not_at_the_settlement_step stdout ----
+
+thread 'proof::kills::tests::a_kill_is_right_after_the_commit_only_when_it_landed_on_the_next_pull_and_not_at_the_settlement_step' (1443852) panicked at gym/card-year/src/proof/kills/tests.rs:396:5:
+assertion `left == right` failed
+  left: ([("the aimed kill landed before the next record", 1, 1)], 1)
+ right: ([("the aimed kill landed before the next record", 2, 1)], 1)
+
+---- proof::kills::tests::a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails stdout ----
+
+thread 'proof::kills::tests::a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails' (1443854) panicked at gym/card-year/src/proof/kills/tests.rs:436:29:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 70, code: None, message: "no stream is named F0" }
+
+---- proof::kills::tests::a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id stdout ----
+
+thread 'proof::kills::tests::a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id' (1443857) panicked at gym/card-year/src/proof/kills/tests.rs:584:5:
+assertion `left == right` failed: the ids are distinct
+  left: (12, 98, 421)
+ right: (14, 100, 423)
+
+---- proof::kills::tests::at_every_scale_four_kills_are_aimed_at_both_sides_of_the_two_charges_of_f0 stdout ----
+
+thread 'proof::kills::tests::at_every_scale_four_kills_are_aimed_at_both_sides_of_the_two_charges_of_f0' (1443865) panicked at gym/card-year/src/proof/kills/tests.rs:408:9:
+assertion `left == right` failed: Fast
+  left: []
+ right: [(Survivor0, "F0-survivor-0"), (Fees, "F0-aimed")]
+
+---- proof::kills::tests::where_the_kills_over_streams_of_rules_version_2_and_of_version_3_landed_is_told_apart_from_the_sums_over_all stdout ----
+
+thread 'proof::kills::tests::where_the_kills_over_streams_of_rules_version_2_and_of_version_3_landed_is_told_apart_from_the_sums_over_all' (1443878) panicked at gym/card-year/src/proof/kills/tests.rs:525:5:
+assertion `left == right` failed
+  left: 0
+ right: 19
+
+
+failures:
+    proof::kills::tests::a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case_or_in_the_suite
+    proof::kills::tests::a_kill_is_right_after_the_commit_only_when_it_landed_on_the_next_pull_and_not_at_the_settlement_step
+    proof::kills::tests::a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress_fails
+    proof::kills::tests::a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id
+    proof::kills::tests::at_every_scale_four_kills_are_aimed_at_both_sides_of_the_two_charges_of_f0
+    proof::kills::tests::where_the_kills_over_streams_of_rules_version_2_and_of_version_3_landed_is_told_apart_from_the_sums_over_all
+
+test result: FAILED. 58 passed; 6 failed; 0 ignored; 0 measured; 788 filtered out; finished in 26.88s
+
+error: test failed, to rerun pass `-p nc-gym-card --lib`
+error: 1 target failed:
+    `-p nc-gym-card --lib`
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: variant `Fees` is never constructed
+  --> gym/card-year/src/proof/kills.rs:38:5
+   |
+25 | pub(crate) enum Schedule {
+   |                 -------- variant in this enum
+...
+38 |     Fees,
+   |     ^^^^
+   |
+   = note: `Schedule` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `fee_plans` is never used
+   --> gym/card-year/src/proof/kills.rs:135:15
+    |
+135 | pub(crate) fn fee_plans(_: &[Barrier]) -> Option<Vec<Plan>> {
+    |               ^^^^^^^^^
+
+warning: function `judge_killed` is never used
+   --> gym/card-year/src/proof/kills.rs:139:15
+    |
+139 | pub(crate) fn judge_killed(_: &KillCase, _: &mut KillRun, _: &Path) {}
+    |               ^^^^^^^^^^^^
+
+warning: `nc-gym-card` (lib) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running tests/alloc.rs (target/debug/build/nc-gym-card/bee32b31ea74ac34/out/alloc-bee32b31ea74ac34)
+
+running 6 tests
+test scale_release_no_operator_and_no_tick_of_the_handler_allocates_in_any_case ... ignored, scale release
+test d23_to_d27_a_faulty_counter_fails_the_run_before_its_first_case ... ok
+test d22_a_run_that_leaves_a_case_out_fails_and_names_the_case ... ok
+test d29_a_case_that_panics_is_a_failed_case_and_the_next_one_runs ... ok
+test no_operator_and_no_tick_of_the_handler_allocates_in_any_case_from_the_first_call_on ... ok
+test each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 25.41s
+
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: variant `Fees` is never constructed
+  --> gym/card-year/src/proof/kills.rs:38:5
+   |
+25 | pub(crate) enum Schedule {
+   |                 -------- variant in this enum
+...
+38 |     Fees,
+   |     ^^^^
+   |
+   = note: `Schedule` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `fee_plans` is never used
+   --> gym/card-year/src/proof/kills.rs:135:15
+    |
+135 | pub(crate) fn fee_plans(_: &[Barrier]) -> Option<Vec<Plan>> {
+    |               ^^^^^^^^^
+
+warning: function `judge_killed` is never used
+   --> gym/card-year/src/proof/kills.rs:139:15
+    |
+139 | pub(crate) fn judge_killed(_: &KillCase, _: &mut KillRun, _: &Path) {}
+    |               ^^^^^^^^^^^^
+
+warning: `nc-gym-card` (lib) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/settle.rs (target/debug/build/nc-gym-card/99d839f6fc934bb4/out/settle-99d839f6fc934bb4)
+
+running 41 tests
+test fees::a_fee_after_the_last_close_of_the_range_stays_in_the_ledger ... ok
+test fees::a_fee_reaches_the_greatest_balance_and_wraps_only_beyond_the_64_bits ... ok
+test fees::a_close_moves_the_fee_from_the_ledger_onto_the_statement_whatever_the_mark ... ok
+test fees::an_amount_of_zero_charges_nothing_and_leaves_the_mark ... ok
+test fees::a_stream_in_which_no_minimum_is_missed_gives_the_same_run_at_versions_2_and_3 ... ok
+test fees::f12_a_fee_charged_in_the_step_that_closes_the_cycle_stands_on_that_statement ... ok
+test fees::f10_a_due_day_on_the_28th_of_february_is_followed_by_the_1st_of_march_or_by_the_29th ... ok
+test fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none ... ok
+test fees::f14_a_first_amount_of_zero_marks_the_account_charges_nothing_and_counts_for_nothing ... ok
+test fees::f13_a_payment_of_the_minimum_in_the_window_that_spans_the_due_day_avoids_the_fee ... ok
+test fees::f11_the_look_back_over_six_cycles_does_not_stop_at_the_end_of_the_year ... ok
+test fees::f0_and_f1_a_missed_minimum_costs_the_first_amount_and_one_a_cycle_later_the_repeat_amount ... ok
+test fees::f17_a_step_that_closes_two_cycles_puts_the_fee_on_the_first_statement_alone ... ok
+test fees::f15_a_capped_fee_counts_as_a_fee ... ok
+test fees::f18_a_statement_whose_due_day_comes_after_the_next_close_brings_no_fee ... ok
+test fees::f16_a_fee_of_the_account_before_is_not_one_of_this_account ... ok
+test fees::f19_with_cycle_day_28_the_fees_of_f11_stand_on_statements_that_close_on_the_28th ... ok
+test fees::f22_a_repeat_amount_below_the_first_is_charged_as_given_and_amounts_of_0_charge_nothing ... ok
+test fees::f21_a_fee_two_cycles_ago_brings_the_repeat_amount_over_the_turn_of_the_year ... ok
+test fees::a_passed_test_in_a_step_that_closes_no_cycle_depends_on_no_statement_but_the_last ... ok
+test fees::f4_a_fee_is_no_greater_than_the_minimum_that_was_missed ... ok
+test fees::f6_one_cent_short_costs_the_whole_minimum_and_not_the_cent ... ok
+test fees::f5_a_fee_on_a_small_balance_is_no_greater_than_the_balance ... ok
+test fees::on_a_day_that_is_due_day_and_closing_day_the_new_statement_carries_the_fee ... ok
+test fees::f20_with_a_repeat_amount_of_zero_the_first_amount_comes_back_after_six_cycles_without_a_fee ... ok
+test fees::f8_a_payment_one_second_before_the_end_of_the_due_day_avoids_the_fee ... ok
+test fees::f7_an_account_that_owes_nothing_misses_no_minimum ... ok
+test fees::the_minimum_payment_of_version_3_is_one_percent_and_the_fee_but_at_least_2500_cents_and_at_most_the_balance ... ok
+test fees::a_manifest_with_a_late_fee_amount_above_65535_gives_no_run_constants ... ok
+test fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows ... ok
+test fees::f9_a_payment_on_the_second_of_the_due_step_or_after_it_leaves_the_fee_as_it_is ... ok
+test fees::f3_a_fee_seven_cycles_ago_no_longer_counts ... ok
+test fees::at_versions_1_and_2_the_two_new_fields_stay_zero_and_the_amounts_change_nothing ... ok
+test fees::f2_a_fee_six_cycles_ago_still_brings_the_repeat_amount_and_so_does_a_repeat_fee ... ok
+test fees::assemble_hands_the_amounts_of_the_manifest_to_settlement_each_in_its_place ... ok
+test fees::with_both_amounts_zero_a_stream_with_missed_minimums_gives_the_same_run_at_versions_2_and_3 ... ok
+test fees::the_fee_is_the_lesser_of_the_amount_and_the_missed_minimum_in_all_its_32_bits ... ok
+test fees::a_run_resumed_after_a_fee_charges_the_repeat_amount_at_the_next_missed_minimum ... ok
+test fees::at_version_2_the_bytes_of_version_3_are_neither_read_nor_written ... ok
+test fees::on_random_tables_version_3_adds_the_late_fee_to_the_step_of_version_2_and_writes_only_the_bytes_the_rules_name ... ok
+test fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee has been running for over 60 seconds
+test fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 111 filtered out; finished in 68.31s
+
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: variant `Fees` is never constructed
+  --> gym/card-year/src/proof/kills.rs:38:5
+   |
+25 | pub(crate) enum Schedule {
+   |                 -------- variant in this enum
+...
+38 |     Fees,
+   |     ^^^^
+   |
+   = note: `Schedule` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `fee_plans` is never used
+   --> gym/card-year/src/proof/kills.rs:135:15
+    |
+135 | pub(crate) fn fee_plans(_: &[Barrier]) -> Option<Vec<Plan>> {
+    |               ^^^^^^^^^
+
+warning: function `judge_killed` is never used
+   --> gym/card-year/src/proof/kills.rs:139:15
+    |
+139 | pub(crate) fn judge_killed(_: &KillCase, _: &mut KillRun, _: &Path) {}
+    |               ^^^^^^^^^^^^
+
+warning: `nc-gym-card` (lib) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/proof-kill.rs (target/debug/build/nc-gym-card/ad670c6fb5d83722/out/proof_kill-ad670c6fb5d83722)
+
+running 3 tests
+test a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle ... FAILED
+test a_run_killed_right_after_the_commit_of_an_uncredited_payment_resumes_from_that_image_and_equals_the_oracle ... ok
+test the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached ... FAILED
+
+failures:
+
+---- a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle stdout ----
+
+thread 'a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle' (1445104) panicked at gym/card-year/tests/proof-kill.rs:171:41:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "the suite kills has no case \"F0-aimed\" at scale fast" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached stdout ----
+suite kills, scale fast: passed
+  cases: 12 passed, 0 failed
+  fault commit: 58 planned, 58 landed
+  fault dlq: 5 planned, 5 landed
+  fault egress: 21 planned, 21 landed
+  fault restore: 43 planned, 43 landed
+  fault source: 41 planned, 41 landed
+  fault tick: 16 planned, 16 landed
+  assertion a commit kill landed as after: evaluated in 1 cases, floor 1, failed in 0
+  assertion a dlq kill landed above a committed DLQ offset of 0: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed as commit: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed as dlq: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed as egress: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed as restore: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed as source: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed as tick: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed inside a cached commit: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed inside a creation commit: evaluated in 1 cases, floor 1, failed in 0
+  assertion a kill landed inside a replacement commit: evaluated in 1 cases, floor 1, failed in 0
+  assertion a life resumed above record 0: evaluated in 8 cases, floor 4, failed in 0
+  assertion a life was killed with survivor 0: evaluated in 1 cases, floor 1, failed in 0
+  assertion a restore kill landed as after: evaluated in 1 cases, floor 1, failed in 0
+  assertion digest equals the reference: evaluated in 12 cases, floor 12, failed in 0
+  assertion epochs equal the reference: evaluated in 12 cases, floor 12, failed in 0
+  assertion finishing life passed: evaluated in 12 cases, floor 12, failed in 0
+  assertion first epoch after the survivor: evaluated in 64 cases, floor 32, failed in 0
+  assertion kill landed: evaluated in 184 cases, floor 184, failed in 0
+  assertion killed run equals the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion no image for survivor 0: evaluated in 23 cases, floor 11, failed in 0
+  assertion reference equals the oracle: evaluated in 4 cases, floor 4, failed in 0
+  assertion resumed at the survivor's offset: evaluated in 151 cases, floor 75, failed in 0
+  assertion survivor as predicted: evaluated in 184 cases, floor 184, failed in 0
+  assertion survivor's header equals the reference: evaluated in 161 cases, floor 80, failed in 0
+  assertion survivor's ingress offset: evaluated in 161 cases, floor 80, failed in 0
+  assertion the aimed kill landed before the next record: evaluated in 1 cases, floor 1, failed in 0
+  lives that resumed above the first record: 130
+  lives that started at record 0: 32
+  commit drawn 57, landed 58
+  restore drawn 38, landed 43
+  source drawn 21, landed 41
+  egress drawn 27, landed 21
+  dlq drawn 15, landed 5
+  tick drawn 17, landed 16
+  a kill landed as commit: 58
+  a kill landed as restore: 43
+  a kill landed as source: 41
+  a kill landed as egress: 21
+  a kill landed as dlq: 5
+  a kill landed as tick: 16
+  a kill landed inside a creation commit: 10
+  a kill landed inside a replacement commit: 19
+  a kill landed inside a cached commit: 19
+  a commit kill landed as after: 10
+  a restore kill landed as after: 9
+  a life was killed with survivor 0: 23
+  a dlq kill landed above a committed DLQ offset of 0: 5
+  rules version 2: commit drawn 11, landed 14
+  rules version 2: restore drawn 4, landed 4
+  rules version 2: source drawn 3, landed 6
+  rules version 2: egress drawn 3, landed 3
+  rules version 2: dlq drawn 1, landed 0
+  rules version 2: tick drawn 3, landed 3
+  rules version 2: a kill landed as commit: 14
+  rules version 2: a kill landed as restore: 4
+  rules version 2: a kill landed as source: 6
+  rules version 2: a kill landed as egress: 3
+  rules version 2: a kill landed as dlq: 0
+  rules version 2: a kill landed as tick: 3
+  rules version 2: a kill landed inside a creation commit: 2
+  rules version 2: a kill landed inside a replacement commit: 2
+  rules version 2: a kill landed inside a cached commit: 8
+  rules version 2: a commit kill landed as after: 2
+  rules version 2: a restore kill landed as after: 0
+  rules version 2: a life was killed with survivor 0: 4
+  rules version 2: a dlq kill landed above a committed DLQ offset of 0: 0
+
+
+thread 'the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached' (1445106) panicked at gym/card-year/tests/proof-kill.rs:144:5:
+assertion `left == right` failed
+  left: 12
+ right: 14
+
+
+failures:
+    a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle
+    the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 13 filtered out; finished in 9.82s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-kill`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-kill`
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: variant `Fees` is never constructed
+  --> gym/card-year/src/proof/kills.rs:38:5
+   |
+25 | pub(crate) enum Schedule {
+   |                 -------- variant in this enum
+...
+38 |     Fees,
+   |     ^^^^
+   |
+   = note: `Schedule` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `fee_plans` is never used
+   --> gym/card-year/src/proof/kills.rs:135:15
+    |
+135 | pub(crate) fn fee_plans(_: &[Barrier]) -> Option<Vec<Plan>> {
+    |               ^^^^^^^^^
+
+warning: function `judge_killed` is never used
+   --> gym/card-year/src/proof/kills.rs:139:15
+    |
+139 | pub(crate) fn judge_killed(_: &KillCase, _: &mut KillRun, _: &Path) {}
+    |               ^^^^^^^^^^^^
+
+warning: `nc-gym-card` (lib) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/proof-matrix.rs (target/debug/build/nc-gym-card/616acbff81319c9b/out/proof_matrix-616acbff81319c9b)
+
+running 43 tests
+test fees::fees_is_the_set_it_is_built_over_with_nothing_changed ... ok
+test fees::no_other_name_is_a_fixture_over_the_set_fees ... ok
+test every_stream_a_suite_names_is_a_fixture ... ok
+test fees::hostile_fees_applies_every_kind_of_version_three_once_in_one_request_under_seed_three ... ok
+test each_scale_of_the_matrix_adds_streams_to_the_one_before ... FAILED
+test each_scale_of_determinism_adds_a_stream_to_the_one_before ... FAILED
+test fees::a_cell_a_process_and_the_two_runs_over_fees_pass_at_the_scale_release ... FAILED
+test payments::a_payment_is_overtaken_by_a_number_its_own_account_has_taken_and_only_if_it_is_accepted ... ok
+test fees::no_fixture_of_rules_version_three_has_goldens_or_texts ... ok
+test payments::a_payment_is_seen_only_with_the_status_of_a_data_record_as_the_wire_module_writes_it ... ok
+test payments::both_streams_of_version_two_are_in_the_list_of_names ... ok
+test payments::determinism_runs_payments_at_every_scale ... ok
+test payments::hostile_payments_applies_every_kind_of_version_two_once_in_one_request_under_seed_one ... ok
+test payments::every_kind_that_only_version_two_has_gets_a_fixture_with_three_applications_over_payments ... ok
+test fees::the_floor_counts_a_number_not_seen_before_by_its_distance_to_the_highest_of_its_own_account ... ok
+test payments::only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts ... ok
+test payments::a_kind_under_the_prefix_of_the_other_version_names_no_fixture ... ok
+test payments::no_source_file_of_the_program_names_a_committed_text ... ok
+test payments::hostile_payments_has_a_dead_lettered_payment_and_an_overtaken_one ... ok
+test payments::payments_covers_the_leap_day_and_ends_after_a_third_cycle_close ... ok
+test payments::payments_has_a_minimum_that_is_a_percentage_and_one_that_is_the_whole_balance ... ok
+test payments::payments_has_due_tests_that_find_the_minimum_less_and_nothing ... ok
+test payments::payments_has_two_payments_in_one_window_a_credit_balance_and_a_mark_in_both_places ... ok
+test payments::payments_has_payments_on_both_sides_of_a_due_day_and_of_a_cut ... ok
+test payments::payments_is_the_set_it_is_built_over_with_nothing_changed ... ok
+test payments::payments_holds_a_record_of_every_kind_of_version_two ... ok
+test payments::the_fixtures_of_version_two_are_built_over_the_set_payments_of_the_world_leaf ... ok
+test payments::the_floor_sees_a_credit_balance_at_any_barrier_and_both_places_of_the_mark_at_the_end ... ok
+test payments::the_matrix_runs_over_hostile_payments_at_every_scale_and_over_payments_from_release_on ... ok
+test payments::the_streams_of_version_one_stay_in_both_suites_as_they_were ... ok
+test payments::the_floor_reads_what_a_due_test_found_and_skips_statements_that_ask_for_nothing ... ok
+test payments::the_floor_tells_a_percentage_from_a_whole_balance_and_both_from_the_fixed_minimum ... ok
+test payments::the_floor_places_a_payment_by_the_step_that_credits_it_and_only_beside_a_statement_that_asks ... ok
+test payments::writing_the_goldens_changes_the_five_files_and_no_text_beside_them ... ok
+test payments::a_cell_and_a_process_over_payments_agree_with_a_separate_run_from_release_on ... ok
+test payments::two_processes_over_payments_agree ... ok
+test payments::a_cell_and_a_process_over_hostile_payments_agree_with_a_separate_run ... ok
+test fees::hostile_fees_has_a_payment_that_comes_more_than_five_numbers_late ... ok
+test fees::hostile_fees_has_an_owed_number_in_an_image ... ok
+test fees::the_exports_of_fees_and_hostile_fees_differ_in_a_late_fee ... ok
+test fees::hostile_fees_has_a_payment_that_is_taken_out_of_turn_and_fees_has_none ... ok
+test fees::fees_has_no_owed_number_in_any_image ... ok
+test fees::two_runs_of_fees_whose_exports_differ_in_one_late_fee_do_not_agree ... ok
+
+failures:
+
+---- each_scale_of_the_matrix_adds_streams_to_the_one_before stdout ----
+
+thread 'each_scale_of_the_matrix_adds_streams_to_the_one_before' (1446744) panicked at gym/card-year/tests/proof-matrix.rs:133:5:
+assertion `left == right` failed
+  left: ["golden", "hostile", "dense", "dense-hostile", "payments", "hostile-payments"]
+ right: ["golden", "hostile", "dense", "dense-hostile", "payments", "fees", "hostile-payments"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- each_scale_of_determinism_adds_a_stream_to_the_one_before stdout ----
+
+thread 'each_scale_of_determinism_adds_a_stream_to_the_one_before' (1446743) panicked at gym/card-year/tests/proof-matrix.rs:877:5:
+assertion `left == right` failed
+  left: ["short", "hostile-short", "payments", "golden"]
+ right: ["short", "hostile-short", "payments", "golden", "fees"]
+
+---- fees::a_cell_a_process_and_the_two_runs_over_fees_pass_at_the_scale_release stdout ----
+
+thread 'fees::a_cell_a_process_and_the_two_runs_over_fees_pass_at_the_scale_release' (1446746) panicked at gym/card-year/tests/proof-matrix/fees.rs:246:51:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "matrix has no case \"fees:1,1,1/b7/r2/v1\" at scale release" }
+
+
+failures:
+    each_scale_of_determinism_adds_a_stream_to_the_one_before
+    each_scale_of_the_matrix_adds_streams_to_the_one_before
+    fees::a_cell_a_process_and_the_two_runs_over_fees_pass_at_the_scale_release
+
+test result: FAILED. 40 passed; 3 failed; 0 ignored; 0 measured; 56 filtered out; finished in 9.22s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-matrix`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-matrix`
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: variant `Fees` is never constructed
+  --> gym/card-year/src/proof/kills.rs:38:5
+   |
+25 | pub(crate) enum Schedule {
+   |                 -------- variant in this enum
+...
+38 |     Fees,
+   |     ^^^^
+   |
+   = note: `Schedule` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `fee_plans` is never used
+   --> gym/card-year/src/proof/kills.rs:135:15
+    |
+135 | pub(crate) fn fee_plans(_: &[Barrier]) -> Option<Vec<Plan>> {
+    |               ^^^^^^^^^
+
+warning: function `judge_killed` is never used
+   --> gym/card-year/src/proof/kills.rs:139:15
+    |
+139 | pub(crate) fn judge_killed(_: &KillCase, _: &mut KillRun, _: &Path) {}
+    |               ^^^^^^^^^^^^
+
+warning: `nc-gym-card` (lib) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/proof-compare.rs (target/debug/build/nc-gym-card/0e883a1a402410c7/out/proof_compare-0e883a1a402410c7)
+
+running 6 tests
+test the_overtaken_case_t8_without_a_stop_holds_of_the_program_a_user_runs ... ok
+test what_the_invariant_checker_reports_of_a_wrong_table_reaches_the_case ... ok
+test what_the_invariant_checker_reports_of_a_wrong_payment_field_reaches_the_case ... ok
+test overtaken_case_t8_holds_of_the_program_a_user_runs ... ok
+test a_fee_one_cent_higher_in_an_image_of_f0_fails_the_check_of_the_invariants_in_attack_oracle ... ok
+test a_case_of_version_3_has_its_images_checked_and_its_statements_printed_by_the_program_a_user_runs ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 126 filtered out; finished in 2.22s
+
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: variant `Fees` is never constructed
+  --> gym/card-year/src/proof/kills.rs:38:5
+   |
+25 | pub(crate) enum Schedule {
+   |                 -------- variant in this enum
+...
+38 |     Fees,
+   |     ^^^^
+   |
+   = note: `Schedule` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `fee_plans` is never used
+   --> gym/card-year/src/proof/kills.rs:135:15
+    |
+135 | pub(crate) fn fee_plans(_: &[Barrier]) -> Option<Vec<Plan>> {
+    |               ^^^^^^^^^
+
+warning: function `judge_killed` is never used
+   --> gym/card-year/src/proof/kills.rs:139:15
+    |
+139 | pub(crate) fn judge_killed(_: &KillCase, _: &mut KillRun, _: &Path) {}
+    |               ^^^^^^^^^^^^
+
+warning: `nc-gym-card` (lib) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/proof-evidence.rs (target/debug/build/nc-gym-card/f4b68e00bd65b9eb/out/proof_evidence-f4b68e00bd65b9eb)
+
+running 51 tests
+test mutants::a_case_that_is_ignored_or_commented_out_is_told_from_one_that_runs ... ok
+test mutants::a_cargo_that_cannot_be_started_is_not_available ... ok
+test mutants::a_copy_that_does_not_compile_is_reported_with_the_first_error ... ok
+test mutants::a_list_that_leaves_something_out_or_covers_something_unknown_is_noticed ... ok
+test mutants::a_mutant_no_test_notices_survives_fails_the_suite_and_does_not_stop_it ... ok
+test mutants::a_mutant_whose_named_test_fails_is_killed_and_the_tier_is_not_run_on_it ... ok
+test mutants::a_mutant_whose_named_test_does_not_run_is_broken_and_not_a_survivor ... ok
+test mutants::a_mutant_whose_named_test_ran_into_its_limit_is_killed_by_a_hang ... ok
+test mutants::a_run_that_left_a_mutant_out_or_had_none_does_not_pass ... ok
+test mutants::a_named_test_that_does_not_pass_on_the_unmutated_copy_ends_the_suite_before_any_mutant ... ok
+test mutants::a_survivor_that_breaks_md_does_not_list_is_said_to_be_missing_there ... ok
+test mutants::a_mutant_that_only_another_test_notices_is_killed_elsewhere_and_fails_the_suite ... ok
+test mutants::a_settlement_with_a_memory_is_listed_against_a_test_of_the_kill_schedule ... ok
+test mutants::an_unmutated_copy_that_fails_ends_the_suite_before_any_mutant ... ok
+test mutants::each_check_of_run_is_required_by_a_word_of_its_own_and_has_an_entry ... FAILED
+test mutants::a_target_directory_that_cannot_be_removed_breaks_the_mutant_applied_or_those_that_remain ... ok
+test mutants::a_failure_that_is_not_the_named_tests_kills_no_mutant ... ok
+test mutants::each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart ... FAILED
+test mutants::every_case_the_list_names_is_a_test_that_runs ... ok
+test mutants::every_entry_changes_the_file_that_holds_what_it_covers ... ok
+test mutants::an_error_or_a_panic_on_one_mutant_makes_it_broken_and_the_next_one_is_tried ... ok
+test mutants::no_mutant_is_tried_on_a_copy_that_could_not_be_put_back ... ok
+test mutants::a_mutant_that_cannot_be_applied_or_compiled_is_broken_and_fails_the_suite ... ok
+test mutants::no_two_entries_of_the_list_make_the_same_change ... ok
+test mutants::the_exchange_of_two_decline_codes_is_listed_against_the_oracle_with_the_silence_of_the_checker ... ok
+test mutants::the_list_covers_each_operator_each_settlement_section_each_check_of_run_and_the_harness ... ok
+test mutants::the_list_holds_each_mutant_of_payments_out_of_turn_of_the_design_with_the_case_named_there_as_its_test ... FAILED
+test mutants::the_copy_holds_the_sources_without_the_build_and_the_mutants_touch_only_it ... ok
+test mutants::the_list_holds_each_mutant_of_the_late_fee_of_the_design_with_the_case_named_there_as_its_test ... FAILED
+test mutants::the_list_is_read_entry_by_entry_and_a_malformed_one_is_refused ... ok
+test mutants::the_mutants_of_rules_version_3_and_of_the_added_checks_of_run_are_killed ... ignored, run by hand: a part of `attack mutants`, which is in no fast tier
+test mutants::the_list_holds_each_payment_mutant_of_the_design_with_the_case_named_there_as_its_test ... ok
+test mutants::no_build_of_the_copy_outlives_the_mutant_it_was_made_with_wherever_cargo_keeps_it ... ok
+test mutants::cargo_is_called_in_the_copy_with_the_named_test_alone_or_with_the_whole_fast_tier ... ok
+test mutants::the_payment_credited_after_the_cut_is_listed_with_the_silence_of_the_checker ... ok
+test mutants::the_payment_mutants_and_the_two_with_a_repaired_fragment_are_killed ... ignored, run by hand: a part of `attack mutants`, which is in no fast tier
+test mutants::the_operators_and_the_sections_5_6_and_6_1_to_6_6_of_the_rules_are_required_and_each_has_an_entry ... FAILED
+test mutants::attack_mutants_outside_a_git_repository_says_so_before_it_copies_or_builds_anything ... ok
+test mutants::the_silence_of_the_checker_over_a_blind_spot_has_to_be_shown_by_a_test_that_ran ... ok
+test mutants::without_cargo_no_mutant_is_tried_and_the_exit_code_is_2 ... ok
+test mutants::a_failed_baseline_is_reported_with_the_first_panic_line_of_each_failed_test ... ok
+test mutants::attack_mutants_reports_every_mutant_and_removes_the_copy_when_cargo_can_no_longer_be_started ... ok
+test mutants::the_invariants_hold_over_the_payment_case_p6 ... ok
+test mutants::attack_mutants_exits_0_1_or_2_and_leaves_the_workspace_as_it_was ... ok
+test mutants::the_payment_case_p6_of_the_silent_test_has_the_values_the_design_states ... ok
+test mutants::the_invariants_hold_over_a_stream_with_both_decline_codes ... ok
+test mutants::the_real_cargo_builds_into_the_copy_whatever_its_configuration_says ... ok
+test mutants::every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exists_and_runs ... ok
+test mutants::attack_mutants_fails_on_a_broken_a_killed_elsewhere_and_a_not_silent_mutant ... ok
+test mutants::the_real_cargo_builds_each_mutant_and_none_answers_for_another ... ok
+test mutants::the_output_of_cargo_tells_passed_failed_nothing_ran_and_out_of_time_apart ... ok
+
+failures:
+
+---- mutants::each_check_of_run_is_required_by_a_word_of_its_own_and_has_an_entry stdout ----
+
+thread 'mutants::each_check_of_run_is_required_by_a_word_of_its_own_and_has_an_entry' (1447054) panicked at gym/card-year/tests/proof-evidence/mutants.rs:111:5:
+assertion `left == right` failed
+  left: {"run-barrier-count", "run-committed-epochs", "run-epoch-lines-agree", "run-expected-dead-letters", "run-expected-egress", "run-expected-last-epoch", "run-export-cursors", "run-images-lost", "run-no-valid-image", "run-record-balance", "run-stream-differs", "run-stream-lost"}
+ right: {"run-barrier-count", "run-committed-epochs", "run-epoch-lines-agree", "run-expected-dead-letters", "run-expected-egress", "run-expected-last-epoch", "run-export-cursors", "run-export-is-the-last-commit", "run-files-changed", "run-images-lost", "run-memory-and-threads", "run-no-valid-image", "run-record-balance", "run-stream-differs", "run-stream-lost"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- mutants::each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart stdout ----
+
+thread 'mutants::each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart' (1447060) panicked at gym/card-year/tests/proof-evidence/mutants.rs:536:80:
+M-FEE-MEMORY: missing
+
+---- mutants::the_list_holds_each_mutant_of_payments_out_of_turn_of_the_design_with_the_case_named_there_as_its_test stdout ----
+
+thread 'mutants::the_list_holds_each_mutant_of_payments_out_of_turn_of_the_design_with_the_case_named_there_as_its_test' (1447090) panicked at gym/card-year/tests/proof-evidence/mutants.rs:528:5:
+assertion `left == right` failed
+  left: ["M-OWED-IS-MONEY: missing", "M-OWED-CLEARED-BY-STEP: missing", "M-OWED-REACH-OF-FOUR: missing", "M-OWED-SIXTH-TAKEN: missing", "M-OWED-BIT-KEPT: missing", "M-OWED-LOWERS-NEXT: missing", "M-OWED-DO-NOT-MOVE: missing", "M-OWED-FORGOTTEN: missing", "M-OWED-NOT-MARKED: missing", "M-OWED-HIGHEST-MARKED: missing", "M-OWED-MEMORY: missing", "M-OWED-AT-VERSION-2: missing", "M-OWED-REPORT-FIRST: missing", "M-OWED-REPORT-REPEAT: missing"]
+ right: []
+
+---- mutants::the_list_holds_each_mutant_of_the_late_fee_of_the_design_with_the_case_named_there_as_its_test stdout ----
+
+thread 'mutants::the_list_holds_each_mutant_of_the_late_fee_of_the_design_with_the_case_named_there_as_its_test' (1447097) panicked at gym/card-year/tests/proof-evidence/mutants.rs:522:5:
+assertion `left == right` failed
+  left: ["M-FEE-FIVE-CYCLES: missing", "M-FEE-SEVEN-CYCLES: missing", "M-FEE-ACCOUNT-BEFORE: missing", "M-FEE-NO-CAP: missing", "M-FEE-CAP-IS-UNPAID-PART: missing", "M-FEE-AMOUNTS-EXCHANGED: missing", "M-FEE-FROM-THE-MARKS: missing", "M-FEE-ONLY-FIRST-COUNTS: missing", "M-FEE-CAPPED-NOT-COUNTED: missing", "M-FEE-AFTER-CLOSE: missing", "M-FEE-IS-A-PURCHASE: missing", "M-FEE-CLEARED-AFTER-THE-STEP: missing", "M-FEE-DUE-TESTS-FIRST: missing", "M-FEE-NOT-IN-MINIMUM: missing", "M-FEE-AT-VERSION-2: missing", "M-FEE-MEMORY: missing", "M-FEE-YEAR-OF-DUE-DAY: missing", "M-FEE-ALL-YEARS: missing", "M-FEE-ALL-ACCOUNTS: missing", "M-FEE-CAP-16-BITS: missing", "M-FEE-SIGNED: missing"]
+ right: []
+
+---- mutants::the_operators_and_the_sections_5_6_and_6_1_to_6_6_of_the_rules_are_required_and_each_has_an_entry stdout ----
+
+thread 'mutants::the_operators_and_the_sections_5_6_and_6_1_to_6_6_of_the_rules_are_required_and_each_has_an_entry' (1447105) panicked at gym/card-year/tests/proof-evidence/mutants.rs:83:9:
+rules-6.6 is not required
+
+
+failures:
+    mutants::each_check_of_run_is_required_by_a_word_of_its_own_and_has_an_entry
+    mutants::each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart
+    mutants::the_list_holds_each_mutant_of_payments_out_of_turn_of_the_design_with_the_case_named_there_as_its_test
+    mutants::the_list_holds_each_mutant_of_the_late_fee_of_the_design_with_the_case_named_there_as_its_test
+    mutants::the_operators_and_the_sections_5_6_and_6_1_to_6_6_of_the_rules_are_required_and_each_has_an_entry
+
+test result: FAILED. 44 passed; 5 failed; 2 ignored; 0 measured; 71 filtered out; finished in 2.05s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-evidence`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-evidence`
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: variant `Fees` is never constructed
+  --> gym/card-year/src/proof/kills.rs:38:5
+   |
+25 | pub(crate) enum Schedule {
+   |                 -------- variant in this enum
+...
+38 |     Fees,
+   |     ^^^^
+   |
+   = note: `Schedule` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `fee_plans` is never used
+   --> gym/card-year/src/proof/kills.rs:135:15
+    |
+135 | pub(crate) fn fee_plans(_: &[Barrier]) -> Option<Vec<Plan>> {
+    |               ^^^^^^^^^
+
+warning: function `judge_killed` is never used
+   --> gym/card-year/src/proof/kills.rs:139:15
+    |
+139 | pub(crate) fn judge_killed(_: &KillCase, _: &mut KillRun, _: &Path) {}
+    |               ^^^^^^^^^^^^
+
+warning: `nc-gym-card` (lib) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/proof-check.rs (target/debug/build/nc-gym-card/ac06d0fdb075af93/out/proof_check-ac06d0fdb075af93)
+
+running 12 tests
+test overtaken::v22_expects_payment_next_above_the_highest_number_and_not_above_the_last_one ... ok
+test overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier ... ok
+test overtaken::a_mark_lost_with_its_fee_is_found_by_v23_alone_and_a_mark_lost_without_it_by_v25_too ... ok
+test overtaken::at_version_2_the_five_bits_belong_to_the_sum_that_waits ... ok
+test overtaken::v21_reads_the_43_bits_of_the_sum_and_not_the_owed_numbers ... ok
+test overtaken::a_large_payment_out_of_turn_is_taken_like_a_small_one ... ok
+test overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant ... ok
+test overtaken::a_number_is_taken_once_and_within_five_of_the_highest ... ok
+test overtaken::a_lost_payment_or_a_repeat_that_was_credited_breaks_v22_and_no_other_invariant ... ok
+test overtaken::every_invariant_holds_at_every_barrier_of_the_cases_of_overtaken_payments ... ok
+test overtaken::the_payments_taken_are_those_the_page_names ... ok
+test overtaken::what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.50s
+
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: variant `Fees` is never constructed
+  --> gym/card-year/src/proof/kills.rs:38:5
+   |
+25 | pub(crate) enum Schedule {
+   |                 -------- variant in this enum
+...
+38 |     Fees,
+   |     ^^^^
+   |
+   = note: `Schedule` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `fee_plans` is never used
+   --> gym/card-year/src/proof/kills.rs:135:15
+    |
+135 | pub(crate) fn fee_plans(_: &[Barrier]) -> Option<Vec<Plan>> {
+    |               ^^^^^^^^^
+
+warning: function `judge_killed` is never used
+   --> gym/card-year/src/proof/kills.rs:139:15
+    |
+139 | pub(crate) fn judge_killed(_: &KillCase, _: &mut KillRun, _: &Path) {}
+    |               ^^^^^^^^^^^^
+
+warning: `nc-gym-card` (lib) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/proof-sim.rs (target/debug/build/nc-gym-card/70e3c327bbc2960a/out/proof_sim-70e3c327bbc2960a)
+
+running 1 test
+test the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.00s
+
+Wed Dec 30 05:20:54 AM EST 2026
+
+real	2m25.215s
+user	7m56.570s
+sys	0m10.222s
+Wed Dec 30 05:20:54 AM EST 2026

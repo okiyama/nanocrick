@@ -1,0 +1,95 @@
+== engine/engine-specs.md: ids base 291, v4 303 (12 new), v3 291 (0 new); changed on v4 alone 32, on v3 alone 0, on both 1; twice []
+
+NC-GYM-CARD-ENGINE-RUN-201 [ ] v4 [x] v3 [x] -> [x] 
+   base If a valid savepoint image was committed after settlement handled a TICK in a run of the same `ingress.bin` whose rules version 3 manifest differs from the given one only in the line `late_fee_first` or `late_fee_repeat` and in the line `identity`, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+   v4   If a valid savepoint image was committed after settlement handled a TICK in a run of the same `ingress.bin` whose manifest has rules version 3 or higher and differs from the given one only in the line `late_fee_first` or `late_fee_repeat` and in the line `identity`, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+
+   undecided: []
+== proof/proof-specs.md: ids base 981, v4 1027 (46 new), v3 981 (0 new); changed on v4 alone 0, on v3 alone 61, on both 19; twice []
+
+NC-GYM-CARD-PROOF-575 [ ] v4 [ ] v3 [x] -> [ ] ; marker by hand: the flag --rules-version does not know 4
+   base `card-year generate`, and `card-year run` on a directory without a manifest, shall generate a stream of the rules version that the flag `--rules-version` gives, 1, 2 or 3.
+   v4   `card-year generate`, and `card-year run` on a directory without a manifest, shall generate a stream of the rules version that the flag `--rules-version` gives, 1, 2, 3 or 4.
+
+NC-GYM-CARD-PROOF-577 [ ] v4 [ ] v3 [x] -> [ ] ; marker by hand: the flag --rules-version does not know 4
+   base If the value of `--rules-version` is none of 1, 2 and 3, then `card-year` shall exit 64.
+   v4   If the value of `--rules-version` is none of 1, 2, 3 and 4, then `card-year` shall exit 64.
+
+NC-GYM-CARD-PROOF-646 [ ] v4 [ ] v3 [x] -> [ ] ; marker by hand: the flag --rules-version does not know 4
+   base If `--rules-version` is given to `card-year run` on a directory whose manifest has rules version 1, 2 or 3 and is not that of the stream its flags name, which is the world parameter set `slice` at that version where no other flag names a set or a parameter, then `card-year run` shall exit 65 with the code name `CARD-E-STREAM-DIFFERS` and leave every file unchanged.
+   v4   If `--rules-version` is given to `card-year run` on a directory whose manifest has rules version 1, 2, 3 or 4 and is not that of the stream its flags name, which is the world parameter set `slice` at that version where no other flag names a set or a parameter, then `card-year run` shall exit 65 with the code name `CARD-E-STREAM-DIFFERS` and leave every file unchanged.
+
+NC-GYM-CARD-PROOF-666 [ ] v4 [ ] v3 [x] -> [x] 
+   base If the manifest that `card-year run`, `card-year compare`, `card-year report` or `card-year check` reads, in a run directory or in the file given by `--manifest`, has a last line `identity` that states the SHA-256 of all bytes before it and a `rules_version` other than 1, 2 and 3, also one that the manifest reader refuses for another reason first, then the command shall exit 65 with the code name `CARD-E-MANIFEST` and a message that names the version, before it prints anything to stdout or changes a file other than a lock file.
+   v4   If the manifest that `card-year run`, `card-year compare`, `card-year report` or `card-year check` reads, in a run directory or in the file given by `--manifest`, has a last line `identity` that states the SHA-256 of all bytes before it and a `rules_version` other than 1, 2, 3 and 4, also one that the manifest reader refuses for another reason first, then the command shall exit 65 with the code name `CARD-E-MANIFEST` and a message that names the version, before it prints anything to stdout or changes a file other than a lock file.
+
+NC-GYM-CARD-PROOF-583 [ ] v4 [ ] v3 [x] -> [ ] ; marker by hand: the line names version 4, and no test asks for the text or the digest of a run of it
+   base Where the rules version of the manifest is 2 or higher, when `card-year run` completes, it shall print on the line `payments` the sum of `STATEMENT.payments` over the cut statements plus the sum of `LEDGER.cycle_payments`, as credited, and the sum of `LEDGER.payments_window` (`u48` at byte 32; bits 0 to 42 of it at rules version 3), as waiting.
+   v4   Where the rules version of the manifest is 2 or higher, when `card-year run` completes, it shall print on the line `payments` the sum of `STATEMENT.payments` over the cut statements plus the sum of `LEDGER.cycle_payments`, as credited, and the sum of `LEDGER.payments_window` (`u48` at byte 32; bits 0 to 42 of it at rules version 3 or higher), as waiting.
+
+NC-GYM-CARD-PROOF-206 [ ] v4 [ ] v3 [x] -> [x] 
+   base When `Model::new` of `nc-gym-card-oracle` is given accepted values of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `RUN_TAG` and, where `R` is 3, `LATE_FEE_FIRST` and `LATE_FEE_REPEAT`, it shall return, with the types of `proof-design.md` §9.1, a model of the state before the first record.
+   v4   When `Model::new` of `nc-gym-card-oracle` is given accepted values of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `RUN_TAG` and, where `R` is 3 or higher, `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` and, where `R` is 4 or higher, `HOLD_DAYS`, it shall return, with the types of `proof-design.md` §9.1, a model of the state before the first record.
+
+NC-GYM-CARD-PROOF-597 [ ] v4 [ ] v3 [x] -> [x] 
+   base If `Model::new` of `nc-gym-card-oracle` is given a rules version other than 1, 2 and 3, then it shall return an error that names `rules_version`.
+   v4   If `Model::new` of `nc-gym-card-oracle` is given a rules version other than 1, 2, 3 and 4, then it shall return an error that names `rules_version`.
+
+NC-GYM-CARD-PROOF-639 [ ] v4 [ ] v3 [x] -> [x] 
+   base No fixture of rules version 2 or higher shall have committed goldens, and no fixture of rules version 3 committed texts.
+   v4   No fixture of rules version 2 or higher shall have committed goldens, and no fixture of rules version 3 or higher committed texts.
+
+NC-GYM-CARD-PROOF-1052 [ ] v4 [ ] v3 [x] -> [ ] ; marker by hand: the line names version 4, and no test asks for report statements over a run of it
+   base Where the rules version of the manifest is 3, `card-year report statements` shall print on the line of each cut statement, after the minimum payment and in the form given in `proof-design.md` §2, `STATEMENT.late_fee` of that statement as `late fee`.
+   v4   Where the rules version of the manifest is 3 or higher, `card-year report statements` shall print on the line of each cut statement, after the minimum payment and in the form given in `proof-design.md` §2, `STATEMENT.late_fee` of that statement as `late fee`.
+
+NC-GYM-CARD-PROOF-1053 [ ] v4 [ ] v3 [x] -> [ ] ; marker by hand: the line names version 4, and no test asks for report statements over a run of it
+   base Where the rules version of the manifest is 3, `card-year report statements` shall print on the line of each cut statement, directly after its late fee, as `fees this year` the sum of `STATEMENT.late_fee` over those statements of the same account, up to and including this one, whose `closing_day` lies in the same calendar year as the `closing_day` of this one.
+   v4   Where the rules version of the manifest is 3 or higher, `card-year report statements` shall print on the line of each cut statement, directly after its late fee, as `fees this year` the sum of `STATEMENT.late_fee` over those statements of the same account, up to and including this one, whose `closing_day` lies in the same calendar year as the `closing_day` of this one.
+
+NC-GYM-CARD-PROOF-1170 [ ] v4 [ ] v3 [x] -> [ ] ; marker by hand: the line names version 4, and no test asks for report statements over a run of it
+   base Where the rules version of the manifest is 3, `card-year report statements` shall print on the line of each cut statement, directly after `fees this year` and its amount and before the word `PAST_DUE` where that stands, the text `, late fee up to ` followed by the greater of the manifest's `late_fee_first` and `late_fee_repeat` as a decimal number of cents without separators, also where the minimum payment is 0 and where both amounts are 0.
+   v4   Where the rules version of the manifest is 3 or higher, `card-year report statements` shall print on the line of each cut statement, directly after `fees this year` and its amount and before the word `PAST_DUE` where that stands, the text `, late fee up to ` followed by the greater of the manifest's `late_fee_first` and `late_fee_repeat` as a decimal number of cents without separators, also where the minimum payment is 0 and where both amounts are 0.
+
+NC-GYM-CARD-PROOF-1055 [ ] v4 [ ] v3 [x] -> [ ] ; marker by hand: the line names version 4, and no test asks for the text or the digest of a run of it
+   base Where the rules version of the manifest is 3, when `card-year run` completes, it shall print directly after the line `minimums` the line `fees`, in the form given in `proof-design.md` §4, with the sum of `STATEMENT.late_fee` over the cut statements plus the sum of `LEDGER.cycle_late_fee` as charged, and the second sum alone as not on a statement.
+   v4   Where the rules version of the manifest is 3 or higher, when `card-year run` completes, it shall print directly after the line `minimums` the line `fees`, in the form given in `proof-design.md` §4, with the sum of `STATEMENT.late_fee` over the cut statements plus the sum of `LEDGER.cycle_late_fee` as charged, and the second sum alone as not on a statement.
+
+NC-GYM-CARD-PROOF-1056 [ ] v4 [ ] v3 [x] -> [ ] ; marker by hand: the line names version 4, and the checker does not follow it
+   base Where the rules version of the manifest is 3, when the invariant checker evaluates an image, it shall evaluate the invariants V24 and V25 of the rules leaf, whether or not the barrier is clean and whether or not the image lies in a run directory.
+   v4   Where the rules version of the manifest is 3 or higher, when the invariant checker evaluates an image, it shall evaluate the invariants V24 and V25 of the rules leaf, whether or not the barrier is clean and whether or not the image lies in a run directory.
+
+NC-GYM-CARD-PROOF-1171 [ ] v4 [ ] v3 [x] -> [ ] ; marker by hand: the line names version 4, and the checker does not follow it
+   base Where the rules version of the manifest is 3, when the invariant checker evaluates V22 on an image, it shall take as taken also each accepted PAYMENT whose number no accepted PAYMENT of its account before it has and that is at most 5 below the highest number among them, and require bit `k` of `LEDGER.payments_owed`, for each `k` in `0 ..= 4`, to be 1 exactly when `payment_next − 2 − k` is at least 0 and no accepted PAYMENT of the account before the CHECKPOINT of the image has that number.
+   v4   Where the rules version of the manifest is 3 or higher, when the invariant checker evaluates V22 on an image, it shall take as taken also each accepted PAYMENT whose number no accepted PAYMENT of its account before it has and that is at most 5 below the highest number among them, and require bit `k` of `LEDGER.payments_owed`, for each `k` in `0 ..= 4`, to be 1 exactly when `payment_next − 2 − k` is at least 0 and no accepted PAYMENT of the account before the CHECKPOINT of the image has that number.
+
+NC-GYM-CARD-PROOF-1174 [ ] v4 [ ] v3 [x] -> [ ] ; marker by hand: the line names version 4, and the checker does not follow it
+   base Where the rules version of the manifest is 3, when the invariant checker evaluates V21 on an image in which a LEDGER slot has `payments_window` 0 and `payments_owed` other than 0, it shall report no violation of V21 for that slot.
+   v4   Where the rules version of the manifest is 3 or higher, when the invariant checker evaluates V21 on an image in which a LEDGER slot has `payments_window` 0 and `payments_owed` other than 0, it shall report no violation of V21 for that slot.
+
+NC-GYM-CARD-PROOF-1065 [ ] v4 [ ] v3 [x] -> [x] 
+   base If `Model::new` of `nc-gym-card-oracle` is given `rules_version` 3 and a `late_fee_first` or a `late_fee_repeat` above 65,535, then it shall return an error that names the run parameter `LATE_FEE_FIRST` or `LATE_FEE_REPEAT` that is above 65,535, and the first of them when both are.
+   v4   If `Model::new` of `nc-gym-card-oracle` is given a `rules_version` of 3 or higher that NC-GYM-CARD-PROOF-597 does not refuse, and a `late_fee_first` or a `late_fee_repeat` above 65,535, then it shall return an error that names the run parameter `LATE_FEE_FIRST` or `LATE_FEE_REPEAT` that is above 65,535, and the first of them when both are.
+
+NC-GYM-CARD-PROOF-1067 [ ] v4 [ ] v3 [x] -> [ ] ; marker by hand: the line names version 4, and its test runs version 3 alone
+   base When `Model::last_statement` of `nc-gym-card-oracle` is called on a model with rules version 3, the minimum payment it returns shall equal `STATEMENT.minimum_due` of that statement, the late fee included.
+   v4   When `Model::last_statement` of `nc-gym-card-oracle` is called on a model with rules version 3 or higher, the minimum payment it returns shall equal `STATEMENT.minimum_due` of that statement, the late fee included.
+
+NC-GYM-CARD-PROOF-1068 [ ] v4 [ ] v3 [x] -> [ ] ; marker by hand: the line names version 4, and no test of compare runs a stream of it
+   base Where the rules version of the manifest is 3, when `card-year compare` runs, it shall give the model as `late_fee_first` and `late_fee_repeat` the values of the manifest's lines `late_fee_first` and `late_fee_repeat`.
+   v4   Where the rules version of the manifest is 3 or higher, when `card-year compare` runs, it shall give the model as `late_fee_first` and `late_fee_repeat` the values of the manifest's lines `late_fee_first` and `late_fee_repeat`.
+
+NC-GYM-CARD-PROOF-1177 [ ] v4 [ ] v3 [x] -> [ ] ; marker by hand: the line names version 4, and no test of compare runs a stream of it
+   base Where the rules version of the manifest is 3, when `card-year compare` finds the first difference of a LEDGER slot in the bytes 32 to 37, it shall name the field `payments_window` with both of its values when the bits 0 to 42 of the `u48` at byte 32 differ, and otherwise the field `payments_owed` with both of its values in `0 ..= 31`, and give `32..38` as the byte range.
+   v4   Where the rules version of the manifest is 3 or higher, when `card-year compare` finds the first difference of a LEDGER slot in the bytes 32 to 37, it shall name the field `payments_window` with both of its values when the bits 0 to 42 of the `u48` at byte 32 differ, and otherwise the field `payments_owed` with both of its values in `0 ..= 31`, and give `32..38` as the byte range.
+
+   undecided: []
+== world/world-specs.md: ids base 362, v4 398 (36 new), v3 362 (0 new); changed on v4 alone 51, on v3 alone 0, on both 0; twice []
+
+   undecided: []
+== rules/rules-specs.md: ids base 460, v4 460 (0 new), v3 460 (0 new); changed on v4 alone 12, on v3 alone 0, on both 0; twice []
+
+   undecided: []
+== rules/approval-life-specs.md: ids base 0, v4 37 (37 new), v3 0 (0 new); changed on v4 alone 0, on v3 alone 0, on both 0; twice []
+
+   undecided: []

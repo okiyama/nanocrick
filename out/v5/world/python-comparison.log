@@ -1,0 +1,25 @@
+/tmp/claude-1000/s/932045526554/scratchpad/v5world.0N3D/draft/target/tmp/world-gen-limits/ingress.bin
+python 11034 {'requests': 3598, 'approved': 2926, 'clearings': 2770, 'payments': 289, 'limits': 20} 09e71b758550ade4e348a5b7874e45c25383f33392806e00420f5efea64d1556
+rust   11034 09e71b758550ade4e348a5b7874e45c25383f33392806e00420f5efea64d1556 EQUAL
+floor records 11034
+floor requests 3598
+floor approved 2926
+floor clearings 2770
+floor payments 289
+floor limits 20
+floor busiest account 241
+floor 1 July barriers before the first limit 31
+floor 1 of them with a hold cleared later, one expired later and a late fee 24
+floor refused at the limit 411
+floor 2 of them approved by version 4 335
+floor 3 accounts refused, then approved after a later close 14
+floor 4 cycles with the last request within the limit approved and a later one refused 52
+floor 5 accounts limited in a cycle with requests, approved although all of them exceed the limit 8
+floor 6 cycles of an account without a limit with more approvals than some limit 37
+floor 7 cycles with a refusal for funds that was counted and one at the limit 12
+floor codes {'code 1': 2926, 'code 2': 261, 'code 5': 411}
+targets of kind 53: 20
+applied positions [7399, 7320, 7097] sha256 340ff2ad8fdbec6a8d8a37e92b820daf3894ba2e8b9d087e0470a1a5ee64ef7c 11040
+account 8 request 111 limit 6 cycle_requests 0 -> 1 limit_next 0 -> 112 ignored
+account 9 request 59 limit 10 cycle_requests 0 -> 1 limit_next 0 -> 60 ignored
+account 4 request 52 limit 11 cycle_requests 0 -> 1 limit_next 0 -> 53 ignored
