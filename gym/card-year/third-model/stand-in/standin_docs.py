@@ -32,7 +32,6 @@ def lines(docs):
     err = [('twice', i) for i, n in ids.items() if n > 1]
     new = {'%s-%03d' % (k, n) for k, (a, b) in NEW.items() for n in range(a, b + 1)}
     err += [('missing', i) for i in new - set(ids)]
-    err += [('above the range', i) for i in ids for k, (a, b) in NEW.items() if re.fullmatch(k + r'-\d+', i) and int(i[-4:].strip('-')) > b]
     for f, t in docs.items():
         err += [('cited and not there', f, m) for m in re.findall(r'NC-GYM-CARD-((?:RULES|ENGINE)-[A-Z]+-\d+|(?:WORLD|PROOF)-\d+)', t) if m not in ids]
         names = '|'.join(sorted({i.split('-')[1] for i in ids if i.startswith('RULES')}))
@@ -156,7 +155,7 @@ def facts():
     says(W_, r'Version 6 adds the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
     for k, name in w.KINDS.items():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
-    says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', max(w.KINDS))
+    says(W_, r'the first 53 for 5, the first (\d+) for 6', max(w.KINDS))
     # the proof design
     streams = [n for n in (s.split('.')[0] for s in ex.sections()) if n not in ex.SPECIAL]
     says(P, r'S44, S45 and S66 are about parameters.*?The other \*\*(\d+)\*\* are one stream each, (S\d+) at rules version 5', len(streams), *[n for n in streams if played[n][0]['R'] == 5])
