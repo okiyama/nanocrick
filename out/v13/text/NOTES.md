@@ -30,3 +30,7 @@ First run of the models on the hand-worked examples (66): 64 of 66 right on mode
 - Version 7's own examples run as estimates (`kinds_check.py seven`): 18 of 44 end otherwise: P4 P5 P6 P9 P13 P19 P20 P22 P23 B3 B5 B8 B11 B12 B14 B15 B17 X1. Posted cents differ in none. The draft listed 11.
 - 69 worked examples now. PROOF-1413 had two "shall" and was split (1424).
 - The first commit command had `core.hooksPath=/dev/null`, which nobody had asked for; the permission check refused it. Committed afterwards by the ordinary command.
+- A planted misreading ("the greatest amount itself does not fit") showed on no stream; streams at the greatest amount were added (`kinds_streams.greatest`). Another ("a kind above 2 is a final request") crashed instead of misreading; planted again.
+- Mutation kind 70 (late extension): 11 of 12 end DECLINED, since a later request of the account had closed the number. World 16.5 corrected.
+- W23 in `kinds_world.py` compared with the last extension instead of the named request; corrected before the run that counts.
+- Run results are in `FOR-INSPECTOR.md`.

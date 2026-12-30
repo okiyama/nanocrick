@@ -45,8 +45,8 @@ Limit L = 100,000 unless said. K = 5,000,000. C cardholder alone, M merchant alo
 Wider than the rulings page: "a purchase charged after its hold has ended" is one of five ways a clearing is posted without a hold that covers it: hold expired, hold reversed (10), final part already given, above the approval, never approved. One sentence covers all: what an account owes beyond its limit was posted without a hold, or is a late fee.
 
 ### 9 for one account and a year
-HOLD_DAYS 7. K stands on the account for the year. In each term of 7 days purchases of L + K = 5,100,000 are approved, nothing is cleared, the holds expire, the next ones are approved. 366 / 7 = 52 whole terms: 52 x 5,100,000 = 265,200,000 approved. All of it cleared at the end: owes 265,200,000 - 5,000,000 = 260,200,000 without a payout. A payout of K before the clearings: 265,200,000. So the payout adds the credit itself, once for each time the money was paid in, and the rest is there without it.
-(To be run by the judge.)
+Run by the judge (`credit_check.py cash`), on both models. HOLD_DAYS 7, K = 5,000,000 on the account for the year. In each round purchases of L + K = 5,100,000 are approved, nothing is cleared, the holds expire, the next ones are approved. A hold counts until the close of its last day, so a round takes 8 days: 366 / 8 gives 46 rounds that start (45 whole ones and the last), 46 x 5,100,000 = 234,600,000 approved, less the credit of 5,000,000: owes 229,600,000. The payout of K does not change this: a K that is paid out is no longer there for the next round. With reversals the term of the hold does not matter, and only the number of approvals bounds it: N = 1,024 gives 1,024 x 5,100,000 - 5,000,000 = 5,217,400,000.
+My first figure by hand was 52 rounds and 260,200,000, or 265,200,000 with the payout. Both were wrong: the round is 8 days, and the payout adds nothing.
 
 ## Days
 - Seven business days hold at least seven calendar days. R + N + 1 at 00:00 with N <= 6 is at latest the end of day R + 6. Never late, with TICKs.
@@ -57,3 +57,11 @@ HOLD_DAYS 7. K stands on the account for the year. In each term of 7 days purcha
 
 ## A fault in the draft: N = 0
 A request in the window that the TICK at START_NS ends has the day START_DAY - 1. With N = 0 its pay day is START_DAY - 1, which no step closes. "The step that closes day R + N" never comes, the request waits for ever and blocks the place. Rule: the first closed day that is not before R + N.
+
+## Found while the text was made
+- A take-back judged after the closed days would miss a payout of the same step. Order: approvals, payments, refunds, take-backs, then closed days.
+- A take-back plus a reversal needs no waiting for the end of a hold: rows 9 to 11 are one hole, "posted without a hold that covers it".
+- Dead-letter reason for a slot behind version 9's table: 11 in version 14 where version 9 says 8 (RX2 and RX5), because those slot numbers now belong to PAYOUT slots.
+- `credit_world.py`: a duplicate is drawn by the index of the refund and not by its amount; keyed by amount the pre-pass counted far too many places.
+- A misreading that no stream showed: "paid on its pay day alone, never on a later one". Only a pay day before the first closed day (PAYOUT_DAYS 0) or missing TICKs show it. The streams with PAYOUT_DAYS 0 now begin with a request.
+- Suspends of the laptop in the kernel log on 30 December: 10:59 to 11:06 and 14:14 to 15:12. No run of this area uses the wall clock.

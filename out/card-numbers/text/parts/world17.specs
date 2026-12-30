@@ -1,0 +1,57 @@
+## Rules version 21: card numbers resolved in front of the engine
+
+Design: `world-design.md` §17. *Number*, *creation* and *resolved record* are the words of `../rules/card-numbers-design.md` §1. "The set" is the parameter set `resolved`, "the oracle" the `nc-gym-card-oracle` model that has taken the stream which `world::generate` makes for it. A request *finds its account* when its number is bound by a record before it. A line above that speaks of rules version 12, of a manifest, a base or a stream, holds for 21 as well. These lines are the exceptions:
+
+| Line | Its counterpart at rules version 21 |
+|---|---|
+| `NC-GYM-CARD-WORLD-610`, `NC-GYM-CARD-WORLD-614`, `NC-GYM-CARD-WORLD-615`, for the number and the value that a record carries | `NC-GYM-CARD-WORLD-657`, `NC-GYM-CARD-WORLD-658` |
+| `NC-GYM-CARD-WORLD-622`, `NC-GYM-CARD-WORLD-639` | `NC-GYM-CARD-WORLD-668` |
+| `NC-GYM-CARD-WORLD-632` | `NC-GYM-CARD-WORLD-670` |
+
+### Parameters
+
+- [ ] **NC-GYM-CARD-WORLD-645** — When `WorldParams::set_rules_version(21)` is called on parameters without the setting of `world-design.md` §17.1, it shall set their rules version to 21, give them the default of that setting, give them the default settings of §2.4 to §2.8, §15.1 and §16.1 there where they have none, keep those they have, and change no other parameter.
+- [ ] **NC-GYM-CARD-WORLD-646** — When `WorldParams::set_rules_version(21)` is called on parameters of rules version 21, it shall change nothing.
+- [ ] **NC-GYM-CARD-WORLD-647** — When `WorldParams::set_rules_version` is called with 1, 2, 3, 4, 5, 6, 10 or 12 on parameters of rules version 21, it shall set the rules version to that number, remove `early_number_permille` and those settings that parameters of that version do not have, and change no other parameter.
+- [ ] **NC-GYM-CARD-WORLD-648** — If `WorldParams::set` is called with the name `early_number_permille` on parameters of another rules version than 21, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains that name.
+- [ ] **NC-GYM-CARD-WORLD-649** — If parameters of rules version 21 have an `early_number_permille` above 1,000, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains its name.
+- [ ] **NC-GYM-CARD-WORLD-650** — If parameters of rules version 21 have an `(accounts − 1) div issuers` above 49,999,999, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains `issuers`.
+- [ ] **NC-GYM-CARD-WORLD-651** — `Rules::of` shall return for 21 a `V21` with the settings that its `V12` for 12 has and the default setting of `world-design.md` §17.1, and `WorldParams::lines` at rules version 21 the lines from `seed` to `early_number_permille`, as the manifest of these parameters holds them, each with its LF.
+- [ ] **NC-GYM-CARD-WORLD-652** — The named parameter set `resolved` shall equal the set `credentialed` except for rules version 21 and `early_number_permille = 300`.
+
+### The set `resolved`
+
+- [ ] **NC-GYM-CARD-WORLD-653** — In the oracle for the set there shall be at least five numbers, one of a token and one of a virtual card among them, for which a request that finds no account stands before their creation with no CHECKPOINT between the two.
+- [ ] **NC-GYM-CARD-WORLD-654** — In the oracle for the set there shall be for each of the card's own numbers, tokens and virtual cards an approved request without an evidence value whose number was created before an earlier CHECKPOINT.
+- [ ] **NC-GYM-CARD-WORLD-655** — In the oracle for the set there shall be a request that finds its account with no CHECKPOINT between the creation of its number and the request, and one with exactly one.
+- [ ] **NC-GYM-CARD-WORLD-656** — In the oracle for the set there shall be a request with the response 9 whose number has the state 2 on its account, and a request that finds no account and whose number no record of the stream creates.
+
+### Numbers
+
+- [ ] **NC-GYM-CARD-WORLD-657** — Where the rules version is 21 or higher, `world::generate` shall give each account, in ascending order, for each class 0 to 3, in ascending order, the number with that class, the account's issuer and as its eight digits the draw of the concern `DIGITS`, number 22, for the lowest attempt with which the number is none that it has given before.
+- [ ] **NC-GYM-CARD-WORLD-658** — Where the rules version is 21 or higher, `world::generate` shall write on each `ACCOUNT_OPEN` the account's number of class 0, on each `CREDENTIAL` that of the class it has at rules version 12, and on both legs of a request that of the class that `world-design.md` §16.3 gives, or of class 0 where that gives none, with `domain_id` and `account_slot` 0, the request number in `approval_slot`, and the evidence value that §15.3 and §16.3 there give for the resolved record of the leg when its number is bound to the account.
+- [ ] **NC-GYM-CARD-WORLD-659** — Where the rules version is 21 or higher, for each issue for which the draw of the concern `EARLY`, number 23, hits, `world::generate` shall write directly before it, as a message of its own, the early request that `world-design.md` §17.3 describes, and no other request that does not come from an attempt.
+- [ ] **NC-GYM-CARD-WORLD-660** — Where the rules version is 21 or higher, when a request finds no account in the oracle, `world::generate` shall write no clearing and no advice for it, and give the account's next request the next request number.
+- [ ] **NC-GYM-CARD-WORLD-661** — Where `early_number_permille`, `number_use_permille` and `number_misuse_permille` are 0, `world::generate` shall write for parameters of rules version 21 as many records as for the parameters that `WorldParams::set_rules_version(12)` makes of them, each equal to the one at the same place there but for `domain_id`, `secondary_value`, `record_crc32`, and on an authorization leg `account_slot`, `approval_slot` and the evidence value.
+- [ ] **NC-GYM-CARD-WORLD-662** — Where the rules version is 21 or higher, if the oracle dead-letters a record that is no authorization leg, or a leg whose number is bound, then `generate_with` shall fail as `NC-GYM-CARD-WORLD-053` states, and for a leg that finds no account it shall not.
+- [ ] **NC-GYM-CARD-WORLD-663** — `world::mutate` and `world::manifest_for_edited` shall carry `early_number_permille` and `requests_unresolved` of a rules version 21 base unchanged into the manifest they write.
+- [ ] **NC-GYM-CARD-WORLD-664** — If the stream of the set, or that of the set mutated with every kind of rules version 21 once under mutation seed 1, has another `ingress_sha256`, or the first another stream identity, than the repository holds for the current `GENERATOR_VERSION`, or the repository holds none for it, then the `world` module's version test shall fail.
+
+### Manifest
+
+- [ ] **NC-GYM-CARD-WORLD-665** — `Manifest::to_bytes` shall write, when the rules version is 21, the line `early_number_permille` directly after the line `number_misuse_permille` and the line `requests_unresolved` directly after the line `requests_numbered`, as decimal integers, and neither of them when it is any other number.
+- [ ] **NC-GYM-CARD-WORLD-666** — If a manifest whose `rules_version` is not 21 has one of the two lines of `NC-GYM-CARD-WORLD-665`, one whose `rules_version` is 21 lacks one, or one of rules version 21 has an `early_number_permille` above 1,000, then the manifest reader shall refuse it with exit code 65.
+- [ ] **NC-GYM-CARD-WORLD-667** — Where the rules version is 21, the manifest writer shall give as `requests_unresolved` the number of `AUTH_DECIDE` legs that find no account, as `requests` the number of all, as `requests_expected_declined` that of those that find their account and are not approved, as `requests_numbered` that of those by a number of class 1, 2 or 3, and count in `requests_forged` and `requests_forged_claimed` no request that finds no account.
+
+### Well-formed streams
+
+- [ ] **NC-GYM-CARD-WORLD-668** — Where the manifest's rules version is 21, `world::check` shall judge the properties W1 to W23 as at rules version 12, with the readings that `world-design.md` §17.5 lists.
+- [ ] **NC-GYM-CARD-WORLD-669** — Where the manifest's rules version is 21, `world::check` shall report property W24 exactly when one of the statements of `world-design.md` §17.5 about it is false for the stream and the manifest, and where it is not 21 never.
+
+### Mutation
+
+- [ ] **NC-GYM-CARD-WORLD-670** — `world::mutation_kinds` shall return for rules version 21 the kinds 1 to 84 that it returns for rules version 12 and after them the kinds 85 to 93 of the table in `world-design.md` §17.6, in table order.
+- [ ] **NC-GYM-CARD-WORLD-671** — If a mutation request over a base of a rules version below 21 names one of the kinds 85 to 93 of the table in `world-design.md` §17.6, and neither the base nor the target directory gives cause for a refusal, then `world::mutate` shall fail with exit code 64.
+- [ ] **NC-GYM-CARD-WORLD-672** — When applying one of the mutation kinds 85 to 93, `world::mutate` shall draw its target from exactly the requests or records that the table in `world-design.md` §17.6 names for the kind, make the edit that the table names and no other, and leave the evidence value of a changed leg as it is; and when it has applied one of them alone, `world::check` shall report every property that the column "Breaks" names.
+- [ ] **NC-GYM-CARD-WORLD-673** — When `world::mutate` applies one of the kinds 85 to 89 with the count 1 and no other kind to the stream of the set, the oracle that has taken the stream it writes shall have dead-lettered both legs of the changed request with reason 11 and `domain_id` 0, and no other record beside those that it dead-letters in the set; and with kind 90 the changed opening and every leg by its number.
+- [ ] **NC-GYM-CARD-WORLD-674** — When `world::mutate` applies `place_given_twice` or `end_of_another_number` with the count 1 and no other kind to the stream of the set, the oracle that has taken the stream it writes shall hold at every barrier the slots that the oracle for the set holds, and with `number_given_twice` resolve each request by the number to the account that was given it first.

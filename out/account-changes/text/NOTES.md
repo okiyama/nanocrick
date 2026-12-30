@@ -1,0 +1,18 @@
+# Notes, text of rules version 24 (account changes)
+
+Base `cc/v7-text` 8836746e, branch `cc/changes-text`. Regulation text: eCFR issue 2026-12-22, read as XML turned into text.
+
+## What reading the sources gave
+
+- 1026.9(c)(2)(v), comment 9(c)(2)(v)-1.i, 1026.9(c)(2)(vi): as the draft says. A change of the credit limit needs no change-in-terms notice; 45 days only before an over-the-limit fee or penalty rate charged solely for exceeding the lower limit.
+- 1026.56(a), (b)(2), (j)(4), comments 56(b)-1, 56(b)(2)-1: as the draft says. Paying above the limit without consent is allowed when no fee is charged.
+- NOT in the draft or the rulings: comment 52(a)(1)-3.ii. A limit lowered in the first year after opening: fees above 25% of the lower limit are waived or credited by the end of the next cycle. Late fees are exempt (52(a)(2)(i)) and are the only fee here, so nothing follows. A later version with another fee would have to look at it.
+- NOT in the draft: comment 11(a)-2. The refund of a credit balance is measured at the time the refund is due, later purchases may be taken into account. Bears on question 9.
+- 1026.55(b)(2), (b)(4): "may", never "must"; rises lawful in the first year. As ruled. (b)(7) (index replaced) exists too.
+- 1026.51(a), Regulation B 1002.2(c), 1002.9(a): as the draft says.
+- Network manuals: one decline value for funds and credit limit together, nothing on changing the terms of an open account.
+
+## Readings taken
+
+- The gap bound (2 empty places) is fixed by the version, since one run setting is allotted and it goes to Q.
+- Facet CHANGE, invariants VG1 to VG7, house rules HR-G1 on.

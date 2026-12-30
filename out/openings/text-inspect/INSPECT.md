@@ -2,7 +2,7 @@
 
 Branch `cc/openings-text`, `8836746e..752a3bb9`, seven commits, read in the worktree without changing it. My model, streams and scripts are in `model/` beside this page.
 
-**DO NOT MERGE.** Three things have to change first, and each is one to three sentences. No rule and no stated value of version 18 is wrong. My own model, written from the text before I opened the author's, equals all 37 examples, all 160 vectors and both of the author's models on 1,500 random streams. The old fault is real and is gone at version 18.
+**DO NOT MERGE.** Three things have to change first, and each is one to three sentences. No rule and no stated value of version 18 is wrong. My own model equals all 37 examples, all 160 vectors and both of the author's models on 1,500 random streams. Its version 18 part was written from the text before I opened the author's; the part below is the version 7 inspector's. The old fault is real and is gone at version 18.
 
 ## Blocking
 
@@ -72,7 +72,7 @@ The vectors show every one of the 25. Change: add the rows, or begin the table w
    - *0 as "before the year or before the change", with a mark:* intake sets one bit on the AUTH slot of a new account and the finding step clears it. Then the change from 7 to 18 works: with a change at the CHECKPOINT of 15 May the statement of 15 May is kept, which the text's encoding loses. The costs are a byte that is not allotted, an intake that is no longer version 7's, VO2 and VO3 without force for old accounts, and one gap: an account opened under version 7 and not yet found at the change can still get the old fault once.
    - The text's choice is right for a year that starts at 18. The rejected option in the decision should name the mark, since it is what "to reverse" would cost.
 3. **The fork on the opening day.** Finding 2, and the first fork below. Neither reading bills a day before the opening when messages carry the right time. With a wrong time the message reading can: stamped 13 May, read 16 May, cycle day 15, it cuts 15 May. The text's reading cannot bill a day before the message was read.
-4. **The first cycle.** I rebuilt the expected values from Python's calendar and the rule "at least 21 days, always the same number". All 10,276 pairs of 2028 are right on my model with a TICK a day, and 1,708 more in a range that starts on 15 January and contains 29 February, with a TICK every six hours. The design's counts of lengths and of days to the due date are exact. The author's 10,276 are compared with a formula in the script that counts from the calendar and not from a model. The first late fee is capped by the missed minimum in every stream.
+4. **The first cycle.** I rebuilt the expected values from Python's calendar and the rule "at least 21 days, always the same number". All 10,276 pairs of 2028 are right on my model with a TICK a day, and 1,708 more in a range that starts on 15 January and contains 29 February, with a TICK every six hours. The design's counts of lengths and of days to the due date are exact. The author's 10,276 are compared with a formula in the script that counts from the calendar and not from a model. The first late fee and its cap are as C1, C4 and C13 state them, on my model as well.
 5. **Records around an opening.** All in my streams: 2,603 repeated openings, 1,896 gaps, 3,527 ignored TICKs, 581 accounts found by a step that closes no day, 462 on their own cycle day. A restart at every one of 52,340 barriers changed nothing.
 6. **Pairs with other versions.** P1 to P4 are right. For versions not under this text: findings 5, 6 and 7. The credit-balance example is right: the sixth statement is that of 10 June, five months and a day after 9 January.
 7. **Four planted misreadings.** Finding 10.
@@ -135,7 +135,7 @@ The vectors show every one of the 25. Change: add the rows, or begin the table w
 - Design §4, first row: a request for an account that is not open can then be approved by stand-in, or declined with codes of the front of the path and of tokens, before code 3. Refunds, credentials and offers are missing in the table.
 - Design §9 and `SWITCH-037` ("every other but that from 4 to 5"), if another change of version is allowed.
 - World §16.3 to §16.5: "the 30 lines of versions 2 to 7, and four more", "the 68 kinds of version 7 and four more", the lists of W properties; the first statements of the set `openings` once interest exists.
-- `P1` to `P4` and every first statement of the examples stay right at a rate of 0 alone.
+- The statements after the first in the examples stay right at an interest rate of 0 alone.
 - 113 lines of the specs files say "7 or 18" or "7 and 18" (92 world, 10 engine, 9 proof, 2 rules), and 42 lines of the designs.
 
 ## For the builders

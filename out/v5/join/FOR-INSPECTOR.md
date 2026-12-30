@@ -73,7 +73,43 @@ The wording of 530 goes one step beyond the pipeline lane's proposal: it says th
 
 ## Plants
 
-PENDING-PLANTS
+`plants.py build`, then `run` under the lock; `plants.log`. 33 plants and a control without a change, which is green (222 tests).
+
+| Plant | What | Outcome | Tests that turned red |
+|---|---|---|---|
+| J01 | version 3 is admitted to a stream of 5 | caught | 5: `assemble_refuses_a_version_that_the_manifest_does_not_admit_before_it_calls_the_tick_function` and others |
+| J02 | version 4 without a stop is not refused | caught | 3: `of_several_faults_the_first_in_the_order_of_the_steps_is_named` and others |
+| J03 | a limit whose CRC is wrong does not count before the stop | caught | 1: `a_stop_behind_a_record_of_kind_6_is_refused_also_when_that_record_is_a_dead_letter` |
+| J04 | a stop at a CHECKPOINT that the host refuses passes | caught | 1: `a_stop_that_is_no_barrier_of_the_run_is_refused_whether_or_not_the_change_is_checked` |
+| J05 | an unchecked change lifts the refusal of a stop at no barrier too | caught | 1: `a_stop_that_is_no_barrier_of_the_run_is_refused_whether_or_not_the_change_is_checked` |
+| J06 | the constants of a first part have another tag | caught | 9: `a_process_told_to_apply_version_4_to_a_stream_of_version_5_gets_the_constants_of_its_manifest_with_another_r_alone` and others |
+| J07 | settlement gets version 5, the operators version 4 | caught | 3: `a_year_that_changes_its_rules_at_a_savepoint_has_the_digest_of_one_that_did_not` and others |
+| J08 | a run past its stop stands at it | caught | 2: `stands_at_stop_answers_yes_at_the_newest_image_alone_and_changes_nothing` and others |
+| J09 | a life does not say that it applied version 4 | caught | 3: `a_year_that_changes_its_rules_at_a_savepoint_has_the_digest_of_one_that_did_not` and others |
+| J10 | every life says which version it applied | caught | 15: `a_count_of_0_is_printed_beside_the_names_that_versions_4_and_5_add` and others |
+| J11 | the applied line may stand anywhere | caught | 2: `an_applied_line_is_written_behind_its_life_and_read_only_there` and others |
+| J12 | the applied line may name any version | caught | 1: `an_applied_line_is_written_behind_its_life_and_read_only_there` |
+| J13 | the count of requests refused at the limit is not printed | caught | 3: `a_count_of_0_is_printed_beside_the_names_that_versions_4_and_5_add` and others |
+| J14 | version 3 names the state of version 4 | caught | 1: `no_command_over_a_lower_version_names_what_a_higher_one_adds` |
+| J15 | a first part is asked for its barrier again and starts | caught | 1: `a_first_part_asked_for_again_at_its_barrier_applies_nothing_and_ends_as_at_the_barrier` |
+| J16 | a change is taken beside --fresh | caught | 1: `a_version_without_a_stop_a_stop_without_a_version_and_either_beside_another_way_to_run_are_usage_errors` |
+| J17 | the partition is judged by the version of the manifest | caught | 2: `a_year_that_changes_its_rules_at_a_savepoint_has_the_digest_of_one_that_did_not` and others |
+| J18 | a first part to the end is held to the numbers of version 5 | caught | 1: `unchecked_change_lets_version_4_pass_the_first_limit_and_changes_no_other_run` |
+| J19 | a life drops the version it is told | caught | 3: `a_first_part_asked_for_again_at_its_barrier_applies_nothing_and_ends_as_at_the_barrier` and others |
+| J20 | a life at its barrier starts again | caught | 1: `a_first_part_asked_for_again_at_its_barrier_applies_nothing_and_ends_as_at_the_barrier` |
+| J21 | a kill plan of version 5 draws from the partitions of three | caught | 2: `from_version_5_on_the_fifth_draw_picks_among_the_eight_partitions_of_four_operators` and others |
+| J22 | the finishing life after explicit plans has three operators | caught | 2: `explicit_plans_that_do_not_end_in_finish_get_a_finishing_life_with_defaults_and_no_tail` and others |
+| J23 | the reference of a kill run has three operators | caught | 2: `a_kill_run_of_version_5_has_the_digest_of_the_run_without_a_kill` and others |
+| J24 | the default name leaves the version out above 2 | PENDING-HOLD2 | |
+| J25 | the output leaves the version out above 2 | caught | 2: `a_run_of_version_4_or_5_ends_well_and_counts_what_its_version_adds` and others |
+| J26 | the process that has been told no version applies 4 | caught | 7: `a_stream_of_version_5_runs_to_the_same_end_in_every_partition_of_four_operators` and others |
+| J27 | the order of the refusals: the partition before the missing stop | caught | 1: `of_several_faults_the_first_in_the_order_of_the_steps_is_named` |
+| W1 | first day of the limits cut to 255 | PENDING-HOLD2 | |
+| W2 | a limit in the last millisecond counts as beyond | PENDING-HOLD2 | |
+| W3 | W6 passes over a limit between TICK and CHECKPOINT | caught | 1: `w6_is_reported_at_a_limit_between_a_midnight_tick_and_its_checkpoint` |
+| W4 | W7 passes over a limit behind the end | caught | 1: `w7_is_reported_at_a_limit_behind_the_end_of_the_stream` |
+| I45 | check-stream lets the fields of a LIMIT_SET pass | caught | 1: `w3_is_reported_for_a_field_no_limit_has_every_payload_byte_included_and_for_a_category_above_6` |
+| I46 | check-stream takes a LIMIT_SET on any slot | caught | 2: `w11_is_reported_for_a_limit_not_addressed_to_an_auth_slot_and_w20_does_not_judge_it` and others |
 
 ## Decisions, for `DECISIONS-FOR-REVIEW.md`
 
