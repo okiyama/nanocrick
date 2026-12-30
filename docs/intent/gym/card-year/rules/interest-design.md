@@ -253,13 +253,13 @@ These wrong programs leave tables that satisfy every invariant:
 
 | Wrong program | What finds it |
 |---|---|
-| It keeps the sum of the running cycle in its memory and writes it to the slot as well | a restart in the middle of a cycle (E45, E46, E68). As long as the process lives, every table is right |
+| It keeps the sum of the running cycle in its memory and writes it to the slot as well | a restart in the middle of a cycle (E68), or a start from a table (E45, E46). As long as the process lives, every table is right |
 | It keeps the marks of grace in the same way | the same |
 | The year to date is computed from the sums of the year, with one division | a statement as text (E67) |
 | The year to date never starts again | a statement as text (E25, E47, E67) |
 | The year to date goes by `cut_day` | a statement cut in the year after its closing day (E67) |
 | The date by which to pay is on a statement with `NO_GRACE` too | a statement as text (E47, E51) |
-| A statement at a rate of 0 shows a date | a statement as text (E44) |
+| A statement at a rate of 0 shows a date | a statement as text (E51) |
 
 The recount finds nothing in the first two until a process has ended. A test of version 8 therefore has to stop a run between two days of a charged cycle and go on from the bytes. The other five are in no slot, so only a comparison of texts finds them.
 

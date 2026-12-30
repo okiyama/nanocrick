@@ -949,7 +949,7 @@ Over a version-5 stream the full matrix has 6 cells for the partition `4` and 18
 
 ## 8. Invariants at every barrier (`attack invariants`)
 
-The rules leaf defines the invariants V1 to V30, VL1 to VL5 and, for version 7, VP1 to VP8 (§17.4) and the points at which each holds (`../rules/rules-design.md` §7, `../rules/approval-life-design.md` §6, `../rules/mid-year-rule-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, the rules version among them, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
+The rules leaf defines the invariants V1 to V30, VL1 to VL5 for version 7 VP1 to VP8 (§17.4) and, for version 8, VI1 to VI6 (§18.4) and the points at which each holds (`../rules/rules-design.md` §7, `../rules/approval-life-design.md` §6, `../rules/mid-year-rule-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, the rules version among them, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
 
 | Invariants | Need | Evaluated |
 |---|---|---|
@@ -1846,7 +1846,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | R5, in part | Settlement positions across the network sum to zero | The rules define no network settlement yet |
 | R6 | Stand-in is correct around the issuer's timer | The rules define no stand-in yet |
 | R7, in part | Reversal and clearing in parts beyond what §17.5 claims | Its table says what is not attacked there |
-| R8, in part | The account obeys Regulation Z beyond the statement dates of V6 and the payments of §13.1 | No interest, fee other than the late fee, refund of a credit balance or minimum-payment warning. The minimum and the amounts of the late fee are house rules, and so is the cut-off at the end of the UTC day |
+| R8, in part | The account obeys Regulation Z beyond the statement dates of V6 and the payments of §13.1 | No second rate, no fee other than the late fee, no refund of a credit balance or minimum-payment warning. The minimum and the amounts of the late fee are house rules, and so is the cut-off at the end of the UTC day |
 | — | The invariants notice a payment that is credited after the cycle close and so lands on the next statement | **False**, shown by the test of §8 and a mutant of §11.2. Only the comparison with the oracle and case P6 find it |
 | — | A payment that arrives after one with a higher number is not lost | **False** by rule: at version 2 it has no effect, and at version 3 neither when its number is more than five below the highest. It leaves no dead letter. Only a comparison with the stream shows it (V22) |
 | — | A well-formed stream shows anything about overtaken payments | **False**: `payments_owed` is 0 in every image of one, those of `fees` included. Only mutated streams and streams written by hand set a bit |
@@ -1877,7 +1877,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | R9, in part | The same output on other processors, on file systems other than ext4 and under another allocator | The suites ran on two machines, both with Intel processors and ext4, one under WSL2 and one under native Linux, and they use the default allocator |
 | R10, in part | Arbitrary bytes at the ingress | The mutations are a fixed list of kinds; there is no fuzzer |
 | R11, in part | A date range that begins before February 2027 or ends after May 2029; one of more than twelve months | No stream of the suite has one |
-| R12 | Interest arithmetic is exact; balances near the 64-bit limit | No interest yet; amounts are bounded at intake |
+| R12 | Interest arithmetic is exact; balances near the 64-bit limit | Interest is exact at rules version 8 (§18.5). Balances near the limit are asked of the division alone |
 | R13 | Tokens and virtual card numbers keep their mappings | The rules define none yet |
 | R14 | It holds as accounts and transactions grow until memory or time runs out | No scale run is defined |
 | — | Survives a real power loss | Only the model of §6.4 is attacked. It says nothing about a drive that acknowledges a sync it did not make, about a real file system's order of directory changes, or about a torn page together with lost writes |
@@ -2364,6 +2364,210 @@ The allocation test of §11.4 also runs `parts`, in the partitions `4` and `1,1,
 | **`parts` in `matrix`** | From the scale `release` on | At `fast` as well | Version 7 adds no operator. `matrix` runs `limits` at `fast`, with the same chain. |
 | **The aimed run** | Over the case with a repeat after a restart | Over an expiry after a part | The set of the parts is the state that version 7 adds. The term is attacked by `L26-aimed`. |
 | **Reversals in the output of `run`** | The state on the line `states` | A line with the cents taken back | No balance is explained by a reversal, since it returns no money. |
+
+## 18. Rules Version 8: Interest
+
+What this document says of a version-7 stream or image holds for one of version 8 as well, with what this section adds. A *version-8 stream* is one whose manifest gives rules version 8 (`../rules/interest-design.md`).
+
+### 18.1 Commands
+
+- `--rules-version 8` makes a stream of version 8 (`NC-GYM-CARD-PROOF-1374`). A set of a lower version gets the world leaf's defaults for what it lacks (`NC-GYM-CARD-PROOF-1376`). The three settings of `../world/world-design.md` §16.1 have the flags `--rate-bands`, `--full-lapse-permille` and `--full-cent-permille`, which are usage errors at every other version (`NC-GYM-CARD-PROOF-1375`).
+- `run` prints the line `interest <cents> on <n> statements` after the line `fees` (`NC-GYM-CARD-PROOF-1380`). Below version 8 no text names interest or one of VI1 to VI6 (`NC-GYM-CARD-PROOF-1381`).
+- Version 8 is a version for a whole run. `--apply-rules` with another version is refused over a version-8 stream, and 8 over any other (`NC-GYM-CARD-PROOF-1382`).
+
+**A statement line** has, after the late fee that can be charged at most, `, rate <r>%, sum of daily balances <q>, interest <i>, interest this year <y>` (`NC-GYM-CARD-PROOF-1377`). The rate has two decimals, the sum is in cent-days, and the two amounts are plain numbers of cents. Then comes `, pay in full by <YYYY-MM-DD> to avoid interest` or `, interest accrues until paid`, or neither (`NC-GYM-CARD-PROOF-1378`), and at the end `PAST_DUE` where the statement has it (`NC-GYM-CARD-PROOF-1379`). The first statement of E54 ends in
+
+```
+, rate 36.50%, sum of daily balances 0, interest 0, interest this year 0, pay in full by 2028-01-24 to avoid interest
+```
+
+and the second in
+
+```
+, rate 36.50%, sum of daily balances 1122000, interest 1122, interest this year 1122, interest accrues until paid PAST_DUE
+```
+
+### 18.2 Streams in the suites
+
+| Name | Stream |
+|---|---|
+| `interest` | The world leaf's set `interest`, its small world of rules version 8. Well formed; fourteen months, with accounts that keep grace, lose it and regain it, purchases in parts and late fees (`NC-GYM-CARD-PROOF-1383`) |
+| `hostile-interest` | `interest` with every mutation kind of version 8 (`mutation_kinds(8)`) applied once (`NC-GYM-CARD-PROOF-1384`) |
+| `hostile-interest-<kind>` | `interest` with one of the four kinds that version 7 does not have, applied three times (`NC-GYM-CARD-PROOF-1385`) |
+
+What `interest` has to hold is required by the world leaf. `hostile-interest` has a floor of its own (`NC-GYM-CARD-PROOF-1386`).
+
+| Suite | `fast` | `release` adds |
+|---|---|---|
+| `oracle` | `interest`, `hostile-interest`, every barrier (`NC-GYM-CARD-PROOF-1387`); the interest cases, the sums as fractions and the comparison of versions 7 and 8 (§18.3) | each `hostile-interest-<kind>`, every barrier (`NC-GYM-CARD-PROOF-1388`) |
+| `invariants` | `interest`, `hostile-interest` (`NC-GYM-CARD-PROOF-1389`) | each `hostile-interest-<kind>` |
+| `kills` | the stream of E54: the fixed plans and `E54-aimed` (§18.6) | `interest`: 3 seeds with 25 kills each (`NC-GYM-CARD-PROOF-1390`), some of them in a charged cycle (`NC-GYM-CARD-PROOF-1391`) |
+| `matrix` | — | `interest` in full (`NC-GYM-CARD-PROOF-1392`) |
+| `determinism` | — | `interest` (`NC-GYM-CARD-PROOF-1393`) |
+
+`long` adds nothing, and the other suites run no version-8 stream. `matrix` and `determinism` are shown able to fail with one other `interest_sum` (`NC-GYM-CARD-PROOF-1394`). No version-8 stream has goldens or texts.
+
+### 18.3 Interest cases
+
+The worked examples of `../rules/interest-examples.md` are cases of `attack oracle`, at every scale. Those with a line "Run" are one stream each, so the suite has **57 interest streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1407`). The others are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1414`), or statements as text (`NC-GYM-CARD-PROOF-1415`).
+
+- **Streams.** The attack writes each stream itself, as for the expiry cases of §9.5, with a manifest of kind `edited` that states the example's late fees and the default settings of the world leaf for limits, parts and interest.
+- **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot (`NC-GYM-CARD-PROOF-1408`), and no invariant may be violated (`NC-GYM-CARD-PROOF-1409`).
+- **The stated values.** Pipeline (`NC-GYM-CARD-PROOF-1410`) and oracle (`NC-GYM-CARD-PROOF-1411`) are each held by themselves to the values of the example. The check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1412`).
+- **Stopped and resumed.** Each stream is also run in two lives, the first of which ends in the middle of a cycle that has lost its grace, where the example has one (`NC-GYM-CARD-PROOF-1413`).
+- **The oracle** accepts `R = 8` (`NC-GYM-CARD-PROOF-1406`). It is written from the rules leaf alone, as for every version.
+
+**The sum as fractions.** The check that carries this area has no running sum and no tolerance (`NC-GYM-CARD-PROOF-1416`). It reads the ingress and the statements, never `LEDGER`:
+
+1. Each taken part of a clearing is an item with an amount and a posting day, by the TICK that ends its window. Each late fee and each interest of an earlier statement is an item with the day after its due day or closing day.
+2. Each payment is an item with a minus sign and the day on which its window ends.
+3. The balance of a day is the sum of the items that count on it, and 0 when that is negative. Whether a cycle is charged, and from which part, follows from the statement before it and the payments up to its due day.
+4. The interest is an exact fraction, `sum × rate / (365 × 10,000)`, in a type with numerator and denominator.
+
+The sum on the statement must be *equal* to that sum of whole cents over whole days, and the interest is the fraction rounded down. One cent-day of difference fails (`NC-GYM-CARD-PROOF-1417`). A comparison of interest in cents would not do: a day too many on $10 at 20% is about half a cent, and the truncation often swallows it.
+
+**Versions 7 and 8.** With every rate at 0 the two versions give one table but for the bytes that version 8 claims. The suite runs the records of `parts` at both (`NC-GYM-CARD-PROOF-1418`). The records of E1 show the check able to fail (`NC-GYM-CARD-PROOF-1419`).
+
+### 18.4 Invariants
+
+| Invariants | Need | Evaluated |
+|---|---|---|
+| VI1, VI2, VI3, VI4 | one image | at every barrier of any version-8 stream, clean or not (`NC-GYM-CARD-PROOF-1395`) |
+| VI5 | an image and the ingress, TICKs included | at every barrier, clean or not, for a run directory (`NC-GYM-CARD-PROOF-1396`) |
+| VI6 | two images | wherever V18 is (`NC-GYM-CARD-PROOF-1397`) |
+
+V2, V3, V13, V19 and V20 have another form at version 8 (`NC-GYM-CARD-PROOF-1398`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1399`). A report names the slot and a field (`NC-GYM-CARD-PROOF-1400`). Below version 8 the checker names none of the six (`NC-GYM-CARD-PROOF-1401`), and `compare` calls their bytes reserved (`NC-GYM-CARD-PROOF-1402`).
+
+VI5 is a second program for the sum, not a second call of the first one (`NC-GYM-CARD-PROOF-1403`). It takes the posting day of a part from the TICK that ended its window. `APPROVAL.clearing_s` has the time of the last part only.
+
+In each image below the named fields are other ones than the example has, and every other byte is right. The checker must report the invariant of the row and nothing else (`NC-GYM-CARD-PROOF-1404`):
+
+| Image | Judged with | Planted | Reported |
+|---|---|---|---|
+| E1, 26 Jan | its ingress | slot 3 `interest_sum` 720,001 for 720,000 | VI5 |
+| E1, 26 Jan | — | the same | none |
+| E48, 2 Feb | its ingress | slot 6 `interest_sum` 926,000, with `new_balance`, `posted_balance` and `open_to_buy` that agree with it | VI5 |
+| E48, 2 Feb | — | the same | none |
+| E1, 26 Jan | — | slot 3 `interest_sum` −1 | VI1 |
+| E2, 2 Feb | — | slot 6 `interest_sum` 1 on a free statement | VI1 |
+| E5, 26 Jan | — | slot 3 `grace` 0 for 2 | VI2 |
+| E5, 3 Feb | — | slot 3 `grace` 0 for 1 | VI2 |
+| E2, 26 Jan | — | slot 3 `grace` 2 for 0, a day after the due day was closed | none |
+| E2, 25 Jan | — | slot 3 `grace` 2 for 0, by the step that closed the due day | VI2 |
+| E3, 26 Jan | — | slot 3 `grace` 0 beside `past_due` 1 | VI3 |
+| E1, 26 Jan | — | slot 2 `rate` 1 on an account that is not open | VI4 |
+| E1, 26 Jan | — | slot 1 `rate` 10,001 | VI4 |
+| E53, 27 Jan | 26 Jan | slot 3 `grace` 0 for 2 | VI6 |
+| E53, 27 Jan | — | the same | none |
+| E24, 3 Feb | — | slot 6 `minimum_due` one cent too low, 3,783 | V19 |
+
+The wrong programs that satisfy every invariant are in `../rules/interest-design.md` §9. The checker is run on those that show in a text and expected to miss them (`NC-GYM-CARD-PROOF-1405`).
+
+### 18.5 Claims
+
+| Id | Claim | Attacks |
+|---|---|---|
+| R12, in part | At rules version 8 the interest of every statement is the exact fraction of the sum of daily balances, rounded down once. An account that pays in full pays none, and one that misses pays for no day of an earlier cycle and for nothing that it repaid in time. This holds also when a purchase is cleared in parts, when TICKs are missing, and when the run was killed between any two days of a cycle | the interest cases of §18.3, stopped and resumed as well; the sums as fractions; `interest` and `hostile-interest`; VI1 to VI6; `E54-aimed` and, from the scale `release` on, seeded kills over `interest` |
+
+Not attacked, or known to be false:
+
+| Id | Claim | Why not |
+|---|---|---|
+| — | The order of payments among rates (12 CFR 1026.53) | **Not exercised**. An account has one rate, so there is nothing to order. No text of a run may say that the section is met (`NC-GYM-CARD-RULES-INTEREST-064`) |
+| — | A statement carries all that 12 CFR 1026.7(b) asks for | **False**. `../rules/interest-design.md` §7 lists what is left out |
+| — | Interest is adjusted after a dispute or a returned payment | Not claimed. Neither exists |
+| — | Interest under storage faults, lost writes, failed calls, exhaustive kills, the engine attacks and kills from outside | **Not attacked**. `sim`, `power`, `errors`, `barriers`, `engine` and `external` run no version-8 stream |
+| — | The invariants notice every wrong sum from one table | **False**, shown by the rows of §18.4 that report none. With the ingress VI5 finds them |
+| — | Balances near the 64-bit limit | In a run they cannot arise from the records of a test: the last rows of E45 and E46 ask the two divisions directly |
+| — | A run that changes from version 7 to 8 | Not claimed. The rules refuse it |
+| — | Interest over a full-size year | **Not attacked**. `interest` is small, and `year` is a version-2 stream |
+
+### 18.6 Kills in a charged cycle: `E54-aimed`
+
+At every scale `attack kills` makes one run of explicit plans over the stream of E54 (`NC-GYM-CARD-PROOF-1420`). The purchase of 30,000 cents is not paid, its due day is 24 January, and the two parts of the second purchase were posted before. Four lives are killed, in this order:
+
+| Kill | Survivor | What the next life must do |
+|---|---|---|
+| when the handler returns from the TICK of 25 January 00:00 | 24 | make the full-balance test again: the sum goes from 102,000 to 802,000 once |
+| right after the commit of epoch 28 | 28 | go on from 922,000 and a mark that only the slot has |
+| when the handler returns from the TICK of 2 February 00:00 | 32 | close the cycle again and charge 1,122 once |
+| right after the commit of epoch 33 | 33 | charge the new cycle from its first day |
+
+Every kill before the close leaves an image whose sum has to live to the end of the cycle, so a day that is lost or added twice stands on the statement. Sinks and last barrier are compared with the oracle, and slot 6 with the values of the example (`NC-GYM-CARD-PROOF-1421`); the checks are shown able to fail (`NC-GYM-CARD-PROOF-1422`). Kills over version-8 streams are counted on lines of their own (`NC-GYM-CARD-PROOF-1423`).
+
+### 18.7 Mutants and allocations
+
+The mutants of interest are made in `card.edge`, in `card.issuer`, in settlement and in the report (`NC-GYM-CARD-PROOF-1424`). "E" names an interest case; where several fail, the first is named:
+
+| Mutant | Caught by |
+|---|---|
+| A rate above 100% is accepted | E39 |
+| A rate of 100% is refused | E13 |
+| Byte 65 of an opening is not checked | E39 |
+| A repeated opening changes the rate | E40 |
+| Purchases are owed on every day their step closes | E28 |
+| Purchases are never owed on the last closed day | E26 |
+| Purchases are always owed on the last closed day | E29 |
+| Of a second part the whole posted amount is left out | E58 |
+| Only an approval's first posting is left out of the closed days | E58 |
+| A second part is owed from the day of the first | E54 |
+| A part of an expired approval costs nothing | E56 |
+| A reversal pays back what is posted | E57 |
+| A hold bears interest | E54 |
+| A day in credit lowers the sum | E12 |
+| A free cycle adds the whole balance | E1 |
+| A charged cycle adds its purchases only | E1 |
+| In a free cycle payments lower the day's purchases | E7 |
+| An account that is not open adds its purchases | E49 |
+| The due day is added after its tests | E1 |
+| A late fee bears interest from the due day | E22 |
+| A late fee bears no interest | E22 |
+| Interest that is not paid bears no interest | E10 |
+| The unpaid part counts from the closing day | E1 |
+| The unpaid part counts to the day before the due day | E1 |
+| The whole statement is charged when a part is unpaid | E4 |
+| Nothing is charged for the days before grace ended | E1 |
+| The unpaid part is added in a charged cycle too | E11 |
+| A balance paid to the cent loses grace | E2 |
+| The minimum in time keeps grace | E4 |
+| Grace lasts to the end of the cycle in which it is lost | E1 |
+| A payment after the due day gives grace back | E3 |
+| Grace comes back with the statement that is paid | E1 |
+| Grace never comes back | E10 |
+| The interest of a free cycle is charged | E1 |
+| The sum of a free cycle is carried on | E1 |
+| Interest is rounded to the nearest cent | E11 |
+| A part of a cent is rounded up | E4 |
+| The average is formed first and truncated | E3 |
+| The daily rate is truncated first | E7 |
+| A leap year has 366 days | E1 |
+| A year has 360 days | E1 |
+| The statement shows the balance before interest | E1 |
+| Interest is a purchase of the cycle | E1 |
+| The minimum leaves the interest out | E13 |
+| The interest comes on top of the 2,500 | E1 |
+| The flag shows how the cycle began | E1 |
+| The flag shows that interest was charged | E10 |
+| A rate of 0 keeps no sum and no mark | E19 |
+| The sum is kept beside the table | `E54-aimed` of the suite `kills`. E54 without a stop is run on it as well and is expected to pass (`NC-GYM-CARD-PROOF-1425`) |
+| The marks of grace are kept beside the table | `E54-aimed` of the suite `kills`. E54 without a stop is run on it as well and is expected to pass (`NC-GYM-CARD-PROOF-1425`) |
+| The year to date goes by the cut day | E67, by the line of the statement (`NC-GYM-CARD-PROOF-1415`). The invariant checker misses it |
+| The year to date is divided once | E67, by the line of the statement (`NC-GYM-CARD-PROOF-1415`). The invariant checker misses it |
+| The year to date never starts again | E25, by the line of the statement (`NC-GYM-CARD-PROOF-1415`). The invariant checker misses it |
+| The date to avoid interest is on every statement | E47, by the line of the statement (`NC-GYM-CARD-PROOF-1415`). The invariant checker misses it |
+| A statement at a rate of 0 shows a date | E51, by the line of the statement (`NC-GYM-CARD-PROOF-1415`). The invariant checker misses it |
+
+The allocation test of §11.4 also runs `interest`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1426`).
+
+### 18.8 Decisions & Alternatives
+
+| Decision | Chosen | Alternatives | Reason |
+|---|---|---|---|
+| **What is compared** | The sum in cent-days, for equality | The interest in cents; the interest within a cent | Truncation hides a wrong day. The sum is a whole number and needs no tolerance. |
+| **Expected values of the interest cases** | Those of `../rules/interest-examples.md`, by reference | A table here | A copy would be a second place to correct. |
+| **The aimed run** | Over the case with two parts | Over E1 | The parts are the place where a sum can be wrong by a day although the balance is right. |
+| **`interest` in `matrix`** | From the scale `release` on | At `fast` as well | Version 8 adds no operator. `matrix` runs `limits` at `fast`, with the same chain. |
+| **The text of a statement** | On the line of `report statements` | A page for each statement | The other parts of a statement are on that line. |
 
 ## References
 
