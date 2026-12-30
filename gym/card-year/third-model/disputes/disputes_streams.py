@@ -1,0 +1,266 @@
+"""Seeded random record streams for rules version 11.  make(seed), regular(seed), story(seed) -> (params, records)
+
+A stream of version 8 (../interest/interest_streams.py) is played on model A of version 11, and disputes are put into it as it goes:
+claims of parts that were posted, whole, in part and above their amount, with each reason, soon, late, and on both sides of the 60
+days; claims that name another posting, another day or nothing; claims of payments that nobody credited; verdicts of each kind on
+both sides of the last day, before their claim, and none. Some accounts pay next to nothing for a while, so that fees and
+interest have been charged before the claim. Payments of a disputed account are often made to fall on what a statement
+still asks for, in all or at least, and one cent to either side. Every sixteenth stream has a version below 11.
+regular: every property of a well-formed stream (disputes-design.md 11).
+story: one or two accounts with few purchases of round amounts, missed and met statements, and payments that would meet a statement if
+one purchase were not on it; most fees and interest that are credited come from here."""
+import os
+import random
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'interest'))
+import interest_streams
+from disputes_a import (CHECKPOINT, CLAIMED, DAY_NS, END, FOUND, NS, OPENED, OPENRATE, PART, PAY, TICK, Book, Model, minimum8, u)
+
+
+def make(seed):
+    par, recs = interest_streams.make(seed)
+    rng = random.Random(29 * 10**9 + seed)
+    par['R'] = 11 if par['R'] == 8 else par['R']
+    if par['R'] == 11:
+        par['D'] = rng.choice((0, 1, 3, 8, 8, 20)) if seed % 4 == 3 else rng.choice((2, 5, 8, 8, 20))
+    return woven(par, recs, rng, False)
+
+
+def regular(seed):
+    par, recs = interest_streams.regular(seed)
+    return woven({**par, 'R': 11, 'D': 20}, recs, random.Random(31 * 10**9 + seed), True)
+
+
+def woven(par, recs, rng, well):
+    if par['R'] < 11:
+        if rng.random() < .5:                               # kinds 9 and 10 are not known there
+            i = rng.randrange(len(recs))
+            t = max(1, u(recs[i], 8, 8))
+            recs = recs[:i] + [CLAIMED(1, 1, 1, 5, 21_200, t), FOUND(1, 1, 1, 5, t)] + recs[i:]
+        return par, recs
+    m, out = Model(**par), []
+    A, N, D = m.A, m.N, m.D
+    posted, waiting = {a: [] for a in range(A)}, []         # by account: (approval slot, part, amount, posting day, statement)
+    used, how = {a: 0 for a in range(A)}, {a: rng.choice(('often', 'often', 'some', 'rare')) for a in range(A)}
+    rate = {'often': .12, 'some': .04, 'rare': .01}
+    lazy = {a: rng.random() < .6 for a in range(A)}         # pays next to nothing, more often than not
+    planned = []                                            # (time, record maker) of verdicts to come
+
+    def put(r):
+        did = m.push(r)
+        out.append(r)
+        return did
+
+    def claim(a, t):
+        k, v = used[a], m.ledger(a).cycles_closed
+        if k >= D and well:
+            return
+        reason = rng.choice((1, 3, 3, 3, 4))
+        today = t // DAY_NS
+        if reason == 4:
+            day = max(m.START_DAY, today - rng.choice((0, 1, 5, 20, 45, 70)))
+            g = next((c for c in range(v) if m.statement(a, c).cut_day > day), v)
+            app, part, x = 0, 0, rng.choice((1, 2_500, 30_000, rng.randint(1, 200_000)))
+        else:
+            near = [p for p in posted[a] if not well or reason == 1 or p[4] >= v or today <= m.statement(a, p[4]).cut_day + 60]
+            if not near:
+                return
+            app, part, x, day, g = rng.choice(near[-4:] if rng.random() < .3 else near)
+            x = x if rng.random() < .6 else rng.choice((1, max(1, x // 3), max(1, x - 1), min(99_999_999, x + 1)))
+        if well:
+            same = [d for d in m.disputes(a) if d.state != 6 and (d.reason, d.approval_slot, d.part) == (reason, app, part)
+                    and (app or (d.posted_on, d.claim_amount) == (day - m.START_DAY, x))]
+            item = m.slot(app) if app else None
+            left = item.posted - sum(d.disputed if d.state == OPENED else d.credited for d in m.disputes(a) if d.approval_slot == app) if item else 1
+            if same or left < 1 or m.auth(a).status != 1 or reason == 4 and g < v and today > m.statement(a, g).cut_day + 60:
+                return
+            x = min(x, left) if item else x
+        else:
+            z = rng.random()
+            if z < .04: day = min(m.END_NS // DAY_NS - 1, day + rng.choice((1, 30)))
+            elif z < .07: g = min(m.C, max(0, g + rng.choice((-1, 1))))
+            elif z < .10: part = rng.randrange(32) if app else part
+            elif z < .13 and app: app = m.P0 + a * N + rng.randrange(N)
+        used[a] += 1
+        if not well and rng.random() < .08:
+            k = rng.randrange(max(1, D + 1))                # a place that is taken, or none
+        h = m.Q0 + a * D + k
+        r = CLAIMED(a + 1, h, app, x, day, t, reason, part, g)
+        ruled = rng.random() < .85
+        if not well and ruled and rng.random() < .05:       # the verdict overtakes its claim
+            put(FOUND(a + 1, h, rng.choice((1, 2, 3)), max(1, x // 2), t))
+            ruled = False
+        put(r)
+        if not well and rng.random() < .05:
+            put(CLAIMED(a + 1, h, app, x + rng.choice((0, 1)), day, t, reason, part, g))
+        if ruled:
+            waiting.append((h, a, x))
+
+    def decide(t):                                          # verdicts for the claims that a step has taken in
+        for h, a, x in waiting:
+            d = m.slot(h) if h < m.slot_count else None
+            if d and d.state == OPENED:
+                last = m.START_DAY + d.resolve_on
+                day = rng.choice((last, last, last - 1, *(t // DAY_NS + rng.randrange(n) for n in (1, 5, 15, 30, 60)),
+                                  *(() if well else (last + 1,))))
+                day = min(day, last) if well else day
+                at = max(t, day * DAY_NS + rng.choice((0, DAY_NS // 2, DAY_NS - 1)))
+                planned.append((at, h, a, d.disputed))
+        waiting.clear()
+    n = 0
+    while n < len(recs):
+        # one window: the data records up to the next control record
+        w = []
+        while n < len(recs) and recs[n][22] == 1:
+            w.append(recs[n])
+            n += 1
+        t0, t1 = max(m.OPEN_NS, m.slot(0).last_settle_ns or m.OPEN_NS), next((u(r, 8, 8) for r in recs[n:] if r[22] == 0xFC and u(r, 8, 8) > (m.slot(0).last_settle_ns or 0)), m.END_NS)
+        t1 = min(t1, m.END_NS)
+        taken = []
+        if t0 < t1:
+            decide(t0)
+            extra = [(p[0], 'found', *p[1:]) for p in planned if p[0] < t1]
+            planned = [p for p in planned if p[0] >= t1]
+            days = max(1, (t1 - t0) // DAY_NS)
+            for a in range(A):
+                for _ in range(min(6, days)):
+                    if rng.random() < rate[how[a]] * min(1, (t1 - t0) / DAY_NS):
+                        extra.append((rng.randrange(t0, t1), 'claim', a))
+            w = sorted([(u(r, 8, 8), 'data', r) for r in w] + extra, key=lambda e: e[0]) if well or rng.random() < .97 else extra + [(0, 'data', r) for r in w]
+        else:
+            w = [(0, 'data', r) for r in w]
+        for t, what, *e in w:
+            if what == 'claim':
+                claim(e[0], t)
+            elif what == 'found':
+                h, a, x = e
+                y = rng.choice((x, x, x, min(99_999_999, x + 5), max(1, x - 1), max(1, x // 2)))
+                put(FOUND(a + 1, h, rng.choice((1, 1, 1, 2, 2, 3)), y, t))
+                if not well and rng.random() < .05:
+                    put(FOUND(a + 1, h, rng.choice((1, 2, 3)), y, t))
+            else:
+                r = e[0]
+                if u(r, 20, 2) == 5 and 1 <= u(r, 64, 4) <= A and r[44] & 1 and rng.random() < .8:
+                    a = u(r, 64, 4) - 1
+                    v = m.ledger(a).cycles_closed
+                    if v and any(1 <= d.state <= 6 for d in m.disputes(a)):
+                        b, led = Book(m, a), m.ledger(a)
+                        x = rng.choice((b.B, b.B, b.Q))(v - 1, v) - led.cycle_payments - m.window(led) + rng.choice((0, 0, -1, 1))
+                        if 1 <= x <= 99_999_999:
+                            r = PAY(a + 1, A, u(r, 68, 2), x, u(r, 8, 8))
+                    if lazy[a] and rng.random() < .6:
+                        r = PAY(a + 1, A, u(r, 68, 2), rng.choice((1, 900, 2_499, 2_500)), u(r, 8, 8))
+                did = put(r)
+                if did == 'applied' and u(r, 20, 2) == 4:
+                    taken.append((u(r, 16, 4), r[80], u(r, 24, 8)))
+        if n < len(recs):
+            r = recs[n]
+            n += 1
+            was = [m.ledger(a).cycles_closed for a in range(A)]
+            if put(r) == 'tick':
+                for h, part, x in taken:
+                    a = (h - m.P0) // N
+                    posted[a].append((h, part, x, (u(r, 8, 8) - 1) // DAY_NS, was[a]))
+            elif taken:                                     # another control record inside a window: its parts are looked for no more
+                pass
+    return par, out
+
+
+def story(seed):
+    rng = random.Random(37 * 10**9 + seed)
+    A, days = rng.choice((1, 1, 2)), rng.choice((70, 100, 130, 200, 260))
+    par = dict(R=11, A=A, START_DAY=rng.choice((21_184, 21_184 + rng.randrange(366), 21_458, 21_549 - rng.randrange(60))), DAYS=days, N=9, I=1, D=8,
+               RUN_TAG=1 + seed, LATE_FEE_FIRST=rng.choice((3_000, 3_000, 3_000, 800, 65_535)), LATE_FEE_REPEAT=rng.choice((4_100, 4_100, 0, 9_000)), HOLD_DAYS=7)
+    m, out, plan = Model(**par), [], []
+    start = m.START_DAY
+
+    def put(r):
+        out.append(r)
+        return m.push(r)
+
+    def at(day):                                            # a moment of a day, often its first or its last
+        return day * DAY_NS + rng.choice((0, DAY_NS - 1, rng.randrange(DAY_NS)))
+    who = []
+    for a in range(A):
+        w = dict(items=[], pay=0, used=0, first=[], style=rng.choice(('none', 'mixed', 'mixed', 'item', 'item', 'full')), later=[])
+        who.append(w)
+        put(OPENRATE(a + 1, 99_999_999, rng.choice((1, 1, 2, 5, 6, 15, 28, rng.randint(1, 28))), rng.choice((0, 999, 2_499, 2_499, 7_300, 10_000)), m.START_NS))
+        for n in range(rng.choice((1, 2, 2, 3, 4, 6))):
+            plan.append((at(start + rng.choice((0, 1, rng.randrange(5), rng.randrange(35), rng.randrange(days)))), a, 'buy', n))
+    late = rng.random() < .25                               # a stream with missing TICKs
+    day, epoch, t0 = start, 0, start * DAY_NS
+    while day < start + days:
+        step = rng.choice((1, 1, 1, 1, 2, 4, 9, 33)) if late and rng.random() < .15 else 1
+        t1 = min((day + step) * DAY_NS + (rng.randrange(1, DAY_NS // NS) * NS if late and rng.random() < .1 else 0), m.END_NS)
+        for a, w in enumerate(who):
+            v, led = m.ledger(a).cycles_closed, m.ledger(a)
+            if v and v not in w['first'] and m.statement(a, v - 1).due_day - day < rng.choice((3, 12, 22)):
+                w['first'].append(v)                        # what is paid for this statement, and when
+                z, book = m.statement(a, v - 1), Book(m, a)
+                item = rng.choice(w['items'])[2] if w['items'] else 0
+                kept, extra = z.new_balance - item, rng.choice((0, 0, z.late_fee, z.new_balance - z.previous_balance - z.purchases - z.late_fee + z.payments))
+                how = {'none': rng.choice(('none', 'none', 'none', 'least')), 'full': rng.choice(('full', 'full', 'asked'))}.get(w['style']) or rng.choice(
+                    ('none', 'full', 'least', 'kept', 'kept', 'kept least', 'asked', 'asked least', 'some'))
+                x = {'none': 0, 'full': z.new_balance, 'least': z.minimum_due, 'kept': kept - extra, 'kept least': minimum8(kept - extra, 0, 0), 'some': rng.randint(1, max(1, z.new_balance)),
+                     'asked': book.B(v - 1, v), 'asked least': book.Q(v - 1, v)}[how] + rng.choice((0, 0, 0, 1, -1))
+                if x > 1 and how != 'none':
+                    q = z.due_day + rng.choice((-15, -3, 0, 0, 1, 2, 5))
+                    plan.append((max(t0, at(q)), a, 'pay', x))
+            for n, part, x, seen, g in w['items']:
+                hard = led.grace or v > 1 and m.statement(a, v - 1).late_fee
+                if w['used'] < 8 and rng.random() < (.07 if hard else .01) * step and (rng.random() < .1 or (n, part) not in w['later']):
+                    w['later'].append((n, part))
+                    reason = rng.choice((1, 1, 3))
+                    plan.append((rng.randrange(t0, t1), a, 'claim', (m.P0 + a * m.N + n, rng.choice((x, x, x, x, x // 2 + 1, x + 1)), seen, g, reason, part)))
+                    w['used'] += 1
+            if v and w['used'] < 8 and rng.random() < .006 * step and w['pay']:
+                g = rng.choice((v, v, max(0, v - 1)))
+                seen = min(day, rng.randrange(m.statement(a, g - 1).cut_day if g else start, (m.statement(a, g).cut_day if g < v else day) + 1))
+                plan.append((rng.randrange(t0, t1), a, 'claim', (0, rng.choice((2_500, m.statement(a, max(0, g - 1)).minimum_due or 1, rng.randint(1, 90_000))), seen, g, 4, 0)))
+                w['used'] += 1
+        now = sorted((p for p in plan if p[0] < t1), key=lambda p: p[0])
+        plan = [p for p in plan if p[0] >= t1]
+        fresh = []
+        for t, a, what, x in now:
+            t, w = max(t, t0), who[a]
+            if what == 'buy':
+                y, parts = rng.choice((1_500, 2_600, 60_000, 100_000, 100_000, 600_000, rng.randint(1, 400_000))), rng.choice((1, 1, 2))
+                for k in range(parts):
+                    z = y if parts == 1 else max(1, y // 3 + k)
+                    if k and rng.random() < .5:
+                        plan.append((t + rng.randrange(40) * DAY_NS, a, 'part', (x, k, z)))
+                    else:
+                        put(PART(a + 1, m.P0 + a * m.N + x, z, t, k, int(k + 1 < parts)))
+                        fresh.append((a, x, k, z))
+            elif what == 'part':
+                n, k, z = x
+                put(PART(a + 1, m.P0 + a * m.N + n, z, t, k, 0))
+                fresh.append((a, n, k, z))
+            elif what == 'pay':
+                while x > 0:
+                    put(PAY(a + 1, A, w['pay'], min(x, 99_999_999), t))
+                    w['pay'] += 1
+                    x -= 99_999_999
+            elif what == 'claim':
+                app, y, seen, g, reason, part = x
+                k = w.setdefault('place', 0)
+                w['place'] += 1
+                put(CLAIMED(a + 1, m.Q0 + a * m.D + k, app, y, seen, t, reason, part, g))
+                if rng.random() < .9:
+                    q = t + rng.choice((0, rng.randrange(12), rng.randrange(80), 90)) * DAY_NS
+                    plan.append((q, a, 'found', (m.Q0 + a * m.D + k, rng.choice((1, 1, 1, 1, 2, 3)), rng.choice((y, y, y, y, y // 2 + 1)))))
+            else:
+                put(FOUND(a + 1, x[0], x[1], min(99_999_999, x[2]), t))
+        plan = sorted([p for p in plan if p[0] >= t1] + [(t1, *p[1:]) for p in plan if p[0] < t1], key=lambda p: p[0])
+        cycles = [m.ledger(a).cycles_closed for a in range(A)]
+        put(TICK(t1))
+        for a, n, k, z in fresh:
+            who[a]['items'].append((n, k, z, (t1 - 1) // DAY_NS, cycles[a]))
+        epoch += 1
+        if t1 % DAY_NS == 0 or rng.random() < .5:
+            put(CHECKPOINT(epoch, t1))
+        day, t0 = t1 // DAY_NS, t1
+        if t1 == m.END_NS:
+            break
+    put(END())
+    return par, out
