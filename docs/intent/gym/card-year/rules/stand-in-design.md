@@ -147,6 +147,8 @@ Neither is an error the pipeline could see: no rule compares the times of two re
 |---|---|---|
 | **Request limit**, version 5 | A late request is counted, and the network's answer stands. A request the network approves at a limit that is used up is approved; the issuer refuses the next one in time | S53, S54 |
 | — on a request that is not routed | Code 4 comes first; the limit still counts the request | S55 |
+| — on a request the network declines | Code 7 also when the limit is used up: code 5 is the issuer's | S70 |
+| — after the reset | The step at midnight ends the counters of the network. The count of the limit ends with the cycle | S67 |
 | — on a repeat | A repeat of a request from before the limit is counted by the limit and by nobody else | S56 |
 | — beyond the log | Both parties count | S57 |
 | **Expiry**, version 4 | An approval that is never advised has no hold, so nothing expires. It stays `PENDING`, also past the day on which a hold of it would have ended, to the end of the run or to its clearing | S59 |
@@ -187,6 +189,8 @@ The invariants of the versions before hold with these changes at version 6: V8, 
 | VS6 | both counters equal the number and the sum of the network's approvals since the last reset, counted from ingress and egress; they may be higher when a late request beyond the log stands there | every barrier; needs the ingress |
 
 VS1 holds because the network and the account count the same legs, each in bytes of its own.
+
+**Flags of a well-formed stream.** Up to version 5 no approval of such a stream has a flag. At version 6 an approval with `response` 6 may have `NO_APPROVAL`, when its clearing was posted before its advice came. No other flag stands there, and none on an approval with another response.
 
 ## 10. What No Check Can See
 
@@ -316,6 +320,6 @@ The options for how an issuer can be late, what the network decides from, what a
 
 ## 17. Open Questions
 
-1. Whether limits should accumulate over the days of an outage, as the printed bounds of the debit programmes do. AUTH has one free byte beside the counters.
+1. Whether limits should accumulate over the days of an outage, as the printed bounds of the debit programmes do. A later version can add it. It would need room for what was approved on the days before, and AUTH has one free byte beside the counters.
 2. Whether a merchant that receives an answer too late should take its request back.
 3. Whether a year that runs under version 5 may go on under version 6, and how the network's number begins then (§12).

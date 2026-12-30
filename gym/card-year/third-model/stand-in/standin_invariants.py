@@ -60,7 +60,7 @@ def view(m):
 
 
 def check(m, earlier=(), history=None, regular=False):
-    """Names of violated lines. regular: the stream is well formed, so VS4 and VS5 are judged too."""
+    """Names of violated lines. regular: the stream is well formed, so VS4, VS5 and the flags are judged too."""
     if m.R < 6:
         return five.check(m, [e[0] for e in earlier], history)
     bad = []
@@ -92,6 +92,8 @@ def check(m, earlier=(), history=None, regular=False):
                 need(q.state or not m.clean or q.legs & 5 != 5, 'V16', (a, n))
                 if q.legs & 1:
                     days.setdefault(q.request_s // 86_400, []).append(q.request_amount)
+            if regular:
+                need(not q.flags or q.response == 6 and q.flags == 1, 'STANDIN-085', (a, n))
             if regular and q.response not in (0, 4, 15) and history:
                 need((q.response in (6, 7)) == history.asked.get((a, n), False), 'VS5', (a, n))
         if regular:

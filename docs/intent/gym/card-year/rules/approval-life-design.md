@@ -118,7 +118,7 @@ A checker needs `HOLD_DAYS` beside the other run parameters. In a run with `R <=
 | A late clearing above the approval has no `OVER_CLEARED`. V11 says what the flag implies, not when it has to be set | L7, L27 |
 | A late clearing is left out of `cycle_purchase_count`, or an expiry is counted there. No invariant reads the counts of purchases, at any version | L5, L1 |
 
-For a stream in which every clearing stands after both legs of the approved request it names, for no more than its amount, and before any TICK that expires its approval, no approval has a flag set at any barrier. A well-formed stream (`rules-design.md` §9) is such a stream.
+For a stream of version 4 or 5 in which every clearing stands after both legs of the approved request it names, for no more than its amount, and before any TICK that expires its approval, no approval has a flag set at any barrier. A well-formed stream (`rules-design.md` §9) is such a stream. In version 6 an approval by stand-in may have `NO_APPROVAL` there (`stand-in-design.md` §9).
 
 ## 7. How the Area Meets the Others
 

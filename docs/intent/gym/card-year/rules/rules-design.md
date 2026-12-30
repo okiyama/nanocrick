@@ -434,7 +434,7 @@ Let `n` be the request number of `approval_slot`, `x` the amount, and `i = n −
 
 | Case | Written | Outcome |
 |---|---|---|
-| `n < window_base`: late, or repeated in a later window | nothing | dropped |
+| `n < window_base`: its window has closed, or it is repeated in a later window | nothing | dropped |
 | `i >= 16`: beyond the decision log | `window_next = max(window_next, n + 1)` | dropped |
 | log entry `i` is not 0: repeated within the window | nothing | dropped |
 | otherwise | log entry `i` = code of §5.3; `window_next = max(window_next, n + 1)`; when the code is `APPROVED`, `holds_window += x` | emitted when `APPROVED` or, in version 6, `STANDIN_APPROVED`, else dropped |
@@ -699,7 +699,7 @@ Four relations need more than one table and the run parameters:
 | V22 | At every barrier, for each account: call an accepted `PAYMENT` record *taken* when its `payment_number` is greater than that of every accepted `PAYMENT` of the account before it; in version 3 also when no accepted `PAYMENT` of the account before it has its number and the highest number among them is at most 5 above it. `payment_next` is 1 more than the highest number taken, or 0; `payments_window` + `cycle_payments` + the sum of `payments` over the account's statements with `c` below both `cycles_closed` and `C` is the sum of the amounts of those taken; and in version 3 bit `k` of `payments_owed`, for `k` from 0 to 4, is 1 exactly when `payment_next − 2 − k` is at least 0 and no accepted `PAYMENT` of the account before the barrier has that number |
 | V23 | From any barrier to any later one at which an account has the same `cycles_closed`, its `past_due` does not go from 1 to 0 |
 
-For a well-formed stream (§9), `recon_breaks` and `ticks_ignored` are also 0 and no approval has a flag set, at every barrier.
+For a well-formed stream (§9), `recon_breaks` and `ticks_ignored` are also 0 at every barrier. In versions 1 to 5 no approval has a flag set there. In version 6 an approval by stand-in may have `NO_APPROVAL`, because its clearing can come before its advice, and no approval has any other flag (`stand-in-design.md` §9).
 
 ## 8. Determinism
 
@@ -1206,7 +1206,7 @@ The properties of §9 are requirements on the generator and belong to `../world/
 | **Confirmed holds** | On LEDGER, with `open_to_buy` as the one derived figure on AUTH | On AUTH beside the limit | The decision needs only the difference. AUTH keeps sixteen more bytes for tokens. |
 | **Clean barrier before any effective TICK** | Clean when no accepted data record stands before it | Clean in every case, there being no TICK to count from | `AUTH_DECIDE, CHECKPOINT` at the start of a stream leaves a log entry in the table. Under the other reading that ordinary table would violate V15. |
 | **A leg without effect and the clean barrier** | Any accepted data record makes the barrier not clean | Only one that changed a slot | Acceptance is decided from the record alone. Whether a leg changed its slot is known only to a program that follows the state. Given up: V14 to V16 are not claimed at some barriers where they hold. |
-| **Clearings of a well-formed stream** | Each stands after both legs of the approved request it names | Anywhere in the stream | A clearing that settles a window before its request is posted with `NO_APPROVAL`, so a stream described as well formed would contain a flagged approval. |
+| **Clearings of a well-formed stream** | Each stands after both legs of the approved request it names | Anywhere in the stream | A clearing that settles a window before its request is posted with `NO_APPROVAL`, so a stream described as well formed would contain an approval that is flagged for the order of its records alone. |
 | **Parameters out of range** | The run is refused before the first record | Clamping them to the range | A clamped run would answer a question nobody asked, and two programs could clamp differently. |
 | **Flags of a posted approval** | Written by the step that posts, then frozen | Deriving them again at each step from response, legs and amounts | The flag records how the clearing was posted. An approval that arrives later does not change that, and nobody would see that it had been irregular. |
 | **Partial record at the end** | The complete records are applied and the program fails | Ending as complete with a message | A cut file would pass for a whole one. |

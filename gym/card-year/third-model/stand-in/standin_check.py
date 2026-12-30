@@ -8,7 +8,8 @@ python3 standin_check.py compare [N [FIRST]]  N streams of standin_streams.py: t
 python3 standin_check.py misreadings [N]  wrong readings planted in standin_b.py: in how many of N streams each differs, which
                                  invariants reject the wrong tables of the first 20, and which worked examples it breaks; fails
                                  when one shows on no stream or breaks no example
-python3 standin_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/stand-in-examples.md
+python3 standin_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/stand-in-examples.md, and the
+                                 number of values of each example against the one stated in standin_examples.py
 python3 standin_check.py raised    raises every number of the examples' results by one, one at a time; each has to be noticed
 python3 standin_check.py planted   images with one field another, and what a checker of one table reports (proof-design.md 9.8)
 python3 standin_check.py write [N], vectors   writes vectors.json from N streams; both models against it
@@ -165,7 +166,11 @@ def examples():
             if err:
                 ok = False
                 print(name, n, err[:6])
-        print(name, 'examples equal', sum(not e for *_, e in res), 'of', len(res), 'values', sum(c for _, c, _ in res))
+        got = {n: c for n, c, _ in res}
+        if got != ex.VALUES:
+            ok = False
+            print(name, 'other examples or numbers of values than stated:', sorted(set(got.items()) ^ set(ex.VALUES.items())))
+        print(name, 'examples equal', sum(not e for *_, e in res), 'of', len(res), 'values', sum(got.values()), 'stated', sum(ex.VALUES.values()))
     return ok
 
 
@@ -184,6 +189,7 @@ GIVE = '            self.add(h, 32, 7, x + COUNT)\n'
 RISE = '        self.s(h, 4, 2, max(self.g(h, 4, 2), n + 1))\n'
 BEYOND = '        if place > 15:\n            return\n'
 LOG = '        self.add(h, 16, 8, (YES if yes else NO) << 4 * place)\n'
+EVERY = '            for a in range(self.p.a):\n'
 RESET = '                self.s(self.auth(a), 32, 7, self.g(self.auth(a), 36, 2) * NEXT)\n'
 BACK = '        super().settle(a, h, now, closes_day)\n        self.s(h, 49, 1, YES)\n'
 BIT = '        self.s(h, 0, 1, self.g(h, 0, 1) | 4)\n'
@@ -237,6 +243,16 @@ W = [
     ('the payload behind the answer time is not read', ('rec = rec[:80] + rec[84:]', 'rec = rec[:80]')),
     ('version 5 knows the advice', ('self.advice = self.R >= 6 and cat == 7', 'self.advice = self.R >= 5 and cat == 7')),
     ('version 5 reads the answer time', ('elif self.R >= 6 and cat in (2, 3):', 'elif self.R >= 5 and cat in (2, 3):')),
+    ('the reset ends the count of the request limit as well', (RESET, RESET + '                self.s(self.auth(a), 42, 2, 0)\n')),
+    ('the reset stops at the first account', (EVERY + RESET, EVERY.replace('self.p.a', '1') + RESET)),
+    ('the reset leaves out the last account', (EVERY + RESET, EVERY.replace('self.p.a', 'self.p.a - 1') + RESET)),
+    ('the hold that a clearing releases is the amount of the clearing',
+     (BACK, BACK + '        if legs & 7 == 7 and self.g(h, 48, 1) == 2:\n            self.add(self.ledger(a), 8, 8, self.g(h, 4, 4) - self.g(h, 16, 4))\n')),
+    ('an advice writes an amount of clearing where none stands', (BIT, BIT + '        if not self.g(h, 16, 4):\n            self.s(h, 16, 4, val)\n')),
+    ('a request that the network declines at a limit that is used up has the issuer\'s code',
+     (COUNTED, COUNTED.replace('self.refused', 'over = self.refused')), (LOG, LOG.replace('else NO', 'else 5 if over else NO'))),
+    ('a clearing without an advice waits when the step closes a day', (SHOW, SHOW.replace('else:\n', 'elif closes_day:\n            return\n        else:\n'))),
+    ('a clearing may carry the answer time', ('elif self.R >= 6 and cat in (2, 3):', 'elif self.R >= 6 and cat in (2, 3, 4):')),
 ]
 
 
@@ -293,8 +309,38 @@ PLANTED = [  # example, the barrier's place, (slot, byte, size, planted), with t
 ]
 
 
+def well_formed_images():
+    """Planted values at the last barrier of the set `standin`: [(slots with (byte, size, value), what is known, reported)]."""
+    import standin_world as w
+    recs, d, _ = w.generate(w.standin)
+    m = new_a(d)
+    h = inv.History(m)
+    for r in recs:
+        h.feed(r, m.push(r))
+        if r[22] == 0xFF:
+            last = {k: bytes(s.b) for k, s in m.slots.items()}
+    of = lambda test: next(k for k in range(m.P0, m.slot_count) if test(m.slot(k)))
+    waits, issuer = of(lambda q: q.response == 6 and q.state == 0), of(lambda q: q.response == 1 and q.state == 2)
+    return m, h, last, [
+        ([(1, 32, 4, 1), (1, 38, 1, 1)], 'ingress', 'VS3'),
+        ([(waits, 4, 4, m.MAX + 1)], 'all', 'VS4'),
+        ([(issuer, 50, 1, 1)], 'all', 'STANDIN-085')]
+
+
 def planted():
     bad = 0
+    m, h, last, rows = well_formed_images()
+    for k, b in last.items():
+        assert bytes(m.slot(k).b) == b                      # nothing stands after the last CHECKPOINT but the END_OF_STREAM
+    bad += bool(inv.check(m, (), h, True))
+    for places, known, want in rows:
+        for slot, off, size, v in places:
+            m.slot(slot).b[off:off + size] = v.to_bytes(size, 'little')
+        got = sorted({x.split()[0] for x in inv.check(m, (), h if known == 'all' else None, known == 'all')})
+        bad += got != [want]
+        print('standin', *places, 'known:', known, 'reported', got, 'wanted', want)
+        for slot, *_ in places:
+            m.slot(slot).b[:] = last.get(slot, bytes(64))
     for name, (slot, off, size, v), ingress, want in PLANTED:
         d, recs = ex.stream(ex.named(name))
         m = new_a(d)

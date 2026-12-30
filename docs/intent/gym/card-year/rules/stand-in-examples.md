@@ -954,3 +954,92 @@ The blank lines stand for the lines between; a manifest has none. The counts are
 | `rules_version = 6` and the lines of version 5 only | refused, exit code 65 |
 | `rules_version = 5`, the lines of version 5 and `advices = 0` at its place | refused, exit code 65 |
 | `rules_version = 5` and the lines of version 5 | accepted |
+
+## More of the reset, the hold and the clearing
+
+### S67. The count of the request limit outlives the reset
+
+The limit is two for a cycle that ends on 15 January. The step at midnight ends the network's counters and not the issuer's count, so the third request finds the limit used up. The window has moved on by one, and requests 1 and 2 have the first two entries of the log.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 31 Dec 23:10 | `LIMIT_SET` account 0, 2 requests | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 1,000, `answer_ms` never | **emitted** |
+| **1 Jan 23:00** | **state** | AUTH 1: `standin_sum` 1,000, `standin_count` 1, `cycle_requests` 1, `limit_next` 1 |
+| **2 Jan 00:00** | **state** | AUTH 1: `standin_sum` 0, `standin_count` 0, `request_limit` 2, `cycle_requests` 1, `limit_next` 1 |
+| 2 Jan 09:30 | request: account 0, request 1, 1,000, `answer_ms` 0 | **emitted** |
+| 2 Jan 09:31 | request: account 0, request 2, 1,000, `answer_ms` 0 | dropped |
+| **2 Jan 09:31** | **state** | AUTH 1: `window_base` 1, `decision_log` `0x51`, `cycle_requests` 2, `limit_next` 3; egress so far: requests 0, 1 |
+
+### S68. The reset reaches every account
+
+With three accounts the slots are AUTH 1 to 3, LEDGER 4 to 6, STATEMENT 7 to 9 and APPROVAL from 10 on.
+
+Parameters that differ: `A = 3`.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 1, limit 100,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 2, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:31 | request: account 1, request 0, 15,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:32 | request: account 2, request 0, 10,000, `answer_ms` never | **emitted** |
+| **1 Jan 23:00** | **state** | AUTH 1: `standin_sum` 20,000, `standin_count` 1; AUTH 2: `standin_sum` 15,000, `standin_count` 1; AUTH 3: `standin_sum` 10,000, `standin_count` 1 |
+| **2 Jan 00:00** | **state** | AUTH 1: `standin_sum` 0, `standin_count` 0, `network_next` 1; AUTH 2: `standin_sum` 0, `standin_count` 0, `network_next` 1; AUTH 3: `standin_sum` 0, `standin_count` 0, `network_next` 1 |
+
+### S69. Advice and smaller clearing in one window
+
+The clearing of request 0 is 3,000 below what was approved. The advice of 15,000 leaves the clearing's amount and time alone, also on request 1, which has no clearing. The step at 10:00 confirms both holds with the amount of the request and releases the whole hold of request 0 when it posts, so 9,000 stay held.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 15,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:31 | request: account 0, request 1, 9,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:40 | `CLEARING` account 0, request 0, 12,000 | dropped |
+| 1 Jan 09:50 | `ADVICE` account 0, request 0, 15,000 | dropped |
+| 1 Jan 09:51 | `ADVICE` account 0, request 1, 9,000 | dropped |
+| **1 Jan 09:51** | **state** | APPROVAL 7: `legs` 7, `state` 0, `clearing_amount` 12,000, `clearing_s` 121,200; APPROVAL 8: `legs` 5, `state` 0, `clearing_amount` 0, `clearing_s` 0 |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 2, `flags` 0, `hold` 0, `posted` 12,000; APPROVAL 8: `state` 1, `flags` 0, `hold` 9,000, `posted` 0, `clearing_amount` 0; LEDGER 3: `confirmed_holds` 9,000, `posted_balance` 12,000; AUTH 1: `open_to_buy` 79,000 |
+
+### S70. Declined by the network at a request limit that is used up
+
+The limit is one. Request 1 comes too late from an issuer that would have refused it for the limit, code 5. The network does not know the limit. It declines for the amount, and the code is its own.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 31 Dec 23:10 | `LIMIT_SET` account 0, 1 request | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 1,000, `answer_ms` 0 | **emitted** |
+| 1 Jan 09:31 | request: account 0, request 1, 25,000, `answer_ms` never | dropped |
+| **1 Jan 09:31** | **state** | AUTH 1: `decision_log` `0x71`, `cycle_requests` 1, `limit_next` 2, `standin_sum` 0, `standin_count` 0; egress so far: request 0 |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `response` 1, `state` 1; APPROVAL 8: `response` 7, `state` 3, `hold` 0 |
+
+### S71. A clearing without an advice in the last window of a day
+
+The step at midnight closes a day, ends the counters and posts the clearing, all in one step.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 15,000, `answer_ms` never | **emitted** |
+| 1 Jan 23:30 | `CLEARING` account 0, request 0, 15,000 | dropped |
+| **1 Jan 23:30** | **state** | APPROVAL 7: `state` 0, `legs` 3, `posted` 0; AUTH 1: `standin_sum` 15,000, `open_to_buy` 100,000 |
+| **2 Jan 00:00** | **state** | APPROVAL 7: `state` 2, `flags` 1, `posted` 15,000, `settled_s` 172,800; LEDGER 3: `posted_balance` 15,000, `confirmed_holds` 0; AUTH 1: `standin_sum` 0, `open_to_buy` 85,000 |
+
+### S72. A clearing that carries the answer time of its request
+
+A clearing repeats its request up to the issuer number and is zero after it. One with the whole payload of a late request has a byte that must be zero, and so has such an advice. Both are dead letters and change nothing. The clearing that follows without the answer time is posted.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 15,000, `answer_ms` 2,001 | **emitted** |
+| 1 Jan 09:40 | `ADVICE` account 0, request 0, 15,000, `answer_ms` 2,001 | **dead letter, reason 11** |
+| 1 Jan 09:45 | `ADVICE` account 0, request 0, 15,000 | dropped |
+| 1 Jan 12:30 | `CLEARING` account 0, request 0, 15,000, `answer_ms` 2,001 | **dead letter, reason 11** |
+| **1 Jan 13:00** | **state** | APPROVAL 7: `legs` 5, `state` 1, `hold` 15,000, `clearing_amount` 0; LEDGER 3: `posted_balance` 0, `confirmed_holds` 15,000 |
+| 1 Jan 13:30 | `CLEARING` account 0, request 0, 15,000 | dropped |
+| **1 Jan 14:00** | **state** | APPROVAL 7: `legs` 7, `state` 2, `flags` 0, `hold` 0, `posted` 15,000; LEDGER 3: `posted_balance` 15,000, `confirmed_holds` 0; AUTH 1: `open_to_buy` 85,000 |

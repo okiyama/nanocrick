@@ -245,6 +245,51 @@ def w21(p, recs):
     return bad
 
 
+# -- property W14 and the payload of a clearing: sections 4.4, 7 and 8.3 --------------------------------------------------
+def w14(recs):
+    """The positions of the clearings that break W14: amount and payload bytes 0 to 15 are those of the request."""
+    asked, seen, bad = {}, set(), []
+    for i, r in enumerate(recs):
+        if r[22] == 1 and r[20] in (2, 3):
+            asked[u(r, 68, 4)] = r
+        if r[22] == 1 and r[20] == 4:
+            q = asked.get(u(r, 68, 4))
+            if q is None or u(q, 8, 8) >= u(r, 8, 8) or q[24:32] != r[24:32] or q[64:80] != r[64:80] or u(r, 68, 4) in seen:
+                bad.append(i)
+            seen.add(u(r, 68, 4))
+    return bad
+
+
+def clearings(p, recs, par):
+    """The payload of a clearing ends with the issuer.  With the whole payload of its request, the answer time included, every
+    clearing of a request is a dead letter, and so is the clearing of mutation kind 20.  -> all as it should be"""
+    asked = {u(r, 68, 4): r for r in recs if r[22] == 1 and r[20] == 2}
+    mine = [r for r in recs if r[22] == 1 and r[20] == 4]
+    zero = all(not any(r[80:]) for r in mine)
+
+    def dead(stream):
+        m = Model(**par)
+        for r in stream:
+            m.push(r)
+        return [(u(x, 20, 2), u(x, 46, 2)) for x in m.dlq]
+    whole = dead(seal(r[:64] + asked[u(r, 68, 4)][64:]) if r[22] == 1 and r[20] == 4 else r for r in recs)
+    print('standin: clearings', len(mine), 'zero after the issuer', zero, 'break W14 at', w14(recs),
+          'dead letters with the whole payload of the request', len(whole), 'reasons', sorted(set(whole)))
+    named, orphans = {u(r, 68, 4) for r in mine}, []
+    last = max(i for i, r in enumerate(recs[:-3]) if r[22] == 0xFC)
+    targets = [i for i, r in enumerate(recs[:last]) if r[22] == 1 and r[20] == 2 and u(r, 68, 4) not in named]
+    for cut in (80, 128):                                   # kind 20 with 16 bytes of the payload and with all of it
+        n = 0
+        for i in targets[::max(1, len(targets) // 8)]:
+            j = next(j for j in range(i, len(recs)) if recs[j][22] == 0xFC)
+            r = bytearray(recs[i][:cut] + bytes(128 - cut))
+            r[8:16], r[16:20], r[20] = recs[j][8:16], r[68:72], 4
+            n += bool(dead([*recs[:j + 1], seal(r), *recs[j + 1:]]))
+        orphans.append(n)
+    print('standin: kind 20 on', len(targets[::max(1, len(targets) // 8)]), 'of', len(targets), 'requests: dead letters with 16 bytes and with all of the payload', orphans)
+    return zero and not w14(recs) and len(whole) == len(mine) and orphans[0] == 0 < orphans[1]
+
+
 # -- the floor of the set: section 2.8 ------------------------------------------------------------------------------------
 def floor(p):
     recs, par, n = generate(p)
@@ -399,7 +444,7 @@ def main():
     q, v = generate(quiet)[0], generate(v5)[0]
     cut = [seal(r[:80] + bytes(4) + r[84:]) if r[22] == 1 and r[20] in (2, 3) else r for r in q]
     print('no silence and no slow answer: the stream of version 5 but for the answer times', cut == v)
-    return same[0] == same[1] and cut == v and attacks(standin)
+    return clearings(standin, recs, par) and same[0] == same[1] and cut == v and attacks(standin)
 
 
 if __name__ == '__main__':

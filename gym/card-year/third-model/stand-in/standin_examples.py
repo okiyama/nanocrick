@@ -1,7 +1,8 @@
 """Reads stand-in-examples.md and plays each example on a model: example(section, make) -> (values compared, mismatches).
 
 A section is "### S<n>. <title>", an optional line "Parameters that differ:", and a table of records and states. S44 (parameters),
-S45 (bytes) and the last (manifest lines) have forms of their own. raised() raises every number of a result by one."""
+S45 (bytes) and S66 (manifest lines) have forms of their own. raised() raises every number of a result by one. VALUES says how
+many values each example compares, so that a row that is lost or left out does not pass as one that agrees."""
 import os
 import re
 import sys
@@ -13,6 +14,13 @@ EXAMPLES = os.path.join(HERE, '../../../../docs/intent/gym/card-year/rules/stand
 BASE = dict(R=6, A=2, START_DAY=21_184, DAYS=31, N=20, I=4, RUN_TAG=1, LATE_FEE_FIRST=3_000, LATE_FEE_REPEAT=4_100, HOLD_DAYS=7,
             STANDIN_TIMER_MS=2_000, STANDIN_MAX_AMOUNT=20_000, STANDIN_DAY_SUM=50_000, STANDIN_DAY_COUNT=5)
 H = 3_600 * NS
+# values compared in each example; a new row changes its number here
+VALUES = dict(S01=30, S02=51, S03=20, S04=14, S05=16, S06=11, S07=24, S08=16, S09=16, S10=20, S11=35, S12=19, S13=34, S14=12,
+              S15=17, S16=15, S17=23, S18=13, S19=16, S20=22, S21=37, S22=58, S23=21, S24=17, S25=29, S26=18, S27=36, S28=24,
+              S29=21, S30=27, S31=27, S32=22, S33=37, S34=16, S35=12, S36=33, S37=20, S38=24, S39=12, S40=51, S41=55, S42=23,
+              S43=13, S44=13, S45=8, S46=32, S47=22, S48=11, S49=84, S50=26, S51=15, S52=20, S53=60, S54=15, S55=17, S56=26,
+              S57=47, S58=12, S59=59, S60=39, S61=23, S62=52, S63=49, S64=62, S65=30, S66=13, S67=35, S68=39, S69=48, S70=27,
+              S71=30, S72=35)
 num = lambda s: int(s.replace(',', '').replace('−', '-'), 0)
 
 
@@ -75,6 +83,8 @@ def records(cell, t, m, last):
         make = {'`AUTH_DECIDE`': A.DECIDE, '`AUTH_RECORD`': A.RECORD, '`ADVICE`': A.ADVICE, '`CLEARING`': A.CLEAR}[word]
         if word in ('`AUTH_DECIDE`', '`AUTH_RECORD`'):
             kw['answer_ms'] = ms
+        elif ms:                                            # S72: a payload that is copied whole
+            kw['tail'] = ms.to_bytes(4, 'little')
         return [('decide' if word == '`AUTH_DECIDE`' else 'leg', make(*args, **kw))]
     return [('other', malformed(cell, t, m))]
 

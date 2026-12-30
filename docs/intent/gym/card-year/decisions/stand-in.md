@@ -12,7 +12,7 @@ It is more than a second decision rule, because two parties then hold different 
 
 **What constrains the answer.** A run is a function of one file that is complete before it starts: there is no clock, and nothing outside the file can be waited for. A record reaches one slot, and an operator reads only the bytes it owns. `card.network` owns bytes 32 to 39 of every slot, so it sees neither whether an account is open, nor what it may spend, nor whether a request was answered already. Only settlement joins slots.
 
-**What the public rules give.** One card network's rule book, read as text, makes an issuer use the service for its credit programmes and answer for what the service authorizes, sends a request there when the issuer's response is late, and has daily limits. It prints no timer and no limit for a credit card in the United States, and says nothing of an advice. `../rules/stand-in-design.md` §14 has the places and how each was read.
+**What the public rules give.** One card network's rule book, read as text, makes an issuer use the service for its credit programmes and answer for what the service authorizes, sends a request there when the issuer's response is late, and has daily limits. It prints no timer and no limit for a credit card in the United States, and says nothing of an advice for stand-in. `../rules/stand-in-design.md` §14 has the places and how each was read.
 
 **Words.** *Late* is an answer that takes longer than the timer `T`, or never comes. Leg, window, settlement step, approval, hold and decision log are the words of `../rules/rules-design.md` §1.1, and barrier that of §7 there.
 
