@@ -4,7 +4,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 
 `assemble`, `check_images`, `check_inputs`, `check_limits`, `create_sinks`, `lock_dir`, `start`, `Options::validate`, `Begun`, their types and the trait `Wrappers` are the items of `engine-design.md` §5.1. An error is an engine `NcError`; "refuse with `NAME` (exit code N)" means that the function returns an error with the code name `NAME` and the exit code N, and that the engine does not run. A *start check* is any check of steps 1 to 11 in `engine-design.md` §5.4. A *plain file* is a regular file that is not reached through a symbolic link and has one name. An image is *valid* when `savepoint::validate_bytes` accepts its bytes. The WORLD slot is slot 0.
 
-`run_constants` is an item of `engine-design.md` §5.1 too. `R` is the rules version that the process applies (`rules-design.md` §1), 1, 2, 3, 4, 5 or 7: that of the manifest, or 4 where `Options::apply_version` makes it so (`NC-GYM-CARD-ENGINE-RUN-211`). A line that names no value of `R` holds for all six. `PAYMENT` is the record kind with `category_code` 5 in a run with `R` 2 or higher; in a run with `R` = 1 that code names no record kind. `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` are the run parameters of `rules-design.md` §2.1, which a run with `R` 3 or higher takes from the lines `late_fee_first` and `late_fee_repeat` of its manifest. `HOLD_DAYS` is that of `../rules/approval-life-design.md` §3, which a run with `R` 4 or higher takes from the line `hold_days`, and *expire* is used as there in §5. `LIMIT_SET` is the record kind with `category_code` 6 in a run with `R` 5 or higher; in a run with a lower `R` that code names no record kind. `REVERSAL` is the record kind with `category_code` 8 in a run with `R` 7, and *rest* is used as in `../rules/approval-parts-design.md` §2. The *limit test*, *within the limit* and *refused by the limit* are those of `../rules/mid-year-rule-specs.md`; `request_limit`, `cycle_requests` and `limit_next` are fields of AUTH. `cycles_closed`, `past_due` and `cycle_late_fee` are fields of LEDGER; `late_fee`, `minimum_due` and `due_day` are fields of STATEMENT.
+`run_constants` is an item of `engine-design.md` §5.1 too. `R` is the rules version that the process applies (`rules-design.md` §1), 1, 2, 3, 4, 5, 7 or 18: that of the manifest, or 4 where `Options::apply_version` makes it so (`NC-GYM-CARD-ENGINE-RUN-211`). A line that names no value of `R` holds for all seven. `PAYMENT` is the record kind with `category_code` 5 in a run with `R` 2 or higher; in a run with `R` = 1 that code names no record kind. `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` are the run parameters of `rules-design.md` §2.1, which a run with `R` 3 or higher takes from the lines `late_fee_first` and `late_fee_repeat` of its manifest. `HOLD_DAYS` is that of `../rules/approval-life-design.md` §3, which a run with `R` 4 or higher takes from the line `hold_days`, and *expire* is used as there in §5. `LIMIT_SET` is the record kind with `category_code` 6 in a run with `R` 5 or higher; in a run with a lower `R` that code names no record kind. `REVERSAL` is the record kind with `category_code` 8 in a run with `R` 7, and *rest* is used as in `../rules/approval-parts-design.md` §2. The *limit test*, *within the limit* and *refused by the limit* are those of `../rules/mid-year-rule-specs.md`; `request_limit`, `cycle_requests` and `limit_next` are fields of AUTH. `cycles_closed`, `past_due` and `cycle_late_fee` are fields of LEDGER; `late_fee`, `minimum_due` and `due_day` are fields of STATEMENT.
 
 ## Operators: declarations
 
@@ -184,12 +184,12 @@ A due test *fails* when it sets `past_due` (`rules-design.md` §6.5). `v` is the
 ## The rules version of a run
 
 - [x] **NC-GYM-CARD-ENGINE-RUN-143** — Where `Options::apply_version` is `None`, `assemble` shall give the operators and `Settlement` as `R` the value of the line `rules_version` of the `Manifest` it is given.
-- [x] **NC-GYM-CARD-ENGINE-RUN-144** — When the rules version in `ingress.manifest` is 1, 2, 3, 4, 5 or 7, `Options::apply_version` is `None` and no start check fails, `start` shall run the stream with that version as `R`.
-- [x] **NC-GYM-CARD-ENGINE-RUN-145** — If `assemble` is given a `Manifest` whose rules version is none of 1, 2, 3, 4, 5 and 7, then it shall return `CARD-E-MANIFEST` (exit code 65) without calling the tick function, also when the options hold a partition that the engine would refuse.
-- [x] **NC-GYM-CARD-ENGINE-RUN-146** — If `run_constants` is given a `Manifest` whose rules version is none of 1, 2, 3, 4, 5 and 7, then it shall return `CARD-E-MANIFEST` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-144** — When the rules version in `ingress.manifest` is 1, 2, 3, 4, 5, 7 or 18, `Options::apply_version` is `None` and no start check fails, `start` shall run the stream with that version as `R`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-145** — If `assemble` is given a `Manifest` whose rules version is none of 1, 2, 3, 4, 5, 7 and 18, then it shall return `CARD-E-MANIFEST` (exit code 65) without calling the tick function, also when the options hold a partition that the engine would refuse.
+- [x] **NC-GYM-CARD-ENGINE-RUN-146** — If `run_constants` is given a `Manifest` whose rules version is none of 1, 2, 3, 4, 5, 7 and 18, then it shall return `CARD-E-MANIFEST` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-149** — If `run_constants` is given a `Manifest` with a run parameter or a derived `slot_count` that `rules-design.md` §2 does not accept, then it shall return `CARD-E-MANIFEST` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-147** — If a valid savepoint image was committed after settlement handled a TICK in a run of the same `ingress.bin` whose manifest differs from the given one only in the line `rules_version`, in the lines that only one of the two versions has and in the line `identity` (`world-design.md` §6.1), then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
-- [x] **NC-GYM-CARD-ENGINE-RUN-148** — If `check_images` is given a `Manifest` whose rules version is none of 1, 2, 3, 4, 5 and 7, then it shall refuse with `CARD-E-MANIFEST` (exit code 65), whether or not a savepoint image file exists.
+- [x] **NC-GYM-CARD-ENGINE-RUN-148** — If `check_images` is given a `Manifest` whose rules version is none of 1, 2, 3, 4, 5, 7 and 18, then it shall refuse with `CARD-E-MANIFEST` (exit code 65), whether or not a savepoint image file exists.
 - [x] **NC-GYM-CARD-ENGINE-RUN-200** — Where `R` is 3 or higher, `assemble` shall give `Settlement` as `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` the values of the lines `late_fee_first` and `late_fee_repeat` of the `Manifest` it is given, also when the two differ.
 - [x] **NC-GYM-CARD-ENGINE-RUN-201** — If a valid savepoint image was committed after settlement handled a TICK in a run of the same `ingress.bin` whose manifest has rules version 3 or higher and differs from the given one only in the line `late_fee_first` or `late_fee_repeat` and in the line `identity`, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-202** — If `RunConstants::new` is given parameters with `R` 3 or higher and a `late_fee_first` or `late_fee_repeat` above 65,535, then it shall refuse them, naming the parameter `LATE_FEE_FIRST` or `LATE_FEE_REPEAT`; the refusal of `R` and of every parameter before it in the order of `engine-design.md` §5.1 comes first, that of `LATE_FEE_FIRST` before that of `LATE_FEE_REPEAT`, and both before those of `RUN_TAG` and `slot_count`.
@@ -282,7 +282,7 @@ A due test *fails* when it sets `past_due` (`rules-design.md` §6.5). `v` is the
 - [x] **NC-GYM-CARD-ENGINE-RUN-159** — Where `ingress.bin` or `ingress.manifest` is a regular file with several names or is reached through a symbolic link, `check_inputs` shall accept it and `start` shall write the same images, egress and dead letters as over a directory that holds the same bytes under one name.
 - [x] **NC-GYM-CARD-ENGINE-RUN-035** — If the manifest reader of module `world` refuses the bytes of `ingress.manifest` as not following the grammar of `world-design.md` §6, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-187** — If the last line of `ingress.manifest` is not the line `identity` with the SHA-256 of all bytes before that line, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65), also in a directory in which no run has started.
-- [x] **NC-GYM-CARD-ENGINE-RUN-036** — If the rules version in `ingress.manifest` is none of 1, 2, 3, 4, 5 and 7, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-036** — If the rules version in `ingress.manifest` is none of 1, 2, 3, 4, 5, 7 and 18, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
 - [ ] **NC-GYM-CARD-ENGINE-RUN-037** — If a run parameter in `ingress.manifest` is outside the values `rules-design.md` §2 accepts, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-038** — If the line `slot_count` or `statements_per_account` of `ingress.manifest` differs from the value `rules-design.md` §2.4 and §2.1 derive from the parameters in the same file, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-039** — If the length of `ingress.bin` differs from the length in `ingress.manifest`, then `start` shall refuse with `CARD-E-INGRESS-MISMATCH` (exit code 65).
@@ -451,7 +451,7 @@ Design: `engine-design.md` §11.
 ### Settlement
 
 - [ ] **NC-GYM-CARD-ENGINE-TICK-039** — Where `R` is 7 or higher, when the runtime calls `Settlement` with an effective TICK, `Settlement` shall leave in every APPROVAL slot, and in `posted_balance`, `confirmed_holds`, `cycle_purchases` and `cycle_purchase_count` of every LEDGER slot before the closes of the step, what the five rules of `../rules/approval-parts-design.md` §7 give in their order.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-040** — Where `R` is 7, `Settlement` shall change no byte in `0..48` of an APPROVAL slot.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-040** — Where `R` is 7 or higher, `Settlement` shall change no byte in `0..48` of an APPROVAL slot.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-041** — Where `R` is 7 or lower, `Settlement` shall leave byte 51 of every APPROVAL slot as it finds it.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-042** — Where `R` is 5 or lower, the bytes that `Settlement` writes at a TICK shall be the same for any content of bytes `24..32` and of the bits 3 to 7 of byte 0 of APPROVAL slots.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-043** — Where `R` is 7 or higher, `Settlement` shall return from an effective TICK without a panic for any content of the APPROVAL slots, a `posted` above `clearing_amount` and a `hold` below the rest included, in a build with overflow checks as well.
@@ -467,11 +467,40 @@ Design: `engine-design.md` §11.
 
 ### Constants, start and layout
 
-- [ ] **NC-GYM-CARD-ENGINE-RUN-228** — If `RunConstants::new` is given parameters with `R` 7 and an `N` above 2,047, then it shall refuse them with an error that names `N`, in the place that `engine-design.md` §5.1 gives to `N` in the order of refusals.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-229** — `RunConstants::new` shall accept parameters with `R` 7 and `N` 2,047 when it would accept them with `N` 1.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-228** — If `RunConstants::new` is given parameters with `R` 7 or 18 and an `N` above 2,047, then it shall refuse them with an error that names `N`, in the place that `engine-design.md` §5.1 gives to `N` in the order of refusals.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-229** — `RunConstants::new` shall accept parameters with `R` 7 or 18 and `N` 2,047 when it would accept them with `N` 1.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-230** — Where `R` is 5 or lower, `RunConstants::new` shall accept an `N` from 2,048 to 65,535 when it would accept the same parameters with `N` 1 and `slot_count` stays at most `2^32 − 1`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-231** — If `run_constants` is given a `Manifest` whose rules version is 6, then it shall return `CARD-E-MANIFEST` (exit code 65).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-231** — If `run_constants` is given a `Manifest` whose rules version is 6 or lies in `8 ..= 17`, then it shall return `CARD-E-MANIFEST` (exit code 65).
 - [ ] **NC-GYM-CARD-ENGINE-RUN-232** — If the rules version of `ingress.manifest` is 7 and `Options::apply_version` is given and is not 7, then `start`, `check_inputs` and `applied_constants` shall each refuse with `CARD-E-VERSION` (exit code 64), whatever `stop_at_epoch` and `unchecked_change` are.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-233** — If the rules version of `ingress.manifest` is lower than 7 and `Options::apply_version` is 7, then `start`, `check_inputs` and `applied_constants` shall each refuse with `CARD-E-VERSION` (exit code 64), whatever `stop_at_epoch` and `unchecked_change` are.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-234** — `RecordKind::from_code` shall give `Some(RecordKind::Reversal)` for code 8 at rules version 7 and `None` for it at every version from 1 to 6, and `None` for code 7 at every version from 1 to 7.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-235** — `fields`, `field`, `reserved` and `byte_name` of module `wire` shall answer at rules version 7 for APPROVAL with the fields `parts` at offset 24 and `reversed_amount` at offset 28, each of width 4, and with `1..2`, `32..48` and `51..52` as the reserved ranges, and for every other kind of slot as at rules version 5.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-234** — `RecordKind::from_code` shall give `Some(RecordKind::Reversal)` for code 8 at rules versions 7 and 18 and `None` for it at every version from 1 to 6, and `None` for code 7 at every version.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-235** — `fields`, `field`, `reserved` and `byte_name` of module `wire` shall answer at rules versions 7 and 18 for APPROVAL with the fields `parts` at offset 24 and `reversed_amount` at offset 28, each of width 4, and with `1..2`, `32..48` and `51..52` as the reserved ranges, and at rules version 7 for every other kind of slot as at rules version 5.
+
+## Rules version 18: accounts opened during the year
+
+Design: `engine-design.md` §12.
+
+### Operators
+
+- [ ] **NC-GYM-CARD-ENGINE-OPS-090** — Where `R` is 18 or higher, the operators shall write for every record the slot bytes, scratch bytes, egress and dead letters that they write at `R` = 7 for the same record and the same slots, whatever `LEDGER.opening_day` (`u16` at byte 30) of any slot is.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-091** — No operator shall write a byte in `30..32` of a LEDGER slot, whatever `R` is.
+
+### Settlement
+
+- [ ] **NC-GYM-CARD-ENGINE-TICK-044** — Where `R` is 18 or higher, when the runtime calls `Settlement` with an effective TICK, `Settlement` shall leave in `LEDGER.opening_day` (`u16` at byte 30) of every LEDGER slot what `NC-GYM-CARD-RULES-OPEN-005` to `NC-GYM-CARD-RULES-OPEN-007` give.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-045** — Where `R` is 18 or higher, when the runtime calls `Settlement` with an effective TICK that closes days, `Settlement` shall close the cycles that `NC-GYM-CARD-RULES-OPEN-011` gives and no other.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-046** — Where `R` is 18 or higher, `Settlement` shall change no byte outside those that `engine-design.md` §4.3 lists, for `R >= 5` and for `R >= 18`.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-047** — Where `R` is 17 or lower, `Settlement` shall leave bytes `30..32` of every LEDGER slot as it finds them and write at a TICK the same bytes for any content of them.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-048** — Where `R` is 18 or higher, when the first effective TICK of a run has the timestamp `START_NS`, `Settlement` shall set `LEDGER.opening_day` (`u16` at byte 30) of every account whose `AUTH.status` (`u8` at byte 0) is 1 to 1.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-049** — Where `R` is 18 or higher, `Settlement` shall return from an effective TICK without a panic for any content of bytes `30..32` of the LEDGER slots, in a build with overflow checks as well.
+
+### Which slots a step visits
+
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-095** — Where `R` is 18 or higher, `Settlement` shall find and visit the same approvals as at `R` = 7 for the same records and TICKs.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-096** — Where `R` is 18 or higher, when a run is resumed from a savepoint image committed between an `ACCOUNT_OPEN` and the step that finds the account, or between that step and the first cycle close of the account, `Settlement` shall leave after every later step the table that an uninterrupted run leaves.
+
+### Start and layout
+
+- [ ] **NC-GYM-CARD-ENGINE-RUN-236** — `fields`, `field`, `reserved` and `byte_name` of module `wire` shall answer at rules version 18 for LEDGER with the field `opening_day` at offset 30 of width 2, with `28..30` among the reserved ranges, and for every other byte of LEDGER and every other kind of slot as at rules version 7.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-237** — If the rules version of `ingress.manifest` is 18 and `Options::apply_version` is given and is not 18, then `start`, `check_inputs` and `applied_constants` shall each refuse with `CARD-E-VERSION` (exit code 64), whatever `stop_at_epoch` and `unchecked_change` are.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-238** — If the rules version of `ingress.manifest` is lower than 18 and `Options::apply_version` is 18, then `start`, `check_inputs` and `applied_constants` shall each refuse with `CARD-E-VERSION` (exit code 64), whatever `stop_at_epoch` and `unchecked_change` are.
