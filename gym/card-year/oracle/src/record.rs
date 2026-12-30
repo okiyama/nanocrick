@@ -1,6 +1,6 @@
 // lane: oracle-intake
 //! Reading a record: its fields, its CRC and the verdict of the acceptance checks
-//! (`rules-design.md` §3).
+//! (`rules-design.md` §3; `mid-year-rule-design.md` §3).
 
 use crate::legs::{Kind, Leg};
 use crate::plan::Plan;
@@ -213,6 +213,8 @@ pub(crate) fn judge(record: &[u8; 128], plan: &Plan, last_checkpoint: u64) -> Ve
 // @spec NC-GYM-CARD-RULES-WIRE-127, NC-GYM-CARD-RULES-WIRE-129, NC-GYM-CARD-RULES-WIRE-130
 // @spec NC-GYM-CARD-RULES-WIRE-131, NC-GYM-CARD-RULES-WIRE-132, NC-GYM-CARD-RULES-WIRE-133
 // @spec NC-GYM-CARD-RULES-WIRE-134
+// @spec NC-GYM-CARD-RULES-LIMIT-005, NC-GYM-CARD-RULES-LIMIT-006, NC-GYM-CARD-RULES-LIMIT-007
+// @spec NC-GYM-CARD-RULES-LIMIT-008, NC-GYM-CARD-RULES-LIMIT-009, NC-GYM-CARD-RULES-LIMIT-010
 fn well_addressed(fields: &Fields, plan: &Plan) -> Option<Leg> {
     let timestamp_ns = fields.timestamp_ns();
     let amount = fields.primary_value();
@@ -236,6 +238,17 @@ fn well_addressed(fields: &Fields, plan: &Plan) -> Option<Leg> {
             slot,
             amount,
             kind: Kind::Open { cycle_day },
+        });
+    }
+
+    if category == 6 {
+        // Below version 5 this is an unknown kind. The other values of the amount are bounded above.
+        plan.account_of_auth(slot).filter(|_| plan.request_limits)?;
+        let requests = u16::try_from(amount).ok()?;
+        return all_zero(fields.payload()).then_some(Leg {
+            slot,
+            amount,
+            kind: Kind::LimitSet { requests },
         });
     }
 

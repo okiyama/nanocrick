@@ -13,6 +13,8 @@ pub(crate) struct Plan {
     pub(crate) payments: bool,
     /// `R >= 3`: a payment that was overtaken by at most five numbers is still taken.
     pub(crate) owed_numbers: bool,
+    /// `R >= 5`: the run knows the `LIMIT_SET` record, and an account may have a limit on its requests.
+    pub(crate) request_limits: bool,
     /// `A`.
     accounts: u64,
     /// `N`.
@@ -100,6 +102,7 @@ impl Plan {
         Ok(Plan {
             payments: params.rules_version >= 2,
             owed_numbers: params.rules_version >= 3,
+            request_limits: params.rules_version >= 5,
             accounts,
             approvals,
             issuers: u64::from(params.issuers),

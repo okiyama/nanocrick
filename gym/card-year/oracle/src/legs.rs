@@ -1,5 +1,6 @@
 // lane: oracle-intake
-//! What an accepted data record does to the slot it is addressed to (`rules-design.md` §5).
+//! What an accepted data record does to the slot it is addressed to (`rules-design.md` §5;
+//! `mid-year-rule-design.md` §3 to §5).
 
 use crate::plan::Plan;
 
@@ -8,7 +9,7 @@ use crate::plan::Plan;
 pub(crate) struct Leg {
     /// The addressed slot, `domain_id`.
     pub(crate) slot: u32,
-    /// Cents: the credit limit of an opening, the amount of any other leg.
+    /// Cents: the credit limit of an opening, the amount of any other leg. For a `LIMIT_SET`, requests.
     pub(crate) amount: u32,
     pub(crate) kind: Kind,
 }
@@ -35,16 +36,27 @@ pub(crate) enum Kind {
     Payment {
         number: u16,
     },
+    /// Version 5: the account may make this many requests in a cycle.
+    LimitSet {
+        requests: u16,
+    },
 }
 
 const APPROVED: u64 = 1;
 const DECLINED_FUNDS: u64 = 2;
 const DECLINED_NOT_OPEN: u64 = 3;
 const DECLINED_NO_ROUTE: u64 = 4;
+const DECLINED_LIMIT: u64 = 5;
 
 const LOG_ENTRIES: u64 = 16;
 
-/// One slot of the table. Offsets are those of `rules-design.md` §4.3, §4.4 and §4.6.
+/// The limit of an AUTH slot, `u16` each (`mid-year-rule-design.md` §4).
+const REQUEST_LIMIT: usize = 40;
+const CYCLE_REQUESTS: usize = 42;
+const LIMIT_NEXT: usize = 44;
+
+/// One slot of the table. Offsets are those of `rules-design.md` §4.3, §4.4 and §4.6, and of
+/// `mid-year-rule-design.md` §4.
 struct Slot<'a>(&'a mut [u8]);
 
 impl Slot<'_> {
@@ -76,7 +88,9 @@ pub(crate) fn apply(table: &mut [u8], plan: &Plan, leg: &Leg) -> bool {
             issuer,
         } => {
             let routed = u64::from(issuer) == plan.issuer(account);
-            decide(&mut slot, leg.amount, request, routed)
+            // The limit sees every accepted request, whatever becomes of it.
+            let within = !plan.request_limits || count_request(&mut slot, request);
+            decide(&mut slot, leg.amount, request, routed, within)
         }
         Kind::Record {
             second,
@@ -92,6 +106,10 @@ pub(crate) fn apply(table: &mut [u8], plan: &Plan, leg: &Leg) -> bool {
         }
         Kind::Payment { number } => {
             payment(&mut slot, leg.amount, number, plan.owed_numbers);
+            false
+        }
+        Kind::LimitSet { requests } => {
+            limit_set(&mut slot, requests);
             false
         }
     }
@@ -120,7 +138,7 @@ fn open(slot: &mut Slot, limit: u32, cycle_day: u8) {
 // @spec NC-GYM-CARD-RULES-AUTH-020, NC-GYM-CARD-RULES-AUTH-021, NC-GYM-CARD-RULES-AUTH-022
 // @spec NC-GYM-CARD-RULES-AUTH-023, NC-GYM-CARD-RULES-AUTH-024, NC-GYM-CARD-RULES-AUTH-032
 // @spec NC-GYM-CARD-RULES-WIRE-024, NC-GYM-CARD-RULES-WIRE-107, NC-GYM-CARD-RULES-WIRE-117
-fn decide(slot: &mut Slot, amount: u32, request: u64, routed: bool) -> bool {
+fn decide(slot: &mut Slot, amount: u32, request: u64, routed: bool, within: bool) -> bool {
     let window_base = u64::from(u16::from_le_bytes(slot.read(2)));
     let Some(entry) = request.checked_sub(window_base) else {
         return false;
@@ -138,7 +156,7 @@ fn decide(slot: &mut Slot, amount: u32, request: u64, routed: bool) -> bool {
         return false;
     }
 
-    let code = response_code(slot, amount, routed);
+    let code = response_code(slot, amount, routed, within);
     slot.write(16, (log | code << (4 * entry)).to_le_bytes());
     if code != APPROVED {
         return false;
@@ -152,7 +170,9 @@ fn decide(slot: &mut Slot, amount: u32, request: u64, routed: bool) -> bool {
 // @spec NC-GYM-CARD-RULES-AUTH-025, NC-GYM-CARD-RULES-AUTH-026, NC-GYM-CARD-RULES-AUTH-027
 // @spec NC-GYM-CARD-RULES-AUTH-028, NC-GYM-CARD-RULES-AUTH-029, NC-GYM-CARD-RULES-AUTH-030
 // @spec NC-GYM-CARD-RULES-AUTH-031, NC-GYM-CARD-RULES-WIRE-109
-fn response_code(slot: &Slot, amount: u32, routed: bool) -> u64 {
+// @spec NC-GYM-CARD-RULES-LIMIT-028, NC-GYM-CARD-RULES-LIMIT-029, NC-GYM-CARD-RULES-LIMIT-030
+// @spec NC-GYM-CARD-RULES-LIMIT-031, NC-GYM-CARD-RULES-LIMIT-032, NC-GYM-CARD-RULES-LIMIT-033
+fn response_code(slot: &Slot, amount: u32, routed: bool, within: bool) -> u64 {
     // In 128 bits the difference is exact for every value the two fields can hold.
     let open_to_buy = i128::from(i64::from_le_bytes(slot.read(8)));
     let holds_window = i128::from(u32::from_le_bytes(slot.read(28)));
@@ -160,11 +180,48 @@ fn response_code(slot: &Slot, amount: u32, routed: bool) -> u64 {
         DECLINED_NO_ROUTE
     } else if slot.0[0] != 1 {
         DECLINED_NOT_OPEN
+    } else if !within {
+        DECLINED_LIMIT
     } else if i128::from(amount) > open_to_buy - holds_window {
         DECLINED_FUNDS
     } else {
         APPROVED
     }
+}
+
+/// `LIMIT_SET` (`mid-year-rule-design.md` §3), version 5: the first one sets the limit, a later one
+/// changes nothing.
+// @spec NC-GYM-CARD-RULES-LIMIT-016, NC-GYM-CARD-RULES-LIMIT-017, NC-GYM-CARD-RULES-LIMIT-018
+// @spec NC-GYM-CARD-RULES-LIMIT-019, NC-GYM-CARD-RULES-LIMIT-037
+fn limit_set(slot: &mut Slot, requests: u16) {
+    if slot.read(REQUEST_LIMIT) == [0; 2] {
+        slot.write(REQUEST_LIMIT, requests.to_le_bytes());
+    }
+}
+
+/// The limit test of an accepted request (`mid-year-rule-design.md` §5), version 5: counts the request
+/// if it is a new one, and says whether it is within the limit of its account. A table whose count is
+/// above its limit, which no stream produces, is read as a limit that is used up.
+// @spec NC-GYM-CARD-RULES-LIMIT-020, NC-GYM-CARD-RULES-LIMIT-021, NC-GYM-CARD-RULES-LIMIT-022
+// @spec NC-GYM-CARD-RULES-LIMIT-023, NC-GYM-CARD-RULES-LIMIT-024, NC-GYM-CARD-RULES-LIMIT-025
+// @spec NC-GYM-CARD-RULES-LIMIT-026, NC-GYM-CARD-RULES-LIMIT-027, NC-GYM-CARD-RULES-LIMIT-012
+fn count_request(slot: &mut Slot, request: u64) -> bool {
+    let request_limit = u16::from_le_bytes(slot.read(REQUEST_LIMIT));
+    let cycle_requests = u16::from_le_bytes(slot.read(CYCLE_REQUESTS));
+    let limit_next = u16::from_le_bytes(slot.read(LIMIT_NEXT));
+    if request_limit == 0 {
+        return true;
+    }
+    if request < u64::from(limit_next) {
+        return false;
+    }
+    // `request` is at most 65,534, so its successor fits the field.
+    slot.write(LIMIT_NEXT, ((request + 1) as u16).to_le_bytes());
+    if cycle_requests >= request_limit {
+        return false;
+    }
+    slot.write(CYCLE_REQUESTS, (cycle_requests + 1).to_le_bytes());
+    true
 }
 
 /// `AUTH_RECORD` (§5.4).
