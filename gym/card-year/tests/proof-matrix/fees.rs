@@ -237,17 +237,22 @@ fn the_exports_of_fees_and_hostile_fees_differ_in_a_late_fee() {
 
 // ---- The suites `matrix` and `determinism` over `fees` ------------------------------------------
 
-/// A case of each suite at the scale `release`, over the streams it adds there.
-// @spec NC-GYM-CARD-PROOF-1090, NC-GYM-CARD-PROOF-1092
+/// At the scale `release`: a cell and a process of `matrix` over `fees`, and `determinism` over each stream it adds there.
+// @spec NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-1090, NC-GYM-CARD-PROOF-1092
 #[test]
-fn a_cell_a_process_and_the_two_runs_over_fees_pass_at_the_scale_release() {
+fn a_cell_and_a_process_over_fees_and_the_two_runs_of_each_added_stream_pass_at_the_scale_release() {
     let release = |id: &str| SuiteContext { case: Some(id.to_owned()), ..context(&format!("release-{}", id.replace([':', '/', ','], "-")), Scale::Release) };
     for id in ["fees:1,1,1/b7/r2/v1", "fees:process/2,1"] {
         let report = matrix::matrix(&release(id)).unwrap();
         assert!(report.passed() && report.cases_passed == 1, "{}", report.render());
     }
-    let report = determinism::determinism(&release("runs-agree:fees")).unwrap();
-    assert!(report.passed() && report.cases_passed == 1, "{}", report.render());
+    let fast = determinism::streams(Scale::Fast);
+    for name in determinism::streams(Scale::Release).into_iter().filter(|name| !fast.contains(name)) {
+        let context = release(&format!("runs-agree:{name}"));
+        let report = determinism::determinism(&context).unwrap();
+        assert!(report.passed() && report.cases_passed == 1, "{}", report.render());
+        assert_both_ran(&context, "runs", name);
+    }
     // Neither is part of the scale `fast`.
     assert!(matrix::matrix(&SuiteContext { scale: Scale::Fast, ..release("fees:process/3") }).is_err());
     assert!(determinism::determinism(&SuiteContext { scale: Scale::Fast, ..release("runs-agree:fees") }).is_err());

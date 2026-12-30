@@ -910,15 +910,36 @@ fn the_generator_repeats_itself_for_one_seed_and_not_for_two() {
     assert_eq!(different_ingress(&first, &generated("seed-other", &other)), Ok(()));
 }
 
+/// The two run directories `<prefix>-<name>-1` and `-2` that a case of `determinism` left hold the stream of the fixture `name`,
+/// made here once more. Two runs of any other stream would agree as well.
+fn assert_both_ran(suite: &SuiteContext, prefix: &str, name: &str) {
+    let own = scratch(&format!("own-{}-{prefix}-{name}", suite.scale.name()));
+    make(&fixture(name).unwrap(), &own).unwrap();
+    for n in 1..=2 {
+        let ran = suite.scratch.join(format!("{prefix}-{name}-{n}"));
+        for file in [files::INGRESS, files::MANIFEST] {
+            assert!(std::fs::read(ran.join(file)).unwrap() == std::fs::read(own.join(file)).unwrap(), "{}: {file} is not that of {name}", ran.display());
+        }
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-478, NC-GYM-CARD-RULES-INV-025, NC-GYM-CARD-PROOF-861
+// @spec NC-GYM-CARD-PROOF-617
 #[test]
 fn determinism_passes_at_the_fast_scale() {
-    let report = determinism::determinism(&context("determinism", Scale::Fast)).unwrap();
+    let context = context("determinism", Scale::Fast);
+    let report = determinism::determinism(&context).unwrap();
     assert!(report.passed(), "{}", report.render());
     assert_clean(&report, "stream-repeats", 1);
     assert_clean(&report, "seeds-differ", 1);
     assert_clean(&report, "runs-agree", 4);
     assert_clean(&report, "kill-lists-agree", 1);
+    for name in determinism::streams(Scale::Fast) {
+        assert_both_ran(&context, "runs", name);
+    }
+    for prefix in ["staged-runs", "kills"] {
+        assert_both_ran(&context, prefix, "hostile-short");
+    }
 }
 
 /// `card-year` with another digest in every process whose pipeline has three stages.

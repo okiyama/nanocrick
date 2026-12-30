@@ -194,7 +194,7 @@ pub mod assertion {
     pub const KILLED_ORACLE: &str = "killed run equals the oracle";
     /// A kill aimed right after a commit landed before the life went on (PROOF-725, PROOF-1086).
     pub const AT_REST: &str = "the aimed kill landed before the next record";
-    /// The killed run of F0 ends with the repeat fee and one charge of each fee in the balance (PROOF-1088).
+    /// The killed run of F0 ends with the fee of its third charge and with its three charges in the balance, each made once (PROOF-1088).
     pub const FEES: &str = "the killed run ends with the last fee and the balance of F0";
 
     /// Those that have a condition, and so need a row in `scale::FLOORS` (PROOF-143).

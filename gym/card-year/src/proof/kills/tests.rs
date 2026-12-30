@@ -402,7 +402,7 @@ fn a_kill_is_right_after_the_commit_only_when_it_landed_on_the_next_pull_and_not
 
 // @spec NC-GYM-CARD-PROOF-1086
 #[test]
-fn at_every_scale_four_kills_are_aimed_at_both_sides_of_the_two_charges_of_f0() {
+fn at_every_scale_four_kills_are_aimed_around_the_first_two_charges_of_f0() {
     for scale in [Scale::Fast, Scale::Release, Scale::Long] {
         let over: Vec<_> = cases(scale).into_iter().filter(|c| c.stream == "F0").map(|c| (c.schedule, c.id())).collect();
         assert_eq!(over, [(Schedule::Survivor0, "F0-survivor-0".to_owned()), (Schedule::Fees, "F0-aimed".to_owned())], "{scale:?}");
@@ -460,7 +460,13 @@ fn a_killed_run_of_f0_with_another_last_fee_or_another_balance_or_another_egress
     assert_eq!(judged(&dir), (vec![(1, 0)], vec![(1, 0)], vec![]));
     assert!(!dir.exists(), "what passed is removed, and was judged before that");
 
-    for (name, fee, balance, found) in [("f0-fee", 3_000, 611_200, "cycle_late_fee 3000"), ("f0-balance", 4_100, 610_100, "posted_balance 610100")] {
+    // Too low and too high.
+    for (name, fee, balance, found) in [
+        ("f0-fee", 3_000, 611_200, "cycle_late_fee 3000"),
+        ("f0-balance", 4_100, 610_100, "posted_balance 610100"),
+        ("f0-fee-high", 4_101, 611_200, "cycle_late_fee 4101"),
+        ("f0-balance-high", 4_100, 611_201, "posted_balance 611201"),
+    ] {
         let dir = run_of_f0(name);
         change_the_last_barrier(&dir, ledger(fee, balance));
         let (fees, _, failed) = judged(&dir);

@@ -78,12 +78,14 @@ const YEAR: &str = "year";
 /// The payment case whose image of epoch [`STOPPED_AT`] holds a payment that is not credited (`proof-design.md` §9.3).
 const UNCREDITED: &str = "P2";
 
-/// The fee case whose two late fees are charged on both sides of a kill (`proof-design.md` §9.4, `F0-aimed`).
+/// The fee case with kills around the first two of its three late fees (`proof-design.md` §9.4, `F0-aimed`).
 const FEES: &str = "F0";
-/// The epochs of the CHECKPOINTs of 2028-01-25T00:00Z and 2028-02-25T00:00Z, whose TICKs charge the two fees of F0.
+/// The epochs of the CHECKPOINTs of 2028-01-25T00:00Z and 2028-02-25T00:00Z, whose TICKs charge the first fee of F0, 3,000,
+/// and the second, 4,100. The third, 4,100 again, is charged on 25 March, after the last kill.
 const FIRST_FEE: u64 = 25;
 const REPEAT_FEE: u64 = 56;
-/// What LEDGER slot 3 holds at the last barrier of F0 (PROOF-1088).
+/// What LEDGER slot 3 holds at the last barrier of F0 (PROOF-1088). The balance is 600,000 and the three fees. The last fee is
+/// 4,100 even where the second was charged as a first one; the balance is then 610,100.
 const LAST_VALUES: [(&str, i128); 2] = [("cycle_late_fee", 4_100), ("posted_balance", 611_200)];
 const LEDGER_OF_F0: u32 = 3;
 
@@ -150,9 +152,9 @@ fn one_at_a_time(kill: Kill) -> Plan {
     }
 }
 
-/// The explicit plans that kill F0 before and after each of its two charges is committed: right after the commit before
-/// the first charge, when the TICK that makes it has returned, right after its commit, and when the TICK of the second
-/// charge has returned. `None` for a list without those barriers.
+/// The explicit plans that kill F0 before and after its first charge is committed, and before its second is: right after the
+/// commit before the first charge, when the TICK that makes it has returned, right after its commit, and when the TICK of the
+/// second charge has returned. `None` for a list without those barriers.
 // @spec NC-GYM-CARD-PROOF-1086
 pub(crate) fn fee_plans(barriers: &[Barrier]) -> Option<Vec<Plan>> {
     let after = |epoch_id| Some(Kill { class: KillClass::Commit, epoch_id, index: KillIndex::After, cut: Cut::Whole });

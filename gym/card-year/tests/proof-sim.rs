@@ -135,10 +135,51 @@ fn finish_checks(observed: &Observed) -> CaseResult {
 
 // ---- Runner -------------------------------------------------------------------------------------
 
+/// What the suites use of the crates that can build a pipeline. A name added here must not run or build one.
+const OF_THE_ENGINE: [(&str, &[&str]); 4] = [
+    ("nanocrick", &["abi", "savepoint", "status", "validate_bytes", "FileSink", "FsStorage", "NcError", "OpenMode", "Pipeline", "RunReport", "SavepointHeader", "Sink", "StopReason", "Storage", "WireRecord"]),
+    ("nc_core", &[]),
+    ("nc_dst", &[
+        "case", "io", "scenario", "world", "append_garbage", "bytes_of", "differing", "flip_bit", "image_paths", "order_violations", "outputs", "stall", "valid_images", "BASE", "Fault", "FaultPlan", "HANG_LIMIT", "Method", "Mode", "OpEntry",
+        "Outputs", "Region", "RunObs", "SimSink", "SimSource", "SimStorage", "SimWorld", "SinkKind", "StallEnd", "Trigger",
+    ]),
+    ("nc_conformance", &[]),
+];
+
+fn words(text: &str) -> impl Iterator<Item = (usize, &str)> {
+    text.split(|c: char| !(c.is_alphanumeric() || c == '_')).filter(|w| !w.is_empty()).map(move |w| (w.as_ptr() as usize - text.as_ptr() as usize, w))
+}
+
+/// The lines of a source text that are no comment.
+fn code_of(text: &str) -> String {
+    text.lines().filter(|l| !l.trim_start().starts_with("//")).map(|l| format!("{l}\n")).collect()
+}
+
+/// What a file of a suite says that could build a pipeline without `assemble`. The crates of the engine may stand in
+/// `use` statements alone, which rename nothing and name each thing; so no other name hides the builder. What
+/// `Pipeline` is called does not matter: its one constructor is `builder`.
+fn other_ways(text: &str) -> Vec<String> {
+    let code = code_of(text);
+    let mut found: Vec<String> = words(&code).filter(|(_, w)| ["builder", "PipelineBuilder", "run_once", "macro_rules", "include"].contains(w)).map(|(_, w)| w.to_owned()).collect();
+    for (at, name) in words(&code) {
+        let Some((_, allowed)) = OF_THE_ENGINE.iter().find(|(c, _)| *c == name) else { continue };
+        let imported = code[..at].trim_end_matches("::").ends_with("use ").then(|| code[at + name.len()..].split(';').next().unwrap());
+        match imported {
+            Some(names) if !names.contains('*') => found.extend(words(names).filter(|(_, w)| !allowed.contains(w)).map(|(_, w)| format!("{name}: {w}"))),
+            _ => found.push(name.to_owned()),
+        }
+    }
+    found
+}
+
+// The suites also call functions of this package; of those only `assemble` calls the builder. What this reading of the source
+// cannot see: a function of the package outside the suites that runs a pipeline of `nc_dst`, such as `nc_dst::case::run_case`,
+// and a macro defined there that spells the builder in pieces.
 // @spec NC-GYM-CARD-PROOF-269
 #[test]
 fn the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof");
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let root = src.join("proof");
     let read = |file: &str| std::fs::read_to_string(root.join(file)).unwrap();
     // Every file of the directory of a suite, so that one added later is read as well.
     for (suite, files) in [("sim", 4), ("power", 1), ("errors", 5)] {
@@ -146,14 +187,59 @@ fn the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no
         of_suite.extend(std::fs::read_dir(root.join(suite)).unwrap().map(|entry| format!("{suite}/{}", entry.unwrap().file_name().into_string().unwrap())));
         assert!(of_suite.len() > files, "{of_suite:?}");
         for file in of_suite {
-            let text = read(&file);
-            for other in ["Pipeline::builder", "PipelineBuilder", "scenario::pipeline", "run_once("] {
-                assert!(!text.contains(other), "{file} uses {other}");
-            }
+            assert_eq!(other_ways(&read(&file)), Vec::<String>::new(), "{file}");
         }
     }
     for (suite, runner) in [("sim", "sim/runner.rs"), ("power", "power.rs"), ("errors", "errors.rs")] {
         assert!(read(runner).contains("assemble("), "the runner of attack {suite} does not call assemble");
+    }
+
+    let (mut dirs, mut builds) = (vec![src.clone()], Vec::new());
+    while let Some(dir) = dirs.pop() {
+        for path in std::fs::read_dir(dir).unwrap().map(|entry| entry.unwrap().path()) {
+            let name = path.strip_prefix(&src).unwrap().to_str().unwrap().to_owned();
+            if path.is_dir() {
+                dirs.push(path);
+                continue;
+            }
+            // Compiled for tests alone.
+            if name.contains("tests") || name == "proof/probe/toy.rs" || !name.ends_with(".rs") {
+                continue;
+            }
+            let code = code_of(&std::fs::read_to_string(&path).unwrap());
+            let shipped = code.split("#[cfg(test)]\nmod tests {").next().unwrap();
+            if shipped.contains("::builder") || words(shipped).any(|(_, w)| ["PipelineBuilder", "run_once"].contains(&w)) {
+                builds.push(name);
+            }
+        }
+    }
+    assert_eq!(builds, ["run/assemble.rs"]);
+}
+
+// @spec NC-GYM-CARD-PROOF-269
+#[test]
+fn a_pipeline_built_in_another_way_is_seen_under_any_name() {
+    let clean = "// Pipeline::builder\nuse crate::run::assemble;\nuse nanocrick::{NcError, Pipeline};\nuse nc_dst::scenario::{outputs, BASE};\nfn f(pipeline: Pipeline) {\n    pipeline.run();\n}\n";
+    assert_eq!(other_ways(clean), Vec::<String>::new());
+    for other in [
+        "fn g() {\n    let _ = nanocrick::Pipeline::builder;\n}",
+        "fn g() {\n    use nanocrick::Pipeline as Line;\n    let _ = Line::builder;\n}",
+        "fn g() {\n    let _ = Pipeline::builder;\n}",
+        "type Line = Pipeline;\nfn g() {\n    let _ = Line::builder;\n}",
+        "use nanocrick as n;",
+        "use nanocrick::{self as n};",
+        "extern crate nanocrick as n;",
+        "use nanocrick::*;",
+        "use nanocrick::PipelineBuilder as B;",
+        "use nc_core::Pipeline as Line;",
+        "use nc_dst::scenario as s;",
+        "use nc_dst::scenario::{outputs, pipeline as p};",
+        "use nc_dst::scenario::run_once as go;",
+        "use nc_dst::case::run_case;",
+        "use ::nc_dst::scenario::baseline;",
+        "fn g() {\n    nc_dst::scenario::pipeline(w, s, c, None);\n}",
+    ] {
+        assert!(!other_ways(&format!("{clean}{other}\n")).is_empty(), "{other}");
     }
 }
 
