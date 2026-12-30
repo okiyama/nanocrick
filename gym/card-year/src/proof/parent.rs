@@ -3,6 +3,7 @@
 //! (`proof-design.md` §5.1, §5.5).
 
 use super::args::{EpochSelection, KillChoice, RunArgs};
+use super::check::not_followed;
 use super::compare::Difference;
 use super::compare_cmd::compare_dir;
 use super::digest::{digest, summary, SummaryInput};
@@ -132,7 +133,10 @@ pub fn command(args: &RunArgs, dir: &Path, out: &mut dyn Write) -> Result<Comman
         KillChoice::Plans(plans) => rundir::planned_kill_dir(dir, plans),
     };
     let binary = std::env::current_exe().map_err(|e| ProofError::new(74, format!("the running program: {e}")))?;
-    let run = kill_run(&KillRunSpec { stream: dir.to_path_buf(), dir: own, binary, kill, check_invariants: args.check_invariants, scale: None })?;
+    let mut run = kill_run(&KillRunSpec { stream: dir.to_path_buf(), dir: own, binary, kill, check_invariants: args.check_invariants, scale: None })?;
+    if args.check_invariants {
+        run.end.unavailable.extend(not_followed(Manifest::read(&dir.join(files::MANIFEST))?.rules_version()));
+    }
     write!(out, "{}{}", run.kill_list(), run.summary).map_err(|e| ProofError::new(74, format!("stdout: {e}")))?;
     Ok(run.end)
 }

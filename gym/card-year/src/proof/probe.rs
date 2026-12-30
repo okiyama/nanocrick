@@ -497,7 +497,11 @@ impl Shared {
         if !self.options.check_invariants {
             return;
         }
-        let CheckReport { violations, skipped, .. } = recorded(self.records.check(image, header));
+        let CheckReport { violations, evaluated, skipped } = recorded(self.records.check(image, header));
+        // An epoch at which no invariant was evaluated does not count as checked.
+        if evaluated.is_empty() {
+            return;
+        }
         let skipped: BTreeSet<String> = skipped.iter().map(|(invariant, _)| invariant.name()).collect();
         // A numbered life is one of a kill run. It may die before it can report anything at its end.
         if self.options.life.is_some() {

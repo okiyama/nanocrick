@@ -3,7 +3,7 @@
 //! is done here and `parent::kill_run` does the rest.
 
 use super::args::{EpochSelection, RunArgs, WorldChoice};
-use super::check::io_error;
+use super::check::{io_error, not_followed};
 use super::common::{code, hex, print};
 use super::digest::{self, SummaryInput};
 use super::epochs::{EpochLine, Epochs};
@@ -240,7 +240,8 @@ fn run_stream(dir: &Path, manifest: &Manifest, begun: &Begun, options: &Options,
     let all = barriers.len() as u64;
     let checked = check_invariants.then_some(observed.checked.len() as u64);
     if let Some(n) = checked.filter(|n| *n < all) {
-        unavailable.push(format!("invariants were asked for at {all} epochs and checked at {n}; an earlier run committed the others"));
+        let why = not_followed(manifest.rules_version()).unwrap_or_else(|| "an earlier run committed the others".into());
+        unavailable.push(format!("invariants were asked for at {all} epochs and checked at {n}; {why}"));
     }
     let kept = selected.map(|ids| (kept_images(dir, &ids), ids.len() as u64));
     if let Some((have, want)) = kept.filter(|(have, want)| have < want) {

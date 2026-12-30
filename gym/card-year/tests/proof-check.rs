@@ -18,6 +18,8 @@ mod late_fees;
 mod overtaken;
 #[path = "version-3/mod.rs"]
 mod version_3;
+#[path = "proof-check/version_4.rs"]
+mod version_4;
 
 const EXE: &str = env!("CARGO_BIN_EXE_card-year");
 /// Epochs of the fixture `short` (`proof-design.md` §3).

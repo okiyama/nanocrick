@@ -21,6 +21,20 @@ use std::io::{BufReader, ErrorKind, Read};
 use std::path::Path;
 use std::process::Command;
 
+/// The highest rules version whose invariants the checker evaluates. At a higher one it evaluates none of them and names
+/// each as skipped: at version 4 some of those it knows have another form, and V26 to V30 are not written.
+const FOLLOWED: u32 = 3;
+/// Why every invariant is skipped above [`FOLLOWED`].
+pub const NOT_FOLLOWED: &str = "the checker follows rules versions 1 to 3 alone";
+
+/// What a command that was asked for the invariants could not do in a run of this rules version, for its `not done` line.
+// @spec NC-GYM-CARD-PROOF-188
+pub(crate) fn not_followed(rules_version: u32) -> Option<String> {
+    (rules_version > FOLLOWED).then(|| format!("V1 to V{LAST}, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: {NOT_FOLLOWED}"))
+}
+/// The last numbered invariant of rules version 4.
+const LAST: u8 = 30;
+
 /// What the checker evaluates (§8, first table).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Invariant {
@@ -166,6 +180,11 @@ impl Finder {
 // @spec NC-GYM-CARD-RULES-INV-019, NC-GYM-CARD-RULES-INV-020, NC-GYM-CARD-RULES-INV-021, NC-GYM-CARD-RULES-INV-035, NC-GYM-CARD-RULES-INV-038
 pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
     let mut report = CheckReport::default();
+    if input.constants.rules_version() > FOLLOWED {
+        let others = [Invariant::WindowOrder, Invariant::ReconBreaks, Invariant::TicksIgnored, Invariant::ApprovalFlags];
+        report.skipped = (1..=LAST).map(Invariant::V).chain(others).map(|i| (i, NOT_FOLLOWED)).collect();
+        return report;
+    }
     let mut f = Finder { epoch_id: input.header.epoch_id, violations: Vec::new() };
     let clean = input.clean == Some(true);
     let (version_2, version_3) = (input.constants.rules_version() >= 2, input.constants.rules_version() >= 3);
@@ -636,6 +655,9 @@ fn egress_records(input: &CheckInput<'_>, egress: &[u8], f: &mut Finder) {
 /// V18, and from rules version 2 on V23, between an image and one of an earlier epoch: nothing but what changed without leave.
 // @spec NC-GYM-CARD-RULES-INV-018, NC-GYM-CARD-RULES-INV-034, NC-GYM-CARD-PROOF-644
 pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violation> {
+    if input.constants.rules_version() > FOLLOWED {
+        return Vec::new();
+    }
     let v18 = Invariant::V(18);
     let rules_version = input.constants.rules_version();
     let mut f = Finder { epoch_id: input.header.epoch_id, violations: Vec::new() };

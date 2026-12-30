@@ -3,7 +3,7 @@
 
 use super::report_cmd::manifest_file;
 use super::args::{CheckArgs, ImageSource};
-use super::check::{check_image, io_error, kept_epochs, stream_notes_of, transitions, Barrier, CheckInput, Invariant, PaymentNote};
+use super::check::{check_image, io_error, kept_epochs, stream_notes_of, transitions, Barrier, CheckInput, Invariant, PaymentNote, NOT_FOLLOWED};
 use super::image::{check_belongs, choose, Choice, Image, RunTag, Standing, Wanted, UNTAGGED};
 use super::rundir::EPOCHS;
 use super::{rundir, CommandEnd, ProofError};
@@ -68,8 +68,14 @@ pub(crate) fn judge(subject: &Subject<'_>, out: &mut dyn Write) -> Result<Comman
         report.violations.extend(transitions(&input, slots).into_iter().filter(|violation| !seen.contains(&violation.to_string())));
     }
 
-    let names = |list: &[Invariant]| list.iter().map(|i| i.name()).collect::<Vec<_>>().join(", ");
+    let names = |list: &[Invariant]| match list {
+        [] => "none".into(),
+        _ => list.iter().map(|i| i.name()).collect::<Vec<_>>().join(", "),
+    };
     let mut end = CommandEnd::default();
+    if report.evaluated.is_empty() {
+        end.unavailable.push(format!("no invariant was evaluated; {NOT_FOLLOWED}"));
+    }
     let mut text = format!("epoch      {epoch}\nevaluated  {}\n", names(&report.evaluated));
     for (invariant, why) in &report.skipped {
         text += &format!("skipped    {}: {why}\n", invariant.name());
