@@ -35,7 +35,7 @@ pub fn check_inputs(dir: &Path, options: &Options) -> Result<Manifest, NcError> 
     manifest_file.read_to_end(&mut text).map_err(|e| NcError::io(manifest_path.display(), e))?;
     let manifest = Manifest::parse(&text).map_err(|e| unread(&manifest_path, &text, &e.message))?;
     check_lines(&manifest, manifest.params.statements_per_account(), manifest.params.slot_count())?;
-    run_constants(&manifest)?;
+    options.fits(run_constants(&manifest)?.rules_version())?;
     check_stream(&mut ingress, &manifest)?;
     Ok(manifest)
 }

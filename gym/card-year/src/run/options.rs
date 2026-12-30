@@ -1,19 +1,18 @@
 // lane: run-start
 //! What a caller hands to `assemble` and `start` (`engine-design.md` §5.1).
 
+use crate::ops::chain::chain_len;
 use crate::settle::Settlement;
 use nanocrick::savepoint::{FsStorage, Storage};
 use nanocrick::{FileSink, FileSource, NcError, Sink, Source, TickHandler};
 
-/// The operators a partition splits (§2).
-const OPERATORS: usize = 3;
 /// The greatest batch size and ring capacity (§5.4, step 2).
 const MAX_RECORDS: usize = 1 << 20;
 
 /// How the pipeline is split and sized. `None` leaves the engine's default (§2, §5.1; RUN-007 to RUN-010, RUN-099).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Topology {
-    /// Stage sizes over the three operators.
+    /// Stage sizes over the operators of the rules version: three, from version 5 on four.
     pub partition: Option<Vec<usize>>,
     /// Records per batch.
     pub batch_size: Option<usize>,
@@ -33,15 +32,15 @@ pub struct Options {
 }
 
 impl Options {
-    /// Step 2 of §5.4 alone: the ranges of the options. Touches nothing.
+    /// Step 2 of §5.4 alone: the ranges of the options. Touches nothing. A partition of three or of four operators passes;
+    /// which of the two the run has is known once its manifest is read (`fits`).
     // @spec NC-GYM-CARD-ENGINE-RUN-029, NC-GYM-CARD-ENGINE-RUN-030, NC-GYM-CARD-ENGINE-RUN-031, NC-GYM-CARD-ENGINE-RUN-032, NC-GYM-CARD-ENGINE-RUN-134, NC-GYM-CARD-ENGINE-RUN-135
     pub fn validate(&self) -> Result<(), NcError> {
         let refuse = |why: String| Err(NcError::new("NC-E-USAGE", why));
         let Topology { partition, batch_size, ring_capacity, verify_ownership: _ } = &self.topology;
         if let Some(sizes) = partition {
-            let sum = sizes.iter().try_fold(0usize, |sum, size| sum.checked_add(*size));
-            if sum != Some(OPERATORS) || sizes.contains(&0) {
-                return refuse(format!("partition {sizes:?} does not split the {OPERATORS} operators into stages of at least one"));
+            if !splits(sizes, 3) && !splits(sizes, 4) {
+                return refuse(format!("partition {sizes:?} does not split 3 or 4 operators into stages of at least one"));
             }
         }
         if let Some(records) = *batch_size {
@@ -59,6 +58,25 @@ impl Options {
         }
         Ok(())
     }
+
+    /// The part of step 4 of §5.4 that concerns the options: whether the partition splits the chain of this rules version.
+    // @spec NC-GYM-CARD-ENGINE-RUN-029, NC-GYM-CARD-ENGINE-RUN-210, NC-GYM-CARD-ENGINE-RUN-225
+    pub(super) fn fits(&self, rules_version: u32) -> Result<(), NcError> {
+        let operators = chain_len(rules_version);
+        match &self.topology.partition {
+            Some(sizes) if !splits(sizes, operators) => Err(NcError::new(
+                "NC-E-USAGE",
+                format!("partition {sizes:?} does not split the {operators} operators of rules version {rules_version} into stages of at least one"),
+            )),
+            _ => Ok(()),
+        }
+    }
+}
+
+/// Whether the stage sizes split this many operators into stages of at least one.
+fn splits(sizes: &[usize], operators: usize) -> bool {
+    let sum = sizes.iter().try_fold(0usize, |sum, size| sum.checked_add(*size));
+    sum == Some(operators) && !sizes.contains(&0)
 }
 
 /// The caller's wrappers around the file seams and the handler (§5.1; RUN-069, RUN-070, RUN-120 to RUN-123).

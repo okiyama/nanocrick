@@ -242,3 +242,28 @@ fn a_manifest_whose_derived_lines_differ_from_the_derived_values_is_refused_and_
 fn the_generator_version_is_not_judged() {
     check_lines(&Manifest { generator_version: 99, ..manifest(&[]) }, 1, 15).unwrap();
 }
+
+// @spec NC-GYM-CARD-ENGINE-RUN-210, NC-GYM-CARD-ENGINE-RUN-225, NC-GYM-CARD-ENGINE-RUN-029
+#[test]
+fn a_partition_fits_a_rules_version_when_it_splits_the_operators_of_its_chain() {
+    let three: [&[usize]; 4] = [&[3], &[2, 1], &[1, 2], &[1, 1, 1]];
+    let four: [&[usize]; 8] = [&[4], &[3, 1], &[2, 2], &[1, 3], &[2, 1, 1], &[1, 2, 1], &[1, 1, 2], &[1, 1, 1, 1]];
+    let neither: [&[usize]; 6] = [&[], &[5], &[2, 0, 2], &[0, 3], &[1, 1, 1, 1, 1], &[usize::MAX, 5]];
+    let options = |partition: &[usize]| {
+        let mut o = Options::default();
+        o.topology.partition = Some(partition.to_vec());
+        o
+    };
+    for version in 1..=5 {
+        Options::default().fits(version).unwrap();
+        let (good, bad) = if version == 5 { (&four[..], &three[..]) } else { (&three[..], &four[..]) };
+        for partition in good {
+            options(partition).fits(version).unwrap();
+        }
+        for partition in bad.iter().chain(&neither) {
+            let e = options(partition).fits(version).unwrap_err();
+            assert_eq!((e.code, e.exit_code), ("NC-E-USAGE", 64), "version {version}, {partition:?}");
+            assert!(e.detail.contains("partition") && e.detail.contains(&format!("rules version {version}")), "{e}");
+        }
+    }
+}
