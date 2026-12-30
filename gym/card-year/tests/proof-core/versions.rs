@@ -229,6 +229,17 @@ fn the_default_directory_name_of_version_2_hashes_the_version_line_too() {
     assert_eq!(rundir::default_name("hostile", &slice, Some(&request)).unwrap(), "hostile-59a2acec1ce1cabc");
 }
 
+// @spec NC-GYM-CARD-PROOF-004
+#[test]
+fn the_default_directory_name_of_versions_3_to_5_hashes_their_settings_and_the_version_line() {
+    // Known answers, computed with another SHA-256 over the text of the design documents.
+    for (version, name) in [(3, "slice-b2d86a3c6481e187"), (4, "slice-316a355ccf642b46"), (5, "slice-37547e668ccc45c9")] {
+        let mut slice = WorldParams::slice();
+        slice.set_rules_version(version).unwrap();
+        assert_eq!(rundir::default_name("slice", &slice, None).unwrap(), name, "version {version}");
+    }
+}
+
 // The stream in the directory is a smaller one, so the run is short. That it runs shows the directory was used.
 // @spec NC-GYM-CARD-PROOF-655, NC-GYM-CARD-PROOF-047
 #[test]

@@ -159,7 +159,7 @@ fn a_set_of_a_lower_version_gets_the_default_settings_of_versions_4_and_5_that_n
     }
 }
 
-// @spec NC-GYM-CARD-RULES-WIRE-143, NC-GYM-CARD-RULES-LIFE-003
+// @spec NC-GYM-CARD-RULES-WIRE-143, NC-GYM-CARD-RULES-LIFE-003, NC-GYM-CARD-PROOF-1051
 #[test]
 fn a_manifest_states_the_late_fees_and_the_term_of_a_hold_that_neither_a_flag_nor_the_set_gives() {
     let parent = scratch("default-parameters");
@@ -290,6 +290,27 @@ fn a_run_of_version_4_or_5_ends_well_and_counts_what_its_version_adds() {
         // The oracle agrees at every barrier, on both sinks and on the table.
         let compared = on_dir(dir, "compare {} --epochs all");
         assert_eq!((compared.code, compared.err.as_str()), (Some(0), ""), "{compared:?}");
+    }
+}
+
+/// The digest is computed again from the three files.
+// @spec NC-GYM-CARD-PROOF-582, NC-GYM-CARD-PROOF-585
+#[test]
+fn a_run_of_each_version_from_2_on_names_it_behind_the_identity_and_has_the_digest_that_version_1_would_take() {
+    let parent = scratch("line-and-digest");
+    for version in 2..=5 {
+        let e = card_year(&parent, &split(&format!("run --rules-version {version} --accounts 3 --end-date 2028-01-03 --dir d{version}")));
+        assert_eq!(e.code, Some(0), "{e:?}");
+        let labels: Vec<&str> = e.out.lines().take(3).map(|l| l.split(' ').next().unwrap()).collect();
+        assert_eq!((labels, e.line("rules")), (vec!["identity", "rules", "stream"], version.to_string().as_str()));
+        let mut bytes = b"nanocrick card-year digest 1\n".to_vec();
+        for file in ["egress.bin", "dlq.bin", "export.bin"] {
+            let content = read(parent.join(format!("d{version}")).join(file));
+            bytes.extend((content.len() as u64).to_le_bytes());
+            bytes.extend(content);
+        }
+        let digest: String = nc_gym_card::proof::digest::sha256(&bytes).iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(e.line("digest"), digest, "version {version}");
     }
 }
 
