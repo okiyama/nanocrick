@@ -42,7 +42,7 @@ Each is caught by an example and by the vectors, so nothing is unprotected. Chan
 
 - `WIRE-084`, `WIRE-085`, `WIRE-115` and the *Words* of `rules-specs.md` list the kinds of record without `REVERSAL`.
 - The list in world design §7.1 of properties that pass over an unknown kind lacks W21 and W22; `WORLD-515` has them.
-- World design §15.4 says for W22 "with the reversal's payload"; `WORLD-520` compares payload bytes 0 to 15 only. Read by the design, mutation kind 67 (a reversal with a payload byte set) breaks W22 as well as W3; read by the line, W3 alone, as the table of §15.5 has it. The line should win: write "with the first 16 bytes of the reversal's payload".
+- World design §15.4 says for W22 "with the reversal's payload", and for W21 the clearing's payload "but for `part` and `more`"; `WORLD-519` and `-520` compare payload bytes 0 to 15 only. Read by the design, mutation kind 67 (a reversal with a payload byte set) breaks W22 as well as W3; read by the line, W3 alone, as the table of §15.5 has it. The line should win: write "with the first 16 bytes of its payload" in both.
 - Missing commas make three sentences hard to read: world design "the set `expiry` a version 4 world the set `limits`" and "at 4 on to `uncleared_permille` at 5", and rules design §6.3 "in version 4 `mid-year-rule-design.md` §6 in version 5".
 - Example P5 says that six days lie between its two parts. It is five days and 18 hours.
 
@@ -102,15 +102,16 @@ This is not special to version 7, but the page's sentence that "every equation, 
 
 **How independent are the author's two models?** The page's claim holds: they are written in two different ways. The first applies the five rules one after the other. The second computes the slot after the step from totals, and judges a record through a twin. They still share an author, the reader of the examples, the builder of records, the checksum, the stream generator, the judge and the invariants, and each stands on one of the two models of version 5. A misreading by the author would be in both. That is what my model was for, and it found none.
 
-**The Rust tests that read documents:** RUST_RESULT
+**The Rust tests that read documents:** `cargo test -p nc-gym-card --lib --test proof-core --test proof-errors` in a clone at `8836746e`, under the machine lock from 17:53:58 to 18:00:49 on 30 December. The result is 826 passed and 2 ignored in the library, 234 passed in `proof-core`, 74 passed and 2 ignored in `proof-errors`, 0 failed. Both tests that read a design document are among those that passed. The machine was suspended from 14:14:53 to 15:12:46. This run began after that, so no Rust run had to be repeated. No Python run of mine was open across the suspend.
 
 ## Silent or double places
 
 - What a reversal or a part does to an approval that the network gave for a late issuer. The text says only that a reversal waits and that a part does not. No example can exist before the merge.
 - `LIFE-078` against `STMT-025` (finding 2).
 - The start of the term (finding 1).
+- The payload that W21 and W22 compare (finding 8).
 
-I found no other place where the text left my model a choice.
+In the rules themselves I found no other place that left my model a choice.
 
 ## Statements about outside sources
 
@@ -213,4 +214,4 @@ The page names one place, `src/run/inputs.rs:55`, which prints the versions as a
 - The compare runs of the author with first seeds 1400 and 1800.
 - Version 6 beyond what the merge needs: I read its stand-in design, its lines and its world tables, and did not judge them.
 - The epochs of `P21-aimed`: I read the count and did not run a kill.
-UNVERIFIED_MORE
+- The four Rust tests marked as ignored, which need a release build or a long run.
