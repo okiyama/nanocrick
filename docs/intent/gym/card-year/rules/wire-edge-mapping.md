@@ -127,7 +127,7 @@ Codes 6 to 14 are reserved and occur in no stream. A repeated request gets no se
 | `primary_value` | DE 4 | M, P | `TxAmts/Amt` | G | The final amount. The manual states the hold that a clearing of a partial amount releases in DE 6, the amount billed to the cardholder (M); with one currency it equals DE 4. Which amount an issuer posts was not read |
 | `account_slot` | DE 2 | M, P | `Card/PAN` or `AcctFr/Id` | G | As in the request |
 | `approval_slot` | DE 37 | P, 1987 only | `TxId/LifeCyclId`, exactly 15 characters | G | Below. No source read has a DE 37 in a 1240 |
-| `merchant` | DE 42 | M, P | `Accptr/Id` | G | Carried; the card year does not compare it with the request |
+| `merchant` | DE 42 | M, P | `Accptr/Id` | G | Carried; the card year does not compare it with the request. The manual names DE 42 for a transaction and not for a 1240 in particular |
 | `mcc` | DE 26, not DE 18 | M | `Cntxt/MrchntCtgyCd` | G | The manual asks for the same value as in the request, in the case of instalments |
 | `issuer` | none | — | `Issr/Id` | G | Carried and not read |
 
