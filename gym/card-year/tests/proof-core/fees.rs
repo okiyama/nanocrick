@@ -12,7 +12,7 @@ use nc_gym_card::proof::digest::{StateCounts, VERSION_LINE};
 use nc_gym_card::proof::image::Image;
 use nc_gym_card::proof::{cli, report_cmd, run_cmd, rundir};
 use nc_gym_card::wire::{RunConstants, RunParams};
-use nc_gym_card::world::{Derivation, LateFeeParams, Manifest, MutationRequest, PaymentParams, Rules, WorldParams};
+use nc_gym_card::world::{Derivation, HoldParams, LateFeeParams, Manifest, MutationRequest, PaymentParams, Rules, WorldParams};
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -210,13 +210,24 @@ fn run_with_another_rules_version_than_that_of_the_directory_is_refused_at_versi
 // @spec NC-GYM-CARD-PROOF-666
 #[test]
 fn every_command_names_the_unknown_version_of_a_manifest_with_the_lines_of_version_3() {
-    let three = manifest(WorldParams { rules: version_3(3_000, 4_100), ..small_params(8) }, 9, Derivation::None, &[0; 1_280]);
-    let known = String::from_utf8(three.to_bytes()).unwrap();
-    for version in [0, 4, u32::MAX] {
-        let relabelled = restated(&known, |t| t.replace("\nrules_version = 3\n", &format!("\nrules_version = {version}\n")));
-        let dir = copy(&finished(SHORT).0, "unknown-version-of-3");
+    unknown_versions_are_named(version_3(3_000, 4_100));
+}
+/// The same with the lines of version 4, which has one more.
+// @spec NC-GYM-CARD-PROOF-666
+#[test]
+fn every_command_names_the_unknown_version_of_a_manifest_with_the_lines_of_version_4() {
+    let fees = LateFeeParams { late_fee_first: 3_000, late_fee_repeat: 4_100 };
+    unknown_versions_are_named(Rules::V4(PaymentParams::default(), fees, HoldParams::default()));
+}
+fn unknown_versions_are_named(rules: Rules) {
+    let of = rules.version();
+    let made = manifest(WorldParams { rules, ..small_params(8) }, 9, Derivation::None, &[0; 1_280]);
+    let known = String::from_utf8(made.to_bytes()).unwrap();
+    for version in [0, 5, u32::MAX] {
+        let relabelled = restated(&known, |t| t.replace(&format!("\nrules_version = {of}\n"), &format!("\nrules_version = {version}\n")));
+        let dir = copy(&finished(SHORT).0, &format!("unknown-version-of-{of}"));
         std::fs::write(dir.join("ingress.manifest"), &relabelled).unwrap();
-        let beside = beside("unknown-version-of-3-file", |t| t, 25);
+        let beside = beside(&format!("unknown-version-of-{of}-file"), |t| t, 25);
         std::fs::write(beside.join("m"), &relabelled).unwrap();
         let before = (tree_but_locks(&dir), tree(&beside));
         let of_dir = ["run --dir {}", "run --dir {} --fresh", "compare {}", "report statements {}", "report decisions {}", "report summary {}", "check {}"];
