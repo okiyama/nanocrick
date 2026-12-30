@@ -13,3 +13,13 @@ Test gaps in the oracle's tests; the code is right in each. For the joining step
 - One test name promises more than it checks; comments in `oracle/src/legs.rs` cite wrong section numbers (see the report for the places).
 - `PROOF-206`, `597`, `1065`, `1205`, `1206` are true at the oracle and cited by tests, and stay `[ ]` because the pipeline's half is not shown at 5 yet: the join marks them.
 - The inspector's slips: a hung run of its own held the machine lock for ten minutes; it called `sudo -n true` once, which changed nothing.
+
+## From the inspection of the pipeline lane (`pipe/INSPECT.md`, head `45d1614a`, 30 Dec)
+
+Verdict MERGE, nothing blocking. Held for one fix round by the author before the merge, because finding 1 makes a line marked `[x]` untrue:
+
+- `check_partitions` (`run_cmd.rs:91`) reads the manifest before `check_inputs`: a version 6 manifest with a partition of three exits 64 where the base exits 65 (`PROOF-540`). A regression; it gets a `BREAKS.md` entry and a fix.
+- A version 5 manifest is refused only by accident (`HOLD_DAYS … got 0`), untested.
+- The `TICK-037` test fills the limit fields with equal values; no test tells the stream's version from the flags'; no limit test crosses request number 32,768 (a planted signed comparison turns three tests in `tests/ops.rs` red, `request-limit` misses it).
+- For the join's text commit: `PROOF-530`, `711` and `540` need their wording extended for the partition of four; `LIMIT-001` `[x]` is right; `RUN-210`, `225`, `226` stay open until a version 5 manifest exists.
+- Waits for the join: real version 5 directories, `apply_version`, engine-driven allocation at version 5, `attack mutants`.
