@@ -23,7 +23,8 @@ from parts_a import seal, u
 AGAIN_MAX = 8
 DEFAULTS = dict(back=10, back_days=5, again=500, again_days=3)
 quiet = {**eight.bearing, **DEFAULTS, 'R': pa.R_PAYMENTS, 'back': 0}
-returns = {**eight.bearing, **DEFAULTS, 'R': pa.R_PAYMENTS, 'back': 400, 'back_days': 62, 'again': 700, 'again_days': 5}
+returns = {**eight.bearing, **DEFAULTS, 'R': pa.R_PAYMENTS, 'back': 400, 'back_days': 62, 'again': 700, 'again_days': 5,
+           'limit_bands': ((1, 100_000, 300_000),), 'over_max': 400_000}
 
 
 def after_payment(p, a, n, t):
@@ -213,7 +214,7 @@ if __name__ == '__main__':
     if sys.argv[1:] == ['attacks']:
         sys.exit(attacks(returns))
     a, b = generate(quiet)[0], eight.generate(eight.bearing)[0]
-    cut = lambda r: bytes(r[:16]) + bytes(r[20:48]) + bytes(r[52:]) if r[22] == 1 and u(r, 20, 2) == 5 else bytes(r)
+    cut = lambda r: bytes(r[:16]) + bytes(r[20:40]) + bytes(r[44:]) if r[22] == 1 and u(r, 20, 2) == 5 else bytes(r)
     print('without returns the records of version 8 but for the slots of the payments:', list(map(cut, a)) == list(map(cut, b)), len(a), 'records')
     out, found = floor(returns)
     print(*(f'{k}: {v}' for k, v in out.items()), *(f'floor {k}: {v}' for k, v in sorted(found.items())), sep='\n')

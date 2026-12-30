@@ -451,7 +451,7 @@ Ten are new:
 - **Lines on a statement as text.** The added interest is on a slot; that it is shown, and with which payment, is in none.
 - **From one table alone:** whether the interest added is right. VY6 compares it with a sum of the same step. The ingress decides it (VY9).
 
-MISREADINGS_THAT_PASS
+(to come)
 
 ## 14. How the Area Meets the Others
 
@@ -504,6 +504,7 @@ The regulations were read at the eCFR's versioner service in the issue of 2026-1
 | Paying out a credit balance | 1026.11(a)(1) to (3); comment 11(a)-2 | opened and verified |
 | When a cheque comes back | 12 CFR 229.31(b)(1) | opened and verified |
 | How long a debit can be disputed | 12 CFR 1005.6(b)(3) | opened and verified |
+| A cardholder who pays the card bill from a bank account | the transaction processing rules of a card network, edition of 9 June 2026, 6.1 and 6.11.7 | opened and searched. A payment transaction there sends money to a card account through the network, and a notice of return is about deposits at another bank's machine. Nothing is taken from it |
 | How long a debit can be returned between banks | the rules of the US clearing house for bank debits | **not opened**; no value rests on them |
 
 ### 16.1 Where the card year departs from a source
@@ -534,11 +535,36 @@ What was decided about the area as a whole is in `../decisions/payments.md`.
 | **`interest_added` for several returns in a step** | On the lowest number | Divided among them | Which cent belongs to which has no answer: together they made the cycle free |
 | **Files** | A design, a specs and an examples file of its own | Sections in those of the versions before | The version reads as one piece |
 
-YEARS_TABLE
+**The added interest in the minimum, counted.** An account with payments that came back was compared over a year with the same account without them, each with the late fees of its own, in 6,000 drawn years. The good payments are the same on both sides. *Dearer* counts the years at whose end the account with returned payments owes more.
+
+| The good payments are | Years | Dearer, in the minimum (chosen) | Dearer, left out | Dearer, left out with the fee of the return |
+|---|---|---|---|---|
+| drawn amounts | 2,000 | 33 | 13 | 0 |
+| the minimum that the account reads on its own statement | 2,000 | 10 | 2 | 0 |
+| the minimum that the account without the bad payments reads | 2,000 | 596 | 165 | 0 |
+| the greatest difference, in cents | | 40,184 | 31,701 | none |
+
+- **Leaving the interest out does not reach its aim.** The fee that a return brings is in the minimum as well, and a cardholder who goes on paying the old minimum misses the new one by it. So years stay dearer, and what is given up is that the interest is asked for.
+- **Leaving out the fee too** ends every dearer year, and makes the debt cheaper to carry. Who pays 30,000 at 24% by a bad cheque in every second month is charged 15,000 in late fees in a year instead of 22,977, and owes 54,959 at its end instead of 63,771.
+- In most years the account with returned payments ends cheaper under each of the three, by up to 68,589, because of the fees of §7.3.
 
 ## 18. Requirement Lines
 
-LINES
+| Lines | About | Section |
+|---|---|---|
+| `NC-GYM-CARD-RULES-PAY-001` to `NC-GYM-CARD-RULES-PAY-010` | The version, the parameter, the size of the table, and what is equal to version 8 | 1, 4.1, 4.2 |
+| `NC-GYM-CARD-RULES-PAY-011` to `NC-GYM-CARD-RULES-PAY-020` | The two records and what is tested of them | 4.3 |
+| `NC-GYM-CARD-RULES-PAY-021` to `NC-GYM-CARD-RULES-PAY-032` | What a record does to its place | 5 |
+| `NC-GYM-CARD-RULES-PAY-033` to `NC-GYM-CARD-RULES-PAY-038` | Fields and ranges | 4.4 to 4.7 |
+| `NC-GYM-CARD-RULES-PAY-039` to `NC-GYM-CARD-RULES-PAY-048` | The order of a step, credit and return | 6.1 to 6.3 |
+| `NC-GYM-CARD-RULES-PAY-049` to `NC-GYM-CARD-RULES-PAY-059` | Closed days, the tests and the cycle close | 6.4, 6.5, 8.5 |
+| `NC-GYM-CARD-RULES-PAY-060` to `NC-GYM-CARD-RULES-PAY-065` | The test of the minimum made again, and its fee | 7 |
+| `NC-GYM-CARD-RULES-PAY-066` to `NC-GYM-CARD-RULES-PAY-074` | Interest made again, the claim, and that the kept figures are enough | 8 |
+| `NC-GYM-CARD-RULES-PAY-075` to `NC-GYM-CARD-RULES-PAY-078` | Held money, the room and the bound | 9 |
+| `NC-GYM-CARD-RULES-PAY-079` to `NC-GYM-CARD-RULES-PAY-084` | The statement as text and the report of a run | 10, 5.3 |
+| `NC-GYM-CARD-RULES-PAY-085` | Restart | 11 |
+| `NC-GYM-CARD-RULES-PAY-086` to `NC-GYM-CARD-RULES-PAY-105` | Invariants, and who can evaluate which | 12 |
+| `NC-GYM-CARD-RULES-PAY-106` to `NC-GYM-CARD-RULES-PAY-107` | The worked examples | `payments-examples.md` |
 
 ## 19. Open Questions
 

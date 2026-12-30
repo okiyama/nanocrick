@@ -12,11 +12,12 @@ Specs: `payments-specs.md`. Design: `payments-design.md`. Every value follows fr
 | P35 to P45 | places: refused payments, returns that fit nothing, records |
 | P46 to P49 | a year of bad cheques |
 | P50 | a restart |
+| P51 to P54 | what was missing already, an account in credit, a step in the middle of a day, a payment of the due day |
 
 **The run of every example**, unless its line "Run" says otherwise:
 
 - `R` is the version of `payments-design.md` §1, `A = 2`, `N = 4`, `I = 4`, `HOLD_DAYS = 7`, `START_DAY = 21,184` (1 January 2028), `PLACES` the least that is allowed, `2 × C + 51`, and `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` 0. "Late fees 3,000 and 4,100" sets the two.
-- A TICK and a CHECKPOINT stand at 00:00 of every day from `START_NS` to `END_NS`, unless "No TICK" names a gap. All times are UTC, and a record stamped at the time of a TICK stands after it.
+- A TICK and a CHECKPOINT stand at 00:00 of every day from `START_NS` to `END_NS`, unless "No TICK" names a gap or "comes at" another time for one. All times are UTC, and a record stamped at the time of a TICK stands after it.
 - Account 0 is opened at 23:00 on the day before the range, with limit 1,000,000, cycle day 1 and the rate 3,650, 36.50%, at which 1,000 cent-days cost one cent. Account 1 is opened in the same way and has no movement.
 - Purchases: "`x` at `t`" is a request for `x` and its full clearing, both stamped `t`; "request `x` at `t`" is the request alone. They take the numbers 0, 1, 2, … as they are named.
 - Payments: "`m`: `x` at `t`" is a `PAYMENT` of `x` to account 0 with `payment_number` `m`, stamped `t`. "Back `t`" is the `PAYMENT_RETURN` that names this payment, stamped `t`, and a second "back" a second one. "Arrives `t`" puts the payment into the stream at `t` with its own earlier stamp, and "again `t`" puts the same record there once more. "Return of `m`: `x` of `s`, at `t`" is a `PAYMENT_RETURN` at `t` for number `m`, amount `x` and a payment stamped `s`.
@@ -154,7 +155,7 @@ After the TICK at 4 Feb 00:00, payment 0: `state` 2, `marks` 2, `interest_added`
 
 After the TICK at 4 Feb 00:00, payment 1: `state` 1, `held` 0, `credited_cycle` 2.
 
-The step takes the first cheque back before it credits the second. So the second meets a debt of 30,000, and nothing of it is held. The first cycle costs its 930, 2 February bears `30,930`, and the 28 days from 3 February bear the 930 and the fee: `3,430 × 28 = 96,040`. The parts of the minimum of S2 are `35 + 2,500 + 126 + 930 = 3,591`, more than is owed, so the minimum is the balance.
+The step takes the first cheque back before it credits the second. So the second meets a debt of 30,000, and nothing of it is held. The first cycle costs its 930, 2 February bears `30,000 + 930 = 30,930`, and the 28 days from 3 February bear the 930 and the fee: `3,430 × 28 = 96,040`. The parts of the minimum of S2 are `35 + 2,500 + 126 + 930 = 3,591`, more than is owed, so the minimum is the balance.
 
 ## P9: paid and back while TICKs are missing across the close
 
@@ -214,7 +215,7 @@ Run: rate 2,400, `DAYS = 61` (`C = 3`). Purchases: 30,000 at 1 Jan 12:00; 50,000
 
 After the TICK at 4 Feb 00:00, payment 0: `interest_added` 1,367.
 
-Without the payment the cycle to 1 February costs `30,000 × 23 = 690,000`, for the purchase `50,000 × 15 = 750,000` from 10 to 24 January, and `80,000 × 8 = 640,000`: 2,080,000 cent-days, 1,367. The purchase was in grace only through the cheque. The next one begins charged: `81,367 × 29 = 2,359,643`. The minimum of S2 is `829 + 1,551 + 1,367 = 3,747`.
+Without the payment the cycle to 1 February costs `30,000 × 23 = 690,000`, for the purchase `50,000 × 15 = 750,000` from 10 to 24 January, and `80,000 × 8 = 640,000`. The sum is `690,000 + 750,000 + 640,000 = 2,080,000`, which costs 1,367. The purchase was in grace only through the cheque. The next one begins charged: `81,367 × 29 = 2,359,643`. The minimum of S2 is `829 + 1,551 + 1,367 = 3,747`.
 
 ## P13: the next statement is paid in full with good money
 
@@ -311,7 +312,7 @@ Run: late fees 3,000 and 4,100, `DAYS = 32` (`C = 2`). Purchases: 30,000 at 1 Ja
 
 After the TICK at 28 Jan 00:00, payment 1: `state` 2, `marks` 2, `fee_charged` 2,500.
 
-The 5,000 came after the due day and do not help the test: 2,499 stood in time. `27,501 × 25 = 687,525` for the time from the cut to 26 January. From the 27th on the account owes `27,501 − 5,000 + 2,500 = 25,001`, for 6 days: `150,006`.
+The 5,000 came after the due day and do not help the test: 2,499 stood in time. `27,501 × 25 = 687,525` for the time from the cut to 26 January. From the 27th on the account owes `27,501 − 5,000 + 2,500 = 25,001`, for 6 days: `25,001 × 6 = 150,006`.
 
 ## P20: two payments of one statement come back together
 
@@ -518,7 +519,7 @@ After the TICK at 14 Jan 00:00, LEDGER: `posted_balance` 27,500, `cycle_payments
 
 After the TICK at 14 Jan 00:00, payment 0: `amount` 2,500, `state` 1, `refused_count` 2, `refused_sum` 8,000.
 
-Four accepted records would be 10,500. 2,500 are credited and 8,000 counted as refused, on the slot where they were sent.
+The three accepted records bring `2,500 + 8,000 = 10,500`. 2,500 are credited and 8,000 counted as refused, on the slot where they were sent.
 
 ## P36: a used number with the same amount, one second later
 
@@ -560,7 +561,7 @@ Versions 3 to 14 credit a payment at most five numbers behind the highest, and l
 
 ## P40: the return comes first
 
-Run: `DAYS = 61` (`C = 3`). Purchases: 30,000 at 1 Jan 12:00. Payments: 0: 30,000 at 9 Jan 12:00, arrives 12 Jan 12:00, back 10 Jan 12:00.
+Run: `DAYS = 61` (`C = 3`). Purchases: 30,000 at 1 Jan 12:00. Payments: 0: 30,000 at 9 Jan 12:00, arrives 12 Jan 12:00, back 10 Jan 12:00. The process ends after the CHECKPOINTs of 11 Jan 00:00 and 13 Jan 00:00.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
@@ -572,7 +573,7 @@ After the TICK at 11 Jan 00:00, payment 0: `legs` 2, `amount` 30,000, `state` 0.
 
 After the TICK at 13 Jan 00:00, payment 0: `legs` 3, `state` 2, `credited_day` 21,195, `returned_day` 21,195, `held` 0.
 
-The return waits in the place, and the step that credits the payment takes it back.
+The return waits in the place, also over the end of a process, and the step that credits the payment takes it back.
 
 ## P41: a return that waits for another payment
 
@@ -679,7 +680,7 @@ Run: rate 2,400, `DAYS = 367` (`C = 13`). Purchases: 30,000 at 1 Jan 12:00. Paym
 
 Charged in all: interest 8,064, late fees 0.
 
-Each cycle from the second on bears the whole balance on each of its days: `30,000 × 31` at 2,400 is 611, `30,611 × 29` is 583, `31,194 × 31` is 635, and so on. The late fees are left out here, to show interest alone. With fees of 3,000 and 4,100 this account is charged 46,955 in fees in the year.
+Each cycle from the second on bears the whole balance on each of its days: `30,000 × 31` at 2,400 is 611, `30,611 × 29` is 583, `31,194 × 31` is 635, and so on. The late fees are left out here, to show interest alone. With the fees of `payments-design.md` §7.3 its debt is more than twice as high.
 
 ## P47: a bad cheque each month, replaced on the day it comes back
 
@@ -784,3 +785,61 @@ Run: `DAYS = 61` (`C = 3`). Purchases: 300,000 at 1 Jan 12:00. Payments: 0: 300,
 | S2 (1 Mar) | 0 | 0 | 0 | 8,969,700 | 8,969 | 318,269 | 21,451 | 2 |
 
 This is P3. Everything that the return needs, the figures of the days and what was missing on S0, is in the table; the table at every CHECKPOINT and the outputs are those of P3.
+
+## P51: something was missing already
+
+Run: `DAYS = 37` (`C = 2`). Purchases: 30,000 at 1 Jan 12:00. Payments: 0: 10,000 at 20 Jan 12:00; 1: 15,000 at 21 Jan 12:00, back 5 Feb 12:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S0 (1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
+| S1 (1 Feb) | 0 | 25,000 | 0 | 155,000 | 155 | 5,155 | 2,500 | 2 |
+
+After the TICK at 6 Feb 00:00, LEDGER: `posted_balance` 20,620, `returned_interest` 465, `interest_sum` 82,480, `grace` 1.
+
+After the TICK at 6 Feb 00:00, payment 1: `state` 2, `marks` 0, `interest_added` 465.
+
+With both payments 5,000 were missing on the due day: `5,000 × 23 + 5,000 × 8 = 155,000`. Without the second one 20,000 are missing, not the 15,000 that came back: `20,000 × 23 + 20,000 × 8 = 620,000`, and `620 − 155 = 465`. The first payment alone is more than the minimum, so no minimum is missed. The four days from 2 to 5 February bear `20,620 × 4 = 82,480`.
+
+## P52: an account in credit
+
+Run: `DAYS = 37` (`C = 2`). Purchases: 30,000 at 1 Jan 12:00. Payments: 0: 30,000 at 20 Jan 12:00, back 5 Feb 12:00; 1: 10,000 at 21 Jan 12:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S0 (1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
+| S1 (1 Feb) | 0 | 40,000 | 0 | 0 | 0 | −10,000 | 0 | 0 |
+
+After the TICK at 6 Feb 00:00, LEDGER: `posted_balance` 20,620, `returned_interest` 620, `interest_sum` 82,480, `grace` 1.
+
+After the TICK at 6 Feb 00:00, payment 0: `state` 2, `marks` 0, `interest_added` 620.
+
+The kept balance of each day from 21 January on is −10,000, and the return makes it 20,000. Kept as 0 it would become 30,000. 20,000 were missing on the due day: `20,000 × 23 + 20,000 × 8 = 620,000`, and then `20,620 × 4 = 82,480`.
+
+## P53: a step in the middle of a day
+
+Run: `DAYS = 37` (`C = 2`). Purchases: 30,000 at 1 Jan 12:00; 10,000 at 26 Jan 03:00. Payments: 0: 30,000 at 20 Jan 12:00, back 5 Feb 12:00. The TICK of 26 Jan 00:00 comes at 26 Jan 06:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S0 (1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
+| S1 (1 Feb) | 10,000 | 30,000 | 0 | 0 | 0 | 10,000 | 2,500 | 0 |
+
+After the TICK at 6 Feb 00:00, LEDGER: `posted_balance` 41,000, `returned_interest` 1,000, `interest_sum` 164,000, `grace` 1.
+
+After the TICK at 6 Feb 00:00, payment 0: `state` 2, `marks` 2, `interest_added` 1,000.
+
+The step of 06:00 closes 25 January and posts a purchase of the 26th. The kept balance of the 25th leaves it out: `30,000 × 23 + 30,000 + 40,000 × 7 = 1,000,000`. From 2 to 5 February `41,000 × 4 = 164,000`.
+
+## P54: replaced on the due day
+
+Run: `DAYS = 32` (`C = 2`). Purchases: 30,000 at 1 Jan 12:00. Payments: 0: 30,000 at 10 Jan 12:00, back 12 Jan 12:00; 1: 30,000 at 24 Jan 12:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S0 (1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
+| S1 (1 Feb) | 0 | 60,000 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+After the TICK at 25 Jan 00:00, payment 1: `state` 1, `held` 0, `credited_day` 21,207.
+
+The credit counts on 24 January, the last day on which it is in time. The account has paid S0 in full by good money and keeps its grace.

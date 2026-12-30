@@ -92,7 +92,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 |---|---|---|---|
 | `0` | WORLD | run | at settlement |
 | `1 .. A` | AUTH | account: limit, open-to-buy, provisional figures of the window | at intake and settlement |
-| next `A` | LEDGER | account: posted balance, confirmed holds, current cycle, payments on their way to the balance | at settlement; at intake by a payment, in eight bytes of its own (rules version 2) |
+| next `A` | LEDGER | account: posted balance, confirmed holds, current cycle, payments on their way to the balance | at settlement; at intake by a payment, in eight bytes of its own (rules version 2, up to the version before `PV`) |
 | next `A × C` | STATEMENT | account and cycle | at settlement, once |
 | next `A × N` | APPROVAL | authorization request | at intake and settlement |
 
@@ -100,7 +100,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 7 or 8 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 7, 8 or `PV` (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -116,7 +116,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Settlement between parties | absent (clearing positions) | — |
 | Posting and holds | built | per account, at each settlement step |
 | Payment by the cardholder | simplified (version 2) | one leg to the account's books, credited at the next settlement step; received until the end of the UTC day; more than is owed becomes a credit balance |
-| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, and in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it; no second rate and no other fees |
+| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, and in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it, and in `PV` payments that came back and the interest added for them; no second rate and no other fees |
 | Disputes | absent (disputes) | irregular clearings are posted and flagged |
 
 ## 6. Landing Order
@@ -140,7 +140,7 @@ Acquirers, and with them clearing and settlement positions, land with the first 
 
 Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own, which lands before area 8.
 
-Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`).
+Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`). Payments are completed by the version that every text calls `PV`: each has a slot of its own, and one that the bank does not honour can come back (`rules/payments-design.md`, whose §1 has its number, and `decisions/payments.md`).
 
 Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record.
 

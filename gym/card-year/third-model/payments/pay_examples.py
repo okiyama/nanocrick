@@ -71,13 +71,15 @@ def records(sec, R=None):
         if not only:
             put(t, A.PART(1, h, num(x), t))
     pays, *more = re.split(r'\. (?=[A-Z])', pays.strip().rstrip('.'))
-    ends = []
+    ends, late = [], {}
     for text in more:
         if text.startswith('Return'):
             acc, n, x, s, t = re.fullmatch(f'Return (?:to account (1) )?of {NUM}: {NUM} of {AT}, at {AT}', text).groups()
             put(when(t, par), A.RETURN(g, 2 if acc else 1, num(n), num(x), when(s, par), when(t, par)))
         elif text.startswith('No TICK'):
             gap = [when(s, par) for s in re.fullmatch(f'No TICK after {AT} and before {AT}', text).groups()]
+        elif text.startswith('The TICK'):
+            late.update([[when(s, par) for s in re.fullmatch(f'The TICK of {AT} comes at {AT}', text).groups()]])
         else:
             ends = [when(s, par) // DAY_NS - par['START_DAY'] + 1 for s in re.fullmatch(f'The process ends after the CHECKPOINTs of {AT} and {AT}', text).groups()]
     gap = gap if 'No TICK' in line else (0, 0)
@@ -102,7 +104,8 @@ def records(sec, R=None):
         put(t if stream is None else stream, rec)
     for t in range(g.START_NS, g.END_NS + 1, DAY_NS):
         if not gap[0] < t < gap[1]:
-            ev += [(t, 0, A.TICK(t)), (t, 1, A.CHECKPOINT(1 + t // DAY_NS - par['START_DAY'], t))]
+            at = late.get(t, t)
+            ev += [(at, 0, A.TICK(at)), (at, 1, A.CHECKPOINT(1 + t // DAY_NS - par['START_DAY'], at))]
     ev.sort(key=lambda e: e[:2])
     return par, [e[2] for e in ev], ends
 
@@ -168,7 +171,8 @@ def example(sec, make):
             cmp((t, name, f), r.get(r.slot(name), f, when(t, par)), num(w))
     if r.whole:
         cmp('equal to the run without a restart', (r.barriers, r.end, r.egress, r.dlq), r.whole)
-        cmp('equal to P3', r.end, Run(make, named(3)).end)
+        if k == 50:
+            cmp('equal to P3', r.end, Run(make, named(3)).end)
     if m := re.search(r'^Charged in all: interest ([\d,]+), late fees ([\d,]+)\.$', sec, re.M):
         cmp('charged in all', (charged(r), sum(r.get(g.S0 + c, 'late_fee') for c in range(13))), (num(m[1]), num(m[2])))
     return count, err

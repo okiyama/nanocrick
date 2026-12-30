@@ -252,9 +252,11 @@ def ticks_of(rng, start, days, whole, period):
 
 
 def aimed(seed):
-    """One account with few movements around the days on which a return can go wrong. seed % 10 names the case."""
+    """One account with few movements around the days on which a return can go wrong. seed % 12 names the case."""
     rng = random.Random(41 * 10**9 + seed)
-    case = seed % 10
+    case = seed % 12
+    if case > 9:
+        return fees(rng, seed)
     start = rng.choice((21_549, 21_549, 21_184)) if case == 0 else 21_184 + rng.randrange(366)
     day = rng.choice((27, 28, 28)) if case == 0 else rng.choice((1, 1, 5, 6, 28, rng.randint(1, 28)))
     par = dict(R=R_PAYMENTS, A=1, START_DAY=start, DAYS=160, N=12, I=1, RUN_TAG=1 + seed, LATE_FEE_FIRST=rng.choice((0, 3_000, 3_000)),
@@ -318,6 +320,43 @@ def aimed(seed):
     return par, recs
 
 
-def pay_dom(d):
+def fees(rng, seed):
+    """A bad payment meets the minimum of the first statement and comes back around the due day of the second, whose minimum is another
+    one and is paid, paid too late or not paid: whether a fee follows, which one, and how much."""
+    par = dict(R=R_PAYMENTS, A=1, START_DAY=21_184 + rng.randrange(366), DAYS=100, N=12, I=1, RUN_TAG=1 + seed,
+               LATE_FEE_FIRST=rng.choice((3_000, 3_000, 65_535)), LATE_FEE_REPEAT=rng.choice((4_100, 65_535)), HOLD_DAYS=7)
+    m, recs, epoch, back = Model(**par), [], 0, None
 
+    def put(*made):
+        for r in made:
+            m.push(r)
+            recs.append(r)
+    dom = pay_dom(par['START_DAY'])
+    put(OPENRATE(1, MAX, dom if dom <= 28 else 1, rng.choice((0, 0, 1_200, 2_400)), m.START_NS - 3_600 * NS))
+    put(PART(1, m.P0, rng.randint(255_000, 900_000), m.START_NS + 7_200 * NS))
+    first, second, shift, paid = rng.randrange(3, 20), rng.choice((0, 0, 0, -1, None)), rng.randrange(-2, 8), 0
+    for d in range(par['DAYS'] + 1):
+        t = m.START_NS + d * DAY_NS
+        put(TICK(t))
+        epoch += 1
+        put(CHECKPOINT(epoch, t))
+        if d == par['DAYS']:
+            break
+        led, today = m.ledger(0), par['START_DAY'] + d
+        z = m.statement(0, led.cycles_closed - 1) if led.cycles_closed else None
+        if z and led.cycles_closed == 1 and z.due_day - today == first and not paid:
+            x = rng.choice((z.minimum_due, rng.randint(z.minimum_due, z.new_balance), z.new_balance // 3, z.new_balance - rng.randint(1, 250_000)))
+            put(PAYMENT(m, 1, 0, x, t + 7_400 * NS))
+            paid, back = 1, (x, t + 7_400 * NS)
+        if z and led.cycles_closed == 2 and paid == 1 and second is not None and today == z.due_day + second * -1:
+            put(PAYMENT(m, 1, 1, max(1, z.minimum_due), t + 7_500 * NS))
+            paid = 2
+        if z and back and led.cycles_closed >= 2 and today >= z.due_day + shift and today - par['START_DAY'] <= 75:
+            put(RETURN(m, 1, 0, *back, t + 7_600 * NS))
+            back = None
+    put(END())
+    return par, recs
+
+
+def pay_dom(d):
     return (datetime.date(1970, 1, 1) + datetime.timedelta(d)).day

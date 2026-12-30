@@ -6,7 +6,7 @@ python3 pay_check.py compare [N [FIRST]]  N streams and N // 2 aimed ones: the a
 python3 pay_check.py same [N]    version 8 beside this version on streams of version 8 without a return, their payments renumbered
                                  in order (PAY-006), and this directory's models at version 8 beside those of version 8
 python3 pay_check.py bound [N]   hostile streams of approvals, payments and returns: what is owed never exceeds the limit times one
-                                 plus the number of returned payments (PAY-083), and how near they come
+                                 plus the number of returned payments (PAY-078), and how near they come
 python3 pay_check.py misreadings [N [K M]]  wrong readings planted in pay_b.py (with K and M every M-th from the K-th on): in how
                                  many of N streams each shows, which invariants reject the wrong tables of the first 6, and which
                                  worked examples it breaks; fails when one shows on no stream or breaks no example
@@ -431,13 +431,13 @@ def misreadings(n, part=0, of=1):
 
 
 # -- planted images --------------------------------------------------------------------------------------------------
-PLANTED = [  # example, barrier at 00:00 of the day, earlier barrier or None, with the ingress, what is added to which fields, what must be named
-    ('P35', '14 Jan', None, True, {('payment 0', 'refused_count'): -1, ('payment 0', 'refused_sum'): -4_000}, 'VY1'),
+PLANTED = [  # example, barrier at 00:00 of the day, earlier barrier or None, with the ingress, what is added to which fields, all that is named
+    ('P35', '14 Jan', None, True, {('payment 0', 'refused_count'): -1, ('payment 0', 'refused_sum'): -4_000}, 'VY1 VY8'),
     ('P35', '14 Jan', None, False, {('payment 0', 'refused_count'): -1, ('payment 0', 'refused_sum'): -4_000}, None),
     ('P7', '22 Mar', None, False, {('payment 0', 'marks'): -1}, 'VY2'),
     ('P1', '23 Jan', None, False, {('payment 0', 'returned_day'): 61}, 'VY2'),
-    ('P17', '28 Jan', None, False, {('LEDGER', 'cycle_payments'): -1}, 'VY3'),
-    ('P1', '23 Jan', None, False, {('LEDGER', 'posted_balance'): -1, ('AUTH', 'open_to_buy'): 1}, 'INV-002'),
+    ('P17', '28 Jan', None, False, {('LEDGER', 'cycle_payments'): -1}, 'INV-002 INV-004 VY3'),
+    ('P1', '23 Jan', None, False, {('LEDGER', 'posted_balance'): -1, ('AUTH', 'open_to_buy'): 1}, 'INV-002 INV-004'),
     ('P29', '4 Jan', None, False, {('AUTH', 'open_to_buy'): 80_000}, 'VY4'),
     ('P18', '28 Jan', None, False, {('LEDGER', 'past_due'): 1}, 'VY5'),
     ('P22', '27 Feb', None, False, {('payment 0', 'fee_charged'): 400, ('LEDGER', 'cycle_late_fee'): 400, ('LEDGER', 'posted_balance'): 400, ('AUTH', 'open_to_buy'): -400}, 'VY5'),
@@ -471,7 +471,7 @@ def planted():
             s = m.slot(m.H0 + int(slot.split()[1])) if slot.startswith('history') else m.slot(r.slot(slot))
             setattr(s, f, getattr(s, f) + v)
         got = sorted({v.split()[0] for v in inv.check(m, old, h if ingress else None)})
-        ok &= not right and (want in got if want else not got)
+        ok &= not right and got == (want or '').split()
         print(name, day, edits, 'with' if ingress else 'without', 'ingress; right:', right or 'silent', 'planted:', *(got or ['silent']))
     return ok
 
