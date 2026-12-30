@@ -15,11 +15,11 @@ from tokens_invariants import bare, cls
 
 class History(twelve.History):
     """`cycle`: by decision leg, the cycles that its account had closed when it came; `leg`: by approval, (class, amount, whether a charge
-    stood before it) of the first record leg; `asked`: by approval, (class, amount) of the answered decision, and its code; `charged`:
+    stood before it) of the first record leg; `told`: by approval, (class, amount) of the answered decision, and its code; `charged`:
     by account, what was charged to marked approvals; `early`: accounts with such a charge before the card was issued."""
     def __init__(self, m):
         super().__init__(m)
-        self.cycle, self.leg, self.asked, self.cleared, self.charged, self.early = {}, {}, {}, set(), {}, set()
+        self.cycle, self.leg, self.told, self.cleared, self.charged, self.early = {}, {}, {}, set(), {}, set()
 
     def feed(self, r, did):
         super().feed(r, did)
@@ -30,7 +30,7 @@ class History(twelve.History):
         if u(r, 20, 2) == 2:
             self.cycle.setdefault(bare(r), m.ledger(at[0]).cycles_closed)
             if did.startswith('code'):
-                self.asked[at] = cls(r), u(r, 24, 8), int(did.split()[1])
+                self.told[at] = cls(r), u(r, 24, 8), int(did.split()[1])
         elif u(r, 20, 2) == 3:
             self.leg.setdefault(at, (cls(r), u(r, 24, 8), at in self.cleared))
         elif at not in self.cleared:
@@ -42,7 +42,7 @@ class History(twelve.History):
     def agree(self, a):
         """No approved request of the account has a record leg that says something else, and nothing can have met a stop."""
         return a not in self.early and self.charged.get(a, 0) < 2**31 - MOST and all(
-            self.leg.get(at, (c, x))[:2] == (c, x) for at, (c, x, code) in self.asked.items() if at[0] == a and code in (1, 6))
+            self.leg.get(at, (c, x))[:2] == (c, x) for at, (c, x, code) in self.told.items() if at[0] == a and code in (1, 6))
 
 
 def would_be(m, a, history):
@@ -117,14 +117,17 @@ def check(m, earlier=(), history=None, regular=False):
                 _, late, routed, byte = history.decided.get(at, (0, True, False, 0))
                 need(routed and not late and byte >> 5 == CLAIMED, 'VE4', at)
             use += (q.hold + q.posted) * bool(mark)
-            c, x, code = history.asked.get(at, (0, 0, 0))
+            c, x, code = history.told.get(at, (0, 0, 0))
             if c == CARD and code == 1 and (not mark or not q.state or not q.response):
                 use += x
         got = history.issued.get((a, CARD))
+        if parts(s.card_word)[0] in (5, 7):                 # single use: the form that VT3 has at version 20
+            sold = sum(u(r, 64, 4) == a + 1 and cls(r) == CARD for r in m.egress)
+            need(sold <= (parts(s.card_word)[1] == 2), 'VT3', a)
         if got and history.agree(a):
             need(u(got, 24, 8) - s.card_left == use, 'VE5', a)
     keep = view(m, history)
-    bad += twelve.check(m, [e[2] for e in earlier], history, regular)
+    bad += [v for v in twelve.check(m, [e[2] for e in earlier], history, regular) if v.split()[0] != 'VT3']
     back(m, keep)
     return bad
 

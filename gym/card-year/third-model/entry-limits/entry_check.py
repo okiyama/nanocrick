@@ -322,7 +322,17 @@ def mutants():
 
 
 # -- images that a checker of the invariants is given (proof-design.md section 19) ------------------------------------------
-PLANTED = []                                                # filled below the examples: (example, (slot, byte, size, planted), what else the checker has, reported)
+PLANTED = [                                                 # (example, (slot, byte, size, planted), what else the checker has, reported)
+    ('E03', (1, 39, 1, 11), '', 'VE1'),                     # points above their limit
+    ('E01', (1, 56, 4, 500), '', 'VE1'),                    # an amount left without a card
+    ('E02', (14, 1, 1, 128), '', 'VE1'),                    # a mark on an approval that has no record leg
+    ('E02', (1, 39, 1, 28), 'the ingress', 'VE3'),          # one point too few
+    ('E30', (7, 1, 1, 70), 'the ingress', 'VE2'),           # the mark is missing
+    ('E24', (7, 1, 1, 198), 'the ingress', 'VE2'),          # a mark although the charge came first
+    ('E21', (1, 56, 4, 2_001), 'the ingress', 'VE5'),       # a cent too many
+    ('E20', (2, 56, 4, 0), 'the ingress', 'VE5'),           # cut off at 0
+    ('E25', (8, 49, 1, 11), 'the ingress', 'VE4'),          # code 11 on a late request
+]
 
 
 def planted():
@@ -385,11 +395,10 @@ def bound():
         return sum(u(r, 24, 8) for r in m.egress)
     one = thief(d, [0])
     close = thief(d, [14, 15])
-    month = thief({**d, 'DAYS': 91}, range(46, 74 + 0), late=True)
+    month = thief({**d, 'DAYS': 91, 'N': 600}, range(15, 46), late=True)   # 16 January to 15 February, one cycle
     print('by trying every split:', got, '; ten of 99,999 played:', one, '; the last hour of a cycle and the first of the next:', close)
-    print('with stand-in on each of', 28, 'days of one cycle:', month, '= points', month - 28 * 50_000, '+ stand-in', 28 * 50_000)
-    print('longest cycle, 31 days:', got + 31 * 50_000)
-    return got == one == 999_990 and close == 2 * got
+    print('with stand-in on each of the 31 days of the longest cycle:', month, '= points', got, '+ stand-in', month - got)
+    return got == one == 999_990 and close == 2 * got and month == got + 31 * 50_000
 
 
 def year():
@@ -402,7 +411,7 @@ def year():
         m.push(entry_a.OPENACC(1, 99_999_999, 15, m.OPEN_NS + H))
         m.push(entry_a.CREDENTIAL(1, CARD, m.OPEN_NS + H, 4, 127, 0, 10_000))
         n = 0
-        for k in range(366 * 24 // step + 1):
+        for k in range(366 * 24 // step):                  # the step at END_NS comes after the charges
             t = m.START_NS + k * step * H
             if m.auth(0).card_left >= 10_000 and t < m.END_NS:
                 leg = [entry_a.shown(entry_a.carrying(f(1, m.P0 + n, 10_000, max(t - 1, m.OPEN_NS), merchant=77, mcc=5411, issuer=1), CARD), 5, 0, None) for f in (entry_a.DECIDE, entry_a.RECORD)]
@@ -412,10 +421,8 @@ def year():
             m.push(entry_a.TICK(t)) if t >= m.START_NS else None
         for i in range(n):
             m.push(entry_a.CLEAR(1, m.P0 + i, 10_000, m.END_NS - 1, issuer=1))
-        m.ended = False
         led = m.ledger(0)
-        m.slot(0).last_settle_ns = m.END_NS - 1
-        m.push(entry_a.TICK(m.END_NS))
+        assert m.push(entry_a.TICK(m.END_NS)) == 'tick'
         print('hold', hold, 'days, a step every', step, 'hours:', n, 'approvals,', led.posted_balance, 'charged, left', m.auth(0).card_left)
         out.append((n, led.posted_balance))
     return out
