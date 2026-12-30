@@ -34,3 +34,7 @@ Treat the author's worktree as read-only: do not commit, do not edit files there
 Lead with one verdict: **MERGE** or **DO NOT MERGE**, meaning: may code lanes be started from this text as it is. Then: blocking findings, each with the place (file, section or line id), what is wrong, how you know, and the smallest change that would close it; non-blocking findings, the same way; what you ran and its numbers (yours, not the author's); the places where the text was silent or double; the statements about outside sources (confirmed, contradicted, silent); your view on each fork; what will collide at the merges; what you did not verify. Plain full sentences for a reader who has not seen this lane. Numbers with what they count. Do not soften a finding and do not pad the list: a finding you could not confirm goes under "not verified" with what would confirm it.
 
 Final message: the verdict, the blocking list in brief, the main numbers, and what you did not verify, in under 300 words.
+
+## Machine load
+
+Many agents share twelve cores, and the Rust test runs under the machine lock are timing-sensitive. Start every long Python run with `nice -n 15` (for example `nice -n 15 python3 check.py streams 1000`), run at most three Python processes at once, and never busy-wait. A Rust test that fails while the load average is above 12 is run again before it is reported as a finding.

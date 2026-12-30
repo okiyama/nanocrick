@@ -31,3 +31,7 @@ Documents only. The author's worktree is read-only for you: no commits, no edits
 Lead with one verdict: **ACCEPT**, **ACCEPT-WITH-CHANGES** or **REWORK**, meaning: may a rules text be written from this draft. Then: findings that must be closed before a text is written, each with the place, what is wrong, how you know, and the smallest change; other findings the same way; your cases with their arithmetic; the source table; your view on each question; what you did not verify. Plain full sentences for a reader who has not seen this area. Do not soften a finding and do not pad the list.
 
 Final message: the verdict, the must-close findings in brief, and what you did not verify, in under 250 words.
+
+## Machine load
+
+Many agents share twelve cores, and the Rust test runs under the machine lock are timing-sensitive. Start every long Python run with `nice -n 15` (for example `nice -n 15 python3 check.py streams 1000`), run at most three Python processes at once, and never busy-wait. A Rust test that fails while the load average is above 12 is run again before it is reported as a finding.

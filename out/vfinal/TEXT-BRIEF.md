@@ -45,3 +45,7 @@ Where something is Julian's to decide and no ruling covers it: state the fork, y
 ## Output
 
 Commits on your branch in the repository's message style, ending with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. Notes as you go in `NOTES.md` in the notes folder your prompt names; at the end `FOR-INSPECTOR.md` there, in the form of version 6's page: what was run and its results, claims to check, what changed against the source text and why, what reading the outside sources changed, the numbers taken, the bounded lines (id, before, after), the shared-file changes to revisit, the forks, what you did not verify, and for the builders the Rust test places that will need changing. Do not commit in the notes worktree. Remove `__pycache__` and any build directory you made. Final message: at most 250 words.
+
+## Machine load
+
+Many agents share twelve cores, and the Rust test runs under the machine lock are timing-sensitive. Start every long Python run with `nice -n 15` (for example `nice -n 15 python3 check.py streams 1000`), run at most three Python processes at once, and never busy-wait. A Rust test that fails while the load average is above 12 is run again before it is reported as a finding.
