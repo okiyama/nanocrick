@@ -1019,7 +1019,7 @@ fn a_manifest_changed_before_the_first_run_is_refused_as_damaged_whichever_line_
         ("seed = 0000000000000007\n", "seed = 0000000000000006\n"),
         ("generator_version = 1\n", "generator_version = 3\n"),
         // Not a version this program does not know: nobody wrote that line.
-        ("rules_version = 1\n", "rules_version = 5\n"),
+        ("rules_version = 1\n", "rules_version = 6\n"),
         ("format = 1\n", "format = 3\n"),
     ] {
         assert_eq!(good.matches(from).count(), 1, "{from}");
@@ -1037,7 +1037,7 @@ fn a_manifest_changed_before_the_first_run_is_refused_as_damaged_whichever_line_
 fn a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused() {
     let edits = [
         ("rules_version = 1\n", "rules_version = 0\n"),
-        ("rules_version = 1\n", "rules_version = 5\n"),
+        ("rules_version = 1\n", "rules_version = 6\n"),
         ("statements_per_account = 1\n", "statements_per_account = 2\n"),
         ("slot_count = 15\n", "slot_count = 16\n"),
     ];
@@ -1351,7 +1351,7 @@ fn a_named_set_that_has_no_term_of_a_hold_gets_seven_days_in_the_manifest_of_its
 #[test]
 fn a_bad_manifest_is_reported_before_a_stream_of_the_wrong_length() {
     // The reader refuses the first; the second passes the reader and is refused by the check of its lines.
-    for (from, to) in [("format = 1\n", "format = 2\n"), ("rules_version = 1\n", "rules_version = 5\n")] {
+    for (from, to) in [("format = 1\n", "format = 2\n"), ("rules_version = 1\n", "rules_version = 6\n")] {
         let dir = good_dir("manifest-before-length");
         edit_manifest(&dir, from, to);
         write(&dir, "ingress.bin", b"short");

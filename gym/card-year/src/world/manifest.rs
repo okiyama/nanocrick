@@ -70,7 +70,8 @@ impl RecordCounts {
             RecordClass::Data(RecordKind::AuthRecord) => &mut self.auth_record,
             RecordClass::Data(RecordKind::Clearing) => &mut self.clearing,
             RecordClass::Data(RecordKind::Payment) => &mut self.payment,
-            RecordClass::Other => &mut self.other,
+            // No rules version that the world writes has a `LIMIT_SET`.
+            RecordClass::Data(RecordKind::LimitSet) | RecordClass::Other => &mut self.other,
         };
         *line = line.wrapping_add(1);
         self.total = self.total.wrapping_add(1);

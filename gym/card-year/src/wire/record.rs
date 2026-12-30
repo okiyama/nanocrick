@@ -11,7 +11,7 @@ use nanocrick::WireRecord;
 use nc_abi::bytemuck::{self, Zeroable};
 use nc_abi::{record_crc32, status, NC_RECFLAG_CRC_PRESENT};
 
-/// The kinds of data record; the discriminant is the `category_code` (§3.2, HR-19; WIRE-035 to WIRE-038).
+/// The kinds of data record; the discriminant is the `category_code` (§3.2, HR-19; WIRE-035 to WIRE-038, LIMIT-004).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u16)]
 pub enum RecordKind {
@@ -25,20 +25,31 @@ pub enum RecordKind {
     Clearing = 4,
     /// Money a cardholder pays; a kind of rules version 2 and higher.
     Payment = 5,
+    /// Sets an account's request limit; a kind of rules version 5.
+    LimitSet = 6,
 }
 
 impl RecordKind {
-    /// The kinds of a rules version in code order: five for 2, 3 and 4, the first four for any other number.
+    /// The kinds of a rules version in code order: six for 5, the first five for 2, 3 and 4, the first four for any other number.
     pub const fn all(rules_version: u32) -> &'static [RecordKind] {
-        if matches!(rules_version, 2..=4) {
-            &[RecordKind::AccountOpen, RecordKind::AuthDecide, RecordKind::AuthRecord, RecordKind::Clearing, RecordKind::Payment]
-        } else {
-            &[RecordKind::AccountOpen, RecordKind::AuthDecide, RecordKind::AuthRecord, RecordKind::Clearing]
-        }
+        const ALL: &[RecordKind] = &[
+            RecordKind::AccountOpen,
+            RecordKind::AuthDecide,
+            RecordKind::AuthRecord,
+            RecordKind::Clearing,
+            RecordKind::Payment,
+            RecordKind::LimitSet,
+        ];
+        let known = match rules_version {
+            2..=4 => 5,
+            5 => 6,
+            _ => 4,
+        };
+        ALL.split_at(known).0
     }
 
-    /// The kind of a `category_code`, `None` for a code that names no kind at this version (WIRE-070, WIRE-129).
-    // @spec NC-GYM-CARD-RULES-WIRE-035, NC-GYM-CARD-RULES-WIRE-036, NC-GYM-CARD-RULES-WIRE-037, NC-GYM-CARD-RULES-WIRE-038, NC-GYM-CARD-RULES-WIRE-127
+    /// The kind of a `category_code`, `None` for a code that names no kind at this version (WIRE-070, WIRE-129, LIMIT-006).
+    // @spec NC-GYM-CARD-RULES-WIRE-035, NC-GYM-CARD-RULES-WIRE-036, NC-GYM-CARD-RULES-WIRE-037, NC-GYM-CARD-RULES-WIRE-038, NC-GYM-CARD-RULES-WIRE-127, NC-GYM-CARD-RULES-LIMIT-004
     #[inline]
     pub fn from_code(category_code: u16, rules_version: u32) -> Option<RecordKind> {
         match category_code {
@@ -46,7 +57,8 @@ impl RecordKind {
             2 => Some(RecordKind::AuthDecide),
             3 => Some(RecordKind::AuthRecord),
             4 => Some(RecordKind::Clearing),
-            5 if matches!(rules_version, 2..=4) => Some(RecordKind::Payment),
+            5 if matches!(rules_version, 2..=5) => Some(RecordKind::Payment),
+            6 if rules_version == 5 => Some(RecordKind::LimitSet),
             _ => None,
         }
     }
@@ -55,11 +67,11 @@ impl RecordKind {
     pub const fn code(self) -> u16 {
         self as u16
     }
-    /// The slot kind a record of this kind is addressed to (§3.2; WIRE-071, WIRE-072).
+    /// The slot kind a record of this kind is addressed to (§3.2; WIRE-071, WIRE-072, LIMIT-007).
     #[inline]
     pub const fn addressed_to(self) -> SlotKind {
         match self {
-            RecordKind::AccountOpen | RecordKind::AuthDecide => SlotKind::Auth,
+            RecordKind::AccountOpen | RecordKind::AuthDecide | RecordKind::LimitSet => SlotKind::Auth,
             RecordKind::AuthRecord | RecordKind::Clearing => SlotKind::Approval,
             RecordKind::Payment => SlotKind::Ledger,
         }
@@ -72,6 +84,7 @@ impl RecordKind {
             RecordKind::AuthRecord => "AUTH_RECORD",
             RecordKind::Clearing => "CLEARING",
             RecordKind::Payment => "PAYMENT",
+            RecordKind::LimitSet => "LIMIT_SET",
         }
     }
 }
@@ -214,6 +227,15 @@ pub fn payment(sequence_id: u64, timestamp_ns: u64, ledger_slot: u32, account_sl
     r
 }
 
+/// The sealed `LIMIT_SET` record: `limit` requests per cycle for the account of the AUTH slot `account_slot`
+/// (`mid-year-rule-design.md` §3; LIMIT-004, LIMIT-005). Every value is encoded as given, a refused one too.
+// @spec NC-GYM-CARD-RULES-LIMIT-004, NC-GYM-CARD-RULES-LIMIT-005, NC-GYM-CARD-RULES-LIMIT-011
+pub fn limit_set(sequence_id: u64, timestamp_ns: u64, account_slot: u32, limit: i64) -> WireRecord {
+    let mut r = data(RecordKind::LimitSet, sequence_id, timestamp_ns, account_slot, limit);
+    seal(&mut r);
+    r
+}
+
 /// The sealed TICK record number `tick` (§3.1).
 pub fn tick(tick: u64, timestamp_ns: u64) -> WireRecord {
     control(status::TICK, tick, timestamp_ns)
@@ -293,6 +315,13 @@ pub fn describe(record: &WireRecord, rules_version: u32) -> String {
                 record.status_flag,
             )
         }
+        RecordClass::Data(kind @ RecordKind::LimitSet) => format!(
+            "{} {} requests, slot {}, message {seq} at {ts} ns, status {:#04x}{seal}",
+            kind.name(),
+            record.primary_value,
+            record.domain_id,
+            record.status_flag,
+        ),
         RecordClass::Data(kind) => {
             let leg = Leg::read(record);
             format!(

@@ -50,6 +50,9 @@ impl CardEdge {
         if kind == RecordKind::Payment {
             return self.accepts_payment(rec);
         }
+        if kind == RecordKind::LimitSet {
+            return false;
+        }
         let leg = LegPayload(&rec.payload);
         // Only accounts `0 ..= A - 1` have a block; the arithmetic alone would give `account_slot` 0 or `A + 1` one too.
         let Some(account) = c.account_of_auth(leg.account_slot()) else {
