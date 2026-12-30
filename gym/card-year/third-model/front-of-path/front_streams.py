@@ -56,7 +56,7 @@ def forged(g, r, kind, old):
     if kind in ('amount', 'merchant', 'account', 'request'):
         off, size = dict(amount=(24, 8), merchant=(72, 4), account=(64, 4), request=(68, 4))[kind]
         v = u(r, off, size)
-        return put(r, 88, like(r, x=(off, (v + 1 if v == 0 or g.random() < .5 else v - 1).to_bytes(size, 'little'))))
+        return put(r, 88, like(r, x=(off, (v + 1 if (v == 0 or g.random() < .5) and v + 1 < 256 ** size else v - 1).to_bytes(size, 'little'))))
     if kind == 'mode':
         return put(r, 88, like(r, x=(84, bytes([3 - mode if mode < 3 else 1]))))
     if kind == 'authentication':

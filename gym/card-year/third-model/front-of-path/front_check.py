@@ -129,15 +129,16 @@ def older(seed, d, recs, seen, bad):
 
 
 def misrouted(d, recs):
-    """Each refused request that would get code 8 names a wrong issuer instead and is played by version 6 -> its table with 8 for
-    4 where that was done.  It says once more, without a line of version 10, what a refused request leaves behind."""
+    """Each refused request that would get code 8, or is beyond the log, names a wrong issuer instead and is played by version 6 ->
+    its table with 8 for 4 where that was done.  It says once more, without a line of version 10, what a refused request leaves behind."""
     m, out, moved = new_a(d), [], set()
     legs = accepted(d, recs)
     for i, r in enumerate(recs):
         got = m.push(r)
         if i in legs:
-            if u(r, 20, 2) == 2 and legs[i] == 3 and got == 'code 8':
-                moved.add(u(r, 68, 4))
+            if u(r, 20, 2) == 2 and legs[i] == 3 and got in ('code 8', 'unlogged'):
+                if got == 'code 8':                         # beyond the log there is no entry to correct, but a late one must not count
+                    moved.add(u(r, 68, 4))
                 r = streams.put(r, 78, b'\xff\xff')
             r = streams.put(r, 84, bytes(12))
         elif got.startswith('dead') and streams.is_(r, 2, 3) and streams.crc(r) == u(r, 40, 4):
