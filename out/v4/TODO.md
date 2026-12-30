@@ -62,3 +62,17 @@ Order: merge `cc/v4-pipe` (after its fix round), then `cc/v4-world` (after its f
 - For the report lane: `run` and `report summary` print `?` for EXPIRED; the `flags` lines name neither `AFTER_END` nor its count; `report statements` leaves out payments and late fees; WIRE-013 (`src/proof/digest.rs:332` prints the line `rules` at version 2 only); LIFE-003 (no flag or named set makes a version 4 manifest).
 - `expiry` end to end, release: 174 expiries of the 180 approvals never cleared; slots 2284, 2288, 3336, 3578, 5827, 6088 stay open because their terms end 12 to 14 March, after the last step. No line or floor claims 180. `hostile-expiry`: 223 expired, one posted late and flagged, 26 dead letters.
 - Not yet run by anyone: any attack suite over version 4; the 17 ignored tests.
+
+## For the checker lane of version 4 (from the inspection of the merge, `out/v4/v3-merge/INSPECT.md`), 30 Dec
+
+- Lines to close, open only because the checker evaluates nothing at version 4: PROOF-175, 183, 184, 185, 186, 190, 191, 545, 1013, beside 174, 586 to 591, 644, 1056, 1171, 1174.
+- Closed but empty at version 4 while nothing is evaluated; read them again: PROOF-187, 189, 192, 193, 559, 702, 1060, 1172, 1173.
+- `attack invariants --case ID` has no floors, so a fixture of version 4 added before the checker follows it would pass there in silence (`judge_images` in `src/proof/check.rs`). Add the fixtures after the checker, or require at least one evaluated invariant per image.
+- `EdgeStream` (`src/proof/compare/payments.rs`) has no term: `constants` passes `hold_days: 0`, which `RunConstants::new` refuses at version 4; `write` states the fee amounts at version 3 only; `report statements` is asked for where the version is exactly 3.
+- When the checker follows version 4: raise `FOLLOWED` in `check.rs`, change the two tests of `tests/proof-check/version_4.rs`, the README sentence and the message `NOT_FOLLOWED`.
+- Preamble of the specs files: "a version that the program does not follow yet" can be read per program or per command, and the README says version 4 is followed in part. Markers are now set by the program reading (a gap at version 4 opens the line). The inspector's sentence "a version counts for a line once the command it is about follows that version" would close about 20 of the opened lines again, so it needs a decision first.
+- Test gap at version 3: a table difference named by the fields of version 2 in the failure message of `attack oracle` turns no test red (plant 27 of the inspection).
+
+## Julian, 30 December: the release settlement test joins the card-year leg
+
+Asked "Shall I add that line to `AGENTS.md` on the card-year line?", Julian answered "Yep go ahead". The requirement it guards (`ENGINE-SETTLE-087`) exists from version 4 on, so the line goes into `AGENTS.md` on the version 4 line (on `cc/v4-v3` once its fix round has handed back, before the fast-forward of `cc/v4`), and reaches the later lines by their merges. `tools-27-dec/gate.sh` runs it from now on as `7-card-settle-rel`.

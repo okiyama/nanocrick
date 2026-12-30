@@ -22,6 +22,7 @@ step 4-dst           cargo test -p nanocrick-dst --no-fail-fast
 step 5-conformance   cargo test -p nc-conformance -p nc-layout --no-fail-fast
 step 6-gym-fraud     cargo test -p nc-gym-fraud --no-fail-fast
 step 7-card-year     cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast
+step 7-card-settle-rel cargo test --release -p nc-gym-card --test settle   # Julian, 30 Dec: part of the card-year leg (ENGINE-SETTLE-087 holds only in a build without debug assertions)
 step 8-zoo-ants      cargo test -p nc-ants --no-fail-fast
 step 9-zoo-petri     cargo test -p nc-petri --no-fail-fast
 echo "$(date -Is) load: $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$L/summary.txt"
