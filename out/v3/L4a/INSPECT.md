@@ -25,17 +25,18 @@ I found no fault in the checker, the reports or the command line. There are gaps
 10. **V22 uses the stream alone.** With the oracle alone wrong (three errors) `check` still exits 0 with 0 violations while `compare` exits 1. `src/proof/check.rs` uses nothing of the oracle, ops or settle, and `src/proof/check/tests.rs:1004` enforces it.
 11. **Command line.** About 60 command lines: bad versions, bad amounts, duplicate and missing values, fee flags below version 3, flags beside `--fixture`, a directory with another stream. Every exit code is the designed one.
 12. **Default directory names.** The hash computed by hand for five fixtures equals the name that `generate` gives.
-13. **Markers.** 40 lines went to `[x]`; each is named by at least one test. PROOF-1063, 1064 and 1175 are still `[ ]`, rightly.
+13. **Other commands at version 3.** `mutate` on a `fees` stream (three doubled messages, two lost legs), then `run --check-invariants`, `check`, `compare`, `export`, and `check` of one image alone: exit 0, 0 violations. `check-stream` refuses that stream (W16), as it must with legs lost.
+14. **Markers.** 40 lines went to `[x]`; each is named by at least one test. PROOF-1063, 1064 and 1175 are still `[ ]`, rightly.
 
 ## The author's nine attack points
 
-1. Numbers 6 and 5, and the cap before the floor: as the text (`src/proof/check.rs:370`, `449`, `454`, `476`). 2, 3. Late-fee and overtaken-payment derivations: runs 5, 6, 7 and 9. 4. A payment behind the END_OF_STREAM counts at no version (`src/proof/check.rs:752`); a plant there is caught. 5. The year is that of the closing day (`src/proof/report_cmd.rs:117`): right by run 8, but no test of the lane covers it (C01 below). 6. Versions 1 and 2: runs 2 and 6. 7. Stated case values: run 8. 8. The cases do take their tables from the oracle, as the author says; runs 5 and 6 do not. 9. Markers: run 13.
+1. Numbers 6 and 5, and the cap before the floor: as the text (`src/proof/check.rs:370`, `449`, `454`, `476`). 2, 3. Late-fee and overtaken-payment derivations: runs 5, 6, 7 and 9. 4. A payment behind the END_OF_STREAM counts at no version (`src/proof/check.rs:752`); a plant there is caught. 5. The year is that of the closing day (`src/proof/report_cmd.rs:117`): right by run 8, but no test of the lane covers it (C01 below). 6. Versions 1 and 2: runs 2 and 6. 7. Stated case values: run 8. 8. The cases do take their tables from the oracle, as the author says; runs 5 and 6 do not. 9. Markers: run 14.
 
 ## Plants
 
 65 plants of my own, one at a time: 27 in the checker at version 3, 20 on versions 1 and 2, 18 in the reports, the counts of a run, the directory name and the command line. First against `proof-check`, `proof-core` and the `proof::` tests of the library: 55 caught, 10 survived. The survivors then ran against the whole library and `proof-check`, `proof-core`, `proof-attacks`, `proof-compare`, `proof-kill`, `proof-barriers`, `proof-evidence` (1,493 tests).
 
-@@SURV@@
+A04, A10 and A19 ran there singly, the other seven together in one build. No test failed in any of these four runs, so all ten survive.
 
 | Survivor | Place | What it means |
 |---|---|---|
@@ -56,7 +57,7 @@ In each of these places the unplanted code is right by the runs above or by read
 
 1. `README.md:179` is false once this is merged. False: that `check`, `run --check-invariants` and `report` do not follow version 3, and that `--world` and `--rules-version` know no version 3 stream. Still true: of the attack suites only `oracle` runs streams of version 3. Text that is true at `365beae2`, for the part from "The program follows" to the end of the line:
 
-   > The program follows the rules versions 1 and 2, and version 3, which adds the late fee and credits overtaken payments, in part. The generator, the pipeline, the oracle and the commands `generate`, `run`, `check`, `compare` and `report` follow it. `--world fees`, `--rules-version 3` beside another set, and the fixtures `fees` and `hostile-fees` make streams of version 3; `--late-fee-first` and `--late-fee-repeat` set the amounts of the fee. Of the attack suites only `oracle` runs streams of version 3, and it does not evaluate the account invariants over them.
+   > The program follows the rules versions 1 and 2, and version 3, which adds the late fee and credits overtaken payments, in part. The generator, the pipeline, the oracle and the commands `generate`, `mutate`, `run`, `check`, `compare`, `export` and `report` follow it. `--world fees`, `--rules-version 3` beside another set, and the fixtures `fees` and `hostile-fees` make streams of version 3; `--late-fee-first` and `--late-fee-repeat` set the amounts of the fee. Of the attack suites only `oracle` runs streams of version 3, and it does not evaluate the account invariants over them.
 
 2. `src/proof/compare/payments.rs:606`: `CHECKED_UP_TO` is 2 and its comment calls that the highest version the checker judges. The checker now judges 3. Raise it in the joining step, with streams of version 3 in the suite `invariants` (`src/proof/check.rs:785` has none).
 3. `tests/version-3/mod.rs:3` and `:388` say T1 to T12 and fifteen streams; the page at `365beae2` has seventeen, with T13 and T14. I ran both by hand (runs 8 and 9).
@@ -67,5 +68,4 @@ In each of these places the unplanted code is right by the runs above or by read
 - The survivors were not run against `proof-matrix`, `proof-errors`, `proof-measure`, `proof-schedule`, `proof-sim`, the world, ops and settle targets or the package `nc-gym-card-oracle`; one of those may catch one.
 - I ran the plants for versions 2 and 3; I did not break every one of the 40 marked lines one by one at every version it names.
 - The 17 ignored tests, and the attack suites at the scales `release` and `long`.
-- @@MISC@@
 - While reading line 179 of the README I also printed that line from the lane's worktree once. It differs from `365beae2`; nothing here rests on it.
