@@ -1,0 +1,139 @@
+R = 4, random: 2000 streams, 453987 records, 40494500 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 5, edges: 2000 streams, 518999 records, 45344468 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 5, random: 2000 streams, 449399 records, 39944620 LEDGER and STATEMENT field values compared, 0 streams differ
+met at R = 4 (times; streams):
+   clearing in time in the step that would end the hold: 2936; 977
+   dead letter, reason 1: 68; 68
+   dead letter, reason 11: 8306; 1989
+   dead letter, reason 2: 129; 121
+   dead letter, reason 3: 70; 69
+   dead letter, reason 4: 240; 227
+   dead letter, reason 6: 153; 144
+   dead letter, reason 7: 104; 100
+   dead letter, reason 8: 241; 223
+   egress: 18828; 1924
+   expiries of several accounts in one step: 286; 246
+   expiry: 5515; 1268
+   expiry and a cycle close in one step: 196; 184
+   expiry and a late fee in one step: 14; 14
+   expiry at the exact second: 2450; 811
+   expiry by a step that stands after midnight: 735; 278
+   expiry in a step that closes several days: 698; 241
+   expiry in the step that closes a year: 30; 30
+   expiry that the midnight before would not give: 160; 96
+   expiry, another term: 3680; 889
+   expiry, term 1: 1835; 379
+   held with at most an hour of the term left, at a step that closes a day: 137; 89
+   in order: 6835; 1508
+   kind 6 dead-lettered: 8301; 2000
+   late clearing and an expiry in one step: 202; 176
+   late clearing in a step that closes a day: 1485; 696
+   late clearing within a day of the expiry: 643; 436
+   late clearing, flags 4: 1437; 704
+   late clearing, flags 6: 885; 553
+   late fee, first: 231; 172
+   late fee, first, capped: 426; 319
+   late fee, repeat: 22; 20
+   late fee, repeat, capped: 122; 92
+   mark with a fee of 0: 366; 227
+   overtaken, 1 below: 22; 22
+   overtaken, 2 below: 26; 26
+   overtaken, 3 below: 27; 27
+   overtaken, 4 below: 25; 25
+   overtaken, 5 below: 14; 13
+   passes over 1: 165; 152
+   passes over 2: 136; 129
+   passes over 3: 143; 129
+   passes over 4: 113; 109
+   passes over 5: 116; 111
+   passes over 6 or more: 119; 113
+   repeat fee because of a fee of the year before: 2; 2
+   repeat further below: 2; 2
+   repeat of a number up to five below: 258; 214
+   repeat of the highest: 477; 366
+   response 0: 49165; 1473
+   response 1: 17634; 1923
+   response 15: 11010; 1221
+   response 2: 6952; 1289
+   response 3: 2797; 534
+   response 4: 1242; 722
+   several expiries of one account in one step: 891; 571
+   statement that asks for nothing: 1589; 899
+   step that closes no day: 151171; 1820
+   step that closes one day: 70112; 1921
+   step that closes several days: 4308; 562
+   taken out of turn after a later cycle close: 43; 41
+   taken out of turn after a later step: 103; 94
+   taken out of turn after a year's end: 9; 8
+   taken out of turn while marked past due, fee 0: 1; 1
+   term over, but the step closes no day: 10821; 717
+met at R = 5 (times; streams):
+   account with a limit: 6877; 4000
+   clearing in time in the step that would end the hold: 5373; 1938
+   dead letter, reason 1: 118; 118
+   dead letter, reason 11: 4367; 2432
+   dead letter, reason 2: 217; 213
+   dead letter, reason 3: 127; 120
+   dead letter, reason 4: 480; 452
+   dead letter, reason 6: 319; 306
+   dead letter, reason 7: 201; 190
+   dead letter, reason 8: 502; 472
+   dead letter, reason 9: 6477; 2000
+   egress: 34101; 3850
+   expiries of several accounts in one step: 472; 419
+   expiry: 9901; 2496
+   expiry and a cycle close in one step: 369; 342
+   expiry and a late fee in one step: 26; 23
+   expiry at the exact second: 4454; 1592
+   expiry by a step that stands after midnight: 1399; 561
+   expiry in a step that closes several days: 1376; 470
+   expiry in the step that closes a year: 40; 40
+   expiry that the midnight before would not give: 263; 164
+   expiry, another term: 6432; 1717
+   expiry, term 1: 3469; 779
+   held with at most an hour of the term left, at a step that closes a day: 266; 185
+   in order: 12973; 2946
+   kind 6 dead-lettered: 4464; 4000
+   late clearing and an expiry in one step: 378; 321
+   late clearing in a step that closes a day: 2771; 1371
+   late clearing within a day of the expiry: 1138; 824
+   late clearing, flags 4: 2701; 1414
+   late clearing, flags 6: 1567; 1050
+   late fee, first: 466; 345
+   late fee, first, capped: 864; 643
+   late fee, repeat: 49; 46
+   late fee, repeat, capped: 190; 157
+   mark with a fee of 0: 872; 522
+   overtaken, 1 below: 34; 34
+   overtaken, 2 below: 42; 42
+   overtaken, 3 below: 60; 60
+   overtaken, 4 below: 36; 35
+   overtaken, 5 below: 34; 33
+   passes over 1: 314; 285
+   passes over 2: 269; 251
+   passes over 3: 249; 231
+   passes over 4: 259; 241
+   passes over 5: 258; 233
+   passes over 6 or more: 265; 246
+   repeat fee because of a fee of the year before: 9; 8
+   repeat further below: 6; 6
+   repeat of a number up to five below: 513; 401
+   repeat of the highest: 958; 746
+   response 0: 742314; 3498
+   response 1: 33119; 3848
+   response 15: 477061; 3167
+   response 2: 12919; 2417
+   response 3: 6310; 1105
+   response 4: 2684; 1600
+   response 5: 16105; 1848
+   several expiries of one account in one step: 1576; 1076
+   statement that asks for nothing: 3005; 1840
+   step that closes no day: 290658; 3654
+   step that closes one day: 138083; 3848
+   step that closes several days: 8677; 1129
+   taken out of turn after a later cycle close: 67; 61
+   taken out of turn after a later step: 182; 164
+   taken out of turn after a year's end: 10; 8
+   taken out of turn while marked past due, with a fee: 5; 4
+   term over, but the step closes no day: 18765; 1459
+DIFFERENCES: 0

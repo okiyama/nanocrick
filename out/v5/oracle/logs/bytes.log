@@ -1,0 +1,5 @@
+versions 1 to 4: equal
+Count { streams: [0, 4963, 5028, 5029, 4980], records: 14016181, outcomes: [130722, 2088953, 759132, 11037374], tables: 2603943, states: [475750, 25507, 220612, 288184, 10756], old_open: 20288, marks: 14884 }
+parameters: accepted by both and refused with the same words at versions 1, 2, 3, 4: [59340, 20961, 20873, 23751, 31171]
+base at version 4, new at version 5 without a limit: equal
+Count { streams: [0, 0, 0, 0, 5000], records: 3194452, outcomes: [35683, 170696, 188316, 2799757], tables: 646156, states: [118633, 1656, 54081, 70558, 11167], old_open: 658, marks: 5104 }

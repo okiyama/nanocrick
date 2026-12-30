@@ -1,0 +1,60 @@
+LIMIT-001 | code: derive | tests: version_5_accepts_and_refuses_the_parameters_that_version_4_does
+LIMIT-002 | code: - | tests: y3_and_y16_the_change_may_stand_at_every_early_barrier, the_examples_of_version_4_hold_at_version_5, version_5_gives_the_outcomes_and_the_bytes_of_version_4_through_expiries, a_stream_without_an_accepted_limit_gives_equal_bytes_at_versions_4_and_5, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-003 | code: - | tests: limits_that_refuse_nobody_change_only_the_claimed_bytes
+LIMIT-004 | code: - | tests: the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1
+LIMIT-005 | code: well_addressed | tests: K28, every_payload_byte_and_every_byte_of_the_secondary_value_has_to_be_zero
+LIMIT-006 | code: well_addressed | tests: kind_6_is_known_from_version_5_on_and_no_kind_above_it, a_stream_without_an_accepted_limit_gives_equal_bytes_at_versions_4_and_5, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-007 | code: well_addressed | tests: K28, only_an_auth_slot_takes_a_limit, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-008 | code: well_addressed | tests: K28, Y8, a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-009 | code: well_addressed | tests: K28, every_payload_byte_and_every_byte_of_the_secondary_value_has_to_be_zero, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-010 | code: well_addressed | tests: a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it, K6, K13, K32, a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered, only_an_auth_slot_takes_a_limit, a_limit_needs_its_crc_and_a_timestamp_of_the_range_or_of_the_day_before, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-011 | code: - | tests: NONE
+LIMIT-012 | code: count_request | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+LIMIT-013 | code: - | tests: a_request_with_code_5_is_declined_holds_nothing_and_never_expires, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-014 | code: - | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it, an_opening_leaves_the_claimed_bytes, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+LIMIT-015 | code: - | tests: what_a_step_settles_beside_a_cycle_close_does_not_change_the_count, a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, Y12, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-016 | code: limit_set | tests: a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it, K1, K5, K13, Y13, the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1, a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-017 | code: limit_set | tests: a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it, K5
+LIMIT-018 | code: limit_set | tests: a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it, K19, a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-019 | code: limit_set | tests: a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it, the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1, limits_that_refuse_nobody_change_only_the_claimed_bytes
+LIMIT-020 | code: count_request | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, K10, K11, K12, K14, K17, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+LIMIT-021 | code: count_request | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, K2, Y16, a_stream_without_an_accepted_limit_gives_equal_bytes_at_versions_4_and_5
+LIMIT-022 | code: count_request | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, K7, K8, K16, K18, K31, Y6, legs_from_before_the_limit_repeated_in_descending_order_count_once, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-023 | code: count_request | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, the_greatest_request_number_fills_limit_next_without_wrapping, K1, K9, K33, Y7, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-024 | code: count_request | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, the_greatest_request_number_fills_limit_next_without_wrapping, K1, K17, Y7, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-025 | code: count_request | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, the_limit_test_reads_only_the_request_number_and_the_three_claimed_fields, K3
+LIMIT-026 | code: count_request | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, K3, K6, K11
+LIMIT-027 | code: count_request | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, K10, K14, K15, legs_from_before_the_limit_repeated_in_descending_order_count_once, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-028 | code: response_code | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, K1, K4, K8, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+LIMIT-029 | code: response_code | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, K4, K6
+LIMIT-030 | code: response_code | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, K3
+LIMIT-031 | code: response_code | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+LIMIT-032 | code: response_code | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, K1
+LIMIT-033 | code: response_code | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, K1
+LIMIT-034 | code: - | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, K1, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+LIMIT-035 | code: - | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, K7, K10, K14, K16
+LIMIT-036 | code: - | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, K11, K12, K17
+LIMIT-037 | code: limit_set | tests: a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision, a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it, an_opening_leaves_the_claimed_bytes, K6, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+LIMIT-038 | code: - | tests: a_request_with_code_5_is_declined_holds_nothing_and_never_expires, K1, K20
+LIMIT-039 | code: close_cycle | tests: a_cycle_close_starts_the_count_of_its_account_again_and_of_no_other, a_step_that_closes_several_days_resets_the_accounts_whose_cycle_day_is_among_them, K21, K22, K24, K25, K26, Y1, Y16, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-040 | code: close_cycle | tests: a_cycle_close_starts_the_count_of_its_account_again_and_of_no_other, K21, K31, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5, every_vector_of_the_two_models_ends_with_their_bytes
+LIMIT-041 | code: close_cycle | tests: a_step_that_closes_several_days_resets_the_accounts_whose_cycle_day_is_among_them, K22, K23, K24
+LIMIT-042 | code: - | tests: a_cycle_close_starts_the_count_of_its_account_again_and_of_no_other, a_step_that_closes_no_day_and_an_ignored_tick_leave_the_count, what_a_step_settles_beside_a_cycle_close_does_not_change_the_count, K25, K26, K27, K30, Y1, Y5, Y9, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+LIMIT-043 | code: - | tests: every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5, the_check_of_the_invariants_names_what_is_wrong_in_a_damaged_table
+LIMIT-044 | code: - | tests: every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5, the_check_of_the_invariants_names_what_is_wrong_in_a_damaged_table
+LIMIT-045 | code: - | tests: every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5, the_check_of_the_invariants_names_what_is_wrong_in_a_damaged_table
+LIMIT-046 | code: - | tests: every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5, the_check_of_the_invariants_names_what_is_wrong_in_a_damaged_table
+LIMIT-047 | code: - | tests: every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+LIMIT-048 | code: - | tests: NONE
+LIMIT-049 | code: - | tests: NONE
+LIMIT-050 | code: - | tests: NONE
+LIMIT-051 | code: - | tests: NONE
+PROOF-1280 | code: derive | tests: K1, version_5_accepts_and_refuses_the_parameters_that_version_4_does, every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5, every_vector_of_the_two_models_ends_with_their_bytes
+SWITCH-001 | code: - | tests: y2_to_y12_a_year_that_changes_from_version_4_to_5_ends_as_the_throughout_run
+SWITCH-002 | code: - | tests: y3_and_y16_the_change_may_stand_at_every_early_barrier
+SWITCH-003 | code: - | tests: y2_to_y12_a_year_that_changes_from_version_4_to_5_ends_as_the_throughout_run, y3_and_y16_the_change_may_stand_at_every_early_barrier, the_vectors_end_alike_when_their_version_changes_before_the_first_limit
+SWITCH-004 | code: - | tests: y2_to_y12_a_year_that_changes_from_version_4_to_5_ends_as_the_throughout_run, y3_and_y16_the_change_may_stand_at_every_early_barrier, the_vectors_end_alike_when_their_version_changes_before_the_first_limit
+SWITCH-005 | code: - | tests: y2_to_y12_a_year_that_changes_from_version_4_to_5_ends_as_the_throughout_run
+SWITCH-006 | code: - | tests: y2_to_y12_a_year_that_changes_from_version_4_to_5_ends_as_the_throughout_run
+SWITCH-007 | code: - | tests: y2_to_y12_a_year_that_changes_from_version_4_to_5_ends_as_the_throughout_run, the_vectors_end_alike_when_their_version_changes_before_the_first_limit
+SWITCH-008 | code: - | tests: NONE

@@ -1,0 +1,6 @@
+The oracle against the text inspector's model of version 5 (out/v5/text-inspect/model/cardrules), record by record.
+  gen.py DIR 6000 1       writes DIR/in.bin and DIR/names.json (streams of random_v5.make; one third at version 4)
+  oracle_runner.rs        copy to gym/card-year/oracle/examples/ of a copy of the crate, build it with --release --example oracle_runner,
+                          and run it under the machine lock: oracle_runner DIR/in.bin DIR/out.bin
+  compare.py DIR 4        replays the streams on the model; exit code 1 when anything differs
+oracle_runner.rs and compare.py are those of out/v4/text-inspect/model/differential; compare.py reads the model of version 5 and counts limits.
