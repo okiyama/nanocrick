@@ -114,9 +114,9 @@ A payment is received when it stands in the stream, not when its stamp says. One
 | 2 | Refund of a credit balance | **A, for now.** It is not refunded, and the rules say so | version 2, as it is |
 | 3 | The possible late fee on a statement | **B.** The text form names the higher parameter, as the most the fee can be | with version 3; specified, not built |
 | 4 | The place where payments are received | **A.** A place that keeps UTC | version 2; no outcome changes |
-| 5 | A payment stamped in time that stands late | **A.** Position in the stream is the moment of receipt; no fee is credited back | version 2, as it is; for the fee, with version 3 |
+| 5 | A payment stamped in time that stands late | **A.** Position in the stream is the moment of receipt; no fee is credited back | version 2, as it is; for the fee, with version 3. From `R_STATEMENT` on position still decides, and the issuer can give the charge back by a correction (`statement-completeness.md`) |
 | 6 | The default late fees | **A.** 3,000 and 4,100 cents | with version 3; specified, not built |
-| 7 | Seller names, single payments, the address for billing errors, the repayment warning | **A.** They are left out, and the rules list each | every version, as it is |
+| 7 | Seller names, single payments, the address for billing errors, the repayment warning | **A.** They are left out, and the rules list each | every version below `R_STATEMENT`, as it is. From it on **C**, but for the names, the address and the single payments (`statement-completeness.md`) |
 
 The decision turns on C1. An overtaken payment is the one gap in which money disappears, so a sentence in the rules is not an answer to it. In every other gap nothing is lost, and stating it is honest and costs nothing, except where the repair costs as little as the statement: the place of receipt is one house rule, and the possible fee is one line of output.
 
@@ -137,6 +137,6 @@ Gap 1 joins version 3 and gets no version of its own, because version 3 is not b
 
 **What would reopen it**
 
-- A second rate or another kind of fee lands. The refund of gap 2 is then weighed again. With interest at one rate (`../rules/interest-design.md`) a credit balance is still carried, earns nothing and is charged nothing. The estimates of (b)(12) are for a rules version that completes the statement.
+- A second rate or another kind of fee lands. The refund of gap 2 is then weighed again. With interest at one rate (`../rules/interest-design.md`) a credit balance is still carried, earns nothing and is charged nothing. The estimates of (b)(12) come with the version that completes the statement, `R_STATEMENT` (`../rules/statement-design.md` §1).
 - An official text states the late-fee amounts in force.
 - An area gives every payment a slot of its own. Gap 1 would then have no limit of five, and the statement could list its payments.

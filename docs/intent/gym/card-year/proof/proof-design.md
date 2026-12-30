@@ -2569,6 +2569,202 @@ The allocation test of §11.4 also runs `interest`, in the partitions `4` and `1
 | **`interest` in `matrix`** | From the scale `release` on | At `fast` as well | Version 8 adds no operator. `matrix` runs `limits` at `fast`, with the same chain. |
 | **The text of a statement** | On the line of `report statements` | A page for each statement | The other parts of a statement are on that line. |
 
+## 19. The Statement Version
+
+What this document says of a version-8 stream or image holds for one of this version as well, with what this section adds. A *statement stream* is one whose manifest gives `R_STATEMENT` (`../rules/statement-design.md` §1).
+
+### 19.1 Commands
+
+- `--rules-version` with the number of this version makes a stream of it. The four shares and the two ceilings of `../world/world-design.md` §17.1 have the flags `--waived-permille`, `--held-up-permille`, `--aware-permille`, `--aware-cent-permille`, `--late-fee-first-max` and `--late-fee-repeat-max`, which are usage errors at every other version (`NC-GYM-CARD-PROOF-1427`).
+- `run` prints the line `given back <cents> of late fees by <w> waivers and <c> corrections, <cents> of interest` after the line `interest` (`NC-GYM-CARD-PROOF-1428`). Below this version no text names a waiver, a correction or one of VM1 to VM10 (`NC-GYM-CARD-PROOF-1429`).
+- `--apply-rules` with another version is refused over a statement stream, and this version over any other (`NC-GYM-CARD-PROOF-1430`).
+- `report statements` prints the page of `../rules/statement-design.md` §9 for each cut statement, with an empty line between two pages, in place of the line that a lower version has (`NC-GYM-CARD-PROOF-1431`). `report statements --figures` prints the figures of `NC-GYM-CARD-RULES-PAGE-083` to `NC-GYM-CARD-RULES-PAGE-108` as a plain list, one item a line (`NC-GYM-CARD-PROOF-1432`). The oracle writes the same list from its own table.
+
+### 19.2 Streams in the suites
+
+| Name | Stream |
+|---|---|
+| `statement` | The world leaf's set `statement` (`NC-GYM-CARD-PROOF-1433`) |
+| `hostile-statement` | `statement` with every mutation kind of this version applied once (`NC-GYM-CARD-PROOF-1434`) |
+| `hostile-statement-<kind>` | `statement` with one of the kinds 73 to 85, applied three times (`NC-GYM-CARD-PROOF-1435`) |
+
+| Suite | `fast` | `release` adds |
+|---|---|---|
+| `oracle` | `statement`, `hostile-statement`, every barrier; the statement cases (§19.3); the figures of every page at the end (`NC-GYM-CARD-PROOF-1436`) | each `hostile-statement-<kind>` (`NC-GYM-CARD-PROOF-1437`) |
+| `invariants` | `statement`, `hostile-statement` (`NC-GYM-CARD-PROOF-1438`) | each `hostile-statement-<kind>` |
+| `kills` | the stream of J18: the fixed plans and `J18-aimed` (§19.6) | `statement`: 3 seeds with 25 kills each (`NC-GYM-CARD-PROOF-1439`), some while a fee is charged that a later record gives back (`NC-GYM-CARD-PROOF-1440`) |
+| `matrix`, `determinism` | — | `statement` (`NC-GYM-CARD-PROOF-1441`, `NC-GYM-CARD-PROOF-1467`) |
+
+`long` adds nothing, and the other suites run no statement stream.
+
+### 19.3 Statement cases
+
+The examples of `../rules/statement-examples.md` are cases of `attack oracle` at every scale. Those with a line "Run" are one stream each, so the suite has **58 statement streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1442`). The others are tables, asked of both programs directly (`NC-GYM-CARD-PROOF-1443`).
+
+- **Pipeline and oracle** must agree on both sinks, on every slot at every barrier and on the figures of every page, and no invariant may be violated (`NC-GYM-CARD-PROOF-1444`).
+- **The stated values.** Each program is held by itself to the values of the example (`NC-GYM-CARD-PROOF-1445`), and the check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1446`).
+- **Stopped and resumed.** Each stream is also run in two lives, the first of which ends at the last barrier before its first fee credit (`NC-GYM-CARD-PROOF-1447`).
+
+**The mistake that never was.** For an account whose rate is 0, a payment that came late and was corrected must leave the balance of the same account with the payment in time (`NC-GYM-CARD-PROOF-1448`). The check needs no second program for the rules: it compares two runs of one. It holds where the payment entered before the next cut (`../rules/statement-design.md` §7.4) and the later payments are the same. The records of J23 show it able to fail (`NC-GYM-CARD-PROOF-1449`).
+
+**This version and version 8.** Without a `FEE_CREDIT` the two give the same sinks and the same slots but for the places. The suite runs the records of `interest` at both (`NC-GYM-CARD-PROOF-1450`), and those of J1 show the check able to fail (`NC-GYM-CARD-PROOF-1451`).
+
+### 19.4 Invariants
+
+| Invariants | Need | Evaluated |
+|---|---|---|
+| VM1 to VM6, VM8, VM10 | one image | at every barrier of any statement stream, VM4 at clean ones (`NC-GYM-CARD-PROOF-1452`) |
+| VM7 | an image and the ingress | at every barrier, for a run directory (`NC-GYM-CARD-PROOF-1453`) |
+| VM9 | two images | wherever V18 is (`NC-GYM-CARD-PROOF-1454`) |
+
+V2, V3, V4, V19, V20, V24, V25, VI2 and VI5 have another form (`NC-GYM-CARD-PROOF-1455`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1456`). The checker makes the judgement of VM1 with code of its own and not with the engine's (`NC-GYM-CARD-PROOF-1457`).
+
+In each image below the named fields are other ones than the example has, and every other byte is right. The checker must report the invariant of the row; it may report others with it (`NC-GYM-CARD-PROOF-1458`). "P1" is the place of S1 and "S3" a statement, as in the examples:
+
+| Image | Judged with | Planted | Reported |
+|---|---|---|---|
+| J12, 27 Mar | — | P1 `fees_back` 7,099, LEDGER `posted_balance` 392,011, AUTH `open_to_buy` 99,607,988 | VM1 |
+| J12, 27 Mar | — | P1 `fees_back` 3,000, LEDGER `posted_balance` 396,110, AUTH `open_to_buy` 99,603,889 | VM1 |
+| J12, 27 Mar | — | LEDGER `posted_balance` 392,011 | V2 |
+| J4, 6 Apr | — | P1 `interest_back` 3,237, P1 `interest_asked` 3,237, LEDGER `posted_balance` −4,943, AUTH `open_to_buy` 100,004,942 | VM2 |
+| J1, 6 Mar | — | P1 `interest_back` 2,441, LEDGER `posted_balance` 50,001, AUTH `open_to_buy` 99,949,998 | none |
+| J1, 6 Mar | its ingress | P1 `interest_back` 2,441, LEDGER `posted_balance` 50,001, AUTH `open_to_buy` 99,949,998 | VM7 |
+| J1, 6 Mar | — | P1 `asked` 0, P1 `interest_asked` 0 | VM3 |
+| J1, 6 Mar | — | P1 `corrected_day` 21,237 | VM3 |
+| J1, 5 Mar | — | P1 `asked` 2 | VM4 |
+| J28, 27 Feb | — | P1 `waived_day` 21,239 | VM5 |
+| J12, 2 Apr | — | S3 `minimum_due` 8,020 | V19 |
+| J12, 25 Mar | — | P2 `counted` 3,989 | none; with its ingress VM7 |
+| J12, 25 Mar | — | P2 `counted` 3,991 | VM6 |
+| J1, 25 Mar | — | LEDGER `past_due` 1 | V20 |
+| J17, 2 May | — | P3 `months` 100 | VM8 |
+| J17, 2 May | — | P3 `notice` 2 | VM8 |
+| J12, 28 Mar | 27 Mar | P1 `corrected_day` 21,270 | VM9 |
+| J12, 28 Mar | — | P1 `corrected_day` 21,270 | none |
+| J12, 27 Mar | — | P3 `counted` 1 | VM10 |
+| J41, 25 Mar | — | LEDGER `grace` 3 | VI2 |
+
+The wrong programs that satisfy every invariant are in `../rules/statement-design.md` §11. The checker is run on each and expected to miss it (`NC-GYM-CARD-PROOF-1459`).
+
+### 19.5 Claims
+
+| Id | Claim | Attacks |
+|---|---|---|
+| R12, in part | At `R_STATEMENT` every waiver and every correction is applied once and to the cent: the fee, for a correction every later fee that the wrong one caused, and the interest asked for within what was billed. This holds when records repeat, overtake each other or wait, when TICKs are missing, and when the run was killed between the fee and its correction | the statement cases, stopped and resumed as well; the mistake that never was; `statement` and `hostile-statement`; VM1 to VM10; `J18-aimed` and, from the scale `release` on, seeded kills over `statement` |
+
+Not attacked, or known to be false:
+
+| Id | Claim | Why not |
+|---|---|---|
+| — | A payment that was corrected was in time | **Not checkable**. The issuer says so and nothing in the stream confirms it |
+| — | The interest of a correction is what the mistake cost | Not claimed. It is the issuer's amount within a bound |
+| — | After a correction the cardholder has lost nothing | **False**. `../rules/statement-design.md` §6.4 has the cases |
+| — | A page carries all that 12 CFR 1026.7(b) asks for | **False**. `../rules/statement-design.md` §3.1 lists what is left out, and no text of a run may say otherwise (`NC-GYM-CARD-RULES-PAGE-107`) |
+| — | The estimate of the time to repay is what a run would show | **Not attacked**. Its months are equal and have no grace period |
+| — | The wording of a page | Held to the worked pages alone (`NC-GYM-CARD-PROOF-1460`). The oracle writes figures and no text |
+| — | A run that changes into this version | Not claimed. The rules refuse it |
+| — | Fee credits under storage faults, lost writes, failed calls, exhaustive kills, the engine attacks and kills from outside | **Not attacked**. These suites run no statement stream |
+
+### 19.6 Kills between a mistake and its correction: `J18-aimed`
+
+At every scale `attack kills` makes one run of explicit plans over the stream of J18, whose payment for S1 entered two days late and whose correction comes three months later (`NC-GYM-CARD-PROOF-1461`):
+
+| Kill | What the next life must do |
+|---|---|
+| right after the commit of the barrier of 25 March | go on with what counted for S1 and S2, 0 and 3,960, which only the places hold |
+| when the handler returns from the TICK of 25 May | make the test of S4 again, and charge once |
+| when the handler returns from the TICK of 27 May | take the correction in again, and give back 12,300 once |
+| right after the commit of the barrier of 27 May | give back nothing more |
+
+Sinks and last barrier are compared with the oracle, and the place of S1 with the example's (`NC-GYM-CARD-PROOF-1462`). Kills over statement streams are counted on lines of their own (`NC-GYM-CARD-PROOF-1463`).
+
+### 19.7 Mutants and allocations
+
+The mutants are made in `card.edge`, in `card.issuer`, in settlement and in the report (`NC-GYM-CARD-PROOF-1464`). "J" names a statement case; where several fail, the first is named:
+
+| Mutant | Caught by |
+|---|---|
+| A waiver may name interest | J58 |
+| A third reason is taken | J58 |
+| An amount of 0 is refused | J3 |
+| The account in the record is not compared with the place | J58 |
+| The rest of the payload is not checked | J58 |
+| A second correction puts its interest in the place | J34 |
+| A correction gives back the named fee only | J5 |
+| A later fee is judged by the printed minimum | J1 |
+| A repeat stays one after its cause is gone | J13 |
+| A waived fee does not make the next one a repeat | J25 |
+| A corrected fee makes the next one a repeat | J13 |
+| The repeat amount looks at seven statements | J64 |
+| The fee that holds is not cut to what is required | J19 |
+| A correction can charge more | J64 |
+| Interest given back stays in the required minimum | J1 |
+| A fee given back stays in the required minimum | J1 |
+| What is given back stays in the balance | J1 |
+| A waiver lowers what an earlier test required | J25 |
+| A waived fee is still asked for | J25 |
+| The due test asks for the printed minimum | J4 |
+| The late fee is capped by the printed minimum | J62 |
+| Grace needs the printed balance | J1 |
+| The live repeat looks at the fees as charged | J30 |
+| The payments of the whole cycle count at the test | J1 |
+| The bound is taken for each place alone | J66 |
+| The bound subtracts all that was given back | J40 |
+| Interest is given back without a bound | J8 |
+| More than the bound gives back nothing | J8 |
+| Interest is decided before its statement is cut | J8 |
+| Interest is asked for again at every cut | J8 |
+| A correction waits for a fee | J7 |
+| A correction does not wait for the due day | J10 |
+| A waiver without a fee is used up | J28 |
+| A waiver gives back the fee as it was charged | J32 |
+| A correction after a waiver is not taken | J31 |
+| The waiver goes before the correction | J33 |
+| The places are gone through from the last to the first | J21 |
+| What is given back counts from the next day | J1 |
+| A credit is a payment | J1 |
+| A credit is a purchase taken back | J1 |
+| The open-to-buy waits for the next closed day | J67 |
+| A waiting record is applied at the next TICK | J8 |
+| A record of the window is applied after its closed days | J1 |
+| The cut statement loses its fee | J25 |
+| A correction takes the mark from the ledger | J5 |
+| A correction gives grace back | J1 |
+| A fee given back stays in the next printed minimum | J5 |
+| The printed minimum loses every credit of its cycle | J12 |
+| The records are kept beside the table | `J18-aimed` |
+| What counted at a test is kept beside the table | `J18-aimed` |
+| The 1% is taken before the interest is added | J1 |
+| Half a cent of a month's interest is dropped | J1 |
+| A month's interest is truncated | J1 |
+| The first payment is the printed minimum | J1 |
+| The last payment is a full one | J1 |
+| The 36 months are left out from 36 months down | J51 |
+| The 36 months are shown when their payment is below the minimum | J52 |
+| A 36-month payment equal to the minimum is left out | J52 |
+| The 36-month payment is one that nearly repays | J1 |
+| A minimum below the interest is estimated all the same | J52 |
+| The estimate stops at 600 months | J52 |
+| A balance that the minimum pays is estimated | J1 |
+| A time in years is rounded down | J1 |
+| A time is printed in years from 12 months on | J52 |
+| A saving below 0 is shown | J50 |
+| A credit stands on the page by the cut day | J68 |
+| A corrected statement counts as missed | J1 |
+| A statement counts as missed when it was marked | J1 |
+| A fee equal to its ceiling is refused | J1 |
+| A fee above its ceiling starts | J60 |
+
+The two mutants that keep something beside the table pass J18 without a stop, and the suite requires that (`NC-GYM-CARD-PROOF-1465`). The allocation test of §11.4 also runs `statement`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1466`).
+
+### 19.8 Decisions & Alternatives
+
+| Decision | Chosen | Alternatives | Reason |
+|---|---|---|---|
+| **What is compared of a page** | Its figures, as a list | The whole text by two programs; worked pages alone | Two authors would have to agree on every space. Worked pages alone reach few accounts. |
+| **The aimed run** | Over four statements | Over J1 | The judgement of four tests needs four numbers that only the places hold. |
+| **A check without the oracle** | The mistake that never was | The oracle alone | The two programs could share a reading of the judgement. This check has none. |
+
 ## References
 
 - `docs/intent/gym/card-year/card-year-design.md`: architecture, landing order, vocabulary

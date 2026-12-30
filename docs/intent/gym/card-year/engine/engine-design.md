@@ -1087,3 +1087,65 @@ No change of version to or from 8 is defined. Under a manifest that names 8 ever
 | **Who writes the rate** | `card.issuer` | An operator of its own | Bytes 6 and 7 lie in its mask, and it opens the account already. |
 | **The mask of `card.limit`** | As it is, with a line that forbids a write to LEDGER | A mask for each kind of slot | A mask covers every kind of slot. Another one is a request to the engine for a write that no code makes. |
 | **Accounts with a rate of 0** | Treated like the others | Skipped | Their sums and marks are part of the outcome (`../rules/interest-design.md` §14). |
+
+## 13. The Statement Version
+
+A complete statement, waivers and corrections of a late fee are the rules of `../rules/statement-design.md`; its §1 gives the number, `R_STATEMENT`. The chain, the partitions, the masks and the scratch bytes are those of version 8, and nothing is asked of the engine. The lines are in `engine-specs.md` under the same heading.
+
+### 13.1 Operators
+
+`card.edge` checks a `FEE_CREDIT` (`NC-GYM-CARD-ENGINE-OPS-097`), and `card.issuer` takes it into its place (`NC-GYM-CARD-ENGINE-OPS-098`, `NC-GYM-CARD-ENGINE-OPS-099`). For every other record the four operators do what they do at `R = 8` (`NC-GYM-CARD-ENGINE-OPS-100`).
+
+- **Bytes that a mask covers and no intake operator may write.** The masks hold for every kind of slot: `0..32` is the issuer's, `32..40` the network's, `40..48` that of `card.limit`. On a PAGE slot settlement alone writes bytes 2 and 3 and every byte from 8 on. Ownership verification sees no write of the issuer to `2..4` or `8..32`, so a line forbids it (`NC-GYM-CARD-ENGINE-OPS-101`).
+- **A record that the edge did not check** can come only in a direct call, and gives no panic (`NC-GYM-CARD-ENGINE-OPS-102`).
+
+### 13.2 Settlement
+
+A step follows the order of `../rules/statement-design.md` §6 (`NC-GYM-CARD-ENGINE-TICK-053`). It writes, beside what it writes at version 8, the bytes `2..4`, `8..29` and `30..56` of PAGE slots, and no others (`NC-GYM-CARD-ENGINE-TICK-054`). Below this version there is no PAGE slot.
+
+- **Finding the places.** The handler reads the places of the cut statements of every account in each effective step, at most `C` for an account, from the table alone. The queue of noted slots (§4.1) names approvals and takes no place (`NC-GYM-CARD-ENGINE-SETTLE-098`). A run of a year has 12 or 13 cut statements for an account beside some hundred approvals.
+- **The judgement** is one walk over an account's statements and places. It is made when a correction is applied, at a due test and at a close, never for an account without one of these. It holds nothing from one TICK to the next (`NC-GYM-CARD-ENGINE-SETTLE-099`).
+- **Restarts.** A record that waits, the interest that waits for a cut and the payments that counted at a test are in slots (`NC-GYM-CARD-ENGINE-SETTLE-100`).
+- **Estimates** take at most 1,200 months for each statement that is cut, and a search for the 36-month payment. Their products stay in 128 bits (`NC-GYM-CARD-ENGINE-TICK-055`).
+- **Damaged tables** give no panic (`NC-GYM-CARD-ENGINE-TICK-056`).
+
+### 13.3 Interface
+
+```rust
+// consts
+pub const FEE_WAIVED: u8 = 1;
+pub const FEE_CORRECTED: u8 = 2;
+pub mod notice { pub const NONE: u8 = 0; pub const FULL: u8 = 1; pub const SHORT: u8 = 2; pub const NEVER_REPAID: u8 = 3; pub const TOO_LONG: u8 = 4; }
+
+// record
+/// The sealed `FEE_CREDIT` for `place`; `interest` is 0 for a waiver.
+pub fn fee_credit(sequence_id: u64, timestamp_ns: u64, place: u32, account_slot: u32, reason: u8, interest: i64) -> WireRecord;
+
+// layout
+impl RunConstants { pub fn page(&self, account: u32, statement: u32) -> u32; }
+pub struct PageSlot<S>(S); // asked 0, waived 2, interest_asked 4, interest_back 8, fees_back 12, waived_day 16, corrected_day 20,
+                           // interest_day 24, notice 28, months 30, counted 32, months_cost 40, payment_36 48
+
+// settle
+/// The required amount, the right balance and the fee that holds, for each cut statement of an account.
+pub fn judge(table: &StateTable, constants: &RunConstants, account: u32) -> Vec<Judged>;
+/// The notice of a statement: kind, months, their cost, the 36-month payment.
+pub fn notice_of(new_balance: i64, minimum_due: u32, rate: u16) -> (u8, u16, i64, i64);
+```
+
+- **Kinds and slots.** Code 22 names a `FeeCredit` from this version on (`NC-GYM-CARD-ENGINE-RUN-240`), and the layout functions know PAGE (`NC-GYM-CARD-ENGINE-RUN-241`).
+- **Parameters.** The two ceilings come from the manifest (`NC-GYM-CARD-ENGINE-RUN-242`). Fee amounts above them are refused by `run_constants` and by `start`, before a sink or an image is created (`NC-GYM-CARD-ENGINE-RUN-243`).
+
+`judge` allocates and serves reports and tests; settlement walks with fixed memory.
+
+### 13.4 A process that applies another version
+
+The places change `slot_count`, so no life of a run applies another version than its manifest names. Under a manifest of this version every other `apply_version` is refused (`NC-GYM-CARD-ENGINE-RUN-244`), and this version is refused under every other manifest (`NC-GYM-CARD-ENGINE-RUN-245`). `unchecked_change` switches off neither refusal.
+
+### 13.5 Decisions & Alternatives
+
+| Decision | Chosen | Alternatives | Reason |
+|---|---|---|---|
+| **Who takes a fee credit** | `card.issuer` | An operator of its own | The bytes lie in its mask, and the issuer is the one who gives a fee back. |
+| **Finding the places** | A look at every place of a cut statement | Noted places | A record can wait for months, across restarts. A queue would need a scan beside it for every record that waits. |
+| **When the judgement is made** | From the table, each time | Kept beside the table | A restart would lose it. |

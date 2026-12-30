@@ -95,6 +95,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | next `A` | LEDGER | account: posted balance, confirmed holds, current cycle, payments on their way to the balance | at settlement; at intake by a payment, in eight bytes of its own (rules version 2) |
 | next `A × C` | STATEMENT | account and cycle | at settlement, once |
 | next `A × N` | APPROVAL | authorization request | at intake and settlement |
+| next `A × C`, at `R_STATEMENT` | PAGE | account and cycle: what was given back of a late fee, and the figures of the statement's page | at intake and settlement |
 
 `rules/rules-design.md` §2.4 and §4 give the formulas and the bytes. The slot count is fixed for the life of a run, so the plan covers the whole range from the first record.
 
@@ -116,7 +117,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Settlement between parties | absent (clearing positions) | — |
 | Posting and holds | built | per account, at each settlement step |
 | Payment by the cardholder | simplified (version 2) | one leg to the account's books, credited at the next settlement step; received until the end of the UTC day; more than is owed becomes a credit balance |
-| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, and in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it; no second rate and no other fees |
+| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, and in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it; from `R_STATEMENT` on (`rules/statement-design.md` §1) a page with its purchases, credits and the notices of the minimum payment; no names, no single payments, no second rate and no other fees |
 | Disputes | absent (disputes) | irregular clearings are posted and flagged |
 
 ## 6. Landing Order
@@ -140,7 +141,7 @@ Acquirers, and with them clearing and settlement positions, land with the first 
 
 Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own, which lands before area 8.
 
-Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`).
+Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`), and the page of a statement with the waiver and the correction of a late fee is the version `R_STATEMENT` (`rules/statement-design.md`, `decisions/statement-completeness.md`).
 
 Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record.
 
@@ -208,7 +209,9 @@ SHA-256 of the XML served by the eCFR, for the issue of 2026-12-22 unless the ro
 | 1026.54 | `66b5a4d51013859eaa62e74fdacdb7fb713889f20e2facc9adc7d2f069f87f74` |
 | 1026.55 | `0b755fb50680625e0e0bfbe5462e74f4eafbca7f1fa12420042523e64ff3d0b6` |
 | 1026.60 | `acfddaef19631cfe6ac3e7caad91ec5bb285111f1cca106e8290556920fc953c` |
+| Appendix G, its text; the samples are pictures and were not read | `ee95ffaeca4f04cbee7aa0fe8f31522856e5b24e49bd468eb0084ca28e40e5d4` |
 | Appendix M1 | `adcbde9e4dda34ada285560195c1fb46a5161c3bd639acbeb967e621a08ce7b6` |
+| Appendix M2 | `5e9a20e3ee391c887f4e281dc7c0c279f86ac2f7eff2d80ba350695aa1a5f0e8` |
 | Supplement I | `77948e53bd3a024f2290a1b852e3f8c249f29e0ca4d742f8835970f8ce7e0038` |
 | Supplement I, as of 2024-05-01 | `9d37404c2d261d51080bdfcac0efeafb166fa30d6f2646b8bb2e86bbdc839162` |
 

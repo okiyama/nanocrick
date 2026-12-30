@@ -1544,3 +1544,113 @@ pub const MUTATION_KINDS: [&str; 72];
 | **Range of the set `interest`** | Fourteen months | The calendar year | The year to date starts again only after a year's end. |
 | **Name of the set** | `interest` | `year` at version 8 | `year` is too large to be compared at every barrier. |
 | **No property for a rate of 0** | W23 judges the bands alone | A warning when every rate is 0 | A stream without interest is well formed; the floor judges the set. |
+
+## 17. The Statement Version
+
+A world of this version is a version 8 world in which the issuer waives some late fees, some payments are held up on their way, and the issuer corrects what that cost (`../rules/statement-design.md`; its §1 gives the number, `R_STATEMENT`). Everything above holds for it as it does for version 8, with what this section adds.
+
+### 17.1 Parameters
+
+Parameters of this version have these six settings beside those of version 8, and no other parameters have one (`NC-GYM-CARD-WORLD-604`, `NC-GYM-CARD-WORLD-605`). The two ceilings are run parameters of the rules; the others are the card year's own invention and describe no issuer.
+
+| Name | Default | Accepted values | Meaning |
+|---|---|---|---|
+| `late_fee_first_max` | 3,000 | `0 … 65,535`, at least `late_fee_first` | Ceiling of the first fee amount |
+| `late_fee_repeat_max` | 4,100 | `0 … 65,535`, at least `late_fee_repeat` | Ceiling of the repeat fee amount |
+| `waived_permille` | 200 | `0 … 1000` | Late fees per 1,000 that the issuer waives |
+| `held_up_permille` | 10 | `0 … 1000` | Payments per 1,000 that would meet a minimum in time and are credited late |
+| `aware_permille` | 500 | `0 … 1000` | Statements per 1,000, after a held-up payment or a waiver, on which the cardholder pays what is right and not what is printed |
+| `aware_cent_permille` | 100 | `0 … 1000`, with the one above at most 1,000 | Such statements per 1,000 on which he pays one cent less than that |
+
+Values outside the table are refused (`NC-GYM-CARD-WORLD-606`, `NC-GYM-CARD-WORLD-607`).
+
+**Why a payer who knows.** Cardholders otherwise pay what the page prints. No payment would then meet the required amount and miss the printed one, and a program that judges by the printed minimum would pass.
+
+**The set `statement`** is `interest` (§16.1) with `rules_version = R_STATEMENT`, the ceilings at their defaults, `waived_permille = 500`, `held_up_permille = 400`, `aware_permille = 650` and `aware_cent_permille = 250` (`NC-GYM-CARD-WORLD-608`). What the oracle shows for this stream is the *statement floor* (`NC-GYM-CARD-WORLD-609` to `NC-GYM-CARD-WORLD-620`, in the order of the table). When a change makes the set miss it, the values change and the floor stays:
+
+| Situation | What there is |
+|---|---|
+| Waived before the cut | a waiver whose day is not after the next closing day |
+| Waived after the cut | one whose day is |
+| A later fee falls | a correction, and a later statement that is not corrected, was charged a fee and keeps none |
+| A repeat becomes a first fee | a correction, and a later fee of 4,100 of which 3,000 hold |
+| Two due days later | a correction whose day lies after the due days of the two statements that follow its own |
+| Met to the cent | `counted` equal to a required amount below the printed minimum |
+| Missed by a cent | `counted` one cent below such an amount, and a fee |
+| Interest | a correction that gave back interest |
+| Grace kept | a statement paid to its right balance, below the printed one, after a correction, and the next one without `NO_GRACE` |
+| Grace lost for a wrong fee | the same payment before the correction |
+| A repeat because of a waived fee | a fee of 4,100 whose only fee among the six before was waived |
+| Two years | an account with credits in 2028 and in 2029 |
+
+### 17.2 Held-up payments, corrections and waivers
+
+| Concern | No. | Key | Draws |
+|---|---|---|---|
+| `HELD_UP` | 19 | account, closing day | `below(1000)`; `below(3)` |
+| `WAIVED` | 20 | account, closing day | `below(1000)`; `below(23)`; `below(86,400,000)` |
+| `CORRECTED` | 21 | account, closing day | `below(10)`; `below(20)`; `below(86,400,000)` |
+| `AWARE` | 22 | account, closing day | `below(1000)`, made only where it can matter |
+
+They are drawn in worlds of this version alone, so no purchase, limit or payment behaviour moves (`NC-GYM-CARD-WORLD-621`), and with `waived_permille` and `held_up_permille` at 0 the ingress has the bytes of the version 8 world (`NC-GYM-CARD-WORLD-622`). When a statement is cut, the generator first decides its payment as in version 8 and then, in this order:
+
+1. **A correction** for the statement before, if its payment was held up (`NC-GYM-CARD-WORLD-623`). With `v` and `k` the first two draws, it comes on the day `due − k` when `v < 6`, on `due + 1 + k mod (next − due)` when `v` is 6 to 8, and else on `due' + 1 + k mod 5`; `due` is the due day of the statement just cut, `next` the next closing day and `due'` the due day that follows from it. So six in ten come in the next billing cycle and before its due day, three in ten in it and after that day, one in ten a cycle later. The third draw is the millisecond of the day.
+2. **The payer who knows** (`NC-GYM-CARD-WORLD-624`). If the payment for the statement before was held up, or a waiver for it comes after this cut and by this due day, an account with the behaviour `full` or `minimum` pays by the draw what is right, a cent less, or what is printed. What is right is the balance, or the minimum by the ordinary formula, without the late fee and, after a held-up payment, without the interest of this statement. After a waiver he does not pay before it.
+3. **A held-up payment** (`NC-GYM-CARD-WORLD-625`). A payment of at least the minimum that would come by the due day comes `1 + below(3)` days after it, at the same time of day; so do both halves of a split one.
+4. **A waiver** (`NC-GYM-CARD-WORLD-626`), if the payment was not held up. It is due `3 + below(23)` days after the charge, which is the day after the due day, and is written if there is a fee then that still holds.
+
+**The interest of a correction** (`NC-GYM-CARD-WORLD-627`) is what was billed on the later statements cut until then, each statement counted for one correction of the account only. That is always within the bound of `../rules/statement-design.md` §6.4.
+
+A fee credit at or after `end` is not written, and the manifest counts it (`NC-GYM-CARD-WORLD-628`).
+
+**Questions to the reference model** (§4.5). The generator asks for the late fee and the interest of a statement as well, and one question more: for an account and one of its statements, how much of the fee for missing it holds.
+
+### 17.3 Manifest
+
+The six settings follow `full_cent_permille` in the order of §17.1 (`NC-GYM-CARD-WORLD-629`), and the counts `fee_waivers`, `fee_corrections` and `fee_credits_beyond_range` follow the other counts. The reader refuses the settings at another version, their absence at this one, and values outside §17.1 (`NC-GYM-CARD-WORLD-630`).
+
+### 17.4 Well-formed streams
+
+The properties of a version 8 stream hold (`NC-GYM-CARD-WORLD-631`). A fee credit is a message of one leg; W11 asks that its `domain_id` is a place of the account that its `account_slot` names, and W12 allows it an amount of 0. Fee credits have rank 8 in the order of §5.1, between the reversals and END_OF_STREAM, by account, statement and reason. There is one property more, which no other stream is judged by (`NC-GYM-CARD-WORLD-632`):
+
+| # | Property |
+|---|---|
+| W24 | Every fee credit has reason 1 or 2, is the first of its reason for its place, names interest only with reason 2, and stands after the TICK that ends the due day of its statement |
+
+The due day follows from the account's cycle day and the dates, by `../rules/rules-design.md` §6.4. `check` does not say whether there was a fee to waive, whether a payment was held up, or whether the interest is within the bound: that takes a table.
+
+### 17.5 Mutation kinds
+
+This version has the 72 kinds of version 8 and thirteen more (`NC-GYM-CARD-WORLD-633`), which have no target in a stream of a lower version (`NC-GYM-CARD-WORLD-634`). Each touches the one fee credit it takes. The columns are those of §8.3:
+
+| No. | Kind | Targets | Edit | Draws after the target | Breaks |
+|---|---|---|---|---|---|
+| 73 | `credit_repeated` | fee credits | A copy is inserted directly after the next TICK | none | W4, W10, W24 |
+| 74 | `correction_repeated_other_interest` | corrections with interest below `MAX_AMOUNT` | A copy with one cent more interest is inserted directly after the next TICK | none | W4, W10, W24 |
+| 75 | `waiver_to_correction` | waivers | `reason` becomes 2 | none | — |
+| 76 | `correction_to_waiver` | corrections | `reason` becomes 1, the interest 0 | none | — |
+| 77 | `credit_before_its_fee` | fee credits | The record moves to directly after the first CHECKPOINT, contents unchanged | none | W4, W5, W24 |
+| 78 | `credit_for_last_statement` | those that stand before the cut of the account's last statement in the range | `domain_id` becomes the account's last place | none | W24 |
+| 79 | `credit_wrong_account` | fee credits, when `A >= 2` | `account_slot` becomes that of another account | *other account* | W11 |
+| 80 | `credit_reason_unknown` | fee credits | `reason` becomes the drawn value | `below(3)`; offers 0, 3, 255 | W24 |
+| 81 | `correction_interest_out_of_range` | corrections | `primary_value` becomes the drawn value | `below(4)`; offers −1, `MAX_AMOUNT + 1`, the largest `i64`, the smallest `i64` | W12 |
+| 82 | `waiver_with_interest` | waivers | `primary_value` becomes 1 | none | W24 |
+| 83 | `credit_byte_nonzero` | fee credits | One of the payload bytes 5 to 63 becomes 1 | `5 + below(59)`, the byte | W3 |
+| 84 | `credit_bad_timestamp` | fee credits | `timestamp_ns` becomes the drawn value | `below(4)`; offers as 22 | W5 |
+| 85 | `correction_interest_too_high` | corrections with interest below `MAX_AMOUNT` | `primary_value` becomes `MAX_AMOUNT` | none | — |
+
+What they edit is `NC-GYM-CARD-WORLD-635`, and what they break `NC-GYM-CARD-WORLD-636`. `unknown_kind` offers 23, one above the highest kind (`NC-GYM-CARD-WORLD-637`). Every other kind makes the same bytes as at version 8 over bases with equal records.
+
+- **Without effect (73, 74).** No table changes (`NC-GYM-CARD-WORLD-638`).
+- **Rejected (79 to 84).** The record is dead-lettered with reason 11, and the fee stays (`NC-GYM-CARD-WORLD-639`).
+- **A record that waits (77, 78).** It waits in its place, often over many cycles, until its due day or its fee; in 78 often to the end.
+- **Too much interest (85).** What was billed after the statement goes back, and no cent more (`NC-GYM-CARD-WORLD-640`).
+
+### 17.6 Decisions & Alternatives
+
+| Decision | Chosen | Alternatives | Reason |
+|---|---|---|---|
+| **How late crediting arises** | A payment in time is moved behind the due day | A record that says when it was received | No rule reads such a word (`../rules/statement-design.md` §11). |
+| **Who is corrected** | Every held-up payment | A share of them | What the issuer does not admit looks like a late payment, which the behaviour `late` has already. |
+| **Interest of a correction** | All that was billed until then, by the generator's own sum | The bound, asked of the model | A model with a wrong bound would then make the stream that hides it. |
+| **The set** | `interest` with four other shares | A world of its own | Its fourteen months hold the cases, and its accounts lose and regain grace already. |
