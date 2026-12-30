@@ -66,6 +66,8 @@ def pool(n, first=0):
         yield f'mixed {seed}', *kinds_streams.make(seed)
     for seed in range(first, first + n // 4):
         yield f'regular {seed}', *kinds_streams.regular(seed)
+    for seed in range(first, first + n // 4):
+        yield f'greatest {seed}', *kinds_streams.greatest(seed)
 
 
 def compare(n, first=0):
@@ -169,7 +171,7 @@ W = [  # what is misread, then pairs of text of kinds_b.py and text put in its p
     ("a second record's number replaces the first", ("if link and self.g(h, 44, 2) == 0:", "if link:")),
     ("the number is stored without the plus one", ("self.mark = what, first + 1 if what == 2 else 0,", "self.mark = what, max(1, first) if what == 2 else 0,")),
     ("a request that names itself is accepted", (TWIN, TWIN.replace("first < own", "first <= own")), ("top[n] = top[q.link - 1] if q.legs & 128 else n", "top[n] = top.get(q.link - 1, n) if q.legs & 128 else n")),
-    ("a kind above 2 is a final request", (TWIN, TWIN.replace("what < 2", "what != 2"))),
+    ("a kind above 2 is a final request", (TWIN, TWIN.replace("what < 2", "what != 2")), ("(0, 64, 192)[what])\n", "(0, 64, 192, 0)[min(what, 3)])\n")),
     ("an estimate may name a first approval", (TWIN, TWIN.replace("what < 2 and first == 0", "what == 0 and first == 0 or what == 1"))),
     ("an estimate may have the amount 0", ("if what == 2 and rec[24:32] == bytes(8):", "if what >= 1 and rec[24:32] == bytes(8):")),
     ("an extension for 0 is tested against the credit", (NIL, NIL.replace("== 2:", "== 9:"))),
@@ -379,7 +381,7 @@ def write(n):
 
     def add(name, d, recs, runs=None):
         runs = runs or [(d['R'], None)]
-        got = [five.play(make, d, recs, runs) for make in (new_a, new_b)]
+        got = [ex.five.play(make, d, recs, runs) for make in (new_a, new_b)]
         assert got[0] == got[1], name
         out.append(dict(five.pack(got[0], recs, d, name), **({'lives': runs} if len(runs) > 1 else {})))
     for sec in ex.sections():
@@ -406,7 +408,7 @@ def vectors():
     for v in vs:
         recs, d = [bytes.fromhex(h).ljust(128, b'\0') for h in v['records']], v['params']
         for make in (new_a, new_b):
-            run = five.play(make, d, recs, [tuple(x) for x in v.get('lives', [(d['R'], None)])])
+            run = ex.five.play(make, d, recs, [tuple(x) for x in v.get('lives', [(d['R'], None)])])
             if json.loads(json.dumps({**v, **five.pack(run, recs, d, v['name'])})) != v:
                 bad.append(v['name'])
     print(len(vs), 'vectors;', len(bad), 'differences', bad[:5])

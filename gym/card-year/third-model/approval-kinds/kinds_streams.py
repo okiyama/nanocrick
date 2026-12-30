@@ -5,7 +5,8 @@ numbers. Records of a request come late, before their first one or never, extens
 longest life, name each other, a finished one, another purchase or nothing, and repeat; some records are malformed. Every tenth
 stream has a version below 13, where the mark is unknown. Every tenth plus one is a version 7 stream
 (../approval-parts/parts_streams.py) without a mark.
-regular: every property of a well-formed stream (approval-kinds-design.md)."""
+regular: every property of a well-formed stream (approval-kinds-design.md).
+greatest: estimates a few cents below the greatest amount, raised to it, up to it and past it."""
 import os
 import random
 import sys
@@ -204,4 +205,22 @@ def regular(seed):
                 r = EXT(c, a, app, x, t, first[p], I=2) if kind == 'x' else (EST if kind == 'e' else leg)(c, a, app, x, t, I=2)
                 ev.append((t, r))
         ev += [(q, PART(a, m.P0 + (a - 1) * par['N'] + first[p], y, q, k, more, I=2)) for q, p, y, k, more in claims if p in first]
+    return par, life.weave(rng, ev, [m.START_NS + i * 6 * HOUR for i in range(4 * m.DAYS + 1)])
+
+
+def greatest(seed):
+    rng = random.Random(23 * 10**9 + seed)
+    par = dict(params(rng), DAYS=15, N=8, ESTIMATE_DAYS=5, ESTIMATE_LIFE_DAYS=9)
+    m = Model(**par)
+    ev = []
+    for a in (1, 2):
+        ev += [(m.OPEN_NS + 1, OPENACC(a, MAX, 28, m.OPEN_NS + 1)), (m.START_NS + 1, PAY(a, 2, 0, rng.choice((5, 50_000_000)), m.START_NS + 1))]
+        app = m.P0 + (a - 1) * par['N']
+        t, low, asked = m.START_NS + rng.randrange(HOUR, 20 * HOUR), rng.randrange(4), 0
+        for n in range(rng.randrange(2, 6)):
+            x = MAX - low if n == 0 else rng.randrange(4)
+            ev += [(t, EST(c, a, app, x, t, I=2) if n == 0 else EXT(c, a, app + n, x, t, 0, I=2)) for c in (2, 3)]
+            asked, t = asked + x, t + rng.randrange(2 * HOUR, 40 * HOUR)
+        y = min(MAX, asked)
+        ev.append((t, REVERSE(a, app, y, t, I=2) if rng.random() < .5 else PART(a, app, y, t, 0, int(rng.random() < .5), I=2)))
     return par, life.weave(rng, ev, [m.START_NS + i * 6 * HOUR for i in range(4 * m.DAYS + 1)])
