@@ -1,6 +1,6 @@
 # Rules version 11, disputes (the issuer's side): for the inspector
 
-Branch `cc/v11-text`, base `cc/v8-text` at `0b46ff5a`, head `@HEAD@`, not pushed. Worktree `/home/julian/Projects/nanocrick-v11-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/disputes/`. Source text: `origin/claude/sk-disputes` at `e54ee8ec`. Rulings: `out/v11/RULINGS-V11.md`. The idea and the cases worked out before any model ran: `NOTES.md` beside this page.
+Branch `cc/v11-text`, base `cc/v8-text` at `0b46ff5a`, head `78a76198`, not pushed. Worktree `/home/julian/Projects/nanocrick-v11-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/disputes/`. Source text: `origin/claude/sk-disputes` at `e54ee8ec`. Rulings: `out/v11/RULINGS-V11.md`. The idea and the cases worked out before any model ran: `NOTES.md` beside this page.
 
 Read in this order: `rules/disputes-design.md` (§5 to §8 carry the weight), `rules/disputes-examples.md` (E1 to E16 the fee, E20 to E33 interest, E34 to E40 the days, E41 to E51), `rules/disputes-specs.md`, `decisions/disputes.md`, `rules/disputes-refunds-examples.md`; then engine §13, world §17, proof §19. Versions 6, 9 and 10 are not under this branch.
 
@@ -11,8 +11,8 @@ Python 3, no lock, 30 December, `nice -n 15`, machine load 40 to 50, so times me
 | Command | Result |
 |---|---|
 | `disputes_check.py examples` | both models equal the examples on 61 of 61, 2,578 values each |
-| `disputes_check.py raised` | 2,046 numbers in the results raised by one, one at a time: 0 not noticed. Run before the last three examples and two rows of E58 were added; see the next row but one |
-| `disputes_check.py compare 300 1000` | @COMPARE@ |
+| `disputes_check.py raised` | 2,108 numbers in the results raised by one, one at a time: 0 not noticed |
+| `disputes_check.py compare`, seeds `50 1000`, `50 2000`, `120 3000` | 496 streams, 167,137 records, 51,053 barriers: 0 differences between the models, 0 violated invariants. A restart after every barrier (99,856) and 2,884 alone change nothing. 96 streams without their claims and verdicts give version 8's bytes at version 11 |
 | `disputes_check.py twins 900 200` | 1,224 disputes credited in full, beside the same stream without the purchase at version 8: 0 accounts owe more. 1,021 owe the same, 201 less and 2 differ only in the running sum, each with one of the six reasons of design §7.4. Largest difference 1,174.35 dollars |
 | `disputes_check.py misreadings 12` in two halves | 62 planted misreadings, each shown by at least one stream and one example. See *How the misreadings were run* |
 | `disputes_check.py planted` | 22 of 22 planted images give only the invariant that is named, or none where the text says none |

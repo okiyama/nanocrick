@@ -43,9 +43,17 @@ Branch `cc/openings-text`, `8836746e..752a3bb9`, seven commits, read in the work
 
 **9. "The opening day is the last day that the step closes" is false in two places.** Engine §12.2 ("Before the days, not between them") and proof §18.5 (first row of what is not claimed). A finding step at 12 January 05:00 stores the 12th and closes the 11th as its last day. The proof row also says the claim is false only "where TICKs are missing" and cites C6 to C8, in which none is missing.
 
-**10. The table of wrong programs that pass every invariant is not complete.** Design §11 has four rows and proof §18.4 says that the table "lists them". The four are right, each is caught by the example named, and the design names them. PLACEHOLDER-SILENT
+**10. The table of wrong programs that pass every invariant is not complete.** Design §11 has four rows and proof §18.4 says that the table "lists them". The four are right, each is caught by the example named, and the design names them. Of 25 wrong programs of my own, nine pass every invariant on up to 24 streams each. Three are forms of rows that are there. A fourth, an open-to-buy cut off at 0 by the opening, shows only until the next step. Five are new:
 
-**11. The examples leave two combinations out.** No example sends a request to the wrong issuer around an opening, and none has a request after a repeated opening in the same window. Two consequences follow. A program that skips the route test until the account is found passes all 37 examples and all 60 streams of `misreadings 48`; three of the 160 vectors show it. A program that adds the limit of a repeated opening to the open-to-buy approves purchases above the limit and passes every example; four vectors show it. Change: one example with a wrong issuer directly after the opening, and one with a request limit, a purchase, a second opening with other values and a request above what is left.
+- a request in the opening window is approved above the credit limit (R2 shows it);
+- a request beside clearings from before the opening is judged by the full limit (R2);
+- a repeated opening adds its limit to the open-to-buy until the next step (no example);
+- a repeated opening forgets the holds of the window (no example);
+- a wrong issuer is not looked at until the account is found (no example).
+
+The vectors show every one of the 25. Change: add the rows, or begin the table with "among them", in both places.
+
+**11. The examples leave combinations out.** No example sends a request to the wrong issuer around an opening, and none has a request after a repeated opening in the same window. Nine of my 25 wrong programs therefore pass all 37 examples. The two that matter most: one skips the route test until the account is found, and also passes all 60 streams of `misreadings 48`; three of the 160 vectors show it. The other adds the limit of a repeated opening to the open-to-buy and so approves purchases above the limit; four vectors show it. The mutant table of proof §18.7 has neither. Change: one example with a wrong issuer directly after the opening, and one with a request limit, a purchase, a second opening with other values and a request above what is left.
 
 **12. Version 7 is still named alone in changed neighbourhoods.** `engine-specs.md`, Words: `REVERSAL` is the kind with code 8 "in a run with `R` 7", while `RUN-234` now says 7 and 18. `world-design.md` §15.2: the draws are made "in version 7 worlds only". §15.3: the reader refuses the eight lines "at another version" and `to_bytes` writes them "at version 7 alone"; `WORLD-506`, `-507` and `-510` say 7 or 18.
 
@@ -81,7 +89,7 @@ Branch `cc/openings-text`, `8836746e..752a3bb9`, seven commits, read in the work
 | Skipping every close after the first at version 7 | 17 of 60 streams end with another table; 1,917 barriers, no invariant of versions 1 to 7 violated. Design §8 is right |
 | Requirement lines by script | 135 new, all `[ ]`, one "shall" each, no gap and no duplicate; none lost; no marker changed; 130 reworded, 69 of them `[x]`, as the author lists |
 | PLACEHOLDER-AUTHOR | |
-| PLACEHOLDER-MINE | |
+| Errors of my own, 53 in all | 25 wrong programs planted in model B: each shown by the author's vectors, 9 by no example, 9 by no invariant. 28 wrong facts in the documents: none noticed (finding 13). 5 controls in checked tables: 4 of 4 tried were noticed, the fifth did not finish |
 | PLACEHOLDER-RUST | |
 
 **How independent are the author's two models?** Less than two models would be. Each is version 7's model A or B with about ten lines on top. Those lines do differ: A stores the day before the closed days from the timestamp, B after the step from the count of closed days. Both come from one author and one reading of the text, so they cannot show a misreading. My model rests on that of the version 7 inspector and shares no code with them.
@@ -115,7 +123,7 @@ Branch `cc/openings-text`, `8836746e..752a3bb9`, seven commits, read in the work
 
 ## What collides at the merges
 
-**Ids that must move.** 110 ids outside `RULES-OPEN` are the next free ones on this base. Of them these are also taken on: `cc/v8-text`, `cc/v11-text`, `cc/rate-text`, `cc/statement-text` and `cc/fop-text` 105 each; `cc/v9-text` 108; `cc/v12-text` 107; `cc/year-change-text` 62; `cc/v6-text` and `cc/standin2-text` 8 each; `cc/v13-text` none so far. They are `OPS-090`, `-091`; `TICK-044` to `-049`; `SETTLE-095`, `-096`; `RUN-236` to `-238`; `WORLD-549` to `-601`; `PROOF-1374` to `-1417`. Every branch with a new world section also has mutation kinds 69 to 72, W23, world §16, engine §12 and proof §18; `cc/fop-text` has the four kinds alone. Draw concern 16 has to be checked by hand.
+**Ids that must move.** 110 ids outside `RULES-OPEN` are the next free ones on this base. Of them these are also taken on: `cc/v8-text`, `cc/v11-text`, `cc/rate-text`, `cc/statement-text` and `cc/fop-text` 105 each; `cc/v9-text` 108; `cc/v12-text` 107; `cc/year-change-text` 62; `cc/v6-text` and `cc/standin2-text` 8 each; `cc/v13-text` none so far. They are `OPS-090`, `-091`; `TICK-044` to `-049`; `SETTLE-095`, `-096`; `RUN-236` to `-238`; `WORLD-549` to `-601`; `PROOF-1374` to `-1417`. Every branch with a new world section also has mutation kinds 69 to 72, W23, world §16, engine §12 and proof §18; `cc/fop-text` has the four kinds alone. Draw concern 16 is taken by `ADVICE_DELAY` on `cc/v6-text` and on the texts that stand on it; `cc/v8-text` left it free for that reason and took 17. `OPENING` needs another number, and with it the digest of the set `openings` changes.
 
 **Sentences that become untrue with versions 6 and 8 to 17**, beyond the lists on the author's page:
 
@@ -128,7 +136,7 @@ Branch `cc/openings-text`, `8836746e..752a3bb9`, seven commits, read in the work
 - Design §9 and `SWITCH-037` ("every other but that from 4 to 5"), if another change of version is allowed.
 - World §16.3 to §16.5: "the 30 lines of versions 2 to 7, and four more", "the 68 kinds of version 7 and four more", the lists of W properties; the first statements of the set `openings` once interest exists.
 - `P1` to `P4` and every first statement of the examples stay right at a rate of 0 alone.
-- 111 requirement lines say "7 or 18" or "7 and 18" (92 world, 10 engine, 9 proof), and two more in the rules leaf.
+- 113 lines of the specs files say "7 or 18" or "7 and 18" (92 world, 10 engine, 9 proof, 2 rules), and 42 lines of the designs.
 
 ## For the builders
 

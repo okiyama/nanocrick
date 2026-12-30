@@ -1,0 +1,2 @@
+export PATH="$HOME/.cargo/bin:$PATH" CARGO_BUILD_JOBS=4
+python3 /home/julian/Projects/nanocrick-notes/out/v5/join/plants.py build /tmp/claude-1000/s/932045526554/scratchpad/join.3XiF/plants /tmp/claude-1000/s/932045526554/scratchpad/join.3XiF/plant-bins > /home/julian/Projects/nanocrick-notes/out/v5/join/plants-build.log 2>&1 && [ $(ls -d /tmp/claude-1000/s/932045526554/scratchpad/join.3XiF/plant-bins/*/done | wc -l) = 34 ] && touch /tmp/claude-1000/s/932045526554/scratchpad/join.3XiF/plants-ready

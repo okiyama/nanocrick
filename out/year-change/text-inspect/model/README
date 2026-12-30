@@ -1,0 +1,13 @@
+The inspector's model of a year that changes its rules version, made from the version 6 inspector's model and extended from the documents alone, before the author's
+year-change Python, vectors.json and page were opened. Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches.
+
+yearmodel.py            Year: two parts, two tags, the levelling recognised by the tag alone; YearChecker: the invariants with the bounds of SWITCH-072 to -075; five wrong levellings
+stated_year.py [FILE]   the examples J01 to J27 of year-change-examples.md, value by value
+dirs.py                 the two directories from engine-design 5.4 and 5.8 alone: J28 to J30, and each of the ten lines edited, left out and repeated
+random_year.py N SEED [--author DIR]   own streams of both pairs: invariants, a restart at every barrier, SWITCH-067 to -070, the witness; with DIR the author's two models
+loses.py N              a program that comes back from each restart with network_next 0, over N well-formed years at three rates of requests, under three rules of levelling
+hand.py                 the case worked by hand in INSPECT.md: a closed barrier, and an approval that the whole year declines
+lines.py [BRANCH...]    the requirement lines of the four leaves, before and after, and the ids shared with other branches
+plants.py K, prose.py   my own errors in copies of the author's tree, and which of the author's checks notices (they expect the copies t0, t1 and ../tree beside them)
+cardrules/, stated*.py, random_v*.py, world*_v6.py, planted_v6.py, streams.py, vectors_v4.py, mutants_v4.py   of the versions before; imported or kept to rerun
+DIR is .../gym/card-year/third-model/year-change

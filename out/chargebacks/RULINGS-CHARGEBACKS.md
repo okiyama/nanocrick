@@ -9,7 +9,7 @@
 
 ## Working
 
-- The text is written on: (set by the coordinator at launch)
+- The text is written now on `cc/v11-text` at `78a76198` (versions 1 to 5, the texts of version 7, reversal and clearing in parts, version 8, interest, and version 11, disputes, just finished and not yet inspected). Merchant refunds (`cc/v9-text`) and acquirers (`cc/acq-text`, being written) are not under it: what it needs of them is stated as needs, and pairs with them are worked examples in files of their own, marked as waiting for the merge. Versions 6, 10 and 12 to 22 reach it later by merges.
 - The source is the decision draft `decisions/chargebacks.md` on `cc/sk-chargebacks` at `ef5c5167`, after an independent review (`out/sk-chargebacks/REVIEW.md`) and its revision (`out/sk-chargebacks/REPORT.md`, section "Revision"). Nobody but its author has read the revision.
 - **The full guide to chargebacks is not public and was not read.** The area rests on the public 16-page overview of the dispute cycle and the two rule manuals (`out/vfinal/SOURCES.md`). Time frames and conditions they do not state are house numbers and stay so.
 - 27 questions, all taken as the draft recommends. The draft marks no "specialist first" list; 10, 14 and 24 are what issuers do in practice, with no source. Question 15 (decide, then charge back) departs from the network's rules for a claim undecided after 60 days.
@@ -24,3 +24,6 @@
 - **Not closed, stated.** No pre-arbitration or arbitration; only the two grounds (dispute, want of approval); no duty to charge back within 60 days; how practice differs.
 - Numbers (`out/vfinal/ALLOCATION.md`): planned as rules version 23; record kinds 18 `CHARGEBACK` and 19 `SECOND_PRESENTMENT`; a slot kind CHARGEBACK; APPROVAL `36..40` and `flags` bit 6; REFUND `28..32`; invariants VB. No response code, AUTH, LEDGER, STATEMENT or WORLD byte; DISPUTE `32..40` and APPROVAL `44..48` go back. `slot_count` grows: no run changes into this version in mid-year.
 - **What it needs of others, stated and not written:** disputes, merchant refunds, clearing in parts, stand-in, interest, kinds of authorization, acquirers (the positions), and one more reason for the fee credit of statement completeness. Credit balance: a refund and its debit are booked before a payout; no refund with a debit, or of a purchase whose exchange has ended, is taken back.
+
+- **From the disputes text (30 December):** its author reports that one need of this area is not met there: when a dispute ends, what is left of the purchase must be checked again. This text states the rule it needs, in words the disputes text can take at its fix round, and writes none of that text. Its forks that touch this area: money withheld is never charged later; the past-due mark stays; a refund after a credit pays the cardholder twice until the two texts are merged.
+- **Series:** invariants VB1 on, house rules HR-B (checked against every text branch: `out/vfinal/ALLOCATION.md`, last section). Acquirers' series is VQ and HR-Q.

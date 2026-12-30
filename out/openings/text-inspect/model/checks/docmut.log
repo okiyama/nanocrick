@@ -1,0 +1,28 @@
+silent  | account-openings-design.md | in a gap of the TICKs from the 9th to the 11th | prose rc 0 
+silent  | account-openings-design.md | Its first statement is that of 4 February, not that of 3 January (C14) | prose rc 0 
+silent  | account-openings-design.md | is 0 or at least that barrier's `days_closed + 3` | prose rc 0 
+silent  | account-openings-design.md | credit balance of more than $5 | prose rc 0 
+silent  | account-openings-design.md | there are at most 30 days in every stream | prose rc 0 
+silent  | account-openings-design.md | The first cycle has 2 to 31 such days | prose rc 0 
+silent  | account-openings-design.md | is cut for 10 July, five months and a day after the opening | prose rc 0 
+silent  | account-openings-design.md | so the greatest value is 3,662 and fits | prose rc 0 
+silent  | account-openings-design.md | since the last possible one is 63,660 | prose rc 0 
+silent  | account-openings-design.md | With an hourly TICK an account opened at 14:00 is found at 16:00 | prose rc 0 
+silent  | account-openings-design.md | `opening_day <= days_closed + 1`, and | prose rc 0 
+silent  | account-openings-design.md | the repeat amount, capped by the missed minimum | prose rc 0 
+silent  | account-openings-design.md | 29 to 31 days in 2028, and 29 from the February of a common year | prose rc 0 
+silent  | account-openings-design.md | `previous_balance` of 1, whatever month | prose rc 0 
+silent  | account-openings-specs.md | shall set `opening_day` to `S / DAY_NS − START_DAY + 2` | prose rc 0 
+silent  | account-openings-specs.md | is not 0 and satisfies `d >= START_DAY + opening_day − 2` | prose rc 0 
+silent  | account-openings-specs.md | within `0 ..= DAYS + 2` | prose rc 0 
+silent  | proof-design.md | so the suite has **34 openings streams** | prose rc 0 
+silent  | proof-design.md | | when the handler returns from the TICK of 11 February 00:00 | 41 | | prose rc 0 
+silent  | proof-design.md | | A cycle can close on the opening day | C5 | | prose rc 0 
+silent  | proof-design.md | 71 days and 48 accounts | prose rc 0 
+silent  | account-openings-examples.md | The due day is the first 6th of a month that is at least | prose rc 0 examples rc 0
+silent  | account-openings-examples.md | the 10th closes a cycle, two days before the account existed | prose rc 0 examples rc 0
+silent  | account-openings-examples.md | Its place decides and its timestamp does not, so the table is that of C6. | prose rc 0 examples rc 0
+silent  | account-openings-examples.md | With 366 days `C = 12`: statements 5 to 16 and 17 to 27 | prose rc 0 examples rc 0
+silent  | account-openings.md | 23 to 25 days after the cut with a TICK at every midnight | prose rc 0 
+silent  | account-openings.md | The third option gives it the 5th as its opening day | prose rc 0 
+silent  | engine-design.md | The value stored is at most `DAYS + 1`, 3,660 | prose rc 0 

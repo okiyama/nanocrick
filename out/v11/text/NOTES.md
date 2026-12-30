@@ -82,3 +82,10 @@ Cycle day 1, year 2028 unless said. Late fees 3,000 and 4,100. "Sum" is `interes
 - **D12.** The same, not paid: S1's fee min(6,000, repeat 4,100) = 4,100. S2 707,100 asks 707,100 - 100,000 - 3,000 - 1,100 = 603,000: 6,030 + 3,000 = 9,030. 9,030 on 10 Mar: no fee; 9,029: fee 4,100.
 - **Paid already.** 100,000 paid 20 Jan, claimed 22 Jan, upheld 30 Jan: balance -100,000.
 - **Purchase of the running cycle.** 100,000 on 5 Jan, claimed 10 Jan, rate 73%: sum after 9 Jan 5 x 100,000 = 500,000, the same after 19 Jan; upheld 20 Jan: sum 0, balance 0.
+
+## 5. Since the examples ran
+
+The two late cases, worked by hand before the model ran them:
+
+- **Grace for one cycle** (E51). 100,000 and 50,000 on S0, 50,000 paid 10 Jan, 40,000 bought 1 Feb, 10,000 paid 10 Feb, claimed 26 Feb, upheld 5 Mar, rate 73%. S1: 3,140,000, 6,280, balance 146,280. S2: 146,280 x 8 + 136,280 x 21 = 4,032,120, 8,064, balance 144,344. Kept: S1 40,000, 10,000 paid, grace lost on the due day. 4,032,120 - 106,280 x 29 - 10,000 x 22 = 730,000, 1,460. Back 6,280 + 6,604 = 12,884. Left 31,460; running sum 4 x 31,460 = 125,840.
+- **The minimum after a fee has come back** (E50). 100,000 upheld 28 Jan, 400,000 bought 5 Jan: S1 shows the fee of 2,500 and asks 4,000.

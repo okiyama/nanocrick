@@ -1,0 +1,6 @@
+"""No TICK is missing at all: an opening stamped 9 Jan 23:59 that arrives after the TICK of 10 Jan 00:00, cycle day 10, with a purchase; and one missing TICK."""
+import sys; sys.path.insert(0, sys.argv[0].rsplit('/', 1)[0]); from forks import *
+sd = epoch_day(2028, 1, 1); p = Params(1, sd, 60, 4, 4, 1, 3000, 4100, 7); a = lambda d, h=0, mi=0: (sd + d - 1) * DAY_NS + h * H + mi * H // 60
+r = stream(p, hours(p), [(a(10, 0, 1), account_open(p, 0, a(9, 23, 59), 50000, 10))] + buy(p, 0, a(10, 0, 5), 10000)); show('no TICK missing, message a minute late: text   ', play(Taken, 18, p, r)); show('                                          message day', play(Message, 18, p, r)); show('                                          version 7  ', play(Taken, 7, p, r))
+r = stream(p, hours(p, (a(9, 23), a(10, 1))), [(a(9, 23, 20), account_open(p, 0, a(9, 23, 20), 50000, 10))] + buy(p, 0, a(9, 23, 30), 10000)); show('only the TICK of 10 Jan 00:00 missing: text   ', play(Taken, 18, p, r)); show('                                          message day', play(Message, 18, p, r)); show('                                          version 7  ', play(Taken, 7, p, r))
+r = stream(p, hours(p, (a(9, 23), a(12, 5))), [(a(10, 14), account_open(p, 0, a(10, 14), 50000, 20))]); m = play(Taken, 18, p, [x for x in r]); print(m.ledger(0).opening_day)

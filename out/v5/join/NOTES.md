@@ -25,3 +25,8 @@
   7 V4, 2 V18). `world/INSPECT.md` gives 288 for a version 4 run of another stream.
 - The base leg was queued for the worktree. While it waited I pointed `leg0.sh` at a clone of the same commit `e667a48b`, so that
   the commits could go to the worktree.
+- **Base leg** at `e667a48b`, 17:14:50 to 17:53:58: 3,154 passed, 5 failed, 17 ignored. The five are those the pipeline lane named.
+- Plants, first run (17:14 end of `hold1`): 30 of 33 caught, control green. J24 survived for want of a test: the default directory
+  name was held for versions 1 and 2 only. W1 and W2 show 0 tests run, because the filter named the file `limit_tests` and not the
+  module `payments::limits`; that is no result. `hold2` runs the three again.
+- A second reading of the open lines found four that hold: PROOF-004, 582, 585, 1051.

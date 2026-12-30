@@ -1,0 +1,33 @@
+The inspector's model of rules version 7, on top of the inspector's model of versions 1 to 5. The rules were written from the documents alone, before the author's models were read.
+Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. Documents are read from /home/julian/Projects/nanocrick-v7-text.
+
+cardrules/           the model (model.py), the invariants (invariants.py), records and CRC (records.py)
+stated_v7.py [FILE] [-q]
+                     the 47 examples: every value, state name, reason and outcome; again with a restart at every barrier; the two known records
+random_v7.py STREAMS SEED [--author DIR] [--plain]
+                     own streams (23 stories aimed at the hard places, damage, restarts, a change from 4 to 5) against my invariants and,
+                     with DIR (the directory approval-parts), against parts_a and parts_b; --plain leaves out reversals and parts
+world_v7.py DIR [FIRST END]
+                     the author's generated set `parts` and each mutation kind 54 to 68 through my model, with my own W21 and W22
+planted_v7.py        the 11 planted images of proof-design section 17.4, judged by my invariants
+tools/plant.py       28 errors of mine in parts_a.py: what notices them; tools/silent.py: which of them pass every invariant
+tools/plant_docs.py  23 errors of mine in the pages: which of the author's scripts notices them
+tools/coll.py        what versions 6 and 7 both took; tools/untrue.py: lines of version 7 that speak of versions; tools/lines.py: the line counts
+(The tools hold absolute paths of the scratch directory they ran in.)
+
+The rest is the older part, for versions 4 and 5:
+
+The inspector's model of rules version 5 and of a run that changes from version 4 to 5. Written from the documents alone, before the author's models were read.
+Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. Documents are read from /home/julian/Projects/nanocrick-v5-text.
+
+cardrules/          the model (model.py), the invariants (invariants.py), records and CRC (records.py)
+stated.py [DOCS]    the values the older rules documents state
+stated_v4.py        the examples of version 4 (one row of X2 differs, see INSPECT.md, finding 1)
+stated_v5.py [-q]   the examples K1 to K31 and Y1 to Y16
+vectors_v4.py FILE  a vectors.json, of version 4 or of version 5
+random_v5.py N SEED [--author DIR] [--all] [--edges]
+                    random streams against my own invariants and changed runs, and against limit_a and limit_b in DIR (the directory mid-year-rule);
+                    --all changes at every early barrier; --edges adds what no example, vector or stream of the author has
+mutants_v5.py       35 mutants of proof-design section 11.2, each against the example the table names
+planted_v5.py [DIR] the planted images of proof-design section 9.6; with DIR also the stream of `limits`
+streams.py, random_v4.py, mutants_v4.py   what the files above import

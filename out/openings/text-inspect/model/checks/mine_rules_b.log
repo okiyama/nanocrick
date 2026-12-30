@@ -1,0 +1,13 @@
+12 | the last closed day is the opening day | 39 | 13 | {'VO5': 24, 'VO4': 8, 'VL5': 1} | ['C1', 'C2', 'C3', 'C4', 'C5', 'C7', 'C8', 'C9', 'C10', 'C11', 'C12', 'C13', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R9', 'P2', 'P4', 'X2']
+13 | a repeated opening with a greater limit raises it | 18 | 20 | SILENT | ['R3', 'R6']
+14 | a repeated opening with a smaller limit lowers it | 13 | 16 | SILENT | ['R3']
+15 | a repeated opening adds its limit to the open-to-buy alone | 28 | 37 | SILENT | NO EXAMPLE
+16 | a repeated opening gives room for the window: holds are forgotten | 4 | 12 | SILENT | NO EXAMPLE
+17 | a repeated opening sets the count of requests back | 12 | 9 | {'VL4': 14, 'VL5': 16} | NO EXAMPLE
+18 | a repeated opening removes the request limit | 14 | 11 | {'VL4': 22, 'VL1': 23, 'VL5': 24, 'VL3': 10, 'VL2': 17} | NO EXAMPLE
+19 | a repeated opening before the first statement clears the cycle purchases | 18 | 17 | {'INV-003': 14, 'INV-004': 21} | ['R3']
+20 | the first statement is flagged past due | 44 | 25 | {'INV-031': 24} | ['F2', 'C1', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C11', 'C12', 'C13', 'C14', 'R2', 'R3', 'R4', 'R6', 'R8', 'P2', 'X2', 'X3']
+21 | an empty first cycle has no statement | 5 | 0 | {'VO2': 5} | ['C5', 'C6', 'C7', 'C8', 'C9', 'C11', 'C12', 'R6', 'R8', 'R9', 'P4']
+22 | the count of a request limit is not set back by the first close | 25 | 10 | {'VL5': 24} | ['R9']
+23 | a request of the opening window is approved above the limit | 8 | 37 | SILENT | ['R2']
+24 | a request beside clearings from before the opening sees the full limit | 0 | 6 | SILENT | ['R2']

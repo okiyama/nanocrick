@@ -1,0 +1,18 @@
+The inspector's model of rules version 18, on top of the version 7 inspector's model (README). The version 18 rules in cardrules/ were written from
+account-openings-specs.md and account-openings-design.md before the author's models were opened. Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1.
+
+cardrules/model.py, cardrules/invariants.py   version 18 added: opening_day, finding, the condition on the close, VO1 to VO5
+stated_v18.py [FILE] [-q]      the 37 examples: every value, outcome and state; again with a restart at every barrier
+random_v18.py N SEED --author DIR
+                               own streams aimed at openings; invariants, restart at every barrier, the exact condition for versions 7 and 18 to
+                               agree beside the wordings of OPEN-015 and design section 1; DIR (the directory openings) compares with the author's models
+
+checks/ (the scripts hold paths of the scratch directory they ran in: this folder as ./model, copies of the author's tree as ./auth, ./auth2, ./auth3)
+  calendar_check.py            first cycles and due days against Python's calendar
+  forks.py, late.py            other readings of the opening day and of a stored 0, each on a stream of its own
+  fault.py                     the old fault on two streams, and the ingress files for the built program
+  vec18.py                     the author's 160 vectors on this model
+  skip7.py                     closes skipped at version 7: no invariant notices
+  mine_rules.py, vecmut.py     25 wrong programs planted in the author's model B; mine_rules.log 0 to 11, mine_rules_b.log 12 to 24
+  docmut.py, docmut_c.py       28 wrong facts planted in the documents, and the controls; docmut.log
+  lines.py, collide.py         requirement lines base against head; what the sibling branches have taken as well

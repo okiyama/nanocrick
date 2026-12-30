@@ -1,16 +1,27 @@
 # For the inspector: the joining step of rules version 5
 
-Branch `cc/v5-join` in `/home/julian/Projects/nanocrick-v5`, from `e667a48b` to PENDING-HEAD, local only:
+Branch `cc/v5-join` in `/home/julian/Projects/nanocrick-v5`, from `e667a48b` to `cad10849`, local only:
 
 - `61b1de3f` the text of three requirement lines
 - `3c94f941` the code and its tests
 - `a84e3385` markers, README, B-107
+- `cad10849` four more lines with their tests (`PROOF-004`, `582`, `585`, `1051`)
 
 No change under `crates/` or `conformance/`.
 
 ## The merged head before any change
 
-PENDING-BASE
+**Not green: 5 tests fail at `e667a48b`.** 44 targets, 3,154 passed, 5 failed, 17 ignored; release settle 208 passed. 30 December, 17:14:50 to 17:53:58, no suspend, load 34 to 38 (`leg0.log`, `leg0-settle.log`). It ran in a clone of that commit, not in the worktree, so that the worktree was free.
+
+The five use 5 as the version that is not known. Since the world lane brought `Rules::V5`, it is known. The pipeline lane's page names all five in advance. The program is right; the tests take 6 now:
+
+- `run::inputs::tests::a_manifest_of_another_rules_version_is_refused`
+- `run-start`: `a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused`
+- `proof-core`: `versions::a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants`
+- `proof-core`: `versions::every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2`
+- `proof-core`: `pipeline::a_manifest_that_is_refused_is_refused_for_itself_whatever_partition_the_run_or_a_plan_has`
+
+This leg came late: the lock queue was long, and the code of the join was written before its result was there.
 
 ## What was run
 
@@ -44,7 +55,7 @@ The wording of 530 goes one step beyond the pipeline lane's proposal: it says th
 
 ## Lines set to `[x]`
 
-`mark.py` holds the list. 69 lines: `ENGINE-RUN-037`, `045`, `136`, `210` to `227`; `RULES-SWITCH-001` to `006`, `008` to `011`, `037` to `039`, `043`, `053`; `RULES-LIFE-003`; `RULES-WIRE-143`; `PROOF-206`, `575`, `577`, `597`, `646`, `666`, `1050`, `1065`, `1191` to `1195`, `1205`, `1206`, `1237` to `1241`, `1243`, `1245` to `1253`, `1314`. `ENGINE-RUN-144` was `[x]` already and is true now. `PROOF-530`, `540` and `711` stay `[x]`.
+`mark.py` holds the list. 73 lines: `ENGINE-RUN-037`, `045`, `136`, `210` to `227`; `RULES-SWITCH-001` to `006`, `008` to `011`, `037` to `039`, `043`, `053`; `RULES-LIFE-003`; `RULES-WIRE-143`; `PROOF-004`, `206`, `575`, `577`, `582`, `585`, `597`, `646`, `666`, `1050`, `1051`, `1065`, `1191` to `1195`, `1205`, `1206`, `1237` to `1241`, `1243`, `1245` to `1253`, `1314`. `ENGINE-RUN-144` was `[x]` already and is true now. `PROOF-530`, `540` and `711` stay `[x]`.
 
 ## Lines left `[ ]`, and what is missing
 
@@ -52,6 +63,7 @@ The wording of 530 goes one step beyond the pipeline lane's proposal: it says th
 - `RULES-WIRE-013`: the life record that `SWITCH-018` describes does not exist.
 - `SWITCH-007`: needs a first part that is killed and resumed (kill lane).
 - `PROOF-1274` to `1279`, `LIMIT-048` to `051`: the checker does not follow versions 3 to 5, see B-107.
+- Open lines below `1190` that name version 2 or 3 or higher (`579`, `580`, `583`, `584`, `586` to `591`, `1052` to `1099`, `1170` to `1189` and others): reports, checker and attack suites of version 3. I read the list for lines this step made true and found the four of `cad10849`; I did not judge the others one by one, and some may hold already.
 - `PROOF-1254` to `1273`, `1281` to `1313`, `1315` to `1317`, and the rest of `SWITCH-012` to `052`: the proof lanes. For `1303` a thread count with `apply_version` 4 is missing.
 
 ## Breaks entered

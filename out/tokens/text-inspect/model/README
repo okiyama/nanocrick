@@ -1,17 +1,13 @@
-The inspector's model of rules version 10 (the front of the path). It is the version 6 inspector's model (out/v6/text-inspect/model), extended from the documents
-alone, before the author's Python, vectors.json and page were opened. Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches.
-DIR is .../gym/card-year/third-model/front-of-path; TREE is a directory that holds docs/ and gym/ of the branch.
+The inspector's model of rules version 12 (tokens and virtual card numbers). It is the version 10 inspector's model (out/fop/text-inspect/model), extended from
+tokens-design.md, tokens-specs.md and tokens-examples.md alone, before the author's Python, vectors.json and page were opened. Python 3, no packages.
+Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. TOKENS is .../gym/card-year/third-model/tokens; EXAMPLES is .../rules/tokens-examples.md.
 
-cardrules/            the model (model.py; front.py: form, result and evidence value), the invariants with VF1 to VF4 (invariants.py), records and CRC
-stated_v10.py FILE    the examples F01 to F31 of front-of-path-examples.md, value by value
-vec10.py DIR          a hand-written SHA-256 and HMAC against the 60 values of vectors.json
-vec_run.py FILE       the 40 vectors through the model, with the invariants
-random_v10.py N SEED --author DIR   own streams at every barrier: invariants, restarts, the author's two models, 6 against 10, 5 against 10, no presentations
-cases.py              the lock-out cases L1 to L6 and the order of refusals in all 128 combinations
-cases2.py             the stream without presentations at 5, 6 and 10; the forks under each reading; the alterations of a proven request
-plants_v10.py EXAMPLES VECTORS K    my 42 wrong rules in my model (K = 0, 1, 2: a third each), and what notices them
-checks/               as run in a scratch directory; paths may need changing: lines.py (requirement lines), coll.py (numbers of the branches), resolve.py (my
-                      resolution of the conflicts with version 6), prose_plants.py + prose_auto.py (33 wrong sentences), ex_plants.py (numbers of the examples),
-                      aplants.py (errors in the author's model A), aj2.py + author_judge.py (the mended check `misrouted`), five_mine.py (the five misreadings),
-                      random_v10.out (the 500 streams)
-The other files belong to the versions before and are imported or kept to rerun.
+cardrules/            the model (model.py; cred.py: number, check digit, form of a CREDENTIAL, when a number is good), the invariants with VT1 to VT7 and the
+                      version 12 forms of V13, VS5, VF2 and VF4 (invariants.py), records and CRC
+stated_v12.py EXAMPLES                 the examples T01 to T40 value by value, the tables T29, T36, T37 and T39 and the bytes of T40 included
+vec_run.py TOKENS/vectors.json         the 40 vectors through the model, with the invariants
+random_v12.py N SEED --author TOKENS   own streams: invariants, restarts, the author's two models, 10 against 12, the refusals against a wrong issuer, and how
+                                       often "the date of a request ends the number" shows
+mask_test.py                           what the test of PROOF-1462 sees of an operator that forgot which kind of slot it writes to
+plants_v12.py EXAMPLES VECTORS         41 wrong rules of my own in my model, and what notices them
+The other files belong to the versions before and are imported or kept to rerun (stated_v10.py and stated_v6.py still pass on their examples).
