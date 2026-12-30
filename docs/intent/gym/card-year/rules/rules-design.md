@@ -374,11 +374,11 @@ Written once, when the cycle closes, and never changed.
 | 36 | u16 | `purchase_count` | S | postings in `purchases` |
 | 38 | u16 | `cycle_index` | S | `c` |
 | 40 | u8 | `status` | S | 1 once cut |
-| 41 | u8 | `flags` | S | version 2: bit 0 `PAST_DUE`: the statement before this one failed its due test |
+| 41 | u8 | `flags` | S | version 2: bit 0 `PAST_DUE`: the statement before this one failed its due test; version 8: bit 1 `NO_GRACE`: the statement before this one was not paid in full by its due day |
 | 42 | u16 | `late_fee` | S | version 3: late fee charged in the cycle, in cents; 0 when none |
 | 44 | u32 | `minimum_due` | S | version 2: the least amount to be credited after the cut and by `due_day` |
 | 48 | i64 | `payments` | S | version 2: payments credited in the cycle |
-| 56 | 8 × u8 | reserved | — | |
+| 56 | i64 | `interest_sum` | S | version 8: sum of the daily balances of the cycle, in cent-days; 0 for a cycle that was free of interest (`interest-design.md` §4) |
 
 ### 4.6 APPROVAL
 
@@ -542,7 +542,7 @@ For each approval of the account, in ascending request number, two rules in this
 
 and in every case `posted = k`, `LEDGER.posted_balance += k`, `LEDGER.cycle_purchases += k`, `LEDGER.cycle_purchase_count += 1`.
 
-`settled_s` becomes the stored second of `S` whenever a rule applied. `flags` is written once, by the step that posts, and no later step changes it. A settlement step changes only bytes that §6 names, and those that `approval-life-design.md` §5 names in version 4 `mid-year-rule-design.md` §6 in version 5 `approval-parts-design.md` §7 in version 7 and `interest-design.md` §6 in version 8. A leg changes only bytes that §5 names, those that `mid-year-rule-design.md` §4 and §5.2 name in version 5, those that `approval-parts-design.md` §6 names in version 7, and `AUTH.rate` in version 8.
+`settled_s` becomes the stored second of `S` whenever a rule applied. `flags` is written once, by the step that posts, and no later step changes it. A settlement step changes only bytes that §6 names, and those that `approval-life-design.md` §5 names in version 4, `mid-year-rule-design.md` §6 in version 5, `approval-parts-design.md` §7 in version 7 and `interest-design.md` §6 in version 8. A leg changes only bytes that §5 names, those that `mid-year-rule-design.md` §4 and §5.2 name in version 5, those that `approval-parts-design.md` §6 names in version 7, and `AUTH.rate` in version 8.
 
 Consequences:
 
@@ -1264,4 +1264,5 @@ The properties of §9 are requirements on the generator and belong to `../world/
 - `approval-life-design.md`: the expiry of an approval
 - `mid-year-rule-design.md`: the request limit, and a change of version during a run
 - `approval-parts-design.md`: reversal and clearing in parts
+- `interest-design.md`: interest
 - `../engine/engine-design.md`, `../world/world-design.md`, `../proof/proof-design.md`

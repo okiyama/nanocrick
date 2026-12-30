@@ -186,7 +186,7 @@ Run: rate 3,650, `DAYS = 91` (`C = 3`). Purchases: 30,000 cleared 1 Jan 15:15; 1
 | S1 (closes 1 Feb) | 0 | 0 | 0 | 930,000 | 930 | 30,930 | 2,500 | 3 | 21,238 (24 Feb) |
 | S2 (closes 1 Mar) | 10,000 | 34,930 | 0 | 313,440 | 313 | 6,313 | 2,500 | 0 | 21,267 (24 Mar) |
 
-`30,930 × 8 + 6,000 × 11 = 313,440`. On the ten days in between the account is in credit by 4,000, and they add 0, never a negative amount.
+`30,930 × 8 + 6,000 × 11 = 313,440`. On the ten days in between the account is in credit by `34,930 − 30,930 = 4,000`, and they add 0, never a negative amount.
 
 ## E13: interest on interest
 
@@ -243,7 +243,7 @@ Run: rate 9,973, `DAYS = 60` (`C = 2`). Purchases: 30,000 cleared 1 Jan 15:15; 1
 | S0 (closes 1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 | 21,207 (24 Jan) |
 | S1 (closes 1 Feb) | 13 | 10,000 | 0 | 620,013 | 1,694 | 21,707 | 2,500 | 2 | 21,238 (24 Feb) |
 
-`20,000 × 31 + 13 × 1 = 620,013`, and 620,013 × 9,973 / 3,650,000 is 1,694.07. Dividing by 365 first gives 1,698, and 1,698 × 9,973 / 10,000 is 1,693.
+`20,000 × 31 + 13 × 1 = 620,013`, and 620,013 × 9,973 / 3,650,000 is 1,694.07. Dividing by 365 first gives 1,698 (`620,013 = 365 × 1,698 + 243`), and with it 1,693 (`1,698 × 9,973 = 10,000 × 1,693 + 4,154`).
 
 ## E18: the smallest rate
 
@@ -601,7 +601,7 @@ Run: rate 3,650, `DAYS = 60` (`C = 2`). Purchases: 30,000 cleared 1 Jan 15:15. P
 | S0 (closes 1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 | 21,207 (24 Jan) |
 | S1 (closes 1 Feb) | 0 | 1,000 | 0 | 925,000 | 925 | 29,925 | 2,500 | 3 | 21,238 (24 Feb) |
 
-The TICK at 29 Jan 00:00 credits the payment and closes 28 January, so the payment counts on the 28th: `30,000 × 26 + 29,000 × 5 = 925,000`. A count that begins with the day of the TICK gives 926,000.
+The TICK at 29 Jan 00:00 credits the payment and closes 28 January, so the payment counts on the 28th: `30,000 × 26 + 29,000 × 5 = 925,000`. A count that begins with the day of the TICK gives `30,000 × 27 + 29,000 × 4 = 926,000`.
 
 ## E49: an opening inside a step of several days
 
@@ -858,7 +858,7 @@ Run: rate 3,650, `DAYS = 123` (`C = 4`), `START_DAY = 21,458` (2028-10-01), cycl
 
 Shown: the interest of the calendar year to date is 0, 930, 1,858 and 988 on S0 to S3.
 
-S2 closes on 28 December 2028 and is cut on 3 January 2029. The closing day decides the year, so S2 counts to 2028, `930 + 928 = 1,858`, and S3 alone to 2029. A program that takes the year of the cut shows 928 on S2 and `928 + 988 = 1,916` on S3. One that adds the sums and divides once shows `930,775 + 928,650 = 1,859,425`, which is 1,859, on S2: a cent that no statement has charged. The sums are `30,025 × 31 = 930,775`, `30,955 × 30 = 928,650` and `31,883 × 31 = 988,373`.
+S2 closes on 28 December 2028 and is cut on 3 January 2029. The closing day decides the year, so S2 counts to 2028, `930 + 928 = 1,858`, and S3 alone to 2029. A program that takes the year of the cut shows 928 on S2 and `928 + 988 = 1,916` on S3. One that adds the sums and divides once shows `930,775 + 928,650 = 1,859,425 = 1,000 × 1,859 + 425`, so 1,859, on S2: a cent that no statement has charged. The sums are `30,025 × 31 = 930,775`, `30,955 × 30 = 928,650` and `31,883 × 31 = 988,373`.
 
 ## E68: a restart in the middle of a cycle
 
@@ -871,4 +871,4 @@ Run: rate 3,650, `DAYS = 60` (`C = 2`). Purchases: 30,000 cleared 1 Jan 15:15; r
 
 After the TICK at 28 Jan 00:00, LEDGER: `posted_balance` 40,000, `cycle_purchases` 10,000, `interest_sum` 922,000, `grace` 2, `cycles_closed` 1.
 
-The records of E54, and its values. Each life begins with the bytes of the table that the one before committed. The first brings back a sum of 62,000 in a free cycle, the second 922,000 and the mark. A program that keeps the sum beside the table and starts again at 0 on 28 January has `40,000 × 5 = 200,000` on S1. One that loses the mark as well takes the cycle for free, and S1 has a sum of 0.
+The records of E54, and its values. Each life begins with the bytes of the table that the one before committed. The first brings back a sum of `4,000 × 8 + 6,000 × 5 = 62,000` in a free cycle, the second 922,000 and the mark. A program that keeps the sum beside the table and starts again at 0 on 28 January has `40,000 × 5 = 200,000` on S1. One that loses the mark as well takes the cycle for free, and S1 has a sum of 0.

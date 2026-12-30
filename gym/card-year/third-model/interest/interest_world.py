@@ -121,6 +121,7 @@ def put(r, *edits):
 
 
 def attacks(p):
+    """The kinds 69 to 72 of world-design.md section 16.5, each over the openings of the first eight accounts."""
     recs, par, _ = generate(p)
 
     def played(recs):
@@ -131,12 +132,14 @@ def attacks(p):
         return m, t
     m0, t0 = played(recs)
     first = next(i for i, r in enumerate(recs) if r[22] == 0xFC)
-    for kind, edit in ((69, 'rate out of range'), (70, 'byte 65 not 0'), (71, 'a byte from 68 on not 0'), (72, 'opened again with another rate')):
+    for kind, edit in ((69, 'rate_out_of_range'), (70, 'opening_byte_nonzero'), (71, 'opening_repeated_other_rate'), (72, 'opening_with_rate_zero')):
         seen = collections.Counter()
-        for i in range(first):
+        for i in range(8):
             v = u(recs[i], 66, 2)
-            new = put(recs[i], *{69: [(66, 2, 10_001)], 70: [(65, 1, 1)], 71: [(127, 1, 1)], 72: [(66, 2, 10_000 - v)]}[kind])
-            out = recs[:i] + [new] + recs[i + 1:] if kind < 72 else recs[:first + 1] + [new] + recs[first + 1:]
+            new = put(recs[i], *{69: [(66, 2, (10_001, 32_768, 65_535)[i % 3])], 70: [((65, 68, 127)[i % 3], 1, 1)], 71: [(66, 2, 10_000 - v)], 72: [(66, 2, 0)]}[kind])
+            if kind == 72 and v == 0:
+                continue
+            out = recs[:i] + [new] + recs[i + 1:] if kind != 71 else recs[:first + 1] + [new] + recs[first + 1:]
             m, t = played(out)
             seen['targets'] += 1
             seen['every table as the base'] += t == t0
