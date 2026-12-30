@@ -11,7 +11,7 @@
 
 ## Working
 
-- The text is written on: (set by the coordinator at launch)
+- The text is written now on `cc/v9-text` at `c9e66137` (versions 1 to 5, the text of version 7, reversal and clearing in parts, and the text of version 9, merchant refunds, just finished and not yet inspected). Versions 6, 8 and 10 to 13 are not under it; they reach it later by merges.
 - The source is the decision draft `decisions/acquirers.md` on `cc/sk-entry-limits` at `05fed9db`, after an independent review of the single draft it was split from (`out/sk-entry-limits/REVIEW.md`) and the revision (`out/sk-entry-limits/REPORT.md`, section "Revision"). Nobody but its author has read the revision.
 - 7 questions, all taken as the draft recommends. The revised draft marks none "specialist first"; the first version's report asked to look hardest at the wrong-bank rule, now 3 to 5.
 - Each merchant belongs to one of `Q` acquirers by `1 + (merchant mod Q)`, default 3. A request through another has no route (code 4). Each bank has a position and a daily net on a slot of its own; no money moves between banks.
