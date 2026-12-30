@@ -111,3 +111,7 @@ The revision of the entry-limits draft confirmed in the code that the card year'
 ## Stand-in completed: room for the comparison at the end of a block (30 December, evening)
 
 The revision of `decisions/stand-in-complete.md` asks for room for one comparison when a block of stand-in ends (the network's own count and sum against the reports received, and a mark on an approval whose report never came). Given: LEDGER `28..30`; WORLD `32..36`; APPROVAL `flags` bit 5 (bit 3 is kinds of authorization's, bit 4 the second rate's). Response code 13 stays unused under the rule taken for a late answer and is held with 14. Still free and held after this: LEDGER `30..32`, `60..64`; WORLD `36..64`; APPROVAL `flags` 6, 7; APPROVAL `43`, `46..48`; AUTH `46..48`; STATEMENT `flags` 3 to 7.
+
+## Chargebacks after its revision (30 December, evening)
+
+Given: APPROVAL `flags` bit 6; REFUND slot bytes `28..32`. On the REFUND slot that leaves `2..4` and `32..48` free and held (the take-back of credit balance has `1`, `20..28`, `51`, `60..64`). APPROVAL `flags` bit 7 is the last free bit there.

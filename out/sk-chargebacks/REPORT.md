@@ -1,6 +1,8 @@
 # Chargebacks: report on the decision draft
 
-**To save by hand in a browser: Mastercard, "Chargeback Guide", current edition (PDF).** Look for it on the rules page, https://www.mastercard.com/us/en/business/support/rules.html . The file is probably https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/chargeback-guide.pdf ; that address is a guess by analogy with the manual's and is not confirmed. Save it outside every repository, beside the manual, and make a text version. **Until it is read, no time frame and no reason-code condition in the draft is the network's.** Questions 4 to 7 and 12 to 17 should be asked again with it open.
+**Nothing is left to fetch by hand.** The full Chargeback Guide is for the network's members only. The draft stands without it, on the published overview and rule manuals.
+
+**The section "Revision" at the end is current. Where the first report below differs from it, the revision holds** (question numbers, room, the 36..40 conflict, WORLD).
 
 **No engine change is needed.** One option (C3, the pipeline writes the chargeback itself) would need record emission. It is not recommended now, but it would be the stronger proof.
 
@@ -109,3 +111,89 @@ Page numbers are the manual's own. The table of contents is left out.
 | Appendix F, digital goods and lodging | 350, 351 | purchase controls; no-show |
 
 The rule numbers were found by taking the nearest heading above each line. For the regional entries of chapters 3 to 7 that was not checked further.
+
+## Revision (30 December 2026)
+
+Branch `cc/sk-chargebacks`, commits `8706a64a` (review) and `ef5c5167` (published sources). Not pushed. Documents only, no project tests run. The rule for one purchase was also put into a small scratch model: it gives the fifteen orderings of the draft, and about a million random steps found no case in which the cardholder was credited beyond the purchase or the issuer bore more than answers won plus credits never charged back.
+
+### The findings of the review
+
+I checked each against the draft and found none of the ten wrong.
+
+| Finding | What was done |
+|---|---|
+| 1. F4 against T3 | The words were kept and the case corrected, as the reviewer recommends: only an exchange open at the due test counts. T3 is now fee 2,500, grace lost, 62,500 owed |
+| 2, 3, 5. Money twice | New choice G: one figure, *what is left of a purchase*, read by refunds, disputes and chargebacks, in six rules; 15 orderings. A refund after an issuer's credit brings a debit in the same step; a dispute ends with at most what is left; what the issuer holds above its credits goes back to the merchant's bank (manual 2.20) |
+| 4. Partial answer | The credit is what the merchant's side finally gave up, less what was credited before. The reviewer's two cases are O9 (issuer bears 0) and O10 (5,000) |
+| 6. Late fee | Stays by the rules; the issuer's desk returns fee and interest with the fee credit of complete statements. Own question (13), case T8 |
+| 7. Good standing | One reading: the last statement whose due day has passed, read from the ledger or, before the next test, from that statement's flag. Case N14 |
+| 8. Day of a message | Stated once for both messages, also with missing TICKs. Ranges given for the parameters |
+| 9. Several issuers | A position per bank on the PARTY slots; WORLD is no longer asked for |
+| 10. Late | The term has run out, not "the hold is gone". A part after the final one is a ground of its own, unless it may have been overtaken. Cases N11 to N13 |
+| 11, 12, 13 | Question list redone; the message is the desk's instruction and goes out when applied; "decide first or contest first" is stated and a question (15) |
+| 14 to 21 | Invariants corrected; finding the work of a waiting or open exchange; `new_part` only for the credit; purchase already paid; the answer names its purchase; early order refused (question 26); generator draws excess and late cases; wording |
+| Triage 67, 68, 73 | All three are grounds, with the exceptions of choice D |
+
+### What the published documents changed
+
+- Settled: the direction of the money at each message; that an issuer may accept an answer and bear the loss.
+- **New departure:** Mastercard Rules 6.2.3 (1 December 2026) make an issuer charge back within 60 days of the cardholder's notice if the dispute is not resolved. Deciding first (question 15) breaks that for claims decided after day 60. The cardholder loses nothing. The draft says so.
+- 60 and 30 days stay house numbers. Published numbers that look alike (60 days in 6.2.3, 30 days of silence in pre-arbitration) are about other things, and the draft says so.
+- The overview's pages are marked "Proprietary and Confidential" although it comes from the public page. It is paraphrased only.
+
+### Questions, old and new numbers
+
+| New | Old | Changed | Published texts | Question |
+|---|---|---|---|---|
+| 1 | 1 | **yes** | settled | A position for every bank |
+| 2 | 2 | no | none | 16 places |
+| 3 | 3 | wording | none | The order is a message in the input |
+| 4 | 4 | split | settled | Late purchases are charged first, then contested |
+| 5 | 4 | split | open | The same for declined ones |
+| 6 | 5 | reading of good standing | in part | Late ones contested only if past due and without room |
+| 7 | 6 | wording | in part | 30% let pass, above it the whole excess |
+| 8 | 7 | no | settled | Stand-in approvals never contested |
+| 9 | - | **new** | in part | A part after the final one is contested |
+| 10 | 8 | no | open | Credit only at the end |
+| 11 | 9 | **yes** | none | Not asked for while open at the due test |
+| 12 | 10 | wording | none | Interest stays unless the desk returns it |
+| 13 | - | **new** | none | The same for the late fee |
+| 14 | 11 | sources | none | The cardholder keeps the credit |
+| 15 | - | **new** | in part, against us after day 60 | Decide first, charge back after |
+| 16 | 12 | wording | open | 60 days to send |
+| 17 | 13 | wording | open | 30 days to answer |
+| 18 | 14 | no | in part | Silence loses |
+| 19 | 15 | sources | settled that it may | One answer ends it |
+| 20 | 16 | split | open | Partial answers |
+| 21 | 16 | split | open | The rest is accepted |
+| 22 | 17 | reason | open | Too large is refused whole |
+| 23 | 18 | no | open | No second chargeback of the same money |
+| 24 | - | **new** | none | The issuer takes its credit back after a refund |
+| 25 | - | **new** | in part | The issuer owes back what it holds too much |
+| 26 | - | **new** | none | An early order is refused |
+| 27 | 19 | no | none | One version |
+
+"Open" is a rule of the network that nothing published states; the answer stays the card year's own. Choice letters: G is new; old G, H, I are H, I, J; old J is L (K names the criteria).
+
+### Room
+
+- Record kinds 18 and 19, a slot kind CHARGEBACK, APPROVAL `36..40`.
+- **Not in the allotment yet, please decide:** one bit of APPROVAL `flags` (4 to 7), "the final part came complete"; four bytes on REFUND (`28..32` looks free), the debit that comes with a refund.
+- Given back: DISPUTE `32..40`, APPROVAL `44..48`.
+
+### Assumed of disputes, to recheck against its rewrite
+
+1. A dispute credits at most what is left of the purchase when it ends, by verdict and by lapse.
+2. The credit for the purchase stands apart from fees and interest, with its day.
+3. Only the debit of choice G lowers a dispute credit, and it stands with the refund.
+4. The amount an open dispute takes off a due test can be read for each purchase.
+
+Of other areas: a refund and its debit are booked before a payout; no refund with a debit is taken back; a reason and wider interest bounds for the fee credit; the daily net of a bank closes after the exchanges of that day.
+
+### Not closed, and why
+
+- The numbers of days, partial answers, a second chargeback, silence after a first chargeback: not published.
+- What issuers do in practice (questions 10, 14, 24): no source; for the specialist.
+- A refund that names no purchase, or that is for another fault than the dispute credit: cannot be told apart. Stated.
+- The interest figures use the provisional rate of 24.99%.
+- How often the generated year reaches the rare cases was not run.
