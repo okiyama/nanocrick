@@ -1,0 +1,45 @@
+$ card-year check-stream
+well formed
+exit 0
+$ card-year run
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+stream     11034 records, 367 epochs, 367 ticks
+start      fresh
+responses  NONE:0 APPROVED:3257 DECLINED_FUNDS:341 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:33 CLEARED:2766 DECLINED:341 ?:458
+flags      NO_APPROVAL:4 OVER_CLEARED:0
+statements 288 cut
+balances   4697127 posted, 228192 held
+world      recon_breaks:0 ticks_ignored:0
+egress     3257 records  8894e7c12b54233f7bfb2651d9cd0beb011ed46189c13e5f2dd0998b4d8b62dc
+dlq        20 records  9a0c555d1cf62f50fe9f99881997d4b796db04dfc21de06c1c11231bc293137c  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:20
+export     epoch 367, 425984 bytes  8fa4627da08e91a512f775fe94550ebc122f372957cf854e947128ad2255fcc4
+digest     9c5c0c915713636b6837e399336d61289e3094d0892100d5e9296bd70b7bf9ac
+failed: EgressRecords: required 2926, found 3257
+failed: DeadLetters: required 0, found 20
+exit 1
+directory  /tmp/claude-1000/s/932045526554/scratchpad/v5world.0N3D/m53
+identity   a72692117e14f14cda40c20a95276901b5be00b79315d7a3b0fb342e0cae1ee4
+stream     11040 records, 1413120 bytes
+exit 0
+340ff2ad8fdbec6a8d8a37e92b820daf3894ba2e8b9d087e0470a1a5ee64ef7c  /tmp/claude-1000/s/932045526554/scratchpad/v5world.0N3D/m53/ingress.bin
+request_limit_permille = 700
+request_limit_min = 4
+request_limit_max = 12
+request_limit_first_day = 213
+request_limit_spread_days = 28
+records_total = 11040
+records_account_open = 24
+records_auth_decide = 3601
+records_auth_record = 3601
+records_clearing = 2770
+records_payment = 289
+records_limit_set = 20
+records_tick = 367
+records_checkpoint = 367
+records_end_of_stream = 1
+records_other = 0
+limits_beyond_range = 0
+applied = request_repeated_after_limit:0:7399
+applied = request_repeated_after_limit:1:7320
+applied = request_repeated_after_limit:2:7097

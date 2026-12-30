@@ -61,7 +61,8 @@ the scan stayed green because a test of a single case remained. The scan now pas
 
 ## The mutants
 
-None survives. `T` and `F` names are cases of `tests/proof-compare.rs`, which run the program a user runs. @MUTRUN@
+None survives. `T` and `F` names are cases of `tests/proof-compare.rs`, which run the program a user runs. The suite's own runner tried the
+38 at `8bc45d92`: 38 killed, 0 survived, 0 broken, and both cases without a restart passed (`mutants-8bc45d92.log`).
 
 | Mutant | Defect | Killed by |
 |---|---|---|
@@ -106,8 +107,23 @@ None survives. `T` and `F` names are cases of `tests/proof-compare.rs`, which ru
 
 ## Plants
 
-Each plant is one defect put into a clone of the branch by `plants.py` (beside this page); the log is `plants.log`.
-@PLANTS@
+Each plant is one defect put into a clone of the branch by `plants.py` (beside this page); the logs are `plants.log` and `plants-2.log`. There are 48 plants. Forty-six were caught when first
+tried. Two were missed: the suite `errors` run without a requirement to pass, and its test ignored. They showed the
+gap in the test of 412 above, and both are caught since the test was repaired. None is missed now.
+
+What they were, by group:
+
+- Kills around F0: 14, among them a TICK kill aimed at the CHECKPOINT, records pulled ahead of the barrier, the values
+  read after the outputs are gone, a comparison that finds nothing, F0 counted at version 2, and a settlement that adds the
+  second fee twice when it is the first one that its life charges, which only a restart shows. One of the 14 puts back a floor of before.
+- `fees` in `matrix` and `determinism`: 5, among them the export, the digests and the epoch lines not compared.
+- T8 without a stop: 1.
+- Judged barriers, printed totals and line ends, distance to the highest number (gaps a to d): 9.
+- The look back behind cycle 12: 3 (five cycles, seven cycles, the cycle read modulo 64).
+- Allocation: 2 (a collected look back in the charge, a boxed byte in a payment out of turn).
+- My own against PROOF-1179: 2. The report leaves the mark `PAST_DUE` out where a statement has no late fee (caught by
+  `F22-without-fees`), and the suite judges only the first stated line of a case.
+- Sources and lists: 12, for lines 269, 378, 412, 1094, 1096, 1189 and 1190.
 
 ## Runs
 
@@ -137,7 +153,7 @@ Nothing here was edited. Each needs a decision by whoever owns the text.
 6. "A payment is taken out of turn at `R = 2`" can be read in two ways, because version 2 keeps no owed numbers. The mutant
    takes any lower number there. P11 catches it.
 7. "`cycle_late_fee` is cleared at the end of the step and not at each close": the mutant clears it at the end of a step
-   that closed a cycle. Cleared at the end of every step, no fee would reach any statement, and any case would show it.
+   that closed a cycle. Cleared at the end of every step, a fee would be lost whenever the cycle closes in a later step, which F0 shows.
 8. The report of `attack mutants` calls the `silent` check "the checker stays silent over a known blind spot". For the two
    mutants with a memory it is a case without a restart that has to pass. The name is unchanged.
 

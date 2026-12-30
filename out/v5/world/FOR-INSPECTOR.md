@@ -2,7 +2,7 @@
 
 In rules version 5 a record can limit how many requests an account makes in one cycle. This lane makes the *world* follow it: the generator that writes a year of records, the manifest that describes the file, the checker that judges a file, and the mutations that damage one on purpose.
 
-Branch `cc/v5-world`, worktree `/home/julian/Projects/nanocrick-v5-world`, base `5d980e3e`. Head: `TO BE FILLED: head`. All files named without a folder are in `/home/julian/Projects/nanocrick-notes/out/v5/world/`.
+Branch `cc/v5-world`, worktree `/home/julian/Projects/nanocrick-v5-world`, base `5d980e3e`. Head: `2f149e3c`. All files named without a folder are in `/home/julian/Projects/nanocrick-notes/out/v5/world/`.
 
 | Commit | What it holds |
 |---|---|
@@ -13,7 +13,7 @@ Branch `cc/v5-world`, worktree `/home/julian/Projects/nanocrick-v5-world`, base 
 
 ## Runs
 
-Every run stood under the machine lock, after a build with `--no-run`. The kernel log had 10 lines "PM: suspend" at the start and at the end of each, so none spans a suspend.
+Every run stood under the machine lock, after a build with `--no-run`. The kernel log had 10 lines "PM: suspend" at the start and at the end of each run in this table, so none spans a suspend.
 
 | Run | Commit | Passed | Failed | Ignored | Log |
 |---|---|---|---|---|---|
@@ -21,15 +21,16 @@ Every run stood under the machine lock, after a build with `--no-run`. The kerne
 | World test targets with types and tests only | scratch copy | 477 | 113 | 3 | `red-1-types-only.log` |
 | The same targets with the code, before the pins | scratch copy | 584 | 6 | 3 | `green-1-four-wrong-tests.log` |
 | The same targets in the worktree | `17e93095` | 590 | 0 | 3 | `green-2-17e93095.log` |
-| Whole card-year leg at the head | `TO BE FILLED: head` | TO BE FILLED: p | TO BE FILLED: f | TO BE FILLED: i | `leg-head.log` |
+| Whole card-year leg at the head, 07:21:51 to 07:35:09 | `2f149e3c` | 3,077 | 0 | 17 | `leg-head.log` |
 
 The leg is `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast`. The world test targets are the unit tests under `world::` and the four test files `world-check`, `world-gen`, `world-mutate` and `world-params`; the numbers count tests.
 
-**The red run.** 113 tests failed because `Rules::of(5)` was unknown, no line of version 5 was written or read, no limit was drawn, W20 was not judged, and the kinds ended with 46. 114 tests are new or have a new name; 22 of them were green without the code. Those 22 are tests of what must not change, refusals that hold for any reason, and tests of the lower versions that got a new name. The seven tests of the limit floor failed in a helper (no limit in the stream), so the red run does not show them red one by one.
+**The red run.** 113 tests failed because `Rules::of(5)` was unknown, no line of version 5 was written or read, no limit was drawn, W20 was not judged, and the kinds ended with 46. 114 tests are new or have a new name; 22 of them were green without the code. Those 22 are tests of what must not change, refusals that hold for any reason, and tests of the lower versions that got a new name. The seven tests of the lines 456 to 462 failed in a shared helper, because the stream could not be read as one of version 5, so the red run does not show them red one by one.
 
 **Six failures after the code.** Two were the pins, which were not entered yet. Four were tests of mine that were wrong, corrected against the design text and before the first commit:
 - a sample of accounts was too small to hold every day of the spread;
-- two tests of the mutations expected applications in the order of the request, while the design says table order, and that a target is always left;
+- one test of the mutations expected applications in the order of the request, while the design says the order of the kinds in the table;
+- one test of the mutations expected every request to be met, but kinds 13 and 14 can take the limits that kind 53 needs;
 - one test of the checker forgot that a request which shares the number of a limit is no request any more (§7.1), so W10 and W14 are reported beside W9.
 
 The red log was made with the uncorrected tests.
@@ -69,7 +70,7 @@ A debug and a release build give both, and all older pins as well (`release-pins
 
 For 463 a test compares the oracle's table at each of the 367 CHECKPOINTs, with `limit_repeated` and `limit_changed` at 1, 3 and all 20 limits. For 464 it takes each of the three damaging kinds under 12 seeds.
 
-**PROOF-1263 holds.** Kind 53 with count 3 and mutation seed 1 repeats a request for the accounts 8, 9 and 4, and all three are counted: `cycle_requests` goes from 0 to 1 each time. The line asks for one. The Python model finds the same three, and TO BE FILLED: m53. The marker belongs to the proof lane; I left it.
+**PROOF-1263 holds.** Kind 53 with count 3 and mutation seed 1 repeats a request for the accounts 8, 9 and 4, and all three are counted: `cycle_requests` goes from 0 to 1 each time. The line asks for one. The Python model finds the same three, and `card-year mutate` writes the same 11,040 records as the Python draw (sha256 `340ff2ad8fdbec6a8d8a37e92b820daf3894ba2e8b9d087e0470a1a5ee64ef7c`). The marker belongs to the proof lane; I left it.
 
 ## Versions 1 to 4 are unchanged
 
@@ -81,7 +82,7 @@ A manifest that says version 5 and lacks one of its lines, has a value out of ra
 
 ## Planted errors
 
-I planted 83 errors one at a time, in a copy that lacks the two new pins, and ran the world tests on each (`plants.py`, `plants-outcomes.txt`). 81 were caught at first, and TO BE FILLED: plants.
+I planted 83 errors one at a time, in a copy that lacks the two new pins, and ran the world tests on each (`plants.py`, `plants-outcomes.txt`). 81 were caught in the first run, and 82 since commit `951cc900` (`plants-run-again.log`).
 
 - **40, a share of 0 per 1,000 read as 1: missed at first.** In no test did an account draw a 0. The new test takes 3,000 accounts.
 - **52, only a limit inside the range counts as an account's first: survives.** It cannot be noticed. The limit outside the range breaks W20 itself, at an earlier position, and only the first position is reported.
@@ -94,7 +95,7 @@ The gate, `tools-27-dec/gate.sh`, has nine legs and none is a format or lint che
 
 I found no line that is wrong or that contradicts another, and changed no wording. Two places where I had to choose:
 - **README, "Rules that do not exist yet".** It says which parts follow which version. I added a sentence for version 5 that names the generator, `check-stream`, `mutate` and the oracle. The pipeline is missing there and has to be added in the join.
-- **WORLD-457 and the July line of 456** are read with the CHECKPOINT's own timestamp, 1 July 00:00 included and 1 August excluded.
+- **WORLD-456, "in July 2028".** I read it as a CHECKPOINT timestamp from 1 July 00:00 up to and without 1 August 00:00.
 
 ## Files outside the world
 
@@ -105,7 +106,7 @@ Nothing under `crates/` or `conformance/` was touched. I found no defect in exis
 
 ## Not verified, and what waits for the join
 
-- **The pipeline does not follow version 5 on this branch.** TO BE FILLED: join
+- **The pipeline does not follow version 5 on this branch.** `card-year run` over `limits` ends with exit 1 here, because it approves 3,257 requests where 2,926 are required and dead-letters the 20 limits (`byhand.log`). I also built the merge of this head with `cc/v5-pipe` at `45d1614a` in scratch. Git merges the two without a conflict and it compiles. `run` and `compare --epochs all` pass there with exit 0 over `limits` and over the stream of PROOF-1263, equal to the oracle at all 367 epochs (`byhand-join.log`). I did not run the test leg on that merge. The summary that `run` prints there shows response 5 and state 4 as `?`, for example `?:411`; that text is outside this lane.
 - ENGINE-RUN-144 waits for the join, as planned.
 - The 17 ignored tests (long ones, release only, or run by hand) were not run. In a release build I ran the pins and no other test.
 - `card-year` has no flag that makes a stream of version 5; the design asks for none.
@@ -185,7 +186,7 @@ The tests that cite each line. Paths are relative to `gym/card-year/`.
 
 ### Part A1: lines that name version 5 and did not hold at it
 
-Each stays `[x]`: it is true at 5, and at least one of its tests runs at 5.
+Each stays `[x]`: it is true at 5, and at least one of its tests runs at 5. The exception is 282: the test that cites it runs at version 2 only. At version 5 the same count is checked by `a_stream_that_breaks_every_property_of_its_version_is_reported_with_all_of_them`, which caught planted error 60.
 
 | Line | Marker | Tests that cite it |
 |---|---|---|

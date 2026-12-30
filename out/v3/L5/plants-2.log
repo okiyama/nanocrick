@@ -1,0 +1,14 @@
+## look back: five cycles from cycle 13 on: CAUGHT, 1 of 41 red
+   fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee
+## look back: seven cycles from cycle 13 on: CAUGHT, 1 of 41 red
+   fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee
+## look back: the cycle is read modulo 64: CAUGHT, 1 of 41 red
+   fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee
+## 412c a test of one case counts as the suite: CAUGHT, 1 of 12 red
+   tiers::a_suite_required_only_by_an_ignored_test_or_for_one_case_or_two_calls_away_is_reported_as_not_run
+## floors: the floor of the resumed lives is that of before: CAUGHT, 1 of 15 red
+   the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached
+## 412a the suite errors is run and not judged: CAUGHT, 1 of 12 red
+   tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast
+## 412b the suite errors is ignored: CAUGHT, 1 of 12 red
+   tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast
