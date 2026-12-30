@@ -18,7 +18,7 @@ Design: `approval-life-design.md`. Worked examples: `approval-life-examples.md`.
 ## LIFE: the APPROVAL slot
 
 - [x] **NC-GYM-CARD-RULES-LIFE-007** — Where the run parameter `R` is 4 or higher, the card year shall encode `APPROVAL.state` (`u8` at byte 48) as 0 `PENDING`, 1 `OPEN`, 2 `CLEARED`, 3 `DECLINED` or 4 `EXPIRED`, and never hold another value there.
-- [x] **NC-GYM-CARD-RULES-LIFE-008** — Where the run parameter `R` is 4 or higher, the card year shall use bit 0 of `APPROVAL.flags` (`u8` at byte 50) for `NO_APPROVAL`, bit 1 for `OVER_CLEARED` and bit 2 for `AFTER_END`, and keep bits 3 to 7 zero.
+- [x] **NC-GYM-CARD-RULES-LIFE-008** — Where the run parameter `R` is 4 to 16, the card year shall use bit 0 of `APPROVAL.flags` (`u8` at byte 50) for `NO_APPROVAL`, bit 1 for `OVER_CLEARED` and bit 2 for `AFTER_END`, and keep bits 3 to 7 zero.
 
 ## LIFE: the expiry rule
 
@@ -45,7 +45,7 @@ Design: `approval-life-design.md`. Worked examples: `approval-life-examples.md`.
 ## LIFE: what does not change
 
 - [x] **NC-GYM-CARD-RULES-LIFE-025** — Where the run parameter `R` is 4 or higher, when none of the confirm rule, the post rule and the expiry rule applies to an approval in a settlement step, the card year shall leave its `APPROVAL.settled_s` (`u32` at byte 60) unchanged, also when the step writes its `APPROVAL.response` (`u8` at byte 49).
-- [x] **NC-GYM-CARD-RULES-LIFE-026** — Where the run parameter `R` is 4 or higher, when a settlement step applies none of the confirm rule, the post rule and the expiry rule to any approval of an account, closes no cycle of it, finds bits 0 to 42 of the `u48` at byte 32 of its LEDGER slot (`LEDGER.payments_window`) at 0 and closes no day that is the `STATEMENT.due_day` (`u32` at byte 32) of its last statement, the card year shall leave every byte of the account's LEDGER slot unchanged.
+- [x] **NC-GYM-CARD-RULES-LIFE-026** — Where the run parameter `R` is 4 or higher, when a settlement step applies none of the confirm rule, the post rule and the expiry rule to any approval of an account, closes no cycle of it, finds bits 0 to 42 of the `u48` at byte 32 of its LEDGER slot (`LEDGER.payments_window`) at 0 and closes no day that is the `STATEMENT.due_day` (`u32` at byte 32) of its last statement, the card year shall leave every byte of the account's LEDGER slot unchanged, its bytes 28 to 29 excepted where `R` is 17 or higher.
 
 ## LIFE: invariants
 
