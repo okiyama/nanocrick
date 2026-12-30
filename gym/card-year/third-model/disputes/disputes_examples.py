@@ -268,7 +268,7 @@ def raised(make):
     for sec in sections():
         k = int(re.match(r'E(\d+)', sec)[1])
         given = [(sec.index(h), sec.index('\n\n', sec.index(h))) for h in ('| Time | Record |',) if h in sec]
-        for m in re.finditer(r'(?<![\w:.,\-x`])(\d+(?:,\d{3})*)(?![\w:%\-]|,\d|\.\d)', sec):
+        for m in re.finditer(r'(?<!version )(?<![\w:.,\-x`])(\d+(?:,\d{3})*)(?![\w:%\-]|,\d|\.\d)', sec):
             i, j = m.span()
             row = sec.rfind('\n', 0, i) + 1
             line = sec[row:sec.find('\n', i)]

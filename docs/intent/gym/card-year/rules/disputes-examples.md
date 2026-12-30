@@ -1452,4 +1452,4 @@ The last day of a claim that is not of unauthorized use is the 60th after the cu
 
 ## E57: a stream without disputes, beside version 8
 
-Of `interest-examples.md`, the stream of E25 is run at version 8 and at version 11 with `D = 8`. The table has 21 slots at version 8 and 37 at version 11. The first 21 are equal byte for byte at every barrier, the others are zero, and the outputs are equal.
+Of `interest-examples.md`, the stream of E25 is run at version 8 and at version 11 with `D = 8`. The table has 21 slots at version 8 and 37 at version 11. Those of version 8 are equal byte for byte at every barrier, the others are zero, and the outputs are equal.
