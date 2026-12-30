@@ -96,12 +96,13 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | next `A × C` | STATEMENT | account and cycle | at settlement, once |
 | next `A × N` | APPROVAL | authorization request | at intake and settlement |
 | next `A × F` | REFUND | refund, for `F` refunds per account (rules version 9) | at intake and settlement |
+| next `A × Y` | PAYOUT | payout of a credit balance: one place for the request that waits, the others for payouts (rules version 14) | the first at intake and settlement, the others at settlement |
 
 `rules/rules-design.md` §2.4 and §4 give the formulas and the bytes. The slot count is fixed for the life of a run, so the plan covers the whole range from the first record.
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 7 or 9 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 7, 9 or 14 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -117,7 +118,9 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Settlement between parties | absent (clearing positions) | — |
 | Posting and holds | built | per account, at each settlement step |
 | Payment by the cardholder | simplified (version 2) | one leg to the account's books, credited at the next settlement step; received until the end of the UTC day; more than is owed becomes a credit balance |
-| Refund by a merchant | simplified (version 9) | one leg, credited at the next settlement step, also when it fits no purchase or exceeds it; no authorization of the refund and no way to take one back |
+| Payout of a credit balance | simplified (version 14) | on the cardholder's request after five days, or after six statements in credit; decided and booked, not sent; a part can be kept back for open purchases |
+| Refund by a merchant | simplified (version 9) | one leg, credited at the next settlement step, also when it fits no purchase or exceeds it; no authorization of the refund |
+| Take-back of a refund by a merchant | simplified (version 14) | the whole amount, until the day after the credit, for one of three stated reasons, and not after a payout; the issuer is not asked |
 | Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, and in version 3 the late fee and the most a late fee can be; no interest and no other fees |
 | Disputes | absent (disputes) | irregular clearings are posted and flagged |
 
@@ -140,7 +143,7 @@ An area is done when its rules, its events in the generator, its invariants, its
 
 Acquirers, and with them clearing and settlement positions, land with the first area that needs a second party, at the latest with area 10. Their attack is that positions sum to zero at every barrier. Stand-in does not need them: it adds only the issuer's latency and silence.
 
-Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own and rules version 9 (`rules/refunds-design.md`, `decisions/refunds.md`). It lands before area 8.
+Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own and rules version 9 (`rules/refunds-design.md`, `decisions/refunds.md`). It lands before area 8. The payout of the credit balance that a refund can leave, and the take-back of a refund sent by mistake, are rules version 14 (`rules/credit-balance-design.md`, `decisions/credit-balance.md`).
 
 Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record.
 
@@ -177,7 +180,7 @@ Third-party documents are not copied into the repository.
 | 1 | EMV Integrated Circuit Card Specifications, Books 1 to 4 (EMVCo) | 4.4 | https://www.emvco.com/document-search/ (search page; no page of its own found) | reported, not opened | area 10 |
 | 1 | EMV 3-D Secure Protocol and Core Functions Specification (EMVCo) | 2.3.1.1 | https://www.emvco.com/?p=90401 (article on the version) | reported, not opened | area 10 |
 | 1 | Payment Request API (W3C) | Candidate Recommendation Draft, 17 November 2026 | https://www.w3.org/TR/2026/CRD-payment-request-20261117/ | reported, not opened | area 10 |
-| 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | read as text for rules 2.7 to 2.11.2, 2.13 to 2.13.2, 3.3.1 and 3.14 to 3.15.1, read as a summary for rules 2.2.2 and 2.3 | areas 4 and 5, and merchant refunds; the reported time limit named in `decisions/intake-and-settlement.md` |
+| 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | read as text for rules 2.7 to 2.11.2, 2.13 to 2.13.2, 3.3.1 and 3.14 to 3.15.1, read as a summary for rules 2.2.2 and 2.3 | areas 4 and 5, merchant refunds and their take-back; the reported time limit named in `decisions/intake-and-settlement.md` |
 | 2 | Mastercard Switch Rules | 16 December 2025 | the publisher's rules page; PDF, SHA-256 begins `e05cec910a337c84` | read as text for section 5.4.14 | merchant refunds |
 | 2 | Chargebacks Made Simple (Mastercard), an overview | July 2025 | the publisher's rules page; PDF, SHA-256 begins `6a759e5677b7681a` | read as text for section 6.1 | merchant refunds |
 | 3 | Regulation Z, 12 CFR Part 1026, with Supplement I and Appendix M1 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1026 | opened and verified, for the sections of §8.2 | the slice's statement; areas 2, 6 and 8 |

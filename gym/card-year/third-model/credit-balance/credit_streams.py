@@ -90,8 +90,11 @@ def story(seed, tidy=False):
     for a in range(2 if rng.random() < .9 else 1):
         send(OPENACC(a + 1, limit, rng.choice((1, 1, 2, 5, 14, 28)), m.START_NS - HOUR))
     step, t, asked, paid, back = 12 * HOUR if m.DAYS > 45 else 6 * HOUR, m.START_NS, [0, 0], [0, 0], [0, 0]
-    if rng.random() < .15 and not tidy:
+    if (rng.random() < .15 or m.WAIT == 0) and not tidy:    # received on the day before the range; with 0 days its pay day lies there
         send(PAYOUT_REQUEST(m.Y0, 1, m.START_NS - HOUR // 2))
+        if m.WAIT == 0:
+            send(REFUND(m.Q0, 1, 0, 30_000, m.START_NS - HOUR // 2))
+            back[0] = 1
     send(TICK(t))
     while t < m.END_NS:
         nxt = t + step

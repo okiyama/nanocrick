@@ -102,7 +102,7 @@ Who pays for a purchase and returns it is in credit. 12 CFR 1026.11(a)(2) and (3
 | Option | Judgement |
 |---|---|
 | **It is carried** until purchases use it up | As after an overpayment (`regulation-z-gaps.md`, gap 2). Nothing is lost and every statement shows it. It departs from a rule, and refunds make it more common |
-| A payout | A money flow of its own, out of the issuer, with a rule that looks back over months |
+| A payout | A money flow of its own, out of the issuer, with a rule that looks back over months. It is version 14 (`credit-balance.md`) |
 
 ### 7. Charges made before the refund arrived
 
@@ -131,7 +131,7 @@ Who pays for a purchase and returns it is in credit. 12 CFR 1026.11(a)(2) and (3
 | Is one without a purchase credited? | Yes, and it counts as old |
 | Is one that is too large, or whose purchase was never charged, credited in full? | Yes, with a mark |
 | Does a late fee charged before it stay? | Yes |
-| Can a merchant take one back? | No |
+| Can a merchant take one back? | No; from version 14 on until the day after the credit (`credit-balance.md`) |
 
 **No run changes into it.** The new slots change the length of the table, so a run follows version 9 from its first record or not at all.
 

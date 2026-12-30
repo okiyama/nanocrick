@@ -22,7 +22,7 @@ DAY = 86_400_000
 
 
 def fourteen():
-    """The text of version 9's generator, with four places changed."""
+    """The text of version 9's generator, with its places for refunds, statements and records changed."""
     kept = []
     nine.compile = lambda src, *a: kept.append(src) or compile('', *a)
     try:
@@ -35,16 +35,19 @@ def fourteen():
     for old, new, n in (
             ("F=p['F'])", "F=p['F'], PAYOUT_DAYS=p['payout_days'], PAYOUT_CYCLES=p['payout_cycles'])", 2),
             ("                heapq.heappush(heap, (q, 8, a, app, y, named, tuple(kw.values())))\n",
-             "                heapq.heappush(heap, (q, 8, a, app, y, named, tuple(kw.values()), 0, k, j))\n", 1),
-            ("            _, _, a, app, y, named, (issuer, mer, code) = e\n", "            _, _, a, app, y, named, (issuer, mer, code), again, k, j = e\n", 1),
+             "                heapq.heappush(heap, (q, 8, a, app, y, named, tuple(kw.values()), 0, k, j, i))\n", 1),
+            ("        for q, y, named in (refunds(p, a, k, j, sum(y for _, y in cleared), max(cleared)[0], D) if cleared else ()):\n",
+             "        for i, (q, y, named) in enumerate(refunds(p, a, k, j, sum(y for _, y in cleared), max(cleared)[0], D) if cleared else ()):\n", 1),
+            ("            _, _, a, app, y, named, (issuer, mer, code) = e\n", "            _, _, a, app, y, named, (issuer, mer, code), again, k, j, i = e\n", 1),
             ("            count['refunds'] += 1\n", "            count['refunds'] += 1\n            twice(e, m.Q0 + a * m.F + back[a] - 1)\n"
              "        elif rank == 9:\n            push(PAYOUT_REQUEST(m.Y0 + e[2] * m.Y, 1 + e[2], t * 10**6, seq=number()))\n            count['requests for a payout'] += 1\n"
              "        elif rank == 10:\n            push(TAKE_BACK(e[3], 1 + e[2], e[4], t * 10**6, 2, seq=number()))\n            count['take-backs'] += 1\n", 1),
             ("        b, mi, due, (how, stop) = st.new_balance", "        ask(a, closing, st.new_balance)\n        b, mi, due, (how, stop) = st.new_balance", 1),
             ("    def bill(a, closing):\n", """    def twice(e, slot):
-        t, _, a, _, y, _, _, again, k, j = e
+        t, _, a, _, y, _, _, again, k, j, i = e
+        r = D(s, 18, a, k, j, i)
+        hit = r.chance(p['refund_duplicate'])
         if again:                                           # the copy: is it taken back?
-            r = D(s, 18, a, k, j, slot)
             if r.chance(p['refund_take_back']):
                 night = (t // DAY + 1) * DAY
                 q = night + r.below(DAY) if r.chance(500) else t + r.below(night - t)
@@ -52,9 +55,9 @@ def fourteen():
                     heapq.heappush(heap, (q, 10, a, slot, y))
                 else:
                     count['take-backs beyond the range'] += 1
-        elif duplicate(p, a, k, j, y):
+        elif hit:
             count['duplicates'] += 1
-            heapq.heappush(heap, e[:7] + (1, k, j))
+            heapq.heappush(heap, e[:7] + (1, k, j, i))
 
     def ask(a, closing, balance):
         r = D(s, 17, a, closing)
@@ -73,29 +76,27 @@ def fourteen():
     mod.__file__ = os.path.join(HERE, '..', 'approval-parts', 'parts_world.py')
     exec(compile(src, 'world14', 'exec'), mod.__dict__)
     mod.Model, mod.REFUND, mod.refunds = credit_a.Model, credit_a.REFUND, nine.refunds
-    mod.PAYOUT_REQUEST, mod.TAKE_BACK, mod.duplicate = PAYOUT_REQUEST, TAKE_BACK, duplicate
+    mod.PAYOUT_REQUEST, mod.TAKE_BACK = PAYOUT_REQUEST, TAKE_BACK
     return mod
-
-
-def duplicate(p, a, k, j, y):
-    """Whether the refund of y cents of this purchase is sent twice: one draw for each amount, so two halves are drawn apart."""
-    return D(p['seed'], 19, a, k, j, y).chance(p['refund_duplicate'])
 
 
 D, attempts = nine.D, nine.attempts
 world14 = fourteen()
 CREDIT = dict(payout_days=5, payout_cycles=6, payout_request=200, payout_request_days=10, refund_duplicate=5, refund_take_back=800)
 NONE = dict(CREDIT, payout_request=0, refund_duplicate=0, payout_cycles=0)
-credit_set = {**nine.refund_set, **CREDIT, **dict(R=14, F=192, payout_cycles=2, payout_request=500, refund_duplicate=300)}
+credit_set = {**nine.refund_set, **CREDIT, **dict(
+    R=14, F=192, end=nine.refund_set['start'] + 160, payers=(('full', 5), ('minimum', 1), ('short', 1), ('late', 1), ('stop', 1)),
+    payout_cycles=2, payout_request=1_000, payout_request_days=28, refund_duplicate=300)}
 
 
 def most(p):
-    """The pre-pass: every refund there would be, counted twice where its purchase could bring a duplicate."""
+    """The pre-pass: for the account with most of them, the refunds and their duplicates if every attempt were approved."""
     n = [0] * p['accounts']
     for a in range(p['accounts']):
         for _, _, k, j, _ in attempts(p, a):
             r = D(p['seed'], 16, a, k, j)
-            n[a] += (1 + r.chance(p['refund_halves'])) * (1 + (p['refund_duplicate'] > 0)) if r.chance(p['refund']) else 0
+            for i in range((1 + r.chance(p['refund_halves'])) if r.chance(p['refund']) else 0):
+                n[a] += 1 + D(p['seed'], 18, a, k, j, i).chance(p['refund_duplicate'])
     return max(n)
 
 
@@ -144,13 +145,13 @@ def floor(p):
         for a in range(m.A) if tick else ():
             q, b = m.payout(a, 0), m.ledger(a).posted_balance
             if q.state and not was[a][0]:
-                asked[a] = -b, m.ledger(a).cycles_closed
+                asked[a] = max(0, -b), m.ledger(a).cycles_closed
             if q.ended > was[a][1]:
                 paid = [y for y in (m.payout(a, i) for i in range(1, 1 + m.asked)) if y.state and y.day == u(r, 8, 8) // (DAY * 10**6) - 1]
                 x = paid[0].amount if paid else 0
                 f['a request that ends with nothing to pay'] += not x
                 f['paid less than the credit of the day of the request'] += 0 < x < asked[a][0]
-                f['paid more than the credit of the day of the request'] += x > asked[a][0]
+                f['paid more than the credit of the day of the request'] += x > asked[a][0] > 0
                 f['a request that waits across a cut'] += m.ledger(a).cycles_closed > asked[a][1]
         if r[22] == 0xFF:
             f['barriers with a request that waits longer than a day'] += any(
@@ -180,8 +181,8 @@ KINDS = {80: 'payout_request_repeated', 81: 'payout_request_many', 82: 'payout_r
          92: 'take_back_waits_at_barrier'}
 
 
-def mutated(recs, par, kind, i):
-    """Mutation kind 80 to 92 on the record at i, with a fixed draw -> records, or None when the record is no target."""
+def mutated(recs, par, kind, i, v=0):
+    """Mutation kind 80 to 92 on the record at i, v in place of a draw -> records, or None when the record is no target."""
     put, recs, r = nine.put, list(recs), recs[i]
     m = credit_a.Model(**par)
     tick = lambda j: next((k for k in range(j, len(recs)) if recs[k][22] == 0xFC), None)
@@ -191,7 +192,7 @@ def mutated(recs, par, kind, i):
     if kind in (80, 85): recs.insert(after, r)
     if kind == 81: recs[after:after] = [r] * 20
     if kind == 82: recs.insert(tick(after) + 1 if tick(after) else after, recs.pop(i))
-    if kind == 83: recs[i] = put(r, (68 + 7, 1, 1))
+    if kind == 83: recs[i] = put(r, [(75, 1, 1), (24, 8, 2), (16, 4, u(r, 16, 4) + 1)][v % 3])
     if kind == 86: recs[i] = put(r, (24, 8, u(r, 24, 8) + 1))
     if kind == 87:
         j, left = i, 3                                      # behind the third TICK of a midnight from here
@@ -209,13 +210,14 @@ def mutated(recs, par, kind, i):
             return None
         recs.insert(k, recs.pop(i))
     if kind == 89: recs[i] = put(r, (68, 1, 4))
-    if kind == 90:                                          # a request, answered between the refund and the take-back: PAYOUT_DAYS 0 has it, others not
-        a, d = u(r, 64, 4) - 1, u(r, 8, 8) // (DAY * 10**6) - 1 - m.WAIT
-        j = next((k for k, s in enumerate(recs) if s[22] == 0xFC and u(s, 8, 8) > d * DAY * 10**6), None)
-        if j is None or d < m.START_DAY:
+    if kind == 90:                                          # taken back on the day after the credit; a request so early that it is paid between
+        a, d = u(r, 64, 4) - 1, u(r, 8, 8) // (DAY * 10**6) - 1
+        day = next(u(s, 8, 8) for s in recs if s[22] == 1 and s[20] == 11 and u(s, 16, 4) == u(r, 16, 4)) // (DAY * 10**6)
+        j = next((k for k, s in enumerate(recs) if s[22] == 0xFF and u(s, 8, 8) == (d - m.WAIT) * DAY * 10**6), None)
+        if day != d or j is None:
             return None
-        recs.insert(j, PAYOUT_REQUEST(m.Y0 + a * m.Y, 1 + a, d * DAY * 10**6 + 1))
-    if kind == 91: recs[i] = put(r, (127, 1, 1))
+        recs.insert(j + 1, PAYOUT_REQUEST(m.Y0 + a * m.Y, 1 + a, (d - m.WAIT) * DAY * 10**6))
+    if kind == 91: recs[i] = put(r, [(127, 1, 1), (24, 8, 0), (64, 4, 1 + u(r, 64, 4) % par['A'])][v % 3])
     if kind in (84, 92):
         j = next((j for j in range(i, len(recs) - 1) if recs[j][22] == 0xFC and recs[j + 1][22] == 0xFF), None)
         if j is None or j + 3 >= len(recs):
@@ -224,7 +226,7 @@ def mutated(recs, par, kind, i):
     return recs
 
 
-def attacks(p=credit_set, tries=4):
+def attacks(p=credit_set, tries=3):
     recs, par, _ = generate(p)
 
     def played(recs):
@@ -238,7 +240,7 @@ def attacks(p=credit_set, tries=4):
     for kind, name in KINDS.items():
         seen, n = collections.Counter(), 0
         for i in [i for i, r in enumerate(recs) if r[22] == 1 and r[20] == (14 if kind < 85 else 15)]:
-            out = mutated(recs, par, kind, i)
+            out = mutated(recs, par, kind, i, n)
             if out is None:
                 continue
             m, waits = played(out)

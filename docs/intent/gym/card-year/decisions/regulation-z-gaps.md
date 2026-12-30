@@ -17,7 +17,7 @@ All clauses are those of the eCFR issue of 2026-12-22, with the official comment
 | # | Clause | Reached by | Effect in version 2 |
 |---|---|---|---|
 | 1 | 1026.10(a), a payment is credited as of its receipt; 1026.5(b)(2)(ii)(A)(2), a minimum payment received within 21 days of the statement is not late | hostile streams only | an overtaken payment is lost for good |
-| 2 | 1026.11(a)(2), (3), refund of a credit balance | the named set `year` | a credit is carried without limit |
+| 2 | 1026.11(a)(2), (3), refund of a credit balance | the named set `year` | a credit is carried without limit; version 14 pays it out |
 | 3 | 1026.7(b)(11)(i)(B), the statement names the possible late fee | every version 3 statement | none |
 | 4 | 1026.10(b)(2)(ii), earliest cut-off | every run with payments | kept or not, depending on the place where payments are received |
 | 5 | 1026.10(c), reversal of a charge caused by late crediting | hostile streams of version 3 only | none |
@@ -57,7 +57,7 @@ An account's payments carry ascending numbers, and LEDGER remembers the highest 
 
 1026.11(a) speaks of a credit balance above $1. (a)(2) asks for a refund within seven business days of a written request, (a)(3) for a good faith effort to refund what remains for more than six months.
 
-A credit balance is carried until purchases use it up. The ordinary set `year` reaches the case: with its default seed 225 of 1,000 accounts are in credit by more than $1 at some time, and account 75 stays so without a break for 186 days, from 19 April to 23 October 2028.
+Up to version 13 a credit balance is carried until purchases use it up. The ordinary set `year` reaches the case: with its default seed 225 of 1,000 accounts are in credit by more than $1 at some time, and account 75 stays so without a break for 186 days, from 19 April to 23 October 2028.
 
 - **A. No refund, stated.** Passes C1: the balance stays on the ledger and on every statement cut meanwhile. Costs nothing.
 - **B. Refund by settlement.** The step that cuts a statement refunds a credit that has stood on enough statements in a row; comment 11(a)-1 allows an earlier refund. Weak on C3: the new balance no longer follows from purchases and payments, so the refund needs a place on LEDGER and STATEMENT.
@@ -111,7 +111,7 @@ A payment is received when it stands in the stream, not when its stamp says. One
 | # | Gap | Decision | Takes effect |
 |---|---|---|---|
 | 1 | An overtaken payment | **C.** It is credited, with five bits in LEDGER `32..38` | with version 3; specified, not built |
-| 2 | Refund of a credit balance | **A, for now.** It is not refunded, and the rules say so | version 2, as it is |
+| 2 | Refund of a credit balance | **A below version 14**: it is not refunded, and the rules say so. **B and C from version 14 on** (`credit-balance.md`) | version 2, as it is; version 14, specified, not built |
 | 3 | The possible late fee on a statement | **B.** The text form names the higher parameter, as the most the fee can be | with version 3; specified, not built |
 | 4 | The place where payments are received | **A.** A place that keeps UTC | version 2; no outcome changes |
 | 5 | A payment stamped in time that stands late | **A.** Position in the stream is the moment of receipt; no fee is credited back | version 2, as it is; for the fee, with version 3 |
@@ -137,7 +137,6 @@ Gap 1 joins version 3 and gets no version of its own, because version 3 is not b
 
 **What would reopen it**
 
-- A payout of credit balances is asked for. Merchant refunds (`../rules/refunds-design.md`) make a credit balance more common, since a purchase that was paid for comes back; the choice for gap 2 stays, and a payout is a money flow of its own.
-- Interest lands. The refund of gap 2 is then weighed again, with the bytes that are left. Whether a statement shows the estimates of (b)(12) is decided with that area too.
+- Interest lands. Whether a statement shows the estimates of (b)(12) is decided with that area too.
 - An official text states the late-fee amounts in force.
 - An area gives every payment a slot of its own. Gap 1 would then have no limit of five, and the statement could list its payments.

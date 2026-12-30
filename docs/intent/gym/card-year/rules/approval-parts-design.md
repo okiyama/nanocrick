@@ -231,7 +231,7 @@ Both kinds of merchant occur: those who close a split order properly, by a final
 | Interest | **It needs the amount that a step added to `posted`, and not `posted` itself.** The post rule has it as `d`; no slot keeps it, nor the day on which it was posted. A rule that charges by the day of each posting has to take `d` in the step |
 | Disputes | **The parts of one purchase can stand on two statements,** each with a part of `posted`. One byte on the approval cannot name the statement on which a disputed amount stood, so a dispute has to name the posting. `AFTER_END`, `OVER_CLEARED` and bit 4 of `legs` mark what a cardholder may contest |
 | Merchant refunds | A reversal never credits what is posted. **The step of an approval's first posting is known in the post rule and nowhere else**: it is the step in which `d > 0` and `posted` was 0 before, and the cycle that is open for the account at that point is the one whose statement shows that posting. Bytes 32 to 35 and 51 of APPROVAL are reserved and zero in version 7. Version 9 keeps there what the last cycle with a posting brought (`refunds-design.md` §5.2) |
-| A change of version inside a run | None is defined to or from version 7, nor to or from version 9 |
+| A change of version inside a run | None is defined to or from version 7, nor to or from version 9 or 14 |
 
 ## 12. House Rules and Sources
 
