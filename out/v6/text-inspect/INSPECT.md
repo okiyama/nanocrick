@@ -2,6 +2,8 @@
 
 Branch `cc/v6-text`, commits `c73a4fde..11759274`, inspected on 30 December 2026. Documents and Python only; the branch holds no Rust.
 
+**This part is about `11759274`. The verdict on the corrected text, `792f11d5`, is MERGE: see "Second look" at the end.**
+
 ## Verdict: DO NOT MERGE
 
 Two contradictions stop a code lane. Both are in old lines that nobody changed, and both can be closed by editing about ten sentences. The rules themselves held up. My own model, written from the text alone, agrees with every example, every vector and both of the author's models, and no rule has to change.
@@ -104,7 +106,19 @@ I read all 121 pairs. Each bound is right and nothing true was lost. The widened
 
 ### The author's commands
 
-AUTHOR_RUNS
+I ran the page's commands on a copy of the branch at `11759274`. Every one ended with exit code 0, and every number equals the page's.
+
+| Command | Result |
+|---|---|
+| `standin_check.py examples` | 66 of 66 examples in both models, 1,792 values |
+| `standin_check.py raised` | 677 numbers raised by one, all noticed |
+| `standin_check.py misreadings 200` | 48 of 48 shown by a stream and by an example |
+| `standin_check.py compare 1000` | 259,965 records, 32,712 checkpoints, 65,424 restarts, 0 differences, 0 violations |
+| `standin_check.py planted` | 7 of 7 images reported as wanted |
+| `standin_check.py vectors` | 100 vectors, 0 differences |
+| `standin_world.py` | 4,349 records and 199 advices in `standin` |
+| `standin_docs.py lines`, `facts`, `planted` | 2,772 lines, 259 of them new; 142 numbers right; 142 changed one at a time, all noticed |
+| The scripts of versions 4 and 5 | 34 of 34 examples (1,342 values); 49 of 49 (2,258 values) |
 
 ### Errors I planted
 
@@ -118,7 +132,7 @@ The author's page says that 142 numbers are checked, and that is true. It should
 
 ### Rust
 
-RUST_RUN
+The tests did not run at `11759274`. My turn at the machine lock came only after the fix round, so I moved my clone to `792f11d5` first and ran them once there. The two commits between differ in documents and Python alone. The result stands under "Second look".
 
 Two test files read a design document while they run: `tests/proof-errors.rs:164` (proof design) and `tests/proof-core/versions.rs:606` (world specs). The author's page names only the first.
 
@@ -196,3 +210,97 @@ None of the seven contradicts a ruling, and none hides a further decision that I
 - The statements on the second network's rules (10 seconds, authorization code) come from a summary that I did not see.
 - Of `proof-design.md` I read the changed text and the sections it touches. Another reader searched the rest for version words. I also read, in the engine, world and proof specs, the old lines without a version that speak of approvals, responses, clearings, flags, payloads or reserved bytes (about 175), and found nothing beyond the list above. An old sentence of the designs could still be wrong at version 6, as in findings 1 and 2. The files' own rule asks for a read of every such line before the program follows version 6.
 - Findings 9, 10 and 13 to 18 were first noted by two readers I used for the long files. I confirmed each against the text.
+
+---
+
+# Second look, at 792f11d5
+
+## Verdict: MERGE
+
+Code lanes and later texts may be started from this text as it is. Both blocking findings are closed, all 17 others are closed, and no rule changed. I found two small leftovers, 20 and 21 below. Neither holds up a lane.
+
+One thing stands outside the text: at my first look, `cc/v7-text` used 98 of the same ids for other lines. One of the two branches must be renumbered before both are merged. I did not check that branch again.
+
+I read the whole difference `11759274..792f11d5` (17 files, two commits).
+
+## The findings of the first look
+
+| # | State | Remark |
+|---|---|---|
+| 1 | Closed | The three old lines now hold for versions 1 to 5. `WORLD-536`, `-537` and `-538` say what holds at 6. The three design places agree |
+| 2 | Closed | `PROOF-186` judges flags for versions 1 to 5, `PROOF-1376` from 6 on. The five design sentences are bounded. A sixth in rules design, which I had missed, was reworded as well |
+| 3 | Closed | `PROOF-397` is `[ ]` and names stream, version, partition and batch size |
+| 4, 5, 6 | Closed | As proposed. The old sense of "late" is also gone from rules design §5.2 |
+| 7 | Closed | In my model the set has such a request for each limit: 30 for the number, 8 for the amount, 1 for the sum |
+| 8 | Closed | |
+| 9 | Closed | `Model::from_table`, for tests only, with `PROOF-1377`. My own model restarts from the table alone at every checkpoint, so the line can be met |
+| 10 to 13 | Closed | |
+| 14 | Closed otherwise, and rightly | A second table over the last barrier of `standin`, because VS4 needs a well-formed stream. It also covers the flags of finding 2 |
+| 15 to 19 | Closed | The sentence in the decision document as well |
+
+The author also changed `WORLD-485`: the advice now has its slot in the payload too. That is right, because `STANDIN-022` rejects an advice whose two slots differ.
+
+## Blocking finding 1 in my model
+
+I wrote every clearing of `standin` from its request, with payload bytes 0 to 15 and zero after them.
+
+- The result is byte for byte the author's stream. All 802 clearings belong to a request with an answer time above 0, so each one tests the change.
+- No record is dead-lettered, and no invariant is violated at the 76 checkpoints.
+- The new W14 rule accepts all 802. The old rule would report all 802.
+- Mutation kind 20, on all 718 requests it may choose: no dead letters with 16 bytes, 718 with the whole payload.
+
+**The old lines on older versions.** I ran the Python worlds of versions 1, 3, 4 and 5 (`slice`, `fees`, `expiry`, `limits`). No request or clearing there has anything but zero in payload bytes 16 to 63. The old and the new W14 rule accept every clearing (19,915, 2,010, 842 and 2,770). The Rust program accepts versions 1 to 4 only (`gym/card-year/src/wire/consts.rs:6`), so no test that cites `WORLD-059`, `-127` or `-171` can have run on version 6, and their `[x]` stays right.
+
+## Blocking finding 2 in my model
+
+At all 76 barriers of `standin`, neither the bounded `PROOF-186` nor `PROOF-1376` reports anything. At the end 86 approvals have a flag. All have `response` 6 and `NO_APPROVAL` alone.
+
+The three new planted images give what the table says. With VS3's image my checker reports VS6 as well, because it always knows the egress. The table says so and judges that row without the egress file.
+
+## What I ran at 792f11d5
+
+| What | Result |
+|---|---|
+| Examples S01 to S72 but S66, my model | 1,992 comparisons, 0 differences. S67 to S72 are among them |
+| `vectors.json`, my model | 100 of 100, 18,264 records, no invariant violated. The file is unchanged |
+| 500 fresh streams (seeds from 700000) against the author's two models, with a restart at each of 18,915 checkpoints | 120,890 records, 0 differences, 0 violations |
+| Requirement lines, my script | 3,366 lines, ids unique, none lost. 264 new since the base, 5 of them in this round, all `[ ]` |
+| Changed lines | 129. The only changed marker is that of `PROOF-397`. The author's list turns each old line into the new one exactly |
+| Author's `examples`, `raised` | 72 of 72 in both models, 2,006 values; 765 numbers raised, all noticed |
+| Author's `lines`, `facts`, `planted` (images), `vectors`, `standin_world.py` | exit 0: 2,777 lines; 1,102 numbers and names at 412 places; 10 of 10 images; 100 vectors; `standin` with 4,349 records and an unchanged SHA-256 |
+
+### Rust
+
+One run at `792f11d5` under the machine lock, 15:19:01 to 15:25:37. The machine's last suspend had ended at 15:12:46, so nothing of mine spanned it and nothing had to be repeated.
+
+| Tests | Passed | Failed | Ignored |
+|---|---|---|---|
+| Library (`--lib`) | 826 | 0 | 2 |
+| `proof-core` | 234 | 0 | 0 |
+| `proof-errors` | 74 | 0 | 2 |
+
+The load average was far above 12 during the run. That could have caused a false failure, and there was none. The four ignored tests belong to longer scales. The tests cover the program of today, which does not know version 6. They show only that the new text broke no test that reads it.
+
+### Errors I planted
+
+At the first look 17 of my 20 planted errors in the text and the examples passed unnoticed. I planted the 20 again.
+
+- 15 of those 17 are now noticed, and so are the 3 that were noticed before.
+- **Two still pass:** a false sentence of prose in an example, and the 200 dollars by day 4 of the printed bounds. A script can hardly find either.
+- I did not repeat the 17 errors in the models. All were noticed the first time, and the models are unchanged.
+
+I also planted 8 errors in the lines of the fix round. **Six pass unnoticed:** bytes `0..20` for `0..16` in `WORLD-536`, version 6 added to `WORLD-059`, a wrong response and a wrong flag in `PROOF-1376`, `PROOF-186` without its bound, and partition `3` for `4` in `PROOF-397`. The author's page says that such lines are not covered. So the two repairs that mattered most are guarded by reading alone until a program follows them.
+
+## New findings, neither blocking
+
+| # | Place | What is wrong | Smallest change |
+|---|---|---|---|
+| 20 | Proof design §13.2, row R6 | It still says "The rules define no stand-in yet". The rules now define it, and §13.1 has a claim for version 6. The sentence is old, and I missed it at the first look | Move R6 to the claims, or say what of it is not claimed |
+| 21 | `PROOF-1346` | It lists when VS3 to VS6 are named as skipped: no ingress, wrong kind, wrong barrier. The new planted image for VS3 relies on VS6 being skipped without the egress file, which is not in the list | Add "or its egress file" |
+
+## Not verified in this round
+
+- `standin_check.py misreadings` at this head: I stopped it unfinished after about 40 minutes on the crowded machine. So "56 of 56" is the author's number alone.
+- `standin_check.py compare` and `standin_docs.py planted` at this head: not run. My 500 streams cover what `compare` does, but not its new check of `STANDIN-085` on 184 streams.
+- `Model::from_table` and P6 exist only as text.
+- The other points under "Not verified" above still stand, but for one. The SHA-256 that the design gives for the manual is that of the PDF now in Julian's `Documents` folder, so that point is settled.
