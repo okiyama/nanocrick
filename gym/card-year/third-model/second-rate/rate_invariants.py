@@ -379,7 +379,7 @@ def check(m, earlier=(), history=None):
         need(not ours or ran, 'VA2', a)
         for q in ours:
             need(q.posted, 'VA2', a)
-            if q.legs & 1 and q.response == 1:
+            if not q.flags & 1:                             # NO_APPROVAL: the clearing decided, whatever request came later
                 need(q.request_amount >= o.least_amount and o.first_day <= m.START_DAY - 1 + q.request_s // 86_400 <= o.last_day, 'VA2', a)
         have, posted = sum(z.offer_purchases for z in zs) + o.offer_purchases, sum(q.posted for q in ours)
         need(have == posted or o.state == ENDED and have < posted, 'VA2', a)

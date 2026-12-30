@@ -1,9 +1,9 @@
 """Compares rate_a and rate_b on seeded streams, on the worked examples and on vectors.json. Standard library only.
 
-python3 rate_check.py compare [N [FIRST]]  N mixed and N // 4 regular streams: the addressed slot after every data record, the table
-                                 after every control record, the outputs at the end and the statements as text; the invariants at
-                                 every CHECKPOINT; a restart after every barrier, and after 4 of them alone, from the bytes of the
-                                 table; version 8 beside this version without offers (OFFER-003, OFFER-004)
+python3 rate_check.py compare [N [FIRST]]  N mixed, N // 4 regular and N // 4 late streams: the addressed slot after every data
+                                 record, the table after every control record, the outputs at the end and the statements as text;
+                                 the invariants at every CHECKPOINT; a restart after every barrier, and after 4 of them alone, from
+                                 the bytes of the table; version 8 beside this version without offers (OFFER-003, OFFER-004)
 python3 rate_check.py split      the division of the payments of a cycle: by the cents one by one, by both models, by the conditions
                                  of VA1, for every small case and at the edges; one cent moved is always seen
 python3 rate_check.py misreadings [N [K M]]  wrong readings planted in rate_b.py (with K and M every M-th from the K-th on): in how
@@ -68,6 +68,8 @@ def pool(n, first=0):
         yield f'mixed {seed}', *rate_streams.make(seed)
     for seed in range(first, first + n // 4):
         yield f'regular {seed}', *rate_streams.regular(seed)
+    for seed in range(first, first + n // 4):
+        yield f'late {seed}', *rate_streams.late(seed)
 
 
 def texts(a, b):

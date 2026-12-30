@@ -1,4 +1,4 @@
-"""Seeded random record streams for the rules version with a second rate.  make(seed), regular(seed) -> (params, records)
+"""Seeded random record streams for the rules version with a second rate.  make(seed), regular(seed), late(seed) -> (params, records)
 
 make: seven of ten are played on model A while they are made, over seven to thirteen months, so that payments fall on, just below
 and just above the amounts at which a balance is covered (the minimum, the part of each balance, the whole statement, what is left
@@ -6,7 +6,9 @@ of the offer on its last days), on both sides of a due day and of a cut, and in 
 and at both ends of the window, are cleared in parts, some without an approval, some after the offer has ended; offers come late,
 twice, malformed, for accounts that are not open and at rates that are not lower; TICKs are missing. Two of ten are version 8
 streams (../interest/interest_streams.py) with offers put between their records. One of ten has OFFERS = 0 or a version below.
-regular: every property of a well-formed stream (second-rate-design.md 11)."""
+regular: every property of a well-formed stream (second-rate-design.md 11).
+late: one account over one to three months, TICKs missing for some days at a time; in each gap a payment and purchases of both
+balances, so that one step closes days on which one balance is below 0 while the other is not."""
 import heapq
 import os
 import random
@@ -213,6 +215,35 @@ def played(seed, well, plain=False):
         put(PAY(1, A, who[0]['num'], 123, (end - 1) * NS))
     put(CHECKPOINT(epoch + 1, ticks[-1] * NS), END())
     return par, recs
+
+
+def late(seed):
+    rng = random.Random(41 * 10**9 + seed)
+    days = rng.choice((32, 45, 61, 75, 92))
+    par = dict(R=RV, OFFERS=1, A=1, START_DAY=21_184, DAYS=days, N=16, I=1, RUN_TAG=1 + seed, LATE_FEE_FIRST=3_000, LATE_FEE_REPEAT=4_100, HOLD_DAYS=7)
+    m, start, ev, n = Model(**par), 21_184 * DAY, [], 0
+    ev.append((start - 3_600, OPENRATE(1, 99_999_999, 1, rng.choice((1_500, 2_999)), (start - 3_600) * NS)))
+    ev.append((start + 9 * 3_600, OFFER(1, m.O0, 10_000, rng.choice((1, 2)), 0, rng.choice((1, 2)), 6, (start + 9 * 3_600) * NS)))
+
+    def buy(q, x):
+        nonlocal n
+        if n < m.N:
+            h, n = m.P0 + n, n + 1
+            ev.extend(((q, DECIDE(1, h, x, q * NS)), (q, RECORD(1, h, x, q * NS)), (q + 60, PART(1, h, x, (q + 60) * NS, 0, 0))))
+    d, gone, k = rng.randrange(3, 9), set(), 0
+    while d + 7 < days:
+        owed, wide = rng.choice((10_000, 20_000)), rng.randrange(3, 7)
+        buy((start + (d - 2) * DAY) + rng.randrange(DAY), owed)
+        gone.update(range(d, d + wide))
+        for x in rng.sample((3_000, 5_000, 9_000, 10_000, 15_000), rng.choice((1, 1, 2))):
+            buy(start + (d + rng.randrange(wide)) * DAY + rng.randrange(DAY - 60), x)
+        q = start + (d + rng.randrange(wide)) * DAY + rng.randrange(DAY)
+        ev.append((q, PAY(1, 1, k, owed + rng.choice((-1, 0, 1, 2_000, 6_000)), q * NS)))
+        d, k = d + wide + rng.randrange(4, 20), k + 1
+    ticks = [(start + i * DAY, r) for i in range(days + 1) if i not in gone
+             for r in (TICK((start + i * DAY) * NS), CHECKPOINT(i + 1, (start + i * DAY) * NS))]
+    ev = ticks + ev                                         # a TICK stands before the records of its instant
+    return par, [r for _, r in sorted(ev, key=lambda e: e[0])] + [END()]
 
 
 def add_later(todo, q, r, a, end):
