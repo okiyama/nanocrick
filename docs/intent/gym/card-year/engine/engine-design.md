@@ -786,7 +786,7 @@ A savepoint written by the chain of version 4 is resumed by the chain of version
 
 **A run that stands at its stop already.** A first process can be killed after its last commit is complete and before it has ended. The same request made again then finds nothing to do. `start` refuses it, as it refuses every stop that is not above the newest image. A command that offers changed runs therefore asks `stands_at_stop` first and ends in order, as at that barrier, when the answer is yes (`NC-GYM-CARD-ENGINE-RUN-222`, `SWITCH-053`). The function answers with an error where steps 1 to 8 would refuse, and it calls no wrapper, creates no sink and changes no file (`NC-GYM-CARD-ENGINE-RUN-223`).
 
-**What this does not show.** An image does not name the version that wrote it, and `check_images` does not look. An image of version 5 that holds limits can be handed to a process that applies version 4 through `unchecked_change` or through the bare `assemble`. The engine restores it without an error and the limits are not enforced any more. The refusals above are what stands between a caller and that state.
+**What this does not show.** An image does not name the version that wrote it, and `check_images` does not look. Which version a process applied is therefore attested by what the process says of itself, and by no byte of its images and sinks. An image of version 5 that holds limits can be handed to a process that applies version 4 through `unchecked_change` or through the bare `assemble`. The engine restores it without an error and the limits are not enforced any more. The refusals above are what stands between a caller and that state.
 
 ## 6. Engine Contract Relied On
 
