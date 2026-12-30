@@ -69,7 +69,7 @@ Every kind above 7 is unknown. Below version 6 kind 7 is unknown as well, and a 
 | 38 | u8 | `standin_count` | I, S | version 6: number of approvals in `standin_sum` |
 | 39 | u8 | reserved | — | |
 
-Bytes `32..40` of APPROVAL stay reserved, and those of LEDGER stay the payments' (`rules-design.md` §4.4). The three fields of AUTH and those of LEDGER have the same offsets and nothing else in common.
+Of APPROVAL version 6 uses bit 2 of `legs` and no other new byte: `32..40` and `51` stay reserved and zero, and are not held for stand-in. Bytes `32..40` of LEDGER stay the payments' (`rules-design.md` §4.4). The three fields of AUTH and those of LEDGER have the same offsets and nothing else in common.
 
 **APPROVAL**: bit 2 of `legs`, an advice was received.
 
