@@ -91,7 +91,7 @@ def look(seen, d, recs):
             a, x = u(r, 64, 4) - 1, u(r, 24, 8)
             s = m.auth(a)
             waiting = any(m.change(a, j).legs & 1 and not m.change(a, j).state for j in range(m.Q))
-            n, eg, left, seen_to = len(m.egress), m.egress, s.open_to_buy - s.holds_window, s.limit_next
+            n, eg, left, seen_to = len(m.egress), m.egress, s.open_to_buy - s.holds_window, s.window_next
             limit, old = s.request_limit, last.get(a)
         did = m.push(r)
         if cat == 21 and not did.startswith('dead'):
@@ -330,26 +330,45 @@ def plant(pairs):
     return mod
 
 
+def trace(m, recs):
+    """What life.differ compares, for one model: a hash after each record, and one of the outputs."""
+    for r in recs:
+        m.push(r)
+        h = u(r, 16, 4)
+        yield hash(table(m)) if r[22] != 1 else hash(life.slot(m, h)) if h < m.slot_count else 0
+    yield hash((table(m), tuple(m.egress), tuple(m.dlq)))
+
+
+def shows(k, make):
+    d, recs = CASES[k]
+    if k not in TRACE:
+        TRACE[k] = list(trace(new_a(d), recs))
+    m = make(d)
+    m.slot_count = new_a(d).slot_count
+    return any(x != y for x, y in zip(TRACE[k], trace(m, recs)))
+
+
 def misread(k):
     """The misreading W[k]: on how many of the first CASES it shows, up to HITS hits; which invariants see it there; which examples
     it breaks."""
     mod = plant(W[k][1:])
     make = lambda d: new_b(d, mod)
     hit, tried = [], 0
-    for c in CASES:
+    for c in range(len(CASES)):
         tried += 1
-        if life.differ(new_a(c[0]), make(c[0]), c[1]) is not None:
-            hit.append(c)
+        if shows(c, make):
+            hit.append(CASES[c])
             if len(hit) == HITS:
                 break
     return len(hit), tried, collections.Counter(v for c in hit for v in judged(*c, onto=make)), [s.split(':')[0] for s in ex.sections() if ex.example(s, make)[1]]
 
 
-CASES, HITS = [], 8
+CASES, HITS, TRACE = [], 8, {}
 
 
 def misreadings(n):
     CASES[:] = [c[1:] for c in pool(n)]
+    TRACE.update({k: list(trace(new_a(d), recs)) for k, (d, recs) in enumerate(CASES)})
     missed, silent = 0, []
     with multiprocessing.Pool(2) as two:
         for (what, *_), (hit, tried, found, shown) in zip(W, two.imap(misread, range(len(W)))):

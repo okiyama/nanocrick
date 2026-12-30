@@ -1,7 +1,7 @@
 """Seeded random record streams for rules version 24.  make(seed) -> (params, records), regular(seed) -> (params, records)
 
 make: a version 7 stream (../approval-parts/parts_streams.py) with changes between its records: numbers in order, exchanged, left
-out, far ahead, refused and then followed, used twice with the same and with another content; both kinds interleaved; limits at, just below and far below
+out, far ahead, refused and then followed, used twice with the same and with another content; a request overtaken after its account's limit is removed; both kinds interleaved; limits at, just below and far below
 what is owed and held; places of the other account, behind the last place and behind the table; malformed ones; requests and
 LIMIT_SETs around them, also of 65,535; accounts that open late or never. Every tenth stream has a version below 24. Every
 tenth plus one has no numbered change and no LIMIT_SET of 65,535, so that version 7 can be laid beside it.
@@ -76,11 +76,14 @@ def make(seed):
         if opens and rng.random() < .8:
             recs.insert(rng.randrange(len(recs)), opens[0])
     put = []                                                # (index, record): stands before the record of that index
+    at = lambda i: max(m.START_NS, next((u(r, 8, 8) for r in recs[i:] if r[22] == 0xFC and m.START_NS <= u(r, 8, 8) <= m.END_NS), m.END_NS) - 1)
+    unasked = {}                                            # APPROVAL slot: index before which its request does not come
+    ask = lambda a, n, x, i: [(i, f(a, m.P0 + (a - 1) * m.N + n, x, at(i), issuer=1 + (a - 1) % m.I)) for f in (DECIDE, RECORD)]
     for a in range(1, m.A + 1):
         order, i = numbers(rng, m.Q), rng.randrange(max(1, len(recs) // 2))
         sent, credit = {}, rng.random()
         for k in order:
-            t = max(m.START_NS, next((u(r, 8, 8) for r in recs[i:] if r[22] == 0xFC and m.START_NS <= u(r, 8, 8) <= m.END_NS), m.END_NS) - 1)
+            t = at(i)
             kind = 1 if rng.random() < .25 + credit / 2 else 2
             value = rng.choice(CREDITS if kind == 1 else COUNTS)
             if k in sent and rng.random() < .6:
@@ -106,6 +109,12 @@ def make(seed):
             if rng.random() < .05:
                 put.append((i, OPENACC(a, rng.choice((100, 70_000)), rng.randint(1, 28), t)))
             i = min(len(recs) - 1, i + rng.choice((0, 0, 0, 1, 2, 3, 8, len(recs) // 10)))
+        if m.Q and m.N > 2 and rng.random() < .35:          # a limit, a request, the removal, two requests in the wrong order
+            i, k = rng.randrange(max(1, len(recs) // 2)), min([k for k in range(m.Q) if k not in sent] or [m.Q - 1])
+            j, l = (min(len(recs) - 1, i + rng.randint(1, max(1, len(recs) // 5)) * z) for z in (1, 2))
+            n = rng.randrange(1, m.N - 1)
+            put += [(i, LIMIT(a, 3, at(i))), *ask(a, n - 1, 1, i), (j, CHANGE(a, m.G0 + (a - 1) * m.Q + k, 2, 65_535, at(j))), *ask(a, n + 1, 1, l), *ask(a, n, 1, l)]
+            unasked.update({m.P0 + (a - 1) * m.N + low: l for low in range(n, m.N)})
     for _ in range(rng.choice((0, 1, 2))):                  # the place behind an account's last one, and the one behind the table
         i, a = rng.randrange(len(recs)), rng.randint(1, m.A)
         put.append((i, CHANGE(a, m.G0 + a * m.Q, 1, 77, m.START_NS)))
@@ -113,9 +122,10 @@ def make(seed):
     out, j = [], 0
     for i, r in enumerate(recs):
         while j < len(put) and put[j][0] <= i:
-            out.append(put[j][1])
+            out.append((i, put[j][1]))
             j += 1
-        out.append(r)
+        out.append((i, r))
+    out = [r for i, r in out if not (r[22] == 1 and u(r, 20, 2) == 2 and i < unasked.get(u(r, 68, 4), 0))]
     if seed % 10 == 0:
         par['R'] = rng.choice((1, 2, 3, 4, 5, 7, 7, 7))
     return par, out

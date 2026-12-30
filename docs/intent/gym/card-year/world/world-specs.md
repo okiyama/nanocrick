@@ -622,7 +622,7 @@ Design: `world-design.md` §16.
 
 ### Parameters
 
-- [ ] **NC-GYM-CARD-WORLD-549** — The named parameter set `changes` shall have the values of the parameter set `parts`, but rules version 24, `changes_per_account = 8`, `credit_change_permille = 800`, `request_change_permille = 500`, `changes_max = 8` and `cut_permille = 600`.
+- [ ] **NC-GYM-CARD-WORLD-549** — The named parameter set `changes` shall have the values of the parameter set `parts`, but rules version 24, `accounts = 32`, `settlement_period_s = 86400`, `request_limit_min = 5`, `request_limit_max = 40`, `payer_classes` (`over`, 6), (`full`, 2), (`minimum`, 1), (`stop`, 1), `payment_over_max = 200000`, `changes_per_account = 12`, `credit_change_permille = 900`, `request_change_permille = 700`, `changes_max = 12` and `cut_permille = 600`.
 - [ ] **NC-GYM-CARD-WORLD-550** — When `WorldParams::set_rules_version(24)` is called on parameters without change settings, it shall set their rules version to 24, give them the default change settings of `world-design.md` §16.1, give them the default settings of §2.4 to §2.7 and §15.1 there where they have none, keep those they have, and change no other parameter.
 - [ ] **NC-GYM-CARD-WORLD-551** — When `WorldParams::set_rules_version(24)` is called on parameters of rules version 24, it shall change nothing.
 - [ ] **NC-GYM-CARD-WORLD-552** — When `WorldParams::set_rules_version(7)` is called on parameters of rules version 24, it shall set the rules version to 7, remove the change settings and change no other parameter.

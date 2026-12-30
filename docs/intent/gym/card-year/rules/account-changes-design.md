@@ -240,8 +240,8 @@ In a run with `R <= 23` a checker neither evaluates nor names VG1 to VG7. One th
 A version 24 stream is well formed when it has the properties of `rules-design.md` §9, `mid-year-rule-design.md` §10.4 and `approval-parts-design.md` §10 and these:
 
 - **Numbers.** The changes of an account have the numbers 0, 1, 2 and so on, in ascending order in the stream, each once, behind the `ACCOUNT_OPEN`. There are at most `Q`.
-- **Values.** Each changes its term: its value differs from the one in force.
-- **One record for a first request limit.** An account has a `LIMIT_SET` or a first change of kind 2, not both.
+- **Values.** Each names another value than the change of its kind before it, or, as the first one of the credit limit, than the opening.
+- **The old record first.** A `LIMIT_SET` of an account stands before its first change of the request limit, or there is none.
 
 In such a stream no change is refused, none has bit 1 of `legs`, and none is overtaken but by another in its own window.
 

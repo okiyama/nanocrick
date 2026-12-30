@@ -1,5 +1,5 @@
 """Model A of rules version 24: version 7's model A (../approval-parts/parts_a.py) with numbered changes of an account's limits,
-written from account-changes-specs.md alone, in the order of the settlement step: after the closed days, before open-to-buy.
+in the words of account-changes-design.md and in the order of the settlement step: after the closed days, before open-to-buy.
 Below version 24 it is version 7's model."""
 import os
 import sys

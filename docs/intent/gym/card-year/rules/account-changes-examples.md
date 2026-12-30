@@ -843,7 +843,7 @@ Run: `R = 7`, `N = 14`. Starts: open.
 | 3 Jan 10:30 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 8, 1,000 | approved, emitted | | | | |
 | 3 Jan 10:40 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 7, 1,000 | declined, code 5 | 65,535 | 1 | 2 | 99,000 |
 
-In versions 5 and 7, 65,535 is a limit like any other. The request with number 0 is overtaken by that with number 1 and declined, although 65,534 requests are left.
+In versions 5 and 7, 65,535 is a limit like any other. The request with number 0 is overtaken by that with number 1 and declined, although `65,535 − 1 = 65,534` requests are left.
 
 ## R8: the same records at version 24
 

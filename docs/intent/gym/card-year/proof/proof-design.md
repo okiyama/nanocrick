@@ -2380,7 +2380,7 @@ What this document says of a version-7 stream or image holds for one of version 
 
 | Name | Stream |
 |---|---|
-| `changes` | The world leaf's set `changes`, its small world of rules version 24. Well formed; 70 days, 24 accounts, most of them with up to eight changes (`NC-GYM-CARD-PROOF-1381`) |
+| `changes` | The world leaf's set `changes`, its small world of rules version 24. Well formed; 70 days with a step a day, 32 accounts, most of them with up to twelve changes (`NC-GYM-CARD-PROOF-1381`) |
 | `hostile-changes` | `changes` with every mutation kind of version 24 (`mutation_kinds(24)`) applied once, and the kinds 5, 53 and 69 to 73 applied six times (`NC-GYM-CARD-PROOF-1382`) |
 | `hostile-changes-<kind>` | `changes` with one of the eleven kinds that version 7 does not have, applied three times (`NC-GYM-CARD-PROOF-1383`) |
 

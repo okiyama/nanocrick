@@ -1454,7 +1454,11 @@ A `changes_max` above `changes_per_account` is refused, unless both shares of ac
 
 `set_rules_version` adds the defaults when it makes version 24 of parameters without them (`NC-GYM-CARD-WORLD-550`), changes nothing at version 24 (`NC-GYM-CARD-WORLD-551`) and removes them when it makes a lower version (`NC-GYM-CARD-WORLD-552`). Values outside the table are refused (`NC-GYM-CARD-WORLD-554`), and those on its bounds are not (`NC-GYM-CARD-WORLD-556`). The table has `Q` more slots for each account (`NC-GYM-CARD-WORLD-558`, `NC-GYM-CARD-WORLD-559`).
 
-**The set `changes`** is `parts` (§15.1) with `rules_version = 24` and these settings (`NC-GYM-CARD-WORLD-549`): `changes_per_account = 8`, `credit_change_permille = 800`, `request_change_permille = 500`, `changes_max = 8` and `cut_permille = 600`. It has 24 accounts over 70 days with six steps a day. Limits are low, so a cut decides soon, and holds end by a part, a reversal or the term while a limit changes.
+**The set `changes`** is `parts` (§15.1) with `rules_version = 24` and these changes (`NC-GYM-CARD-WORLD-549`): `accounts = 32`, `settlement_period_s = 86400`, `request_limit_min = 5`, `request_limit_max = 40`, `payer_classes` (`over`, 6), (`full`, 2), (`minimum`, 1), (`stop`, 1), `payment_over_max = 200000`, `changes_per_account = 12`, `credit_change_permille = 900`, `request_change_permille = 700`, `changes_max = 12` and `cut_permille = 600`.
+
+- **One step a day.** Two changes of an account fall into one window now and then, and many requests are decided while a change waits.
+- **Low limits.** A cut decides soon, and holds end by a part, a reversal or the term while a limit changes.
+- **Accounts in credit.** Most cardholders pay more than they owe, so that a cut meets an account in credit with open holds.
 
 What the oracle shows for this stream is the *changes floor*. It stays when the values of the set change:
 
@@ -1562,4 +1566,4 @@ pub const MUTATION_KINDS: [&str; 79];
 | **Changes out of order, repeated or lost** | Mutations | Some in every stream | A refused or overtaken change in a well-formed stream would make every reader ask whether it is a defect. |
 | **A cut** | A share of the limit in force, down to 0 | A share of the balance, asked of the reference model | The changes then depend on the parameters alone, and the floor of the set `changes` says whether cuts go deep enough. |
 | **Too few places** | The parameters are refused | The surplus is dropped; `changes_per_account` is raised | Either would change the world silently. |
-| **Settings of `changes`** | Those of `parts`, with changes for most accounts | A set of its own from `slice` | Holds that end in every way meet a changed limit, and the stream stays small enough for a comparison at every barrier. |
+| **Settings of `changes`** | Those of `parts`, with changes for most accounts, payers that overpay and a step a day | A set of its own from `slice` | Holds that end in every way meet a changed limit, and the stream stays small enough for a comparison at every barrier. |
