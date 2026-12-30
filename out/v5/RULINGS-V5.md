@@ -19,3 +19,13 @@ Source of the rulings: `out/rulings/RULINGS-LIST.md` items 2.2, 2.6, 4.1 (the or
 - The pair "limit and stand-in" (count the request, and let the network's answer stand) is written when stand-in lands, not now.
 - Requirement numbers outside the facet `LIMIT` are the next free ones on the base. Version 3's and version 4's remaining lanes add no new numbers; if one does, it takes numbers after version 5's.
 - Break numbers follow `BREAKS.md` on the branch (its test forbids gaps); the coordinator renumbers at merges.
+
+## Forks the text author took (29 December), waiting on Julian
+
+The eleven forks are listed in `out/v5/text/FOR-INSPECTOR.md` under "Forks taken, for Julian". The three that depart furthest from the rulings:
+
+- `ENGINE-RUN-045` and `ENGINE-RUN-134` went from `[x]` to `[ ]`, because version 5 puts new start checks into the order they fix. The alternative is to split each into an old line that stays `[x]` and a new `[ ]` line.
+- `SWITCH-052` is a floor for a payment owed across the change. The ruling names only the hold.
+- The generated year alone gives "incomplete"; the comparison passes only beside the hand-made stream `Z`.
+
+The zero-context inspection (`out/v5/text-inspect/INSPECT.md`) is asked for a view on each fork.
