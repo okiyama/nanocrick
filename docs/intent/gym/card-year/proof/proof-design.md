@@ -101,7 +101,7 @@ What can be read only from a stream or from a base cannot be judged so early. Th
 | `card-year attack matrix --write-golden` | Rewrites the committed goldens (§3). Exit 1 when it refuses |
 | `card-year measure --results FILE [--world slice\|year] [--lock FILE] [--max-load L] [--wait S] [--runs R]` | Measures P1 to P6 over `slice`, the default, or over `year` (§12.3) |
 
-- `WORLD` is a named parameter set of the world leaf (`--world NAME`, default `slice`), any of its parameters as flags, or `--fixture NAME` (§3). `--rules-version 1|2|3|4|5|6|10` chooses the rules version; without it the set does. It takes effect before any other flag, since only version 2 and higher have payment settings, only version 3 and higher the fee amounts `--late-fee-first` and `--late-fee-repeat`, only version 4 and higher `--hold-days` and `--uncleared-permille`, only version 5 and higher the five of the request limits, from `--request-limit-permille` to `--request-limit-spread-days`, only version 6 and higher the ten of stand-in, from `--standin-timer-ms` to `--advice-delay-max-s`, and only version 10 the ten of the presentation (§17.1); a flag for a setting that the version lacks is a usage error. With `--rules-version 3`, a set of rules version 1 or 2 and no fee amount, the run has the default amounts of the rules leaf. With `--rules-version 4` (`NC-GYM-CARD-PROOF-1191`) a set of a lower version gets the default term of 7 days and the world leaf's default for purchases never cleared in the same way (`NC-GYM-CARD-PROOF-1193`); either flag at a lower version is the usage error just named (`NC-GYM-CARD-PROOF-1192`). With `--rules-version 5` (`NC-GYM-CARD-PROOF-1237`) a set of a lower version gets the world leaf's defaults for the limits as well (`NC-GYM-CARD-PROOF-1239`), and a flag for one of them at a lower version is the same usage error (`NC-GYM-CARD-PROOF-1238`). The same holds of `--rules-version 6` (`NC-GYM-CARD-PROOF-1318`) with the defaults of stand-in (`NC-GYM-CARD-PROOF-1320`) and the flags for them (`NC-GYM-CARD-PROOF-1319`). The version is that which the flags name, also when the directory already holds a stream of another. A fixture fixes its own version, so the flag beside `--fixture` is a usage error too. `--rules-version` counts among the flags that name a stream: alone it names `slice` at that version. When the directory holds another stream than the flags name, `run` refuses with 65 (`CARD-E-STREAM-DIFFERS`, or `CARD-E-MANIFEST` where the manifest's rules version is none of 1, 2, 3, 4 and 5) and `generate` with 64 (`../world/world-design.md` §5.4). Without such a flag `run`, and every command that only reads, takes the version from the manifest.
+- `WORLD` is a named parameter set of the world leaf (`--world NAME`, default `slice`), any of its parameters as flags, or `--fixture NAME` (§3). `--rules-version 1|2|3|4|5|6|10|12` chooses the rules version; without it the set does. It takes effect before any other flag, since only version 2 and higher have payment settings, only version 3 and higher the fee amounts `--late-fee-first` and `--late-fee-repeat`, only version 4 and higher `--hold-days` and `--uncleared-permille`, only version 5 and higher the five of the request limits, from `--request-limit-permille` to `--request-limit-spread-days`, only version 6 and higher the ten of stand-in, from `--standin-timer-ms` to `--advice-delay-max-s`, only versions 10 and 12 the ten of the presentation (§17.1), and only version 12 the seven of the credentials (§18.1); a flag for a setting that the version lacks is a usage error. With `--rules-version 3`, a set of rules version 1 or 2 and no fee amount, the run has the default amounts of the rules leaf. With `--rules-version 4` (`NC-GYM-CARD-PROOF-1191`) a set of a lower version gets the default term of 7 days and the world leaf's default for purchases never cleared in the same way (`NC-GYM-CARD-PROOF-1193`); either flag at a lower version is the usage error just named (`NC-GYM-CARD-PROOF-1192`). With `--rules-version 5` (`NC-GYM-CARD-PROOF-1237`) a set of a lower version gets the world leaf's defaults for the limits as well (`NC-GYM-CARD-PROOF-1239`), and a flag for one of them at a lower version is the same usage error (`NC-GYM-CARD-PROOF-1238`). The same holds of `--rules-version 6` (`NC-GYM-CARD-PROOF-1318`) with the defaults of stand-in (`NC-GYM-CARD-PROOF-1320`) and the flags for them (`NC-GYM-CARD-PROOF-1319`). The version is that which the flags name, also when the directory already holds a stream of another. A fixture fixes its own version, so the flag beside `--fixture` is a usage error too. `--rules-version` counts among the flags that name a stream: alone it names `slice` at that version. When the directory holds another stream than the flags name, `run` refuses with 65 (`CARD-E-STREAM-DIFFERS`, or `CARD-E-MANIFEST` where the manifest's rules version is none of 1, 2, 3, 4 and 5) and `generate` with 64 (`../world/world-design.md` §5.4). Without such a flag `run`, and every command that only reads, takes the version from the manifest.
 - `TOPOLOGY` is `--partition a,b,…`, `--batch N`, `--ring N`, `--verify-ownership`, with the defaults of the engine leaf.
 - The flag of a world parameter is its name in the manifest with hyphens for underscores, such as `--burst-permille`. `--seed` and `--mutation-seed` are written as the manifest writes them, 16 lowercase hexadecimal digits without a prefix; `--kill-seed` and `--kills` are decimal.
 - A flag that takes one value and is given twice is a usage error.
@@ -154,7 +154,7 @@ Two more of its refusals have names of the engine leaf: `CARD-E-FILE-KIND` (65) 
 **Commands that read a run without running it.** `report`, `check` and `compare` must not describe one run by the parameters of another.
 
 - Given a run directory, each calls `check_inputs` of the engine leaf with default options before it reads anything else there, and ends with its error if it returns one. A directory that does not exist is `NC-E-INPUT-MISSING` (66) and is not created.
-- The manifest reader accepts a rules version other than 1, 2, 3, 4, 5, 6 and 10 (`../world/world-design.md` §6.1), but there are no rules to run or judge such a stream by. `run`, `compare`, `report` and `check` refuse it with the engine leaf's `CARD-E-MANIFEST` (65) before they print anything, whether the manifest lies in a run directory or is given beside an image, and name the version. They do so too when the reader refuses the manifest for another reason first, such as payment lines, which it knows from version 2 on, the lines of the fee amounts, which it knows from version 3 on, those of a term and of purchases never cleared, which it knows from version 4 on, those of the request limits, which it knows from version 5 on, those of stand-in, which it knows from version 6 on, or those of the presentation, which it knows for version 10 only. A manifest whose last line does not state the hash of the rest is damaged, and every command says that and nothing of a version, whatever its line `rules_version` reads. `run` refuses before it compares its flags with the manifest. `generate` and `mutate` refuse it as the world leaf says (`../world/world-design.md` §5.4, §8.1).
+- The manifest reader accepts a rules version other than 1, 2, 3, 4, 5, 6, 10 and 12 (`../world/world-design.md` §6.1), but there are no rules to run or judge such a stream by. `run`, `compare`, `report` and `check` refuse it with the engine leaf's `CARD-E-MANIFEST` (65) before they print anything, whether the manifest lies in a run directory or is given beside an image, and name the version. They do so too when the reader refuses the manifest for another reason first, such as payment lines, which it knows from version 2 on, the lines of the fee amounts, which it knows from version 3 on, those of a term and of purchases never cleared, which it knows from version 4 on, those of the request limits, which it knows from version 5 on, those of stand-in, which it knows from version 6 on, those of the presentation, which it knows from version 10 on, or those of the credentials, which it knows for version 12 only. A manifest whose last line does not state the hash of the rest is damaged, and every command says that and nothing of a version, whatever its line `rules_version` reads. `run` refuses before it compares its flags with the manifest. `generate` and `mutate` refuse it as the world leaf says (`../world/world-design.md` §5.4, §8.1).
 - Given an image and a manifest file, `report` and `check` read no ingress; no command reads an ingress file beside a separate manifest. The function of this leaf that checks an ingress file against a manifest refuses one whose length or SHA-256 is not the manifest's, with `CARD-E-INGRESS-MISMATCH` (65).
 - Every image one of them reads, that of `--previous` included, must have the slot count and profile derived from the manifest and a `WORLD.run_tag` that is the manifest's `RUN_TAG` or 0. Any other is refused with the engine leaf's name for it, `CARD-E-IMAGE-FOREIGN` (65), except that `check DIR` counts a kept image of another slot count or profile, which it only compares with, as a failed check (§8). A tag of 0 is that of an image committed before settlement handled any TICK. It is accepted, and the output says that the image carries no run tag, so that nobody takes the match for proven.
 
@@ -1824,7 +1824,7 @@ A case that ends with an error or a panic is a failed case, reported with the re
 
 - Egress, dead letters and export equal those of a run of the same stream through `assemble` in the same topology, so what was measured is the card year's pipeline. Over `golden` and `hostile` they equal the committed goldens as well, so the run they are compared with is not the test's own copy.
 - Each operator handled, inside measured calls, exactly the records that reached it, and the handler exactly the valid TICKs. The expected numbers come from the ingress and the dead letters: `card.edge` gets every data record but those the host rejected, every later operator gets those without the ones `card.edge` rejected, and the handler gets the TICKs that are not among the dead letters. The length of a batch is not the number handled. After a rejection the engine hands the rest of the batch over again, and in one stage a rejected record stays in the batch that later operators skip through. A call has handled the first `m` records, where `m` is what it returned, less those that came to a later operator with a verdict other than `PASS`.
-- The topology is the one the case names. The three operators ran on one thread or on three, the four of versions 5, 6 and 10 on one or on four. With verification on, no operator had a call with more than one record; with it off, each operator had one.
+- The topology is the one the case names. The three operators ran on one thread or on three, the four of versions 5, 6, 10 and 12 on one or on four. With verification on, no operator had a call with more than one record; with it off, each operator had one.
 
 **Shown able to fail.** The harness runs each defective subject below and requires exactly the findings in the last column, no more and no fewer. Where no stream is named it is `short`.
 
@@ -2347,7 +2347,7 @@ The new question is whether a request that is not genuine is refused. A suite ca
 
 ### 17.1 Commands
 
-- `--rules-version 10` makes a stream of version 10 (`NC-GYM-CARD-PROOF-1376`). A set of a lower version gets the world leaf's defaults for what it lacks (`NC-GYM-CARD-PROOF-1378`), and has forged requests among them. The ten settings of `../world/world-design.md` §15.1 have flags from `--online-permille` to `--forged-claim-permille`, which are usage errors at every other version (`NC-GYM-CARD-PROOF-1377`). The rules version 7, 8 or 9 is refused like any other unknown number.
+- `--rules-version 10` makes a stream of version 10 (`NC-GYM-CARD-PROOF-1376`). A set of a lower version gets the world leaf's defaults for what it lacks (`NC-GYM-CARD-PROOF-1378`), and has forged requests among them. The ten settings of `../world/world-design.md` §15.1 have flags from `--online-permille` to `--forged-claim-permille`, which are usage errors at every version below 10 (`NC-GYM-CARD-PROOF-1377`). The rules version 7, 8, 9 or 11 is refused like any other unknown number.
 - `run` prints `DECLINED_PRESENTATION` on the line `responses`, between `STANDIN_DECLINED` and `UNLOGGED` (`NC-GYM-CARD-PROOF-1379`), and after the line `advices` one line `presentations` with the number of approvals that are proven, claimed and refused (`NC-GYM-CARD-PROOF-1380`). `report decisions` prints code 8 by its name, and the entry mode and the result of each approval (`NC-GYM-CARD-PROOF-1381`). Below version 10 no text names any of these or one of the invariants VF1 to VF4 (`NC-GYM-CARD-PROOF-1382`).
 - A statement line is that of version 6. It says nothing of how a purchase was presented.
 - Version 10 is a version for a whole run. `--apply-rules` with another version is refused over a version-10 stream, and 10 over any other (`NC-GYM-CARD-PROOF-1383`).
@@ -2567,6 +2567,228 @@ The oracle accepts `R = 10` with the parameters of version 6 (`NC-GYM-CARD-PROOF
 | **`presented` in `matrix`** | At `fast` as well | From `release` on | It is the first note of `card.edge` that other operators read. An error in handing it over shows only with more than one thread |
 | **Measuring the cost** | Three programs over one course of events | The time of one hash, multiplied | A block in a loop is hot in the cache and says little about a pipeline |
 | **`(b)` of P7** | A `card.edge` of module `proof` | A switch on the pipeline | A switch that turns the check off has no place in the program that is attacked |
+
+## 18. Rules Version 12: Tokens and Virtual Card Numbers
+
+What this document says of a version-10 stream or image holds for one of version 12 as well, with what this section adds. A *version-12 stream* is one whose manifest gives rules version 12 (`../rules/tokens-design.md`). *Number*, *class*, *token*, *virtual card* and *good* are the words of §1 and §5.1 there; a *credential word* is `token_1`, `token_2` or `card_word` of an AUTH slot.
+
+Two questions are new. Does an amount leave the virtual card exactly once, for an approval and for nothing else, across a kill as well? And do the operators, whose masks no longer stop them, leave alone what is not theirs?
+
+### 18.1 Commands
+
+- `--rules-version 12` makes a stream of version 12 (`NC-GYM-CARD-PROOF-1434`), and a set of a lower version gets the world leaf's defaults for what it lacks (`NC-GYM-CARD-PROOF-1436`). The seven settings of `../world/world-design.md` §16.1 have flags from `--wallet-permille` to `--number-misuse-permille`, which are usage errors at every other version (`NC-GYM-CARD-PROOF-1435`).
+- `run` prints `DECLINED_CREDENTIAL` and `DECLINED_CONTROL` on the line `responses`, between `DECLINED_PRESENTATION` and `UNLOGGED` (`NC-GYM-CARD-PROOF-1437`), and after the line `presentations` one line `credentials` with the number of credential words that are active and ended, and the sum of `card_left` (`NC-GYM-CARD-PROOF-1438`). `report decisions` prints codes 9 and 10 by their names (`NC-GYM-CARD-PROOF-1439`). Below version 12 no text names any of these or one of the invariants VT1 to VT7 (`NC-GYM-CARD-PROOF-1440`).
+- No text says which number an approval came under. The table does not hold it (`../rules/tokens-design.md` §9).
+- A statement line is that of version 10.
+- Version 12 is a version for a whole run. `--apply-rules` with another version is refused over a version-12 stream, and 12 over any other (`NC-GYM-CARD-PROOF-1441`).
+
+### 18.2 Streams in the suites
+
+| Name | Stream |
+|---|---|
+| `credentialed` | The world leaf's set `credentialed`, its small world of rules version 12. Well formed; `presented` with fewer forgeries, tokens and a virtual card on most accounts, and requests that carry a number that is not good (`NC-GYM-CARD-PROOF-1442`) |
+| `hostile-credentialed` | `credentialed` with every mutation kind of version 12 (`mutation_kinds(12)`) applied once (`NC-GYM-CARD-PROOF-1443`) |
+| `hostile-credentialed-<kind>` | `credentialed` with one of the nine kinds that version 10 does not have, applied three times (`NC-GYM-CARD-PROOF-1444`) |
+
+What `credentialed` has to hold is required by the world leaf (`../world/world-design.md` §16.2).
+
+| Suite | `fast` | `release` adds |
+|---|---|---|
+| `oracle` | `credentialed`, `hostile-credentialed`, every barrier (`NC-GYM-CARD-PROOF-1445`); the credential cases and the comparison of versions 10 and 12 (§18.3) | each `hostile-credentialed-<kind>`, every barrier (`NC-GYM-CARD-PROOF-1446`) |
+| `invariants` | `credentialed`, `hostile-credentialed` (`NC-GYM-CARD-PROOF-1447`) | each `hostile-credentialed-<kind>` |
+| `kills` | the streams of T19 and T20, with the fixed plans and `T19-aimed` (§18.3) | `credentialed`: 3 seeds with 25 kills each (`NC-GYM-CARD-PROOF-1448`) |
+| `matrix` | `credentialed`, 25 cells: the note for a bad token crosses to other threads (`NC-GYM-CARD-PROOF-1449`) | `credentialed` in full |
+| `determinism` | — | `credentialed` (`NC-GYM-CARD-PROOF-1450`) |
+
+`long` adds nothing, and the other suites run no version-12 stream. No version-12 stream has goldens or texts.
+
+**The suite counts what it refused.** `attack oracle` counts over its version-12 streams the requests that got code 9 or 10 and that the oracle approves when the same request carries no number. When it finds none with 9 in time, none with 9 late or none with 10, the suite fails, whatever the comparisons say (`NC-GYM-CARD-PROOF-1451`).
+
+### 18.3 Credential cases
+
+The worked examples of `../rules/tokens-examples.md` are cases of `attack oracle`, at every scale. T29, T36, T37, T39 and T40 are tables of pairs, legs, records, parameters and bytes, and are asked of the two programs directly (`NC-GYM-CARD-PROOF-1457`). The others are one stream each, T38 at rules version 10 and all others at 12, so the suite has **35 credential cases** and fails when it ran another number (`NC-GYM-CARD-PROOF-1453`).
+
+- **Streams.** The attack writes each stream itself, as for the stand-in cases of §9.8, with a manifest of kind `edited`. At a row that says the process is killed and resumed, the life ends there and the next begins from the last image.
+- **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1454`).
+- **The stated values.** The pipeline and the oracle are each held by themselves to the values of the example (`NC-GYM-CARD-PROOF-1455`). The check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1456`).
+
+**Known tables.** The streams and tables of `gym/card-year/third-model/tokens/vectors.json`, made by two further programs, are given to the pipeline and to the oracle (`NC-GYM-CARD-PROOF-1458`).
+
+**Versions 10 and 12.** A stream without a number and without a `CREDENTIAL` gives the same at both versions, byte for byte (`NC-GYM-CARD-RULES-TOKEN-004`). The suite runs `presented` and `hostile-presented` with manifests that give version 12, and compares with the runs at version 10 (`NC-GYM-CARD-PROOF-1459`). The check is shown able to fail with `credentialed` against itself without its numbers (`NC-GYM-CARD-PROOF-1460`).
+
+**Single steps.** From version 12 on the masks let `card.network` write where an approval keeps its state and its hold, and `card.issuer` where a LEDGER slot keeps a late fee (`../engine/engine-design.md` §12.1). Ownership verification is silent about both. So a test hands records to one operator at a time and compares all 64 bytes of the slot:
+
+| Records | Slot before | What may differ after |
+|---|---|---|
+| every record of the credential cases and of `hostile-credentialed`, to each operator in the state the stream has reached | as the run has it | what the lines of the operator name for that kind (`NC-GYM-CARD-PROOF-1461`) |
+| one record of each kind 1 to 7 and 12, with the slot of each kind that it may address and each that it may not | filled with a pattern in which no byte is zero | the same; bytes `48..64` in an AUTH slot alone (`NC-GYM-CARD-PROOF-1462`) |
+
+The second line calls the operator without `card.edge` in front, since a mask is a promise about every record. For each of the two operators a defective one, which writes one byte of `48..64` on an APPROVAL slot, has to fail the test and to pass ownership verification (`NC-GYM-CARD-PROOF-1463`).
+
+**A kill around the money: `T19-aimed`.** At every scale `attack kills` makes a run of explicit plans over the stream of T19, with these lives killed in this order (`NC-GYM-CARD-PROOF-1464`):
+
+| Kill | What the next life must do |
+|---|---|
+| right after `card.issuer` returns from request 1 | approve it again and take its 4,000 again, once: both were in memory only |
+| inside the second commit, before its header is written | the same |
+| right after that commit | decline request 2, since `card_left` is 0 |
+
+Sinks and every barrier are compared with the oracle. The images that the second and the third life begin with must hold a `card_left` of 4,000, and the last one of 0, or the kills have shown nothing (`NC-GYM-CARD-PROOF-1465`). The kills over version-12 streams are counted on lines of their own (`NC-GYM-CARD-PROOF-1466`).
+
+### 18.4 Invariants
+
+| Invariants | Need | Evaluated |
+|---|---|---|
+| VT1, VT5 | one image | at every barrier of any version-12 stream, VT5 where the barrier is clean (`NC-GYM-CARD-PROOF-1467`) |
+| VT6 | two images | wherever V18 is (`NC-GYM-CARD-PROOF-1468`) |
+| VT2, VT3, VT4, VT7 | an image, the ingress and the egress | at every barrier, for a run directory (`NC-GYM-CARD-PROOF-1469`) |
+
+V13, VS5, VF2 and VF4 have another form at version 12 (`NC-GYM-CARD-PROOF-1470`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1471`), and below version 12 none of the seven is named (`NC-GYM-CARD-PROOF-1472`). Bytes `48..64` of an AUTH slot are reserved there, for `check` and for `compare` (`NC-GYM-CARD-PROOF-1473`).
+
+In each image below one field is another one than the example gives, and every other byte is right. The image is the last of the example. The checker must report the invariant of the row and nothing else (`NC-GYM-CARD-PROOF-1474`):
+
+| Image | Slot and field | Right | Planted | Judged with | Reported | The wrong rule behind it |
+|---|---|---|---|---|---|---|
+| T01 | 1, `token_1` | `0x69` | `0x61` | — | VT1 | a kind without a state |
+| T01 | 1, `token_1` | `0x69` | `0x7c` | — | VT1 | a virtual card in a token's place |
+| T10 | 1, `card_word` | `0x6c` | `0x4d06c` | — | VT1 | a merchant on a kind that has none |
+| T10 | 1, `card_left` | 0 | 100,000,000 | — | VT1 | the amount falls below zero, or a limit is too large |
+| T33 | 1, `card_word` | `0x54` | `0x4c` | — | VT5 | a virtual card has no last month |
+| T06 | 1, `token_1` | `0x69` | `0x71` | its ingress | VT2 | a number ends for no reason |
+| T15 | 1, `card_word` | `0x4d06e` | `0x4e06e` | its ingress | VT2 | the lock is on another merchant |
+| T10 | 1, `card_left` | 0 | 1 | its ingress | VT3 | the last approval took a cent too few |
+| T12 | 1, `card_word` | `0x75` | `0x6d` | its ingress | VT3 | a single use does not end |
+
+The rows marked "its ingress" are given to the checker without it as well, and it must then report nothing (`NC-GYM-CARD-PROOF-1475`): one table does not show an amount that is wrong by a cent.
+
+### 18.5 Claims
+
+| Id | Claim | Attacks |
+|---|---|---|
+| T1 | At rules version 12 a request that carries a number is approved only when the number is good in that place, a virtual card's amount leaves it once for each approval and for nothing else, a single-use card is approved once, a number that has ended is never good again, and all of this holds across a kill; a stream without numbers gives what version 10 gives | the credential cases, those with a kill stopped and resumed; `credentialed` and `hostile-credentialed` with their floors; the refusals counted against the same requests without a number; the pairs of T29; VT1 to VT7; the single steps; `T19-aimed` and, from the scale `release` on, seeded kills over `credentialed` |
+
+Not attacked, or known to be false:
+
+| Id | Claim | Why not |
+|---|---|---|
+| — | A token hides the card's number | **False**. Every leg names the account, and the token is computed from it. The pipeline checks a number and replaces nothing |
+| — | The controls of a virtual card bind whoever knows its number | **False**. A request that leaves the number out is one by the card itself (T34) |
+| — | The numbers, or the way they are computed, are those of a real token service | Not claimed. They are made in this house |
+| — | A lost or late `CREDENTIAL` is noticed | **False**. It carries no counter |
+| — | An approval says which number it came under | **False**. The ingress says it |
+| — | Two legs with different numbers are noticed | **False** (T35) |
+| — | An observer of the answers can tell a late virtual card from the limits of the network | **False** by rule: both are code 7 (T25) |
+| — | A charge above the limit of a virtual card is refused | **False** by rule: the limit binds approvals (T23) |
+| — | Version 12 under storage faults, lost writes, failed calls, exhaustive kills, the engine attacks and kills from outside | **Not attacked**. `sim`, `power`, `errors`, `barriers`, `engine` and `external` run no version-12 stream |
+| — | A year that changes into version 12 or out of it | Not claimed: a program refuses it |
+| — | What the numbers cost | **Not measured**. A check digit and a division for each leg |
+
+**How a pass could mean nothing.** Four ways are new:
+
+| The empty pass | Prevention |
+|---|---|
+| No request with a number is refused for it, or none that would have been approved without it | the floor of `credentialed`, and the count of §18.2 |
+| Every number is refused, for a check digit that is wrong everywhere, and all programs agree | the known bytes of T40, and approvals with each of the seven kinds in the floor |
+| The generator and the pipeline share the function that makes numbers | the oracle has its own, and T36 and T40 hold both to numbers worked by hand |
+| Ownership verification passes because the masks allow the wrong write | the single steps, with a defective operator for each of the two masks |
+
+### 18.6 Mutants and allocations
+
+The mutants are made in `card.edge`, `card.network`, `card.issuer`, `card.limit`, settlement and the function for numbers (`NC-GYM-CARD-PROOF-1476`). "T" names a credential case:
+
+| Mutant | Caught by |
+|---|---|
+| The check digit is of no matter | T36 |
+| The first digit is of no matter | T36 |
+| The check digit counts from the other end | T01 |
+| The card's own number may stand on a leg | T36 |
+| A number of another account is good | T36 |
+| Version 10 reads numbers | T38 |
+| A second issue replaces the first | T06 |
+| An issue revives an ended number | T05 |
+| An end before the issue does nothing | T05 |
+| An end forgets what the number was | T24 |
+| An end takes the amount left | T06 |
+| An account that is not open has no numbers | T27 |
+| An issue whose month is over does nothing | T32 |
+| The amount of a token is of no matter | T37 |
+| The amount of an end is of no matter | T37 |
+| Every kind fits every class | T37 |
+| A merchant on any kind | T37 |
+| The greatest merchant is one too low | T37 |
+| A token is good at every entry mode | T03 |
+| A wallet is good at a chip reader too | T02 |
+| A stored token is good at every merchant | T02 |
+| Twenty bits of the merchant are compared | T02 |
+| A virtual card can be read by a terminal | T26 |
+| A virtual card is good online only | T34. The invariant checker misses it |
+| The network leaves a bad token to the late issuer | T09 |
+| A bad token gets the code of the network's limits when late | T09. The invariant checker misses it |
+| The open account comes before the number | T27. The invariant checker misses it |
+| The presentation comes before the number | T09 |
+| The number comes before the route | T29 |
+| The network answers for a virtual card | T18. The invariant checker misses it |
+| The network has a code of its own for a virtual card | T28. The invariant checker misses it |
+| The network says that the issuer is out of reach | T28. The invariant checker misses it |
+| The network sees that a virtual card has ended | T28. The invariant checker misses it |
+| A late virtual card is declined before its presentation is read | T25 |
+| The last cent cannot be spent | T23. The invariant checker misses it |
+| The limit holds for each request alone | T23 |
+| The amount falls in the settlement step | T11 |
+| A declined request uses the card up | T16 |
+| A repeat uses the card up again | T16 |
+| A request beyond the log uses the card up | T18 |
+| A single use ends with the first request, not the first approval | T34 |
+| A single use does not end | T12 |
+| A single use at one merchant does not end | T15 |
+| A single use takes the amount left | T12 |
+| A card without money ends | T19 |
+| The merchant lock is forgotten | T15 |
+| The merchant lock does not hold for a single use | T15 |
+| Another merchant is a number that is not good | T15. The invariant checker misses it |
+| The controls come before the open account | T29 |
+| The controls come before the presentation | T29 |
+| The controls come before the request limit | T14. The invariant checker misses it |
+| The funds come before the controls | T29 |
+| A bad number is not counted by the request limit | T28 |
+| A virtual card that the network declines is not counted by the request limit | T28. The invariant checker misses it |
+| `window_next` stays at a bad number | T35 |
+| `network_next` stays at a bad number | T09 |
+| A bad number takes no log entry | T03. The invariant checker misses it |
+| A bad token uses the limits of the network | T18 |
+| A lower charge gives the card the rest back | T21 |
+| A hold that ends gives the card its amount back | T22 |
+| The number ends when its last month begins | T33 |
+| Months are counted from the first day of the run | T33 |
+| The number ends only in the step at the turn of the month | T31 |
+| An ignored TICK ends numbers too | T32. The invariant checker misses it |
+| A virtual card has no last month | T33 |
+| The last month takes the amount left | T33 |
+| The date of a request ends the number | T31. The invariant checker misses it |
+| The pipeline puts the card in the token's place | T40 |
+| The number is not in the message | T01 |
+| A value made for the card is good for its token | T08 |
+
+The rows marked as missed are run on the checker with the ingress at hand, and it is expected to stay silent (`NC-GYM-CARD-PROOF-1477`).
+
+The allocation test of §11.4 also runs `credentialed`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1478`). One defective subject is added to its table (`NC-GYM-CARD-PROOF-1479`):
+
+| Id | Defect | Finding |
+|---|---|---|
+| D39 | `card.network` allocates once, at the first `CREDENTIAL` it applies, over `credentialed`; in both partitions, verification on | one allocation, of `card.network`, at that record |
+
+### 18.7 The oracle
+
+The oracle accepts `R = 12` with the parameters of version 10 and refuses accounts that need a ninth digit (`NC-GYM-CARD-PROOF-1452`). It makes numbers and check digits with code of its own, written from the rules leaf.
+
+### 18.8 Decisions & Alternatives
+
+| Decision | Chosen | Alternatives | Reason |
+|---|---|---|---|
+| **What holds the wider masks** | A test of single steps, with a defective operator for each mask | A mask for each slot kind in the engine; nothing beyond the comparison with the oracle | The engine knows no slot kinds. The comparison sees a wrong byte at the next barrier, and only when a stream leads there; the test names the operator and the record, for every kind |
+| **The kill inside `card.issuer`** | Aimed at the approval of T19 | Seeded kills alone | Between the approval and the commit lie few storage calls, and a drawn kill seldom lands there |
+| **No text about numbers of approvals** | Left out | `report` reads the ingress for it | A report is made from an image. A second source would need the input at hand |
+| **No measurement** | None | A P8 beside P7 | The check is a few instructions beside four blocks of SHA-256, and P7 carries the whole of an authorization |
 
 ## References
 

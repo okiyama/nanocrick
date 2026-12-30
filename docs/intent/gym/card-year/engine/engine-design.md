@@ -66,6 +66,8 @@ A run of version 6 has the chain of version 5 (`NC-GYM-CARD-ENGINE-OPS-079`). It
 
 The table ends at version 6. A run of version 10 is as in its last column, but for what §11 says: `card.edge` finds out what a request proves and owns a scratch byte for it, `card.network` and `card.issuer` read that byte, and `card.issuer` fills one byte more of an approval. What §2 to §5 say of `R = 6` holds at 10 too, with that difference.
 
+A run of version 12 is as one of version 10, but for what §12 says: `card.network` and `card.issuer` own eight bytes more each, a record kind issues and ends numbers, and settlement ends those whose last month is over.
+
 ## 3. Operators
 
 Each operator declares ABI version 1, layout `0xA0` and profile `0x8020`. It holds only read-only run constants.
@@ -73,11 +75,11 @@ Each operator declares ABI version 1, layout `0xA0` and profile `0x8020`. It hol
 | Index | Operator | Owned slot bytes | Mask | Scratch | Verdicts |
 |---|---|---|---|---|---|
 | 0 | `card.edge` | none | `0x0000_0000_0000_0000` | none; at `R >= 10` byte 0 | `REJECT`, `PASS` |
-| 1 | `card.network` | `32..40` | `0x0000_00FF_0000_0000` | byte 1 | `PASS` |
+| 1 | `card.network` | `32..40`; at `R >= 12` also `48..56` | `0x0000_00FF_0000_0000`; at `R >= 12` `0x00FF_00FF_0000_0000` | byte 1 | `PASS` |
 | 2, at `R >= 5` | `card.limit` | `40..48` | `0x0000_FF00_0000_0000` | byte 2 | `PASS` |
-| 2, at `R >= 5` 3 | `card.issuer` | `0..32` | `0x0000_0000_FFFF_FFFF` | none | `EMIT`, `DROP` |
+| 2, at `R >= 5` 3 | `card.issuer` | `0..32`; at `R >= 12` also `56..64` | `0x0000_0000_FFFF_FFFF`; at `R >= 12` `0xFF00_0000_FFFF_FFFF` | none | `EMIT`, `DROP` |
 
-A mask holds for every slot of the table, whatever the slot's kind, so the masks follow the zoning that AUTH, APPROVAL and LEDGER share (`rules-design.md` §4.1). They are pairwise disjoint, which pipeline construction checks (`NC-CORE-RT-001`). Bytes `48..64` belong to no operator: they are settlement's in APPROVAL and LEDGER and held in AUTH. Nor do `40..48` in a chain without `card.limit`. Ownership verification therefore reports any operator that writes there. Bytes `0..32` of a LEDGER slot lie in the mask of `card.issuer`, which never writes them; there the guard is `NC-GYM-CARD-ENGINE-OPS-043`, not the engine's check. In the same way bytes `40..48` of APPROVAL and LEDGER slots lie in the mask of `card.limit`, which writes on AUTH alone. Ownership verification cannot see a write to the wrong kind of slot, so a line of its own forbids it, `NC-GYM-CARD-ENGINE-OPS-064`, and the proof leaf has a test for it (`../proof/proof-design.md` §9.6).
+A mask holds for every slot of the table, whatever the slot's kind, so the masks follow the zoning that AUTH, APPROVAL and LEDGER share (`rules-design.md` §4.1). They are pairwise disjoint, which pipeline construction checks (`NC-CORE-RT-001`). At `R <= 11` bytes `48..64` belong to no operator: they are settlement's in APPROVAL and LEDGER and reserved in AUTH. At `R >= 12` the network and the issuer own eight of them each, for AUTH alone, and lines and a test hold them to that (§12.1). Nor do `40..48` in a chain without `card.limit`. Ownership verification therefore reports any operator that writes there. Bytes `0..32` of a LEDGER slot lie in the mask of `card.issuer`, which never writes them; there the guard is `NC-GYM-CARD-ENGINE-OPS-043`, not the engine's check. In the same way bytes `40..48` of APPROVAL and LEDGER slots lie in the mask of `card.limit`, which writes on AUTH alone. Ownership verification cannot see a write to the wrong kind of slot, so a line of its own forbids it, `NC-GYM-CARD-ENGINE-OPS-064`, and the proof leaf has a test for it (`../proof/proof-design.md` §9.6).
 
 ### 3.1 `card.edge`
 
@@ -477,7 +479,7 @@ pub fn start<W: Wrappers>(
 
 | Function | Does |
 |---|---|
-| `run_constants` | Derives the run constants from a manifest. It refuses with `CARD-E-MANIFEST` a rules version other than 1, 2, 3, 4, 5, 6 and 10 and any parameter the rules refuse |
+| `run_constants` | Derives the run constants from a manifest. It refuses with `CARD-E-MANIFEST` a rules version other than 1, 2, 3, 4, 5, 6, 10 and 12 and any parameter the rules refuse |
 | `applied_constants` | The constants a process works with: those of `run_constants`, with `R` 4 where the options ask for it and the manifest names 5 (§5.7) |
 | `stands_at_stop` | Makes steps 1 to 8 of §5.4 and says whether the newest valid image is that of `stop_at_epoch`. It starts nothing and changes no file (§5.7) |
 | `assemble` | Builds the pipeline and returns it. It opens no file, checks no file and takes no lock |
@@ -498,7 +500,7 @@ pub fn start<W: Wrappers>(
 |---|---|
 | `world::Manifest` | `fn rules_version(&self) -> u32`, the version of its `params.rules` |
 | `wire::RunParams` | `rules_version: u32`, a field beside the other parameters |
-| `wire::RunConstants` | `fn rules_version(&self) -> u32`; `RunConstants::new` refuses a value other than 1, 2, 3, 4, 5, 6 and 10, naming the parameter `R` |
+| `wire::RunConstants` | `fn rules_version(&self) -> u32`; `RunConstants::new` refuses a value other than 1, 2, 3, 4, 5, 6, 10 and 12, naming the parameter `R` |
 | `ops::chain(&RunConstants)`; `CardEdge::new`, `CardNetwork::new`, `CardLimit::new`, `CardIssuer::new` and `Settlement::new`, each of which takes a `RunConstants` | part of the constants |
 | `assemble` | part of the `Manifest`, replaced by `Options::apply_version` where that is given |
 | `check_images` | part of the `Manifest` alone. It does not look at the version a process applies |
@@ -602,9 +604,9 @@ pub fn field(kind: SlotKind, name: &str, rules_version: u32) -> Option<&'static 
 pub fn byte_name(kind: SlotKind, offset: usize, rules_version: u32) -> Option<ByteName>;
 ```
 
-- **Kinds.** Code 5 gives `Some(RecordKind::Payment)` for versions 2 to 6 and 10 and `None` for any other number, code 6 `Some(RecordKind::LimitSet)` for versions 5, 6 and 10 alone, code 7 `Some(RecordKind::Advice)` for versions 6 and 10 alone. `Advice` is addressed to `SlotKind::Approval`, its name is `ADVICE` and its payload is read through `LegPayload`, which has the reader `answer_ms` for the authorization legs. The payload's `reserved_is_zero()` takes the kind and the version, because bytes `16..20` are reserved for a `CLEARING` and an `ADVICE` at every version and for the authorization legs below version 6. `LimitSet` is addressed to `SlotKind::Auth` and its name is `LIMIT_SET`. `Payment` is addressed to `SlotKind::Ledger` and its name is `PAYMENT`.
+- **Kinds.** Code 5 gives `Some(RecordKind::Payment)` for versions 2 to 6, 10 and 12 and `None` for any other number, code 6 `Some(RecordKind::LimitSet)` for versions 5, 6, 10 and 12 alone, code 7 `Some(RecordKind::Advice)` for versions 6, 10 and 12 alone. `Advice` is addressed to `SlotKind::Approval`, its name is `ADVICE` and its payload is read through `LegPayload`, which has the reader `answer_ms` for the authorization legs. The payload's `reserved_is_zero()` takes the kind and the version, because bytes `16..20` are reserved for a `CLEARING` and an `ADVICE` at every version and for the authorization legs below version 6. `LimitSet` is addressed to `SlotKind::Auth` and its name is `LIMIT_SET`. `Payment` is addressed to `SlotKind::Ledger` and its name is `PAYMENT`.
 - **The six bytes at 32.** The Rust type of `payments_window` is `u64`, and its `Field::width` is 6. `set_payments_window(value: u64, rules_version: u32)` stores the low 48 bits of `value` in bytes `32..38`; from version 3 on it stores the low 43 bits and leaves the other five as they are. `set_payments_owed(value: u8)` stores the low five bits of `value` there and leaves the 43 as they are. None of them touches `payment_next` in bytes `38..40`, whoever calls it. The version is an argument, so that no caller at version 3 reads owed numbers as money by leaving it out. `load_u48` and `store_u48` touch the six bytes from `offset` and no other, so they need no more of a `SlotRef`'s mask than the field.
-- **Views.** Each reader of `AuthSlot`, `LedgerSlot` and `StatementSlot` above has a writer `set_…` with an argument of the same type. The views carry all fields at every version. Which bytes a version reserves is answered by `fields`, `reserved`, `field` and `byte_name`: for any number but 2 to 6 and 10 LEDGER `28..64` and STATEMENT `41..64` are reserved, and the fields of versions 2 and 3 are not listed. At version 2 LEDGER `58..60` and STATEMENT `42..44` are among the reserved bytes, from version 3 on they are the fields `cycle_late_fee` and `late_fee`. `Field` has `bits: Range<u32>`, the bits that the field takes of the little-endian integer in its bytes: all of them for every field but two. From version 3 on `fields` lists `payments_window` with the bits `0..43` and directly after it `payments_owed` with the bits `43..48`, both at offset 32 with width 6; at version 2 it lists `payments_window` alone, with `0..48`. `byte_name` gives `payments_window` for each of these six bytes at both versions, since it knows an offset and no bit. `reserved_is_zero()` exists on the three payload views alone, `AccountOpenPayload`, `LegPayload` and `PaymentPayload`. The layouts of the first and the last do not depend on the version; that of `LegPayload` does in one field (*Kinds*, above). For a slot, `reserved(kind, R)` says which bytes are reserved at rules version `R`. Version 4 brings no field and no byte: all four functions answer for it as for 3. Version 5 brings three fields on AUTH: for it `fields` lists `request_limit`, `cycle_requests` and `limit_next` after `holds_window`, and AUTH `46..64` is reserved there where `40..64` is at every other number. For the other kinds of slots they answer for 5 as for 4. What they answer for 10 is in §11.4.
+- **Views.** Each reader of `AuthSlot`, `LedgerSlot` and `StatementSlot` above has a writer `set_…` with an argument of the same type. The views carry all fields at every version. Which bytes a version reserves is answered by `fields`, `reserved`, `field` and `byte_name`: for any number but 2 to 6, 10 and 12 LEDGER `28..64` and STATEMENT `41..64` are reserved, and the fields of versions 2 and 3 are not listed. At version 2 LEDGER `58..60` and STATEMENT `42..44` are among the reserved bytes, from version 3 on they are the fields `cycle_late_fee` and `late_fee`. `Field` has `bits: Range<u32>`, the bits that the field takes of the little-endian integer in its bytes: all of them for every field but two. From version 3 on `fields` lists `payments_window` with the bits `0..43` and directly after it `payments_owed` with the bits `43..48`, both at offset 32 with width 6; at version 2 it lists `payments_window` alone, with `0..48`. `byte_name` gives `payments_window` for each of these six bytes at both versions, since it knows an offset and no bit. `reserved_is_zero()` exists on the three payload views alone, `AccountOpenPayload`, `LegPayload` and `PaymentPayload`. The layouts of the first and the last do not depend on the version; that of `LegPayload` does in one field (*Kinds*, above). For a slot, `reserved(kind, R)` says which bytes are reserved at rules version `R`. Version 4 brings no field and no byte: all four functions answer for it as for 3. Version 5 brings three fields on AUTH: for it `fields` lists `request_limit`, `cycle_requests` and `limit_next` after `holds_window`, and AUTH `46..64` is reserved there where `40..64` is at every other number. For the other kinds of slots they answer for 5 as for 4. What they answer for 10 is in §11.4, and for 12 in §12.6.
 - **Parameters.** `RunConstants::new` returns the first refusal in the order `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`, `LATE_FEE_REPEAT`, `HOLD_DAYS`, `STANDIN_TIMER_MS`, `STANDIN_MAX_AMOUNT`, `STANDIN_DAY_SUM`, `STANDIN_DAY_COUNT`, `RUN_TAG`, `slot_count`, the two amounts at `R >= 3` only, the term at `R >= 4` only and the four of stand-in at `R >= 6` only. `RunParams::slice` has rules version 1 and 0 for the amounts and the term.
 
 **Which one to call.** `start` is the only way a run directory is run. Simulated runs, attacks on the bare engine and tests call `assemble` with seams of their own, and `check_images` and `create_sinks` first when they want the same protection. Every pipeline is built by `assemble`, so what is attacked is what runs. A command that needs the manifest, or needs to know that a stream can run, without running it calls `check_inputs`; one that has only options calls `Options::validate`.
@@ -649,7 +651,7 @@ A start and a resume are the same call. `start` performs these steps in order, a
 | | The locks on the file `lock` and on the directory itself are obtained | `CARD-E-LOCKED` |
 | 2 | The options are in range, in this order: a partition of three or of four operators, a batch size in `1 ..= 2^20`, a ring capacity that is a power of two in `1 ..= 2^20`, a `stop_at_epoch` other than 0 | `NC-E-USAGE` |
 | 3 | `ingress.manifest`, then `ingress.bin`, is a regular file and can be opened | `NC-E-INPUT-MISSING` when not found, `CARD-E-FILE-KIND` when no regular file |
-| 4 | The world leaf's reader accepts the manifest; its rules version is 1, 2, 3, 4, 5, 6 or 10; its lines `statements_per_account` and `slot_count` equal the values derived from its parameters | `CARD-E-MANIFEST` |
+| 4 | The world leaf's reader accepts the manifest; its rules version is 1, 2, 3, 4, 5, 6, 10 or 12; its lines `statements_per_account` and `slot_count` equal the values derived from its parameters | `CARD-E-MANIFEST` |
 | | The manifest's version admits the version the options ask for, and a stop is given where §5.7 wants one | `CARD-E-VERSION` |
 | | The partition splits the operators of the version to be applied: three up to 4, four at 5 | `NC-E-USAGE` |
 | 5 | The length and SHA-256 of `ingress.bin` equal the manifest's | `CARD-E-INGRESS-MISMATCH` |
@@ -1077,3 +1079,101 @@ No change of version to or from 10 is defined. Under a manifest that names 10 ev
 | **The states after the key** | Kept as run constants | Hashed for each leg | Half of the blocks |
 | **A cache of values for the second leg** | None | The value of the `AUTH_DECIDE` kept for its `AUTH_RECORD` | An operator remembers nothing (§3.4), and in a hostile stream the second leg is another record |
 | **`presentation` and the record leg** | Written by `card.issuer` with the other fields | Written by `card.edge` | `card.edge` owns no slot byte, so that a rejection can never follow a write to one |
+
+## 12. Rules Version 12
+
+Tokens and virtual card numbers are the matter of `../rules/tokens-design.md`. A run of version 12 has the operators of version 10 in the same order and with the same scratch bytes. Three things differ: two slot masks are wider, one record kind is new, and settlement ends numbers whose last month is over. The engine is as it is; no operator reads a second slot.
+
+### 12.1 Two wider masks
+
+| Operator | `R <= 11` | `R >= 12` | Line |
+|---|---|---|---|
+| `card.edge` | none | none | |
+| `card.network` | `32..40`, `0x0000_00FF_0000_0000` | `32..40` and `48..56`, `0x00FF_00FF_0000_0000` | `NC-GYM-CARD-ENGINE-OPS-123` |
+| `card.limit` | `40..48`, `0x0000_FF00_0000_0000` | the same | `NC-GYM-CARD-ENGINE-OPS-125` |
+| `card.issuer` | `0..32`, `0x0000_0000_FFFF_FFFF` | `0..32` and `56..64`, `0xFF00_0000_FFFF_FFFF` | `NC-GYM-CARD-ENGINE-OPS-124` |
+
+A chain of a lower version declares what it declared, so nothing changes for it. The four masks stay disjoint, and at version 12 they cover all 64 bytes.
+
+**What the engine no longer guards.** A mask holds for every slot of the table. Bytes `48..64` are held for numbers on AUTH alone. On an APPROVAL slot they are `state`, `response`, `flags`, `hold` and `posted`, and on a LEDGER slot what the cycle has gathered. Up to version 11 ownership verification reports an operator that writes there. At version 12 it cannot, so lines forbid it (`NC-GYM-CARD-ENGINE-OPS-135`, `NC-GYM-CARD-ENGINE-OPS-136`), and a test hands every record kind to each operator alone and compares the whole slot (`../proof/proof-design.md` §18.3).
+
+**What each operator reads.** `card.network` answers for a token from its own two words and cannot see whether the account is open, whether the virtual card has ended or what is left on it (`NC-GYM-CARD-ENGINE-OPS-137`). `card.issuer` cannot see the tokens (`NC-GYM-CARD-ENGINE-OPS-138`). No rule asks either for a byte of the other: `../rules/tokens-design.md` §5.2 has the network test a token before anybody asks for the account, and decline a virtual card for a late issuer.
+
+### 12.2 `card.edge`
+
+It lets a number pass that belongs to the account of the leg and rejects every other one, and it judges the form of a `CREDENTIAL` (`NC-GYM-CARD-ENGINE-OPS-126`). For both it computes the number from the account and compares, one division and a check digit. It never computes an account from a number. The number stands inside the message of the evidence value already, so nothing about §11.3 changes.
+
+### 12.3 `card.network`
+
+For a `CREDENTIAL` with a number of class 1 or 2 it applies `../rules/tokens-design.md` §4.2 to the word of that class and returns `PASS`. One of class 3 it passes on untouched (`NC-GYM-CARD-ENGINE-OPS-127`).
+
+For an `AUTH_DECIDE` that is routed it looks at the token first, before it looks at the answer time (`NC-GYM-CARD-ENGINE-OPS-129`). Its note has one value more:
+
+| `op_scratch[1]` | Meaning |
+|---|---|
+| 1 to 5 | as at `R = 10` (§11.2) |
+| 6 | routed, in time or late, and the network refuses the token |
+
+A virtual card with a late issuer gets the note 4, unless its presentation is refused, which is 5. With 4 for that reason, and with 6, `card.network` raises `network_next` and leaves its two sums alone (`NC-GYM-CARD-ENGINE-OPS-130`).
+
+### 12.4 `card.issuer`
+
+For a `CREDENTIAL` with a number of class 3 it applies §4.2 of the rules to `card_word` and `card_left`. It returns `DROP` for every `CREDENTIAL` (`NC-GYM-CARD-ENGINE-OPS-128`).
+
+For an `AUTH_DECIDE` that it logs (`NC-GYM-CARD-ENGINE-OPS-131`):
+
+- on 6 it logs code 9;
+- on 1 it decides itself, in the order virtual card good, open account, presentation, request limit, controls of the virtual card, funds;
+- on 2 to 5 it does what it does at version 10.
+
+When it logs code 1 for a virtual card it lowers `card_left` and ends a single-use card before it returns (`NC-GYM-CARD-ENGINE-OPS-132`). Every other way out of the operator leaves both fields alone, a request beyond the log and a repeat among them (`NC-GYM-CARD-ENGINE-OPS-133`). What an approval changes, `decision_log` and `holds_window` among it, is all in one slot, and so in one page of one image.
+
+`card.limit` does nothing for a `CREDENTIAL` and counts a request with a number like any other (`NC-GYM-CARD-ENGINE-OPS-134`).
+
+### 12.5 Settlement
+
+At every effective TICK the step visits the AUTH slot of every account to close its window. At version 12 it looks at the three words in the same visit and ends an active one whose last good month is over (`NC-GYM-CARD-ENGINE-TICK-047`). The month of the TICK is computed once for the step, from its timestamp and the month of `START_DAY`, a run constant (`NC-GYM-CARD-ENGINE-TICK-048`). There is no shortcut by the turn of the month: a number can be issued when its month is over, and it has to end at the next step.
+
+Approvals with code 9 or 10 are due as those with 7 are (`NC-GYM-CARD-ENGINE-SETTLE-094`).
+
+### 12.6 Interface
+
+```rust
+// consts
+pub const RULES_VERSIONS: [u32; 8] = [1, 2, 3, 4, 5, 6, 10, 12];
+pub mod response { pub const DECLINED_CREDENTIAL: u8 = 9; pub const DECLINED_CONTROL: u8 = 10; } // from rules version 12 on
+
+// record
+#[repr(u16)] pub enum RecordKind { /* 1 to 7 */ Credential = 12 } // from rules version 12 on
+/// The number of an account, by its class. `None` for an account that needs a ninth digit.
+pub fn number(account: u32, class: u8, issuers: u32) -> Option<u64>;
+/// The class of the number that a leg or a `CREDENTIAL` carries, 0 for none, `None` when it is not one of this account.
+pub fn class_of(secondary_value: u64, account: u32, issuers: u32) -> Option<u8>;
+
+// layout
+#[derive(Clone, Copy, PartialEq, Eq)] pub struct CredentialWord(pub u32);
+impl CredentialWord { pub fn kind(self) -> u8; pub fn state(self) -> u8; pub fn last_month(self) -> u8; pub fn merchant(self) -> u32;
+    pub fn issued(kind: u8, last_month: u8, merchant: u32) -> Self; pub fn ended(self) -> Self; }
+impl<S: SlotRead> AuthSlot<S> { // from version 12 on
+    pub fn token_1(&self) -> CredentialWord;   // 48
+    pub fn token_2(&self) -> CredentialWord;   // 52
+    pub fn card_left(&self) -> u32;            // 56
+    pub fn card_word(&self) -> CredentialWord; // 60
+}
+```
+
+- **Kinds.** `RecordKind::all(12)` has the seven of version 6 and `Credential`; code 12 names nothing at a lower version (`NC-GYM-CARD-ENGINE-RUN-240`).
+- **Slots.** `fields`, `field`, `reserved` and `byte_name` know the four fields at version 12 and call their bytes reserved below it (`NC-GYM-CARD-ENGINE-RUN-241`).
+- **Parameters.** Those of version 10, and `RunConstants::new` refuses an `A` and an `I` for which `number` would be `None` (`NC-GYM-CARD-ENGINE-RUN-242`).
+- **Versions.** No change of version to or from 12 is defined (`NC-GYM-CARD-ENGINE-RUN-243`, `NC-GYM-CARD-ENGINE-RUN-244`). `unchecked_change` switches off neither refusal.
+- **Restart.** All that a number is stands in the table. A run resumed between issue and use, or between two uses, gives what an uninterrupted one gives (`NC-GYM-CARD-ENGINE-OPS-139`).
+
+### 12.7 Decisions & Alternatives
+
+| Decision | Chosen | Alternatives | Reason |
+|---|---|---|---|
+| **When the masks widen** | From version 12 on | At every version | Ownership verification keeps finding what it finds in chains of lower versions |
+| **An operator for the numbers** | None; the two parties that answer test their own | `card.credential` with all sixteen bytes | It could not spend an amount at the approval, which only `card.issuer` knows. Five stages instead of four |
+| **A bad token** | A note to `card.issuer`, which logs 9 | `card.network` returns `REJECT` | A dead letter has no approval, no log entry and no count, and the acquirer waits for an answer |
+| **Two notes for a virtual card and a late issuer** | One: 4, as for the network's limits | A note of its own | The answer is the same, and a note that nobody reads differently would hide that |
+| **The turn of the month** | Three words read in each step | A queue of numbers by their last month | A memory beside the table would have to be rebuilt after a restart, for twelve bytes that the visit has loaded anyway |

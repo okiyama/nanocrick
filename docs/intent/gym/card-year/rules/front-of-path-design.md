@@ -169,7 +169,7 @@ APPROVAL byte `1` is `presentation`. The first accepted `AUTH_RECORD` of the app
 
 A chip that is proven is 33, a contactless card 34, a claimed swipe 67, a confirmed online checkout 54, and a chip with a wrong value 97. The byte is 0 exactly while no `AUTH_RECORD` has come.
 
-Bit 7 is the one bit that is left. It is kept for one fact of a later version: that the request used a virtual card number in place of the card's own.
+Bit 7 is the one bit that is left. It is kept for one fact of a later version. A number of version 12 does not use it: the approval does not say under which number it was given (`tokens-design.md` §9).
 
 ## 6. What a Presentation Means for the Earlier Versions
 
@@ -241,7 +241,8 @@ What later areas need, and what they find:
 |---|---|---|
 | Limits by entry method | the mode on each request, in the message under the key; `op_scratch[0]` for the operators | its limits, the bytes that count against them, and a place in the order of §5.1 |
 | A counter kept by the card | record bytes 86 and 87, already in the message | two bytes in the issuer's zone of AUTH, a rule for requests that overtake each other, and the end of the rule that these bytes are zero |
-| Tokens and virtual card numbers | `secondary_value`, already in the message; bit 7 of `presentation` | the end of the rule that `secondary_value` is zero, and its own slots |
+| Tokens and virtual card numbers | `secondary_value`, already in the message | the end of the rule that `secondary_value` is zero, and AUTH `48..64` (`tokens-design.md`) |
+| Limits by the way a card was presented | bit 7 of `presentation` | its own rule |
 | Disputes | how each purchase was presented and what it proved, for the life of the approval | the rule for who bears a purchase that was only claimed |
 | Acquirers | nothing beyond `merchant` | everything of their own |
 

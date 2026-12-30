@@ -449,17 +449,18 @@ Its numbers can be issued, and wait for the opening like a request limit. In tim
 
 ### T28. Refused numbers and the request limit
 
-Three requests with a number that was never issued use up a limit of three.
+Three requests with a number that was never issued, and one by a virtual card that the network declines because the issuer is late, use up a limit of four.
 
 | When | Record | Outcome |
 |---|---|---|
 | 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
-| 31 Dec 23:05 | `LIMIT_SET` account 0, 3 requests | dropped |
+| 31 Dec 23:05 | `LIMIT_SET` account 0, 4 requests | dropped |
 | 1 Jan 09:30 | request: account 0, request 0, 100, contactless, first token | dropped |
 | 1 Jan 09:31 | request: account 0, request 1, 100, online, virtual card | dropped |
 | 1 Jan 09:32 | request: account 0, request 2, 100, contactless, first token, `answer_ms` never | dropped |
-| 1 Jan 09:33 | request: account 0, request 3, 100, chip | dropped |
-| **1 Jan 09:33** | **state** | AUTH 1: `decision_log` `0x5999`, `cycle_requests` 3, `limit_next` 4; egress so far: nothing |
+| 1 Jan 09:33 | request: account 0, request 3, 100, online, virtual card, `answer_ms` never | dropped |
+| 1 Jan 09:34 | request: account 0, request 4, 100, chip | dropped |
+| **1 Jan 09:34** | **state** | AUTH 1: `decision_log` `0x57999`, `cycle_requests` 4, `limit_next` 5; egress so far: nothing |
 
 ### T29. Every pair of reasons
 
@@ -744,3 +745,5 @@ Its message, 40 bytes, of which the last eight are the number, and the whole HMA
 808e8b95 1825e60a b408da39 3935498b
 b7b27c18 d99545f6
 ```
+
+With the account open and the token issued through month 3 the request is approved. The egress record carries the token as the request did, `secondary_value` 9100001000000008, and no card number in its place.
