@@ -85,7 +85,7 @@ pub struct Floor {
 /// Every conditional assertion of every suite. An assertion a suite reports as conditional must have a row.
 pub const FLOORS: &[Floor] = &[
     // `kills` and `barriers`: the names of `parent::assertion::CONDITIONAL`.
-    // `kills`: half of what `attack kills` evaluates over the streams of all rules versions, in the order of the rows:
+    // `kills`: half of what `attack kills` evaluates over the streams of the rules versions 1 to 3, in the order of the rows:
     // measured at `fast` 165, 165, 25, 157, 68 and 9. The two cases over F0 are 4, 4, 2, 6, 4 and 1 of them and the same at
     // every scale, so `release` has 2149, 2149, 122, 1854, 1030 and 92: these and the 2145, 2145, 120, 1848, 1026 and 91
     // measured without them. `long` is
