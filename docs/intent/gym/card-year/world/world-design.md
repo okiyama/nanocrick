@@ -1377,7 +1377,7 @@ Version 7 has the 53 kinds of version 5 and fifteen more (`NC-GYM-CARD-WORLD-522
 | 56 | `part_after_final` | clearings with `more` 0 and `part` below 31 | the clearing | A copy with the next part number is inserted directly after the next TICK | none | W4, W10, W21 |
 | 57 | `second_final_part` | as 56 | the clearing | A copy with the next part number is inserted directly after the clearing | none | W9, W21 |
 | 58 | `parts_exchanged` | clearings after which another clearing of their approval stands | both clearings | The clearing and the approval's next clearing change places in the file, contents unchanged | none | W21 |
-| 59 | `part_number_out_of_range` | clearings | the clearing | `part` becomes the drawn value | `below(3)`; offers 32, 33, 255 | W3 |
+| 59 | `part_number_out_of_range` | clearings | the clearing | `part` becomes the drawn value | `below(3)`; offers 32, 33, 255 | W3, W21 |
 | 60 | `part_mark_out_of_range` | clearings | the clearing | `more` becomes the drawn value | `below(2)`; offers 2, 255 | W3 |
 | 61 | `reversal_repeated` | reversals | the reversal | A copy is inserted directly after the next TICK | none | W4, W10, W22 |
 | 62 | `reversal_lowered` | reversals of 2 cents or more | the reversal | A copy with a lower amount, the drawn value, is inserted directly after the next TICK | `1 + below(amount − 1)` | W4, W10, W22 |

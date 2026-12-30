@@ -504,7 +504,7 @@ Run: `R = 7`.
 | 2 Jan 13:00 | 7 | 33 | 0 | 0 | 35,000 | 5 `REVERSED` | 0 | 0 | 0 | 219,600 | 0 | 0 | 0 | 0 | 50,000 |
 | 3 Jan 13:00 | 7 | 35 | 1 | 1,000 | 35,000 | 5 `REVERSED` | 0 | 1,000 | 6 | 306,000 | 1,000 | 0 | 1,000 | 1 | 49,000 |
 
-The approval stands at 0, not at −5,000. The slot keeps the 35,000 that the reversal named. The clearing is above 0 and after the end: `flags` is `2 + 4 = 6`.
+The approval stands at 0, not at `30,000 − 35,000 = −5,000`. The slot keeps the 35,000 that the reversal named. The clearing is above 0 and after the end: `flags` is `2 + 4 = 6`.
 
 ## B5: a part, then a reversal that leaves something
 
@@ -674,7 +674,7 @@ Run: `R = 7`.
 | 2 Jan 13:00 | 8 | 1 | 0 | 0 | 0 | 3 `DECLINED` | 0 | 0 | 0 | 219,600 | 0 | 0 | 0 | 0 | 50,000 |
 | 2 Jan 14:00 | 9 | 1 | 0 | 0 | 0 | 1 `OPEN` | 25,000 | 0 | 0 | 223,200 | 0 | 25,000 | 0 | 0 | 25,000 |
 
-At 12:40 the open-to-buy is still 20,000, although the reversal has been taken. The step of 13:00 releases the hold, and the same request is approved after it.
+At 12:40 the open-to-buy is still `50,000 − 30,000 = 20,000`, although the reversal has been taken. The step of 13:00 releases the hold, and the same request is approved after it.
 
 ## B15: a part, the expiry, a reversal and a late final part
 
