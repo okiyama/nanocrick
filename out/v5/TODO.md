@@ -23,3 +23,17 @@ Verdict MERGE, nothing blocking. Held for one fix round by the author before the
 - The `TICK-037` test fills the limit fields with equal values; no test tells the stream's version from the flags'; no limit test crosses request number 32,768 (a planted signed comparison turns three tests in `tests/ops.rs` red, `request-limit` misses it).
 - For the join's text commit: `PROOF-530`, `711` and `540` need their wording extended for the partition of four; `LIMIT-001` `[x]` is right; `RUN-210`, `225`, `226` stay open until a version 5 manifest exists.
 - Waits for the join: real version 5 directories, `apply_version`, engine-driven allocation at version 5, `attack mutants`.
+
+## From the pipeline fix round (head `836f517e`, 30 Dec)
+
+For the joining step, beside the author's list under "For the join" in `pipe/FOR-INSPECTOR.md`:
+
+- `ENGINE-RUN-144` is `[x]` since the text commit and names version 5; `start` runs no version 5 stream until the join.
+  The join makes it true or sets it `[ ]`.
+- Text commit for `PROOF-530`, `711`, `540`: the author's proposed wording is in `pipe/FOR-INSPECTOR.md`.
+- A partition of four over a manifest of an unknown version now exits 65 (base: 64). `RUN-045` asks for it; say so in
+  RESULTS or the decisions page if a reader could trip on it.
+- `check_partitions` calls `check_inputs` before the lock, so a run that names a partition or a plan hashes the stream up
+  to two more times. No difference on 10 MB; not measured on a year. Measure with the fast-tier timing.
+- Plants I45 and I46 (`src/world/check.rs`) still survive; they are the world lane's.
+- `vectors.json` has no request number above 32,768; the crossing is tested in `tests/request-limit/numbers.rs` only.
