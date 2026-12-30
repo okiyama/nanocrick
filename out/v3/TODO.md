@@ -46,3 +46,15 @@ Each item names where it came from and which lane takes it.
 - The inspector ran `pkill -f 'python3 last.py'` without listing matches first (about 13:30). No lane reported a lost process; told to Julian.
 - The independent model's script `out/v3/L2-inspect/model/.../stated.py` has a fixed list at line 165 (`T3b, T6b`) that lacks T13, so it exits 1 on the text as it now stands; with T13 added it agrees 3,023 of 3,023 (closure check, `L4b/INSPECT-2.md`). The model was left unchanged. Whoever next uses it adds T13 there and says so.
 - Completeness of the stated values (PROOF-1070): a new sentence of the text entered in neither list, or a value removed from both, goes unnoticed. Defended for today's text only.
+
+## From the closure check of the joined lines (`join/INSPECT.md`, head `80e9dedc`, merged into `cc/v3` 30 Dec)
+
+Test gaps, none a fault of the program; for L5:
+
+- `src/proof/compare/payments.rs:751`: no test shows that the judged-barrier count comes from the run's own line `checked` and not from the number of kept images. Fix: in `tests/proof-compare.rs`, a program whose `run` prints a smaller number, and the case must fail.
+- `src/proof/compare/payments/worked.rs:179`: totals are tried only one cent too high. Add one cent lower and one digit longer.
+- `src/proof/compare/payments/worked.rs:194`: no test takes ` PAST_DUE` off the end of a printed line.
+- `src/proof/check.rs:731`: no payment is 8, or 10 and more, behind. Add rows `[8, 0]`, `[10, 0]`, `[65534, 0]` in `tests/proof-check/overtaken.rs:36`.
+- PROOF-1179 has not turned red under an inspector's plant (one survived, two withdrawn for the lock queue); the author's plant is the only defence.
+- The whole leg passes in a git clone; a plain `git archive` copy fails 4 tests that need a git repository. Inspectors: use `git clone`, not `git archive`.
+- The oracle suite holds report totals in 7 cases and lines in 3, which is all the rules text states; the other report lines, including all 17 overtaken cases, are unheld.
