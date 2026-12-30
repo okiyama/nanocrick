@@ -8,7 +8,8 @@ twice, malformed, for accounts that are not open and at rates that are not lower
 streams (../interest/interest_streams.py) with offers put between their records. One of ten has OFFERS = 0 or a version below.
 regular: every property of a well-formed stream (second-rate-design.md 11).
 late: one account over one to three months, TICKs missing for some days at a time; in each gap a payment and purchases of both
-balances, so that one step closes days on which one balance is below 0 while the other is not."""
+balances, so that one step closes days on which one balance is below 0 while the other is not. In half of them an offer with one
+field just out of range stands before the good one."""
 import heapq
 import os
 import random
@@ -223,6 +224,9 @@ def late(seed):
     par = dict(R=RV, OFFERS=1, A=1, START_DAY=21_184, DAYS=days, N=16, I=1, RUN_TAG=1 + seed, LATE_FEE_FIRST=3_000, LATE_FEE_REPEAT=4_100, HOLD_DAYS=7)
     m, start, ev, n = Model(**par), 21_184 * DAY, [], 0
     ev.append((start - 3_600, OPENRATE(1, 99_999_999, 1, rng.choice((1_500, 2_999)), (start - 3_600) * NS)))
+    if seed % 2:
+        kind, rate, window, further = random.Random(seed).choice(((1, 0, 1, 5), (2, 0, 1, 5), (2, 0, 2, 37), (1, 0, 0, 6), (2, 0, 13, 6), (2, 1, 1, 6), (1, 10_001, 1, 6)))
+        ev.append((start + 8 * 3_600, OFFER(1, m.O0, 10_000, kind, rate, window, further, (start + 8 * 3_600) * NS)))
     ev.append((start + 9 * 3_600, OFFER(1, m.O0, 10_000, rng.choice((1, 2)), 0, rng.choice((1, 2)), 6, (start + 9 * 3_600) * NS)))
 
     def buy(q, x):
