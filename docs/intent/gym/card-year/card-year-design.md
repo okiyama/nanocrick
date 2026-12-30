@@ -163,7 +163,7 @@ Each word is defined once, in the document that owns it, and used in that sense 
 
 What a payment system must do comes from published documents, in tier order. A question no source settles becomes a *house rule*: a named value labelled as the card year's own (`rules/rules-design.md` §11).
 
-**Grades.** *Opened and verified*: the text was read at the publisher and compared with the use made of it. *Reported, not opened*: known from a catalogue listing or a secondary report; cited for structure and names only, never for wording or field paths. *Read as a summary*: the text at the publisher's link was read through a tool that returns a summary of it, not the text; cited by rule number for substance, never for wording. A figure from a source of the last two grades may be mentioned only with the word "reported" at the figure, and is never the basis of a behaviour. The default settlement period, for example, is the card year's own house rule.
+**Grades.** *Opened and verified*: the text was read at the publisher and compared with the use made of it. *Reported, not opened*: known from a catalogue listing or a secondary report; cited for structure and names only, never for wording or field paths. *Read as text*: the text of the named rules was read in a saved copy of the document, by rule number; what it does not say is stated where it is used. *Read as a summary*: the text at the publisher's link was read through a tool that returns a summary of it, not the text; cited by rule number for substance, never for wording. A figure from a source graded as reported or as a summary may be mentioned only with the word "reported" at the figure, and is never the basis of a behaviour. The default settlement period, for example, is the card year's own house rule.
 
 Third-party documents are not copied into the repository.
 
@@ -184,7 +184,7 @@ Third-party documents are not copied into the repository.
 | 3 | Opinion and order refusing to lift the stay, same case | 6 December 2024 | document 128: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.128.0.pdf | opened and verified; SHA-256 `8f74668932a837bb7f47a30b5190175f6588c3105c196d7d876d79ae66d226c8` | the note under §8.2; area 6 |
 | 3 | Order vacating the 2024 credit card penalty fee rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 15 April 2025 | docket 4:24-cv-00213-P, document 150: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.150.0.pdf, linked from the CFPB's page on the rule, https://www.consumerfinance.gov/compliance/compliance-resources/consumer-cards-resources/credit-card-penalty-fees/ | opened and verified; SHA-256 `fb568908603e730ee56ad84ca6fb640e29d533bc17e8d15ee4c5de88e2dc9ca8` | the note under §8.2; area 6 |
 
-Retrieval date of tier 3: 2026-12-23; of the 2024 rule, the two orders of 2024, 1026.14, 1026.60 and Supplement I as of 2024-05-01: 2026-12-25. Tiers 0 to 2: listings, and the summary of the Mastercard rules, read on 2026-12-25; no document retrieved, SHA-256 not obtained.
+Retrieval date of tier 3: 2026-12-23; of the 2024 rule, the two orders of 2024, 1026.14, 1026.60 and Supplement I as of 2024-05-01: 2026-12-25. Tiers 0 to 2: listings, and the summary of the Mastercard rules, read on 2026-12-25; no document retrieved and no SHA-256 obtained, but for the Mastercard rules, whose rules 2.2.2 and 2.3 were read on 2026-12-30 in the whole document, SHA-256 `bba82793625e3e41747beca388ff5e7260c55571000c685f98ea9faa15e910fa`.
 
 ### 8.2 Regulation Z files
 
