@@ -5,6 +5,7 @@
 use super::*;
 use nanocrick::WireRecord;
 use nc_gym_card::proof::fixtures::fees_over;
+use nc_gym_card::proof::image::export_bytes;
 use nc_gym_card::wire::{statement_flags, PaymentPayload, RunConstants, RunParams, DAY_NS};
 use nc_gym_card::world::LateFeeParams;
 use std::collections::BTreeMap;
@@ -232,4 +233,53 @@ fn the_exports_of_fees_and_hostile_fees_differ_in_a_late_fee() {
         let fee = wire::field(SlotKind::Statement, "late_fee", 3).unwrap().read(&slot);
         assert!(fee == 0 || StatementSlot(&slot).flags() & statement_flags::PAST_DUE != 0);
     }
+}
+
+// ---- The suites `matrix` and `determinism` over `fees` ------------------------------------------
+
+/// At the scale `release`: a cell and a process of `matrix` over `fees`, and `determinism` over each stream it adds there.
+// @spec NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-1090, NC-GYM-CARD-PROOF-1092
+#[test]
+fn a_cell_and_a_process_over_fees_and_the_two_runs_of_each_added_stream_pass_at_the_scale_release() {
+    let release = |id: &str| SuiteContext { case: Some(id.to_owned()), ..context(&format!("release-{}", id.replace([':', '/', ','], "-")), Scale::Release) };
+    for id in ["fees:1,1,1/b7/r2/v1", "fees:process/2,1"] {
+        let report = matrix::matrix(&release(id)).unwrap();
+        assert!(report.passed() && report.cases_passed == 1, "{}", report.render());
+    }
+    let fast = determinism::streams(Scale::Fast);
+    for name in determinism::streams(Scale::Release).into_iter().filter(|name| !fast.contains(name)) {
+        let context = release(&format!("runs-agree:{name}"));
+        let report = determinism::determinism(&context).unwrap();
+        assert!(report.passed() && report.cases_passed == 1, "{}", report.render());
+        assert_both_ran(&context, "runs", name);
+    }
+    // Neither is part of the scale `fast`.
+    assert!(matrix::matrix(&SuiteContext { scale: Scale::Fast, ..release("fees:process/3") }).is_err());
+    assert!(determinism::determinism(&SuiteContext { scale: Scale::Fast, ..release("runs-agree:fees") }).is_err());
+}
+
+// @spec NC-GYM-CARD-PROOF-1093
+#[test]
+fn two_runs_of_fees_whose_exports_differ_in_one_late_fee_do_not_agree() {
+    let (s, run, export) = whole_run("fees");
+    let outputs = |export: &[u8]| Golden::of(s.ingress_sha256, &run.egress, &run.dlq, export).digest;
+    let first = ProcessRun { digest: outputs(&run.export), epochs: run.epochs.clone() };
+    assert_eq!(same_run(&first, &first.clone()), Ok(()));
+    // The last late fee that was charged, one cent higher.
+    let constants = run_constants(&s.manifest).unwrap();
+    let field = wire::field(SlotKind::Statement, "late_fee", 3).unwrap();
+    let slot = constants.slots(SlotKind::Statement).filter(|id| field.read(export.slot(*id as u32)) != 0).last().expect("a late fee") as usize;
+    let mut slots = export.slots.clone();
+    let at = slot * 64 + field.range().start;
+    let fee = u16::from_le_bytes([slots[at], slots[at + 1]]);
+    slots[at..at + 2].copy_from_slice(&(fee + 1).to_le_bytes());
+    let bytes = export_bytes(&Image { slots, ..export.clone() });
+    let digest = outputs(&bytes);
+    let failure = same_run(&first, &ProcessRun { digest, epochs: run.epochs.clone() }).unwrap_err();
+    assert!(failure.contains("the digests differ"), "{failure}");
+    // The line of the last barrier shows it as well, whatever the digest says.
+    let mut epochs = run.epochs.clone();
+    epochs.epochs.last_mut().unwrap().state_root = Image::from_bytes(&bytes).unwrap().header.state_root;
+    let failure = same_run(&first, &ProcessRun { epochs, ..first.clone() }).unwrap_err();
+    assert!(failure.contains("epoch line 365 differs"), "{failure}");
 }

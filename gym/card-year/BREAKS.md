@@ -2171,15 +2171,17 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-101 `attack errors` could build its pipeline without `assemble` and no test would notice
 
 - Class: harness
-- Status: open
+- Status: fixed
 - Claim: `attack sim`, `attack power` and `attack errors` build every pipeline with `assemble` (NC-GYM-CARD-PROOF-269)
 - Found by: inspection of the merged tree by reading, then by a planted line at `f37b083`
-- Reproduce: add to `gym/card-year/src/proof/errors.rs` a function with `let _ = nanocrick::Pipeline::builder;` and run
+- Reproduce: at `f37b083` add to `gym/card-year/src/proof/errors.rs` a function with `let _ = nanocrick::Pipeline::builder;` and run
   `cargo test -p nc-gym-card --test proof-sim -- both_sweeps_build_their_pipelines_with_assemble_and_in_no_other_way`
 - What happened: expected, a failure. Observed, a pass. The same function in `gym/card-year/src/proof/sim.rs` fails the test
 - Root cause: the test reads only the files of `attack sim` and `attack power`
-- Fix: none yet
-- Guard: none yet
+- Fix: `a163ae19`: the test reads every file of the three suites and asks that each of them calls `assemble`. The suites
+  themselves did so all along
+- Guard: `gym/card-year/tests/proof-sim.rs`:
+  `the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way`
 
 ## B-102 An `export` that was killed inside `killed/` stops every later kill run of the directory around it
 
@@ -2241,7 +2243,45 @@ that command and a line it printed; where none does, the reproduction says so.
   `every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file` in
   `gym/card-year/tests/world-params/fees.rs`
 
-## B-105 `run --fresh` and `compare` removed files and then refused a manifest of rules version 4
+## B-105 Five suites could be left out of `cargo test` and the test that looks for this would pass
+
+- Class: harness
+- Status: fixed
+- Claim: `cargo test` runs each of the ten suites of the fast tier at the scale `fast` and requires it to pass
+  (NC-GYM-CARD-PROOF-412). `decd4093` had closed this hole for a test of one case written `case: Some(`, and for no other form
+- Found by: inspection by reading and a copy of the scan, then by a planted line at `96abff4b`
+- Reproduce: at `96abff4b` put `#[ignore = "slow"]` under the `#[test]` of `determinism_passes_at_the_fast_scale` in
+  `gym/card-year/tests/proof-matrix.rs` and run `cargo test -p nc-gym-card --test proof-evidence`
+- What happened: expected, `cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast` fails and names `determinism`.
+  Observed, 118 passed and 0 failed. By reading, the same holds for `matrix`, `invariants`, `engine` and `barriers`. All ten suites did
+  run and were required to pass; only the test that watches over this was blind
+- Root cause: the scan took any running test that calls the suite and has the words `.passed()`. So a test that asserts
+  `!report.passed()` stood in for `determinism`, `matrix` and `invariants`, and one whose case is an argument of the
+  function `context` for `engine` and `barriers`
+- Fix: `d0fade61`: a test counts only when it asserts, as a statement nothing before it can skip, that the report of the
+  suite passed, and when the context of that call says the scale `fast` and no case in one of three known forms. Any other form
+  counts as missing
+- Guard: `gym/card-year/tests/proof-evidence/tiers.rs`:
+  `a_suite_is_reported_as_not_run_unless_a_running_test_requires_the_whole_of_it_to_pass_at_the_scale_fast`
+
+## B-106 Under another name `attack errors` could still build its pipeline without `assemble`
+
+- Class: harness
+- Status: fixed
+- Claim: `attack sim`, `attack power` and `attack errors` build every pipeline with `assemble` (NC-GYM-CARD-PROOF-269), of which
+  B-101 says that a test notices when they do not
+- Found by: inspection, by a planted function at `96abff4b`
+- Reproduce: at `96abff4b` add to `gym/card-year/src/proof/errors.rs` a function with
+  `use nanocrick::Pipeline as Line; let _ = Line::builder;` and run `cargo test -p nc-gym-card --test proof-sim`
+- What happened: expected, a failure. Observed, a pass. The suites themselves use `assemble` alone
+- Root cause: the test looked for four spellings, `Pipeline::builder` among them, and an import can rename the type
+- Fix: `d0fade61`: the word `builder` may not stand in the files of the three suites at all, and what they import from the
+  crates of the engine is held against a list, without renaming and without `*`. In the rest of the package only
+  `gym/card-year/src/run/assemble.rs` may call the builder. A function there that runs a pipeline of `nc_dst` is not seen
+- Guard: `gym/card-year/tests/proof-sim.rs`: `a_pipeline_built_in_another_way_is_seen_under_any_name`,
+  `the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way`
+
+## B-107 `run --fresh` and `compare` removed files and then refused a manifest of rules version 4
 
 - Class: harness
 - Status: fixed
@@ -2271,6 +2311,12 @@ versions, ended with 52 killed, 0 survived and 0 broken. Two runs of the same 52
 and one at `--scale fast`, ended in the same way (`RESULTS.md`). An earlier run, over the 28 mutants the list held then, killed
 28 of 28. Two mutants of the settlement, M-SETTLE-ORDER and M-SETTLE-MEMORY, had to follow the settlement index, which
 changed the code they are planted in; `8bbba11` holds them in their new form.
+
+The list has held 90 since `d73f7802`: rules version 3 brought 35, and three checks of `run` that had no mutant have one
+each. At `8bc45d92` those 38 alone were run over a copy that passes without a mutant, by the test
+`the_mutants_of_rules_version_3_and_of_the_added_checks_of_run_are_killed` of
+`gym/card-year/tests/proof-evidence/mutants.rs`: 38 killed, 0 survived, 0 broken. The two that decide from a memory of their
+own pass the same case without a restart, as their entries ask.
 
 - **M-RUN-NO-IMAGE** (NC-GYM-CARD-PROOF-426): killed since `3e12d23`. It survived the first run of the suite at
   `2c4b5dd`, 21 of 22 killed: with the "no valid image" check of `gym/card-year/src/proof/run_cmd.rs` disabled, every
