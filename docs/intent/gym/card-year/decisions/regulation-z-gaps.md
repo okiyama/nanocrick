@@ -137,6 +137,7 @@ Gap 1 joins version 3 and gets no version of its own, because version 3 is not b
 
 **What would reopen it**
 
+- A payout of credit balances is asked for. Merchant refunds (`../rules/refunds-design.md`) make a credit balance more common, since a purchase that was paid for comes back; the choice for gap 2 stays, and a payout is a money flow of its own.
 - Interest lands. The refund of gap 2 is then weighed again, with the bytes that are left. Whether a statement shows the estimates of (b)(12) is decided with that area too.
 - An official text states the late-fee amounts in force.
 - An area gives every payment a slot of its own. Gap 1 would then have no limit of five, and the statement could list its payments.

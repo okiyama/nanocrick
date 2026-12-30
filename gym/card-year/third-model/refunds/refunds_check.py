@@ -5,7 +5,8 @@ python3 refunds_check.py compare [N [FIRST]]  N streams of refunds_streams.make 
                                  at every CHECKPOINT; a restart after every barrier (sampled above 6) from the bytes of the
                                  table; version 7 beside version 9 (REFUND-004, REFUND-005); REFUND-076 and REFUND-077 on the
                                  regular ones; on how many due tests the rule and each rejected one disagree
-python3 refunds_check.py misreadings [N]  wrong readings planted in refunds_b.py: in how many of N streams each shows, which
+python3 refunds_check.py misreadings [N [FIRST STEP]]  wrong readings planted in refunds_b.py: in how many of N streams each
+                                 shows (or at which stream of the first 1,000 when N show nothing), which
                                  invariants reject the wrong tables of the first 20, and which worked examples it breaks;
                                  fails when one shows on no stream or breaks no example
 python3 refunds_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/refunds-examples.md

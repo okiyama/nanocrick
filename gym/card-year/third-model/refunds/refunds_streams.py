@@ -114,7 +114,7 @@ def story(seed, tidy=False):
                     send(REVERSE(a + 1, m.P0 + a * m.N + n, max(1, mine[n].request_amount // rng.choice((1, 2))), q))
                 elif k < .82 and (back[a] < m.F or not tidy):
                     posted = [n for n in range(asked[a]) if mine[n].posted]
-                    n = rng.choice(posted) if posted and (tidy or rng.random() < .93) else None if tidy else rng.randrange(m.N)
+                    n = rng.choice(posted) if posted and (tidy or rng.random() < .85) else None if tidy else rng.randrange(m.N)
                     if n is None:
                         continue
                     s = mine[n]

@@ -16,7 +16,7 @@ HOUR = 3_600 * NS
 AT = r'(\d+ \w+ \d\d:\d\d)'
 NUM = r'−?\d{1,3}(?:,\d{3})+|−?\d+'
 LEDGER = 'posted_balance', 'cycle_purchases', 'cycle_payments', 'past_due', 'cycle_late_fee'
-VALUES = 2_265                                              # so many values the examples state: a row that is lost shows here
+VALUES = 2_417                                              # so many values the examples state: a row that is lost shows here
 when, tables = five.when, five.tables
 num = lambda s: int(s.replace(',', '').replace('−', '-'))
 

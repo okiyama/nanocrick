@@ -57,7 +57,10 @@ def dropped():
             if not ex.re.match(r'\| \d|After the TICK of|`statement\(', line):
                 continue
             n += 1
-            count, err = ex.example('\n'.join(lines[:k] + lines[k + 1:]), new_a)
+            try:
+                count, err = ex.example('\n'.join(lines[:k] + lines[k + 1:]), new_a)
+            except AssertionError:                          # the CHECKPOINT after which the process ends is gone
+                continue
             if count == whole and not err:
                 silent.append((name_of(sec), line[:60]))
     print(n, 'rows left out;', len(silent), 'not noticed', silent[:10])
@@ -84,10 +87,10 @@ LATE = "        late = c and self.g(self.stmt(a, c - 1), 32, 4) < self.p.start_d
 GOOD = " and not any(rec[80:])):\n"
 W = [  # what is misread, then pairs of text of refunds_b.py and text put in its place
     ("newest first: a refund gives back what the current cycle posted before what earlier ones did", (NEW, "                new = max(0, min(x, second - now_new))\n")),
-    ("a refund is no reason to ask for less (D1)", (ASK, "")),
-    ("every refund counts as old (D2)", (NEW, "                new = 0\n")),
-    ("what is asked for is bounded by what the account owes (D3)", (ASK, "        owed = self.g(self.ledger(a), 0, 8, True) + self.g(self.ledger(a), 48, 8)\n        self.s(z, 44, 4, max(0, min(printed, owed)))\n")),
-    ("a refund that names no purchase counts as new (D4)", ("            new, marks = 0, 4 if late else 0\n", "            new, marks = 0 if app else x, 4 if late else 0\n")),
+    ("a refund is no reason to ask for less", (ASK, "")),
+    ("every refund counts as old", (NEW, "                new = 0\n")),
+    ("what is asked for is bounded by what the account owes", (ASK, "        owed = self.g(self.ledger(a), 0, 8, True) + self.g(self.ledger(a), 48, 8)\n        self.s(z, 44, 4, max(0, min(printed, owed)))\n")),
+    ("a refund that names no purchase counts as new", ("            new, marks = 0, 4 if late else 0\n", "            new, marks = 0 if app else x, 4 if late else 0\n")),
     ("a refund counts as a payment", (BAL, BAL + "            self.add(led, 48, 8, x)\n")),
     ("a refund is taken off the purchases of the cycle", (BAL, BAL + "            self.add(led, 16, 8, -x)\n")),
     ("a refund counts as a purchase in the number of them", (BAL, BAL + "            self.add(led, 26, 2, 1)\n")),
@@ -138,6 +141,7 @@ def plant(pairs):
     for old, put in pairs:
         assert src.count(old) == 1, (old, src.count(old))
         src = src.replace(old, put)
+    src = src.replace("// DAY_NS, new)\n", "// DAY_NS, new % 2**32)\n")     # a wrong program may reach a new part below 0
     mod = type(sys)('planted9')
     mod.__file__ = refunds_b.__file__
     sys.modules['planted9'] = mod
@@ -145,23 +149,76 @@ def plant(pairs):
     return mod
 
 
-def misreadings(n=150):
+def misreadings(n=100, first=0, step=1):
+    """first, step: every step-th misreading from the one with number first on, to share the work among processes."""
     cases = [refunds_streams.make(s) for s in range(n)]
     missed, silent, secs = 0, [], ex.sections()
-    for what, *pairs in W:
+    todo = W[first::step]
+    for what, *pairs in todo:
         mod = plant(pairs)
         make = lambda d: new_b(d, mod)
-        hit = [c for c in cases if life.differ(new_a(c[0]), make(c[0]), c[1]) is not None]
+        differ = lambda c: life.differ(new_a(c[0]), make(c[0]), c[1]) is not None
+        hit, tried = [c for c in cases if differ(c)], len(cases)
+        while not hit and tried < 1_000:                    # a rare one: until the first stream that shows it
+            hit, tried = [c for c in [refunds_streams.make(tried)] if differ(c)], tried + 1
         found = collections.Counter(v for c in hit[:20] for v in judged(*c, onto=make))
         shown = [name_of(s) for s in secs if ex.example(s, make)[1]]
         missed += not hit or not shown
         if not found:
             silent.append(what)
-        print(f"{len(hit):5} of {len(cases)}  {what}  (invariants, first {min(20, len(hit))}: "
+        print(f"{len(hit):5} of {tried}  {what}  (invariants, first {min(20, len(hit))}: "
               f"{', '.join(f'{k} {v}' for k, v in sorted(found.items())) or 'silent'}; examples: {' '.join(shown) or 'none'})", flush=True)
-    print(len(W) - missed, 'of', len(W), 'misreadings shown by a stream and by an example;', len(silent), 'pass every invariant:')
+    print(len(todo) - missed, 'of', len(todo), 'misreadings shown by a stream and by an example;', len(silent), 'pass every invariant:')
     print(*silent, sep='\n')
     return not missed
+
+
+# -- planted images ------------------------------------------------------------------------------------------------
+PLANTED = [                                                # the table of planted images of the proof leaf (proof-design.md 18.5):
+    ('RF2', 11, None, False, {(17, 52, 4): 21_194}, 'VR1'),  # example, epoch, earlier epoch, with ingress, {(slot, offset, length): value}
+    ('RF2', 11, None, False, {(9, 32, 4): 60_001}, 'VR2'),
+    ('RF2', 11, None, False, {(17, 49, 1): 2}, 'VR3'),
+    ('RF2', 11, None, False, {(17, 49, 1): 4}, 'VR4'),
+    ('RF2', 11, None, False, {(18, 0, 1): 1, (18, 8, 4): 1}, 'VR6'),
+    ('RF2', 12, 11, False, {(17, 56, 4): 59_999}, 'VR7'),
+    ('RF2', 11, None, True, {(17, 12, 4): 901_201}, 'VR8'),
+    ('RF2', 11, None, False, {(17, 20, 1): 1}, 'V13'),
+    ('RF2', 11, None, False, {(17, 51, 1): 1}, 'V13'),
+    ('RF2', 11, None, False, {(9, 36, 1): 1}, 'V13')]
+PASSES = [                                                 # wrong tables that every invariant accepts without an earlier image
+    ('RF2', 11, {(17, 56, 4): 0}), ('RF2', 11, {(17, 49, 1): 1}), ('RF2', 11, {(17, 52, 4): 21_192}), ('RF2', 11, {(9, 32, 4): 1})]
+
+
+def image(name, epoch, before, ingress, edits):
+    """The names of the invariants that the example's table at the epoch violates -> (as it is, with the edits)."""
+    d, evs, _ = ex.records(next(s for s in ex.sections() if name_of(s) == name))
+    m, old, n = new_a(d), [], 0
+    h = inv.History(m)
+    for r, *_ in evs:
+        h.feed(r, m.push(r))
+        n += r[22] == 0xFF
+        if r[22] == 0xFF and n == before:
+            old = [inv.snap(m)]
+        if n == epoch:
+            break
+    right = inv.check(m, old, h)
+    for (slot, off, size), v in edits.items():
+        assert int.from_bytes(m.slot(slot).b[off:off + size], 'little') != v
+        m.slot(slot).b[off:off + size] = v.to_bytes(size, 'little')
+    return right, sorted({v.split()[0] for v in inv.check(m, old, h if ingress else None)})
+
+
+def planted():
+    ok = True
+    for *row, want in PLANTED:
+        right, got = image(*row)
+        ok &= not right and got == [want]
+        print(*row[:2], row[-1], 'right:', right or 'silent', 'planted:', *got)
+    for name, epoch, edits in PASSES:
+        got = image(name, epoch, None, True, edits)
+        ok &= got == ([], [])
+        print(name, epoch, edits, 'passes every invariant:', got == ([], []))
+    return ok
 
 
 # -- vectors -------------------------------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 # rules — Worked Examples of Merchant Refunds
 
-Specs: `refunds-specs.md`. Design: `refunds-design.md`. RF1 to RF52 are runs with refunds, RX1 to RX6 are refusals, bounds and neighbouring versions. Every value follows from the requirement lines; no example adds a rule. How refunds and interest meet is in `refunds-interest-examples.md`.
+Specs: `refunds-specs.md`. Design: `refunds-design.md`. RF1 to RF56 are runs with refunds, RX1 to RX6 are refusals, bounds and neighbouring versions. Every value follows from the requirement lines; no example adds a rule. How refunds and interest meet is in `refunds-interest-examples.md`.
 
 **The run of every example**, unless its line "Run" says otherwise:
 
@@ -203,7 +203,7 @@ Run: `R = 9`.
 
 `statement(0, 1)`, slot 6: `previous_balance` 60,000, `purchases` 0, `payments` 1,999, `late_fee` 2,000, `new_balance` 2,001, `minimum_due` 2,001, `flags` 1.
 
-One cent of the 2,000 that are left is missing. The fee is the lesser of 3,000 and the whole required amount, not of the missing cent, as for a minimum paid in part (`rules-design.md` §10.3, F6). The balance is `60,000 − 58,000 − 1,999 + 2,000 = 2,001`.
+One cent is missing. The fee is the lesser of 3,000 and the whole required amount, not of the missing cent, as for a minimum paid in part (`rules-design.md` §10.3, F6). The balance is `60,000 − 58,000 − 1,999 + 2,000 = 2,001`.
 
 ## RF11: a refund in the cycle of its purchase
 
@@ -218,6 +218,10 @@ Run: `R = 9`.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 Jan 16:00 | 17 | 1 | 0 | 0 | 21,184 | 40,000 | 60,000 | 100,000 | 0 | 0 | 0 | 940,000 |
 | 25 Jan 00:00 | 17 | 1 | 0 | 0 | 21,184 | 40,000 | 62,500 | 0 | 0 | 1 | 2,500 | 937,500 |
+
+After the TICK of 1 Jan 16:00, slot 3 has `cycle_purchase_count` 1.
+
+After the TICK of 2 Jan 00:00, slot 5 has `purchase_count` 1.
 
 `statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 100,000, `payments` 0, `late_fee` 0, `new_balance` 60,000, `minimum_due` 2,500, `flags` 0.
 
@@ -505,7 +509,7 @@ Run: `R = 9`.
 
 `statement(0, 1)`, slot 6: `previous_balance` 60,000, `purchases` 0, `payments` 2,000, `late_fee` 0, `new_balance` 0, `minimum_due` 0, `flags` 0.
 
-Payment 0 comes after payment 1 and is taken, as in version 3. Left are `60,000 − 58,000 = 2,000`, and `1,000 + 1,000 = 2,000` are paid: the minimum of 2,500 is not reached, the required amount is.
+Payment 0 comes after payment 1 and is taken, as in version 3. Left are `60,000 − 58,000 = 2,000`, and `1,000 + 1,000 = 2,000` are paid: the printed minimum is not reached, the required amount is.
 
 ## RF26: a late step credits, then tests
 
@@ -1074,6 +1078,87 @@ Run: `R = 9`.
 `statement(0, 1)`, slot 6: `previous_balance` 60,000, `purchases` 0, `payments` 0, `late_fee` 0, `new_balance` −1, `minimum_due` 0, `flags` 0.
 
 Two halves fit exactly and carry no mark. The third refund exceeds the purchase by one cent and is marked.
+
+## RF53: a refund counts for one statement
+
+Run: `R = 9`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | purchase: slot 9, 60,000 | approved, emitted |
+| 10 Jan 10:20 | `REFUND`: slot 17, 58,000 for slot 9 | dropped |
+| 15 Jan 10:20 | `PAYMENT`: number 0, 2,000 | dropped |
+| 20 Jan 12:20 | purchase: slot 10, 30,000 | approved, emitted |
+
+| After the TICK | Refund slot | `state` | `marks` | `credited_cycle` | `credited_day` | `new_part` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 25 Jan 00:00 | 17 | 1 | 0 | 1 | 21,193 | 0 | 30,000 | 30,000 | 2,000 | 0 | 0 | 970,000 |
+| 25 Feb 00:00 | 17 | 1 | 0 | 1 | 21,193 | 0 | 32,500 | 0 | 0 | 1 | 2,500 | 967,500 |
+
+`statement(0, 1)`, slot 6: `previous_balance` 60,000, `purchases` 30,000, `payments` 2,000, `late_fee` 0, `new_balance` 30,000, `minimum_due` 2,500, `flags` 0.
+
+In January 2,000 are left and paid. The new balance is `60,000 + 30,000 − 2,000 − 58,000 = 30,000`: the refund is in it. In February it takes nothing off again, so 2,500 are required, and nothing is paid.
+
+## RF54: a refund that waits gives no credit
+
+Run: `R = 9`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | purchase: slot 9, 60,000 | approved, emitted |
+| 10 Jan 10:20 | `REFUND`: slot 17, 60,000 for slot 9 | dropped |
+| 10 Jan 10:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 10, 960,000 | declined, code 2 |
+| 10 Jan 11:20 | purchase: slot 11, 960,000 | approved, emitted |
+
+| After the TICK | Refund slot | `state` | `marks` | `credited_cycle` | `credited_day` | `new_part` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10 Jan 11:00 | 17 | 1 | 0 | 1 | 21,193 | 0 | 0 | 0 | 0 | 0 | 0 | 1,000,000 |
+| 10 Jan 12:00 | 17 | 1 | 0 | 1 | 21,193 | 0 | 960,000 | 960,000 | 0 | 0 | 0 | 40,000 |
+
+After the TICK of 10 Jan 11:00, slot 10 has `state` 3, `posted` 0.
+
+`statement(0, 1)`, slot 6: `previous_balance` 60,000, `purchases` 960,000, `payments` 0, `late_fee` 0, `new_balance` 960,000, `minimum_due` 9,600, `flags` 0.
+
+At 10:30 the refund has arrived and is not settled, so `1,000,000 − 60,000 = 940,000` are open to buy and 960,000 is too much. An hour later the refund is credited, and the same purchase fits: `1,000,000 − 960,000 = 40,000`. The minimum is 1% of 960,000.
+
+## RF55: a refund after a due day that was met
+
+Run: `R = 9`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | purchase: slot 9, 60,000 | approved, emitted |
+| 15 Jan 10:20 | `PAYMENT`: number 0, 2,500 | dropped |
+| 26 Jan 10:20 | `REFUND`: slot 17, 10,000 for slot 9 | dropped |
+
+| After the TICK | Refund slot | `state` | `marks` | `credited_cycle` | `credited_day` | `new_part` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 25 Jan 00:00 | 17 | 0 | 0 | 0 | 0 | 0 | 57,500 | 0 | 2,500 | 0 | 0 | 942,500 |
+| 26 Jan 11:00 | 17 | 1 | 4 | 1 | 21,209 | 0 | 47,500 | 0 | 2,500 | 0 | 0 | 952,500 |
+
+`statement(0, 1)`, slot 6: `previous_balance` 60,000, `purchases` 0, `payments` 2,500, `late_fee` 0, `new_balance` 47,500, `minimum_due` 2,500, `flags` 0.
+
+`AFTER_TEST` says that the refund came after the due test and counted for nothing in it. It says nothing about the outcome of the test, which the account had passed.
+
+## RF56: two days between a refund and its credit
+
+Run: `R = 9`. No TICK after 10 Jan 12:00 and before 12 Jan 06:00.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | purchase: slot 9, 60,000 | approved, emitted |
+| 10 Jan 12:20 | `REFUND`: slot 17, 5,000 for slot 9 | dropped |
+| 15 Jan 10:20 | `PAYMENT`: number 0, 2,500 | dropped |
+
+| After the TICK | Refund slot | `state` | `marks` | `credited_cycle` | `credited_day` | `new_part` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 12 Jan 06:00 | 17 | 1 | 0 | 1 | 21,195 | 0 | 55,000 | 0 | 0 | 0 | 0 | 945,000 |
+
+After the TICK of 12 Jan 06:00, slot 17 has `refund_s` 908,400.
+
+`statement(0, 1)`, slot 6: `previous_balance` 60,000, `purchases` 0, `payments` 2,500, `late_fee` 0, `new_balance` 52,500, `minimum_due` 2,500, `flags` 0.
+
+The slot has both times. `refund_s` is that of the message, `10 × 86,400 + 44,400 = 908,400`, on 10 January. `credited_day` is the day whose settlement step credited it, 12 January.
 
 ## RX1: records that version 9 rejects
 
