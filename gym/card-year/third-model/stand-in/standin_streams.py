@@ -1,8 +1,9 @@
 """Seeded random record streams for rules version 6.  make(seed) -> (params, records); the same seed gives the same stream.
 
 Of every four seeds two take a stream of version 5 (../mid-year-rule/limit_streams.py: limits, bursts, repeats, disorder, expiry,
-late fees, payments out of turn) and give its requests answer times and its approvals advices; one is a short stream of any order
-(`hostile`); one is `well_formed`: every property of rules-design.md section 9, advices lost, late and beyond the range included.
+late fees, payments out of turn; every tenth of them has request numbers around 256) and give its requests answer times and its
+approvals advices; one is a short stream of any order (`hostile`); one is `well_formed`: every property of rules-design.md
+section 9, advices lost, late and beyond the range included.
 Every twentieth seed runs under a version below 6, where an answer time and kind 7 are refused."""
 import heapq
 import itertools
@@ -24,7 +25,7 @@ def limits(g):
 
 
 def version(seed, g):
-    return g.choice((1, 2, 3, 4, 5, 5, 5)) if seed % 20 == 19 else 6
+    return g.choice((1, 2, 3, 4, 5, 5, 5)) if seed % 20 == 17 else 6
 
 
 def answer(g, par):
@@ -49,7 +50,7 @@ def advice_for(r, t, x=None):
 def dressed(seed):
     """A stream of version 5 whose issuers are late now and then."""
     g = random.Random(11 * 10**9 + seed)
-    par, recs = limit_streams.make(seed)
+    par, recs = limit_streams.wide(seed) if seed % 20 == 8 else limit_streams.make(seed)
     par = {**par, 'R': version(seed, g), **limits(g)}
     m, share = Model(**{**par, 'R': 6}), g.choice((.1, .4, .8, 1))
     out, told, later, silent = [], {}, [], False
