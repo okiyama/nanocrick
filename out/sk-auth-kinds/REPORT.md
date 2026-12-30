@@ -1,5 +1,7 @@
 # Kinds of authorization: report on the decision draft
 
+**The section "Revision" at the end is the present state. Where the parts above it differ, it holds** (questions, bytes, the refund announcement, `mcc`).
+
 **No engine change is needed** (`crates/**`, `conformance/**`). This rests on reading the card year's engine design, not on code or a build.
 
 - Draft: `/home/julian/Projects/nanocrick-sk-auth-kinds/docs/intent/gym/card-year/decisions/authorization-kinds.md`
@@ -95,3 +97,73 @@ The first request for 1026.56 was answered with "too many requests" (429); one r
 - **Front of the path:** an extension brings no proof of presentation and must not be refused for that.
 - **Tokens:** see finding 5.
 - **Limits by entry method:** `mcc` must not be read from an extending request's slot.
+
+## Revision
+
+Commit `12048751` on `cc/sk-auth-kinds`, not pushed. Still no engine change; this time the masks and the engine's check of them were read in the code (`crates/nanocrick-core/src/pipeline/mod.rs`, `exec.rs`; `gym/card-year/src/ops/`, with `limit.rs` from `cc/v5`). Nothing was built.
+
+### Each finding
+
+| Finding | Checked how | What was done |
+|---|---|---|
+| 1, the hold beside the claim | rule 2.9 reread: the claim carries the first identifiers, items 2 and 3 have the issuer match all approvals and release the rest. The case gives −28,000 as the reviewer says | **Taken, with another rule than his.** His release at midnight after a final part leaves three gaps: parts (W3), a claim that overtakes the extension's record (W7), a cancellation (W9). New: the numbers of a purchase settle with each other in every step, and a final part closes all. 15 cases by hand, W1 to W15 |
+| 1, "E5 stays as is" (extension after a final part) | rule 2.10.1.1: after the final part the authorization is closed | **Not taken.** The hold could never be claimed under the first number, and it is the same picture as an extension whose record comes late (W7). Now nothing is held (W8) |
+| 2, raise `request_amount` | against version 7: a reversal names the total reversed so far, taken from the raised amount; five cases. A repeated record writes nothing; `recon_breaks` reads before the join | **Taken.** One thing differs: the amount *moves*, so the extension's own `request_amount` becomes 0, and an estimate that ends keeps only what was used. His formula for the original amount (raised less the finished requests) does not hold then; the ingress is needed |
+| 3, refund announcement | rules 2.8, 2.13.1, 2.13.2, 3.3.1, 3.14.1 | **Taken.** Left out with four reasons; both rules named; a refund is credited with or without an authorization (item 445) |
+| 4, `mcc` | — | **Taken.** Number at APPROVAL `44..46` |
+| 5, endless renewal | manual: no greatest number and no longest time in rules 2.5 to 2.13, 3.3.1, 3.15.1; a search of the whole text for "incremental" and "additional authorization" found none either. **Confirmed** | Three options with four cases. **Differs from the reviewer**, who would accept none: recommended is 90 days in all, a run parameter |
+| 6, 8, 9, 10, 15, 16, 17 | — | Taken: the false sentence, whose calendar (T1, T2), "at the latest", wrong late marks as a need of chargebacks, rule 2.2, the year, the note about the model |
+| 7, day zero in 2.13 | read | Taken |
+| 11 | — | Falls away with the announcement |
+| 12 a to d | each run in the model | a: stands by itself; b: settled when the record comes, one gap left (below); c: 0 held (W10); d: the flag now stands only on finished requests |
+| 13, 14 | — | Taken: transitions listed; "card on file" |
+| Question 10, merchant compared | rule 2.9 matches by identifiers; version 7 does not interpret the merchant of a clearing or reversal | **Turned round:** not compared. His own case 5 shows the hold that a false mismatch leaves |
+
+Items of the triage: 62, claims above and below the amount are in the generator's ordinary traffic; 88, both terms have the manual as source; 445, see 3.
+
+### Questions, new and old
+
+| New | Question, short | Recommended | Old |
+|---|---|---|---|
+| 1 | Mark for estimate or final, 30 and 7 days; no mark is final | yes | 1, 2 |
+| 2 | An estimate can be extended, by 0 or an amount | yes | 4, 5, 9 |
+| 3 | Extension by 0 approved although over the limit | yes, **no source** | 7 |
+| 4 | After the end, kept as an approval of its own | yes | 8 |
+| 5 | A claim uses up what is held for the purchase under its other numbers | yes, rule 2.9 | new |
+| 6 | "Approved" is told although nothing is held or extended | yes, stated | new |
+| 7 | A hold ends after 90 days in all | yes, **no source** | 6, turned round |
+| 8 | The merchant is not compared | yes | 10, turned round |
+| 9 | An extension counts against the request limit | yes | 11 |
+| 10 | Single-use virtual card: extended in time, not in amount | yes, **no source** | new |
+| 11 | Refund announcement left out | yes, stated | 14, turned round |
+| 12 | The approval day is day zero | yes | 3 |
+| 13 | The day is the UTC day | yes, stated | new |
+
+Now text and no question: old 12 (stand-in), 13 (final amount differs), 18 (follows from 11), 19 to 22 (four things left out, listed for the specialist), 23 (no change in mid-year). Old 15 to 17 are gone. The count is 13, not 12: the reviewer's eight, his four, less one (6 and "longest life" are the same question), plus day zero and the calendar.
+
+### Room needed now
+
+| Need | Place |
+|---|---|
+| Payload of the authorization legs, 3 bytes | `33..36` |
+| APPROVAL `legs` | bits 6 and 7 |
+| First approval's number on an extending request, 2 bytes | APPROVAL `44..46`, **written by `card.limit`**, whose mask is `40..48`. No mask or chain change. `NC-GYM-CARD-ENGINE-OPS-063` and `-064` have to be bounded |
+| **New:** day of the first confirmation, 2 bytes | APPROVAL `46..48`, written by settlement. If refused, the limit falls back to a count of renewals, which needs no byte |
+| State, flag | 6 `SERVED`; bit 3 `UNMATCHED` |
+| Parameters | `ESTIMATE_DAYS` 30, `ESTIMATE_LIFE_DAYS` 90 |
+| Given back | record kind 13; REFUND bytes, bit and states; APPROVAL `36..40`; `mcc` |
+
+### Not closed, and why
+
+- **A claim under an extension's own number before that extension's record.** The slot does not say yet whose it is. Free is −18,000 until the record comes, then right; if it never comes, until the first term ends. No rule can close it with what a slot holds.
+- **A cancellation of a first request whose record never arrives** leaves a waiting extension held to its own end. Nothing is posted there.
+- **`AFTER_END` on three kinds of claim that the manual calls in time** (late record, late advice, the 90 days). Chargebacks has to deal with it.
+- **How real issuers act** on an extension by 0, over the limit, or on a single-use card; whose calendar counts. For the specialist.
+- **The 90 days** are invented.
+
+### Checked
+
+- A scratch model of the revised rules: the figures of cases W1 to W15 except W6b, X1, X3, Z3, N1 with and without the limit, and the five reversal cases came from it and agree with the hand work. The columns of rejected options, O, U, T and N2 were worked by hand.
+- 18,000 random streams (extensions within the term, after it, and of a final request; late records, parts, reversals, claims under any number): no hold above what was approved less claims and reversals once all records were in, none after a final part. With the settling or the closing taken out of the model, the check fails at once. Taking out the zeroing of an ended estimate fails only in the streams after the term, as it should.
+- The model does not cover stand-in, tokens, disputes or the checks of `card.edge`. No Rust was run.
+

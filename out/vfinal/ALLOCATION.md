@@ -127,3 +127,7 @@ Given: record kind 20 (a returned payment); a slot kind PAYMENT; bit 2 of `LEDGE
 ## Statement completeness after its revision (30 December, evening)
 
 Given: record kind 22 (a late fee waived or corrected); one slot kind of its own; two run settings for the house ceiling of the late-fee amounts. No byte of an existing slot.
+
+## Kinds of authorization after its revision (30 December, evening)
+
+Given: APPROVAL `44..46` (the first approval's number of an extending request, written by `card.limit`) and `46..48` (the day of first confirmation, for the longest total life of an estimate); `legs` bits 6 and 7; `flags` bit 3; state 6; payload `33..36` on the authorization legs. No record kind (the announcement of a refund is dropped). APPROVAL `43` is the last free byte of the slot.
