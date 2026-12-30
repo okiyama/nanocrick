@@ -171,7 +171,7 @@ def generate(p):
             h = r.weighted(p['hours'])
             t = dy * DAY + h * 3_600_000 + r.below(3_600_000)
         for i, v in enumerate([x // 2, x - x // 2] if r.chance(p['split']) and x >= 2 else [x]):
-            later(t, 5, a, closing, i, v)
+            n['payments_beyond_range'] += not later(t, 5, a, closing, i, v)
     count = seq
     for k, t in enumerate(range(p['start'] * DAY, end + 1, p['P'] * 1000), 1):
         while heap and heap[0][0] < t:
