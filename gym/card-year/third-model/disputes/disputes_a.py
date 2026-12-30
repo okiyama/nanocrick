@@ -18,8 +18,12 @@ NOT_OPEN, NO_SUCH_POSTING, DUPLICATE, LATE, NOTHING_LEFT = range(7, 12)
 UNAUTHORIZED, NOT_AS_AGREED, NOT_CREDITED = 1, 3, 4         # reasons
 UPHELD, DENY, WITHDRAW = 1, 2, 3                            # verdicts
 CLAIM, VERDICT, OTHER_CLAIM, OTHER_VERDICT = 1, 2, 4, 8     # bits of legs
-SET_ASIDE = 1                                               # bit of marks
+SET_ASIDE, TAKEN_UP, AGAIN = 1, 2, 4                         # bits of marks
 IN_DISPUTE = 4                                              # bit of STATEMENT.flags
+
+
+def error_place(d):                                         # disputes with one of these are about the same money
+    return (d.posted_on, d.claim_amount) if d.reason == NOT_CREDITED else (d.approval_slot, d.part, 'part')
 
 
 class Book:
@@ -31,7 +35,7 @@ class Book:
         self.st = [m.statement(a, c) for c in range(min(self.v, m.C))]
         self.rate = m.auth(a).rate
         self.ds = [d for d in m.disputes(a) if 1 <= d.state <= 6]
-        for f in ('K', 'J', 'S', 'mark', 'AF', 'AJ', 'B', 'Q', 'counts'):
+        for f in ('K', 'J', 'S', 'mark', 'AF', 'AJ', 'B', 'Q', 'counts', 'held'):
             setattr(self, f, functools.lru_cache(None)(getattr(self, f)))
 
     # -- what the table says
@@ -48,6 +52,12 @@ class Book:
     def counts(self, i):
         return [d for d in self.ds if self.bears(d, i) and self.day(d.opened_on) <= self.st[i].due_day
                 and (d.state == OPENED or d.closed_cycle > i)]
+
+    def held(self, d, i):                                   # what is withheld of statement i for a dispute that counts for it
+        if not d.marks & TAKEN_UP or d.state == OPENED:
+            return d.disputed
+        since = sum(e.disputed for e in self.counts(i) if e is not d and e.marks & AGAIN and error_place(e) == error_place(d))
+        return d.credited + max(0, d.disputed - d.credited - since)
 
     def touches(self, d, i):
         return self.bears(d, i) and self.day(d.opened_on) > self.st[i].due_day
@@ -127,17 +137,17 @@ class Book:
         if q == 0 or not counted:
             return self.J(j, t)
         r = self.weigh(j, self.mark(j - 1, j) if j else False, self.st[j].closing_day,
-                       [(d, d.disputed - self.given(d, t)) for d in counted],
+                       [(d, self.held(d, i) - self.given(d, t)) for d in counted],
                        [self.K(h, t) - self.AF(i, h, t) for h in range(j)], [self.J(h, t) - self.AJ(i, h, t) for h in range(j)])
         return interest(max(0, q - r), self.rate)
 
     def credits_missing(self, i, t):                        # payments that are claimed or were found not credited, of cycle i + 1
         counted = self.counts(i)
-        return sum(d.disputed if d in counted else self.given(d, t) for d in self.ds if d.reason == NOT_CREDITED and d.shown_on == i + 1)
+        return sum(self.held(d, i) if d in counted else self.given(d, t) for d in self.ds if d.reason == NOT_CREDITED and d.shown_on == i + 1)
 
     def asked(self, i, t):                                  # the balance of statement i without what need not be paid
         counted = self.counts(i)
-        return (self.st[i].new_balance - sum(d.disputed for d in counted if d.shown_on <= i)
+        return (self.st[i].new_balance - sum(self.held(d, i) for d in counted if d.shown_on <= i)
                 - sum(self.given(d, t) for d in self.ds if d.shown_on <= i and d.closed_cycle > i and d not in counted)
                 - sum(self.K(j, i) - self.AF(i, j, t) for j in range(i))
                 - sum(self.J(j, i) - self.AJ(i, j, t) for j in range(i + 1)))
@@ -317,7 +327,10 @@ class Model(eight.Model):
         else:
             d.state, d.disputed, d.opened_on = OPENED, min(d.claim_amount, left), r - self.START_DAY
             d.resolve_on = self.resolve_by(r, self.auth(a).cycle_day) - self.START_DAY
-            d.marks = 0 if led.grace else SET_ASIDE
+            before = [e for e in others if e.state != OPENED and e.credited < e.disputed and error_place(e) == error_place(d)]
+            d.marks = (0 if led.grace else SET_ASIDE) | (AGAIN if before else 0)
+            for e in before:
+                e.marks |= TAKEN_UP
 
     @staticmethod
     def resolve_by(r, cycle_day):
@@ -372,13 +385,19 @@ class Model(eight.Model):
             if e.state == OPENED and self.START_DAY + e.resolve_on == d:
                 self.end(a, e, LAPSED, e.disputed, d, d)
 
+    def kept_aside(self, a, d, e):                          # what is set aside on day d for the dispute e
+        if not e.marks & SET_ASIDE or self.START_DAY + e.opened_on > d:
+            return 0
+        if e.state == OPENED:
+            return e.disputed
+        v = self.ledger(a).cycles_closed
+        if e.state not in (DENIED, CREDITED_PART) or e.closed_cycle < min(v, self.C) and d > self.statement(a, e.closed_cycle).due_day:
+            return 0
+        since = [f for f in self.disputes(a) if f is not e and f.marks & AGAIN and error_place(f) == error_place(e)] if e.marks & TAKEN_UP else []
+        return max(0, e.disputed - e.credited - sum(f.credited + self.kept_aside(a, d, f) for f in since))
+
     def aside(self, a, d, wanted):                          # what is set aside on day d of the disputes that `wanted` takes
-        total, v = 0, self.ledger(a).cycles_closed
-        for e in self.disputes(a):
-            if e.marks & SET_ASIDE and self.START_DAY + e.opened_on <= d and wanted(e):
-                ended = e.state in (DENIED, CREDITED_PART) and (e.closed_cycle >= min(v, self.C) or d <= self.statement(a, e.closed_cycle).due_day)
-                total += e.disputed - e.credited if e.state == OPENED or ended else 0
-        return total
+        return sum(self.kept_aside(a, d, e) for e in self.disputes(a) if wanted(e))
 
     def day(self, a, d):
         led = self.ledger(a)

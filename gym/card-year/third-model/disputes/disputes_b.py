@@ -23,6 +23,20 @@ Line = namedtuple('Line', 'nb closing cut due q flag fee paid cost')
 IN_EFFECT = range(1, 7)
 
 
+def money(c):
+    """Which money a dispute is about: a part of an approval, or a payment by its day and amount."""
+    return (c.item, c.part) if c.reason != 4 else (0, c.posted, c.claim)
+
+
+def shares(cs, whole, again):
+    """Of each case what it holds. A case that ended (aside & 2) gives up what the cases that came after it (aside & 4) hold."""
+    out = {}
+    for c in cs:
+        over = sum(again(e) for e in cs if e is not c and e.aside & 4 and money(e) == money(c)) if c.aside & 2 else 0
+        out[id(c)] = whole(c) - min(over, whole(c) - c.credited) if over else whole(c)
+    return out
+
+
 def least(b, rest):
     return 0 if b <= 0 else min(b, MAX, max(2_500, b // 100 + rest))
 
@@ -143,7 +157,12 @@ class Card(eight.Card):
             self.correct(a, recent[0], self.book(a, was), self.lo - 1)
         for h, c in cases.items():
             if c.legs & 1 and not c.state:
-                self.put(h, **self.verdict_on_claim(a, h, c))
+                new = self.put(h, **self.verdict_on_claim(a, h, c))
+                if new.state == 1:                          # what ended on the same money is claimed again
+                    old = [(k, e) for k, e in self.cases(a).items() if e.state in range(2, 7) and e.credited < e.disputed and money(e) == money(new)]
+                    self.put(h, aside=new.aside + 4 * bool(old))
+                    for k, e in old:
+                        self.put(k, aside=e.aside | 2)
         for h in cases:
             c = self.cases(a)[h]
             if c.state == 1 and c.legs & 2 and self.moment(c.found_s) - self.p.start_day <= c.until:
@@ -212,12 +231,15 @@ class Card(eight.Card):
     def off_sum(self, a, d):
         """What stands in the balance on day d and is not charged; and the part of it that is a purchase of the running cycle."""
         s0, v, every, new, before = self.p.start_day, self.g(self.ledger(a), 24, 2), 0, 0, 0
-        for c in self.cases(a).values():
+        cs = list(self.cases(a).values())
+        still = [c for c in cs if c.aside & 1 and s0 + c.opened <= d and (
+            c.state == 1 or c.state in (3, 4) and (c.closed == v or d <= self.g(self.stmt(a, c.closed), 32, 4)))]
+        hold = shares([c for c in cs if c in still or c.credited], lambda c: c.disputed if c in still else c.credited, lambda c: c.disputed if c in still else c.credited)
+        for c in cs:
             own = c.g == v and c.reason != 4
-            if c.aside and c.state in (1, 3, 4) and s0 + c.opened <= d:
-                if c.state == 1 or c.closed == v or d <= self.g(self.stmt(a, c.closed), 32, 4):
-                    rest = c.disputed - c.credited
-                    every, new, before = every + rest, new + rest * own, before + rest * (not own)
+            if c in still:
+                rest = hold[id(c)] - c.credited
+                every, new, before = every + rest, new + rest * own, before + rest * (not own)
             if c.credited and own:
                 new += c.credited
         return every, new, before
@@ -305,7 +327,7 @@ class Kept:
             missing = c.reason == 4 and c.g == j
             there = a <= z.due or a <= d if missing and back else a <= d
             of_statement = c.g < j or c.reason == 4
-            gone = c.aside and (o <= d or back and of_statement and o <= z.due)
+            gone = c.aside & 1 and (o <= d or back and of_statement and o <= z.due)
             n += there and not gone
         return n
 
@@ -351,13 +373,14 @@ class Kept:
         z, s0 = self.st[i], self.s0
         now = [c for c in self.cs if c.g <= i + (c.reason == 4) and s0 + c.opened <= z.due and (c.state == 1 or c.closed > i)]
         given = [c for c in self.won if c.closed <= t]
+        hold = shares(now, lambda c: c.disputed, lambda c: c.disputed)
         fees, costs, seen = [], [], False
         for j in range(i + 1):
             if not now:
                 costs.append(J[j])
             else:
                 was = self.G[j][j - 1] if j else 0
-                rest = [(c, c.disputed - c.credited * (c in given)) for c in now]
+                rest = [(c, hold[id(c)] - c.credited * (c in given)) for c in now]
                 r = self.lifted(j, was, self.st[j].closing, rest, [x - y for x, y in zip(K, fees)], [x - y for x, y in zip(J[:j], costs)])
                 costs.append(self.cents(Q[j] - r) if Q[j] else 0)
             if j < i:
@@ -366,7 +389,7 @@ class Kept:
                 seen |= touched
         paid_in = self.taken[i] - sum(self.st[h].fee for h in range(i)) - sum(self.st[h].cost for h in range(i + 1))
         owed = z.nb + paid_in + sum(K[:i]) + sum(J[:i + 1]) - sum(c.credited for c in given if c.g <= i)
-        asked = z.nb + paid_in + sum(fees) + sum(costs) - sum(c.disputed if c in now else c.credited for c in self.cs if c.g <= i and (c in now or c in given))
-        missing = sum(c.disputed if c in now else c.credited for c in self.cs if c.reason == 4 and c.g == i + 1 and (c in now or c in given))
+        asked = z.nb + paid_in + sum(fees) + sum(costs) - sum(hold[id(c)] if c in now else c.credited for c in self.cs if c.g <= i and (c in now or c in given))
+        missing = sum(hold[id(c)] if c in now else c.credited for c in self.cs if c.reason == 4 and c.g == i + 1 and (c in now or c in given))
         cap = least(asked, costs[i] + (fees[-1] if i else 0))
         return asked - missing, cap - missing, cap, owed

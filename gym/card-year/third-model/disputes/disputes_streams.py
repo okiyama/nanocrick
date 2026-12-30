@@ -243,6 +243,9 @@ def story(seed):
                     x -= 99_999_999
             elif what == 'claim':
                 app, y, seen, g, reason, part = x
+                if app and rng.random() < .35 and w['used'] < 8:  # the same money again, for another error or after a withdrawal
+                    w['used'] += 1
+                    plan.append((t + rng.randrange(1, 70) * DAY_NS, a, 'claim', (app, rng.choice((y, y, y // 3 + 1)), seen, g, rng.choice((4 - reason, 4 - reason, reason)), part)))
                 k = w.setdefault('place', 0)
                 w['place'] += 1
                 put(CLAIMED(a + 1, m.Q0 + a * m.D + k, app, y, seen, t, reason, part, g))
