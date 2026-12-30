@@ -120,7 +120,7 @@ It is taken against two criteria. Outputs are thin (C6), which the export repair
 
 **What it obliges**
 
-- The rules state for every message what happens at intake and what at settlement, because the delay is visible: a hold is released and a clearing posted up to one window after the clearing arrives. The default window is 60 virtual minutes, a house rule of the card year. For comparison only: a reported limit of 60 minutes applies to releasing a hold after a matched reversal (Mastercard, Transaction Processing Rules, rule 2.11.2; read as a summary).
+- The rules state for every message what happens at intake and what at settlement, because the delay is visible: a hold is released and a clearing posted up to one window after the clearing arrives. The default window is 60 virtual minutes, a house rule of the card year. For comparison only: a limit of 60 minutes applies to an issuer that releases a hold after it has matched a reversal (Mastercard, Transaction Processing Rules, rule 2.11.2; read as text).
 - Provisional figures are reconciled and cleared at every settlement step, so a repeated or orphaned leg cannot distort an account's provisional holds for longer than one window.
 - An account's decisions per window are limited by the log that fits its slot.
 - The whole stream, including clearings of approved purchases, exists before the run. The generator therefore carries a model of the rules.

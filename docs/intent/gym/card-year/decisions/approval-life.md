@@ -6,17 +6,17 @@ node: card-year
 
 ## Context
 
-An approved request reserves credit: its approval holds the approved amount until something ends the hold. Up to rules version 3 one thing does, a single final clearing. A purchase that the merchant cancels, ships in two parcels or never submits has no true representation, and a hold whose clearing never comes is kept for the rest of the run. That is credit the cardholder has lost.
+An approved request reserves credit: its approval holds the approved amount until something ends the hold. Up to rules version 3 one thing does, a single final clearing. Under such rules a purchase that the merchant cancels, ships in two parcels or never submits has no true representation, and a hold whose clearing never comes is kept for the rest of the run. That is credit the cardholder has lost.
 
 Three things would mend it:
 
 - **expiry**: a hold ends when its term has run out;
-- **reversal**: a message that takes back all or part of an approval before it is cleared;
+- **reversal**: a message that takes back all or part of an approval;
 - **clearing in parts**: several clearings against one approval, the last of them marked as final.
 
-This document decides which of them the card year takes, in what order, and the questions on which their rules depend. Expiry is specified in `../rules/approval-life-design.md`. No other document of the card year specifies reversal or clearing in parts.
+This document decides which of them the card year takes, in what order, and the questions on which their rules depend. Expiry is specified in `../rules/approval-life-design.md`, reversal and clearing in parts in `../rules/approval-parts-design.md`.
 
-**What published text says.** Regulation Z sets no life for a hold and no rule for reversing one. Its Supplement I shows that the amount charged may differ from the amount held (comments 55(b)(3)-4.iii and 56(b)(2)-1.ii). The Mastercard Transaction Processing Rules speak of both matters; they were read as a summary only (`../card-year-design.md` §8). Every lifetime and every rule for a late message is therefore a house rule.
+**What published text says.** Regulation Z sets no life for a hold and no rule for reversing one. Its Supplement I shows that the amount charged may differ from the amount held (comments 55(b)(3)-4.iii and 56(b)(2)-1.ii). The Mastercard Transaction Processing Rules speak of all three matters, in rules 2.7 to 2.11.2 and 3.15.1, which were read in their own text (`../card-year-design.md` §8). They bind real issuers and merchants, not the fictional network of the card year. It takes their structure, sets its own values as house rules, and names each departure in `../rules/approval-parts-design.md` §12.1.
 
 ## Decision Elements
 
@@ -31,7 +31,7 @@ This document decides which of them the card year takes, in what order, and the 
 - **C2, an outcome rests on what can be checked**: major. An invariant can judge the rule from the table at a barrier.
 - **C3, the thinnest complete slice first**: major, with an attack that can fail.
 - **C4, state bounded by the run parameters**: moderate. It never grows during a run.
-- **C5, a rule rests on a text that was read**: moderate. Where only a summary was read, the rule must stand as a house rule by itself.
+- **C5, a rule rests on a text that was read**: moderate. Where the source says nothing, or the card year departs from it, the rule must stand as a house rule by itself.
 
 ## Options in the Domain
 
@@ -39,8 +39,8 @@ This document decides which of them the card year takes, in what order, and the 
 
 | Option | Judgement |
 |---|---|
-| Expiry, reversal and parts as one rules version | One large step. Reversal and parts take their shape from rules of the network that were read only as a summary (C5) |
-| **Expiry alone** | Ends the one hold that otherwise lasts for ever, so it is complete in itself. It adds no record kind, no record byte and no slot byte. It brings one new thing, work that falls due by time |
+| Expiry, reversal and parts as one rules version | One large step: a record kind, eight slot bytes and work that falls due by time, all at once |
+| **Expiry alone**, reversal and parts as a later version | Ends the one hold that otherwise lasts for ever, so it is complete in itself. It adds no record kind, no record byte and no slot byte. It brings one new thing, work that falls due by time |
 | Reversal and parts first | Brings the messages. A hold whose merchant falls silent still never ends |
 
 ### 2. May a run forget an approval?
@@ -54,8 +54,8 @@ This document decides which of them the card year takes, in what order, and the 
 
 | Option | Judgement |
 |---|---|
-| **Seven days for every merchant**, a run parameter | One number. It is the period reported for a final authorization |
-| By kind of approval, such as 30 days for an estimate | Needs a mark on the record, a byte in the slot and a second parameter |
+| **Seven days for every merchant**, a run parameter | One number. It is the period of a final authorization in rule 2.8 |
+| By kind of approval, such as the 30 days of rule 2.8 for a preauthorization | Needs a mark on the record, a byte in the slot and a second parameter |
 
 ### 4. A clearing that arrives after the expiry
 
@@ -80,27 +80,58 @@ This document decides which of them the card year takes, in what order, and the 
 | A timer library in `crates/` first | One user, whose need is a comparison once a day; and a change to the engine (G1) |
 | **None** | The rules say when an approval expires and not how a program finds it (`../rules/rules-design.md` §8). The question returns when a second area has work that falls due by time |
 
+### 7. Does a posted part or a partial reversal renew the term?
+
+| Option | Judgement |
+|---|---|
+| **No**: the term runs once, from the step that confirmed the approval | The source counts from the approval and names one way to extend, a further authorization (2.8, 2.9). It names no part and no reversal among the ways. The table shows a renewal as an error (C2) |
+| Each posted part renews it | A merchant that ships late keeps the hold. One that sends a small part again and again keeps it for ever |
+
+### 8. May a merchant extend a term or raise an approval?
+
+| Option | Judgement |
+|---|---|
+| **No** | A hold that is needed longer ends, and the claim is still posted when it comes (question 4) |
+| Yes, by a further request, as in rule 2.9 | A message whose amount of 0 has a meaning, a link from one request to another, and a second credit decision for one approval |
+
+### 9. What does a reversal carry?
+
+| Option | Judgement |
+|---|---|
+| **The total reversed so far** | A repeat changes nothing, and of two that change places the greater holds (C1). One field, 32 bits |
+| The amount taken back by this message | Two of them add up only when each has a number of its own, and the slot must remember the numbers |
+| The amount that stays approved, as in rule 2.11 | Of two that change places the lower holds, so it works as well. But 0 then means "nothing stays" on a record and "no reversal" in a slot |
+
+### 10. A part that arrives after the final one
+
+| Option | Judgement |
+|---|---|
+| **Posted in full and flagged** | As for a clearing after the expiry (C1). A part that the final one overtook on its way is not lost |
+| Dead-lettered | Rule 2.10.1.1 allows none after the final one. But whether a part is late then depends on the order of the stream, and a true claim can disappear |
+
 ## Selection
 
-**Expiry alone is rules version 4**, with the marked option of each table. A run never forgets an approval, the term is seven days for every merchant and a run parameter, a clearing after the expiry is posted in full and flagged `AFTER_END`, and no timer library precedes it.
+**Expiry is rules version 4**, with the marked options of questions 2 to 6. A run never forgets an approval. The term is seven days for every merchant and a run parameter. A clearing after the expiry is posted in full and flagged `AFTER_END`. No timer library precedes it.
 
-**Reversal and clearing in parts are a later version, 7 in the present order**, behind the request limit (5) and stand-in (6). Their conditions:
-
-- Rules 2.8 to 2.10.1.1 of the Mastercard manual are read first in their own text. A summary is no ground for the choice whether a part renews the term.
-- The version takes a record kind and bits of `legs` that are its own, and claims none that an area before it holds.
-- Its worked examples are worked by hand from the text of its rules.
-
-Four answers are given for that version. They bind nothing before it.
+**Reversal and clearing in parts are rules version 7**, which stands on version 5. The number 6 is held for stand-in.
 
 | Question | Answer |
 |---|---|
-| Does a posted part or a partial reversal renew the term of what is still held? | No, as long as the manual's own text does not say otherwise |
+| Does a posted part or a partial reversal renew the term of what is still held? | No |
+| Is there a longer term for some approvals? | No, one term for every approval |
+| Can a merchant extend a term? | No |
+| What does a reversal carry? | The total reversed so far |
+| What happens to a part after the final one? | It is posted in full and flagged |
+| When does the term start? | At the step that confirms the approval, as in version 4 |
 | How many purchases is a step that posts several parts of one approval? | One |
 | How many parts can an approval have? | 32 at most |
-| How many approvals can an account have? | 2,047 at most, so that a statement's count of purchases fits its 16 bits. The parameter set `year` has 2,048 and takes 1,024 there |
+| How many approvals can an account have? | 2,047 at most, so that a statement's count of purchases fits its 16 bits. The parameter set `year` has 2,048 and takes 1,024 in version 7 |
 
 **Merchant refunds are an area of their own, before disputes.** A reversal after the clearing returns no money, and expiry returns none either. The refund of 12 CFR 1026.12(e)(2) needs its own record and its own sum.
 
-**What is given up.** The table still grows with the period. A hold ends at a day's end, not at an hour. No category has a longer term, and a merchant cannot extend a hold or raise it. A late clearing can take an account over its limit.
+**What is given up.** The table still grows with the period. A hold ends at a day's end, not at an hour. No category has a longer term, and a merchant cannot extend a hold or raise it. A late clearing can take an account over its limit. A repeated part number with another amount leaves no trace in the table.
 
-**What would reopen the second question.** The engine lets a handler emit records, so that an ended approval can leave the table as one; or a run is to cover several years or an open-ended stream. APPROVAL byte 1 stays free for a generation number.
+**What would reopen a question.**
+
+- The second: the engine lets a handler emit records, so that an ended approval can leave the table as one; or a run is to cover several years or an open-ended stream. APPROVAL byte 1 stays free for a generation number.
+- The third and the eighth: a stream is to show hotels, car hire or other trades that authorize an estimate long before they clear.
