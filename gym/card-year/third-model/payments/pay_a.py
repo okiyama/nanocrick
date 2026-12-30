@@ -140,8 +140,13 @@ class Model(interest_model.Model):
                 s = self.slots.get(self.P0 + a * self.N + n)
                 if s is not None:
                     self.settle_approval(s, led, now, last > first)
+            back = self.take_back(a, first)                 # first what was credited before: new money is then weighed against it
             self.credit(a, first)
-            self.take_back(a, first)
+            back = sorted(back + self.take_back(a, first), key=lambda y: y[0])
+            if back:
+                back = [y for _, y in back]
+                self.judge_again(a, first, back)
+                self.test_minimum_again(a, first, back)
         for d in range(first, last):
             for a in range(self.A):
                 self.due_test(a, d)
@@ -172,7 +177,7 @@ class Model(interest_model.Model):
 
     def take_back(self, a, f):
         led, back = self.ledger(a), []
-        for _, y in self.places(a):
+        for m, y in self.places(a):
             if y.state != CREDITED or not y.legs & 2 or y.marks & TOO_LATE:
                 continue
             if f - y.credited_day > RETURN_DAYS:
@@ -180,10 +185,8 @@ class Model(interest_model.Model):
                 continue
             y.state, y.returned_cycle, y.returned_day = RETURNED, led.cycles_closed, f
             led.posted_balance += y.amount
-            back.append(y)
-        if back:
-            self.judge_again(a, f, back)
-            self.test_minimum_again(a, f, back)
+            back.append((m, y))
+        return back
 
     # -- interest after a return
     def closing(self, a, c, f):

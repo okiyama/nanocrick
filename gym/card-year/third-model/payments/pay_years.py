@@ -41,7 +41,9 @@ class Both(pay_a.Model):
 
 def play(kind, rate, day, buys, pays, fees=(3_000, 4_100), without=False, days=DAYS, seen=None, every=False):
     """buys: {day: amount}. pays: [(day, amount or a function of (model), day of the return or None)]. Gives model and amounts."""
-    m = kind(A=1, START_DAY=START, DAYS=days, N=max(1, len(buys)), I=1, RUN_TAG=1, LATE_FEE_FIRST=fees[0], LATE_FEE_REPEAT=fees[1])
+    par = dict(A=1, START_DAY=START, DAYS=days, N=max(1, len(buys)), I=1, RUN_TAG=1, LATE_FEE_FIRST=fees[0], LATE_FEE_REPEAT=fees[1])
+    m = kind(**par)
+    m.par = par
     m.push(OPENRATE(1, 99_999_999, day, rate, m.START_NS - HOUR))
     todo, back, paid, n = collections.defaultdict(list), collections.defaultdict(list), [], 0
     for q, x, r in pays:
@@ -143,7 +145,11 @@ def years(n, first=0):
 def ways():
     """30,000 bought on 1 January, 24%, cycle day 1; up to the TICK of 2 January of the next year."""
     d = lambda month, dom: (datetime.date(2028, month, dom) - datetime.date(2028, 1, 1)).days
-    whole = lambda m: m.ledger(0).posted_balance
+    def whole(m):                                           # what is owed once the returns of the day are settled
+        t, m = m.table(), type(m)(**m.par)
+        m.load(t, 0)
+        m.push(TICK(m.slot(0).last_settle_ns + 2 * HOUR))
+        return m.ledger(0).posted_balance
     chain = {
         'never pays': [],
         'the whole balance on the 3rd, back on the 3rd of the next month': [(d(k, 3), whole, d(k + 1, 3)) for k in range(1, 12)],

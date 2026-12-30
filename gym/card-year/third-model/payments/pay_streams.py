@@ -7,6 +7,7 @@ replaced on the day it comes back; statements paid by a good and a bad payment; 
 returned. TICKs are missing for days, also across a close, and the first one after a gap is often not at midnight.
 Each eighth is a stream of version 8 (../interest/interest_streams.py) whose payments get places and returns.
 Records that name no place, a used number, a number behind the last place, another amount or another time stand among them."""
+import datetime
 import os
 import random
 import sys
@@ -248,3 +249,75 @@ def ticks_of(rng, start, days, whole, period):
                 out.append(grid[i] + rng.choice((1, 3_600, 40_000)))
         i += 1
     return sorted({t for t in out if t <= grid[-1]})
+
+
+def aimed(seed):
+    """One account with few movements around the days on which a return can go wrong. seed % 10 names the case."""
+    rng = random.Random(41 * 10**9 + seed)
+    case = seed % 10
+    start = rng.choice((21_549, 21_549, 21_184)) if case == 0 else 21_184 + rng.randrange(366)
+    day = rng.choice((27, 28, 28)) if case == 0 else rng.choice((1, 1, 5, 6, 28, rng.randint(1, 28)))
+    par = dict(R=R_PAYMENTS, A=1, START_DAY=start, DAYS=160, N=12, I=1, RUN_TAG=1 + seed, LATE_FEE_FIRST=rng.choice((0, 3_000, 3_000)),
+               LATE_FEE_REPEAT=4_100, HOLD_DAYS=7)
+    m, recs = Model(**par), []
+
+    def put(*made):
+        for r in made:
+            m.push(r)
+            recs.append(r)
+    put(OPENRATE(1, MAX, day, rng.choice((2_400, 3_650, 9_973)), m.START_NS - 3_600 * NS))
+    buys = {rng.randrange(0, 110): rng.randint(1, rng.choice((9_000, 300_000))) for _ in range(rng.randint(2, 7))}
+    buys.setdefault(rng.randrange(3), 30_000)
+    pay_on = {(27 if day == 28 else 26) + rng.choice((0, 0, 1)) if case == 0 else rng.randrange(3, 70)}
+    pay_on |= {rng.randrange(3, 90) for _ in range(rng.randint(0, 2))}
+    gap, back, i, epoch = None, {}, 0, 0
+    if case == 0 and rng.random() < .5:
+        pay_on.add(rng.randrange(90, 120))
+    for d in range(par['DAYS'] + 1):
+        t = m.START_NS + d * DAY_NS
+        if gap and gap[0] < d < gap[1]:
+            pass
+        else:
+            put(TICK(t + (gap is not None and d == gap[1]) * rng.choice((0, 0, 3_600)) * NS))
+            epoch += 1
+            put(CHECKPOINT(epoch, t))
+        if d == par['DAYS']:
+            break
+        if d in buys and i < par['N']:
+            put(PART(1, m.P0 + i, buys[d], t + 7_200 * NS))
+            i += 1
+        led = m.ledger(0)
+        v = led.cycles_closed
+        z = m.statement(0, v - 1) if v else None
+        for n, x, at in back.pop(d, []):
+            put(RETURN(m, 1, n, x, at, t + 7_300 * NS))
+            if case == 2 and led.posted_balance + x > 0 and n < 40:
+                pay_on.add(d)
+        if d in pay_on:
+            for _ in range(rng.choice((1, 1, 2)) if case != 5 else 2):
+                n = sum(r[22] == 1 and u(r, 20, 2) == 5 for r in recs)
+                x = rng.choice((led.posted_balance, z.new_balance if z else 0, z.minimum_due if z else 0, rng.randint(1, 40_000)))
+                x = max(1, min(MAX, x))
+                put(PAYMENT(m, 1, n, x, t + (7_400 + n) * NS))
+                if case == 5 and n % 2 or rng.random() < .1:
+                    continue
+                today, closes = par['START_DAY'] + d, []
+                q = today
+                while len(closes) < 4:
+                    if pay_dom(q) == day:
+                        closes.append(q - today)
+                    q += 1
+                due = z.due_day - today if z and z.due_day >= today else 24
+                k = {0: 60, 1: rng.choice((60, 61)), 2: rng.choice((closes[0] + 2, 31)), 3: due + rng.choice((0, 0, 1)), 4: closes[0] + rng.choice((0, 0, 1)),
+                     5: due + rng.choice((-1, 1, 3)), 6: closes[1] + rng.choice((0, 1, 2)), 7: closes[0] + rng.choice((1, 4)), 8: closes[min(2, rng.randrange(3))] + 1,
+                     9: rng.randrange(62)}[case]
+                back.setdefault(d + max(0, k), []).append((n, x, t + (7_400 + n) * NS))
+                if case in (7, 8) and gap is None:          # no TICK around the close that lies between
+                    gap = d + closes[0] - rng.randrange(3), d + closes[0] + rng.choice((2, 3, 9))
+    put(END())
+    return par, recs
+
+
+def pay_dom(d):
+
+    return (datetime.date(1970, 1, 1) + datetime.timedelta(d)).day

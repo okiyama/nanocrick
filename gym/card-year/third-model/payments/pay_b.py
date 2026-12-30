@@ -138,6 +138,7 @@ class Card(eight.Card):
         led = self.ledger(a)
         v = self.g(led, 24, 2)
         places = self.payments(a)
+        gone = self.back(places, led, v, f)                 # money that came back frees what it had paid before new money is weighed
         for h in places:
             if self.g(h, 0, 1) & 1 and not self.g(h, 48, 1):
                 x = self.g(h, 4, 4)
@@ -149,6 +150,12 @@ class Card(eight.Card):
                 if v and self.g(self.stmt(a, v - 1), 32, 4) >= f:
                     missing, charged, mark = self.bill(a, v - 1)
                     self.set_bill(a, v - 1, missing - x, charged, mark)
+        gone = sorted(gone + self.back(places, led, v, f))
+        if gone:
+            self.live_again(a, f, gone)
+            self.fees_again(a, f, gone)
+
+    def back(self, places, led, v, f):
         gone = []
         for h in places:
             state, marks, cycle, day = struct.unpack_from('<BBHH', self.t, 64 * h + 48)
@@ -159,10 +166,8 @@ class Card(eight.Card):
                     gone.append((h, self.g(h, 4, 4), cycle, day))
                     self.s(h, 48, 1, 2)
                     self.t[64 * h + 54:64 * h + 58] = struct.pack('<HH', v, f)
-        if gone:
-            self.add(led, 0, 8, sum(x for _, x, _, _ in gone))
-            self.live_again(a, f, gone)
-            self.fees_again(a, f, gone)
+        self.add(led, 0, 8, sum(x for _, x, _, _ in gone))
+        return gone
 
     def live_again(self, a, f, gone):
         led, v = self.ledger(a), self.g(self.ledger(a), 24, 2)
