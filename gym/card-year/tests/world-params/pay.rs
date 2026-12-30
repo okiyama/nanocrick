@@ -505,7 +505,7 @@ fn the_payer_classes_are_written_as_behaviour_and_weight_in_the_order_they_have(
     assert_eq!(line(&text, "payment_lead_weights"), "7,8");
 }
 
-// @spec NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-303
+// @spec NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-303, NC-GYM-CARD-WORLD-429
 #[test]
 fn every_manifest_value_has_a_text_with_the_lines_of_its_version_and_with_none_of_another() {
     // What no reader accepts can still be built: empty tables, negative amounts, a range that ends before it starts.

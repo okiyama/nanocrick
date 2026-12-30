@@ -25,12 +25,14 @@ pub enum Concern {
     Clearing = 8,
     /// A mutation. Key: kind number, application number; the root is the mutation seed.
     Mutation = 9,
-    /// How an account pays; rules versions 2, 3 and 4 only. Key: account.
+    /// How an account pays; rules versions 2, 3, 4 and 5 only. Key: account.
     Payer = 10,
-    /// The payment for a statement; rules versions 2, 3 and 4 only. Key: account, closing day.
+    /// The payment for a statement; rules versions 2, 3, 4 and 5 only. Key: account, closing day.
     Payment = 11,
-    /// Whether an approved purchase is never cleared; rules version 4 only. Key: account, key day, candidate.
+    /// Whether an approved purchase is never cleared; rules versions 4 and 5 only. Key: account, key day, candidate.
     Uncleared = 12,
+    /// Whether, how high and when an account's requests are limited; rules version 5 only. Key: account.
+    RequestLimit = 13,
 }
 
 /// The stream of one decision. Every sampler consumes exactly one `next()`.

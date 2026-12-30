@@ -68,7 +68,11 @@ fn before_its_first_limit_a_version_5_file_is_that_of_version_4_and_every_purcha
 // ---- the set `limits`
 
 /// `ingress_sha256` and stream identity of the set `limits`, by generator version (`world-design.md` §3.4).
-const LIMITS_STREAM: &[(u32, &str, &str)] = &[];
+const LIMITS_STREAM: &[(u32, &str, &str)] = &[(
+    1,
+    "09e71b758550ade4e348a5b7874e45c25383f33392806e00420f5efea64d1556",
+    "2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b",
+)];
 
 /// The stream of the set `limits`, made once for the tests of this file.
 fn limits_stream() -> &'static (Manifest, Vec<Rec>, PathBuf) {

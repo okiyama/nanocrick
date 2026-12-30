@@ -45,7 +45,7 @@ pub struct RecordCounts {
     pub auth_record: u64,
     /// `records_clearing`.
     pub clearing: u64,
-    /// `records_payment`: a line at rules versions 2, 3 and 4 only, 0 at version 1.
+    /// `records_payment`: a line at rules versions 2, 3, 4 and 5 only, 0 at version 1.
     pub payment: u64,
     /// `records_limit_set`: a line at rules version 5 only, 0 at any other.
     pub limit_set: u64,
@@ -61,7 +61,7 @@ pub struct RecordCounts {
 
 impl RecordCounts {
     /// Counts one record of this class, in its own line and in `total` (§7.1; WORLD-101, WORLD-149, WORLD-191, WORLD-223).
-    // @spec NC-GYM-CARD-WORLD-101
+    // @spec NC-GYM-CARD-WORLD-101, NC-GYM-CARD-WORLD-440
     pub fn add(&mut self, class: RecordClass) {
         let line = match class {
             RecordClass::Tick => &mut self.tick,
@@ -72,8 +72,8 @@ impl RecordCounts {
             RecordClass::Data(RecordKind::AuthRecord) => &mut self.auth_record,
             RecordClass::Data(RecordKind::Clearing) => &mut self.clearing,
             RecordClass::Data(RecordKind::Payment) => &mut self.payment,
-            // No rules version that the world writes has a `LIMIT_SET`.
-            RecordClass::Data(RecordKind::LimitSet) | RecordClass::Other => &mut self.other,
+            RecordClass::Data(RecordKind::LimitSet) => &mut self.limit_set,
+            RecordClass::Other => &mut self.other,
         };
         *line = line.wrapping_add(1);
         self.total = self.total.wrapping_add(1);
@@ -93,11 +93,11 @@ pub struct WorldCounts {
     pub clearings: u64,
     /// `clearings_beyond_range`.
     pub clearings_beyond_range: u64,
-    /// `payments`: a line at rules versions 2, 3 and 4 only, 0 at version 1.
+    /// `payments`: a line at rules versions 2, 3, 4 and 5 only, 0 at version 1.
     pub payments: u64,
-    /// `payments_beyond_range`: a line at rules versions 2, 3 and 4 only, 0 at version 1.
+    /// `payments_beyond_range`: a line at rules versions 2, 3, 4 and 5 only, 0 at version 1.
     pub payments_beyond_range: u64,
-    /// `approvals_never_cleared`: a line at rules version 4 only, 0 at any other.
+    /// `approvals_never_cleared`: a line at rules versions 4 and 5 only, 0 at any other.
     pub approvals_never_cleared: u64,
     /// `limits_beyond_range`: a line at rules version 5 only, 0 at any other.
     pub limits_beyond_range: u64,
@@ -171,6 +171,7 @@ impl Manifest {
     // @spec NC-GYM-CARD-WORLD-324, NC-GYM-CARD-WORLD-325, NC-GYM-CARD-WORLD-339
     // @spec NC-GYM-CARD-WORLD-359, NC-GYM-CARD-WORLD-360, NC-GYM-CARD-WORLD-361
     // @spec NC-GYM-CARD-WORLD-383, NC-GYM-CARD-WORLD-384, NC-GYM-CARD-WORLD-385
+    // @spec NC-GYM-CARD-WORLD-425, NC-GYM-CARD-WORLD-426, NC-GYM-CARD-WORLD-427, NC-GYM-CARD-WORLD-431
     pub fn parse(bytes: &[u8]) -> Result<Manifest, WorldError> {
         let stated = stated_lines(bytes)?;
         let text = std::str::from_utf8(stated).map_err(|_| refusal("it is not ASCII text"))?;
@@ -189,6 +190,7 @@ impl Manifest {
         let has_payments = params.rules.payments().is_some();
         let payment_line = |lines: &mut Lines, name| if has_payments { lines.read(name, decimal) } else { Ok(0) };
         let has_holds = params.rules.holds().is_some();
+        let has_limits = params.rules.limits().is_some();
         let manifest = Manifest {
             generator_version,
             params,
@@ -201,7 +203,7 @@ impl Manifest {
                 auth_record: lines.read("records_auth_record", decimal)?,
                 clearing: lines.read("records_clearing", decimal)?,
                 payment: payment_line(&mut lines, "records_payment")?,
-                limit_set: 0,
+                limit_set: if has_limits { lines.read("records_limit_set", decimal)? } else { 0 },
                 tick: lines.read("records_tick", decimal)?,
                 checkpoint: lines.read("records_checkpoint", decimal)?,
                 end_of_stream: lines.read("records_end_of_stream", decimal)?,
@@ -216,7 +218,7 @@ impl Manifest {
                 payments: payment_line(&mut lines, "payments")?,
                 payments_beyond_range: payment_line(&mut lines, "payments_beyond_range")?,
                 approvals_never_cleared: if has_holds { lines.read("approvals_never_cleared", decimal)? } else { 0 },
-                limits_beyond_range: 0,
+                limits_beyond_range: if has_limits { lines.read("limits_beyond_range", decimal)? } else { 0 },
             },
             ingress_bytes: lines.read("ingress_bytes", decimal)?,
             ingress_sha256: lines.read("ingress_sha256", sha256_of_hex)?,
@@ -257,8 +259,10 @@ impl Manifest {
     // @spec NC-GYM-CARD-WORLD-090, NC-GYM-CARD-WORLD-091, NC-GYM-CARD-WORLD-092, NC-GYM-CARD-WORLD-094, NC-GYM-CARD-WORLD-214
     // @spec NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-275, NC-GYM-CARD-WORLD-276, NC-GYM-CARD-WORLD-277, NC-GYM-CARD-WORLD-303
     // @spec NC-GYM-CARD-WORLD-358, NC-GYM-CARD-WORLD-381, NC-GYM-CARD-WORLD-382
+    // @spec NC-GYM-CARD-WORLD-423, NC-GYM-CARD-WORLD-424, NC-GYM-CARD-WORLD-429
     fn lines_before_identity(&self) -> String {
         let has_payments = self.params.rules.payments().is_some();
+        let has_limits = self.params.rules.limits().is_some();
         let mut text = String::new();
         let mut line = |name: &str, value: &dyn std::fmt::Display| writeln!(text, "{name} = {value}").expect("a String takes every write");
         line("format", &1);
@@ -278,6 +282,9 @@ impl Manifest {
         if has_payments {
             line("records_payment", &self.records.payment);
         }
+        if has_limits {
+            line("records_limit_set", &self.records.limit_set);
+        }
         line("records_tick", &self.records.tick);
         line("records_checkpoint", &self.records.checkpoint);
         line("records_end_of_stream", &self.records.end_of_stream);
@@ -293,6 +300,9 @@ impl Manifest {
         }
         if self.params.rules.holds().is_some() {
             line("approvals_never_cleared", &self.world.approvals_never_cleared);
+        }
+        if has_limits {
+            line("limits_beyond_range", &self.world.limits_beyond_range);
         }
         line("ingress_bytes", &self.ingress_bytes);
         line("ingress_sha256", &hex(&self.ingress_sha256));

@@ -21,7 +21,7 @@ pub(super) struct Target {
     pub unit: usize,
     /// The other message the application touches: kind 5 the one to change places with, kind 17 the
     /// account's previous request, kind 21 the request the clearing names, kind 35 the account's next
-    /// payment, kinds 42 and 43 the account's opening.
+    /// payment, kinds 42, 43 and 52 the account's opening, kind 53 the account's last request before the limit.
     pub partner: Option<usize>,
 }
 
@@ -43,7 +43,8 @@ impl Target {
 struct Message {
     first: usize,
     kind: RecordKind,
-    /// Account and request number of a request or clearing, account and payment number of a payment.
+    /// Account and request number of a request or clearing, account and payment number of a payment, account of a
+    /// limit.
     account: u32,
     number: u32,
 }
@@ -143,8 +144,11 @@ impl<'a> Index<'a> {
         let leg = Leg::read(&self.base[first]);
         match kind {
             RecordKind::AccountOpen => return Some(Message { first, kind, account: 0, number: 0 }),
-            // No rules version of a base has a `LIMIT_SET`.
-            RecordKind::AuthRecord | RecordKind::LimitSet => return None,
+            RecordKind::AuthRecord => return None,
+            RecordKind::LimitSet => {
+                let account = self.plan.account_of_auth(self.base[first].domain_id)?;
+                return self.openings.contains_key(&account).then_some(Message { first, kind, account, number: 0 });
+            }
             RecordKind::AuthDecide => {
                 let second = self.base.get(first + 1)?;
                 if classify(second, self.plan.rules_version()) != RecordClass::Data(RecordKind::AuthRecord) || Leg::read(second) != leg {
@@ -196,10 +200,10 @@ impl<'a> Index<'a> {
     }
 
     /// The targets of a kind in stream order, whatever has been touched.
-    // @spec NC-GYM-CARD-WORLD-144, NC-GYM-CARD-WORLD-145, NC-GYM-CARD-WORLD-185, NC-GYM-CARD-WORLD-289, NC-GYM-CARD-WORLD-302
+    // @spec NC-GYM-CARD-WORLD-144, NC-GYM-CARD-WORLD-145, NC-GYM-CARD-WORLD-185, NC-GYM-CARD-WORLD-289, NC-GYM-CARD-WORLD-302, NC-GYM-CARD-WORLD-445
     pub(super) fn targets(&self, kind: MutationKind) -> Vec<Target> {
         use MutationKind as K;
-        use RecordKind::{AccountOpen, AuthDecide, Clearing, Payment};
+        use RecordKind::{AccountOpen, AuthDecide, Clearing, LimitSet, Payment};
         let messages = |of: &dyn Fn(&Message) -> bool| -> Vec<Target> {
             self.messages.iter().filter(|m| of(m)).map(|m| Target::whole(m.first)).collect()
         };
@@ -284,6 +288,24 @@ impl<'a> Index<'a> {
             }
             // @spec NC-GYM-CARD-WORLD-391, NC-GYM-CARD-WORLD-392
             K::ClearingAfterExpiry => messages(&|m| m.is(Clearing) && self.term_tick(m).is_some()),
+            // Below rules version 5 no base has a limit, so no target either.
+            // @spec NC-GYM-CARD-WORLD-444, NC-GYM-CARD-WORLD-455
+            K::LimitRepeated | K::LimitChanged | K::LimitOutOfRange | K::LimitBadTimestamp | K::LimitPayloadNonzero => {
+                messages(&|m| m.is(LimitSet))
+            }
+            K::LimitBeforeOpening => self.with_opening(self.messages.iter().filter(|m| m.is(LimitSet)).collect()),
+            K::RequestRepeatedAfterLimit => {
+                let mut last: BTreeMap<u32, usize> = BTreeMap::new();
+                let mut found = Vec::new();
+                for m in &self.messages {
+                    if m.is(AuthDecide) {
+                        last.insert(m.account, m.first);
+                    } else if let Some(request) = last.get(&m.account).filter(|_| m.is(LimitSet)) {
+                        found.push(Target::with(m.first, *request));
+                    }
+                }
+                found
+            }
         }
     }
 
@@ -307,9 +329,9 @@ impl<'a> Index<'a> {
         let mut paid = BTreeSet::new();
         self.messages.iter().filter(|m| m.is(RecordKind::Payment) && paid.insert(m.account)).collect()
     }
-    /// These payments, each with its account's opening.
-    fn with_opening(&self, payments: Vec<&Message>) -> Vec<Target> {
-        payments.iter().filter_map(|m| Some(Target::with(m.first, *self.openings.get(&m.account)?))).collect()
+    /// These payments or limits, each with its account's opening.
+    fn with_opening(&self, messages: Vec<&Message>) -> Vec<Target> {
+        messages.iter().filter_map(|m| Some(Target::with(m.first, *self.openings.get(&m.account)?))).collect()
     }
     /// The TICK that closes each window with a request, and the window's last request.
     fn last_requests(&self) -> impl Iterator<Item = (usize, usize)> {

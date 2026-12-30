@@ -7,7 +7,7 @@ use super::{WorldError, WorldParams};
 pub trait ReferenceModel {
     /// Takes the next record of the stream, control records included.
     fn push(&mut self, record: &[u8; 128]) -> ModelAnswer;
-    /// The statement the account cut last, as of the last push; `None` without one. Asked at rules versions 2, 3 and 4 only.
+    /// The statement the account cut last, as of the last push; `None` without one. Asked at rules versions 2 to 5 only.
     fn last_statement(&self, account: u32) -> Option<StatementAsked>;
 }
 

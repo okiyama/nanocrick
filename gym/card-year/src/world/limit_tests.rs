@@ -22,6 +22,7 @@ fn limited(accounts: u32, days: u32, limits: LimitParams) -> WorldParams {
 }
 
 // @spec NC-GYM-CARD-WORLD-414, NC-GYM-CARD-WORLD-415, NC-GYM-CARD-WORLD-416, NC-GYM-CARD-WORLD-417, NC-GYM-CARD-WORLD-418
+// @spec NC-GYM-CARD-WORLD-378, NC-GYM-CARD-WORLD-379
 #[test]
 fn a_version_five_world_is_the_world_told_a_second_time_event_by_event() {
     let base = |start_date, days: u32, seed| at_4(&WorldParams { start_date, end_date: start_date + days - 1, accounts: 14, seed, ..payments() }, 7, 100);

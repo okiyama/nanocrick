@@ -315,7 +315,7 @@ const LIMIT_BREAKS: [&[u8]; 7] = [&[4, 10, 20], &[4, 10, 20], &[20], &[5], &[3],
 /// `ingress_sha256` of the parameter set `limits` with every kind of rules version 5 once under mutation seed 1, by
 /// generator version. The digest of a version is entered here once
 /// `every_kind_once_breaks_on_a_version_5_stream_what_the_design_names_and_draws_every_reason` passes on that stream.
-const MUTATED_LIMITS: &[(u32, &str)] = &[];
+const MUTATED_LIMITS: &[(u32, &str)] = &[(1, "53f633ce74669f99114aea52ff7226706abd3aa2370488a4f6db6775bfbef6ad")];
 
 fn breaks_of_version_5() -> Vec<&'static [u8]> {
     [&BREAKS[..], &PAYMENT_BREAKS[..], &HOLD_BREAKS[..], &LIMIT_BREAKS[..]].concat()
