@@ -111,6 +111,8 @@ Seven named parameter sets exist:
 - `limits`: a small version 5 world of a whole year, with request limits from August on (§2.7).
 - `standin`: a small version 6 world of eleven weeks, with silent issuers and advices (§2.8).
 
+A year that changes its version has no set of its own. It is one of these sets with an epoch beside it (§4.10).
+
 The values of `N` are the card year's own, chosen to hold the busiest account of each set.
 
 A date is proleptic Gregorian and converts to days since 1970-01-01 by integer arithmetic. A day has 86,400 seconds; there are no time zones and no leap seconds.
@@ -522,6 +524,40 @@ Both legs of the request carry the time (`NC-GYM-CARD-WORLD-481`). The draws are
 
 Each issuer is silent for all of its accounts at once, as a system that is down would be. The number of issuers is `issuers`, 4 by default, and account `a` has issuer `1 + (a mod issuers)`.
 
+### 4.10 A year that changes its version
+
+`../rules/year-change-design.md` defines a year whose first part is applied with one rules version and whose second part with the next. The stream of its second run is generated from the parameters of the newer version and an epoch `E` (`NC-GYM-CARD-WORLD-544`). It begins, byte for byte, with the stream that the same parameters give at the older version, up to and including CHECKPOINT `E`, and goes on as the newer version draws it (`NC-GYM-CARD-WORLD-545`).
+
+**No draw moves.** Every draw is made, and has the value, that it has without a change. What only the newer version knows is left out of the first part:
+
+| Change | In the first part | Refused |
+|---|---|---|
+| from 4 to 5 | nothing is left out: the stream is that of version 5 | an `E` after which a limit could already have been set: `request_limit_first_day` below `E − 1` (`NC-GYM-CARD-WORLD-547`) |
+| from 5 to 6 | every answer time is 0, silences or not, so no request is late and none has an advice (`NC-GYM-CARD-WORLD-546`) | — |
+
+From the CHECKPOINT on, a silence that began before it counts, as one that began before the range does. The reference model knows both versions and `E`. So the approvals, and what follows from them, are those of the changed year, and the counts of the manifest are too (`NC-GYM-CARD-WORLD-548`). The stream keeps every property that `check` judges (`NC-GYM-CARD-WORLD-555`).
+
+`E` counts midnights, since a well-formed stream has no other CHECKPOINT: CHECKPOINT `E` ends the day `E − 1` of the range, and `E` lies in `1 ..= D`. The last one of the file is no change, because nothing follows it (`NC-GYM-CARD-WORLD-549`).
+
+The settings of the generator may differ between the two parts of a year. Then the streams differ before `E`, and whoever makes the second directory finds it (`../engine/engine-design.md` §5.8). `card-year succeed` takes over every setting of the first manifest and lets only those of the newer version be given (`../proof/proof-design.md` §2.4).
+
+**The three changed years of the suites**, whose floors are in `../proof/proof-design.md` §3:
+
+| Year | From | `E` | Records up to `E` |
+|---|---|---|---|
+| `changed-limits` | `limits` at version 4 | 197, 15 July | 5,959 of 11,034 |
+| `changed-standin` | `standin` at version 5 | 29, 29 January | 1,652 of 4,244 |
+| `changed-noon` | the same, with a CHECKPOINT after each TICK in both parts | 62, 31 January at noon | 1,853 of 4,313 |
+
+The first two are pinned by the `ingress_sha256` and the identity of both manifests (`NC-GYM-CARD-WORLD-554`). They are the values that the generator and the manifest writer of `gym/card-year/third-model/year-change/change_world.py` give. For `limits` as an ordinary year the same writer gives the text that the program writes. The stream of the second part of `changed-limits` is the stream of `limits` itself, since a change from 4 to 5 leaves nothing out:
+
+| Year | Manifest | `ingress_sha256` | Identity |
+|---|---|---|---|
+| `changed-limits` | first | `2b98b46b1f0e5bf915db73a0624ed5fe589f3f2852c415f371620f865eedfecf` | `fdde427c484a6cc2b96e784b276b34fc945fe1bf72caa669c0336f34ac0b8b7d` |
+| `changed-limits` | successor | `09e71b758550ade4e348a5b7874e45c25383f33392806e00420f5efea64d1556` | `e76f78da8e6ca112452330c7e35e28b645240991afb66d5e41dbe02350c3309f` |
+| `changed-standin` | first | `8a0ab6f0008a3dccf19999459714db14c74e4a0b9aa07bf020b953fe16e18d0e` | `06cd47d164eb7d07d7c8fe614d0982f04ac9305a05ca975e9bd05a9d9247fc90` |
+| `changed-standin` | successor | `3b84c27b67000be7a672f77a13a707b3669dc2041b080a200f3c43ade4ab3de1` | `4404e1a5c5da2964b7592d7207f662170f92a1da2c42576ff39df2a8434d0b82` |
+
 ## 5. The Stream
 
 ### 5.1 Total order
@@ -617,18 +653,19 @@ The stream identity is a hash of the lines before the last one, so the text has 
 
 - Every line is the name, one space, `=`, one space, the value, and one LF. The last line ends in LF too. There are no blank lines, comments, tabs or trailing spaces.
 - The lines of a version 1 manifest are exactly those of the example, in that order. A version 2 manifest has the further lines shown after it, a version 3 manifest two more, a version 4 manifest three more, a version 5 manifest seven more, and a version 6 manifest thirteen more. A mutated or edited manifest has the lines of §6.2 between `ingress_sha256` and `identity`.
+- A successor manifest has the ten lines of §6.4 directly before `identity`, behind those of its kind.
 - The last line of every manifest, whatever its kind and rules version, is `identity`: the SHA-256 of all bytes before that line, the LF of the line before it included. It is the stream identity (§6.3).
 - An integer is decimal, without sign, leading zeros or separators.
 - `seed` and `mutation_seed` are exactly 16 lowercase hexadecimal digits without a prefix; a SHA-256 is exactly 64.
 - A date is `YYYY-MM-DD`.
 - A table is its rows joined by `,`, and a row its columns joined by `:`, without spaces. The columns are, in order: weight, low, high for `limit_bands`; weight, rate for `activity_classes`; code, weight, low, high for `categories`; behaviour, weight for `payer_classes`. `payment_lead_weights` is a list like `hour_weights`.
 
-`format` is 1. It changes when a text of a rules version that the program knows would have to be read differently. A reader first compares the line `identity` with the bytes before it, and refuses with exit 65 a text whose last line is not such a line or states another hash. No other line is looked at before that, so a manifest that was changed after it was written is refused as damaged, whatever the change. The message says to generate the stream again into another directory, because nothing can tell which byte is wrong and `generate` does not replace a manifest it cannot read.
+`format` is 1, and 2 in a successor manifest (§6.4). It changes when a text of a rules version that the program knows would have to be read differently. A reader first compares the line `identity` with the bytes before it, and refuses with exit 65 a text whose last line is not such a line or states another hash. No other line is looked at before that, so a manifest that was changed after it was written is refused as damaged, whatever the change. The message says to generate the stream again into another directory, because nothing can tell which byte is wrong and `generate` does not replace a manifest it cannot read.
 
 The hash guards against accident, not against forgery: whoever changes a line and recomputes the last one has written another manifest. The reader therefore judges such a text as well, and refuses with exit 65:
 
 - a text that does not come out byte for byte when the values parsed from it are written again;
-- any `format` but 1, and any `kind` or `base_kind` that §6.2 does not name;
+- any `format` but 1 and 2, any of the ten lines of §6.4 under `format = 1`, the lack of one under `format = 2`, and any `kind` or `base_kind` that §6.2 does not name;
 - a parameter of §2.1, §2.2, §2.4, §2.5, §2.6, §2.7 or §2.8 outside its accepted values, or a `slot_count` limit exceeded by the parameters (§2.3);
 - a line of the version 2 additions when `rules_version` is none of 2, 3, 4, 5 and 6, and the lack of one when it is;
 - a line of the version 3 additions when `rules_version` is none of 3, 4, 5 and 6, and the lack of one when it is;
@@ -779,6 +816,42 @@ The **stream identity** is the SHA-256 of the manifest file without its last lin
 
 The counts from `requests` to the line before `ingress_bytes` describe the world as the generator expected it, and help a reader judge what a stream exercises. As the expected result of a run they have exactly one use: `card-year run` passes the `requests_expected_approved` of a `well-formed` manifest to the engine leaf's check at the end of a run (`../engine/engine-design.md` §5.5) as the expected number of egress records. The number is the reference model's prediction from the time of generation, and the stream identity binds it. For `mutated` and `edited` streams these counts promise nothing about a run.
 
+### 6.4 The successor manifest
+
+A year that changes its version (`../rules/year-change-design.md`) has a manifest for each part. That of the first is an ordinary one. That of the second is a *successor manifest*: the manifest of the whole stream at the newer version, in every line of §6.1 and §6.2, but for two things. Its first line is `format = 2` (`NC-GYM-CARD-WORLD-539`), and it has ten lines more, directly before `identity` (`NC-GYM-CARD-WORLD-540`). For `changed-standin` they are:
+
+```
+predecessor_rules_version = 5
+predecessor_identity = 06cd47d164eb7d07d7c8fe614d0982f04ac9305a05ca975e9bd05a9d9247fc90
+change_epoch = 29
+change_records = 1652
+change_sha256 = 492724bdc7917722b9a1ce3ca3f6e15c2a9a16e72bb67147c40b5b6da8640d6e
+change_state_root = 33d1d8f680e04db7ba88ef8db451fc0af4d810719736e8b84be1e510553107ab
+change_egress_records = 494
+change_egress_sha256 = 05b07dabf216ea84fb896767c012782b5cde783ae4171ca1e77af08bb8022d23
+change_dlq_records = 0
+change_dlq_sha256 = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+```
+
+| Line | Is |
+|---|---|
+| `predecessor_rules_version` | the `rules_version` of the first manifest |
+| `predecessor_identity` | its stream identity |
+| `change_epoch` | `E`, the `sequence_id` of the CHECKPOINT at which the first part ends |
+| `change_records` | the number of records up to and including that CHECKPOINT, which is the position at which the second part begins |
+| `change_sha256` | the SHA-256 of these records |
+| `change_state_root` | the state root of the savepoint of `E`, as the engine's savepoint header holds it |
+| `change_egress_records`, `change_egress_sha256` | how many records of egress the first part had committed at `E`, and their SHA-256 |
+| `change_dlq_records`, `change_dlq_sha256` | the same of the dead letters |
+
+The grammar is that of §6.1: the four numbers are decimal integers, `change_epoch` and `change_records` from 1, and the five hashes and the identity 64 hexadecimal digits. The hash of no bytes at all, for a year without a dead letter, is the SHA-256 of the empty text.
+
+**What the reader judges.** The form alone: the ten lines are all there, in this order and at this place, under `format = 2`, and none is there under `format = 1`; else it refuses with exit 65 and a message of its own (`NC-GYM-CARD-WORLD-541`, `NC-GYM-CARD-WORLD-542`, `NC-GYM-CARD-WORLD-543`). Whether the two versions may follow each other, and whether the lines are true of a directory, is the engine leaf's (`../engine/engine-design.md` §5.8). The identity covers all ten, so the run tag of the second part depends on where and from what the year changed.
+
+**An ordinary manifest does not change.** It says nothing of a predecessor or a successor, and its text, its identity and every tag and digest derived from it are what they are without this section. A program that knows only `format = 1` refuses a successor manifest at its first line.
+
+**Kinds.** A successor manifest is `well-formed` when both streams come from the generator, and `edited` when the second is an edited stream (§8.4), as the streams of the worked examples are. `mutate` takes no stream with a successor manifest as its base (`NC-GYM-CARD-WORLD-553`): the edit would have to spare the first part, and the first run would have to be told. `manifest_for_edited` takes and gives ordinary manifests (`NC-GYM-CARD-WORLD-550`), and `successor` puts the ten lines on any of them.
+
 ## 7. Well-Formed Streams
 
 Every stream from `generate` has these properties. `check` verifies them from the file and the manifest alone: it calls neither the generator nor a reference model, and its source file names neither. It accepts any file and any manifest that parses, whatever its `kind`, and reports every broken property. §7.1 says how it reads a file that is not well formed.
@@ -806,6 +879,7 @@ Every stream from `generate` has these properties. `check` verifies them from th
 | W19 | In a version 4 stream each clearing stands before the TICK that ends the term of the request it names: the TICK of the first boundary at 00:00 UTC that lies at least `hold_days` days after the boundary that ends the request's window |
 | W20 | In a version 5 stream each account has at most one `LIMIT_SET`. It stands after the account's opening, and its amount lies in `request_limit_min … request_limit_max` |
 | W21 | In a version 6 stream each `ADVICE` names a late request that stands before it, with that request's amount, and is the only one for it |
+| W22 | Under a successor manifest record `change_records` is the CHECKPOINT with the `sequence_id` `change_epoch`, the records up to it have the SHA-256 `change_sha256`, another CHECKPOINT follows, and none of them is one that only the newer version knows: no `LIMIT_SET` where the year changes from version 4 to 5, and where it changes from 5 to 6 no `ADVICE` and no answer time other than 0 |
 
 W14 compares the whole payload up to version 5 (`NC-GYM-CARD-WORLD-127`), where both legs are zero after the issuer. At version 6 it compares the part that a clearing repeats (`NC-GYM-CARD-WORLD-537`), because the answer time of the request follows it. W14 does not say that the cleared request was approved, and no property says that a payment fits its statement. These are statements about the rules, which only the oracle can check. W18 needs no more than the calendar, and neither does W19: it looks at the term of the request's hold as if the request had been approved (`NC-GYM-CARD-WORLD-388`). A version 1 stream has no payments, so W17 and W18 hold for it, and a record with `category_code` 5 in it is one of no known kind. W19 holds for every stream of a lower version than 4.
 
@@ -813,6 +887,7 @@ W14 compares the whole payload up to version 5 (`NC-GYM-CARD-WORLD-127`), where 
 
 `check` gives a stream one reading, however damaged it is. It judges complete records only; the bytes of an incomplete last record are W1's business.
 
+- **W22.** "Up to it" means by position: the first `change_records` records of the file, whatever they hold. When the file has fewer, W22 is broken and nothing more is judged for it (`NC-GYM-CARD-WORLD-551`). Under an ordinary manifest it is not judged (`NC-GYM-CARD-WORLD-552`). `check` does not see the first run, so it says nothing about the other seven lines.
 - **Kinds.** A record is counted as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise as one of the data kinds by its `category_code`, otherwise as `records_other`. The data kinds are 1 to 4, and in a stream whose manifest has `rules_version` 2, 3 or 4 also 5, with `rules_version` 5 also 5 and 6, with `rules_version` 6 also 5, 6 and 7 (`NC-GYM-CARD-WORLD-507`, `NC-GYM-CARD-WORLD-508`, `NC-GYM-CARD-WORLD-509`, `NC-GYM-CARD-WORLD-510`, `NC-GYM-CARD-WORLD-511`; for version 5 `NC-GYM-CARD-WORLD-432`, `NC-GYM-CARD-WORLD-433`, `NC-GYM-CARD-WORLD-434`, `NC-GYM-CARD-WORLD-435`, `NC-GYM-CARD-WORLD-436`). A stream of a rules version other than 1, 2, 3, 4, 5 and 6 is judged by the kinds and the slot plan of version 1. No CRC is consulted. A data record of no known kind breaks W3 and W9; W11, W13, W14, W15 and W17 to W21 pass over it.
 - **W1 on a mutated stream.** The manifest counts a damaged record under the kind it had in the base (§6.2), `check` by what it looks like now. A mutation that changes a kind therefore breaks W1 as well.
 - **W5.** The TICK of boundary `start + k·P` is the `k`-th TICK of the file, whatever its timestamp says.
@@ -1225,6 +1300,7 @@ impl Manifest {
     pub fn to_bytes(&self) -> Vec<u8>;                          // the canonical text
     pub fn identity(&self) -> [u8; 32];                         // SHA-256 of to_bytes() without its last line
     pub fn rules_version(&self) -> u32;                         // that of params.rules
+    pub fn predecessor(&self) -> Option<&Predecessor>;          // the ten lines of a successor manifest (§6.4)
     pub fn kind(&self) -> Kind;
     pub fn base_kind(&self) -> Option<Kind>;                    // of an edited stream
 }
@@ -1258,6 +1334,11 @@ pub enum RecordCountChoice { Base, File }
 /// `dir` is the directory that receives, or already holds, both files.
 pub fn generate(params: &WorldParams, dir: &Path) -> Result<Manifest, WorldError>;
 pub fn generate_with(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel) -> Result<Manifest, WorldError>;
+/// The stream of a year that changes to `params.rules` at the midnight CHECKPOINT `epoch` (§4.10). Writes `ingress.bin` and no manifest;
+/// the value returned is the ordinary manifest of the file, to be given to `successor`.
+pub fn generate_changed(params: &WorldParams, epoch: u64, dir: &Path) -> Result<Manifest, WorldError>;
+/// The successor manifest over the stream of `own` (§6.4).
+pub fn successor(own: &Manifest, predecessor: &Predecessor) -> Manifest;
 pub fn mutate(base_dir: &Path, dir: &Path, request: &MutationRequest) -> Result<Manifest, WorldError>;
 
 /// `ingress` is the stream file. An empty list means well formed; properties come in ascending order.
@@ -1380,6 +1461,10 @@ pub fn manifest_for_edited(base: &Manifest, dir: &Path, label: &str, counts: Rec
 | **Advices of a well-formed stream** | One for each approval by the network, as long as the range lasts | Some lost or repeated by a permille | `check` could not tell a lost advice from a defect of the generator. As an edit of the file each failure has a name and a known target. |
 | **When an advice comes** | After the end of the silence, plus a delay | After the request, plus a delay | An issuer that answers nobody takes no messages either. |
 | **Order of an advice and a clearing** | Left to the draws | The advice always first | The clearing of an approval the issuer has not heard of is the case the version is about. |
+| **The first part of a changed year** | Has none of what only the newer version knows | Has it, and the older version rejects it | A stream with a rejected record is not well formed, and `generate` stops at one. The price is that a generated year from 4 to 5 shows by no byte which version ran (`../rules/year-change-design.md` §8.1). Such a stream is made by hand. |
+| **Answer times before the change** | Drawn and written as 0 | Not drawn | The silences and answer times after the change are then those of the set without a change, and one seed gives one course of events. |
+| **Lines of the successor manifest** | Ten, behind all others | A manifest of the second part alone, with the first beside it | A start derives its constants from one text, and the text of an ordinary manifest does not move. |
+| **`format`** | 2 for a successor manifest | 1, and the ten lines as optional ones | A program that knows only ordinary manifests refuses the text at its first line, and does not run the year under one version. |
 | **Small version 6 set** | Its own named set, `standin`, over eleven weeks | `limits` at version 6 | With the purchases of `limits` few requests of an account fall into one silence, and the limits of the network refuse almost nothing. |
 
 ## 13. Open Questions & Future Decisions
