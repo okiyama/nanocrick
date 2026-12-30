@@ -4,11 +4,12 @@
 //! that lacks one.
 
 use super::fees::{card_year, default_fees, files_but_locks, own_payments, refused_text, text_with_fees, FEE_LINES, FEE_NAMES};
+use super::limits::default_limits;
 use super::pay::{after, defaults, payers, text_of, text_with_additions, without, ADDED, PAYMENT_LINES};
 use super::*;
 use nc_gym_card::world::PayerClass;
 
-/// The names of the two parameter lines that only rules version 4 has.
+/// The names of the two parameter lines that rules versions 4 and 5 have and no other version.
 pub(super) const HOLD_NAMES: [&str; 2] = ["hold_days", "uncleared_permille"];
 /// The name of its line among the world's counts.
 pub(super) const NEVER_CLEARED: &str = "approvals_never_cleared";
@@ -26,7 +27,7 @@ uncleared_permille = 10
 pub(super) const NEVER_CLEARED_LINE: &str = "approvals_never_cleared = 205\n";
 
 /// The printed manifest with the lines of version 4, under any rules version.
-fn text_with_holds(rules_version: &str) -> String {
+pub(super) fn text_with_holds(rules_version: &str) -> String {
     let text = after(&text_with_fees(rules_version), "late_fee_repeat", HOLD_LINES);
     after(&text, "payments_beyond_range", NEVER_CLEARED_LINE)
 }
@@ -48,8 +49,13 @@ fn with_holds(hold_days: u32, uncleared_permille: u32) -> WorldParams {
     WorldParams { rules: Rules::V4(defaults(), default_fees(), HoldParams { hold_days, uncleared_permille }), ..slice_literal() }
 }
 
+/// As [`with_holds`], at version 5 with the default limit settings.
+fn with_holds_at_5(hold_days: u32, uncleared_permille: u32) -> WorldParams {
+    WorldParams { rules: Rules::V5(defaults(), default_fees(), HoldParams { hold_days, uncleared_permille }, default_limits()), ..slice_literal() }
+}
+
 /// Fee amounts that are not the defaults.
-fn own_fees() -> LateFeeParams {
+pub(super) fn own_fees() -> LateFeeParams {
     LateFeeParams { late_fee_first: 7, late_fee_repeat: 0 }
 }
 
@@ -93,7 +99,7 @@ fn rules_version_4_gives_the_default_settings_a_version_lacks_keeps_those_it_has
         (Rules::V1, defaults(), default_fees()),
         (Rules::V2(own_payments()), own_payments(), default_fees()),
         (Rules::V3(own_payments(), own_fees()), own_payments(), own_fees()),
-        (Rules::of(5), defaults(), default_fees()),
+        (Rules::of(6), defaults(), default_fees()),
     ] {
         let mut p = WorldParams { rules: before, ..small() };
         assert_eq!(p.set_rules_version(4), Ok(()));
@@ -124,8 +130,8 @@ fn a_lower_rules_version_removes_the_settings_above_it_and_keeps_those_it_has() 
 
 // @spec NC-GYM-CARD-WORLD-374
 #[test]
-fn a_hold_setting_at_any_version_but_4_is_exit_64_names_the_setting_and_changes_nothing() {
-    for rules in [Rules::V1, Rules::V2(defaults()), Rules::V3(defaults(), default_fees()), Rules::of(0), Rules::of(5)] {
+fn a_hold_setting_at_any_version_but_4_and_5_is_exit_64_names_the_setting_and_changes_nothing() {
+    for rules in [Rules::V1, Rules::V2(defaults()), Rules::V3(defaults(), default_fees()), Rules::of(0), Rules::of(6)] {
         for name in HOLD_NAMES {
             for value in ["7", "10", "0", "", "nonsense"] {
                 let own = WorldParams { rules: rules.clone(), ..small() };
@@ -176,9 +182,9 @@ fn a_hold_setting_that_is_not_in_the_manifests_text_form_is_exit_64_and_changes_
 
 /// Asserts that `validate` and both ways to generate refuse `params` with 64, name `name` and not `other`, and make nothing.
 #[track_caller]
-fn refused_everywhere(params: &WorldParams, name: &str, other: &str) {
-    let dir = scratch(&format!("refused-holds-{name}")).join("never");
-    let held = scratch(&format!("refused-holds-{name}-held"));
+pub(super) fn refused_everywhere(test: &str, params: &WorldParams, name: &str, other: &str) {
+    let dir = scratch(&format!("refused-{test}")).join("never");
+    let held = scratch(&format!("refused-{test}-held"));
     write_target(&held, b"no manifest", b"");
     for result in [
         params.validate(),
@@ -195,13 +201,15 @@ fn refused_everywhere(params: &WorldParams, name: &str, other: &str) {
 // @spec NC-GYM-CARD-WORLD-375, NC-GYM-CARD-WORLD-005, NC-GYM-CARD-WORLD-199
 #[test]
 fn a_hold_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds() {
-    let one_lag = |hold_days, permille| WorldParams { clearing_lag_weights: vec![1], ..with_holds(hold_days, permille) };
-    for value in [0, 3_661, 1 << 16, u32::MAX] {
-        refused_everywhere(&with_holds(value, 10), "hold_days", "uncleared_permille");
-        refused_everywhere(&one_lag(value, 10), "hold_days", "uncleared_permille");
-    }
-    for value in [1_001, 1 << 16, u32::MAX] {
-        refused_everywhere(&with_holds(7, value), "uncleared_permille", "hold_days");
+    for world in [with_holds, with_holds_at_5] {
+        let one_lag = |hold_days, permille| WorldParams { clearing_lag_weights: vec![1], ..world(hold_days, permille) };
+        for value in [0, 3_661, 1 << 16, u32::MAX] {
+            refused_everywhere("hold-range", &world(value, 10), "hold_days", "uncleared_permille");
+            refused_everywhere("hold-range", &one_lag(value, 10), "hold_days", "uncleared_permille");
+        }
+        for value in [1_001, 1 << 16, u32::MAX] {
+            refused_everywhere("hold-range", &world(7, value), "uncleared_permille", "hold_days");
+        }
     }
 }
 
@@ -211,8 +219,10 @@ fn a_term_shorter_than_the_longest_clearing_lag_is_exit_64_and_named() {
     for (hold_days, lags) in [(4, 5), (1, 2), (30, 31), (1, 31)] {
         // Also where no purchase is ever cleared, so that no clearing could come too late.
         for permille in [0, 10, 1_000] {
-            let params = WorldParams { clearing_lag_weights: vec![1; lags], ..with_holds(hold_days, permille) };
-            refused_everywhere(&params, "hold_days", "uncleared_permille");
+            for world in [with_holds, with_holds_at_5] {
+                let params = WorldParams { clearing_lag_weights: vec![1; lags], ..world(hold_days, permille) };
+                refused_everywhere("short-term", &params, "hold_days", "uncleared_permille");
+            }
         }
     }
 }
@@ -222,10 +232,12 @@ fn a_term_shorter_than_the_longest_clearing_lag_is_exit_64_and_named() {
 fn hold_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back() {
     for (hold_days, lags) in [(5, 5), (1, 1), (31, 31), (3_660, 5), (3_660, 31)] {
         for permille in [0, 1, 999, 1_000] {
-            let params = WorldParams { clearing_lag_weights: vec![1; lags], ..with_holds(hold_days, permille) };
-            assert_eq!(params.validate(), Ok(()), "{hold_days} days, {lags} lags, {permille}");
-            let m = Manifest { params, ..manifest_4() };
-            assert_eq!(Manifest::parse(&m.to_bytes()), Ok(m), "{hold_days} days, {lags} lags, {permille}");
+            for world in [with_holds, with_holds_at_5] {
+                let params = WorldParams { clearing_lag_weights: vec![1; lags], ..world(hold_days, permille) };
+                assert_eq!(params.validate(), Ok(()), "{hold_days} days, {lags} lags, {permille}");
+                let m = Manifest { params, ..manifest_4() };
+                assert_eq!(Manifest::parse(&m.to_bytes()), Ok(m), "{hold_days} days, {lags} lags, {permille}");
+            }
         }
     }
 }
@@ -314,7 +326,7 @@ fn a_version_4_manifest_that_lacks_any_line_that_a_lower_version_does_not_have_i
 // @spec NC-GYM-CARD-WORLD-383, NC-GYM-CARD-WORLD-339
 #[test]
 fn a_manifest_of_another_version_with_a_line_of_version_4_is_exit_65_whatever_its_value() {
-    for version in ["1", "2", "3", "0", "5", "4294967295"] {
+    for version in ["1", "2", "3", "0", "6", "4294967295"] {
         let base = match version {
             "2" => text_with_additions("2"),
             "3" => text_with_fees("3"),
@@ -369,13 +381,15 @@ fn a_version_4_manifest_with_a_setting_that_validate_refuses_or_none_at_all_is_e
 
 // @spec NC-GYM-CARD-WORLD-217
 #[test]
-fn a_mutated_manifest_may_name_the_kind_of_version_4_at_version_4_only() {
+fn a_mutated_manifest_may_name_the_kind_of_version_4_at_versions_4_and_5_only() {
     let further = MUTATED_LINES.replace("corrupt_tick", "clearing_after_expiry");
-    let accepted = with(&text_4(), "kind", "mutated") + &further;
-    let m = Manifest::parse(stated(&accepted).as_bytes()).unwrap();
-    assert_eq!(text_of(&m), accepted);
-    all_refused(&accepted, [("before an older kind".to_owned(), accepted.replace("drop_leg", "payment_flood").replace("clearing_after_expiry", "drop_leg"))]);
-    for (version, text) in [("1", SLICE_MANIFEST.to_owned()), ("2", text_with_additions("2")), ("3", text_with_fees("3")), ("5", with(SLICE_MANIFEST, "rules_version", "5"))] {
+    for text in [text_4(), super::limits::text_5()] {
+        let accepted = with(&text, "kind", "mutated") + &further;
+        let m = Manifest::parse(stated(&accepted).as_bytes()).unwrap();
+        assert_eq!(text_of(&m), accepted);
+        all_refused(&accepted, [("before an older kind".to_owned(), accepted.replace("drop_leg", "payment_flood").replace("clearing_after_expiry", "drop_leg"))]);
+    }
+    for (version, text) in [("1", SLICE_MANIFEST.to_owned()), ("2", text_with_additions("2")), ("3", text_with_fees("3")), ("6", with(SLICE_MANIFEST, "rules_version", "6"))] {
         refused_text(&format!("version {version}"), &(with(&text, "kind", "mutated") + &further));
     }
 }
@@ -413,7 +427,7 @@ const COMMANDS: [&str; 7] =
     ["run --dir {}", "compare {}", "report statements {}", "report decisions {}", "report summary {}", "check {}", "check-stream {}"];
 
 /// Asserts that every command that reads the manifest in `dir` refuses it with 65 and changes no file.
-fn every_command_refuses(dir: &Path, what: &str) {
+pub(super) fn every_command_refuses(dir: &Path, what: &str) {
     let before = files_but_locks(dir);
     for line in COMMANDS {
         let ended = card_year(dir, line);
@@ -461,7 +475,7 @@ fn every_command_over_a_generated_version_4_manifest_with_one_of_its_lines_gone_
         std::fs::write(&manifest, stated(&without(&lines, name))).unwrap();
         every_command_refuses(&dir, &format!("without {name}"));
         // The whole text said to be of a lower version, or of none.
-        for version in ["3", "2", "1", "5"] {
+        for version in ["3", "2", "1", "6"] {
             std::fs::write(&manifest, stated(&with(&lines, "rules_version", version))).unwrap();
             every_command_refuses(&dir, &format!("the lines of version 4 at version {version}"));
         }

@@ -5,9 +5,9 @@ use super::draw::{Concern, Draws};
 use super::files::{inspect_target, write_manifest, Files, Nowhere, OsFiles, StreamWriter, Target};
 use super::population::{account, merchant, Account, Merchant};
 use super::purchases::{each_attempt, end_ms, largest_count, midnight_ms, Attempt, DAY_MS};
-use super::{Derivation, Kind, Manifest, OracleModel, PaymentParams, RecordCounts, ReferenceModel, StatementAsked, WorldCounts, WorldError, WorldParams};
+use super::{Derivation, Kind, LimitParams, Manifest, OracleModel, PaymentParams, RecordCounts, ReferenceModel, StatementAsked, WorldCounts, WorldError, WorldParams};
 use crate::wire::date::dom;
-use crate::wire::record::{account_open, checkpoint, classify, end_of_stream, payment, tick, to_bytes};
+use crate::wire::record::{account_open, checkpoint, classify, end_of_stream, limit_set, payment, tick, to_bytes};
 use crate::wire::{Leg, RunConstants, RunParams};
 use nanocrick::WireRecord;
 use std::cmp::Reverse;
@@ -173,7 +173,7 @@ impl Listener for Scribe<'_, '_> {
 /// The sealed records of an event: one, or the two legs of a request (§4.4, §5.3).
 // @spec NC-GYM-CARD-WORLD-027, NC-GYM-CARD-WORLD-045, NC-GYM-CARD-WORLD-046, NC-GYM-CARD-WORLD-047, NC-GYM-CARD-WORLD-048
 // @spec NC-GYM-CARD-WORLD-049, NC-GYM-CARD-WORLD-050, NC-GYM-CARD-WORLD-058, NC-GYM-CARD-WORLD-059, NC-GYM-CARD-WORLD-074
-// @spec NC-GYM-CARD-WORLD-075, NC-GYM-CARD-WORLD-270
+// @spec NC-GYM-CARD-WORLD-075, NC-GYM-CARD-WORLD-270, NC-GYM-CARD-WORLD-418
 fn encode(ids: &RunConstants, event: &Event) -> (WireRecord, Option<WireRecord>) {
     let leg = |message: u64, at_ns: u64, number: u32, mcc: u16, attempt: &Attempt| Leg {
         sequence_id: message,
@@ -199,6 +199,7 @@ fn encode(ids: &RunConstants, event: &Event) -> (WireRecord, Option<WireRecord>)
         Event::Payment { message, at_ns, account, number, amount } => {
             (payment(*message, *at_ns, ids.ledger(*account), ids.auth(*account), *number, *amount), None)
         }
+        Event::Limit { message, at_ns, account, limit } => (limit_set(*message, *at_ns, ids.auth(*account), *limit), None),
         Event::End { at_ns } => (end_of_stream(*at_ns), None),
     }
 }
@@ -218,6 +219,8 @@ pub(crate) enum Event {
     Clearing { message: u64, at_ns: u64, number: u32, mcc: u16, attempt: Attempt },
     /// A payment, payment `number` of its account.
     Payment { message: u64, at_ns: u64, account: u32, number: u16, amount: i64 },
+    /// The request limit an account is given.
+    Limit { message: u64, at_ns: u64, account: u32, limit: i64 },
     /// The END_OF_STREAM.
     End { at_ns: u64 },
 }
@@ -227,17 +230,18 @@ pub(crate) trait Listener {
     /// Takes the next event. For a request the answer is whether the model put its `AUTH_DECIDE` leg in
     /// egress; the answer to any other event is not looked at.
     fn tell(&mut self, event: &Event) -> Result<bool, WorldError>;
-    /// The statement the account cut last, as of the last event. Asked at rules versions 2, 3 and 4 only.
+    /// The statement the account cut last, as of the last event. Asked at rules versions 2 to 5 only.
     fn statement(&mut self, account: u32) -> Option<StatementAsked>;
 }
 
-/// The place of a waiting message among those of its instant (§5.1): the ranks 3 to 5, then the keys of
+/// The place of a waiting message among those of its instant (§5.1): the ranks 3 to 6, then the keys of
 /// the rank. Approval slot ids ascend by account and then by request number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Place {
     Request { account: u32, key_day: u32, candidate: u32 },
     Clearing { account: u32, number: u32 },
     Payment { account: u32, closing_day: u32, second: bool },
+    Limit { account: u32 },
 }
 
 /// What a waiting message says.
@@ -247,6 +251,7 @@ enum Content {
     /// The clearing of request `number` of the attempt's account.
     Clearing { number: u32, attempt: Attempt },
     Payment { account: u32, amount: i64 },
+    Limit { account: u32, limit: i64 },
 }
 
 /// A message that waits for its time. Time and place are unique, so the content never decides the order.
@@ -278,17 +283,29 @@ fn is_never_cleared(params: &WorldParams, attempt: &Attempt) -> bool {
     params.rules.holds().is_some_and(|holds| Draws::new(params.seed, Concern::Uncleared, &key).chance(holds.uncleared_permille))
 }
 
+/// When this account's requests are limited and to how many per cycle, also when the time lies beyond the range; `None` for
+/// an account without a limit (§4.7).
+// @spec NC-GYM-CARD-WORLD-414, NC-GYM-CARD-WORLD-415
+fn request_limit(params: &WorldParams, settings: &LimitParams, account: u32) -> Option<(u64, i64)> {
+    let mut draws = Draws::new(params.seed, Concern::RequestLimit, &[u64::from(account)]);
+    let limited = draws.chance(settings.request_limit_permille);
+    let more = draws.below(u64::from(settings.request_limit_max.wrapping_sub(settings.request_limit_min)).wrapping_add(1));
+    let day = u64::from(settings.request_limit_first_day).wrapping_add(draws.below(u64::from(settings.request_limit_spread_days)));
+    let at_ms = midnight_ms(params.start_date).wrapping_add(day.wrapping_mul(DAY_MS)).wrapping_add(draws.below(DAY_MS));
+    limited.then_some((at_ms, i64::from(settings.request_limit_min).wrapping_add(more as i64)))
+}
+
 /// Tells the listener the world in stream order (§4.4, §5). The first error of the listener ends the call.
 /// `params` must be accepted ones.
 ///
 /// It holds the accounts, the merchants and the messages that wait: one key day of attempts, the bursts
-/// that run past it and the clearings and payments to come.
+/// that run past it, the clearings and payments to come and the limits.
 // @spec NC-GYM-CARD-WORLD-028, NC-GYM-CARD-WORLD-029, NC-GYM-CARD-WORLD-043, NC-GYM-CARD-WORLD-044, NC-GYM-CARD-WORLD-056
 // @spec NC-GYM-CARD-WORLD-057, NC-GYM-CARD-WORLD-062, NC-GYM-CARD-WORLD-063, NC-GYM-CARD-WORLD-064, NC-GYM-CARD-WORLD-065
 // @spec NC-GYM-CARD-WORLD-066, NC-GYM-CARD-WORLD-067, NC-GYM-CARD-WORLD-068, NC-GYM-CARD-WORLD-069, NC-GYM-CARD-WORLD-070
 // @spec NC-GYM-CARD-WORLD-071, NC-GYM-CARD-WORLD-072, NC-GYM-CARD-WORLD-073, NC-GYM-CARD-WORLD-249, NC-GYM-CARD-WORLD-250
 // @spec NC-GYM-CARD-WORLD-253, NC-GYM-CARD-WORLD-269, NC-GYM-CARD-WORLD-271, NC-GYM-CARD-WORLD-272
-// @spec NC-GYM-CARD-WORLD-379, NC-GYM-CARD-WORLD-386
+// @spec NC-GYM-CARD-WORLD-379, NC-GYM-CARD-WORLD-386, NC-GYM-CARD-WORLD-416, NC-GYM-CARD-WORLD-417
 pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<WorldCounts, WorldError> {
     let accounts: Vec<Account> = (0..params.accounts).map(|a| account(params, a)).collect();
     let merchants: Vec<Merchant> = (0..params.merchants).map(|m| merchant(params, m)).collect();
@@ -307,6 +324,16 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
     let mut next_number = vec![0u32; accounts.len()];
     let mut next_payment = vec![0u16; accounts.len()];
     let mut waiting: BinaryHeap<Reverse<Waiting>> = BinaryHeap::new();
+    if let Some(settings) = params.rules.limits() {
+        for account in 0..params.accounts {
+            let Some((at_ms, limit)) = request_limit(params, settings, account) else { continue };
+            if at_ms < end {
+                waiting.push(Reverse(Waiting { at_ms, place: Place::Limit { account }, content: Content::Limit { account, limit } }));
+            } else {
+                counts.limits_beyond_range += 1;
+            }
+        }
+    }
     let mut boundary = start;
     loop {
         let at_ns = boundary.wrapping_mul(MS_NS);
@@ -382,6 +409,9 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
                     next_payment[account as usize] = number.wrapping_add(1);
                     counts.payments += 1;
                     listener.tell(&Event::Payment { message, at_ns, account, number, amount })?;
+                }
+                Content::Limit { account, limit } => {
+                    listener.tell(&Event::Limit { message, at_ns, account, limit })?;
                 }
             }
         }

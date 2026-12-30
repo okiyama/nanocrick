@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 pub mod holds;
+pub mod limits;
 pub mod payments;
 
 /// The keyed stream of `world-design.md` §3.1, concern 9, written out.
@@ -83,7 +84,8 @@ impl Expected<'_> {
                 (_, 2) => &mut c.auth_decide,
                 (_, 3) => &mut c.auth_record,
                 (_, 4) => &mut c.clearing,
-                _ => &mut c.payment,
+                (_, 5) => &mut c.payment,
+                _ => &mut c.limit_set,
             } += 1;
         }
         c
@@ -222,14 +224,19 @@ fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
         }
         13 => {
             let leg = t + d.below(x.legs(t) as u64) as usize;
-            let above = if [2, 3, 4].contains(&x.of.manifest.rules_version()) { 6 } else { 5 };
+            let above = match x.of.manifest.rules_version() {
+                1 => 5,
+                2..=4 => 6,
+                5 => 7,
+                other => unreachable!("version {other}"),
+            };
             let v = [0, above, 65_535][d.below(3) as usize];
             x.change(leg, |r| r.category_code = v);
         }
         14 => {
             let leg = t + d.below(x.legs(t) as u64) as usize;
             let (first, number) = match x.base[leg].category_code {
-                1 | 2 => (1, 3),
+                1 | 2 | 6 => (1, 3),
                 5 => (4, 3),
                 _ => (u64::from(first_approval), 102),
             };
@@ -325,7 +332,8 @@ fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
             x.change(t, |r| r.primary_value += more);
         }
         33 => x.places[t].clear(),
-        46 => holds::edit(x, t),
+        46 if x.of.manifest.rules_version() == 4 => holds::edit(x, t),
+        46..=53 => limits::edit(k, x, t, d),
         _ => payments::edit(k, x, t, d),
     }
 }
@@ -360,9 +368,9 @@ fn all_kinds() -> Vec<(usize, u32)> {
     (1..=33).map(|k| (k, 1)).collect()
 }
 
-/// `mutate_records` on the base. A base of version 2 is mutated at versions 3 and 4 as well, with the same outcome, so what a
-/// test says of version 2 holds at each.
-// @spec NC-GYM-CARD-WORLD-363, NC-GYM-CARD-WORLD-393
+/// `mutate_records` on the base. A base of version 2 is mutated at versions 3 and 4 as well and one of version 2 or 4 at version 5,
+/// with the same outcome, so what a test says of the lower version holds at each. Only `unknown_kind` is another one at 5.
+// @spec NC-GYM-CARD-WORLD-363, NC-GYM-CARD-WORLD-393, NC-GYM-CARD-WORLD-446
 #[track_caller]
 fn mutated(base: &Base, request: &MutationRequest) -> Result<MutatedStream, WorldError> {
     let params = &base.manifest.params;
@@ -370,6 +378,15 @@ fn mutated(base: &Base, request: &MutationRequest) -> Result<MutatedStream, Worl
     if params.rules.version() == 2 {
         assert!(mutate_records(&base.records, &at_3(params), request) == found, "version 3 is mutated otherwise: {request:?}");
         assert!(mutate_records(&base.records, &at_4(params), request) == found, "version 4 is mutated otherwise: {request:?}");
+    }
+    let of_5 = match params.rules.version() {
+        2 => Some(at_5(params)),
+        4 => Some(four_at_5(params)),
+        _ => None,
+    };
+    let is_alike = request.kinds.iter().all(|(kind, _)| kind != "unknown_kind" && mutation_kinds(4).contains(&kind.as_str()));
+    if let Some(of_5) = of_5.filter(|_| is_alike) {
+        assert!(mutate_records(&base.records, &of_5, request) == found, "version 5 is mutated otherwise: {request:?}");
     }
     found
 }
@@ -978,7 +995,7 @@ fn a_manifest_is_the_requested_one_by_kind_base_versions_parameters_seed_kinds_a
         requested(&m)
     };
     assert!(!change(&|m| m.generator_version = 2));
-    assert!(!change(&|m| m.params.rules = Rules::of(5)));
+    assert!(!change(&|m| m.params.rules = Rules::of(6)));
     assert!(!change(&|m| m.params.prompt_max_s += 1));
     let derived = |edit: &dyn Fn(&mut [u8; 32], &mut MutationRequest)| {
         change(&|m| match &mut m.derivation {
@@ -1139,7 +1156,7 @@ fn a_target_that_holds_another_manifest_is_refused_with_64() {
 // @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-134
 #[test]
 fn a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65() {
-    for base in [small(), paid(), at_version_3(paid()), at_version_4(paid())] {
+    for base in [small(), paid(), at_version_3(paid()), at_version_4(paid()), limited()] {
         refuses_what_is_not_this_base(&base);
     }
 }
@@ -1163,7 +1180,7 @@ fn refuses_what_is_not_this_base(base: &Base) {
     };
     let bases = [
         ("generator", bytes.clone(), with(&|m| m.generator_version = 2)),
-        ("rules", bytes.clone(), with(&|m| m.params.rules = Rules::of(5))),
+        ("rules", bytes.clone(), with(&|m| m.params.rules = Rules::of(6))),
         ("edited", bytes.clone(), with(&|m| m.derivation = edited.clone())),
         ("flipped", flipped, base.manifest.clone()),
         ("cut", bytes[..bytes.len() - 128].to_vec(), base.manifest.clone()),

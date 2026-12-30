@@ -84,6 +84,7 @@ fn file_counts_take_every_complete_record_by_status_then_by_category_whatever_it
         auth_record: 3,
         clearing: 2,
         payment: 0,
+        limit_set: 0,
         tick: 4,
         checkpoint: 2,
         end_of_stream: 1,
@@ -262,6 +263,7 @@ fn counts_payments(base: &Base) {
         auth_record: 3,
         clearing: 1,
         payment: 4,
+        limit_set: 0,
         tick: 5,
         checkpoint: 3,
         end_of_stream: 0,
@@ -270,13 +272,46 @@ fn counts_payments(base: &Base) {
     assert_eq!(found.records, expected);
 }
 
-// @spec NC-GYM-CARD-WORLD-190, NC-GYM-CARD-WORLD-194, NC-GYM-CARD-WORLD-364, NC-GYM-CARD-WORLD-394
+// @spec NC-GYM-CARD-WORLD-440, NC-GYM-CARD-WORLD-435
 #[test]
-fn an_edited_manifest_of_a_version_2_3_or_4_base_copies_every_count_of_the_world_and_the_parameters() {
+fn file_counts_of_a_version_5_base_take_code_6_for_a_limit_whatever_its_crc_and_7_for_no_kind() {
+    let base = limited();
+    // Of the 24 records before the cut: limits 7 and 10, the payment 17, clearings 12 and 21. Without resealing, a CLEARING
+    // becomes a limit, a limit a record of no kind, another limit a TICK by its status, and a payment a limit with a bad status.
+    let mut records = base.records[..24].to_vec();
+    records[12].category_code = 6;
+    records[7].category_code = 7;
+    records[10].status_flag = 0xFC;
+    (records[17].category_code, records[17].status_flag) = (6, 0xEE);
+    let found = describe(&base.manifest, "damage", RecordCountChoice::File, &file_bytes(&records)).expect("described");
+    let expected = RecordCounts {
+        total: 24,
+        account_open: 3,
+        auth_decide: 4,
+        auth_record: 4,
+        clearing: 1,
+        payment: 0,
+        limit_set: 2,
+        tick: 6,
+        checkpoint: 3,
+        end_of_stream: 0,
+        other: 1,
+    };
+    assert_eq!(found.records, expected);
+    // The same bytes beside a manifest of version 4: a limit is of no kind there.
+    let mut four = at_version_4(paid()).manifest;
+    four.params.accounts = base.manifest.params.accounts;
+    let found = describe(&four, "damage", RecordCountChoice::File, &file_bytes(&records)).expect("described");
+    assert_eq!(found.records, RecordCounts { limit_set: 0, other: 3, ..expected });
+}
+
+// @spec NC-GYM-CARD-WORLD-190, NC-GYM-CARD-WORLD-194, NC-GYM-CARD-WORLD-364, NC-GYM-CARD-WORLD-394, NC-GYM-CARD-WORLD-447
+#[test]
+fn an_edited_manifest_of_a_version_2_to_5_base_copies_every_count_of_the_world_and_the_parameters() {
     let base = paid();
     let stream = cut(&base);
-    let (three, four) = (at_version_3(paid()).manifest, at_version_4(paid()).manifest);
-    for from in [base.manifest.clone(), mutated(&base.manifest), three.clone(), mutated(&three), four.clone(), mutated(&four)] {
+    let (three, four, five) = (at_version_3(paid()).manifest, at_version_4(paid()).manifest, at_version_5(paid()).manifest);
+    for from in [&base.manifest, &three, &four, &five].into_iter().flat_map(|of| [of.clone(), mutated(of)]) {
         let found = describe(&from, "cut-20", RecordCountChoice::Base, &stream).expect("described");
         assert_eq!((found.world.payments, found.world.payments_beyond_range), (9, 2));
         assert_eq!((found.world, found.records, found.params), (from.world, from.records, from.params));
@@ -307,16 +342,18 @@ fn a_directory_sync_that_fails_after_the_rename_removes_the_manifest_that_was_wr
     }
 }
 
-// @spec NC-GYM-CARD-WORLD-186, NC-GYM-CARD-WORLD-191, NC-GYM-CARD-WORLD-194, NC-GYM-CARD-WORLD-364, NC-GYM-CARD-WORLD-394
+// @spec NC-GYM-CARD-WORLD-186, NC-GYM-CARD-WORLD-191, NC-GYM-CARD-WORLD-194, NC-GYM-CARD-WORLD-364, NC-GYM-CARD-WORLD-394, NC-GYM-CARD-WORLD-447
 #[test]
-fn an_edited_manifest_of_a_version_2_3_or_4_base_is_written_beside_the_stream_and_read_again() {
-    for base in [paid(), at_version_3(paid()), at_version_4(paid())] {
+fn an_edited_manifest_of_a_version_2_to_5_base_is_written_beside_the_stream_and_read_again() {
+    for base in [paid(), at_version_3(paid()), at_version_4(paid()), at_version_5(paid())] {
         is_written_and_read_again(&base);
     }
     let text = std::fs::read_to_string(scratch_path("edited-version-3").join("ingress.manifest")).expect("the manifest");
     assert!(text.contains("\nlate_fee_first = 2345\nlate_fee_repeat = 1234\n"), "{text}");
     let text = std::fs::read_to_string(scratch_path("edited-version-4").join("ingress.manifest")).expect("the manifest");
     assert!(text.contains("\nhold_days = 2\nuncleared_permille = 333\n") && text.contains("\napprovals_never_cleared = 5\n"), "{text}");
+    let text = std::fs::read_to_string(scratch_path("edited-version-5").join("ingress.manifest")).expect("the manifest");
+    assert!(text.contains("\nrequest_limit_permille = 321\nrequest_limit_min = 9\nrequest_limit_max = 41\n") && text.contains("\nlimits_beyond_range = 4\n"), "{text}");
 }
 
 fn is_written_and_read_again(base: &Base) {

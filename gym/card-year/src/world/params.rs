@@ -256,6 +256,68 @@ impl HoldParams {
     }
 }
 
+/// Which accounts get a request limit, how high and when (§2.7), in the order of their lines.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LimitParams {
+    /// Accounts per 1,000 that get a request limit.
+    pub request_limit_permille: u32,
+    /// Lowest request limit, requests per cycle.
+    pub request_limit_min: u32,
+    /// Highest request limit, requests per cycle.
+    pub request_limit_max: u32,
+    /// Days after `start_date` before which no limit is set.
+    pub request_limit_first_day: u32,
+    /// Days over which the limits are spread.
+    pub request_limit_spread_days: u32,
+}
+
+impl Default for LimitParams {
+    /// The defaults of §2.7.
+    fn default() -> Self {
+        LimitParams {
+            request_limit_permille: 500,
+            request_limit_min: 10,
+            request_limit_max: 40,
+            request_limit_first_day: 14,
+            request_limit_spread_days: 14,
+        }
+    }
+}
+
+impl LimitParams {
+    /// Sets one setting from its text form; `None` when the text is malformed.
+    fn set(&mut self, name: &str, value: &str) -> Option<()> {
+        match name {
+            "request_limit_permille" => put(&mut self.request_limit_permille, decimal(value)),
+            "request_limit_min" => put(&mut self.request_limit_min, decimal(value)),
+            "request_limit_max" => put(&mut self.request_limit_max, decimal(value)),
+            "request_limit_first_day" => put(&mut self.request_limit_first_day, decimal(value)),
+            "request_limit_spread_days" => put(&mut self.request_limit_spread_days, decimal(value)),
+            _ => None,
+        }
+    }
+    /// The refusals of §2.7 that join no other parameter, in the order of the lines. 64.
+    // @spec NC-GYM-CARD-WORLD-410, NC-GYM-CARD-WORLD-412
+    fn validate(&self) -> Result<(), WorldError> {
+        within("request_limit_permille", self.request_limit_permille, 0..=1_000)?;
+        within("request_limit_min", self.request_limit_min, 1..=u32::from(u16::MAX))?;
+        within("request_limit_max", self.request_limit_max, 1..=u32::from(u16::MAX))?;
+        within("request_limit_first_day", self.request_limit_first_day, 0..=3_660)?;
+        within("request_limit_spread_days", self.request_limit_spread_days, 1..=366)
+    }
+    /// Name and value of every setting, in the order of [`LIMIT_SETTINGS`].
+    fn values(&self) -> [(&'static str, u32); 5] {
+        let [permille, min, max, first_day, spread_days] = LIMIT_SETTINGS;
+        [
+            (permille, self.request_limit_permille),
+            (min, self.request_limit_min),
+            (max, self.request_limit_max),
+            (first_day, self.request_limit_first_day),
+            (spread_days, self.request_limit_spread_days),
+        ]
+    }
+}
+
 /// All seven behaviours in the order of the table of §2.4, with these weights.
 fn payer_classes(weights: [u32; 7]) -> Vec<PayerClass> {
     Behaviour::ALL.into_iter().zip(weights).map(|(behaviour, weight)| PayerClass { behaviour, weight }).collect()
@@ -278,8 +340,13 @@ pub const LATE_FEE_SETTINGS: [&str; 2] = ["late_fee_first", "late_fee_repeat"];
 /// The names of the hold settings, in the order of their lines (§2.6, §6.1).
 pub const HOLD_SETTINGS: [&str; 2] = ["hold_days", "uncleared_permille"];
 
-/// The rules version with what belongs to it. Versions 2 to 4 always carry their payment settings, versions 3 and 4 their
-/// late fee amounts and version 4 its hold settings, and no other version can (§11; WORLD-303).
+/// The names of the limit settings, in the order of their lines (§2.7, §6.1).
+pub const LIMIT_SETTINGS: [&str; 5] =
+    ["request_limit_permille", "request_limit_min", "request_limit_max", "request_limit_first_day", "request_limit_spread_days"];
+
+/// The rules version with what belongs to it. Versions 2 to 5 always carry their payment settings, versions 3 to 5 their
+/// late fee amounts, versions 4 and 5 their hold settings and version 5 its limit settings, and no other version can
+/// (§11; WORLD-303, WORLD-409).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Rules {
     /// Version 1.
@@ -290,45 +357,55 @@ pub enum Rules {
     V3(PaymentParams, LateFeeParams),
     /// Version 4.
     V4(PaymentParams, LateFeeParams, HoldParams),
+    /// Version 5.
+    V5(PaymentParams, LateFeeParams, HoldParams, LimitParams),
     /// Any other number, as a manifest can name it.
     Unknown(UnknownRules),
 }
 
-/// A rules version that is none of 1, 2, 3 and 4. Only [`Rules::of`] makes one.
+/// A rules version that is none of 1, 2, 3, 4 and 5. Only [`Rules::of`] makes one.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UnknownRules(u32);
 
 impl Rules {
-    /// `V1` for 1, `V2`, `V3` and `V4` with the default settings for 2, 3 and 4, `Unknown` for any other number (WORLD-304).
-    // @spec NC-GYM-CARD-WORLD-304
+    /// `V1` for 1, `V2` to `V5` with the default settings for 2 to 5, `Unknown` for any other number (WORLD-304).
+    // @spec NC-GYM-CARD-WORLD-304, NC-GYM-CARD-WORLD-413
     pub fn of(version: u32) -> Rules {
         match version {
             1 => Rules::V1,
             2 => Rules::V2(PaymentParams::default()),
             3 => Rules::V3(PaymentParams::default(), LateFeeParams::default()),
             4 => Rules::V4(PaymentParams::default(), LateFeeParams::default(), HoldParams::default()),
+            5 => Rules::V5(PaymentParams::default(), LateFeeParams::default(), HoldParams::default(), LimitParams::default()),
             other => Rules::Unknown(UnknownRules(other)),
         }
     }
     /// The payment settings, `None` at a version that has none.
     pub fn payments(&self) -> Option<&PaymentParams> {
         match self {
-            Rules::V2(payments) | Rules::V3(payments, _) | Rules::V4(payments, ..) => Some(payments),
+            Rules::V2(payments) | Rules::V3(payments, _) | Rules::V4(payments, ..) | Rules::V5(payments, ..) => Some(payments),
             Rules::V1 | Rules::Unknown(_) => None,
         }
     }
     /// The amounts of the late fee, `None` at a version that has none.
     pub fn late_fees(&self) -> Option<&LateFeeParams> {
         match self {
-            Rules::V3(_, fees) | Rules::V4(_, fees, _) => Some(fees),
+            Rules::V3(_, fees) | Rules::V4(_, fees, _) | Rules::V5(_, fees, ..) => Some(fees),
             Rules::V1 | Rules::V2(_) | Rules::Unknown(_) => None,
         }
     }
     /// The term of a hold and the share never cleared, `None` at a version that has none.
     pub fn holds(&self) -> Option<&HoldParams> {
         match self {
-            Rules::V4(.., holds) => Some(holds),
+            Rules::V4(.., holds) | Rules::V5(_, _, holds, _) => Some(holds),
             Rules::V1 | Rules::V2(_) | Rules::V3(..) | Rules::Unknown(_) => None,
+        }
+    }
+    /// The limit settings, `None` at a version that has none.
+    pub fn limits(&self) -> Option<&LimitParams> {
+        match self {
+            Rules::V5(.., limits) => Some(limits),
+            Rules::V1 | Rules::V2(_) | Rules::V3(..) | Rules::V4(..) | Rules::Unknown(_) => None,
         }
     }
     /// The number.
@@ -338,6 +415,7 @@ impl Rules {
             Rules::V2(_) => 2,
             Rules::V3(..) => 3,
             Rules::V4(..) => 4,
+            Rules::V5(..) => 5,
             Rules::Unknown(UnknownRules(other)) => *other,
         }
     }
@@ -532,25 +610,65 @@ impl WorldParams {
             ..WorldParams::slice()
         }
     }
+    /// The small world of rules version 5 (§2.7).
+    // @spec NC-GYM-CARD-WORLD-405
+    pub fn limits() -> Self {
+        let class = |weight, rate| ActivityClass { weight, rate };
+        let payer = |behaviour, weight| PayerClass { behaviour, weight };
+        let payments = PaymentParams {
+            payer_classes: vec![
+                payer(Behaviour::Full, 4),
+                payer(Behaviour::Minimum, 3),
+                payer(Behaviour::Part, 1),
+                payer(Behaviour::Short, 1),
+                payer(Behaviour::Late, 2),
+                payer(Behaviour::Stop, 1),
+            ],
+            payment_stop_max: 4,
+            payment_edge_permille: 250,
+            ..PaymentParams::default()
+        };
+        let limits = LimitParams {
+            request_limit_permille: 700,
+            request_limit_min: 4,
+            request_limit_max: 12,
+            request_limit_first_day: 213, // 2028-08-01
+            request_limit_spread_days: 28,
+        };
+        let holds = HoldParams { uncleared_permille: 50, ..HoldParams::default() };
+        WorldParams {
+            rules: Rules::V5(payments, LateFeeParams::default(), holds, limits),
+            accounts: 24,
+            end_date: 21_549, // 2028-12-31
+            settlement_period_s: 86_400,
+            limit_bands: vec![LimitBand { weight: 1, low: 300_000, high: 900_000 }],
+            activity_classes: vec![class(1, 200), class(1, 600)],
+            burst_size_max: 8,
+            ..WorldParams::slice()
+        }
+    }
     /// Gives the parameters the settings of this version: missing ones at their defaults, present ones kept, those of
-    /// a higher version removed. 64 for a value other than 1, 2, 3 and 4 (§2.4, §2.5, §2.6, §11).
+    /// a higher version removed. 64 for a value other than 1, 2, 3, 4 and 5 (§2.4 to §2.7, §11).
     // @spec NC-GYM-CARD-WORLD-240, NC-GYM-CARD-WORLD-241, NC-GYM-CARD-WORLD-242, NC-GYM-CARD-WORLD-243
     // @spec NC-GYM-CARD-WORLD-341, NC-GYM-CARD-WORLD-342, NC-GYM-CARD-WORLD-343, NC-GYM-CARD-WORLD-370, NC-GYM-CARD-WORLD-371, NC-GYM-CARD-WORLD-372, NC-GYM-CARD-WORLD-373
+    // @spec NC-GYM-CARD-WORLD-406, NC-GYM-CARD-WORLD-407, NC-GYM-CARD-WORLD-408
     pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError> {
         let payments = || self.rules.payments().cloned().unwrap_or_default();
         let late_fees = || self.rules.late_fees().cloned().unwrap_or_default();
+        let holds = || self.rules.holds().cloned().unwrap_or_default();
         self.rules = match version {
             1 => Rules::V1,
             2 => Rules::V2(payments()),
             3 => Rules::V3(payments(), late_fees()),
-            4 => Rules::V4(payments(), late_fees(), self.rules.holds().cloned().unwrap_or_default()),
-            _ => return Err(usage(format!("rules_version = {version} is none of 1, 2, 3 and 4"))),
+            4 => Rules::V4(payments(), late_fees(), holds()),
+            5 => Rules::V5(payments(), late_fees(), holds(), self.rules.limits().cloned().unwrap_or_default()),
+            _ => return Err(usage(format!("rules_version = {version} is none of 1, 2, 3, 4 and 5"))),
         };
         Ok(())
     }
     /// Sets one parameter from its manifest name and text form. 64 for an unknown name, a malformed value, or a
-    /// setting of §2.4, §2.5 or §2.6 that the rules version does not have (WORLD-201).
-    // @spec NC-GYM-CARD-WORLD-012, NC-GYM-CARD-WORLD-201, NC-GYM-CARD-WORLD-244, NC-GYM-CARD-WORLD-306, NC-GYM-CARD-WORLD-344, NC-GYM-CARD-WORLD-374
+    /// setting of §2.4 to §2.7 that the rules version does not have (WORLD-201).
+    // @spec NC-GYM-CARD-WORLD-012, NC-GYM-CARD-WORLD-201, NC-GYM-CARD-WORLD-244, NC-GYM-CARD-WORLD-306, NC-GYM-CARD-WORLD-344, NC-GYM-CARD-WORLD-374, NC-GYM-CARD-WORLD-409
     pub fn set(&mut self, name: &str, value: &str) -> Result<(), WorldError> {
         let read = match name {
             "seed" => put(&mut self.seed, hex_u64(value)),
@@ -588,16 +706,20 @@ impl WorldParams {
             "prompt_permille" => put(&mut self.prompt_permille, decimal(value)),
             "prompt_max_s" => put(&mut self.prompt_max_s, decimal(value)),
             _ if PAYMENT_SETTINGS.contains(&name) => match &mut self.rules {
-                Rules::V2(payments) | Rules::V3(payments, _) | Rules::V4(payments, ..) => payments.set(name, value),
-                _ => return Err(usage(format!("{name} is a setting of rules versions 2, 3 and 4, and these are parameters of version {}", self.rules.version()))),
+                Rules::V2(payments) | Rules::V3(payments, _) | Rules::V4(payments, ..) | Rules::V5(payments, ..) => payments.set(name, value),
+                _ => return Err(usage(format!("{name} is a setting of rules versions 2, 3, 4 and 5, and these are parameters of version {}", self.rules.version()))),
             },
             _ if LATE_FEE_SETTINGS.contains(&name) => match &mut self.rules {
-                Rules::V3(_, fees) | Rules::V4(_, fees, _) => fees.set(name, value),
-                _ => return Err(usage(format!("{name} is a setting of rules versions 3 and 4, and these are parameters of version {}", self.rules.version()))),
+                Rules::V3(_, fees) | Rules::V4(_, fees, _) | Rules::V5(_, fees, ..) => fees.set(name, value),
+                _ => return Err(usage(format!("{name} is a setting of rules versions 3, 4 and 5, and these are parameters of version {}", self.rules.version()))),
             },
             _ if HOLD_SETTINGS.contains(&name) => match &mut self.rules {
-                Rules::V4(.., holds) => holds.set(name, value),
-                _ => return Err(usage(format!("{name} is a setting of rules version 4, and these are parameters of version {}", self.rules.version()))),
+                Rules::V4(.., holds) | Rules::V5(_, _, holds, _) => holds.set(name, value),
+                _ => return Err(usage(format!("{name} is a setting of rules versions 4 and 5, and these are parameters of version {}", self.rules.version()))),
+            },
+            _ if LIMIT_SETTINGS.contains(&name) => match &mut self.rules {
+                Rules::V5(.., limits) => limits.set(name, value),
+                _ => return Err(usage(format!("{name} is a setting of rules version 5, and these are parameters of version {}", self.rules.version()))),
             },
             _ => return Err(usage(format!("unknown parameter {name:?}"))),
         };
@@ -610,11 +732,11 @@ impl WorldParams {
     // @spec NC-GYM-CARD-WORLD-004, NC-GYM-CARD-WORLD-005, NC-GYM-CARD-WORLD-007, NC-GYM-CARD-WORLD-198, NC-GYM-CARD-WORLD-235, NC-GYM-CARD-WORLD-305
     pub fn validate(&self) -> Result<(), WorldError> {
         if let Rules::Unknown(_) = self.rules {
-            return Err(usage(format!("rules_version = {} is none of 1, 2, 3 and 4", self.rules.version())));
+            return Err(usage(format!("rules_version = {} is none of 1, 2, 3, 4 and 5", self.rules.version())));
         }
         self.validate_settings()
     }
-    /// [`WorldParams::validate`] without the refusal of a rules version other than 1, 2, 3 and 4, for the reader of a manifest.
+    /// [`WorldParams::validate`] without the refusal of a rules version other than 1, 2, 3, 4 and 5, for the reader of a manifest.
     pub(super) fn validate_settings(&self) -> Result<(), WorldError> {
         within("accounts", self.accounts, 1..=u32::MAX)?;
         if !(FIRST_DAY..=LAST_DAY).contains(&self.start_date) {
@@ -667,6 +789,9 @@ impl WorldParams {
         if let Some(holds) = self.rules.holds() {
             holds.validate()?;
         }
+        if let Some(limits) = self.rules.limits() {
+            limits.validate()?;
+        }
 
         if self.end_date < self.start_date {
             return Err(usage(format!("end_date = {} is before start_date = {}", format_date(self.end_date), format_date(self.start_date))));
@@ -690,6 +815,10 @@ impl WorldParams {
         let longest_lag = self.clearing_lag_weights.len();
         if let Some(holds) = self.rules.holds().filter(|holds| (holds.hold_days as usize) < longest_lag) {
             return Err(usage(format!("hold_days = {} is below {longest_lag}, the longest delay that clearing_lag_weights gives a clearing", holds.hold_days)));
+        }
+        // @spec NC-GYM-CARD-WORLD-411
+        if let Some(limits) = self.rules.limits() {
+            ordered("request_limit_min", limits.request_limit_min, "request_limit_max", limits.request_limit_max)?;
         }
         if self.slot_count() > MAX_SLOT_COUNT {
             return Err(usage(format!(
@@ -715,7 +844,7 @@ impl WorldParams {
         Err(usage(format!("approvals_per_account = {} is too small for the busiest account; {advice}", self.approvals_per_account)))
     }
     /// The parameter lines of §6.1, each with its LF (WORLD-219).
-    // @spec NC-GYM-CARD-WORLD-219, NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-358, NC-GYM-CARD-WORLD-381
+    // @spec NC-GYM-CARD-WORLD-219, NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-358, NC-GYM-CARD-WORLD-381, NC-GYM-CARD-WORLD-428
     pub fn lines(&self) -> String {
         self.fields().iter().map(|(name, value)| format!("{name} = {value}\n")).collect()
     }
@@ -756,6 +885,9 @@ impl WorldParams {
         }
         if let Some(holds) = self.rules.holds() {
             fields.extend(holds.values().map(|(name, value)| (name, value.to_string())));
+        }
+        if let Some(limits) = self.rules.limits() {
+            fields.extend(limits.values().map(|(name, value)| (name, value.to_string())));
         }
         fields
     }

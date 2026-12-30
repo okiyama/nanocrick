@@ -4,7 +4,7 @@
 
 use nc_gym_card::wire::{RecordClass, RecordKind};
 use nc_gym_card::world::{
-    check, generate, generate_with, manifest_for_edited, mutate, ActivityClass, Applied, Category, Derivation, HoldParams, Kind, LateFeeParams, LimitBand, Manifest, ModelAnswer,
+    check, generate, generate_with, manifest_for_edited, mutate, ActivityClass, Applied, Category, Derivation, HoldParams, Kind, LateFeeParams, LimitBand, LimitParams, Manifest, ModelAnswer,
     MutationRequest, OracleModel, PaymentParams, RecordCountChoice, RecordCounts, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError, WorldParams,
 };
 use sha2::{Digest, Sha256};
@@ -24,6 +24,10 @@ mod fees;
 /// manifest and the commands over a manifest that lacks them.
 #[path = "world-params/holds.rs"]
 mod holds;
+/// Rules version 5: the settings of the request limits, the set that has them, their seven lines of the manifest and the
+/// commands over a manifest that lacks them.
+#[path = "world-params/limits.rs"]
+mod limits;
 
 /// The manifest of the default world, as `world-design.md` §6.1 prints it, without its last line. The texts of this
 /// file are changed in this form and get the line `identity` that belongs to them afterwards, by [`stated`], so that
@@ -205,6 +209,7 @@ fn slice_manifest() -> Manifest {
             auth_record: 30_131,
             clearing: 19_915,
             payment: 0,
+            limit_set: 0,
             tick: 745,
             checkpoint: 32,
             end_of_stream: 1,
@@ -219,6 +224,7 @@ fn slice_manifest() -> Manifest {
             payments: 0,
             payments_beyond_range: 0,
             approvals_never_cleared: 0,
+            limits_beyond_range: 0,
         },
         ingress_bytes: 10_490_240,
         ingress_sha256: unhex("d55d63687c64e00bbf8bf71dc135bbacb0e59ee2b9c81198e206e9844a4597b2"),
@@ -367,12 +373,14 @@ fn changed(change: Change) -> WorldParams {
     p
 }
 
-/// `params`, which are of version 1, at each rules version, with the default settings of the later three. The term is
+/// `params`, which are of version 1, at each rules version, with the default settings of the later four. The term is
 /// longer than the default where the clearing lags are.
-fn at_each_version(params: &WorldParams) -> [WorldParams; 4] {
+fn at_each_version(params: &WorldParams) -> [WorldParams; 5] {
     let term = u32::try_from(params.clearing_lag_weights.len()).unwrap().max(7);
-    let of_4 = Rules::V4(pay::defaults(), fees::default_fees(), HoldParams { hold_days: term, ..holds::default_holds() });
-    [slice_manifest().params.rules, pay::manifest_2().params.rules, fees::manifest_3().params.rules, of_4].map(|rules| WorldParams { rules, ..params.clone() })
+    let holds = HoldParams { hold_days: term, ..holds::default_holds() };
+    let of_4 = Rules::V4(pay::defaults(), fees::default_fees(), holds.clone());
+    let of_5 = Rules::V5(pay::defaults(), fees::default_fees(), holds, limits::default_limits());
+    [slice_manifest().params.rules, pay::manifest_2().params.rules, fees::manifest_3().params.rules, of_4, of_5].map(|rules| WorldParams { rules, ..params.clone() })
 }
 
 fn rows<T: Clone>(row: T, n: usize) -> Vec<T> {
@@ -783,7 +791,7 @@ fn a_record_is_counted_in_its_own_line_and_in_the_total() {
             counts.add(class);
         }
     }
-    let expected = RecordCounts { total: 36, tick: 1, checkpoint: 2, end_of_stream: 3, other: 4, account_open: 5, auth_decide: 6, auth_record: 7, clearing: 8, payment: 0 };
+    let expected = RecordCounts { total: 36, tick: 1, checkpoint: 2, end_of_stream: 3, other: 4, account_open: 5, auth_decide: 6, auth_record: 7, clearing: 8, payment: 0, limit_set: 0 };
     assert_eq!(counts, expected);
 }
 
@@ -809,9 +817,9 @@ fn all_refused(base: &str, changed: impl IntoIterator<Item = (String, String)>) 
     }
 }
 
-/// A text of version 1 with the default lines of version 2, of version 3 and of version 4, each behind the line it follows
+/// A text of version 1 with the default lines of version 2, of version 3, of version 4 and of version 5, each behind the line it follows
 /// in a manifest. None if such a line or the line `rules_version` is itself what a test took out or respelled.
-fn at_the_later_versions(text: &str) -> Option<[String; 3]> {
+fn at_the_later_versions(text: &str) -> Option<[String; 4]> {
     let behind = |text: &str, name: &str, further: &str| {
         let line = text.rfind(&format!("\n{name} = "))? + 1;
         let end = line + text[line..].find('\n')? + 1;
@@ -826,11 +834,14 @@ fn at_the_later_versions(text: &str) -> Option<[String; 3]> {
     let fees = behind(&text, "payment_edge_permille", fees::FEE_LINES)?;
     let holds = behind(&fees, "late_fee_repeat", holds::HOLD_LINES)?;
     let holds = behind(&holds, "payments_beyond_range", holds::NEVER_CLEARED_LINE)?;
+    let limits = behind(&holds, "uncleared_permille", limits::LIMIT_LINES)?;
+    let limits = behind(&limits, "records_payment", limits::LIMIT_SET_LINE)?;
+    let limits = behind(&limits, "approvals_never_cleared", limits::BEYOND_LINE)?;
     let of = |text: String, version| text.replace("\nrules_version = 1\n", &format!("\nrules_version = {version}\n"));
-    Some([of(text, 2), of(fees, 3), of(holds, 4)])
+    Some([of(text, 2), of(fees, 3), of(holds, 4), of(limits, 5)])
 }
 
-/// [`all_refused`] for texts of version 1, and for the same texts at versions 2, 3 and 4.
+/// [`all_refused`] for texts of version 1, and for the same texts at versions 2 to 5.
 fn all_refused_at_each_version(base: &str, changed: impl IntoIterator<Item = (String, String)>) {
     let changed: Vec<_> = changed.into_iter().collect();
     let bases = at_the_later_versions(base).expect("a whole text of version 1");
@@ -1029,7 +1040,7 @@ fn a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_ex
 // @spec NC-GYM-CARD-WORLD-216
 #[test]
 fn a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65() {
-    for base in [slice_manifest(), pay::manifest_2(), fees::manifest_3()] {
+    for base in [slice_manifest(), pay::manifest_2(), fees::manifest_3(), holds::manifest_4(), limits::manifest_5()] {
         let version = base.params.rules.version();
         let text = |params| unstated(Manifest { params: WorldParams { rules: base.params.rules.clone(), ..params }, ..base.clone() }.to_bytes());
         // Every refused value that has a text form at all: a negative amount and an epoch day beyond the year 9999 have none.
@@ -1133,7 +1144,7 @@ fn reading_a_manifest_file_is_exit_66_when_missing_74_when_unreadable_and_65_whe
 /// One manifest of each kind at each rules version, with no two fields of one value where a mix-up would show.
 fn one_of_each() -> Vec<(String, Manifest)> {
     let mut all = Vec::new();
-    for (version, base) in [(1, slice_manifest()), (2, pay::manifest_2()), (3, fees::manifest_3()), (4, holds::manifest_4())] {
+    for (version, base) in [(1, slice_manifest()), (2, pay::manifest_2()), (3, fees::manifest_3()), (4, holds::manifest_4()), (5, limits::manifest_5())] {
         for derivation in [Derivation::None, mutated_manifest().derivation, edited_manifest().derivation] {
             let m = Manifest { derivation, ..base.clone() };
             all.push((format!("{:?} at version {version}", m.kind()), m));
@@ -1309,6 +1320,7 @@ fn a_generated_manifest_counts_the_records_of_its_file_and_the_answers_of_its_mo
         auth_record: data(RecordKind::AuthRecord),
         clearing: data(RecordKind::Clearing),
         payment: 0,
+        limit_set: 0,
         tick: count(RecordClass::Tick),
         checkpoint: count(RecordClass::Checkpoint),
         end_of_stream: 1,
@@ -1417,7 +1429,7 @@ fn parameters_are_refused_before_the_target_and_the_target_before_too_few_approv
     let exit = |p: &WorldParams| make(p, &dir).unwrap_err();
     assert_eq!(exit(&WorldParams { merchants: 0, ..small() }).exit, 64);
     assert_eq!(exit(&WorldParams { accounts: 65_537, approvals_per_account: 65_532, ..small() }).exit, 64);
-    // A payment setting of version 2, a late fee amount of version 3 and a term of version 4, each outside its accepted values.
+    // A payment setting of version 2, a late fee amount of version 3, a term of version 4 and a request limit of version 5, each outside its accepted values.
     let mut payments = WorldParams { rules: Rules::of(2), ..small() };
     payments.set("payment_late_max_days", "0").unwrap();
     assert_eq!(exit(&payments).exit, 64);
@@ -1428,6 +1440,11 @@ fn parameters_are_refused_before_the_target_and_the_target_before_too_few_approv
         let mut holds = WorldParams { rules: Rules::of(4), ..small() };
         holds.set(name, value).unwrap();
         assert_eq!(exit(&holds).exit, 64, "{name} = {value}");
+    }
+    for (name, value) in [("request_limit_permille", "1001"), ("request_limit_min", "41"), ("request_limit_spread_days", "0")] {
+        let mut limits = WorldParams { rules: Rules::V5(pay::defaults(), fees::default_fees(), holds::default_holds(), limits::default_limits()), ..small() };
+        limits.set(name, value).unwrap();
+        assert_eq!(exit(&limits).exit, 64, "{name} = {value}");
     }
     let too_few = WorldParams { approvals_per_account: 1, ..small() };
     assert_eq!(exit(&too_few).exit, 65);
@@ -1554,8 +1571,10 @@ fn generate_again_succeeds_and_changes_nothing_even_when_the_manifests_counts_ar
 fn generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file() {
     let own_fees = LateFeeParams { late_fee_first: 2_345, late_fee_repeat: 1_234 };
     let own_holds = HoldParams { hold_days: 11, uncleared_permille: 22 };
-    let of_4 = Rules::V4(pay::defaults(), own_fees.clone(), own_holds);
-    for rules in [Rules::V1, Rules::V2(pay::defaults()), Rules::V3(pay::defaults(), own_fees), of_4] {
+    let own_limits = LimitParams { request_limit_first_day: 0, request_limit_spread_days: 1, ..limits::default_limits() };
+    let of_4 = Rules::V4(pay::defaults(), own_fees.clone(), own_holds.clone());
+    let of_5 = Rules::V5(pay::defaults(), own_fees.clone(), own_holds, own_limits);
+    for rules in [Rules::V1, Rules::V2(pay::defaults()), Rules::V3(pay::defaults(), own_fees), of_4, of_5] {
         refuses_all_but_the_stream_of(&WorldParams { rules, ..small() });
     }
 }
@@ -1586,7 +1605,7 @@ fn refuses_all_but_the_stream_of(requested: &WorldParams) {
         ("another seed", Manifest { params: WorldParams { seed: 1, ..requested.clone() }, ..own.clone() }),
         ("another weight", Manifest { params: WorldParams { clearing_lag_weights: vec![1], ..requested.clone() }, ..own.clone() }),
         ("another generator version", Manifest { generator_version: 2, ..own.clone() }),
-        ("another rules version", Manifest { params: WorldParams { rules: Rules::of(5), ..requested.clone() }, ..own.clone() }),
+        ("another rules version", Manifest { params: WorldParams { rules: Rules::of(6), ..requested.clone() }, ..own.clone() }),
         ("the kind edited", Manifest { derivation: edited, ..own.clone() }),
         ("the kind mutated", Manifest { derivation: mutated, ..own.clone() }),
     ] {

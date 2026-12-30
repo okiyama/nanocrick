@@ -211,8 +211,8 @@ impl<'a> Edits<'a> {
             K::EarlyClearing => {
                 self.move_before(target.partner.unwrap_or(at), at);
             }
-            // @spec NC-GYM-CARD-WORLD-173, NC-GYM-CARD-WORLD-296
-            K::BadTimestamp | K::PaymentBadTimestamp => {
+            // @spec NC-GYM-CARD-WORLD-173, NC-GYM-CARD-WORLD-296, NC-GYM-CARD-WORLD-451
+            K::BadTimestamp | K::PaymentBadTimestamp | K::LimitBadTimestamp => {
                 let time = offer(draws, [0, plan.open_ns().wrapping_sub(1), plan.end_ns(), u64::MAX]);
                 self.change_all(at, |r| r.timestamp_ns = time);
             }
@@ -305,6 +305,32 @@ impl<'a> Edits<'a> {
                 if let Some(tick) = index.expiry_tick(at) {
                     self.move_before(tick + 1, at);
                 }
+            }
+            // @spec NC-GYM-CARD-WORLD-448
+            K::LimitRepeated => self.insert_before(index.next_tick(at) + 1, vec![self.base(at)]),
+            // @spec NC-GYM-CARD-WORLD-449
+            K::LimitChanged => {
+                let (class, mut limit) = self.base(at);
+                let v = draws.below(65_534) as i64;
+                limit.primary_value = if v + 1 < limit.primary_value { v + 1 } else { v + 2 };
+                reseal(&mut limit);
+                self.insert_before(index.next_tick(at) + 1, vec![(class, limit)]);
+            }
+            // @spec NC-GYM-CARD-WORLD-450
+            K::LimitOutOfRange => {
+                let amount = offer(draws, [0, -1, 65_536, i64::MAX, i64::MIN]);
+                self.change(at, |r| r.primary_value = amount);
+            }
+            // @spec NC-GYM-CARD-WORLD-452
+            K::LimitPayloadNonzero => {
+                let byte = draws.below(64) as usize;
+                self.change(at, |r| r.payload[byte] = 1);
+            }
+            // @spec NC-GYM-CARD-WORLD-453
+            K::LimitBeforeOpening => self.move_before(target.partner.unwrap_or(at), at),
+            // @spec NC-GYM-CARD-WORLD-454
+            K::RequestRepeatedAfterLimit => {
+                self.insert_before(index.next_tick(at) + 1, self.message(target.partner.unwrap_or(at)));
             }
             // @spec NC-GYM-CARD-WORLD-301
             K::PaymentFlood => {

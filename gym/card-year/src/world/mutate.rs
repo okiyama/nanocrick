@@ -114,13 +114,27 @@ pub enum MutationKind {
     PaymentBeforeStatement = 44,
     /// `payment_flood`.
     PaymentFlood = 45,
-    /// `clearing_after_expiry`, the kind that only rules version 4 has.
+    /// `clearing_after_expiry`, the first kind that rules version 3 does not have.
     ClearingAfterExpiry = 46,
+    /// `limit_repeated`, the first kind that rules version 4 does not have.
+    LimitRepeated = 47,
+    /// `limit_changed`.
+    LimitChanged = 48,
+    /// `limit_out_of_range`.
+    LimitOutOfRange = 49,
+    /// `limit_bad_timestamp`.
+    LimitBadTimestamp = 50,
+    /// `limit_payload_nonzero`.
+    LimitPayloadNonzero = 51,
+    /// `limit_before_opening`.
+    LimitBeforeOpening = 52,
+    /// `request_repeated_after_limit`.
+    RequestRepeatedAfterLimit = 53,
 }
 
 impl MutationKind {
     /// The kinds in table order.
-    pub const ALL: [MutationKind; 46] = [MutationKind::DuplicateLeg, MutationKind::DuplicateMessage, MutationKind::DropLeg, MutationKind::SwapLegs, MutationKind::SwapMessages, MutationKind::SplitByTick, MutationKind::SplitByCheckpoint, MutationKind::CorruptRecord, MutationKind::CorruptTick, MutationKind::CorruptCheckpoint, MutationKind::ClearCrcFlag, MutationKind::AmountOutOfRange, MutationKind::UnknownKind, MutationKind::WrongSlotKind, MutationKind::SlotOutOfPlan, MutationKind::WrongAccount, MutationKind::RequestNumberRepeated, MutationKind::RequestNumberBeyondLog, MutationKind::RequestNumberForeign, MutationKind::OrphanClearing, MutationKind::EarlyClearing, MutationKind::BadTimestamp, MutationKind::StatusAlert, MutationKind::StatusPoison, MutationKind::StatusUnknown, MutationKind::ReservedNonzero, MutationKind::LayoutUnknown, MutationKind::LayoutCatalogue, MutationKind::CheckpointRepeated, MutationKind::ControlNonzero, MutationKind::WrongIssuer, MutationKind::ClearingAboveApproval, MutationKind::DropOpening, MutationKind::PaymentRepeated, MutationKind::PaymentNumbersExchanged, MutationKind::PaymentNumberAhead, MutationKind::PaymentNumberUnusable, MutationKind::PaymentAmountOutOfRange, MutationKind::PaymentWrongAccount, MutationKind::PaymentBadTimestamp, MutationKind::PaymentAfterTick, MutationKind::PaymentBeforeOpening, MutationKind::PaymentWithoutOpening, MutationKind::PaymentBeforeStatement, MutationKind::PaymentFlood, MutationKind::ClearingAfterExpiry];
+    pub const ALL: [MutationKind; 53] = [MutationKind::DuplicateLeg, MutationKind::DuplicateMessage, MutationKind::DropLeg, MutationKind::SwapLegs, MutationKind::SwapMessages, MutationKind::SplitByTick, MutationKind::SplitByCheckpoint, MutationKind::CorruptRecord, MutationKind::CorruptTick, MutationKind::CorruptCheckpoint, MutationKind::ClearCrcFlag, MutationKind::AmountOutOfRange, MutationKind::UnknownKind, MutationKind::WrongSlotKind, MutationKind::SlotOutOfPlan, MutationKind::WrongAccount, MutationKind::RequestNumberRepeated, MutationKind::RequestNumberBeyondLog, MutationKind::RequestNumberForeign, MutationKind::OrphanClearing, MutationKind::EarlyClearing, MutationKind::BadTimestamp, MutationKind::StatusAlert, MutationKind::StatusPoison, MutationKind::StatusUnknown, MutationKind::ReservedNonzero, MutationKind::LayoutUnknown, MutationKind::LayoutCatalogue, MutationKind::CheckpointRepeated, MutationKind::ControlNonzero, MutationKind::WrongIssuer, MutationKind::ClearingAboveApproval, MutationKind::DropOpening, MutationKind::PaymentRepeated, MutationKind::PaymentNumbersExchanged, MutationKind::PaymentNumberAhead, MutationKind::PaymentNumberUnusable, MutationKind::PaymentAmountOutOfRange, MutationKind::PaymentWrongAccount, MutationKind::PaymentBadTimestamp, MutationKind::PaymentAfterTick, MutationKind::PaymentBeforeOpening, MutationKind::PaymentWithoutOpening, MutationKind::PaymentBeforeStatement, MutationKind::PaymentFlood, MutationKind::ClearingAfterExpiry, MutationKind::LimitRepeated, MutationKind::LimitChanged, MutationKind::LimitOutOfRange, MutationKind::LimitBadTimestamp, MutationKind::LimitPayloadNonzero, MutationKind::LimitBeforeOpening, MutationKind::RequestRepeatedAfterLimit];
 
     /// The kind number of §8.3, from 1.
     pub const fn number(self) -> u8 {
@@ -240,7 +254,7 @@ pub(crate) fn mutate_records(
 }
 
 /// The manifest of a mutated stream whose file has these facts (§6.2). `request` is in table order.
-// @spec NC-GYM-CARD-WORLD-146, NC-GYM-CARD-WORLD-147, NC-GYM-CARD-WORLD-150, NC-GYM-CARD-WORLD-394
+// @spec NC-GYM-CARD-WORLD-146, NC-GYM-CARD-WORLD-147, NC-GYM-CARD-WORLD-150, NC-GYM-CARD-WORLD-394, NC-GYM-CARD-WORLD-447
 pub(crate) fn mutated_manifest(
     base: &Manifest,
     request: &MutationRequest,

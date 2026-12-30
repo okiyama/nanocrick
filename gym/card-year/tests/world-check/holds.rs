@@ -1,5 +1,5 @@
 // lane: world-check
-//! W19: `world::check` on streams of rules version 4 with a clearing before and after the end of its request's term
+//! W19: `world::check` on streams of rules version 4, and by `check_bytes` of version 5, with a clearing before and after the end of its request's term
 //! (`world-design.md` §7).
 //!
 //! The clean stream: the 3 accounts, 4 approvals per account and merchants of the parent file, the 5 days from 2028-01-01, a
@@ -233,11 +233,11 @@ fn w19_is_not_reported_for_a_clearing_that_names_no_earlier_request_or_one_that_
 
 // @spec NC-GYM-CARD-WORLD-389, NC-GYM-CARD-WORLD-312
 #[test]
-fn w19_is_not_reported_at_another_rules_version_than_4() {
+fn w19_is_not_reported_at_another_rules_version_than_4_and_5() {
     let (r, at_position) = cleared(0, 0, 9, 0, 9 * HALF_DAY + SEC);
     assert_eq!(findings_at(version_4(2), &r), vec![at(19, at_position)]);
     let Rules::V4(payments, fees, _) = version_4(2) else { unreachable!() };
-    for rules in [Rules::V1, Rules::V2(payments.clone()), Rules::V3(payments, fees), Rules::of(0), Rules::of(5)] {
+    for rules in [Rules::V1, Rules::V2(payments.clone()), Rules::V3(payments, fees), Rules::of(0), Rules::of(6)] {
         assert_eq!(findings_at(rules.clone(), &r), vec![], "{rules:?}");
     }
 }

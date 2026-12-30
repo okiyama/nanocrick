@@ -1,9 +1,10 @@
 // lane: world-params
-//! The payment settings of rules versions 2, 3 and 4 (`world-design.md` §2.4, §6.1): the named sets, the further lines of
+//! The payment settings of rules versions 2 to 5 (`world-design.md` §2.4, §6.1): the named sets, the further lines of
 //! the manifest and what its reader does with versions it knows and does not know.
 
 use super::fees::{default_fees, manifest_3, text_3, FEE_NAMES};
 use super::holds::{default_holds, manifest_4, text_4, HOLD_NAMES, NEVER_CLEARED};
+use super::limits::{default_limits, manifest_5, text_5, BEYOND, LIMIT_NAMES, LIMIT_SET};
 use super::*;
 use nc_datagen::{splitmix64_once, SplitMix64};
 use nc_gym_card::wire::{civil, day_of, record, Leg};
@@ -50,7 +51,7 @@ payment_split_permille = 100
 payment_edge_permille = 100
 ";
 
-/// The names of the ten lines that rules versions 2, 3 and 4 have and version 1 does not.
+/// The names of the ten lines that rules versions 2 to 5 have and version 1 does not.
 pub(super) const ADDED: [&str; 10] = [
     "payer_classes",
     "payment_lead_weights",
@@ -112,9 +113,14 @@ fn at_4(p: WorldParams) -> WorldParams {
     WorldParams { rules: Rules::V4(payments_of(&p).clone(), default_fees(), default_holds()), ..p }
 }
 
+/// These parameters of rules version 2 at version 5, with the default settings of the later versions.
+fn at_5(p: WorldParams) -> WorldParams {
+    WorldParams { rules: Rules::V5(payments_of(&p).clone(), default_fees(), default_holds(), default_limits()), ..p }
+}
+
 fn payments_of(p: &WorldParams) -> &PaymentParams {
     match &p.rules {
-        Rules::V2(payments) | Rules::V3(payments, _) | Rules::V4(payments, ..) => payments,
+        Rules::V2(payments) | Rules::V3(payments, _) | Rules::V4(payments, ..) | Rules::V5(payments, ..) => payments,
         other => panic!("{other:?} has no payment settings"),
     }
 }
@@ -122,6 +128,11 @@ fn payments_of(p: &WorldParams) -> &PaymentParams {
 /// Version 4 with every setting at its default.
 fn of_4() -> Rules {
     Rules::V4(defaults(), default_fees(), default_holds())
+}
+
+/// Version 5 with every setting at its default.
+fn of_5() -> Rules {
+    Rules::V5(defaults(), default_fees(), default_holds(), default_limits())
 }
 
 // ----------------------------------------------------------------------------------------- the named sets
@@ -155,32 +166,33 @@ fn the_set_payments_is_the_small_world_that_the_design_describes() {
 
 // @spec NC-GYM-CARD-WORLD-239
 #[test]
-fn the_slice_has_rules_version_1_the_sets_year_and_payments_have_2_the_set_fees_has_3_and_the_set_expiry_4() {
-    let versions = [WorldParams::slice(), WorldParams::year(), WorldParams::payments(), WorldParams::fees(), WorldParams::expiry()].map(|p| p.rules.version());
-    assert_eq!(versions, [1, 2, 2, 3, 4]);
+fn the_slice_has_rules_version_1_the_sets_year_and_payments_have_2_the_set_fees_has_3_the_set_expiry_4_and_the_set_limits_5() {
+    let versions = [WorldParams::slice(), WorldParams::year(), WorldParams::payments(), WorldParams::fees(), WorldParams::expiry(), WorldParams::limits()].map(|p| p.rules.version());
+    assert_eq!(versions, [1, 2, 2, 3, 4, 5]);
 }
 
 // ------------------------------------------------------------------------------------- the rules version
 
-// @spec NC-GYM-CARD-WORLD-304
+// @spec NC-GYM-CARD-WORLD-304, NC-GYM-CARD-WORLD-413
 #[test]
-fn rules_of_a_number_are_version_1_version_2_3_or_4_with_the_defaults_or_unknown_with_that_number() {
+fn rules_of_a_number_are_version_1_a_version_from_2_to_5_with_the_defaults_or_unknown_with_that_number() {
     assert_eq!(Rules::of(1), Rules::V1);
     assert_eq!(Rules::of(2), Rules::V2(defaults()));
     assert_eq!(Rules::of(3), Rules::V3(defaults(), default_fees()));
     assert_eq!(Rules::of(4), Rules::V4(defaults(), default_fees(), default_holds()));
+    assert_eq!(Rules::of(5), Rules::V5(defaults(), default_fees(), default_holds(), default_limits()));
     assert_eq!(PaymentParams::default(), defaults());
-    for other in [0, 5, 6, 258, 259, 260, u32::MAX] {
+    for other in [0, 6, 7, 258, 259, 260, 261, u32::MAX] {
         assert!(matches!(Rules::of(other), Rules::Unknown(_)), "{other}");
         assert_eq!(Rules::of(other).version(), other);
     }
-    assert_eq!([1, 2, 3, 4].map(|version| Rules::of(version).version()), [1, 2, 3, 4]);
+    assert_eq!([1, 2, 3, 4, 5].map(|version| Rules::of(version).version()), [1, 2, 3, 4, 5]);
 }
 
 // @spec NC-GYM-CARD-WORLD-240
 #[test]
 fn rules_version_2_gives_parameters_without_payment_settings_the_defaults_and_changes_nothing_else() {
-    for before in [Rules::V1, Rules::of(5)] {
+    for before in [Rules::V1, Rules::of(0), Rules::of(6)] {
         let mut p = WorldParams { rules: before, ..small() };
         assert_eq!(p.set_rules_version(2), Ok(()));
         assert_eq!(p, WorldParams { rules: Rules::V2(defaults()), ..small() });
@@ -209,7 +221,7 @@ fn rules_version_2_leaves_payment_settings_that_are_there_as_they_are() {
 // @spec NC-GYM-CARD-WORLD-242
 #[test]
 fn rules_version_1_removes_the_settings_of_every_later_version_and_changes_nothing_else() {
-    for before in [Rules::V1, Rules::V2(defaults()), Rules::V3(defaults(), default_fees()), of_4(), Rules::of(5)] {
+    for before in [Rules::V1, Rules::V2(defaults()), Rules::V3(defaults(), default_fees()), of_4(), of_5(), Rules::of(6)] {
         let mut p = WorldParams { rules: before, ..small() };
         assert_eq!(p.set_rules_version(1), Ok(()));
         assert_eq!(p, small());
@@ -219,8 +231,8 @@ fn rules_version_1_removes_the_settings_of_every_later_version_and_changes_nothi
 // @spec NC-GYM-CARD-WORLD-243
 #[test]
 fn any_other_rules_version_is_exit_64_and_changes_nothing() {
-    for before in [Rules::V1, Rules::V2(defaults()), Rules::V3(defaults(), default_fees()), of_4(), Rules::of(5)] {
-        for version in [0, 5, 6, u32::MAX] {
+    for before in [Rules::V1, Rules::V2(defaults()), Rules::V3(defaults(), default_fees()), of_4(), of_5(), Rules::of(6)] {
+        for version in [0, 6, 7, u32::MAX] {
             let own = WorldParams { rules: before.clone(), ..small() };
             let mut p = own.clone();
             refused(p.set_rules_version(version), 64, &format!("{version}"));
@@ -233,7 +245,7 @@ fn any_other_rules_version_is_exit_64_and_changes_nothing() {
 #[test]
 fn parameters_of_an_unknown_rules_version_are_refused_by_validate_and_generate_with_exit_64() {
     let root = scratch("unknown-version");
-    for version in [0, 5, u32::MAX] {
+    for version in [0, 6, u32::MAX] {
         let p = WorldParams { rules: Rules::of(version), ..small() };
         let dir = root.join("never");
         for (what, result) in [
@@ -252,8 +264,8 @@ fn parameters_of_an_unknown_rules_version_are_refused_by_validate_and_generate_w
 
 // @spec NC-GYM-CARD-WORLD-244
 #[test]
-fn a_payment_setting_at_any_version_but_2_3_and_4_is_exit_64_names_the_setting_and_changes_nothing() {
-    for rules in [Rules::V1, Rules::of(0), Rules::of(5)] {
+fn a_payment_setting_at_any_version_but_2_to_5_is_exit_64_names_the_setting_and_changes_nothing() {
+    for rules in [Rules::V1, Rules::of(0), Rules::of(6)] {
         for l in PAYMENT_LINES.lines() {
             let (name, value) = l.split_once(" = ").unwrap();
             for value in [value, "", "nonsense"] {
@@ -270,7 +282,7 @@ fn a_payment_setting_at_any_version_but_2_3_and_4_is_exit_64_names_the_setting_a
 // @spec NC-GYM-CARD-WORLD-306
 #[test]
 fn no_parameter_that_set_knows_changes_the_rules_version() {
-    for rules in [Rules::V1, Rules::V2(defaults()), Rules::V3(defaults(), default_fees()), of_4(), Rules::of(5)] {
+    for rules in [Rules::V1, Rules::V2(defaults()), Rules::V3(defaults(), default_fees()), of_4(), of_5(), Rules::of(6)] {
         let mut p = WorldParams { rules: rules.clone(), ..small() };
         for l in parameter_lines().lines() {
             let (name, value) = l.split_once(" = ").unwrap();
@@ -280,7 +292,7 @@ fn no_parameter_that_set_knows_changes_the_rules_version() {
         assert_eq!(p, WorldParams { rules, ..slice_literal() });
         refused(p.set("rules_version", "2"), 64, "rules_version is no parameter line");
     }
-    for rules in [Rules::V2(defaults()), Rules::V3(defaults(), default_fees()), of_4()] {
+    for rules in [Rules::V2(defaults()), Rules::V3(defaults(), default_fees()), of_4(), of_5()] {
         let mut p = WorldParams { rules: rules.clone(), ..small() };
         for l in PAYMENT_LINES.lines() {
             let (name, value) = l.split_once(" = ").unwrap();
@@ -431,9 +443,10 @@ fn the_rules_version_is_judged_first_and_the_payment_settings_in_line_order_betw
     let first_only = |p: WorldParams, first: &str, second: &str| {
         judged(&p, first, second);
         judged(&at_3(p.clone()), first, second);
-        judged(&at_4(p), first, second);
+        judged(&at_4(p.clone()), first, second);
+        judged(&at_5(p), first, second);
     };
-    judged(&WorldParams { rules: Rules::of(5), accounts: 0, ..slice_literal() }, "rules_version", "accounts");
+    judged(&WorldParams { rules: Rules::of(6), accounts: 0, ..slice_literal() }, "rules_version", "accounts");
     let no_payers = changed(|p| p.payer_classes.clear());
     first_only(WorldParams { prompt_max_s: 0, ..no_payers }, "prompt_max_s", "payer_classes");
     let broken: [(&str, Change); 7] = [
@@ -478,7 +491,7 @@ fn the_parameter_lines_end_with_the_payment_settings_at_version_2_and_without_th
     let at = |rules| WorldParams { rules, ..slice_literal() }.lines();
     assert_eq!(at(Rules::V2(defaults())), format!("{}{PAYMENT_LINES}", parameter_lines()));
     assert_eq!(at(Rules::V1), parameter_lines());
-    assert_eq!(at(Rules::of(5)), parameter_lines());
+    assert_eq!(at(Rules::of(6)), parameter_lines());
 }
 
 // @spec NC-GYM-CARD-WORLD-096
@@ -492,7 +505,7 @@ fn the_payer_classes_are_written_as_behaviour_and_weight_in_the_order_they_have(
     assert_eq!(line(&text, "payment_lead_weights"), "7,8");
 }
 
-// @spec NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-303
+// @spec NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-303, NC-GYM-CARD-WORLD-429
 #[test]
 fn every_manifest_value_has_a_text_with_the_lines_of_its_version_and_with_none_of_another() {
     // What no reader accepts can still be built: empty tables, negative amounts, a range that ends before it starts.
@@ -509,23 +522,34 @@ fn every_manifest_value_has_a_text_with_the_lines_of_its_version_and_with_none_o
     let derivations = [slice_manifest().derivation, mutated_manifest().derivation, edited_manifest().derivation];
     let odd_fees = LateFeeParams { late_fee_first: u32::MAX, late_fee_repeat: 65_536 };
     let odd_holds = HoldParams { hold_days: u32::MAX, uncleared_permille: u32::MAX };
-    let later = [Rules::V3(defaults(), default_fees()), Rules::V3(odd.clone(), odd_fees.clone()), of_4(), Rules::V4(odd.clone(), odd_fees, odd_holds)];
-    for rules in [Rules::V1, Rules::V2(defaults()), Rules::V2(odd), Rules::of(0), Rules::of(5), Rules::of(u32::MAX)].into_iter().chain(later) {
+    let later = [Rules::V3(defaults(), default_fees()), Rules::V3(odd.clone(), odd_fees.clone()), of_4(), Rules::V4(odd.clone(), odd_fees.clone(), odd_holds.clone())];
+    let odd_limits = LimitParams {
+        request_limit_permille: u32::MAX,
+        request_limit_min: u32::MAX,
+        request_limit_max: 0,
+        request_limit_first_day: u32::MAX,
+        request_limit_spread_days: 0,
+    };
+    let latest = [of_5(), Rules::V5(odd.clone(), odd_fees, odd_holds, odd_limits)];
+    for rules in [Rules::V1, Rules::V2(defaults()), Rules::V2(odd), Rules::of(0), Rules::of(6), Rules::of(u32::MAX)].into_iter().chain(later).chain(latest) {
         for params in [slice_literal(), odd_params.clone()] {
             for derivation in &derivations {
                 let params = WorldParams { rules: rules.clone(), ..params.clone() };
                 // The counts of the later versions are not 0, whatever the version.
-                let text = text_of(&Manifest { params, derivation: derivation.clone(), ..manifest_4() });
+                let text = text_of(&Manifest { params, derivation: derivation.clone(), ..manifest_5() });
                 assert_eq!(line(&text, "rules_version"), rules.version().to_string());
                 let count = |name: &str| text.lines().filter(|l| l.starts_with(&format!("{name} = "))).count();
                 for name in ADDED {
-                    assert_eq!(count(name), usize::from([2, 3, 4].contains(&rules.version())), "{name} under {rules:?}");
+                    assert_eq!(count(name), usize::from([2, 3, 4, 5].contains(&rules.version())), "{name} under {rules:?}");
                 }
                 for name in FEE_NAMES {
-                    assert_eq!(count(name), usize::from([3, 4].contains(&rules.version())), "{name} under {rules:?}");
+                    assert_eq!(count(name), usize::from([3, 4, 5].contains(&rules.version())), "{name} under {rules:?}");
                 }
                 for name in HOLD_NAMES.into_iter().chain([NEVER_CLEARED]) {
-                    assert_eq!(count(name), usize::from(rules.version() == 4), "{name} under {rules:?}");
+                    assert_eq!(count(name), usize::from([4, 5].contains(&rules.version())), "{name} under {rules:?}");
+                }
+                for name in LIMIT_NAMES.into_iter().chain([LIMIT_SET, BEYOND]) {
+                    assert_eq!(count(name), usize::from(rules.version() == 5), "{name} under {rules:?}");
                 }
                 assert_eq!(count("records_clearing"), 1);
             }
@@ -547,13 +571,13 @@ fn a_payment_record_is_counted_in_its_own_line_and_in_the_total() {
 
 // @spec NC-GYM-CARD-WORLD-091, NC-GYM-CARD-WORLD-097, NC-GYM-CARD-WORLD-221
 #[test]
-fn a_version_2_3_or_4_manifest_of_every_kind_is_read_to_its_values_and_identified_by_the_hash_of_its_text() {
+fn a_manifest_of_version_2_to_5_and_of_every_kind_is_read_to_its_values_and_identified_by_the_hash_of_its_text() {
     for (kind, further, derivation) in [
         ("well-formed", "", Derivation::None),
         ("mutated", MUTATED_LINES, mutated_manifest().derivation),
         ("edited", EDITED_LINES, edited_manifest().derivation),
     ] {
-        for (version, base, values) in [(2, text_2(), manifest_2()), (3, text_3(), manifest_3()), (4, text_4(), manifest_4())] {
+        for (version, base, values) in [(2, text_2(), manifest_2()), (3, text_3(), manifest_3()), (4, text_4(), manifest_4()), (5, text_5(), manifest_5())] {
             let text = with(&base, "kind", kind) + further;
             let m = Manifest::parse(stated(&text).as_bytes()).unwrap();
             assert_eq!(m, Manifest { derivation: derivation.clone(), ..values });
@@ -568,7 +592,7 @@ fn a_version_2_3_or_4_manifest_of_every_kind_is_read_to_its_values_and_identifie
 #[test]
 fn a_manifest_of_another_version_with_any_line_of_version_2_is_exit_65() {
     let full = text_2();
-    for version in ["1", "0", "5", "4294967295"] {
+    for version in ["1", "0", "6", "4294967295"] {
         let base = with(SLICE_MANIFEST, "rules_version", version);
         let mut texts = vec![(format!("all ten at version {version}"), text_with_additions(version))];
         for name in ADDED {
@@ -593,7 +617,7 @@ fn a_version_2_manifest_that_lacks_a_line_of_version_2_is_exit_65() {
 // @spec NC-GYM-CARD-WORLD-280
 #[test]
 fn a_manifest_of_an_unknown_rules_version_with_the_lines_of_version_1_is_read_and_keeps_its_number() {
-    for version in [0, 5, 6, 257, 258, 259, 260, u32::MAX] {
+    for version in [0, 6, 7, 257, 258, 259, 260, 261, u32::MAX] {
         for (kind, further) in [("well-formed", ""), ("edited", EDITED_LINES)] {
             let text = with(&with(SLICE_MANIFEST, "rules_version", &version.to_string()), "kind", kind) + further;
             let m = Manifest::parse(stated(&text).as_bytes()).unwrap_or_else(|e| panic!("{version}, {kind}: {e:?}"));
@@ -607,7 +631,7 @@ fn a_manifest_of_an_unknown_rules_version_with_the_lines_of_version_1_is_read_an
 // @spec NC-GYM-CARD-WORLD-313
 #[test]
 fn the_reader_refuses_under_an_unknown_rules_version_what_validate_refuses_under_a_known_one() {
-    let unknown = |params| Manifest { params: WorldParams { rules: Rules::of(5), ..params }, ..slice_manifest() };
+    let unknown = |params| Manifest { params: WorldParams { rules: Rules::of(6), ..params }, ..slice_manifest() };
     let base = text_of(&unknown(slice_literal()));
     let mut texts = Vec::new();
     for (names, change) in REFUSED {
@@ -624,7 +648,7 @@ fn the_reader_refuses_under_an_unknown_rules_version_what_validate_refuses_under
 
 // @spec NC-GYM-CARD-WORLD-216, NC-GYM-CARD-WORLD-313
 #[test]
-fn a_version_2_3_or_4_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65() {
+fn a_manifest_of_version_2_to_5_with_a_parameter_outside_its_accepted_values_is_exit_65() {
     let text = |params| text_of(&Manifest { params, ..manifest_2() });
     let written = REFUSED_PAYMENTS.iter().map(|(name, change)| (*name, changed(*change))).filter(|(_, p)| payments_of(p).payment_over_max >= 0);
     let mut broken: Vec<_> = written.collect();
@@ -634,7 +658,8 @@ fn a_version_2_3_or_4_manifest_with_a_parameter_outside_its_accepted_values_is_e
     broken.push(("slot_count", WorldParams { rules: rules(), accounts: 65_537, approvals_per_account: 65_532, ..slice_literal() }));
     all_refused(&text_2(), broken.iter().map(|(name, params)| ((*name).to_owned(), text(params.clone()))));
     all_refused(&text_3(), broken.iter().map(|(name, params)| ((*name).to_owned(), text(at_3(params.clone())))));
-    all_refused(&text_4(), broken.into_iter().map(|(name, params)| (name.to_owned(), text_of(&Manifest { params: at_4(params), ..manifest_4() }))));
+    all_refused(&text_4(), broken.iter().map(|(name, params)| ((*name).to_owned(), text_of(&Manifest { params: at_4(params.clone()), ..manifest_4() }))));
+    all_refused(&text_5(), broken.into_iter().map(|(name, params)| (name.to_owned(), text_of(&Manifest { params: at_5(params), ..manifest_5() }))));
 }
 
 // @spec NC-GYM-CARD-WORLD-217
@@ -642,7 +667,8 @@ fn a_version_2_3_or_4_manifest_with_a_parameter_outside_its_accepted_values_is_e
 fn a_mutated_manifest_may_name_the_kinds_of_its_own_rules_version_only() {
     let payment = MUTATED_LINES.replace("corrupt_tick", "payment_flood");
     let accepted = with(&text_2(), "kind", "mutated") + &payment;
-    for accepted in [accepted, with(&text_3(), "kind", "mutated") + &payment, with(&text_4(), "kind", "mutated") + &payment] {
+    let later = [text_3(), text_4(), text_5()].map(|text| with(&text, "kind", "mutated") + &payment);
+    for accepted in [accepted].into_iter().chain(later) {
         let m = Manifest::parse(stated(&accepted).as_bytes()).unwrap();
         assert_eq!(text_of(&m), accepted);
         // Unknown, or out of table order, at the later versions as well.
@@ -659,8 +685,8 @@ fn a_mutated_manifest_may_name_the_kinds_of_its_own_rules_version_only() {
         &mutated_text(MUTATED_LINES),
         [
             ("a payment kind at version 1".to_owned(), mutated("1", &payment)),
-            ("a payment kind at version 5".to_owned(), mutated("5", &payment)),
-            ("an old kind at version 5, which has none".to_owned(), mutated("5", MUTATED_LINES)),
+            ("a payment kind at version 6".to_owned(), mutated("6", &payment)),
+            ("an old kind at version 6, which has none".to_owned(), mutated("6", MUTATED_LINES)),
             ("an old kind at version 0, which has none".to_owned(), mutated("0", MUTATED_LINES)),
         ],
     );
@@ -668,10 +694,11 @@ fn a_mutated_manifest_may_name_the_kinds_of_its_own_rules_version_only() {
 
 // @spec NC-GYM-CARD-WORLD-097
 #[test]
-fn a_version_2_3_or_4_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65() {
+fn a_manifest_of_version_2_to_5_with_a_line_missing_repeated_or_out_of_order_is_exit_65() {
     every_line_counts(&text_2());
     every_line_counts(&text_3());
     every_line_counts(&text_4());
+    every_line_counts(&text_5());
 }
 
 fn every_line_counts(base: &str) {
@@ -691,10 +718,12 @@ fn every_line_counts(base: &str) {
 
 // @spec NC-GYM-CARD-WORLD-097, NC-GYM-CARD-WORLD-221
 #[test]
-fn a_version_2_3_or_4_line_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canonical_itself() {
+fn a_line_of_version_2_to_5_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canonical_itself() {
     every_byte_counts(&text_2(), &["rules_version"]);
     every_byte_counts(&text_3(), &["rules_version", "late_fee_first", "late_fee_repeat"]);
     every_byte_counts(&text_4(), &["rules_version", "late_fee_first", "late_fee_repeat", "hold_days", "uncleared_permille", "approvals_never_cleared"]);
+    let own: Vec<&str> = ["rules_version", LIMIT_SET, BEYOND].into_iter().chain(LIMIT_NAMES).collect();
+    every_byte_counts(&text_5(), &own);
 }
 
 fn every_byte_counts(base: &str, further: &[&str]) {
@@ -751,27 +780,28 @@ fn finished(dir: &Path, params: &WorldParams, stream: &[u8]) -> Manifest {
         params: params.clone(),
         ingress_bytes: stream.len() as u64,
         ingress_sha256: sha256(stream),
-        ..manifest_4()
+        ..manifest_5()
     };
     write_target(dir, &m.to_bytes(), stream);
     // As it is on disk: without the counts for which the version has no line.
-    let mut world = m.world.clone();
-    if params.rules.version() != 4 {
+    let (mut records, mut world, version) = (m.records.clone(), m.world.clone(), params.rules.version());
+    if version != 5 {
+        (records.limit_set, world.limits_beyond_range) = (0, 0);
+    }
+    if ![4, 5].contains(&version) {
         world.approvals_never_cleared = 0;
     }
-    if [2, 3, 4].contains(&params.rules.version()) {
-        return Manifest { world, ..m };
+    if ![2, 3, 4, 5].contains(&version) {
+        (records.payment, world.payments, world.payments_beyond_range) = (0, 0, 0);
     }
-    let records = RecordCounts { payment: 0, ..m.records.clone() };
-    let world = WorldCounts { payments: 0, payments_beyond_range: 0, ..world };
     Manifest { records, world, ..m }
 }
 
 // @spec NC-GYM-CARD-WORLD-088, NC-GYM-CARD-WORLD-212
 #[test]
-fn generate_keeps_a_finished_stream_of_the_requested_rules_version_be_it_1_2_3_or_4() {
+fn generate_keeps_a_finished_stream_of_the_requested_rules_version_be_it_1_2_3_4_or_5() {
     let dir = scratch("kept").join("t");
-    for rules in [Rules::V1, Rules::V2(defaults()), Rules::V3(defaults(), default_fees()), of_4()] {
+    for rules in [Rules::V1, Rules::V2(defaults()), Rules::V3(defaults(), default_fees()), of_4(), of_5()] {
         let params = WorldParams { rules, ..small() };
         let m = finished(&dir, &params, &[7; 256]);
         let before = snapshot(&dir);
@@ -788,15 +818,15 @@ fn generate_refuses_a_target_of_another_rules_version_or_other_settings_of_its_v
     let one_day_more = PaymentParams { payment_late_max_days: 11, ..defaults() };
     for (requested, found) in [
         (Rules::V1, Rules::V2(defaults())),
-        (Rules::V1, Rules::of(5)),
+        (Rules::V1, Rules::of(6)),
         (Rules::V2(defaults()), Rules::V1),
-        (Rules::V2(defaults()), Rules::of(5)),
+        (Rules::V2(defaults()), Rules::of(6)),
         (Rules::V2(defaults()), Rules::V2(one_day_more.clone())),
         (Rules::V1, Rules::V3(defaults(), default_fees())),
         (Rules::V2(defaults()), Rules::V3(defaults(), default_fees())),
         (Rules::V3(defaults(), default_fees()), Rules::V1),
         (Rules::V3(defaults(), default_fees()), Rules::V2(defaults())),
-        (Rules::V3(defaults(), default_fees()), Rules::of(5)),
+        (Rules::V3(defaults(), default_fees()), Rules::of(6)),
         (Rules::V3(defaults(), default_fees()), Rules::V3(one_day_more.clone(), default_fees())),
         (Rules::V3(defaults(), default_fees()), Rules::V3(defaults(), LateFeeParams { late_fee_first: 3_001, ..default_fees() })),
         (Rules::V3(defaults(), default_fees()), Rules::V3(defaults(), LateFeeParams { late_fee_repeat: 4_099, ..default_fees() })),
@@ -806,11 +836,28 @@ fn generate_refuses_a_target_of_another_rules_version_or_other_settings_of_its_v
         (of_4(), Rules::V1),
         (of_4(), Rules::V2(defaults())),
         (of_4(), Rules::V3(defaults(), default_fees())),
-        (of_4(), Rules::of(5)),
+        (of_4(), Rules::of(6)),
         (of_4(), Rules::V4(one_day_more, default_fees(), default_holds())),
         (of_4(), Rules::V4(defaults(), LateFeeParams { late_fee_first: 3_001, ..default_fees() }, default_holds())),
         (of_4(), Rules::V4(defaults(), default_fees(), HoldParams { hold_days: 8, ..default_holds() })),
         (of_4(), Rules::V4(defaults(), default_fees(), HoldParams { uncleared_permille: 11, ..default_holds() })),
+        (Rules::V1, of_5()),
+        (Rules::V2(defaults()), of_5()),
+        (Rules::V3(defaults(), default_fees()), of_5()),
+        (of_4(), of_5()),
+        (of_5(), Rules::V1),
+        (of_5(), Rules::V2(defaults())),
+        (of_5(), Rules::V3(defaults(), default_fees())),
+        (of_5(), of_4()),
+        (of_5(), Rules::of(6)),
+        (of_5(), another_5(|p, _, _, _| p.payment_late_max_days = 11)),
+        (of_5(), another_5(|_, fees, _, _| fees.late_fee_first = 3_001)),
+        (of_5(), another_5(|_, _, holds, _| holds.hold_days = 8)),
+        (of_5(), another_5(|_, _, _, limits| limits.request_limit_permille = 501)),
+        (of_5(), another_5(|_, _, _, limits| limits.request_limit_min = 11)),
+        (of_5(), another_5(|_, _, _, limits| limits.request_limit_max = 41)),
+        (of_5(), another_5(|_, _, _, limits| limits.request_limit_first_day = 15)),
+        (of_5(), another_5(|_, _, _, limits| limits.request_limit_spread_days = 15)),
     ] {
         finished(&dir, &at(found.clone()), &[7; 256]);
         let before = snapshot(&dir);
@@ -819,6 +866,13 @@ fn generate_refuses_a_target_of_another_rules_version_or_other_settings_of_its_v
         assert!(message.contains(dir.to_str().unwrap()), "{what}: {message}");
         assert_eq!(snapshot(&dir), before, "{what}");
     }
+}
+
+/// Version 5 with one setting changed.
+fn another_5(edit: fn(&mut PaymentParams, &mut LateFeeParams, &mut HoldParams, &mut LimitParams)) -> Rules {
+    let (mut payments, mut fees, mut holds, mut limits) = (defaults(), default_fees(), default_holds(), default_limits());
+    edit(&mut payments, &mut fees, &mut holds, &mut limits);
+    Rules::V5(payments, fees, holds, limits)
 }
 
 /// Approves nothing, and gives every account that is asked for a statement of the day that has just ended:
@@ -841,8 +895,8 @@ impl ReferenceModel for SameStatement {
 
 // @spec NC-GYM-CARD-WORLD-275, NC-GYM-CARD-WORLD-276, NC-GYM-CARD-WORLD-277
 #[test]
-fn a_generated_version_2_3_or_4_manifest_counts_the_payments_written_and_those_beyond_the_range() {
-    for version in ["2", "3", "4"] {
+fn a_generated_manifest_of_version_2_to_5_counts_the_payments_written_and_those_beyond_the_range() {
+    for version in ["2", "3", "4", "5"] {
         counts_the_payments(version);
     }
 }
@@ -862,7 +916,8 @@ fn counts_the_payments(version: &str) {
         rules: match version {
             "2" => Rules::V2(payments),
             "3" => Rules::V3(payments, default_fees()),
-            _ => Rules::V4(payments, default_fees(), default_holds()),
+            "4" => Rules::V4(payments, default_fees(), default_holds()),
+            _ => Rules::V5(payments, default_fees(), default_holds(), default_limits()),
         },
         end_date: 21_253, // 2028-03-10
         cycle_day_min: 5,

@@ -16,22 +16,22 @@ use crate::wire::{
 use nanocrick::WireRecord;
 use nc_abi::{status, NC_RECFLAG_CRC_PRESENT};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::io::{BufReader, ErrorKind, Read};
 use std::path::Path;
 
-/// A well-formed property by its number in §7, 1 to 19, and the position of §7.1.
+/// A well-formed property by its number in §7, 1 to 20, and the position of §7.1.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Broken {
-    /// 1 to 19 for W1 to W19.
+    /// 1 to 20 for W1 to W20.
     pub property: u8,
     /// `None` for W1 and W16 (WORLD-110, WORLD-224).
     pub position: Option<u64>,
 }
 
 /// Every property the stream file `ingress` breaks, in ascending order; empty means well formed.
-/// 66, 74 (§7; WORLD-106 to WORLD-129, WORLD-223 to WORLD-225, WORLD-281 to WORLD-286, WORLD-312, WORLD-388, WORLD-389).
+/// 66, 74 (§7; WORLD-106 to WORLD-129, WORLD-223 to WORLD-225, WORLD-281 to WORLD-286, WORLD-312, WORLD-388, WORLD-389, WORLD-432 to WORLD-439).
 ///
 /// A manifest the reader would refuse, which only a caller that builds one by hand can have, is 65 when
 /// the rules refuse its parameters, a term of a hold outside 1 to 3,660 days among them, or they give no boundaries.
@@ -106,7 +106,7 @@ struct Checker<'a> {
     /// `k` of the last boundary.
     last_boundary: u64,
     /// Entry `p - 1` is property `p`.
-    broken: [Option<Broken>; 19],
+    broken: [Option<Broken>; 20],
 
     counts: RecordCounts,
     /// The two records before this one, latest first.
@@ -124,10 +124,12 @@ struct Checker<'a> {
     /// Entry `e` is the number of TICKs up to the one that ends the first closing day of cycle day `e` in the
     /// range, `None` where the range has no such day (W18).
     ticks_to_close: [Option<u64>; MAX_CYCLE_DAY as usize + 1],
-    /// The cycle day of each account's first opening (W18).
+    /// The cycle day of each account's first opening (W18, W20).
     cycle_days: BTreeMap<u32, u8>,
     /// Payments so far, by account (W17).
     payments_of: BTreeMap<u32, u64>,
+    /// The accounts with a limit so far (W20).
+    limited: BTreeSet<u32>,
 }
 
 impl<'a> Checker<'a> {
@@ -166,7 +168,7 @@ impl<'a> Checker<'a> {
             period_ns,
             last_boundary: (plan.end_ns() - plan.start_ns()) / period_ns,
             plan,
-            broken: [None; 19],
+            broken: [None; 20],
             counts: RecordCounts::default(),
             before: [None, None],
             last_place: None,
@@ -178,6 +180,7 @@ impl<'a> Checker<'a> {
             ticks_to_close,
             cycle_days: BTreeMap::new(),
             payments_of: BTreeMap::new(),
+            limited: BTreeSet::new(),
         })
     }
 
@@ -220,8 +223,7 @@ impl<'a> Checker<'a> {
                     self.clearing(r, i);
                 }
                 RecordKind::Payment => self.payment(r, i),
-                // W3 refuses it: no rules version that a manifest can name has this kind.
-                RecordKind::LimitSet => {}
+                RecordKind::LimitSet => self.limit(r, i),
             }
         }
         if is_data(class) {
@@ -233,7 +235,7 @@ impl<'a> Checker<'a> {
     }
 
     /// Counts a record under its kind (§7.1).
-    // @spec NC-GYM-CARD-WORLD-223
+    // @spec NC-GYM-CARD-WORLD-223, NC-GYM-CARD-WORLD-435
     fn count(&mut self, class: RecordClass) {
         let c = &mut self.counts;
         c.total += 1;
@@ -246,7 +248,8 @@ impl<'a> Checker<'a> {
             RecordClass::Data(RecordKind::AuthRecord) => &mut c.auth_record,
             RecordClass::Data(RecordKind::Clearing) => &mut c.clearing,
             RecordClass::Data(RecordKind::Payment) => &mut c.payment,
-            RecordClass::Data(RecordKind::LimitSet) | RecordClass::Other => &mut c.other,
+            RecordClass::Data(RecordKind::LimitSet) => &mut c.limit_set,
+            RecordClass::Other => &mut c.other,
         } += 1;
     }
 
@@ -315,7 +318,7 @@ impl<'a> Checker<'a> {
     }
 
     /// W9, and at the first leg of a message W10.
-    // @spec NC-GYM-CARD-WORLD-121
+    // @spec NC-GYM-CARD-WORLD-121, NC-GYM-CARD-WORLD-433
     fn messages(&mut self, r: &WireRecord, class: RecordClass, i: u64) {
         if let Some(m) = self.message.as_mut().filter(|m| is_data(class) && m.sequence_id == r.sequence_id) {
             let holds = m.is_half_a_request()
@@ -357,17 +360,14 @@ impl<'a> Checker<'a> {
     }
 
     /// W11, for one leg.
-    // @spec NC-GYM-CARD-WORLD-123, NC-GYM-CARD-WORLD-225, NC-GYM-CARD-WORLD-281
+    // @spec NC-GYM-CARD-WORLD-123, NC-GYM-CARD-WORLD-225, NC-GYM-CARD-WORLD-281, NC-GYM-CARD-WORLD-437
     fn is_addressed_right(&self, r: &WireRecord, kind: RecordKind) -> bool {
-        if kind == RecordKind::AccountOpen {
+        if matches!(kind, RecordKind::AccountOpen | RecordKind::LimitSet) {
             return self.plan.account_of_auth(r.domain_id).is_some();
         }
         if kind == RecordKind::Payment {
             let account = self.plan.account_of_auth(PaymentPayload(&r.payload).account_slot());
             return account.is_some_and(|a| r.domain_id == self.plan.ledger(a));
-        }
-        if kind == RecordKind::LimitSet {
-            return self.plan.account_of_auth(r.domain_id).is_some();
         }
         let leg = Leg::read(r);
         let slot = if kind == RecordKind::AuthDecide { leg.account_slot } else { leg.approval_slot };
@@ -434,8 +434,19 @@ impl<'a> Checker<'a> {
         self.expect(holds, 18, i);
     }
 
+    /// W20, for one `LIMIT_SET` leg, a kind that only rules version 5 has. A leg whose `domain_id` is no AUTH slot is left
+    /// to W11.
+    // @spec NC-GYM-CARD-WORLD-436, NC-GYM-CARD-WORLD-437, NC-GYM-CARD-WORLD-438, NC-GYM-CARD-WORLD-439
+    fn limit(&mut self, r: &WireRecord, i: u64) {
+        let Some((account, settings)) = self.plan.account_of_auth(r.domain_id).zip(self.params.rules.limits()) else { return };
+        let holds = self.limited.insert(account)
+            && self.cycle_days.contains_key(&account)
+            && (i64::from(settings.request_limit_min)..=i64::from(settings.request_limit_max)).contains(&r.primary_value);
+        self.expect(holds, 20, i);
+    }
+
     /// W15. A record of no known kind is skipped as if absent.
-    // @spec NC-GYM-CARD-WORLD-128
+    // @spec NC-GYM-CARD-WORLD-128, NC-GYM-CARD-WORLD-434
     fn order(&mut self, r: &WireRecord, class: RecordClass, i: u64) {
         let approval_slot = || LegPayload(&r.payload).approval_slot();
         let place = match class {
@@ -448,8 +459,9 @@ impl<'a> Checker<'a> {
                 let payload = PaymentPayload(&r.payload);
                 (5, payload.account_slot(), payload.payment_number())
             }
-            RecordClass::EndOfStream => (6, 0, 0),
-            RecordClass::Data(RecordKind::LimitSet) | RecordClass::Other => return,
+            RecordClass::Data(RecordKind::LimitSet) => (6, r.domain_id, 0),
+            RecordClass::EndOfStream => (7, 0, 0),
+            RecordClass::Other => return,
         };
         let holds = self.last_place.is_none_or(|(t, before)| t != r.timestamp_ns || before <= place);
         self.expect(holds, 15, i);
@@ -499,7 +511,7 @@ fn is_data(class: RecordClass) -> bool {
 }
 
 /// W3, for one record.
-// @spec NC-GYM-CARD-WORLD-113, NC-GYM-CARD-WORLD-114
+// @spec NC-GYM-CARD-WORLD-113, NC-GYM-CARD-WORLD-114, NC-GYM-CARD-WORLD-432
 fn fields_are_right(r: &WireRecord, class: RecordClass) -> bool {
     let unused_are_zero = r.record_flags & !NC_RECFLAG_CRC_PRESENT == 0 && r.dlq_op_index == 0 && r.dlq_reason == 0 && r.op_scratch == [0; 16];
     let is_normal = r.status_flag == status::NORMAL && r.layout_id == LAYOUT_ID && r.secondary_value == 0;
@@ -507,7 +519,7 @@ fn fields_are_right(r: &WireRecord, class: RecordClass) -> bool {
         && match class {
             RecordClass::Data(RecordKind::AccountOpen) => is_normal && AccountOpenPayload(&r.payload).reserved_is_zero(),
             RecordClass::Data(RecordKind::Payment) => is_normal && PaymentPayload(&r.payload).reserved_is_zero(),
-            RecordClass::Data(RecordKind::LimitSet) => false,
+            RecordClass::Data(RecordKind::LimitSet) => is_normal && r.payload == [0; 64],
             RecordClass::Data(_) => is_normal && LegPayload(&r.payload).reserved_is_zero(),
             RecordClass::Other => false,
             RecordClass::Tick | RecordClass::Checkpoint | RecordClass::EndOfStream => {
