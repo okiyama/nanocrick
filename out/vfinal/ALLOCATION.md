@@ -79,3 +79,10 @@ Versions 6 and 7 collide in requirement ids, mutation kinds 54 to 64, draw conce
 ## Version numbers
 
 Numbers follow the landing order and are not fixed until an area's text is accepted. The order as it stands, by area: 6 stand-in; 7 reversal and parts; 8 interest; 9 merchant refunds; 10 front of the path; 11 disputes; 12 tokens and virtual cards; 13 kinds of authorization; 14 credit balance; 15 second rate; 16 stand-in completed; then acquirers, entry limits with the card counter, statement completeness, chargebacks, and whatever the triage of the backlog adds. Two drafts ask for a split (acquirers apart from entry limits; the change of version in a running year apart from stand-in completed), so the last version will have a number above 19. Texts say "N or higher" and name their own number in one place.
+
+## Changes after the first reviews (30 December, afternoon)
+
+- **Kinds of authorization:** the added amount of an extension raises `request_amount` at settlement and takes no byte, so APPROVAL `36..40` is free again and held; the announcement of a refund is dropped (a stated omission), so record kind 13 is free again and the REFUND slot's `20..28`, `60..64` go to the take-back of credit balance as its draft asked. `mcc` is not reused; where the first approval's number of an extending request lives is for that draft's revision (`36..40` or `42..44` if the zones allow).
+- **Entry limits:** the card counter is dropped (a stated omission), so AUTH `46..48` and payload `22..24` are free again and held. Acquirers and entry limits are two versions; a third document may add card numbers resolved in front of the engine.
+- **Chargebacks** may take APPROVAL `36..40` as its draft asked, in place of `44..48`, if kinds of authorization's revision leaves it free.
+- New areas from the triage: record kind 20 a returned payment (payments completed, with a slot kind PAYMENT); 21 a change to an account (with a slot kind CHANGE); 22 the fee correction of statement completeness.
