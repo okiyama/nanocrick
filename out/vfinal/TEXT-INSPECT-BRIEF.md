@@ -38,3 +38,7 @@ Final message: the verdict, the blocking list in brief, the main numbers, and wh
 ## Machine load
 
 Many agents share twelve cores, and the Rust test runs under the machine lock are timing-sensitive. Start every long Python run with `nice -n 15` (for example `nice -n 15 python3 check.py streams 1000`), run at most three Python processes at once, and never busy-wait. A Rust test that fails while the load average is above 12 is run again before it is reported as a finding.
+
+## More outside documents, as text
+
+`/home/julian/Projects/nanocrick-notes/out/vfinal/SOURCES.md` lists further documents the owner saved by hand and where their text is (the Mastercard Rules of 1 December 2026, the security rules for merchants, the switch rules, a short overview of the chargeback cycle, three Federal Register notices on the Regulation Z thresholds). Search them for your area before you call a value a house rule; the full Chargeback Guide is not among them.

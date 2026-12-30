@@ -41,3 +41,7 @@ Each as options with what each costs (records, slot bytes, flag bits, response c
 - One new file in your worktree, `docs/intent/gym/card-year/decisions/<name>.md`, marked as a draft with nothing built. Commit in the repository's message style, ending with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. Do not push.
 - A report at `/home/julian/Projects/nanocrick-notes/out/<folder>/REPORT.md` (your prompt names the folder; create it; do not commit in the notes worktree): the questions with recommendations as a table; what you need of numbers and bytes and what you found free; how each source was read; what to fetch by hand; the claims you rest on and did not verify; anything that needs an engine change.
 - Final message: at most 250 words.
+
+## More outside documents, as text
+
+`/home/julian/Projects/nanocrick-notes/out/vfinal/SOURCES.md` lists further documents the owner saved by hand and where their text is (the Mastercard Rules of 1 December 2026, the security rules for merchants, the switch rules, a short overview of the chargeback cycle, three Federal Register notices on the Regulation Z thresholds). Search them for your area before you call a value a house rule; the full Chargeback Guide is not among them.
