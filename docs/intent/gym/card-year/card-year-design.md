@@ -100,7 +100,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 7 or 8 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 7, 8 or `RV` (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -116,7 +116,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Settlement between parties | absent (clearing positions) | — |
 | Posting and holds | built | per account, at each settlement step |
 | Payment by the cardholder | simplified (version 2) | one leg to the account's books, credited at the next settlement step; received until the end of the UTC day; more than is owed becomes a credit balance |
-| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, and in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it; no second rate and no other fees |
+| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, and in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it, and in `RV` a second balance at the rate of an offer, or with deferred interest and its last day; no other fees |
 | Disputes | absent (disputes) | irregular clearings are posted and flagged |
 
 ## 6. Landing Order
@@ -140,7 +140,7 @@ Acquirers, and with them clearing and settlement positions, land with the first 
 
 Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own, which lands before area 8.
 
-Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`).
+Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`), and a second rate with the order of payments between the balances is the version that every text calls `RV` (`rules/second-rate-design.md`, whose §1 has its number, and `decisions/second-rate.md`).
 
 Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record.
 
@@ -248,7 +248,7 @@ Three choices strain the project design (`docs/high-level-design.md`). Each is t
 **Later decisions**
 
 1. Whether the approval blocks keep one size at full-year scale (`rules/rules-design.md` §16).
-2. Whether a second rate, with a balance for each, takes a slot kind of its own (`rules/rules-design.md` §16).
+2. Whether an account that changes its rate by notice keeps the old balance in the slots of an offer (`rules/second-rate-design.md` §12).
 3. Whether clearing positions need more than the WORLD slot when there are several acquirers.
 
 ## 12. References
