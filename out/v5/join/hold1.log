@@ -4041,3 +4041,5 @@ test a_seeded_run_lands_where_planned_prints_one_list_twice_and_replays_from_it 
 test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.07s
 
 PLANTS 2026-12-30 16:58:54
+PLANTS done 0
+end 2026-12-30 17:14:49 suspends 16 load 33.69 37.91 39.70

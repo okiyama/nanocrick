@@ -1,6 +1,12 @@
 # For the inspector: the joining step of rules version 5
 
-Branch `cc/v5-join` in `/home/julian/Projects/nanocrick-v5`, from `e667a48b` to PENDING-HEAD.
+Branch `cc/v5-join` in `/home/julian/Projects/nanocrick-v5`, from `e667a48b` to PENDING-HEAD, local only:
+
+- `61b1de3f` the text of three requirement lines
+- `3c94f941` the code and its tests
+- `a84e3385` markers, README, B-107
+
+No change under `crates/` or `conformance/`.
 
 ## The merged head before any change
 
@@ -14,7 +20,13 @@ The machine was suspended on 30 December from 14:14:53 to 15:12:46. No test and 
 
 ## Claims to check
 
-PENDING-CLAIMS
+1. **A version 5 year runs end to end** (`e2e.sh`, `e2e.log`, release binary). `limits`: generated, well formed, run, and equal to the oracle at all 367 barriers and over both sinks; digest `a06ff7ac…`, the one the world lane recorded. `fees` (366 barriers) and `expiry` (71) likewise.
+2. **A year that changes from 4 to 5** at epoch 1, 183 (July) and 214 (the last offered barrier): `compare --epochs all` finds no difference, and `export.bin`, `egress.bin` and `dlq.bin` are equal to those of the run without a change. Epoch 215 is refused with `CARD-E-VERSION`, exit 64. On a smaller stream `tests/change.rs` does the same at every offered barrier.
+3. **Kill runs at version 5** (`--kill-seed 3` and `4`) end with the same digest.
+4. **Versions 1 to 4 did not move.** `zz_same.rs` prints digests of streams, manifests, egress, dead letters and tables over 5 sets, 4 versions, 5 seeds and 3 mutations each, in two partitions: 500 lines, equal to `c73a4fde`. The head side is the program of `b1b9a122`, an unsquashed commit of mine; the only later change to program code moved `Settlement::constants()` to a block of its own.
+5. **`?` is gone** from `run`, `report summary` and `report decisions` for response 5 and state 4.
+6. **The four world gaps** (`WORLD-415`, `417`, `118`, `119`) have tests, and plants W1 to W4 for them. I45 and I46 are caught by tests that were already on the merged head.
+7. **The oracle gaps** of `TODO.md` have tests: request numbers across 32,768, two bad parameters at version 5, `last_statement` at version 5, an epoch repeated after a `LIMIT_SET`. `vectors.json` still has no number above 32,768.
 
 ## Requirement lines whose text changed
 
@@ -32,7 +44,7 @@ The wording of 530 goes one step beyond the pipeline lane's proposal: it says th
 
 ## Lines set to `[x]`
 
-`mark.py` holds the list. PENDING-MARKERS
+`mark.py` holds the list. 69 lines: `ENGINE-RUN-037`, `045`, `136`, `210` to `227`; `RULES-SWITCH-001` to `006`, `008` to `011`, `037` to `039`, `043`, `053`; `RULES-LIFE-003`; `RULES-WIRE-143`; `PROOF-206`, `575`, `577`, `597`, `646`, `666`, `1050`, `1065`, `1191` to `1195`, `1205`, `1206`, `1237` to `1241`, `1243`, `1245` to `1253`, `1314`. `ENGINE-RUN-144` was `[x]` already and is true now. `PROOF-530`, `540` and `711` stay `[x]`.
 
 ## Lines left `[ ]`, and what is missing
 

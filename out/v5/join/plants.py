@@ -32,13 +32,13 @@ P = [  # id, what, file, old, new, test programs with a filter
  ('J25', 'the output leaves the version out above 2', 'src/proof/digest.rs', 'if self.rules_version >= 2 {', 'if self.rules_version == 2 {', [PC]),
  ('J26', 'the process that has been told no version applies 4', 'src/run/change.rs', 'asked => Ok(asked.unwrap_or(manifest_version)),', 'asked => Ok(asked.unwrap_or(manifest_version.min(BEFORE))),', [C]),
  ('J27', 'the order of the refusals: the partition before the missing stop', 'src/run/inputs.rs', '    change::check_stop_is_given(manifest.rules_version(), options)?;\n    options.fits(applied)?;\n', '    options.fits(applied)?;\n    change::check_stop_is_given(manifest.rules_version(), options)?;\n', [C]),
- ('W1', 'first day of the limits cut to 255', 'src/world/generate.rs', 'let day = u64::from(settings.request_limit_first_day)', 'let day = u64::from(settings.request_limit_first_day as u8)', ['lib limit_tests']),
- ('W2', 'a limit in the last millisecond counts as beyond', 'src/world/generate.rs', 'if at_ms < end {', 'if at_ms + 1 < end {', ['lib limit_tests']),
+ ('W1', 'first day of the limits cut to 255', 'src/world/generate.rs', 'let day = u64::from(settings.request_limit_first_day)', 'let day = u64::from(settings.request_limit_first_day as u8)', ['lib payments::limits::']),
+ ('W2', 'a limit in the last millisecond counts as beyond', 'src/world/generate.rs', 'if at_ms < end {', 'if at_ms + 1 < end {', ['lib payments::limits::']),
  ('W3', 'W6 passes over a limit between TICK and CHECKPOINT', 'src/world/check.rs', '            (None, RecordClass::Checkpoint) | (Some(_), _) => false,', '            (Some(_), RecordClass::Data(RecordKind::LimitSet)) => true,\n            (None, RecordClass::Checkpoint) | (Some(_), _) => false,', ['world-check']),
  ('W4', 'W7 passes over a limit behind the end', 'src/world/check.rs', 'let mut holds = self.counts.end_of_stream == 0;', 'let mut holds = self.counts.end_of_stream == 0 || class == RecordClass::Data(RecordKind::LimitSet);', ['world-check']),
  ('I45', 'check-stream lets the fields of a LIMIT_SET pass', 'src/world/check.rs', 'RecordClass::Data(RecordKind::LimitSet) => is_normal && r.payload == [0; 64],', 'RecordClass::Data(RecordKind::LimitSet) => true,', ['world-check']),
  ('I46', 'check-stream takes a LIMIT_SET on any slot', 'src/world/check.rs', '        if matches!(kind, RecordKind::AccountOpen | RecordKind::LimitSet) {', '        if kind == RecordKind::LimitSet { return true; }\n        if matches!(kind, RecordKind::AccountOpen | RecordKind::LimitSet) {', ['world-check']),
- ('C0', 'control: nothing is changed', 'src/run/change.rs', 'pub(crate) struct Host', 'pub(crate) struct Host', [C, PC, 'proof-schedule', 'lib limit_tests', 'world-check', 'proof-core versions::']),
+ ('C0', 'control: nothing is changed', 'src/run/change.rs', 'pub(crate) struct Host', 'pub(crate) struct Host', [C, PC, 'proof-schedule', 'lib payments::limits::', 'world-check', 'proof-core versions::']),
 ]
 ENV = dict(os.environ, CARGO_BUILD_JOBS='4')
 def program(t): return t.split(' ')[0]

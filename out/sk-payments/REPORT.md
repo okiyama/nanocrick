@@ -148,3 +148,80 @@ Specialist first: 14, 15, 16, 19, 20, 25, then 9, 10, 12.
 - By hand: R4 to R6, the deferred-interest case, the untested statement, the tables of A, B, G, J.
 - `mutate` was read (`edit.rs`, `targets.rs`), not run. Nothing was built. No second reader has seen the revision.
 - The interest text was read as committed on `cc/v8-text` (`84f0e0a2`).
+
+---
+
+# Revision 2: interest after a returned payment
+
+Commit `c98822e1` on `cc/sk-payments`, not pushed. Read against `cc/v8-text` `0b46ff5a`, whose worktree was not touched.
+
+## Why four streams were overcharged
+
+All four have one cause. The old rule kept, for each payment, the amount of returned money it had "covered" and the day from which it did. When that payment came back, it charged the amount owed **on the day of the return** for all days since the cover began. It never knew what was owed on those days. Money that had only been idle credit counted as repaid debt, and so did debt that only later purchases made. Nothing was counted twice in the four; the days are too many.
+
+| Stream | Charged at the return | Owed on those days without the returned payments | Too much there | Charged too little elsewhere | Net, cent-days |
+|---|---|---|---|---|---|
+| 104615, day 101 | 31,169 for about 41 days: 1,271,789 | in credit to day 79, 11,700 for 6 days, 31,169 for 15: 537,735 | 734,054 | 502,572 | +231,482 |
+| 204569, day 169 | 15,526 for 33 days: 512,358 | in credit to day 164, 15,526 for 4 days: 62,104 | 450,254 | 217,364 | +232,890 (153 cents) |
+| 301819, day 162 | 6,639 for 24 days (129 to 152): 159,336 | in credit to day 147, 6,639 for 5 days: 33,195 | 126,141 | 91,301 | +34,840 |
+| 401413, day 141 | 2,405,730 for 53 days (88 to 140) | 50,513, 13,302, 36,731, 44,200 in turn (good money of 37,211 on day 98): 1,828,181 | 577,549 | 516,412 | +61,137 |
+
+The purchase that made the debt came on days 80 and 86, 165, and 148; in the fourth, good money had paid most of it in between.
+
+## The rule, before and after
+
+**Before (I4):** returned money bears interest from the day of the return; a payment that had covered such money is charged for the days it stood.
+
+**After (I5):** a payment that comes back has repaid nothing. The day figures from its credit on rise by its amount, each cycle since is judged and summed again by version 8's own rules, and what the closed cycles were charged too little is added at the return and shown on the next statement. One division per cycle, as at a close, so **the result is equal to the cent and no bound is needed**. "Equal" is meant with all other movements the same, late fees as charged included.
+
+**What it costs:** a second new slot kind, HISTORY, 24 slots per account (two figures for each of 92 days, four statements): 1.5 MB in the set `year`, 1.2%. The PAYMENT slot gives back `36..40`; `40..48` holds the interest added. LEDGER `32..40` holds the interest added in the cycle. Version 8's own rules do not change; my earlier need that new purchases stop counting after a passed due test falls away.
+
+## Runs (scratch `payments2kK5/v8/gym/card-year/third-model/interest/`)
+
+`returns_a.py` extends version 8's `interest_a.py`; the comparison is with the same stream in which the payments returned so far are credited with 0. Balance, running sum and grace marks are compared after the return and after every step until the next return, and after the last one to the end of the stream; so at the next statement and at the end.
+
+| Run | Streams | Returned payments | States compared | Lowest | Highest difference |
+|---|---|---|---|---|---|
+| Version 8's own random streams with more payments and returns, up to 200 days, one or two accounts, missing TICKs, rates 0 to 100% | 52,000 | 341,731, of which 10,607 added interest for closed cycles | 3,501,834 | 0 | 0 |
+| The whole year 2028, 1 to 24 payments, rates 15% to 100% | 5,000 | 32,140 | 1,396,227 | 0 | 0 |
+| As the first row, with the kept state written into 24 slots of bytes and read back after every step | 2,000 | 12,815 | 136,296 | 0 | 0 |
+| The four streams of the old rule, at 24% | 4 | all | 528 | 0 | 0 |
+
+**No overcharge and no undercharge, at the next statement or at the end.** In streams with more than four steps that took returns back, the first run checks four of them, always the last among them.
+
+- *The yardstick:* without returns the extended model equals version 8's `interest_a.py` in every byte after 120,306 steps of 581 streams. For that comparison I had to set the past-due mark in a copy (`fixed_a.py`); the model of the large runs leaves that mark out, and no amount or mark compared there reads it.
+- *Planted defects:* six wrong versions of the rule each show in 6 to 13 of 60 streams.
+- *With late fees by the rules of each side* and not as charged (5,000 years): at the year's end 848 end cheaper with the returned payments, by up to 43,418, and **10 dearer, by up to 2,549**; in between up to 4,142 dearer. This is a late fee more, not interest: see below.
+
+## By hand
+
+| Case | Before | After | Without the cheque |
+|---|---|---|---|
+| The 1,505 case (S1 not paid), S2 | 1,505 | 2,918 = 1,367 for the cycle to 1 February + 1,551 | 1,367 on S1, 1,551 on S2 |
+| The same, S1 paid in time, S2 | 552 | 2,556 = 1,367 + 1,189 | 1,367, 1,189 |
+| 10,000 of 15,000 back in its own cycle | 496 | 509 | 509 |
+| Purchase in grace, paid early by a bad cheque | 335 | 0 | 0 |
+| Bad cheque each month, replaced the day it bounces, to 1 December | 5,745 | 6,607; 8,064 on 1 January once the last is back | 7,304; 8,064 |
+| Bad cheque each second month | 2,990 | 6,607; 8,064 | 7,304; 8,064 |
+
+**The cheque every second month gains no interest any more.**
+
+## Still given up
+
+- Late fees, up to 1 January, for 30,000 never paid: 46,955. A bad cheque each month 2,708; each second month 22,977; back two closes later 2,519. The interest on those fees goes with them.
+- **Sometimes a late fee more** (10 of 5,000 years). The interest and fee added at a return raise the next minimum, and a payment in time that would have met the smaller one misses it. I followed two streams through. Leaving the added interest out of the minimum would probably lessen it; not tried.
+- A cheque that still stands at the end of the run has kept its interest away. A return after 60 days is refused.
+- One credit limit per returned payment, as before.
+
+## For a decision
+
+- **Question 15, a legal doubt I did not settle.** S1 is paid in full by good money and in time, and I5 still charges interest on its purchases, because S0 turned out unpaid. 1026.54(b)(2) lifts 1026.54 only; 1026.5(b)(2)(ii)(B) has no such exception. The kinder reading would charge 598 and not 1,189 for that cycle. Criterion K3 (doubt favours the cardholder) speaks for it; your call for equality speaks against it. The draft follows your call and shows both.
+- **Question 25 changed.** Accrued deferred interest now follows the same rule: charged whenever the return is accepted, 60 days, not only until the next close. No model of an offer was run.
+- Questions 14 to 17 are new in substance, 20 and 23 reworded. The numbering and the list for the specialist stay.
+- The departure from 1026.11(a)(2) stands in "What is given up"; choice K only points there.
+
+## Not verified
+
+- Refunds, payouts, disputes, corrections and offers are not in the model; how they meet the day figures is argued in the text.
+- One model with returns, mine. Its yardstick is version 8's model, but no second program has the return rule.
+- Nothing was built in Rust.

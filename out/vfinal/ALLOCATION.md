@@ -145,3 +145,7 @@ Acquirers: the draft's report asks for APPROVAL `44..46` and `46`; what is given
 ## LEDGER `30..32` after the split of account changes (30 December, 16:45)
 
 LEDGER `30..32` belongs to **accounts opened during the year** alone (the opening day; a stored 0 means "not yet found", and an account opened before the year holds 1, as that text has it). **Account changes** (credit limit and request limit by numbered records) takes record kind 21, one slot kind and one run setting, and no byte of LEDGER; the earlier line that gave it `30..32` was written before the draft was split in two.
+
+## Payments completed after its second revision (30 December, 17:20)
+
+Slot kinds PAYMENT and HISTORY (24 HISTORY slots per account). LEDGER `32..40` holds the interest added in the cycle, from that version on. Record kind 20 stands.

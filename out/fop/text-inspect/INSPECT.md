@@ -49,7 +49,7 @@ Each has the place, what is wrong, how I know, and the smallest change.
 | Order of refusals, all 128 combinations of route, late, open, refused, over the limit, over the credit, overtaken | as design §5.1 in all 128 |
 | Requirement lines by script | 2,772 at the base, 2,981 at the head; 209 new, all `[ ]`, ids unique, none lost, one "shall" each, no marker changed; the 111 changed lines are exactly those of the author's list; no card network named in a specs file |
 | The author's commands, run again on a copy | `hash`: 0 differences; `examples`: 31 of 31, 906 values, both models; `raised`: 363 numbers and 203 rows, all noticed; `planted`: 11 of 11 as stated; `vectors`: 0 differences; `front_docs.py lines`: clean; `facts`: 254 numbers and names, 57 misreadings, clean; its `planted`: 254 of 254 noticed; `front_world.py`: kinds 65 to 75 act as §15.6 says; `compare 250`: no difference, 238 streams equal at 6 and 10 and at 5 and 10. The same numbers as on the author's page, as far as I repeated them |
-@@MIS60@@
+| The author's 57 misreadings on 60 streams each (he used 200) | every one breaks an example; 56 of 57 show on a stream. "The genuine message after a refusal is answered" shows on none of the 60, so the command reports failure at this number; on 200 streams it shows on 7, and examples F22 and F27 catch it |
 
 ### The five misreadings that pass every invariant
 The author names five. I put each into my own model and judged it with my own invariants, with the ingress at hand: all five are silent over the example that the table of `proof-design.md` §17.7 names for it (F29, F17, F19, F05, F23), and each example differs from the misreading, so the claim holds as it is worded. One of the five, "only a refused request in time is counted by the request limit", does break an invariant (VL5) on other streams of the vectors; the other four break none there either. The design says in §8 what no check can see, and proof §17.7 marks the five rows.
@@ -197,7 +197,7 @@ Version 9 (`2c7aedc8`) has only lines of its own rules leaf so far and collides 
 - I did not read the unchanged requirement lines of the engine, world and proof leaves in full; I searched them for version bounds and for the bytes and names that version 10 touches.
 - I did not open FIPS 180-4, the EMV documents or the message specification that lists the entry-mode values.
 - My model covers the rules. The generator (`world-design.md` §15), its manifest and the mutation kinds I checked by reading and by the author's program alone; I wrote no generator of my own. The digest of `presented` is therefore confirmed by nobody but the author.
-- The author ran the misreadings over 200 streams each and the comparison over 1,000. I ran 60 and 250.
+- The author ran the misreadings over 200 streams each and the comparison over 1,000. I ran 60 (one of them 200) and 250.
 - Whether the renumbering holds depends on versions 7, 8 and 9 not adding lines before they land. Version 9 was still being written.
 - Nothing about speed, since no program exists.
 - `git merge-tree` was run once in the canonical clone to find the conflicts. It wrote unreferenced objects there and changed no branch and no file; everything after that was done in a clone in scratch.
