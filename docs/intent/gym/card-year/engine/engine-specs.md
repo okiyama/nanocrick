@@ -507,9 +507,10 @@ Design: `engine-design.md` §12.
 ### Constants, start and layout
 
 - [ ] **NC-GYM-CARD-ENGINE-RUN-236** — If `RunConstants::new` is given parameters with `R` 24 or higher and a `changes_per_account` above 255, then it shall refuse them with an error that names `Q`, after a refusal of `HOLD_DAYS` and before one of `RUN_TAG`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-237** — Where `R` is 23 or lower, `RunConstants::new` shall accept or refuse parameters whatever their `changes_per_account`, and `RunConstants::changes_per_account` shall be `None`.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-237** — Where `R` is 23 or lower, `RunConstants::new` shall accept and refuse the same parameters whatever their `changes_per_account`.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-238** — Where `R` is 24 or higher, `RunConstants` shall give the `slot_count` and the CHANGE slot ids of `NC-GYM-CARD-RULES-CHANGE-006` and `NC-GYM-CARD-RULES-CHANGE-007`.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-239** — `RecordKind::from_code` shall give `Some(RecordKind::AccountChange)` for code 21 at rules version 24 and `None` for it at every lower version.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-240** — `fields`, `field`, `reserved` and `byte_name` of module `wire` shall answer at rules version 24 for CHANGE with the fields of `NC-GYM-CARD-RULES-CHANGE-020` and with `2..4`, `8..12`, `16..40`, `49..52` and `60..64` as the reserved ranges, and for every other kind of slot as at rules version 7.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-241** — If the rules version of `ingress.manifest` is 24 and `Options::apply_version` is given and is not 24, then `start`, `check_inputs` and `applied_constants` shall each refuse with `CARD-E-VERSION` (exit code 64), whatever `stop_at_epoch` and `unchecked_change` are.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-242** — If the rules version of `ingress.manifest` is lower than 24 and `Options::apply_version` is 24, then `start`, `check_inputs` and `applied_constants` shall each refuse with `CARD-E-VERSION` (exit code 64), whatever `stop_at_epoch` and `unchecked_change` are.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-243** — Where `R` is 23 or lower, `RunConstants::changes_per_account` and `RunConstants::change` shall be `None`.

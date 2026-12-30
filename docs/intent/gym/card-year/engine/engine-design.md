@@ -1049,6 +1049,7 @@ At `R >= 24` a step judges the changes that wait, after the closes of its last c
 
 - **One pass over the places of an account.** From the lowest number up, it counts the empty places since the greatest one taken. The greatest one taken in an earlier step has to be known first, because a place below it is never refused.
 - **Before `open_to_buy`.** Every step writes this field for every account. Written before the change is applied, it would have the old limit for one more window (`NC-GYM-CARD-ENGINE-TICK-046`).
+- **A close and a change of the request limit in one step** leave the count at 0 under the new limit (`NC-GYM-CARD-ENGINE-TICK-047`).
 - **`held_before`** is `confirmed_holds` after the approvals of the same step.
 - **The day** is `(S − 1) / DAY_NS`, formed in 64 bits from an `S` of at least `START_NS`, which is above 0.
 - **Any table.** A CHANGE slot that no stream produces, with a `kind` of 7 or a `state` of 9 for example, gives no panic (`NC-GYM-CARD-ENGINE-TICK-048`). A `value` above 65,535 is cut to 16 bits when it is written as a request limit; `card.edge` lets none through.
@@ -1102,7 +1103,7 @@ impl<S: SlotRead> ChangeSlot<S> {
 
 - **Kinds.** Code 21 names `AccountChange` for version 24 and no kind below it (`NC-GYM-CARD-ENGINE-RUN-239`). It is addressed to `SlotKind::Change`, and its name is `ACCOUNT_CHANGE`. `RecordKind::all(24)` holds the kinds of version 7 and this one.
 - **Slots.** `fields`, `field`, `reserved` and `byte_name` answer for `SlotKind::Change` at version 24 (`NC-GYM-CARD-ENGINE-RUN-240`). The kind of a slot id follows from the id plan with `Q`; below version 24 no id has this kind.
-- **Parameters.** `Q` is the manifest's line `changes_per_account`, which a manifest has from version 24 on, and takes the path of `hold_days`: a field of `RunParams`, 0 for a manifest of a lower version, judged by `RunConstants::new` at `R >= 24` alone, after `HOLD_DAYS` and before `RUN_TAG` (`NC-GYM-CARD-ENGINE-RUN-236`, `NC-GYM-CARD-ENGINE-RUN-237`). `slot_count` contains it (`NC-GYM-CARD-ENGINE-RUN-238`).
+- **Parameters.** `Q` is the manifest's line `changes_per_account`, which a manifest has from version 24 on, and takes the path of `hold_days`: a field of `RunParams`, 0 for a manifest of a lower version, judged by `RunConstants::new` at `R >= 24` alone, after `HOLD_DAYS` and before `RUN_TAG` (`NC-GYM-CARD-ENGINE-RUN-236`, `NC-GYM-CARD-ENGINE-RUN-237`, `NC-GYM-CARD-ENGINE-RUN-243`). `slot_count` contains it (`NC-GYM-CARD-ENGINE-RUN-238`).
 
 ### 12.5 A process that applies another version
 
