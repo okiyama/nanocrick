@@ -1,11 +1,16 @@
 # The attack suites at rules version 3: for the inspector
 
-Branch `cc/v3-attacks`, worktree `/home/julian/Projects/nanocrick-v3-attacks`, start `80e9dedc`, head `@HEAD@`.
+Branch `cc/v3-attacks`, worktree `/home/julian/Projects/nanocrick-v3-attacks`, start `80e9dedc`, head `96abff4b`.
 All paths below are inside `gym/card-year/` unless they begin with `docs/`.
 
 ## Commits
 
-@COMMITS@
+- `a163ae19` card-year: failing tests for the attack suites at rules version 3
+- `cf212b9e` card-year: kills around both late fees of F0, and `fees` in matrix and determinism
+- `d73f7802` card-year: 38 mutants for rules version 3 and for the checks of `run`
+- `decd4093` card-year: a test of one case no longer counts as a run of its suite
+- `8bc45d92` card-year: B-101 is fixed; the attack lines of rules version 3 are marked
+- `96abff4b` card-year: BREAKS.md records the run of the 38 added mutants
 
 Nothing under `crates/` or `conformance/` changed, and no fixture. `git diff cc/card-year -- gym/card-year/fixtures/golden
 gym/card-year/fixtures/hostile` is empty. No text of a requirement or a design changed; only markers did.
@@ -127,11 +132,42 @@ What they were, by group:
 
 ## Runs
 
-@RUNS@
+All under the machine lock, after a build without running. The log lines are in `runs.txt`. No suspend fell in the runs listed: the
+count of `PM: suspend` lines was the same before and after each. One run of the leg at the head (07:35) did span a suspend; I
+stopped it, and it does not count.
+
+| Run | Head | Result | Time |
+|---|---|---|---|
+| Whole leg, `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast` | `96abff4b` | 2,881 passed, 0 failed, 18 ignored (start commit: 2,870, 0, 17) | 918 s |
+| `cargo test --release -p nc-gym-card --test settle` | `96abff4b` | 152 passed | 1 s |
+| `attack kills --scale fast` | `96abff4b` | 14 cases passed (12 before) | 10 s |
+| `attack matrix --scale fast` | `96abff4b` | 96 cases passed | 33 s |
+| `attack determinism --scale fast` | `96abff4b` | 7 cases passed | 3 s |
+| `attack oracle --scale fast` | `96abff4b` | 98 cases passed | 21 s |
+| `attack kills --scale release` | `96abff4b` | 100 cases passed (98 before) | 7 s |
+| `attack matrix --scale release` | `96abff4b` | 441 cases passed (378 before: 63 over `fees`) | 9 s |
+| `attack determinism --scale release` | `96abff4b` | 9 cases passed (8 before) | 1 s |
+| Whole leg, earlier | `8bc45d92` | 2,881 passed, 0 failed, 18 ignored | 825 s |
+| The 38 added mutants, by the suite's own runner | `8bc45d92` | 38 killed | 2,275 s |
+
+`96abff4b` differs from `8bc45d92` by one paragraph of `BREAKS.md`. The 11 tests more than at the start are new test
+functions, and so is the ignored one, which runs the 38 mutants by hand. The red run before the code is in `red-run.log`.
 
 ## Cost at `fast`
 
-@COST@
+The whole leg took 825 s at `8bc45d92` and 918 s at the head; the leg of the start commit took about 850 s (its test programs add up to 851 s, mine to
+824 s). The difference is noise between two runs on a machine where other lanes compile. By test program, where this lane added
+something:
+
+| Test program | Start | This lane |
+|---|---|---|
+| `proof-matrix` | 122.7 s | 127.8 s |
+| `alloc` | 25.3 s | 27.2 s |
+| `lib` | 53.5 s | 55.3 s |
+| `settle` | 6.8 s | 7.7 s |
+| `proof-kill` | 23.8 s | 24.4 s |
+
+So the additions cost about 10 s together. `attack kills --scale fast` alone takes 10 s with and without F0.
 
 ## Breaks
 
@@ -141,7 +177,11 @@ No new break: no attack found a defect in the program. B-101 (a gap in a test, n
 
 Nothing here was edited. Each needs a decision by whoever owns the text.
 
-1. `docs/intent/gym/card-year/proof/proof-design.md`, section 15, limits the tier `fast` to 5 minutes. @LIMIT@
+1. `docs/intent/gym/card-year/proof/proof-design.md`, section 15, limits the tier `fast` to 5 minutes. The tier takes about 14 minutes on
+   this machine, and it did so at the start commit. This lane did not cause it and cannot repair it: without its additions the
+   tier would still be far above the limit. The limit is stated for the reference machine, and this is another one. The three
+   longest test programs are `proof-sim` (218 s), `proof-matrix` (128 s) and `proof-errors` (103 s). Either the row "Fast" of
+   section 15 changes, or work of those three moves to `release`. I moved nothing.
 2. The same file, section 11.4 and the row on allocation in section 13: "seven streams", "28 cases", versions 1 and 2. There
    are now twelve streams and 48 cases, five of them of version 3.
 3. Section 13.2, row "`Settlement` allocates no heap memory while it charges a late fee": "Not attacked". It is attacked now.
@@ -159,4 +199,7 @@ Nothing here was edited. Each needs a decision by whoever owns the text.
 
 ## Not verified
 
-@NOTVERIFIED@
+- The scale `long` of any suite. The floors of `kills` at `long` are computed: the old parts plus the counts of F0, which are the
+  same at every scale. At `release` the same computation gave exactly what the run then counted.
+- `attack mutants` over all 90 entries. The 52 older mutants were not run again. Nothing under `src/ops` or `src/settle` changed.
+- `attack all --scale release` and the tests with `scale_release` in their names. Only the three suites above ran at `release`.

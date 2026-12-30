@@ -1,0 +1,20 @@
+start 2026-12-30T05:59:31-05:00 head 8bc45d92 dirty 0 suspends 10
+leg exit 0 825 s
+settle release exit 0 1 s
+attack kills fast exit 0 10 s
+attack matrix fast exit 0 30 s
+attack determinism fast exit 0 2 s
+attack oracle fast exit 0 19 s
+base attack kills fast exit 0 10 s
+end 2026-12-30T06:14:29-05:00 head 8bc45d92 suspends 10
+start 2026-12-30T07:35:26-05:00 head 96abff4b dirty 0 suspends 10
+the run from 07:35 was stopped: the machine was suspended from 07:37 to 08:01
+start 2026-12-30T10:32:12-05:00 head 96abff4b dirty 0 suspends 12
+leg exit 0 918 s
+settle release exit 0 1 s
+attack kills fast exit 0 10 s
+attack matrix fast exit 0 33 s
+attack determinism fast exit 0 3 s
+attack oracle fast exit 0 21 s
+base attack kills fast exit 0 11 s
+end 2026-12-30T10:48:49-05:00 head 96abff4b suspends 12
