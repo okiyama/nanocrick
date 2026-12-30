@@ -65,3 +65,31 @@ need(ok('DsptData',T['cain_003_001_05']),'DsptData')
 print('DE cells',n,'paths',len(paths),'missing',bad)
 for a in re.findall(r'\b(0[1-4]\d0|1240|1442)\b',m): 
     if not re.search(r'\b%s\b'%a,man): print('type not in manual',a)
+# 3 carriers (§9.1): every field of the envelope and of a kind has a carrier in each format, or the companion file
+s91=sec(m,'### 9.1','### 9.2'); car={}
+for l in s91.split('\n'):
+    c=[x.strip() for x in l.split('|')]
+    if l.startswith('| `') and len(c)==6:
+        for f in re.findall(r'`(\w+)`',c[1]): car[f]=c[2:5]
+def carried(x): return bool(re.search(r'DE \d|`\w+/\w+`|computed|constant|zero|companion|message type|the message',x))
+for _,k in kinds:
+    msg=k in('AUTH_DECIDE','AUTH_RECORD','CLEARING')
+    for f in [e for e in env if e!='payload']+F[k]:
+        c=car.get(f); need(c and all(carried(x) for x in (c[:2] if msg else c[2:])),f'carrier {k} {f}')
+for f,c in car.items():       # a field without an element in §4 may not claim one, and must say it is computed
+    row=[l for l in section('CLEARING').split('\n') if l.startswith(f'| `{f}` | none')]
+    if row: need('computed' in c[0],'no element, not computed: '+f)
+# a 1240 row graded by the 1987 table alone must say so
+for l in section('CLEARING').split('\n'):
+    c=[x.strip() for x in l.split('|')]
+    if len(c)>5 and re.match(r'DE \d',c[2]): need('M' in c[3] or '1987 only' in c[3],'1240 row on P alone '+c[1])
+# 4 the grades of the registry: none pointed at by position, each grade in use defined
+reg=open(W+'/docs/intent/gym/card-year/card-year-design.md').read(); g=next(l for l in reg.split('\n') if l.startswith('**Grades.**'))
+need(not re.search(r'\b(last|first|former|latter|above|following)\b[^.]*\bgrades?\b',g),'a grade named by position')
+names=[x.lower() for x in re.findall(r'\*([^*]+)\*:',g)]
+for x in re.findall(r'graded \*([^*]+)\* or \*([^*]+)\*',g): 
+    for y in x: need(y.lower() in names,'grade not defined '+y)
+for l in sec(reg,'### 8.1','### 8.2').split('\n'):
+    c=[x.strip() for x in l.split('|')]
+    if len(c)>7 and (c[1].isdigit() or c[1]=='—'): need(any(c[5].lower().startswith(n.split(',')[0]) for n in names),'registry grade '+c[5][:40])
+print('carriers',len(car),'grades',names,'missing in all',bad)

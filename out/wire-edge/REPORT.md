@@ -77,3 +77,33 @@ From https://www.iso20022.org/iso-20022-message-definitions, in a browser, kept 
 - No second reader has inspected the two new documents.
 
 Breaks found: none; no number taken in `BREAKS.md`.
+
+# Fix round
+
+Commits `1f84adc6` and `89c106a5` on `9a9a3948`, not pushed. Answers `INSPECT.md`. Every finding was checked against the tree and the sources; all five blocking ones hold. Where this section and the text above differ, this section is right.
+
+| Finding | Held? | Done |
+|---|---|---|
+| B1, DE 6 | Yes: the manual has DE 6 only at 2746, 5953, 8263, 8330 | The row gives DE 6 as the amount of the hold released by a partial clearing, and says that what an issuer posts was not read |
+| B2, elements in a 1240 | Yes, for DE 7, 11, 37 and 62. DE 2 and DE 4 do stand in a 1240 (rules 4.5.5 and 4.10.1); that DE 42 does was not found, the manual names it for "Transactions" only | New mark "P, 1987 only" in the rows, §2, §9.3, HR-W1, HR-W2 and the decision |
+| B3, `issuer` | Yes | §9.1 has a table with a carrier for every field. In ISO 8583 the issuer is computed, and a writer refuses a wrong one. "Well-formed" is now W1 to W20 of the world leaf. New HR-W9 |
+| B4, later record kinds | Yes | No names; questions to the area |
+| B5, "the last two grades" | Yes | The sentence names its two grades and stands after all six |
+| 1, 3, 4, 6, 7 | Yes | Corrected as proposed |
+| 2, rule numbers | Yes | A table in §2, by group of elements and not at each mark |
+| 5, retrieval note | Yes | Gives the hash of the text extraction |
+| 8, house form | Declined | The inspector calls it readable and current. The attack belongs with a decision about code that is not built, and §11 already has the alternatives |
+| Remarks on the forks | Taken for 14, 92, 65, `UNLOGGED` and DE 37 in a 1240 | §4.3 and §11. That acquirers assign DE 37 was left out: no source read says so |
+
+**`check.py`** now also asks: a carrier in both formats, or the companion file, for every envelope and payload field of every kind; "computed" where a clearing has no element; "1987 only" on a 1240 row that rests on P alone; no grade in the registry named by position, and every grade in use defined. It passes on the new commit. It fails on `9a9a3948`, and on a copy with the issuer row removed and the old grade sentence put back. It cannot see B1 or B4, which are about meaning. No test was run.
+
+## The forks, as they stand now
+
+1. **Not open: 14 or 72?** Still 14. Against it: the manual bars another attempt after 14 for card-not-present purchases, while the account may be opened later. 72 is listed as unrecoverable too.
+2. **Wrong issuer: 92, 15, or 14 as an issuer might say?** Still 92.
+3. **Over the request limit: 65, 61 or 05?** Still 65. In its favour: a declined deferred request may be tried again after 65, and the limit starts anew each cycle.
+4. **`UNLOGGED`: no answer, or 91/96?** Still no answer. Stand-in opens it again.
+5. **Approval by slot number, or account and request number?** Still the slot number. Open: whether a 1240 has a DE 37 at all.
+6. **Own companion file, or the nearest card message?** Unchanged: own file.
+7. **Clearing as 1240 or 0220?** Unchanged: 1240.
+8. **New: a wrong issuer in ISO 8583. Refuse it, or carry the issuer in the private element?** Recommended: refuse. In a real message the card number leads to the issuer, and area 9 brings card numbers. The price: a request declined with code 4 cannot be written as ISO 8583. Reversing it costs five digits in the private element and edits to the mapping; no digest moves.
