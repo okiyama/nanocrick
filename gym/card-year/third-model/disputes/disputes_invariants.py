@@ -237,8 +237,7 @@ def check(m, earlier=(), history=None):
                     need(bool(lost) == (paid < book.B(c - 1, c)), 'VI2', a)
             need(led.grace < 4 and (k or not led.grace), 'VI2', a)
             need(all(t.flags < 8 for t in st) and not (st and st[0].flags & 3), 'VI2', a)
-            begun = bool(k and st[-1].flags & NO_GRACE)
-            need(led.grace & 1 == begun or begun and any(d.credited and d.closed_cycle == v for d in ds), 'VI2', a)
+            need(led.grace == (book.mark(k - 1, k) if k > 1 else 0) | 2 * book.mark(k, k), 'VI2', a)
             if history and history.steps:                   # VI5
                 for c, (want, exact) in enumerate(history.sums_with(a, ds)):
                     got = st[c].interest_sum if c < k else led.interest_sum
@@ -252,6 +251,23 @@ def check(m, earlier=(), history=None):
                 legs = bool(said) | bool(found) << 1 | any(same(r) != same(said[0]) for r in said) << 2 | any(r[:2] != found[0][:2] for r in found) << 3
                 need(d.legs == legs and (not said or tuple(getattr(d, f) for f in FACTS) == said[0])
                      and (not found or (d.verdict, d.verdict_amount, d.verdict_s) == found[0]), 'DV7', where[id(d)])
+                if OPENED <= d.state <= WITHDRAWN:          # the days, from the steps that took the records in
+                    def day_of(second, step):
+                        p, S = history.steps[step]
+                        return max(p // DAY_NS, min((S - 1) // DAY_NS, m.START_DAY - 1 + second // 86_400)) - m.START_DAY
+                    first = history.claims[where[id(d)]][1]
+                    need(d.opened_on == day_of(d.claim_s, first), 'DV7', where[id(d)])
+                    if d.state in (OPENED, LAPSED):         # no verdict was there in time
+                        late = not found or max(first, history.found[where[id(d)]][1]) >= len(history.steps)
+                        if not late:
+                            at = max(first, history.found[where[id(d)]][1])
+                            p, S = history.steps[at]
+                            late = d.state == LAPSED and (day_of(d.verdict_s, at) > d.resolve_on or d.resolve_on < p // DAY_NS - m.START_DAY)
+                        need(late, 'DV7', where[id(d)])
+                    else:
+                        at = max(first, history.found[where[id(d)]][1])
+                        need(at < len(history.steps) and day_of(d.verdict_s, at) <= d.resolve_on, 'DV7', where[id(d)])
+                        need(not d.credited or d.credited_on == (history.steps[at][1] - 1) // DAY_NS - m.START_DAY, 'DV7', where[id(d)])
         # DV8: against earlier barriers
         for _, old in earlier:
             closed, was, grace, past = old[a]
@@ -259,7 +275,7 @@ def check(m, earlier=(), history=None):
                 d = m.slot(i)
                 now = bytes(d.b)
                 need(now[1:2] + now[3:16] + now[24:27] == b[1:2] + b[3:16] + b[24:27] or not b[0] & CLAIM, 'DV8', i)
-                need(not b[0] & ~now[0], 'DV8', i)
+                need(not b[0] & ~now[0] and (now[2:3] + now[16:24] == b[2:3] + b[16:24] or not b[0] & VERDICT), 'DV8', i)
                 if b[48] > OPENED:
                     need(now[28:32] + now[48:56] + now[60:] == b[28:32] + b[48:56] + b[60:] and now[27] | TAKEN_UP == b[27] | TAKEN_UP and now[27] >= b[27], 'DV8', i)
                     rose = (int.from_bytes(now[56:60], 'little'), int.from_bytes(now[40:48], 'little')) != (int.from_bytes(b[56:60], 'little'), int.from_bytes(b[40:48], 'little'))

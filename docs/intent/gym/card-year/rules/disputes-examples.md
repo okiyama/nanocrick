@@ -6,12 +6,12 @@ Specs: `disputes-specs.md`. Design: `disputes-design.md`. Every value follows fr
 |---|---|
 | E1 to E16 | late fees judged again after a credit |
 | E17 to E19 | what is withheld of a fee while a dispute is open |
-| E20 to E32 | interest: a credit, withholding, a denial, a credit in part, a withdrawal, silence |
-| E33 to E38 | the last day of a claim and of a verdict, missing TICKs |
-| E39 to E46 | parts, errors, bounds, claims that are refused |
-| E47 to E49 | a payment that nobody credited |
-| E50 | a restart in the middle of a dispute |
-| E51 to E55 | records, days and versions |
+| E20 to E33 | interest: a credit, withholding, a denial, a credit in part, a withdrawal, silence |
+| E34 to E39 | the last day of a claim and of a verdict, missing TICKs |
+| E40 to E47 | parts, errors, bounds, claims that are refused |
+| E48 to E51 | a payment that nobody credited |
+| E52 | a restart in the middle of a dispute |
+| E53 to E57 | records, days and versions |
 
 `disputes-refunds-examples.md` has the examples in which a merchant refund meets a dispute.
 
@@ -94,7 +94,7 @@ Run: rate 0, `DAYS = 90`.
 
 LEDGER at the end: `posted_balance` 0, `past_due` 1, `cycle_late_fee` 4,100, `grace` 0, `interest_sum` 0.
 
-The third minimum is `1,060 + 3,525 = 4,585`, the third fee the repeat amount 4,100. `2,500 + 3,525 + 4,100 = 10,125`. A claim that something was not as agreed would be late on 26 March (E33).
+The third minimum is `1,060 + 3,525 = 4,585`, the third fee the repeat amount 4,100. `2,500 + 3,525 + 4,100 = 10,125`. A claim that something was not as agreed would be late on 26 March (E34).
 
 ## E4: a fee that is owed all the same
 
@@ -753,7 +753,32 @@ LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace`
 
 S0 asked for 50,000, because the claim stood when S0 was shown and was withdrawn in the same cycle. S1 asks for the 100,000 in full, by 24 February.
 
-## E30: silence: everything comes back on the last day
+## E30: withdrawn: the amount is no longer set aside
+
+Run: rate 7,300, `DAYS = 32`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 100,000 |
+| 1 Jan 12:00 | purchase 1 of 50,000 |
+| 5 Jan 12:00 | claim 0: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 10 Jan 12:00 | payment of 49,999 |
+| 20 Jan 12:00 | verdict 0: withdrawn 100,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 49,999 | 0 | 6,200 | 106,201 | 7,262 | 2 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 1 |
+
+LEDGER at the end: `posted_balance` 106,201, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 0.
+
+S0 asks for 50,000 and is one cent short. The claim is withdrawn, so nothing is set aside: `100,001 × 31 = 3,100,031` cent-days, 6,200 cents.
+
+## E31: silence: everything comes back on the last day
 
 Run: rate 7,300, `DAYS = 92`.
 
@@ -781,7 +806,7 @@ After the TICK at 1 Apr 00:00, LEDGER: `posted_balance` 115,046.
 
 The two cycles after that of the receipt end on 1 April. No verdict comes. S1 charged 6,240 cents and S2 `108,740 × 29 = 3,153,460` cent-days, 6,306 cents. `100,000 + 2,500 + 6,240 + 6,306 = 115,046` is credited on 1 April, before S3 is cut.
 
-## E31: a purchase of the running cycle
+## E32: a purchase of the running cycle
 
 Run: rate 7,300, `DAYS = 21`.
 
@@ -807,7 +832,7 @@ After the TICK at 20 Jan 00:00, LEDGER: `interest_sum` 500,000, `posted_balance`
 
 No statement has shown the purchase yet, and it may be disputed all the same. Five days had gone into the sum, `100,000 × 5 = 500,000`; from the notice on it is set aside. The credit takes the five days out.
 
-## E32: already paid: the credit leaves a credit balance
+## E33: already paid: the credit leaves a credit balance
 
 Run: rate 7,300, `DAYS = 30`.
 
@@ -830,7 +855,7 @@ LEDGER at the end: `posted_balance` −100,000, `past_due` 0, `cycle_late_fee` 0
 
 The account owes less than nothing. The balance stays on the account.
 
-## E33: the last day of a claim
+## E34: the last day of a claim
 
 Run: rate 0, `DAYS = 64`.
 
@@ -859,7 +884,7 @@ LEDGER at the end: `posted_balance` 757,100, `past_due` 0, `cycle_late_fee` 0, `
 
 S0 is cut on 2 January, and the 60th day after it is 2 March, with 29 February inside. One second later the same kind of claim is late. Unauthorized use may be claimed at any time.
 
-## E34: a verdict in the last second of the last day
+## E35: a verdict in the last second of the last day
 
 Run: rate 0, `DAYS = 93`.
 
@@ -884,7 +909,7 @@ LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `
 
 The dispute ends by the verdict.
 
-## E35: a verdict one second later
+## E36: a verdict one second later
 
 Run: rate 0, `DAYS = 93`.
 
@@ -909,7 +934,7 @@ LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace`
 
 The dispute lapsed at the end of 1 April. The denial comes too late and changes nothing: the amount stays credited.
 
-## E36: no TICK over the last day, a verdict in time
+## E37: no TICK over the last day, a verdict in time
 
 Run: rate 0, `DAYS = 95`. No TICK after 1 Apr 12:00 and before 5 Apr 00:00.
 
@@ -934,7 +959,7 @@ LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `
 
 One step closes 1 to 4 April. The verdict bears the day 1 April, which is in time, and the step looks at it before it looks at the days.
 
-## E37: no TICK over the last day, a verdict after it
+## E38: no TICK over the last day, a verdict after it
 
 Run: rate 0, `DAYS = 95`. No TICK after 1 Apr 12:00 and before 5 Apr 00:00.
 
@@ -959,7 +984,7 @@ LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace`
 
 The verdict bears the day 3 April. It is late, although the step that would have found the lapse has not run yet. The credit counts from 1 April.
 
-## E38: claim and verdict in one long window
+## E39: claim and verdict in one long window
 
 Run: rate 0, `DAYS = 95`. No TICK after 9 Jan 12:00 and before 5 Apr 00:00.
 
@@ -984,7 +1009,7 @@ LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `
 
 The claim bears its own day, 20 January, and the last day follows from it. The verdict is in time. One step closes four cycles.
 
-## E39: two parts, each with its own 60 days
+## E40: two parts, each with its own 60 days
 
 Run: rate 0, `DAYS = 71`.
 
@@ -1010,7 +1035,7 @@ LEDGER at the end: `posted_balance` 106,025, `past_due` 0, `cycle_late_fee` 0, `
 
 Part 0 is on S0, cut on 2 January: its last day was 2 March. Part 1 is on S1, cut on 2 February: its last day is 2 April.
 
-## E40: another part, another error, and the common bound
+## E41: another part, another error, and the common bound
 
 Run: rate 0, `DAYS = 25`.
 
@@ -1041,7 +1066,7 @@ LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `
 
 Claims 0 and 1 are about two parts. Claim 2 names another error of part 0, but all 100,000 are in dispute already. After the denial of claim 0 the same error of the same part cannot be claimed again (claim 4), another one can (claim 3).
 
-## E41: a part found wrong, then another error of the rest
+## E42: a part found wrong, then another error of the rest
 
 Run: rate 0, `DAYS = 25`.
 
@@ -1065,7 +1090,7 @@ LEDGER at the end: `posted_balance` 60,000, `past_due` 0, `cycle_late_fee` 0, `g
 
 40,000 are credited, so 60,000 of the claimed 100,000 can be in dispute.
 
-## E42: withdrawn and claimed again
+## E43: withdrawn and claimed again
 
 Run: rate 0, `DAYS = 25`.
 
@@ -1089,7 +1114,7 @@ LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `
 
 A withdrawn claim was never decided, so it does not bar the same error.
 
-## E43: money that is claimed again is withheld once
+## E44: money that is claimed again is withheld once
 
 Run: rate 7,300, `DAYS = 32`.
 
@@ -1116,7 +1141,7 @@ LEDGER at the end: `posted_balance` 110,620, `past_due` 0, `cycle_late_fee` 0, `
 
 The denied claim would still withhold 100,000 from S0, and so does the new one, for the same money. S0 asks for `150,000 − 100,000 = 50,000` in all, and 10,000 of it is unpaid: `10,000 × 31 = 310,000` cent-days, 620 cents.
 
-## E44: a smaller claim on the same money
+## E45: a smaller claim on the same money
 
 Run: rate 7,300, `DAYS = 32`.
 
@@ -1143,7 +1168,7 @@ LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `
 
 The denied claim goes on withholding the 70,000 that are not claimed again, until S1 is due. Grace is kept.
 
-## E45: claims that name no posting
+## E46: claims that name no posting
 
 Run: rate 0, `DAYS = 32`.
 
@@ -1173,7 +1198,7 @@ LEDGER at the end: `posted_balance` 102,500, `past_due` 0, `cycle_late_fee` 0, `
 
 Claim 0 names a day after the cut of S0. Claim 1 names a part that never came, claim 2 a purchase that was never made, claim 3 a statement after the running cycle, claim 4 a day that has not come. No claim is lost: each stays in its place with its answer.
 
-## E46: two claims of one error in one window
+## E47: two claims of one error in one window
 
 Run: rate 0, `DAYS = 25`.
 
@@ -1196,7 +1221,7 @@ LEDGER at the end: `posted_balance` 102,500, `past_due` 1, `cycle_late_fee` 2,50
 
 The lower place is looked at first, whichever came first.
 
-## E47: a payment that nobody credited, claimed in time
+## E48: a payment that nobody credited, claimed in time
 
 Run: rate 7,300, `DAYS = 32`.
 
@@ -1219,7 +1244,7 @@ LEDGER at the end: `posted_balance` 50,445, `past_due` 0, `cycle_late_fee` 0, `g
 
 The payment would have stood on S1. While it is in dispute, S0 asks for `2,500 − 2,500 = 0` at least and 47,500 in all. The minimum is met and grace is lost. The 2,500 cost nothing: `47,500 × 31 = 1,472,500` cent-days, 2,945 cents.
 
-## E48: the same, claimed after the fee
+## E49: the same, claimed after the fee
 
 Run: rate 0, `DAYS = 30`.
 
@@ -1241,7 +1266,33 @@ LEDGER at the end: `posted_balance` 47,500, `past_due` 1, `cycle_late_fee` 2,500
 
 With the payment the minimum of S0 was met, so its fee was wrong: 2,500 of the payment and 2,500 of the fee come back.
 
-## E49: two payments of one day
+## E50: the 60 days of a payment
+
+Run: rate 0, `DAYS = 94`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 50,000 |
+| 2 Apr 23:59:59 | claim 0: payment of 2,500 not credited, sent 20 Jan, statement 1 |
+| 3 Apr 00:00 | claim 1: payment of 2,600 not credited, sent 20 Jan, statement 1 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 50,000 | 0 | 0 | 0 | 50,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 2,500 | 0 | 52,500 | 3,025 | 3 |
+| S2 (closes 1 Mar) | 0 | 0 | 3,025 | 0 | 55,525 | 3,580 | 3 |
+| S3 (closes 1 Apr) | 0 | 0 | 3,580 | 0 | 59,105 | 4,171 | 3 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 2,500 | 0 | 0 | 0 | 2 Apr | 1 Jul | — | 0 | 0 |
+| 1 | 10 `REFUSED_LATE` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 |
+
+LEDGER at the end: `posted_balance` 59,105, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 118,210.
+
+A payment of 20 January should have been on S1, which is cut on 2 February. The 60th day after that is 2 April.
+
+## E51: two payments of one day
 
 Run: rate 0, `DAYS = 25`.
 
@@ -1266,7 +1317,7 @@ LEDGER at the end: `posted_balance` 50,000, `past_due` 0, `cycle_late_fee` 0, `g
 
 A payment that nobody credited has no number. Two claims with one day and one amount are taken for one error.
 
-## E50: a restart in the middle of a dispute
+## E52: a restart in the middle of a dispute
 
 Run: rate 7,300, `DAYS = 92`. The process ends after the CHECKPOINT of 10 Feb 00:00.
 
@@ -1288,9 +1339,9 @@ Run: rate 7,300, `DAYS = 92`. The process ends after the CHECKPOINT of 10 Feb 00
 
 LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
-All that a dispute carries from one step to the next is in its slot: the run gives the table of E30.
+All that a dispute carries from one step to the next is in its slot: the run gives the table of E31.
 
-## E51: the two records in bytes
+## E53: the two records in bytes
 
 A `DISPUTE_CLAIM` in place 0 of account 0, for 100,000 of purchase 0 that was posted on 1 January 2028, statement 0, reason 3, on 10 January at 12:00, in the run of every example; the zero bytes after the last line are left out.
 
@@ -1316,9 +1367,9 @@ A `DISPUTE_VERDICT` that upholds 100,000 of it at the same time.
 
 `record_crc32 = 0xBC667D06`.
 
-## E52: records that are refused
+## E54: records that are refused
 
-Each row changes the bytes named in one record of E51 (little endian), and gives it a right checksum again. A refused record is dead-lettered with `dlq_reason = 11` and `dlq_op_index = 0`, and changes no slot.
+Each row changes the bytes named in one record of E53 (little endian), and gives it a right checksum again. A refused record is dead-lettered with `dlq_reason = 11` and `dlq_op_index = 0`, and changes no slot.
 
 | Record | Changed | Told |
 |---|---|---|
@@ -1357,7 +1408,7 @@ Each row changes the bytes named in one record of E51 (little endian), and gives
 | verdict | bytes 64 to 67 = 2 | refused |
 | verdict | bytes 24 to 31 = 0 | refused |
 
-## E53: a second record for one place
+## E55: a second record for one place
 
 All are for place 0 of account 0, on the first day and before the first TICK.
 
@@ -1373,7 +1424,7 @@ All are for place 0 of account 0, on the first day and before the first TICK.
 
 The first record of a kind stands. A different one leaves a bit, so that it can be counted; the same one again leaves nothing.
 
-## E54: the last day of a dispute and the last day of a claim
+## E56: the last day of a dispute and the last day of a claim
 
 A dispute's last day follows from the epoch day of the receipt and the cycle day of the account.
 
@@ -1399,6 +1450,6 @@ The last day of a claim that is not of unauthorized use is the 60th after the cu
 | 29 Feb 2028 | 29 Apr 2028 | 60 |
 | 2 Dec 2028 | 31 Jan 2029 | 60 |
 
-## E55: a stream without disputes, beside version 8
+## E57: a stream without disputes, beside version 8
 
 Of `interest-examples.md`, the stream of E25 is run at version 8 and at version 11 with `D = 8`. The table has 21 slots at version 8 and 37 at version 11. The first 21 are equal byte for byte at every barrier, the others are zero, and the outputs are equal.

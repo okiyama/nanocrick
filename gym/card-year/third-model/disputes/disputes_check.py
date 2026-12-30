@@ -20,6 +20,7 @@ import json
 import os
 import random
 import re
+import struct
 import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'interest'))
@@ -103,8 +104,9 @@ def compare(n, first=0):
         if d['R'] < 11:
             continue
         census(a, seen)
-        if name[0] == 'r':                                  # a regular stream leaves no dead letter, no refusal and no second record
-            bad += [(name, 'dead letters')] * bool(a.dlq) + [(name, 'refused', e.state) for z in range(a.A) for e in a.disputes(z) if e.state > 6 or e.legs > 3]
+        if name[0] == 'r':                                  # a regular stream leaves no dead letter, no refusal and no second record (DISP-117)
+            bad += [(name, 'dead letters')] * bool(a.dlq) + [
+                (name, 'refused', e.state) for z in range(a.A) for e in a.disputes(z) if e.state > 6 or e.legs > 3 or e.disputed != e.claim_amount]
         for make in (new_a, new_b):
             whole, at = eight.lives(make, d, recs, []), five.d_ok(recs)
             for i in rng.sample(at, min(len(at), 3)):
@@ -214,6 +216,257 @@ def raised():
     n, silent = ex.raised(new_a)
     print(n, 'numbers raised by one;', len(silent), 'not noticed', silent[:10])
     return not silent
+
+
+# -- misreadings ---------------------------------------------------------------------------------------------------
+FEES = "        fees = [p - q for p, q in zip(b0.K[v], b1.K[v])]\n"
+COSTS = "        costs = [p - q for p, q in zip(b0.J[v], b1.J[v])]\n"
+KEEP = "K.append(0 if not z.fee or need < need0 and z.paid >= need else min(z.fee, cap, self.tariff(i, K)))"
+AGAIN = "        if recent and was != self.g(led, 48, 8, True):\n"
+NOW = "        now = [c for c in self.cs if c.g <= i + (c.reason == 4) and s0 + c.opened <= z.due and (c.state == 1 or c.closed > i)]\n"
+WITHHOLD = "fees.append(0 if touched else min(K[j], self.card.p.late_fee_first) if seen else K[j])"
+RETURN = "        return asked - missing, cap - missing, cap, owed\n"
+STILL = "c.state == 1 or c.state in (3, 4) and (c.closed == v or d <= self.g(self.stmt(a, c.closed), 32, 4))"
+WHOLE = "return dict(state=1, disputed=min(c.claim, money), opened=now - s0, until=min(now + 90, end) - s0, aside=int(self.g(led, 57, 1) == 0))"
+IN_TIME = "c.legs & 2 and self.moment(c.found_s) - self.p.start_day <= c.until:"
+LATE = "        if c.reason != 1 and c.g < v and now - hi > 60:\n"
+KEY = "        key = lambda e: (e.reason, e.item, e.part) + ((e.posted, e.claim) if e.reason == 4 else ())\n"
+MONTHS = "months = d0.year * 12 + d0.month - 1 + (d0.day > cd) + 2"
+LAPSE = "                self.finish(a, h, 5, c.disputed, d, d)\n"
+LAST = "            if c.state == 1 and self.p.start_day + c.until == d:\n"
+FOUND = "x = min(c.found, c.disputed) if c.verdict == 1 else 0"
+END = "        self.s(led, 40, 8, max(0, total))\n        self.s(led, 57, 1, new[0] + 2 * new[1])\n"
+DESK = "        if a in self.todo:\n            self.desk(a)\n        cases, led = self.cases(a), self.ledger(a)\n"
+SPARE = "        for h, c in cases.items():\n            if c.state == 1 and self.p.start_day + c.until == d:\n                self.run_to(a, d)\n                self.finish(a, h, 5, c.disputed, d, d)\n"
+HOLD = "        hold = shares(now, lambda c: c.disputed, lambda c: c.disputed)\n"
+OTHERS = "money -= sum(e.disputed if e.state == 1 else e.credited for e in mine if e.item == c.item)"
+PAYBACK = "self.finish(a, h, {1: 2 + (x < c.disputed), 2: 4, 3: 6}[c.verdict], x, self.hi, self.lo - 1)"
+
+W = [  # what is misread, then pairs of text of disputes_b.py and text put in its place
+    ("a credit is the amount alone", (FEES, FEES + "        fees = [0 for _ in fees]\n"), (COSTS, COSTS + "        costs = [0 for _ in costs]\n")),
+    ("late fees do not come back", (FEES, FEES + "        fees = [0 for _ in fees]\n")),
+    ("interest does not come back", (COSTS, COSTS + "        costs = [0 for _ in costs]\n")),
+    ("only the fee for the first statement that shows the amount comes back", (FEES, FEES + "        fees = [x * (i == c.g) for i, x in enumerate(fees)]\n")),
+    ("a fee comes back in full whatever else was owed", (KEEP, "K.append(0 if z.fee and need < need0 else z.fee)")),
+    ("a kept fee is not capped by the smaller minimum", (KEEP, KEEP.replace("min(z.fee, cap, ", "min(z.fee, "))),
+    ("a kept fee stays a repeat", (KEEP, KEEP.replace(", self.tariff(i, K)", ""))),
+    ("a fee that came back counts as a miss before", ("if any(K[max(0, i - 6):i])", "if any(z.fee for z in self.st[max(0, i - 6):i])")),
+    ("a payment after the credit changes nothing", (AGAIN, "        if False:\n")),
+    ("the past-due mark goes with the fee", (END, END + "        self.s(led, 56, 1, self.g(led, 56, 1) * (not fees or fees[-1] == 0))\n")),
+    ("the minimum asked contains the disputed amount", ("            if paid < need:\n", "            if paid < self.g(self.stmt(a, v - 1), 44, 4):\n")),
+    ("withholding costs grace", ("            if paid < asked:\n", "            if paid < b.st[-1].nb:\n")),
+    ("an amount counts only while its dispute is open", (NOW, NOW.replace("(c.state == 1 or c.closed > i)", "c.state == 1"))),
+    ("a claim after the due day counts for the statement too", (NOW, NOW.replace("s0 + c.opened <= z.due and ", ""))),
+    ("the related fee for an earlier statement is still asked for", (WITHHOLD, WITHHOLD.replace("0 if touched else ", ""))),
+    ("a later fee is asked for as a repeat", (WITHHOLD, "fees.append(0 if touched else K[j])")),
+    ("the interest on what is withheld is still asked for", ("costs.append(self.cents(Q[j] - r) if Q[j] else 0)", "costs.append(J[j])")),
+    ("the disputed amount costs interest while it is in dispute", (WHOLE, WHOLE.replace("int(self.g(led, 57, 1) == 0)", "0"))),
+    ("every disputed amount is free of interest", (WHOLE, WHOLE.replace("int(self.g(led, 57, 1) == 0)", "1"))),
+    ("interest runs from the denial on", (STILL, "c.state == 1")),
+    ("after a denial the amount is free until the next cut", (STILL, STILL.replace("32, 4", "28, 4"))),
+    ("a withdrawn claim has the time of a denied one", (STILL, STILL.replace("(3, 4)", "(3, 4, 6)"))),
+    ("the unpaid part contains the disputed amount", ("owed - paid - found - self.off_sum(a, d)[2]", "owed - paid - found")),
+    ("a verdict has the last day of its window", (IN_TIME, IN_TIME.replace("self.moment(c.found_s)", "self.hi"))),
+    ("a verdict has the first day of its window", (IN_TIME, IN_TIME.replace("self.moment(c.found_s)", "self.lo"))),
+    ("a notice is received on the last day of its window", ("v, day = self.g(led, 24, 2), s0 + c.posted\n", "v, day, now = self.g(led, 24, 2), s0 + c.posted, self.hi\n")),
+    ("59 days", (LATE, LATE.replace("> 60", ">= 60"))),
+    ("61 days", (LATE, LATE.replace("> 60", "> 61"))),
+    ("the 60 days run from the closing day", (LATE, LATE.replace("now - hi", "now - self.g(self.stmt(a, c.g), 24, 4)"))),
+    ("unauthorized use has 60 days as well", (LATE, LATE.replace("c.reason != 1 and ", ""))),
+    ("a payment not credited may be claimed at any time", (LATE, LATE.replace("c.reason != 1", "c.reason == 3"))),
+    ("two cycles are counted from the cycle of the receipt", (MONTHS, MONTHS.replace("+ 2", "+ 1"))),
+    ("the 90 days are no bound", (WHOLE, WHOLE.replace("min(now + 90, end)", "end"))),
+    ("90 days are always allowed", (WHOLE, WHOLE.replace("min(now + 90, end)", "now + 90"))),
+    ("a dispute lapses a day early", (LAST, LAST.replace("== d", "== d + 1"))),
+    ("a dispute lapses on the day after its last", (LAST, LAST.replace("== d", "== d - 1"))),
+    ("silence denies", (LAPSE, LAPSE.replace("c.disputed", "0"))),
+    ("a finding in part credits the whole", (FOUND, "x = c.disputed if c.verdict == 1 else 0")),
+    ("the whole of a finding is credited", (FOUND, "x = c.found if c.verdict == 1 else 0")),
+    ("the claimed amount is taken as it is", (WHOLE, WHOLE.replace("min(c.claim, money)", "c.claim"))),
+    ("what was credited does not lower what can be disputed", (OTHERS, "money -= sum(e.disputed for e in mine if e.item == c.item and e.state == 1)")),
+    ("what was denied lowers what can be disputed", (OTHERS, "money -= sum(e.disputed for e in mine if e.item == c.item)")),
+    ("one dispute for a part, whatever the error", (KEY, "        key = lambda e: (e.item, e.part) + ((e.posted, e.claim) if e.reason == 4 else ())\n")),
+    ("one dispute for a purchase and an error", (KEY, KEY.replace("e.item, e.part", "e.item"))),
+    ("a withdrawn claim bars the same error", ("if any(key(e) == key(c) and e.state != 6 for e in mine):", "if any(key(e) == key(c) for e in mine):")),
+    ("a verdict before its claim is dropped", ("        elif not c.legs & 2:\n", "        elif not c.legs & 1:\n            pass\n        elif not c.legs & 2:\n")),
+    ("a second claim replaces the first", ("            if not c.legs & 1:\n", "            if not c.legs & 1 or not c.state:\n")),
+    ("the mark of a dispute stays on later statements", ("        if any(k.state == 1 for k in cases):\n", "        if any(k.state in IN_EFFECT for k in cases):\n")),
+    ("the printed minimum contains a fee that came back", ("        if back:\n", "        if False:\n")),
+    ("a credit is a payment", ("            self.add(led, 0, 8, -x)\n", "            self.add(led, 0, 8, -x)\n            self.add(led, 48, 8, x)\n")),
+    ("the running sum keeps the days of the credited amount", (END, END.replace("max(0, total)", "self.g(led, 40, 8, True)"))),
+    ("grace comes back with the cycle after the credit", (END, "        self.s(led, 40, 8, max(0, total))\n")),
+    ("money that is claimed again is withheld twice", (HOLD, "        hold = {id(c): c.disputed for c in now}\n")),
+    ("money that is claimed again is set aside twice", ("                rest = hold[id(c)] - c.credited\n", "                rest = c.disputed - c.credited\n")),
+    ("a claimed payment does not count for the statement", (RETURN, "        return asked, cap, cap, owed\n")),
+    ("interest on a fee that came back stays", ("(max(0, last - z.due) * fees[j - 1] if j else 0)", "0")),
+    ("interest on interest that came back stays", ("n * (sum(costs) + sum(fees[:j - 1] if j else []))", "n * sum(fees[:j - 1] if j else [])")),
+    ("a cycle that need not have begun charged stays charged", ("        if was and not first:\n            q -= self.early(i, t)\n", "")),
+    ("a purchase credited in its own cycle still costs", ("            if c.credited and own:\n                new += c.credited\n", "")),
+    ("the day of a credit is the first day of its window", (PAYBACK, PAYBACK.replace("x, self.hi,", "x, self.lo,"))),
+    ("a verdict is looked at after the days of its step", (IN_TIME, IN_TIME.replace("c.legs & 2 and ", "c.legs & 2 and c.until >= self.hi - self.p.start_day and "))),
+    ("a claim above the places goes to the last place", ("        if h >= self.all:\n", "        if h >= self.all and h < self.all + 1 and self.p.disputes:\n            h -= 1\n        if h >= self.all:\n")),
+]
+
+
+def plant(pairs):
+    src = open(disputes_b.__file__, encoding='utf-8').read()
+    for old, put in pairs:
+        assert src.count(old) == 1, (old, src.count(old))
+        src = src.replace(old, put)
+    mod = type(sys)('planted11')
+    mod.__file__ = disputes_b.__file__
+    sys.modules['planted11'] = mod
+    exec(compile(src, 'planted11', 'exec'), mod.__dict__)
+    return mod
+
+
+def shows(make, d, recs):
+    try:
+        return life.differ(new_a(d), make(d), recs) is not None
+    except (OverflowError, ValueError, IndexError, struct.error):
+        return True
+
+
+def misreadings(n, part=0, of=1):
+    missed, silent = 0, []
+    cases = [c[1:] for c in pool(n) if c[1]['R'] == 11]
+    for what, *pairs in W[part::of]:
+        mod = plant(pairs)
+        make = lambda d: new_b(d, mod)
+        hit = [c for c in cases if shows(make, *c)]
+        tried = len(cases)
+        if not hit:                                         # a rare one: further streams, up to the first that shows it
+            for _, d, recs in itertools.islice(pool(12 * n, n), None):
+                tried += 1
+                if d['R'] == 11 and shows(make, d, recs):
+                    hit.append((d, recs))
+                    break
+        found = collections.Counter()
+        for c in sorted(hit, key=lambda c: len(c[1]))[:6]:
+            try:
+                found.update(judged(*c, onto=make))
+            except (OverflowError, ValueError, IndexError, KeyError, struct.error):
+                found['no table'] += 1
+        ex.RUNS.clear()
+        shown = []
+        for s in ex.sections():
+            try:
+                bad = ex.example(s, make)[1]
+            except (OverflowError, ValueError, IndexError, AssertionError, struct.error):
+                bad = True
+            if bad:
+                shown.append(s.split(':')[0])
+        missed += not hit or not shown
+        if not found:
+            silent.append(what)
+        print(f"{len(hit):5} of {tried}  {what}  (invariants, first {min(6, len(hit))}: "
+              f"{', '.join(f'{k} {v}' for k, v in sorted(found.items())) or 'silent'}; examples: {len(shown)}, {' '.join(shown[:8]) or 'none'})", flush=True)
+    print(len(W[part::of]) - missed, 'of', len(W[part::of]), 'misreadings shown by a stream and by an example;', len(silent), 'pass every invariant:')
+    print(*silent, sep='\n')
+    return not missed
+
+
+# -- planted images --------------------------------------------------------------------------------------------------
+Q, Q2, L, U, S1 = 'dispute(0, 0)', 'dispute(0, 2)', 'ledger(0)', 'auth(0)', 'statement(0, 1)'
+PLANTED = [                                                 # the table of planted images of the proof leaf: example, barrier, earlier barrier,
+    ('E1', '29 Jan', None, False, {(Q, 'fee_credited'): 2_499, (L, 'posted_balance'): 1, (U, 'open_to_buy'): 99_999_998}, 'DV4'),    # with ingress,
+    ('E21', '11 Feb', None, False, {(Q, 'interest_credited'): 6_199, (L, 'posted_balance'): 10_621, (U, 'open_to_buy'): 99_989_378}, 'DV5'),    # edits, line
+    ('E1', '29 Jan', None, False, {(Q, 'state'): 3}, 'DV1'),
+    ('E1', '29 Jan', None, False, {(L, 'posted_balance'): 1, (U, 'open_to_buy'): 99_999_998}, 'INV-002 INV-004'),
+    ('E15', '11 Feb', None, False, {(Q, 'state'): 2}, 'DV1'),
+    ('E15', '12 Jan', None, False, {(Q, 'interest_credited'): 1}, 'DV1'),
+    ('E15', '12 Jan', None, False, {(Q, 'resolve_on'): 92}, 'DV2'),
+    ('E15', '12 Jan', None, True, {(Q, 'opened_on'): 10}, 'DV7'),
+    ('E15', '12 Jan', None, False, {(Q, 'opened_on'): 10}, None),
+    ('E15', '12 Jan', None, True, {(Q, 'disputed'): 99_999}, None),
+    ('E41', '7 Jan', None, False, {(Q2, 'state'): 1, (Q2, 'disputed'): 60_000, (Q2, 'opened_on'): 5, (Q2, 'resolve_on'): 91, (Q2, 'marks'): 1}, 'DV3'),
+    ('E22', '3 Feb', None, False, {(S1, 'flags'): 0}, 'DV6'),
+    ('E22', '3 Feb', None, False, {(S1, 'minimum_due'): 2_501}, 'INV-030'),
+    ('E22', '3 Feb', None, True, {(Q, 'legs'): 5}, 'DV7'),
+    ('E22', '3 Feb', None, False, {(Q, 'legs'): 5}, None),
+    ('E15', '12 Feb', '11 Feb', False, {(Q, 'verdict_s'): 1}, 'DV8'),
+    ('E15', '12 Feb', None, False, {(Q, 'verdict_s'): 1}, None),
+    ('E15', '11 Jan', None, False, {(Q, 'state'): 0, (Q, 'disputed'): 0, (Q, 'opened_on'): 0, (Q, 'resolve_on'): 0, (Q, 'marks'): 0}, 'DV9'),
+    ('E27', '5 Feb', None, True, {(L, 'interest_sum'): 326_219}, 'VI5'),
+    ('E27', '5 Feb', None, False, {(L, 'interest_sum'): 326_219}, None),
+    ('E21', '11 Feb', None, True, {(L, 'interest_sum'): 0}, None),       # a sum too low in the cycle of a credit
+    ('E26', '1 Mar', None, False, {(L, 'grace'): 1}, 'VI2'),            # a mark of grace that did not go with the credit
+]
+
+
+def planted():
+    ok = True
+    for name, day, before, ingress, edits, want in PLANTED:
+        d, recs, _ = ex.records(ex.named(name[1:]))
+        m, old = new_a(d), []
+        h = inv.History(m)
+        at, early = (ex.when(x + ' 00:00', d) if x else None for x in (day, before))
+        for r in recs:
+            h.feed(r, m.push(r))
+            if r[22] == 0xFF and u(r, 8, 8) == early:
+                old = [inv.snap(m)]
+            if r[22] == 0xFF and u(r, 8, 8) == at:
+                break
+        right = inv.check(m, old, h)
+        for (slot, f), v in edits.items():
+            a, k = map(int, re.findall(r'\d+', slot + ' 0')[:2])
+            put = {'d': m.dispute, 's': m.statement}.get(slot[0])
+            setattr(put(a, k) if put else m.ledger(a) if slot[0] == 'l' else m.auth(a), f, v)
+        got = sorted({v.split()[0] for v in inv.check(m, old, h if ingress else None)})
+        good = not right and got == (want or '').split()
+        ok &= good
+        print('' if good else 'WRONG', name, day, edits, 'with' if ingress else 'without', 'ingress; right:', right or 'silent', 'planted:', *(got or ['silent']))
+    return ok
+
+
+# -- vectors -------------------------------------------------------------------------------------------------------
+def write(n):
+    out, seen = [], collections.Counter()
+
+    def add(name, d, recs):
+        runs = [ex.play(make, d, recs, [(d['R'], None)]) for make in (new_a, new_b)]
+        assert runs[0][1:] == runs[1][1:], name
+        m = new_a(d)
+        m.load(runs[0][1], 0)
+        if d['R'] == 11:
+            census(m, seen)
+        out.append(five.pack(runs[0], recs, d, name))
+    for sec in ex.sections():
+        if '| Time | Record |' in sec:
+            d, recs, _ = ex.records(sec)
+            add(sec.split(':')[0], d, recs)
+    rows = []
+    for name, d, recs in pool(12 * n):                      # the short streams that reach the most, a third of each kind of stream
+        if d['R'] < 11 or len(recs) > 700:
+            continue
+        m, c = new_a(d), collections.Counter()
+        for r in recs:
+            m.push(r)
+        census(m, c)
+        rows.append((-len([k for k in c if c[k]]), len(rows), name, d, recs))
+    rows.sort(key=lambda r: r[:2])
+    for _, _, name, d, recs in rows[:n]:
+        add(name, d, recs)
+    head = ("Hex, trailing zero bytes left out: a record or egress record has 128 bytes, a slot 64. Slots not named are zero. The "
+            "state is the one after the last record. dead_letters: [dlq_op_index, dlq_reason] in order; the hashes are over whole "
+            "records. Synthetic data.")
+    with open(os.path.join(HERE, 'vectors.json'), 'w', encoding='utf-8') as f:
+        f.write('{"about": ' + json.dumps(head) + ',\n"vectors": [\n' + ',\n'.join(json.dumps(v, separators=(',', ':')) for v in out) + '\n]}\n')
+    print(len(out), 'vectors,', sum(len(v['records']) for v in out), 'records;', os.path.getsize(os.path.join(HERE, 'vectors.json')), 'bytes', dict(seen))
+    return True
+
+
+def vectors():
+    vs = json.load(open(os.path.join(HERE, 'vectors.json'), encoding='utf-8'))['vectors']
+    bad = []
+    for v in vs:
+        recs, d = [bytes.fromhex(h).ljust(128, b'\0') for h in v['records']], v['params']
+        for make in (new_a, new_b):
+            run = ex.play(make, d, recs, [(d['R'], None)])
+            if {**v, **five.pack(run, recs, d, v['name'])} != v:
+                bad.append(v['name'])
+    print(len(vs), 'vectors;', len(bad), 'differences', bad[:5])
+    return not bad
 
 
 if __name__ == '__main__':
