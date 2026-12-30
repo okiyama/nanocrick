@@ -2,7 +2,7 @@
 //! `card-year run` without a kill (`proof-design.md` §2.2, §2.3). With `--kill-seed` or `--kill-at`, step 1
 //! is done here and `parent::kill_run` does the rest.
 
-use super::args::{EpochSelection, RunArgs, WorldChoice};
+use super::args::{EpochSelection, KillChoice, RunArgs, WorldChoice};
 use super::check::io_error;
 use super::common::{code, hex, print};
 use super::digest::{self, SummaryInput};
@@ -20,7 +20,7 @@ use crate::world::{Derivation, Kind, Manifest};
 use nanocrick::abi::status;
 use nanocrick::{savepoint, NcError, RunReport, StopReason};
 use std::io::{BufReader, ErrorKind, Read, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub(crate) mod entries;
 mod vouch;
@@ -38,7 +38,8 @@ pub fn run_with(args: &RunArgs, out: &mut dyn Write, ops: &mut dyn DirOps) -> Re
     options.validate()?;
     args.kill.as_ref().map_or(Ok(()), schedule::check)?;
     generate_cmd::validate(&args.world)?;
-    let given = args.dir.clone().map_or_else(|| generate_cmd::default_dir(&args.world), Ok)?;
+    check_partitions(args)?;
+    let given = directory(args)?;
     let to_be_made = generate_cmd::makeable(&args.world, &given)?;
     if to_be_made {
         epochs_to_keep_exist(&args.world, args.keep_images.as_ref())?;
@@ -76,6 +77,43 @@ pub fn run_with(args: &RunArgs, out: &mut dyn Write, ops: &mut dyn DirOps) -> Re
     let begun = Begun::note(dir, &manifest)?;
     let finished = run_stream(dir, &manifest, &begun, &options, probe)?;
     write_results(dir, &begun, &options, finished, out, ops)
+}
+
+fn directory(args: &RunArgs) -> Result<PathBuf, ProofError> {
+    args.dir.clone().map_or_else(|| generate_cmd::default_dir(&args.world), Ok)
+}
+
+/// Refuses a partition, given for the run or in a plan, that does not split the operators of the rules version:
+/// `Options::validate` does not know the version and accepts the operators of every one. The version is that of the
+/// stream in the directory, or of the world whose stream would be made there.
+///
+/// Only reads, and a manifest by `check_inputs` alone, which judges the partition of the run after the manifest and
+/// before the stream. What else it refuses is left to its call under the lock, behind the checks that come first there.
+// @spec NC-GYM-CARD-PROOF-530, NC-GYM-CARD-PROOF-711
+pub(super) fn check_partitions(args: &RunArgs) -> Result<(), ProofError> {
+    let plans = match &args.kill {
+        Some(KillChoice::Plans(plans)) => plans.as_slice(),
+        _ => &[],
+    };
+    if args.topology.partition.is_none() && plans.is_empty() {
+        return Ok(());
+    }
+    let options = Options { topology: args.topology.clone(), stop_at_epoch: None };
+    let dir = directory(args)?;
+    let version = if exists(&dir.join(files::MANIFEST))? {
+        match check_inputs(&dir, &options) {
+            Ok(manifest) => manifest.rules_version(),
+            Err(e) if e.code == "NC-E-USAGE" => return Err(e.into()),
+            Err(_) => return Ok(()),
+        }
+    } else {
+        generate_cmd::params(&args.world)?.rules.version()
+    };
+    options.fits(version)?;
+    plans.iter().try_for_each(|plan| {
+        let options = Options { topology: plan.topology.to_topology(), stop_at_epoch: None };
+        options.fits(version).map_err(|e| ProofError::usage(format!("{plan}: {}", e.detail)))
+    })
 }
 
 /// Whether a directory entry of this name exists, a dangling link included.

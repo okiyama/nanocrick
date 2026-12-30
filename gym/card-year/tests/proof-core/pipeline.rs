@@ -13,7 +13,7 @@ use nc_gym_card::proof::life::LifeArgs;
 use nc_gym_card::proof::plan::Plan;
 use nc_gym_card::proof::rundir::{DirOps, OsDir};
 use nc_gym_card::proof::run_cmd;
-use nc_gym_card::run::{check_inputs, Options, ResumePoint};
+use nc_gym_card::run::{check_inputs, Options, ResumePoint, Topology};
 use nc_gym_card::world::{self, manifest_for_edited, Kind, Manifest, RecordCountChoice, WorldParams};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -858,6 +858,64 @@ fn a_broken_input_is_reported_as_check_inputs_reports_it_before_anything_else_is
             assert!(e.last_error_line().contains(want.code) && e.last_error_line().contains(&want.detail), "row {i}: {e:?}");
         }
     }
+}
+
+/// A partition is judged by the version of the manifest, and so after everything `check_inputs` says of the manifest.
+// @spec NC-GYM-CARD-PROOF-540, NC-GYM-CARD-ENGINE-RUN-045
+#[test]
+fn a_manifest_that_is_refused_is_refused_for_itself_whatever_partition_the_run_or_a_plan_has() {
+    fn relabel(d: &Path, version: u32) {
+        let changed = restated(&text(d.join("ingress.manifest")), |t| t.replace("\nrules_version = 1\n", &format!("\nrules_version = {version}\n")));
+        std::fs::write(d.join("ingress.manifest"), changed).unwrap();
+    }
+    let rows: [(Prepare, &str); 6] = [
+        (|d| relabel(d, 0), "rules_version is 0,"),
+        (|d| relabel(d, 5), "rules_version is 5,"),
+        (|d| relabel(d, 6), "rules_version is 6,"),
+        (|d| std::fs::write(d.join("ingress.manifest"), "no manifest").unwrap(), "CARD-E-MANIFEST"),
+        (|d| lose(d, &["ingress.bin"]), "NC-E-INPUT-MISSING"),
+        // The partition is judged before the stream, a plan only for a stream that is accepted.
+        (|d| flip(d.join("ingress.bin"), 200), "CARD-E-INGRESS-MISMATCH"),
+    ];
+    for (i, (prepare, named)) in rows.into_iter().enumerate() {
+        for partition in ["3", "1,1,1", "4", "2,2"] {
+            let sizes = partition.split(',').map(|n| n.parse().unwrap()).collect();
+            let options = Options { topology: Topology { partition: Some(sizes), ..Topology::default() }, stop_at_epoch: None };
+            let plan = format!("run --dir {{}} --kill-at commit:2:9:57@{partition}/b7/r2/v1+0,0,0x0000000000000000");
+            let given = format!("run --dir {{}} --partition {partition}");
+            for (line, options) in [(given.clone(), &options), (format!("{given} --fresh"), &options), (plan, &Options::default())] {
+                let dir = copy(&finished(SHORT).0, "refused-manifest");
+                prepare(&dir);
+                let want = check_inputs(&dir, options).unwrap_err();
+                let misfit = i == 5 && want.exit_code == 64;
+                assert!(misfit || format!("{} {}", want.code, want.detail).contains(named), "row {i}: {want}");
+                let before = tree_but_locks(&dir);
+                let e = on_dir(&dir, &line);
+                assert_eq!(e.code, Some(want.exit_code), "row {i}, `{line}`: {e:?}");
+                assert!(e.last_error_line().contains(want.code) && e.last_error_line().contains(&want.detail), "row {i}, `{line}`: {e:?}");
+                assert_eq!(tree_but_locks(&dir), before, "row {i}, `{line}`: a file changed");
+            }
+        }
+    }
+}
+
+/// The look at the manifest for a partition's sake reports nothing but a partition: of two faults the same one is named
+/// with a partition as without.
+// @spec NC-GYM-CARD-PROOF-540
+#[test]
+fn a_partition_that_fits_does_not_bring_the_refusal_of_a_manifest_forward() {
+    let dir = copy(&finished(SHORT).0, "two-faults");
+    std::fs::write(dir.join("ingress.manifest"), "no manifest").unwrap();
+    std::fs::remove_file(dir.join("egress.bin")).unwrap();
+    std::fs::create_dir(dir.join("egress.bin")).unwrap();
+    let before = tree_but_locks(&dir);
+    let without = on_dir(&dir, "run --dir {}");
+    assert!(without.code != Some(0) && without.last_error_line().contains("egress.bin"), "{without:?}");
+    for given in ["--partition 1,1,1", "--kill-at commit:2:9:57@1,2/b7/r2/v1+0,0,0x0000000000000000"] {
+        let with = on_dir(&dir, &format!("run --dir {{}} {given}"));
+        assert_eq!((with.code, with.last_error_line()), (without.code, without.last_error_line()), "{given}");
+    }
+    assert_eq!(tree_but_locks(&dir), before);
 }
 
 // @spec NC-GYM-CARD-PROOF-533

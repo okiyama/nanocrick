@@ -3,7 +3,7 @@
 //!
 //! Most tests state every field a TICK changes and compare the whole table, padding included, so a byte
 //! that no requirement names fails them too. The id plan, the calendar and the field access below are the
-//! tests' own; field offsets come from the tables of `wire::layout`, those of version 3 are typed in. The tests
+//! tests' own; field offsets come from the tables of `wire::layout`, those of versions 3 and 5 are typed in. The tests
 //! at the end run the worked example through the engine and the intake chain.
 //!
 //! `SETTLE` and `STMT` ids are `NC-GYM-CARD-RULES`, `TICK` ids are `NC-GYM-CARD-ENGINE`.
@@ -28,6 +28,9 @@ mod overtaken;
 /// The end of a hold at rules version 4.
 #[path = "settle/expiry.rs"]
 mod expiry;
+/// The request limit at rules version 5.
+#[path = "settle/limits.rs"]
+mod limits;
 /// Which approvals a step visits.
 #[path = "settle/index.rs"]
 mod index;
@@ -71,6 +74,12 @@ static CYCLE_LATE_FEE: Field = Field { name: "cycle_late_fee", offset: 58, width
 static LATE_FEE: Field = Field { name: "late_fee", offset: 42, width: 2, signed: false, bits: 0..16 };
 static PAYMENTS_WINDOW_OF_43_BITS: Field = Field { name: "payments_window", offset: 32, width: 6, signed: false, bits: 0..43 };
 static PAYMENTS_OWED: Field = Field { name: "payments_owed", offset: 32, width: 6, signed: false, bits: 43..48 };
+/// What rules version 5 adds to AUTH, from `mid-year-rule-design.md` §3.
+static OF_THE_LIMIT: [Field; 3] = [
+    Field { name: "request_limit", offset: 40, width: 2, signed: false, bits: 0..16 },
+    Field { name: "cycle_requests", offset: 42, width: 2, signed: false, bits: 0..16 },
+    Field { name: "limit_next", offset: 44, width: 2, signed: false, bits: 0..16 },
+];
 
 /// By the field tables of rules version 2, which begin with the fields of version 1, and the fields above. The fields
 /// of a later version can be named at each: tests fill them to see that nothing reads them. `payments_window` is
@@ -82,6 +91,9 @@ fn field_of(kind: SlotKind, name: &str, version: u32) -> &'static Field {
         (SlotKind::Ledger, "payments_owed") if version >= 3 => return &PAYMENTS_OWED,
         (SlotKind::Statement, "late_fee") => return &LATE_FEE,
         _ => {}
+    }
+    if let Some(f) = OF_THE_LIMIT.iter().find(|f| kind == SlotKind::Auth && f.name == name) {
+        return f;
     }
     fields(kind, 2).iter().find(|f| f.name == name).unwrap_or_else(|| panic!("{} has no field {name}", kind.name()))
 }
@@ -230,6 +242,7 @@ impl Run {
         match self.constants.rules_version() {
             2 => return self.tick_at_2_and_3(timestamp_ns),
             3 => return self.tick_at_3_and_4(timestamp_ns),
+            4 => return self.tick_at_4_and_5(timestamp_ns),
             _ => {}
         }
         Settlement::new(self.constants).on_tick(1, timestamp_ns, &self.table);

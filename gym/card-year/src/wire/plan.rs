@@ -18,7 +18,7 @@ pub struct RunParams {
     pub approvals: u32,
     /// `I`: number of issuers.
     pub issuers: u32,
-    /// `R`: the rules version the run follows, 1 to 4.
+    /// `R`: the rules version the run follows, 1 to 5.
     pub rules_version: u32,
     /// `LATE_FEE_FIRST`, cents; judged and used from version 3 on.
     pub late_fee_first: u32,
@@ -227,7 +227,7 @@ impl RunConstants {
     /// Checks the parameters and derives the constants (§2.1, §2.4; WIRE-001 to WIRE-010, WIRE-030).
     /// The first refusal in the order `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`, `LATE_FEE_REPEAT`, `HOLD_DAYS`,
     /// `RUN_TAG`, `slot_count` is returned. The amounts of the late fee are judged from version 3 on, the term of a hold from version 4 on.
-    // @spec NC-GYM-CARD-RULES-WIRE-001, NC-GYM-CARD-RULES-WIRE-002, NC-GYM-CARD-RULES-WIRE-003, NC-GYM-CARD-RULES-WIRE-004, NC-GYM-CARD-RULES-WIRE-005, NC-GYM-CARD-RULES-WIRE-006, NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-010, NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-RULES-WIRE-141, NC-GYM-CARD-RULES-WIRE-142, NC-GYM-CARD-RULES-WIRE-144, NC-GYM-CARD-ENGINE-RUN-202, NC-GYM-CARD-ENGINE-RUN-203, NC-GYM-CARD-ENGINE-RUN-207, NC-GYM-CARD-ENGINE-RUN-208, NC-GYM-CARD-RULES-LIFE-001, NC-GYM-CARD-RULES-LIFE-002
+    // @spec NC-GYM-CARD-RULES-WIRE-001, NC-GYM-CARD-RULES-WIRE-002, NC-GYM-CARD-RULES-WIRE-003, NC-GYM-CARD-RULES-WIRE-004, NC-GYM-CARD-RULES-WIRE-005, NC-GYM-CARD-RULES-WIRE-006, NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-010, NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-RULES-WIRE-141, NC-GYM-CARD-RULES-WIRE-142, NC-GYM-CARD-RULES-WIRE-144, NC-GYM-CARD-ENGINE-RUN-202, NC-GYM-CARD-ENGINE-RUN-203, NC-GYM-CARD-ENGINE-RUN-207, NC-GYM-CARD-ENGINE-RUN-208, NC-GYM-CARD-RULES-LIFE-001, NC-GYM-CARD-RULES-LIFE-002, NC-GYM-CARD-RULES-LIMIT-001
     pub fn new(params: &RunParams) -> Result<RunConstants, ParamError> {
         let p = *params;
         let refuse = |name, message| Err(ParamError { name, message });

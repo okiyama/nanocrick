@@ -774,12 +774,35 @@ fn option_refused(dir: &str, options: &Options, names: &str) {
     assert_eq!(refused_by_both(&dir, options, "NC-E-USAGE", 64).detail, e.detail);
 }
 
+/// Whatever the version: the options are judged before the manifest is looked for.
 // @spec NC-GYM-CARD-ENGINE-RUN-029, NC-GYM-CARD-ENGINE-RUN-134, NC-GYM-CARD-ENGINE-RUN-136
 #[test]
-fn a_partition_that_does_not_split_three_operators_into_nonempty_stages_is_refused() {
-    let bad: [&[usize]; 9] = [&[], &[0], &[2], &[4], &[1, 1], &[0, 3], &[1, 0, 2], &[1, 1, 1, 1], &[usize::MAX, 4]];
+fn a_partition_that_splits_neither_three_nor_four_operators_into_nonempty_stages_is_refused() {
+    let bad: [&[usize]; 13] =
+        [&[], &[0], &[2], &[5], &[1, 1], &[0, 3], &[0, 4], &[1, 0, 2], &[1, 0, 3], &[3, 2], &[1, 1, 1, 1, 1], &[usize::MAX, 4], &[usize::MAX, 5]];
     for partition in bad {
         option_refused("options-partition", &topology(Some(partition), None, None), "partition");
+    }
+}
+
+/// The partition is judged once the version is known: after the manifest, before the stream.
+// @spec NC-GYM-CARD-ENGINE-RUN-029, NC-GYM-CARD-ENGINE-RUN-045, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn a_partition_of_four_operators_is_refused_below_version_5_when_the_manifest_is_read_and_before_the_stream() {
+    let four: [&[usize]; 8] = [&[4], &[3, 1], &[2, 2], &[1, 3], &[2, 1, 1], &[1, 2, 1], &[1, 1, 2], &[1, 1, 1, 1]];
+    for (i, partition) in four.into_iter().enumerate() {
+        let options = topology(Some(partition), None, None);
+        options.validate().unwrap();
+        let dir = good_dir(&format!("options-four-{i}"));
+        if i % 2 == 1 {
+            to_version_2(&dir);
+        }
+        write(&dir, "ingress.bin", b"short");
+        let e = refused_by_both(&dir, &options, "NC-E-USAGE", 64);
+        assert!(e.detail.contains("partition") && e.detail.contains("the 3 operators"), "{e}");
+        let text = std::fs::read_to_string(dir.join("ingress.manifest")).unwrap();
+        write(&dir, "ingress.manifest", text.replace("format = 1", "format = 2").as_bytes());
+        refused_by_both(&dir, &options, "CARD-E-MANIFEST", 65);
     }
 }
 
@@ -809,7 +832,7 @@ fn a_stop_epoch_of_zero_is_refused() {
 #[test]
 fn options_in_range_are_accepted_up_to_their_bounds() {
     Options::default().validate().unwrap();
-    for partition in [&[3][..], &[2, 1], &[1, 2], &[1, 1, 1]] {
+    for partition in [&[3][..], &[2, 1], &[1, 2], &[1, 1, 1], &[4], &[3, 1], &[2, 2], &[1, 3], &[2, 1, 1], &[1, 2, 1], &[1, 1, 2], &[1, 1, 1, 1]] {
         topology(Some(partition), None, None).validate().unwrap();
     }
     for size in [1, 2, 4_096, 1 << 20] {
@@ -1019,7 +1042,7 @@ fn a_manifest_changed_before_the_first_run_is_refused_as_damaged_whichever_line_
         ("seed = 0000000000000007\n", "seed = 0000000000000006\n"),
         ("generator_version = 1\n", "generator_version = 3\n"),
         // Not a version this program does not know: nobody wrote that line.
-        ("rules_version = 1\n", "rules_version = 5\n"),
+        ("rules_version = 1\n", "rules_version = 6\n"),
         ("format = 1\n", "format = 3\n"),
     ] {
         assert_eq!(good.matches(from).count(), 1, "{from}");
@@ -1038,6 +1061,7 @@ fn a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused()
     let edits = [
         ("rules_version = 1\n", "rules_version = 0\n"),
         ("rules_version = 1\n", "rules_version = 5\n"),
+        ("rules_version = 1\n", "rules_version = 6\n"),
         ("statements_per_account = 1\n", "statements_per_account = 2\n"),
         ("slot_count = 15\n", "slot_count = 16\n"),
     ];
@@ -1351,7 +1375,7 @@ fn a_named_set_that_has_no_term_of_a_hold_gets_seven_days_in_the_manifest_of_its
 #[test]
 fn a_bad_manifest_is_reported_before_a_stream_of_the_wrong_length() {
     // The reader refuses the first; the second passes the reader and is refused by the check of its lines.
-    for (from, to) in [("format = 1\n", "format = 2\n"), ("rules_version = 1\n", "rules_version = 5\n")] {
+    for (from, to) in [("format = 1\n", "format = 2\n"), ("rules_version = 1\n", "rules_version = 6\n")] {
         let dir = good_dir("manifest-before-length");
         edit_manifest(&dir, from, to);
         write(&dir, "ingress.bin", b"short");

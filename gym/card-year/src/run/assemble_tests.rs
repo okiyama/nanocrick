@@ -4,6 +4,8 @@
 
 use super::{build_with, Seams};
 use crate::run::{Options, Topology};
+use crate::settle::Settlement;
+use crate::wire::{RunConstants, RunParams};
 use nanocrick::{Algebra, NcError, OpCtx, OpInfo, Operator, Pipeline, RunReport, SlotRef, Source, StateTable, StopReason, Verdict, WireRecord};
 use nanocrick::{DROP, EMIT, PASS, REJECT};
 use nc_abi::{bytemuck, bytemuck::Zeroable, status, SavepointHeader, NC_ABI_VERSION};
@@ -418,4 +420,33 @@ fn building_touches_neither_the_storage_nor_the_source() {
     assert_eq!(bench.seen.seeks.load(SeqCst), 0);
     drop(pipeline);
     assert!(bench.world.lock().run.log.is_empty());
+}
+
+/// The chain of version 5 at the builder, with constants made directly.
+// @spec NC-GYM-CARD-ENGINE-RUN-210, NC-GYM-CARD-ENGINE-RUN-226
+#[test]
+fn the_chain_of_version_5_is_built_in_each_partition_of_four_and_in_no_other() {
+    let p = RunParams { accounts: 1, start_day: 21_184, days: 1, approvals: 1, issuers: 1, rules_version: 5, late_fee_first: 0, late_fee_repeat: 0, hold_days: 7, run_tag: 1 };
+    let k = RunConstants::new(&p).unwrap();
+    let build = |partition: Option<&[usize]>| {
+        let options = Options { topology: Topology { partition: partition.map(<[usize]>::to_vec), ..Topology::default() }, stop_at_epoch: None };
+        let world = SimWorld::new();
+        let seams = Seams {
+            source: SimSource::new(&world, Vec::new().into()),
+            egress: SimSink::new(&world, SinkKind::Egress),
+            dlq: SimSink::new(&world, SinkKind::Dlq),
+            storage: SimStorage::new(&world),
+        };
+        build_with(k.slot_count(), crate::ops::chain(&k), &options, Path::new(BASE), seams, Settlement::new(k)).map(|(_, given)| given.partition)
+    };
+    let good: [&[usize]; 8] = [&[4], &[3, 1], &[2, 2], &[1, 3], &[2, 1, 1], &[1, 2, 1], &[1, 1, 2], &[1, 1, 1, 1]];
+    for partition in good {
+        assert_eq!(build(Some(partition)).unwrap(), Some(partition.to_vec()));
+    }
+    assert_eq!(build(None).unwrap(), None);
+    let bad: [&[usize]; 8] = [&[], &[3], &[2, 1], &[1, 2], &[1, 1, 1], &[5], &[0, 4], &[1, 1, 1, 1, 1]];
+    for partition in bad {
+        let e = build(Some(partition)).unwrap_err();
+        assert_eq!((e.code, e.exit_code), ("NC-E-PARTITION", 78), "{partition:?}");
+    }
 }

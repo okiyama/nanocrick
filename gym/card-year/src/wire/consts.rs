@@ -3,13 +3,15 @@
 //! `CRC_PRESENT` are the engine's and are used from `nc_abi::{status, dlq, NC_RECFLAG_CRC_PRESENT}`.
 
 /// The rules versions a run can follow: the accepted values of the run parameter `R` (§1, §2.1; WIRE-008, WIRE-124).
-pub const RULES_VERSIONS: core::ops::RangeInclusive<u32> = 1..=4;
+pub const RULES_VERSIONS: core::ops::RangeInclusive<u32> = 1..=5;
 /// Accepted values of `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` from version 3 on, cents (§2.1; WIRE-141, WIRE-142).
 pub const LATE_FEE_RANGE: core::ops::RangeInclusive<u32> = 0..=65_535;
 /// Accepted values of `HOLD_DAYS` from version 4 on (`approval-life-design.md` §3; LIFE-001, LIFE-002).
 pub const HOLD_DAYS_RANGE: core::ops::RangeInclusive<u32> = 1..=3_660;
 /// From version 3 on: how many statements before the unpaid one are searched for a late fee (§6.6).
 pub const LATE_FEE_CYCLES: u16 = 6;
+/// Accepted request limits, the `primary_value` of a `LIMIT_SET`. From version 5 on (`mid-year-rule-design.md` §3; LIMIT-008, LIMIT-010).
+pub const REQUEST_LIMITS: core::ops::RangeInclusive<i64> = 1..=65_535;
 /// Application layout of every data record (`card-year-design.md` §4, HR-20; WIRE-049 to WIRE-051).
 pub const LAYOUT_ID: u8 = 0xA0;
 /// Application profile of the slot table (`card-year-design.md` §4).
@@ -39,8 +41,8 @@ pub const ISSUERS_RANGE: core::ops::RangeInclusive<u32> = 1..=65_535;
 /// Greatest accepted `slot_count` (§2.4; WIRE-007).
 pub const MAX_SLOT_COUNT: u64 = u32::MAX as u64;
 
-/// Response codes, in `APPROVAL.response` and in decision log entries (§5.3; WIRE-109). 0 is "no code".
-// @spec NC-GYM-CARD-RULES-WIRE-109
+/// Response codes, in `APPROVAL.response` and in decision log entries (§5.3; WIRE-109, LIMIT-013). 0 is "no code".
+// @spec NC-GYM-CARD-RULES-WIRE-109, NC-GYM-CARD-RULES-LIMIT-013
 pub mod response {
     /// No code yet.
     pub const NONE: u8 = 0;
@@ -52,6 +54,8 @@ pub mod response {
     pub const DECLINED_NOT_OPEN: u8 = 3;
     /// The issuer on the leg does not hold the account.
     pub const DECLINED_NO_ROUTE: u8 = 4;
+    /// The cycle's requests have reached the account's request limit. From rules version 5 on.
+    pub const DECLINED_LIMIT: u8 = 5;
     /// The window passed over the request without a log entry. Never in the log itself.
     pub const UNLOGGED: u8 = 15;
 
@@ -63,6 +67,7 @@ pub mod response {
             DECLINED_FUNDS => "DECLINED_FUNDS",
             DECLINED_NOT_OPEN => "DECLINED_NOT_OPEN",
             DECLINED_NO_ROUTE => "DECLINED_NO_ROUTE",
+            DECLINED_LIMIT => "DECLINED_LIMIT",
             UNLOGGED => "UNLOGGED",
             _ => "?",
         }

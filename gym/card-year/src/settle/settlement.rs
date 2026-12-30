@@ -15,9 +15,10 @@ use std::ops::Range;
 /// Least number of days from the delivery of a statement to its due day (`rules-design.md` §6.4).
 const MIN_DAYS_TO_PAY: u32 = 21;
 
-/// Performs `rules-design.md` §6 and, at rules version 4, `approval-life-design.md` §5 at every accepted TICK. What it
+/// Performs `rules-design.md` §6, from rules version 4 on `approval-life-design.md` §5 and from version 5 on
+/// `mid-year-rule-design.md` §6 at every accepted TICK. What it
 /// remembers decides which approvals it visits and nothing else, so its writes are a function of the TICK's timestamp
-/// and the table (§4.1, §4.2; TICK-001 to TICK-034; facets `SETTLE`, `STMT` and `LIFE` of the rules leaf).
+/// and the table (§4.1, §4.2; TICK-001 to TICK-038; facets `SETTLE`, `STMT`, `LIFE` and `LIMIT` of the rules leaf).
 pub struct Settlement {
     constants: RunConstants,
     visits: Visits,
@@ -228,7 +229,7 @@ impl<'a> Step<'a> {
     }
 
     /// The window close of §6.2. Returns whether the provisional holds differ from the approved records.
-    // @spec NC-GYM-CARD-RULES-SETTLE-012, NC-GYM-CARD-RULES-SETTLE-013, NC-GYM-CARD-RULES-SETTLE-014, NC-GYM-CARD-RULES-SETTLE-015, NC-GYM-CARD-RULES-SETTLE-016, NC-GYM-CARD-RULES-SETTLE-017, NC-GYM-CARD-RULES-SETTLE-018, NC-GYM-CARD-RULES-SETTLE-019, NC-GYM-CARD-RULES-SETTLE-020, NC-GYM-CARD-RULES-SETTLE-021, NC-GYM-CARD-RULES-SETTLE-022
+    // @spec NC-GYM-CARD-RULES-SETTLE-012, NC-GYM-CARD-RULES-SETTLE-013, NC-GYM-CARD-RULES-SETTLE-014, NC-GYM-CARD-RULES-SETTLE-015, NC-GYM-CARD-RULES-SETTLE-016, NC-GYM-CARD-RULES-SETTLE-017, NC-GYM-CARD-RULES-SETTLE-018, NC-GYM-CARD-RULES-SETTLE-019, NC-GYM-CARD-RULES-SETTLE-020, NC-GYM-CARD-RULES-SETTLE-021, NC-GYM-CARD-RULES-SETTLE-022, NC-GYM-CARD-RULES-LIMIT-038
     fn close_window(&self, account: u32) -> bool {
         let mut auth = self.auth(account);
         let (base, next, log) = (u32::from(auth.window_base()), u32::from(auth.window_next()), auth.decision_log());
@@ -359,7 +360,7 @@ impl<'a> Step<'a> {
     }
 
     /// Cuts the account's next statement and starts a new cycle (§6.4).
-    // @spec NC-GYM-CARD-RULES-STMT-009, NC-GYM-CARD-RULES-STMT-012, NC-GYM-CARD-RULES-STMT-013, NC-GYM-CARD-RULES-STMT-014, NC-GYM-CARD-RULES-STMT-015, NC-GYM-CARD-RULES-STMT-016, NC-GYM-CARD-RULES-STMT-017, NC-GYM-CARD-RULES-STMT-018, NC-GYM-CARD-RULES-STMT-019, NC-GYM-CARD-RULES-STMT-020, NC-GYM-CARD-RULES-STMT-021, NC-GYM-CARD-RULES-STMT-022, NC-GYM-CARD-RULES-STMT-023, NC-GYM-CARD-RULES-STMT-024, NC-GYM-CARD-RULES-STMT-025, NC-GYM-CARD-RULES-STMT-026, NC-GYM-CARD-RULES-STMT-027, NC-GYM-CARD-RULES-STMT-028, NC-GYM-CARD-RULES-STMT-035
+    // @spec NC-GYM-CARD-RULES-STMT-009, NC-GYM-CARD-RULES-STMT-012, NC-GYM-CARD-RULES-STMT-013, NC-GYM-CARD-RULES-STMT-014, NC-GYM-CARD-RULES-STMT-015, NC-GYM-CARD-RULES-STMT-016, NC-GYM-CARD-RULES-STMT-017, NC-GYM-CARD-RULES-STMT-018, NC-GYM-CARD-RULES-STMT-019, NC-GYM-CARD-RULES-STMT-020, NC-GYM-CARD-RULES-STMT-021, NC-GYM-CARD-RULES-STMT-022, NC-GYM-CARD-RULES-STMT-023, NC-GYM-CARD-RULES-STMT-024, NC-GYM-CARD-RULES-STMT-025, NC-GYM-CARD-RULES-STMT-026, NC-GYM-CARD-RULES-STMT-027, NC-GYM-CARD-RULES-STMT-028, NC-GYM-CARD-RULES-STMT-035, NC-GYM-CARD-RULES-LIMIT-039, NC-GYM-CARD-RULES-LIMIT-040, NC-GYM-CARD-RULES-LIMIT-041, NC-GYM-CARD-ENGINE-TICK-035, NC-GYM-CARD-ENGINE-TICK-036, NC-GYM-CARD-ENGINE-TICK-037, NC-GYM-CARD-ENGINE-TICK-038
     fn cut_statement(&self, account: u32, closing_day: u32, due_day: u32) {
         let mut ledger = self.ledger(account);
         let c = ledger.cycles_closed();
@@ -381,6 +382,9 @@ impl<'a> Step<'a> {
         ledger.set_cycle_purchases(0);
         ledger.set_cycle_purchase_count(0);
         ledger.set_cycles_closed(c.wrapping_add(1));
+        if self.k.rules_version() >= 5 {
+            self.auth(account).set_cycle_requests(0);
+        }
     }
 
     // @spec NC-GYM-CARD-RULES-SETTLE-050, NC-GYM-CARD-RULES-SETTLE-066

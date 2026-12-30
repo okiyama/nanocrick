@@ -6,7 +6,7 @@
 use nanocrick::{OpCtx, Operator, StateTable, Verdict, WireRecord};
 use nc_abi::bytemuck::{self, Zeroable};
 use nc_datagen::SplitMix64;
-use nc_gym_card::ops::{chain, CardEdge, CardIssuer, CardNetwork};
+use nc_gym_card::ops::{chain, CardEdge, CardIssuer, CardLimit, CardNetwork};
 use nc_gym_card::wire::{RunConstants, RunParams};
 
 pub const PASS: Verdict = 0;
@@ -26,10 +26,29 @@ pub const PAYMENT_KINDS: [u16; 3] = [AUTH_DECIDE, AUTH_RECORD, CLEARING];
 pub const PAYMENT: u16 = 5;
 pub const KINDS_2: [u16; 5] = [ACCOUNT_OPEN, AUTH_DECIDE, AUTH_RECORD, CLEARING, PAYMENT];
 
-/// Slot bytes each chain index owns (`engine-design.md` §3).
-pub const MASKS: [u64; 3] = [0, 0x0000_00FF_0000_0000, 0x0000_0000_FFFF_FFFF];
-/// Scratch bytes each chain index owns.
-pub const SCRATCH: [u32; 3] = [0, 1 << 1, 0];
+/// `category_code` of the kind that rules version 5 adds: an account's request limit.
+pub const LIMIT_SET: u16 = 6;
+pub const KINDS_5: [u16; 6] = [ACCOUNT_OPEN, AUTH_DECIDE, AUTH_RECORD, CLEARING, PAYMENT, LIMIT_SET];
+
+/// An operator's name and the slot bytes and scratch bytes it owns (`engine-design.md` §3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Owns {
+    pub name: &'static str,
+    pub mask: u64,
+    pub scratch: u32,
+}
+const EDGE: Owns = Owns { name: "card.edge", mask: 0, scratch: 0 };
+const NETWORK: Owns = Owns { name: "card.network", mask: 0x0000_00FF_0000_0000, scratch: 1 << 1 };
+const LIMIT: Owns = Owns { name: "card.limit", mask: 0x0000_FF00_0000_0000, scratch: 1 << 2 };
+const ISSUER: Owns = Owns { name: "card.issuer", mask: 0x0000_0000_FFFF_FFFF, scratch: 0 };
+/// The chain of a rules version in its order (`engine-design.md` §2).
+pub fn chain_of(rules_version: u32) -> &'static [Owns] {
+    if rules_version >= 5 {
+        &[EDGE, NETWORK, LIMIT, ISSUER]
+    } else {
+        &[EDGE, NETWORK, ISSUER]
+    }
+}
 
 /// Seconds from `OPEN_NS` to the timestamp the leg builders use: 09:30 on the first day of the range.
 pub const LEG_SECOND: u32 = 120_600;
@@ -145,12 +164,18 @@ impl World {
         r.payload[4..6].copy_from_slice(&m.to_le_bytes());
         sealed(r)
     }
+    /// A well addressed, sealed `LIMIT_SET` for account `a`.
+    pub fn limit(&self, a: u32, limit: i64) -> WireRecord {
+        sealed(self.blank(LIMIT_SET, self.auth(a), limit))
+    }
     /// A well addressed record of any kind.
     pub fn record(&self, kind: u16, a: u32, n: u32, amount: i64) -> WireRecord {
         if kind == ACCOUNT_OPEN {
             self.opening(a, amount, 15)
         } else if kind == PAYMENT {
             self.payment(a, n as u16, amount)
+        } else if kind == LIMIT_SET {
+            self.limit(a, amount)
         } else {
             self.leg(kind, a, n, amount)
         }
@@ -172,13 +197,20 @@ impl World {
     pub fn any_record(&self, rng: &mut SplitMix64) -> WireRecord {
         let a = below(rng, self.a);
         let n = below(rng, self.n);
-        let kinds: &[u16] = if self.r >= 2 { &KINDS_2 } else { &KINDS };
-        let mut r = self.record(pick(rng, kinds), a, n, 1 + (rng.next() % 99_999_999) as i64);
+        let kinds: &[u16] = match self.r {
+            1 => &KINDS,
+            2..=4 => &KINDS_2,
+            _ => &KINDS_5,
+        };
+        let kind = pick(rng, kinds);
+        let greatest = if kind == LIMIT_SET { 65_535 } else { 99_999_999 };
+        let mut r = self.record(kind, a, n, 1 + (rng.next() % greatest) as i64);
         let edits = rng.next() % 4;
         for _ in 0..edits {
             match rng.next() % 12 {
                 0 => r.timestamp_ns = pick(rng, &[0, self.open_ns().wrapping_sub(1), self.open_ns(), self.end_ns() - 1, self.end_ns(), u64::MAX]),
                 1 => r.domain_id = (rng.next() % self.slot_count()) as u32,
+                2 if self.r >= 5 => r.category_code = pick(rng, &[0, 1, 2, 3, 4, 5, 6, 7, 0x0106, 0x0200, u16::MAX]),
                 2 => r.category_code = pick(rng, &[0, 1, 2, 3, 4, 5, 257, 0x0200, u16::MAX]),
                 3 => r.primary_value = pick(rng, &[i64::MIN, -1, 0, 1, 99_999_999, 100_000_000, i64::MAX]),
                 4 => r.secondary_value = rng.next(),
@@ -329,6 +361,27 @@ pub fn with_payments(slot: &[u8; 64], payments_window: u64, payment_next: u16) -
     s
 }
 
+/// The three fields of the request limit on an AUTH slot of rules version 5 (`mid-year-rule-design.md` §3).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Limited {
+    pub request_limit: u16,
+    pub cycle_requests: u16,
+    pub limit_next: u16,
+}
+impl Limited {
+    pub fn read(s: &[u8; 64]) -> Limited {
+        Limited { request_limit: u16_at(s, 40), cycle_requests: u16_at(s, 42), limit_next: u16_at(s, 44) }
+    }
+    /// The slot with these fields and every other byte as it was.
+    pub fn on(self, slot: &[u8; 64]) -> [u8; 64] {
+        let mut s = *slot;
+        s[40..42].copy_from_slice(&self.request_limit.to_le_bytes());
+        s[42..44].copy_from_slice(&self.cycle_requests.to_le_bytes());
+        s[44..46].copy_from_slice(&self.limit_next.to_le_bytes());
+        s
+    }
+}
+
 /// An APPROVAL slot (§4.6; WIRE-106).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Approval {
@@ -389,8 +442,8 @@ pub fn u64_at(s: &[u8; 64], at: usize) -> u64 {
     u64::from(u32_at(s, at)) | u64::from(u32_at(s, at + 4)) << 32
 }
 
-fn context(index: u32, epoch_id: u64) -> OpCtx {
-    OpCtx { epoch_id, op_index: index, op_count: 3, abi_version: 1, _reserved: 0 }
+fn context(index: usize, count: usize, epoch_id: u64) -> OpCtx {
+    OpCtx { epoch_id, op_index: index as u32, op_count: count as u32, abi_version: 1, _reserved: 0 }
 }
 
 /// What one operator did with one record and one slot.
@@ -405,42 +458,56 @@ pub struct Did {
 /// bytes the design gives the operator has changed.
 pub struct Bench {
     op: Box<dyn Operator>,
+    owns: Owns,
     index: usize,
+    count: usize,
     table: StateTable,
 }
 
 impl Bench {
     pub fn edge(w: &World) -> Bench {
-        Bench::of(Box::new(CardEdge::new(w.constants)), 0)
+        Bench::of(w, Box::new(CardEdge::new(w.constants)), EDGE)
     }
     pub fn network(w: &World) -> Bench {
-        Bench::of(Box::new(CardNetwork::new(w.constants)), 1)
+        Bench::of(w, Box::new(CardNetwork::new(w.constants)), NETWORK)
+    }
+    pub fn limit(w: &World) -> Bench {
+        Bench::of(w, Box::new(CardLimit::new(w.constants)), LIMIT)
     }
     pub fn issuer(w: &World) -> Bench {
-        Bench::of(Box::new(CardIssuer::new(w.constants)), 2)
+        Bench::of(w, Box::new(CardIssuer::new(w.constants)), ISSUER)
     }
-    pub fn all(w: &World) -> [Bench; 3] {
-        [Bench::edge(w), Bench::network(w), Bench::issuer(w)]
+    /// Every operator of the chain of `w`, in its order.
+    pub fn all(w: &World) -> Vec<Bench> {
+        let mut all = vec![Bench::edge(w), Bench::network(w), Bench::issuer(w)];
+        if w.r >= 5 {
+            all.insert(2, Bench::limit(w));
+        }
+        all
     }
-    fn of(op: Box<dyn Operator>, index: usize) -> Bench {
+    fn of(w: &World, op: Box<dyn Operator>, owns: Owns) -> Bench {
+        let chain = chain_of(w.r);
+        let index = chain.iter().position(|o| *o == owns).expect("an operator of the chain");
         // Three slots: the call uses the middle one, so a write beside it shows.
-        Bench { op, index, table: StateTable::new(3) }
+        Bench { op, owns, index, count: chain.len(), table: StateTable::new(3) }
+    }
+    pub fn name(&self) -> &'static str {
+        self.owns.name
     }
 
     pub fn call(&mut self, record: &WireRecord, slot: &[u8; 64]) -> Did {
         self.call_at(record, slot, 0)
     }
     pub fn call_at(&mut self, record: &WireRecord, slot: &[u8; 64], epoch_id: u64) -> Did {
-        let k = self.index;
         for beside in [0, 2] {
             self.table.write_slot(beside, &[0x5A; 64]);
         }
         self.table.write_slot(1, slot);
         let mut after = *record;
-        let verdict = self.op.apply(&context(k as u32, epoch_id), &mut after, self.table.slot(1).with_owned(MASKS[k]));
+        let verdict = self.op.apply(&context(self.index, self.count, epoch_id), &mut after, self.table.slot(1).with_owned(self.owns.mask));
         let did = Did { verdict, record: after, slot: self.table.read_slot(1) };
-        assert_untouched(k, record, &did.record, slot, &did.slot);
-        assert!(self.table.read_slot(0) == [0x5A; 64] && self.table.read_slot(2) == [0x5A; 64], "operator {k} wrote into another slot");
+        assert_untouched(&self.owns, record, &did.record, slot, &did.slot);
+        assert!(self.table.read_slot(0) == [0x5A; 64] && self.table.read_slot(2) == [0x5A; 64], "{} wrote into another slot", self.name());
         did
     }
     /// The verdict on a record with an empty slot.
@@ -449,15 +516,15 @@ impl Bench {
     }
 }
 
-/// Every slot byte and every record byte the operator at chain index `k` does not own is as before.
-fn assert_untouched(k: usize, record: &WireRecord, record_after: &WireRecord, slot: &[u8; 64], slot_after: &[u8; 64]) {
+/// Every slot byte and every record byte the operator does not own is as before.
+fn assert_untouched(op: &Owns, record: &WireRecord, record_after: &WireRecord, slot: &[u8; 64], slot_after: &[u8; 64]) {
     for b in 0..64 {
-        assert!(MASKS[k] >> b & 1 == 1 || slot[b] == slot_after[b], "operator {k} changed slot byte {b}, which it does not own");
+        assert!(op.mask >> b & 1 == 1 || slot[b] == slot_after[b], "{} changed slot byte {b}, which it does not own", op.name);
     }
     let (before, after) = (bytes(record), bytes(record_after));
     for b in 0..128 {
-        let owned = (48..64).contains(&b) && SCRATCH[k] >> (b - 48) & 1 == 1;
-        assert!(owned || before[b] == after[b], "operator {k} changed record byte {b}, which it does not own");
+        let owned = (48..64).contains(&b) && op.scratch >> (b - 48) & 1 == 1;
+        assert!(owned || before[b] == after[b], "{} changed record byte {b}, which it does not own", op.name);
     }
 }
 
@@ -482,7 +549,7 @@ pub struct Rig {
 impl Rig {
     pub fn new(world: World) -> Rig {
         let chain = chain(&world.constants);
-        assert_eq!(chain.len(), 3, "the chain has three operators");
+        assert_eq!(chain.len(), chain_of(world.r).len(), "the operators of the chain");
         Rig { world, table: StateTable::new(world.slot_count()), chain }
     }
     pub fn small() -> Rig {
@@ -508,16 +575,18 @@ impl Rig {
         let id = record.domain_id;
         let mut r = *record;
         let mut fate = None;
-        for (k, op) in self.chain.iter_mut().enumerate() {
+        let owners = chain_of(self.world.r);
+        let last = owners.len() - 1;
+        for (k, (op, owns)) in self.chain.iter_mut().zip(owners).enumerate() {
             let (record_before, slot_before) = (r, self.table.read_slot(id));
-            let verdict = op.apply(&context(k as u32, 0), &mut r, self.table.slot(id).with_owned(MASKS[k]));
-            assert_untouched(k, &record_before, &r, &slot_before, &self.table.read_slot(id));
+            let verdict = op.apply(&context(k, last + 1, 0), &mut r, self.table.slot(id).with_owned(owns.mask));
+            assert_untouched(owns, &record_before, &r, &slot_before, &self.table.read_slot(id));
             match (k, verdict) {
                 (0, REJECT) => fate = Some(Fate::Rejected),
-                (0 | 1, PASS) => continue,
-                (2, EMIT) => fate = Some(Fate::Emitted),
-                (2, DROP) => fate = Some(Fate::Dropped),
-                _ => panic!("operator {k} returned verdict {verdict}"),
+                (k, PASS) if k < last => continue,
+                (k, EMIT) if k == last => fate = Some(Fate::Emitted),
+                (k, DROP) if k == last => fate = Some(Fate::Dropped),
+                _ => panic!("{} returned verdict {verdict}", owns.name),
             }
             break;
         }

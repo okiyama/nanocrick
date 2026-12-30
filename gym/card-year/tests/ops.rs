@@ -1,5 +1,5 @@
 // lane: ops
-//! The intake operators `card.edge`, `card.network` and `card.issuer` (`engine-design.md` §3) against
+//! The intake operators `card.edge`, `card.network`, `card.limit` and `card.issuer` (`engine-design.md` §3) against
 //! facet OPS of the engine leaf, the application checks of facet WIRE and facet AUTH of the rules leaf.
 //!
 //! | File | Exercises |
@@ -8,10 +8,11 @@
 //! | `ops/edge.rs` | `card.edge`: each application check, one deviation at a time |
 //! | `ops/network.rs` | `card.network`: the route result |
 //! | `ops/issuer.rs` | `card.issuer` called directly: slot writes, verdicts, wrapping, exact bounds |
-//! | `ops/intake.rs` | the three in their order, one leg at a time: facet AUTH |
+//! | `ops/intake.rs` | the three of versions 1 to 4 in their order, one leg at a time: facet AUTH |
 //! | `ops/payments.rs` | rules version 2: a `PAYMENT` in each operator, in the chain and in the engine; what version 1 makes of it |
 //! | `ops/expiry.rs` | rules version 4: nothing of it is decided at intake |
-//! | `ops/obligations.rs` | what holds for all three on any record and any slot |
+//! | `ops/limit.rs` | rules version 5: the request limit in each operator, in the chain of four and in the engine |
+//! | `ops/obligations.rs` | what holds for every operator on any record and any slot |
 //! | `ops/pipeline.rs` | the chain in the engine: egress, dead letters, ownership verification |
 //! | `ops/support.rs` | records, slots and the id plan, written out from the rules and not taken from `wire` |
 
@@ -25,6 +26,8 @@ mod expiry;
 mod intake;
 #[path = "ops/issuer.rs"]
 mod issuer;
+#[path = "ops/limit.rs"]
+mod limit;
 #[path = "ops/network.rs"]
 mod network;
 #[path = "ops/obligations.rs"]

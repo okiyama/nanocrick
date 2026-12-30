@@ -253,6 +253,9 @@ find
 |    if auth.status() != ACCOUNT_IS_OPEN {
 |        return response::DECLINED_NOT_OPEN;
 |    }
+|    if rules_version >= 5 && rec.op_scratch[LIMIT_SCRATCH] != WITHIN_LIMIT {
+|        return response::DECLINED_LIMIT;
+|    }
 |    // In 128 bits, where the difference is exact for any slot.
 |    let left = i128::from(auth.open_to_buy()).wrapping_sub(i128::from(auth.holds_window()));
 |    if i128::from(rec.primary_value) > left {
@@ -260,6 +263,9 @@ find
 replace
 |    if auth.status() != ACCOUNT_IS_OPEN {
 |        return response::DECLINED_FUNDS;
+|    }
+|    if rules_version >= 5 && rec.op_scratch[LIMIT_SCRATCH] != WITHIN_LIMIT {
+|        return response::DECLINED_LIMIT;
 |    }
 |    // In 128 bits, where the difference is exact for any slot.
 |    let left = i128::from(auth.open_to_buy()).wrapping_sub(i128::from(auth.holds_window()));

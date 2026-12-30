@@ -220,6 +220,8 @@ impl<'a> Checker<'a> {
                     self.clearing(r, i);
                 }
                 RecordKind::Payment => self.payment(r, i),
+                // W3 refuses it: no rules version that a manifest can name has this kind.
+                RecordKind::LimitSet => {}
             }
         }
         if is_data(class) {
@@ -244,7 +246,7 @@ impl<'a> Checker<'a> {
             RecordClass::Data(RecordKind::AuthRecord) => &mut c.auth_record,
             RecordClass::Data(RecordKind::Clearing) => &mut c.clearing,
             RecordClass::Data(RecordKind::Payment) => &mut c.payment,
-            RecordClass::Other => &mut c.other,
+            RecordClass::Data(RecordKind::LimitSet) | RecordClass::Other => &mut c.other,
         } += 1;
     }
 
@@ -364,6 +366,9 @@ impl<'a> Checker<'a> {
             let account = self.plan.account_of_auth(PaymentPayload(&r.payload).account_slot());
             return account.is_some_and(|a| r.domain_id == self.plan.ledger(a));
         }
+        if kind == RecordKind::LimitSet {
+            return self.plan.account_of_auth(r.domain_id).is_some();
+        }
         let leg = Leg::read(r);
         let slot = if kind == RecordKind::AuthDecide { leg.account_slot } else { leg.approval_slot };
         r.domain_id == slot
@@ -444,7 +449,7 @@ impl<'a> Checker<'a> {
                 (5, payload.account_slot(), payload.payment_number())
             }
             RecordClass::EndOfStream => (6, 0, 0),
-            RecordClass::Other => return,
+            RecordClass::Data(RecordKind::LimitSet) | RecordClass::Other => return,
         };
         let holds = self.last_place.is_none_or(|(t, before)| t != r.timestamp_ns || before <= place);
         self.expect(holds, 15, i);
@@ -502,6 +507,7 @@ fn fields_are_right(r: &WireRecord, class: RecordClass) -> bool {
         && match class {
             RecordClass::Data(RecordKind::AccountOpen) => is_normal && AccountOpenPayload(&r.payload).reserved_is_zero(),
             RecordClass::Data(RecordKind::Payment) => is_normal && PaymentPayload(&r.payload).reserved_is_zero(),
+            RecordClass::Data(RecordKind::LimitSet) => false,
             RecordClass::Data(_) => is_normal && LegPayload(&r.payload).reserved_is_zero(),
             RecordClass::Other => false,
             RecordClass::Tick | RecordClass::Checkpoint | RecordClass::EndOfStream => {

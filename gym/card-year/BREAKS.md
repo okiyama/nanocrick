@@ -2264,6 +2264,28 @@ that command and a line it printed; where none does, the reproduction says so.
 - Guard: `gym/card-year/tests/proof-core/versions.rs`:
   `a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants`
 
+## B-106 `card-year run` blames the partition for a manifest of a rules version it does not know
+
+- Class: harness
+- Status: fixed
+- Claim: when the directory holds a stream, `run` obtains the manifest by calling `check_inputs` before it reads it in any
+  other way (NC-GYM-CARD-PROOF-540), and the content of a manifest is judged before a partition that does not fit its chain
+  (NC-GYM-CARD-ENGINE-RUN-045)
+- Found by: inspection, by hand at `45d1614a`
+- Reproduce: at `45d1614a`: `card-year run --fixture short --dir d`;
+  `sed -i -e 's/^rules_version = 1$/rules_version = 6/' -e '/^identity = /d' d/ingress.manifest`;
+  `echo "identity = $(sha256sum < d/ingress.manifest | cut -d' ' -f1)" >> d/ingress.manifest`;
+  `card-year run --dir d --partition 1,1,1`; the same with `--fresh --partition 3`, and with
+  `--kill-at commit:2:9:57@1,2/b7/r2/v1+0,0,0x0000000000000000`
+- What happened: expected, exit 65 and `CARD-E-MANIFEST: rules_version is 6` from each, as at `c4abb633`. Observed, exit 64
+  and `partition [1, 1, 1] does not split the 4 operators of rules version 6`. The same with `rules_version = 5`. No file
+  was changed. Only a manifest edited by hand, its hash included, gets there
+- Root cause: `check_partitions` in `gym/card-year/src/proof/run_cmd.rs`, which refuses a partition before a lock file
+  exists, read and parsed the manifest itself, and took the version it states for one whose chain is known
+- Fix: `797da1b2`: it takes the version from `check_inputs`, and leaves every refusal of the manifest to it
+- Guard: `gym/card-year/tests/proof-core/pipeline.rs`:
+  `a_manifest_that_is_refused_is_refused_for_itself_whatever_partition_the_run_or_a_plan_has`
+
 ## Surviving mutants
 
 None of the suite's mutants survives. The run of `card-year attack mutants` at `8bbba11`, over the mutants of both rules
