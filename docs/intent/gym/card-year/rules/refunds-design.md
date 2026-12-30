@@ -308,7 +308,7 @@ In such a stream no refund has `NOT_POSTED`, and none has `OVER_REFUNDED` but th
 - `last_cycle` moves with each cycle that posts a part, so it does not name the first statement that shows a purchase.
 - An unnamed refund cannot be matched with a dispute.
 
-**A payout of credit balances, or a merchant's request to take a refund back,** finds the free bytes of the REFUND slot (§5.1). A payout is a money flow of its own: V2 to V4 need a term for it. **An acquirer's number on a `REFUND`** has room in the payload bytes that are zero here.
+**A payout of credit balances, or a merchant's request to take a refund back,** finds the free bytes of the REFUND slot (§5.1). A payout is a money flow of its own: V2 to V4 need a term for it. **Acquirers** (version 19, `acquirers-design.md`) name a bank in payload bytes 36 and 37 of a `REFUND`, use byte 2 of its slot, and book every credited refund to a bank.
 
 ## 12. House Rules and Sources
 

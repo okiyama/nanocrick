@@ -102,6 +102,7 @@ Run: `R = 19`.
 | 1 Jan 08:20 | `LIMIT_SET`: 1 | dropped |
 | 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 10,000, bank 1 | code 4 |
 | 1 Jan 09:50 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 10, 10,000 | code 5 |
+| 1 Jan 10:20 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 11, 10,000, bank 1 | code 4 |
 
 After the TICK of 1 Jan 10:00, slot 1 has `request_limit` 1, `cycle_requests` 1, `limit_next` 2, `open_to_buy` 1,000,000.
 
@@ -109,7 +110,11 @@ After the TICK of 1 Jan 10:00, slot 9 has `state` 3, `response` 4.
 
 After the TICK of 1 Jan 10:00, slot 10 has `state` 3, `response` 5.
 
-The limit counts requests before anything else is asked, so the request without a route takes the one place of the cycle. The right one is refused for the limit. In RQ3, without a limit, it is approved.
+After the TICK of 1 Jan 11:00, slot 1 has `cycle_requests` 1, `limit_next` 3.
+
+After the TICK of 1 Jan 11:00, slot 11 has `state` 3, `response` 4.
+
+The limit counts requests before anything else is asked, so the request without a route takes the one place of the cycle. The right one is refused for the limit. The third request is beyond the limit and comes from the wrong bank: the missing route is looked at first. In RQ3, without a limit, it is approved.
 
 ## RQ5: an `AUTH_RECORD` through the wrong bank
 

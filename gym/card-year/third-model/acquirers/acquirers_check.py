@@ -3,7 +3,7 @@
 python3 acquirers_check.py compare [N [FIRST]]  N streams of acquirers_streams.make and N // 4 regular ones: the addressed slot
                                  after every data record, the table after every control record, the outputs at the end; the
                                  invariants at every CHECKPOINT; a restart after every barrier (sampled above 6) from the bytes
-                                 of the table; ACQUIRER-052 on the regular ones
+                                 of the table; ACQUIRER-053 on the regular ones
 python3 acquirers_check.py beside [N [FIRST]]  N streams in which every record comes through its merchant's own bank, hostile and
                                  regular in turn: version 19 beside version 9 on the same stream without the banks (ACQUIRER-006)
 python3 acquirers_check.py misreadings [N [FIRST STEP]]  wrong readings planted in acquirers_b.py: in how many of N streams each
@@ -144,7 +144,7 @@ def compare(n=400, first=0):
         seen['barriers'] += len(five.d_ok(recs))
         seen[f"streams at R {d['R']}"] += 1
         if name[0] == 'r' and (m.acquirer(m.Q + 1).position or any(m.slot(h).wrong_bank for h in range(m.Q0, m.Y0))):
-            bad.append((name, 'ACQUIRER-052'))
+            bad.append((name, 'ACQUIRER-053'))
         if d['R'] == 19:
             for make in (new_a, new_b):
                 whole, at = lives(make, d, recs, []), five.d_ok(recs)
