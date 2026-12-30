@@ -322,7 +322,7 @@ No published source the card year has opened prescribes a limit on the number of
 | HR-M6 | When the count starts again | at the cycle close |
 | HR-M7 | Codes and versions | rules version 5; record kind 6 |
 | HR-M8 | Where the rules version of a year may change | the outcome is defined at every early barrier; a program offers the change at the offered ones |
-| HR-M9 | When a comparison of changed runs has passed | when the comparison itself started every run, one executable made them all and is seen to apply version 4, the oracle agrees, every run that must be equal is, every run that must differ does so in a decision, and every floor and every kill is there by its evidence |
+| HR-M9 | When a comparison of changed runs has passed | when the comparison itself started every run, one executable made them all and shows in N4 that it can apply version 4, the oracle agrees, every run that must be equal is, every run that must differ does so in a decision, and every floor and every kill is there by its evidence |
 
 ## 12. Decisions & Alternatives
 
