@@ -1,0 +1,144 @@
+# Rules version 18, accounts opened during the year: inspection of the text
+
+Branch `cc/openings-text`, `8836746e..752a3bb9`, seven commits, read in the worktree without changing it. My model, streams and scripts are in `model/` beside this page.
+
+**DO NOT MERGE.** Three things have to change first, and each is one to three sentences. No rule and no stated value of version 18 is wrong. My own model, written from the text before I opened the author's, equals all 37 examples, all 160 vectors and both of the author's models on 1,500 random streams. The old fault is real and is gone at version 18.
+
+## Blocking
+
+**1. `OPEN-015` does not say what holds in the ordinary case.**
+
+- Place: `rules/account-openings-specs.md`, `NC-GYM-CARD-RULES-OPEN-015`.
+- What is wrong: it promises that versions 7 and 18 agree when no cycle day lies "from the first closed day of the step that finds an account up to and including the opening day". With an hourly TICK the finding step usually closes no day, so there is no first closed day. A reader who takes the empty span as satisfied gets a false line: an account opened at 14:00 on its own cycle day is cut that night by version 7 and not by version 18.
+- How known: on 32 of my 1,500 streams the line read that way promises equality and the tables differ. Read with the design's wording there is no such stream.
+- Smallest change: the wording of design §1: "no account has a cycle day that is its opening day or a day that the step finding it closes".
+
+**2. The price of the main choice is described wrongly to the person who decides it.**
+
+- Place: `decisions/account-openings.md`, option table 1, third row: the chosen reading "differs from the option before only where TICKs are missing for a day or more". The author's page says the same in fork 1. `rules/account-openings-design.md` §13.2 says: "With a TICK in every hour it cannot" leave out a statement.
+- What is wrong: one missing TICK is enough, and so is none at all.
+  - *One TICK missing.* Opened 9 January 23:20 with cycle day 10, purchase of 10,000 at 23:30, only the TICK of 10 January 00:00 missing. The step of 01:00 stores the 10th. The statement of 10 January is left out and the first one is that of 10 February.
+  - *No TICK missing.* The same account, its message stamped 23:59 and read at 00:01, after the midnight TICK. The result is the same. The text's own example C8 has this arrival, without a purchase.
+- How known: both streams run on my model (`late.py`). With the day of the message, the statement of 10 January is cut in both, with 2,500 due on 5 February.
+- Why blocking: this is the choice on which the text departs from 12 CFR 1026.5(b)(2)(i). Julian would rule on it believing that it takes an outage of a day. Code can be written either way, but the code is what the ruling decides.
+- Smallest change: in the decision, "only where the TICK of a midnight after the opening is missing, or the message is read after it"; in §13.2, "with a TICK in every hour and every message in its own window it cannot".
+
+**3. Inherited: no requirement line sets the start of an approval's term from version 7 on.**
+
+- Place: `rules/rules-specs.md`, `SETTLE-047` ("`R` is 6 or lower"); nothing in `approval-parts-specs.md` replaces its half on the confirm rule.
+- This is the blocking finding of the version 7 inspection. The base `8836746e` still has it, and `cc/v7-text` has not moved. Version 18 rests on it: example P1 states a `settled_s` that follows from no line.
+- Smallest change: the one line proposed there, on `cc/v7-text`, and a merge into this branch.
+
+## Not blocking
+
+**4. A statement about the regulation is contradicted.** Design §13.1 (last paragraph) and the decision ("What published text says") say that the regulation does not say from which day a new account counts as open. 12 CFR 1026.52(a)(1) does, for the limit on fees in the first year: an account is considered open no earlier than the date on which it may first be used for transactions. In the card year that is the moment the opening is read, so the clause is nearer to the message than to the finding step. Change: name the clause and say that it speaks for that limit alone.
+
+**5. The need stated for stand-in contradicts the text of version 6.** Design §12 says that an advice for an account that is not open "is a purchase without an approval on the issuer's side". `cc/v6-text` says otherwise (`stand-in-design.md`, table of response 6, and example S25): the approval is `OPEN` with a hold of the request amount, and the hold counts when the account opens. Change: say that.
+
+**6. The list of what interest must change misses its requirement line.** The author names §6.2 and example E49. That claim is right: §6.2 says such an account "is open on all of them", and E49 has a sum of 3,000 that becomes 1,000, since only 5 January counts. `INTEREST-030` states the old rule for "`R` is 8 or higher" and contradicts version 18 as it stands. So do the decision row on days before the opening and the reason given in the version 8 proof section for E49. The same lines are on `cc/v11-text`, `cc/rate-text` and `cc/statement-text`.
+
+**7. "2 to 32 such days" (design §12, interest) is false for an account opened before the range.** Its opening day is never a closed day, so its first cycle has 1 to 31.
+
+**8. Design §1 claims more about version 7 than is true.** "This is so for every stream whose accounts all open before a first TICK at `START_NS`", and "where the condition fails, version 7 cuts at least one statement that version 18 does not". Take a range that starts on 11 January and an account with cycle day 10, open before it. The opening day is its cycle day, so the condition fails, and the tables are equal. The same happens when the run ends before the opening day is closed. On 101 of the 784 streams of mine where the condition fails the two versions agree. The author's 113 failing streams contained no such case. Change: "the opening day" becomes "the opening day, when a step closes it"; that condition was exact on all 1,500 streams.
+
+**9. "The opening day is the last day that the step closes" is false in two places.** Engine §12.2 ("Before the days, not between them") and proof §18.5 (first row of what is not claimed). A finding step at 12 January 05:00 stores the 12th and closes the 11th as its last day. The proof row also says the claim is false only "where TICKs are missing" and cites C6 to C8, in which none is missing.
+
+**10. The table of wrong programs that pass every invariant is not complete.** Design §11 has four rows and proof §18.4 says that the table "lists them". The four are right, each is caught by the example named, and the design names them. PLACEHOLDER-SILENT
+
+**11. The examples leave two combinations out.** No example sends a request to the wrong issuer around an opening, and none has a request after a repeated opening in the same window. Two consequences follow. A program that skips the route test until the account is found passes all 37 examples and all 60 streams of `misreadings 48`; three of the 160 vectors show it. A program that adds the limit of a repeated opening to the open-to-buy approves purchases above the limit and passes every example; four vectors show it. Change: one example with a wrong issuer directly after the opening, and one with a request limit, a purchase, a second opening with other values and a request above what is left.
+
+**12. Version 7 is still named alone in changed neighbourhoods.** `engine-specs.md`, Words: `REVERSAL` is the kind with code 8 "in a run with `R` 7", while `RUN-234` now says 7 and 18. `world-design.md` §15.2: the draws are made "in version 7 worlds only". §15.3: the reader refuses the eight lines "at another version" and `to_bytes` writes them "at version 7 alone"; `WORLD-506`, `-507` and `-510` say 7 or 18.
+
+**13. Sentences are hardly protected.** I planted 28 errors in facts that the design, the lines, the decision, the engine and proof sections and the prose of the examples state. `openings_prose.py` and `openings_check.py examples` noticed none. Among them: the formula of `OPEN-005`, the comparison of `OPEN-011`, the count of 35 streams, a survivor of `R5-aimed`, "10 June". Four control errors in the tables that the script does read were noticed. I checked the 28 originals by hand and they are right. The author's page does not claim more than the script does.
+
+## Places where the text was silent or double
+
+- `OPEN-015` with a finding step that closes no day (finding 1). I met no other place where the lines left my model a choice.
+- "First cycle": §1 lets it run from the opening day, §2 from the day after. The count of days is the same in both, and purchases of the opening day are in it either way.
+
+## The seven hard places
+
+1. **The old fault.** From the text of versions 1 to 5 and 7 alone my model cuts a statement for a day before the opening. My stream: cycle day 17, opened 19 March 09:30, no TICK from 16 March 12:00 to 20 March 06:00, one purchase of 20,000. Versions 1 to 7 cut 17 March, from version 2 on with a minimum of 2,500, and from version 3 on charge 2,500 for missing it. Version 18 stores 19 March and cuts 17 April first. My second stream (two months without a TICK) gives two such statements. PLACEHOLDER-PROGRAM Versions 1 to 7 keep their bytes: my model at 18 leaves their code untouched, and on 3,000 runs at versions 1 to 7 it equals both of the author's models.
+2. **What 0 means, and the refused change.** The first departure is forced by what this version may use, and not beyond that.
+   - *0 as "before the year", nothing else changed:* a step meets status 1 and 0 for an old account and for one opened a minute ago. My stream (opened 16 May 10:00, cycle day 15, no TICK from 14 to 17 May) then cuts 15 May: the fault stays.
+   - *0 as "before the year or before the change", with a mark:* intake sets one bit on the AUTH slot of a new account and the finding step clears it. Then the change from 7 to 18 works: with a change at the CHECKPOINT of 15 May the statement of 15 May is kept, which the text's encoding loses. The costs are a byte that is not allotted, an intake that is no longer version 7's, VO2 and VO3 without force for old accounts, and one gap: an account opened under version 7 and not yet found at the change can still get the old fault once.
+   - The text's choice is right for a year that starts at 18. The rejected option in the decision should name the mark, since it is what "to reverse" would cost.
+3. **The fork on the opening day.** Finding 2, and the first fork below. Neither reading bills a day before the opening when messages carry the right time. With a wrong time the message reading can: stamped 13 May, read 16 May, cycle day 15, it cuts 15 May. The text's reading cannot bill a day before the message was read.
+4. **The first cycle.** I rebuilt the expected values from Python's calendar and the rule "at least 21 days, always the same number". All 10,276 pairs of 2028 are right on my model with a TICK a day, and 1,708 more in a range that starts on 15 January and contains 29 February, with a TICK every six hours. The design's counts of lengths and of days to the due date are exact. The author's 10,276 are compared with a formula in the script that counts from the calendar and not from a model. The first late fee is capped by the missed minimum in every stream.
+5. **Records around an opening.** All in my streams: 2,603 repeated openings, 1,896 gaps, 3,527 ignored TICKs, 581 accounts found by a step that closes no day, 462 on their own cycle day. A restart at every one of 52,340 barriers changed nothing.
+6. **Pairs with other versions.** P1 to P4 are right. For versions not under this text: findings 5, 6 and 7. The credit-balance example is right: the sixth statement is that of 10 June, five months and a day after 9 January.
+7. **Four planted misreadings.** Finding 10.
+
+## What I ran
+
+| What | Result |
+|---|---|
+| My model on the 37 examples, every value I could read, once plainly and once with a restart at every barrier | 4,162 values, 0 differences |
+| My 1,500 streams at version 18, 246,011 records, 52,340 barriers | invariants of my own: 0 violated; restart at every barrier: 0 differences |
+| The same records on the author's models A and B at version 18, at 7, and at one of 1 to 5 | 4,500 runs against each model, table after every TICK and CHECKPOINT, both sinks: 0 differences |
+| The 160 vectors on my model | 80,716 records, 0 differences |
+| First cycles against the calendar | 11,984 accounts, 0 wrong |
+| Skipping every close after the first at version 7 | 17 of 60 streams end with another table; 1,917 barriers, no invariant of versions 1 to 7 violated. Design §8 is right |
+| Requirement lines by script | 135 new, all `[ ]`, one "shall" each, no gap and no duplicate; none lost; no marker changed; 130 reworded, 69 of them `[x]`, as the author lists |
+| PLACEHOLDER-AUTHOR | |
+| PLACEHOLDER-MINE | |
+| PLACEHOLDER-RUST | |
+
+**How independent are the author's two models?** Less than two models would be. Each is version 7's model A or B with about ten lines on top. Those lines do differ: A stores the day before the closed days from the timestamp, B after the step from the count of closed days. Both come from one author and one reading of the text, so they cannot show a misreading. My model rests on that of the version 7 inspector and shares no code with them.
+
+**The reworded lines marked `[x]`.** They keep the marker by the rule at the head of each specs file: a version that the program does not follow yet is not counted. That is legitimate, and it means that no `[x]` says anything about version 18.
+
+## Statements about outside sources
+
+- **Confirmed** in the eCFR text of 2026-12-22: 1026.2(a)(4) and comment 2(a)(4)-3; 1026.5(b)(2)(i), (ii)(A)(1) and (2), with no exception for a first statement; 1026.5(b)(1)(i) and comments -1 and -3; 1026.7(b)(11)(i)(A) and comment 7(b)(11)-6; 1026.51(a)(1)(i); 1026.11(a)(3) and comment 11(a)-1. The hashes of 1026.6 and 1026.51 in §8.2 are those of the files I fetched.
+- **Confirmed with a remark:** 1026.6(b)(1) to (5). The method of computing the balance stands below the table and not in it ((b)(1)(ii), (b)(2)(vi)).
+- **Contradicted:** finding 4.
+- **Silent:** the network manual and the rule books in `mc-docs`, by a search for account opening, new account and first statement.
+
+## The nine forks
+
+1. **From which day an account is open.** Taken: the day in which the window ends. It never bills too early, needs no byte that is held for something else, and survives a restart. Its price is higher than stated (finding 2). By my count, if settlement stops in the hour of an opening, one lost hour skips an owed statement for 0.14 % of openings, a lost day for 3.3 %, three days for 9.8 %. A specialist would expect the date in the issuer's books, and a statement for every cycle that ends with a balance. There is a third reading that the decision does not list: the day of the message, but no earlier than the window's first day and no later than its last. It skips nothing when messages are honest, and a wrong date can move the day only inside the window. It needs two bytes on AUTH. A reading that keeps the message's day in program memory is not possible: in my stream a restart between opening and step gave another table.
+2. **No statement on the opening day.** Agree. Ten hours are no cycle, and it makes `OPEN-013` true.
+3. **No least length.** Lawful, and the due day stays 22 to 25 days away. Issuers would usually carry a first cycle of a few days into the next one. Cheap to change.
+4. **Minimum and late fee not lowered.** Agree. The cap at the missed minimum already protects small balances.
+5. **Records from before the opening.** Agree for the card year. A real issuer would hold a clearing without an account in suspense and return a payment.
+6. **Earlier versions keep the fault.** Agree; recorded results rest on it.
+7. **No change into the version in mid-year.** Agree, as a consequence of the bytes given. Hard place 2 has what allowing it costs.
+8. **What is left out.** Agree. 1026.52(a), the limit on fees in the first year, belongs in the list as well; late fees are exempt from it.
+9. **The test world's shares.** Harmless; they are named as invented.
+
+## Common conditions
+
+- Allotment: LEDGER `30..32`, VO1 to VO5 and HR-O1 to HR-O7 are used, and nothing given to another area. The entry of `ALLOCATION.md` that the author questions was settled at 16:45: the two bytes belong to openings alone. LEDGER `28..30` is given to stand-in completed, while `rules-design.md` §12 lists it under "the rest of the account under Regulation Z".
+- No card network is named in a specs file. The decision reads cold.
+- The changes to shared files are needed, with finding 12 as what was missed.
+
+## What collides at the merges
+
+**Ids that must move.** 110 ids outside `RULES-OPEN` are the next free ones on this base. Of them these are also taken on: `cc/v8-text`, `cc/v11-text`, `cc/rate-text`, `cc/statement-text` and `cc/fop-text` 105 each; `cc/v9-text` 108; `cc/v12-text` 107; `cc/year-change-text` 62; `cc/v6-text` and `cc/standin2-text` 8 each; `cc/v13-text` none so far. They are `OPS-090`, `-091`; `TICK-044` to `-049`; `SETTLE-095`, `-096`; `RUN-236` to `-238`; `WORLD-549` to `-601`; `PROOF-1374` to `-1417`. Every branch with a new world section also has mutation kinds 69 to 72, W23, world §16, engine §12 and proof §18; `cc/fop-text` has the four kinds alone. Draw concern 16 has to be checked by hand.
+
+**Sentences that become untrue with versions 6 and 8 to 17**, beyond the lists on the author's page:
+
+- `rules-design.md` §1 ("none have the numbers 8 to 17"), design §1, X1 with its last sentence, `RUN-231`, engine §12, world §16, proof §18 (all refuse 8 to 17).
+- Design §1 and `OPEN-015`, engine `OPS-090`, `SETTLE-095`, `RUN-236`, `PROOF-1398`: the neighbour is no longer version 7 but 17, and `LEDGER`, the record kinds and the order of the step are no longer those of 7.
+- `OPEN-001` and engine §12.4: bounds and `slot_count` are those of version 7. Versions that add slot kinds change the formula.
+- `OPEN-002` ("every other byte as `WIRE-104` says"): interest takes `40..48` and `57`, stand-in completed `28..30`; `cc/v8-text` ends `WIRE-104` at 7.
+- `OPEN-009` (the order of `LIFE-072`) and `OPEN-021` (the invariants that `LIFE-113` names).
+- Design §4, first row: a request for an account that is not open can then be approved by stand-in, or declined with codes of the front of the path and of tokens, before code 3. Refunds, credentials and offers are missing in the table.
+- Design §9 and `SWITCH-037` ("every other but that from 4 to 5"), if another change of version is allowed.
+- World §16.3 to §16.5: "the 30 lines of versions 2 to 7, and four more", "the 68 kinds of version 7 and four more", the lists of W properties; the first statements of the set `openings` once interest exists.
+- `P1` to `P4` and every first statement of the examples stay right at a rate of 0 alone.
+- 111 requirement lines say "7 or 18" or "7 and 18" (92 world, 10 engine, 9 proof), and two more in the rules leaf.
+
+## For the builders
+
+The author's list of Rust places is right. To add: `src/wire/layout.rs:475` (LEDGER has three layouts, and `layout()` gives an unknown version that of 1) and `:677`; `src/wire/plan.rs:21` and `:245`; `src/settle/settlement.rs:350` to `:354` (the condition of the close); `src/world/params.rs:297`, `:547`, `:613`; `src/proof/cli.rs:148` to `:151` (takes 1 and 2 only) with its usage text; `src/world/mutate/targets.rs`; `src/proof/compare.rs`; tests that state the reserved bytes `28..32`: `tests/wire.rs:1629` and `:1631`, `oracle/src/settle/tests/approval_life.rs:651`, `oracle/tests/payments_with_settlement.rs:360`. Two Rust tests read a document of this branch, the two the author names.
+
+## Not verified
+
+- PLACEHOLDER-NOTVERIFIED
+- The Rust pipeline and oracle at version 18 do not exist; everything said of them is text.
+- The world `openings` on `world::generate`: only the author's Python generator made it.
+- The merges were compared by id and by search, not tried.
+- That the manuals are silent rests on a search of their text.
+- Four files that I first wrote into the shared scratch folder (`eng.diff`, `wd.diff`, `ws.diff`, `pr.diff`) I moved into my own directory at once. I did not check whether files of those names were there before.

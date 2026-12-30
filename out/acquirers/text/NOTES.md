@@ -17,3 +17,8 @@
 
 - TPR 9 June 2026: 1.2, 2.1, 2.11.2, 2.13, 2.13.1, 2.13.2, 2.18.1, 2.20, 3.15, 3.15.1. Search for another/different/wrong/other/single acquirer: one hit, line 6718, about receipts. Nothing on a claim by the wrong bank.
 - Rules 1 Dec 2026: 5.4.1, 5.8.1, 5.13, 8.1 to 8.5. 8.2 net settlement is required of a customer that uses the interchange system for authorization and clearing; two customers may settle directly by bilateral agreement. 8.2.3 daily reconciliation. 5.4.1 speaks of the acquirer "that acquired the Transaction". The Settlement Manual is named there and was not opened.
+
+## Work so far (30 Dec, evening)
+
+- Models `acquirers_a.py`, `acquirers_b.py`, invariants, streams, 38 examples worked by hand and written first. Both models gave all 941 values of the first draft of the examples without one correction (`acquirers_check.py examples`).
+- Own scratch: `/tmp/claude-1000/s/932045526554/scratchpad/acq.ByWgTK`.

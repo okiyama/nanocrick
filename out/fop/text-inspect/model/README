@@ -9,7 +9,7 @@ vec_run.py FILE       the 40 vectors through the model, with the invariants
 random_v10.py N SEED --author DIR   own streams at every barrier: invariants, restarts, the author's two models, 6 against 10, 5 against 10, no presentations
 cases.py              the lock-out cases L1 to L6 and the order of refusals in all 128 combinations
 cases2.py             the stream without presentations at 5, 6 and 10; the forks under each reading; the alterations of a proven request
-plants_v10.py EXAMPLES VECTORS K    my 42 wrong rules in my model (K = 0, 1, 2: a third each), and what notices them
+plants_v10.py EXAMPLES VECTORS K    my 43 wrong rules in my model (K = 0, 1, 2: a third each), and what notices them
 checks/               as run in a scratch directory; paths may need changing: lines.py (requirement lines), coll.py (numbers of the branches), resolve.py (my
                       resolution of the conflicts with version 6), prose_plants.py + prose_auto.py (33 wrong sentences), ex_plants.py (numbers of the examples),
                       aplants.py (errors in the author's model A), aj2.py + author_judge.py (the mended check `misrouted`), five_mine.py (the five misreadings),

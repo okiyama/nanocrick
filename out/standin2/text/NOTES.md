@@ -23,3 +23,6 @@
 - "A late yes for exactly what is left is a no" showed on no stream of the first streams. The streams now ask for exactly what is left, or a cent more. All stream runs were done again after that.
 - `complete_docs.py` found while I wrote it: six requirement lines not cited, two with two or no "shall", one count (ten silent days) that my own stream could not reach because it had too few request numbers.
 - Four Python processes ran for some minutes instead of three.
+- VS11 was first judged with the model's own knowledge of which late answers were a yes. A checker has no such record, so the line and the judge now read it from `response` 12. After that 16 of 55 planted programs pass every invariant; before it, some of them seemed to be caught.
+- Three planted programs broke no example at first (an answer a millisecond late, an answer on day 4, a report of too high an amount), one more showed on no stream and in no example (the credit reserved in the window left out). S88, S94, S95 and S110 have the cases now; streams from seed 1,000,000 on aim at them.
+- Results of all runs: FOR-INSPECTOR.md.

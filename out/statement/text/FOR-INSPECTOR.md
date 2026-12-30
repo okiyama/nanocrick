@@ -39,9 +39,19 @@ Python 3 in the worktree on 30 December, no lock. The laptop was last suspended 
 
 | Command | Result |
 |---|---|
-@RUNS@
+| `statement_check.py examples` | both models equal the worked values on 68 of 68 examples, 4,191 values each |
+| `statement_check.py raised` | 3,274 numbers of the results raised by one, one at a time: 0 not noticed |
+| `statement_check.py compare 320 1000` | @CMP@ |
+| `statement_check.py misreadings 96` (in two halves) | 70 of 70 planted misreadings show on a stream and break at least one example. 11 pass every invariant. Rare ones: two to three of the first 120 streams |
+| `statement_check.py planted` | 20 of 20 planted images give the invariant wanted, or none where none is expected |
+| `statement_check.py world 300` | 243 accounts at rate 0 with one or two payments entered late and corrected end to the cent as the same accounts without the mistake (311 wrong fees, 43 corrections that took later fees along); 57 left out, because the range ended first or the payment came after the cut |
+| `statement_check.py vectors` | 110 vectors, 30,039 records, 0 differences, both models |
+| `statement_world.py` | without waivers and held-up payments the set `interest` has the records of version 8, 14,886. The set `statement`: 14,954 records, 29 waivers, 47 corrections, 59 payments held up; every situation of its floor occurs, four of them once; W24 holds; the busiest account has 275 requests of 512; sha256 `84459057e0c3b4b475b49c19661966fffc45bf6d447a3b25ad795e028a683e89` |
+| `statement_world.py attacks` | kinds 73 to 85, up to four targets each: 73 and 74 change no table; 79 to 84 dead-letter the record each time; W24 breaks for the kinds that world §17.5 names and for no other. Run as two processes, the second for 81 to 85. The other entries of the column "Breaks" (W3 to W12) were read off the edits and not run |
+| `statement_prose.py` | 60 equations, 68 examples, 19 sentences that state an example, the drawn page of J1, the table of wrong programs, 20 planted images, 70 mutant rows and the settings of the world agree with code and runs; 283 numbers raised by one: 0 not noticed |
+| `exact.py 40` (beside this page) | the prototype of fork 1: 298 of 298 cycles right |
 
-Scripts beside this page: `lines_check.py` (@LINES@) and `sections_check.py` (@SECTIONS@).
+Scripts beside this page: `lines_check.py` (3,196 lines, 226 new; ids unique, every cited id exists, every new id cited by a design document, one "shall" each, all `[ ]`; no marker of an old line changed, 42 old lines bounded; no network named in a specs file) and `sections_check.py` (142 section references in the added text, none to a missing section).
 
 **Rust: not run.** Two tests read a document that I changed:
 
@@ -72,7 +82,7 @@ No `.rs`, `.toml`, `README.md` or `BREAKS.md` differs from the base. The inspect
 4. **The bound of interest** (§6.4) is the least over every later statement, not the range of the place alone (J57, J66).
 5. **The checker's judgement** for VM1 and the two models' are three pieces of code by one author.
 6. **`PAGE`-107**: no text claims that 1026.7(b) is met.
-7. **@SILENTN@ wrong programs satisfy every invariant** (design §11).
+7. **Eleven wrong programs satisfy every invariant** (design §11).
 8. **Bounded lines.** Forty-two old lines are bounded to versions below `R_STATEMENT`, and new lines say the same with the fee credits in them. An old line that I should have bounded and did not is the likeliest fault.
 
 ## Changed against the source, and why
@@ -138,4 +148,47 @@ Rust tests that will need a change (found by a search, so perhaps not all):
 
 No marker changed and no line was lost.
 
-@BOUNDS@
+| Line | Mark | Before -> after |
+|---|---|---|
+| PROOF-010 | x | "When `card-year" -> "Where the rules version of the manifest is below `R_STATEMENT`, when `card-year" |
+| PROOF-579 |  | "2 or higher, `card-year" -> "2 or higher and below `R_STATEMENT`, `card-year" |
+| PROOF-580 |  | "2 or higher, `card-year" -> "2 or higher and below `R_STATEMENT`, `card-year" |
+| PROOF-1052 |  | "3 or higher, `card-year" -> "3 or higher and below `R_STATEMENT`, `card-year" |
+| PROOF-1053 |  | "3 or higher, `card-year" -> "3 or higher and below `R_STATEMENT`, `card-year" |
+| PROOF-1170 |  | "3 or higher, `card-year" -> "3 or higher and below `R_STATEMENT`, `card-year" |
+| PROOF-1196 |  | "4 or higher, `card-year" -> "4 or higher and below `R_STATEMENT`, `card-year" |
+| PROOF-1242 |  | "5 or higher, `card-year" -> "5 or higher and below `R_STATEMENT`, `card-year" |
+| PROOF-1377 |  | "8 or higher, `card-year" -> "8 or higher and below `R_STATEMENT`, `card-year" |
+| PROOF-1378 |  | "8 or higher, `card-year" -> "8 or higher and below `R_STATEMENT`, `card-year" |
+| PROOF-1379 |  | "8 or higher, `card-year" -> "8 or higher and below `R_STATEMENT`, `card-year" |
+| PROOF-1398 |  | "8 or higher, the" -> "8 or higher and below `R_STATEMENT`, the" |
+| RULES-INTEREST-012 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-019 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-032 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-035 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-039 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-040 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-054 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-055 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-063 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-066 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-067 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-069 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-070 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-072 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-075 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-INTEREST-077 |  | "8 or higher, when" -> "8 or higher and below `R_STATEMENT`, when" |
+| RULES-WIRE-007 | x | "If `1" -> "Where the run parameter `R` is below `R_STATEMENT`, if `1" |
+| RULES-WIRE-124 | x | "4, 5, 7 and" -> "4, 5, 7, 8 and"; "7 and 8, then" -> "8 and `R_STATEMENT`, then" |
+| RULES-WIRE-013 |  | "4, 5, 7 or" -> "4, 5, 7, 8 or"; "7 or 8), in" -> "8 or `R_STATEMENT`), in" |
+| RULES-WIRE-030 | x | "The card" -> "Where the run parameter `R` is below `R_STATEMENT`, the card" |
+| RULES-SETTLE-069 | x | "3 or higher, when" -> "3 or higher and below `R_STATEMENT`, when" |
+| RULES-SETTLE-070 | x | "3 or higher, when" -> "3 or higher and below `R_STATEMENT`, when" |
+| RULES-SETTLE-071 | x | "3 or higher, when" -> "3 or higher and below `R_STATEMENT`, when" |
+| RULES-SETTLE-072 | x | "3 or higher, when" -> "3 or higher and below `R_STATEMENT`, when" |
+| RULES-SETTLE-073 | x | "3 or higher, when" -> "3 or higher and below `R_STATEMENT`, when" |
+| RULES-STMT-045 | x | "2 or higher, when" -> "2 or higher and below `R_STATEMENT`, when" |
+| RULES-STMT-046 | x | "2 or higher, when" -> "2 or higher and below `R_STATEMENT`, when" |
+| RULES-INV-004 |  | "When a" -> "Where the run parameter `R` is below `R_STATEMENT`, when a" |
+| RULES-INV-036 |  | "3 or higher, when" -> "3 or higher and below `R_STATEMENT`, when" |
+| RULES-INV-037 |  | "3 or higher, when" -> "3 or higher and below `R_STATEMENT`, when" |
