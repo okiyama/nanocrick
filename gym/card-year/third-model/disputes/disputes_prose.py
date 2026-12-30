@@ -5,8 +5,8 @@ python3 -B disputes_prose.py  1 every equation between backticks holds, with a d
                                 "Run", in the stated values or in an equation of it;
                               3 every example that a document of version 11 names exists;
                               4 the table of last days in disputes-design.md section 5.4, and the bounds that sections 4.3 and 7 state;
-                              5 the table of planted images in proof-design.md section 19.4 is the one disputes_check.py tries;
-                              6 the settings in world-design.md section 17.1 are those of disputes_world.py;
+                              5 the table of planted images in proof-design.md section 21.4 is the one disputes_check.py tries;
+                              6 the settings in world-design.md section 19.1 are those of disputes_world.py;
                               7 the counts: dispute streams, mutation kinds, wrong programs that the tables name;
                               then changes the facts of 1, 4, 5 and 6 one at a time: each change has to be noticed.
 python3 -B disputes_prose.py mutants
@@ -174,7 +174,7 @@ def main():
             try_one(images(planted[:i] + [other] + planted[i + 1:]), other)
         try_one(images(planted[:i] + [[*r[:3], 'DV1' if r[3] != 'DV1' else 'none']] + planted[i + 1:]), r)
     w = DOCS['world']
-    a, b = w.index('### 17.1'), w.index('What the oracle shows')
+    a, b = w.index('### 19.1'), w.index('What the oracle shows')
     for m in re.finditer(r'(?<=\| )\d+(?= \|)|(?<=per_account = )\d+|(?<=permille = )\d+', w[a:b]):
         try_one(settings(w[:a + m.start()] + str(int(m[0]) + 1) + w[a + m.end():]), w[a + m.start() - 30:a + m.end()])
     print('facts changed one at a time:', tried, 'not noticed', missed)

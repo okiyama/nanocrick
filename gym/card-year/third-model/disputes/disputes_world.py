@@ -1,9 +1,9 @@
-"""The world generator of world-design.md at rules version 11 (its section 17) in Python, with model A in place of the oracle, to
+"""The world generator of world-design.md at rules version 11 (its section 19) in Python, with model A in place of the oracle, to
 choose and check the values of the named set `disputes` before any code is written.
 
     python3 -B disputes_world.py          version 11 without claims beside version 8 (the set `interest`); the disputes floor of
                                           `disputes`; that its stream is well formed (DISP-111, DISP-112)
-    python3 -B disputes_world.py attacks  the mutation kinds 73 to 82 on it
+    python3 -B disputes_world.py attacks  the mutation kinds 106 to 115 on it
 
 It writes ingress bytes only, no manifest. What versions 1 to 8 bring is taken from ../interest/interest_world.py and
 ../approval-parts/parts_world.py, in which four places are changed: a part can be claimed, a payment can go missing, an account
@@ -69,7 +69,7 @@ generate = changed()
 
 
 def held(recs, par):
-    """What a well-formed stream may not have, by the property it breaks: W3, W4, W24, W25."""
+    """What a well-formed stream may not have, by the property it breaks: W3, W4, W29, W30."""
     m, bad, parts, claims, last = da.Model(**par), [], {}, {}, 0
     found = {}
     for i, r in enumerate(recs):
@@ -91,18 +91,18 @@ def held(recs, par):
             y, day = parts.get((u(r, 68, 4), part), (0, 0)) if why != 4 else (99_999_999, seen)
             days = [q for q in range(par['START_DAY'], seen) if da.dom(q) == m.auth(a).cycle_day]
             if x > y or seen != day or g != len(days) or t // DAY_NS < seen:
-                bad.append((i, 'W24'))
+                bad.append((i, 'W29'))
         if kind == 10:
             h = u(r, 16, 4)
             if h in found:
                 bad.append((i, 'W4'))
             elif h not in claims or t < claims[h][1]:
-                bad.append((i, 'W25'))
+                bad.append((i, 'W30'))
             found[h] = 1
     for h in claims:
         d = m.slot(h)
         if d.state > 6 or d.state and d.disputed != d.claim_amount:
-            bad.append((claims[h][0], 'W24'))
+            bad.append((claims[h][0], 'W29'))
     return bad, m
 
 
@@ -139,34 +139,34 @@ def floor(p):
 
 
 def mutated(recs, par, kind, i):
-    """Mutation kind 73 to 82 on the record at i -> records, or None when the record is no target."""
+    """Mutation kind 106 to 115 on the record at i -> records, or None when the record is no target."""
     recs, r, m = list(recs), recs[i], da.Model(**par)
     cat = u(r, 20, 2)
-    if cat != (10 if kind in (80, 81, 82) else 9):
+    if cat != (10 if kind in (113, 114, 115) else 9):
         return None
     after = next(j for j in range(i, len(recs)) if recs[j][22] == 0xFC) + 1
-    if kind == 73: recs.insert(after, r)
-    if kind == 74: recs.insert(after, put(r, (24, 8, u(r, 24, 8) % 99_999_999 + 1)))
-    if kind == 75: recs[i] = put(r, (16, 4, m.slot_count - 1 + 1 if u(r, 64, 4) == m.A else u(r, 16, 4) + m.D))
-    if kind == 76: recs[i] = put(r, (72, 1, 2))
-    if kind == 77:
+    if kind == 106: recs.insert(after, r)
+    if kind == 107: recs.insert(after, put(r, (24, 8, u(r, 24, 8) % 99_999_999 + 1)))
+    if kind == 108: recs[i] = put(r, (16, 4, m.slot_count - 1 + 1 if u(r, 64, 4) == m.A else u(r, 16, 4) + m.D))
+    if kind == 109: recs[i] = put(r, (72, 1, 2))
+    if kind == 110:
         if r[72] == 4:
             return None
         recs[i] = put(r, (73, 1, 31))
-    if kind == 78: recs[i] = put(r, (76, 4, u(r, 76, 4) + 1))
-    if kind == 79:
+    if kind == 111: recs[i] = put(r, (76, 4, u(r, 76, 4) + 1))
+    if kind == 112:
         if r[72] == 4:
             return None
         recs[i] = put(r, (24, 8, 99_999_999))
-    if kind == 80: recs.insert(after, put(r, (72, 1, r[72] % 3 + 1)))
-    if kind == 81:
+    if kind == 113: recs.insert(after, put(r, (72, 1, r[72] % 3 + 1)))
+    if kind == 114:
         j = next(j for j in range(len(recs)) if recs[j][22] == 1 and recs[j][20] == 9 and u(recs[j], 16, 4) == u(r, 16, 4))
         recs.insert(j, recs.pop(i))
-    if kind == 82: del recs[i]
+    if kind == 115: del recs[i]
     return recs
 
 
-def attacks(p, tries=5, kinds=range(73, 83)):
+def attacks(p, tries=5, kinds=range(106, 116)):
     recs, par, _ = generate(p)
 
     def played(recs):
