@@ -1,0 +1,81 @@
+# Numbers and bytes through the final version: who has what
+
+Coordinator's allotment, first issue, 30 December 2026. It rests on `INVENTORY.md` (facts, with sources) and on the drafts as first written; reviews are still out. An author claims nothing beyond this page. Where a draft asked for something this page gives to another area, the draft's revision moves. Every line here is a recommendation of the coordinator that Julian has not seen one by one; the register carries it.
+
+**Rule of precedence:** built code first; then committed text (versions 6, 7); then what a ruling names; then the earlier area in the landing order. The later claimant moves.
+
+**Nothing here needs an engine change.** Record kinds are a `u16` with no table in the engine; a new slot kind costs slots, not bytes; operators stay at four. The scarce things are the 4-bit response code, the bytes of AUTH and APPROVAL, and the bits of `legs`.
+
+## Record kinds (plenty: `u16`)
+
+| No. | Name | Area |
+|---|---|---|
+| 1 to 6 | built | versions 1 to 5 |
+| 7 | `ADVICE` | stand-in (6) |
+| 8 | `REVERSAL` | reversal and parts (7) |
+| 9, 10 | `DISPUTE_CLAIM`, `DISPUTE_VERDICT` | disputes |
+| 11 | `REFUND` | merchant refunds |
+| 12 | `CREDENTIAL` | tokens and virtual cards |
+| 13 | `REFUND_ANNOUNCE` | kinds of authorization (if kept after review) |
+| 14, 15 | `PAYOUT_REQUEST`, `REFUND_TAKE_BACK` | credit balance |
+| 16 | `RATE_OFFER` | second rate |
+| 17 | late answer | stand-in completed |
+| 18, 19 | `CHARGEBACK`, `SECOND_PRESENTMENT` | chargebacks |
+| 20 to 29 | held for the versions the triage adds | |
+
+Interest, the front of the path, acquirers and entry limits add none. The provisional disputes text still says 6 and 7; its rewrite uses 9 and 10.
+
+## Response codes (4 bits; 15 is taken)
+
+0 to 5 built; 6, 7 stand-in; 8 front of the path; 9, 10 tokens; **11** entry limits (`DECLINED_ENTRY`); **12, 13** stand-in completed (the late answer's two outcomes); **14 is the last free code** and is held by the coordinator. An area that wants a code and is not named here states its decline with an existing code and a mark, or says it cannot.
+
+## AUTH (64 bytes, then full)
+
+`6..8` rate (interest). `32..39` stand-in (6); byte `38` is split by stand-in completed into a count of at most 31 and three bits for the day of the block. `39` count of claimed requests (entry limits). `40..46` request limit (5). `46..48` card counter (entry limits; given up first if anything else needs AUTH room). `48..64` tokens. **Nothing is left.** A further per-account fact goes on a slot kind of its own.
+
+## LEDGER
+
+`28..32` and `60..64` are free and held by the coordinator. `40..48`, `57` interest. Second rate takes no LEDGER byte (its balances live on its own slots).
+
+## STATEMENT
+
+`56..64` interest: then full. `flags`: 0 built, 1 `NO_GRACE` (interest), 2 `IN_DISPUTE` (disputes); 3 to 7 free, held. Statement completeness gets no STATEMENT byte: what it adds is computed at export or stands on a slot kind of its own.
+
+## APPROVAL
+
+| Bytes | Given to |
+|---|---|
+| `1` | front of the path (7 bits) and entry limits (1 bit: made with a virtual card) |
+| `24..32` | reversal and parts (7) |
+| `32..36` | merchant refunds (`last_cycle_posted`) |
+| `36..40` | kinds of authorization (`added_amount`) |
+| `40..42` | acquirers (`acquirer`, u16) |
+| `42..44` | free, held |
+| `44..48` | chargebacks (the amount not honoured late) |
+| `51` | merchant refunds (`last_cycle`) |
+
+The old sentence that holds `40..48` for "a rule added to a running year" gives way: no design uses it, and no later version changes into a running year through an APPROVAL byte. The text that lands first on these bytes rewrites that sentence. Who may write `40..48` (the engine leaf gives that zone of a slot to `card.limit`) is for the acquirers text to settle: either the issuer copies the acquirer at the record leg and the mask moves, or the field moves to the intake zone of a slot kind of its own; if neither works without an engine change, acquirers keep it on their PARTY slots and off the approval.
+
+`legs`: 0, 1 built; 2 stand-in; 3, 4, 5 parts; **6, 7 kinds of authorization**; then full. `flags`: 0, 1, 2 built; **3 kinds of authorization** (`UNMATCHED`); 4 to 7 free, held. `state`: 0 to 4 built, 5 `REVERSED` (7), 6 kinds of authorization.
+
+## Payload of the two authorization legs
+
+`16..20` stand-in (answer time). `20`, `21`, `24..32` front of the path. `22..24` card counter (entry limits). `32` free again (tokens' channel is dropped, since the front of the path lands first). `33..36` kinds of authorization (kind, first approval). `36..38` acquirer (also on `CLEARING`, `REVERSAL`, `REFUND` at an offset their texts fix). `38..64` held for tokens and later. Envelope `secondary_value`: tokens.
+
+## Slot kinds beyond the four built
+
+One kind per area, numbered in the id plan in landing order after the approvals: REFUND (refunds), DISPUTE (disputes), PAYOUT (credit balance), OFFER and OFFER_STATEMENT (second rate), PARTY (acquirers), CHARGEBACK (chargebacks). `slot_count` grows with each, so **no run changes into any of these versions in mid-year**; each text says so.
+
+Conflicts on the REFUND slot: kinds of authorization (the announcement) and credit balance (the take-back) both want `20..28` and `60..64`. Kinds of authorization lands first and keeps them, **if** the review finds the announcement worth building; the take-back then takes `1`, `2..4`, `28..32` in the intake zone and `36..48`, `51` beyond it, or a slot of its own. If the announcement is dropped, the take-back keeps what its draft asked.
+
+The DISPUTE slot's `50..52` (day of the credit) is one field wanted by disputes, interest and chargebacks for the same day: it is disputes' field, and the others read it.
+
+## Names and series
+
+Invariants: V1 to V31 built or in text of 3 to 5 and 7; VS stand-in; VI interest; later areas take a two-letter series of their own (VR refunds, VD disputes, VF front of the path, VT tokens, VK kinds of authorization, VC credit balance, VA second rate, VP acquirers, VE entry limits, VB chargebacks). House rules likewise: HR-S, HR-I, HR-F and so on. No area continues another's number series.
+
+Versions 6 and 7 collide in requirement ids, mutation kinds 54 to 64, draw concerns 14 and 15, stream rank 7 and world property W21: **version 6 keeps its numbers and version 7 moves**, at the step that brings version 7 onto version 6.
+
+## Version numbers
+
+Numbers follow the landing order and are not fixed until an area's text is accepted. The order as it stands, by area: 6 stand-in; 7 reversal and parts; 8 interest; 9 merchant refunds; 10 front of the path; 11 disputes; 12 tokens and virtual cards; 13 kinds of authorization; 14 credit balance; 15 second rate; 16 stand-in completed; then acquirers, entry limits with the card counter, statement completeness, chargebacks, and whatever the triage of the backlog adds. Two drafts ask for a split (acquirers apart from entry limits; the change of version in a running year apart from stand-in completed), so the last version will have a number above 19. Texts say "N or higher" and name their own number in one place.
