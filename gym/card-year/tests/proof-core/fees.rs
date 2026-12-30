@@ -111,7 +111,7 @@ fn a_fee_flag_at_version_1_or_2_is_refused_as_such_before_anything_exists() {
                 for line in [format!("{command} {of_1_or_2}{flag}"), format!("{command} {flag} {of_1_or_2}")] {
                     let (exit, message) = choice(&line).unwrap_err();
                     let named = message.replace('_', "-").contains(flag[2..].split_once(' ').unwrap().0);
-                    assert!(exit == 64 && named && message.contains("version 3") && !message.contains("unexpected"), "{line}: {exit} {message}");
+                    assert!(exit == 64 && named && message.contains("versions 3 and 4") && !message.contains("unexpected"), "{line}: {exit} {message}");
                     lines.push(format!("{} --dir d", line.trim_end()));
                 }
             }
