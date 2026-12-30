@@ -1,8 +1,9 @@
 // lane: oracle-intake
-//! The card year's independent oracle (`docs/intent/gym/card-year/rules/`, `rules-design.md` and for
-//! version 4 `approval-life-design.md`): a second implementation of the payment rules, written from the
-//! rules leaf alone. It depends on no crate and shares no code with the program it judges. Its interface
-//! is `proof-design.md` §9.1; its behaviour is the rules leaf's.
+//! The card year's independent oracle (`docs/intent/gym/card-year/rules/`: `rules-design.md`, for
+//! version 4 `approval-life-design.md` and for version 5 `mid-year-rule-design.md`): a second
+//! implementation of the payment rules, written from the rules leaf alone. It depends on no crate and
+//! shares no code with the program it judges. Its interface is `proof-design.md` §9.1; its behaviour is
+//! the rules leaf's.
 //!
 //! Short ids: `PROOF-204` is `NC-GYM-CARD-PROOF-204`.
 

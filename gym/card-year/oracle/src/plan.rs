@@ -40,10 +40,11 @@ impl Plan {
     // @spec NC-GYM-CARD-RULES-WIRE-141, NC-GYM-CARD-RULES-WIRE-142, NC-GYM-CARD-RULES-WIRE-144
     // @spec NC-GYM-CARD-RULES-LIFE-001, NC-GYM-CARD-RULES-LIFE-002, NC-GYM-CARD-RULES-LIFE-005
     // @spec NC-GYM-CARD-PROOF-1065, NC-GYM-CARD-PROOF-1205, NC-GYM-CARD-PROOF-1206
+    // @spec NC-GYM-CARD-RULES-LIMIT-001, NC-GYM-CARD-PROOF-1280
     pub(crate) fn derive(params: &Params) -> Result<Plan, String> {
-        if !(1..=4).contains(&params.rules_version) {
+        if !(1..=5).contains(&params.rules_version) {
             return Err(format!(
-                "rules_version is {}, none of 1, 2, 3 and 4",
+                "rules_version is {}, none of 1, 2, 3, 4 and 5",
                 params.rules_version
             ));
         }
