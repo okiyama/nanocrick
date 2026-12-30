@@ -1248,7 +1248,7 @@ A *limit stream* is one of the 42 streams of `proof-design.md` §9.6, which are 
 
 ### The limit cases
 
-- [ ] **NC-GYM-CARD-PROOF-1280** — When `Model::new` of `nc-gym-card-oracle` is given `R = 5` and values that it accepts for `R = 4`, it shall return a model that applies rules version 5.
+- [x] **NC-GYM-CARD-PROOF-1280** — When `Model::new` of `nc-gym-card-oracle` is given `R = 5` and values that it accepts for `R = 4`, it shall return a model that applies rules version 5.
 - [ ] **NC-GYM-CARD-PROOF-1281** — When `card-year attack oracle` runs, it shall run each of the examples K1 to K33, Y1, Y5 to Y9, Y12, Y13 and Y16 of `mid-year-rule-examples.md` as one stream with the run parameters of the example, and fail if it ran other than 42 limit streams.
 - [ ] **NC-GYM-CARD-PROOF-1282** — When `card-year attack oracle` runs a limit stream, it shall require of `card-year run` and the oracle equal sinks and, at every barrier, equal slots.
 - [ ] **NC-GYM-CARD-PROOF-1283** — When `card-year attack oracle` runs a limit stream, it shall require that the invariant checker reports no violation at any barrier of the run.
