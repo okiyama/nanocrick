@@ -143,8 +143,8 @@ impl Operator for CardIssuer {
             Some(RecordKind::AuthDecide) => self.decide(rec, slot),
             Some(RecordKind::AuthRecord) => self.record(rec, slot),
             Some(RecordKind::Clearing) => self.clear(rec, slot),
-            // A payment has had its whole effect in `card.network`.
-            Some(RecordKind::Payment) | None => DROP,
+            // A payment has had its whole effect in `card.network`; a limit has none here.
+            Some(RecordKind::Payment | RecordKind::LimitSet) | None => DROP,
         }
     }
 }

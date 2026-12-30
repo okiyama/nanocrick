@@ -143,7 +143,8 @@ impl<'a> Index<'a> {
         let leg = Leg::read(&self.base[first]);
         match kind {
             RecordKind::AccountOpen => return Some(Message { first, kind, account: 0, number: 0 }),
-            RecordKind::AuthRecord => return None,
+            // No rules version of a base has a `LIMIT_SET`.
+            RecordKind::AuthRecord | RecordKind::LimitSet => return None,
             RecordKind::AuthDecide => {
                 let second = self.base.get(first + 1)?;
                 if classify(second, self.plan.rules_version()) != RecordClass::Data(RecordKind::AuthRecord) || Leg::read(second) != leg {

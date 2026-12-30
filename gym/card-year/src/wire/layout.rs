@@ -421,9 +421,9 @@ view! {
 }
 const WORLD: Layout = layout!(WorldSlot at 1, reserved { 32..64 });
 
-// @spec NC-GYM-CARD-RULES-WIRE-103
+// @spec NC-GYM-CARD-RULES-WIRE-103, NC-GYM-CARD-RULES-LIMIT-012
 view! {
-    /// AUTH, an account's real-time side (§4.3; WIRE-103). Intake owns `0..32`.
+    /// AUTH, an account's real-time side (§4.3; WIRE-103, LIMIT-012). Intake owns `0..32` and, from version 5 on, `40..46`.
     AuthSlot {
         /// 0 not open, 1 open ([`crate::wire::ACCOUNT_IS_OPEN`]).
         status / set_status: u8 @ 0,
@@ -441,9 +441,18 @@ view! {
         credit_limit / set_credit_limit: u32 @ 24,
         /// Sum of the amounts approved in this window.
         holds_window / set_holds_window: u32 @ 28,
+        /// From version 5 on: the account's request limit, a number of requests per cycle; 0 when there is none.
+        request_limit / set_request_limit: u16 @ 40 in 5..6,
+        /// From version 5 on: requests taken as within the limit since the last cycle close or, when that is later, since the limit was set.
+        cycle_requests / set_cycle_requests: u16 @ 42 in 5..6,
+        /// From version 5 on: one more than the highest request number tested against the limit; 0 before the first.
+        limit_next / set_limit_next: u16 @ 44 in 5..6,
     }
 }
-const AUTH: Layout = layout!(AuthSlot at 1, reserved { 6..8, 32..64 });
+const AUTH: [Layout; 2] = [
+    layout!(AuthSlot at 1, reserved { 6..8, 32..64 }),
+    layout!(AuthSlot at 5, reserved { 6..8, 32..40, 46..64 }),
+];
 
 // @spec NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-137
 view! {
@@ -460,16 +469,16 @@ view! {
         /// Number of postings in `cycle_purchases`.
         cycle_purchase_count / set_cycle_purchase_count: u16 @ 26,
         payments_window / set_payments_window: u64 as u48 (0..48) @ 32 in 2..3,
-        payments_window / set_payments_window: u64 as u48 (0..PAYMENTS_WINDOW_BITS) @ 32 in 3..5,
-        payments_owed / set_payments_owed: u64 as u48 (PAYMENTS_WINDOW_BITS..48) @ 32 in 3..5,
+        payments_window / set_payments_window: u64 as u48 (0..PAYMENTS_WINDOW_BITS) @ 32 in 3..6,
+        payments_owed / set_payments_owed: u64 as u48 (PAYMENTS_WINDOW_BITS..48) @ 32 in 3..6,
         /// From version 2 on: one more than the highest payment number taken; 0 before the first. Intake's.
-        payment_next / set_payment_next: u16 @ 38 in 2..5,
+        payment_next / set_payment_next: u16 @ 38 in 2..6,
         /// From version 2 on: payments credited since the last cycle close.
-        cycle_payments / set_cycle_payments: i64 @ 48 in 2..5,
+        cycle_payments / set_cycle_payments: i64 @ 48 in 2..6,
         /// From version 2 on: 1 when the last statement failed its due test ([`crate::wire::ACCOUNT_IS_PAST_DUE`]).
-        past_due / set_past_due: u8 @ 56 in 2..5,
+        past_due / set_past_due: u8 @ 56 in 2..6,
         /// From version 3 on: the late fee charged since the last cycle close, cents.
-        cycle_late_fee / set_cycle_late_fee: u16 @ 58 in 3..5,
+        cycle_late_fee / set_cycle_late_fee: u16 @ 58 in 3..6,
     }
 }
 const LEDGER: [Layout; 3] = [
@@ -501,13 +510,13 @@ view! {
         /// 1 once cut ([`crate::wire::STATEMENT_IS_CUT`]).
         status / set_status: u8 @ 40,
         /// From version 2 on: bits of [`crate::wire::statement_flags`].
-        flags / set_flags: u8 @ 41 in 2..5,
+        flags / set_flags: u8 @ 41 in 2..6,
         /// From version 3 on: the late fee charged in the cycle, cents.
-        late_fee / set_late_fee: u16 @ 42 in 3..5,
+        late_fee / set_late_fee: u16 @ 42 in 3..6,
         /// From version 2 on: the least amount to be credited after the cut and by `due_day`, cents.
-        minimum_due / set_minimum_due: u32 @ 44 in 2..5,
+        minimum_due / set_minimum_due: u32 @ 44 in 2..6,
         /// From version 2 on: payments credited in the cycle.
-        payments / set_payments: i64 @ 48 in 2..5,
+        payments / set_payments: i64 @ 48 in 2..6,
     }
 }
 const STATEMENT: [Layout; 3] = [
@@ -651,17 +660,17 @@ macro_rules! payload_reserved_is_zero {
 }
 payload_reserved_is_zero!(AccountOpenPayload: ACCOUNT_OPEN, LegPayload: LEG, PaymentPayload: PAYMENT);
 
-/// The layout of a slot kind at a rules version. Any version but 2, 3 and 4 has that of version 1.
+/// The layout of a slot kind at a rules version. Any version but 2, 3, 4 and 5 has that of version 1.
 const fn layout(kind: SlotKind, rules_version: u32) -> &'static Layout {
     let by_version = match rules_version {
         2 => 1,
-        // Version 4 has no byte of its own.
-        3 | 4 => 2,
+        // Version 4 has no byte of its own, and version 5 only in AUTH.
+        3..=5 => 2,
         _ => 0,
     };
     match kind {
         SlotKind::World => &WORLD,
-        SlotKind::Auth => &AUTH,
+        SlotKind::Auth => &AUTH[(rules_version == 5) as usize],
         SlotKind::Ledger => &LEDGER[by_version],
         SlotKind::Statement => &STATEMENT[by_version],
         SlotKind::Approval => &APPROVAL,
@@ -669,12 +678,12 @@ const fn layout(kind: SlotKind, rules_version: u32) -> &'static Layout {
 }
 
 /// The fields of a slot kind at a rules version, in offset order and, where two share their bytes, in the order of their bits.
-/// Any version but 2, 3 and 4 has those of version 1.
+/// Any version but 2, 3, 4 and 5 has those of version 1.
 pub const fn fields(kind: SlotKind, rules_version: u32) -> &'static [Field] {
     layout(kind, rules_version).fields
 }
 
-/// The reserved ranges of a slot kind at a rules version. Any version but 2, 3 and 4 has those of version 1 (§4; `NC-GYM-CARD-RULES-INV-013`).
+/// The reserved ranges of a slot kind at a rules version. Any version but 2, 3, 4 and 5 has those of version 1 (§4; `NC-GYM-CARD-RULES-INV-013`).
 /// This is what says which bytes of a slot are reserved; the slot views have no `reserved_is_zero()`.
 pub const fn reserved(kind: SlotKind, rules_version: u32) -> &'static [Range<usize>] {
     layout(kind, rules_version).reserved

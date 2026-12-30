@@ -98,7 +98,7 @@ fn payments() -> PaymentParams {
 }
 
 /// The rules versions this program has no rules for: both neighbours of the known ones, and far away.
-const UNKNOWN: [u32; 4] = [0, 5, 99, u32::MAX];
+const UNKNOWN: [u32; 4] = [0, 6, 99, u32::MAX];
 
 fn manifest_of(rules_version: u32) -> Manifest {
     let mut m = manifest();
@@ -403,7 +403,7 @@ fn refusal_of_assemble(m: &Manifest, options: &Options) -> (&'static str, i32, u
 // @spec NC-GYM-CARD-ENGINE-RUN-145
 #[test]
 fn an_unknown_rules_version_is_refused_before_the_tick_function_and_before_the_options() {
-    let bad_partition = Options { topology: Topology { partition: Some(vec![2, 2]), ..Topology::default() }, stop_at_epoch: None };
+    let bad_partition = Options { topology: Topology { partition: Some(vec![5]), ..Topology::default() }, stop_at_epoch: None };
     let bad_epoch = Options { stop_at_epoch: Some(0), ..Options::default() };
     for version in UNKNOWN {
         for options in [Options::default(), bad_partition.clone(), bad_epoch.clone()] {
