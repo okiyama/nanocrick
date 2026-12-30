@@ -1,0 +1,17 @@
+# First whole leg after version 5 became known; the wire tests written, no test moved from 5 to 6 yet
+1:1798599776 start waiting 2026-12-29 22:02:56
+2:1798600309 start 2026-12-29 22:11:49
+641:test run::inputs::tests::a_manifest_of_another_rules_version_is_refused ... FAILED
+917:thread 'run::inputs::tests::a_manifest_of_another_rules_version_is_refused' (274552) panicked at gym/card-year/src/run/inputs/tests.rs:203:40:
+924:test result: FAILED. 825 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 30.09s
+1551:test versions::every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2 ... FAILED
+1553:test versions::report_and_check_name_the_unknown_version_of_a_manifest_file_that_has_the_lines_of_version_2 ... FAILED
+1581:thread 'versions::every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2' (309003) panicked at gym/card-year/tests/proof-core/pipeline.rs:827:13:
+1586:thread 'versions::report_and_check_name_the_unknown_version_of_a_manifest_file_that_has_the_lines_of_version_2' (309206) panicked at gym/card-year/tests/proof-core/versions.rs:412:17:
+1594:test result: FAILED. 232 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.87s
+2185:test a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused ... FAILED
+2291:thread 'a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused' (444558) panicked at gym/card-year/tests/run-start.rs:1049:9:
+2299:test result: FAILED. 116 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.79s
+3324:1798601042 end 2026-12-29 22:24:02
+3325:no suspend in the run
+3326:40 targets, 2915 passed, 4 failed, 17 ignored

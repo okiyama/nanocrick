@@ -1,0 +1,216 @@
+# The new tests against a skeleton: card.limit declared and in the chain of four, but it writes nothing; card.edge, card.issuer, settlement and the options as at the wire commit d02f46f6.
+# One failure is not of this change: the_platform_of_this_machine... needs a git repository, and this run was made in an export without one.
+# K2, K28, K29 and the five tests over vectors.json fail here for errors in the tests themselves (an image compared with its header, a run tag above i64), corrected afterwards; a_cycle_close... also had a due day one too low in its expectation.
+1798603335 start 2026-12-29 23:02:15
+== --test ops
+test limit::a_decision_leg_leaves_the_slot_and_the_output_of_the_text_on_any_slot ... FAILED
+test limit::a_leg_that_names_no_request_of_the_account_changes_no_field_of_the_limit ... FAILED
+test limit::a_limit_addressed_to_any_slot_that_is_no_auth_slot_is_rejected ... FAILED
+test limit::a_limit_is_accepted_at_every_bound_of_every_field_whatever_the_slot_holds ... FAILED
+test limit::a_limit_is_accepted_for_an_account_that_is_not_open_or_already_limited_and_a_refused_one_sets_none ... FAILED
+test limit::a_repeated_leg_counts_once_after_the_limit_was_set_and_in_ascending_order_each_number_does ... FAILED
+test limit::a_request_is_tested_against_the_limit_by_the_first_row_of_the_table_that_applies ... FAILED
+test limit::a_stream_without_an_accepted_limit_leaves_at_version_5_what_it_leaves_at_version_4 ... FAILED
+test limit::at_version_5_ownership_verification_reports_nothing_and_every_partition_leaves_the_same ... FAILED
+test limit::in_the_engine_a_limit_reaches_its_slot_or_the_dead_letters_in_every_partition_of_four ... FAILED
+test limit::on_a_slot_that_is_no_auth_slot_card_limit_changes_nothing_whatever_the_record ... FAILED
+test limit::request_number_65535_on_a_direct_call_wraps_limit_next_to_0_without_a_panic ... FAILED
+test limit::the_first_limit_of_an_account_is_set_and_a_later_one_changes_nothing ... FAILED
+test limit::the_known_answer_limit_is_accepted_in_the_world_of_the_examples ... FAILED
+test limit::the_issuer_tests_route_account_limit_and_amount_in_this_order ... FAILED
+test limit::the_result_replaces_what_scratch_byte_2_held_and_no_other_record_byte_changes ... FAILED
+test limit::no_data_record_at_version_5_changes_a_byte_that_the_rules_do_not_name_for_its_kind ... FAILED
+test limit::at_version_5_every_category_code_but_1_to_6_is_rejected ... FAILED
+thread 'limit::a_decision_leg_leaves_the_slot_and_the_output_of_the_text_on_any_slot' (976071) panicked at gym/card-year/tests/ops/limit.rs:536:9:
+thread 'limit::a_leg_that_names_no_request_of_the_account_changes_no_field_of_the_limit' (976072) panicked at gym/card-year/tests/ops/limit.rs:389:13:
+thread 'limit::a_limit_addressed_to_any_slot_that_is_no_auth_slot_is_rejected' (976073) panicked at gym/card-year/tests/ops/limit.rs:103:13:
+thread 'limit::a_limit_is_accepted_at_every_bound_of_every_field_whatever_the_slot_holds' (976075) panicked at gym/card-year/tests/ops/limit.rs:66:17:
+thread 'limit::a_limit_is_accepted_for_an_account_that_is_not_open_or_already_limited_and_a_refused_one_sets_none' (976076) panicked at gym/card-year/tests/ops/limit.rs:625:9:
+thread 'limit::a_repeated_leg_counts_once_after_the_limit_was_set_and_in_ascending_order_each_number_does' (976082) panicked at gym/card-year/tests/ops/limit.rs:566:9:
+thread 'limit::a_request_is_tested_against_the_limit_by_the_first_row_of_the_table_that_applies' (976083) panicked at gym/card-year/tests/ops/limit.rs:268:13:
+thread 'limit::a_stream_without_an_accepted_limit_leaves_at_version_5_what_it_leaves_at_version_4' (976084) panicked at gym/card-year/tests/ops/limit.rs:709:9:
+thread 'limit::at_version_5_ownership_verification_reports_nothing_and_every_partition_leaves_the_same' (976097) panicked at gym/card-year/tests/ops/limit.rs:681:9:
+thread 'limit::in_the_engine_a_limit_reaches_its_slot_or_the_dead_letters_in_every_partition_of_four' (976126) panicked at gym/card-year/tests/ops/limit.rs:665:13:
+thread 'limit::on_a_slot_that_is_no_auth_slot_card_limit_changes_nothing_whatever_the_record' (976129) panicked at gym/card-year/tests/ops/limit.rs:332:9:
+thread 'limit::request_number_65535_on_a_direct_call_wraps_limit_next_to_0_without_a_panic' (976130) panicked at gym/card-year/tests/ops/limit.rs:372:13:
+thread 'limit::the_first_limit_of_an_account_is_set_and_a_later_one_changes_nothing' (976131) panicked at gym/card-year/tests/ops/limit.rs:242:13:
+thread 'limit::the_known_answer_limit_is_accepted_in_the_world_of_the_examples' (976134) panicked at gym/card-year/tests/ops/limit.rs:80:5:
+thread 'limit::the_issuer_tests_route_account_limit_and_amount_in_this_order' (976133) panicked at gym/card-year/tests/ops/limit.rs:427:21:
+thread 'limit::the_result_replaces_what_scratch_byte_2_held_and_no_other_record_byte_changes' (976136) panicked at gym/card-year/tests/ops/limit.rs:287:13:
+thread 'limit::no_data_record_at_version_5_changes_a_byte_that_the_rules_do_not_name_for_its_kind' (976128) panicked at gym/card-year/tests/ops/limit.rs:611:9:
+thread 'limit::at_version_5_every_category_code_but_1_to_6_is_rejected' (976092) panicked at gym/card-year/tests/ops/limit.rs:151:9:
+test result: FAILED. 151 passed; 18 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.42s
+== --test request-limit
+test examples::k20_a_clearing_for_a_refused_request_is_posted_in_full ... FAILED
+test examples::k15_repeated_legs_use_a_limit_up ... FAILED
+test examples::k11_a_request_beyond_the_log_counts ... FAILED
+test examples::k17_a_leg_beyond_the_log_is_counted_for_the_next_window ... FAILED
+test examples::k1_a_limit_is_used_up_and_the_next_request_refused ... FAILED
+test examples::k16_a_request_overtaken_after_the_window_closed_gets_no_code ... FAILED
+test examples::k19_a_limit_is_set_once ... FAILED
+test examples::k10_a_leg_repeated_after_the_limit_was_set_counts ... FAILED
+test examples::k14_a_leg_repeated_after_its_window_closed_and_the_limit_was_set_counts ... FAILED
+test examples::k12_limit_and_log_are_full_at_once ... FAILED
+test examples::k18_a_leg_repeated_in_later_windows_is_not_counted_again ... FAILED
+test examples::k13_the_greatest_limit ... FAILED
+test examples::k24_two_cycle_closes_in_one_step ... FAILED
+test examples::k22_one_second_before_and_after_the_close ... FAILED
+test examples::k23_the_place_in_the_stream_and_not_the_timestamp_decides_the_cycle ... FAILED
+test examples::k25_each_account_has_its_own_cycle ... FAILED
+test examples::k21_the_limit_is_free_again_after_the_cycle_close ... FAILED
+test examples::k26_an_account_that_is_not_open_is_not_reset ... FAILED
+test examples::k31_a_request_is_overtaken_across_the_cycle_close ... FAILED
+test examples::k32_a_limit_may_be_set_on_the_day_before_the_range ... FAILED
+test examples::k30_an_expiry_gives_no_place_back ... FAILED
+test examples::k3_a_request_declined_for_another_reason_is_counted ... FAILED
+test examples::k4_the_limit_is_tested_after_the_route_and_before_the_amount ... FAILED
+test examples::k7_a_leg_repeated_in_its_window_counts_once ... FAILED
+test examples::k8_an_overtaken_request_is_refused ... FAILED
+test examples::k6_an_account_is_opened_after_its_limit_was_set ... FAILED
+test examples::k5_a_limit_holds_from_the_next_record_on ... FAILED
+test examples::k9_numbers_left_out_are_not_counted ... FAILED
+test examples::k27_after_the_last_close_the_count_runs_to_the_end_of_the_range ... FAILED
+test vectors::version_5_goes_on_from_the_table_version_4_left_before_the_first_limit ... FAILED
+test invariants::without_an_accepted_limit_version_5_leaves_every_barrier_and_output_of_version_4 ... FAILED
+test vectors::the_engine_leaves_the_same_after_every_tick_and_in_the_image_of_a_barrier ... FAILED
+test vectors::every_stream_leaves_the_slots_the_outputs_and_the_digests_of_the_third_model ... FAILED
+test invariants::a_limit_that_refuses_no_request_changes_bytes_40_to_45_of_auth_slots_alone ... FAILED
+test examples::k33_request_numbers_above_255 ... FAILED
+test examples::k28_records_that_are_refused ... FAILED
+test examples::k2_an_account_without_a_limit_is_as_before ... FAILED
+test examples::k29_at_version_4_the_kind_is_unknown ... FAILED
+thread 'examples::k20_a_clearing_for_a_refused_request_is_posted_in_full' (976423) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k15_repeated_legs_use_a_limit_up' (976417) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k11_a_request_beyond_the_log_counts' (976413) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k17_a_leg_beyond_the_log_is_counted_for_the_next_window' (976419) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k1_a_limit_is_used_up_and_the_next_request_refused' (976422) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k16_a_request_overtaken_after_the_window_closed_gets_no_code' (976418) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k19_a_limit_is_set_once' (976421) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k10_a_leg_repeated_after_the_limit_was_set_counts' (976412) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k14_a_leg_repeated_after_its_window_closed_and_the_limit_was_set_counts' (976416) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k12_limit_and_log_are_full_at_once' (976414) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k18_a_leg_repeated_in_later_windows_is_not_counted_again' (976420) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k13_the_greatest_limit' (976415) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k24_two_cycle_closes_in_one_step' (976427) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k22_one_second_before_and_after_the_close' (976425) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k23_the_place_in_the_stream_and_not_the_timestamp_decides_the_cycle' (976426) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k25_each_account_has_its_own_cycle' (976428) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k21_the_limit_is_free_again_after_the_cycle_close' (976424) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k26_an_account_that_is_not_open_is_not_reset' (976429) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k31_a_request_is_overtaken_across_the_cycle_close' (976435) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k32_a_limit_may_be_set_on_the_day_before_the_range' (976436) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k30_an_expiry_gives_no_place_back' (976434) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k3_a_request_declined_for_another_reason_is_counted' (976438) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k4_the_limit_is_tested_after_the_route_and_before_the_amount' (976439) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k7_a_leg_repeated_in_its_window_counts_once' (976442) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k8_an_overtaken_request_is_refused' (976443) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k6_an_account_is_opened_after_its_limit_was_set' (976441) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k5_a_limit_holds_from_the_next_record_on' (976440) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k9_numbers_left_out_are_not_counted' (976444) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k27_after_the_last_close_the_count_runs_to_the_end_of_the_range' (976430) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'vectors::version_5_goes_on_from_the_table_version_4_left_before_the_first_limit' (976449) panicked at gym/card-year/tests/request-limit/vectors.rs:72:56:
+thread 'invariants::without_an_accepted_limit_version_5_leaves_every_barrier_and_output_of_version_4' (976446) panicked at gym/card-year/tests/request-limit/vectors.rs:72:56:
+thread 'vectors::the_engine_leaves_the_same_after_every_tick_and_in_the_image_of_a_barrier' (976448) panicked at gym/card-year/tests/request-limit/vectors.rs:72:56:
+thread 'vectors::every_stream_leaves_the_slots_the_outputs_and_the_digests_of_the_third_model' (976447) panicked at gym/card-year/tests/request-limit/vectors.rs:72:56:
+thread 'invariants::a_limit_that_refuses_no_request_changes_bytes_40_to_45_of_auth_slots_alone' (976445) panicked at gym/card-year/tests/request-limit/vectors.rs:72:56:
+thread 'examples::k33_request_numbers_above_255' (976437) panicked at gym/card-year/tests/request-limit/examples.rs:290:34:
+thread 'examples::k28_records_that_are_refused' (976431) panicked at gym/card-year/tests/request-limit/host.rs:194:9:
+thread 'examples::k2_an_account_without_a_limit_is_as_before' (976433) panicked at gym/card-year/tests/request-limit/host.rs:194:9:
+thread 'examples::k29_at_version_4_the_kind_is_unknown' (976432) panicked at gym/card-year/tests/request-limit/host.rs:194:9:
+test result: FAILED. 1 passed; 38 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+== --test settle
+test expiry::a_clearing_that_waits_at_the_expiring_step_is_posted_first_and_leaves_no_hold_to_end ... ok
+test a_window_that_starts_at_request_65530_reads_its_entries_and_no_request_below_it ... ok
+test expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text ... FAILED
+test limits::a_resumed_process_sets_back_a_count_that_an_earlier_one_made ... FAILED
+test limits::a_cycle_close_sets_the_count_of_its_account_to_0_and_leaves_limit_and_next_number ... FAILED
+test limits::a_step_that_closes_two_cycles_of_an_account_leaves_a_count_of_0 ... FAILED
+test index::over_wild_streams_every_partition_batch_and_ring_leaves_the_tables_and_sinks_of_the_scan ... FAILED
+test the_first_tick_at_start_ns_writes_four_world_fields_and_closes_no_day ... ok
+thread 'expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text' (977241) panicked at gym/card-year/tests/settle.rs:313:9:
+thread 'expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text' (977241) panicked at gym/card-year/tests/settle/expiry.rs:1390:9:
+thread 'limits::a_resumed_process_sets_back_a_count_that_an_earlier_one_made' (977689) panicked at gym/card-year/tests/settle/limits.rs:177:9:
+thread 'limits::a_cycle_close_sets_the_count_of_its_account_to_0_and_leaves_limit_and_next_number' (977687) panicked at gym/card-year/tests/settle.rs:313:9:
+thread 'limits::a_step_that_closes_two_cycles_of_an_account_leaves_a_count_of_0' (977694) panicked at gym/card-year/tests/settle/limits.rs:113:9:
+thread 'index::over_wild_streams_every_partition_batch_and_ring_leaves_the_tables_and_sinks_of_the_scan' (977669) panicked at gym/card-year/tests/settle/index.rs:531:9:
+test result: FAILED. 203 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.67s
+== --test alloc
+test no_operator_of_version_5_and_no_cycle_close_of_a_limited_account_allocates ... FAILED
+thread 'no_operator_of_version_5_and_no_cycle_close_of_a_limited_account_allocates' (979855) panicked at gym/card-year/tests/alloc.rs:1034:37:
+test result: FAILED. 6 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 19.89s
+== --test run-start
+     Running tests/run-start.rs (/tmp/claude-1000/s/932045526554/scratchpad/v5pipe.Pp27/red-target/debug/build/nc-gym-card/7a40b68d30e0c892/out/run_start-7a40b68d30e0c892)
+test a_lock_held_by_another_process_refuses_lock_dir_and_start_until_that_process_dies ... ok
+test a_finished_run_started_again_resumes_at_its_last_record_and_passes ... ok
+test a_panic_that_unwinds_through_start_releases_the_lock ... ok
+test a_partition_of_four_operators_is_refused_below_version_5_when_the_manifest_is_read_and_before_the_stream ... FAILED
+test a_forged_epoch_far_ahead_does_not_pass_on_the_first_run_or_when_started_again ... ok
+test a_refused_start_prints_nothing ... ok
+test a_link_turned_after_the_start_checks_does_not_lead_the_run_into_another_directory ... ok
+test a_link_turned_during_the_start_checks_does_not_lead_the_run_into_another_directory ... ok
+test a_start_refused_before_the_manifest_is_read_changes_no_file_and_creates_only_the_lock ... ok
+test a_start_refused_after_the_manifest_is_read_changes_no_file_and_calls_no_wrapper ... ok
+test a_start_without_an_image_file_gives_the_sinks_an_earlier_one_left_new_files ... ok
+test a_start_killed_while_it_runs_leaves_a_directory_the_next_start_can_lock_and_run ... ok
+test a_start_refused_for_one_missing_sink_leaves_the_directory_as_it_was ... ok
+test images_exchanged_after_the_start_checks_end_the_start_with_an_error_and_no_outcome ... ok
+test options_in_range_are_accepted_up_to_their_bounds ... FAILED
+test start_on_a_locked_directory_is_refused_for_the_lock_before_any_other_check ... ok
+test start_releases_the_lock_when_it_refuses ... ok
+test without_an_image_the_stream_runs_from_the_start_and_the_sinks_hold_only_this_run ... ok
+thread 'a_partition_of_four_operators_is_refused_below_version_5_when_the_manifest_is_read_and_before_the_stream' (980322) panicked at gym/card-year/tests/run-start.rs:795:28:
+thread 'options_in_range_are_accepted_up_to_their_bounds' (980810) panicked at gym/card-year/tests/run-start.rs:836:58:
+test result: FAILED. 116 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.79s
+error: test failed, to rerun pass `-p nc-gym-card --test run-start`
+    `-p nc-gym-card --test run-start`
+== --test run-assemble
+test start_refuses_a_valid_image_without_both_sinks ... ok
+test start_checks_both_images_of_the_run_directory_after_the_end_of_the_stream ... ok
+test what_start_would_refuse_is_still_assembled ... ok
+test what_start_would_refuse_is_still_assembled_under_version_2_and_a_bad_partition_is_not ... ok
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+== --test wire
+test a_48_bit_load_or_store_touches_its_six_bytes_and_no_other_wherever_they_start ... ok
+test a_start_day_outside_1_to_60000_is_refused_and_both_ends_are_accepted ... ok
+test accounts_go_round_the_issuers_starting_at_1 ... ok
+test result: ok. 96 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+== --lib
+test proof::barriers::tests::every_call_of_the_attacked_commit_is_killed_once_and_the_count_ends_with_the_kill_past_its_end ... ok
+test proof::barriers::tests::after_a_failed_check_no_further_life_is_started_in_that_directory_and_it_is_kept ... ok
+test proof::compare::payments::tests::a_stream_is_written_with_a_manifest_of_kind_edited_that_the_start_checks_accept ... ok
+test proof::kills::tests::a_kill_that_was_never_started_did_not_land_and_one_that_could_not_be_judged_is_in_neither_count ... ok
+test proof::life::tests::a_life_that_stops_at_an_epoch_calls_start_with_that_epoch_and_with_no_expected_value ... ok
+test proof::measure::tests::a_run_starts_at_the_bound_and_not_above_it ... ok
+test proof::measure::tests::recovery_ends_twice_at_the_first_pull_and_at_the_pull_that_starts_at_the_record_of_the_kill ... ok
+test proof::measure::tests::the_load_is_read_right_before_every_timed_run_and_none_starts_above_the_default_bound ... ok
+test proof::measure::tests::the_platform_of_this_machine_can_be_read_for_a_relative_and_for_a_linked_directory ... FAILED
+test proof::measure::tests::the_timed_source_notes_each_pull_and_makes_one_start_at_the_record_of_the_kill ... ok
+test proof::parent::tests::a_kill_that_cannot_land_fails_the_run_starts_no_further_life_and_keeps_both_directories ... ok
+test proof::parent::tests::the_garbage_tails_are_at_the_end_of_both_sinks_when_a_life_starts_the_first_life_included ... ok
+test proof::rundir::process::tests::a_life_is_not_even_started_while_another_process_holds_its_lock ... ok
+test proof::rundir::process::tests::no_suite_starts_a_process_except_through_the_functions_that_hand_on_the_lock ... ok
+test proof::rundir::process::tests::the_quiet_limit_counts_looks_and_every_kind_of_change_starts_it_again ... ok
+test proof::suite::tests::lives_that_resumed_are_printed_apart_from_lives_that_started_at_record_0 ... ok
+test run::images::tests::an_image_without_a_tag_is_untagged_and_the_message_says_to_start_over_from_the_first_record ... ok
+test run::inputs::tests::a_last_checkpoint_the_host_would_reject_passes_the_check_of_the_streams_end ... ok
+test run::inputs::tests::a_partition_fits_a_rules_version_when_it_splits_the_operators_of_its_chain ... FAILED
+test run::inputs::tests::a_stream_of_no_record_or_one_is_refused_for_its_end ... ok
+test run::inputs::tests::a_stream_that_is_no_whole_number_of_records_is_refused_for_its_end ... ok
+test run::start::resume::tests::a_count_beyond_the_buffer_comes_back_unchanged_and_without_a_panic ... ok
+test run::start::resume::tests::a_restored_run_names_the_epoch_of_the_barrier_it_read_and_the_target_of_the_last_seek ... ok
+test run::start::resume::tests::a_run_that_seeks_record_zero_and_pulls_nothing_before_it_is_fresh ... ok
+test run::start::resume::tests::an_error_of_the_wrapped_source_comes_back_unchanged ... ok
+test run::start::resume::tests::behind_the_real_engine_the_observer_reports_a_fresh_start_and_a_resume_across_an_epoch_gap ... ok
+test run::start::resume::tests::every_call_of_the_engine_reaches_the_wrapped_source_and_its_result_comes_back ... ok
+test run::start::resume::tests::the_resume_point_describes_the_engines_calls_and_not_what_the_wrapper_makes_of_them ... ok
+test run::start::tests::a_link_to_a_file_is_a_sink_a_dangling_one_is_none_and_a_loop_is_an_io_error ... ok
+test run::start::tests::a_missing_sink_is_refused_egress_before_dead_letters_and_none_is_created ... ok
+test world::generate::tests::a_burst_runs_from_its_drawn_start_by_its_drawn_gaps_at_one_merchant_also_past_midnight ... ok
+test world::generate::tests::a_burst_starts_exactly_on_the_account_days_whose_first_burst_draw_says_so ... ok
+test world::generate::tests::a_world_that_starts_later_makes_the_same_purchases_on_the_days_both_worlds_have ... ok
+test world::generate::tests::no_source_file_of_the_module_reads_a_clock_floats_hashes_into_a_map_or_starts_a_thread ... ok
+test world::generate::tests::an_attempt_at_or_after_the_end_of_the_range_does_not_exist_not_even_one_exactly_at_the_end ... ok
+thread 'proof::measure::tests::the_platform_of_this_machine_can_be_read_for_a_relative_and_for_a_linked_directory' (982250) panicked at gym/card-year/src/proof/measure/tests.rs:1347:66:
+thread 'run::inputs::tests::a_partition_fits_a_rules_version_when_it_splits_the_operators_of_its_chain' (983777) panicked at gym/card-year/src/run/inputs/tests.rs:264:54:
+test result: FAILED. 826 passed; 2 failed; 2 ignored; 0 measured; 0 filtered out; finished in 29.30s
+1798603409 end 2026-12-29 23:03:29

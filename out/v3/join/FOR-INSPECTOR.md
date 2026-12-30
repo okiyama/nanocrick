@@ -8,7 +8,10 @@ Branch `cc/v3-check`, worktree `/home/julian/Projects/nanocrick-v3-check`, from 
 |---|---|
 | `d8adf6a7` | tests, with the interfaces they need and no behaviour |
 | `ec80eb17` | behaviour, and the README paragraph |
-@@COMMITS@@
+| `6d8f0770` | nine markers |
+| `d1ecee94` | ENGINE-RUN-201 named at `check_images` |
+| `fd9b38e0` | tests for the ten plants that survived the inspection of the check lane |
+| `80e9dedc` | README, line 179 |
 
 ## Lines
 
@@ -74,4 +77,56 @@ The 16th, `each_owed_bit_turned_over…` (1175), failed through a fault of the t
 ## Shared files changed
 
 `Ran` in `src/proof/compare/payments.rs` has two more fields (`checked`, `statements`); `Example` and `WorkedCase` have `totals` and `lines`. No stated value changed. `payments.rs` no longer says "both rules versions" anywhere; that TODO item was already resolved at `365beae2`.
-@@REST@@
+
+## The inspection of the check lane (`L4a/INSPECT.md`)
+
+Each item was checked against the tree. None is declined; one is taken with a change.
+
+1. **Ten surviving plants.** Each has a test now, so none is left over. With his own edits planted again, each of the ten is caught, by exactly the one test named here and no other.
+
+   | Plant | Test |
+   |---|---|
+   | C01 | `proof-core/fees.rs` a_statement_that_is_cut_in_the_year_after_its_closing_day… |
+   | C03 | `proof-core/fees.rs` the_total_of_a_year_runs_on_past_the_twelfth_statement… |
+   | A10 | `proof-check/late_fees.rs` the_look_back_reaches_six_statements_behind_the_twelfth_too |
+   | A27 | `late_fees.rs` a_wrong_fee_is_found_at_an_unclean_barrier_too |
+   | A15 | `late_fees.rs` v25_judges_an_account_that_claims_more_closed_cycles… |
+   | A04 | `late_fees.rs` v2_v3_and_v4_add_the_fees…, one more row |
+   | A19 | `proof-check/overtaken.rs` a_large_payment_out_of_turn_is_taken_like_a_small_one |
+   | A26 | `proof-check.rs` the_suite_invariants_holds_at_every_barrier…, the floors of both fee fixtures |
+   | D02 | `proof-core/fees.rs` the_default_directory_name_of_a_mutated_stream_of_version_3… |
+   | D06 | `proof-core/versions.rs` a_fixture_excludes_the_flag_rules_version…, two more rows |
+
+   In the first draft of these tests four failed on the unplanted code, all four through my own error. One was a wrong expectation: I had S2 of the late cut due on 23 January. Rules §6.4 asks for 21 days after the cut on 3 January, so it is due on 23 February and no fee falls on S3.
+2. **README line 179.** The proposed text is used, except its last sentence. `invariants` now runs version 3 streams too, and `oracle` evaluates the invariants over them. Checked by running `generate --world payments --rules-version 3`, then `run`, `export` and `check`: exit 0 each, 0 violations, the two default amounts in the manifest.
+3. **`CHECKED_UP_TO`.** Removed in `ec80eb17`. The section on `attack oracle` above says what the suite shows.
+4. **Stale comments** in `tests/version-3/mod.rs`: both corrected.
+
+## Plants
+
+`plants.tsv`, one line a plant. Every plant ran against six targets: the library, `proof-check`, `proof-compare`, `proof-core`, `proof-attacks`, `run-assemble`. 32 of my own (q01 to q32): all caught. The inspector's ten (iA04 to iD06), with his edits: all caught.
+
+- q30, a payment seven or more behind credited in pipeline and oracle both: `attack oracle --case T13` fails with V22 (`q30-attack.log`).
+- q01 and q02 ran through `cargo test`. The others were built first and run in batches under one hold of the lock.
+
+## The whole leg
+
+`cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast` at `80e9dedc`, under the lock, 23:58:39 to 00:12:50 on 29 and 30 December: **2,870 passed, 0 failed, 17 ignored**, 38 targets. The kernel log has no suspend from 18:00 on 29 December. Log: `leg-80e9dedc.log`.
+
+By name, no test common to two legs changed its result:
+
+| Against | Passed there | Gone | New |
+|---|---|---|---|
+| my leg at `d1ecee94` | 2,863 | 0 | 7 |
+| the check lane, `4efdd490` | 2,758 | 4 | 116 |
+| `cc/v3`, `63055cc5` | 2,809 | 2 | 63 |
+
+The six that are gone were replaced before this work, and none of them is in `365beae2`: four by `f0f4603e` (world lines at versions 2 and 3), two by `53a390c8` (the check lane).
+
+## Not verified
+
+- The scales `release` and `long` of any suite, and the ignored tests.
+- The plants ran against the six targets above and no others. The matrix, kill, errors, barriers, sim, world, ops, settle and oracle-package targets were not run against them.
+- Lines of `rules-specs.md` that these tests also exercise (such as INV-036, INV-037, STMT-064) are still `[ ]`. They are not of this row and I did not judge them.
+- The stated totals and lines are complete for today's text only: the tests count the places in §10.3 that state one.
+

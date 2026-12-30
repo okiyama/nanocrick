@@ -1,0 +1,55 @@
+Red run, wire: tests/wire.rs written, no code yet. Head c4abb633, Tue Dec 29 10:01:08 PM EST 2026
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+ --> crates/nanocrick-core/Cargo.toml:8:1
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+ --> crates/nanocrick/Cargo.toml:8:1
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+error[E0425]: cannot find function `limit_set` in module `record`
+    --> gym/card-year/tests/wire.rs:1276:21
+error[E0425]: cannot find function `limit_set` in module `record`
+    --> gym/card-year/tests/wire.rs:1289:25
+error[E0425]: cannot find value `REQUEST_LIMITS` in this scope
+    --> gym/card-year/tests/wire.rs:1301:16
+error[E0425]: cannot find function `limit_set` in module `record`
+    --> gym/card-year/tests/wire.rs:1310:25
+error[E0425]: cannot find function `limit_set` in module `record`
+    --> gym/card-year/tests/wire.rs:1318:21
+error[E0425]: cannot find value `DECLINED_LIMIT` in module `response`
+    --> gym/card-year/tests/wire.rs:1942:23
+error[E0599]: no variant, associated function, or constant named `LimitSet` found for enum `nc_gym_card::wire::RecordKind` in the current scope
+    --> gym/card-year/tests/wire.rs:1237:35
+error[E0599]: no variant, associated function, or constant named `LimitSet` found for enum `nc_gym_card::wire::RecordKind` in the current scope
+    --> gym/card-year/tests/wire.rs:1244:59
+error[E0599]: no variant, associated function, or constant named `LimitSet` found for enum `nc_gym_card::wire::RecordKind` in the current scope
+    --> gym/card-year/tests/wire.rs:1248:85
+error[E0599]: no variant, associated function, or constant named `LimitSet` found for enum `nc_gym_card::wire::RecordKind` in the current scope
+    --> gym/card-year/tests/wire.rs:1262:93
+error[E0599]: no method named `request_limit` found for struct `nc_gym_card::wire::AuthSlot<S>` in the current scope
+    --> gym/card-year/tests/wire.rs:1612:9
+error[E0599]: no method named `set_request_limit` found for struct `nc_gym_card::wire::AuthSlot<S>` in the current scope
+    --> gym/card-year/tests/wire.rs:1612:23
+error[E0599]: no method named `request_limit` found for struct `nc_gym_card::wire::AuthSlot<S>` in the current scope
+    --> gym/card-year/tests/wire.rs:1612:9
+error[E0599]: no method named `request_limit` found for struct `nc_gym_card::wire::AuthSlot<S>` in the current scope
+    --> gym/card-year/tests/wire.rs:1612:9
+error[E0599]: no method named `cycle_requests` found for struct `nc_gym_card::wire::AuthSlot<S>` in the current scope
+    --> gym/card-year/tests/wire.rs:1612:46
+error[E0599]: no method named `set_cycle_requests` found for struct `nc_gym_card::wire::AuthSlot<S>` in the current scope
+    --> gym/card-year/tests/wire.rs:1612:61
+error[E0599]: no method named `cycle_requests` found for struct `nc_gym_card::wire::AuthSlot<S>` in the current scope
+    --> gym/card-year/tests/wire.rs:1612:46
+error[E0599]: no method named `cycle_requests` found for struct `nc_gym_card::wire::AuthSlot<S>` in the current scope
+    --> gym/card-year/tests/wire.rs:1612:46
+error[E0599]: no method named `limit_next` found for struct `nc_gym_card::wire::AuthSlot<S>` in the current scope
+    --> gym/card-year/tests/wire.rs:1612:85
+error[E0599]: no method named `set_limit_next` found for struct `nc_gym_card::wire::AuthSlot<S>` in the current scope
+    --> gym/card-year/tests/wire.rs:1612:96
+error[E0599]: no method named `limit_next` found for struct `nc_gym_card::wire::AuthSlot<S>` in the current scope
+    --> gym/card-year/tests/wire.rs:1612:85
+error[E0599]: no method named `limit_next` found for struct `nc_gym_card::wire::AuthSlot<S>` in the current scope
+    --> gym/card-year/tests/wire.rs:1612:85
+error[E0599]: no method named `set_limit_next` found for struct `nc_gym_card::wire::AuthSlot<S>` in the current scope
+    --> gym/card-year/tests/wire.rs:1612:96
+error: could not compile `nc-gym-card` (test "wire") due to 23 previous errors

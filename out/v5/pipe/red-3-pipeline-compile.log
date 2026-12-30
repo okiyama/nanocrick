@@ -1,0 +1,26 @@
+error[E0599]: no method named `fits` found for struct `options::Options` in the current scope
+   --> gym/card-year/src/run/inputs/tests.rs:258:28
+    |
+258 |         Options::default().fits(version).unwrap();
+    |                            ^^^^ method not found in `options::Options`
+    |
+   ::: gym/card-year/src/run/options.rs:28:1
+--
+error[E0599]: no method named `fits` found for struct `options::Options` in the current scope
+   --> gym/card-year/src/run/inputs/tests.rs:261:32
+    |
+261 |             options(partition).fits(version).unwrap();
+    |                                ^^^^ method not found in `options::Options`
+    |
+   ::: gym/card-year/src/run/options.rs:28:1
+--
+error[E0599]: no method named `fits` found for struct `options::Options` in the current scope
+   --> gym/card-year/src/run/inputs/tests.rs:264:40
+    |
+264 |             let e = options(partition).fits(version).unwrap_err();
+    |                                        ^^^^ method not found in `options::Options`
+    |
+   ::: gym/card-year/src/run/options.rs:28:1
+--
+error: could not compile `nc-gym-card` (lib test) due to 3 previous errors
+warning: build failed, waiting for other jobs to finish...
