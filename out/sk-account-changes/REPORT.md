@@ -1,5 +1,7 @@
 # An account that changes during the year: report
 
+**Revised: see the section "Revision" at the end. The findings and questions before it are those of the first draft.**
+
 Draft: `/home/julian/Projects/nanocrick-sk-account-changes/docs/intent/gym/card-year/decisions/account-changes.md`, branch `cc/sk-account-changes`, commit `17d2b897`, on `cc/v5` at `c73a4fde`. Not pushed. Documents only; no build or test was run.
 
 **Engine change: none found necessary.** This rests on the design texts and on a look at the card year's settlement code, not on a reading of `crates/**`.
@@ -98,3 +100,103 @@ The files for 1026.2, .5, .7, .12 and .55 match the registry of `card-year-desig
 - Interest was read on `cc/v8-text` at `87e16208`, disputes in its provisional text; the interest bound was recomputed only from that text's own figures.
 - All rates of occurrence for the generator are invented.
 - No cold reader has read the draft.
+
+---
+
+# Revision (30 December, evening)
+
+Commit `d54a2d63` on `cc/sk-account-changes`, not pushed. **This section replaces the findings and questions above.** There are now two documents:
+
+- `/home/julian/Projects/nanocrick-sk-account-changes/docs/intent/gym/card-year/decisions/account-openings.md`: accounts that open during the year. Written so that a rules text can follow from it.
+- `/home/julian/Projects/nanocrick-sk-account-changes/docs/intent/gym/card-year/decisions/account-changes.md`: the credit limit and the request limit, as numbered changes.
+
+No engine change was found necessary for either.
+
+## Two places where the instructions could not be followed as worded
+
+1. **The second rate shows no protected balance.** The instruction for finding 5 said it does. 1026.55(c)(1) defines a protected balance only for a rise by notice under (b)(3), which is barred in the first year (comment 55(c)(1)-2), and `second-rate.md` says itself that none can arise. The draft says: the second rate shows a rate that ends and two balances with two rates; no protected balance is shown anywhere.
+2. **A number too far ahead cannot be dead-lettered.** The record reaches its own place only, and nothing at intake knows the highest number. Settlement marks it as refused, in its place, and the run's report counts it.
+
+## Each finding
+
+| # | Checked how | Done |
+|---|---|---|
+| 1 Cycle day | the table of areas read against the drafts | taken: stated omission with the reasons (choice G); the bridge is an appendix |
+| 2 61 and 87 days | recalculated, 828,576 cases: 24 to 61 days, 38.2% above 45, 37.6% skip a month; 87 days behind the late cut. All equal to the reviewer's | corrected in the appendix |
+| 3 The table cannot say which day closes | by reading | taken: appendix, "still has to settle" |
+| 4 1,052 cents | recalculated from the interest text: 1,442, 2,494, 456 | taken: choice G and appendix |
+| 5 Rates | 1026.55(b)(1) to (7) and comments 55(b)(2), 55(b)(4) read in their words | taken: choice H names what is not shown. The reviewer's reason against lowering a rate is right and is case R4 |
+| 6 Removed request limit | confirmed in `mid-year-rule-design.md` §5.2 | taken: 65,535 is "no limit" from this version on, case Q6 before and after. Versions 5 and later stay as built |
+| 7 Payout after a cut | recalculated; 1026.11 read (the reviewer's copy, hash as in the registry) | new choice E and question 9. The reviewer's rule (each hold against the limit at its approval) needs a fact no slot has; the draft uses one amount stored with the cut |
+| 8 One high number | toy model | new choice C, question 4 |
+| 9 A number used twice | by reading | the first holds, as before; a mark now shows the contradiction. K1 and K2 reworded, question 5 |
+| 10 to 13 | fall with the cycle day | the points are in the appendix |
+| 14 Limit of 0 | by reading | range `0 ..= MAX_AMOUNT`, negative is a dead letter; question 8 |
+| 15 Definition of D2 (was E2) | right | corrected: debt and holds together |
+| 16 The value already in force | — | applied, uses its place |
+| 17 How long the old limit lends | right | stated, with the bound |
+| 18, 19 LEDGER `30..32`; interest E49 | by reading | in the openings page |
+
+**Where I differ from the review:** comment 7(b)(11)-8 is about regular cycles of two or three months. It does not say that a skipped month after a move is lawful, only that such a month is not forbidden as such. The appendix says so.
+
+Coordinator's call 8 is cases L7 to L10: late clearing, refund, an extension that raises an amount, an extension by 0.
+
+## Questions: account-openings.md (4)
+
+| # | Question | Recommended | Against the first draft |
+|---|---|---|---|
+| 1 | Accounts open during the year | yes | same |
+| 2 | Open from the day in which the settlement hour of the opening ends | yes | same |
+| 3 | First statement later than the opening day | yes | same |
+| 4 | Check of the ability to pay before an opening left out | yes | new |
+
+## Questions: account-changes.md (17)
+
+| # | Question | Recommended | Against the first draft |
+|---|---|---|---|
+| 1 | A changed credit limit is worth a version | yes, unless time is short | same (4) |
+| 2 | Numbered places, eight | yes | same (5) |
+| 3 | The higher number wins | yes | same (6) |
+| 4 | A change is refused when three or more numbers before it are missing | yes | **new** |
+| 5 | A number used twice: the first holds, with a mark | yes | **new** |
+| 6 | A limit holds from the next settlement step | yes | same (7) |
+| 7 | A limit below the debt or the approvals changes neither, no fee | yes | same (8) |
+| 8 | A credit limit of 0 is allowed | yes | **new** |
+| 9 | After a cut, purchases approved before it do not stop a payout | yes | **new** |
+| 10 | Regulation B notice left out | yes | split from (9) |
+| 11 | Ability to pay before a rise left out | yes | split from (9) |
+| 12 | Request limit changed by the same message | yes, only with 1 | same (13) |
+| 13 | Removed means as if there had never been a limit | yes | **new** |
+| 14 | Lowered below the count: refuse until the next statement | yes | same (14) |
+| 15 | The cycle day stays for the whole run | yes | **reversed** (10; 11 and 12 fall) |
+| 16 | Changes of a rate left out | yes | same answer, **other reason** (16) |
+| 17 | Suspension left out | yes | same (15) |
+
+Least certain: 4 (the number three is a guess, and it refuses some genuine changes) and 9 (case Y2: the issuer pays out what the old limit covered).
+
+## Numbers and bytes
+
+- Openings: LEDGER `30..32`, nothing else.
+- Changes: record kind 21, one slot kind (it uses `40..48` for the open holds at a cut, written by settlement), one run parameter.
+
+## What other areas should hear
+
+- **Credit balance:** nothing to change now. The version with the changes restates its rule O3 and its invariant after a payout. After a cut its rule on mistaken refunds (H4) refuses more often.
+- **Interest:** the rule that an account is open on all days its step closes (E49) is restated by the openings version. No money follows.
+- The needs named above for credit balance, second rate, interest and disputes fall away with the moved cycle day.
+
+## Checked with toy models, not with the card year's code
+
+Scripts in `/tmp/claude-1000/s/932045526554/scratchpad/acctchg/calc/` (`rev.py`, `num.py`).
+
+- Openings: 3,000 random accounts with and without missing TICKs. The exact count of statements held each time it was checked, and nothing differed from today's rule where the account opened before the range and no TICK was missing.
+- Numbers: five changes in all 120 orders with every placement of TICKs (1,920 runs). The value in force was always that of the highest number not refused; 504 runs had a refused change.
+- Payout: 200,000 random cases with one cut. A payout never left more owed and held than the old limit. Several cuts were tried in one case only.
+
+## Not closed, and why
+
+- The number three in choice C, the eight places and all generator rates have no source.
+- Whether issuers set a lowered limit against a credit balance: no source was looked for beyond the regulation.
+- `second-rate.md` was read only in the passages on 1026.55 and on accounts that are not open (it refuses an offer for one, for good).
+- Tokens was read in the first draft, not in a later revision.
+- No build or test was run, and no second cold reader has seen the revision.
