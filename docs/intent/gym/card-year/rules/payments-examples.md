@@ -65,7 +65,7 @@ Run: `DAYS = 61` (`C = 3`). Purchases: 300,000 at 1 Jan 12:00. Payments: 0: 300,
 |---|---|---|---|---|---|---|---|---|
 | S0 (1 Jan) | 300,000 | 0 | 0 | 0 | 0 | 300,000 | 3,000 | 0 |
 | S1 (1 Feb) | 0 | 300,000 | 0 | 0 | 0 | 0 | 0 | 0 |
-| S2 (1 Mar) | 0 | 0 | 0 | 8,969,700 | 8,969 | 318,269 | 12,151 | 2 |
+| S2 (1 Mar) | 0 | 0 | 0 | 8,969,700 | 8,969 | 318,269 | 21,451 | 2 |
 
 After the TICK at 5 Feb 00:00, LEDGER: `posted_balance` 0, `interest_sum` 0, `grace` 0.
 
@@ -73,7 +73,7 @@ After the TICK at 6 Feb 00:00, LEDGER: `posted_balance` 309,300, `returned_inter
 
 After the TICK at 6 Feb 00:00, payment 0: `state` 2, `marks` 2, `credited_cycle` 1, `returned_cycle` 2, `interest_added` 9,300, `fee_charged` 0.
 
-S1 was cut with a balance of 0 and stays as it is. Its cycle should have cost `300,000 × 31 = 9,300,000` cent-days, 9,300; that is added now and stands on S2: `300,000 + 9,300 + 8,969 = 318,269`. The cycle to 1 March began charged, so the days since 2 February count with the whole balance: `309,300 × 4 = 1,237,200` at 6 February and `309,300 × 29 = 8,969,700` at the close. The minimum of S2 is `3,182 + 8,969 = 12,151`: the 9,300 are in the balance and not in the minimum.
+S1 was cut with a balance of 0 and stays as it is. Its cycle should have cost `300,000 × 31 = 9,300,000` cent-days, 9,300; that is added now and stands on S2: `300,000 + 9,300 + 8,969 = 318,269`. The cycle to 1 March began charged, so the days since 2 February count with the whole balance: `309,300 × 4 = 1,237,200` at 6 February and `309,300 × 29 = 8,969,700` at the close. The minimum of S2 is `3,182 + 8,969 + 9,300 = 21,451`: what a return adds is asked for like the interest of the cycle.
 
 ## P4: back after two closes
 
@@ -83,13 +83,13 @@ Run: late fees 3,000 and 4,100, `DAYS = 92` (`C = 4`). Purchases: 30,000 at 1 Ja
 |---|---|---|---|---|---|---|---|---|
 | S0 (1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
 | S1 (1 Feb) | 0 | 30,000 | 0 | 0 | 0 | 0 | 0 | 0 |
-| S3 (1 Apr) | 0 | 0 | 0 | 986,606 | 986 | 32,812 | 2,500 | 2 |
+| S3 (1 Apr) | 0 | 0 | 0 | 986,606 | 986 | 32,812 | 3,140 | 2 |
 
 After the TICK at 6 Mar 00:00, LEDGER: `posted_balance` 31,826, `returned_interest` 1,826, `interest_sum` 127,304, `grace` 1, `cycle_late_fee` 0.
 
 After the TICK at 6 Mar 00:00, payment 0: `state` 2, `marks` 0, `returned_cycle` 3, `interest_added` 1,826, `fee_charged` 0.
 
-Two closed cycles are charged, each with a division of its own and the first one's interest in the second one's balance: `30,000 × 31 = 930,000`, 930, and `30,930 × 29 = 896,970`, 896. The cycles are those of P1. The missed minimum is two cycles old and brings neither a mark nor a fee.
+Two closed cycles are charged, each with a division of its own and the first one's interest in the second one's balance: `30,000 × 31 = 930,000`, 930, and `30,930 × 29 = 896,970`, 896. The cycles are those of P1. The 1,826 fall into the cycle of S3 and into its minimum: `328 + 986 + 1,826 = 3,140`. The missed minimum is two cycles old and brings neither a mark nor a fee.
 
 ## P5: back after three closes, on the longest span there is
 
@@ -101,7 +101,7 @@ Run: `START_DAY = 21,519` (1 December 2028), cycle day 28, `DAYS = 149` (`C = 5`
 | S1 (28 Jan) | 0 | 30,000 | 0 | 900,000 | 900 | 900 | 900 | 3 |
 | S2 (28 Feb) | 0 | 0 | 0 | 27,900 | 27 | 927 | 927 | 3 |
 | S3 (28 Mar) | 0 | 0 | 0 | 25,956 | 25 | 952 | 952 | 3 |
-| S4 (28 Apr) | 0 | 0 | 0 | 1,016,180 | 1,016 | 33,796 | 2,500 | 3 |
+| S4 (28 Apr) | 0 | 0 | 0 | 1,016,180 | 1,016 | 33,796 | 3,181 | 3 |
 
 After the TICK at 30 Mar 00:00, LEDGER: `posted_balance` 32,780, `returned_interest` 1,828, `interest_sum` 32,780, `grace` 1.
 
@@ -111,17 +111,17 @@ The credit counts on 28 January, a closing day, and the return on 29 March, the 
 
 ## P6: back on the 60th day
 
-Run: `DAYS = 92` (`C = 4`). Purchases: 30,000 at 1 Jan 12:00. Payments: 0: 30,000 at 20 Jan 12:00, back 20 Mar 12:00.
+Run: `DAYS = 92` (`C = 4`). Purchases: 30,000 at 1 Jan 12:00. Payments: 0: 30,000 at 18 Jan 12:00, arrives 20 Jan 12:00, back 20 Mar 12:00.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S0 (1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
 | S1 (1 Feb) | 0 | 30,000 | 0 | 0 | 0 | 0 | 0 | 0 |
-| S3 (1 Apr) | 0 | 0 | 0 | 986,606 | 986 | 32,812 | 2,500 | 2 |
+| S3 (1 Apr) | 0 | 0 | 0 | 986,606 | 986 | 32,812 | 3,140 | 2 |
 
 After the TICK at 21 Mar 00:00, payment 0: `state` 2, `marks` 0, `returned_day` 21,263, `interest_added` 1,826.
 
-`21,263 − 21,203 = 60`. S3 is that of P4: the day of the return makes no difference to what is owed.
+The cheque was sent on 18 January and arrived on the 20th. The days count from its credit: `21,263 − 21,203 = 60`. S3 is that of P4: the day of the return makes no difference to what is owed.
 
 ## P7: back on the 61st day
 
@@ -146,7 +146,7 @@ Run: late fees 3,000 and 4,100, `DAYS = 61` (`C = 3`). Purchases: 30,000 at 1 Ja
 |---|---|---|---|---|---|---|---|---|
 | S0 (1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
 | S1 (1 Feb) | 0 | 30,000 | 0 | 0 | 0 | 0 | 0 | 0 |
-| S2 (1 Mar) | 0 | 30,000 | 2,500 | 126,970 | 126 | 3,556 | 2,661 | 2 |
+| S2 (1 Mar) | 0 | 30,000 | 2,500 | 126,970 | 126 | 3,556 | 3,556 | 2 |
 
 After the TICK at 4 Feb 00:00, LEDGER: `posted_balance` 3,430, `returned_interest` 930, `cycle_late_fee` 2,500, `interest_sum` 34,360, `grace` 1, `past_due` 0.
 
@@ -154,7 +154,7 @@ After the TICK at 4 Feb 00:00, payment 0: `state` 2, `marks` 2, `interest_added`
 
 After the TICK at 4 Feb 00:00, payment 1: `state` 1, `held` 0, `credited_cycle` 2.
 
-The step takes the first cheque back before it credits the second. So the second meets a debt of 30,000, and nothing of it is held. The first cycle costs its 930, 2 February bears `30,930`, and the 28 days from 3 February bear the 930 and the fee: `3,430 × 28 = 96,040`. The minimum of S2 is `35 + 2,500 + 126 = 2,661`: the fee is in it, the 930 are not.
+The step takes the first cheque back before it credits the second. So the second meets a debt of 30,000, and nothing of it is held. The first cycle costs its 930, 2 February bears `30,930`, and the 28 days from 3 February bear the 930 and the fee: `3,430 × 28 = 96,040`. The parts of the minimum of S2 are `35 + 2,500 + 126 + 930 = 3,591`, more than is owed, so the minimum is the balance.
 
 ## P9: paid and back while TICKs are missing across the close
 
@@ -210,11 +210,11 @@ Run: rate 2,400, `DAYS = 61` (`C = 3`). Purchases: 30,000 at 1 Jan 12:00; 50,000
 |---|---|---|---|---|---|---|---|---|
 | S0 (1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
 | S1 (1 Feb) | 50,000 | 30,000 | 0 | 0 | 0 | 50,000 | 2,500 | 0 |
-| S2 (1 Mar) | 0 | 0 | 0 | 2,359,643 | 1,551 | 82,918 | 2,500 | 3 |
+| S2 (1 Mar) | 0 | 0 | 0 | 2,359,643 | 1,551 | 82,918 | 3,747 | 3 |
 
 After the TICK at 4 Feb 00:00, payment 0: `interest_added` 1,367.
 
-Without the payment the cycle to 1 February costs `30,000 × 23 = 690,000`, for the purchase `50,000 × 15 = 750,000` from 10 to 24 January, and `80,000 × 8 = 640,000`: 2,080,000 cent-days, 1,367. The purchase was in grace only through the cheque. The next one begins charged: `81,367 × 29 = 2,359,643`.
+Without the payment the cycle to 1 February costs `30,000 × 23 = 690,000`, for the purchase `50,000 × 15 = 750,000` from 10 to 24 January, and `80,000 × 8 = 640,000`: 2,080,000 cent-days, 1,367. The purchase was in grace only through the cheque. The next one begins charged: `81,367 × 29 = 2,359,643`. The minimum of S2 is `829 + 1,551 + 1,367 = 3,747`.
 
 ## P13: the next statement is paid in full with good money
 
@@ -224,7 +224,7 @@ Run: rate 2,400, `DAYS = 61` (`C = 3`). Purchases: 30,000 at 1 Jan 12:00; 50,000
 |---|---|---|---|---|---|---|---|---|
 | S0 (1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
 | S1 (1 Feb) | 50,000 | 30,000 | 0 | 0 | 0 | 50,000 | 2,500 | 0 |
-| S2 (1 Mar) | 0 | 50,000 | 0 | 1,809,643 | 1,189 | 32,556 | 2,500 | 2 |
+| S2 (1 Mar) | 0 | 50,000 | 0 | 1,809,643 | 1,189 | 32,556 | 2,881 | 2 |
 
 After the TICK at 4 Feb 00:00, payment 0: `interest_added` 1,367.
 
@@ -781,6 +781,6 @@ Run: `DAYS = 61` (`C = 3`). Purchases: 300,000 at 1 Jan 12:00. Payments: 0: 300,
 |---|---|---|---|---|---|---|---|---|
 | S0 (1 Jan) | 300,000 | 0 | 0 | 0 | 0 | 300,000 | 3,000 | 0 |
 | S1 (1 Feb) | 0 | 300,000 | 0 | 0 | 0 | 0 | 0 | 0 |
-| S2 (1 Mar) | 0 | 0 | 0 | 8,969,700 | 8,969 | 318,269 | 12,151 | 2 |
+| S2 (1 Mar) | 0 | 0 | 0 | 8,969,700 | 8,969 | 318,269 | 21,451 | 2 |
 
 This is P3. Everything that the return needs, the figures of the days and what was missing on S0, is in the table; the table at every CHECKPOINT and the outputs are those of P3.

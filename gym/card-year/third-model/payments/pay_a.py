@@ -28,7 +28,7 @@ for _k in range(4):
 
 
 class Model(interest_model.Model):
-    MINIMUM_HAS_ADDED = False                               # whether the minimum payment contains the interest added by returns
+    MINIMUM_HAS_ADDED = True                                # whether the minimum payment contains the interest added by returns
 
     def __init__(self, R=R_PAYMENTS, PLACES=None, **kw):
         super().__init__(R=8 if R == R_PAYMENTS else R, **kw)

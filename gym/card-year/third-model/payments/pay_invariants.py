@@ -12,7 +12,7 @@ import interest_invariants as eight
 from interest_a import DAY_NS, interest, minimum8, u
 from pay_a import CREDITED, KEPT_DAYS, KEPT_STATEMENTS, MINIMUM_MISSED, NOT_OPEN, R_PAYMENTS, RETURN_DAYS, RETURNED, TOO_LATE
 
-GONE = 'INV-030', 'INV-031', 'INV-033', 'INV-036', 'INV-037', 'VI1', 'VI2', 'WIRE-023'
+GONE = 'INV-014', 'INV-030', 'INV-031', 'INV-033', 'INV-036', 'INV-037', 'VI1', 'VI2', 'WIRE-023'
 MAX = 99_999_999
 
 
@@ -175,7 +175,7 @@ def check(m, earlier=(), history=None):
         need(y.state != RETURNED or y.legs == 3 and 0 <= days <= RETURN_DAYS and y.credited_cycle <= y.returned_cycle and not y.marks & TOO_LATE, 'VY2', h)
         need(y.state or not any(b[32:]), 'VY2', h)
         need(y.state == RETURNED or not any(b[40:48] + b[54:]) and not y.marks & MINIMUM_MISSED, 'VY2', h)
-        need(not y.marks & TOO_LATE or y.state == CREDITED and y.legs == 3 and now - y.credited_day >= RETURN_DAYS, 'VY2', h)
+        need(not y.marks & TOO_LATE or y.state == CREDITED and y.legs == 3 and now - y.credited_day > RETURN_DAYS, 'VY2', h)
         need(not y.fee_charged or y.marks & MINIMUM_MISSED, 'VY5', h)
         need(y.interest_added >= 0 and (not y.interest_added or y.credited_cycle < y.returned_cycle), 'VY6', h)
         need(bool(y.refused_count) == bool(y.refused_sum) and y.refused_count <= y.refused_sum <= y.refused_count * MAX, 'VY1', h)
@@ -200,7 +200,8 @@ def check(m, earlier=(), history=None):
             fee, due = t.late_fee if cut else t.cycle_late_fee, t.flags & 1 if cut else t.past_due
             if cut:
                 need(t.flags < 4 and (c or not t.flags & 2), 'VI2', a, c)
-                need(t.minimum_due == minimum8(t.new_balance, t.late_fee, interest(t.interest_sum, s.rate)), 'INV-030', a, c)
+                added = sum(y.interest_added for y in back if y.returned_cycle == c)
+                need(t.minimum_due == minimum8(t.new_balance, t.late_fee, interest(t.interest_sum, s.rate) + added), 'INV-030', a, c)
             if not c:
                 need(not due and not fee, 'VY5', a, c)
                 continue

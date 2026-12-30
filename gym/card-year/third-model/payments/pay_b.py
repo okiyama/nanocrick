@@ -276,9 +276,12 @@ class Card(eight.Card):
         led, was = self.ledger(a), 0
         c = self.g(led, 24, 2)
         if self.new:
-            was = self.g(led, 57, 1)
+            was, added = self.g(led, 57, 1), self.g(led, 32, 8)
         super().cycle_close(a, d, cut)
         if self.new and self.g(led, 24, 2) != c:
             z = self.stmt(a, c)
             self.set_bill(a, c, self.g(z, 16, 8, True), self.g(z, 56, 8) * self.g(self.auth(a), 6, 2) // YEAR, was // 2)
+            if added and self.g(z, 16, 8, True) > 0:        # what returns added in the cycle is asked for with its interest
+                parts = self.g(z, 16, 8, True) // 100 + self.g(z, 42, 2) + self.g(z, 56, 8) * self.g(self.auth(a), 6, 2) // YEAR + added
+                self.s(z, 44, 4, min(max(2_500, parts), self.g(z, 16, 8, True), MAX))
             self.s(led, 32, 8, 0)
