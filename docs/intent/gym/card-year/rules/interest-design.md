@@ -56,7 +56,7 @@ The sections are those of 12 CFR Part 1026 (§13).
 
 The regulation prescribes no method of computing interest, and it does not require a grace period (comment 54(a)(1)-1). The method is a house rule inside these limits.
 
-**1026.53 is not exercised.** It orders the part of a payment above the minimum by annual percentage rate. Purchases, late fees and unpaid interest of an account all bear the one rate, so there is nothing to order, and a payment lowers one balance. No requirement line states an order of rates, no run of version 8 can show that 1026.53 is kept or broken, and nothing may claim that it is met. Balances with one rate may be treated as one (comment 53-4), and the minimum part is outside the section (comment 53-1).
+**1026.53 is not exercised** in a run without offers (`second-rate-design.md` has those with them, at the version that its §1 numbers). It orders the part of a payment above the minimum by annual percentage rate. Purchases, late fees and unpaid interest of an account all bear the one rate, so there is nothing to order, and a payment lowers one balance. No requirement line states an order of rates, no such run can show that 1026.53 is kept or broken, and nothing may claim that it is met. Balances with one rate may be treated as one (comment 53-4), and the minimum part is outside the section (comment 53-1).
 
 ## 4. Records and Bytes
 
@@ -283,7 +283,7 @@ A version 8 stream is well formed when it has the properties of `approval-parts-
 **What later areas need.** Nothing of it is written here.
 
 - **Merchant refunds** lower a balance and are no payment. Three places have to know them: *the day's addition*, in a free cycle too, where a refund of a purchase of the cycle takes it out of the purchases and never below 0; *the full-balance test*, which compares with the balance of the statement less what refunds have taken from it; and *the unpaid part*, which is charged when grace is lost, less the same refunds. A refund gives back no interest that was charged earlier. The cent-day sum and D1 stay.
-- **A second rate** needs a balance and a sum for each rate, a type on the request, and the order of 1026.53(a) for the part of a payment above the minimum. Balances with one rate count as one. STATEMENT is full, so the further sums need a slot of their own. The place at which the order matters even with one rate is the cycle in which grace is lost: payments since the cut are applied to the old balance before new purchases (comment 54(a)(1)-5).
+- **A second rate** has a balance, a sum and a grace period of its own, and divides each payment in the order of 1026.53(a): `second-rate-design.md`. The place at which the order matters even with one rate is the cycle in which grace is lost: payments since the cut are applied to the old balance before new purchases (comment 54(a)(1)-5).
 - **Disputes.** An amount in dispute may be withheld without loss of grace on what is undisputed (comment 13(d)(1)-3), so the full-balance test has to leave it out. A corrected error gives back the interest and the late fees that it caused (1026.13(e)(1)), and 1026.54(b)(1) allows interest on an amount that turns out to be owed. A credit needs the day from which it counts, because a sum of days can only be corrected for days that are known. Bit 2 of `STATEMENT.flags` is the lowest free one.
 - **Returned payments** need the adjustment of 1026.54(b)(2): a payment that comes back was in the full-balance test.
 

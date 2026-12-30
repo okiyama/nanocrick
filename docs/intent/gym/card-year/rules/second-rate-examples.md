@@ -11,7 +11,7 @@ Specs: `second-rate-specs.md`. Design: `second-rate-design.md`. Every value foll
 - "`x` at `t`" is a request for `x` and its full clearing, both stamped `t`; "cleared `t`" and "cleared `y` at `t`" name another time and amount of the clearing, "`y` at `t` and `z` at `t`" two parts, "reversed" a reversal. "Without an approval" there are clearings only. Purchases take the numbers 0, 1, 2, … as they are named.
 - Payments go to account 0 and take the numbers 0, 1, 2, … as they are named, unless "as number" names another.
 
-**How to read the tables.** Amounts are cents. "S`c`" is `statement(0, c)` and "O`c`" is `offer_statement(0, c)`, with the closing day; `cut_day` is the day after it unless the row names another, and `due_day` the first 24th of a month that lies at least 21 days after the cut. S0 and O0 close on 1 January before any debit; their amounts are 0 and the rows are left out. *Interest* and *offer interest* are no fields: they are the sums × the rate of their balance / 3,650,000, truncated, and *accrued interest charged* is that of `accrued_sum` where the offer ended and left something. `flags` is `PAST_DUE` + 2 × `NO_GRACE` on S, and on O 1 where the offer part of the statement before was not covered. A statement has a row O`c` where its `status` is 1. The standard part of a statement is `new_balance` − `offer_balance`.
+**How to read the tables.** Amounts are cents. "S`c`" is `statement(0, c)` and "O`c`" is `offer_statement(0, c)`, with the closing day; `cut_day` is the day after it unless the row names another, and `due_day` the first 24th of a month that lies at least 21 days after the cut. S0 and O0 close on 1 January before any debit; their amounts are 0 and the rows are left out. *Interest* and *offer interest* are no fields: they are the sums × the rate of their balance / 3,650,000, truncated, and *accrued interest charged* is that of `accrued_sum` where the offer ended and left something. `flags` is `PAST_DUE` + 2 × `NO_GRACE` on S, and on O 1 where the offer part of the statement before was not covered. A statement has a row O`c` where its `status` is 1. The standard part of a statement is `new_balance` − `offer_balance`. A truncated division is written with its remainder: `7 = 2 × 3 + 1` says that 7 / 3 gives 2.
 
 ## T1: the interest-free amount keeps grace on the standard balance
 
@@ -33,7 +33,7 @@ After the TICK at 25 Feb 00:00, OFFER: `offer_balance` 57,500, `offer_interest_s
 
 After the TICK at 25 Feb 00:00, LEDGER: `posted_balance` 57,500, `interest_sum` 0, `grace` 0, `past_due` 0, `cycle_payments` 11,500.
 
-9,000 is below the least amount, so S1 has a standard part of 9,000 and an offer part of 60,000, and a minimum of 2,500. `9,000 + 2,500 = 11,500`: the minimum goes to the offer, `60,000 - 2,500 = 57,500`, and the rest covers the standard part to the cent. The offer part is not covered: `57,500 × 23 = 1,322,500` for 2 to 24 February and `57,500 × 6 = 345,000` for 25 February to 1 March, `1,322,500 + 345,000 = 1,667,500`, `1,667,500 × 730 / 3,650,000 = 333`. The minimum of S2 is the least of 2,500, for `57,833 / 100 + 333 = 911`.
+9,000 is below the least amount, so S1 has a standard part of 9,000 and an offer part of 60,000, and a minimum of 2,500. `9,000 + 2,500 = 11,500`: the minimum goes to the offer, `60,000 - 2,500 = 57,500`, and the rest covers the standard part to the cent. The offer part is not covered: `57,500 × 23 = 1,322,500` for 2 to 24 February and `57,500 × 6 = 345,000` for 25 February to 1 March, `1,322,500 + 345,000 = 1,667,500`, `1,667,500 × 730 = 333 × 3,650,000 + 1,825,000`. The minimum of S2 is the least of 2,500, for `57,833 = 578 × 100 + 33` and `578 + 333 = 911`.
 
 ## T2: one cent less than the interest-free amount
 
@@ -67,7 +67,7 @@ Run: rate 3,650, `DAYS = 61` (`C = 3`). Offer: promotional at 730, least 10,000,
 | O1 (1 Feb) | 60,000 | 60,000 | 0 | 0 | 0 | 0 | 0 | 0 |
 | O2 (1 Mar) | 57,833 | 0 | 2,500 | 1,667,500 | 333 | 0 | 0 | 1 |
 
-The payment equals the standard part, but its first 2,500 are the minimum and go to the lower rate. The standard part lacks 2,500: `2,500 × 23 + 2,500 × 6 = 72,500`, `72,500 × 3,650 / 3,650,000 = 72`. There are two sums and two divisions, each truncated: 72 and 333 make 405, although `(72,500 × 3,650 + 1,667,500 × 730) / 3,650,000 = 406`. S2 is `2,500 + 57,500 + 72 + 333 = 60,405`.
+The payment equals the standard part, but its first 2,500 are the minimum and go to the lower rate. The standard part lacks 2,500: `2,500 × 23 + 2,500 × 6 = 72,500`, `72,500 × 3,650 = 72 × 3,650,000 + 1,825,000`. There are two sums and two divisions, each truncated: 72 and 333 make 405, while one division of both would give 406: `72,500 × 3,650 + 1,667,500 × 730 = 406 × 3,650,000`. S2 is `2,500 + 57,500 + 72 + 333 = 60,405`.
 
 ## T4: the whole statement paid
 
@@ -99,7 +99,7 @@ Run: rate 3,650, `DAYS = 61` (`C = 3`). Offer: promotional at 730, least 10,000,
 | O1 (1 Feb) | 60,000 | 60,000 | 0 | 0 | 0 | 0 | 0 | 0 |
 | O2 (1 Mar) | 57,845 | 0 | 2,500 | 1,725,000 | 345 | 0 | 0 | 1 |
 
-At the end of 24 February nothing is paid: the minimum is missed, and both parts lose grace. Standard: `9,000 × 23 = 207,000`, and 0 from the 25th on. Offer: `60,000 × 23 = 1,380,000`, `57,500 × 6 = 345,000`, `1,380,000 + 345,000 = 1,725,000`, `1,725,000 × 730 / 3,650,000 = 345`. `57,500 + 207 + 345 = 58,052`.
+At the end of 24 February nothing is paid: the minimum is missed, and both parts lose grace. Standard: `9,000 × 23 = 207,000`, and 0 from the 25th on. Offer: `60,000 × 23 = 1,380,000`, `57,500 × 6 = 345,000`, `1,380,000 + 345,000 = 1,725,000`, `1,725,000 × 730 = 345 × 3,650,000`. `57,500 + 207 + 345 = 58,052`.
 
 ## T6: two payments, the first below the minimum
 
@@ -119,7 +119,7 @@ After the TICK at 19 Feb 00:00, OFFER: `offer_balance` 59,000.
 
 After the TICK at 21 Feb 00:00, OFFER: `offer_balance` 57,500.
 
-The minimum is one amount for the cycle, not one for each payment. The first 1,000 are all minimum; of the second 1,500 are, and 9,000 are above it. The result is that of T1.
+The minimum is one amount for the cycle, not one for each payment. The first 1,000 are all minimum; of the second `2,500 - 1,000 = 1,500` are, and `10,500 - 1,500 = 9,000` are above it. The result is that of T1.
 
 ## T7: the same two payments out of turn
 
@@ -157,7 +157,7 @@ Run: rate 3,650, `DAYS = 92` (`C = 4`). Offer: promotional at 730, least 10,000,
 | O2 (1 Mar) | 57,833 | 0 | 2,500 | 1,667,500 | 333 | 0 | 0 | 1 |
 | O3 (1 Apr) | 38,139 | 0 | 20,000 | 1,532,823 | 306 | 0 | 0 | 1 |
 
-S2 has no standard part, so the whole 20,000 go to its offer part, although a dearer purchase stands on the account since 12 March: the order is that of the last statement. The new purchase is in its grace period and costs nothing. Offer: `57,833 × 18 = 1,040,994` for 2 to 19 March, `37,833 × 13 = 491,829` for 20 March to 1 April, `1,040,994 + 491,829 = 1,532,823`, `1,532,823 × 730 / 3,650,000 = 306`. S3 is `8,000 + 37,833 + 306 = 46,139`.
+S2 has no standard part, so the whole 20,000 go to its offer part, although a dearer purchase stands on the account since 12 March: the order is that of the last statement. The new purchase is in its grace period and costs nothing. Offer: `57,833 × 18 = 1,040,994` for 2 to 19 March, `37,833 × 13 = 491,829` for 20 March to 1 April, `1,040,994 + 491,829 = 1,532,823`, `1,532,823 × 730 = 306 × 3,650,000 + 2,060,790`. S3 is `8,000 + 37,833 + 306 = 46,139`.
 
 ## T9: a payment beyond the statement meets new debits of both balances
 
@@ -211,7 +211,7 @@ Run: rate 3,650, `DAYS = 61` (`C = 3`). Offer: promotional at 730, least 1,500, 
 | O1 (1 Feb) | 1,500 | 1,500 | 0 | 0 | 0 | 0 | 0 | 0 |
 | O2 (1 Mar) | 0 | 0 | 1,500 | 0 | 0 | 0 | 0 | 0 |
 
-The purchase of 20,000 was requested on 1 January, a day before the window, and is standard. Of the minimum the offer part takes its 1,500 and the standard part 1,000. The offer part is covered and keeps grace; the standard part lacks 19,000: `19,000 × 23 = 437,000`, `19,000 × 6 = 114,000`, `437,000 + 114,000 = 551,000`, `551,000 × 3,650 / 3,650,000 = 551`.
+The purchase of 20,000 was requested on 1 January, a day before the window, and is standard. Of the minimum the offer part takes its 1,500 and the standard part `2,500 - 1,500 = 1,000`. The offer part is covered and keeps grace; the standard part lacks 19,000: `19,000 × 23 = 437,000`, `19,000 × 6 = 114,000`, `437,000 + 114,000 = 551,000`, `551,000 × 3,650 = 551 × 3,650,000`.
 
 ## T12: nothing paid: a late fee with two balances
 
@@ -227,7 +227,7 @@ Run: rate 3,650, `DAYS = 61` (`C = 3`), late fees 2,000 and 4,100. Offer: promot
 | O1 (1 Feb) | 60,000 | 60,000 | 0 | 0 | 0 | 0 | 0 | 0 |
 | O2 (1 Mar) | 60,348 | 0 | 0 | 1,740,000 | 348 | 0 | 0 | 1 |
 
-One minimum is missed, so there is one fee, 2,000, and it joins the standard balance from 25 February on. Standard: `9,000 × 23 = 207,000`, `11,000 × 6 = 66,000`, `207,000 + 66,000 = 273,000`: 273. Offer: `60,000 × 23 = 1,380,000`, `60,000 × 6 = 360,000`, `1,380,000 + 360,000 = 1,740,000`, `1,740,000 × 730 / 3,650,000 = 348`. S2 is `11,273 + 60,348 = 71,621`, and its minimum `71,621 / 100 + 2,000 + 273 + 348 = 3,337`.
+One minimum is missed, so there is one fee, 2,000, and it joins the standard balance from 25 February on. Standard: `9,000 × 23 = 207,000`, `11,000 × 6 = 66,000`, `207,000 + 66,000 = 273,000`: 273. Offer: `60,000 × 23 = 1,380,000`, `60,000 × 6 = 360,000`, `1,380,000 + 360,000 = 1,740,000`, `1,740,000 × 730 = 348 × 3,650,000`. S2 is `11,273 + 60,348 = 71,621`, and its minimum `71,621 = 716 × 100 + 21` and `716 + 2,000 + 273 + 348 = 3,337`.
 
 ## T13: grace on the offer, lost and back
 
@@ -247,7 +247,7 @@ Run: rate 3,650, `DAYS = 122` (`C = 5`). Offer: promotional at 730, least 10,000
 | O3 (1 Apr) | 208 | 0 | 57,833 | 1,040,994 | 208 | 0 | 0 | 0 |
 | O4 (1 May) | 15,000 | 15,000 | 208 | 0 | 0 | 0 | 0 | 0 |
 
-S2 is not covered in February, so March begins charged and costs `57,833 × 18 = 1,040,994` cent-days up to the payment, `1,040,994 × 730 / 3,650,000 = 208`, although S2 is paid to the cent on 20 March. That payment gives grace back to April, and the purchase of 10 April costs nothing.
+S2 is not covered in February, so March begins charged and costs `57,833 × 18 = 1,040,994` cent-days up to the payment, `1,040,994 × 730 = 208 × 3,650,000 + 725,620`, although S2 is paid to the cent on 20 March. That payment gives grace back to April, and the purchase of 10 April costs nothing.
 
 ## T14: the offer's interest set against a credit
 
@@ -267,21 +267,21 @@ After the TICK at 29 Feb 00:00, OFFER: `offer_balance` 0, `offer_interest_sum` 1
 
 After the TICK at 29 Feb 00:00, LEDGER: `posted_balance` −12,500.
 
-`47,500 × 23 = 1,092,500` up to the due day and `47,500 × 3 = 142,500` for 25 to 27 February, `1,092,500 + 142,500 = 1,235,000`, `1,235,000 × 730 / 3,650,000 = 247`. `62,500 - 50,000 = 12,500` are a credit, which takes the interest: `-12,500 + 247 = -12,253`. `offer_paid` counts it: `50,000 + 247 = 50,247`.
+`47,500 × 23 = 1,092,500` up to the due day and `47,500 × 3 = 142,500` for 25 to 27 February, `1,092,500 + 142,500 = 1,235,000`, `1,235,000 × 730 = 247 × 3,650,000`. `62,500 - 50,000 = 12,500` are a credit, which takes the interest: `-12,500 + 247 = -12,253`. `offer_paid` counts it: `50,000 + 247 = 50,247`.
 
 ## T15: which purchases belong to the offer
 
-Run: rate 3,650, `DAYS = 61` (`C = 3`), `N = 12`. Offer: promotional at 730, least 10,000, window 1, further 6, at 1 Jan 09:00. Purchases: 10,000 at 1 Jan 23:59:59, cleared 3 Jan 12:00; 10,000 at 2 Jan 00:00; 9,999 at 2 Jan 00:00; 10,000 at 6 Jan 12:00, cleared 9,000 at 7 Jan 12:00; 9,000 at 6 Jan 12:00, cleared 10,500 at 7 Jan 12:00; 12,000 at 20 Jan 12:00, cleared 5,000 at 21 Jan 12:00 and 7,000 at 10 Feb 12:00; 10,000 at 1 Feb 23:59:59, cleared 5 Feb 12:00; 10,000 at 2 Feb 00:00; 12,000 cleared 5 Jan 12:00 without an approval; 6,000 cleared 8 Jan 12:00 and 7,000 at 9 Jan 12:00 without an approval. Payments: 79,499 at 20 Feb 12:00.
+Run: rate 3,650, `DAYS = 61` (`C = 3`), `N = 12`. Offer: promotional at 730, least 10,000, window 1, further 6, at 1 Jan 09:00. Purchases: 10,000 at 1 Jan 23:59:59, cleared 3 Jan 12:00; 10,000 at 2 Jan 00:00; 9,999 at 2 Jan 00:00; 10,000 at 6 Jan 12:00, cleared 9,000 at 7 Jan 12:00; 9,000 at 6 Jan 12:00, cleared 10,500 at 7 Jan 12:00; 12,000 at 20 Jan 12:00, cleared 5,000 at 21 Jan 12:00 and 7,000 at 10 Feb 12:00; 10,000 at 1 Feb 23:59:59, cleared 5 Feb 12:00; 10,000 at 2 Feb 00:00; 12,000 cleared 5 Jan 12:00 without an approval; 6,000 cleared 8 Jan 12:00 and 7,000 at 9 Jan 12:00 without an approval; 12,000 at 3 Feb 12:00, cleared 14 Jan 12:00. Payments: 91,499 at 20 Feb 12:00.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
-| S1 (1 Feb) | 79,499 | 0 | 0 | 0 | 0 | 79,499 | 2,500 | 0 |
-| S2 (1 Mar) | 27,000 | 79,499 | 0 | 0 | 0 | 27,000 | 2,500 | 0 |
+| S1 (1 Feb) | 91,499 | 0 | 0 | 0 | 0 | 91,499 | 2,500 | 0 |
+| S2 (1 Mar) | 27,000 | 91,499 | 0 | 0 | 0 | 27,000 | 2,500 | 0 |
 
 | Statement | `offer_balance` | `offer_purchases` | `offer_paid` | `offer_interest_sum` | *offer interest* | `accrued_sum` | *accrued interest charged* | `flags` |
 |---|---|---|---|---|---|---|---|---|
-| O1 (1 Feb) | 36,000 | 36,000 | 0 | 0 | 0 | 0 | 0 | 0 |
-| O2 (1 Mar) | 17,000 | 17,000 | 36,000 | 0 | 0 | 0 | 0 | 0 |
+| O1 (1 Feb) | 48,000 | 48,000 | 0 | 0 | 0 | 0 | 0 | 0 |
+| O2 (1 Mar) | 17,000 | 17,000 | 48,000 | 0 | 0 | 0 | 0 | 0 |
 
 After the TICK at 2 Mar 00:00, approval 0: `flags` 0, `posted` 10,000.
 
@@ -303,7 +303,9 @@ After the TICK at 2 Mar 00:00, approval 8: `flags` 17, `posted` 12,000.
 
 After the TICK at 2 Mar 00:00, approval 9: `flags` 5, `posted` 13,000.
 
-`flags` 16 is `IN_OFFER`; 1, 2 and 4 are the flags of the versions before. The request decides, by its day and its amount, whatever is cleared: approvals 5 and 6 are in the offer although 7,000 and 10,000 post after the window, approval 3 although less than the least amount is cleared. Approval 4 is not, although 10,500 are cleared, for 9,000 were asked. Without an approval the first clearing decides: approval 8 is in, and approval 9 is not, though its two parts exceed the least amount. In January `10,000 + 9,000 + 5,000 + 12,000 = 36,000` post to the offer, in February `7,000 + 10,000 = 17,000`.
+After the TICK at 2 Mar 00:00, approval 10: `flags` 17, `posted` 12,000.
+
+`flags` 16 is `IN_OFFER`; 1, 2 and 4 are the flags of the versions before. The request decides, by its day and its amount, whatever is cleared: approvals 5 and 6 are in the offer although 7,000 and 10,000 post after the window, approval 3 although less than the least amount is cleared. Approval 4 is not, although 10,500 are cleared, for 9,000 were asked. Without an approval the first clearing decides: approval 8 is in, and approval 9 is not, though its two parts exceed the least amount. The request of approval 10 comes after its clearing and after the window. The clearing of 14 January has decided, so approval 10 stays in; its flag 1 says that it was judged so. In January `10,000 + 9,000 + 5,000 + 12,000 + 12,000 = 48,000` post to the offer, in February `7,000 + 10,000 = 17,000`.
 
 ## T16: an expired hold and a reversal
 
@@ -319,7 +321,7 @@ Run: rate 3,650, `DAYS = 61` (`C = 3`). Offer: promotional at 730, least 10,000,
 | O1 (1 Feb) | 8,000 | 8,000 | 0 | 0 | 0 | 0 | 0 | 0 |
 | O2 (1 Mar) | 20,096 | 12,000 | 0 | 484,000 | 96 | 0 | 0 | 1 |
 
-The hold of approval 0 expires after 7 days, and the clearing of 10 February posts to the offer all the same: its request of 15 January lies in the window. The request of approval 1 was for 12,000, so its 8,000 belong too, below the least amount as they are. S1 is not paid, so the cycle is charged: `8,000 × 23 = 184,000` for its offer part, `12,000 × 15 = 180,000` for the purchase that posted on 10 February, and `20,000 × 6 = 120,000` from 25 February on, `184,000 + 180,000 + 120,000 = 484,000`, `484,000 × 730 / 3,650,000 = 96`.
+The hold of approval 0 expires after 7 days, and the clearing of 10 February posts to the offer all the same: its request of 15 January lies in the window. The request of approval 1 was for 12,000, so its 8,000 belong too, below the least amount as they are. S1 is not paid, so the cycle is charged: `8,000 × 23 = 184,000` for its offer part, `12,000 × 15 = 180,000` for the purchase that posted on 10 February, and `20,000 × 6 = 120,000` from 25 February on, `184,000 + 180,000 + 120,000 = 484,000`, `484,000 × 730 = 96 × 3,650,000 + 2,920,000`.
 
 ## T17: deferred interest, one cent left
 
@@ -347,7 +349,7 @@ Run: rate 3,650, `DAYS = 214` (`C = 8`). Offer: deferred, least 10,000, window 1
 
 After the TICK at 2 Aug 00:00, OFFER: `state` 2, `offer_balance` 0, `accrued_sum` 0.
 
-The balance accrues day by day and costs nothing while the offer runs: `120,000 × 41 = 4,920,000`, `100,000 × 29 = 2,900,000`, `80,000 × 31 = 2,480,000`, `60,000 × 30 = 1,800,000`, `40,000 × 31 = 1,240,000`, `20,000 × 30 = 600,000` and `1 × 13 = 13`, together `4,920,000 + 2,900,000 + 2,480,000 + 1,800,000 + 1,240,000 + 600,000 + 13 = 13,940,013`. One cent is left on the last day, so all of it is charged: `13,940,013 × 3,650 / 3,650,000 = 13,940`. The minimum is the whole statement, for `13,941 / 100 + 13,940 = 14,079` is more.
+The balance accrues day by day and costs nothing while the offer runs: `120,000 × 41 = 4,920,000`, `100,000 × 29 = 2,900,000`, `80,000 × 31 = 2,480,000`, `60,000 × 30 = 1,800,000`, `40,000 × 31 = 1,240,000`, `20,000 × 30 = 600,000` and `1 × 13 = 13`, together `4,920,000 + 2,900,000 + 2,480,000 + 1,800,000 + 1,240,000 + 600,000 + 13 = 13,940,013`. One cent is left on the last day, so all of it is charged: `13,940,013 × 3,650 = 13,940 × 3,650,000 + 47,450`. The minimum is the whole statement, for `13,941 = 139 × 100 + 41` and `139 + 13,940 = 14,079` is more.
 
 ## T18: deferred interest, paid to the cent
 
@@ -430,7 +432,7 @@ Run: rate 3,650, `DAYS = 245` (`C = 9`), late fees 3,000 and 4,100. Offer: defer
 | O6 (1 Jul) | 17,500 | 0 | 2,500 | 0 | 0 | 4,307,500 | 0 | 0 |
 | O7 (1 Aug) | 0 | 0 | 2,500 | 0 | 0 | 4,817,500 | 4,817 | 0 |
 
-15,000 are left on 1 August. `30,000 × 41 + 27,500 × 29 + 25,000 × 31 + 22,500 × 30 + 20,000 × 31 + 17,500 × 30 + 15,000 × 13 = 4,817,500`, `4,817,500 × 3,650 / 3,650,000 = 4,817`. S7 is `15,000 + 4,817 = 19,817` with a minimum of `19,817 / 100 + 4,817 = 5,015`. The payment that was enough in every month before is short by `5,015 - 2,500 = 2,515`, and the late fee of 3,000 follows. August: S7 is an ordinary statement now, `17,317 × 23 = 398,291`, `20,317 × 8 = 162,536`, `398,291 + 162,536 = 560,827`, 560. S8 has no offer statement beside it.
+15,000 are left on 1 August. `30,000 × 41 + 27,500 × 29 + 25,000 × 31 + 22,500 × 30 + 20,000 × 31 + 17,500 × 30 + 15,000 × 13 = 4,817,500`, `4,817,500 × 3,650 = 4,817 × 3,650,000 + 1,825,000`. S7 is `15,000 + 4,817 = 19,817` with a minimum of `19,817 = 198 × 100 + 17` and `198 + 4,817 = 5,015`. The payment that was enough in every month before is short by `5,015 - 2,500 = 2,515`, and the late fee of 3,000 follows. August: S7 is an ordinary statement now, `17,317 × 23 = 398,291`, `20,317 × 8 = 162,536`, `398,291 + 162,536 = 560,827`, 560. S8 has no offer statement beside it.
 
 ## T21: the last two cycles of deferred interest
 
@@ -456,7 +458,7 @@ Run: rate 3,650, `DAYS = 214` (`C = 8`). Offer: deferred, least 10,000, window 1
 | O6 (1 Jul) | 67,500 | 0 | 22,500 | 0 | 0 | 16,247,500 | 0 | 0 |
 | O7 (1 Aug) | 0 | 0 | 67,500 | 0 | 0 | 17,462,500 | 0 | 0 |
 
-The offer ends on 1 August, so the cycles that close on 1 July and 1 August are its last two. In June all 22,500 go to the offer, in July 67,500, and only the rest to the standard part. Nothing is left of the offer: `17,462,500 × 3,650 / 3,650,000 = 17,462` are not charged. The standard part pays for it: June `20,000 × 23 = 460,000` and `20,000 × 7 = 140,000`, `460,000 + 140,000 = 600,000`; July `20,600 × 18 = 370,800` and `18,100 × 13 = 235,300`, `370,800 + 235,300 = 606,100`.
+The offer ends on 1 August, so the cycles that close on 1 July and 1 August are its last two. In June all 22,500 go to the offer, in July 67,500, and only the rest to the standard part. Nothing is left of the offer, and the 17,462 of accrued interest are not charged: `17,462,500 × 3,650 = 17,462 × 3,650,000 + 1,825,000`. The standard part pays for it: June `20,000 × 23 = 460,000` and `20,000 × 7 = 140,000`, `460,000 + 140,000 = 600,000`; July `20,600 × 18 = 370,800` and `18,100 × 13 = 235,300`, `370,800 + 235,300 = 606,100`.
 
 ## T22: one cycle before the last two
 

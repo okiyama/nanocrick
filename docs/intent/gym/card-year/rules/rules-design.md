@@ -8,7 +8,7 @@ prefix: NC-GYM-CARD-RULES
 Parent: `docs/intent/gym/card-year/card-year-design.md`
 Depends on: `NC-CORE-ABI` (envelope, control records, host validation, CRC; restated in §3 so that this document can be read alone)
 Specs: `rules-specs.md`
-Extended by: `approval-life-design.md` (rules version 4, the expiry of an approval), `mid-year-rule-design.md` (rules version 5, a request limit, and a version that changes during a run), `approval-parts-design.md` (rules version 7, reversal and clearing in parts), `interest-design.md` (rules version 8, interest)
+Extended by: `approval-life-design.md` (rules version 4, the expiry of an approval), `mid-year-rule-design.md` (rules version 5, a request limit, and a version that changes during a run), `approval-parts-design.md` (rules version 7, reversal and clearing in parts), `interest-design.md` (rules version 8, interest), `second-rate-design.md` (a second rate and the division of payments; its §1 has the number of the version, which every other text calls `RV`)
 Targets: `gym/card-year/src/wire/` (codecs, id plan, constants), `gym/card-year/oracle/` (independent model)
 
 ## 1. Context and Design Philosophy
@@ -20,7 +20,7 @@ This leaf says what the card year computes: which records exist, what every byte
 - **Provisional at intake, authoritative at settlement.** Intake keeps per-window figures so that a decision can be made at once. Settlement replaces them with figures derived from the approvals themselves.
 - **Published source first, house rule otherwise.** A number that no published source fixes is a named value of §11, the card year's own.
 
-The scope is authorization, one final presentment per approval and from version 7 on clearing in parts and reversal, a statement per cycle, cardholder payments with a minimum payment, a late fee, the expiry of an approval that is not cleared in time, an optional limit on the number of an account's requests in a cycle, and from version 8 on interest at one rate for each account. There is no other fee, no refund of a credit balance and no dispute. §12 lists the areas that follow and the bytes held for them.
+The scope is authorization, one final presentment per approval and from version 7 on clearing in parts and reversal, a statement per cycle, cardholder payments with a minimum payment, a late fee, the expiry of an approval that is not cleared in time, an optional limit on the number of an account's requests in a cycle, from version 8 on interest at one rate for each account, and from `RV` on one offer of the issuer for each account, with a balance and a rate of its own. There is no other fee, no refund of a credit balance and no dispute. §12 lists the areas that follow and the bytes held for them.
 
 **Rules versions.** A run follows one version of these rules, given to it as the run parameter `R` (§2.1). One exception is defined: a run whose `R` is 5 may apply version 4 up to a barrier and version 5 after it, with the same outcome (`mid-year-rule-design.md` §9).
 
@@ -33,8 +33,9 @@ The scope is authorization, one final presentment per approval and from version 
 | 5 | version 4 and `mid-year-rule-design.md` §2 to §7: the `LIMIT_SET` record, the fields it needs, the limit test before the credit decision, one more response code, and the reset of the count at the cycle close |
 | 7 | version 5 and `approval-parts-design.md`: the `REVERSAL` record, the part number and the mark `more` on a clearing, the fields and bits they need, one more state of an approval, and at most 2,047 approvals per account |
 | 8 | version 7 and `interest-design.md`: a rate on the record that opens an account, the sum of daily balances and the marks of grace, interest at the cycle close and in the minimum payment, and what a statement says about it |
+| `RV` | version 8 and `second-rate-design.md`: the `RATE_OFFER` record, two slot kinds behind the others and the run parameter that turns them on, one more flag of an approval, a second balance with its own rate and grace, the division of each payment, and deferred interest |
 
-Each version contains the ones before it. "Version 2" as a mark, or "in version 2" in a rule, therefore means every run with `R >= 2`, "version 3" every run with `R >= 3`, "version 4" every run with `R >= 4`, "version 5" every run with `R >= 5`, "version 7" every run with `R >= 7`, and "version 8" every run with `R >= 8`. No rules have the number 6, which is held for stand-in (§12). Where one version alone is meant, the text gives `R` with an equals sign, such as `R = 2`.
+Each version contains the ones before it. "Version 2" as a mark, or "in version 2" in a rule, therefore means every run with `R >= 2`, "version 3" every run with `R >= 3`, "version 4" every run with `R >= 4`, "version 5" every run with `R >= 5`, "version 7" every run with `R >= 7`, "version 8" every run with `R >= 8`, and "`RV`" every run with `R >= RV`. No rules have the number 6, which is held for stand-in (§12). Where one version alone is meant, the text gives `R` with an equals sign, such as `R = 2`.
 
 In version 3, a statement whose minimum payment is missed costs the account a late fee. The fee keeps to two rules of 12 CFR 1026.52(b)(2): it is never more than the minimum payment that was missed, and there is one for each missed minimum. Its two amounts are the card year's own, by default $30 and $41. The amounts printed today in 1026.52(b)(1)(ii) belong to a rule that a court has vacated, and none of the sources read says which amounts have been in force since (§13). The fee is added to the posted balance by the settlement step that closes the due day, and stands on the statement of the cycle in which it is charged. The first or the repeat amount applies, depending on the six cycles before (§6.6).
 
@@ -48,9 +49,11 @@ Version 7 lets a merchant clear one approval in up to 32 parts and take back all
 
 Version 8 charges interest on the daily balances of an account that did not pay its last statement in full by the due day. All of its rules are in `interest-design.md`; the sections here name them where they join.
 
+`RV` lets an issuer make an account an offer: a lower rate on the purchases of some cycles, or no interest on them if they are paid in full by a last day. The account then has two balances, and each payment is divided between them as 12 CFR 1026.53 asks. All of its rules are in `second-rate-design.md`. With the run parameter `OFFERS` at 0 its runs are those of version 8.
+
 In a version 1 run a `PAYMENT` record is an unknown kind and is rejected. In a run whose `R` is below the version of a field's mark, the bytes of that field are reserved: zero at all times. The outcome of a stream under a given version never changes. A layout, constant or rule that would change it takes a new version, and a program that follows several versions gives each its own outcome.
 
-For a stream without `PAYMENT` records, with the same `RUN_TAG`, a run with `R = 1` and one with `R = 2` differ only in three fields: `STATEMENT.minimum_due`, `STATEMENT.flags` and `LEDGER.past_due` (§4.4, §4.5). For any stream, with the same `RUN_TAG`, a run with `R = 2` and one with `R = 3` do not differ at all when two things hold. No statement fails its due test, or both fee amounts are 0. And no accepted `PAYMENT` has, when it is applied, a `payment_number` above the `payment_next` of its account: each account's payment numbers come in ascending order from 0 with none left out, repeats allowed, as in a well-formed stream (§9). A run with `R = 3` and one with `R = 4` do not differ, under the same condition on `RUN_TAG`, when no approval expires (`approval-life-design.md` §1). Nor do one with `R = 4` and one with `R = 5` when the second accepts no `LIMIT_SET` (`mid-year-rule-design.md` §1). For one with `R = 5` and one with `R = 7` see `approval-parts-design.md` §1, for one with `R = 7` and one with `R = 8` `interest-design.md` §1.
+For a stream without `PAYMENT` records, with the same `RUN_TAG`, a run with `R = 1` and one with `R = 2` differ only in three fields: `STATEMENT.minimum_due`, `STATEMENT.flags` and `LEDGER.past_due` (§4.4, §4.5). For any stream, with the same `RUN_TAG`, a run with `R = 2` and one with `R = 3` do not differ at all when two things hold. No statement fails its due test, or both fee amounts are 0. And no accepted `PAYMENT` has, when it is applied, a `payment_number` above the `payment_next` of its account: each account's payment numbers come in ascending order from 0 with none left out, repeats allowed, as in a well-formed stream (§9). A run with `R = 3` and one with `R = 4` do not differ, under the same condition on `RUN_TAG`, when no approval expires (`approval-life-design.md` §1). Nor do one with `R = 4` and one with `R = 5` when the second accepts no `LIMIT_SET` (`mid-year-rule-design.md` §1). For one with `R = 5` and one with `R = 7` see `approval-parts-design.md` §1, for one with `R = 7` and one with `R = 8` `interest-design.md` §1, for one with `R = 8` and one with `R = RV` `second-rate-design.md` §4.1 and §12.
 
 ### 1.1 Terms
 
@@ -94,11 +97,12 @@ A run has these parameters. They are fixed for its life, but for the exception o
 | `DAYS` | days in the range | `1 ..= 3,660` | 31 |
 | `N` | approvals per account: how many authorization requests an account can make in the run | `1 ..= 65,535`, in version 7 `1 ..= 2,047` (`approval-parts-design.md` §3) | 256 |
 | `I` | number of issuers, numbered `1 ..= I` | `1 ..= 65,535` | 4 |
-| `R` | rules version the run follows (§1) | 1, 2, 3, 4, 5, 7 or 8 | 1 |
+| `R` | rules version the run follows (§1) | 1, 2, 3, 4, 5, 7, 8 or `RV` | 1 |
 | `RUN_TAG` | identifies the run; derived from its manifest (`../engine/engine-design.md` §5.2) | any `u64` but 0 | — |
 | `LATE_FEE_FIRST` | version 3: cents charged for a failed due test when no late fee was charged in the six cycles before (§6.6) | `0 ..= 65,535` | none; 3,000 for a version 3 run |
 | `LATE_FEE_REPEAT` | version 3: cents charged when one was | `0 ..= 65,535` | none; 4,100 for a version 3 run |
 | `HOLD_DAYS` | version 4: days a hold may last (`approval-life-design.md` §3) | `1 ..= 3,660` | none; 7 for a version 4 run |
+| `OFFERS` | `RV`: offers an account can have (`second-rate-design.md` §4.1) | 0 or 1 | none; 1 for a run at `RV` |
 
 `C`, the statement slots per account, is derived: the number of calendar months that contain at least one day of the range (1 for the slice, 12 for a calendar year).
 
@@ -109,6 +113,8 @@ A run has these parameters. They are fixed for its life, but for the exception o
 The two fee amounts belong to a version 3 run. They reach it through the manifest of its stream, which always states both. The defaults belong to whoever makes the manifest: when flags or a named set give no value for an amount, the manifest states its default, 3,000 or 4,100. A version 3 manifest without one of the two lines is refused like one that lacks any other line. The oracle always receives both, as the fields `late_fee_first: u32` and `late_fee_repeat: u32` of its `Params`. The rules set no order between them: the repeat amount may be the smaller. In a run with `R <= 2` they are not parameters. A program that is handed values for them all the same, other than by a manifest, reads neither, refuses no run because of them, and gives the outcome it would give without them; the oracle's `Params` is such a case. What the reader of a version 1 or 2 manifest does with a line that states a fee amount is the world leaf's to say, as it is for a payment line in a version 1 manifest.
 
 `HOLD_DAYS` belongs to a version 4 run and reaches it in the same way (`approval-life-design.md` §3).
+
+`OFFERS` belongs to a run at `RV` or higher and reaches it in the same way, by the line `offers_per_account`; the oracle receives it as the field `offers: u32` of its `Params`.
 
 Version 5 has no run parameter of its own. A request limit is a fact about an account and comes as a record. Nor has version 7, nor version 8, whose rate is a fact about an account too.
 
@@ -140,8 +146,10 @@ One table of `slot_count` slots holds every entity. The kind of a slot follows f
 | LEDGER | `ledger(a) = 1 + A + a` | account `a`, books |
 | STATEMENT | `statement(a, c) = 1 + 2A + a × C + c` | account `a`, cycle `c` in `0 ..= C − 1` |
 | APPROVAL | `approval(a, n) = 1 + 2A + A × C + a × N + n` | account `a`, request number `n` in `0 ..= N − 1` |
+| OFFER (`RV`, `OFFERS = 1`) | `offer(a) = P + a`, with `P = 1 + A × (2 + C + N)` | account `a`, its offer |
+| OFFER_STATEMENT (`RV`, `OFFERS = 1`) | `offer_statement(a, c) = P + A + a × C + c` | account `a`, cycle `c`, the offer's part of the statement |
 
-`slot_count = 1 + A × (2 + C + N)`, computed without overflow, must be at most `2^32 − 1`. Parameters that exceed it are refused like a value out of range.
+`slot_count = 1 + A × (2 + C + N)`, with `OFFERS = 1` more by `A × (1 + C)`, computed without overflow, must be at most `2^32 − 1`. Parameters that exceed it are refused like a value out of range.
 
 An approval's slot id therefore names its account and its place among that account's requests: for an APPROVAL slot `h`, `a = (h − approval(0,0)) / N` and `n = (h − approval(0,0)) mod N`.
 
@@ -185,6 +193,7 @@ The two right-hand columns of the table are what a producer writes. §3.3 and §
 | 5 | `PAYMENT` (version 2) | LEDGER | amount paid | the issuer's own event |
 | 6 | `LIMIT_SET` (version 5) | AUTH | the request limit, a number of requests | the issuer's own event |
 | 8 | `REVERSAL` (version 7) | APPROVAL | the total reversed of the approval so far (`approval-parts-design.md` §4) | the merchant's cancellation; no ATICA message is claimed for it |
+| 16 | `RATE_OFFER` (`RV`) | OFFER | the least amount of a purchase that belongs to the offer | the issuer's own event |
 
 An authorization request is one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg, in that order. The message names are correspondences, not claims of conformance (§13).
 
@@ -203,7 +212,7 @@ An authorization request is one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg, in 
 | 14 | u16 | `issuer` | issuer the message is routed to; read only on `AUTH_DECIDE` |
 | 16 | 48 × u8 | — | zero; in version 7 the first two bytes of a `CLEARING` are `part` and `more` (`approval-parts-design.md` §4) |
 
-That of a `REVERSAL` (version 7) is the same, with 48 zero bytes.
+That of a `REVERSAL` (version 7) is the same, with 48 zero bytes. That of a `RATE_OFFER` (`RV`) is in `second-rate-design.md` §4.3, with what is tested of it.
 
 **Payload of `PAYMENT`** (version 2).
 
@@ -236,7 +245,7 @@ A data record that passes §3.3 is dead-lettered with reason 11 and `dlq_op_inde
 
 1. `CRC_PRESENT` is set.
 2. `OPEN_NS <= timestamp_ns < END_NS`.
-3. `category_code` is 1, 2, 3 or 4, or, in version 2, 5, or, in version 5, 6, or, in version 7, 8.
+3. `category_code` is 1, 2, 3 or 4, or, in version 2, 5, or, in version 5, 6, or, in version 7, 8, or, in a run with `OFFERS = 1`, 16.
 4. `domain_id` is a slot of the kind §3.2 names for that record kind.
 5. `1 <= primary_value <= MAX_AMOUNT`, for a `LIMIT_SET` `1 <= primary_value <= 65,535`, and `secondary_value = 0`.
 6. For `ACCOUNT_OPEN`: `1 <= cycle_day <= 28` and, in version 8, `rate <= 10,000`.
@@ -296,6 +305,8 @@ AUTH, APPROVAL and, in version 2, LEDGER are the kinds a record can address. The
 | `32..40` | network | the intake of payments, on LEDGER (version 2); nothing on AUTH and APPROVAL, where it is held for stand-in |
 | `40..48` | slack | the request limit, on AUTH (version 5); nothing on APPROVAL, where it is held for a rule added to a running year; nothing on LEDGER, where settlement keeps the sum of daily balances (version 8) |
 | `48..64` | settlement | nothing |
+
+OFFER (`RV`) is a kind that a record can address too: the issuer writes its bytes `0..10`, and settlement the others that are used, two of its fields in the zones `0..32` and `40..48` among them (`second-rate-design.md` §4.4). OFFER_STATEMENT is written like STATEMENT.
 
 WORLD and STATEMENT are written at settlement only, in any byte. LEDGER is written at settlement in any byte but `38..40`, and at intake in `32..40` only. In version 3 settlement also leaves the five highest bits of byte 37 as they are (§4.4).
 
@@ -398,7 +409,7 @@ Written once, when the cycle closes, and never changed.
 | 40 | 8 × u8 | reserved (slack) | — | |
 | 48 | u8 | `state` | S | below |
 | 49 | u8 | `response` | S | response code (§5.3); 0 until the request's window closes |
-| 50 | u8 | `flags` | S | bit 0 `NO_APPROVAL`: posted without a confirmed approval; bit 1 `OVER_CLEARED`: posted above the approved amount; in version 4 bit 2 `AFTER_END` (`approval-life-design.md` §4) |
+| 50 | u8 | `flags` | S | bit 0 `NO_APPROVAL`: posted without a confirmed approval; bit 1 `OVER_CLEARED`: posted above the approved amount; in version 4 bit 2 `AFTER_END` (`approval-life-design.md` §4); with `OFFERS = 1` bit 4 `IN_OFFER` (`second-rate-design.md` §6.2) |
 | 51 | u8 | reserved | — | |
 | 52 | u32 | `hold` | S | cents held; not zero only while `OPEN` |
 | 56 | u32 | `posted` | S | cents posted to the ledger; 0 means not posted |
@@ -542,7 +553,7 @@ For each approval of the account, in ascending request number, two rules in this
 
 and in every case `posted = k`, `LEDGER.posted_balance += k`, `LEDGER.cycle_purchases += k`, `LEDGER.cycle_purchase_count += 1`.
 
-`settled_s` becomes the stored second of `S` whenever a rule applied. `flags` is written once, by the step that posts, and no later step changes it. A settlement step changes only bytes that §6 names, and those that `approval-life-design.md` §5 names in version 4, `mid-year-rule-design.md` §6 in version 5, `approval-parts-design.md` §7 in version 7 and `interest-design.md` §6 in version 8. A leg changes only bytes that §5 names, those that `mid-year-rule-design.md` §4 and §5.2 name in version 5, those that `approval-parts-design.md` §6 names in version 7, and `AUTH.rate` in version 8.
+`settled_s` becomes the stored second of `S` whenever a rule applied. `flags` is written once, by the step that posts, and no later step changes it. A settlement step changes only bytes that §6 names, and those that `approval-life-design.md` §5 names in version 4, `mid-year-rule-design.md` §6 in version 5, `approval-parts-design.md` §7 in version 7, `interest-design.md` §6 in version 8 and `second-rate-design.md` §6 with `OFFERS = 1`. A leg changes only bytes that §5 names, those that `mid-year-rule-design.md` §4 and §5.2 name in version 5, those that `approval-parts-design.md` §6 names in version 7, `AUTH.rate` in version 8, and the first ten bytes of an OFFER slot with `OFFERS = 1`.
 
 Consequences:
 
@@ -556,7 +567,7 @@ Consequences:
 
 **Closed days.** Let `p = WORLD.last_settle_ns`, or `START_NS` when that is 0. The step closes every epoch day `d` with `p / DAY_NS <= d < S / DAY_NS`. `WORLD.days_closed` rises by their number. An ordinary step closes none, a step at 00:00 UTC closes one, and a step after missing TICKs may close several. The first effective TICK at `START_NS` closes none.
 
-In version 8 each closed day adds to `LEDGER.interest_sum` before its due tests, and a second test, of the full balance, follows that of the minimum payment (`interest-design.md` §6).
+In version 8 each closed day adds to `LEDGER.interest_sum` before its due tests, and a second test, of the full balance, follows that of the minimum payment (`interest-design.md` §6). With `OFFERS = 1` there are two sums and a test for each balance, and a cycle close can end an offer (`second-rate-design.md` §6).
 
 **Cycle close.** For each closed day `d` in ascending order, and each account in ascending order with `AUTH.status = 1`, `AUTH.cycle_day = dom(d)` and `LEDGER.cycles_closed < C`, with `c = LEDGER.cycles_closed`:
 
@@ -603,14 +614,14 @@ The figure is that of the run, not of the account: which of the two amounts woul
 
 ### 6.5 Payments and the minimum payment (version 2)
 
-**Credit.** For each account, with `k = LEDGER.payments_window`: `posted_balance −= k`, `cycle_payments += k`, `payments_window = 0`. In version 3 `k` is the value of bits 0 to 42 alone, and `payments_owed` stays as it is: a number that is owed before the step is owed after it. This happens whether or not the account is open, whatever it owes, and whether or not a statement has been cut.
+**Credit.** For each account, with `k = LEDGER.payments_window`: `posted_balance −= k`, `cycle_payments += k`, `payments_window = 0`. In version 3 `k` is the value of bits 0 to 42 alone, and `payments_owed` stays as it is: a number that is owed before the step is owed after it. With `OFFERS = 1` the credited amount is divided between two balances whose sum is `posted_balance` (`second-rate-design.md` §6.3). This happens whether or not the account is open, whatever it owes, and whether or not a statement has been cut.
 
 **Minimum payment.** For a balance `b` and a late fee `f`, with division truncating:
 
 - 0 when `b <= 0`;
 - else the least of `b`, `MAX_AMOUNT` and the greater of 2,500 cents and `b / 100 + f`.
 
-Here `f` is the `late_fee` of the same statement in version 3, and 0 in a run with `R = 2`. The fee is also part of `b`, since it was posted to the balance. In version 8 the interest of the cycle joins it, `b / 100 + f + i` (`interest-design.md` §6.5).
+Here `f` is the `late_fee` of the same statement in version 3, and 0 in a run with `R = 2`. The fee is also part of `b`, since it was posted to the balance. In version 8 the interest of the cycle joins it, `b / 100 + f + i` (`interest-design.md` §6.5); with `OFFERS = 1` that of both balances (`second-rate-design.md` §6.7).
 
 So without a fee a balance up to $25.00 is due in full, $300.00 asks for $25.00, and 250,100 cents ask for 2,501. A balance of 603,000 cents that contains a late fee of 3,000 asks for 6,030 + 3,000 = 9,030. Without a fee the bound `MAX_AMOUNT` is reached from a balance of 9,999,999,900 cents, a hundred times the greatest credit limit; with it, one payment can always pay the minimum.
 
@@ -667,6 +678,7 @@ A *barrier* is an accepted CHECKPOINT of any stream, and the table as it stands 
 - **VL1 to VL5** belong to version 5 and are stated in `mid-year-rule-design.md` §7. In a run with `R <= 4` they are neither evaluated nor named.
 - **VP1 to VP8** belong to version 7 and are stated in `approval-parts-design.md` §8, with V8, V9, V11, V18 and V27 in the form of that version. In a run with `R <= 5` they are neither evaluated nor named.
 - **VI1 to VI6** belong to version 8 and are stated in `interest-design.md` §8, with V2, V3, V13, V19 and V20 in the form of that version. VI5 needs the ingress before the barrier, VI6 an earlier table. In a run with `R <= 7` they are neither evaluated nor named.
+- **VA1 to VA7** belong to `RV` with `OFFERS = 1` and are stated in `second-rate-design.md` §9, with V2, V3, V13, V18, V19 and VI2 in the form they have there. VA5 takes the place of VI5, and needs the ingress before the barrier. In every other run they are neither evaluated nor named.
 
 The invariants do not cover the choice among the decline codes: a table with a wrong one of 2, 3, 4 and 15 satisfies them all, and one with a wrong 5 violates VL3 only where the account could not have had it. Apart from that only a replay of the stream can check the code. Nor do they show a payment that was credited after the cycle close of its own step: it stands on the next statement, every sum is right, and again only a replay tells. The same holds for a wrong mark where V20 is silent (below): V24 and V25 tie the late fee to the mark, so a wrong mark and the fee that belongs to it pass together.
 
@@ -727,7 +739,7 @@ The generator (`../world/world-design.md`) produces streams with these propertie
 
 ## 10. Worked Example
 
-The examples of version 4 are in `approval-life-examples.md`, those of version 5 and of a year that changes its version in `mid-year-rule-examples.md`, those of version 7 in `approval-parts-examples.md`, those of version 8 in `interest-examples.md`.
+The examples of version 4 are in `approval-life-examples.md`, those of version 5 and of a year that changes its version in `mid-year-rule-examples.md`, those of version 7 in `approval-parts-examples.md`, those of version 8 in `interest-examples.md`, those of `RV` in `second-rate-examples.md`.
 
 ### 10.1 A request, its clearing and a statement
 
@@ -1061,7 +1073,7 @@ The fee at the end of each run is that for S1, which nobody pays. Only T3b and T
 
 ## 11. House Rules
 
-Values and choices the card year makes itself. Most of them no published source settles. Where one speaks to the same matter, the rule names it, and says so when the card year departs from it. What was decided about each departure from Regulation Z is in `../decisions/regulation-z-gaps.md`. The network of the card year is fictional and bound by no real network's rules. Each value that the slice uses is a named constant or parameter in code. The rules of the expiry are HR-L1 to HR-L3 in `approval-life-design.md` §8, those of the request limit HR-M1 to HR-M9 in `mid-year-rule-design.md` §11, those of reversal and clearing in parts HR-L4 to HR-L10 in `approval-parts-design.md` §12, those of interest HR-I1 to HR-I8 in `interest-design.md` §12.
+Values and choices the card year makes itself. Most of them no published source settles. Where one speaks to the same matter, the rule names it, and says so when the card year departs from it. What was decided about each departure from Regulation Z is in `../decisions/regulation-z-gaps.md`. The network of the card year is fictional and bound by no real network's rules. Each value that the slice uses is a named constant or parameter in code. The rules of the expiry are HR-L1 to HR-L3 in `approval-life-design.md` §8, those of the request limit HR-M1 to HR-M9 in `mid-year-rule-design.md` §11, those of reversal and clearing in parts HR-L4 to HR-L10 in `approval-parts-design.md` §12, those of interest HR-I1 to HR-I8 in `interest-design.md` §12, those of a second rate HR-A1 to HR-A14 in `second-rate-design.md` §13.
 
 | Id | Rule | Value |
 |---|---|---|
@@ -1082,16 +1094,16 @@ Values and choices the card year makes itself. Most of them no published source 
 | HR-15 | Statement delivery | electronic, on the UTC day of the step that cuts it |
 | HR-16 | Hold release and posting | at the settlement step that ends the window of the clearing |
 | HR-17 | Accounts, and approvals per account, in the slice | `A = 1,000`, `N = 256` |
-| HR-18 | Accepted run parameters | `START_DAY` 1 to 60,000; `DAYS` 1 to 3,660; `N` and `I` 1 to 65,535, in version 7 `N` 1 to 2,047; `A` from 1, bounded by `slot_count <= 2^32 − 1`; `R` 1, 2, 3, 4, 5, 7 or 8; `RUN_TAG` not 0; `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` 0 to 65,535; `HOLD_DAYS` 1 to 3,660 |
-| HR-19 | Record kinds | 1 `ACCOUNT_OPEN`, 2 `AUTH_DECIDE`, 3 `AUTH_RECORD`, 4 `CLEARING`, 5 `PAYMENT`, 6 `LIMIT_SET`, 8 `REVERSAL` |
+| HR-18 | Accepted run parameters | `START_DAY` 1 to 60,000; `DAYS` 1 to 3,660; `N` and `I` 1 to 65,535, in version 7 `N` 1 to 2,047; `A` from 1, bounded by `slot_count <= 2^32 − 1`; `R` 1, 2, 3, 4, 5, 7, 8 or `RV`; `RUN_TAG` not 0; `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` 0 to 65,535; `HOLD_DAYS` 1 to 3,660; `OFFERS` 0 or 1 |
+| HR-19 | Record kinds | 1 `ACCOUNT_OPEN`, 2 `AUTH_DECIDE`, 3 `AUTH_RECORD`, 4 `CLEARING`, 5 `PAYMENT`, 6 `LIMIT_SET`, 8 `REVERSAL`, 16 `RATE_OFFER` |
 | HR-20 | Application layout | `0xA0` |
 | HR-21 | Codes in slots | approval states 0 to 3, in version 4 also 4 and in version 7 also 5, and the bits of `legs` and `flags` (§4.6); `status` 1 for an open account and for a cut statement; `past_due` 1 and bit 0 of a statement's `flags` for a missed minimum payment; the bits of `grace` and bit 1 of `flags` in version 8 (`interest-design.md` §4) |
 | HR-22 | Resolution of stored times | whole seconds from `OPEN_NS` |
 | HR-23 | First digit of card numbers, when the area of tokens and virtual card numbers brings them | 9 |
-| HR-24 | Rules versions | 1, without payments, for the slice; 2, with payments, for the full run; 3, with payments and the late fee; 4, with these and the expiry of approvals; 5, with these and the request limit; 7, with these and reversal and clearing in parts; 8, with these and interest |
+| HR-24 | Rules versions | 1, without payments, for the slice; 2, with payments, for the full run; 3, with payments and the late fee; 4, with these and the expiry of approvals; 5, with these and the request limit; 7, with these and reversal and clearing in parts; 8, with these and interest; `RV`, with these and a second rate |
 | HR-25 | Settlement period | 3,600 virtual seconds by default. It is a parameter of the generator (`settlement_period_s` in `../world/world-design.md` §2.1, 60 to 86,400 and a divisor of 86,400). The rules never read it; they see only the TICKs |
 | HR-26 | Day of receipt of a payment, and its cut-off | the day in which its window ends, a window that ends at 00:00 UTC ending the day before; so the cut-off is the end of the UTC day; every day of the year is a payment day. 12 CFR 1026.10(b)(2)(ii) allows a cut-off no earlier than 17:00 on the due date at the place the issuer specifies for receiving payments. The issuers of the card year receive payments at a place that keeps UTC, so the cut-off is seven hours later than the earliest one allowed. The place is an invention, like the issuers. The rule of 1026.10(d)(1) for days without mail does not arise, because the simulation has no mail |
-| HR-27 | Minimum payment | the greater of 2,500 cents and 1% of the statement balance, truncated, plus in version 3 the late fee on the statement and in version 8 the interest of its cycle; never above the balance or `MAX_AMOUNT`; 0 for a balance of 0 or less. Comment 53-1 says that 1026.53 does not limit how an issuer sets it |
+| HR-27 | Minimum payment | the greater of 2,500 cents and 1% of the statement balance, truncated, plus in version 3 the late fee on the statement and in version 8 the interest of its cycle, of both balances and with accrued interest that falls due where there is an offer; never above the balance or `MAX_AMOUNT`; 0 for a balance of 0 or less. Comment 53-1 says that 1026.53 does not limit how an issuer sets it |
 | HR-28 | Payment above what is owed | credited in full, whatever its size, carried as a negative balance, raises open-to-buy above the credit limit, not refunded. Departs from 12 CFR 1026.11(a)(2) and (3), which ask for refunds |
 | HR-29 | When a payment frees open-to-buy | at the settlement step that ends its window, with no hold on the funds |
 | HR-30 | Repeated payments | recognised by the account's ascending payment number, 0 to 65,534; a number that the account has had has no effect. With `R = 2` nor has any other below the highest one taken; in version 3 one that is at most five below it is taken (HR-37). For a payment that is never taken because it was overtaken this departs from 12 CFR 1026.10(a), which asks that it be credited |
@@ -1111,13 +1123,13 @@ These areas are not designed here. The bytes listed are held for them and stay z
 |---|---|
 | Stand-in processing | AUTH and APPROVAL `32..40`; payload `16..32` of the authorization legs; rules version 6, record kind 7 and bit 2 of `APPROVAL.legs` |
 | A later area that keeps something on an approval | APPROVAL `1`, `51` |
-| The rest of the account under Regulation Z (a second rate, other fees, refund of a credit balance) | LEDGER `28..32`, `60..64`; bits 2 to 7 of `grace` and of `flags` on a statement |
+| The rest of the account under Regulation Z (other fees, refund of a credit balance) | LEDGER `28..32`, `60..64`; bits 2 to 7 of `grace` and of `flags` on a statement |
 | Clearing and settlement positions | WORLD `32..64` |
 | A further rule added to a running year | AUTH `46..48`; APPROVAL `40..48` |
 | Disputes | none held; the area sizes its own slots |
 | Tokens and virtual card numbers | AUTH `48..64`; `secondary_value` and payload `32..64` of the authorization legs. Card numbers begin with 9 (HR-23) |
 
-**A second rate or another kind of fee** needs more bytes than are left. LEDGER has eight free (`28..32`, `60..64`), in two halves that hold no `i64`, and STATEMENT has none. A balance and a sum of daily balances for each further rate take an `i64` each on LEDGER, and each rate has a balance, an interest and a rate to show on a statement (12 CFR 1026.7(b)(4) to (6)). A minimum charge in place of interest would be a fee of its own (comment 7(b)(6)-4), and cannot share `late_fee`, because the repeat amount is decided from that field. The area that brings either sizes a slot kind of its own (§16).
+**Another kind of fee** needs more bytes than are left. LEDGER has eight free (`28..32`, `60..64`), in two halves that hold no `i64`, and STATEMENT has none. A minimum charge in place of interest would be a fee of its own (comment 7(b)(6)-4), and cannot share `late_fee`, because the repeat amount is decided from that field. The area that brings one sizes a slot kind of its own (§16), as the second rate does (`second-rate-design.md` §4.4).
 
 A new record kind or a new use of held bytes makes a new rules version (§1), which contains the ones before it. A new slot kind changes `slot_count`, and so belongs to a new run.
 
@@ -1176,6 +1188,7 @@ No element path, field length or code value of ISO 20022 is used or claimed.
 | `INV` | §7, §8: invariants, determinism. `INV-001` to `INV-018` are V1 to V18, `INV-030` to `INV-034` are V19 to V23, `INV-036` and `INV-037` are V24 and V25 |
 | `LIFE` | `approval-life-design.md`: the version 4 run parameter, state, flag, expiry rule and post case, V11 and V18 in their version 4 form, V26 to V30; its lines are in `approval-life-specs.md`. From 038 on `approval-parts-design.md`: all of version 7, with V8, V9, V11, V18 and V27 in the form of that version and VP1 to VP8; its lines are in `approval-parts-specs.md` |
 | `INTEREST` | `interest-design.md`: all of version 8, with V2, V3, V13, V19 and V20 in the form of that version and VI1 to VI6; its lines are in `interest-specs.md` |
+| `OFFER` | `second-rate-design.md`: all of `RV`, with V2, V3, V13, V18, V19 and VI2 in the form of that version and VA1 to VA7; its lines are in `second-rate-specs.md` |
 | `LIMIT` | `mid-year-rule-design.md` §1 to §7: the version 5 record, fields, response code, limit test, order of the credit decision and reset, V13 in its version 5 form, VL1 to VL5. Its lines are in `mid-year-rule-specs.md` |
 | `SWITCH` | `mid-year-rule-design.md` §9 and §10: a run whose version changes from 4 to 5 at a barrier, when a program refuses the change, and what a comparison of such runs must show. Its lines are in `mid-year-rule-specs.md` |
 
@@ -1255,7 +1268,7 @@ The properties of §9 are requirements on the generator and belong to `../world/
 3. Whether a credit balance that has stood for more than six months should be refunded, as 12 CFR 1026.11(a)(3) asks (`../decisions/regulation-z-gaps.md`).
 4. Whether the default fee amounts should change once an official text states the ones in force (§13).
 5. Whether the default first fee should lie below the smallest usual minimum payment. With 3,000 against a minimum of 2,500, the cap decides the first fee on every balance under 300,000 cents that carries no other fee.
-6. Where an area that adds a second balance or another kind of fee keeps them. LEDGER has no free eight-byte field and STATEMENT no free byte (§12). A slot kind of its own, one per account or per statement, would hold them, at the price of a larger table.
+6. Where an area that adds another kind of fee keeps it. LEDGER has no free eight-byte field and STATEMENT no free byte (§12). A slot kind of its own, one per account or per statement, would hold it, at the price of a larger table.
 
 ## 17. References
 
@@ -1265,4 +1278,5 @@ The properties of §9 are requirements on the generator and belong to `../world/
 - `mid-year-rule-design.md`: the request limit, and a change of version during a run
 - `approval-parts-design.md`: reversal and clearing in parts
 - `interest-design.md`: interest
+- `second-rate-design.md`: a second rate and the division of payments
 - `../engine/engine-design.md`, `../world/world-design.md`, `../proof/proof-design.md`
