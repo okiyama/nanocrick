@@ -1,6 +1,7 @@
 // lane: proof-check
 //! `card-year check`, `run --check-invariants` and the suite `invariants` on real runs (`proof-design.md` §8).
-//! The invariants themselves are tested on hand-built tables in `src/proof/check/tests.rs`.
+//! The invariants themselves are tested on hand-built tables in `src/proof/check/tests.rs`; those of rules version 3 in
+//! `late_fees` and `overtaken` on the worked examples of `rules-design.md` §10.3 and §10.4.
 
 use nanocrick::abi::SavepointHeader;
 use nanocrick::savepoint::{image, validate_bytes, CommitHeader};
@@ -10,6 +11,13 @@ use nc_gym_card::proof::{Scale, SuiteContext};
 use nc_gym_card::world::{generate, WorldParams};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+
+#[path = "proof-check/late_fees.rs"]
+mod late_fees;
+#[path = "proof-check/overtaken.rs"]
+mod overtaken;
+#[path = "version-3/mod.rs"]
+mod version_3;
 
 const EXE: &str = env!("CARGO_BIN_EXE_card-year");
 /// Epochs of the fixture `short` (`proof-design.md` §3).
@@ -310,18 +318,22 @@ fn a_kill_run_counts_the_epochs_checked_by_all_its_lives_together() {
 }
 
 /// Every invariant at every barrier of real runs: `golden` and `hostile` whole, `hostile-short` under kills.
-// @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200
+// @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200, NC-GYM-CARD-PROOF-1063
 #[test]
 fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("suite"), case: None };
     let report = invariants(&context).unwrap();
     assert!(report.passed(), "{}", report.render());
-    // Three of rules version 1, and `payments` and `hostile-payments`.
-    assert_eq!((report.cases_passed, report.cases_failed), (5, 0));
+    // Three of rules version 1, and `payments`, `hostile-payments`, `fees` and `hostile-fees`.
+    assert_eq!((report.cases_passed, report.cases_failed), (7, 0));
     assert!(report.lives_resumed > 0, "the kill run never resumed");
     // Per stream, so that neither may stand in for the other. `golden` has 32 barriers: day 0 and the end of
     // each day of January, all clean.
     let count = |stream: &str, name: &str| report.assertions.get(&format!("{stream}: {name}")).map_or(0, |a| a.evaluated);
+    // An invariant of version 3 that is evaluated at one barrier fewer fails the suite: each floor is the number of its barriers.
+    for (name, a) in report.assertions.iter().filter(|(name, _)| name.starts_with("fees: ") || name.starts_with("hostile-fees: ")) {
+        assert!(a.floor > 0 && a.floor == a.evaluated, "{name}: {} of {}", a.evaluated, a.floor);
+    }
     let everywhere: Vec<String> = (1..=13).chain([17]).map(|n| format!("V{n}")).chain(["INV-029".into()]).collect();
     let when_clean = ["V14", "V15", "V16"];
     let when_well_formed = ["recon_breaks", "ticks_ignored", "approval_flags"];
@@ -524,7 +536,7 @@ fn a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_r
     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("case-error"), case: None };
     std::fs::write(context.scratch.join("golden"), b"in the way").unwrap();
     let report = invariants(&context).unwrap();
-    assert_eq!((report.cases_passed, report.cases_failed), (4, 1), "{}", report.render());
+    assert_eq!((report.cases_passed, report.cases_failed), (6, 1), "{}", report.render());
     assert!(!report.passed());
     let [failure] = &report.failures[..] else { panic!("{}", report.render()) };
     assert!(failure.starts_with("golden: "), "{failure}");

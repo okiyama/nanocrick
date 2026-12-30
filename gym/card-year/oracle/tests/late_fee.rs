@@ -1103,7 +1103,7 @@ fn named_in_refusal(refused: Params) -> Vec<&'static str> {
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-RULES-WIRE-141
-// @spec NC-GYM-CARD-RULES-WIRE-142
+// @spec NC-GYM-CARD-RULES-WIRE-142, NC-GYM-CARD-PROOF-206
 #[test]
 fn version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order() {
     for world in [SMALL, EXAMPLE, TWO_MONTHS, SLICE] {

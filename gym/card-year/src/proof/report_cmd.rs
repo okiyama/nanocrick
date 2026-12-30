@@ -8,9 +8,10 @@ use super::image::{check_belongs, choose, Choice, Image, RunTag, Standing, Wante
 use super::{CommandEnd, ProofError};
 use super::rundir::EPOCHS;
 use crate::run::{check_inputs, inputs::unread, run_constants, Options};
-use crate::wire::{format_date, response, state, statement_flags, ApprovalSlot, RunConstants, StatementSlot, STATEMENT_IS_CUT};
+use crate::wire::{civil, format_date, response, state, statement_flags, ApprovalSlot, RunConstants, StatementSlot, STATEMENT_IS_CUT};
 use crate::world::Manifest;
 use nanocrick::NcError;
+use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::Path;
 
@@ -88,10 +89,14 @@ pub fn report(args: &ReportArgs, out: &mut dyn Write) -> Result<CommandEnd, Proo
     Ok(end)
 }
 
-/// A line for each cut statement of the account. Amounts are cents. Only rules version 2 prints payments, the minimum
-/// payment and the past-due mark.
-// @spec NC-GYM-CARD-PROOF-578, NC-GYM-CARD-PROOF-579, NC-GYM-CARD-PROOF-580
+/// A line for each cut statement of the account. Amounts are cents. From rules version 2 on it has payments, the minimum
+/// payment and the past-due mark, at version 3 also the late fee, the fees of the calendar year of the closing day, and
+/// the most that a late payment can cost.
+// @spec NC-GYM-CARD-PROOF-578, NC-GYM-CARD-PROOF-579, NC-GYM-CARD-PROOF-580, NC-GYM-CARD-PROOF-1052, NC-GYM-CARD-PROOF-1053
+// @spec NC-GYM-CARD-PROOF-1054, NC-GYM-CARD-PROOF-1170, NC-GYM-CARD-RULES-STMT-063, NC-GYM-CARD-RULES-STMT-064, NC-GYM-CARD-RULES-STMT-103
 pub fn statements(image: &Image, constants: &RunConstants, account: u32, text: &mut String) {
+    // Late fees by the year of the closing day.
+    let mut of_year: BTreeMap<u32, u64> = BTreeMap::new();
     for cycle in 0..constants.statements() {
         let s = StatementSlot(image.slot(constants.statement(account, cycle)));
         if s.status() == STATEMENT_IS_CUT {
@@ -105,9 +110,17 @@ pub fn statements(image: &Image, constants: &RunConstants, account: u32, text: &
                 s.purchase_count(),
                 s.new_balance()
             );
-            if constants.rules_version() == 2 {
-                let mark = if s.flags() & statement_flags::PAST_DUE != 0 { " PAST_DUE" } else { "" };
-                *text += &format!(", payments {}, minimum due {}{mark}", s.payments(), s.minimum_due());
+            if constants.rules_version() >= 2 {
+                *text += &format!(", payments {}, minimum due {}", s.payments(), s.minimum_due());
+            }
+            if let Some(amounts) = constants.late_fees() {
+                let this_year = of_year.entry(civil(s.closing_day()).year).or_default();
+                // At most 3,660 statements of at most 65,535 cents.
+                *this_year += u64::from(s.late_fee());
+                *text += &format!(", late fee {}, fees this year {this_year}, late fee up to {}", s.late_fee(), amounts.first.max(amounts.repeat));
+            }
+            if constants.rules_version() >= 2 && s.flags() & statement_flags::PAST_DUE != 0 {
+                *text += " PAST_DUE";
             }
             text.push('\n');
         }

@@ -1122,7 +1122,8 @@ fn case(fixture: &str, killed: bool) -> Case {
 fn every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short() {
     let of_version_1 = [case("golden", false), case("hostile", false), case("hostile-short", true)];
     let of_version_2 = [case("payments", false), case("hostile-payments", false)];
-    assert_eq!(cases(Scale::Fast), [&of_version_1[..], &of_version_2].concat());
+    let of_version_3 = [case("fees", false), case("hostile-fees", false)];
+    assert_eq!(cases(Scale::Fast), [&of_version_1[..], &of_version_2, &of_version_3].concat());
 }
 
 // @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-200

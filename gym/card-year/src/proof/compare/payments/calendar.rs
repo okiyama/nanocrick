@@ -105,6 +105,7 @@ pub fn calendar() -> EdgeStream {
         approvals: 1,
         issuers: 1,
         rules_version: 2,
+        late_fees: [0, 0],
         period_s: PERIOD_S,
         records: woven(START_DAY, DAYS, PERIOD_S, None, &placed),
     }
@@ -138,6 +139,44 @@ pub fn mark_failures(program: &str, outputs: &Outputs) -> Vec<String> {
                 let required = u8::from(statement > 0 && statement < cut && marked(statement - 1));
                 let found = byte(1 + 2 * ACCOUNTS + 4 * account + statement as u32, 41);
                 (found != Some(required)).then(|| format!("{place}, flags of statement {statement}: required {required}, found {found:?}"))
+            })
+        });
+        failures.extend(wrong);
+    }
+    failures
+}
+
+/// The late fees of an account that pays late or short, by the statement whose due day it misses. The minimums are 2,500,
+/// 3,500, 4,510 and 5,126, and the amounts of the late fee 3,000 and 4,100 (`proof-design.md` §9.4).
+pub const FEES: [i64; 4] = [2_500, 3_500, 4_100, 4_100];
+
+/// Where the late fees in the tables of one program are not those the payments of the accounts call for: the first place
+/// of each account, over all barriers.
+// @spec NC-GYM-CARD-PROOF-1078, NC-GYM-CARD-PROOF-1079
+pub fn fee_failures(program: &str, outputs: &Outputs) -> Vec<String> {
+    let mut failures = vec![];
+    for account in 0..ACCOUNTS {
+        let cycle_day = account / 4 + 1;
+        let (due, closing) = (due_days(cycle_day), in_each_month(cycle_day));
+        let misses = matches!(payer(account), Payer::Late | Payer::Short);
+        let wrong = (START_DAY..=START_DAY + DAYS).find_map(|today| {
+            let epoch = u64::from(today - START_DAY + 1);
+            let place = format!("{program}: account {account}, cycle day {cycle_day}, epoch {epoch}");
+            let Some(table) = outputs.tables.get(&epoch) else { return Some(format!("{place}: no table of this barrier")) };
+            let read = |slot: u32, offset: usize| slot_of(table, slot).map(|bytes| i64::from(u16::from_le_bytes([bytes[offset], bytes[offset + 1]])));
+            // What the due test of a statement has charged by this barrier.
+            let charged = |statement: usize| if misses && due.get(statement).is_some_and(|&day| day < today) { FEES[statement] } else { 0 };
+            // The fee for a statement stands in the ledger until the next one is cut, and then on that one.
+            let cut = closing.iter().filter(|&&day| day < today).count();
+            let required = if cut > 0 { charged(cut - 1) } else { 0 };
+            let found = read(1 + ACCOUNTS + account, 58);
+            if found != Some(required) {
+                return Some(format!("{place}, LEDGER cycle_late_fee: required {required}, found {found:?}"));
+            }
+            (0..4).find_map(|statement| {
+                let required = if statement > 0 && statement < cut { charged(statement - 1) } else { 0 };
+                let found = read(1 + 2 * ACCOUNTS + 4 * account + statement as u32, 42);
+                (found != Some(required)).then(|| format!("{place}, late_fee of statement {statement}: required {required}, found {found:?}"))
             })
         });
         failures.extend(wrong);
