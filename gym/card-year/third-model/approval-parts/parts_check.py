@@ -10,6 +10,7 @@ python3 parts_check.py misreadings [N]  wrong readings planted in parts_b.py: in
                                  fails when one shows on no stream or breaks no example
 python3 parts_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/approval-parts-examples.md
 python3 parts_check.py raised    raises every number in the results of the examples by one, one at a time; each has to be noticed
+python3 parts_check.py planted   one wrong value at a time in the table of an example; one invariant has to name it, and no other
 python3 parts_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
 import collections
@@ -271,6 +272,46 @@ def misreadings(n):
     return not missed
 
 
+# -- planted images --------------------------------------------------------------------------------------------------
+PLANTED = [                                                # the table of planted parts of the proof leaf (proof-design.md 17.4):
+    ('P10', 4, None, False, {(7, 0, 1): 27}, 'VP1'),       # example, epoch, earlier epoch, with ingress, (slot, offset, length): value
+    ('B1', 3, None, False, {(7, 28, 4): 29_999}, 'VP2'),
+    ('P7', 6, None, False, {(7, 0, 1): 3}, 'VP3'),
+    ('P4', 5, None, False, {(7, 52, 4): 17_999}, 'VP4'),
+    ('P4', 5, None, False, {(7, 16, 4): 12_001}, 'VP5'),
+    ('B7', 6, None, False, {(7, 50, 1): 0}, 'VP6'),
+    ('B12', 12, 11, False, {(7, 28, 4): 29_999}, 'VP7'),
+    ('B12', 12, None, True, {(7, 28, 4): 29_999}, 'VP8'),
+    ('P4', 5, None, False, {(7, 32, 1): 1}, 'INV-013'),
+    ('P4', 5, None, False, {(7, 51, 1): 1}, 'INV-013'),
+    ('X2', 5, None, False, {(7, 24, 1): 1}, 'INV-013')]
+
+
+def planted():
+    ok = True
+    for name, epoch, before, ingress, edits, want in PLANTED:
+        d, evs, _ = ex.records(next(s for s in ex.sections() if s.split(':')[0] == name))
+        m, old, n = new_a(d), [], 0
+        h = inv.History(m)
+        for r, *_ in evs:
+            h.feed(r, m.push(r))
+            n += r[22] == 0xFF
+            if r[22] == 0xFF and n == before:
+                old = [inv.snap(m)]
+            if n == epoch:
+                break
+        right = inv.check(m, old, h)
+        for (slot, off, size), v in edits.items():
+            m.slot(slot).b[off:off + size] = v.to_bytes(size, 'little')
+            if want == 'VP4':                              # the account's sums follow the planted hold
+                m.ledger(0).confirmed_holds -= 1
+                m.slot(1).open_to_buy += 1
+        got = [v.split()[0] for v in inv.check(m, old, h if ingress else None)]
+        ok &= not right and got == [want]
+        print(name, 'epoch', epoch, edits, 'right:', right or 'silent', 'planted:', *got)
+    return ok
+
+
 # -- vectors -------------------------------------------------------------------------------------------------------
 def write(n):
     out = []
@@ -313,5 +354,5 @@ def vectors():
 if __name__ == '__main__':
     cmd, arg = (sys.argv[1:2] or ['compare'])[0], [int(x) for x in sys.argv[2:]]
     ok = {'compare': lambda: compare(*(arg or [1000])), 'misreadings': lambda: misreadings(*(arg or [200])), 'examples': examples,
-          'raised': raised, 'write': lambda: write(*(arg or [160])), 'vectors': vectors}[cmd]()
+          'raised': raised, 'planted': planted, 'write': lambda: write(*(arg or [160])), 'vectors': vectors}[cmd]()
     sys.exit(not ok)
