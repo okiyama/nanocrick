@@ -14,6 +14,7 @@ python3 interest_check.py planted   wrong values in the table of an example; one
 python3 interest_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
 import collections
+import itertools
 import json
 import os
 import random
@@ -315,6 +316,13 @@ def misreadings(n, part=0, of=1):
                 at = five.d_ok(recs)
                 if lives(make, d, recs, at) != lives(new_b, d, recs, at):
                     hit.append((d, recs))
+        tried = len(cases)
+        if not hit:                                         # a rare one: further streams, up to the first that shows it
+            for _, d, recs in itertools.islice(pool(8 * n), n, None):
+                tried += 1
+                if differs(new_a(d), make(d), recs) is not None:
+                    hit.append((d, recs))
+                    break
         found = collections.Counter(v for c in hit[:20] for v in judged(*c, onto=make))
         ex.RUNS.clear()
         shown = []
@@ -324,7 +332,7 @@ def misreadings(n, part=0, of=1):
         missed += not hit or not shown
         if not found:
             silent.append(what)
-        print(f"{len(hit):5} of {len(cases)}  {what}  (invariants, first {min(20, len(hit))}: "
+        print(f"{len(hit):5} of {tried}  {what}  (invariants, first {min(20, len(hit))}: "
               f"{', '.join(f'{k} {v}' for k, v in sorted(found.items())) or 'silent'}; examples: {len(shown)}, {' '.join(shown[:8]) or 'none'})", flush=True)
     print(len(W[part::of]) - missed, 'of', len(W[part::of]), 'misreadings shown by a stream and by an example;', len(silent), 'pass every invariant:')
     print(*silent, sep='\n')
