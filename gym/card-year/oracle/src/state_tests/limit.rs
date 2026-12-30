@@ -161,7 +161,13 @@ fn the_limit_test_reads_only_the_request_number_and_the_three_claimed_fields() {
             ..AuthSlot::default()
         };
         let after = after_decide(before, n, 1, true).0.bytes();
-        left[usize::from(after != before.bytes()) + usize::from(limit == 0)] += 1;
+        let wrote = after[40..46] != before.bytes()[40..46];
+        // No limit; a limit and nothing written; a limit and something written.
+        left[if limit == 0 {
+            0
+        } else {
+            1 + usize::from(wrote)
+        }] += 1;
         for _ in 0..10 {
             let mut slot: [u8; 64] = std::array::from_fn(|_| mix.next() as u8);
             slot[40..46].copy_from_slice(&before.bytes()[40..46]);
