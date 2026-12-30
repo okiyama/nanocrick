@@ -131,3 +131,7 @@ Given: record kind 22 (a late fee waived or corrected); one slot kind of its own
 ## Kinds of authorization after its revision (30 December, evening)
 
 Given: APPROVAL `44..46` (the first approval's number of an extending request, written by `card.limit`) and `46..48` (the day of first confirmation, for the longest total life of an estimate); `legs` bits 6 and 7; `flags` bit 3; state 6; payload `33..36` on the authorization legs. No record kind (the announcement of a refund is dropped). APPROVAL `43` is the last free byte of the slot.
+
+## Payments completed after its revision (30 December, night)
+
+Changed: the area keeps LEDGER `32..40` for itself from its own version on (a count and a sum of refused payments, in place of the window of five, which versions 2 to N−1 keep there); bit 2 of `LEDGER.grace` goes back and is held. Record kind 20 and the slot kind PAYMENT stand.
