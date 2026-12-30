@@ -115,3 +115,7 @@ The revision of `decisions/stand-in-complete.md` asks for room for one compariso
 ## Chargebacks after its revision (30 December, evening)
 
 Given: APPROVAL `flags` bit 6; REFUND slot bytes `28..32`. On the REFUND slot that leaves `2..4` and `32..48` free and held (the take-back of credit balance has `1`, `20..28`, `51`, `60..64`). APPROVAL `flags` bit 7 is the last free bit there.
+
+## An account that changes during the year (30 December, evening)
+
+Given: record kind 21; a slot kind of its own; LEDGER `30..32`. Free and held on LEDGER after this: `60..64`.
