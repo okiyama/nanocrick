@@ -1511,7 +1511,7 @@ Version 8 has the 68 kinds of version 7 and four more (`NC-GYM-CARD-WORLD-593`),
 |---|---|---|---|---|---|---|
 | 69 | `rate_out_of_range` | openings | the opening | `rate` becomes the drawn value | `below(3)`; offers 10,001, 32,768, 65,535 | W23 |
 | 70 | `opening_byte_nonzero` | openings | the opening | One payload byte becomes 1: byte 1, or one from 4 to 63 | `v = below(61)`; byte 1 when `v` is 0, else byte `3 + v` | W3 |
-| 71 | `opening_repeated_other_rate` | openings | the opening | A copy with another rate, the drawn value, is inserted directly after the next TICK | `v = below(10,000)`; `v` when that is below the rate, else `v + 1` | W4, W8, W10 |
+| 71 | `opening_repeated_other_rate` | openings | the opening | A copy with another rate, the drawn value, is inserted directly after the next TICK | `v = below(10,000)`; `v` when that is below the rate, else `v + 1` | W4, W8, W10, and W23 where the value lies in no row of `rate_bands` |
 | 72 | `opening_with_rate_zero` | openings with a `rate` other than 0 | the opening | `rate` becomes 0 | none | W23, where no row of `rate_bands` contains 0 |
 
 Their edits are `NC-GYM-CARD-WORLD-597` to `NC-GYM-CARD-WORLD-600`, and what they break is `NC-GYM-CARD-WORLD-601`. Every other kind makes the same bytes at versions 7 and 8 over bases with equal records (`NC-GYM-CARD-WORLD-595`), and the settings stay as they are (`NC-GYM-CARD-WORLD-596`).
