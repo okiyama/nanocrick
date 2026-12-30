@@ -1,5 +1,7 @@
 # Second interest rate and payment allocation: report
 
+**The section "Revision" at the end replaces what it contradicts above it: question numbers, bytes, invariant names (now VA1 to VA7) and the sources of question 10.**
+
 Draft: `/home/julian/Projects/nanocrick-sk-second-rate/docs/intent/gym/card-year/decisions/second-rate.md`, branch `cc/sk-second-rate`, commit ac802c4c. Not pushed. No test or build was run.
 
 **Engine change: none found necessary.** This rests on the design texts (operators' masks, intake and settlement), not on a reading of `crates/**`.
@@ -71,3 +73,71 @@ I1 was tried on 38,688 small combinations of payment, minimum, parts and new deb
 - That lowest rate first is common for the minimum payment: belief, not a finding.
 - That a surplus may move between new purchases after its day of crediting (question 8): comment 53-2 does not describe it. A reviewer should look here first.
 - That intake can address a new slot kind without an engine change: from the design texts and the refunds draft.
+
+## Revision
+
+Commit `11405646` on `cc/sk-second-rate`, not pushed. Documents only; no test or build was run. No finding of the review was refuted. Two of its statements needed correcting, below.
+
+### The findings
+
+| Finding | Checked how | What was done |
+|---|---|---|
+| F1, wrong interest-free amount in the last two cycles | Reworked: 683, then 1,105, as the reviewer has it | `S + min(m, O)` as a rule, `S + O` for payments in the last two cycles. Seven rows worked around the offer's end (choice F). New question 12, because an issuer may waive the loss of grace. Edge and planted defect added |
+| F2, surplus | Reworked: 3,373 against 2,985. Own 1,500 streams for each kind of offer | Strict rule taken. No byte. **What it gives up is stated:** for promotional offers it is always the dearer or equal rule (2,985 against 248 at 0%), and for deferred interest the shifting rule was dearer in 336 streams and *cheaper* in 811. The reviewer's 721 of 1,356 comes from other streams. The case for the strict rule is comment 53-2.ii, not that it is cheaper on the whole |
+| F3, grace of what joins | 49 / 88, 0 / 1,518, 2,021 / 2,051 by hand | Takes the standard balance's mark. New question 19. Comenity's agreement charges the rest of one of its plans from the first day: stated as evidence against |
+| F4, membership without a confirmed approval | Version 7's text: sum and second change with every part | Settled once, in the step that first posts something of the approval, by settlement, in `IN_OFFER`, `APPROVAL.flags` bit 4. It is set for confirmed approvals too, so that one rule serves all. New question 7 |
+| F5, accrued interest on returned goods | 5,957 reproduced. Interpretations searched for "deferred interest" with return, refund, credit: nothing settles it. Confirmed | New question 16, both options worked, **given back** recommended. In the worked full returns the result equals that of an account that never bought the goods. No byte needed |
+| F6, credit at the close | 203 by hand | Interest is set against a credit in the same step: -12,297 / 0 |
+| F7, window after a missing TICK | Followed through the order of settlement | The window begins with the first cycle whose first day lies after the day in which the step's window ends |
+| F8, refund beyond its balance | Four cases | Statement parts first, own then other; the rest is surplus and stays. Part of question 14 |
+| F9, minimum to the lowest rate | The five agreements read by me, the passages that matter | Said plainly: least favourable order by rate that 1026.53 allows, and practice. The third order (interest and fee first) added as an option with figures. E1 kept |
+
+Other findings: O1 to O11 are all taken into the draft. O4: the ingress is named, no byte spent. O3: exempted, with one further exception found (a request time that lies ahead).
+
+**Corrections to the review.** Petal's agreement is of February 2019, so not all five are from 2016 or 2017; and neither Petal's nor Comenity's names lowest-first as its rule: Petal's says any method, usually interest first, and Comenity's only warns of it. I reworded question 10 accordingly.
+
+### How it was checked
+
+The model was rewritten for the strict rule. It gives every unchanged table of the first draft again. A program that keeps every debit and pays it cent by cent agrees with the rule on slot fields alone in 60,000 random cycles, refunds included. VA1 without its old condition on new debits leaves one split of the statement in 37,440 small cases; in 4,852 of them it leaves open which new debit a surplus covered, which only the ingress shows. Models are in `/tmp/claude-1000/s/932045526554/scratchpad/sr/model/` (`strict.py`, `n.py`, `cases.py`, `c2.py` to `c4.py`). Most figures rest on them; the ones named in the table were also done by hand.
+
+### Numbers
+
+Record kind 16 `RATE_OFFER`; slot kinds OFFER (50 bytes) and OFFER_STATEMENT (42 bytes); `APPROVAL.flags` bit 4 `IN_OFFER`; no other byte or bit on an existing slot. No engine change.
+
+### The questions, 16 before and 20 now
+
+| New | Old | Question | Recommended | Changed |
+|---|---|---|---|---|
+| 1 | 1 | promotional rate on purchases of a period | yes | |
+| 2 | 2 | deferred-interest offer as well | yes | effect on grace named |
+| 3 | 3 | penalty rate left out | yes | |
+| 4 | 4 | one offer per account and run | yes | |
+| 5 | 5 | least amount of a purchase | yes | |
+| 6 | 6 | day of the purchase decides | yes | the evening-before case added |
+| 7 | | unapproved purchase judged once, at its first charge | yes | **new** |
+| 8 | 7 | split by the last statement | yes | |
+| 9 | 8 | a surplus stays where it was put | yes | **answer reversed** |
+| 10 | 9 | minimum to the lowest rate first | yes | **reworded, sources added** |
+| 11 | 10 | purchases keep grace while the offer is carried | yes | sources added |
+| 12 | | purchases may lose grace in the last two cycles | yes | **new** |
+| 13 | 11 | offer interest stays at the offer's rate | yes | |
+| 14 | 12 | refund or dispute credit to its own balance, the excess to the other | yes | widened |
+| 15 | 13 | unnamed refund to the higher rate first | yes | |
+| 16 | | accrued interest on returned goods given back | yes | **new** |
+| 17 | 14 | one cent left charges all | yes | source added |
+| 18 | 15 | accrued interest in the next minimum | yes, announced before | sources added |
+| 19 | | what joins at the end takes the other purchases' grace | yes | **new** |
+| 20 | 16 | an offer runs to its last day | yes | |
+
+### For the neighbouring areas
+
+- **Payments completed** (lands before): needs and assumptions are in "What the neighbours need". It has to keep amount, day and cycle of each payment. It must not assume one balance, one test for grace, or that a payment which completed an offer is final. Its branch had no draft to read.
+- **An account that changes during the year** (lands after): can use the two slot kinds for an old balance at an old rate. An offer and an old balance then exclude each other, and a change of the standard rate during a deferred-interest offer needs a rule.
+- **Interest**: its page on `cc/v8-text` (`87e16208`) was read this time. VI2 and VI3 change in this area.
+
+### Not closed, and why
+
+- **A payment that completed a deferred-interest offer and comes back after its end:** whether the accrued interest is then charged is left to the text written second. The amount is kept.
+- **A dispute opened after a payment of the same cycle was placed:** the draft asks for the disputed amount for each balance and leaves the rest to that area.
+- **Current agreements.** To fetch by hand: a present cardholder agreement of a large issuer and one of a store-card issuer. Questions 10, 11, 16, 18 and 19 would gain.
+- The agreements were read from the reviewer's downloads, not fetched again; their hashes match those the review prints.
