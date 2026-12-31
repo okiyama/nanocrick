@@ -4,11 +4,11 @@ node: card-year
 
 # Decision: A Complete Statement, and Giving Back a Late Fee
 
-**Up to the rules version before this one, a late fee that is charged is never waived and never reversed (`../rules/rules-design.md` §6.6). From this version on that rule does not hold: the issuer can waive a fee, and can correct one that its own delay caused.** The earlier versions keep the rule, and every byte that follows from it.
+**Below rules version 22 a late fee that is charged is never waived and never reversed (`../rules/rules-design.md` §6.6). From it on that rule does not hold: the issuer can waive a fee, and can correct what its own delay in crediting a payment has cost.** The earlier versions keep the rule, and every byte that follows from it.
 
 *For the change.* 12 CFR 1026.10(c) obliges an issuer that credited a payment late to credit what it charged for that. Two reasons stood against a reversal: that money would rest on a time stamp that nothing can check, and that the due day would have to be found again. A stamp still moves no money here, and the record names the statement, which holds its due day. That there was no waiver had no source; it was not modelled.
 
-*Against it.* A word that nobody can check still decides, now the issuer's instead of a stamp's. The proof can show that such a record is applied once and to the cent, never that it was deserved. A version that gives back late fees and no interest would keep every amount fixed by the table; in the first case below it would leave 3,205 cents with the cardholder instead of 733.
+*Against it.* A word that nobody can check still decides, now the issuer's instead of a stamp's: which payment it was, and on which day it should have counted. The proof can show that such a record is applied once and to the cent, never that it was deserved. A version that gives back late fees and no interest would need no such word but the name of the statement; in the first case below it would leave `2,442 + 763 = 3,205` cents with a cardholder who pays his next statement in full.
 
 ## Context
 
@@ -88,7 +88,8 @@ A wrong fee stands in the next balance, raises the next minimum and turns the ne
 
 | Option | Judgement |
 |---|---|
-| **The fee and every later fee, judged again from the table** | C1. No further record. One rule, which an amount found wrong in a dispute needs as well |
+| **Everything the delay caused: the fee, every later fee, interest, and grace** | C1. One record for one mistake, and one rule, which an amount found wrong in a dispute needs as well |
+| The fee and every later fee, without the grace period | The next cycle stays charged from its first day although nothing right was owed |
 | The named fee | In N2 below 4,100 stay charged for a payment that was enough |
 | A record for each fee | A forgotten record leaves a fee that nothing justifies |
 
@@ -101,15 +102,15 @@ A statement cut 1 February asked for 4,000. The payment entered two days late an
 
 A waiver undoes nothing but its fee: that fee was right, and so is what followed from it.
 
-### 7. Does interest go back?
+### 7. How much interest goes back?
 
 | Option | Judgement |
 |---|---|
-| **An amount that the issuer states, at most what was billed after the statement** | 1026.10(c) speaks of finance charges, and they are often the larger part. The amount is an unchecked word inside a bound (C2) |
-| The amount is worked out by the rules | Needs no word. It takes two more sums for the running cycle, on LEDGER or in the place, and a record that names the payment and its two days |
+| **What the rules work out from the amount and the two days of the payment** | C1: the account ends as without the mistake, to the cent. It takes two more sums for each cycle, in the place, and a record that names the payment |
+| An amount that the issuer states, at most what was billed after the statement | A smaller record. The amount is one more unchecked word (C2). Interest of the running cycle stays with the cardholder, and an account that carries its balance gets back interest that it owed anyway |
 | None | Simple. The cardholder keeps the larger part of the damage |
 
-The bound holds for every statement at once: *what is given back by the places of a statement and of later ones is at most what was billed after it.* Taken for each place alone, two corrections could return the same cent twice.
+**Which payments count when a later statement is judged again?** One that asked for too much is met by all payments up to the next cut. The other reading counts those by the due day alone. It would be stricter with a cardholder who was asked for a wrong amount, and it would give corrections and disputes two rules for one question. The statement whose payment was credited late asked for the right amount, so nothing that came after its due day counts for it.
 
 ### 8. What does a statement still ask for after something was given back?
 
@@ -158,18 +159,17 @@ The bound holds for every statement at once: *what is given back by the places o
 
 **What the page leaves out for good in generated streams**, each a departure from its paragraph: sellers' names and places ((b)(2)); an address for billing errors ((b)(9)); a telephone number for credit counselling ((b)(12)(i)(E), (iv)); headings in bold, type, and likeness to the samples of Appendix G ((b)(6), (12)(iii), (13)); the statement of billing rights (1026.9(a)). Single payments are missing until a slot holds them; until then the page has their sum.
 
-**What stays with the cardholder.**
+**What stays with the cardholder.** After a correction, nothing: he owes what he would owe without the mistake, or less.
 
-| Case | Left |
+| Case | Given back |
 |---|---|
-| A payment of 100,000 enters two days late and is corrected ten days after its due day, with 2,442 of interest | 733, interest of the running cycle, which is billed after the correction |
-| The same, corrected after the next due day | 1,078, of which 110 because of the mistake |
-| The wrong fee is left unpaid and corrected after the next due day | 888: the next cycle began charged, and grace is not given back |
-| A waived fee | the interest it bore until then |
+| A payment of 100,000 enters two days late and is corrected ten days after its due day | the fee of 2,500 and 2,442 of interest; the running cycle is free |
+| The same, corrected after the next due day, with a second fee | both fees and 2,442; the 968 of the running cycle are right |
+| The wrong fee is left unpaid and corrected after the next due day | both fees, the interest, and the grace that was lost for them |
 
-The issuer can return the first three with a correction for a later statement; no rule makes it.
+It is less where a balance was below 0 on some day, where a payment after the due day meets a statement that asked for too much, and where the payment that was held up had helped to pass the next test. The issuer bears the difference, since it made the mistake. After a waiver the interest that the fee bore until then stays with the cardholder.
 
-**What it obliges.** What counted at each due test has to be in the table, since the judgement of a later correction reads it. The generator needs a payer who knows what a statement still asks for after a credit; one who pays what is printed never meets it exactly.
+**What it obliges.** What counted at each due test, the amount and the days of a corrected payment, and two sums for each cycle have to be in the table, since the judgement of a later correction reads them. A run that is killed between a mistake and its correction has to be tried. The generator needs a payer who knows what a statement still asks for after a credit; one who pays what is printed never meets it exactly.
 
 **What it forecloses.** No run changes into this version in mid-year: the places change the size of the table.
 
@@ -177,5 +177,5 @@ The issuer can return the first three with a correction for a later statement; n
 
 - The second: real clearing messages are converted.
 - The fifth: a source on how often, and in what parts, issuers waive.
-- The seventh: LEDGER or the place has room for two sums, and a stream is to give back the interest of the running cycle.
+- The seventh: a slot holds single payments. The record can then name one of them, and an amount that no payment had is refused.
 - The tenth: statements can be issued again.

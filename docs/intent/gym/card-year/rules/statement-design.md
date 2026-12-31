@@ -13,17 +13,17 @@ Decision: `../decisions/statement-completeness.md`
 
 ## 1. Context
 
-**This is rules version 22.** The documents and specs call the number `R_STATEMENT`; it is written here and nowhere else.
+**This is rules version 22.**
 
 Up to version 8 a statement is one line of text that names what it leaves out, and a late fee, once charged, stays. This version is version 8 with three things more:
 
 - **A page for each statement** with what 12 CFR 1026.7(b) asks for, as far as the card year has the facts (§3), among them the notices of what the minimum payment costs in time and money (§8).
 - **A waiver.** The issuer gives back a late fee that it was entitled to charge.
-- **A correction.** The issuer says that the payment for a statement was in time after all. The fee goes back, with every later fee that it caused and, if the issuer names an amount, interest.
+- **A correction.** The issuer says that a payment should have counted from an earlier day. The account is put where it would be: the fee goes back, with every later fee and all interest that the delay caused, and grace that was lost through it.
 
 It adds one record kind, one slot kind with a place for each statement, and two run parameters. It adds no response code, no reason code, no flag bit and no byte of an existing slot kind.
 
-**Beside version 8.** Take a stream without a record of the new kind and run it at version 8 and at this version, all other parameters equal. Egress, every slot that version 8 has and the dead letters are the same, but for the reason of a dead letter addressed behind the table of version 8. The places hold the notices and what counted at each due test, and no money hangs on either.
+**Beside version 8.** Take a stream without a record of the new kind and run it at version 8 and at this version, all other parameters equal. Egress, every slot that version 8 has and the dead letters are the same, but for the reason of a dead letter addressed behind the table of version 8. The places hold the notices, what counted at each due test and two sums for each cycle, and no money hangs on them until a correction comes.
 
 **No change into it during a run.** The places change `slot_count` (example J61), and a table has one size for the life of a run. The start of a life that applies another version to such a stream, or this version to another stream, is refused.
 
@@ -34,10 +34,13 @@ It adds one record kind, one slot kind with a place for each statement, and two 
 | Place | The PAGE slot of one statement |
 | Fee credit | A record by which the issuer gives back: a waiver or a correction |
 | Missed statement | The statement whose minimum payment was not met. A late fee is named by it, not by the statement on which it stands |
-| Pass | One walk over an account's places in ascending order, applying what is due (§6.1) |
-| Judgement | The rule that says which late fees hold, read from the table alone (§7) |
-| Required amount | What a statement asks for once everything wrong in it is taken out (§7.2) |
-| Right balance | Its new balance, less the same |
+| Day in the book | The first day whose balance has an amount in it. A payment has that of the first day of the step that takes it in |
+| Pass | One look at an account's places, applying what is due (§6.1) |
+| Right book | What the account's statements, fees and interest would be with every corrected payment on its right day. It is read from the table (§7) |
+| Judgement | The working out of the right book |
+| Required amount | What a statement asks for by the right book (§7.2) |
+| Right balance | Its new balance by the right book |
+| Fee that holds | The late fee for missing a statement by the right book |
 | Counts as missed | Whether a later rule treats the statement's minimum as missed (§7.5) |
 | Page | The text of one statement (§9) |
 
@@ -50,11 +53,11 @@ Sections are those of 12 CFR Part 1026 (§15). "Slot" names where the figure sta
 | Paragraph | Asks for | Where it comes from | Since |
 |---|---|---|---|
 | (1) | previous balance, a credit marked as one | `STATEMENT.previous_balance`; the word "credit" | 1; the word here |
-| (2) with 1026.8 | each purchase: amount and date | APPROVAL `posted`, `settled_s` | here, but for parts of a purchase that is listed on another page (§9) |
+| (2) with 1026.8 | each purchase: amount and date of the transaction | APPROVAL `posted`, `request_s` | here, but for parts of a purchase that is listed on another page (§9) |
 | | the seller's name and the place | **left out**: the world has a merchant's number and category and no name, and an invented one would look like a fact | — |
 | (3) | each credit: amount and, where a delay can cost, the day | PAGE `waived`, `fees_back`, `interest_back` with their days | here |
 | | each payment | **left out**: `STATEMENT.payments` holds their sum, and no slot holds a single payment | the sum since 2 |
-| (4) | each rate, as Annual Percentage Rate | `AUTH.rate` | 8 |
+| (4) | each rate, as Annual Percentage Rate, and with several of them the type of transaction each applies to | `AUTH.rate`. There is one rate and one type, purchases | 8 |
 | (5) | the balance on which interest was charged, and how it was determined | `STATEMENT.interest_sum`; two sentences | 8; the sentences here |
 | (6)(i) | charges grouped, near the transactions | text | here |
 | (6)(ii) | interest by type of transaction; total of period and year | D1 of `interest-design.md` §5; one type | the totals since 8 |
@@ -64,9 +67,10 @@ Sections are those of 12 CFR Part 1026 (§15). "Slot" names where the figure sta
 | (9) | an address for notices of billing errors | **left out**: there is no mail and no office | — |
 | (10) | closing date and new balance | `STATEMENT.closing_day`, `new_balance` | 1 |
 | (11)(i) | due date; the greatest late fee; a penalty rate | `STATEMENT.due_day`; the greater fee parameter; there is no penalty rate | 1; 3 |
-| (12)(i)(A) to (D), (F) | the warning; time and cost at the minimum payment; the payment, cost and saving at 36 months | PAGE `notice`, `months`, `months_cost`, `payment_36` | here |
+| (12)(i)(A) to (D), (F) | the warning; time and cost at the minimum payment; the payment, cost and saving at 36 months | PAGE `months`, `months_cost`, `payment_36` | here |
 | (12)(i)(E), (iv) | a telephone number for credit counselling | **left out**: it needs real, approved organizations | — |
-| (12)(ii) | another warning when the minimum never repays the balance | PAGE `notice` 3, `payment_36` | here |
+| (12)(ii) | another warning, and a sentence on paying more, when the minimum never repays the balance | PAGE `payment_36` (§8) | here |
+| (12)(v)(B) | no notice is needed after two cycles in a row that were paid in full | not used: the notice is shown | here |
 | (13) | due date, late fee, new balance, minimum and warning close together, the due date on the front of the first page | the order of lines on the page. **Left out**: "front" and type, since a text has neither | here |
 | (14) | the last day to pay off a deferred-interest balance | nothing: no balance has deferred interest | does not arise |
 
@@ -76,10 +80,10 @@ The page says at its end what is left off. No text claims that 1026.7(b) is met 
 
 | The regulation | How this version meets it |
 |---|---|
-| An issuer that credited a payment late, and so caused a charge, credits "the charges imposed" in the next billing cycle (1026.10(c)) | A correction gives back the fee and the later fees it caused, on the day after the step takes it in. When the issuer sends it is outside the rules. Interest goes back in the amount that the issuer names (§6.4) |
-| A payment received within 21 days of the statement is not late for any purpose (1026.5(b)(2)(ii)(A)(2), comment 5(b)(2)(ii)-2) | A corrected statement does not count as missed for any rule (§7.5). The mark `PAST_DUE` on a statement that was cut before stays. This is a departure as far as that word goes |
+| An issuer that credited a payment late, and so caused a charge, credits "the charges imposed" in the next billing cycle (1026.10(c)) | A correction gives back the fee, the later fees and the interest that the delay caused (§6.2), from the day of the step that takes it in. When the issuer sends it is outside the rules |
+| A payment received within 21 days of the statement is not late for any purpose (1026.5(b)(2)(ii)(A)(2), comment 5(b)(2)(ii)-2) | By the right book the payment is in time for every rule (§7.5). The mark `PAST_DUE` on a statement that was cut before stays. This is a departure as far as that word goes |
 | A late fee is at most the minimum payment that was due immediately before it (1026.52(b)(2)(i)(A), comment 52(b)(2)(i)-1) | The required amount, not the printed one, is the cap (§7.2) |
-| A higher fee needs an earlier violation of the same type in the six cycles before; a fee that was waived still counts as imposed (comment 52(b)(1)(ii)-1.i) | A waived fee counts towards the repeat amount. A corrected one does not: there was no violation |
+| A higher fee needs an earlier violation of the same type in the six cycles before; a fee that was waived still counts as imposed (comment 52(b)(1)(ii)-1.i) | A waived fee counts towards the repeat amount. One that does not hold by the right book does not: there was no violation |
 | One fee for one event (1026.52(b)(2)(ii)) | Unchanged. The judgement takes fees away and never adds one |
 | The totals of fees and interest for the year may, and need not, be lowered by what is given back (comment 7(b)(6)-5) | They are not lowered. What goes back is a credit |
 
@@ -90,47 +94,52 @@ The page says at its end what is left off. No text claims that 1026.7(b) is met 
 | Off | Type | Field | Accepted values |
 |---|---|---|---|
 | 16 | u32 | `domain_id` | a PAGE slot; it names the missed statement |
-| 24 | i64 | `primary_value` | the interest a correction asks for, 0 to 99,999,999; 0 for a waiver |
+| 24 | i64 | `primary_value` | for a correction the amount of the payment, 1 to 99,999,999; 0 for a waiver |
 | 32 | i64 | `secondary_value` | 0 |
 | 64 | u32 | `account_slot` | the AUTH slot of the place's account |
 | 68 | u8 | `reason` | 1 a waiver, 2 a correction |
-| 69 to 127 | | | 0 |
+| 72 | u32 | `right_day` | for a correction the day in the book that the payment should have had; 0 for a waiver |
+| 76 | u32 | `entered_day` | for a correction the day in the book that it has; 0 for a waiver |
+| 69 to 71, 80 to 127 | | | 0 |
 
-A record that breaks one of these is dead-lettered with reason 11 and `dlq_op_index` 0 (J58). One that is addressed behind the table has reason 8, like any other.
+For a correction `START_DAY <= right_day < entered_day < START_DAY + DAYS` holds. A record that breaks one of these is dead-lettered with reason 11 and `dlq_op_index` 0 (J58). One that is addressed behind the table has reason 8, like any other.
 
 **The id plan.** The places stand behind the approvals, so no id of version 8 moves: `page(a, j) = 1 + 2A + A × C + A × N + a × C + j`, and `slot_count = 1 + A × (2 + 2C + N)`.
 
-**PAGE** has 64 bytes for `statement(a, j)`. "By": I at intake, S at settlement.
+**PAGE** has 64 bytes for `statement(a, j)`, and all are used. "By": I at intake, S at settlement.
 
 | Off | Type | Field | By | Meaning |
 |---|---|---|---|---|
-| 0 | u8 | `asked` | I | bit 0: a waiver was received; bit 1: a correction |
-| 1 | u8 | reserved | | |
-| 2 | u16 | `waived` | S | what the waiver gave back |
-| 4 | u32 | `interest_asked` | I | the interest that the correction asks for |
-| 8 | u32 | `interest_back` | S | the interest it gave back |
-| 12 | u32 | `fees_back` | S | the late fees it gave back |
-| 16 | u32 | `waived_day` | S | the day from which `waived` counts |
-| 20 | u32 | `corrected_day` | S | the day from which the statement counts as corrected, and `fees_back` counts |
-| 24 | u32 | `interest_day` | S | the day from which `interest_back` counts |
-| 28 | u8 | `notice` | S | which notice the page has (§8) |
-| 29 | u8 | reserved | | |
-| 30 | u16 | `months` | S | months to repay at the minimum |
-| 32 | i64 | `counted` | S | the payments that the due test of the statement found |
-| 40 | i64 | `months_cost` | S | what is paid in those months |
-| 48 | i64 | `payment_36` | S | the payment that repays in 36 months |
-| 56 | 8 bytes | reserved | | |
+| 0 | u32 | `asked` | I | bits 0 to 30: the amount of the correction, 0 while none was received; bit 31: a waiver was received |
+| 4 | u16 | `right_day` | I | the first day that the correction names |
+| 6 | u16 | `entered_day` | I | the second |
+| 8 | u16 | `waived` | S | what the waiver gave back |
+| 10 | u16 | `waived_day` | S | the day from which `waived` counts |
+| 12 | u16 | `corrected_day` | S | the day from which the correction counts, with `fees_back` and `interest_back` |
+| 14 | u16 | `months` | S | bits 0 to 14: months to repay at the minimum, 1,201 for more than 1,200; bit 15: the fee for missing the statement has gone back whole and stays back (§7.3) |
+| 16 | u32 | `fees_back` | S | the late fees that the correction gave back |
+| 20 | u32 | `interest_back` | S | the interest that it gave back |
+| 24 | i64 | `counted` | S | the payments that the due test of the statement found |
+| 32 | i64 | `day_sum` | S | of the cycle after the statement: the sum of daily balances from which the right interest follows (§6.4) |
+| 40 | i64 | `late_sum` | S | of the same cycle: the sum that it has when grace is lost at the statement's due day, without the unpaid rest |
+| 48 | i64 | `months_cost` | S | what is paid in those months |
+| 56 | i64 | `payment_36` | S | the payment that repays in 36 months |
 
-`counted` is what makes a second judgement possible: once a cycle is cut, no other slot tells the payments that came by the due day from those after it. The four figures of the notice can be computed again from the statement and the rate. They are stored so that what the page prints is under the digest like every other figure.
+A day fits in 16 bits, because `START_DAY` is at most 60,000 and a range has at most 3,660 days.
+
+- **What a later judgement cannot find elsewhere** is in the place. Once a cycle is cut, no other slot tells the payments that came by the due day from those after it, and none holds a balance of a single day. The amount and both days stay, because every later judgement needs them again.
+- **The sums are those of the cycle after the statement,** the one that the payment falls in. The last statement of the year has them too, for the running cycle.
+- **The three figures of the notice** can be computed again from the statement and the rate. They are stored so that what the page prints is under the digest like every other figure. Which notice a page has follows from them (§8).
 
 **Run parameters.** `LATE_FEE_FIRST_MAX` and `LATE_FEE_REPEAT_MAX`, manifest lines `late_fee_first_max` and `late_fee_repeat_max`, 0 to 65,535, by default 3,000 and 4,100. A run whose fee amounts are above them is refused before anything is written (J60). This is a guard of the house against a slip and not a legal limit: whoever sets the fee sets the ceiling. It is a ceiling on the amounts of a fee, not on the number of waivers or corrections, which have none.
 
 ## 5. Intake
 
-The edge checks what §4 lists. The issuer sets the bit of the reason if it is clear and, for a correction, `interest_asked`. Nothing else changes, no egress is written, and no decision of the window sees the record.
+The edge checks what §4 lists. The issuer sets bit 31 of `asked` for a waiver, and for a correction the amount and the two days. Nothing else changes, no egress is written, and no decision of the window sees the record.
 
-- **The first record of each reason decides.** A second one is accepted and changes nothing, whatever interest it names (J34). A correction can therefore not be amended; interest that was forgotten can go back through a later statement (J40).
-- **A record can come at any time**: before its statement is cut, before the due day, for an account that is not open. It waits in its place. If its time never comes, it stays there and gives back nothing (J27, J28).
+- **The first record of each reason decides.** A second one is accepted and changes nothing, whatever amount and days it names (J34). A correction can therefore not be amended.
+- **A record can come at any time**: before its statement is cut, before the due day, before the day on which its payment enters, for an account that is not open. It waits in its place. If its time never comes, it stays there and gives back nothing (J27, J28).
+- **Nothing compares the amount with a payment.** No slot holds a single payment, so the engine takes the record at its word (J73). A checker that reads the ingress can compare (§11).
 
 ## 6. Settlement
 
@@ -138,21 +147,22 @@ The edge checks what §4 lists. The issuer sets the bit of the reason if it is c
 
 A step does for each account what version 8 does: window close, approvals, payments. Then follows a *pass* with the day `p / DAY_NS`, the first day the step can still change. After each closed day `d`, with its additions, tests and closes, follows a pass with the day `d + 1`. The open-to-buy comes last.
 
-A pass goes through the places of the cut statements in ascending order. At each place it looks at the correction first and at the waiver after it. What it gives back counts from the day of the pass: that day's balance is lower by it, and no day before (J49).
+A pass first applies all corrections of the account that are due, together, and then goes through the places for waivers. What it gives back counts from the day of the pass: that day's balance is lower by it, and no day before (J49).
 
-So a record that comes after its due day counts from the day of its window, and one that waited counts from the day after that on which its condition was met. Neither depends on the number of TICKs between (J45, J46).
+So a record that comes after its due day counts from the day of its window, and one that waited counts from the day on which its condition was met. Neither depends on the number of TICKs between (J45, J46).
 
-A credit lowers `posted_balance` and nothing else on LEDGER. It is no payment: it meets no minimum by itself. It is no purchase taken back: a free cycle keeps its sum. The fee stays in `cycle_late_fee` and on the statement on which it stands, and a cut statement is never changed.
+A credit lowers `posted_balance`. It is no payment: it meets no minimum by itself. It is no purchase taken back. The fee stays in `cycle_late_fee` and on the statement on which it stands, and a cut statement is never changed.
 
 ### 6.2 A correction
 
-It applies when the due day of its statement lies before the day of the pass. It does not wait for a fee: a payment that came in time for the minimum and late for the whole balance costs interest and no fee (J7).
+It applies when the due day of its statement lies before the day of the pass and its `entered_day` is that day or an earlier one (J9). It does not wait for a fee: a payment that came in time for the minimum and late for the whole balance costs interest and no fee (J7).
 
-1. If it asks for interest and the next statement is cut, the interest is decided, once and for good (§6.4).
-2. The statement counts as corrected from this day.
-3. The judgement is made (§7). All fees charged, less all fees that hold, less what went back before, is credited and added to `fees_back` of this place.
+1. The judgement is made as the account stood, and again with the payments of the corrections that are due on their right days (§7).
+2. The fees that held before and hold no longer, without those that were waived, are `fees_back`, and the difference of the right interest of all cut statements is `interest_back`. Both go to the place with the lowest number among those that are corrected now, and both are taken off the balance.
+3. The running cycle is set right: `LEDGER.interest_sum` and `LEDGER.grace` become those of the right book. So do the sums in the places.
+4. The places are corrected from this day.
 
-If the next statement is not cut, the interest waits for it and is decided by the first pass behind the cut (J8).
+**A payment that comes after the correction** can still meet what a statement should have asked for (§7.1). So a step that credits a payment to an account with a place that was corrected in the running cycle makes the judgement again, before and after the payment, and adds what goes back to the lowest such place. No record asks for it (J66).
 
 ### 6.3 A waiver
 
@@ -160,43 +170,57 @@ It applies when a fee above 0 was charged for missing its statement, and gives b
 
 A waiver gives back the fee and nothing else. The fee was right, so what followed from it was right: the interest it bore (J49), the next minimum that contained it, and a later fee for missing that minimum (J25).
 
-### 6.4 How much interest goes back
+### 6.4 The interest that goes back
 
-The amount is the issuer's word. The rules do not work it out, and they bound it:
+Interest is worked out from a sum of daily balances, so the amount and the two days of the payment are enough to say what the sum should have been. For that the place collects two sums while the cycle after its statement runs, day by day like `LEDGER.interest_sum`:
 
-**For every statement `k`, all interest given back by the places of `k` and later statements is at most the interest billed on the statements after `k`.**
-
-What the bound cuts off is not credited; `interest_back` is then below `interest_asked`, and further interest does not revive the rest (J9). The bound looks at every `k` up to the statement and not only at its own: otherwise two corrections with ranges that overlap could return one cent twice. Subtracting everything given back so far would be wrong the other way (J57).
-
-**What stays with the cardholder.** Interest of the running cycle is billed after the correction and is not in its amount.
-
-| Case | Given back | Left with the cardholder |
+| | Days up to the due day | Days after it |
 |---|---|---|
-| J1: payment two days late, corrected on 5 March with its interest | 4,942 | 733, the interest of March |
-| J3: the same, the fee alone | 2,500 | 3,205 |
-| J4: the same, corrected a cycle later with all interest | 5,736 | 0, but not in the next billing cycle |
-| J5: corrected after a second fee | 9,042 | 1,078, where 968 would have been right: 110 |
-| J39: corrected after the next due day | 8,174 | 888, because the next cycle began charged |
+| `day_sum` | the new purchases | the new purchases |
+| `late_sum` | the new purchases | the whole balance |
 
-In J1 March was charged from its first day because of the mistake; without it that cycle is free. Of J5's 1,078 the cardholder owes 968 in any case. A second correction, for a later statement, can return what stayed (J40).
+At the close `day_sum` takes the sum that was billed. A correction then finds for each cycle one of three cases:
+
+| The cycle by the right book | Its sum | Example |
+|---|---|---|
+| began without grace | what it was, less what was too much on each of its days | J57, S3 |
+| lost grace at its due day | at most what it was: `late_sum`, less what was too much on the days after the due day, with the unpaid rest of the right balance for every day from the cut up to the due day | J5, J57 |
+| kept grace | 0; for the running cycle the `day_sum` collected so far | J1, J8, J77 |
+
+*Too much on a day* is what the old book had in its balance and the right book has not: the payment between its two days, a fee that no longer holds from the day on which it was charged up to its waiver, and interest that is no longer right from the day after its closing day. No sum falls below 0. A second correction starts from the sums as the first has left them (J76).
+
+*Worked (J1).* The payment of 100,000 has the 26 February in the book and should have the 24th. S1 is then paid in full, the cycle after it keeps grace, and its sum falls from 3,715,000 to 0: 2,442 go back beside the fee of 2,500. March began on 2 March with a balance that held all this; by the right book it is free, and nothing is billed for it.
+
+| Case | Given back | More left than without the mistake |
+|---|---|---|
+| J1: payment two days late, corrected on 5 March | 4,942 | 0 |
+| J3: a payment that entered after the next cut | 5,271 | 0 |
+| J4: corrected a cycle later | 5,736 | 0, but not in the next billing cycle |
+| J5: corrected after a second fee | 9,042 | 0; the 968 of March are right |
+| J39: corrected after the next due day | 8,174 | 0 |
+
+An account that carries its balance gets only the part that the delay cost: in J57 that is 243 of interest.
 
 ### 6.5 The tests and the close
 
-The due test compares the payments of the cycle with the **required amount** of the statement at that moment, which is the printed minimum unless something has been given back. It writes the payments it found into `counted`. A miss sets the mark and charges the lesser of the amount that applies and the required amount. The test of the full balance uses the **right balance** in the same way: who pays what is really left of a statement keeps grace (J38, J41).
+The due test compares the payments that count for the statement (§7.1) with its **required amount** at that moment, which is the printed minimum unless something has been given back. It writes the payments of the cycle as they are into `counted`. A miss sets the mark and charges the lesser of the amount that applies and the required amount. The test of the full balance uses the **right balance** in the same way: who pays what is really left of a statement keeps grace (J38, J41). A payment that a correction has moved to an earlier statement does not count here once more (J23).
 
 At a close the minimum takes the late fee of the cycle less what was given back of *that* fee. A credit for an earlier fee lowers the new balance alone.
 
-## 7. The Judgement
+## 7. The Right Book
 
 ### 7.1 The rule
 
-One rule says which late fees of an account hold. It reads the table, not the stream, and it is made whenever a correction is applied, at each due test and at each close.
+One rule says which late fees, which interest and which grace of an account are right. It reads the table, not the stream, and it is made whenever a correction is applied, at each due test and at each close.
 
-*Take the tested statements in ascending order. A statement that is corrected was met. For any other, form the required amount without what is wrong in earlier fees and without interest that was given back. If the payments that counted at its test reach that amount, it was met and its fee is 0. If not, its fee is the one the rules charge for that amount: the first or the repeat amount, by the fees that hold on the six statements before, never above the required amount and never above what was charged.*
+*The cut statements are taken in ascending order, each once, from the first to the last. Each is judged by what it asks for without what is wrong in it, against the payments that count for it. The late fee for missing it falls to what is still due for it, and grace that was lost comes back where the payments suffice. Then the running cycle is set right, and with that the judging ends.*
 
-**Where it ends.** It ends with the last tested statement. Each statement is judged once in a pass and depends on earlier ones only, so one walk is enough and nothing is repeated until it settles.
+**Which payments count for a statement**
 
-What the judgement does not do: it charges nothing, also where a smaller first fee was followed by one that the rules would now make larger; and it does not change a cut statement.
+- The payments that its due test found, with every corrected payment on its right day: added where the right day lies between the statement's closing and due day, and taken off where the entered day does.
+- A statement that **asked for too much** is met as well when all payments up to the next cut reach what it should have asked for. The cardholder was asked for a wrong amount; a payment that came after the due day is not held against him (J40, J66). This holds for the later statements alone. The one whose payment entered late asked for the right amount, and it is met by the amount and the right day that the record names, not by other payments that came after its due day (J74). Nor does it hold where the minimum is the same with and without what was wrong (J75).
+
+**Where it ends.** Each statement depends on earlier ones only, so one walk is enough and nothing is repeated until it settles. After the last cut statement the running cycle has its marks and its sum, and version 8's rules go on as if the payment had come on its day.
 
 *Worked (J17).* S1's payment of 4,000 entered two days late. S2, S3 and S4 were missed, with a fee of 4,100 each. After a correction for S1 on 26 May:
 
@@ -210,49 +234,58 @@ Given back are `3,000 + 4,100 + 4,100 + 1,100 = 12,300`, and the account has the
 
 ### 7.2 The required amount
 
-It is the ordinary formula of the minimum payment on what is left: 0 for a right balance `b` of 0 or less, else the least of `b`, `MAX_AMOUNT` and the greater of 2,500 and `b / 100 + f + i`, truncated. `b` is the new balance less everything in it that was wrong or has gone back; `f` is the statement's fee as far as it holds; `i` its interest less what was returned of it (J56).
+It is the ordinary formula of the minimum payment on the right balance `b`: 0 when `b` is 0 or less, else the least of `b`, `MAX_AMOUNT` and the greater of 2,500 and `b / 100 + f + i`, truncated. `f` is the statement's fee as far as it holds and was not waived; `i` its right interest (J56).
 
-- **Which statement interest is returned to.** A place fills the interest of the statement after its own first, then the next one.
+- **The right balance** adds up the purchases, the payments, the fees that hold and the right interest of all statements up to this one. A corrected payment is taken off already where its right day is not after the closing day.
 - **What a correction finds wrong is wrong from the start.** The judgement takes it out of every later statement, whenever the correction came. So the day of a correction does not decide about the fees: J11 and J12 end alike.
 - **Paying the printed minimum is always enough.** The required amount is never above it. Nothing tells the cardholder before the next page that less is required.
 
-### 7.3 A waiver is not a correction
+### 7.3 What it never does
+
+- **It charges nothing.** No fee, no interest and no loss of grace is ever more by the right book than it was: a fee that holds is at most what was charged (J65). Where a payment that was moved away had helped to pass a later test, the statement counts as missed and no fee follows (J71).
+- **It takes nothing back.** A fee that has gone back whole does not hold again when a second correction moves another payment away (J72). Bit 15 of `months` says so.
+- **It changes no byte of a cut statement.** The mark `PAST_DUE` stays, and so do the fee and the interest printed there.
+
+**A waiver is not a correction.**
 
 | | Waiver | Correction |
 |---|---|---|
-| The missed statement | stays missed | counts as met |
+| The missed statement | stays missed | is judged with the payment on its right day |
 | Later fees | stay | are judged again |
-| The minimum of a statement that contains the fee | without the fee only for due days on or after the waiver | without the fee always |
+| The minimum of a statement that contains the fee | without the fee only for due days on or after the waiver (J69) | without the fee always |
 | A fee in the next six cycles | the repeat amount | the first amount, if no other fee holds |
-| Interest | none | in the amount named, within the bound |
+| Interest and grace | stay | are set right |
 
 J25 and J12, J29 and J30 set the two side by side.
 
-### 7.4 What is not judged again
+### 7.4 How exact it is
 
-- **Payments.** `counted` is what counted when the test was made. The late payment is not moved to the day on which it should have counted. When it entered after the next cut (J23), it counts for the statement after, and the balance between is higher by it.
-- **Grace.** A full-balance test that was made stands. If the cardholder leaves a wrong fee unpaid and the correction comes after that due day, the following cycle is charged from its first day although nothing right was owed (J39: 888). If it comes on or before the due day, grace is kept (J38: 0). The interest can go back by its amount; the grace itself cannot, because a sum of daily balances holds no single day.
-- **A statement that is corrected** when its payment later comes back. §13 says what the area that brings returned payments needs.
+**The account ends where it would be without the mistake, to the cent, as long as no balance is below 0 on any day; otherwise the cardholder owes less than without the mistake, never more.**
+
+- **Below 0.** Version 8 counts a day in credit as 0, so a sum of such days does not say what they would have been with a moved payment. The cardholder then owes less, or the same (J37).
+- **Kindness.** Two rules above leave the cardholder better off than without the mistake, also where no balance was below 0: a late payment counts for a statement that asked for too much, and nothing is charged afterwards (J71, J72).
+- **A record that does not tell the truth.** An amount that no payment had is worked with as if one had had it (J73). The error is the issuer's, and so is the loss. A forged record is no worse than a forged waiver: it can give back what was charged and no more.
+- **A result below 0** does not arise. Every fee, every sum and every loss of grace is at most what it was before, so no part of what goes back is negative.
 
 ### 7.5 Counts as missed
 
-A rule that asks whether an account missed a payment asks this, and not the mark `PAST_DUE`: *the statement was tested, is not corrected, and `counted` is below its required amount.* The mark says how the test ended on its day and stays. With fee amounts of 0 a miss costs nothing and is one all the same, so the question is not asked of the fee.
+A rule that asks whether an account missed a payment asks this, and not the mark `PAST_DUE`: *the statement was tested, and by the right book its minimum was not met.* The mark says how the test ended on its day and stays. With fee amounts of 0 a miss costs nothing and is one all the same, so the question is not asked of the fee.
 
-No rule of this version asks it. The repeat amount goes by the fees that hold; the page shows the mark and, once, that a payment was in time after all.
+A corrected statement can count as missed, when the payment is on its right day and still too small or still late. No rule of this version asks the question. The repeat amount goes by the fees that hold; the page shows the mark and, once, from which day a payment counts after all.
 
 ### 7.6 One judgement with disputes
 
-An amount that a dispute finds wrong changes later minimums and fees exactly as a wrong late fee does. One rule serves both, in these words: *the cut statements are taken in ascending order; each asks again for what is left when everything wrong in it is taken out; if the payments that count reach that, its fee falls; if not, the least of the fee charged, the new minimum and the first or repeat amount holds; nothing is ever charged; the walk ends at the last statement.* An account has one required amount for a statement, not one for each area.
+An amount that a dispute finds wrong changes later minimums, fees, interest and grace exactly as a wrong late fee does. One rule serves both, the one of §7.1: *in ascending order, each statement once, without what is wrong in it, against all payments up to the next cut; the fee falls to what is still due; grace comes back; then the running cycle; there it ends.* A step that credits a payment afterwards judges again. An account has one required amount for a statement, not one for each area.
 
-Three things have to be settled where the two areas meet, because the words leave them open:
+What a correction has and a dispute has not:
 
-| Open | Here | What a dispute can do otherwise |
+| | A correction | A dispute |
 |---|---|---|
-| Which payments count | those that the due test found, `counted` | all payments of the cycle, which the next statement has as a sum. A payment after the due day then meets a reduced minimum. In J13 that would take back 3,000 more if the missing cent had come a day late |
-| Which credits a test knows | what a correction finds wrong is wrong from the start; what only went back counts from its day | the credits of the time of each statement |
-| Grace and the running cycle | are not judged again (§7.4) | the disputed amount has known days, so it can be taken out of a sum of daily balances. A payment that entered late cannot, without two more sums (§16) |
+| What is wrong | the day of a payment | an amount on a statement |
+| The statement that it names | is judged by the payments that count by its due day | asked for too much itself, so all payments up to the next cut count |
+| A payment | leaves the cycle in which it entered | stays where it is |
 
-The area that lands later states the rule once, gives it both sources of what is wrong, and gives back each fee once: all fees charged less all that hold, less what either area gave back before.
+The area that lands later states the rule once, gives it both sources of what is wrong, and gives back each fee and each cent of interest once.
 
 ## 8. The Notices of the Minimum Payment
 
@@ -264,15 +297,15 @@ The regulation asks how long repayment takes at the minimum payment, what it cos
 2. payment: the least of `S + i`, `MAX_AMOUNT` and the greater of 2,500 and `(S + i) / 100 + i`, truncated;
 3. what is left is the `S` of the next month.
 
-`months` counts them until nothing is left, and `months_cost` adds the payments. The payment for 36 months is the smallest number of cents that leaves nothing after 36 such months (J52 to J54).
+`months` counts them until nothing is left, and `months_cost` adds the payments. The payment for 36 months is the smallest number of cents that leaves nothing after 36 such months (J52 to J54). A place holds the figures that its page shows and 0 for the others, so the notice follows from them:
 
-| `notice` | When | The page shows |
-|---|---|---|
-| 0 | the minimum pays the whole balance, or nothing is owed | nothing |
-| 1 | 42 months or more, and the 36-month payment is not below the minimum due | warning, time, cost; payment, its cost and the saving at 36 months |
-| 2 | less than 42 months, or that payment is below the minimum due | warning, time, cost |
-| 3 | the first payment does not exceed the interest | that the minimum never repays the balance; the payment for 36 months and its cost |
-| 4 | more than 1,200 months | warning; that it takes more than 100 years |
+| Notice | `months` | `payment_36` | When | The page shows |
+|---|---|---|---|---|
+| none | 0 | 0 | the minimum pays the whole balance, or nothing is owed | nothing |
+| 1 | 1 to 1,200 | above 0 | 42 months or more, and the 36-month payment is not below the minimum due | warning, time, cost; payment, its cost and the saving at 36 months |
+| 2 | 1 to 1,200 | 0 | less than 42 months, or that payment is below the minimum due | warning, time, cost |
+| 3 | 0 | above 0 | the first payment does not exceed the interest | that the minimum never repays the balance, and that paying more costs less; the payment for 36 months and its cost |
+| 4 | 1,201 | 0 | more than 1,200 months | warning; that it takes more than 100 years |
 
 The time is printed in months below 24 and otherwise in years, six months or more counting as a further year. So 41 months are "3 years", which is why the part on 36 months begins at 42 (J55).
 
@@ -284,7 +317,7 @@ The time is printed in months below 24 and otherwise in years, six months or mor
 | Only minimum payments are made; nothing is added; the rate stays; no grace; the account is not past due | permitted, (b)(4)(i) to (iv), (x) |
 | The last payment repays the rest; equal months of a twelfth of a year; the payment on the last day of the month | permitted, (v), (vii), (viii) |
 | Interest of a month rounded to the cent; amounts shown to the cent | permitted, (xi), and an option of the clause |
-| Half a cent up; 1% truncated; the printed minimum is not used as the first payment | house rules (HR-M17, HR-M18) |
+| Half a cent up; 1% truncated; the printed minimum is not used as the first payment; the payment for 36 months is the least that repays, not the nearest cent | house rules (HR-W8, HR-W9, HR-W17) |
 
 **What the estimate leaves out against what the card year computes.** The card year charges a sum of daily balances over 28 to 31 days and 365, truncates, and gives grace; the estimate has equal months, rounds and has no grace. The printed minimum can hold a late fee and interest of a past cycle; the estimate begins with 1% and the month's interest. On the page of S2 in J1, whose minimum of 5,491 holds a fee, that gives 30 months. M1 tolerates a difference of two months, or the same printed year; no comparison with a real run at minimum payments was made, because a run holds no such months.
 
@@ -338,72 +371,86 @@ PAYMENTS AND CREDITS
   Payments received in this period                            -$500.00
   2028-03-05  late fees given back, payment due 2028-02-24     -$25.00
   2028-03-05  interest given back, payment due 2028-02-24      -$24.42
-The payment due 2028-02-24 counts as received in time.
+$1,000.00 of the payments count from 2028-02-24, for the payment due 2028-02-24.
 ```
 
 - **Prescribed words** are those of the warnings and the headings that the clause names; the rest is a proposal.
-- **A credit stands on the page of the cycle in which its day lies,** also when the statement was cut later (J68). One applied after the last cut of the run is on no page (J48).
+- **A credit stands on the page of the cycle in which its day lies,** also when the statement was cut later (J68), and on that page alone when its day is a closing day (J70). What a later payment adds to a correction (J66) stands under the day of the correction. One applied after the last cut of the run is on no page (J48).
+- **A purchase has the day on which it was made,** that of `request_s`, as 1026.8(a)(1) asks for a purchase in person. `settled_s`, the second of the posting, decides on which page it stands. For orders by mail, telephone or internet the posting date is allowed (comment 8(a)-3.iii); the world does not say which purchases those are.
+- **What a correction adds to a page** is one line with the amount and the day from which it counts, also when no money goes back (J22).
 - **Purchases in parts.** An approval keeps the sum of its parts and the second of its last change. The page lists it once, whole, where that second lies, and a line *other parts* with the difference to `STATEMENT.purchases`, positive or negative, on each page that a part of it touches (J51). The same line takes up a purchase that a step after midnight posted in the cycle it cut, since the day of the cut alone does not tell it from one posted later that day.
 - **The figures can be compared.** For each statement two programs write one list: credits with their days, purchases with day and amount, the rest line, time, cost, 36-month payment and saving, and the totals. The wording is held to worked pages.
 
 ## 10. Invariants
 
-V1 to V30, VL1 to VL5, VP1 to VP8 and VI1 to VI6 hold, these in another form:
+V1 to V30, VL1 to VL5, VP1 to VP8 and VI1 to VI6 hold, these in another form. *Late correction* means one that was applied after the day in question; what a test had to find on its day can then no longer be read from the table exactly.
 
 | Id | In this version |
 |---|---|
 | V2, V3, V4 | what places gave back is subtracted, on a statement by the days of its cycle |
-| V19 | the fee term of the minimum is the cycle's fee as far as it had not been given back at the close |
-| V20, V24, V25 | mark and fee are what the test had to find with the credits of its day. `counted` makes V20 exact at every later barrier |
-| VI2 | `NO_GRACE` and bit 1 of `grace` by the right balance and `counted`, exact as well |
-| VI5 | credits lower the balance from their day on |
+| V19 | the minimum is that of the fee that held at the close; after a late correction it lies between those with the fee that holds now and with the fee as charged |
+| V20, V24, V25 | mark and fee are what the right book asks for at the test, from `counted`. After a late correction only the marks and fees without a test are judged |
+| VI2 | `NO_GRACE` of a cut statement by the right balance and the payments that count, as V20; `LEDGER.grace` always by the right book |
+| VI3 | a missed minimum goes with lost grace, but not where a payment after the due day gave grace back |
+| VI5 | the sums in the places and of the running cycle are those of a count from the ingress, day by day, with each corrected payment on its right day; at most those where a balance was below 0 |
+| VI6 | bit 1 of `grace` can fall within a cycle in which a correction was applied |
 
-Ten are new:
+Eleven are new:
 
 | Id | Read from | Holds at | Invariant |
 |---|---|---|---|
-| VM1 | one table | every barrier | One judgement: all fees given back are all fees charged less those that hold; a waived fee holds at 0 here |
-| VM2 | one table | every barrier | For every `k` the interest given back by places from `k` on is at most the interest billed after `k` |
-| VM3 | one table | every barrier | A place is consistent: nothing given back without its record and its day, no more interest than asked for, no day before its condition |
+| VM1 | one table | every barrier | One judgement: all fees given back are all fees charged less those that hold; a waived fee holds at 0 here. Bit 15 of `months` is set exactly where a fee was charged and none holds |
+| VM2 | one table | every barrier | All interest given back is all interest billed less the right interest of the cut statements |
+| VM3 | one table | every barrier | A place is consistent: amount and days together, nothing given back without its record and its day, no day before its condition |
 | VM4 | one table | clean | Nothing waits whose condition is met |
 | VM5 | one table | every barrier | A waiver was applied only to a fee that was charged, and gave back at most that fee |
 | VM6 | one table | every barrier | `counted` is 0 before the test and at most the payments of the cycle after it |
-| VM7 | one table and the ingress | every barrier | Records, days, interest and `counted` of every place equal a count from the ingress |
+| VM7 | one table and the ingress | every barrier | Records, days and `counted` of every place equal a count from the ingress |
 | VM8 | one table | every barrier | The notice of each cut statement follows from its balance, minimum and rate |
-| VM9 | two tables | every pair of barriers | What was received or given back stays as it is |
-| VM10 | one table | every barrier | Reserved bytes are 0, and a place whose statement is not cut holds a record at most |
+| VM9 | two tables | every pair of barriers | What was received or given back stays as it is; `fees_back` and `interest_back` can rise while the cycle of their correction runs; the sums of a cut cycle never rise |
+| VM10 | one table | every barrier | A place whose statement is not cut holds a record at most |
+| VM11 | one table | every barrier | The sums fit the statements: `day_sum` is the sum that was billed, or less after a correction, and 0 for a cycle that kept grace; with grace lost at the due day it is `late_sum` and the unpaid rest |
 
-**A restart.** A place holds everything a waiting record needs. A run that stops between the mistake and its correction, or between the correction and the cut its interest waits for, goes on from the table like one that never stopped (J18). A program that keeps received records, or what counted at a test, beside the table passes every comparison without a restart.
+**A restart.** A place holds everything a waiting record and a later judgement need. A run that stops between the mistake and its correction goes on from the table like one that never stopped (J10, J18). A program that keeps the records, the sums, or what counted at a test beside the table passes every comparison without a restart.
 
 ## 11. What No Check Can See
 
 - **That a payment was credited late.** Nothing in the stream says so. The correction puts the issuer's word in the place of a stamp that nobody could check; a stamp still moves no money.
-- **That the interest named is right.** Inside the bound the amount is unchecked. It can be too small, or return interest that was rightly charged.
+- **From the table, that such a payment stands in the stream.** With the ingress it can be seen whether the account has a payment of that amount on `entered_day`; no invariant asks it, because the rules take the record at its word (J73).
 - **Late crediting that the issuer does not admit.** 1026.10(c) binds it all the same.
-- **Who wrote the record.** Records have a checksum and no signature. A forged stream can waive every fee and return all interest. The loss is bounded by what was charged.
+- **Who wrote the record.** Records have a checksum and no signature. A forged stream can give back every fee and all interest. The loss is bounded by what was charged.
 - **Why a fee was waived.**
 - **What the page says in words**, and which figures it leaves out. No invariant reads a page.
-- **From one table alone**: interest given back below the amount asked for although the bound allowed more, and a payment that `counted` misses when the outcome of the test is the same. With the ingress VM7 finds both.
+- **From one table alone**: a payment that `counted` misses when the outcome of the test is the same, a day of the record that changes nothing, and a sum that is wrong after a correction. With the ingress VM7 finds the first two and VI5 the third.
 
-**Wrong programs that satisfy every invariant.** Each was run as a wrong copy of a model, over random streams and over the examples. An example shows it, and so does the comparison with a right program, on every slot, on the figures of the pages and on whether a run starts. The invariants, with the ingress, say nothing. For the two that keep something beside the table this holds as long as the process is not stopped:
+**Wrong programs that satisfy every invariant.** Each was run as a wrong copy of a model, over random streams and over the examples. An example shows it, and so does the comparison with a right program, on every slot, on the figures of the pages and on whether a run starts. The invariants, with the ingress, say nothing. For the four that keep something beside the table this holds as long as the process is not stopped:
 
 | Wrong program | Shown by |
 |---|---|
+| The first day may lie before the range | J58 |
+| The corrected statement counts as met whatever the amount | J74 |
+| A payment after the due day counts for the corrected statement itself | J74 |
+| A payment after the due day counts although no less is asked for | J75 |
 | The waiver goes before the correction | J33 |
-| The places are gone through from the last to the first | J21 |
-| The records are kept beside the table | J10 |
-| What counted at a test is kept beside the table | J1, J2, J3 |
+| The credit stands in the place of the last statement | J21 |
+| The records are kept beside the table | J1, J10, J23 |
+| What counted at a test is kept beside the table | J2, J6, J8 |
+| The sums are kept beside the table | J10, J18, J41 |
+| The sum after the due day is kept beside the table | J10, J18 |
 | A time in years is rounded down | J1, J52, J55 |
 | A time is printed in years from 12 months on | J52, J55 |
-| A saving below 0 is shown | J50 |
+| A saving below 0 is shown | J50, J68, J70 |
+| A purchase has the day on which it was posted | J51 |
 | A credit stands on the page by the cut day | J68 |
-| A corrected statement counts as missed | J1, J3, J4 |
+| A credit of a closing day stands on two pages | J70 |
+| An open approval is listed as a purchase | J78 |
 | A statement counts as missed when it was marked | J1, J3, J4 |
+| A corrected statement never counts as missed | J74 |
 | A fee above its ceiling starts | J60 |
 
 ## 12. Well-Formed Streams
 
-A stream of this version is well formed when it has the properties of version 8 and every fee credit names a statement that is cut before the end of the range, comes after that statement's due day and is the only one of its reason for it; a waiver names a statement whose fee was charged and not yet given back; a correction names one whose payment stands in the stream after the due day, and asks for no more interest than the bound allows.
+A stream of this version is well formed when it has the properties of version 8 and every fee credit names a statement that is cut before the end of the range, comes after that statement's due day and is the only one of its reason for it; a waiver names a statement whose fee was charged and not yet given back; a correction names the amount and both days of a payment of the account that stands in the stream after that due day.
 
 ## 13. How the Area Meets the Others
 
@@ -411,42 +458,43 @@ A stream of this version is well formed when it has the properties of version 8 
 
 | Version | Meeting point | Example |
 |---|---|---|
-| 2, payments | A credit is no payment. What a payment counts for is fixed by its place in the stream | J23 |
+| 2, payments | A credit is no payment. What a payment counts for is fixed by its place in the stream, until a correction names another day | J23 |
 | 3, late fee | The cap is the required amount; a repeat goes by the fees that hold | J19, J29, J30 |
 | 3, a payment credited out of turn | It counts from its own record. A fee charged before it stays unless the issuer corrects it | J44 |
 | 4, expiry | Untouched: a credit changes no hold. More open-to-buy can approve a request, whose hold ends as always | J43 |
 | 5, request limit | A fee credit is no request and uses no place; the close gives places back as before. A change of version from 4 to 5 inside a run knows no fee credits | J61 |
 | 7, parts and reversal | A purchase in parts is listed once. A reversal is no credit on the page: it returns no money | J51 |
-| 8, interest | §6.4, §7.4. A cycle that was charged because a wrong fee went unpaid stays charged | J38, J39 |
+| 8, interest | §6.4, §7.4. A cycle that was charged because a wrong fee went unpaid is free again | J38, J39 |
 
 **What areas that are not under it need.** Nothing of it is written here.
 
-- **Payments kept one by one.** The page can then list each payment with its day, and a returned one. *A statement that is corrected is not tested again when its payment comes back*: otherwise the order of the two records would decide. The issuer gives up at most one fee. `counted` has to be what the test of the statement found, also after a return remakes that test.
-- **Disputes.** One judgement (§7.6). A disputed amount and the notice about it are lines of the page. Interest that a dispute gives back enters the sums of §6.4 at the statement before the one that *first billed* it, so a dispute has to say which statement that is.
+- **Payments kept one by one.** The page can then list each payment with its day, and a returned one. A returned payment is one more amount that moves: it leaves its day and gets none. *A fee that has gone back does not hold again when the payment comes back* (§7.3): otherwise the order of the two records would decide. `counted` has to be what the test of the statement found, also after a return remakes that test.
+- **Disputes.** One judgement (§7.6). A disputed amount and the notice about it are lines of the page. A credited amount is too much on each day (§6.4) from the one on which it was posted, so a dispute has to say which day that is, and both sums of a place have to know which of their purchases are disputed.
 - **Chargebacks.** Where a network's rule asks for an account in good standing, the question is *counts as missed* (§7.5) and not the mark.
-- **Merchant refunds and refunds of a credit balance** are further credits on the page. Old parts of a refund come off the right balance in the same place as here, and the bound at 0 is applied once, at the end. A fee credit after payment is one more way into credit (J37).
-- **A second rate.** Interest of a statement is then the sum of two balances, and returned interest is taken from one of them first. 1026.7(b)(14) becomes due with deferred interest. The estimate has two balances in a month and needs the cycles an offer has left; for deferred interest M1 (b)(2) asks for a second attempt. Two such estimates have to be worked by hand before a model.
+- **Merchant refunds and refunds of a credit balance** are further credits on the page. Old parts of a refund come off the right balance in the same place as here. A fee credit after payment is one more way into credit (J37).
+- **A second rate.** Interest of a statement is then that of two balances, each with sums of its own in the place, and a moved payment has to be split between them as it was when it was credited. 1026.7(b)(14) becomes due with deferred interest. The estimate has two balances in a month and needs the cycles an offer has left; for deferred interest M1 (b)(2) asks for a second attempt. Two such estimates have to be worked by hand before a model.
 
 ## 14. House Rules
 
-HR-M1 to HR-M9 belong to `mid-year-rule-design.md`.
-
 | Id | Rule | Value |
 |---|---|---|
-| HR-M10 | Who can give a fee back | the issuer, by a record; no automatic waiver |
-| HR-M11 | Size of a waiver | the whole fee as far as it holds |
-| HR-M12 | Number of records | one of each reason for a statement; the first decides |
-| HR-M13 | Interest of a correction | the issuer's amount, within the bound of §6.4, decided once |
-| HR-M14 | What a correction judges again | all later fees; no payment, no grace, no cut statement |
-| HR-M15 | Repeat amount | a waived fee counts, a corrected one does not |
-| HR-M16 | Required amount | the ordinary formula without what is wrong or has gone back; it is also the cap of the next fee |
-| HR-M17 | Month of an estimate | a twelfth of the annual rate, to the nearest cent, half a cent up |
-| HR-M18 | First payment of an estimate | 1% of the balance with the month's interest, plus that interest, not the printed minimum |
-| HR-M19 | Estimates that end | at 1,200 months; beyond, a sentence without a figure |
-| HR-M20 | A negative saving | is shown as 0. It arises at a rate of 0, where 36 equal payments are rounded up |
-| HR-M21 | Totals of the year | keep fees and interest that were given back |
-| HR-M22 | Ceiling of the fee amounts | two run parameters, 3,000 and 4,100 by default |
-| HR-M23 | Interest on a waived fee | stays |
+| HR-W1 | Who can give a fee back | the issuer, by a record; no automatic waiver |
+| HR-W2 | Size of a waiver | the whole fee as far as it holds |
+| HR-W3 | Number of records | one of each reason for a statement; the first decides |
+| HR-W4 | Interest of a correction | worked out from the amount and the two days that the issuer names |
+| HR-W5 | What a correction judges again | all later fees, interest and grace; no cut statement and no mark |
+| HR-W6 | Repeat amount | a waived fee counts, one that does not hold by the right book does not |
+| HR-W7 | Required amount | the ordinary formula without what is wrong or has gone back; it is also the cap of the next fee |
+| HR-W8 | Month of an estimate | a twelfth of the annual rate, to the nearest cent, half a cent up |
+| HR-W9 | First payment of an estimate | 1% of the balance with the month's interest, plus that interest, not the printed minimum |
+| HR-W10 | Estimates that end | at 1,200 months; beyond, a sentence without a figure |
+| HR-W11 | A negative saving | is shown as 0. It arises at a rate of 0, where 36 equal payments are rounded up |
+| HR-W12 | Totals of the year | keep fees and interest that were given back |
+| HR-W13 | Ceiling of the fee amounts | two run parameters, 3,000 and 4,100 by default |
+| HR-W14 | Interest on a waived fee | stays |
+| HR-W15 | A payment after the due day | counts for a statement that asked for too much, up to the next cut; not for the corrected statement itself |
+| HR-W16 | After a correction | nothing is charged later that was not charged on its day |
+| HR-W17 | Payment for 36 months | the least number of cents that repays |
 
 ## 15. Sources
 
@@ -454,7 +502,7 @@ The regulation was opened at the eCFR's versioner service in the issue of 2026-1
 
 | Used for | Source | Grade |
 |---|---|---|
-| Contents of a statement | 1026.7(b)(1) to (14) with their comments; 1026.8(a) to (c) | opened and verified |
+| Contents of a statement | 1026.7(b)(1) to (14) with their comments; 1026.8(a) to (c); comments 8(a)-3, -4 | opened and verified |
 | Notices of the minimum payment | 1026.7(b)(12); comments 7(b)(12)-1 and on (i)(F); Appendix M1 | opened and verified |
 | An example of a repayment estimate | Appendix M2 | opened and verified; its figures are not reproduced, since its minimum payment has another formula |
 | Forms | Appendix G, its text | opened and verified; the samples G-18(A) to (D) are pictures and **not read** |
@@ -476,7 +524,7 @@ How often issuers waive a fee, or on what grounds, was not searched for.
 | 1026.7(b)(12): a time for every balance that is repaid at all | None above 1,200 months |
 | 1026.7(b)(6), (12)(iii), (13): form | Order of lines only; no likeness is claimed |
 | 1026.9(a), no content of a statement: billing rights | No text |
-| 1026.10(c): finance charges credited in the next billing cycle | The amount the issuer names. Interest of the running cycle is billed after it (§6.4) |
+| 1026.10(c): the credit in the next billing cycle | When the issuer sends the correction. The rules set no term for it (J4) |
 | 1026.10(c), where the issuer does not admit the delay | Nothing happens |
 | Comment 5(b)(2)(ii)-2: not late for any purpose | The mark on a cut statement stays; no rule reads it |
 
@@ -487,14 +535,18 @@ What was decided about the area as a whole is in `../decisions/statement-complet
 | Decision | Chosen | Rejected | Why |
 |---|---|---|---|
 | **Where a fee credit lives** | A slot for each statement | A flag of the statement; bytes on LEDGER | A cut statement does not change, and a page needs the day of each credit. LEDGER would hold the last one only |
-| **What a second judgement knows of payments** | `counted`, stored at the test | The payments of the cycle, on the next statement | A payment after the due day would meet a requirement that it missed |
+| **What a second judgement knows of payments** | `counted`, stored at the test, and the payments of the whole cycle for a statement that asked for too much | `counted` alone; the whole cycle always | The first holds a payment against a cardholder who was asked for a wrong amount, and gives two readings with disputes. The second would let the late payment itself meet its statement without a correction |
 | **When a correction applies** | At its due day, fee or not | When there is a fee | A lost grace period costs interest without a fee (J7) |
-| **Interest of a correction** | A stated amount within a bound | Worked out by the rules | The table holds one sum for a cycle and no single day. Working it out needs two more sums for each running cycle and a record that names the payment and its two days |
-| **Range of the bound** | For every `k` up to the statement | The place's own range, with or without all that was given back | The first returns money twice, the second refuses what is due (J57) |
-| **Order in a pass** | Ascending places, correction before waiver | As the records came | Two records of one window give one result in either order (J21, J33) |
+| **Interest of a correction** | Worked out by the rules, from the amount and the two days of the payment | An amount that the issuer states, at most what was billed after the statement | The stated amount rests on a word that nobody can check, leaves the interest of the running cycle with the cardholder, and returns interest that an account with a balance owed anyway |
+| **What the place gives up for the two sums** | Every byte is used; days have 16 bits, the amount shares a word with a mark, and the notice follows from its figures | `months_cost` and `payment_36` worked out when the page is written | A wrong figure of the notice would then be found by comparing pages alone, and by no invariant |
+| **Several corrections in one pass** | Together, from one old book to one new one | One after the other | The order of two records would decide which place holds what (J21) |
+| **What a later payment gives back** | Is added to the place that was corrected last | Stays with the issuer; a day of its own | The first would leave a fee that the rule does not hold. A place has room for one day, and both are credits for one mistake |
+| **An amount that no payment had** | The record is worked with | Refused; given back nothing | No slot holds a single payment, so the engine cannot tell (§5) |
 | **Judging the later fees** | By the rules, from the table | A record of the issuer for each fee | One mistake, one record. A forgotten record would leave a fee that nothing justifies |
-| **Grace that a wrong fee cost** | Stays lost | Given back | The charged sum of the next cycle cannot be taken apart (§7.4) |
+| **Grace that the mistake cost** | Given back | Stays lost | 1026.10(c) asks for the charges imposed, and the interest of the running cycle is one (J39) |
+| **A fee that has gone back** | Stays back | Can hold again after a second correction | A cardholder who was told that a fee went back would be charged for it a second time (J72) |
 | **A mark on a cut statement** | Stays | Cleared | A cut statement never changes; V18 |
+| **Date of a purchase** | The day of the request | The day of the posting; both | Comment 8(a)-3.i asks for the day of the purchase. The posting date is allowed only for some orders, and two dates have to be named each |
 | **Notices** | Stored in the place | Computed when the page is written | Under the digest a wrong figure is found by every comparison |
 | **The first payment of an estimate** | By the formula | The printed minimum | It can hold a late fee and a past cycle's interest, which M1's assumptions leave out |
 | **Files** | Three files of its own | Sections in those of versions 3 and 8 | The version reads as one piece |
@@ -506,18 +558,18 @@ The lines are in `statement-specs.md`; the numbers stand for `NC-GYM-CARD-RULES-
 | Section | Lines |
 |---|---|
 | §1 | 001, 002, 003, 077 |
-| §4 | 004 to 023 |
+| §4 | 004 to 023, 130, 131 |
 | §5 | 024 to 027, 078, 080 |
 | §6.1 | 028 to 030, 045 to 049, 079, 081, 082 |
-| §6.2 | 032, 033, 036 to 040 |
+| §6.2 | 032, 035 to 040, 134, 135 |
 | §6.3 | 041 to 044 |
-| §6.4 | 034, 035 |
+| §6.4 | 033, 034, 132, 133 |
 | §6.5 | 050 to 053, 056 to 058, 060 to 062 |
-| §7 | 036 to 039, 051 to 055, 059 |
+| §7 | 036 to 039, 051 to 055, 059, 136, 140 |
 | §7.5 | 074 to 076 |
 | §8 | 063 to 073 |
 | §9 | 083 to 108 |
-| §10 | 031, 109 to 129 |
+| §10 | 031, 109 to 129, 137 to 139 |
 
 ## 18. Open Questions
 

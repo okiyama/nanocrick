@@ -4,63 +4,68 @@ Specs: `statement-specs.md`. Design: `statement-design.md`. Every value follows 
 
 | Examples | Show |
 |---|---|
-| J1 to J10 | a correction with interest, and when and how much interest goes back |
+| J1 to J10 | a correction, what of interest and grace comes back, and on which day |
 | J11 to J24 | one judgement of the later fees, over two to five statements |
 | J25 to J37 | waivers, and waivers beside corrections |
 | J38 to J42 | the grace period on both sides of a due day |
 | J43 to J51 | open-to-buy, a payment out of turn, missing TICKs, the last cut, the totals of the year, a purchase in parts |
 | J52 to J55 | the notices of the minimum payment |
-| J56, J57 | the required amount and the bound, by themselves |
+| J56 | the required amount, by itself |
+| J57 | an account that carries its balance and loses grace all the same |
 | J58 to J61 | records, bytes, the ceiling, slots |
 | J62 to J64 | the six statements before a fee |
 | J65 | a repeat amount below the first |
-| J66 | two corrections that ask for one interest |
+| J66 | a payment that comes after the correction |
 | J67 | a step inside a day |
 | J68 | on which page a credit stands |
+| J69, J70 | a waiver on a due day, a correction on a closing day |
+| J71 to J75 | where an account owes less than without the mistake, an amount that no payment had, and payments that stay late |
+| J76, J77 | two corrections, the later statement first; a running cycle that is free again |
+| J78 | a purchase that is still open |
 
 **The run of every example**, unless its line "Run" says otherwise:
 
-- `R` is `R_STATEMENT` (`statement-design.md` §1), `A = 2`, `N = 6`, `I = 1`, `HOLD_DAYS = 7`, `START_DAY = 21,184` (1 January 2028), `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100, and the two ceilings the same.
+- `R = 22`, `A = 2`, `N = 6`, `I = 1`, `HOLD_DAYS = 7`, `START_DAY = 21,184` (1 January 2028), `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100, and the two ceilings the same.
 - TICKs are daily at 00:00 from `START_NS` to `END_NS`, with a CHECKPOINT after each one. All times are UTC. What has no time of day comes at 12:00.
 - Account 0 is opened at 23:00 on the day before the range, with limit 99,999,999, cycle day 1 and the *rate* that "Run" names, in hundredths of a percent.
-- "`x` on `t`" under *Purchases* is a request for `x` and, in the same window, its `CLEARING`, part 0 and final; "request for" is the request alone, or with the parts named after it. Payments take the numbers 0, 1, 2, … in stream order unless "as number" names another.
-- "Correction for S`j` with `x`" is a `FEE_CREDIT` with reason 2 and interest `x`, 0 if none is named; "waiver" one with reason 1.
+- "`x` on `t`" under *Purchases* is a request for `x` and, in the same window, its `CLEARING`, part 0 and final; "request for" is the request alone, or with the parts named after it; the last of them is final unless it says "in part". Payments take the numbers 0, 1, 2, … in stream order unless "as number" names another.
+- "Correction for S`j` with `x` from `d` to `e`" is a `FEE_CREDIT` with reason 2, amount `x`, `right_day` `d` and `entered_day` `e`; "waiver" one with reason 1.
 - "A TICK more at `t`" is a further TICK, without a CHECKPOINT.
 - Account 1 is not opened.
 
-**How to read the tables.** Amounts are cents. "S`c`" is `statement(0, c)`; its closing day and due day stand beside it. S0 closes on 1 January with nothing on it and is left out. *Interest* is `interest_sum × rate / 3,650,000`, truncated. "P`c`" is `page(0, c)`, the place of S`c`, at the end of the run: `counted`; what S`c` is judged to *require* and the *fee that holds* for missing it; whether it *counts as* met, missed, corrected, or was not tested; the records taken in; and what went back, with the day from which it counts. Places that are not in the table received no record.
+**How to read the tables.** Amounts are cents. "S`c`" is `statement(0, c)`; its closing day and due day stand beside it. S0 closes on 1 January with nothing on it and is left out. *Interest* is `interest_sum × rate / 3,650,000`, truncated. "P`c`" is `page(0, c)`, the place of S`c`, at the end of the run: `counted`; what S`c` is judged to *require* and the *fee that holds* for missing it; whether it *counts as* met, missed, corrected (met, and its place holds a correction), or was not tested; the records taken in; and what went back, with the day from which it counts. Places that are not in the table received no record.
 
-## J1: a payment credited two days late, corrected with its interest
+## J1: a payment credited two days late, and corrected
 
-Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 50,000 on 24 Mar. Credits: correction for S1 with 2,442 on 5 Mar.
+Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 50,000 on 24 Mar. Credits: correction for S1 with 100,000 from 24 Feb to 26 Feb on 5 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S2 (1 Mar, due 24 Mar) | 50,000 | 100,000 | 2,500 | 3,715,000 | 2,442 | 54,942 | 5,491 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 50,000 | 0 | 1,114,826 | 733 | 733 | 733 | 0 |
+| S3 (1 Apr, due 24 Apr) | 0 | 50,000 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | correction with 2,442 | — | 2,500 on 5 Mar | 2,442 on 5 Mar |
+| P1 | 0 | 2,500 | 0 | corrected | correction with 100,000 from 24 Feb to 26 Feb | — | 2,500 on 5 Mar | 2,442 on 5 Mar |
 | P2 | 50,000 | 2,500 | 0 | met | — | — | — | — |
-| P3 | 0 | 733 | 0 | not tested | — | — | — | — |
+| P3 | 0 | 0 | 0 | not tested | — | — | — | — |
 
 After the TICK at 26 Feb 00:00, LEDGER: `posted_balance` 152,500, `cycle_payments` 0, `past_due` 1, `cycle_late_fee` 2,500, `grace` 2.
 
 After the TICK at 5 Mar 00:00, LEDGER: `posted_balance` 54,942.
 
-After the TICK at 6 Mar 00:00, LEDGER: `posted_balance` 50,000.
+After the TICK at 6 Mar 00:00, LEDGER: `posted_balance` 50,000, `grace` 0, `interest_sum` 0.
 
 On the page of S1: 20 Jan purchase of 100,000; 6 years at the minimum, in total 188,028; 36 payments of 3,924, saving 46,764.
 
 On the page of S2: 5 Feb purchase of 50,000; 3 years at the minimum, in total 73,096; no line for 36 months.
 
-On the page of S3: 5 Mar late fees given back, S1, 2,500; 5 Mar interest given back, S1, 2,442; the payment for S1 was in time.
+On the page of S3: 5 Mar late fees given back, S1, 2,500; 5 Mar interest given back, S1, 2,442; 100,000 for S1 count from 24 Feb.
 
-At the end: `posted_balance` 733.
+At the end: `posted_balance` 0.
 
-`2,300,000 + 1,000,000 + 152,500 + 262,500 = 3,715,000`: the unpaid 100,000 on 23 days, the purchase on 20, and on 25 February both with the fee; then `52,500 × 5 = 262,500`. `2,500 + 2,442 = 4,942` are given back on 5 March. What stays is the interest of the running cycle: `54,942 × 3 + 50,000 × 19 = 1,114,826`, 733 cents. S2 requires 2,500, not the 5,491 that are printed.
+`2,300,000 + 1,000,000 + 152,500 + 262,500 = 3,715,000`: the unpaid 100,000 on 23 days, the purchase on 20, and on 25 February both with the fee; then `52,500 × 5 = 262,500`. With 100,000 on 24 February S1 is paid in full, so there is no fee and no lost grace, and the cycle has no sum: `2,500 + 2,442 = 4,942` are given back on 5 March. S2 requires 2,500, not the 5,491 that are printed. March is free again from its first day.
 
 ## J2: the same payment in time
 
@@ -80,31 +85,31 @@ Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on
 
 At the end: `posted_balance` 0.
 
-What J1 is measured against: no fee and no interest. J1 ends 733 above it.
+What J1 is measured against: no fee and no interest. J1 ends alike.
 
-## J3: the fee alone
+## J3: the payment entered after the next cut
 
-Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 52,442 on 24 Mar. Credits: correction for S1 on 5 Mar.
+Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 3 Mar; 50,000 on 24 Mar. Credits: correction for S1 with 100,000 from 24 Feb to 3 Mar on 5 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
-| S2 (1 Mar, due 24 Mar) | 50,000 | 100,000 | 2,500 | 3,715,000 | 2,442 | 54,942 | 5,491 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 52,442 | 0 | 1,161,224 | 763 | 763 | 763 | 0 |
+| S2 (1 Mar, due 24 Mar) | 50,000 | 0 | 2,500 | 4,215,000 | 2,771 | 155,271 | 6,823 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 150,000 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | correction with 0 | — | 2,500 on 5 Mar | — |
-| P2 | 52,442 | 2,966 | 0 | met | — | — | — | — |
-| P3 | 0 | 763 | 0 | not tested | — | — | — | — |
+| P1 | 0 | 2,500 | 0 | corrected | correction with 100,000 from 24 Feb to 3 Mar | — | 2,500 on 5 Mar | 2,771 on 5 Mar |
+| P2 | 150,000 | 2,500 | 0 | met | — | — | — | — |
+| P3 | 0 | 0 | 0 | not tested | — | — | — | — |
 
-At the end: `posted_balance` 763.
+At the end: `posted_balance` 0.
 
-`54,942 × 3 + 52,442 × 19 = 1,161,224`, 763 cents. `2,442 + 763 = 3,205` stay with the cardholder.
+`2,300,000 + 1,000,000 + 152,500 × 6 = 4,215,000`, 2,771 cents. The 100,000 stand in the payments of March, and `counted` of S2 has them: 150,000. They count for S1 and no longer for S2, which has 50,000 against `155,271 − 100,000 − 2,500 − 2,771 = 50,000`: paid in full.
 
-## J4: a cycle later, with all that was billed by then
+## J4: corrected a cycle later, after the wrong amounts were paid
 
-Run: rate 2,400, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 54,942 on 24 Mar. Credits: correction for S1 with 3,236 on 5 Apr.
+Run: rate 2,400, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 54,942 on 24 Mar. Credits: correction for S1 with 100,000 from 24 Feb to 26 Feb on 5 Apr.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
@@ -115,34 +120,34 @@ Run: rate 2,400, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan; 50,000 on
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | correction with 3,236 | — | 2,500 on 5 Apr | 3,236 on 5 Apr |
+| P1 | 0 | 2,500 | 0 | corrected | correction with 100,000 from 24 Feb to 26 Feb | — | 2,500 on 5 Apr | 3,236 on 5 Apr |
 | P2 | 54,942 | 2,500 | 0 | met | — | — | — | — |
 | P3 | 0 | 0 | 0 | met | — | — | — | — |
 | P4 | 0 | 0 | 0 | not tested | — | — | — | — |
 
 At the end: `posted_balance` −4,942.
 
-`2,442 + 794 = 3,236` were billed on S2 and S3. Nothing is left with the cardholder: `100,000 + 54,942 − 150,000 = 4,942` are in credit. 1026.10(c) asks for the credit in the next billing cycle, which was March.
+March was charged from its first day: `54,942 × 22 = 1,208,724`, 794 cents. Its sum falls to 0 with that of February. `2,442 + 794 = 3,236` of interest and the fee go back, and `100,000 + 54,942 − 150,000 = 4,942` are in credit. 1026.10(c) asks for the credit in the next billing cycle, which was March.
 
 ## J5: the correction comes after a second fee
 
-Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 2,500 on 20 Mar. Credits: correction for S1 with 2,442 on 26 Mar.
+Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 2,500 on 20 Mar. Credits: correction for S1 with 100,000 from 24 Feb to 26 Feb on 26 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S2 (1 Mar, due 24 Mar) | 50,000 | 100,000 | 2,500 | 3,715,000 | 2,442 | 54,942 | 5,491 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 2,500 | 4,100 | 1,640,208 | 1,078 | 48,578 | 2,500 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 2,500 | 4,100 | 1,472,500 | 968 | 48,468 | 2,500 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | correction with 2,442 | — | 6,600 on 26 Mar | 2,442 on 26 Mar |
+| P1 | 0 | 2,500 | 0 | corrected | correction with 100,000 from 24 Feb to 26 Feb | — | 6,600 on 26 Mar | 2,442 on 26 Mar |
 | P2 | 2,500 | 2,500 | 0 | met | — | — | — | — |
 | P3 | 0 | 2,500 | 0 | not tested | — | — | — | — |
 
-At the end: `posted_balance` 48,578.
+At the end: `posted_balance` 48,468.
 
-S2 printed a minimum of 5,491; 2,500 were paid, and a repeat fee of 4,100 came. Without the mistake S2 is 50,000 and requires 2,500: met. `2,500 + 4,100 + 2,442 = 9,042` are given back, `50,000 − 2,500 = 47,500` remain, and 1,078 of interest. In time it would have been 968 (J6): 110 too much.
+S2 printed a minimum of 5,491; 2,500 were paid, and a repeat fee of 4,100 came. Without the mistake S2 is 50,000 and requires 2,500: met. `2,500 + 4,100 + 2,442 = 9,042` are given back. March loses grace on its own due day all the same: its sum is no longer that of a cycle charged from its first day but `47,500 × 23 + 47,500 × 8 = 1,472,500`, 968 cents, as in J6.
 
 ## J6: the same account without the mistake
 
@@ -166,73 +171,77 @@ At the end: `posted_balance` 48,468.
 
 ## J7: interest without a fee
 
-Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan. Payments: 2,500 on 20 Feb; 97,500 on 26 Feb. Credits: correction for S1 with 1,538 on 5 Mar.
+Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan. Payments: 2,500 on 20 Feb; 97,500 on 26 Feb. Credits: correction for S1 with 97,500 from 24 Feb to 26 Feb on 5 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 100,000 | 0 | 2,340,000 | 1,538 | 1,538 | 1,538 | 2 |
-| S3 (1 Apr, due 24 Apr) | 0 | 0 | 0 | 4,614 | 3 | 3 | 3 | 0 |
+| S3 (1 Apr, due 24 Apr) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 2,500 | 2,500 | 0 | corrected | correction with 1,538 | — | 0 on 5 Mar | 1,538 on 5 Mar |
+| P1 | 2,500 | 2,500 | 0 | corrected | correction with 97,500 from 24 Feb to 26 Feb | — | 0 on 5 Mar | 1,538 on 5 Mar |
 | P2 | 0 | 0 | 0 | met | — | — | — | — |
-| P3 | 0 | 3 | 0 | not tested | — | — | — | — |
+| P3 | 0 | 0 | 0 | not tested | — | — | — | — |
 
-At the end: `posted_balance` 3.
+At the end: `posted_balance` 0.
 
-The minimum came in time, so there is no fee; the rest was held up and grace was lost. `97,500 × 23 + 97,500 = 2,340,000`, 1,538 cents, all given back. `1,538 × 3 = 4,614`, 3 cents, stay.
+The minimum came in time, so there is no fee; the rest was held up and grace was lost. `97,500 × 23 + 97,500 = 2,340,000`, 1,538 cents, all given back.
 
-## J8: interest that waits for its statement
+## J8: corrected before the statement is cut
 
-Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 50,000 on 20 Mar. Credits: correction for S1 with 2,442 on 27 Feb.
+Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 50,000 on 20 Mar. Credits: correction for S1 with 100,000 from 24 Feb to 26 Feb on 27 Feb.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
-| S2 (1 Mar, due 24 Mar) | 50,000 | 100,000 | 2,500 | 3,705,000 | 2,436 | 52,436 | 2,960 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 50,000 | 0 | 900,000 | 591 | 591 | 591 | 0 |
+| S2 (1 Mar, due 24 Mar) | 50,000 | 100,000 | 2,500 | 0 | 0 | 50,000 | 2,500 | 1 |
+| S3 (1 Apr, due 24 Apr) | 0 | 50,000 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | correction with 2,442 | — | 2,500 on 27 Feb | 2,436 on 2 Mar |
+| P1 | 0 | 2,500 | 0 | corrected | correction with 100,000 from 24 Feb to 26 Feb | — | 2,500 on 27 Feb | 0 on 27 Feb |
 | P2 | 50,000 | 2,500 | 0 | met | — | — | — | — |
-| P3 | 0 | 591 | 0 | not tested | — | — | — | — |
+| P3 | 0 | 0 | 0 | not tested | — | — | — | — |
 
-After the TICK at 28 Feb 00:00, LEDGER: `posted_balance` 50,000, `cycle_late_fee` 2,500.
+After the TICK at 27 Feb 00:00, LEDGER: `posted_balance` 52,500, `cycle_late_fee` 2,500, `interest_sum` 3,505,000, `grace` 2.
+
+After the TICK at 28 Feb 00:00, LEDGER: `posted_balance` 50,000, `cycle_late_fee` 2,500, `interest_sum` 1,150,000, `grace` 0.
 
 After the TICK at 2 Mar 00:00, LEDGER: `posted_balance` 50,000.
 
-After the TICK at 3 Mar 00:00, LEDGER: `posted_balance` 50,000.
+At the end: `posted_balance` 0.
 
-At the end: `posted_balance` 591.
+The fee goes back on 27 February, and the running cycle is set right: no mark of lost grace, and in the place of the sum charged so far that of the new purchases, `50,000 × 22` before the day and `50,000 × 23 = 1,150,000` after it. At the close the cycle is free, so the sum is dropped and no interest is billed.
 
-The fee goes back on 27 February. The interest of the cycle is billed on 1 March and can be given back from 2 March on. Without the fee on the last days it is `2,300,000 + 1,000,000 + 152,500 + 52,500 + 50,000 × 4 = 3,705,000`, 2,436 cents, and of the 2,442 asked for no more than that goes back. `50,000 × 18 = 900,000` is March.
+## J9: a correction whose second day has not come
 
-## J9: one cent above the bound
-
-Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 50,000 on 24 Mar. Credits: correction for S1 with 2,443 on 5 Mar.
+Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 50,000 on 24 Mar. Credits: correction for S1 with 100,000 from 24 Feb to 26 Feb on 25 Feb.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
-| S2 (1 Mar, due 24 Mar) | 50,000 | 100,000 | 2,500 | 3,715,000 | 2,442 | 54,942 | 5,491 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 50,000 | 0 | 1,114,826 | 733 | 733 | 733 | 0 |
+| S2 (1 Mar, due 24 Mar) | 50,000 | 100,000 | 2,500 | 0 | 0 | 50,000 | 2,500 | 1 |
+| S3 (1 Apr, due 24 Apr) | 0 | 50,000 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | correction with 2,443 | — | 2,500 on 5 Mar | 2,442 on 5 Mar |
+| P1 | 0 | 2,500 | 0 | corrected | correction with 100,000 from 24 Feb to 26 Feb | — | 2,500 on 26 Feb | 0 on 26 Feb |
 | P2 | 50,000 | 2,500 | 0 | met | — | — | — | — |
-| P3 | 0 | 733 | 0 | not tested | — | — | — | — |
+| P3 | 0 | 0 | 0 | not tested | — | — | — | — |
 
-At the end: `posted_balance` 733.
+After the TICK at 26 Feb 00:00, LEDGER: `posted_balance` 150,000, `cycle_payments` 0.
 
-2,442 were billed after S1, so 2,442 go back, as in J1.
+After the TICK at 27 Feb 00:00, LEDGER: `posted_balance` 50,000, `cycle_payments` 100,000.
 
-## J10: the interest of a statement that is never followed by another
+At the end: `posted_balance` 0.
 
-Run: rate 2,400, `DAYS = 70` (`C = 3`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb. Credits: correction for S2 with 500 on 5 Mar; correction for S1 with 2,442 on 6 Mar. The process ends after the CHECKPOINTs of 6 Mar 00:00 and 7 Mar 00:00.
+The record is taken in with the window of 25 February and waits for the day on which its payment enters. It is applied from 26 February on, by the same step, and the payment follows in the next.
+
+## J10: the process ends between the mistake and its correction
+
+Run: rate 2,400, `DAYS = 70` (`C = 3`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb. Credits: correction for S2 with 500 from 5 Mar to 8 Mar on 5 Mar; correction for S1 with 100,000 from 24 Feb to 26 Feb on 6 Mar. The process ends after the CHECKPOINTs of 26 Feb 00:00, 6 Mar 00:00 and 7 Mar 00:00.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
@@ -241,26 +250,26 @@ Run: rate 2,400, `DAYS = 70` (`C = 3`). Purchases: 100,000 on 20 Jan; 50,000 on 
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | correction with 2,442 | — | 2,500 on 6 Mar | 2,442 on 6 Mar |
-| P2 | 0 | 2,500 | 0 | not tested | correction with 500 | — | — | — |
+| P1 | 0 | 2,500 | 0 | corrected | correction with 100,000 from 24 Feb to 26 Feb | — | 2,500 on 6 Mar | 2,442 on 6 Mar |
+| P2 | 0 | 2,500 | 0 | not tested | correction with 500 from 5 Mar to 8 Mar | — | — | — |
 
 At the end: `posted_balance` 50,000.
 
-The range ends on 10 March. The due day of S2 is not reached, so its correction waits, and with it its interest. Nothing hangs on it. It waits through two starts of the process in the table alone.
+The sums of the cycle after S1 have to be in the table when the process starts again, or February could not be taken apart on 6 March. The range ends on 10 March: the due day of S2 is not reached, so its correction waits through two starts of the process, in the table alone.
 
 ## J11: corrected before the next due day
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar. Credits: correction for S1 on 10 Mar.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 10 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 3,990 | 0 | 12,248,130 | 0 | 392,010 | 3,920 | 2 |
+| S3 (1 Apr, due 24 Apr) | 0 | 3,990 | 0 | 12,224,130 | 0 | 392,010 | 3,920 | 2 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 3,000 on 10 Mar | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 3,000 on 10 Mar | 0 on 10 Mar |
 | P2 | 3,990 | 3,960 | 0 | met | — | — | — | — |
 | P3 | 0 | 3,920 | 0 | not tested | — | — | — | — |
 
@@ -272,17 +281,17 @@ At the end: `posted_balance` 392,010.
 
 ## J12: corrected after the next due day
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar. Credits: correction for S1 on 26 Mar.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 26 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 3,990 | 4,100 | 12,300,230 | 0 | 392,010 | 3,920 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 3,990 | 4,100 | 12,224,130 | 0 | 392,010 | 3,920 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 7,100 on 26 Mar | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 7,100 on 26 Mar | 0 on 26 Mar |
 | P2 | 3,990 | 3,960 | 0 | met | — | — | — | — |
 | P3 | 0 | 3,920 | 0 | not tested | — | — | — | — |
 
@@ -296,17 +305,17 @@ At the end: `posted_balance` 392,010.
 
 ## J13: one cent below what was right
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,959 on 20 Mar. Credits: correction for S1 on 26 Mar.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,959 on 20 Mar. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 26 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 3,959 | 4,100 | 12,321,633 | 0 | 395,041 | 6,950 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 3,959 | 4,100 | 12,248,533 | 0 | 395,041 | 6,950 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 4,100 on 26 Mar | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 4,100 on 26 Mar | 0 on 26 Mar |
 | P2 | 3,959 | 3,960 | 3,000 | missed | — | — | — | — |
 | P3 | 0 | 6,950 | 0 | not tested | — | — | — | — |
 
@@ -316,17 +325,17 @@ S2 requires 3,960 and 3,959 were paid: missed, but as the first fee. `3,000 + 4,
 
 ## J14: nothing paid on the next statement
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb. Credits: correction for S1 on 26 Mar.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 26 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 0 | 4,100 | 12,373,100 | 0 | 399,000 | 6,990 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 0 | 4,100 | 12,300,000 | 0 | 399,000 | 6,990 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 4,100 on 26 Mar | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 4,100 on 26 Mar | 0 on 26 Mar |
 | P2 | 0 | 3,960 | 3,000 | missed | — | — | — | — |
 | P3 | 0 | 6,990 | 0 | not tested | — | — | — | — |
 
@@ -336,18 +345,18 @@ As J13: the fee of S2 falls from 4,100 to 3,000.
 
 ## J15: corrected after two more due days, both met
 
-Run: rate 0, `DAYS = 130` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar; 3,920 on 20 Apr. Credits: correction for S1 on 26 Apr.
+Run: rate 0, `DAYS = 130` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar; 3,920 on 20 Apr. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 26 Apr.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
 | S3 (1 Apr, due 24 Apr) | 0 | 3,990 | 4,100 | 12,349,930 | 0 | 399,110 | 8,091 | 3 |
-| S4 (1 May, due 24 May) | 0 | 3,920 | 4,100 | 11,887,760 | 0 | 388,090 | 3,880 | 3 |
+| S4 (1 May, due 24 May) | 0 | 3,920 | 4,100 | 11,713,260 | 0 | 388,090 | 3,880 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 11,200 on 26 Apr | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 11,200 on 26 Apr | 0 on 26 Apr |
 | P2 | 3,990 | 3,960 | 0 | met | — | — | — | — |
 | P3 | 3,920 | 3,920 | 0 | met | — | — | — | — |
 | P4 | 0 | 3,880 | 0 | not tested | — | — | — | — |
@@ -358,18 +367,18 @@ S2 requires 3,960, and S3 1% of `400,000 − 4,000 − 3,990 = 392,010`, 3,920; 
 
 ## J16: corrected after two more due days, the second missed
 
-Run: rate 0, `DAYS = 130` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar. Credits: correction for S1 on 26 Apr.
+Run: rate 0, `DAYS = 130` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 26 Apr.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
 | S3 (1 Apr, due 24 Apr) | 0 | 3,990 | 4,100 | 12,349,930 | 0 | 399,110 | 8,091 | 3 |
-| S4 (1 May, due 24 May) | 0 | 0 | 4,100 | 11,952,800 | 0 | 395,010 | 6,950 | 3 |
+| S4 (1 May, due 24 May) | 0 | 0 | 4,100 | 11,781,300 | 0 | 395,010 | 6,950 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 8,200 on 26 Apr | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 8,200 on 26 Apr | 0 on 26 Apr |
 | P2 | 3,990 | 3,960 | 0 | met | — | — | — | — |
 | P3 | 0 | 3,920 | 3,000 | missed | — | — | — | — |
 | P4 | 0 | 6,950 | 0 | not tested | — | — | — | — |
@@ -380,7 +389,7 @@ S2 was met. S3 requires 3,920 and got nothing: it keeps a first fee. `11,200 −
 
 ## J17: four statements
 
-Run: rate 0, `DAYS = 160` (`C = 6`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,960 on 20 Mar; 3,921 on 20 Apr; 3,800 on 20 May. Credits: correction for S1 on 26 May.
+Run: rate 0, `DAYS = 160` (`C = 6`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,960 on 20 Mar; 3,921 on 20 Apr; 3,800 on 20 May. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 26 May.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
@@ -388,11 +397,11 @@ Run: rate 0, `DAYS = 160` (`C = 6`). Purchases: 400,000 on 20 Jan. Payments: 4,0
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
 | S3 (1 Apr, due 24 Apr) | 0 | 3,960 | 4,100 | 12,350,320 | 0 | 399,140 | 8,091 | 3 |
 | S4 (1 May, due 24 May) | 0 | 3,921 | 4,100 | 11,955,848 | 0 | 399,319 | 8,093 | 3 |
-| S5 (1 Jun, due 24 Jun) | 0 | 3,800 | 4,100 | 12,276,189 | 0 | 387,319 | 6,873 | 3 |
+| S5 (1 Jun, due 24 Jun) | 0 | 3,800 | 4,100 | 12,006,289 | 0 | 387,319 | 6,873 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 12,300 on 26 May | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 12,300 on 26 May | 0 on 26 May |
 | P2 | 3,960 | 3,960 | 0 | met | — | — | — | — |
 | P3 | 3,921 | 3,920 | 0 | met | — | — | — | — |
 | P4 | 3,800 | 3,881 | 3,000 | missed | — | — | — | — |
@@ -404,7 +413,7 @@ S2 requires 3,960, paid to the cent. S3: `399,140 − 3,000 − 4,100 = 392,040`
 
 ## J18: a restart between the mistake and its correction
 
-Run: rate 0, `DAYS = 160` (`C = 6`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,960 on 20 Mar; 3,921 on 20 Apr; 3,800 on 20 May. Credits: correction for S1 on 26 May. The process ends after the CHECKPOINTs of 25 Mar 00:00, 2 Apr 00:00 and 26 May 00:00.
+Run: rate 0, `DAYS = 160` (`C = 6`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,960 on 20 Mar; 3,921 on 20 Apr; 3,800 on 20 May. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 26 May. The process ends after the CHECKPOINTs of 25 Mar 00:00, 2 Apr 00:00 and 26 May 00:00.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
@@ -412,11 +421,11 @@ Run: rate 0, `DAYS = 160` (`C = 6`). Purchases: 400,000 on 20 Jan. Payments: 4,0
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
 | S3 (1 Apr, due 24 Apr) | 0 | 3,960 | 4,100 | 12,350,320 | 0 | 399,140 | 8,091 | 3 |
 | S4 (1 May, due 24 May) | 0 | 3,921 | 4,100 | 11,955,848 | 0 | 399,319 | 8,093 | 3 |
-| S5 (1 Jun, due 24 Jun) | 0 | 3,800 | 4,100 | 12,276,189 | 0 | 387,319 | 6,873 | 3 |
+| S5 (1 Jun, due 24 Jun) | 0 | 3,800 | 4,100 | 12,006,289 | 0 | 387,319 | 6,873 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 12,300 on 26 May | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 12,300 on 26 May | 0 on 26 May |
 | P2 | 3,960 | 3,960 | 0 | met | — | — | — | — |
 | P3 | 3,921 | 3,920 | 0 | met | — | — | — | — |
 | P4 | 3,800 | 3,881 | 3,000 | missed | — | — | — | — |
@@ -428,17 +437,17 @@ The same as in J17. The second and third fee and what was paid for them come fro
 
 ## J19: a later fee cut to the smaller requirement
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan. Payments: 2,500 on 26 Feb. Credits: correction for S1 on 26 Mar.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan. Payments: 2,500 on 26 Feb. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 26 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 2,500 | 2,500 | 2,902,500 | 0 | 100,000 | 3,500 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 0 | 3,500 | 3,103,500 | 0 | 100,000 | 3,500 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 0 | 3,500 | 3,042,500 | 0 | 100,000 | 3,500 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | correction with 0 | — | 3,500 on 26 Mar | — |
+| P1 | 0 | 2,500 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 3,500 on 26 Mar | 0 on 26 Mar |
 | P2 | 0 | 2,500 | 2,500 | missed | — | — | — | — |
 | P3 | 0 | 3,500 | 0 | not tested | — | — | — | — |
 
@@ -448,19 +457,19 @@ S2 printed 3,500, so its fee was 3,500 and not 4,100. Without the first fee it r
 
 ## J20: two corrections, the later statement first
 
-Run: rate 0, `DAYS = 130` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 6,990 on 26 Mar; 3,890 on 20 Apr. Credits: correction for S2 on 28 Mar; correction for S1 on 5 Apr.
+Run: rate 0, `DAYS = 130` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 6,990 on 26 Mar; 3,890 on 20 Apr. Credits: correction for S2 with 6,990 from 24 Mar to 26 Mar on 28 Mar; correction for S1 with 4,000 from 24 Feb to 26 Feb on 5 Apr.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 6,990 | 4,100 | 12,332,370 | 0 | 392,010 | 3,920 | 3 |
-| S4 (1 May, due 24 May) | 0 | 3,890 | 0 | 11,632,620 | 0 | 385,120 | 3,851 | 2 |
+| S3 (1 Apr, due 24 Apr) | 0 | 6,990 | 4,100 | 12,306,090 | 0 | 392,010 | 3,920 | 3 |
+| S4 (1 May, due 24 May) | 0 | 3,890 | 0 | 11,623,620 | 0 | 385,120 | 3,851 | 2 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 3,000 on 5 Apr | — |
-| P2 | 0 | 3,960 | 0 | corrected | correction with 0 | — | 4,100 on 28 Mar | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 3,000 on 5 Apr | 0 on 5 Apr |
+| P2 | 0 | 3,960 | 0 | corrected | correction with 6,990 from 24 Mar to 26 Mar | — | 4,100 on 28 Mar | 0 on 28 Mar |
 | P3 | 3,890 | 3,890 | 0 | met | — | — | — | — |
 | P4 | 0 | 3,851 | 0 | not tested | — | — | — | — |
 
@@ -470,29 +479,29 @@ Each gives back one fee. S3 requires 1% of `400,000 − 4,000 − 6,990 = 389,01
 
 ## J21: both corrections in one window, sent the other way round
 
-Run: rate 0, `DAYS = 130` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 6,990 on 26 Mar; 3,890 on 20 Apr. Credits: correction for S2 on 5 Apr; correction for S1 on 5 Apr.
+Run: rate 0, `DAYS = 130` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 6,990 on 26 Mar; 3,890 on 20 Apr. Credits: correction for S2 with 6,990 from 24 Mar to 26 Mar on 5 Apr; correction for S1 with 4,000 from 24 Feb to 26 Feb on 5 Apr.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
 | S3 (1 Apr, due 24 Apr) | 0 | 6,990 | 4,100 | 12,352,870 | 0 | 396,110 | 8,061 | 3 |
-| S4 (1 May, due 24 May) | 0 | 3,890 | 0 | 11,644,920 | 0 | 385,120 | 3,851 | 2 |
+| S4 (1 May, due 24 May) | 0 | 3,890 | 0 | 11,623,620 | 0 | 385,120 | 3,851 | 2 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 4,100 on 5 Apr | — |
-| P2 | 0 | 3,960 | 0 | corrected | correction with 0 | — | 3,000 on 5 Apr | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 7,100 on 5 Apr | 0 on 5 Apr |
+| P2 | 0 | 3,960 | 0 | corrected | correction with 6,990 from 24 Mar to 26 Mar | — | 0 on 5 Apr | 0 on 5 Apr |
 | P3 | 3,890 | 3,890 | 0 | met | — | — | — | — |
 | P4 | 0 | 3,851 | 0 | not tested | — | — | — | — |
 
 At the end: `posted_balance` 385,120.
 
-The places are gone through in ascending order: the first correction takes 3,000 and the second 4,100, whatever the stream says first. The balance is as in J20.
+One judgement for both. What it gives back, `3,000 + 4,100`, stands in the place of the first of the two statements, whatever the stream says first. The balance is as in J20.
 
 ## J22: a statement whose payment was in time
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 20 Feb; 3,960 on 20 Mar. Credits: correction for S1 on 26 Mar.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 20 Feb; 3,960 on 20 Mar. Credits: correction for S1 with 4,000 from 18 Feb to 20 Feb on 26 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
@@ -502,7 +511,7 @@ Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,0
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 4,000 | 4,000 | 0 | corrected | correction with 0 | — | 0 on 26 Mar | — |
+| P1 | 4,000 | 4,000 | 0 | corrected | correction with 4,000 from 18 Feb to 20 Feb | — | 0 on 26 Mar | 0 on 26 Mar |
 | P2 | 3,960 | 3,960 | 0 | met | — | — | — | — |
 | P3 | 0 | 3,920 | 0 | not tested | — | — | — | — |
 
@@ -510,29 +519,29 @@ At the end: `posted_balance` 392,040.
 
 There is no fee and nothing to give back. The statement counts as met either way.
 
-## J23: a payment that enters after the next cut
+## J23: the late payment is not counted twice
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 3 Mar. Credits: correction for S1 on 5 Mar.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 3 Mar. Credits: correction for S1 with 4,000 from 24 Feb to 3 Mar on 5 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 0 | 3,000 | 11,618,000 | 0 | 403,000 | 7,030 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 4,000 | 0 | 12,289,000 | 0 | 396,000 | 3,960 | 2 |
+| S3 (1 Apr, due 24 Apr) | 0 | 4,000 | 3,000 | 12,300,000 | 0 | 399,000 | 6,990 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 3,000 on 5 Mar | — |
-| P2 | 4,000 | 4,000 | 0 | met | — | — | — | — |
-| P3 | 0 | 3,960 | 0 | not tested | — | — | — | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 3 Mar | — | 3,000 on 5 Mar | 0 on 5 Mar |
+| P2 | 4,000 | 3,960 | 3,000 | missed | — | — | — | — |
+| P3 | 0 | 6,990 | 0 | not tested | — | — | — | — |
 
-At the end: `posted_balance` 396,000.
+At the end: `posted_balance` 399,000.
 
-The 4,000 are in S2 still, and in the payments of the next cycle. S2 requires 4,000, 1% of `403,000 − 3,000 = 400,000`, where 3,960 would have been right, and the late payment itself meets it. The judgement moves no payment (`statement-design.md` §7.4).
+The 4,000 are in S2 still, and in the payments of the next cycle. Once they count for S1 they count for S2 no longer: it requires 1% of `403,000 − 3,000 − 4,000 = 396,000`, 3,960, and of the 4,000 that the test finds none belongs to it. It is missed, by a first fee. Without the mistake the account owes the same: `400,000 − 4,000 + 3,000`.
 
 ## J24: fee amounts of 0
 
-Run: rate 0, `DAYS = 130`, late fees 0 and 0 (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,959 on 20 Mar. Credits: correction for S1 on 26 Mar.
+Run: rate 0, `DAYS = 130`, late fees 0 and 0 (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,959 on 20 Mar. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 26 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
@@ -543,7 +552,7 @@ Run: rate 0, `DAYS = 130`, late fees 0 and 0 (`C = 5`). Purchases: 400,000 on 20
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 0 on 26 Mar | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 0 on 26 Mar | 0 on 26 Mar |
 | P2 | 3,959 | 3,960 | 0 | missed | — | — | — | — |
 | P3 | 0 | 3,920 | 0 | missed | — | — | — | — |
 | P4 | 0 | 3,920 | 0 | not tested | — | — | — | — |
@@ -662,17 +671,17 @@ S2 requires 5,000 without a fee term. The fee for it is 4,100 because S1 was mis
 
 ## J30: a corrected fee does not
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 500,000 on 20 Jan. Payments: 5,000 on 26 Feb. Credits: correction for S1 on 27 Feb.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 500,000 on 20 Jan. Payments: 5,000 on 26 Feb. Credits: correction for S1 with 5,000 from 24 Feb to 26 Feb on 27 Feb.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 500,000 | 0 | 0 | 0 | 0 | 500,000 | 5,000 | 0 |
-| S2 (1 Mar, due 24 Mar) | 0 | 5,000 | 3,000 | 14,481,000 | 0 | 495,000 | 4,950 | 3 |
+| S2 (1 Mar, due 24 Mar) | 0 | 5,000 | 3,000 | 14,355,000 | 0 | 495,000 | 4,950 | 3 |
 | S3 (1 Apr, due 24 Apr) | 0 | 0 | 3,000 | 15,369,000 | 0 | 498,000 | 7,980 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 5,000 | 0 | corrected | correction with 0 | — | 3,000 on 27 Feb | — |
+| P1 | 0 | 5,000 | 0 | corrected | correction with 5,000 from 24 Feb to 26 Feb | — | 3,000 on 27 Feb | 0 on 27 Feb |
 | P2 | 0 | 4,950 | 3,000 | missed | — | — | — | — |
 | P3 | 0 | 7,980 | 0 | not tested | — | — | — | — |
 
@@ -682,37 +691,37 @@ The counterpart of J29. No payment was missed in February, so the fee of March i
 
 ## J31: a correction after a waiver
 
-Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 50,000 on 20 Mar. Credits: waiver for S1 on 27 Feb; correction for S1 with 2,436 on 5 Mar.
+Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 50,000 on 20 Mar. Credits: waiver for S1 on 27 Feb; correction for S1 with 100,000 from 24 Feb to 26 Feb on 5 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S2 (1 Mar, due 24 Mar) | 50,000 | 100,000 | 2,500 | 3,705,000 | 2,436 | 52,436 | 2,960 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 50,000 | 0 | 907,308 | 596 | 596 | 596 | 0 |
+| S3 (1 Apr, due 24 Apr) | 0 | 50,000 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | waiver, correction with 2,436 | 2,500 on 27 Feb | 0 on 5 Mar | 2,436 on 5 Mar |
+| P1 | 0 | 2,500 | 0 | corrected | waiver, correction with 100,000 from 24 Feb to 26 Feb | 2,500 on 27 Feb | 0 on 5 Mar | 2,436 on 5 Mar |
 | P2 | 50,000 | 2,500 | 0 | met | — | — | — | — |
-| P3 | 0 | 596 | 0 | not tested | — | — | — | — |
+| P3 | 0 | 0 | 0 | not tested | — | — | — | — |
 
-At the end: `posted_balance` 596.
+At the end: `posted_balance` 0.
 
-The fee has gone back already, so the correction gives back 0 of it, and the interest. S1 counts as corrected from then on. `52,436 × 3 + 50,000 × 15 = 907,308`, 596 cents.
+`3,300,000 + 152,500 + 52,500 + 50,000 × 4 = 3,705,000`, 2,436 cents. The fee has gone back already, so the correction gives back 0 of it, and the interest, that on the fee with it.
 
 ## J32: a waiver after a correction
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar. Credits: correction for S1 on 10 Mar; waiver for S1 on 12 Mar.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 10 Mar; waiver for S1 on 12 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 3,990 | 0 | 12,248,130 | 0 | 392,010 | 3,920 | 2 |
+| S3 (1 Apr, due 24 Apr) | 0 | 3,990 | 0 | 12,224,130 | 0 | 392,010 | 3,920 | 2 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | waiver, correction with 0 | 0 on 12 Mar | 3,000 on 10 Mar | — |
+| P1 | 0 | 4,000 | 0 | corrected | waiver, correction with 4,000 from 24 Feb to 26 Feb | 0 on 12 Mar | 3,000 on 10 Mar | 0 on 10 Mar |
 | P2 | 3,990 | 3,960 | 0 | met | — | — | — | — |
 | P3 | 0 | 3,920 | 0 | not tested | — | — | — | — |
 
@@ -722,17 +731,17 @@ Nothing is left of the fee: the waiver is applied and gives 0.
 
 ## J33: both in one window
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar. Credits: waiver for S1 on 10 Mar; correction for S1 on 10 Mar.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar. Credits: waiver for S1 on 10 Mar; correction for S1 with 4,000 from 24 Feb to 26 Feb on 10 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 3,990 | 0 | 12,248,130 | 0 | 392,010 | 3,920 | 2 |
+| S3 (1 Apr, due 24 Apr) | 0 | 3,990 | 0 | 12,224,130 | 0 | 392,010 | 3,920 | 2 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | waiver, correction with 0 | 0 on 10 Mar | 3,000 on 10 Mar | — |
+| P1 | 0 | 4,000 | 0 | corrected | waiver, correction with 4,000 from 24 Feb to 26 Feb | 0 on 10 Mar | 3,000 on 10 Mar | 0 on 10 Mar |
 | P2 | 3,990 | 3,960 | 0 | met | — | — | — | — |
 | P3 | 0 | 3,920 | 0 | not tested | — | — | — | — |
 
@@ -742,37 +751,37 @@ The correction goes first, also when the waiver stands before it in the stream.
 
 ## J34: the same record again
 
-Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 50,000 on 24 Mar. Credits: correction for S1 with 2,442 on 5 Mar; correction for S1 with 2,442 on 5 Mar; correction for S1 with 9,000 on 10 Mar.
+Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 50,000 on 24 Mar. Credits: correction for S1 with 100,000 from 24 Feb to 26 Feb on 5 Mar; correction for S1 with 100,000 from 24 Feb to 26 Feb on 5 Mar; correction for S1 with 9,000 from 20 Feb to 1 Mar on 10 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S2 (1 Mar, due 24 Mar) | 50,000 | 100,000 | 2,500 | 3,715,000 | 2,442 | 54,942 | 5,491 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 50,000 | 0 | 1,114,826 | 733 | 733 | 733 | 0 |
+| S3 (1 Apr, due 24 Apr) | 0 | 50,000 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | correction with 2,442 | — | 2,500 on 5 Mar | 2,442 on 5 Mar |
+| P1 | 0 | 2,500 | 0 | corrected | correction with 100,000 from 24 Feb to 26 Feb | — | 2,500 on 5 Mar | 2,442 on 5 Mar |
 | P2 | 50,000 | 2,500 | 0 | met | — | — | — | — |
-| P3 | 0 | 733 | 0 | not tested | — | — | — | — |
+| P3 | 0 | 0 | 0 | not tested | — | — | — | — |
 
-At the end: `posted_balance` 733.
+At the end: `posted_balance` 0.
 
 The second and the third change nothing. The account ends as in J1.
 
 ## J35: a waiver of a fee that a correction made smaller
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,959 on 20 Mar. Credits: correction for S1 on 26 Mar; waiver for S2 on 28 Mar.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,959 on 20 Mar. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 26 Mar; waiver for S2 on 28 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 3,959 | 4,100 | 12,306,633 | 0 | 392,041 | 3,920 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 3,959 | 4,100 | 12,233,533 | 0 | 392,041 | 3,920 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 4,100 on 26 Mar | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 4,100 on 26 Mar | 0 on 26 Mar |
 | P2 | 3,959 | 3,960 | 3,000 | missed | waiver | 3,000 on 28 Mar | — | — |
 | P3 | 0 | 3,920 | 0 | not tested | — | — | — | — |
 
@@ -782,17 +791,17 @@ The correction brings the fee for S2 from 4,100 down to 3,000, and the waiver gi
 
 ## J36: a correction finds a waived repeat fee
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar. Credits: waiver for S2 on 26 Mar; correction for S1 on 28 Mar.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar. Credits: waiver for S2 on 26 Mar; correction for S1 with 4,000 from 24 Feb to 26 Feb on 28 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 3,990 | 4,100 | 12,306,230 | 0 | 392,010 | 3,920 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 3,990 | 4,100 | 12,224,130 | 0 | 392,010 | 3,920 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 3,000 on 28 Mar | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 3,000 on 28 Mar | 0 on 28 Mar |
 | P2 | 3,990 | 3,960 | 0 | met | waiver | 4,100 on 26 Mar | — | — |
 | P3 | 0 | 3,920 | 0 | not tested | — | — | — | — |
 
@@ -824,23 +833,23 @@ The fee was held to the minimum, 2,000. The account paid 4,000 and gets 2,000 in
 
 ## J38: a wrong fee and wrong interest left unpaid, corrected in time
 
-Run: rate 2,400, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Apr. Payments: 100,000 on 26 Feb; 21 on 20 Apr. Credits: correction for S1 with 1,587 on 10 Mar.
+Run: rate 2,400, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Apr. Payments: 100,000 on 26 Feb. Credits: correction for S1 with 100,000 from 24 Feb to 26 Feb on 10 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 100,000 | 2,500 | 2,415,000 | 1,587 | 4,087 | 4,087 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 0 | 0 | 32,696 | 21 | 21 | 21 | 0 |
-| S4 (1 May, due 24 May) | 50,000 | 21 | 0 | 0 | 0 | 50,000 | 2,500 | 0 |
+| S3 (1 Apr, due 24 Apr) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| S4 (1 May, due 24 May) | 50,000 | 0 | 0 | 0 | 0 | 50,000 | 2,500 | 0 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | correction with 1,587 | — | 2,500 on 10 Mar | 1,587 on 10 Mar |
+| P1 | 0 | 2,500 | 0 | corrected | correction with 100,000 from 24 Feb to 26 Feb | — | 2,500 on 10 Mar | 1,587 on 10 Mar |
 | P2 | 0 | 0 | 0 | met | — | — | — | — |
-| P3 | 21 | 21 | 0 | met | — | — | — | — |
+| P3 | 0 | 0 | 0 | met | — | — | — | — |
 | P4 | 0 | 2,500 | 0 | not tested | — | — | — | — |
 
-After the TICK at 25 Mar 00:00, LEDGER: `posted_balance` 0, `cycle_payments` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 1.
+After the TICK at 25 Mar 00:00, LEDGER: `posted_balance` 0, `cycle_payments` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 0.
 
 At the end: `posted_balance` 50,000.
 
@@ -848,49 +857,51 @@ At the end: `posted_balance` 50,000.
 
 ## J39: the same, corrected after the due day
 
-Run: rate 2,400, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Apr. Payments: 100,000 on 26 Feb; 67 on 20 Apr. Credits: correction for S1 with 1,587 on 26 Mar.
+Run: rate 2,400, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Apr. Payments: 100,000 on 26 Feb. Credits: correction for S1 with 100,000 from 24 Feb to 26 Feb on 26 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 100,000 | 2,500 | 2,415,000 | 1,587 | 4,087 | 4,087 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 0 | 4,087 | 102,175 | 67 | 67 | 67 | 3 |
-| S4 (1 May, due 24 May) | 50,000 | 67 | 0 | 1,351,206 | 888 | 50,888 | 2,500 | 0 |
+| S3 (1 Apr, due 24 Apr) | 0 | 0 | 4,087 | 0 | 0 | 0 | 0 | 1 |
+| S4 (1 May, due 24 May) | 50,000 | 0 | 0 | 0 | 0 | 50,000 | 2,500 | 0 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | correction with 1,587 | — | 6,587 on 26 Mar | 1,587 on 26 Mar |
+| P1 | 0 | 2,500 | 0 | corrected | correction with 100,000 from 24 Feb to 26 Feb | — | 6,587 on 26 Mar | 1,587 on 26 Mar |
 | P2 | 0 | 0 | 0 | met | — | — | — | — |
-| P3 | 67 | 67 | 0 | met | — | — | — | — |
+| P3 | 0 | 0 | 0 | met | — | — | — | — |
 | P4 | 0 | 2,500 | 0 | not tested | — | — | — | — |
 
-At the end: `posted_balance` 50,888.
+After the TICK at 26 Mar 00:00, LEDGER: `posted_balance` 8,174, `cycle_payments` 0, `past_due` 1, `cycle_late_fee` 4,087, `grace` 3.
 
-On 24 March 4,087 are unpaid: a fee and the loss of grace. `4,087 × 23 + 8,174 = 102,175`, 67 cents. The correction gives back `2,500 + 4,087 + 1,587 = 8,174`, but the cycle of April began charged and stays so. The purchase that is free in J38 bears `67 × 3 + 50,067 × 15 + 50,000 × 12 = 1,351,206`, 888 cents.
+After the TICK at 27 Mar 00:00, LEDGER: `posted_balance` 0, `cycle_payments` 0, `past_due` 1, `cycle_late_fee` 4,087, `grace` 0.
 
-## J40: what stayed is given back through a later statement
+At the end: `posted_balance` 50,000.
 
-Run: rate 2,400, `DAYS = 160` (`C = 6`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Apr. Payments: 100,000 on 26 Feb; 67 on 20 Apr; 50,888 on 20 May. Credits: correction for S1 with 1,587 on 26 Mar; correction for S2 with 955 on 5 May.
+On 24 March 4,087 are unpaid: a fee and the loss of grace. The correction gives back `2,500 + 4,087 + 1,587 = 8,174`. S2 asked for nothing that was right, so grace was not lost on it, and the purchase of April is free as in J38. The mark on S3 stays.
+
+## J40: the next payment came after its due day too
+
+Run: rate 2,400, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 50,000 on 26 Mar. Credits: correction for S1 with 100,000 from 24 Feb to 26 Feb on 5 Apr; correction for S2 with 50,000 from 24 Mar to 26 Mar on 10 Apr.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
-| S2 (1 Mar, due 24 Mar) | 0 | 100,000 | 2,500 | 2,415,000 | 1,587 | 4,087 | 4,087 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 0 | 4,087 | 102,175 | 67 | 67 | 67 | 3 |
-| S4 (1 May, due 24 May) | 50,000 | 67 | 0 | 1,351,206 | 888 | 50,888 | 2,500 | 0 |
-| S5 (1 Jun, due 24 Jun) | 0 | 50,888 | 0 | 0 | 0 | −955 | 0 | 0 |
+| S2 (1 Mar, due 24 Mar) | 50,000 | 100,000 | 2,500 | 3,715,000 | 2,442 | 54,942 | 5,491 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 50,000 | 4,100 | 1,386,002 | 911 | 9,953 | 5,110 | 3 |
+| S4 (1 May, due 24 May) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | correction with 1,587 | — | 6,587 on 26 Mar | 1,587 on 26 Mar |
-| P2 | 0 | 0 | 0 | corrected | correction with 955 | — | 0 on 5 May | 955 on 5 May |
-| P3 | 67 | 0 | 0 | met | — | — | — | — |
-| P4 | 50,888 | 2,500 | 0 | met | — | — | — | — |
-| P5 | 0 | 0 | 0 | not tested | — | — | — | — |
+| P1 | 0 | 2,500 | 0 | corrected | correction with 100,000 from 24 Feb to 26 Feb | — | 6,600 on 5 Apr | 3,353 on 5 Apr |
+| P2 | 0 | 2,500 | 0 | corrected | correction with 50,000 from 24 Mar to 26 Mar | — | 0 on 10 Apr | 0 on 10 Apr |
+| P3 | 0 | 0 | 0 | met | — | — | — | — |
+| P4 | 0 | 0 | 0 | not tested | — | — | — | — |
 
-At the end: `posted_balance` −955.
+At the end: `posted_balance` 0.
 
-S2 was unpaid because of the mistake for S1. A correction for S2 may return what was billed after it, `67 + 888 = 955`.
+`54,942 × 23 + 59,042 + 9,042 × 7 = 1,386,002`, 911 cents. Without the mistake for S1, S2 asks for 2,500 and not for 5,491, and for 50,000 in place of 54,942. When a statement asked for too much, what was paid up to the next cut counts for it (`statement-design.md` §7.3): 50,000 on 26 March. So the first correction gives back `2,500 + 4,100` and `2,442 + 911`, and the second finds nothing left.
 
 ## J41: a waived fee and the full balance, waived in time
 
@@ -962,17 +973,17 @@ Request 1 is answered 2, over the limit: `60,000 − 57,000 − 2,500 = 500` are
 
 ## J44: a payment credited out of turn
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 10 on 23 Feb as number 1; 4,000 on 26 Feb as number 0. Credits: correction for S1 on 10 Mar.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 10 on 23 Feb as number 1; 4,000 on 26 Feb as number 0. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 10 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,010 | 3,000 | 11,597,710 | 0 | 398,990 | 6,989 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 0 | 3,000 | 12,323,690 | 0 | 398,990 | 6,989 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 0 | 3,000 | 12,299,690 | 0 | 398,990 | 6,989 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 10 | 4,000 | 0 | corrected | correction with 0 | — | 3,000 on 10 Mar | — |
+| P1 | 10 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 3,000 on 10 Mar | 0 on 10 Mar |
 | P2 | 0 | 3,959 | 3,000 | missed | — | — | — | — |
 | P3 | 0 | 6,989 | 0 | not tested | — | — | — | — |
 
@@ -982,7 +993,7 @@ Payment 0 is taken when it comes and does not undo the fee; the correction does.
 
 ## J45: a TICK missing between the due day and the cut
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb. Credits: correction for S1 on 27 Feb. No TICK after 20 Feb 00:00 and before 28 Feb 00:00.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb. Credits: correction for S1 with 4,000 from 19 Feb to 20 Feb on 27 Feb. No TICK after 20 Feb 00:00 and before 28 Feb 00:00.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
@@ -992,37 +1003,37 @@ Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,0
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 4,000 | 4,000 | 0 | corrected | correction with 0 | — | 0 on 25 Feb | — |
+| P1 | 4,000 | 4,000 | 0 | corrected | correction with 4,000 from 19 Feb to 20 Feb | — | 0 on 25 Feb | 0 on 25 Feb |
 | P2 | 0 | 3,960 | 3,000 | missed | — | — | — | — |
 | P3 | 0 | 6,990 | 0 | not tested | — | — | — | — |
 
 At the end: `posted_balance` 399,000.
 
-Position decides: the TICKs were missing, so the payment is credited in the window that began on 20 February, before the due test. No fee, and nothing to correct.
+Position decides: the TICKs were missing, so the payment is credited in the window that began on 20 February, before the due test. No fee, and nothing to correct. A correction names the days of the book: here 20 February, though the payment came on the 26th.
 
 ## J46: a correction in the window that closes the due day
 
-Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: none. Credits: correction for S1 on 27 Feb. No TICK after 24 Feb 00:00 and before 10 Mar 00:00.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: none. Credits: correction for S1 with 4,000 from 24 Feb to 25 Feb on 27 Feb. No TICK after 24 Feb 00:00 and before 10 Mar 00:00.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
-| S2 (1 Mar, due 24 Apr) | 0 | 0 | 3,000 | 11,600,000 | 0 | 400,000 | 4,000 | 3 |
+| S2 (1 Mar, due 24 Apr) | 0 | 0 | 3,000 | 11,508,000 | 0 | 400,000 | 4,000 | 3 |
 | S3 (1 Apr, due 24 Apr) | 0 | 0 | 0 | 12,400,000 | 0 | 400,000 | 4,000 | 0 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 3,000 on 25 Feb | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 25 Feb | — | 3,000 on 25 Feb | 0 on 25 Feb |
 | P2 | 0 | 4,000 | 0 | not tested | — | — | — | — |
 | P3 | 0 | 4,000 | 0 | not tested | — | — | — | — |
 
 At the end: `posted_balance` 400,000.
 
-The window from 24 February to 10 March closes the due day, charges the fee, gives it back on the day after, and cuts S2.
+The window from 24 February to 10 March closes the due day, charges the fee, gives it back on the day after, and cuts S2. The payment that the record names does not stand in the stream (J73).
 
 ## J47: two cuts in one step
 
-Run: rate 0, `DAYS = 150` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: none. Credits: waiver for S1 on 10 Apr; correction for S2 on 12 Apr. No TICK after 20 Feb 00:00 and before 5 Apr 00:00.
+Run: rate 0, `DAYS = 150` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: none. Credits: waiver for S1 on 10 Apr; correction for S2 with 4,000 from 24 Mar to 26 Mar on 12 Apr. No TICK after 20 Feb 00:00 and before 5 Apr 00:00.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
@@ -1034,7 +1045,7 @@ Run: rate 0, `DAYS = 150` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: non
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
 | P1 | 0 | 4,000 | 3,000 | missed | waiver | 3,000 on 10 Apr | — | — |
-| P2 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 0 on 25 May | — |
+| P2 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Mar to 26 Mar | — | 0 on 25 May | 0 on 25 May |
 | P3 | 0 | 4,000 | 0 | not tested | — | — | — | — |
 | P4 | 0 | 4,000 | 4,000 | missed | — | — | — | — |
 
@@ -1080,23 +1091,23 @@ The fee was owed on the 30 days from 25 February to 25 March and bore interest o
 
 ## J50: the totals of the year keep a fee that was given back
 
-Run: rate 0, `DAYS = 130` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar. Credits: correction for S1 on 26 Mar.
+Run: rate 0, `DAYS = 130` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,990 on 20 Mar. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 26 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 3,990 | 4,100 | 12,300,230 | 0 | 392,010 | 3,920 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 3,990 | 4,100 | 12,224,130 | 0 | 392,010 | 3,920 | 3 |
 | S4 (1 May, due 24 May) | 0 | 0 | 3,000 | 11,781,300 | 0 | 395,010 | 6,950 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 7,100 on 26 Mar | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 7,100 on 26 Mar | 0 on 26 Mar |
 | P2 | 3,990 | 3,960 | 0 | met | — | — | — | — |
 | P3 | 0 | 3,920 | 3,000 | missed | — | — | — | — |
 | P4 | 0 | 6,950 | 0 | not tested | — | — | — | — |
 
-On the page of S3: 26 Mar late fees given back, S1, 7,100; the payment for S1 was in time; 12 years at the minimum, in total 392,010; 36 payments of 10,890, saving 0.
+On the page of S3: 26 Mar late fees given back, S1, 7,100; 4,000 for S1 count from 24 Feb; 12 years at the minimum, in total 392,010; 36 payments of 10,890, saving 0.
 
 At the end: `posted_balance` 395,010.
 
@@ -1120,7 +1131,7 @@ Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: request for 100,000 on 20 Jan, c
 
 On the page of S1: other parts 60,000; 2 years at the minimum, in total 60,000; no line for 36 months.
 
-On the page of S2: 5 Feb purchase of 100,000; other parts −60,000; 3 years at the minimum, in total 97,500; no line for 36 months.
+On the page of S2: 20 Jan purchase of 100,000; other parts −60,000; 3 years at the minimum, in total 97,500; no line for 36 months.
 
 At the end: `posted_balance` 100,000.
 
@@ -1227,50 +1238,67 @@ Required: the ordinary formula, on what is left of balance, fee and interest.
 | a small balance, the fee back | 5,950 | 3,000 | 2,950 | 3,000 | 3,000 | 0 | 5,950 | 2,950 |
 | nothing is back | 399,000 | 3,000 | 0 | 0 | 0 | 0 | 6,990 | 6,990 |
 
-In the second case nothing is owed and nothing is asked for. In the sixth, taking the fee alone out would leave 2,966: who pays 2,500 would be past due for interest that is already back (J3 has that amount, where the interest was not given back).
+In the second case nothing is owed and nothing is asked for. In the sixth, taking the fee alone out would leave 2,966: who pays 2,500 would be past due for interest that is already back in it.
 
-## J57: the bound of the interest given back
+## J57: an account that carries its balance
 
-Bound: 2,442, 794 and 500 billed on S2, S3 and S4, together 3,736. Each correction is applied with what those before it left.
+Run: rate 2,400, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan. Payments: 10,000 on 26 Feb; 3,000 on 20 Mar. Credits: correction for S1 with 10,000 from 20 Feb to 26 Feb on 5 Apr.
 
-| Case | Corrections in their order | Given back |
-|---|---|---|
-| all after S1, then after S2 | S1: 3,736, S2: 1,294 | 3,736 and 0 |
-| one range after the other | S1: 2,442, S2: 1,294 | 2,442 and 1,294 |
-| the later statement first | S2: 1,294, S1: 3,736 | 1,294 and 2,442 |
-| more than was billed after S3 | S3: 600 | 500 |
-| one cent too many | S1: 3,737 | 3,736 |
-| three, the last finds the middle taken | S3: 500, S1: 3,000, S2: 794 | 500 and 3,000 and 236 |
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
+| S2 (1 Mar, due 24 Mar) | 0 | 10,000 | 2,500 | 2,865,000 | 1,883 | 94,383 | 5,326 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 3,000 | 4,100 | 2,919,673 | 1,919 | 97,402 | 6,993 | 3 |
+| S4 (1 May, due 24 May) | 0 | 0 | 2,748 | 2,736,006 | 1,799 | 95,106 | 5,498 | 3 |
 
-In the second case, "what was billed after S2, less all that was given back" would leave `1,294 − 2,442`, nothing, although the 2,442 were billed on S2.
+| Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
+|---|---|---|---|---|---|---|---|---|
+| P1 | 0 | 2,500 | 0 | corrected | correction with 10,000 from 20 Feb to 26 Feb | — | 6,600 on 5 Apr | 243 on 5 Apr |
+| P2 | 3,000 | 2,633 | 0 | met | — | — | — | — |
+| P3 | 0 | 2,748 | 2,748 | missed | — | — | — | — |
+| P4 | 0 | 5,498 | 0 | not tested | — | — | — | — |
+
+At the end: `posted_balance` 95,106.
+
+February: `100,000 × 23 + 102,500 + 92,500 × 5 = 2,865,000`, 1,883 cents. March: `94,383 × 18 + 91,383 × 5 + 95,483 × 8 = 2,919,673`, 1,919. With the 10,000 in time S1 is met, and grace is lost all the same. By the right book February has the days after the due day, `102,500 + 92,500 × 5 = 565,000`, less `12,500 + 2,500 × 5 = 25,000`, and the unpaid rest, `90,000 × 23 = 2,070,000`: `540,000 + 2,070,000 = 2,610,000`, and its interest is `1,883 − 167 = 1,716`. The right balance of S2 is `94,383 − 2,500 − 167 = 91,716`. It requires 2,633, and 3,000 meet it. March was charged from its first day and stays so. It loses 2,667 on 23 days and `2,500 + 4,100 + 167 = 6,767` on 8: `2,919,673 − 2,667 × 23 − 6,767 × 8 = 2,804,196`, and its interest is `1,919 − 76 = 1,843`. `167 + 76 = 243` of interest go back beside both fees. April: `90,559 × 23 + 93,307 × 7 = 2,736,006`, 1,799.
 
 ## J58: which records are taken
 
-Records: a correction with amount 500 for S1 of account slot 1, stamped at the start of the range, and what one change makes of it. The base run has 2 accounts, 4 statements and 6 approvals each, so the places are the slots 25 to 32.
+Records: a correction with amount 500, from day 21,188 to day 21,190, for S1 of account slot 1, stamped at the start of the range, and what one change makes of it. The base run has 100 days, 2 accounts, 4 statements and 6 approvals each, so the places are the slots 25 to 32.
 
 | Changed | Outcome |
 |---|---|
-| none | taken, `interest_asked` 500 |
-| reason 1, amount 0 | taken, `interest_asked` 0 |
-| amount 0 | taken, `interest_asked` 0 |
-| amount 99,999,999 | taken, `interest_asked` 99,999,999 |
-| reason 1, amount 1 | dead letter, 11 |
+| none | taken, 500 from 21,188 to 21,190 |
+| reason 1, amount 0, from 0, to 0 | taken, a waiver |
+| amount 1 | taken, 1 from 21,188 to 21,190 |
+| amount 99,999,999 | taken, 99,999,999 from 21,188 to 21,190 |
+| amount 0 | dead letter, 11 |
+| reason 1, amount 1, from 0, to 0 | dead letter, 11 |
+| reason 1, amount 0, from 21,188, to 0 | dead letter, 11 |
+| reason 1, amount 0, from 0, to 21,190 | dead letter, 11 |
 | amount 100,000,000 | dead letter, 11 |
 | amount −1 | dead letter, 11 |
 | reason 0 | dead letter, 11 |
 | reason 3 | dead letter, 11 |
-| place 25 | taken, `interest_asked` 500 |
-| place 28 | taken, `interest_asked` 500 |
+| from 21,184 | taken, 500 from 21,184 to 21,190 |
+| from 21,183 | dead letter, 11 |
+| from 21,189 | taken, 500 from 21,189 to 21,190 |
+| from 21,190 | dead letter, 11 |
+| to 21,283 | taken, 500 from 21,188 to 21,283 |
+| to 21,284 | dead letter, 11 |
+| place 25 | taken, 500 from 21,188 to 21,190 |
+| place 28 | taken, 500 from 21,188 to 21,190 |
 | place 29 | dead letter, 11 |
-| place 29, account 2 | taken, `interest_asked` 500 |
-| place 32, account 2 | taken, `interest_asked` 500 |
+| place 29, account 2 | taken, 500 from 21,188 to 21,190 |
+| place 32, account 2 | taken, 500 from 21,188 to 21,190 |
 | place 33, account 3 | dead letter, 8 |
 | place 24 | dead letter, 11 |
 | account 0 | dead letter, 11 |
 | byte 32 set | dead letter, 11 |
 | byte 69 set | dead letter, 11 |
+| byte 80 set | dead letter, 11 |
 | byte 127 set | dead letter, 11 |
-| time 1,830,211,200,000,000,000 | taken, `interest_asked` 500 |
+| time 1,830,211,200,000,000,000 | taken, 500 from 21,188 to 21,190 |
 | time 1,830,211,199,999,999,999 | dead letter, 11 |
 | time 1,838,937,600,000,000,000 | dead letter, 11 |
 | version 8, place 5 | dead letter, 11 |
@@ -1280,20 +1308,20 @@ The number is the `dlq_reason`; `dlq_op_index` is 0 for reason 11 and 255 for re
 
 ## J59: the bytes of a record
 
-Bytes: the correction of J1, with interest 2,442 for S1 of account slot 1 at 2028-03-05 12:00 (`1,835,870,400,000,000,000`) and `sequence_id` 7. Its place is place 26.
+Bytes: the correction of J1, 100,000 for S1 of account slot 1, from 21,238 to 21,240 (24 and 26 February), at 2028-03-05 12:00 (`1,835,870,400,000,000,000`) and `sequence_id` 7. Its place is place 26.
 
 ```
 07000000000000000080a7e566527a19
-1a000000160001a08a09000000000000
-00000000000000002b2b8c6801000000
+1a000000160001a0a086010000000000
+0000000000000000c16cd83801000000
 00000000000000000000000000000000
-01000000020000000000000000000000
+0100000002000000f6520000f8520000
 00000000000000000000000000000000
 00000000000000000000000000000000
 00000000000000000000000000000000
 ```
 
-`record_crc32 = 0x688c2b2b`. Bytes 16 to 19 name the place, byte 20 is 22, byte 24 begins the interest, byte 64 the account slot, and byte 68 is the reason.
+`record_crc32 = 0x38d86cc1`. Bytes 16 to 19 name the place, byte 20 is 22, byte 24 begins the amount, byte 64 the account slot, byte 68 is the reason, and bytes 72 and 76 begin the two days.
 
 ## J60: the ceiling
 
@@ -1392,7 +1420,7 @@ S7 is met and S8 missed. S1 is seven statements back, and the fee is a first one
 
 ## J64: a repeat whose cause is a wrong fee, and a right fee seven statements back
 
-Run: rate 0, `DAYS = 280` (`C = 10`). Purchases: 500,000 on 20 Jan. Payments: 8,030 on 20 Mar; 5,000 on 20 Apr; 5,000 on 20 May; 5,000 on 20 Jun; 5,000 on 20 Jul; 5,000 on 26 Aug. Credits: correction for S7 on 26 Sep.
+Run: rate 0, `DAYS = 280` (`C = 10`). Purchases: 500,000 on 20 Jan. Payments: 8,030 on 20 Mar; 5,000 on 20 Apr; 5,000 on 20 May; 5,000 on 20 Jun; 5,000 on 20 Jul; 5,000 on 26 Aug. Credits: correction for S7 with 5,000 from 24 Aug to 26 Aug on 26 Sep.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
@@ -1404,7 +1432,7 @@ Run: rate 0, `DAYS = 280` (`C = 10`). Purchases: 500,000 on 20 Jan. Payments: 8,
 | S6 (1 Jul, due 24 Jul) | 0 | 5,000 | 0 | 14,489,100 | 0 | 479,970 | 4,799 | 2 |
 | S7 (1 Aug, due 24 Aug) | 0 | 5,000 | 0 | 14,814,070 | 0 | 474,970 | 4,749 | 2 |
 | S8 (1 Sep, due 24 Sep) | 0 | 5,000 | 4,100 | 14,721,870 | 0 | 474,070 | 8,840 | 3 |
-| S9 (1 Oct, due 24 Oct) | 0 | 0 | 4,100 | 14,219,600 | 0 | 472,970 | 7,729 | 3 |
+| S9 (1 Oct, due 24 Oct) | 0 | 0 | 4,100 | 14,120,100 | 0 | 472,970 | 7,729 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
@@ -1414,7 +1442,7 @@ Run: rate 0, `DAYS = 280` (`C = 10`). Purchases: 500,000 on 20 Jan. Payments: 8,
 | P4 | 5,000 | 4,899 | 0 | met | — | — | — | — |
 | P5 | 5,000 | 4,849 | 0 | met | — | — | — | — |
 | P6 | 5,000 | 4,799 | 0 | met | — | — | — | — |
-| P7 | 0 | 4,749 | 0 | corrected | correction with 0 | — | 5,200 on 26 Sep | — |
+| P7 | 0 | 4,749 | 0 | corrected | correction with 5,000 from 24 Aug to 26 Aug | — | 5,200 on 26 Sep | 0 on 26 Sep |
 | P8 | 0 | 4,699 | 3,000 | missed | — | — | — | — |
 | P9 | 0 | 7,729 | 0 | not tested | — | — | — | — |
 
@@ -1424,17 +1452,17 @@ S1 was missed, rightly. The payment for S7 entered two days late and cost 4,100,
 
 ## J65: a repeat amount below the first
 
-Run: rate 0, `DAYS = 100`, late fees 4,100 and 3,000, ceilings 4,100 and 4,100 (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb. Credits: correction for S1 on 26 Mar.
+Run: rate 0, `DAYS = 100`, late fees 4,100 and 3,000, ceilings 4,100 and 4,100 (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 26 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 | S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 4,000 | 11,604,000 | 0 | 400,000 | 8,000 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 0 | 3,000 | 12,396,000 | 0 | 399,000 | 6,990 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 0 | 3,000 | 12,300,000 | 0 | 399,000 | 6,990 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 4,000 | 0 | corrected | correction with 0 | — | 4,000 on 26 Mar | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 4,000 on 26 Mar | 0 on 26 Mar |
 | P2 | 0 | 3,960 | 3,000 | missed | — | — | — | — |
 | P3 | 0 | 6,990 | 0 | not tested | — | — | — | — |
 
@@ -1442,27 +1470,29 @@ At the end: `posted_balance` 399,000.
 
 S1 cost its minimum of 4,000, and S2 a repeat of 3,000. Judged again, S2 would be a first miss, with `min(4,100, 3,960)`. A correction charges nothing, so 3,000 stay and the 4,000 go back.
 
-## J66: two corrections that ask for the same interest
+## J66: a payment that comes after the correction
 
-Run: rate 2,400, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 54,942 on 24 Mar. Credits: correction for S1 with 3,236 on 5 Apr; correction for S2 with 794 on 6 Apr.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,956 on 20 Mar; 5 on 28 Mar. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 26 Mar.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
-| S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
-| S2 (1 Mar, due 24 Mar) | 50,000 | 100,000 | 2,500 | 3,715,000 | 2,442 | 54,942 | 5,491 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 54,942 | 0 | 1,208,724 | 794 | 794 | 794 | 0 |
-| S4 (1 May, due 24 May) | 0 | 0 | 0 | 0 | 0 | −4,942 | 0 | 0 |
+| S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
+| S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 3,961 | 4,100 | 12,224,547 | 0 | 392,039 | 3,920 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | correction with 3,236 | — | 2,500 on 5 Apr | 3,236 on 5 Apr |
-| P2 | 54,942 | 2,500 | 0 | corrected | correction with 794 | — | 0 on 6 Apr | 0 on 6 Apr |
-| P3 | 0 | 0 | 0 | met | — | — | — | — |
-| P4 | 0 | 0 | 0 | not tested | — | — | — | — |
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 7,100 on 26 Mar | 0 on 26 Mar |
+| P2 | 3,956 | 3,960 | 0 | met | — | — | — | — |
+| P3 | 0 | 3,920 | 0 | not tested | — | — | — | — |
 
-At the end: `posted_balance` −4,942.
+After the TICK at 28 Mar 00:00, LEDGER: `posted_balance` 395,044.
 
-As J4 up to 5 April. The 794 billed on S3 are among the 3,236 that went back, so the second correction returns nothing.
+After the TICK at 29 Mar 00:00, LEDGER: `posted_balance` 392,039.
+
+At the end: `posted_balance` 392,039.
+
+On 26 March S2 requires 3,960 and has 3,956: a first fee of 3,000 holds, and `3,000 + 1,100 = 4,100` go back. On 28 March come 5 more, and 3,961 reach what S2 should have asked for. The step that credits them judges again and gives back the 3,000. No record asks for it. Two cents less, and the fee stays (J13).
 
 ## J67: a step inside a day
 
@@ -1488,27 +1518,239 @@ At the end: `posted_balance` 399,960.
 
 The step at 18:00 closes no day. It gives the 3,000 back, `399,000 − 3,000 = 396,000`, and `500,000 − 396,000 = 104,000` can be spent from then on, not from midnight.
 
-## J68: interest given back on a day before its statement is cut
+## J68: a credit on a day before its statement is cut
 
-Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb. Credits: correction for S1 with 2,442 on 27 Feb. No TICK after 28 Feb 00:00 and before 10 Mar 00:00.
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: none. Credits: correction for S1 with 4,000 from 24 Feb to 2 Mar on 27 Feb. No TICK after 28 Feb 00:00 and before 10 Mar 00:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
+| S2 (1 Mar, due 24 Apr) | 0 | 0 | 3,000 | 11,618,000 | 0 | 403,000 | 7,030 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 0 | 0 | 12,400,000 | 0 | 400,000 | 4,000 | 0 |
+
+| Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
+|---|---|---|---|---|---|---|---|---|
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 2 Mar | — | 3,000 on 2 Mar | 0 on 2 Mar |
+| P2 | 0 | 3,960 | 0 | not tested | — | — | — | — |
+| P3 | 0 | 4,000 | 0 | not tested | — | — | — | — |
+
+On the page of S2: 12 years at the minimum, in total 403,000; 36 payments of 11,195, saving 0.
+
+On the page of S3: 2 Mar late fees given back, S1, 3,000; 4,000 for S1 count from 24 Feb; 12 years at the minimum, in total 400,000; 36 payments of 11,112, saving 0.
+
+At the end: `posted_balance` 400,000.
+
+S2 closes on 1 March and is cut on 10 March. In that step the correction, which waited for its second day, gives back the fee on 2 March. The closing day decides on which page a credit stands: 2 March is after that of S2, so it stands on S3. S2 and S3 are both due on 24 April. No such payment is in the stream; the record alone makes S2 require 3,960 (J73).
+
+## J69: a waiver on the next due day
+
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 20 Mar. Credits: waiver for S1 on 24 Mar.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
+| S2 (1 Mar, due 24 Mar) | 0 | 0 | 3,000 | 11,618,000 | 0 | 403,000 | 7,030 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 4,000 | 0 | 12,414,000 | 0 | 396,000 | 3,960 | 2 |
+
+| Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
+|---|---|---|---|---|---|---|---|---|
+| P1 | 0 | 4,000 | 3,000 | missed | waiver | 3,000 on 24 Mar | — | — |
+| P2 | 4,000 | 4,000 | 0 | met | — | — | — | — |
+| P3 | 0 | 3,960 | 0 | not tested | — | — | — | — |
+
+At the end: `posted_balance` 396,000.
+
+The waiver counts from 24 March, and the test at the end of that day asks for the fee no longer: 1% of `403,000 − 3,000`, 4,000, which were paid. A waiver that came a day later would leave 7,030 to ask for and a fee of 4,100.
+
+## J70: a credit on a closing day
+
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 3,950 on 20 Mar. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 1 Mar.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
+| S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,484,000 | 0 | 396,000 | 3,960 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 3,950 | 3,000 | 12,248,650 | 0 | 395,050 | 6,950 | 3 |
+
+| Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
+|---|---|---|---|---|---|---|---|---|
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 3,000 on 1 Mar | 0 on 1 Mar |
+| P2 | 3,950 | 3,960 | 3,000 | missed | — | — | — | — |
+| P3 | 0 | 6,950 | 0 | not tested | — | — | — | — |
+
+On the page of S2: 1 Mar late fees given back, S1, 3,000; 4,000 for S1 count from 24 Feb; 12 years at the minimum, in total 396,000; 36 payments of 11,000, saving 0.
+
+On the page of S3: 12 years at the minimum, in total 395,050; 36 payments of 10,974, saving 0.
+
+At the end: `posted_balance` 395,050.
+
+The credit counts from 1 March, the closing day of S2, and is in its balance: `400,000 + 3,000 − 4,000 − 3,000 = 396,000`. It is not taken off a second time: S2 requires 3,960, 3,950 miss it, and the fee is a first one.
+
+## J71: the late payment helped to pass the next test
+
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 7,030 on 3 Mar. Credits: correction for S1 with 7,030 from 24 Feb to 3 Mar on 26 Mar.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
+| S2 (1 Mar, due 24 Mar) | 0 | 0 | 3,000 | 11,618,000 | 0 | 403,000 | 7,030 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 7,030 | 0 | 12,182,070 | 0 | 392,970 | 3,929 | 2 |
+
+| Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
+|---|---|---|---|---|---|---|---|---|
+| P1 | 0 | 4,000 | 0 | corrected | correction with 7,030 from 24 Feb to 3 Mar | — | 3,000 on 26 Mar | 0 on 26 Mar |
+| P2 | 7,030 | 3,929 | 0 | missed | — | — | — | — |
+| P3 | 0 | 3,929 | 0 | not tested | — | — | — | — |
+
+At the end: `posted_balance` 392,970.
+
+On 24 March the payment that belonged to S1 meets the 7,030 of S2, and no fee is charged. After the correction nothing is left that counts for S2, and it counts as missed; but a correction charges nothing. The account owes 392,970. Without the mistake it would owe a fee of 3,000 more.
+
+## J72: a fee that has gone back stays back
+
+Run: rate 0, `DAYS = 130` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: 4,000 on 26 Feb; 7,000 on 3 Apr. Credits: correction for S1 with 4,000 from 24 Feb to 26 Feb on 26 Apr; correction for S2 with 7,000 from 20 Mar to 3 Apr on 28 Apr.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
+| S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,598,000 | 0 | 399,000 | 6,990 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 0 | 4,100 | 12,401,800 | 0 | 403,100 | 8,131 | 3 |
+| S4 (1 May, due 24 May) | 0 | 7,000 | 4,100 | 11,670,000 | 0 | 389,000 | 3,890 | 3 |
+
+| Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
+|---|---|---|---|---|---|---|---|---|
+| P1 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Feb to 26 Feb | — | 8,200 on 26 Apr | 0 on 26 Apr |
+| P2 | 0 | 3,960 | 0 | corrected | correction with 7,000 from 20 Mar to 3 Apr | — | 3,000 on 28 Apr | 0 on 28 Apr |
+| P3 | 7,000 | 3,890 | 0 | met | — | — | — | — |
+| P4 | 0 | 3,890 | 0 | not tested | — | — | — | — |
+
+At the end: `posted_balance` 389,000.
+
+S3 printed 8,131 and got 7,000. After the first correction it requires 6,990 and is met: `3,000 + 1,100 + 4,100 = 8,200` go back. The second takes the 7,000 out of April, where they belong to S2, and gives back the 3,000 that still held for S2. Of S3 nothing is left that counts, but its fee has gone back and does not return. Without the mistakes S3 would have cost a first fee, and the account would owe `400,000 − 4,000 − 7,000 + 3,000 = 392,000`.
+
+## J73: an amount that no payment had
+
+Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: none. Credits: correction for S1 with 100,000 from 24 Feb to 26 Feb on 27 Feb.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
 | S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
-| S2 (1 Mar, due 24 Apr) | 50,000 | 100,000 | 2,500 | 3,705,000 | 2,436 | 52,436 | 2,960 | 3 |
-| S3 (1 Apr, due 24 Apr) | 0 | 0 | 0 | 1,550,000 | 1,019 | 51,019 | 2,500 | 0 |
+| S2 (1 Mar, due 24 Mar) | 50,000 | 0 | 2,500 | 0 | 0 | 150,000 | 2,500 | 1 |
+| S3 (1 Apr, due 24 Apr) | 0 | 0 | 2,500 | 4,670,000 | 3,070 | 155,570 | 7,125 | 3 |
 
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
-| P1 | 0 | 2,500 | 0 | corrected | correction with 2,442 | — | 2,500 on 27 Feb | 2,436 on 2 Mar |
-| P2 | 0 | 2,500 | 0 | not tested | — | — | — | — |
+| P1 | 0 | 2,500 | 0 | corrected | correction with 100,000 from 24 Feb to 26 Feb | — | 2,500 on 27 Feb | 0 on 27 Feb |
+| P2 | 0 | 2,500 | 2,500 | missed | — | — | — | — |
+| P3 | 0 | 7,125 | 0 | not tested | — | — | — | — |
+
+At the end: `posted_balance` 155,570.
+
+No such payment stands in the stream. The rules take the record at its word: the fee goes back and the cycle is free. The balance stays, since a correction is no payment: `100,000 + 50,000` are owed on S2.
+
+## J74: what came late stays late
+
+Run: rate 0, `DAYS = 100` (`C = 4`). Purchases: 400,000 on 20 Jan. Payments: 1,000 on 26 Feb; 3,000 on 28 Feb. Credits: correction for S1 with 1,000 from 24 Feb to 26 Feb on 5 Mar.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Feb, due 24 Feb) | 400,000 | 0 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
+| S2 (1 Mar, due 24 Mar) | 0 | 4,000 | 3,000 | 11,604,000 | 0 | 399,000 | 6,990 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 0 | 4,100 | 12,401,800 | 0 | 403,100 | 8,131 | 3 |
+
+| Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
+|---|---|---|---|---|---|---|---|---|
+| P1 | 0 | 4,000 | 3,000 | missed | correction with 1,000 from 24 Feb to 26 Feb | — | 0 on 5 Mar | 0 on 5 Mar |
+| P2 | 0 | 6,990 | 4,100 | missed | — | — | — | — |
+| P3 | 0 | 8,131 | 0 | not tested | — | — | — | — |
+
+At the end: `posted_balance` 403,100.
+
+S1 asked for 4,000, and that was right. With the 1,000 on their day it has 1,000; the 3,000 came after the due day, by no mistake of the issuer. A payment after the due day counts only for a statement that asked for too much. S1 stays missed, its fee holds, and nothing goes back. `9,200,000 + 403,000 + 2 × 402,000 + 3 × 399,000 = 11,604,000`.
+
+## J75: a statement that asked for no less
+
+Run: rate 0, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan. Payments: 2,500 on 26 Feb; 3,500 on 20 Mar; 2,500 on 26 Apr. Credits: correction for S1 with 2,500 from 24 Feb to 26 Feb on 28 Apr.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
+| S2 (1 Mar, due 24 Mar) | 0 | 2,500 | 2,500 | 2,902,500 | 0 | 100,000 | 3,500 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 3,500 | 0 | 3,054,500 | 0 | 96,500 | 2,500 | 2 |
+| S4 (1 May, due 24 May) | 0 | 2,500 | 2,500 | 2,822,500 | 0 | 94,000 | 3,440 | 3 |
+
+| Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
+|---|---|---|---|---|---|---|---|---|
+| P1 | 0 | 2,500 | 0 | corrected | correction with 2,500 from 24 Feb to 26 Feb | — | 2,500 on 28 Apr | 0 on 28 Apr |
+| P2 | 3,500 | 2,500 | 0 | met | — | — | — | — |
+| P3 | 0 | 2,500 | 2,500 | missed | — | — | — | — |
+| P4 | 0 | 3,440 | 0 | not tested | — | — | — | — |
+
+At the end: `posted_balance` 94,000.
+
+The fee of S1 goes back. It stood in the balance of S3, but the minimum of S3 is 2,500 with it and without it. So S3 asked for nothing wrong, its payment of 26 April came late, and its fee holds: a first one now, and no smaller, since 2,500 is what S3 required. `23 × 96,500 + 99,000 + 2 × 96,500 + 4 × 94,000 − 26 × 2,500 = 2,822,500`.
+
+## J76: two corrections, the later statement first
+
+Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb. Payments: 100,000 on 26 Feb; 10,000 on 26 Mar. Credits: correction for S2 with 10,000 from 24 Mar to 26 Mar on 28 Mar; correction for S1 with 100,000 from 24 Feb to 26 Feb on 30 Mar.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
+| S2 (1 Mar, due 24 Mar) | 50,000 | 100,000 | 2,500 | 3,715,000 | 2,442 | 54,942 | 5,491 | 3 |
+| S3 (1 Apr, due 24 Apr) | 0 | 10,000 | 4,100 | 1,240,000 | 815 | 40,815 | 2,500 | 3 |
+
+| Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
+|---|---|---|---|---|---|---|---|---|
+| P1 | 0 | 2,500 | 0 | corrected | correction with 100,000 from 24 Feb to 26 Feb | — | 2,500 on 30 Mar | 2,442 on 30 Mar |
+| P2 | 0 | 2,500 | 0 | corrected | correction with 10,000 from 24 Mar to 26 Mar | — | 4,100 on 28 Mar | 0 on 28 Mar |
 | P3 | 0 | 2,500 | 0 | not tested | — | — | — | — |
 
-On the page of S2: 5 Feb purchase of 50,000; 27 Feb late fees given back, S1, 2,500; the payment for S1 was in time; 2 years at the minimum, in total 68,668; no line for 36 months.
+At the end: `posted_balance` 40,815.
 
-On the page of S3: 2 Mar interest given back, S1, 2,436; 2 years at the minimum, in total 66,222; no line for 36 months.
+The first correction takes `10,000 + 3 × 4,100 = 22,300` out of the days after 24 March: `59,042 + 2 × 49,042 − 22,300 = 134,826`. The second gives grace back for S1, so March is charged only for what S2 lacked, and it takes the sum of the days after 24 March as the first has left it: `134,826 + 2 × 44,942 − 5 × 4,942 = 200,000`. S2 is 50,000 by the right book, of which `50,000 − 10,000 = 40,000` were unpaid on the 23 days up to 24 March. With them and three more days March has `920,000 + 200,000 + 120,000 = 1,240,000`, 815 cents. With the sum as it was before the first correction it would have 22,300 more, and 830 cents.
 
-At the end: `posted_balance` 51,019.
+## J77: a running cycle that is free again
 
-As J8, but S2 closes on 1 March and is cut on 10 March. In that step the 2,436 are billed and go back on 2 March. The closing day decides on which page a credit stands: 2 March is after the closing day of S2, so it stands on S3. On S2, `50,000 + 2,436 = 52,436`; S3 has `50,000 × 31 = 1,550,000`, 1,019 cents, and `50,000 + 1,019 = 51,019`.
+Run: rate 2,400, `DAYS = 100` (`C = 4`). Purchases: 100,000 on 20 Jan; 50,000 on 5 Feb; 20,000 on 10 Mar. Payments: 100,000 on 26 Feb; 60,000 on 20 Mar. Credits: correction for S1 with 100,000 from 24 Feb to 26 Feb on 30 Mar.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
+| S2 (1 Mar, due 24 Mar) | 50,000 | 100,000 | 2,500 | 3,715,000 | 2,442 | 54,942 | 5,491 | 3 |
+| S3 (1 Apr, due 24 Apr) | 20,000 | 60,000 | 0 | 0 | 0 | 10,000 | 2,500 | 0 |
+
+| Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
+|---|---|---|---|---|---|---|---|---|
+| P1 | 0 | 2,500 | 0 | corrected | correction with 100,000 from 24 Feb to 26 Feb | — | 2,500 on 30 Mar | 2,442 on 30 Mar |
+| P2 | 60,000 | 2,500 | 0 | met | — | — | — | — |
+| P3 | 0 | 2,500 | 0 | not tested | — | — | — | — |
+
+After the TICK at 31 Mar 00:00, LEDGER: `posted_balance` 10,000, `grace` 0, `interest_sum` 420,000.
+
+At the end: `posted_balance` 10,000.
+
+S2 was paid in full on 20 March, and with S1 corrected nothing charges March. Its sum becomes the one that a free cycle keeps in case its grace is lost: the purchases of the cycle on each day, `20,000 × 21 = 420,000` from 10 to 30 March, and not the balance of 10,000 on the days after 24 March. At the cut the cycle is free, and S3 has a sum of 0.
+
+## J78: a purchase that is still open
+
+Run: rate 0, `DAYS = 64` (`C = 3`). Purchases: 100,000 on 20 Jan; request for 50,000 on 28 Feb, cleared in part as 30,000 on 28 Feb. Payments: 2,500 on 20 Feb. Credits: none.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Feb, due 24 Feb) | 100,000 | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
+| S2 (1 Mar, due 24 Mar) | 30,000 | 2,500 | 0 | 2,917,500 | 0 | 127,500 | 2,500 | 2 |
+
+| Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
+|---|---|---|---|---|---|---|---|---|
+| P1 | 2,500 | 2,500 | 0 | met | — | — | — | — |
+| P2 | 0 | 2,500 | 0 | not tested | — | — | — | — |
+
+On the page of S1: 20 Jan purchase of 100,000; 3 years at the minimum, in total 100,000; no line for 36 months.
+
+On the page of S2: other parts 30,000; 4 years at the minimum, in total 127,500; 36 payments of 3,542, saving 0.
+
+At the end: `posted_balance` 127,500.
+
+More parts can come, so the approval is open, and the page names no purchase whose amount is not final. The part is owed all the same: it stands in the purchases of the cycle and, without a name, among the other parts.
 

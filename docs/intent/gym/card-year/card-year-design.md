@@ -95,13 +95,13 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | next `A` | LEDGER | account: posted balance, confirmed holds, current cycle, payments on their way to the balance | at settlement; at intake by a payment, in eight bytes of its own (rules version 2) |
 | next `A × C` | STATEMENT | account and cycle | at settlement, once |
 | next `A × N` | APPROVAL | authorization request | at intake and settlement |
-| next `A × C`, at `R_STATEMENT` | PAGE | account and cycle: what was given back of a late fee, and the figures of the statement's page | at intake and settlement |
+| next `A × C`, at rules version 22 | PAGE | account and cycle: what was given back of late fees and interest, what a later correction needs, and the figures of the statement's page | at intake and settlement |
 
 `rules/rules-design.md` §2.4 and §4 give the formulas and the bytes. The slot count is fixed for the life of a run, so the plan covers the whole range from the first record.
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 7 or 8 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 7, 8 or 22 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -117,7 +117,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Settlement between parties | absent (clearing positions) | — |
 | Posting and holds | built | per account, at each settlement step |
 | Payment by the cardholder | simplified (version 2) | one leg to the account's books, credited at the next settlement step; received until the end of the UTC day; more than is owed becomes a credit balance |
-| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, and in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it; from `R_STATEMENT` on (`rules/statement-design.md` §1) a page with its purchases, credits and the notices of the minimum payment; no names, no single payments, no second rate and no other fees |
+| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, and in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it; from version 22 on (`rules/statement-design.md` §1) a page with its purchases, credits and the notices of the minimum payment; no names, no single payments, no second rate and no other fees |
 | Disputes | absent (disputes) | irregular clearings are posted and flagged |
 
 ## 6. Landing Order
@@ -141,7 +141,7 @@ Acquirers, and with them clearing and settlement positions, land with the first 
 
 Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own, which lands before area 8.
 
-Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`), and the page of a statement with the waiver and the correction of a late fee is the version `R_STATEMENT` (`rules/statement-design.md`, `decisions/statement-completeness.md`).
+Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`), and the page of a statement with the waiver and the correction of a late fee is rules version 22 (`rules/statement-design.md`, `decisions/statement-completeness.md`).
 
 Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record.
 

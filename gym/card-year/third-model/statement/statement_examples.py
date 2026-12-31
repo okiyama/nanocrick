@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'approval-parts'))
 import parts_examples as seven
 import statement_a as A
-from statement_a import CORRECTION, DAY_NS, NS, R_STATEMENT, WAIVER, F, crc, interest, seal, u
+from statement_a import CORRECTION, DAY_NS, NS, R_STATEMENT, WAIVED, WAIVER, F, crc, interest, seal, u
 
 EXAMPLES = os.path.join(HERE, '../../../../docs/intent/gym/card-year/rules/statement-examples.md')
 BASE = dict(R=R_STATEMENT, A=2, START_DAY=21_184, DAYS=100, N=6, I=1, RUN_TAG=1)
@@ -70,11 +70,13 @@ def records(line):
         if not text.strip().startswith('request') or parts:  # "request for x on t, cleared as y on t and z on t"
             for k, (y, q) in enumerate(parts or [(x, None)]):
                 q = when(q, par) if q else t
-                put(q, A.PART(1, h, num(y), q, k, int(k + 1 < len(parts))))
+                put(q, A.PART(1, h, num(y), q, k, int(k + 1 < len(parts) or 'in part' in text)))
     for i, (x, t, k) in enumerate(re.findall(f'{NUM} on {ON}(?: as number (\\d+))?', pays)):
         put(when(t, par), A.PAY(1, g.A, int(k) if k else i, num(x), when(t, par)))
-    for what, j, x, t in re.findall(f'(waiver|correction) for S(\\d+)(?: with {NUM})? on {ON}', rest):
-        put(when(t, par), A.CREDIT(g, 1, int(j), WAIVER if what == 'waiver' else CORRECTION, num(x) if x else 0, when(t, par)))
+    for j, t in re.findall(f'waiver for S(\\d+) on {ON}', rest):
+        put(when(t, par), A.CREDIT(g, 1, int(j), WAIVER, 0, when(t, par)))
+    for j, x, right, came, t in re.findall(f'correction for S(\\d+) with {NUM} from {ON} to {ON} on {ON}', rest):
+        put(when(t, par), A.CREDIT(g, 1, int(j), CORRECTION, num(x), when(t, par), (day_of(right, par), day_of(came, par))))
     for t in ticks:
         ev += [(t, 0, A.TICK(t))] + ([(t, 1, A.CHECKPOINT(1 + t // DAY_NS - par['START_DAY'], t))] if t not in more else [])
     ev.sort(key=lambda e: e[:2])
@@ -111,10 +113,10 @@ def judged(m):
     if m.R < R_STATEMENT:
         return []
     if hasattr(m, 'story'):
-        _, minimums, holds, *_ = m.story(0)
-        return list(zip(minimums, holds[1:]))
+        told = m.story(0)
+        return [(asked[1], hold) for asked, hold in zip(told.asked, told.holds)]
     got = m.judge(0)
-    return list(zip(got.required, got.kept[1:]))
+    return list(zip(got.required, got.kept))
 
 
 def run_of(sec, make):
@@ -125,21 +127,6 @@ def run_of(sec, make):
         par, recs, lives = records(line)
         RUNS[k] = Run(make, par, recs, lives, [when(s, par) for s in times])
     return RUNS[k]
-
-
-def loaded(make, billed, rate=2_400):
-    """A model whose account 0 has cut S0 to S4; `billed` is the interest of S2, S3, S4."""
-    m = make({**BASE, 'DAYS': 200})
-    m.push(A.OPENRATE(1, 1_000_000, 1, rate, m_start() - HOUR))
-    for d in range(1 + 31 * (len(billed) + 1)):
-        m.push(A.TICK(m_start() + d * DAY_NS))
-    t, g = bytearray(seven.table(m)), A.Model(**{**BASE, 'DAYS': 200})
-    for c, i in enumerate(billed):
-        h = 64 * (g.S0 + c + 2) + 56
-        t[h:h + 8] = (-(-i * 3_650_000 // rate)).to_bytes(8, 'little')
-    m = make({**BASE, 'DAYS': 200})
-    m.load(bytes(t), 0)
-    return m
 
 
 def m_start():
@@ -156,12 +143,12 @@ def in_words(make, months):
     return mod.in_words(months) if hasattr(mod, 'in_words') else mod.printed(months)
 
 
-WORDS = 'none', 'full', 'short', 'never', 'too long'
+WORDS = 'none', 'full', 'short', 'never', 'too long'         # by A.notice_of
 
 
 def example(sec, make):
     err, count, k = [], 0, int(re.match(r'J(\d+)', sec)[1])
-    what = re.search(r'^(Notices|Months|Edges|Required|Bound|Records|Bytes|Starts|Slots|Page):', sec, re.M)
+    what = re.search(r'^(Notices|Months|Edges|Required|Records|Bytes|Starts|Slots|Page):', sec, re.M)
 
     def cmp(name, got, want):
         nonlocal count
@@ -195,14 +182,16 @@ def example(sec, make):
                 cmp((c, 'counted'), r.get(h, 'counted'), num(counted))
                 cmp((c, 'judged'), r.judged[c], (num(required), num(holds)))
                 tested = r.get(g.S0 + c, 'due_day') < par['START_DAY'] + r.get(0, 'days_closed') and (c + 1 == n or r.get(g.S0 + c, 'due_day') <= r.get(g.S0 + c + 1, 'closing_day'))
-                cmp((c, 'counts as'), 'missed' if r.pages[c][6] else 'corrected' if r.get(h, 'corrected_day') else 'met' if tested else 'not tested', counts)
-            want = {'—': (0, 0), 'waiver': (1, 0)}.get(asked) or ((3 if 'waiver' in asked else 2), num(re.search(NUM, asked)[1]) if re.search(NUM, asked) else 0)
-            cmp((c, 'asked'), (r.get(h, 'asked'), r.get(h, 'interest_asked')), want)
-            for f, d, cell in ('waived', 'waived_day', waived), ('fees_back', 'corrected_day', fees), ('interest_back', 'interest_day', back):
+                cmp((c, 'counts as'), 'missed' if r.pages[c][7] else 'corrected' if r.get(h, 'corrected_day') else 'met' if tested else 'not tested', counts)
+            named_ = re.search(f'correction with {NUM} from {ON} to {ON}', asked)
+            want = 'waiver' in asked, *((num(named_[1]), day_of(named_[2], par), day_of(named_[3], par)) if named_ else (0, 0, 0))
+            assert named_ or asked in ('—', 'waiver'), asked
+            cmp((c, 'asked'), (r.get(h, 'asked') >= WAIVED, r.get(h, 'asked') % WAIVED, r.get(h, 'right_day'), r.get(h, 'entered_day')), want)
+            for f, d, cell in ('waived', 'waived_day', waived), ('fees_back', 'corrected_day', fees), ('interest_back', 'corrected_day', back):
                 m = re.match(f'{NUM} on (.*)$', cell)
                 cmp((c, f), (r.get(h, f), r.get(h, d)), (num(m[1]), day_of(m[2], par)) if m else (0, 0))
         for c in range(g.C):
-            cmp((c, 'place not named'), c in named or not any(r.end[64 * (g.Q0 + c):][:28]), True)
+            cmp((c, 'place not named'), c in named or not any(r.end[64 * (g.Q0 + c):][:14]), True)
         for t, slot, text in re.findall(f'^After the TICK at {ON}, (LEDGER|AUTH): (.*)$', sec, re.M):
             for f, w in fields(text):
                 cmp((t, f), r.get(1 if slot == 'AUTH' else 1 + g.A, f, when(t, par)), w)
@@ -214,14 +203,14 @@ def example(sec, make):
         for c, year in re.findall(r'^S(\d)\'s totals of the year: ([\d,]+) of late fees', sec, re.M):
             cmp(('year', c), sum(r.get(g.S0 + x, 'late_fee') for x in range(int(c) + 1)), num(year))
         for c, text in re.findall(r'^On the page of S(\d): (.*)$', sec, re.M):
-            time, saving, credits, items, rest, in_time, _ = r.pages[int(c)]
+            _, time, saving, credits, items, rest, in_time, _ = r.pages[int(c)]
             said = re.findall(f'(\\d+ [A-Z]\\w\\w) (late fee waived|late fees given back|interest given back), S(\\d), {NUM}', text)
             word = {'late fee waived': 'waived', 'late fees given back': 'fees', 'interest given back': 'interest'}
             cmp((c, 'credits'), credits, sorted((day_of(d, par), word[w], int(j), num(x)) for d, w, j, x in said))
             cmp((c, 'purchases'), [(x[1], x[2][8:].lstrip('0') + ' ' + MONTHS[int(x[2][5:7]) - 1]) for x in items],
                 [(num(x), d) for d, x in re.findall(f'(\\d+ [A-Z]\\w\\w) purchase of {NUM}', text)])
             cmp((c, 'rest'), rest, num((re.search(f'other parts {NUM}', text) or [0, '0'])[1]))
-            cmp((c, 'in time'), in_time, [int(j) for j in re.findall(r'payment for S(\d) was in time', text)])
+            cmp((c, 'in time'), in_time, [(int(j), num(x), day_of(d, par)) for x, j, d in re.findall(f'{NUM} for S(\\d) count from {ON}', text)])
             cmp((c, 'time'), time, (re.search(r'(\d+ (?:months|years)) at the minimum', text) or [0, None])[1])
             cmp((c, 'saving'), saving, num(re.search(f'saving {NUM}', text)[1]) if 'saving' in text else None)
             h = g.Q0 + int(c)
@@ -237,8 +226,9 @@ def example(sec, make):
         for b, rate, least, word, n, said, cost, pay in rows():
             got = notice(make, num(b), num(rate), num(least))
             z = lambda s: 0 if s == '—' else num(s)
-            cmp((b, rate, least), (WORDS[got[0]], got[1], got[2], got[3]), (word, z(n), z(cost), z(pay)))
-            cmp((b, 'printed'), in_words(make, got[1]) if got[1] else '—', said)
+            word_ = 'too long' if got[0] > 1_200 else ('full' if got[2] else 'short') if got[0] else 'never' if got[2] else 'none'
+            cmp((b, rate, least), (word_, *got), (word, 1_201 if word == 'too long' else z(n), z(cost), z(pay)))
+            cmp((b, 'printed'), in_words(make, got[0]) if 0 < got[0] <= 1_200 else '—', said)
     elif what[1] == 'Months':
         b, rate = map(num, re.search(f'^Months: {NUM} at rate {NUM}', sec, re.M).groups())
         s, n = b, 0
@@ -248,43 +238,27 @@ def example(sec, make):
             while n < int(row[0]):
                 n, was, (i, p, s) = n + 1, s, A.month(s, rate)
             cmp((b, n), [was, i, was + i, p, s], [num(x) for x in row[1:]])
-        cmp((b, 'months'), notice(make, b, rate, A.minimum8(b, 0, 0))[1:3], (n, num(re.search(f'cost {NUM}', sec)[1])))
+        cmp((b, 'months'), notice(make, b, rate, A.minimum8(b, 0, 0))[:2], (n, num(re.search(f'cost {NUM}', sec)[1])))
         cmp((b, 'repaid'), s, 0)
     elif what[1] == 'Edges':
         rate = num(re.search(f'at rate {NUM}', sec)[1])
         for n, said, low, high in rows():
             for b, x in (num(low) - 1, int(n) - 1), (num(low), int(n)), (num(high), int(n)), (num(high) + 1, int(n) + 1):
-                cmp((n, b), notice(make, b, rate, 2_500)[1], x)
+                cmp((n, b), notice(make, b, rate, 2_500)[0], x)
             cmp((n, 'said'), in_words(make, int(n)), said)
     elif what[1] == 'Required':
         for name, b, f, i, back_b, back_f, back_i, least, required in rows():
             b, f, i, x, y, z = map(num, (b, f, i, back_b, back_f, back_i))
             cmp((name, 'minimum'), A.minimum8(b, f, i), num(least))
             cmp((name, 'required'), A.minimum8(b - x, f - y, i - z), num(required))
-    elif what[1] == 'Bound':
-        billed = [num(x) for x in re.findall(NUM, re.search(r'^Bound: (.*?) billed', sec, re.M)[1])]
-        for name, asks, gives in rows():
-            m = loaded(make, billed)
-            g = A.Model(**{**BASE, 'DAYS': 200})
-            out = []
-            for j, x in re.findall(f'S(\\d): {NUM}', asks):
-                h = 64 * (g.Q0 + int(j))
-                if hasattr(m, 'story'):
-                    left = num(x) - m.story(0, (int(j), num(x)))[3]
-                    m.s(h // 64, 8, 4, left), m.s(h // 64, 24, 4, 21_350)
-                else:
-                    q = m.page(0, int(j))
-                    left = q.interest_back = min(num(x), m.room(0, int(j)))
-                    q.interest_day = 21_350
-                out.append(left)
-            cmp(name, out, [num(x) for x in re.findall(NUM, gives)])
     elif what[1] == 'Records':
         for change, answer in rows():
             g = A.Model(**{**BASE, 'R': R_STATEMENT})
-            par, x = dict(BASE), {'reason': 2, 'amount': 500, 'place': g.Q0 + 1, 'account': 1, 'time': m_start(), 'version': R_STATEMENT}
-            for f, v in re.findall(f'(reason|amount|place|account|time|version) {NUM}', change):
+            par, x = dict(BASE), {'reason': 2, 'amount': 500, 'place': g.Q0 + 1, 'account': 1, 'time': m_start(), 'version': R_STATEMENT,
+                                  'from': BASE['START_DAY'] + 4, 'to': BASE['START_DAY'] + 6}
+            for f, v in re.findall(f'(reason|amount|place|account|time|version|from|to) {NUM}', change):
                 x[f] = num(v)
-            rec = bytearray(A.CREDIT(g, 1, 0, x['reason'], x['amount'], x['time']))
+            rec = bytearray(A.CREDIT(g, 1, 0, x['reason'], x['amount'], x['time'], (x['from'], x['to'])))
             rec[16:20], rec[64:68] = x['place'].to_bytes(4, 'little'), x['account'].to_bytes(4, 'little')
             for at in re.findall(r'byte (\d+) set', change):
                 rec[int(at)] = 1
@@ -293,18 +267,20 @@ def example(sec, make):
             want = re.match(r'dead letter, (\d+)', answer)
             cmp(change, [d[46] for d in m.dlq], [int(want[1])] if want else [])
             if not want:
-                t = seven.table(m)[64 * x['place']:][:64]
-                cmp((change, 'slot'), (t[0], u(t, 4, 4), any(t[8:])), (x['reason'], num(re.search(f'`interest_asked` {NUM}', answer)[1]), False))
+                t, said = seven.table(m)[64 * x['place']:][:64], re.search(f'(a waiver|{NUM} from {NUM} to {NUM})', answer)
+                cmp((change, 'slot'), (u(t, 0, 4), u(t, 4, 2), u(t, 6, 2), any(t[8:])),
+                    (WAIVED, 0, 0, False) if said[1] == 'a waiver' else (*map(num, said.groups()[1:]), False))
     elif what[1] == 'Bytes':
         g = A.Model(**BASE)
-        x, j, t, seq = (num(v) for v in re.search(f'interest {NUM} for S(\\d+) .*?\\(`([\\d,]+)`\\).*?`sequence_id` {NUM}', sec, re.S).groups())
-        rec = A.CREDIT(g, 1, j, CORRECTION, x, t, seq=seq)
+        x, j, right, came, t, seq = (num(v) for v in re.search(
+            f'correction of J1, {NUM} for S(\\d+) .*? from {NUM} to {NUM} .*?\\(`([\\d,]+)`\\).*?`sequence_id` {NUM}', sec, re.S).groups())
+        rec = A.CREDIT(g, 1, j, CORRECTION, x, t, (right, came), seq=seq)
         cmp('bytes', rec.hex(), ''.join(re.findall(r'^([0-9a-f]{32})$', sec, re.M)))
         cmp('crc', crc(rec), int(re.search(r'record_crc32 = (0x\w+)', sec)[1], 16))
         cmp('place', u(rec, 16, 4), num(re.search(f'place {NUM}', sec)[1]))
         m = make(BASE)
         m.push(rec)
-        cmp('taken', (len(m.dlq), seven.table(m)[64 * u(rec, 16, 4):][:1]), (0, b'\2'))
+        cmp('taken', (len(m.dlq), u(seven.table(m), 64 * u(rec, 16, 4), 4)), (0, x))
     elif what[1] == 'Starts':
         for first, repeat, most, most_again, said in rows():
             try:
@@ -342,8 +318,8 @@ def raised(make):
             if line.startswith(('| S', '| P')):
                 yes = head.count('|') > 1 or '(' in head
             elif line.startswith('| '):
-                yes = head.count('|') > {'Notices': 3, 'Months': 1, 'Edges': 1, 'Required': 7, 'Bound': 2, 'Records': 2, 'Starts': 9, 'Slots': 1}[
-                    re.search(r'^(Notices|Months|Edges|Required|Bound|Records|Starts|Slots):', sec, re.M)[1]]
+                yes = head.count('|') > {'Notices': 3, 'Months': 1, 'Edges': 1, 'Required': 7, 'Records': 2, 'Starts': 9, 'Slots': 1}[
+                    re.search(r'^(Notices|Months|Edges|Required|Records|Starts|Slots):', sec, re.M)[1]]
             else:
                 yes = (line.startswith(('After the TICK at', 'On the page of')) and ': ' in head or line.startswith('At the end:')
                        or re.search(r"^S\d's totals of the year: $|Request \d is answered $|, cost $", head))

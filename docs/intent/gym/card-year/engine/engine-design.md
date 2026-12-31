@@ -455,7 +455,7 @@ pub fn start<W: Wrappers>(
 
 | Function | Does |
 |---|---|
-| `run_constants` | Derives the run constants from a manifest. It refuses with `CARD-E-MANIFEST` a rules version other than 1, 2, 3, 4, 5, 7 and 8 and any parameter the rules refuse |
+| `run_constants` | Derives the run constants from a manifest. It refuses with `CARD-E-MANIFEST` a rules version other than 1, 2, 3, 4, 5, 7, 8 and 22 and any parameter the rules refuse |
 | `applied_constants` | The constants a process works with: those of `run_constants`, with `R` 4 where the options ask for it and the manifest names 5 (§5.7) |
 | `stands_at_stop` | Makes steps 1 to 8 of §5.4 and says whether the newest valid image is that of `stop_at_epoch`. It starts nothing and changes no file (§5.7) |
 | `assemble` | Builds the pipeline and returns it. It opens no file, checks no file and takes no lock |
@@ -476,7 +476,7 @@ pub fn start<W: Wrappers>(
 |---|---|
 | `world::Manifest` | `fn rules_version(&self) -> u32`, the version of its `params.rules` |
 | `wire::RunParams` | `rules_version: u32`, a field beside the other parameters |
-| `wire::RunConstants` | `fn rules_version(&self) -> u32`; `RunConstants::new` refuses a value other than 1, 2, 3, 4, 5, 7 and 8, naming the parameter `R` |
+| `wire::RunConstants` | `fn rules_version(&self) -> u32`; `RunConstants::new` refuses a value other than 1, 2, 3, 4, 5, 7, 8 and 22, naming the parameter `R` |
 | `ops::chain(&RunConstants)`; `CardEdge::new`, `CardNetwork::new`, `CardLimit::new`, `CardIssuer::new` and `Settlement::new`, each of which takes a `RunConstants` | part of the constants |
 | `assemble` | part of the `Manifest`, replaced by `Options::apply_version` where that is given |
 | `check_images` | part of the `Manifest` alone. It does not look at the version a process applies |
@@ -615,7 +615,7 @@ A start and a resume are the same call. `start` performs these steps in order, a
 | | The locks on the file `lock` and on the directory itself are obtained | `CARD-E-LOCKED` |
 | 2 | The options are in range, in this order: a partition of three or of four operators, a batch size in `1 ..= 2^20`, a ring capacity that is a power of two in `1 ..= 2^20`, a `stop_at_epoch` other than 0 | `NC-E-USAGE` |
 | 3 | `ingress.manifest`, then `ingress.bin`, is a regular file and can be opened | `NC-E-INPUT-MISSING` when not found, `CARD-E-FILE-KIND` when no regular file |
-| 4 | The world leaf's reader accepts the manifest; its rules version is 1, 2, 3, 4, 5, 7 or 8; its lines `statements_per_account` and `slot_count` equal the values derived from its parameters | `CARD-E-MANIFEST` |
+| 4 | The world leaf's reader accepts the manifest; its rules version is 1, 2, 3, 4, 5, 7, 8 or 22; its lines `statements_per_account` and `slot_count` equal the values derived from its parameters | `CARD-E-MANIFEST` |
 | | The manifest's version admits the version the options ask for, and a stop is given where §5.7 wants one | `CARD-E-VERSION` |
 | | The partition splits the operators of the version to be applied: three up to 4, four from 5 on | `NC-E-USAGE` |
 | 5 | The length and SHA-256 of `ingress.bin` equal the manifest's | `CARD-E-INGRESS-MISMATCH` |
@@ -1090,22 +1090,23 @@ No change of version to or from 8 is defined. Under a manifest that names 8 ever
 
 ## 13. The Statement Version
 
-A complete statement, waivers and corrections of a late fee are the rules of `../rules/statement-design.md`; its §1 gives the number, `R_STATEMENT`. The chain, the partitions, the masks and the scratch bytes are those of version 8, and nothing is asked of the engine. The lines are in `engine-specs.md` under the same heading.
+A complete statement, waivers and corrections of a late fee are rules version 22, `../rules/statement-design.md`. The chain, the partitions, the masks and the scratch bytes are those of version 8, and nothing is asked of the engine. A list of rules versions in the sections before, 8 among them, holds with 22 in it as well, unless this section says otherwise. The lines are in `engine-specs.md` under the same heading.
 
 ### 13.1 Operators
 
 `card.edge` checks a `FEE_CREDIT` (`NC-GYM-CARD-ENGINE-OPS-097`), and `card.issuer` takes it into its place (`NC-GYM-CARD-ENGINE-OPS-098`, `NC-GYM-CARD-ENGINE-OPS-099`). For every other record the four operators do what they do at `R = 8` (`NC-GYM-CARD-ENGINE-OPS-100`).
 
-- **Bytes that a mask covers and no intake operator may write.** The masks hold for every kind of slot: `0..32` is the issuer's, `32..40` the network's, `40..48` that of `card.limit`. On a PAGE slot settlement alone writes bytes 2 and 3 and every byte from 8 on. Ownership verification sees no write of the issuer to `2..4` or `8..32`, so a line forbids it (`NC-GYM-CARD-ENGINE-OPS-101`).
+- **Bytes that a mask covers and no intake operator may write.** The masks hold for every kind of slot: `0..32` is the issuer's, `32..40` the network's, `40..48` that of `card.limit`. On a PAGE slot settlement alone writes every byte from 8 on. Ownership verification sees no write of the issuer to `8..32`, so a line forbids it (`NC-GYM-CARD-ENGINE-OPS-101`).
 - **A record that the edge did not check** can come only in a direct call, and gives no panic (`NC-GYM-CARD-ENGINE-OPS-102`).
 
 ### 13.2 Settlement
 
-A step follows the order of `../rules/statement-design.md` §6 (`NC-GYM-CARD-ENGINE-TICK-053`). It writes, beside what it writes at version 8, the bytes `2..4`, `8..29` and `30..56` of PAGE slots, and no others (`NC-GYM-CARD-ENGINE-TICK-054`). Below this version there is no PAGE slot.
+A step follows the order of `../rules/statement-design.md` §6 (`NC-GYM-CARD-ENGINE-TICK-053`). It writes, beside what it writes at version 8, the bytes `8..64` of PAGE slots, and no others (`NC-GYM-CARD-ENGINE-TICK-054`). Below this version there is no PAGE slot.
 
 - **Finding the places.** The handler reads the places of the cut statements of every account in each effective step, at most `C` for an account, from the table alone. The queue of noted slots (§4.1) names approvals and takes no place (`NC-GYM-CARD-ENGINE-SETTLE-098`). A run of a year has 12 or 13 cut statements for an account beside some hundred approvals.
-- **The judgement** is one walk over an account's statements and places. It is made when a correction is applied, at a due test and at a close, never for an account without one of these. It holds nothing from one TICK to the next (`NC-GYM-CARD-ENGINE-SETTLE-099`).
-- **Restarts.** A record that waits, the interest that waits for a cut and the payments that counted at a test are in slots (`NC-GYM-CARD-ENGINE-SETTLE-100`).
+- **The judgement** is one walk over an account's statements and places. It is made when a correction is applied, at a due test, at a close, and when a payment comes in the cycle of a correction, never for an account without one of these. A correction needs two of them, before and after. It holds nothing from one TICK to the next (`NC-GYM-CARD-ENGINE-SETTLE-099`).
+- **The two sums of a place** grow on every closed day, for one place of each account. They are written into the table at once: a barrier can stand between any two days, and a correction can come months later (`NC-GYM-CARD-ENGINE-SETTLE-101`).
+- **Restarts.** A record that waits, the sums and the payments that counted at a test are in slots (`NC-GYM-CARD-ENGINE-SETTLE-100`).
 - **Estimates** take at most 1,200 months for each statement that is cut, and a search for the 36-month payment. Their products stay in 128 bits (`NC-GYM-CARD-ENGINE-TICK-055`).
 - **Damaged tables** give no panic (`NC-GYM-CARD-ENGINE-TICK-056`).
 
@@ -1118,19 +1119,22 @@ pub const FEE_CORRECTED: u8 = 2;
 pub mod notice { pub const NONE: u8 = 0; pub const FULL: u8 = 1; pub const SHORT: u8 = 2; pub const NEVER_REPAID: u8 = 3; pub const TOO_LONG: u8 = 4; }
 
 // record
-/// The sealed `FEE_CREDIT` for `place`; `interest` is 0 for a waiver.
-pub fn fee_credit(sequence_id: u64, timestamp_ns: u64, place: u32, account_slot: u32, reason: u8, interest: i64) -> WireRecord;
+/// The sealed `FEE_CREDIT` for `place`; `moved` is the amount of a payment, its right day and the day on which it entered, `None` for a waiver.
+pub fn fee_credit(sequence_id: u64, timestamp_ns: u64, place: u32, account_slot: u32, moved: Option<(i64, u32, u32)>) -> WireRecord;
 
 // layout
 impl RunConstants { pub fn page(&self, account: u32, statement: u32) -> u32; }
-pub struct PageSlot<S>(S); // asked 0, waived 2, interest_asked 4, interest_back 8, fees_back 12, waived_day 16, corrected_day 20,
-                           // interest_day 24, notice 28, months 30, counted 32, months_cost 40, payment_36 48
+pub struct PageSlot<S>(S); // asked 0, right_day 4, entered_day 6, waived 8, waived_day 10, corrected_day 12, months 14, fees_back 16,
+                           // interest_back 20, counted 24, day_sum 32, late_sum 40, months_cost 48, payment_36 56
 
 // settle
-/// The required amount, the right balance and the fee that holds, for each cut statement of an account.
+/// The right book of an account: for each cut statement the payments that count, the required amount, the right balance and
+/// interest, the fee that holds, and whether grace is lost at its due day.
 pub fn judge(table: &StateTable, constants: &RunConstants, account: u32) -> Vec<Judged>;
-/// The notice of a statement: kind, months, their cost, the 36-month payment.
-pub fn notice_of(new_balance: i64, minimum_due: u32, rate: u16) -> (u8, u16, i64, i64);
+/// The figures of a statement's notice: months (1,201 for more than 1,200), their cost, the 36-month payment.
+pub fn estimate(new_balance: i64, minimum_due: u32, rate: u16) -> (u16, i64, i64);
+/// The notice that a place with these figures has.
+pub fn notice_of(months: u16, payment_36: i64) -> u8;
 ```
 
 - **Kinds and slots.** Code 22 names a `FeeCredit` from this version on (`NC-GYM-CARD-ENGINE-RUN-240`), and the layout functions know PAGE (`NC-GYM-CARD-ENGINE-RUN-241`).

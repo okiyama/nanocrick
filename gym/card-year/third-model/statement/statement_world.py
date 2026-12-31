@@ -3,11 +3,12 @@ the oracle, to choose and check the values of the named set `statement` before a
 
     python3 -B statement_world.py          without waivers and held-up payments the records of version 8 (the set `interest`); the
                                            floor of `statement`; property W24 on its stream
-    python3 -B statement_world.py attacks  the mutation kinds 73 to 85 on it
+    python3 -B statement_world.py attacks [kind ...]  the mutation kinds 73 to 85 on it, or those named
 
 It writes ingress bytes only, no manifest. What versions 1 to 8 bring is taken from ../approval-parts/parts_world.py and
 ../interest/interest_world.py; the places that change are listed in `EDITS`."""
 import collections
+import copy
 import hashlib
 import os
 import sys
@@ -20,7 +21,7 @@ from limit_world import DAY, Draw as D, day, dom
 from statement_a import CORRECTION, MAX, R_STATEMENT, WAIVER, seal, u
 
 SHARES = dict(waive=200, held_up=10, aware=500, aware_cent=100)
-statement = {**iw.bearing, **SHARES, 'R': R_STATEMENT, 'waive': 500, 'held_up': 400, 'aware': 650, 'aware_cent': 250}
+statement = {**iw.bearing, **SHARES, 'R': R_STATEMENT, 'waive': 500, 'held_up': 500, 'aware': 500, 'aware_cent': 450}
 
 
 def after(d, cycle_day):
@@ -43,7 +44,7 @@ class Office:
     """What the issuer and a cardholder who knows of a mistake add to the payment (t, x) for the statement cut on `closing`."""
 
     def __init__(self, p, m, cycle):
-        self.p, self.m, self.cycle, self.late, self.waiver, self.claimed, self.count = p, m, cycle, {}, {}, set(), collections.Counter()
+        self.p, self.m, self.cycle, self.late, self.waiver, self.count = p, m, cycle, {}, {}, collections.Counter()
 
     def payment(self, a, closing, st, how, x, t):
         """-> (time, amount) of the payment, and what goes into the heap: (time, account, statement, reason)"""
@@ -52,32 +53,27 @@ class Office:
         end = (p['end'] + 1) * DAY
         # the correction of the statement before is sent now that this one is cut
         if (a, j - 1) in self.late:
+            x0, right, came = self.late[a, j - 1]
             r = D(s, 21, a, closing)
             v, k, ms = r.below(10), r.below(20), r.below(DAY)
             q = (due - k if v < 6 else due + 1 + k % (nxt - due) if v < 9 else due_of(nxt, self.cycle[a]) + 1 + k % 5) * DAY + ms
-            todo.append((q, a, j - 1, CORRECTION))
-            self.late[a, j - 1] = q
+            todo.append((q if came <= p['end'] else end, a, j - 1, CORRECTION))
         # the payer who knows
-        gone = None
-        if (a, j - 1) in self.late:
-            gone = st.late_fee, sa.interest(st.interest_sum, self.m.auth(a).rate)
-        elif self.waiver.get((a, j - 1), 0) >= (closing + 1) * DAY and st.late_fee and self.waiver[a, j - 1] < (due + 1) * DAY:
-            gone = st.late_fee, 0
-        if gone and x and how in ('full', 'minimum'):
+        waived = self.waiver.get((a, j - 1), 0) // DAY
+        if ((a, j - 1) in self.late or closing < waived <= due and st.late_fee) and x and how in ('full', 'minimum'):
             v = D(s, 22, a, closing).below(1000)
             if v < p['aware'] + p['aware_cent']:
-                b, i = st.new_balance - sum(gone), sa.interest(st.interest_sum, self.m.auth(a).rate) - gone[1]
-                least = max(0, min(b, MAX, max(2_500, b // 100 + i)))
+                b, least = self.right(a, j, closing, self.late.get((a, j - 1)), waived)
                 x = max(0, (b if x == st.new_balance else least) - (v >= p['aware']))
                 self.count['payments of one who knows'] += 1
-                if (a, j - 1) in self.waiver:               # not before the waiver
+                if waived:                                  # not before the waiver
                     t = max(t, self.waiver[a, j - 1])
         # held up on the way
         r = D(s, 19, a, closing)
         hit, k = r.below(1000) < p['held_up'], r.below(3)
         if hit and x >= st.minimum_due > 0 and t < (due + 1) * DAY:
-            t = (due + 1 + k) * DAY + t % DAY
-            self.late[a, j] = None
+            right, t = t // DAY, (due + (1, 2, 9)[k]) * DAY + t % DAY
+            self.late[a, j] = x, right, t // DAY
             self.count['payments held up'] += 1
         # a waiver, looked at when its time comes
         r = D(s, 20, a, closing)
@@ -88,6 +84,21 @@ class Office:
             todo.append((q, a, j, WAIVER))
         return t, x, [e for e in todo if e[0] < end or self.count.update(['credits beyond the range'])]
 
+    def right(self, a, j, closing, moved, waived):
+        """Balance and minimum that statement j should have asked for by its due day, if the correction or the waiver for the one
+        before were applied now. Asked of the model, on a copy of the place."""
+        m, g = self.m, self.m.page(a, j - 1)
+        keep = bytes(g.b)
+        if moved:
+            old = m.judge(a)
+            g.asked, g.right_day, g.entered_day = g.asked + moved[0], *moved[1:]
+            got = m.judge(a, (j - 1,), old, closing + 1)
+        else:
+            g.waived_day = waived
+            got = m.judge(a)
+        g.b[:] = keep
+        return max(0, got.balance[j]), got.required[j]
+
     def credit(self, t, a, j, why):
         """The record, or None when there is no fee to waive."""
         m, n, led = self.m, self.m.ledger(a).cycles_closed, self.m.ledger(a)
@@ -96,10 +107,9 @@ class Office:
                 return None
             self.count['waivers'] += 1
             return sa.CREDIT(m, 1 + a, j, WAIVER, 0, t * 10**6)
-        mine = {c for c in range(j + 1, n)} - {c for b, c in self.claimed if b == a}
-        self.claimed |= {(a, c) for c in mine}
         self.count['corrections'] += 1
-        return sa.CREDIT(m, 1 + a, j, CORRECTION, sum(sa.interest(m.statement(a, c).interest_sum, m.auth(a).rate) for c in mine), t * 10**6)
+        x, right, came = self.late[a, j]
+        return sa.CREDIT(m, 1 + a, j, CORRECTION, x, t * 10**6, (right, came))
 
 
 EDITS = (
@@ -148,14 +158,20 @@ def cycles(recs):
 
 def wrong(p, recs, par):
     """Positions of the fee credits that violate W24."""
-    m, bad, seen, now, cycle = sa.Model(**par), [], set(), 0, cycles(recs)
+    m, bad, seen, now, cycle, paid = sa.Model(**par), [], set(), 0, cycles(recs), collections.Counter()
+    for r in recs:                                          # by account and by the day of the book
+        now = u(r, 8, 8) // 10**6 // DAY if r[22] == 0xFC else now or p['start']
+        if r[22] == 1 and u(r, 20, 2) == 5:
+            paid[u(r, 64, 4), now] += u(r, 24, 8)
+    now = 0
     for i, r in enumerate(recs):
         if r[22] == 0xFC:
             now = u(r, 8, 8) // 10**6 // DAY
         if not is_credit(r):
             continue
         h, why = u(r, 16, 4), r[68]
-        ok = why in (1, 2) and (h, why) not in seen and (why == CORRECTION or u(r, 24, 8) == 0)
+        x, right, came = u(r, 24, 8), u(r, 72, 4), u(r, 76, 4)
+        ok = why in (1, 2) and (h, why) not in seen and ((0 < x <= paid[1 + (h - m.Q0) // m.C, came] and p['start'] <= right < came) if why == CORRECTION else x == right == came == 0)
         ok = ok and now > days_of(p, m, h, cycle[(h - m.Q0) // m.C])[1]
         seen.add((h, why))
         if not ok:
@@ -173,40 +189,44 @@ def floor(p):
         n, got, led = m.ledger(a).cycles_closed, m.judge(a), m.ledger(a)
         q = [m.page(a, j) for j in range(n)]
         z = [m.statement(a, j) for j in range(n)]
-        fee = [z[j + 1].late_fee if j + 1 < n else led.cycle_late_fee for j in range(n)]
+        fee = got.fee
         found['12 credits in two calendar years'] += any(0 < d < new for x in q for d in (x.waived_day, x.corrected_day)) and any(
             d >= new for x in q for d in (x.waived_day, x.corrected_day))
         for j in range(n):
-            tested, right = q[j].counted, got.required[j]
-            found[f'13 notice {q[j].notice}'] += 1
+            tested, right = got.count[j], got.required[j]
+            found[f'16 notice {sa.notice_of(q[j])}'] += 1
             if q[j].waived_day:
                 cut = z[j + 1].closing_day if j + 1 < n else 1 << 30
                 found['1 a waiver before the next cut' if q[j].waived_day <= cut else '2 a waiver after the next cut'] += 1
             if q[j].corrected_day:
                 found['3 a correction after which a later fee is 0'] += any(fee[k] and not got.kept[k] and not q[k].corrected_day for k in range(j + 1, n))
-                found['4 a correction after which a repeat fee is a first one'] += any(fee[k] == 4_100 and got.kept[k] == 3_000 for k in range(j + 1, n))
+                found['4 a correction after which a smaller later fee holds'] += any(0 < got.kept[k] < fee[k] for k in range(j + 1, n))
+                found['(a repeat fee is a first one)'] += any(fee[k] == 4_100 and got.kept[k] == 3_000 for k in range(j + 1, n))
                 found['5 a correction after two later due days'] += j + 2 < n and z[j + 2].due_day < q[j].corrected_day
                 found['8 interest given back'] += q[j].interest_back > 0
                 k = j + 1
-                if k < n and z[k].due_day < q[j].corrected_day and q[k].counted == got.balance[k] < z[k].new_balance:
+                found['13 a payment that entered after the next cut'] += k < n and q[j].entered_day > z[k].closing_day
+                found['14 a cycle that stays charged, with a smaller sum'] += k < n and got.lost[j] and q[j].day_sum < z[k].interest_sum
+                if k < n and z[k].due_day < q[j].corrected_day and got.count[k] == got.balance[k] < z[k].new_balance:
                     found['10 the right balance paid before the correction, and grace lost'] += 1
-                if k + 1 < n and z[k].due_day >= q[j].corrected_day and q[k].counted == got.balance[k] < z[k].new_balance and not z[k + 1].flags & 2:
+                if k + 1 < n and z[k].due_day >= q[j].corrected_day and got.count[k] == got.balance[k] < z[k].new_balance and not z[k + 1].flags & 2:
                     found['9 grace kept by the right balance'] += 1
             if j + 1 < n and right < z[j].minimum_due:
                 found['6 the required amount met to the cent'] += tested == right
                 found['7 one cent below the required amount'] += tested == right - 1 and fee[j] > 0
+            found['15 met by a payment after the due day'] += got.met[j] and got.count[j] < right <= got.total[j]
             six = range(max(0, j - 6), j)
             if fee[j] == 4_100 and any(q[k].waived_day for k in six) and not any(got.kept[k] and not q[k].waived_day for k in six):
                 found['11 a repeat because of a waived fee'] += 1
     return dict(count, records=len(recs), W24=len(wrong(p, recs, par))), found
 
 
-KINDS = ('credit_repeated', 'correction_repeated_other_interest', 'waiver_to_correction', 'correction_to_waiver', 'credit_before_its_fee', 'credit_for_last_statement',
-         'credit_wrong_account', 'credit_reason_unknown', 'correction_interest_out_of_range', 'waiver_with_interest', 'credit_byte_nonzero', 'credit_bad_timestamp',
-         'correction_interest_too_high')
+KINDS = ('credit_repeated', 'correction_repeated_other_amount', 'waiver_to_correction', 'correction_to_waiver', 'credit_before_its_fee', 'credit_for_last_statement',
+         'credit_wrong_account', 'credit_reason_unknown', 'correction_out_of_range', 'waiver_with_amount', 'credit_byte_nonzero', 'credit_bad_timestamp',
+         'correction_amount_too_high')
 
 
-def mutated(p, recs, par, kind, i):
+def mutated(p, recs, par, kind, i, n_):
     m, r, out, put = sa.Model(**par), recs[i], list(recs), parts_world.put
     tick = next(k for k in range(i, len(recs)) if recs[k][22] == 0xFC)
     why, x, h = r[68], u(r, 24, 8), u(r, 16, 4)
@@ -220,50 +240,66 @@ def mutated(p, recs, par, kind, i):
     if kind == 78 and u(r, 8, 8) // 10**6 >= last * DAY:
         return None
     if kind == 73: out.insert(tick + 1, r)
-    if kind == 74: out.insert(tick + 1, put(r, (24, 8, x + 1)))
+    if kind == 74: out.insert(tick + 1, put(r, (24, 8, x % MAX + 1)))
     if kind == 75: out[i] = put(r, (68, 1, CORRECTION))
-    if kind == 76: out[i] = put(r, (68, 1, WAIVER), (24, 8, 0))
+    if kind == 76: out[i] = put(r, (68, 1, WAIVER), (24, 8, 0), (72, 8, 0))
     if kind == 77: out.insert(next(k for k in range(len(recs)) if recs[k][22] == 0xFF) + 1, out.pop(i))
     if kind == 78: out[i] = put(r, (16, 4, m.Q0 + a * m.C + m.C - 1))
     if kind == 79: out[i] = put(r, (64, 4, 1 + u(r, 64, 4) % m.A))
     if kind == 80: out[i] = put(r, (68, 1, (0, 3, 255)[i % 3]))
-    if kind == 81: out[i] = put(r, (24, 8, (-1, MAX + 1, 2**63 - 1, -2**63)[i % 4]))
+    if kind == 81: out[i] = put(r, ((24, 8, 0), (24, 8, -1), (24, 8, MAX + 1), (24, 8, -2**63), (72, 4, u(r, 76, 4)), (76, 4, p['end'] + 1))[n_ % 6])
     if kind == 82: out[i] = put(r, (24, 8, 1))
-    if kind == 83: out[i] = put(r, ((69, 88, 127)[i % 3], 1, 1))
+    if kind == 83: out[i] = put(r, ((69, 80, 127)[i % 3], 1, 1))
     if kind == 84: out[i] = put(r, (8, 8, (0, m.OPEN_NS - 1, m.END_NS, 2**64 - 1)[i % 4]))
     if kind == 85: out[i] = put(r, (24, 8, MAX))
     return out
 
 
-def attacks(p):
-    recs, par, _ = generate(p)
+def twin(m):
+    """A copy of a model that goes on by itself."""
+    n = copy.copy(m)
+    n.slots, n.egress, n.dlq, n.payments = {}, list(m.egress), list(m.dlq), {k: dict(v) for k, v in m.payments.items()}
+    for h, s in m.slots.items():
+        n.slot(h).b[:] = s.b
+    return n
 
-    def played(recs):
-        m, t = sa.Model(**par), []
-        for r in recs:
+
+def attacks(p, kinds):
+    """Each kind on four of its targets, spread over the year; kind 81 on six, one for each value it offers."""
+    recs, par, _ = generate(p)
+    owed = lambda m: sum(m.ledger(a).posted_balance for a in range(m.A))
+
+    def played(m, recs, first, keep=None):
+        t = []
+        for i, r in enumerate(recs[first:], first):
+            if r[22] == 0xFF and keep is not None and len(t) % 30 == 0:
+                keep.append((i, len(t), twin(m)))  # a run that is alike up to here goes on from here
             m.push(r)
             t += [m.table()] if r[22] == 0xFF else []
         return m, t
-    m0, t0 = played(recs)
+    keep = []
+    m0, t0 = played(sa.Model(**par), recs, 0, keep)
     at = [i for i, r in enumerate(recs) if is_credit(r)]
-    for kind, name in enumerate(KINDS, 73):
-        seen = collections.Counter()
-        for i in at[1::max(1, len(at) // 4)]:
-            out = mutated(p, recs, par, kind, i)
-            if out is None:
-                continue
-            m, t = played(out)
+    for kind in kinds:
+        seen, most = collections.Counter(), 6 if kind == 81 else 4
+        fit = [i for i in at if mutated(p, recs, par, kind, i, 0) is not None]
+        for n_, i in enumerate(fit[len(fit) // most // 2::max(1, len(fit) // most)][:most]):
+            out = mutated(p, recs, par, kind, i, n_)
+            same = next(k for k, (x, y) in enumerate(zip(recs, out)) if x != y)
+            first, done, m = max((k for k in keep if k[0] <= same), key=lambda k: k[0], default=(0, 0, sa.Model(**par)))
+            m, t = played(twin(m), out, first)
             seen['targets'] += 1
-            seen['every table as the base'] += t == t0
+            seen['every table as the base'] += t == t0[done:]
             seen['last table as the base'] += t[-1] == t0[-1]
             seen['dead letters'] += len(m.dlq) - len(m0.dlq)
+            seen['more owed at the end than in the base'] += owed(m) > owed(m0)
+            seen['less owed'] += owed(m) < owed(m0)
             seen['W24 broken'] += bool(wrong(p, out, par))
-        print('kind', kind, name, dict(seen), flush=True)
-
+        print('kind', kind, KINDS[kind - 73], dict(seen), flush=True)
 
 if __name__ == '__main__':
-    if sys.argv[1:] == ['attacks']:
-        sys.exit(attacks(statement))
+    if sys.argv[1:2] == ['attacks']:
+        sys.exit(attacks(statement, [int(k) for k in sys.argv[2:]] or range(73, 73 + len(KINDS))))
     a, b = generate({**iw.bearing, **SHARES, 'R': R_STATEMENT, 'waive': 0, 'held_up': 0})[0], iw.generate(iw.bearing)[0]
     print('interest at this version without waivers and held-up payments as at version 8:', a == b, len(a), 'records')
     out, found = floor(statement)

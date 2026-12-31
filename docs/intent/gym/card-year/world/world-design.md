@@ -78,7 +78,7 @@ Message, leg and window are used as in `rules-design.md` §1.1, and the record k
 
 ## 2. Parameters
 
-`WorldParams` holds everything the stream depends on. There is no other input: no environment variable, clock, host name, locale or thread count reaches the stream. One of the things it holds is the rules version, 1, 2, 3, 4, 5, 7 or 8: the rules leaf's run parameter `R` and the manifest's line `rules_version`. It is set explicitly and follows from no other setting. Each named set below has its own, version 2 needs the payment settings of §2.4, which version 1 refuses, version 3 also the fee amounts of §2.5, which versions 1 and 2 refuse, version 4 also the settings of §2.6, which every lower version refuses, version 5 also those of §2.7, which every lower version refuses, and version 7 also those of §15.1, which every other version refuses. A stream's bytes also depend on the program, for which the generator's version stands (§3.4).
+`WorldParams` holds everything the stream depends on. There is no other input: no environment variable, clock, host name, locale or thread count reaches the stream. One of the things it holds is the rules version, 1, 2, 3, 4, 5, 7, 8 or 22: the rules leaf's run parameter `R` and the manifest's line `rules_version`. It is set explicitly and follows from no other setting. Each named set below has its own, version 2 needs the payment settings of §2.4, which version 1 refuses, version 3 also the fee amounts of §2.5, which versions 1 and 2 refuse, version 4 also the settings of §2.6, which every lower version refuses, version 5 also those of §2.7, which every lower version refuses, and version 7 also those of §15.1, which every other version refuses. A stream's bytes also depend on the program, for which the generator's version stands (§3.4).
 
 ### 2.1 Scope and scale
 
@@ -138,7 +138,7 @@ A *weight table* has rows with a positive weight; `weighted` (§3.1) chooses a r
 
 ### 2.3 Refused parameters
 
-A value outside the accepted ones is a usage error (exit 64) that names the parameter in whose row of §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §15.1 or §16.1 the broken bound stands. So is a `slot_count` above the rules leaf's limit (§5.2), whose message names `slot_count`, `accounts` and `approvals_per_account`. So is a rules version other than 1, 2, 3, 4, 5, 7 and 8, whose message names `rules_version`. All are found from the parameters alone, before anything is read from disk. The rules version is checked first. Every parameter's own range follows, in the order of the parameter lines (§6.1). The rules that join two parameters come next, in the order of the rows that state them, and the limit on `slot_count` comes last. The first broken rule decides the refusal. An `approvals_per_account` that is too small for the busiest account is refused after the pre-pass (§4.4). Parameters are never adjusted silently, and §5.4 gives the order in which refusals are decided.
+A value outside the accepted ones is a usage error (exit 64) that names the parameter in whose row of §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §15.1 or §16.1 the broken bound stands. So is a `slot_count` above the rules leaf's limit (§5.2), whose message names `slot_count`, `accounts` and `approvals_per_account`. So is a rules version other than 1, 2, 3, 4, 5, 7, 8 and 22, whose message names `rules_version`. All are found from the parameters alone, before anything is read from disk. The rules version is checked first. Every parameter's own range follows, in the order of the parameter lines (§6.1). The rules that join two parameters come next, in the order of the rows that state them, and the limit on `slot_count` comes last. The first broken rule decides the refusal. An `approvals_per_account` that is too small for the busiest account is refused after the pre-pass (§4.4). Parameters are never adjusted silently, and §5.4 gives the order in which refusals are decided.
 
 ### 2.4 Cardholder payments
 
@@ -484,7 +484,7 @@ Every message has a *message number*, `1, 2, 3, …` in stream order, carried in
 The rules leaf owns the id plan (`rules-design.md` §2.4), and the parameters alone determine it:
 
 ```
-slot_count = 1 + A · (2 + C + N)
+slot_count = 1 + A · (2 + C + N)       below rules version 22; from it on 1 + A · (2 + 2C + N) (§17.1)
 ```
 
 `C`, the statement slots per account, is the number of calendar months the range touches: 1 for the slice, 12 for the year. A cycle closes at the end of its cycle day, at the TICK of the following 00:00 UTC, so an account closes at most one cycle per calendar month and the last TICK, at `end`, closes the last day of the range. Parameters whose `slot_count` exceeds `2^32 − 1` are refused (§2.3).
@@ -521,7 +521,7 @@ The module makes every file operation of these steps through one internal seam, 
 | the requested one, but `ingress.bin` is missing or differs from it in length or SHA-256 | refuse, exit 65 |
 | the requested one, and `ingress.bin` matches it | do nothing and succeed |
 
-The *requested* manifest is, for `generate`, one of kind `well-formed` with the requested parameters, their rules version, which is 1, 2, 3, 4, 5, 7 or 8 (§2), and this program's generator version. For `mutate` it is one of kind `mutated` with the base's parameters, versions and `ingress_sha256`, and the requested mutation seed, kinds and counts. The other lines are not compared: they follow from these. §7.2 says which of them `check` verifies.
+The *requested* manifest is, for `generate`, one of kind `well-formed` with the requested parameters, their rules version, which is 1, 2, 3, 4, 5, 7, 8 or 22 (§2), and this program's generator version. For `mutate` it is one of kind `mutated` with the base's parameters, versions and `ingress_sha256`, and the requested mutation seed, kinds and counts. The other lines are not compared: they follow from these. §7.2 says which of them `check` verifies.
 
 **A directory that holds a run.** The commands `card-year generate` and `card-year mutate` do not write a stream beside the results of a run. When the directory given by `--dir` has no `ingress.manifest` that leads to a file, and holds an entry with one of the names that `card-year run --fresh` removes (`../proof/proof-design.md` §2.3), they refuse with exit 65 and the code name `CARD-E-STREAM-LOST`, and name the entry. The manifest of that run is gone, and with a second stream its savepoints and outputs would belong to nothing. The check belongs to step 3 of the order below and stands before the table above: `mutate` judges its base first, by step 2 of §8.1. A refusal changes no file but a lock file. An `ingress.manifest` leads to a file when it is a regular file or a link to one. A directory, and a link that dangles, loops, runs through a file or leads to a directory, count as no manifest. A result counts whatever the entry is, a dangling link included. `lock`, `command.lock`, `base/` and `kill-…/` do not count: a refused or unfinished command leaves the first three without a run, and a kill run holds a stream of its own. With a manifest in the directory the table decides alone: it never replaces a stream, and a repeated `generate` over a finished run succeeds and changes nothing. What `card-year run` does in a directory with results and no manifest is a rule of its own (`../proof/proof-design.md` §2.2).
 
@@ -731,7 +731,7 @@ W14 does not say that the cleared request was approved, and no property says tha
 
 `check` gives a stream one reading, however damaged it is. It judges complete records only; the bytes of an incomplete last record are W1's business.
 
-- **Kinds.** A record is counted as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise as one of the data kinds by its `category_code`, otherwise as `records_other`. The data kinds are 1 to 4, and in a stream whose manifest has `rules_version` 2, 3 or 4 also 5, with `rules_version` 5, 7 or 8 also 5 and 6, with 7 also 8 (`NC-GYM-CARD-WORLD-432`, `NC-GYM-CARD-WORLD-433`, `NC-GYM-CARD-WORLD-434`, `NC-GYM-CARD-WORLD-435`, `NC-GYM-CARD-WORLD-436`). A stream of a rules version other than 1, 2, 3, 4, 5, 7 and 8 is judged by the kinds and the slot plan of version 1. No CRC is consulted. A data record of no known kind breaks W3 and W9; W11, W13, W14, W15 and W17 to W20 pass over it.
+- **Kinds.** A record is counted as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise as one of the data kinds by its `category_code`, otherwise as `records_other`. The data kinds are 1 to 4, and in a stream whose manifest has `rules_version` 2, 3 or 4 also 5, with `rules_version` 5, 7, 8 or 22 also 5 and 6, with 7 also 8, with 22 also 22 (`NC-GYM-CARD-WORLD-432`, `NC-GYM-CARD-WORLD-433`, `NC-GYM-CARD-WORLD-434`, `NC-GYM-CARD-WORLD-435`, `NC-GYM-CARD-WORLD-436`). A stream of a rules version other than 1, 2, 3, 4, 5, 7, 8 and 22 is judged by the kinds and the slot plan of version 1. No CRC is consulted. A data record of no known kind breaks W3 and W9; W11, W13, W14, W15 and W17 to W20 pass over it.
 - **W1 on a mutated stream.** The manifest counts a damaged record under the kind it had in the base (§6.2), `check` by what it looks like now. A mutation that changes a kind therefore breaks W1 as well.
 - **W5.** The TICK of boundary `start + k·P` is the `k`-th TICK of the file, whatever its timestamp says.
 - **W8.** In a file without a TICK, all records are the records before the first TICK.
@@ -777,7 +777,7 @@ Against such a change stands `ingress_sha256`: under the original manifest the c
 The request is a list of kinds, each with a count of at least 1, and a mutation seed. The order of the list does not matter. `mutate` refuses, in this order:
 
 1. with exit 64, a request with an unknown kind, a count of 0, a kind listed twice, or no kind at all;
-2. a base whose manifest does not exist (66), cannot be read (74), is refused by the reader (§6.1), is not `well-formed`, has another generator version than this program, or has a rules version other than 1, 2, 3, 4, 5, 7 and 8 (65); then a base whose `ingress.bin` does not exist (66), cannot be read (74), or does not match the manifest in length and SHA-256 (65);
+2. a base whose manifest does not exist (66), cannot be read (74), is refused by the reader (§6.1), is not `well-formed`, has another generator version than this program, or has a rules version other than 1, 2, 3, 4, 5, 7, 8 and 22 (65); then a base whose `ingress.bin` does not exist (66), cannot be read (74), or does not match the manifest in length and SHA-256 (65);
 3. a target directory, by the table of §5.4. The base's own directory is one that holds another manifest;
 4. with exit 65, a base whose records lack the structure that the targets and places rely on, although length and SHA-256 match: its manifest vouches for its bytes, not for their meaning. In a version 2 base this includes a `PAYMENT` whose `account_slot` names no account, or an account that no `ACCOUNT_OPEN` before it has opened. When the target directory gives cause for a refusal as well, it decides, since step 3 comes first;
 5. with exit 64, a request with more applications than there are eligible targets (§8.2). An attack that did not happen must not look like one that passed.
@@ -903,7 +903,7 @@ Symbols: `A` accounts, `N` approvals per account, `D` days, `K = 86400 / P`, `C`
 ```
 records     = A + 2·H + X + Y + V + (D·K + 1) + (D + 1) + 1
 file bytes  = 128 · records
-slot_count  = 1 + A · (2 + C + N)
+slot_count  = 1 + A · (2 + C + N)      below rules version 22; from it on 1 + A · (2 + 2C + N) (§17.1)
 state bytes = 64 · slot_count
 ```
 
@@ -993,7 +993,7 @@ pub enum Rules {
     V5(PaymentParams, LateFeeParams, HoldParams, LimitParams),
     Unknown(UnknownRules),
 }
-/// A version that is none of 1, 2, 3, 4, 5, 7 and 8, as a manifest can name it. Its number is private.
+/// A version that is none of 1, 2, 3, 4, 5, 7, 8 and 22, as a manifest can name it. Its number is private.
 pub struct UnknownRules(u32);
 
 impl Rules {
@@ -1043,7 +1043,7 @@ impl WorldParams {
     pub fn expiry() -> Self;
     pub fn limits() -> Self;
     /// Gives the parameters the settings of this version: missing ones at their defaults, present ones kept,
-    /// those of a higher version removed. 64 for a value other than 1, 2, 3, 4, 5, 7 and 8.
+    /// those of a higher version removed. 64 for a value other than 1, 2, 3, 4, 5, 7, 8 and 22.
     pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError>;
     /// Sets one parameter from its manifest name and text form. 64 for an unknown name, a malformed
     /// value, or a setting of §2.4 to §2.7, §15.1 or §16.1 that the rules version does not have.
@@ -1547,7 +1547,7 @@ pub const MUTATION_KINDS: [&str; 72];
 
 ## 17. The Statement Version
 
-A world of this version is a version 8 world in which the issuer waives some late fees, some payments are held up on their way, and the issuer corrects what that cost (`../rules/statement-design.md`; its §1 gives the number, `R_STATEMENT`). Everything above holds for it as it does for version 8, with what this section adds.
+A world of this version is a version 8 world in which the issuer waives some late fees, some payments are held up on their way, and the issuer corrects what that cost (rules version 22, `../rules/statement-design.md`). Everything above holds for it as it does for version 8, with what this section adds. A list of rules versions in the sections before, 8 among them, holds with 22 in it as well, unless this section says otherwise.
 
 ### 17.1 Parameters
 
@@ -1564,24 +1564,29 @@ Parameters of this version have these six settings beside those of version 8, an
 
 Values outside the table are refused (`NC-GYM-CARD-WORLD-606`, `NC-GYM-CARD-WORLD-607`).
 
+**Size.** With a place for each statement the table has `slot_count = 1 + A · (2 + 2C + N)` slots, which the generator holds to its bound and the manifest carries (`NC-GYM-CARD-WORLD-641`, `NC-GYM-CARD-WORLD-642`).
+
 **Why a payer who knows.** Cardholders otherwise pay what the page prints. No payment would then meet the required amount and miss the printed one, and a program that judges by the printed minimum would pass.
 
-**The set `statement`** is `interest` (§16.1) with `rules_version = R_STATEMENT`, the ceilings at their defaults, `waived_permille = 500`, `held_up_permille = 400`, `aware_permille = 650` and `aware_cent_permille = 250` (`NC-GYM-CARD-WORLD-608`). What the oracle shows for this stream is the *statement floor* (`NC-GYM-CARD-WORLD-609` to `NC-GYM-CARD-WORLD-620`, in the order of the table). When a change makes the set miss it, the values change and the floor stays:
+**The set `statement`** is `interest` (§16.1) with `rules_version = 22`, the ceilings at their defaults, `waived_permille = 500`, `held_up_permille = 500`, `aware_permille = 500` and `aware_cent_permille = 450` (`NC-GYM-CARD-WORLD-608`). What the oracle shows for this stream is the *statement floor* (`NC-GYM-CARD-WORLD-609` to `NC-GYM-CARD-WORLD-620` and `NC-GYM-CARD-WORLD-643` to `NC-GYM-CARD-WORLD-645`, in the order of the table). When a change makes the set miss it, the values change and the floor stays:
 
 | Situation | What there is |
 |---|---|
 | Waived before the cut | a waiver whose day is not after the next closing day |
 | Waived after the cut | one whose day is |
 | A later fee falls | a correction, and a later statement that is not corrected, was charged a fee and keeps none |
-| A repeat becomes a first fee | a correction, and a later fee of 4,100 of which 3,000 hold |
+| A later fee falls in part | a correction, and a later fee of which a smaller one above 0 holds |
 | Two due days later | a correction whose day lies after the due days of the two statements that follow its own |
-| Met to the cent | `counted` equal to a required amount below the printed minimum |
-| Missed by a cent | `counted` one cent below such an amount, and a fee |
+| Met to the cent | payments by the due day equal to a required amount below the printed minimum |
+| Missed by a cent | such payments one cent below such an amount, and a fee |
 | Interest | a correction that gave back interest |
 | Grace kept | a statement paid to its right balance, below the printed one, after a correction, and the next one without `NO_GRACE` |
 | Grace lost for a wrong fee | the same payment before the correction |
 | A repeat because of a waived fee | a fee of 4,100 whose only fee among the six before was waived |
 | Two years | an account with credits in 2028 and in 2029 |
+| Moved over a cut | a corrected payment that entered after the next cut |
+| Met late | a statement that asked for too much, met by a payment after its due day |
+| A smaller sum | a cycle that stays charged after a correction, with a smaller sum of daily balances |
 
 ### 17.2 Held-up payments, corrections and waivers
 
@@ -1595,15 +1600,15 @@ Values outside the table are refused (`NC-GYM-CARD-WORLD-606`, `NC-GYM-CARD-WORL
 They are drawn in worlds of this version alone, so no purchase, limit or payment behaviour moves (`NC-GYM-CARD-WORLD-621`), and with `waived_permille` and `held_up_permille` at 0 the ingress has the bytes of the version 8 world (`NC-GYM-CARD-WORLD-622`). When a statement is cut, the generator first decides its payment as in version 8 and then, in this order:
 
 1. **A correction** for the statement before, if its payment was held up (`NC-GYM-CARD-WORLD-623`). With `v` and `k` the first two draws, it comes on the day `due − k` when `v < 6`, on `due + 1 + k mod (next − due)` when `v` is 6 to 8, and else on `due' + 1 + k mod 5`; `due` is the due day of the statement just cut, `next` the next closing day and `due'` the due day that follows from it. So six in ten come in the next billing cycle and before its due day, three in ten in it and after that day, one in ten a cycle later. The third draw is the millisecond of the day.
-2. **The payer who knows** (`NC-GYM-CARD-WORLD-624`). If the payment for the statement before was held up, or a waiver for it comes after this cut and by this due day, an account with the behaviour `full` or `minimum` pays by the draw what is right, a cent less, or what is printed. What is right is the balance, or the minimum by the ordinary formula, without the late fee and, after a held-up payment, without the interest of this statement. After a waiver he does not pay before it.
-3. **A held-up payment** (`NC-GYM-CARD-WORLD-625`). A payment of at least the minimum that would come by the due day comes `1 + below(3)` days after it, at the same time of day; so do both halves of a split one.
+2. **The payer who knows** (`NC-GYM-CARD-WORLD-624`). If the payment for the statement before was held up, or a waiver for it comes after this cut and by this due day, an account with the behaviour `full` or `minimum` pays by the draw what is right, a cent less, or what is printed. What is right is the right balance, or the required amount, that the statement would have if the correction or the waiver were applied now. After a waiver he does not pay before it.
+3. **A held-up payment** (`NC-GYM-CARD-WORLD-625`). A payment of at least the minimum that would come by the due day comes 1, 2 or 9 days after it, each as often, at the same time of day; so do both halves of a split one. Nine days after the due day the next statement is cut already, so the correction can come before its payment.
 4. **A waiver** (`NC-GYM-CARD-WORLD-626`), if the payment was not held up. It is due `3 + below(23)` days after the charge, which is the day after the due day, and is written if there is a fee then that still holds.
 
-**The interest of a correction** (`NC-GYM-CARD-WORLD-627`) is what was billed on the later statements cut until then, each statement counted for one correction of the account only. That is always within the bound of `../rules/statement-design.md` §6.4.
+**What a correction names** (`NC-GYM-CARD-WORLD-627`) is the whole payment with the day on which it would have come and the day on which it came. A TICK stands at every midnight, so both are days in the book. A payment held up beyond the range has no correction.
 
 A fee credit at or after `end` is not written, and the manifest counts it (`NC-GYM-CARD-WORLD-628`).
 
-**Questions to the reference model** (§4.5). The generator asks for the late fee and the interest of a statement as well, and one question more: for an account and one of its statements, how much of the fee for missing it holds.
+**Questions to the reference model** (§4.5). The generator asks for the late fee and the interest of a statement as well, and two questions more: for an account and one of its statements, how much of the fee for missing it holds; and what the last statement would ask for, by its right balance and required amount, if a given correction or waiver for the one before were applied on the day after its cut. The second is answered on a copy.
 
 ### 17.3 Manifest
 
@@ -1615,9 +1620,9 @@ The properties of a version 8 stream hold (`NC-GYM-CARD-WORLD-631`). A fee credi
 
 | # | Property |
 |---|---|
-| W24 | Every fee credit has reason 1 or 2, is the first of its reason for its place, names interest only with reason 2, and stands after the TICK that ends the due day of its statement |
+| W24 | Every fee credit has reason 1 or 2, is the first of its reason for its place, and stands after the TICK that ends the due day of its statement. A waiver has the amount and both days 0. A correction has `START_DAY <= right_day < entered_day`, and an amount above 0 that is at most the sum of the payments, on the day `entered_day`, of the account whose place it names |
 
-The due day follows from the account's cycle day and the dates, by `../rules/rules-design.md` §6.4. `check` does not say whether there was a fee to waive, whether a payment was held up, or whether the interest is within the bound: that takes a table.
+The due day follows from the account's cycle day and the dates, by `../rules/rules-design.md` §6.4. `check` does not say whether there was a fee to waive, which takes a table, or whether a payment was held up, which nothing in the stream says.
 
 ### 17.5 Mutation kinds
 
@@ -1626,31 +1631,31 @@ This version has the 72 kinds of version 8 and thirteen more (`NC-GYM-CARD-WORLD
 | No. | Kind | Targets | Edit | Draws after the target | Breaks |
 |---|---|---|---|---|---|
 | 73 | `credit_repeated` | fee credits | A copy is inserted directly after the next TICK | none | W4, W10, W24 |
-| 74 | `correction_repeated_other_interest` | corrections with interest below `MAX_AMOUNT` | A copy with one cent more interest is inserted directly after the next TICK | none | W4, W10, W24 |
-| 75 | `waiver_to_correction` | waivers | `reason` becomes 2 | none | — |
-| 76 | `correction_to_waiver` | corrections | `reason` becomes 1, the interest 0 | none | — |
+| 74 | `correction_repeated_other_amount` | corrections with an amount below `MAX_AMOUNT` | A copy with one cent more is inserted directly after the next TICK | none | W4, W10, W24 |
+| 75 | `waiver_to_correction` | waivers | `reason` becomes 2 | none | W24 |
+| 76 | `correction_to_waiver` | corrections | `reason` becomes 1, the amount and both days 0 | none | — |
 | 77 | `credit_before_its_fee` | fee credits | The record moves to directly after the first CHECKPOINT, contents unchanged | none | W4, W5, W24 |
 | 78 | `credit_for_last_statement` | those that stand before the cut of the account's last statement in the range | `domain_id` becomes the account's last place | none | W24 |
 | 79 | `credit_wrong_account` | fee credits, when `A >= 2` | `account_slot` becomes that of another account | *other account* | W11 |
 | 80 | `credit_reason_unknown` | fee credits | `reason` becomes the drawn value | `below(3)`; offers 0, 3, 255 | W24 |
-| 81 | `correction_interest_out_of_range` | corrections | `primary_value` becomes the drawn value | `below(4)`; offers −1, `MAX_AMOUNT + 1`, the largest `i64`, the smallest `i64` | W12 |
-| 82 | `waiver_with_interest` | waivers | `primary_value` becomes 1 | none | W24 |
-| 83 | `credit_byte_nonzero` | fee credits | One of the payload bytes 5 to 63 becomes 1 | `5 + below(59)`, the byte | W3 |
+| 81 | `correction_out_of_range` | corrections | One field becomes a value that is refused | `below(6)`; `primary_value` 0, −1, `MAX_AMOUNT + 1` or the smallest `i64`; `right_day` equal to `entered_day`; `entered_day` the day after the range | W24, for −1, `MAX_AMOUNT + 1` and the smallest `i64` W12 as well |
+| 82 | `waiver_with_amount` | waivers | `primary_value` becomes 1 | none | W24 |
+| 83 | `credit_byte_nonzero` | fee credits | One of the payload bytes 5 to 7 and 16 to 63 becomes 1 | `below(51)`, which of these bytes | W3 |
 | 84 | `credit_bad_timestamp` | fee credits | `timestamp_ns` becomes the drawn value | `below(4)`; offers as 22 | W5 |
-| 85 | `correction_interest_too_high` | corrections with interest below `MAX_AMOUNT` | `primary_value` becomes `MAX_AMOUNT` | none | — |
+| 85 | `correction_amount_too_high` | corrections with an amount below `MAX_AMOUNT` | `primary_value` becomes `MAX_AMOUNT` | none | W24 |
 
 What they edit is `NC-GYM-CARD-WORLD-635`, and what they break `NC-GYM-CARD-WORLD-636`. `unknown_kind` offers 23, one above the highest kind (`NC-GYM-CARD-WORLD-637`). Every other kind makes the same bytes as at version 8 over bases with equal records.
 
 - **Without effect (73, 74).** No table changes (`NC-GYM-CARD-WORLD-638`).
-- **Rejected (79 to 84).** The record is dead-lettered with reason 11, and the fee stays (`NC-GYM-CARD-WORLD-639`).
+- **Rejected (75, 79 to 84).** The record is dead-lettered with reason 11, and the fee stays (`NC-GYM-CARD-WORLD-639`).
 - **A record that waits (77, 78).** It waits in its place, often over many cycles, until its due day or its fee; in 78 often to the end.
-- **Too much interest (85).** What was billed after the statement goes back, and no cent more (`NC-GYM-CARD-WORLD-640`).
+- **An amount that no payment had (85).** The rules work with it. Fees, interest and grace go back as if it had been paid in time, and no account owes more for it (`NC-GYM-CARD-WORLD-640`).
 
 ### 17.6 Decisions & Alternatives
 
 | Decision | Chosen | Alternatives | Reason |
 |---|---|---|---|
-| **How late crediting arises** | A payment in time is moved behind the due day | A record that says when it was received | No rule reads such a word (`../rules/statement-design.md` §11). |
+| **How late crediting arises** | A payment in time is moved behind the due day | A stamp of receipt on the payment | No rule moves money by a stamp. The correction names the days (`../rules/statement-design.md` §4). |
 | **Who is corrected** | Every held-up payment | A share of them | What the issuer does not admit looks like a late payment, which the behaviour `late` has already. |
-| **Interest of a correction** | All that was billed until then, by the generator's own sum | The bound, asked of the model | A model with a wrong bound would then make the stream that hides it. |
+| **What the payer who knows pays** | What the reference model says | A formula of the generator's own | Interest that goes back in part takes the sums of the place. The comparison with the pipeline, and the examples, hold the model. |
 | **The set** | `interest` with four other shares | A world of its own | Its fourteen months hold the cases, and its accounts lose and regain grace already. |
