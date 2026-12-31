@@ -33,7 +33,7 @@ Version 12 contains the versions before it that stand in this tree. It adds one 
 | Good | Of a credential, for a request: §5.1 |
 | Amount left | `card_left`: what the virtual card may still approve |
 
-*Routed*, *in time*, *late*, *overtaken*, *proven*, *claimed* and *refused* are those of `stand-in-design.md` §2 and `front-of-path-design.md` §1. "Refused" alone always speaks of the presentation.
+*Routed*, *in time*, *late*, *overtaken*, *proven*, *claimed* and *refused* are those of `stand-in-design.md` §2 and `front-of-path-design.md` §1. A *refused leg* is one that ought to prove itself and does not. It is a dead letter, and no request comes of it. Where the network or the issuer refuses a number, the request has arrived and gets a code.
 
 ## 2. The Number
 
@@ -66,6 +66,8 @@ The number is computed from the account and never stored. Whoever sees one can c
 Such a request gets no answer. A real network would decline it; here a number that does not fit its record says that the program which wrote the record is broken, as with every other field that contradicts another.
 
 Whether the number was ever issued is not a question of form. A leg with a number that the account does not hold is accepted and answered with 9.
+
+**A number and a wrong value.** A leg whose keyed value is wrong or missing is a dead letter as well, as in version 10, whatever its number is. Both faults have reason 11 at operator 0, so a leg with both is one dead letter, and which test comes first cannot be seen (`TOKEN-008`, `TOKEN-080`). A number that belongs to the account and is not good is no fault of the leg: with a right value it is answered with 9, and with a wrong one it is a dead letter (T09).
 
 A clearing, an advice and a payment carry no number: `secondary_value` stays 0 on every other kind.
 
@@ -153,7 +155,7 @@ A token takes its place among the entry modes of version 10. It needs no field o
 
 ### 5.2 Who refuses, and in which order
 
-The first row that applies gives the answer.
+The first row that applies gives the answer. A refused leg comes to none of them.
 
 | | In time | Code | Said by |
 |---|---|---|---|
@@ -161,20 +163,18 @@ The first row that applies gives the answer.
 | 2 | a token that is not good | 9 | network |
 | 3 | a virtual card that is not good | 9 | issuer |
 | 4 | the account is not open | 3 | issuer |
-| 5 | the presentation is refused | 8 | issuer |
-| 6 | the request limit is used up | 5 | issuer |
-| 7 | a virtual card at another merchant than its own, or an amount above `card_left` | 10 | issuer |
-| 8 | the amount is above the credit available | 2 | issuer |
-| 9 | otherwise | 1 | issuer |
+| 5 | the request limit is used up | 5 | issuer |
+| 6 | a virtual card at another merchant than its own, or an amount above `card_left` | 10 | issuer |
+| 7 | the amount is above the credit available | 2 | issuer |
+| 8 | otherwise | 1 | issuer |
 
 | | Late | Code | Said by |
 |---|---|---|---|
 | 1 | the issuer named is not the account's | 4 | network |
 | 2 | a token that is not good | 9 | network |
-| 3 | the presentation is refused | 8 | network |
-| 4 | a virtual card, in whatever state | 7 | network |
-| 5 | overtaken, or above a limit of the network | 7 | network |
-| 6 | otherwise | 6 | network |
+| 3 | a virtual card, in whatever state | 7 | network |
+| 4 | overtaken, or above a limit of the network | 7 | network |
+| 5 | otherwise | 6 | network |
 
 Code 9 is `DECLINED_CREDENTIAL`: this number is not good here. Code 10 is `DECLINED_CONTROL`: the number is good, and what its owner allowed it is not enough. `tokens-examples.md` T29 has the answer for every pair of reasons.
 
@@ -182,20 +182,22 @@ Code 9 is `DECLINED_CREDENTIAL`: this number is not good here. Code 10 is `DECLI
 
 **The network declines a virtual card for a late issuer.** Its controls are the issuer's bytes, and the network has no copy. Code 7 is stand-in's own refusal, and three things look alike in it: a virtual card, a request that was overtaken, and one above the network's limits. Nor does it say whether the virtual card was still good. The approval keeps the entry mode and not the number, so nothing in the state tells them apart. The stream does.
 
-**What the order hides.** A number that is not good at an account that is not open gets 9, though a missing account is the greater fault. The network has to come first with a token, and one order for all three numbers is easier to know than two. Of a refused presentation on a number that is not good, only the 9 is seen; the result stays in `APPROVAL.presentation`.
+**What the order hides.** A number that is not good at an account that is not open gets 9, though a missing account is the greater fault. The network has to come first with a token, and one order for all three numbers is easier to know than two.
 
-### 5.3 What a refused request leaves
+### 5.3 What a declined request leaves
 
 A request that is answered with 9 or 10, and a virtual card that the network declines, leave what a request without a route leaves: a log entry, `window_next` and `network_next`, a place in the count of the request limit. They leave no hold and no egress, and nothing in `standin_sum` and `standin_count`. They use nothing of the virtual card.
 
-The request limit counts them because it reads nothing of a record but its request number. Its price is that of version 10: whoever sends bad numbers can use a cardholder's limit up (T28).
+The request limit counts them because it reads nothing of a record but its request number. The price is that of a claimed request in version 10: whoever sends numbers that are not good can use a cardholder's limit up (T28), fill the log and move the window. He needs no key for it, since he can type the number.
+
+**What the closed door gives a virtual card, and what it takes.** A forged confirmation at a checkout never reaches the issuer. It costs the cardholder no log entry, no request number and no place under the request limit, and nobody asks for the merchant or the amount (T14, T25). A genuine confirmation whose value was damaged on the way gets no answer at all, not even a decline. A virtual card that is typed in, on file or unconfirmed is claimed, and for it nothing changes.
 
 ### 5.4 The money of a virtual card
 
 Only code 1, written into the decision log, spends from it. In the same moment `card_left` falls by the amount, and a single-use card ends. So:
 
 - Two requests in one settlement step cannot spend the same cent (T11).
-- A decline for any reason, and a late one, use nothing (T13, T14, T25).
+- A decline for any reason, a late request and a refused leg use nothing (T13, T14, T25).
 - A repeat uses nothing, nor does a request that comes after its window has closed (T16, T17).
 - A seventeenth request of a window is answered by nobody and uses nothing (T18).
 - `card_left` and the decision log entry are in the same slot and so in the same image. A kill takes both back or neither (T19).
@@ -219,14 +221,14 @@ A reusable card with 0 left stays active and answers 10. A used single-use card 
 
 A phone does not only send another number. It proves with each purchase that it may use it. Version 12 has this from version 10's evidence value and adds nothing to it: the message under the key contains `secondary_value` (`FRONT-012`, message bytes 32 to 39), so the value for a request by a number is another than the value for the same request by the card.
 
-| Tried on a request with a device wallet token | The value | Answer |
+| Tried on a request with a device wallet token | The value | Outcome |
 |---|---|---|
-| The value of the same purchase by the card itself, or by the other token | wrong | 8 |
-| Another amount, another merchant, another account | wrong | 8 |
-| The value of an earlier request, on a new one | wrong, since the approval slot is covered | 8 |
+| The value of the same purchase by the card itself, or by the other token | wrong | dead letter |
+| Another amount, another merchant, another account | wrong | dead letter |
+| The value of an earlier request, on a new one | wrong, since the approval slot is covered | dead letter |
 | The whole record again | right | none: the request has its answer |
-| A token's value on a request by the card itself | wrong | 8 |
-| No value | missing | 8 |
+| A token's value on a request by the card itself | wrong | dead letter |
+| No value | missing | dead letter |
 
 *The key.* Version 10 has one constant key for everything, and version 12 keeps it. There is no key of a token, so "the key of another token" cannot be tried. What takes its place is the value of another number, the first row.
 
@@ -242,9 +244,9 @@ Because category, issuer and time are not in the message (`FRONT-015`), a token 
 | 5, request limit | Every request with a number counts, refused or not. The limit is tested before the controls of a virtual card (T14, T28) |
 | 5, change of the rules | §11 |
 | 6, stand-in | A good token is approved within the network's limits and counts there. A bad token and a virtual card count in neither `standin_sum` nor `standin_count` (T01, T07, T25). An approval under a token is advised like any other |
-| 10, presentation | §6. The result is stored whatever the number did |
+| 10, presentation | §6. A refused leg is a dead letter whatever its number is, and is not counted (T08, T09, T14). Of a request that arrives the result is stored, whatever the number did |
 
-**A stream without numbers** gives the same results at versions 10 and 12. With no record of category 12 and `secondary_value` 0 on every authorization leg, two runs with equal other parameters, `RUN_TAG` included, agree in every byte of the slot table, of egress and of the dead letters. The one exception is a stream that version 10 dead-letters for one of the two reasons just named.
+**A stream without numbers** gives the same results at versions 10 and 12. With no record of category 12 and `secondary_value` 0 on every authorization leg, two runs with equal other parameters, `RUN_TAG` included, agree in every byte of the slot table, of egress and of the dead letters. The one exception is a run that needs a ninth digit (§2): version 10 accepts it, and version 12 refuses it at the start.
 
 ## 8. Invariants
 
@@ -260,7 +262,7 @@ Beside those of version 10. "The ingress" means that the checker reads the strea
 | **VT6** | From one barrier to a later one no state falls, no kind, merchant or month of an issued word changes, and `card_left` does not rise once the card is issued | two images |
 | **VT7** | A request by the card itself never has 9 or 10, a token never 10, a virtual card never 6 | ingress |
 
-Four earlier ones have another form here: V13 no longer calls AUTH bytes `48..64` reserved. VS5 leaves 9 out beside 4, 8 and 15, and 10 stays in, since only the issuer says it. VF2 and VF4 let a refused request have 9, which comes before 8.
+Two earlier ones have another form here. V13 no longer calls AUTH bytes `48..64` reserved. VS5 leaves 9 out beside 4 and 15, and 10 stays in, since only the issuer says it. VF1 to VF4 hold as they stand.
 
 *What they miss.* An amount that was spent twice or not at all shows only when the limit and the egress are at hand (VT3). An image alone cannot tell a `card_left` that is a cent too high from a right one. The proof design lists the wrong programs that pass every invariant.
 
@@ -277,13 +279,13 @@ Four earlier ones have another form here: V13 no longer calls AUTH bytes `48..64
 
 ## 10. Well-Formed Streams
 
-Beside what the earlier versions ask: both legs of a request carry the same number; each place has at most one issue and at most one end, and the end does not come first; no `CREDENTIAL` and no leg is malformed; a request that is answered with 9 or 10, and a virtual card that the network declines, has neither clearing nor advice. No example, line or invariant but VF2 and VS5 depends on it.
+Beside what the earlier versions ask: both legs of a request carry the same number; each place has at most one issue and at most one end, and the end does not come first; no `CREDENTIAL` and no leg is malformed; a request that is answered with 9 or 10, and a virtual card that the network declines, has neither clearing nor advice. No example, line or invariant but VS5 depends on it.
 
 ## 11. The Version of a Run
 
 A manifest names 12 like any other version, and a run with `R = 12` takes the parameters of version 10. A run with `R = 11`, which this tree does not have, is refused, and so is 13.
 
-**No year changes into version 12, or out of it.** `--apply-rules` with 12 for the image of a run at another version is refused, and so is any other version for an image of version 12. The step from 10 to 12 could be defined: every image of version 10 has zeros in AUTH bytes `48..64`, which say "never issued". It is refused because nothing would judge it. The comparisons across a change of version take version 5's mechanism, whose only pairs are 4 under 5, and a year that begins with version 12 can show everything that this version adds. A run that is resumed under its own version is no change.
+**No year changes into version 12, or out of it.** In the words of `year-change-design.md` §3 the change from the version below is *possible and not offered*. Every image of that version has zeros in AUTH bytes `48..64`, and 0 says that no number was ever issued, which is true of every account at that barrier. No byte that the older version writes gets another meaning. It is not offered, because no stream, no comparison and no planted fault judges it, and a year that begins with version 12 can show everything that this version adds. So `--apply-rules` with 12 for the image of a run at another version is refused, and so is any other version for an image of version 12. A run that is resumed under its own version is no change.
 
 ## 12. What Later Areas Take from Here
 
@@ -351,7 +353,7 @@ The main choices are in `../decisions/tokens-and-virtual-cards.md`. This table h
 | **The card's own number, class 0** | Malformed on a record | Accepted as another way to write 0 | One fact, one way. A later version can accept it; to withdraw it later would break streams |
 | **Late virtual card** | 7 | A code of its own | An observer of the codes cannot tell it from stand-in's other refusals. A code of its own would show, and the codes from 11 on belong to other areas |
 | **The number before the open account** | For all three | The virtual card after it | The network must test a token first. Two orders would have to be remembered |
-| **The number before the presentation** | Yes | No | A forged request with a number that does not exist is first of all a number that does not exist, and version 10's code 8 keeps meaning "of something good" |
+| **A number that is not good, with a wrong value** | Dead letter | An answer with 9, tested before the value | `card.edge` tests the value before anybody reads the account, and whether a number is good stands on the account. An answer would give a forger a log entry, a request number and a place under the request limit, which version 10 has just taken from him |
 | **The controls after the request limit, before the funds** | Yes | After the funds | A limit that the cardholder set is reported even when the credit would not suffice either. A forger learns nothing of `card_left` |
 | **Entry modes of a virtual card** | 4, 5, 6 | All | A chip that proves itself for a card without a chip would be proven, and wrong |
 | **Merchant in the word** | 20 bits, compared as 32 | A hash of the merchant | Two merchants could share a hash, and one of them could spend the other's card |
@@ -366,17 +368,17 @@ The main choices are in `../decisions/tokens-and-virtual-cards.md`. This table h
 |---|---|
 | §2, §11, parameters and versions | 001 accepted parameters, 002 a ninth digit, 003 no part of a slot or a run beyond these, 004 versions 10 and 12 |
 | §2, the number | 005 the digits, 006 the check digit, 007 known numbers |
-| §3.1, the authorization legs | 008 a number that is none, 009 accepted, 010 every other kind, 011 the legs may disagree |
+| §3.1, the authorization legs | 008 a number that is none, 009 accepted, 010 every other kind, 011 the legs may disagree, 080 a refused leg |
 | §3.2, `CREDENTIAL` | 012 payload, 013 its slot and its number, 014 an unknown action, 015 a malformed issue, 016 a malformed end, 017 the amount, 018 zero bytes, 019 accepted, 020 no money of the account, 021 record kinds, 022 a known record |
 | §4.1, §4.2, what an account holds | 023 the slot, 024 a word, 025 an issue, 026 an issue that comes too late, 027 an end, 028 an account that is not open |
 | §5.1, when a number is good | 029 a token, 030 a virtual card, 031 no date |
-| §5.2, the answer | 032 not routed, 033 a token that is not good, 034 a virtual card that is not good, in time, 035 not open, 036 refused in time, 037 a control, 038 the credit decision, 039 refused late, 040 a virtual card and a late issuer, 041 the network's answer, 042 the network approves, 043 what the network reads |
-| §5.3, what a refused request leaves | 044 the counters of the network, 045 the limit test, 046 the network's answer stands, 047 the log entry, 048 no egress and no hold, 049 `window_next` |
+| §5.2, the answer | 032 not routed, 033 a token that is not good, 034 a virtual card that is not good, in time, 035 not open, 037 a control, 038 the credit decision, 040 a virtual card and a late issuer, 041 the network's answer, 042 the network approves, 043 what the network reads |
+| §5.3, what a declined request leaves | 044 the counters of the network, 045 the limit test, 046 the network's answer stands, 047 the log entry, 048 no egress and no hold, 049 `window_next` |
 | §5.4, the money of a virtual card | 050 an approval, 051 a single use, 052 nothing else spends, 053 nothing gives back, 054 no other record, 055 egress |
 | §4.3, the last good month | 056 the month of a day, 057 the step ends a number, 058 nothing else does, 059 what a TICK changes |
 | §5.2, §3, codes and bytes | 060 response codes, 061 declines, 062 bytes of each kind, 063 half slots |
 | §6, the keyed value | 064 the value covers the number, 065 a known request |
-| §8, invariants | 066 VT1, 067 VT2, 068 VT3, 069 VT4, 070 VT5, 071 VT6, 072 VT7, 073 V13, 074 VF2, 075 VF4, 076 VS5 |
+| §8, invariants | 066 VT1, 067 VT2, 068 VT3, 069 VT4, 070 VT5, 071 VT6, 072 VT7, 073 V13, 076 VS5 |
 | §8, the checker | 077 one table, 078 below version 12, 079 the slot reported |
 
 ## 17. Open Questions

@@ -6,6 +6,7 @@ Model(R=12, ...).push(record); load(table, epoch) goes on from a table alone.  V
 import os
 import sys
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'front-of-path')]
+import evidence_a
 import front_a as front
 from front_a import *  # noqa: F401,F403  the builders and constants of the versions before
 from front_a import u
@@ -64,11 +65,14 @@ class Model(front.Model):
         return self.credential(rec)
 
     def application(self, r):
+        if self.R >= 10 and u(r, 20, 2) in (2, 3) and result(r) == REFUSED:
+            return False                                    # whatever its number is
         if self.R >= 12 and u(r, 20, 2) in (2, 3) and any(r[32:40]):
             acc = u(r, 64, 4)
             if not 1 <= acc <= self.A or u(r, 32, 8) not in [number(acc - 1, c, self.I) for c in (FIRST, SECOND, CARD)]:
                 return False
-            r = r[:32] + bytes(8) + r[40:]
+            r = r[:32] + bytes(8) + r[40:]                  # version 10 judges the rest, with the value that this leg would have
+            r = r[:88] + evidence_a.value(r) + r[96:] if r[85] & 1 else r
         return super().application(r)
 
     def credential_ok(self, r):
@@ -111,7 +115,7 @@ class Model(front.Model):
         if self.R < 12:
             return super().auth_decide(r)
         a, n = divmod(u(r, 68, 4) - self.P0, self.N)
-        x, s, c, refused = u(r, 24, 8), self.auth(a), self.cls(r), result(r) == REFUSED
+        x, s, c = u(r, 24, 8), self.auth(a), self.cls(r)
         within = self.limit_test(s, n)
         i = n - s.window_base
         if i < 0 or i <= 15 and s.decision_log >> 4 * i & 15:
@@ -122,8 +126,6 @@ class Model(front.Model):
             code = 4
         elif c in (FIRST, SECOND) and not self.token_good(s, r):
             code = DECLINED_CREDENTIAL                      # the network, before it asks whether the issuer is late
-        elif late and refused:
-            code = DECLINED_PRESENTATION
         elif late and c == CARD:                            # the network cannot see what the card may still do
             code = STANDIN_DECLINED
         elif late:
@@ -132,8 +134,6 @@ class Model(front.Model):
             code = DECLINED_CREDENTIAL
         elif s.status == 0:
             code = 3
-        elif refused:
-            code = DECLINED_PRESENTATION
         elif not within:
             code = 5
         elif c == CARD and (x > s.card_left or kind in (REUSABLE_LOCKED, SINGLE_LOCKED) and lock != u(r, 72, 4)):

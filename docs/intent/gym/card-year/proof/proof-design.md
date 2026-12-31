@@ -2577,7 +2577,7 @@ Two questions are new. Does an amount leave the virtual card exactly once, for a
 ### 18.1 Commands
 
 - `--rules-version 12` makes a stream of version 12 (`NC-GYM-CARD-PROOF-1434`), and a set of a lower version gets the world leaf's defaults for what it lacks (`NC-GYM-CARD-PROOF-1436`). The seven settings of `../world/world-design.md` §16.1 have flags from `--wallet-permille` to `--number-misuse-permille`, which are usage errors at every other version (`NC-GYM-CARD-PROOF-1435`).
-- `run` prints `DECLINED_CREDENTIAL` and `DECLINED_CONTROL` on the line `responses`, between `DECLINED_PRESENTATION` and `UNLOGGED` (`NC-GYM-CARD-PROOF-1437`), and after the line `presentations` one line `credentials` with the number of credential words that are active and ended, and the sum of `card_left` (`NC-GYM-CARD-PROOF-1438`). `report decisions` prints codes 9 and 10 by their names (`NC-GYM-CARD-PROOF-1439`). Below version 12 no text names any of these or one of the invariants VT1 to VT7 (`NC-GYM-CARD-PROOF-1440`).
+- `run` prints `DECLINED_CREDENTIAL` and `DECLINED_CONTROL` on the line `responses`, between `STANDIN_DECLINED` and `UNLOGGED` (`NC-GYM-CARD-PROOF-1437`), and after the line `presentations` one line `credentials` with the number of credential words that are active and ended, and the sum of `card_left` (`NC-GYM-CARD-PROOF-1438`). `report decisions` prints codes 9 and 10 by their names (`NC-GYM-CARD-PROOF-1439`). Below version 12 no text names any of these or one of the invariants VT1 to VT7 (`NC-GYM-CARD-PROOF-1440`).
 - No text says which number an approval came under. The table does not hold it (`../rules/tokens-design.md` §9).
 - A statement line is that of version 10.
 - Version 12 is a version for a whole run. `--apply-rules` with another version is refused over a version-12 stream, and 12 over any other (`NC-GYM-CARD-PROOF-1441`).
@@ -2650,7 +2650,7 @@ Sinks and every barrier are compared with the oracle. The images that the second
 | VT6 | two images | wherever V18 is (`NC-GYM-CARD-PROOF-1468`) |
 | VT2, VT3, VT4, VT7 | an image, the ingress and the egress | at every barrier, for a run directory (`NC-GYM-CARD-PROOF-1469`) |
 
-V13, VS5, VF2 and VF4 have another form at version 12 (`NC-GYM-CARD-PROOF-1470`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1471`), and below version 12 none of the seven is named (`NC-GYM-CARD-PROOF-1472`). Bytes `48..64` of an AUTH slot are reserved there, for `check` and for `compare` (`NC-GYM-CARD-PROOF-1473`).
+V13 and VS5 have another form at version 12 (`NC-GYM-CARD-PROOF-1470`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1471`), and below version 12 none of the seven is named (`NC-GYM-CARD-PROOF-1472`). Bytes `48..64` of an AUTH slot are reserved there, for `check` and for `compare` (`NC-GYM-CARD-PROOF-1473`).
 
 In each image below one field is another one than the example gives, and every other byte is right. The image is the last of the example. The checker must report the invariant of the row and nothing else (`NC-GYM-CARD-PROOF-1474`):
 
@@ -2716,7 +2716,7 @@ The mutants are made in `card.edge`, `card.network`, `card.issuer`, `card.limit`
 | An end before the issue does nothing | T05 |
 | An end forgets what the number was | T24 |
 | An end takes the amount left | T06 |
-| An account that is not open has no numbers | T27 |
+| An account that is not open has no numbers | T30 |
 | An issue whose month is over does nothing | T32 |
 | The amount of a token is of no matter | T37 |
 | The amount of an end is of no matter | T37 |
@@ -2732,13 +2732,13 @@ The mutants are made in `card.edge`, `card.network`, `card.issuer`, `card.limit`
 | The network leaves a bad token to the late issuer | T09 |
 | A bad token gets the code of the network's limits when late | T09. The invariant checker misses it |
 | The open account comes before the number | T27. The invariant checker misses it |
-| The presentation comes before the number | T09 |
+| A request with a number needs no value | T08 |
+| A number that is not good is answered before the value is tested | T09. The invariant checker misses it |
 | The number comes before the route | T29 |
 | The network answers for a virtual card | T18. The invariant checker misses it |
-| The network has a code of its own for a virtual card | T28. The invariant checker misses it |
-| The network says that the issuer is out of reach | T28. The invariant checker misses it |
-| The network sees that a virtual card has ended | T28. The invariant checker misses it |
-| A late virtual card is declined before its presentation is read | T25 |
+| The network has a code of its own for a virtual card | T25. The invariant checker misses it |
+| The network says that the issuer is out of reach | T25. The invariant checker misses it |
+| The network sees that a virtual card has ended | T25. The invariant checker misses it |
 | The last cent cannot be spent | T23. The invariant checker misses it |
 | The limit holds for each request alone | T23 |
 | The amount falls in the settlement step | T11 |
@@ -2754,7 +2754,6 @@ The mutants are made in `card.edge`, `card.network`, `card.issuer`, `card.limit`
 | The merchant lock does not hold for a single use | T15 |
 | Another merchant is a number that is not good | T15. The invariant checker misses it |
 | The controls come before the open account | T29 |
-| The controls come before the presentation | T29 |
 | The controls come before the request limit | T14. The invariant checker misses it |
 | The funds come before the controls | T29 |
 | A bad number is not counted by the request limit | T28 |
@@ -2762,7 +2761,7 @@ The mutants are made in `card.edge`, `card.network`, `card.issuer`, `card.limit`
 | `window_next` stays at a bad number | T35 |
 | `network_next` stays at a bad number | T09 |
 | A bad number takes no log entry | T03. The invariant checker misses it |
-| A bad token uses the limits of the network | T18 |
+| A bad token uses the limits of the network | T07 |
 | A lower charge gives the card the rest back | T21 |
 | A hold that ends gives the card its amount back | T22 |
 | The number ends when its last month begins | T33 |

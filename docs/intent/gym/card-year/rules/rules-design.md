@@ -472,7 +472,7 @@ In version 12 a number is tested directly after the route: a token by the networ
 
 `open_to_buy` may be negative. An amount equal to what is left is approved. There is no over-limit tolerance and no partial approval.
 
-Code 15, `UNLOGGED`, is never written to the log. Settlement gives it to a request that its window passed over without a log entry (§6.2): the request was beyond the log's sixteen entries, or its `AUTH_DECIDE` leg had not arrived. It counts as declined. Codes 6 and 7 are the answers of the network in version 6 (`stand-in-design.md` §5.1). Codes 11 to 14 are reserved, below version 12 codes 9 and 10 are too, below version 10 code 8, below version 6 codes 6 and 7, and below version 5 code 5.
+Code 15, `UNLOGGED`, is never written to the log. Settlement gives it to a request that its window passed over without a log entry (§6.2): the request was beyond the log's sixteen entries, or its `AUTH_DECIDE` leg had not arrived. It counts as declined. Codes 6 and 7 are the answers of the network in version 6 (`stand-in-design.md` §5.1). Codes 8 and 11 to 14 are reserved, below version 12 codes 9 and 10 are too, below version 6 codes 6 and 7, and below version 5 code 5.
 
 ### 5.4 `AUTH_RECORD` on APPROVAL slot
 
@@ -541,7 +541,7 @@ For each approval of the account, in ascending request number, two rules in this
 **Confirm.** When `state = PENDING`, `legs` bit 0 is set and `response` is not 0:
 
 - `response = APPROVED`: `state = OPEN`, `hold = request_amount`, `LEDGER.confirmed_holds += hold`;
-- any other code, 2 to 15: `state = DECLINED`. The codes 5 to 14 are treated like 2, 3, 4 and 15; no stream produces 6 to 14 below version 6, nor 5 below version 5. In version 6 code 6 is an approval by the network: it opens a hold when it is advised and else stays `PENDING` (`stand-in-design.md` §6); code 7 is a decline, and no stream produces 8 to 14. In version 10 code 8 is a decline as well, and no stream produces 9 to 14. In version 12 codes 9 and 10 are declines as well, and no stream produces 11 to 14.
+- any other code, 2 to 15: `state = DECLINED`. The codes 5 to 14 are treated like 2, 3, 4 and 15; no stream produces 6 to 14 below version 6, nor 5 below version 5. In version 6 code 6 is an approval by the network: it opens a hold when it is advised and else stays `PENDING` (`stand-in-design.md` §6); code 7 is a decline, and no stream produces 8 to 14. In version 12 codes 9 and 10 are declines as well, and no stream produces 8 or 11 to 14.
 
 **Post.** When `legs` bit 1 is set and `posted = 0`, with `k = clearing_amount`:
 
@@ -674,7 +674,7 @@ A *barrier* is an accepted CHECKPOINT of any stream, and the table as it stands 
 - **V26 to V30** belong to version 4 and are stated in `approval-life-design.md` §6. In a run with `R <= 3` they are neither evaluated nor named.
 - **VS1 to VS6** belong to version 6 and are stated in `stand-in-design.md` §9, with what version 6 changes in V8, V10, V11, V13, V16, V17 and V28. In a run with `R <= 5` they are neither evaluated nor named.
 - **VF1 to VF4** belong to version 10 and are stated in `front-of-path-design.md` §7, with what version 10 changes in V13 and VS5. In a run with `R <= 9` they are neither evaluated nor named.
-- **VT1 to VT7** belong to version 12 and are stated in `tokens-design.md` §8, with what version 12 changes in V13, VS5, VF2 and VF4. In a run with `R <= 11` they are neither evaluated nor named.
+- **VT1 to VT7** belong to version 12 and are stated in `tokens-design.md` §8, with what version 12 changes in V13 and VS5. In a run with `R <= 11` they are neither evaluated nor named.
 - **VL1 to VL5** belong to version 5 and are stated in `mid-year-rule-design.md` §7. In a run with `R <= 4` they are neither evaluated nor named.
 
 The invariants do not cover the choice among the decline codes: a table with a wrong one of 2, 3, 4 and 15 satisfies them all, and one with a wrong 5 violates VL3 only where the account could not have had it. Apart from that only a replay of the stream can check the code. Nor do they show a payment that was credited after the cycle close of its own step: it stands on the next statement, every sum is right, and again only a replay tells. The same holds for a wrong mark where V20 is silent (below): V24 and V25 tie the late fee to the mark, so a wrong mark and the fee that belongs to it pass together.
@@ -1197,7 +1197,7 @@ No element path, field length or code value of ISO 20022 is used or claimed.
 | `SWITCH` | `mid-year-rule-design.md` §9 and §10: a run whose version changes from 4 to 5 at a barrier, when a program refuses the change, and what a comparison of such runs must show. Its lines are in `mid-year-rule-specs.md` |
 | `STANDIN` | `stand-in-design.md`: the version 6 parameters, answer time, advice, fields, codes, the network's answer, the confirm rule for an approval of the network, the reset, VS1 to VS6 and the version 6 forms of V8, V10, V11, V16, V17 and V28. Its lines are in `stand-in-specs.md` |
 | `FRONT` | `front-of-path-design.md`: the presentation on the authorization legs, the evidence value and its key, what a leg proves, the refusal by the issuer and by the network, `APPROVAL.presentation`, code 8, VF1 to VF4 and the version 10 forms of V13 and VS5. Its lines are in `front-of-path-specs.md` |
-| `TOKEN` | `tokens-design.md`: the numbers, the `CREDENTIAL` record, `AUTH.token_1` to `AUTH.card_word`, when a number is good, the refusal by the network and by the issuer, the money of a virtual card, the end with the last month, codes 9 and 10, VT1 to VT7 and the version 12 forms of V13, VS5, VF2 and VF4. Its lines are in `tokens-specs.md` |
+| `TOKEN` | `tokens-design.md`: the numbers, the `CREDENTIAL` record, `AUTH.token_1` to `AUTH.card_word`, when a number is good, the refusal by the network and by the issuer, the money of a virtual card, the end with the last month, codes 9 and 10, VT1 to VT7 and the version 12 forms of V13 and VS5. Its lines are in `tokens-specs.md` |
 
 The properties of §9 are requirements on the generator and belong to `../world/`. The state after the worked example of §10 is specified in `SETTLE` and `STMT`.
 

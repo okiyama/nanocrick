@@ -20,13 +20,18 @@ ten = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ten)
 old = ten.old
 BASE = {**ten.BASE, 'R': 12}
-num, rows, H = old.num, old.rows, old.H
+num, H, plain_rows = old.num, old.H, old.rows
 CLASS = {'first token': 1, 'second token': 2, 'virtual card': 3}
 KIND = {'device wallet': 1, "merchant's file": 2, 'online checkout': 3, 'reusable': 4, 'single use': 5}
-COUNTS = {'T01': 37, 'T02': 40, 'T03': 17, 'T04': 22, 'T05': 18, 'T06': 23, 'T07': 29, 'T08': 30, 'T09': 17, 'T10': 39, 'T11': 19,
+COUNTS = {'T01': 37, 'T02': 40, 'T03': 17, 'T04': 22, 'T05': 18, 'T06': 23, 'T07': 29, 'T08': 32, 'T09': 21, 'T10': 39, 'T11': 19,
           'T12': 13, 'T13': 19, 'T14': 20, 'T15': 30, 'T16': 15, 'T17': 21, 'T18': 61, 'T19': 21, 'T20': 21, 'T21': 23, 'T22': 18,
-          'T23': 15, 'T24': 18, 'T25': 36, 'T26': 19, 'T27': 28, 'T28': 19, 'T29': 164, 'T30': 31, 'T31': 20, 'T32': 14, 'T33':
+          'T23': 15, 'T24': 18, 'T25': 36, 'T26': 19, 'T27': 28, 'T28': 25, 'T29': 164, 'T30': 38, 'T31': 20, 'T32': 14, 'T33':
           33, 'T34': 15, 'T35': 18, 'T36': 26, 'T37': 31, 'T38': 13, 'T39': 7, 'T40': 14}
+
+
+def rows(sec):
+    """The rows of the first table of an example; "refused" is the outcome of a request whose legs become dead letters."""
+    return [r[:2] + ['dead letter, reason 11'] if len(r) == 3 and r[2] == 'refused' else r for r in plain_rows(sec)]
 
 
 def text():
@@ -99,12 +104,12 @@ def grid(sec):
         lines = [[c.strip() for c in l.strip('|\n').split('|')] for l in block.split('\n') if l and '---' not in l]
         for line in lines[1:]:
             assert len(line) == len(lines[0]), line
-            out += [(bool(late), line[0], head, None if v == '—' else int(v)) for head, v in zip(lines[0][1:], line[1:])]
+            out += [(bool(late), line[0], head, None if v == '—' else v if v == 'dead' else int(v)) for head, v in zip(lines[0][1:], line[1:])]
     return out
 
 
 def pair(make, late, why):
-    """The code of one request to which all the reasons in `why` apply."""
+    """The code of one request to which all the reasons in `why` apply, or "dead" when it does not arrive."""
     t, m = A.ts('2028-01-01T09:30'), make({**BASE})
     card = why & {'card number', 'control', 'virtual'}
     if 'not open' not in why:
@@ -125,7 +130,7 @@ def pair(make, late, why):
     r = bytearray(A.shown(r, *((6, 2) if card else (2, 0))))
     r[88] ^= 'presentation' in why
     m.push(A.seal(r))
-    return u(old.raw(m, 1), 16, 8) >> 4 & 15
+    return 'dead' if m.dlq else u(old.raw(m, 1), 16, 8) >> 4 & 15
 
 
 def f_pairs(sec, make):
@@ -212,7 +217,7 @@ def f_bytes(sec, make):
 
 
 SPECIAL = {'T29': f_pairs, 'T36': f_numbers, 'T37': f_records, 'T39': old.s_params, 'T40': f_bytes}
-old.A, old.BASE, old.records, old.sections, old.SPECIAL, old.when = A, BASE, records, sections, SPECIAL, when
+old.A, old.BASE, old.rows, old.records, old.sections, old.SPECIAL, old.when = A, BASE, rows, records, sections, SPECIAL, when
 events, field, raw, stream = old.events, old.field, old.raw, old.stream
 
 
@@ -243,11 +248,11 @@ def raised(make):
             if '---' in line[0]:
                 continue
             state = re.match(r'^\| \*\*.*?\*\* \| \*\*state\*\* \| (.*) \|$', line[0])
-            lo, pattern = ((state.start(1), STATE) if state else (line[0].index('|', 1), r'\d+') if name == 'T29' else
+            lo, pattern = ((state.start(1), STATE) if state else (line[0].index('|', 1), r'\d+|dead') if name == 'T29' else
                            (line[0].index('|', 1), r'\d+|accepted|refused') if name in ('T36', 'T37', 'T39') else (0, None))
             for g in re.finditer(pattern, line[0][lo:]) if pattern else ():
                 v = g[0]
-                new = ({'accepted': 'refused', 'refused': 'accepted'}[v] if v.isalpha() else hex(num(v) + 1) if v.startswith('0x') else str(num(v) + 1))
+                new = ({'accepted': 'refused', 'refused': 'accepted', 'dead': '4'}[v] if v.isalpha() else hex(num(v) + 1) if v.startswith('0x') else str(num(v) + 1))
                 at = line.start() + lo + g.start()
                 n += 1
                 if not wrong(sec[:at] + new + sec[at + len(v):], make):

@@ -1110,7 +1110,7 @@ Up to version 11 ownership verification reports an operator that writes there. A
 
 ### 12.2 `card.edge`
 
-It lets a number pass that belongs to the account of the leg and rejects every other one, and it judges the form of a `CREDENTIAL` (`NC-GYM-CARD-ENGINE-OPS-126`). For both it computes the number from the account and compares, one division and a check digit. It never computes an account from a number. The number stands inside the message of the evidence value already, so nothing about §11.3 changes.
+It lets a number pass that belongs to the account of the leg and rejects every other one, and it judges the form of a `CREDENTIAL` (`NC-GYM-CARD-ENGINE-OPS-126`). It rejects a refused leg as at `R = 10`, whatever number the leg carries. For both it computes the number from the account and compares, one division and a check digit. It never computes an account from a number. The number stands inside the message of the evidence value already, so nothing about §11.3 changes.
 
 ### 12.3 `card.network`
 
@@ -1120,10 +1120,10 @@ For an `AUTH_DECIDE` that is routed it looks at the token first, before it looks
 
 | `op_scratch[1]` | Meaning |
 |---|---|
-| 1 to 5 | as at `R = 10` (§11.2) |
+| 1 to 4 | as at `R = 6` (§3.2) |
 | 6 | routed, in time or late, and the network refuses the token |
 
-A virtual card with a late issuer gets the note 4, unless its presentation is refused, which is 5. With 4 for that reason, and with 6, `card.network` raises `network_next` and leaves its two sums alone (`NC-GYM-CARD-ENGINE-OPS-130`).
+5 is not in use. A virtual card with a late issuer gets the note 4. With 4 for that reason, and with 6, `card.network` raises `network_next` and leaves its two sums alone (`NC-GYM-CARD-ENGINE-OPS-130`).
 
 ### 12.4 `card.issuer`
 
@@ -1132,8 +1132,8 @@ For a `CREDENTIAL` with a number of class 3 it applies §4.2 of the rules to `ca
 For an `AUTH_DECIDE` that it logs (`NC-GYM-CARD-ENGINE-OPS-131`):
 
 - on 6 it logs code 9;
-- on 1 it decides itself, in the order virtual card good, open account, presentation, request limit, controls of the virtual card, funds;
-- on 2 to 5 it does what it does at version 10.
+- on 1 it decides itself, in the order virtual card good, open account, request limit, controls of the virtual card, funds;
+- on 2 to 4 it does what it does at version 10.
 
 When it logs code 1 for a virtual card it lowers `card_left` and ends a single-use card before it returns (`NC-GYM-CARD-ENGINE-OPS-132`). Every other way out of the operator leaves both fields alone, a request beyond the log and a repeat among them (`NC-GYM-CARD-ENGINE-OPS-133`). What an approval changes, `decision_log` and `holds_window` among it, is all in one slot, and so in one page of one image.
 

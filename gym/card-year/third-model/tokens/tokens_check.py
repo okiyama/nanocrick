@@ -5,7 +5,8 @@ python3 tokens_check.py compare [N [FIRST]]  N streams of tokens_streams.py: the
                                  at every CHECKPOINT; on both models a restart at every barrier, each life from the bytes of a
                                  table alone; TOKEN-004 (versions 10 and 12 on one stream without a number); and the same stream
                                  without its numbers, played by version 10, in which every request that was refused for its
-                                 number has a wrong issuer instead: it has to leave the same tables but for the codes
+                                 number has a wrong issuer instead: it has to leave the same tables but for the codes; and the
+                                 stream without the legs that fail the keyed check, which has to leave the same tables and egress
 python3 tokens_check.py misreadings [N [FIRST LAST]]  wrong readings planted in tokens_b.py and evidence_b.py, those from FIRST to
                                  before LAST when given: in how many of N streams each differs, which invariants reject the wrong
                                  tables of the first 8, and which worked examples it breaks; fails when one shows on no stream or
@@ -88,9 +89,7 @@ def unnumbered(d, recs, move):
             res = tokens_a.result(r)
             r = streams.put(r, 32, bytes(8))
             if r[85] & 1 and (r[84], r[85] >> 1) in ((1, 0), (2, 0), (6, 2)):
-                v = bytearray(tokens_a.shown(r, r[84], r[85] >> 1)[88:96])
-                v[0] ^= res == 3
-                r = streams.put(r, 88, bytes(v))
+                r = streams.put(r, 88, tokens_a.shown(r, r[84], r[85] >> 1)[88:96])
             assert tokens_a.result(r) == res
         if kind == 2:
             about = got in ('code 9', 'code 10') or c == 3 and late and got in ('code 7', 'unlogged')
@@ -167,6 +166,11 @@ def compare(n, first=0):
         if d['R'] == 12:
             if not elsewhere(d, recs, seen):
                 bad.append((seed, 'a refused number leaves more, or less, than a request without a route'))
+            keyed = [r for r in recs if not (r[22] == 1 and u(r, 20, 2) in (2, 3) and tokens_a.result(r) == tokens_a.REFUSED)]
+            x = played(new_a, d, keyed)[0]
+            if table(x) != table(a) or x.egress != a.egress:
+                bad.append((seed, 'a leg that fails the keyed check leaves something'))
+            seen['legs that fail the keyed check'] += len(recs) - len(keyed)
             for z in range(a.A):                            # model A as life.differ left it: at the end of the stream
                 for name in ('token_1', 'token_2', 'card_word'):
                     kind, st, *_ = tokens_a.parts(getattr(a.auth(z), name))
@@ -210,9 +214,14 @@ FREE = '        elif not now & 24:\n'
 OVER = '            self.s(h, PLACE[cls], 4, now & ~24 | 16)\n'
 GOOD = '        if not good:\n            self.refused(h, n)\n            return self.say(h, n, 9)\n'
 TOKEN = 'good = live and MODE[kind] == mode and (kind != 2 or here)'
-LATE = '        if self.cls == 3 and late and not forged:\n'
+LATE = '        if self.cls == 3 and late:\n'
+DOOR = '            return ok and self.byte < 96                    # a wrong value: the leg does not arrive\n'
+EARLY = '''            if cat == 2 and self.byte >= 96 and got[0] < 3 and self.g(self.auth(a), PLACE[got[0]], 4) >> 3 & 3 != 1:
+                import evidence_b
+                return super().app_ok(rec[:88] + evidence_b.value(rec) + rec[96:], ts, dom_id, cat, val, 0, flags)
+'''
 SEVEN = '            return self.say(h, n, 7)\n'
-CONTROL = 'if self.cls == 3 and not late and not forged and self.g(h, 0, 1) and (x > self.g(h, LEFT, 4) or kind in BOUND and not here):'
+CONTROL = 'if self.cls == 3 and not late and self.g(h, 0, 1) and (x > self.g(h, LEFT, 4) or kind in BOUND and not here):'
 TEN = '            return self.say(h, n, 5 if over else 10)\n'
 PAID = '        if self.cls == 3 and len(self.egress) > before:\n'
 FALL = '            self.add(h, LEFT, 4, -x)\n'
@@ -247,13 +256,13 @@ W = [
     ('the network leaves a bad token to the late issuer', (TOKEN, TOKEN.replace('= live', '= late or live'))),
     ('a bad token gets the code of the network\'s limits when late', (GOOD, GOOD.replace('n, 9', 'n, 7 if late else 9'))),
     ('the open account comes before the number', ('        if not good:\n', '        if not good and (late or self.g(h, 0, 1)):\n')),
-    ('the presentation comes before the number', ('        if not good:\n', '        if not good and not (forged and self.g(h, 0, 1)):\n')),
+    ('a request with a number needs no value', (F, ten.RIGHT, '(rec[88:96] == evidence_b.value(rec) or rec[32:40] != bytes(8))')),
+    ('a number that is not good is answered before the value is tested', (DOOR, EARLY + DOOR)),
     ('the number comes before the route', ('if not self.cls or issuer != 1 + a % self.p.issuers:', 'if not self.cls:')),
     ('the network answers for a virtual card', (LATE, '        if False:\n')),
     ('the network has a code of its own for a virtual card', (SEVEN, SEVEN.replace('7', '10'))),
     ('the network says that the issuer is out of reach', (SEVEN, SEVEN.replace('7', '9'))),
     ('the network sees that a virtual card has ended', ('good = late or live', 'good = live')),
-    ('a late virtual card is declined before its presentation is read', (LATE, '        if self.cls == 3 and late:\n')),
     ('the last cent cannot be spent', ('(x > self.g(h, LEFT, 4)', '(x >= self.g(h, LEFT, 4)')),
     ('the limit holds for each request alone', (FALL, '')),
     ('the amount falls in the settlement step', (FALL, '            self.due = getattr(self, "due", []) + [(h, x)]\n'),
@@ -270,7 +279,6 @@ W = [
     ('the merchant lock does not hold for a single use', ('kind in BOUND and not here', 'kind == 6 and not here')),
     ('another merchant is a number that is not good', (TEN, '            return self.say(h, n, 5 if over else 10 if x > self.g(h, LEFT, 4) else 9)\n')),
     ('the controls come before the open account', (CONTROL, CONTROL.replace('self.g(h, 0, 1) and ', ''))),
-    ('the controls come before the presentation', (CONTROL, CONTROL.replace('not forged and ', ''))),
     ('the controls come before the request limit', (TEN, TEN.replace('5 if over else 10', '10'))),
     ('the funds come before the controls', (TEN, TEN.replace('else 10', 'else 2 if x > self.g(h, 8, 8, True) - self.g(h, 28, 4) else 10'))),
     ('a bad number is not counted by the request limit', (GOOD, GOOD.replace('            self.refused(h, n)\n', ''))),

@@ -52,7 +52,8 @@ class Card(front.Card):
     def app_ok(self, rec, ts, dom_id, cat, val, sec, flags):
         self.cls, self.issue = 0, None
         if not self.numbers or cat not in (2, 3, 12) or cat != 12 and not sec:
-            return super().app_ok(rec, ts, dom_id, cat, val, sec, flags)
+            ok = super().app_ok(rec, ts, dom_id, cat, val, sec, flags)
+            return ok and (cat not in (2, 3) or self.byte < 96)
         got = read(sec)
         a = (dom_id if cat == 12 else int.from_bytes(rec[64:68], "little")) - 1
         if not got or got[0] not in PLACE or a < 0 or got[1] - 1 + got[2] * self.p.issuers != a or got[1] > self.p.issuers:
@@ -60,7 +61,7 @@ class Card(front.Card):
         if cat != 12:
             ok = super().app_ok(rec, ts, dom_id, cat, val, 0, flags)
             self.cls = got[0]
-            return ok
+            return ok and self.byte < 96                    # a wrong value: the leg does not arrive
         action, kind, month, zero = rec[64:68]
         merchant = int.from_bytes(rec[68:72], "little")
         if not flags & 1 or not self.open_ns <= ts < self.end_ns or a >= self.p.a or zero or any(rec[72:]):
@@ -104,7 +105,7 @@ class Card(front.Card):
         h, late = self.auth(a), int.from_bytes(rec[80:84], "little") > self.p.standin_timer_ms
         kind, merchant = self.g(h, PLACE[self.cls], 4) & 31, self.g(h, PLACE[self.cls], 4) >> 12
         here = merchant == int.from_bytes(rec[72:76], "little")
-        live, kind, mode, forged = kind >> 3 == 1, kind & 7, rec[84], self.byte >= 96
+        live, kind, mode = kind >> 3 == 1, kind & 7, rec[84]
         if self.cls < 3:
             good = live and MODE[kind] == mode and (kind != 2 or here)
         else:
@@ -112,10 +113,10 @@ class Card(front.Card):
         if not good:
             self.refused(h, n)
             return self.say(h, n, 9)
-        if self.cls == 3 and late and not forged:
+        if self.cls == 3 and late:
             self.refused(h, n)
             return self.say(h, n, 7)
-        if self.cls == 3 and not late and not forged and self.g(h, 0, 1) and (x > self.g(h, LEFT, 4) or kind in BOUND and not here):
+        if self.cls == 3 and not late and self.g(h, 0, 1) and (x > self.g(h, LEFT, 4) or kind in BOUND and not here):
             over = self.refused(h, n)
             return self.say(h, n, 5 if over else 10)
         before = len(self.egress)

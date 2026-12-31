@@ -50,9 +50,6 @@ class History(ten.History):
                 self.good.add(bare(r))
         if did.startswith('code'):
             self.said[at] = c
-            if did == 'code 9':                             # VF4 at version 12: another refusal came first
-                code, late, _, byte = self.decided[at]
-                self.decided[at] = code, late, False, byte
 
 
 def view(m):

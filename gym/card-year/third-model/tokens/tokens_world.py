@@ -73,9 +73,18 @@ def holdings(p):
     return out
 
 
+class Refusing(A.Model):
+    """The model that a generator of a lower version asks: without the dead letters of legs that are meant to be refused."""
+    def push(self, r):
+        k, got = len(self.dlq), super().push(r)
+        if len(self.dlq) > k and r[22] == 1 and u(r, 20, 2) in (2, 3) and result(r) == A.REFUSED:
+            del self.dlq[k:]
+        return got
+
+
 def generate(p):
     if p['R'] < 12:
-        fw.Model, fw.plain_answer = A.Model, plain_answer
+        fw.Model, fw.Taker, fw.plain_answer = Refusing, Refusing, plain_answer
         return fw.generate(p)
     count, at, held = collections.Counter(dict.fromkeys(COUNTS, 0)), [], holdings(p)
     events = sorted([(t, a, c, 1) for (a, c), (t, *_) in held.items()] + [(h[5], a, c, 2) for (a, c), h in held.items() if h[5] is not None])
@@ -105,7 +114,10 @@ def generate(p):
         def put(self, r):
             r = seal(self.seqs.to_bytes(8, 'little') + r[8:])
             self.sent.append(r)
-            return super().push(r)
+            k, got = len(self.dlq), super().push(r)
+            if len(self.dlq) > k and u(r, 20, 2) in (2, 3) and result(r) == A.REFUSED:
+                del self.dlq[k:]                            # it is meant to be refused; the generator stops at every other dead letter
+            return got
 
         def push(self, r):
             while events and events[0][0] * 10**6 < u(r, 8, 8):
@@ -125,7 +137,8 @@ def generate(p):
                 count['requests_numbered'] += kind == 2
                 r = numbered(p, r, c, fw.forgery(p, *at))
             return self.put(r)
-    fw.Model, fw.plain_answer = Fed, answer
+    fw.Model = fw.Taker = Fed                               # Taker: the name under which later trees ask it
+    fw.plain_answer = answer
     recs, par, n = fw.generate(p)
     out = models[0].sent
     n.update(count)
@@ -184,13 +197,13 @@ def w23(p, recs, n):
 # -- the floor of the set: section 16.2 --------------------------------------------------------------------------------------
 def floor(p):
     recs, par, n = generate(p)
-    m, plain = A.Model(**par), A.Model(**par)
+    m = A.Model(**par)
     out, found, codes = {'records': len(recs), **dict(sorted(n.items()))}, collections.Counter(), collections.Counter()
     for r in recs:
         kind = u(r, 20, 2) if r[22] == 1 else 0
         if kind == 2:
             a, c = (u(r, 68, 4) - m.P0) // m.N, m.cls(r)
-            s, x, late, res = m.auth(a), u(r, 24, 8), u(r, 80, 4) > p['timer'], result(r)
+            s, x, late = m.auth(a), u(r, 24, 8), u(r, 80, 4) > p['timer']
             left, was, used = s.open_to_buy - s.holds_window, (s.standin_sum, s.standin_count), s.cycle_requests
             free = s.request_limit == 0 or used < s.request_limit
             what, state, month, lock = parts((0, s.token_1, s.token_2, s.card_word)[c])
@@ -215,8 +228,8 @@ def floor(p):
         if got == 'code 9':
             why = ('never issued' if state == 0 else 'ended' if state == 2 else 'another entry mode' if r[84] not in (A.FITS[what] if c < 3 else (4, 5, 6)) else 'another merchant')
             found['9, %s, %s' % (name, why)] += 1
-            found['9 in time, and the credit was there'] += not late and x <= left and free and res != 3
-            found['9 late, and within the limits of the network'] += late and limits and res != 3
+            found['9 in time, and the credit was there'] += not late and x <= left and free
+            found['9 late, and within the limits of the network'] += late and limits
         if got == 'code 10':
             far, much = what in (6, 7) and lock != u(r, 72, 4), x > rest
             found['10, %s' % ('merchant and amount' if far and much else 'merchant' if far else 'amount')] += 1
@@ -226,8 +239,8 @@ def floor(p):
             found['7 for a virtual card that is good and has the money'] += bool(fits and x <= rest)
         if got == 'code 2' and c == 3:
             found['declined for credit, and the card keeps its money'] += m.auth(a).card_left == rest
-        if got == 'code 8':
-            found['8 with a number that is good'] += bool(fits)
+        if got.startswith('dead'):
+            found['a dead letter with a number that is good, ' + ('late' if late else 'in time')] += bool(fits)
     out.update(sorted(codes.items()))
     out.update(sorted(found.items()))
     spent = [m.approval(a, q) for a in range(m.A) for q in range(m.N)]
@@ -291,17 +304,19 @@ def attacks(p):
     m0, t0, c0 = tables(par, recs)
     ok = {}
     for k in KINDS:
-        same = dead = total = 0
+        same = dead = total = due = 0
         breaks, tries = collections.Counter(), OFFERS.get(k, 12)
         for pick in range(tries):
             new, total = mutated(p, recs, k, pick if k in OFFERS else 0, pick * 7)
             m, t, c = tables(par, new)
             same += t == t0
-            dead += len(m.dlq)
+            dead += len(m.dlq) - len(m0.dlq)
+            res = result(next(r for r, q in zip(recs, new) if r != q))  # of the base's leg: a refused one is a dead letter there too
+            due += 1 if k == 84 else 2 if k in (76, 77) and res != A.REFUSED or k == 79 and res == A.PROVEN else 0
             breaks.update(w23(p, new, n) or ['nothing'])
-        ok[k] = same, dead, breaks, tries
-        print('kind', k, KINDS[k], 'targets', total, 'of', tries, '- tables as the base', same, 'dead letters', dead, 'breaks W23', dict(breaks))
-    return (ok[76][1] == ok[77][1] == 24 and ok[84][1] == 8 and ok[80][0] == ok[82][0] == 12 and all(ok[k][1] == 0 for k in (78, 79, 80, 81, 82, 83))
+        ok[k] = same, dead == due, breaks, tries
+        print('kind', k, KINDS[k], 'targets', total, 'of', tries, '- tables as the base', same, 'dead letters more', dead, 'of', due, 'breaks W23', dict(breaks))
+    return (all(v[1] for v in ok.values()) and ok[80][0] == ok[82][0] == 12
             and all(ok[k][0] < ok[k][3] for k in (76, 77, 78, 79, 81, 83, 84)) and not any(b[2]['nothing'] for k, b in ok.items() if k != 79))
 
 

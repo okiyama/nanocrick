@@ -1,8 +1,8 @@
 """Checks the documents of rules version 12 against the models, the world and themselves. Standard library only.
 
 python3 tokens_docs.py lines    every requirement line of the four leaves: ids unique, every cited id there, every id of version 12
-                                cited by a design document, one "shall", no network's name in a specs file; each line that ends at
-                                version 11 is bounded in its own words and has a counterpart that is there
+                                cited by a design document, one "shall", no network's name in a specs file; each line that version 12
+                                replaces ends below it in its own words and has a counterpart that is there
 python3 tokens_docs.py facts    the numbers and names in the prose and tables of the documents, each worked out from code or runs
 python3 tokens_docs.py planted  changes each of these numbers and names in a copy of the text, one at a time: each is noticed
 """
@@ -18,16 +18,19 @@ import tokens_examples as ex
 import tokens_world as w
 from tokens_a import Model, number, u
 ROOT = os.path.normpath(os.path.join(c.HERE, '../../../../docs/intent/gym/card-year'))
-NEW = {'RULES-TOKEN': (1, 79), 'ENGINE-OPS': (123, 139), 'ENGINE-TICK': (47, 48), 'ENGINE-SETTLE': (94, 94), 'ENGINE-RUN': (240, 244),
-       'WORLD': (602, 645), 'PROOF': (1434, 1479)}
+NEW = {'RULES-TOKEN': (1, 80), 'ENGINE-OPS': (123, 139), 'ENGINE-TICK': (47, 48), 'ENGINE-SETTLE': (94, 94), 'ENGINE-RUN': (240, 244),
+       'WORLD': (602, 646), 'PROOF': (1434, 1479)}
+FREE = {'RULES-TOKEN-' + n for n in ('036', '039', '074', '075')}   # numbers of version 12 that name no line
 CLASH = (  # what an older line may not say and still hold at version 12: (leaf, words, the lines that may)
-    ('engine', r'shall set `op_scratch\[1\]`', ('ENGINE-OPS-011',)),
+    ('engine', r'shall set `op_scratch\[1\]`', ('ENGINE-OPS-011', 'ENGINE-OPS-107')),  # 107 is a number that version 10 does not use
+    ('engine', r'when `card\.network`, `card\.limit` and `card\.issuer` receive an `AUTH_DECIDE` leg', ()),
     ('engine', r'owned_slot_bytes = 0x0000_(?:00FF_0000_0000|0000_FFFF_FFFF)', ()),
     ('world', r'\b1 to 7\b', ('WORLD-507',)),               # which has ended at version 10 already
     ('world', r'shall write for parameters of rules version 10 the `ingress\.bin`', ()),
     ('rules', r'reserved bytes (?:[\d, to]*and )?(?:32|46|48) to 63 of an AUTH|bytes 32 to 63 of the AUTH', ()),
     ('rules', r'if a data record \(`status_flag = 0x01`\) passes every host check and has a `secondary_value`', ()))
 ENDS = r'`R` is (6 to 11|10 or 11|11 or lower)'
+BELOW = r'`R` is (6 to 9|6 to 11|10 or 11|11 or lower)'        # a line may have ended before version 12 already
 WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen'.split()
 D, S, E, P, W_, G, R = ('rules/tokens-design.md', 'rules/tokens-specs.md', 'rules/tokens-examples.md', 'proof/proof-design.md', 'world/world-design.md',
                         'engine/engine-design.md', 'rules/rules-design.md')
@@ -46,7 +49,8 @@ def lines(docs):
     all_ = [(f, *m.groups()) for f, t in specs.items() for m in re.finditer(r'^- \[(.)\] \*\*NC-GYM-CARD-([A-Z]+(?:-[A-Z]+)?-\d+)\*\* — (.*)$', t, re.M)]
     text = {i: t for _, _, i, t in all_}
     err = [('twice', i) for i, n in collections.Counter(i for _, _, i, _ in all_).items() if n > 1]
-    new = {'%s-%03d' % (k, n) for k, (a, b) in NEW.items() for n in range(a, b + 1)}
+    new = {'%s-%03d' % (k, n) for k, (a, b) in NEW.items() for n in range(a, b + 1)} - FREE
+    err += [('a number not in use', i) for i in FREE & set(text)]
     err += [('missing', i) for i in new - set(text)]
     names = '|'.join(sorted({i.split('-')[1] for i in text if i.startswith('RULES')}))
     for f, t in docs.items():
@@ -63,16 +67,16 @@ def lines(docs):
             err.append(('form', i))
     err += [('a network is named', f, m) for f, t in specs.items() for m in re.findall(r'(?i)mastercard|\bvisa\b|discover card|american express', t)]
     ended = set()
-    for f, prefix, head in ((S, 'NC-GYM-CARD-RULES-', None), (GS, '', '| Its counterpart where `R` is 12 or higher |')):  # the lines that end at version 11
-        table = docs[f][docs[f].index(head or '## Lines that end at version 11'):]
+    for f, prefix, head in ((S, 'NC-GYM-CARD-RULES-', None), (GS, '', '| Its counterpart where `R` is 12 or higher |')):  # the lines that version 12 replaces
+        table = docs[f][docs[f].index(head or '## Lines that end below version 12'):]
         table = re.search(r'\|---\|---\|\n((?:\|.*\n)+)', table)[1]
         for row in table.strip().split('\n'):
             left, right = ([(prefix + m)[12:] if not m.startswith('NC-') else m[12:] for m in re.findall(r'`([A-Z-]+-\d+)`', cell)] for cell in row.split('|')[1:3])
             ended |= set(left)
-            err += [('ends at 11 and does not say so', i) for i in left if not re.search(ENDS, text.get(i, ''))]
+            err += [('replaced and does not end below 12', i) for i in left if not re.search(BELOW, text.get(i, ''))]
             err += [('no counterpart', row)] * (not right) + [('counterpart not of version 12', i) for i in right if i not in new]
     bounded = {i for i, t in text.items() if i not in new and re.search(ENDS, t)}
-    err += [('bounded and in no table', i) for i in bounded ^ ended]
+    err += [('bounded and in no table', i) for i in bounded - ended]
     table = docs[WS][docs[WS].index('## Rules version 12'):]    # the world's lines name versions one by one; the table lists its exceptions
     table = re.search(r'\|---\|---\|\n((?:\|.*\n)+)', table)[1]
     left, right = (set(re.findall(r'WORLD-\d+', ' '.join(row.split('|')[k] for row in table.strip().split('\n')))) for k in (1, 2))
@@ -80,7 +84,7 @@ def lines(docs):
     older = {i: t for i, t in text.items() if i not in new | ended | left and not re.search(r'`R` (?:is|=) (?:[1-9]\b(?! or higher| to)|10 or 11|\d+ or lower|\d to \d\b)', t)}
     for leaf, words, may in CLASH:
         err += [('holds at version 12 and says otherwise', i) for f, _, i, t in all_ if f.startswith(leaf + '/') and i in older and i not in may and re.search(words, t)]
-    print(len(all_), 'lines,', len(new), 'of version 12,', len(ended), 'end at version 11,', len(left), 'exceptions of the world leaf,', len(older), 'older ones hold at 12')
+    print(len(all_), 'lines,', len(new), 'of version 12,', len(ended), 'end below it,', len(left), 'exceptions of the world leaf,', len(older), 'older ones hold at 12')
     return err
 
 
@@ -129,7 +133,9 @@ def facts():
         says(D, r'\| \| %s \| Code \| Said by \|\n\|---\|---\|---\|---\|\n' % name + ''.join(r'\| \d \|[^|\n]*\| (\d+) \|[^|\n]*\|\n' for _ in want), *want)
     titles = {s.split('.')[0]: s.split('\n')[0] for s in ex.sections()}
     named = lambda *words: [n for word in words for n, title in titles.items() if word in title]
-    for pattern, *words in ((r'cannot spend the same cent \((T\d+)\)', 'Two requests in one step'), (r'and a late one, use nothing \((T\d+), (T\d+), (T\d+)\)', 'A decline for credit', 'A forged request and', 'A virtual card and a late'),
+    for pattern, *words in ((r'cannot spend the same cent \((T\d+)\)', 'Two requests in one step'), (r'a late request and a refused leg use nothing \((T\d+), (T\d+), (T\d+)\)', 'A decline for credit', 'A forged request and', 'A virtual card and a late'),
+                            (r'nobody asks for the merchant or the amount \((T\d+), (T\d+)\)', 'A forged request and', 'A virtual card and a late'), (r'with a wrong one it is a dead letter \((T\d+)\)', 'A bad token and a bad'),
+                            (r'and is not counted \((T\d+), (T\d+), (T\d+)\)', 'The value covers', 'A bad token and a bad', 'A forged request and'),
                             (r'after its window has closed \((T\d+), (T\d+)\)', 'A repeat', 'overtaken'), (r'answered by nobody and uses nothing \((T\d+)\)', 'Beyond the log'),
                             (r'takes both back or neither \((T\d+)\)', 'Kills around'), (r'keeps the whole approval as spent \((T\d+)\)', 'A lower charge'),
                             (r'the hold goes \| the same \((T\d+)\)', 'A hold that ends'), (r'above its approval is \((T\d+)\)', 'A charge above'), (r'one hour for each one missing \((T\d+)\)', 'A step that is missing'),
@@ -208,7 +214,7 @@ def facts():
 
 def pairs():
     """The codes of the two tables of section 5.2, row by row, by model A: each request has the fault of its row and those of all rows
-    below it that can stand beside it."""
+    below it that can stand beside it. With a wrong value as well, each is a dead letter."""
     day = ex.A.ts('2028-01-01T09:30')
 
     def code(late, issuer=1, cls=0, good=True, opened=True, refused=False, used_up=False, control=False, poor=False, much=False):
@@ -225,19 +231,19 @@ def pairs():
             assert m.push(A.CREDENTIAL(1, cls, t, {1: 1, 3: 4}[cls], 3, 0, A.MOST if cls == 1 else 10 if control else 50_000)) != 'dead'
             assert m.auth(0).b[48:64] != bytes(16)
         r = bytearray(A.DECIDE(1, m.P0 + used_up, 20_001 if much else 5_000, day, issuer=issuer, answer_ms=A.NEVER if late else 0))
-        r[84], r[85] = {0: (3, 0), 1: (2, 1), 3: (6, 5 if refused else 0)}[cls]
+        r[84], r[85] = {0: (2, 1) if refused else (3, 0), 1: (2, 1), 3: (6, 5 if refused else 0)}[cls]
         r = bytearray(A.carrying(A.seal(bytes(r)), cls))
         if cls == 1 or refused:
             r[88:96] = w.evidence_a.value(bytes(r))
             r[88] ^= refused
-        return m.push(A.seal(bytes(r))).split()[-1]
-    below = dict(refused=True, used_up=True, control=True, poor=True)
-    time = [code(0, issuer=9, cls=1, good=False, opened=False), code(0, cls=1, good=False, opened=False), code(0, cls=3, good=False, opened=False, refused=True),
-            code(0, cls=3, opened=False, **below), code(0, cls=3, **below), code(0, cls=3, used_up=True, control=True, poor=True), code(0, cls=3, control=True, poor=True),
-            code(0, cls=3, poor=True), code(0, cls=3)]
-    late = [code(1, issuer=9, cls=1, good=False), code(1, cls=1, good=False, refused=True, much=True), code(1, cls=3, good=False, refused=True, much=True), code(1, cls=3, good=False),
-            code(1, cls=1, much=True), code(1, cls=1)]
-    return time, late
+        said = m.push(A.seal(bytes(r)))
+        return said.split()[-1] if said.startswith('code') else 'dead' if m.dlq else said
+    below = dict(used_up=True, control=True, poor=True)
+    time = [dict(issuer=9, cls=1, good=False, opened=False), dict(cls=1, good=False, opened=False), dict(cls=3, good=False, opened=False),
+            dict(cls=3, opened=False, **below), dict(cls=3, **below), dict(cls=3, control=True, poor=True), dict(cls=3, poor=True), dict(cls=3)]
+    late = [dict(issuer=9, cls=1, good=False), dict(cls=1, good=False, much=True), dict(cls=3, good=False, much=True), dict(cls=1, much=True), dict(cls=1)]
+    assert {code(k, **{**x, 'refused': True}) for k, rows in enumerate((time, late)) for x in rows} == {'dead'}
+    return [code(0, **x) for x in time], [code(1, **x) for x in late]
 
 
 def mutants(docs):

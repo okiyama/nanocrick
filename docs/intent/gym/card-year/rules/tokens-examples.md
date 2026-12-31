@@ -8,6 +8,7 @@ Rules: `tokens-design.md`. Requirement lines: `tokens-specs.md`. Every number he
 - Slots, TICKs, "request:", "dropped", presentations and rows marked **state** are used as in `front-of-path-examples.md`. Where `DAYS` is 60 or more there are two or three STATEMENT slots for each account, and the example names its slots.
 - Authorizations and clearings carry merchant 77, category 5411 and the account's own issuer, where nothing else is said.
 - "first token", "second token" and "virtual card" on a request mean that both legs carry that number of the account in `secondary_value`. Without one of these words they carry 0. A value is made for the record as it is, its number included.
+- "refused" as the outcome of a request means that each of its two legs is a dead letter with reason 11 and operator index 0. It then has no code, no log entry and no approval.
 - A `CREDENTIAL` says *issue* or *end*, the number, and for an issue the kind, the merchant, the limit of a virtual card in cents, and the last good month. Month 0 is January 2028.
 - `token_1`, `token_2` and `card_word` are given in hexadecimal. The digits are read from the right: the last two hold kind, state and month, and those from the fourth on hold the merchant. `0x69` is a device wallet token, active, good through month 3; `0x71` is the same, ended.
 
@@ -133,36 +134,38 @@ The second token was never issued. Three late requests with it come first. If th
 
 ### T08. The value covers the number
 
-Both tokens are in wallets. Every request but the last carries a value that was made for a request with one thing different. The third is the first token's place taken by the value of the second.
+Both tokens are in wallets. Every request but the last carries a value that was made for a request with one thing different, and none of them arrives. The third is the first token's place taken by the value of the second.
 
 | When | Record | Outcome |
 |---|---|---|
 | 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
 | 31 Dec 23:10 | `CREDENTIAL` account 0, issue first token, device wallet, last month 3 | dropped |
 | 31 Dec 23:11 | `CREDENTIAL` account 0, issue second token, device wallet, last month 3 | dropped |
-| 1 Jan 09:30 | request: account 0, request 0, 100, contactless with the value for the card itself, first token | dropped |
-| 1 Jan 09:31 | request: account 0, request 1, 100, contactless with the value for the first token | dropped |
-| 1 Jan 09:32 | request: account 0, request 2, 100, contactless with the value for the second token, first token | dropped |
-| 1 Jan 09:33 | request: account 0, request 3, 100, contactless with the value for 101 cents, first token | dropped |
-| 1 Jan 09:34 | request: account 0, request 4, 100, contactless with the value for merchant 78, first token | dropped |
-| 1 Jan 09:35 | request: account 0, request 5, 100, contactless with the value for approval slot 13, first token | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 100, contactless with the value for the card itself, first token | refused |
+| 1 Jan 09:31 | request: account 0, request 1, 100, contactless with the value for the first token | refused |
+| 1 Jan 09:32 | request: account 0, request 2, 100, contactless with the value for the second token, first token | refused |
+| 1 Jan 09:33 | request: account 0, request 3, 100, contactless with the value for 101 cents, first token | refused |
+| 1 Jan 09:34 | request: account 0, request 4, 100, contactless with the value for merchant 78, first token | refused |
+| 1 Jan 09:35 | request: account 0, request 5, 100, contactless with the value for approval slot 13, first token | refused |
 | 1 Jan 09:36 | request: account 0, request 6, 100, contactless, first token | **emitted** |
-| **1 Jan 09:36** | **state** | AUTH 1: `decision_log` `0x1888888`, `holds_window` 100; egress so far: request 6 |
-| **1 Jan 10:00** | **state** | APPROVAL 7: `presentation` 98, `response` 8; APPROVAL 13: `presentation` 34, `response` 1 |
+| **1 Jan 09:36** | **state** | AUTH 1: `decision_log` `0x1000000`, `holds_window` 100; egress so far: request 6 |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `legs` 0, `presentation` 0, `response` 15; APPROVAL 13: `presentation` 34, `response` 1 |
 
 ### T09. A bad token and a bad value
 
-The number is judged first, by the network, whether the issuer is late or not.
+A wrong value ends a request at the door, whether its number is good or not, in time or late. Only the last two requests arrive. The network refuses their number, whether the issuer is late or not.
 
 | When | Record | Outcome |
 |---|---|---|
 | 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
 | 31 Dec 23:10 | `CREDENTIAL` account 0, issue first token, device wallet, last month 3 | dropped |
-| 1 Jan 09:30 | request: account 0, request 0, 100, contactless with a wrong value, first token, `answer_ms` never | dropped |
-| 1 Jan 09:31 | request: account 0, request 1, 100, contactless with a wrong value, second token, `answer_ms` never | dropped |
-| 1 Jan 09:32 | request: account 0, request 2, 100, contactless with a wrong value, first token | dropped |
-| 1 Jan 09:33 | request: account 0, request 3, 100, contactless with a wrong value, second token | dropped |
-| **1 Jan 09:33** | **state** | AUTH 1: `decision_log` `0x9898`, `network_next` 4, `standin_sum` 0; egress so far: nothing |
+| 1 Jan 09:30 | request: account 0, request 0, 100, contactless with a wrong value, first token, `answer_ms` never | refused |
+| 1 Jan 09:31 | request: account 0, request 1, 100, contactless with a wrong value, second token, `answer_ms` never | refused |
+| 1 Jan 09:32 | request: account 0, request 2, 100, contactless with a wrong value, first token | refused |
+| 1 Jan 09:33 | request: account 0, request 3, 100, contactless with a wrong value, second token | refused |
+| 1 Jan 09:34 | request: account 0, request 4, 100, contactless, second token, `answer_ms` never | dropped |
+| 1 Jan 09:35 | request: account 0, request 5, 100, contactless, second token | dropped |
+| **1 Jan 09:35** | **state** | AUTH 1: `decision_log` `0x990000`, `network_next` 6, `standin_sum` 0; egress so far: nothing |
 
 ## The money of a virtual card
 
@@ -222,18 +225,18 @@ The credit limit is 1,000. The single-use card outlives a decline.
 
 ### T14. A forged request and a request limit use nothing up
 
-Two requests are allowed. The forged one counts, as in version 10.
+One request is allowed. The forged one never arrives and is not counted. After request 1 the limit answers, before anybody asks for the merchant or the amount.
 
 | When | Record | Outcome |
 |---|---|---|
 | 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
-| 31 Dec 23:05 | `LIMIT_SET` account 0, 2 requests | dropped |
+| 31 Dec 23:05 | `LIMIT_SET` account 0, 1 request | dropped |
 | 31 Dec 23:10 | `CREDENTIAL` account 0, issue virtual card, single use, 10,000, last month 3 | dropped |
-| 1 Jan 09:30 | request: account 0, request 0, 100, online confirmed with a wrong value, virtual card | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 100, online confirmed with a wrong value, virtual card | refused |
 | 1 Jan 09:31 | request: account 0, request 1, 100, chip | **emitted** |
 | 1 Jan 09:32 | request: account 0, request 2, 100, online confirmed, virtual card | dropped |
 | 1 Jan 09:33 | request: account 0, request 3, 10,001, online confirmed, virtual card | dropped |
-| **1 Jan 09:33** | **state** | AUTH 1: `card_word` `0x6d`, `card_left` 10,000, `decision_log` `0x5518`, `cycle_requests` 2; egress so far: request 1 |
+| **1 Jan 09:33** | **state** | AUTH 1: `card_word` `0x6d`, `card_left` 10,000, `decision_log` `0x5510`, `cycle_requests` 1; egress so far: request 1 |
 
 ### T15. Locked to a merchant
 
@@ -397,7 +400,7 @@ The clearing names the approval. What has become of the number is of no matter t
 
 ### T25. A virtual card and a late issuer
 
-The network cannot see what the card may still do, and declines it. Request 2 comes after the end, and the network does not know that either. Request 4 is forged, which the network sees. Request 6 is above the network's own limit: its code is the same as that of request 0.
+The network cannot see what the card may still do, and declines it. Request 2 comes after the end, and the network does not know that either. Request 4 is forged and never arrives. Request 6 is above the network's own limit: its code is the same as that of request 0.
 
 | When | Record | Outcome |
 |---|---|---|
@@ -408,10 +411,10 @@ The network cannot see what the card may still do, and declines it. Request 2 co
 | 1 Jan 09:32 | `CREDENTIAL` account 0, end virtual card | dropped |
 | 1 Jan 09:33 | request: account 0, request 2, 100, online, virtual card, `answer_ms` never | dropped |
 | 1 Jan 09:34 | request: account 0, request 3, 100, online, virtual card | dropped |
-| 1 Jan 09:35 | request: account 0, request 4, 100, online confirmed with a wrong value, virtual card, `answer_ms` never | dropped |
+| 1 Jan 09:35 | request: account 0, request 4, 100, online confirmed with a wrong value, virtual card, `answer_ms` never | refused |
 | 1 Jan 09:36 | request: account 0, request 5, 100, chip, virtual card, `answer_ms` never | dropped |
 | 1 Jan 09:37 | request: account 0, request 6, 20,001, chip, `answer_ms` never | dropped |
-| **1 Jan 09:37** | **state** | AUTH 1: `decision_log` `0x7789717`, `standin_sum` 0, `standin_count` 0, `network_next` 7, `card_left` 9,900; egress so far: request 1 |
+| **1 Jan 09:37** | **state** | AUTH 1: `decision_log` `0x7709717`, `standin_sum` 0, `standin_count` 0, `network_next` 7, `card_left` 9,900; egress so far: request 1 |
 | **1 Jan 10:00** | **state** | APPROVAL 7: `state` 3, `response` 7; APPROVAL 13: `state` 3, `response` 7 |
 
 ### T26. How a virtual card can be presented
@@ -449,18 +452,20 @@ Its numbers can be issued, and wait for the opening like a request limit. In tim
 
 ### T28. Refused numbers and the request limit
 
-Three requests with a number that was never issued, and one by a virtual card that the network declines because the issuer is late, use up a limit of four.
+A request by a token that has ended, two with a number that was never issued, and one by a virtual card that the network declines because the issuer is late, use up a limit of four.
 
 | When | Record | Outcome |
 |---|---|---|
 | 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
 | 31 Dec 23:05 | `LIMIT_SET` account 0, 4 requests | dropped |
+| 31 Dec 23:10 | `CREDENTIAL` account 0, issue first token, device wallet, last month 3 | dropped |
+| 31 Dec 23:11 | `CREDENTIAL` account 0, end first token | dropped |
 | 1 Jan 09:30 | request: account 0, request 0, 100, contactless, first token | dropped |
 | 1 Jan 09:31 | request: account 0, request 1, 100, online, virtual card | dropped |
-| 1 Jan 09:32 | request: account 0, request 2, 100, contactless, first token, `answer_ms` never | dropped |
+| 1 Jan 09:32 | request: account 0, request 2, 100, contactless, second token, `answer_ms` never | dropped |
 | 1 Jan 09:33 | request: account 0, request 3, 100, online, virtual card, `answer_ms` never | dropped |
 | 1 Jan 09:34 | request: account 0, request 4, 100, chip | dropped |
-| **1 Jan 09:34** | **state** | AUTH 1: `decision_log` `0x57999`, `cycle_requests` 4, `limit_next` 5; egress so far: nothing |
+| **1 Jan 09:34** | **state** | AUTH 1: `token_1` `0x71`, `token_2` `0x0`, `decision_log` `0x57999`, `cycle_requests` 4, `limit_next` 5; egress so far: nothing |
 
 ### T29. Every pair of reasons
 
@@ -469,7 +474,7 @@ Each cell is one request to which the reason of its row and that of its column b
 - *route*: another issuer than the account's.
 - *token*: the first token, never issued. *card number*: the virtual card, ended.
 - *not open*: the account is not open.
-- *presentation*: the value is wrong, and the mode is one that the number is good for.
+- *presentation*: the value is wrong, and the mode is one that the number is good for. The request is a dead letter then, whatever else applies to it, and gets no code: *dead*.
 - *request limit*: a limit of 1 that is used up.
 - *control*: a virtual card with 50 cents left.
 - *funds*: the amount is 100,001. Otherwise it is 100.
@@ -479,29 +484,29 @@ In time:
 
 | | route | token | card number | not open | presentation | request limit | control | funds |
 |---|---|---|---|---|---|---|---|---|
-| route | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
-| token | 4 | 9 | — | 9 | 9 | 9 | — | 9 |
-| card number | 4 | — | 9 | 9 | 9 | 9 | 9 | 9 |
-| not open | 4 | 9 | 9 | 3 | 3 | 3 | 3 | 3 |
-| presentation | 4 | 9 | 9 | 3 | 8 | 8 | 8 | 8 |
-| request limit | 4 | 9 | 9 | 3 | 8 | 5 | 5 | 5 |
-| control | 4 | — | 9 | 3 | 8 | 5 | 10 | 10 |
-| funds | 4 | 9 | 9 | 3 | 8 | 5 | 10 | 2 |
+| route | 4 | 4 | 4 | 4 | dead | 4 | 4 | 4 |
+| token | 4 | 9 | — | 9 | dead | 9 | — | 9 |
+| card number | 4 | — | 9 | 9 | dead | 9 | 9 | 9 |
+| not open | 4 | 9 | 9 | 3 | dead | 3 | 3 | 3 |
+| presentation | dead | dead | dead | dead | dead | dead | dead | dead |
+| request limit | 4 | 9 | 9 | 3 | dead | 5 | 5 | 5 |
+| control | 4 | — | 9 | 3 | dead | 5 | 10 | 10 |
+| funds | 4 | 9 | 9 | 3 | dead | 5 | 10 | 2 |
 
 Late, with an issuer that never answers:
 
 | | route | token | presentation | virtual | overtaken | network limit | card number | not open | request limit | control |
 |---|---|---|---|---|---|---|---|---|---|---|
-| route | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
-| token | 4 | 9 | 9 | — | 9 | 9 | — | 9 | 9 | — |
-| presentation | 4 | 9 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 |
-| virtual | 4 | — | 8 | 7 | 7 | 7 | 7 | 7 | 7 | 7 |
-| overtaken | 4 | 9 | 8 | 7 | 7 | 7 | 7 | 7 | 7 | 7 |
-| network limit | 4 | 9 | 8 | 7 | 7 | 7 | 7 | 7 | 7 | 7 |
-| card number | 4 | — | 8 | 7 | 7 | 7 | 7 | 7 | 7 | 7 |
-| not open | 4 | 9 | 8 | 7 | 7 | 7 | 7 | 6 | 6 | 7 |
-| request limit | 4 | 9 | 8 | 7 | 7 | 7 | 7 | 6 | 6 | 7 |
-| control | 4 | — | 8 | 7 | 7 | 7 | 7 | 7 | 7 | 7 |
+| route | 4 | 4 | dead | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| token | 4 | 9 | dead | — | 9 | 9 | — | 9 | 9 | — |
+| presentation | dead | dead | dead | dead | dead | dead | dead | dead | dead | dead |
+| virtual | 4 | — | dead | 7 | 7 | 7 | 7 | 7 | 7 | 7 |
+| overtaken | 4 | 9 | dead | 7 | 7 | 7 | 7 | 7 | 7 | 7 |
+| network limit | 4 | 9 | dead | 7 | 7 | 7 | 7 | 7 | 7 | 7 |
+| card number | 4 | — | dead | 7 | 7 | 7 | 7 | 7 | 7 | 7 |
+| not open | 4 | 9 | dead | 7 | 7 | 7 | 7 | 6 | 6 | 7 |
+| request limit | 4 | 9 | dead | 7 | 7 | 7 | 7 | 6 | 6 | 7 |
+| control | 4 | — | dead | 7 | 7 | 7 | 7 | 7 | 7 | 7 |
 
 The four cells with 6 are approvals: the network sees neither reason.
 
@@ -509,7 +514,7 @@ The four cells with 6 are approvals: the network sees neither reason.
 
 ### T30. The turn of a month
 
-Month 0 is January. The step at 23:00 on 31 January leaves the numbers alone, and the one at midnight ends them. The second token is good through February.
+Month 0 is January. The step at 23:00 on 31 January leaves the numbers alone, and the one at midnight ends them. The second token is good through February. Account 1 never opens, and its token ends as well.
 
 Parameters that differ: `DAYS = 60`. STATEMENT has slots 5 to 8, and request `n` of account 0 has slot `9 + n`.
 
@@ -519,9 +524,10 @@ Parameters that differ: `DAYS = 60`. STATEMENT has slots 5 to 8, and request `n`
 | 31 Dec 23:10 | `CREDENTIAL` account 0, issue first token, device wallet, last month 0 | dropped |
 | 31 Dec 23:11 | `CREDENTIAL` account 0, issue second token, device wallet, last month 1 | dropped |
 | 31 Dec 23:12 | `CREDENTIAL` account 0, issue virtual card, reusable, 10,000, last month 0 | dropped |
+| 31 Dec 23:13 | `CREDENTIAL` account 1, issue first token, device wallet, last month 0 | dropped |
 | 31 Jan 23:30 | request: account 0, request 0, 100, contactless, first token | **emitted** |
-| **31 Jan 23:30** | **state** | AUTH 1: `token_1` `0x9`, `token_2` `0x29`, `card_word` `0xc`, `card_left` 10,000 |
-| **1 Feb 00:00** | **state** | AUTH 1: `token_1` `0x11`, `token_2` `0x29`, `card_word` `0x14`, `card_left` 10,000 |
+| **31 Jan 23:30** | **state** | AUTH 1: `token_1` `0x9`, `token_2` `0x29`, `card_word` `0xc`, `card_left` 10,000; AUTH 2: `token_1` `0x9` |
+| **1 Feb 00:00** | **state** | AUTH 1: `token_1` `0x11`, `token_2` `0x29`, `card_word` `0x14`, `card_left` 10,000; AUTH 2: `status` 0, `token_1` `0x11` |
 | 1 Feb 00:10 | request: account 0, request 1, 100, contactless, first token | dropped |
 | 1 Feb 00:11 | request: account 0, request 2, 100, online, virtual card | dropped |
 | 1 Feb 00:12 | request: account 0, request 3, 100, contactless, second token | **emitted** |
