@@ -32,7 +32,7 @@ The undisputed 50,000 were never paid, yet their late fee of 2,500 and their int
 
 **How it is known.** My model and both of the author's give the same wrong result, and the author's invariants are silent on it. DV4 and DV5 use the same arithmetic. The author's twins take every other dispute out of the stream, so this pair was never compared. It contradicts design §5.2 ("The marks `TAKEN_UP` and `AGAIN` prevent that"), and it is a seventh reason beside the six that §7.4 calls complete. It favours the cardholder, and anybody can repeat it.
 
-**Smallest closing change.** Two parts, both needed. With only the first the case ends at 52,500, with only the second at 50,000.
+**Smallest closing change.** (The second look below corrects part 2: whole days are the wrong thing to leave out.) Two parts, both needed. With only the first the case ends at 52,500, with only the second at 50,000.
 
 1. In `DISP-071`, `held` is taken at a level `t`, and `x` also contains the `credited` that `DISP-084` takes off at that level for the other disputes about the same money that have `AGAIN` and do not count for the statement.
 2. In `DISP-074` and `DISP-075`, `n` leaves out the days on which another dispute about the same money with `SET_ASIDE` had kept the amount out of the sum. Where that dispute was aside on the due day, this includes the days from the cut to the due day.
@@ -120,7 +120,7 @@ Four still need the comparison: the running sum that keeps the days of the credi
 | Requirement lines | 218 new, 168 reworded (73 `[x]`), equal to the author's list. No duplicate, none lost, no marker changed, every new line cited |
 | Errors planted in the text | 18 planted, 1 noticed (three more could not be planted) |
 | Errors planted in model A | 14 planted: 6 noticed by the examples, 4 more only by a sample of 53 of the author's streams, 4 by neither (table below) |
-| Rust, `--lib --test proof-core --test proof-errors` | @RUST@ |
+| Rust, `--lib --test proof-core --test proof-errors` | not run: still waiting for the machine lock (see the second look) |
 
 **What nothing notices.** A sentence without an equation, the wording and numbers of the requirement lines, and the head of an example (its rate, fees and dates in prose) are guarded by no script. Among the errors planted there: "the greater of" in place of "the lesser of" before `r + 90`, `i − 5` in place of `i − 6`, "due on 25 January", 6,920 in place of 6,820 in the design's own table.
 
@@ -203,7 +203,7 @@ The code on this branch knows versions 1 to 4 only.
 - The argument under hard place 2 is not a full proof.
 - Run times of the new suites and how many kills they reach.
 - Whether a real issuer would take each fork.
-@NV@
+- The Rust tests.
 
 # Second look: `d68ac8cf`
 
@@ -247,7 +247,8 @@ The author. My fix left out whole days, and the right thing to leave out is an a
 ### What holds
 
 - E62 to E69: I worked balance, grace, running sum and credits by hand from the records before reading the values. All eight agree with the text.
-- @SERIES@
+- 567 streams of my own in seven stories: denied then upheld, withdrawn then upheld, two parts, three claims, another kind of error, a part first and then the whole, and two claims at once and then the whole. My model and both of the author's agree on all, and the author's invariants are silent. In 544 of them the purchase was credited in full in the end. **None owes more than the year without the purchase**: 431 owe the same, 113 less.
+- The closing change above differs from the text in 19 of the 567, all in the story with two claims at once, by up to 8,227 cents. In the other six stories it changes nothing. With it, too, none owes more.
 
 ## 2. The four lines without an upper bound
 
@@ -301,7 +302,7 @@ All three still say what their tests check.
 | Check | Result |
 |---|---|
 | The 77 examples | 72 streams with 2,979 values, each also restarted at every barrier; E57 to E60 with 87 values; E61 after each of its 250 records. 0 differences |
-| Streams without claims against version 8 | @FREE@ |
+| Streams without claims against version 8 | 109 streams, 10,673 barriers: every slot, the egress and the dead letters are equal |
 | Rust | not run. My run waits for the machine lock, and its clone now stands at `d68ac8cf`. No `.rs` or `.toml` file changed since `78a76198`. The part of `proof-design.md` that `proof-errors` reads and the whole of `world-specs.md`, which `proof-core` reads, are unchanged |
 
 **Not verified:** the author's 1,397 twins and 76 misreadings were not run again; the other 150 lines outside the word list; any program that joins versions 9 and 11.

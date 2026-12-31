@@ -1,0 +1,8 @@
+The model of the parent directory with the rules of the fix round (cards v11.py: DISP-138 to 143, 071, 076, 083 to 085, 092, 096), written from the text at d68ac8cf alone.
+stated_v11.py   the 77 examples but E61 (e61.py); FILE at its head names a copy of disputes-examples.md
+hand.py         E62 to E69 as worked by hand, beside model and text
+both.py, par.py what is left of B1, cases one and two; on_author2.py: the same on the author's two models
+fix2.py         the closing change; fixrun.py SCRIPT runs a script with it
+series.py N FIRST [--author]   the seven stories of repeated claims; the counts in INSPECT.md are 189 streams each from 1000, 2000 and 3000
+second.py       DISP-148 and DISP-144 against a stream; free.py N: streams without claims against version 8
+cmp_author.py and stated_v11.py hold paths of a scratch copy of the tree at d68ac8cf.
