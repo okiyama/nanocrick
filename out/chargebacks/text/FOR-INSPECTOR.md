@@ -79,7 +79,7 @@ A specialist is most useful on 3, 4, 5 and 6; 1, 2 and 8 decide who holds money.
 
 ## Existing lines changed
 
-@CHANGED@
+37 lines, 5 of them `[x]`: 24 in `disputes-specs.md`, 6 in `rules-specs.md`, 4 in `engine-specs.md`, 2 in `interest-specs.md`, 1 in `mid-year-rule-specs.md`; the list is at the end. The 5 `[x]` lines are lines on layouts and kinds of `rules-specs.md` that name version 23 beside the others or gain a clause for it; below version 23 they say what they said.
 
 No marker changed, none lost. The world and proof specs, and now the engine specs, have one paragraph at the head of their version-23 section: a line that names version 11 holds for 23 as well, with the exceptions listed. The other branches used longer version lists in each line instead; I chose the paragraph because those lists conflict at every merge.
 
@@ -116,4 +116,40 @@ One of my commands was refused by the permission system early on: it would have 
 
 `"before" -> "after"`, with a word of context on each side.
 
-@BOUNDS@
+- ENGINE-OPS-102 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, the" -> "11 to 22, the"
+- ENGINE-TICK-053 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- ENGINE-TICK-054 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, `Settlement`" -> "11 to 22, `Settlement`"
+- ENGINE-TICK-057 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, `Settlement`" -> "11 to 22, `Settlement`"
+- RULES-DISP-011 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, the" -> "11 to 22, the"
+- RULES-DISP-027 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, if" -> "11 to 22, if"
+- RULES-DISP-042 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-046 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-052 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-061 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-062 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-079 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, the" -> "11 to 22, the"
+- RULES-DISP-084 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, the" -> "11 to 22, the"
+- RULES-DISP-097 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-098 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-102 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-113 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-114 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-115 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-116 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-118 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-119 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-120 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-121 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-122 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-124 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-133 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-134 [ ]: "is 11 or higher," -> "is 11 to 22,"; "11 or higher, when" -> "11 to 22, when"
+- RULES-INTEREST-012 [ ]: "6 to 7, and" -> "6 to 7 and, where it is 23 or higher, for a record of a kind of `CHARGEBACK-012` or `CHARGEBACK-014`, bytes 0 to 31, and"; "LIMIT, a LIFE or an" -> "LIMIT, a LIFE, an"; "an INTEREST line" -> "an INTEREST or a CHARGEBACK line"
+- RULES-INTEREST-068 [ ]: "is 8 or higher," -> "is 8 to 22,"; "8 or higher, when" -> "8 to 22, when"
+- RULES-LIMIT-048 [ ]: "version 11 or" -> "version 11 to 22, `DISP-133` or, in version 23 or"; "or higher, `DISP-133` give" -> "or higher, `CHARGEBACK-106` give"
+- RULES-WIRE-007 [x]: "10 or lower and `1" -> "10 or lower, `1"; "is 11 or" -> "is 11 to 22 and that of `CHARGEBACK-011` where it is 23 or"
+- RULES-WIRE-124 [x]: "5, 7, 8 and" -> "5, 7, 8, 11 and"; "8 and 11, then" -> "11 and 23, then"
+- RULES-WIRE-013 [ ]: "5, 7, 8 or" -> "5, 7, 8, 11 or"; "8 or 11), in" -> "11 or 23), in"
+- RULES-WIRE-016 [x]: "`clearing_s` and `settled_s`) from" -> "`clearing_s` and `settled_s` and, where the run parameter `R` is 23 or higher, CHARGEBACK fields `sent_s` and `answer_s`) from"
+- RULES-WIRE-017 [x]: "byte 20) of" -> "byte 20) and, where the run parameter `R` is 23 or higher, `CHARGEBACK.sent_s` (`u32` at byte 24) and `CHARGEBACK.answer_s` (`u32` at byte 28) of"
+- RULES-WIRE-106 [x]: "7 or higher)," -> "7 or higher, and 32 to 39 those of `CHARGEBACK-031` and `CHARGEBACK-032` where it is 23 or higher),"; "reserved byte 51, `APPROVAL.hold`" -> "reserved byte 51 (a field of `CHARGEBACK-032` where the run parameter `R` is 23 or higher), `APPROVAL.hold`"

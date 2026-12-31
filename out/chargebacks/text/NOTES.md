@@ -90,3 +90,10 @@ Limit 100,000; 5,000,000 paid in; a purchase of 5,000,000 approved; its hold run
 ## The base has a blocking fault (B1 of `out/v11/text-inspect/INSPECT.md`)
 
 `DISP-071`, `074`, `075` and `084` take money that is claimed again off twice. Two lines here rested on 071 and 084: what a due test leaves out, and how much of it still counts after a later dispute credit. Both now read one figure, `D(p, i, t)`, what the disputes take off a statement for one purchase, and none of the terms behind it. What is left of a purchase is this area's own rule and rests on no line of disputes. 074 and 075 are not used here. `NEED-OF-DISPUTES.md` has the lines asked for, and one difference: the inspection's rule for a later refund takes back more than the rule for chargebacks does. The base still has the fault, so streams with money claimed again are right here only as far as version 11 is.
+
+## Added after the models ran
+
+- **One order of events more**, O19 of the design (O19 above became RB32 there): approved for nobody, 60 posted; want of approval 60; claim of 60; the answer takes 25, so 35 are given up and wait for the dispute; denied: 35 credited. Balance 65, asked 40, bank 25, issuer 0. *Asked* is 40 because a denied amount is still left out of the test after its notice.
+- **Two amounts held on one due day** (RB55). 60,000 posted, 20,000 in dispute, 30,000 contested. Left out: 30,000 in all, 10,000 of them by the exchange. A sum would give 50,000. No example told the two apart before.
+- **A chargeback for a dispute leaves nothing out** (RB56). The credit has already lowered the statement.
+- **Two orders for one dispute while the first still waits** pass a desk that looks at judged exchanges only. A well-formed stream has one unjudged order for a purchase at a time.

@@ -158,17 +158,17 @@ Checked by search over every text branch, after two mistakes by the coordinator.
 
 Account changes (credit limit and request limit by numbered records) is planned as rules version 24, the last, so that no number already given to a text moves: 18 accounts opened during the year, 19 acquirers, 20 entry limits, 21 card numbers, 22 statement completeness, 23 chargebacks, 24 account changes.
 
-## Card numbers after its text (30 December, 19:30)
+## Card numbers after its text (30 December, 18:54)
 
 Given: the error name `CARD-E-NUMBERS` (the side file of numbers is missing, torn or longer than committed), which the text needed and the allotment had not foreseen. The reading "build it" stands; the decision page gives both readings with their costs. World property W24 and the mutation kinds it took overlap with neighbouring texts and move at the joining step.
 
-## After the joining plan (30 December, 19:50)
+## After the joining plan (30 December, 19:19)
 
 - House rules of the year change: **HR-X** (HR-X1 to HR-X5). It had used HR-Y1 to HR-Y5, which is payments completed's series; the year change had been given none. HR-Y stays with payments.
 - Version numbers replace the placeholders in the documents: `PV` is 15 (payments completed), `RV` is 16 (second rate), `R_STATEMENT` is 22.
 - Free house-rule series after this: HR-H, HR-J, HR-P, HR-U, HR-V, HR-Z.
 
-## Acquirers after its text (30 December, 20:40)
+## Acquirers after its text (30 December, 19:33)
 
 - APPROVAL `40..42` (the bank that first posted): written by settlement, at the first posting.
 - APPROVAL `42` **goes back to free**: no operator can write a wrong-bank mark there (a charge that names another merchant's bank is posted, and only the input shows it).

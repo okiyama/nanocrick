@@ -38,7 +38,7 @@ In both, the network's count for the day is **not** given back: a reversal chang
 
 The amounts are worked by hand from the two texts; no program has run them, because no joined model exists yet. Until there is a ruling I write step 7 with A and mark the sentence and both examples.
 
-## Ruled by the coordinator (30 December, 21:15; Julian has not seen it; it goes into the register)
+## Ruled by the coordinator (30 December, 19:44; Julian has not seen it; it goes into the register)
 
 **A for both.** A first part that overtakes the advice is posted and ends the approval, marked `NO_APPROVAL`; a reversal that overtakes the advice waits in the slot. Each gets a requirement line of its own in the joined line, both cases become examples with their price stated, B is recorded as the other reading of the fork with the question for a specialist, and programs that do B or C are rows in the planted misreadings.
 

@@ -27,7 +27,7 @@
 
 - **Reversal and clearing in parts (version 7) are not under this text.** Giving back after a lower charge and at the end of a hold is written on versions 1 to 5 as they are; giving back after a reversal, and anything about parts, is written as worked examples in a file of their own against `cc/v7-text`, marked as waiting for the merge.
 
-## After the text (30 December, 20:05; coordinator's working readings, Julian has not seen them)
+## After the text (30 December, 19:24; coordinator's working readings, Julian has not seen them)
 
 The author's page (`text/FOR-INSPECTOR.md`, "Differs from the rulings page") corrects this page in four places and adds three rules. All are taken as working readings, for the inspector to check from the text alone:
 

@@ -650,7 +650,7 @@ def check(git, r, new, tree):
     return bad
 
 
-def moved(git, p, b, commit, made, parents=None):
+def moved(git, p, b, commit, made, landed=None):
     """The renumbered commit for `commit` of branch b: the same commit when nothing moves, else a commit on top of it, whose second
     parent is the renumbered fork, so that a merge finds the renumbered fork as its base."""
     if (b, commit) in made:
@@ -658,7 +658,8 @@ def moved(git, p, b, commit, made, parents=None):
     e = p['branches'][b]
     below = moved(git, p, PARENT[b], e['fork'], made) if PARENT[b] else None
     # a branch that got a fix round after others were written on it: the commits they stand on are ancestors of its renumbered head too
-    inner = [moved(git, p, b, f, made)[0] for f in dict.fromkeys(x['fork'] for x in p['branches'].values() if x['written_on'] == b)
+    # and so is a commit of the branch that is on the line already (--landed)
+    inner = [moved(git, p, b, f, made)[0] for f in dict.fromkeys([x['fork'] for x in p['branches'].values() if x['written_on'] == b] + (landed or []))
              if f != commit and git.run('merge-base', f, commit).decode().strip() == f]
     r, new = rewrite(git, p, b, commit)
     if not new:
@@ -692,7 +693,7 @@ def moved(git, p, b, commit, made, parents=None):
     return made[b, commit]
 
 
-def apply(git, p, b, report):
+def apply(git, p, b, report, landed=None):
     if git.run('worktree', 'list', '--porcelain').count(b'worktree ') > 1:
         sys.exit('%s has linked worktrees: this looks like the original repository. Clone it first' % git.repo)
     head = git.branch(b)
@@ -709,7 +710,7 @@ def apply(git, p, b, report):
             if t[k] != p['branches'][b]['dense'][k]['old']:
                 sys.exit('%s: the numbers of %s are other than in the plan; refresh it' % (b, k))
     made = {}
-    c, r = moved(git, p, b, head, made)
+    c, r = moved(git, p, b, head, made, landed)
     git.run('update-ref', 'refs/heads/join/' + b, c)
     for (x, f), (y, q) in made.items():                          # the same fork renumbered twice in two ways would hide the merge base
         there = git.rev('refs/heads/join/' + x)
@@ -760,6 +761,7 @@ if __name__ == '__main__':
     a.add_argument('do', choices=('plan', 'apply', 'verify')), a.add_argument('--repo', required=True)
     a.add_argument('--branch'), a.add_argument('--plan', default=os.path.join(HERE, 'id-plan.json')), a.add_argument('--report')
     a.add_argument('--only', help='plan: refresh these branches alone, separated by commas')
+    a.add_argument('--landed', help='apply: the commit of this branch, by its number on cc/…, whose renumbered copy is on the line already')
     o = a.parse_args()
     g = Git(o.repo)
     if o.do == 'plan':
@@ -767,6 +769,7 @@ if __name__ == '__main__':
         tables(q)
         print('\n'.join(['', *('- ' + x for x in notes)]))
     elif o.do == 'apply':
-        apply(g, json.load(open(o.plan)), o.branch.replace('cc/', ''), o.report)
+        apply(g, json.load(open(o.plan)), o.branch.replace('cc/', ''), o.report,
+              o.landed and [g.run('rev-parse', '--verify', o.landed + '^{commit}').decode().strip()])
     else:
         sys.exit(verify(g, json.load(open(o.plan)), o.branch.replace('cc/', '')))
