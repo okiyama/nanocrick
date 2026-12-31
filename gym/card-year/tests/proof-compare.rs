@@ -679,6 +679,18 @@ fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_late_f
     }
 }
 
+/// The number of barriers is that of the CHECKPOINTs the stream has and the oracle accepts: one a day of the 70 days and the
+/// first of all, less the one that the mutations take away.
+// @spec NC-GYM-CARD-PROOF-1221, NC-GYM-CARD-PROOF-1222
+#[test]
+fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_expiries() {
+    for (scale, id, barriers) in [(Scale::Fast, "expiry", 71), (Scale::Fast, "hostile-expiry", 70), (Scale::Release, "hostile-expiry-clearing_after_expiry", 71)] {
+        let report = case_at(scale, id);
+        assert!(report.passed(), "{}", report.render());
+        assert!(report.notes.iter().any(|n| n == &format!("{id}: {barriers} epochs compared")), "{:?}", report.notes);
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-604
 #[test]
 fn the_release_scale_runs_the_streams_of_the_mutation_kinds_of_version_2() {

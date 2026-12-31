@@ -1072,7 +1072,7 @@ fn every_scale_compares_every_barrier_of_the_two_streams_with_payments() {
             assert_eq!(payment_epochs_of(scale, fixture), [All], "{} {fixture}", scale.name());
         }
     }
-    assert_eq!(payment_fixture_cases(Scale::Fast, &payment_kinds()).len(), 2 + 2);
+    assert_eq!(payment_fixture_cases(Scale::Fast, &payment_kinds()).len(), 2 + 2 + 2);
 }
 
 // @spec NC-GYM-CARD-PROOF-1083
@@ -1085,6 +1085,18 @@ fn every_scale_compares_every_barrier_of_the_two_streams_with_late_fees() {
     }
 }
 
+// @spec NC-GYM-CARD-PROOF-1221, NC-GYM-CARD-PROOF-1222
+#[test]
+fn every_scale_compares_every_barrier_of_the_two_streams_with_expiries_and_release_and_long_those_of_the_late_clearings() {
+    for scale in [Scale::Fast, Scale::Release, Scale::Long] {
+        for fixture in ["expiry", "hostile-expiry"] {
+            assert_eq!(payment_epochs_of(scale, fixture), [All], "{} {fixture}", scale.name());
+        }
+        let late: &[EpochSelection] = if scale == Scale::Fast { &[] } else { &[All] };
+        assert_eq!(payment_epochs_of(scale, "hostile-expiry-clearing_after_expiry"), late, "{}", scale.name());
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-604
 #[test]
 fn the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_2_alone() {
@@ -1093,7 +1105,7 @@ fn the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_
             assert_eq!(payment_epochs_of(scale, &fixture), [All], "{} {fixture}", scale.name());
         }
     }
-    assert_eq!(payment_fixture_cases(Scale::Release, &payment_kinds()).len(), 4 + 2);
+    assert_eq!(payment_fixture_cases(Scale::Release, &payment_kinds()).len(), 4 + 2 + 3);
     let of = crate::world::mutation_kinds;
     let new: Vec<String> = of(2).iter().filter(|k| !of(1).contains(k)).map(|k| format!("hostile-payments-{k}")).collect();
     assert!(new.contains(&"hostile-payments-payment_flood".to_owned()));
