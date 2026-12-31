@@ -138,7 +138,7 @@ The text refuses every change into or out of 20 and gives three reasons, which a
 
 ## Reversals and parts
 
-This branch has no version 7, and says so. W01 to W11 stand in a file of their own that calls itself waiting. I worked W07 and W09 by hand against `cc/v7-text` at `de7851bc` and found no contradiction; the commit there of 18:46 (`LIFE-117`, the start of the term) changes none of the eleven by reading. Leaving them to the joined line is right. **They have been checked by one program only**, the author's `entry_waiting.py`. The join needs a second one before they count as examples, and `PROOF` has no line that says so.
+This branch has no version 7, and says so. W01 to W11 stand in a file of their own that calls itself waiting. I worked W07 and W09 by hand against `cc/v7-text` at `de7851bc` and found no contradiction; the commit there of 18:46 (`LIFE-117`, the start of the term) changes none of the eleven by reading. Leaving them to the joined line is right. The file says of itself that **one program and not two** gave its values (`entry_waiting.py`) and that it binds no program. That is honest. The join needs a second program before they become examples, and somebody has to own that task: no requirement line names it.
 
 ## What was run
 
