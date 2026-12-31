@@ -84,7 +84,7 @@ Design: `card-numbers-design.md`. Worked examples: `card-numbers-examples.md`. M
 - [ ] **NC-GYM-CARD-RULES-NUMBER-043** — Where the run parameter `R` is 21 or higher, from one barrier to a later one of the same run the committed length of the number file shall not fall, nor the file at the first be anything but the beginning of the file at the second (VN6).
 
 - [ ] **NC-GYM-CARD-RULES-NUMBER-048** — Where the run parameter `R` is 21 or higher, an accepted `ACCOUNT_OPEN` or `CREDENTIAL` before a barrier shall be one that neither `NUMBER-007` nor `NUMBER-010` refuses, and one that is a committed dead letter with `dlq_reason` 11 one that one of these two refuses or whose twin the card year dead-letters at `R = 12` (VN5).
-- [ ] **NC-GYM-CARD-RULES-NUMBER-049** — Where the run parameter `R` is 21 or higher, a committed dead letter of an authorization leg with a `dlq_reason` other than 11 shall equal the record as it came in every byte but 45 to 47, and one with `dlq_reason` 11 in every byte but 16 to 19, 40 to 43, 45 to 47 and 64 to 71 (VN5).
+- [ ] **NC-GYM-CARD-RULES-NUMBER-049** — Where the run parameter `R` is 21 or higher, a committed dead letter of an authorization leg with a `dlq_reason` other than 11 shall equal the record as it came in every byte but 45 to 47, and one with `dlq_reason` 11 pass every host check as it came and equal it in every byte but 16 to 19, 40 to 43, 45 to 47 and 64 to 71 (VN5).
 
 ## NUMBER: the checker
 
