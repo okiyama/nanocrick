@@ -33,3 +33,7 @@ Order within the texts follows the joining order: 9, 10 are first; then 12, 17, 
 ## State at 13:48 on 31 December
 
 Done since the limit reset: version 3 closed and merged (`cc/card-year` `84593f62`); version 5's gate green at `cad10849`; version 4 step 0 reported (`cc/v4-v3b` `5b469583`) and is under inspection; texts final: 6, year change, 7, 8, 9, 10, 12, 16, 17; the joined line `cc/line` `77f79990` holds 6 to 10, 12 and 17, its fresh reader of steps 8 to 10 found seven things, all fixed. Running: the entry-limits inspector (second look; the rule changed), the card-numbers author (fix round), the version 4 step 0 inspector. Next in turn: the version 5 joining author to report, then its inspection; a fresh reader for steps 12 and 17; then disputes (second fix round), kinds of authorization, acquirers, and the first inspections still open (14, 15, 23, 24), then the second looks of 18 and 22.
+
+## Asked by Julian (15:20, 31 December)
+
+A Sonnet agent checks each lane against the six phases of `docs/lid/workflow.md` and reports the gaps, when a slot frees (he said: "yeah run the Sonnet LID check when a slot frees"). Report to `out/vfinal/LID-CHECK.md`. Not yet started.

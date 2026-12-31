@@ -32,3 +32,4 @@ start plants2 2026-12-31T15:02:34-05:00 head b194458d dirty 0 suspends 18 load 5
 plants2 exit 0 80 s:  passed,  failed,  ignored
 end plants2 2026-12-31T15:03:56-05:00 head b194458d dirty 0 suspends 18 load 5.20
 start leg-part2 2026-12-31T15:04:50-05:00 head 7cd0ed91 dirty 0 suspends 18 load 3.95
+leg-part2 exit 0 925 s: 3100 passed, 0 failed, 18 ignored
