@@ -18,25 +18,25 @@ Python 3 in the worktree, 30 December, between 17:20 and the time of the head co
 |---|---|
 | `pay_check.py examples` | @EXAMPLES@ |
 | `pay_check.py raised` | @RAISED@ |
-| `pay_check.py compare 200 5000` | @COMPARE@ |
-| equality alone, 930 aimed streams (a scratch script round `pay_equal.compare`) | @EQ@ |
+| `pay_check.py compare 120 5000`, `160 7000` | @COMPARE@ |
+| equality alone, on aimed streams (a scratch script round `pay_equal.compare`) | @EQ@ |
 | `pay_check.py same 60` | @SAME@ |
 | `pay_check.py bound 60` | @BOUND@ |
-| `pay_check.py misreadings 60`, and a second run for the rare ones | @MIS@ |
+| `pay_check.py misreadings 24` | @MIS@ |
 | `pay_check.py planted` | 18 images each give exactly the invariants wanted, or none where none is expected |
 | `pay_check.py write 80`, `vectors` | @VECTORS@ |
-| `pay_years.py 3000 0`, `3000 3000` | 6,000 years, below |
+| `pay_years.py 3000 0`, `3000 3000` | 6,000 years, below. Run before the correction named under "What the runs found", which moves an amount from one slot to another and no balance |
 | `pay_years.py ways` | the table of design §7.3 |
 | `pay_world.py` | @WORLD@ |
 | `pay_world.py attacks` | @ATTACKS@ |
 | `pay_prose.py` | @PROSE@ |
-| `lines_check.py`, `sections_check.py` in this folder | 250 new lines, all `[ ]`, one *shall* each, every one cited by a design document; no id twice, none lost, no marker changed; 202 old lines bounded (below); 312 references to sections exist; no card network is named in a specs file |
+| `lines_check.py`, `sections_check.py` in this folder | 250 new lines, all `[ ]`, one *shall* each, every one cited by a design document; no id twice, none lost, no marker changed; 202 old lines bounded (below); 295 references to sections exist; no card network is named in a specs file |
 
 **How often each event occurred** in the equality run, and in how many streams:
 
 @EVENTS@
 
-**The comparison of years**, each side with its own late fees, 6,000 years, 28,975 returned payments. *Dearer*: the account whose payments came back owes more at the end than the same account without them.
+**The comparison of years**, each side with its own late fees, 6,000 years, 29,034 returned payments. *Dearer*: the account whose payments came back owes more at the end than the same account without them.
 
 | The good payments are | Years | Dearer, interest in the minimum (kept) | Left out | Left out with the return's fee |
 |---|---|---|---|---|
