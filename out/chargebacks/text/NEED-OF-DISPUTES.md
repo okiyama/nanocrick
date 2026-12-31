@@ -38,4 +38,15 @@ The two amounts may be for different faults, and no record says. Comment 13(c)(2
 
 - `credited` apart from `fee_credited` and `interest_credited`; `credited_on`.
 - A claim is taken in whether or not the purchase is contested.
-- Bytes 32 to 39 of DISPUTE are no longer needed for the network's side.
+- The network's side needs no reserved byte of DISPUTE. `turn` and `beside` in bytes 32 to 35 are welcome: its lines read them through `DISP-138` and `DISP-141` only.
+
+## One fault in the final layout's checker, for you (31 December, `d7646ce1`)
+
+DV11 (`DISP-152`) judges a refused claim with the AUTH and APPROVAL slots of the later table. If the account is opened, or the claimed part arrives, after the TICK that refused the claim and before the CHECKPOINT, DV11 reports a right table. Both cases, run on `disputes_a.py` and `disputes_invariants.py` alone at version 11:
+
+| Records | `state` | Checker |
+|---|---|---|
+| claim on 2 January, TICK, ACCOUNT_OPEN, CHECKPOINT | 7 | `DV11 23` |
+| part 0 on 1 January, claim for part 1 on the 2nd, TICK, part 1, CHECKPOINT | 8 | `DV11 23` |
+
+`CHARGEBACK-146` has the exception: 7 is allowed where `AUTH.status` was 0 at the earlier barrier, 8 where the bit of the part was clear there.
