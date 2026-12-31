@@ -2,8 +2,8 @@
 choose and check the values of the named set `parts` before any code is written.
 
     python3 parts_world.py          version 7 without parts and reversals beside version 5 (the set `limits`); the parts floor of
-                                    `parts`; the properties W21 and W22 and the absence of flags on its stream
-    python3 parts_world.py attacks  the mutation kinds 54 to 68 on it
+                                    `parts`; the properties W23 and W24 and the absence of flags on its stream
+    python3 parts_world.py attacks  the mutation kinds 65 to 79 on it
     python3 parts_world.py year     the greatest number of requests of an account in the set `year`
 
 It writes ingress bytes only, no manifest. What versions 1 to 5 bring is taken from ../mid-year-rule/limit_world.py."""
@@ -27,13 +27,13 @@ year = {**w.SLICE, **w.PAYMENTS, **dict(R=2, end=day('2028-12-31'), N=2048, clas
 
 def messages(p, a, k, j, x, t0, T):
     """What the merchant of an approved purchase of x cents sends -> (what, [(time, rank, amount, part, more)]), the last at T."""
-    r = D(p['seed'], 15, a, k, j)
+    r = D(p['seed'], 18, a, k, j)
     if r.chance(p['reversal']):
         if r.below(2) == 0 or x == 1:
             return 'reversed', [(T, 7, x, 0, 0)]
         back = 1 + r.below(x - 1)
         return 'reversed', [(t0 + r.below(T - t0), 7, back, 0, 0), (T, 4, x - back, 0, 0)]
-    r = D(p['seed'], 14, a, k, j)
+    r = D(p['seed'], 17, a, k, j)
     if not r.chance(p['part_split']) or x < SPLIT_FROM:
         return 'whole', [(T, 4, x, 0, 0)]
     n, left_open, way = 2 + r.below(p['parts_max'] - 1), r.chance(p['open']), r.below(3)
@@ -183,7 +183,7 @@ def generate(p):
 
 
 def wrong(recs, par):
-    """Violations of W21 and W22, and the approvals with a flag."""
+    """Violations of W23 and W24, and the approvals with a flag."""
     asked, taken, back, closed, bad, m = {}, {}, {}, set(), [], Model(**par)
     for i, r in enumerate(recs):
         m.push(r)
@@ -197,12 +197,12 @@ def wrong(recs, par):
                 bad.append((i, 'payload'))
             if cat == 4:
                 if u(r, 8, 8) <= t0 or r[80] != len(taken.get(h, [])) or h in closed or not 1 <= x <= left - back.get(h, 0):
-                    bad.append((i, 'W21'))
+                    bad.append((i, 'W23'))
                 taken.setdefault(h, []).append(x)
                 closed |= {h} if r[81] == 0 else set()
             else:
                 if not back.get(h, 0) < x <= left:
-                    bad.append((i, 'W22'))
+                    bad.append((i, 'W24'))
                 back[h] = x
     return bad, sum(m.approval(a, n).flags != 0 for a in range(m.A) for n in range(m.N))
 
@@ -264,34 +264,34 @@ def put(r, *edits):
 
 
 def mutated(recs, par, kind, i):
-    """Mutation kind 54 to 68 on the record at i, with a fixed draw -> records, or None when the record is no target."""
+    """Mutation kind 65 to 79 on the record at i, with a fixed draw -> records, or None when the record is no target."""
     recs, r, h = list(recs), recs[i], u(recs[i], 68, 4)
     cat, x, part, m = u(r, 20, 2), u(r, 24, 8), r[80], Model(**par)
-    if cat != (4 if kind < 61 else 8):
+    if cat != (4 if kind < 72 else 8):
         return None
     tick = lambda t: next((j for j in range(len(recs)) if recs[j][22] == 0xFC and u(recs[j], 8, 8) >= t), None)
     after = next(j for j in range(i, len(recs)) if recs[j][22] == 0xFC) + 1
     ask = next(j for j, q in enumerate(recs) if q[22] == 1 and q[20] == 2 and u(q, 68, 4) == h)
     x0 = u(recs[ask], 24, 8)
-    if kind == 54: recs.insert(after, r)
-    if kind == 55: recs.insert(after, put(r, (24, 8, x + 1), (81, 1, 1 - r[81])))
-    if kind in (56, 57):
+    if kind == 65: recs.insert(after, r)
+    if kind == 66: recs.insert(after, put(r, (24, 8, x + 1), (81, 1, 1 - r[81])))
+    if kind in (67, 68):
         if r[81] or part == 31:
             return None
-        recs.insert(after if kind == 56 else i + 1, put(r, (80, 1, part + 1)))
-    if kind == 58:
+        recs.insert(after if kind == 67 else i + 1, put(r, (80, 1, part + 1)))
+    if kind == 69:
         j = next((j for j in range(i + 1, len(recs)) if recs[j][22] == 1 and recs[j][20] == 4 and u(recs[j], 68, 4) == h), None)
         if j is None:
             return None
         recs[i], recs[j] = recs[j], recs[i]
-    if kind == 59: recs[i] = put(r, (80, 1, 32))
-    if kind == 60: recs[i] = put(r, (81, 1, 2))
-    if kind == 61: recs.insert(after, r)
-    if kind == 62: recs.insert(after, put(r, (24, 8, x - 1)))
-    if kind == 63: recs[i] = put(r, (24, 8, x0 + 1))
-    if kind == 64: recs[i] = put(r, (24, 8, -1))
-    if kind == 65: recs.insert(ask, recs.pop(i))
-    if kind == 66:
+    if kind == 70: recs[i] = put(r, (80, 1, 32))
+    if kind == 71: recs[i] = put(r, (81, 1, 2))
+    if kind == 72: recs.insert(after, r)
+    if kind == 73: recs.insert(after, put(r, (24, 8, x - 1)))
+    if kind == 74: recs[i] = put(r, (24, 8, x0 + 1))
+    if kind == 75: recs[i] = put(r, (24, 8, -1))
+    if kind == 76: recs.insert(ask, recs.pop(i))
+    if kind == 77:
         begun = next(j for j in range(ask, len(recs)) if recs[j][22] == 0xFC)
         day_ns = DAY * 10**6
         t = -(-(u(recs[begun], 8, 8) + par['HOLD_DAYS'] * day_ns) // day_ns) * day_ns
@@ -299,8 +299,8 @@ def mutated(recs, par, kind, i):
         if t >= m.END_NS or j is None:
             return None
         recs.insert(j, recs.pop(i))
-    if kind == 67: recs[i] = put(r, (80 + 47, 1, 1))
-    if kind == 68: recs[i] = put(r, (8, 8, 0))
+    if kind == 78: recs[i] = put(r, (80 + 47, 1, 1))
+    if kind == 79: recs[i] = put(r, (8, 8, 0))
     return recs
 
 
@@ -314,7 +314,7 @@ def attacks(p, tries=12):
             t += [m.table()] if r[22] == 0xFF else []
         return m, t
     m0, t0 = played(recs)
-    for kind in range(54, 69):
+    for kind in range(65, 84):
         seen, n = collections.Counter(), 0
         for i in range(400, len(recs), 7):
             out = mutated(recs, par, kind, i) if recs[i][22] == 1 else None
@@ -322,7 +322,7 @@ def attacks(p, tries=12):
                 continue
             m, t = played(out)
             q, was, bad = m.slot(u(recs[i], 68, 4)), m0.slot(u(recs[i], 68, 4)), wrong(out, par)[0]
-            seen['breaks ' + '+'.join(sorted({v for _, v in bad})) if bad else 'W21 and W22 hold'] += 1
+            seen['breaks ' + '+'.join(sorted({v for _, v in bad})) if bad else 'W23 and W24 hold'] += 1
             seen['every table as the base'] += t == t0
             seen['dead letters'] += len(m.dlq)
             seen[f'state {was.state} flags {was.flags} -> state {q.state} flags {q.flags}'] += 1

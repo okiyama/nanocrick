@@ -50,7 +50,7 @@ The number has to follow from how often purchases are refunded and from the leng
 
     F = 2 × ceil(DAYS × (r + b × s) × 33 / 1,000,000) + 16
 
-with `r` the purchases per 1,000 days of the busiest class of accounts and `b × s` those it makes in bursts. 33 refunds for 1,000 purchases is the generator's own rate: 30 purchases of 1,000 are refunded, 3 of them in two halves (`../world/world-design.md` §16). Twice the expected number and 16 more leave room for chance.
+with `r` the purchases per 1,000 days of the busiest class of accounts and `b × s` those it makes in bursts. 33 refunds for 1,000 purchases is the generator's own rate: 30 purchases of 1,000 are refunded, 3 of them in two halves (`../world/world-design.md` §17). Twice the expected number and 16 more leave room for chance.
 
 | Run | Purchases of a busiest account | Refunds expected | `F` |
 |---|---|---|---|
@@ -305,7 +305,7 @@ A version 9 stream is well formed when it has the properties of `approval-parts-
 - One that names an approval stands after a TICK whose step posted something to it.
 - The refunds that name one approval add up to at most what is posted for it by then, except where the sender adds return shipping.
 
-In such a stream no refund has `NOT_POSTED`, and none has `OVER_REFUNDED` but those with shipping. Unnamed refunds are well formed: a real merchant may leave out the link. Every CHECKPOINT follows a TICK, so no barrier of a well-formed stream holds a waiting refund; the streams that show a lost one are edited (`../proof/proof-design.md` §18).
+In such a stream no refund has `NOT_POSTED`, and none has `OVER_REFUNDED` but those with shipping. Unnamed refunds are well formed: a real merchant may leave out the link. Every CHECKPOINT follows a TICK, so no barrier of a well-formed stream holds a waiting refund; the streams that show a lost one are edited (`../proof/proof-design.md` §19).
 
 ## 11. How the Area Meets the Others
 

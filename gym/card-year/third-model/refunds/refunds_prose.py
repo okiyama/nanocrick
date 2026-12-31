@@ -4,8 +4,8 @@ python3 refunds_prose.py   1 every equation between backticks holds, in the exam
                            2 every number of four digits or more in the sentences of an example stands in its tables, in the
                              stated values or in an equation of it;
                            3 the table of wrong programs in refunds-design.md section 9 has the values that the models give;
-                           4 each mutant in proof-design.md section 18.7 that has the name of a misreading breaks the case beside it;
-                           5 the table of planted images in proof-design.md section 18.4 is the one refunds_judge.py tries;
+                           4 each mutant in proof-design.md section 19.7 that has the name of a misreading breaks the case beside it;
+                           5 the table of planted images in proof-design.md section 19.4 is the one refunds_judge.py tries;
                            6 every example that a document of version 9 names exists;
                            7 the table of what is left of a purchase in refunds-design.md section 7.7 has the values of both models;
                            then raises every number of 1, 2, 3 and 5 by one, one at a time: each has to be noticed.
@@ -24,7 +24,7 @@ num = lambda s: int(s.replace(',', ''))
 EXAMPLES, DESIGN = read('rules', 'refunds-examples.md'), read('rules', 'refunds-design.md')
 DECISION, INTEREST = read('decisions', 'refunds.md'), read('rules', 'refunds-interest-examples.md')
 PROOF = read('proof', 'proof-design.md')
-PROOF9 = PROOF[PROOF.index('## 18. Rules Version 9'):]
+PROOF9 = PROOF[PROOF.index('## 19. Rules Version 9'):]
 DESIGN7 = DESIGN[DESIGN.index('### 7.7 '):DESIGN.index('## 8. ')]
 plain = lambda s: s.replace('`', '').lower()
 RULE = {plain(w[0]): w for w in judge.W}
