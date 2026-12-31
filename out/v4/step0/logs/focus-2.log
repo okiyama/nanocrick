@@ -1,0 +1,137 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/proof-matrix.rs (target/debug/build/nc-gym-card/616acbff81319c9b/out/proof_matrix-616acbff81319c9b)
+
+running 45 tests
+test each_scale_of_the_matrix_adds_streams_to_the_one_before ... ok
+test a_cell_is_assembled_with_its_own_partition_batch_ring_and_verification ... ok
+test each_scale_of_determinism_adds_a_stream_to_the_one_before ... ok
+test fees::fees_is_the_set_it_is_built_over_with_nothing_changed ... ok
+test fees::no_other_name_is_a_fixture_over_the_set_fees ... ok
+test every_stream_a_suite_names_is_a_fixture ... ok
+test fees::hostile_fees_applies_every_kind_of_version_three_once_in_one_request_under_seed_three ... ok
+test fees::no_fixture_of_rules_version_three_has_goldens_or_texts ... ok
+test fees::the_floor_counts_a_number_not_seen_before_by_its_distance_to_the_highest_of_its_own_account ... ok
+test payments::a_payment_is_overtaken_by_a_number_its_own_account_has_taken_and_only_if_it_is_accepted ... ok
+test payments::a_payment_is_seen_only_with_the_status_of_a_data_record_as_the_wire_module_writes_it ... ok
+test payments::both_streams_of_version_two_are_in_the_list_of_names ... ok
+test payments::determinism_runs_payments_at_every_scale ... ok
+test payments::every_kind_that_only_version_two_has_gets_a_fixture_with_three_applications_over_payments ... ok
+test payments::hostile_payments_applies_every_kind_of_version_two_once_in_one_request_under_seed_one ... ok
+test payments::a_kind_under_the_prefix_of_the_other_version_names_no_fixture ... ok
+test payments::no_source_file_of_the_program_names_a_committed_text ... ok
+test payments::only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts ... ok
+test payments::payments_covers_the_leap_day_and_ends_after_a_third_cycle_close ... ok
+test payments::hostile_payments_has_a_dead_lettered_payment_and_an_overtaken_one ... ok
+test payments::payments_has_due_tests_that_find_the_minimum_less_and_nothing ... ok
+test payments::payments_has_a_minimum_that_is_a_percentage_and_one_that_is_the_whole_balance ... ok
+test payments::payments_has_payments_on_both_sides_of_a_due_day_and_of_a_cut ... ok
+test payments::payments_holds_a_record_of_every_kind_of_version_two ... ok
+test payments::payments_is_the_set_it_is_built_over_with_nothing_changed ... ok
+test payments::the_fixtures_of_version_two_are_built_over_the_set_payments_of_the_world_leaf ... ok
+test payments::the_floor_places_a_payment_by_the_step_that_credits_it_and_only_beside_a_statement_that_asks ... ok
+test payments::payments_has_two_payments_in_one_window_a_credit_balance_and_a_mark_in_both_places ... ok
+test payments::the_floor_reads_what_a_due_test_found_and_skips_statements_that_ask_for_nothing ... ok
+test payments::the_floor_sees_a_credit_balance_at_any_barrier_and_both_places_of_the_mark_at_the_end ... ok
+test payments::the_matrix_runs_over_hostile_payments_at_every_scale_and_over_payments_from_release_on ... ok
+test payments::the_streams_of_version_one_stay_in_both_suites_as_they_were ... ok
+test payments::the_floor_tells_a_percentage_from_a_whole_balance_and_both_from_the_fixed_minimum ... ok
+test payments::writing_the_goldens_changes_the_five_files_and_no_text_beside_them ... ok
+test determinism_passes_at_the_fast_scale ... ok
+test payments::two_processes_over_payments_agree ... ok
+test payments::a_cell_and_a_process_over_payments_agree_with_a_separate_run_from_release_on ... ok
+test payments::a_cell_and_a_process_over_hostile_payments_agree_with_a_separate_run ... ok
+test fees::fees_has_no_owed_number_in_any_image ... ok
+test fees::two_runs_of_fees_whose_exports_differ_in_one_late_fee_do_not_agree ... ok
+test fees::the_exports_of_fees_and_hostile_fees_differ_in_a_late_fee ... ok
+test fees::hostile_fees_has_a_payment_that_comes_more_than_five_numbers_late ... ok
+test fees::hostile_fees_has_an_owed_number_in_an_image ... ok
+test fees::hostile_fees_has_a_payment_that_is_taken_out_of_turn_and_fees_has_none ... ok
+test fees::a_cell_and_a_process_over_fees_and_the_two_runs_of_each_added_stream_pass_at_the_scale_release ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 54 filtered out; finished in 25.90s
+
+     Running tests/proof-sim.rs (target/debug/build/nc-gym-card/70e3c327bbc2960a/out/proof_sim-70e3c327bbc2960a)
+
+running 2 tests
+test a_pipeline_built_in_another_way_is_seen_under_any_name ... ok
+test the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.07s
+

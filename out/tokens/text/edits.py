@@ -9,10 +9,10 @@ rep('rd', 'or, in version 5, 6, or, in version 6, 7.', 'or, in version 5, 6, or,
 rep('rd', 'for a `LIMIT_SET` `1 <= primary_value <= 65,535`, and `secondary_value = 0`.', 'for a `LIMIT_SET` `1 <= primary_value <= 65,535`, and `secondary_value = 0`. In version 12 an authorization leg may carry one of the numbers of its account there, and a `CREDENTIAL` has to (`tokens-design.md` §3).')
 rep('rd', '| `48..64` | settlement | nothing |', '| `48..64` | settlement; on AUTH in version 12 network and issuer, at intake (`tokens-design.md` §4.1) | nothing |')
 rep('rd', 'gets code 8, `DECLINED_PRESENTATION` (`front-of-path-design.md` §5.1).\n', 'gets code 8, `DECLINED_PRESENTATION` (`front-of-path-design.md` §5.1).\n\nIn version 12 a number is tested directly after the route: a token by the network, whether or not the issuer is late, and a virtual card by the issuer. One that is not good gets code 9, `DECLINED_CREDENTIAL`. The merchant and the amount of a virtual card are tested after the request limit and before the credit, and a refusal is code 10, `DECLINED_CONTROL` (`tokens-design.md` §5.2).\n')
-rep('rd', 'Codes 9 to 14 are reserved, below version 10 code 8 is too,', 'Codes 11 to 14 are reserved, below version 12 codes 9 and 10 are too, below version 10 code 8,')
-rep('rd', 'and no stream produces 9 to 14.', 'and no stream produces 9 to 14. In version 12 codes 9 and 10 are declines as well, and no stream produces 11 to 14.')
+rep('rd', 'Codes 9 to 14 are reserved, below version 10 code 8 is too,', 'Codes 8 and 11 to 14 are reserved, below version 12 codes 9 and 10 are too,')
+rep('rd', 'In version 10 code 8 is a decline as well, and no stream produces 9 to 14.', 'In version 12 codes 9 and 10 are declines as well, and no stream produces 8 or 11 to 14.')
 rep('rd', 'and in version 10 the byte of `front-of-path-design.md` §5.3.\n', 'in version 10 the byte of `front-of-path-design.md` §5.3, and in version 12 those that `tokens-design.md` §4.2 and §5.4 name. A settlement step of version 12 also ends numbers (`tokens-design.md` §4.3).\n')
-after('rd', 'In a run with `R <= 9` they are neither evaluated nor named.\n', '- **VT1 to VT7** belong to version 12 and are stated in `tokens-design.md` §8, with what version 12 changes in V13, VS5, VF2 and VF4. In a run with `R <= 11` they are neither evaluated nor named.\n')
+after('rd', 'In a run with `R <= 9` they are neither evaluated nor named.\n', '- **VT1 to VT7** belong to version 12 and are stated in `tokens-design.md` §8, with what version 12 changes in V13 and VS5. In a run with `R <= 11` they are neither evaluated nor named.\n')
 after('rd', 'and a refused request has no clearing and no advice (`front-of-path-design.md` §9).\n', '- **Numbers.** In version 12 each number is issued at most once and ended at most once, after its issue, and both legs of a request carry the same number (`tokens-design.md` §10).\n')
 rep('rd', 'those of version 10 in `front-of-path-examples.md`.', 'those of version 10 in `front-of-path-examples.md`, those of version 12 in `tokens-examples.md`.')
 rep('rd', ' in `front-of-path-design.md` §12.', ' in `front-of-path-design.md` §12, those of tokens and virtual card numbers HR-T1 to HR-T15 in `tokens-design.md` §13.')
@@ -21,7 +21,7 @@ rep('rd', '| First digit of card numbers, when the area of tokens and virtual ca
 rep('rd', '10, with these and the presentation of the card |', '10, with these and the presentation of the card; 12, with these and tokens and virtual card numbers |')
 l = next(l for l in T['rd'].split('\n') if l.startswith('| Tokens and virtual card numbers | AUTH `48..64`'))
 rep('rd', l, '| Card numbers, resolved in front of the intake; an account that changes its number | payload `32..64` of the authorization legs. AUTH `48..64` and `secondary_value` are used by version 12 (`tokens-design.md` §4.1), which leaves both of these to later areas (§12 there) |')
-after('rd', 'Its lines are in `front-of-path-specs.md` |\n', '| `TOKEN` | `tokens-design.md`: the numbers, the `CREDENTIAL` record, `AUTH.token_1` to `AUTH.card_word`, when a number is good, the refusal by the network and by the issuer, the money of a virtual card, the end with the last month, codes 9 and 10, VT1 to VT7 and the version 12 forms of V13, VS5, VF2 and VF4. Its lines are in `tokens-specs.md` |\n')
+after('rd', 'Its lines are in `front-of-path-specs.md` |\n', '| `TOKEN` | `tokens-design.md`: the numbers, the `CREDENTIAL` record, `AUTH.token_1` to `AUTH.card_word`, when a number is good, the refusal by the network and by the issuer, the money of a virtual card, the end with the last month, codes 9 and 10, VT1 to VT7 and the version 12 forms of V13 and VS5. Its lines are in `tokens-specs.md` |\n')
 after('rd', '- `front-of-path-design.md`: how a card was presented, and the refusal of a request that does not prove itself\n', '- `tokens-design.md`: tokens and virtual card numbers, and the refusal of a number where it is not good\n')
 
 # ---- front-of-path-design: bit 7 of `presentation` belongs to nobody yet
@@ -37,7 +37,7 @@ rep('ss', 'has its counterpart for version 10 in `front-of-path-specs.md`.', 'ha
 for n in ('018', '026', '029', '034', '072'):
     rep('ss', '`R` is 6 or higher', '`R` is 6 to 11', 'STANDIN-%s**' % n)
 rep('fs', 'and a line that cites such a line means the counterpart where `R` is 10 or higher.', 'and a line that cites such a line means the counterpart where `R` is 10 or higher. A line here that says "is 10 or 11" has its counterpart for version 12 in `tokens-specs.md`.')
-for n in ('024', '025', '026', '027', '028', '029', '033', '034', '043', '044', '045', '047', '049', '050', '051'):
+for n in ('043', '051'):
     rep('fs', '`R` is 10 or higher', '`R` is 10 or 11', 'FRONT-%s**' % n)
 
 # ---- engine
@@ -47,7 +47,7 @@ rep('es', 'The slot bytes `card.issuer` writes', 'Where `R` is 11 or lower, the 
 rep('es', '`card.issuer` shall leave bytes', 'Where `R` is 11 or lower, `card.issuer` shall leave bytes', 'OPS-026**')
 for n in ('OPS-080', 'OPS-083', 'OPS-084', 'OPS-085', 'OPS-088', 'TICK-039', 'TICK-043', 'TICK-045'):
     rep('es', 'Where `R` is 6 or higher', 'Where `R` is 6 to 11', n + '**')
-for n in ('OPS-101', 'OPS-107', 'OPS-108', 'OPS-110', 'OPS-120', 'TICK-046'):
+for n in ('OPS-101', 'OPS-120', 'TICK-046'):
     rep('es', 'Where `R` is 10 or higher', 'Where `R` is 10 or 11', n + '**')
 rep('es', 'A line that names no value of `R` holds for all seven.', 'A line that names no value of `R` holds for all eight.')
 T['es'] = T['es'].rstrip('\n') + '\n\n' + part('engine12.specs').strip('\n') + '\n'
@@ -124,3 +124,16 @@ after('cy', 'is believed, and no attack can find him. A year is run under versio
 rep('wd', 'version 6 stream, version 10 stream |', 'version 6 stream, version 10 stream, version 12 stream |')
 rep('wd', '*Version 1 parameters* to *version 10 parameters* are', '*Version 1 parameters* to *version 12 parameters* are')
 after('wd', '| 7 | Advice | approval slot id |\n', '| 8 | Issue or end of a number (§16.3) | account, class, the issue first |\n')
+# ---- lists that lack a comma or an "and"
+rep('rs', '5 or higher) an `ADVICE`', '5 or higher), an `ADVICE`', 'WIRE-020**')
+rep('rs', '5 or higher its bytes 32 to 38 where it is 6 or higher and its bytes 48 to 63', '5 or higher, its bytes 32 to 38 where it is 6 or higher, and its bytes 48 to 63', 'INV-013**')
+rep('rd', 'names in version 4 `mid-year-rule-design.md` §6 in version 5 and', 'names in version 4, `mid-year-rule-design.md` §6 in version 5 and')
+rep('wd', '(`NC-GYM-CARD-WORLD-378`) 13 in version 5', '(`NC-GYM-CARD-WORLD-378`), 13 in version 5')
+rep('wd', "(`NC-GYM-CARD-WORLD-414`) and 14 to 16", "(`NC-GYM-CARD-WORLD-414`), and 14 to 16")
+rep('wd', "hold's life from 5 on those of the limits from 6 on those of stand-in from 10 on those of the presentation (§15.7) and at 12", "hold's life, from 5 on those of the limits, from 6 on those of stand-in, from 10 on those of the presentation (§15.7), and at 12")
+rep('ed', '| 2, at `R >= 5` 3 |', '| 2; at `R >= 5` 3 |')
+rep('pd', 'none of 1, 2, 3, 4 and 5', 'none of 1, 2, 3, 4, 5, 6, 10 and 12')
+# ---- engine section 3: what no operator owns stands together
+s_ = " At `R >= 12` the network and the issuer own eight of them each, for AUTH alone, and lines and a test hold them to that (§12.1)."
+rep('ed', s_, '')
+rep('ed', 'Ownership verification therefore reports any operator that writes there. Bytes `0..32` of a LEDGER', 'Ownership verification therefore reports any operator that writes to such bytes.' + s_ + ' Bytes `0..32` of a LEDGER')

@@ -7,7 +7,7 @@ Two questions are new. Does an amount leave the virtual card exactly once, for a
 ### 18.1 Commands
 
 - `--rules-version 12` makes a stream of version 12 (`NC-GYM-CARD-PROOF-1434`), and a set of a lower version gets the world leaf's defaults for what it lacks (`NC-GYM-CARD-PROOF-1436`). The seven settings of `../world/world-design.md` §16.1 have flags from `--wallet-permille` to `--number-misuse-permille`, which are usage errors at every other version (`NC-GYM-CARD-PROOF-1435`).
-- `run` prints `DECLINED_CREDENTIAL` and `DECLINED_CONTROL` on the line `responses`, between `DECLINED_PRESENTATION` and `UNLOGGED` (`NC-GYM-CARD-PROOF-1437`), and after the line `presentations` one line `credentials` with the number of credential words that are active and ended, and the sum of `card_left` (`NC-GYM-CARD-PROOF-1438`). `report decisions` prints codes 9 and 10 by their names (`NC-GYM-CARD-PROOF-1439`). Below version 12 no text names any of these or one of the invariants VT1 to VT7 (`NC-GYM-CARD-PROOF-1440`).
+- `run` prints `DECLINED_CREDENTIAL` and `DECLINED_CONTROL` on the line `responses`, between `STANDIN_DECLINED` and `UNLOGGED` (`NC-GYM-CARD-PROOF-1437`), and after the line `presentations` one line `credentials` with the number of credential words that are active and ended, and the sum of `card_left` (`NC-GYM-CARD-PROOF-1438`). `report decisions` prints codes 9 and 10 by their names (`NC-GYM-CARD-PROOF-1439`). Below version 12 no text names any of these or one of the invariants VT1 to VT7 (`NC-GYM-CARD-PROOF-1440`).
 - No text says which number an approval came under. The table does not hold it (`../rules/tokens-design.md` §9).
 - A statement line is that of version 10.
 - Version 12 is a version for a whole run. `--apply-rules` with another version is refused over a version-12 stream, and 12 over any other (`NC-GYM-CARD-PROOF-1441`).
@@ -80,7 +80,7 @@ Sinks and every barrier are compared with the oracle. The images that the second
 | VT6 | two images | wherever V18 is (`NC-GYM-CARD-PROOF-1468`) |
 | VT2, VT3, VT4, VT7 | an image, the ingress and the egress | at every barrier, for a run directory (`NC-GYM-CARD-PROOF-1469`) |
 
-V13, VS5, VF2 and VF4 have another form at version 12 (`NC-GYM-CARD-PROOF-1470`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1471`), and below version 12 none of the seven is named (`NC-GYM-CARD-PROOF-1472`). Bytes `48..64` of an AUTH slot are reserved there, for `check` and for `compare` (`NC-GYM-CARD-PROOF-1473`).
+V13 and VS5 have another form at version 12 (`NC-GYM-CARD-PROOF-1470`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1471`), and below version 12 none of the seven is named (`NC-GYM-CARD-PROOF-1472`). Bytes `48..64` of an AUTH slot are reserved there, for `check` and for `compare` (`NC-GYM-CARD-PROOF-1473`).
 
 In each image below one field is another one than the example gives, and every other byte is right. The image is the last of the example. The checker must report the invariant of the row and nothing else (`NC-GYM-CARD-PROOF-1474`):
 

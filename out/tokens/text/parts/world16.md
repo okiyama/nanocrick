@@ -22,7 +22,7 @@ All values are the card year's own; no published figure stands behind one. `set_
 
 It is `presented` (§15.2) with `rules_version = 12`, `merchants = 8`, `on_file_permille = 400`, `forged_permille = 100` and these settings (`NC-GYM-CARD-WORLD-609`): `wallet_permille = 900`, `second_token_permille = 900`, `virtual_card_permille = 900`, `credential_spread_days = 20`, `credential_ended_permille = 300`, `number_use_permille = 800` and `number_misuse_permille = 200`.
 
-No real year is like that. The set is there so that each control meets each situation of stand-in, limits and forgeries. With few merchants an account comes back to the one that its token or its virtual card is locked to. It has 3,879 records with 1,484 requests, 1,004 of them with a number; 47 numbers are issued and 14 ended by a record.
+No real year is like that. The set is there so that each control meets each situation of stand-in, limits and forgeries. With few merchants an account comes back to the one that its token or its virtual card is locked to. It has 3,882 records with 1,484 requests, 1,004 of them with a number; 47 numbers are issued and 14 ended by a record.
 
 What the oracle shows for this stream is the *credential floor*. It stays when the values of the set change:
 
@@ -34,7 +34,7 @@ What the oracle shows for this stream is the *credential floor*. It stays when t
 | Both reasons for 10 (`NC-GYM-CARD-WORLD-627`) | a request at another merchant than the card's, and one above what is left on it |
 | Every kind is used (`NC-GYM-CARD-WORLD-628`) | an approved request under each of the seven kinds, and a late one with response 6 by a token |
 | The money stays gone (`NC-GYM-CARD-WORLD-629`) | an approval by a virtual card that ends `CLEARED`, and one that ends `EXPIRED` |
-| A decline uses nothing (`NC-GYM-CARD-WORLD-630`) | a request by a virtual card with response 2, and one with response 8 whose number is good |
+| What uses nothing (`NC-GYM-CARD-WORLD-630`) | a request by a virtual card with response 2, and a refused request, two dead letters, whose number is good |
 | The month is over (`NC-GYM-CARD-WORLD-631`) | a token and a virtual card that a settlement step ends |
 
 ### 16.3 Numbers in the stream
@@ -66,7 +66,7 @@ The evidence value is made for the leg as it is, the number included, and each f
 
 **What stays put.** With the three shares and `number_misuse_permille` at 0 the ingress is that of the version 10 world, byte for byte (`NC-GYM-CARD-WORLD-616`). With numbers this ends at the first refusal for one.
 
-The generator makes numbers with module `wire`, the function that `card.edge` compares with. The oracle has its own. When it dead-letters a leg that the generator has written, `generate_with` fails (`NC-GYM-CARD-WORLD-053`).
+The generator makes numbers with module `wire`, the function that `card.edge` compares with. The oracle has its own. When it dead-letters a record other than a leg that is meant to be refused, `generate_with` fails (`NC-GYM-CARD-WORLD-053`).
 
 The digests of `credentialed`, and of `credentialed` mutated with every kind once, are pinned like those of the other sets (`NC-GYM-CARD-WORLD-618`). `mutate` carries the settings and the three counts of its base unchanged (`NC-GYM-CARD-WORLD-617`).
 
@@ -112,9 +112,9 @@ Version 12 has the 75 kinds of version 10 and nine more (`NC-GYM-CARD-WORLD-632`
 
 What each does to the answers (`NC-GYM-CARD-WORLD-635`, `NC-GYM-CARD-WORLD-636`, `NC-GYM-CARD-WORLD-637`):
 
-- **Rejected (76, 77, 84).** Both legs of the request, or the one record, are dead-lettered with reason 11. For 84 the number was then never issued.
+- **Rejected (76, 77, 84).** Both legs of the request, or the one record, are dead letters with reason 11. For 84 the number was then never issued.
 - **By the card itself (78).** The request is judged without a control. It is approved where the credit allows it.
-- **Refused (79).** The value was made for another number. A request that claims is judged by the other number.
+- **Refused (79).** The value was made for another number, and both legs are dead letters (`NC-GYM-CARD-WORLD-646`). A request that claims is judged by the other number.
 - **Unseen (80).** The table is the base's, byte for byte: the answer comes from the decision leg.
 - **Never issued (81), ended for good (83).** Each later request by that number gets 9.
 - **Repeated (82).** The table is the base's, byte for byte.

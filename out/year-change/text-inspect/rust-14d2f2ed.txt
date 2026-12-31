@@ -4,3 +4,87 @@ queued Wed Dec 30 07:32:09 PM EST 2026 at 14d2f2ed
   Executable tests/proof-core.rs (target/debug/build/nc-gym-card/7ba7d02a42014a79/out/proof_core-7ba7d02a42014a79)
   Executable tests/proof-errors.rs (target/debug/build/nc-gym-card/07edaa324d216c44/out/proof_errors-07edaa324d216c44)
 start Thu Dec 31 12:16:06 PM EST 2026 load 8.39 13.95 13.69
+     Running unittests src/lib.rs (target/debug/build/nc-gym-card/438c01df985d21a3/out/nc_gym_card-438c01df985d21a3)
+test proof::barriers::tests::after_a_failed_check_no_further_life_is_started_in_that_directory_and_it_is_kept ... ok
+test proof::barriers::tests::evidence_of_a_call_the_commit_cannot_make_is_a_failed_check_and_the_kill_is_counted_neither_as_landed_nor_as_not_landed ... ok
+test proof::barriers::tests::a_check_that_is_left_out_once_fails_the_suite_although_no_check_failed ... ok
+test proof::check_cmd::tests::a_previous_image_that_is_not_of_an_earlier_epoch_is_a_usage_error ... ok
+test proof::check_cmd::tests::a_violation_is_a_failed_check_that_names_everything_needed_to_find_it ... ok
+test proof::compare::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_are_reported ... ok
+test proof::compare::tests::a_named_case_runs_alone_without_floors_and_an_unknown_one_is_a_usage_error ... ok
+test proof::compare::tests::an_epoch_id_that_is_no_barrier_is_a_usage_error_even_when_another_epoch_differs ... ok
+test proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run ... ok
+test proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run ... ok
+test proof::compare::worlds::tests::a_run_that_ends_with_an_error_fails_the_case_with_that_error_and_no_number ... ok
+test proof::compare_cmd::tests::a_lost_final_state_is_a_failed_check_although_nothing_differs ... ok
+test proof::compare_cmd::tests::every_kind_of_difference_is_a_failed_check_also_beside_an_epoch_that_was_not_committed ... ok
+test proof::kills::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_run ... ok
+test proof::matrix::tests::a_cell_that_ends_with_an_error_fails_with_the_text_of_the_error ... ok
+test proof::matrix::tests::a_cell_that_panics_is_a_failed_case_with_the_message_and_the_other_cells_are_judged ... ok
+test proof::measure::tests::a_percentile_of_no_samples_is_an_error_and_not_a_number ... ok
+test proof::measure::tests::a_section_that_cannot_be_written_is_printed_before_the_command_ends_with_the_error ... ok
+test proof::measure::tests::a_process_that_did_not_exit_0_is_an_error_with_what_it_printed ... ok
+test proof::measure::tests::a_timed_run_that_fails_ends_the_command_with_its_error_and_is_not_left_out ... ok
+test proof::measure::tests::an_answer_without_its_leg_its_pull_or_its_push_is_an_error_and_is_not_left_out ... ok
+test proof::measure::tests::fewer_than_three_runs_are_a_usage_error_before_anything_is_touched_and_more_are_made ... ok
+test proof::measure::tests::over_the_year_one_run_is_enough_three_are_the_default_and_none_is_a_usage_error ... ok
+test proof::parent::tests::a_kill_run_over_a_stream_without_a_barrier_or_with_no_kill_is_a_usage_error_before_anything_is_made ... ok
+test proof::parent::tests::evidence_of_a_call_the_commit_cannot_make_is_a_failed_check_and_not_a_kill_that_did_not_land ... ok
+test proof::predict::tests::an_ingress_that_cannot_be_read_is_an_error_and_not_an_empty_prediction ... ok
+test proof::probe::tests::an_image_is_copied_under_another_name_first_and_a_failed_copy_leaves_no_file_of_the_final_name ... ok
+test proof::suite::tests::a_failed_assertion_a_failed_case_or_a_recorded_failure_fails_the_suite ... ok
+test run::assemble::tests::a_partition_that_does_not_split_three_operators_is_the_engines_partition_error ... ok
+test run::images::tests::a_source_that_fails_is_an_io_error_whatever_code_it_gives ... ok
+test run::images::tests::an_image_that_cannot_be_read_is_an_io_error_whatever_the_other_image_holds ... ok
+test run::images::tests::an_image_too_large_for_the_memory_is_an_io_error_whatever_the_other_image_holds ... ok
+test run::images::tests::when_both_images_fail_the_error_is_that_of_the_first_file_whichever_is_newer ... ok
+test run::inputs::tests::a_stream_that_cannot_be_read_is_an_io_error ... ok
+test run::outcome::tests::a_file_the_end_checks_cannot_read_is_an_io_error ... ok
+test run::outcome::tests::an_image_that_is_not_valid_does_not_count_and_an_absent_one_is_no_failed_read ... ok
+test run::start::resume::tests::an_error_of_the_wrapped_source_comes_back_unchanged ... ok
+test run::start::tests::a_link_to_a_file_is_a_sink_a_dangling_one_is_none_and_a_loop_is_an_io_error ... ok
+test world::generate::tests::an_error_of_the_listener_ends_the_world_at_that_event ... ok
+test world::request::tests::a_request_with_an_unknown_kind_a_kind_named_twice_a_count_of_zero_or_no_kind_is_a_usage_error ... ok
+test proof::barriers::tests::a_case_that_ends_in_an_error_keeps_its_place_fails_the_suite_by_name_and_leaves_its_directory ... ok
+test result: ok. 826 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 34.89s
+     Running tests/proof-core.rs (target/debug/build/nc-gym-card/7ba7d02a42014a79/out/proof_core-7ba7d02a42014a79)
+test args::an_attack_on_no_suite_or_with_flags_that_contradict_each_other_is_a_usage_error ... ok
+test args::a_command_line_outside_the_grammar_is_a_usage_error ... ok
+test args::a_value_another_leaf_reads_is_a_usage_error_when_it_is_malformed ... ok
+test checks::a_failed_check_exits_1_before_an_unavailable_part_exits_2 ... ok
+test checks::a_suite_that_ends_with_an_error_is_named_and_the_suites_after_it_still_run ... ok
+test checks::an_error_keeps_its_exit_code_and_ends_stderr_with_one_line_of_code_name_and_message ... ok
+test checks::every_failed_end_check_becomes_a_failed_check_with_the_value_required_and_found ... ok
+test checks::only_the_error_of_an_untagged_image_gains_the_way_to_start_over ... ok
+test args::a_usage_error_of_the_binary_exits_64_and_creates_or_changes_no_file ... ok
+test directory::a_directory_at_the_name_of_a_file_is_an_io_error_before_anything_is_changed ... ok
+test files::a_case_that_panics_is_an_error_with_its_message_and_the_other_cases_keep_their_results ... ok
+test files::export_ends_with_an_error_where_it_cannot_read_what_a_run_reaches ... ok
+test directory::usage_errors_come_before_kinds_kinds_before_locks_and_locks_before_what_the_directory_holds ... ok
+test order::a_kept_image_that_cannot_be_compared_with_is_a_failed_check_and_no_older_one_takes_its_place ... ok
+test versions::a_payment_flag_given_twice_or_without_a_value_is_a_usage_error ... ok
+test versions::a_rules_version_that_is_none_of_1_2_and_3_is_a_usage_error_about_that_flag ... ok
+test result: ok. 234 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.84s
+     Running tests/proof-errors.rs (target/debug/build/nc-gym-card/07edaa324d216c44/out/proof_errors-07edaa324d216c44)
+test defects::an_error_has_been_returned_only_after_its_call ... ok
+test defects::an_error_that_the_run_never_got_has_not_landed_and_fails_the_case ... ok
+test defects::only_a_call_of_the_storage_seam_after_the_failed_one_breaks_the_requirement ... ok
+test defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error ... ok
+test defects::a_program_that_goes_on_with_its_commit_after_a_failed_write_fails_by_name ... ok
+test defects::a_program_that_ignores_a_failed_push_and_stops_at_a_later_error_fails_by_name ... ok
+test errors_is_a_suite_of_attack_all ... ok
+test files::a_failed_change_of_a_name_or_a_length_happens_only_when_the_error_is_late ... ok
+test files::a_power_cut_loses_a_name_whose_directory_was_not_synced_or_whose_sync_failed ... ok
+test files::a_sync_that_failed_late_made_its_file_durable_and_another_file_is_not_touched_by_a_failed_sync ... ok
+test files::an_error_leaves_nothing_half_or_everything_of_the_call_behind ... ok
+test files::each_kind_of_call_gets_the_errors_of_the_table ... ok
+test files::what_a_failed_sync_left_behind_is_lost_for_every_later_sync_of_this_process_and_the_next ... ok
+test defects::a_next_run_that_ends_with_an_error_or_changes_a_byte_of_a_dead_letter_fails_by_name ... ok
+test plan::a_list_one_case_short_an_error_that_did_not_land_and_a_count_of_none_each_fail_and_are_named ... ok
+test plan::every_call_of_the_three_runs_fails_with_every_error_of_its_kind ... ok
+test plan::the_id_of_a_case_names_its_stream_run_call_kind_error_continuation_and_partition ... ok
+test defects::a_program_that_panics_on_the_error_fails_by_name_as_the_first_run_and_as_the_next ... ok
+end Thu Dec 31 12:19:02 PM EST 2026 load 13.46 14.05 13.75
+Dec 30 21:43:36 julian-laptop kernel: PM: suspend entry (s2idle)
+Dec 31 11:15:08 julian-laptop kernel: PM: suspend exit
+finished; build output removed
