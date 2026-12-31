@@ -185,7 +185,7 @@ The next cycle close copies `cycle_late_fee` into `late_fee` of the statement it
 **Which approvals can be due.** An approval is *due* when, after the window close, the confirm or the post rule of `rules-design.md` §6.3 applies to it. The expiry rule makes none due in this sense. Nearly none is: a year holds millions of approval slots, and an hour brings some hundred legs. No range of request numbers contains the due ones. An approval stays open until its clearing, days later, and a leg may address any approval at any time and leaves no trace on the account's AUTH slot. What does hold is this:
 
 - after a settlement step no approval is due (`NC-GYM-CARD-RULES-INV-016`, claimed at clean barriers), unless a clearing of 0 cents was posted, which no accepted record carries (`NC-GYM-CARD-RULES-WIRE-073`);
-- until the next step, an approval becomes due only through an `AUTH_RECORD` or `CLEARING`, in version 7 also a `REVERSAL`, addressed to it, or because the step closes a window that contains its number.
+- until the next step, an approval becomes due only through an `AUTH_RECORD` or `CLEARING`, from version 7 on also a `REVERSAL`, addressed to it, or because the step closes a window that contains its number.
 
 The handler therefore visits the approvals of each account's window and the approvals that legs have addressed since they were last settled. Every other visit would find nothing to do.
 
@@ -493,7 +493,7 @@ A `Manifest` with rules version 2 or higher always carries its payment settings,
 
 ```rust
 // consts
-pub const RULES_VERSIONS: [u32; 6] = [1, 2, 3, 4, 5, 7];
+pub const RULES_VERSIONS: [u32; 8] = [1, 2, 3, 4, 5, 7, 9, 19];
 pub const REQUEST_LIMITS: RangeInclusive<i64> = 1..=65_535; // primary_value of a LIMIT_SET
 pub mod response { /* 1 to 4, 15 */ pub const DECLINED_LIMIT: u8 = 5; } // from rules version 5 on
 pub const MAX_PAYMENT_NUMBER: u16 = 65_534;
@@ -519,7 +519,7 @@ impl RunConstants {
 // record
 pub enum RecordKind { AccountOpen = 1, AuthDecide = 2, AuthRecord = 3, Clearing = 4, Payment = 5, LimitSet = 6 }
 impl RecordKind {
-    /// The kinds of a rules version in code order: six for 5, five for 2 to 4, the first four for any other number.
+    /// The kinds of a rules version in code order: six for 5, five for 2 to 4, for 7, 9 and 19 also those of §11.4 and §12.4, the first four for any other number.
     pub const fn all(rules_version: u32) -> &'static [RecordKind];
     /// `None` for a code that names no kind at this version.
     pub fn from_code(category_code: u16, rules_version: u32) -> Option<RecordKind>;
@@ -1001,8 +1001,8 @@ impl<S: SlotRead> ApprovalSlot<S> { // from rules version 7 on
 
 `LegFields` stands for the five fields that the payment legs share: `account_slot`, `approval_slot`, `merchant`, `mcc` and `issuer`.
 
-- **Kinds.** Code 8 names `Reversal` for version 7, code 7 no kind at any version (`NC-GYM-CARD-ENGINE-RUN-234`). `Reversal` is addressed to `SlotKind::Approval` and its name is `REVERSAL`. `RecordKind::all(7)` holds the six kinds of version 5 and `Reversal`.
-- **Payload.** `reserved_is_zero()` of a `LegPayload` looks at payload bytes 16 to 63 at every version. For a `CLEARING` at version 7 `card.edge` looks at 18 to 63 and at the two values.
+- **Kinds.** Code 8 names `Reversal` from version 7 on, code 7 no kind at any version (`NC-GYM-CARD-ENGINE-RUN-234`). `Reversal` is addressed to `SlotKind::Approval` and its name is `REVERSAL`. `RecordKind::all(7)` holds the six kinds of version 5 and `Reversal`.
+- **Payload.** `reserved_is_zero()` of a `LegPayload` looks at payload bytes 16 to 63 at every version. For a `CLEARING` from version 7 on `card.edge` looks at 18 to 63 and at the two values.
 - **Slots.** At version 7 `fields`, `field`, `reserved` and `byte_name` know the two new fields of APPROVAL (`NC-GYM-CARD-ENGINE-RUN-235`).
 - **Parameters.** The bound on `N` depends on `R` (`NC-GYM-CARD-ENGINE-RUN-228`, `NC-GYM-CARD-ENGINE-RUN-229`, `NC-GYM-CARD-ENGINE-RUN-230`). A refusal of `N` keeps its place, before that of `R`.
 
@@ -1104,7 +1104,7 @@ impl<S: SlotRead> RefundSlot<S> {
 
 - **Parameters.** `RunConstants::new` takes `F` from `refunds_per_account` of the manifest. It refuses one above 65,535 after `N` and before the size of the table (`NC-GYM-CARD-ENGINE-RUN-236`), and a table that is too large (`NC-GYM-CARD-ENGINE-RUN-237`).
 - **A manifest that counts more refunds for an account than it has places for** is refused at the start (`NC-GYM-CARD-ENGINE-RUN-238`).
-- **Kinds.** Code 11 names `Refund` at version 9, codes 7, 9 and 10 no kind (`NC-GYM-CARD-ENGINE-RUN-239`). `Refund` is addressed to `SlotKind::Refund` and its name is `REFUND`.
+- **Kinds.** Code 11 names `Refund` at version 9, codes 7, 9 and 10 no kind (`NC-GYM-CARD-ENGINE-RUN-239`). `RecordKind::all(9)` holds the seven kinds of version 7 and `Refund`. `Refund` is addressed to `SlotKind::Refund` and its name is `REFUND`.
 - **Slots.** `locate` gives a `SlotId::Refund` for the slots after the approvals at version 9 and at no other (`NC-GYM-CARD-ENGINE-RUN-240`). `fields`, `field`, `reserved` and `byte_name` know its fields and the two of APPROVAL (`NC-GYM-CARD-ENGINE-RUN-241`).
 
 ### 12.5 A process that applies another version
@@ -1187,7 +1187,7 @@ impl<S: SlotRead> PartySlot<S> {
 ```
 
 - **Parameters.** `RunConstants::new` takes `Q` from `acquirers` of the manifest. It refuses 0 and more than 65,534 (`NC-GYM-CARD-ENGINE-RUN-244`), and a table that is too large with the banks (`NC-GYM-CARD-ENGINE-RUN-245`).
-- **Kinds.** No record kind is new (`NC-GYM-CARD-ENGINE-RUN-246`). A leg with `acquirer` 0 has the bytes of version 9 (`NC-GYM-CARD-ENGINE-RUN-250`).
+- **Kinds.** No record kind is new (`NC-GYM-CARD-ENGINE-RUN-246`), so `RecordKind::all(19)` is `RecordKind::all(9)`. A leg with `acquirer` 0 has the bytes of version 9 (`NC-GYM-CARD-ENGINE-RUN-250`).
 - **Slots.** `locate` knows the PARTY slots at version 19 (`NC-GYM-CARD-ENGINE-RUN-247`), and `fields`, `field`, `reserved` and `byte_name` their fields and the two new ones on APPROVAL and REFUND (`NC-GYM-CARD-ENGINE-RUN-248`).
 
 ### 13.5 A process that applies another version
