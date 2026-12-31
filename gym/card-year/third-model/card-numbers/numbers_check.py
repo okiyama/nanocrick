@@ -12,8 +12,8 @@ python3 numbers_check.py examples  both models against ../../../../docs/intent/g
 python3 numbers_check.py raised    raises every number of the examples' results by one and deletes every row, one at a time
 python3 numbers_check.py twelve    the examples of version 12 with drawn numbers: which come out otherwise, and how
 python3 numbers_check.py bits      each bit of a committed file changed, one at a time: both models refuse every one
-python3 numbers_check.py mutants   the rows of the table of mutants (proof-design.md section 19)
-python3 numbers_check.py planted   files and images with one thing another, and what a checker reports (proof-design.md section 19)
+python3 numbers_check.py mutants   the rows of the table of mutants (proof-design.md section 31)
+python3 numbers_check.py planted   files and images with one thing another, and what a checker reports (proof-design.md section 31)
 python3 numbers_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
 import collections
@@ -449,7 +449,7 @@ def mutants():
         yield what, n, silent
 
 
-# -- files and images that a checker is given (proof-design.md section 19) --------------------------------------------------
+# -- files and images that a checker is given (proof-design.md section 31) --------------------------------------------------
 def planted_rows():
     """N16 to its end, with one thing another; the checksum of a changed entry is made anew, as a wrong program would make it:
     (the change, what the checker has beside file, table and egress, what it reports)."""

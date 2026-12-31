@@ -1,10 +1,10 @@
-"""The mutation kinds 1 to 93 of world-design.md on the named set `resolved` of rules version 21, and the properties W2 to W24 judged
-on what they write.  The kinds 1 to 75 are here, with the readings of section 17.6; 76 to 93 are those of numbers_world.py.
+"""The mutation kinds 1 to 202 of world-design.md on the named set `resolved` of rules version 21, and the properties W2 to W40 judged
+on what they write.  The kinds 1 to 105 are here, with the readings of section 29.6; 76 to 93 are those of numbers_world.py.
 
     python3 numbers_mutations.py [n [kind ...]]      every kind on up to n targets (40), with drawn values; for a kind that offers a
                                                      list of values, each of them at least once
 
-A kind has to break every property that its table names for the target, and kind 68 none at all.  What it breaks beside them is
+A kind has to break every property that its table names for the target, and kind 98 none at all.  What it breaks beside them is
 shown and is no fault.
 
     python3 numbers_mutations.py together            all kinds once in one request: whether each still finds a target"""
@@ -46,7 +46,7 @@ def reserved(r):
 
 
 def judge(p, par, recs, n):
-    """-> the properties W2 to W24 that the stream breaks, by sections 7, 7.1, 15.5, 16.5 and 17.5."""
+    """-> the properties W2 to W40 that the stream breaks, by sections 7, 7.1, 15.5, 16.5 and 17.5."""
     bad, seen = set(), collections.Counter()
     res, m = behind(par, recs)
     A, N, I, P0 = par['A'], par['N'], par['I'], m.P0
@@ -156,7 +156,7 @@ def judge(p, par, recs, n):
                     bad.add('W11')
         if k in (2, 3) and account(i) is not None:
             if not fw.formed(q):
-                bad.add('W22')
+                bad.add('W28')
             elif k == 2:
                 refused += result(q) == REFUSED
         if k in (4, 7):
@@ -177,7 +177,7 @@ def judge(p, par, recs, n):
                     bad.add('W21')
                 told.add(u(r, 68, 4))
             if named and fw.formed(res[named[-1]]) and result(res[named[-1]]) == REFUSED:
-                bad.add('W22')
+                bad.add('W28')
         if k == 5 and auth(u(r, 64, 4)):
             a = u(r, 64, 4)
             if u(r, 68, 2) != min(paid[a], 65_535):
@@ -193,7 +193,7 @@ def judge(p, par, recs, n):
                 bad.add('W20')
             limits.add(a)
     if refused != n['requests_forged'] - n['requests_forged_claimed']:
-        bad.add('W22')
+        bad.add('W28')
 
     # the order at one instant
     def place(i):
@@ -224,32 +224,32 @@ def judge(p, par, recs, n):
             if k == 12:
                 issued, ended = issued + (r[64] == 1), ended + (r[64] == 2)
                 if not form or not m.credential_ok(r):
-                    bad.add('W23')
+                    bad.add('W31')
                 word[a, c].append(r[64])
             if not form:
-                bad.add('W24')
+                bad.add('W40')
             elif k == 1 or r[64] == 1:
                 if (a, c) in places or v in given:
-                    bad.add('W24')
+                    bad.add('W40')
                 places.setdefault((a, c), v)
                 given.setdefault(v, a)
             elif places.get((a, c)) != v:
-                bad.add('W24')
+                bad.add('W40')
         if k in (2, 3):
             c = nw.cls(r)
             if u(r, 16, 4) or u(r, 64, 4) or u(r, 68, 4) >= N or not fits(v, range(4), v // 10**9 % 10**5):
-                bad.add('W24')
+                bad.add('W40')
             if k == 2:
                 unknown += account(i) is None
                 numbered += c > 0
     if any(w not in ([1], [1, 2]) for w in word.values()) or (issued, ended, numbered) != (n['credentials_issued'], n['credentials_ended'], n['requests_numbered']):
-        bad.add('W23')
+        bad.add('W31')
     if unknown != n['requests_unresolved']:
-        bad.add('W24')
+        bad.add('W40')
     return bad
 
 
-# -- the kinds 1 to 75: section 8.3 and 15.6 with the readings of 17.6 --------------------------------------------------------
+# -- the kinds 1 to 105: section 8.3 and 15.6 with the readings of 17.6 --------------------------------------------------------
 class Stream:
     """The base, and what the targets are said by."""
     def __init__(self, p):
@@ -308,9 +308,9 @@ FIXED = {1: 'W9', 2: 'W4 W10', 3: 'W9', 4: 'W9', 5: 'W4', 6: 'W9', 7: 'W9', 8: '
          33: 'W8', 34: 'W4 W10 W17', 35: 'W17', 36: 'W17', 37: 'W17', 38: 'W12', 39: 'W11', 40: 'W5', 41: 'W4 W5', 42: 'W4 W5 W8 W18', 43: 'W8 W18',
          44: 'W4 W5 W18', 45: 'W9', 46: 'W4 W5 W6 W19', 47: 'W4 W10 W20', 48: 'W4 W10 W20', 49: 'W20', 50: 'W5', 51: 'W3', 52: 'W4 W5 W8 W20', 53: 'W4 W10',
          54: 'W16', 55: 'W4 W16 W21', 56: 'W4 W5', 57: 'W4 W21', 58: 'W21', 59: 'W3', 60: 'W5', 61: 'W4 W16 W21', 62: 'W9', 63: 'W9', 64: 'W9',
-         16: 'W9 W24', 65: 'W22', 66: 'W22', 67: 'W22', 68: '', 72: 'W22', 74: 'W9', 75: 'W9',
-         76: 'W24', 77: 'W23', 78: 'W24', 80: 'W9 W24', 82: 'W9 W23 W24', 83: 'W9 W23 W24', 85: 'W24', 86: 'W24', 87: 'W24', 88: 'W10 W24', 89: 'W24', 90: 'W24',
-         91: 'W24', 92: 'W24', 93: 'W24'}
+         16: 'W9 W40', 65: 'W28', 66: 'W28', 67: 'W28', 68: '', 72: 'W28', 74: 'W9', 75: 'W9',
+         76: 'W40', 77: 'W31', 78: 'W40', 80: 'W9 W40', 82: 'W9 W31 W40', 83: 'W9 W31 W40', 85: 'W40', 86: 'W40', 87: 'W40', 88: 'W10 W40', 89: 'W40', 90: 'W40',
+         91: 'W40', 92: 'W40', 93: 'W40'}
 
 
 def targets(s, k):
@@ -423,13 +423,13 @@ def mutated(s, k, i, v, rng):
         f, z = {2: (0, 1), 3: (0, 1), 4: (s.P0, s.A * s.N), 7: (s.P0, s.A * s.N), 5: (1 + s.A, s.A)}.get(c, (1, s.A))
         x = rng.randrange(s.slots - z)
         recs[j] = put(recs[j], 16, four((x if x < f else x + z) if k == 14 else (s.slots, 2**32 - 1)[v]))
-        says = {'W9', 'W24'} if c in (2, 3) else {'W11'}
+        says = {'W9', 'W40'} if c in (2, 3) else {'W11'}
     if k == 16: recs[i] = put(r, 16, four(other(s.acc[i])))
     if k == 17: every(68, recs[s.by[s.acc[i]][s.by[s.acc[i]].index(i) - 1]][68:72])
     if k == 18: every(68, four(u(r, 68, 4) + 16 + rng.randrange(16)))
     if k == 19:
         every(32, recs[s.opening(other(s.acc[i]))][32:40])
-        says = {'W14'} | ({'W22'} if result(s.res[i]) == PROVEN else set())
+        says = {'W14'} | ({'W28'} if result(s.res[i]) == PROVEN else set())
     if k == 20:
         q, t = s.res[i], s.tick(i)
         recs.insert(t, seal(r[:8] + recs[t - 1][8:16] + q[68:72] + b'\4\0' + r[22:32] + bytes(8) + r[40:64] + q[64:80] + bytes(48)))
@@ -491,10 +491,10 @@ def mutated(s, k, i, v, rng):
         shop = lambda x: (u(x, 72, 4), u(x, 76, 2))
         cleared, x = s.app[i] in s.cleared, recs[i]
         elsewhere = [shop(y)[1] for z, y in enumerate(s.recs) if y[22] == 1 and u(y, 20, 2) in (2, 4, 7) and z != i and shop(y)[0] == shop(x)[0]]
-        if k == 69: says = {'W22'} | ({'W14'} if cleared else set())
-        if k == 70: says = {'W22'} | ({'W14'} if cleared else set()) | ({'W13'} if elsewhere and elsewhere[0] != shop(x)[1] else set())
+        if k == 69: says = {'W28'} | ({'W14'} if cleared else set())
+        if k == 70: says = {'W28'} | ({'W14'} if cleared else set()) | ({'W13'} if elsewhere and elsewhere[0] != shop(x)[1] else set())
         if k == 71: says = ({'W14'} if cleared else set()) | ({'W13'} if elsewhere else set())
-        if k == 73: says = {'W22'} if v < 6 else {'W3'}
+        if k == 73: says = {'W28'} if v < 6 else {'W3'}
     return recs, says
 
 
@@ -505,10 +505,10 @@ def later(s, k, i, v):
         a, c = s.acc[i], nw.cls(r)
         nxt = nw.Digits(s.p).of[a - 1, 1 + c % 3]
         held = any(j < i and s.recs[j][32:40] == nxt.to_bytes(8, 'little') for j in s.of[12])
-        return {'W22'} if held and r[85] & 1 and result(s.res[i]) == PROVEN else set() if held else {'W24'}
+        return {'W28'} if held and r[85] & 1 and result(s.res[i]) == PROVEN else set() if held else {'W40'}
     used = any(j > i and s.recs[j][32:40] == r[32:40] for j in s.found) or any(j > i and s.recs[j][32:40] == r[32:40] for j in s.of[12])
-    more = {'W24'} if used else set()
-    return more | ({'W10', 'W23'} if k == 81 else {'W23'} | ({'W3'} if v in (4, 6) else set()))
+    more = {'W40'} if used else set()
+    return more | ({'W10', 'W31'} if k == 81 else {'W31'} | ({'W3'} if v in (4, 6) else set()))
 
 
 def touched(s, k, i):

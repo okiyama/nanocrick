@@ -100,7 +100,7 @@ Area 10 of the landing order puts the card, the terminal and the checkout before
 - *Likeness.* The value is not the cryptogram of a card, its key is printed in the rules, and it protects nothing.
 - *The reason of a refusal.* One code stands for a wrong value, a missing one and a contradiction.
 - *A cardholder safe from lockout.* A refused request counts toward a request limit like every other, so a forger can use the limit up.
-- *Speed.* Two keyed hashes for each authorization, whose cost has to be measured (`../proof/proof-design.md` §17.6).
+- *Speed.* Two keyed hashes for each authorization, whose cost has to be measured (`../proof/proof-design.md` §20.6).
 - *A change of version during a year.* A leg of an earlier version says nothing about its presentation, and version 10 rejects it. A year runs under version 10 from its first record.
 
 **What would reopen the selection**

@@ -1,8 +1,8 @@
-"""The world generator of world-design.md section 17 at rules version 21 in Python, with model A in place of the oracle, to choose and
+"""The world generator of world-design.md section 29 at rules version 21 in Python, with model A in place of the oracle, to choose and
 check the values of the named set `resolved` before any code is written.
 
-    python3 numbers_world.py         the floor of `resolved` (section 17.2), the manifest lines (17.4), property W24 (17.5), the
-                                     mutation kinds 76 to 93 on it (17.6), and what stays put against version 12 (17.3)
+    python3 numbers_world.py         the floor of `resolved` (section 29.2), the manifest lines (29.4), property W40 (29.5), the
+                                     mutation kinds 116 to 202 on it (29.6), and what stays put against version 12 (29.3)
 
 The generator is that of ../tokens/tokens_world.py.  Its records are written with drawn numbers and without an account, and a
 request that finds no account is left as it is: nobody answers it, and no clearing follows."""
@@ -19,7 +19,7 @@ import evidence_a
 from numbers_a import CREDENTIAL, CREDENTIALED, DECIDE, RECORD, asked, make_number, seal, shown, u
 fw, Draw, DAY = tw.fw, tw.Draw, tw.DAY
 evidence_a.value = functools.lru_cache(100_000)(evidence_a.value)          # every mutated stream asks for the same values again
-DIGITS, EARLY = 22, 23                                      # the draw concerns
+DIGITS, EARLY = 42, 43                                      # the draw concerns
 resolved = {**tw.credentialed, 'R': 21, 'early': 300}
 COUNTS = 'requests_unresolved', 'requests_early'             # the first is a line of the manifest
 
@@ -146,8 +146,8 @@ def additions(p, n):
     return [('number_misuse_permille', ['early_number_permille = %d' % p['early']]), ('requests_numbered', ['%s = %d' % (k, n[k]) for k in COUNTS[:1]])]
 
 
-# -- property W24: section 17.5 ---------------------------------------------------------------------------------------------
-def w24(p, recs, n):
+# -- property W40: section 29.5 ---------------------------------------------------------------------------------------------
+def w40(p, recs, n):
     bad, places, numbers, legs, lost = set(), {}, {}, {}, 0
     for r in recs:
         if r[22] != 1:
@@ -187,7 +187,7 @@ def early(p, recs, i):
 
 
 def numbered_in_order(p, recs):
-    """W10, as section 17.5 reads it: the request numbers of an account rise from 0 over the requests that find it, and one that is left
+    """W10, as section 29.5 reads it: the request numbers of an account rise from 0 over the requests that find it, and one that is left
     out stands on a request without an account, with a number of the issuer, between the two requests around the gap."""
     m, last, lost = A.Model(**generate(p)[1]), {}, []
     for i, r in enumerate(recs):
@@ -207,7 +207,7 @@ def numbered_in_order(p, recs):
     return True
 
 
-# -- the floor of the set: section 17.2 --------------------------------------------------------------------------------------
+# -- the floor of the set: section 29.2 --------------------------------------------------------------------------------------
 def floor(p):
     recs, par, n = generate(p)
     m, found, codes = A.Model(**par), collections.Counter(), collections.Counter()
@@ -237,10 +237,10 @@ def floor(p):
             'entries behind the first commit': len(late), **dict(sorted(codes.items())), **dict(sorted(found.items()))}
 
 
-# -- the mutation kinds 85 to 93: section 17.6 ------------------------------------------------------------------------------
+# -- the mutation kinds 194 to 202: section 29.6 ------------------------------------------------------------------------------
 OLDER = {**tw.KINDS}                                        # 76 to 84, as they are at version 21
-KINDS = {85: 'request_number_unknown', 86: 'request_digit_changed', 87: 'request_names_account', 88: 'request_beyond_n', 89: 'request_before_creation',
-         90: 'opening_without_number', 91: 'number_given_twice', 92: 'place_given_twice', 93: 'end_of_another_number'}
+KINDS = {194: 'request_number_unknown', 195: 'request_digit_changed', 196: 'request_names_account', 197: 'request_beyond_n', 198: 'request_before_creation',
+         199: 'opening_without_number', 200: 'number_given_twice', 201: 'place_given_twice', 202: 'end_of_another_number'}
 
 
 def other_owner(p, recs, i):
@@ -253,7 +253,7 @@ def other_owner(p, recs, i):
 
 
 def targets_of(p, recs, k):
-    """The positions of the targets of a kind from 76 to 93."""
+    """The positions of the targets of a kind from 116 to 202."""
     made, asks = set(), []
     for i, r in enumerate(recs):
         if r[22] == 1 and u(r, 20, 2) in (1, 12):
@@ -268,11 +268,11 @@ def targets_of(p, recs, k):
     issues = [i for i in of_kind(12)]
     numbered = [i for i in asks if cls(recs[i])]
     found = {**dict.fromkeys(range(76, 81), numbered), **dict.fromkeys(range(81, 85), issues), 85: asks, 86: asks, 87: asks, 88: asks, 89: sorted(first.values()), 90: of_kind(1), 91: issues, 92: issues, 93: ends}[k]
-    return [i for i in found if other_owner(p, recs, i) is not None] if k == 91 else found
+    return [i for i in found if other_owner(p, recs, i) is not None] if k == 200 else found
 
 
 def mutated(p, recs, k, pick=0, v84=2):
-    """One mutation on its `pick`-th target -> (records, targets there were, the target); v84 is the value that kind 84 draws."""
+    """One mutation on its `pick`-th target -> (records, targets there were, the target); v84 is the value that kind 124 draws."""
     recs, of = list(recs), Digits(p)
     targets = targets_of(p, recs, k)
     if not targets:
@@ -295,32 +295,32 @@ def mutated(p, recs, k, pick=0, v84=2):
     if 76 <= k <= 80:
         m0 = A.Model(**fw.w.parameters(p))
         assert m0.P0 == 1 + p['accounts'] * 2 + p['accounts'] * m0.C
-    if k == 76: recs[i:i + 2] = [other(q, v - v % 10 + (v + 1) % 10) for q in recs[i:i + 2]]
-    if k == 77: recs[i:i + 2] = [other(q, of.of[acc, 0]) for q in recs[i:i + 2]]
-    if k == 78: recs[i:i + 2] = [other(q, 0) for q in recs[i:i + 2]]
-    if k == 79: recs[i:i + 2] = [num(q, of.of[acc, 1 + c % 3]) for q in recs[i:i + 2]]
-    if k == 80: recs[i + 1] = other(recs[i + 1], 0)
-    if k == 81: del recs[i]
-    if k == 82: recs.insert(i, r)
-    if k == 83: recs.insert(i, CREDENTIALED(1 + acc, v, u(r, 8, 8), seq=u(r, 0, 8)))
-    if k == 84:
+    if k == 116: recs[i:i + 2] = [other(q, v - v % 10 + (v + 1) % 10) for q in recs[i:i + 2]]
+    if k == 117: recs[i:i + 2] = [other(q, of.of[acc, 0]) for q in recs[i:i + 2]]
+    if k == 118: recs[i:i + 2] = [other(q, 0) for q in recs[i:i + 2]]
+    if k == 119: recs[i:i + 2] = [num(q, of.of[acc, 1 + c % 3]) for q in recs[i:i + 2]]
+    if k == 120: recs[i + 1] = other(recs[i + 1], 0)
+    if k == 121: del recs[i]
+    if k == 122: recs.insert(i, r)
+    if k == 123: recs.insert(i, CREDENTIALED(1 + acc, v, u(r, 8, 8), seq=u(r, 0, 8)))
+    if k == 124:
         recs[i] = put(r, *((64, b'\0'), (64, b'\3'), (65, b'\0'), (66, b'\x80'), (67, b'\1'), (71, b'\1'), (72, b'\1'), (16, (1 + (acc + 1) % p['accounts']).to_bytes(4, 'little')))[v84])
-    if k == 85: recs[i:i + 2] = [num(q, free) for q in recs[i:i + 2]]
-    if k == 86: recs[i:i + 2] = [num(q, v - v % 10 + (v + 1) % 10) for q in recs[i:i + 2]]
-    if k == 87:
+    if k == 194: recs[i:i + 2] = [num(q, free) for q in recs[i:i + 2]]
+    if k == 195: recs[i:i + 2] = [num(q, v - v % 10 + (v + 1) % 10) for q in recs[i:i + 2]]
+    if k == 196:
         a = next(A.u(q, 16, 4) for q in recs if q[22] == 1 and u(q, 20, 2) in (1, 12) and u(q, 32, 8) == v)
         recs[i:i + 2] = [seal(q[:16] + (a if q[20] == 2 else 0).to_bytes(4, 'little') + q[20:64] + a.to_bytes(4, 'little') + q[68:]) for q in recs[i:i + 2]]
-    if k == 88: recs[i:i + 2] = [put(q, 68, p['N'].to_bytes(4, 'little')) for q in recs[i:i + 2]]
-    if k == 89:
+    if k == 197: recs[i:i + 2] = [put(q, 68, p['N'].to_bytes(4, 'little')) for q in recs[i:i + 2]]
+    if k == 198:
         where = next(j for j, q in enumerate(recs) if q[22] == 1 and u(q, 20, 2) in (1, 12) and u(q, 32, 8) == v)
         pair = [put(q, 8, recs[where][8:16]) for q in recs[i:i + 2]]
         del recs[i:i + 2]
         recs[where:where] = pair
-    if k == 90: recs[i] = num(r, 0)
-    if k == 91:                                             # the next account of the issuer has it first
+    if k == 199: recs[i] = num(r, 0)
+    if k == 200:                                             # the next account of the issuer has it first
         recs.insert(i, put(r, 16, (1 + other_owner(p, recs, i)).to_bytes(4, 'little')))
-    if k == 92: recs.insert(i + 1, num(r, free))
-    if k == 93: recs[i] = num(r, free)
+    if k == 201: recs.insert(i + 1, num(r, free))
+    if k == 202: recs[i] = num(r, free)
     return recs, len(targets), i
 
 
@@ -346,9 +346,9 @@ def attacks(p, kinds=()):
             same += t == t0
             files += [e[:13] for e in zip(*[iter(m.disk)] * 32)] == [e[:13] for e in zip(*[iter(m0.disk)] * 32)]
             dead[len(m.dlq) - len(m0.dlq)] += 1
-            breaks.update(w24(p, new, n) or ['nothing'])
-        ok &= total > 0 and (k < 85 or not breaks['nothing'] and (same == files == tries if k > 91 else same < tries))
-        print('kind', k, {**OLDER, **KINDS}[k], 'targets', total, 'of', tries, '- tables as the base', same, '- the same numbers in the file', files, '- more dead letters', dict(dead), '- breaks W24', dict(breaks))
+            breaks.update(w40(p, new, n) or ['nothing'])
+        ok &= total > 0 and (k < 194 or not breaks['nothing'] and (same == files == tries if k > 200 else same < tries))
+        print('kind', k, {**OLDER, **KINDS}[k], 'targets', total, 'of', tries, '- tables as the base', same, '- the same numbers in the file', files, '- more dead letters', dict(dead), '- breaks W40', dict(breaks))
     return ok
 
 
@@ -372,7 +372,7 @@ def main():
     recs, par, n = generate(p)
     for what, v in floor(p).items():
         print('resolved:', what, v)
-    print('resolved: sha256', hashlib.sha256(b''.join(recs)).hexdigest(), 'breaks W24:', w24(p, recs, n), '- numbers drawn again', Digits(p).again)
+    print('resolved: sha256', hashlib.sha256(b''.join(recs)).hexdigest(), 'breaks W40:', w40(p, recs, n), '- numbers drawn again', Digits(p).again)
     for after, lines in additions(p, n):
         print('after', after, *lines, sep='\n    ')
     twelve = older({**p, 'R': 12})
@@ -389,7 +389,7 @@ def main():
     one, two = generate(q)[0], older({**q, 'R': 12})
     bare = lambda r: r[:16] + r[20:32] + r[45:64] + (r[72:88] if u(r, 20, 2) in (2, 3) else r[64:])
     print('without use of numbers: the records of version 12 but for numbers and accounts', len(one) == len(two) and all(bare(a) == bare(b) for a, b in zip(one, two)))
-    return not w24(p, recs, n) and attacks(p)
+    return not w40(p, recs, n) and attacks(p)
 
 
 if __name__ == '__main__':

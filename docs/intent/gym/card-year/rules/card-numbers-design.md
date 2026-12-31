@@ -51,7 +51,7 @@ The card year's source commits the length 0 at every version below 21.
 - Before `restore_sidecar` the engine seeks to the record in front of the offset, pulls it to compare it with the image, and seeks to the offset (`restore.rs:23`). The resolver gives that record as it comes and touches neither list nor file until `restore_sidecar`. The target of the last `seek` is the index of the first record that counts.
 - A source is never told whether a commit succeeded. The resolver writes ahead of the commit, and a kill between the two leaves a tail.
 
-**One name is new:** `CARD-E-NUMBERS`, the refusal of a start with a `numbers.bin` that is too short or damaged (`../engine/engine-design.md` §13.5).
+**One name is new:** `CARD-E-NUMBERS`, the refusal of a start with a `numbers.bin` that is too short or damaged (`../engine/engine-design.md` §25.5).
 
 ## 3. The Number
 
@@ -66,7 +66,7 @@ The issuer stays readable, `1 + a mod I`, as the first digits of a real card num
 
 **What is tested of a creation:** the class fits the record, the issuer is that of the account, the check digit is right. The eight digits may be any, and the test does not look at whether the number is new.
 
-**The bound.** The rule that a last account may not need a ninth digit stays (`TOKEN-002`), though nothing here is computed from the account. One class of one issuer has 100,000,000 numbers, and two accounts of one issuer collide when the same eight digits are drawn for the same class. With `m` accounts at an issuer about `m² / 200,000,000` pairs are expected in each class: 0.0003 for 250 accounts, 0.08 for 4,000, 50 for 100,000. The generator therefore draws again until a number is free (`../world/world-design.md` §17.3). The rules do not rely on it: §4 says what the second creation of a number does.
+**The bound.** The rule that a last account may not need a ninth digit stays (`TOKEN-002`), though nothing here is computed from the account. One class of one issuer has 100,000,000 numbers, and two accounts of one issuer collide when the same eight digits are drawn for the same class. With `m` accounts at an issuer about `m² / 200,000,000` pairs are expected in each class: 0.0003 for 250 accounts, 0.08 for 4,000, 50 for 100,000. The generator therefore draws again until a number is free (`../world/world-design.md` §29.3). The rules do not rely on it: §4 says what the second creation of a number does.
 
 ## 4. The List
 
@@ -196,7 +196,7 @@ New entries are gathered in memory. In the pull that ends with a CHECKPOINT they
 
 `restore_sidecar` gives the committed length. The resolver then reads every entry up to that length, compares its checksum, and rebuilds places and numbers. After that it cuts the file to the length and syncs it. At length 0 it begins with an empty file.
 
-It also has to know the index of the next record, which the next entry will hold: the offset of the image, and not 0 (`../engine/engine-design.md` §13.3).
+It also has to know the index of the next record, which the next entry will hold: the offset of the image, and not 0 (`../engine/engine-design.md` §25.3).
 
 | What it finds | What it does | Why |
 |---|---|---|
@@ -289,7 +289,7 @@ Beside what version 12 asks:
 
 - Every account is opened with its own number. A number is created once, for one place, and the end of a place carries the number of its issue.
 - No leg names an account, and every number on one has its form.
-- A request may carry a number that nobody has, or that is created later. A year has such requests, and the manifest says how many (`../world/world-design.md` §17.4).
+- A request may carry a number that nobody has, or that is created later. A year has such requests, and the manifest says how many (`../world/world-design.md` §29.4).
 
 No line, example or invariant depends on any of this.
 
@@ -413,7 +413,7 @@ Refuse. *Rests on:* the way the run treats an output file that is too short. *Co
 | §8, invariants | 037 VN1, 038 VN2, 039 VN3, 040 VN4, 041 and 042 and 048 and 049 VN5, 043 VN6 |
 | §8, the checker | 044 what it needs, 045 below version 21, 046 what it reports, 047 the older invariants |
 
-What the resolver does with files and calls is in `../engine/engine-design.md` §13.
+What the resolver does with files and calls is in `../engine/engine-design.md` §25.
 
 ## 19. Open Questions
 
