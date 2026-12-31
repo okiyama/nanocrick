@@ -214,3 +214,8 @@ test golden_runs_alike_under_both_rules_versions ... ok
 test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_payments ... ok
 test the_scratch_directory_never_holds_more_bytes_of_images_than_two_have ... ok
 test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_expiries ... ok
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_late_fees ... ok
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier ... ok
+
+test result: ok. 134 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 67.32s
+

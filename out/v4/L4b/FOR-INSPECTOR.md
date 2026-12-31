@@ -1,6 +1,6 @@
 # L4b, part 1: the fixtures and the comparison at rules version 4
 
-Branch `cc/v4-compare`, worktree `/home/julian/Projects/nanocrick-v4b`, from `feaac24e` to `dc6b9454`, not pushed. `crates/` and `conformance/` are untouched. No break was found; the next free number is still B-108.
+Branch `cc/v4-compare`, worktree `/home/julian/Projects/nanocrick-v4b`, from `feaac24e` to `8d207d21`, not pushed. `crates/` and `conformance/` are untouched. No break was found; the next free number is still B-108.
 
 | Commit | What |
 |---|---|
@@ -12,6 +12,7 @@ Branch `cc/v4-compare`, worktree `/home/julian/Projects/nanocrick-v4b`, from `fe
 | `80f9446d` | two tests of V26 from the inspection of L4a, green at once |
 | `205b1237` | V11 and V18 at version 2, the digest over dead letters, green at once |
 | `dc6b9454` | 13 markers, two texts repaired, `proof-design.md` §9.1, one item of the README |
+| `8d207d21` | the pinned number of cases of the fast tier, 98 to 100; my omission, found by the leg |
 
 ## Before this part
 
@@ -97,6 +98,20 @@ Both pins are whole literals in `fx::`. **Both floors hold under seed 1**, so no
 - **The usage text (finding 7)** says "need version 4" of the hold settings, where the lines beside it say "or higher". For version 5.
 - **PROOF-190:** DISK-FLIP together with LIVE survives over the version 4 streams of the tests. It needs a test that damages the committed file under the probe, more than a few lines.
 
+## The whole leg
+
+**At `dc6b9454` the leg had one failure, and it was mine; no whole leg ran at the final head.**
+
+| Run | Head | Result |
+|---|---|---|
+| `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast` (`logs/leg.log`, 22 min) | `dc6b9454` | 3,144 passed, **1 failed**, 18 ignored, exit 101 |
+| `cargo test --release -p nc-gym-card --test settle` (`logs/settle-release.log`) | `dc6b9454` | 203 passed, exit 0 |
+| all of `proof-compare` again (`logs/compare-again.log`) | `8d207d21` | 134 passed, 0 failed, 3 ignored |
+
+The failure: `the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier` had the number of cases, 98, written in it, and there are 100 since `83b803b5`. The suite itself passed. The test therefore fails at every commit from `83b803b5` to `dc6b9454`, and my focused runs did not have it. `8d207d21` corrects the number and asks for the two new names; it changes two lines of that one test file, so no other program of the leg is touched.
+
+Names against L4a's last leg (`names.py`): 3,140 before, 3,163 now, none gone, 23 new, no other result changed. Suspends 18 before and after each run, load 8 to 20.
+
 ## Part 2 starts from
 
 - Open and for part 2: PROOF-1207 to 1215 and 1236 (1208 in part). The other open lines, PROOF-1203, 1204 and 1233 among them, belong to step 2.
@@ -118,6 +133,7 @@ Both pins are whole literals in `fx::`. **Both floors hold under seed 1**, so no
 
 ## Not verified
 
+- A whole leg at `8d207d21`: only `proof-compare` ran there.
 - The scales `release` and `long` of `attack oracle` as a whole; of `release` only the case of the late clearings ran.
 - The other attack suites as commands, `attack mutants`, the ignored tests, the other legs of the gate.
 - The digest of the third fixture is held by no test, and its input hash is no pin.

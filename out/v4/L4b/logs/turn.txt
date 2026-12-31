@@ -35,3 +35,5 @@ start settle-release 2026-12-31T16:58:09-05:00 head dc6b9454 dirty 0 suspends 18
 settle-release exit 0 3 s: 203 passed, 0 failed, 0 ignored
 end settle-release 2026-12-31T16:58:14-05:00 head dc6b9454 dirty 0 suspends 18 load 11.82
 start compare-again 2026-12-31T16:58:38-05:00 head 8d207d21 dirty 0 suspends 18 load 10.68
+compare-again exit 0 67 s: 134 passed, 0 failed, 3 ignored
+end compare-again 2026-12-31T16:59:46-05:00 head 8d207d21 dirty 0 suspends 18 load 15.60
