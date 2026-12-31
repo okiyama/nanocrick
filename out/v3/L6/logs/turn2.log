@@ -1,0 +1,34 @@
+== lock had 2026-12-30T20:00:42-05:00 load 42.43 44.66 47.75
+revision 78397d16a144
+2026-12-30T20:00:42-05:00 load 42.43 44.66 47.75 suspends 16 suites
+2026-12-30T20:00:46-05:00 load 42.39 44.61 47.72 suspends 16 attack kills --scale fast exit 0, 4 s, try 1
+2026-12-30T20:00:53-05:00 load 44.03 44.89 47.78 suspends 16 attack barriers --scale fast exit 0, 7 s, try 1
+2026-12-30T20:01:02-05:00 load 44.59 44.99 47.80 suspends 16 attack sim --scale fast exit 0, 9 s, try 1
+2026-12-30T20:01:25-05:00 load 46.38 45.37 47.85 suspends 16 attack power --scale fast exit 0, 23 s, try 1
+2026-12-30T20:01:53-05:00 load 47.10 45.63 47.85 suspends 16 attack errors --scale fast exit 0, 28 s, try 1
+2026-12-30T20:02:13-05:00 load 47.62 45.86 47.88 suspends 16 attack matrix --scale fast exit 0, 20 s, try 1
+2026-12-30T20:02:18-05:00 load 47.33 45.83 47.86 suspends 16 attack invariants --scale fast exit 0, 5 s, try 1
+2026-12-30T20:02:25-05:00 load 47.94 45.98 47.90 suspends 16 attack oracle --scale fast exit 0, 7 s, try 1
+2026-12-30T20:02:27-05:00 load 47.94 45.98 47.90 suspends 16 attack determinism --scale fast exit 0, 2 s, try 1
+2026-12-30T20:02:40-05:00 load 47.20 45.92 47.85 suspends 16 attack engine --scale fast exit 0, 13 s, try 1
+2026-12-30T20:02:55-05:00 load 46.50 45.82 47.79 suspends 16 attack external --scale fast exit 0, 15 s, try 1
+2026-12-30T20:03:15-05:00 load 50.29 46.73 48.04 suspends 16 attack kills --scale release exit 0, 20 s, try 1
+2026-12-30T20:04:05-05:00 load 55.25 48.61 48.62 suspends 16 attack barriers --scale release exit 0, 49 s, try 1
+2026-12-30T20:04:25-05:00 load 56.29 49.29 48.84 suspends 16 attack sim --scale release exit 0, 20 s, try 1
+2026-12-30T20:05:07-05:00 load 59.29 50.88 49.39 suspends 16 attack power --scale release exit 0, 42 s, try 1
+2026-12-30T20:06:06-05:00 load 57.45 51.80 49.80 suspends 16 attack errors --scale release exit 0, 59 s, try 1
+2026-12-30T20:06:55-05:00 load 52.60 51.40 49.77 suspends 16 attack matrix --scale release exit 0, 49 s, try 1
+2026-12-30T20:07:02-05:00 load 52.47 51.42 49.79 suspends 16 attack invariants --scale release exit 0, 6 s, try 1
+2026-12-30T20:07:17-05:00 load 52.89 51.57 49.87 suspends 16 attack oracle --scale release exit 0, 14 s, try 1
+2026-12-30T20:07:27-05:00 load 52.09 51.43 49.83 suspends 16 attack determinism --scale release exit 0, 9 s, try 1
+2026-12-30T20:07:40-05:00 load 50.96 51.23 49.79 suspends 16 attack engine --scale release exit 0, 13 s, try 1
+2026-12-30T20:07:49-05:00 load 49.81 50.97 49.72 suspends 16 attack external --scale release exit 0, 9 s, try 1
+2026-12-30T20:07:52-05:00 load 49.81 50.97 49.72 suspends 16 run --rules-version 3 --dir target/card-year/final-jan3 exit 0, 3 s, digest     110d6ff54f686d66921d06c84b6638b2b74c3ad98d8e7d02a921985d74adf46d
+2026-12-30T20:11:28-05:00 load 41.74 46.36 48.14 suspends 16 run --world year --dir target/card-year/final-year2 exit 0, 216 s, digest     4f32e07e6f866edc9e0ec0c2e7a9d6a91f726f7eab20d75e895f5bb7fe63335c
+2026-12-30T20:15:06-05:00 load 42.11 44.08 46.82 suspends 16 run --world year --rules-version 3 --dir target/card-year/final-year3 exit 0, 218 s, digest     2e485bd64917798b17961cf16ca4285b49763b5c00de301c88cf94235f01e191
+2026-12-30T20:23:56-05:00 load 42.09 42.08 44.38 suspends 16 run --world year --rules-version 3 --kill-seed 7 --dir target/card-year/final-year3 exit 0, 530 s, digest     2e485bd64917798b17961cf16ca4285b49763b5c00de301c88cf94235f01e191
+2026-12-30T20:23:58-05:00 load 42.09 42.08 44.36 suspends 16 committed 068c789d83d3d2fd32e6326b341f8bad4d09ba49
+2026-12-30T20:23:58-05:00 load 42.09 42.08 44.36 suspends 16 leg
+2026-12-30T20:52:59-05:00 load 28.76 33.92 41.44 suspends 16 leg exit 0
+2026-12-30T20:54:21-05:00 load 31.08 33.45 40.65 suspends 16 settle exit 0
+== end 2026-12-30T20:54:22-05:00 load 31.08 33.45 40.65

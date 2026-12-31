@@ -17,13 +17,13 @@ Python 3, no lock, 30 December, `nice -n 15`, machine load 40 to 50, so times me
 | `disputes_check.py misreadings 12` in two halves | 76 planted misreadings, each shown by at least one stream and one example |
 | `disputes_check.py planted` | 26 of 26 planted images give only the invariant that is named, or none where the text says none |
 | `disputes_check.py write 40`, `vectors` | 112 vectors, 72 of them the examples; both models give them, 0 differences. States 1 to 11 all occur |
-| `disputes_prose.py` | equations, numbers, last days, bounds, images, settings and counts in the text: 0 wrong; 498 facts changed one at a time, 0 not noticed |
+| `disputes_prose.py` | equations, numbers, last days, bounds, images, settings and counts in the text: 0 wrong; 501 facts changed one at a time, 0 not noticed |
 | `disputes_prose.py mutants` | every misreading has a row in proof §19.7, and each row's example breaks; the 5 rows of design §12.1 the same |
 | `disputes_world.py` | (Run again, same digest and floors.) version 11 without claims is byte for byte version 8's set `interest` (14,886 records). The set `disputes`: 15,454 records, 317 claims, 231 verdicts, at most 27 claims of one account, no invariant or world property violated, all 14 floors met; sha256 `38d1aefd…1d44d` |
 | `disputes_world.py attacks` | the ten kinds 73 to 82, on 5 records for kind 73 and 2 for each other: each breaks the property that world §17.5 names, and does to the table what it says there; kind 82 breaks none. Run again in the fix round |
 | `lines_check.py`, `sections_check.py` (beside this page) | 3,203 lines, 233 new, ids unique, none lost, all new ones `[ ]`, each with one "shall", each cited by a design document; no marker changed; no card network named in a specs file; all section references exist |
 
-**How the misreadings were run.** In two halves over up to 459 streams each. Four rows found no stream there: "a repeat fee looks seven statements back", "the days that come back leave out the unpaid part", "two claims that both took over and were taken over give way to each other", "what a payment brings back goes to the last credited dispute". I then wrote four stories that chance hardly makes (`again(seed, chain=True)`), and 24 of those show each of the four. `compare` runs such stories at its end (12 for each 60 seeds) from the second run on; the first was made before they existed, and before the generator of well-formed streams was corrected (below), which changes none of its streams.
+**How the misreadings were run.** In two halves over up to 459 streams each. Four rows found no stream there: "a repeat fee looks seven statements back", "the days that come back leave out the unpaid part", "two claims that both took over and were taken over give way to each other", "what a payment brings back goes to the last credited dispute". I then wrote four stories that chance hardly makes (`again(seed, chain=True)`), and among 24 of those each of the four rows is shown by five or more. `compare` runs such stories at its end (12 for each 60 seeds) from the second run on; the first was made before they existed, and before the generator of well-formed streams was corrected (below), which changes none of its streams.
 
 **Rust: not run.** Two tests read a changed document, found by search: `tests/proof-errors.rs:164` (the table after "The suite must be able to fail" in `proof-design.md`) and `tests/proof-core/versions.rs:606` (the lines of `world-specs.md` with scale `release`). Both parts are byte for byte the base's. No `.rs`, `.toml`, `README.md` or `BREAKS.md` differs from the base.
 
@@ -86,7 +86,7 @@ This page said that no `[x]` line became untrue. That was false for `WIRE-016` a
 
 ### For the texts that build on this one
 
-- **What is left of a posting** is one figure, `DISP-142`: posted, less refunds, dispute credits and credits from the merchant's side. It is read when a claim is taken in (`052`, `053`) and at each ending (`143`, through `061` and `063`); `124` allows a lower `credited`. **Refunds and chargebacks are not under this branch, so their term is 0, and the line says so.** What the disputes take off a statement for one purchase is the sum of `139`.
+- **What is left of a posting** is one figure, `DISP-142`: posted, less refunds, dispute credits and credits from the merchant's side. It is read when a claim is taken in (`052`, `053`) and at each ending (`143`, through `061`, `062` and `063`); `124` allows a lower `credited`. **Refunds and chargebacks are not under this branch, so their term is 0, and the line says so.** What the disputes take off a statement for one purchase is the sum of `139`.
 - **The four needs of the chargebacks text** (`out/chargebacks/text/NEED-OF-DISPUTES.md`), written on the old head `78a76198`:
 
 | Need | Taken | Where |
@@ -120,7 +120,7 @@ I stopped two of my own background runs by their command text and not by process
 6. **The day of a claim or a verdict is that of its timestamp**, moved into the step. So an answer in time stays in time when TICKs are missing (E37, E38).
 7. **No cent is credited twice**: the common bound (`DISP-052`), at the claim and at the ending (`DISP-143`), and the order of taking over for money claimed again (`DISP-138` to `-141`; E42, E45, E62 to E69).
 8. **No claim is lost in silence**: refusal at the start by a manifest line (`DISP-009`), else a dead letter, else a state that says why.
-9. **Five wrong programs satisfy every invariant** (§12.1). They are stated, not repaired. The other nine of the first round are caught by DV10 and DV11.
+9. **Five wrong programs satisfy every invariant** (§12.1). They are stated, not repaired. Three of them are from the first round. Of its other ten, DV10 and DV11 catch nine, and VI5 catches the tenth on some streams.
 10. **No byte of APPROVAL, AUTH, LEDGER or STATEMENT is taken** but bit 2 of STATEMENT `flags`. DISPUTE `32..40` stays free.
 11. **No change of version in mid-year** (`DISP-008`): `--apply-rules` with 11 on another year, or another version on a year of 11, is refused.
 
