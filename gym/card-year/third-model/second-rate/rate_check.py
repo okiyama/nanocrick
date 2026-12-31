@@ -12,7 +12,8 @@ python3 rate_check.py misreadings [N [K M]]  wrong readings planted in rate_b.py
 python3 rate_check.py examples   both models against ../../../../docs/intent/gym/card-year/rules/second-rate-examples.md
 python3 rate_check.py raised     raises every number in the results of the examples by one, one at a time; each has to be noticed
 python3 rate_check.py planted    wrong values in the table of an example; one invariant has to name them, and no other
-python3 rate_check.py write [N], vectors   writes vectors.json from N streams; both models against it
+python3 rate_check.py write [N], vectors   writes vectors.json from N streams, the examples first and then six credit streams; both
+                                 models against it
 """
 import collections
 import itertools
@@ -457,7 +458,7 @@ def write(n):
         if ex.is_run(sec):
             d, recs, _ = ex.records(sec)
             add(sec.split(':')[0], d, recs)
-    for name, d, recs in pool(20 * n):
+    for name, d, recs in itertools.chain(((f'credit {k}', *rate_streams.credit(k)) for k in range(6)), pool(20 * n)):
         if len(out) >= n:
             break
         if len(recs) <= 900:

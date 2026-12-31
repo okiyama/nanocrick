@@ -10,7 +10,7 @@ streams (../interest/interest_streams.py) with offers put between their records.
 regular: every property of a well-formed stream (second-rate-design.md 11).
 late: one account over one to three months, TICKs missing for some days at a time; in each gap a payment and purchases of both
 balances, so that one step closes days on which one balance is below 0 while the other is not. In half of them an offer with one
-field just out of range stands before the good one.
+field just out of range stands before the good one, in a quarter one for a second account that names the slot of the first.
 credit: one account pays more than its statement; later one step posts a standard purchase and one of the offer, which together are
 more than the credit. Odd seeds have a deferred offer and do this in one of its last two cycles, the others in an ordinary one."""
 import heapq
@@ -225,9 +225,12 @@ def played(seed, well, plain=False):
 def late(seed):
     rng = random.Random(41 * 10**9 + seed)
     days = rng.choice((32, 45, 61, 75, 92))
-    par = dict(R=RV, OFFERS=1, A=1, START_DAY=21_184, DAYS=days, N=16, I=1, RUN_TAG=1 + seed, LATE_FEE_FIRST=3_000, LATE_FEE_REPEAT=4_100, HOLD_DAYS=7)
+    par = dict(R=RV, OFFERS=1, A=1 + (seed % 4 == 0), START_DAY=21_184, DAYS=days, N=16, I=1, RUN_TAG=1 + seed, LATE_FEE_FIRST=3_000, LATE_FEE_REPEAT=4_100, HOLD_DAYS=7)
     m, start, ev, n = Model(**par), 21_184 * DAY, [], 0
     ev.append((start - 3_600, OPENRATE(1, 99_999_999, 1, rng.choice((1_500, 2_999)), (start - 3_600) * NS)))
+    if m.A == 2:                                            # an offer for account 2 at the slot of account 1
+        ev.append((start - 3_600, OPENRATE(2, 99_999_999, 1, 2_999, (start - 3_600) * NS)))
+        ev.append((start + 8 * 3_600, OFFER(2, m.O0 - 1, 10_000, 1, 0, 1, 6, (start + 8 * 3_600) * NS)))
     if seed % 2:
         kind, rate, window, further = random.Random(seed).choice(((1, 0, 1, 5), (2, 0, 1, 5), (2, 0, 2, 37), (1, 0, 0, 6), (2, 0, 13, 6), (2, 1, 1, 6), (1, 10_001, 1, 6)))
         ev.append((start + 8 * 3_600, OFFER(1, m.O0, 10_000, kind, rate, window, further, (start + 8 * 3_600) * NS)))
@@ -246,7 +249,7 @@ def late(seed):
         for x in rng.sample((3_000, 5_000, 9_000, 10_000, 15_000), rng.choice((1, 1, 2))):
             buy(start + (d + rng.randrange(wide)) * DAY + rng.randrange(DAY - 60), x)
         q = start + (d + rng.randrange(wide)) * DAY + rng.randrange(DAY)
-        ev.append((q, PAY(1, 1, k, owed + rng.choice((-1, 0, 1, 2_000, 6_000)), q * NS)))
+        ev.append((q, PAY(1, m.A, k, owed + rng.choice((-1, 0, 1, 2_000, 6_000)), q * NS)))
         d, k = d + wide + rng.randrange(4, 20), k + 1
     ticks = [(start + i * DAY, r) for i in range(days + 1) if i not in gone
              for r in (TICK((start + i * DAY) * NS), CHECKPOINT(i + 1, (start + i * DAY) * NS))]
