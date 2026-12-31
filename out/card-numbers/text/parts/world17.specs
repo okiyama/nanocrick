@@ -9,6 +9,7 @@ Design: `world-design.md` §17. *Number*, *creation* and *resolved record* are t
 | `NC-GYM-CARD-WORLD-620`, for what `requests_numbered` counts | `NC-GYM-CARD-WORLD-667` |
 | `NC-GYM-CARD-WORLD-632` | `NC-GYM-CARD-WORLD-670` |
 | `NC-GYM-CARD-WORLD-634`, `NC-GYM-CARD-WORLD-644` | `NC-GYM-CARD-WORLD-675` |
+| `NC-GYM-CARD-WORLD-151`, `NC-GYM-CARD-WORLD-156`, `NC-GYM-CARD-WORLD-165` to `NC-GYM-CARD-WORLD-171`, `NC-GYM-CARD-WORLD-182`, `NC-GYM-CARD-WORLD-454`, `NC-GYM-CARD-WORLD-527`, `NC-GYM-CARD-WORLD-584`, `NC-GYM-CARD-WORLD-596`, for the targets, the edit and the properties of the mutation kinds 5, 14 to 20, 31, 53, 61 and 65 to 75 | `NC-GYM-CARD-WORLD-676` |
 
 ### Parameters
 
@@ -58,3 +59,9 @@ Design: `world-design.md` §17. *Number*, *creation* and *resolved record* are t
 - [ ] **NC-GYM-CARD-WORLD-673** — When `world::mutate` applies one of the kinds 85 to 89 with the count 1 and no other kind to the stream of the set, the oracle that has taken the stream it writes shall have dead-lettered both legs of the changed request with reason 11 and `domain_id` 0, and no other record beside those that it dead-letters in the set; and with kind 90 the changed opening and every leg by its number.
 - [ ] **NC-GYM-CARD-WORLD-674** — When `world::mutate` applies `place_given_twice` or `end_of_another_number` with the count 1 and no other kind to the stream of the set, the oracle that has taken the stream it writes shall hold at every barrier the slots that the oracle for the set holds, and with `number_given_twice` resolve each request by the number to the account that was given it first.
 - [ ] **NC-GYM-CARD-WORLD-675** — Where the base stream has rules version 21, when applying one of the mutation kinds 76 to 84, `world::mutate` shall draw its target and make the edit as `NC-GYM-CARD-WORLD-634` states, with the readings of `world-design.md` §17.6, and write, where it applies one of them alone, a stream for which `world::check` reports every property that the table there names for the kind and the target.
+- [ ] **NC-GYM-CARD-WORLD-676** — Where the base stream has rules version 21, when applying one of the mutation kinds 1 to 75, `world::mutate` shall draw its target and make the edit as the lines for the kind state, with the readings that `world-design.md` §17.6 gives for these kinds, and write, where it applies one of them alone, a stream for which `world::check` reports every property that the table there names for the kind and the target, and where the table names no kind of that number, every one that §8.3 there names.
+- [ ] **NC-GYM-CARD-WORLD-677** — When `world::mutate` is given the stream of the set and every mutation kind of rules version 21 with the count 1 under mutation seed 1, it shall find a target for each of the 93 kinds.
+
+### A lost stream
+
+- [ ] **NC-GYM-CARD-WORLD-678** — `card-year generate` and `card-year mutate` shall take a directory entry named `numbers.bin`, a dangling link included, for a result entry in `NC-GYM-CARD-WORLD-328` to `NC-GYM-CARD-WORLD-330`, whatever rules version they are to write.

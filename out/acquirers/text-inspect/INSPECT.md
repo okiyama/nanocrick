@@ -57,7 +57,11 @@ Version 7's missing line on when the term of an approval starts is written on `c
 
 **N8. World design §1 still says "Six rules versions" and ends its list with version 7.** The base has it too. "Everything here holds for all unless it names a version" then does not reach 9 or 19. Likewise §15: the part settings are "drawn from in version 7 worlds only", the reader refuses them "at another version", and `to_bytes` writes them "at version 7 alone", while the lines cited there now say 7, 9 or 19. *Change:* the same words that §16 was given.
 
-**N9. Two consequences are not put in words the decider can use.** The decision says "neither is closed" and does not say in a plain sentence: a shop can collect money for another shop's bank and the savepoint will never show it.
+**N9. A bank's number read or stored as one byte passes everything.** The number has 16 bits. I planted a program that reads only the low byte: 38 examples, 30 streams, 100 vectors and all invariants stayed silent. The largest bank number that can be right in any vector is 200; the only wrong numbers above 255 are 256 and 65,535, whose low bytes 0 and 255 are wrong too. *Change:* one line in example RQ31 with number 259, whose low byte 3 is the right bank, and one example or vector with `Q` above 255 that posts something to a bank above 255. Likewise, a merchant number read as 16 bits is caught by the vectors and by no example.
+
+**N10. The author's prose check covers less than its name says.** Of 23 errors I planted in the pages, 20 were noticed by neither `acquirers_check.py examples` nor the comparisons of `acquirers_prose.py`: signs in the table of postings, the bound of `Q`, the slot of an acquirer, a response code and a CRC in requirement lines, the closed day in a requirement line, the banks named in the sentences under the examples. I found no such error in the pages, but nothing guards them at a later edit, and the merges will edit them.
+
+**N11. A consequence is not put in words the decider can use.** The decision says "neither is closed". It does not say plainly: one shop can charge a purchase approved for another, the cardholder pays, and no savepoint ever shows it.
 
 ## 3. What I ran
 
@@ -73,16 +77,18 @@ My model is the version 9 inspector's model, extended from the documents before 
 | The author's `examples`, `raised`, `dropped`, `planted`, `vectors` | the numbers of his page |
 @@WORLDROWS@@
 @@MISROW@@
-| 30 errors of mine in the author's model A | @@PLANT@@ |
-| 23 errors of mine in the pages | @@TEXT@@ |
+| 30 errors of mine in the author's model A | 2 turned out to change nothing. Of the other 28, 20 broke an example, 6 were seen by streams and vectors only, 2 by nothing |
+| 23 errors of mine in the pages | 3 noticed (an outcome at intake, the invariant of a planted image, the case of a mutant), 20 not (N10) |
 | 23 clauses taken out of the author's invariants | 5 noticed by the planted images, 18 not (N5) |
 | Rust: `cargo test -p nc-gym-card --lib --test proof-core --test proof-errors` | @@RUST@@ |
 
-@@PLANTTEXT@@
+The two planted errors that nothing noticed: a bank's number read as one byte (N9), and an issuer computed from the account in blocks in place of `account mod issuers`. The second is hidden because every example and vector has 2 accounts and at least 2 issuers. The issuer rule is as old as version 1 and the generated set `acquirers` has 48 accounts, so the comparison with the oracle over that set should catch it; I did not run it.
+
+The six that no example shows, though streams and vectors do: a merchant number of 16 bits; a refund booked only up to what the purchase has posted; a refund counted into the next day's net; a reversal from the wrong bank that takes effect only while nothing is cleared; a wrong-bank request approved once the account has a balance; a wrong-bank charge taken when the approval is unknown. The fifth passes every invariant of the text. An example for the second and the fifth would be worth its place.
 
 ## 4. The eleven hard places
 
-**1. No operator can write the mark.** The masks in the code are: `card.edge` none, `card.network` bytes 32 to 39, `card.issuer` bytes 0 to 31. The mask of `card.limit`, 40 to 47, is so far only in the text. A mask is one constant for all kinds of slot. So byte 42 cannot be written by the issuer's operator; the limit's operator may write it but may not read the approved merchant, and it runs before the issuer, so nothing can be passed to it. The settlement step could write the byte and never sees the charge. That much of the claim holds. "No free byte" does not (N1). For the decider: the design states the consequence in rules terms ("only the input tells the two apart"); the plain sentence is missing (N9).
+**1. No operator can write the mark.** The masks in the code are: `card.edge` none, `card.network` bytes 32 to 39, `card.issuer` bytes 0 to 31. The mask of `card.limit`, 40 to 47, is so far only in the text. A mask is one constant for all kinds of slot. So byte 42 cannot be written by the issuer's operator; the limit's operator may write it but may not read the approved merchant, and it runs before the issuer, so nothing can be passed to it. The settlement step could write the byte and never sees the charge. That much of the claim holds. "No free byte" does not (N1). For the decider: the design states the consequence in rules terms ("only the input tells the two apart"); the plain sentence is missing (N11).
 
 **2. No invariant notices a request approved through the wrong bank.** One exists, and it needs what VQ8 needs, the table and the input at a barrier: *where `response` or `decision_log` says that a request was approved, the first accepted `AUTH_DECIDE` with its number named the right issuer and the right bank.* I call it VQ9. It holds on all examples and on the 600 streams of section 3. I then changed my model in two ways and ran 40 streams each:
 

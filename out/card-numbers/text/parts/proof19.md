@@ -8,7 +8,8 @@ One question is new: **does a run bring back what stands beside the table, in st
 
 - `--rules-version 21` makes a stream of version 21 (`NC-GYM-CARD-PROOF-1480`). `--early-number-permille` is a usage error at every other version (`NC-GYM-CARD-PROOF-1481`).
 - `run` prints after the line `credentials` one line `numbers` with the entries that the last commit counts, those of them without a number, and the requests that found no account (`NC-GYM-CARD-PROOF-1482`). Below version 21 no text has this line, the name of the file or one of VN1 to VN6 (`NC-GYM-CARD-PROOF-1483`).
-- `numbers.bin` belongs to the run directory (§2.1). `--fresh` removes it with the images and the sinks. The digest of a run (§4) has one line more, `numbers`: length and SHA-256 of the committed part (`NC-GYM-CARD-PROOF-1484`). An epoch line of `epochs.tsv` has the committed length and the hash of the file up to it as further fields (`NC-GYM-CARD-PROOF-1485`), so two lives that commit the same epoch are compared in it.
+- `numbers.bin` belongs to the run directory (§2.1) and is treated there as `dlq.bin` is (`NC-GYM-CARD-PROOF-1535`): `--fresh` removes it, a `compare.tmp/`, `reference/` or `killed/` that an earlier command left may hold it, and it has to be a plain file. Without a manifest nobody knows the version, so there its name alone tells of a lost stream. `check` wants it as it wants the sinks (`NC-GYM-CARD-PROOF-1536`).
+- The digest of a run (§4) has one line more, `numbers`: length and SHA-256 of the committed part (`NC-GYM-CARD-PROOF-1484`). An epoch line of `epochs.tsv` has the committed length and the hash of the file up to it as further fields (`NC-GYM-CARD-PROOF-1485`), so two lives that commit the same epoch are compared in it.
 - `compare` compares the file with the oracle's, entry by entry, and names the first that differs with its account, class and record index (`NC-GYM-CARD-PROOF-1486`).
 - `--apply-rules` with another version is refused over a version-21 stream, and 21 over any other (`NC-GYM-CARD-PROOF-1487`).
 
@@ -33,7 +34,7 @@ One question is new: **does a run bring back what stands beside the table, in st
 | `errors` | `numbers-aimed` (§19.5) | — |
 | `determinism` | — | `resolved` (`NC-GYM-CARD-PROOF-1498`) |
 
-**The flood.** At the end of `numbers-flood` the file must have the bytes that it has at the end of `resolved`, and every barrier its table (`NC-GYM-CARD-PROOF-1499`). The dead letters are what grows, by two for each request, as for any rejected record.
+**The flood.** At the end of `numbers-flood` the file must have the entries that it has at the end of `resolved`, but for the record indexes, which ten more requests move, and the checksums over them; and every barrier must have its table (`NC-GYM-CARD-PROOF-1499`). The dead letters are what grows, by two for each request, as for any rejected record.
 
 **What the suites count.** Each count is over the version-21 streams of the suite, and one that is 0 fails it:
 
@@ -46,7 +47,7 @@ The third count of `kills` is the one that matters: without it no kill has shown
 
 ### 19.3 Numbers cases
 
-Each of N01 to N16 and N20 is one stream, N20 at rules version 12 and all others at 21, so the suite has **17 numbers cases** and fails when it ran another number (`NC-GYM-CARD-PROOF-1502`). They are run and judged as the credential cases are (§18.3), with the number file beside the slots (`NC-GYM-CARD-PROOF-1503`, `NC-GYM-CARD-PROOF-1504`). N17, N18, N19, N21 and N22 are tables of files, legs, records, parameters and bytes, and are asked of the two programs directly; N17 of the pipeline alone, since the oracle has no file (`NC-GYM-CARD-PROOF-1505`). The streams, tables and files of `vectors.json` are given to both (`NC-GYM-CARD-PROOF-1506`).
+Each of N01 to N16, N20 and N23 is one stream, N20 at rules version 12 and all others at 21, so the suite has **18 numbers cases** and fails when it ran another number (`NC-GYM-CARD-PROOF-1502`). They are run and judged as the credential cases are (§18.3), with the number file beside the slots (`NC-GYM-CARD-PROOF-1503`, `NC-GYM-CARD-PROOF-1504`). N17, N18, N19, N21 and N22 are tables of files, legs, records, parameters and bytes, and are asked of the two programs directly; N17 of the pipeline alone, since the oracle has no file (`NC-GYM-CARD-PROOF-1505`). The streams, tables and files of `vectors.json` are given to both (`NC-GYM-CARD-PROOF-1506`).
 
 **Versions 12 and 21.** For `resolved` and `hostile-resolved` the suite writes the twin stream (`../rules/card-numbers-design.md` §7.1) with a function of its own, runs it at version 12, and requires equal tables at every barrier (`NC-GYM-CARD-PROOF-1507`). Everything that was shown for version 12 is held against version 21 that way. The check is shown able to fail with one number of the twin stream exchanged for that of another account (`NC-GYM-CARD-PROOF-1508`).
 
@@ -56,21 +57,21 @@ Each of N01 to N16 and N20 is one stream, N20 at rules version 12 and all others
 
 ### 19.4 Kills around the file
 
-**The probe** sees the number file through the second storage that `Wrappers::storage` gives (`../engine/engine-design.md` §13.4). It has to tell the two apart by the path, because a read at offset 0 and a write at offset 0 mean a savepoint header on one file and an entry on the other (`NC-GYM-CARD-PROOF-1511`). Calls on the number file during a restore belong to the restore. During the run they are in no phase that §5.2 knows, so there is a new kill class.
+**The probe** sees the number file through the second storage that `Wrappers::storage` gives (`../engine/engine-design.md` §13.4). It has to tell the two apart by the path, because a read at offset 0 and a write at offset 0 mean a savepoint header on one file and an entry on the other (`NC-GYM-CARD-PROOF-1511`). Calls on the number file during a restore belong to the restore, and stand between the cut of the sinks and the last call (`NC-GYM-CARD-PROOF-1537`): `open` and `len`; `read_at` when the committed length is not 0; `set_len` and `sync_data` when the file is longer. During the run they are in no phase that §5.2 knows, so there is a new kill class.
 
 For a version-21 stream (`NC-GYM-CARD-PROOF-1512`, `NC-GYM-CARD-PROOF-1513`):
 
 | `d0 mod 16` | Class |
 |---|---|
 | 0 to 4 | `commit` |
-| 5 to 7 | `restore`, with the index `d2 mod 24`, since a restore can have four calls more: length, cut, sync, read |
+| 5 to 7 | `restore`, with the index `d2 mod 24`, since a restore can have five calls more, 22 in all |
 | 8, 9 | `source` |
 | 10, 11 | `numbers` |
 | 12 | `egress` |
 | 13 | `dlq` |
 | 14, 15 | `tick` |
 
-A `numbers` kill lands in the pull that ends the target interval, on the write when `d2` is even and on the sync when it is odd. A write is whole when `d3` is even and torn after `(d3 >> 1) mod length` bytes when `d3` is odd. An interval without a new entry has no such call, and the kill becomes a `source` kill.
+A `numbers` kill lands on the first write of the target interval when `d2` is even and on the first sync when it is odd. An interval has one of each at most, but for one with a CHECKPOINT that the engine rejects, which ends a pull too. A write is whole when `d3` is even and torn after `(d3 >> 1) mod length` bytes when `d3` is odd. An interval without a new entry has no such call, and the kill becomes a `source` kill.
 
 Below version 21 the schedule is what it was, number for number.
 

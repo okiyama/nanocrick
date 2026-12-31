@@ -76,7 +76,15 @@ The arithmetic of 46 is right: `1 + (365 − 7) div 8 + 1`.
 
 - In all 1,092 orders the amount left was never above the card's limit, never wrapped, and my model and both of the author's gave the same bytes. By hand first: the seven rows of design §5.2 and the two of §5.4 are right.
 - With legs that agree the lower stop cannot turn a debt into money: the argument in §5.2 holds.
-- **Do the author's special streams reach the cases?** @REACH@
+- **Do the author's special streams reach the cases?** Yes, and only they do. Counted over his streams 0 to 199 with model A (`model/reach.py`):
+
+| | The 10 streams made for it (seeds 14, 34, ...) | The other 190 |
+|---|---|---|
+| An addition that would fall below the lowest value | 141, in all 10 | 0 |
+| One that would pass the highest value | 6, in 5 of them | 0 |
+| An approved decision that finds its charge posted (rule 3) | 11, in 5 of them | 0 |
+
+  The last two are thin: six and eleven events in ten streams. My own 300 streams reached the upper stop 4 times. In the rerun of the misreadings the missing upper stop showed on one stream of 60. E23, E26 and E28 carry these three cases, and the Rust suites should not rely on random streams for them.
 
 ## Points
 

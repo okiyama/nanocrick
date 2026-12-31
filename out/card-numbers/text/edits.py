@@ -4,8 +4,8 @@ after('rd', 'two more response codes, and their end when their last month is ove
 rep('rd', 'and "version 12" every run with `R >= 12`.', '"version 12" every run with `R >= 12`, and "version 21" every run with `R >= 21`.')
 after('rd', 'All of its rules are in `tokens-design.md`.\n', '\nVersion 21 takes the account out of a request. The request carries a number, and a list that the stream has built up says whose it is, before any other rule looks at the record. What §3 to §8 say of an authorization leg they then say of the leg with the account written in (`card-numbers-design.md` §5). Requests alone are resolved: every other record names its account as before.\n')
 rep('rd', 'and a `CREDENTIAL` has to (`tokens-design.md` §3).', 'and a `CREDENTIAL` has to (`tokens-design.md` §3). In version 21 an `ACCOUNT_OPEN` and every authorization leg have to as well (`card-numbers-design.md` §3, §5).')
-rep('rd', 'and bytes 46 to 47 (`dlq_reason`). The CRC is not recomputed.', 'and bytes 46 to 47 (`dlq_reason`). The CRC is not recomputed. In version 21 the dead letter of an authorization leg repeats the resolved record (`card-numbers-design.md` §5.3).')
-rep('rd', 'and `record_crc32` recomputed over the changed record.', 'and `record_crc32` recomputed over the changed record. In version 21 the leg is the resolved one, which names the account (`card-numbers-design.md` §5.3).')
+rep('rd', 'and bytes 46 to 47 (`dlq_reason`). The CRC is not recomputed.', 'and bytes 46 to 47 (`dlq_reason`). The CRC is not recomputed. In version 21 the dead letter of an authorization leg repeats the resolved record (`card-numbers-design.md` §5.4).')
+rep('rd', 'and `record_crc32` recomputed over the changed record.', 'and `record_crc32` recomputed over the changed record. In version 21 the leg is the resolved one, which names the account (`card-numbers-design.md` §5.4).')
 after('rd', 'In a run with `R <= 11` they are neither evaluated nor named.\n', '- **VN1 to VN6** belong to version 21 and are stated in `card-numbers-design.md` §8. They need the list\'s file beside the table. In a run with `R <= 20` they are neither evaluated nor named.\n')
 rep('rd', 'and both legs of a request carry the same number (`tokens-design.md` §10).\n', 'and both legs of a request carry the same number (`tokens-design.md` §10). In version 21 every account is opened with a number, no number is given twice, and a request may carry one that nobody has (`card-numbers-design.md` §10).\n')
 rep('rd', 'those of version 12 in `tokens-examples.md`.', 'those of version 12 in `tokens-examples.md`, those of version 21 in `card-numbers-examples.md`.')
@@ -18,7 +18,7 @@ after('rd', '- `tokens-design.md`: tokens and virtual card numbers, and the refu
 
 # ---- rules-specs, tokens-specs
 after('rs', 'every other line that holds at version 10 holds at version 12 as well.\n', '\n**Rules version 21.** The lines of what version 21 adds, card numbers resolved in front of the engine, are in `card-numbers-specs.md`. Every other line that holds at version 12 holds at version 21 as well, on the *resolved record* defined there wherever it speaks of an authorization leg.\n')
-rep('rs', 'When a data record passes every host check, has bit 0', 'When a data record passes every host check, has, where the run parameter `R` is 21 or higher, a `category_code` other than 1, has bit 0', 'WIRE-083**')
+rep('rs', 'When a data record passes every host check, has bit 0', 'When a data record passes every host check, has a `category_code` other than 1 where the run parameter `R` is 21 or higher, has bit 0', 'WIRE-083**')
 rep('ts', 'These are the lines of rules version 12.', 'These are the lines of rules version 12. A line here that says "is 12 to 20" has its counterpart for version 21 in `card-numbers-specs.md`, and there every line that speaks of an authorization leg speaks of the resolved record.')
 for n in ('005', '007', '008', '009', '010', '013', '045'):
     rep('ts', '`R` is 12 or higher', '`R` is 12 to 20', 'TOKEN-%s**' % n)
@@ -37,9 +37,14 @@ rep('es', 'A line that names no value of `R` holds for all eight.', 'A line that
 for n in ('126', '130', '134'):
     rep('es', 'Where `R` is 12 or higher', 'Where `R` is 12 to 20', 'OPS-%s**' % n)
 rep('es', 'The source that `assemble` puts', 'Where `R` is 20 or lower, the source that `assemble` puts', 'SETTLE-078**')
+rep('es', '— When the engine calls a method of the source, a sink', '— Where `R` is 20 or lower, when the engine calls a method of the source, a sink', 'RUN-069**')
+rep('es', '— When every start check has passed, `start`', '— Where `R` is 20 or lower, when every start check has passed, `start`', 'RUN-121**')
+rep('es', '— `start` shall forward', '— Where `R` is 20 or lower, `start` shall forward', 'RUN-129**')
 T['es'] = T['es'].rstrip('\n') + '\n\n' + part('engine13.specs').strip('\n') + '\n'
 rep('ed', 'Any other memory is scratch that a restart may lose.', 'Any other memory is scratch that a restart may lose. Version 21 has one exception, the list of card numbers, and a savepoint counts it as it counts the sinks (§13.1).')
 rep('ed', 'inside a wrapper that notes the approval slots its records address (§4.1) |', 'inside a wrapper that notes the approval slots its records address (§4.1); at `R >= 21` the resolver of §13 stands between the two |')
+rep('ed', '`start` calls each method once, `source`, `egress`, `dlq`, `storage` and `tick` in this order, after', '`start` calls each method once, `source`, `egress`, `dlq`, `storage` and `tick` in this order, and at `R >= 21` `storage` a second time directly after the first, for the number file (§13.6), all after')
+rep('ed', 'An observer of its own stands between the engine and the source the caller\'s wrapper returned.', 'An observer of its own stands between the engine and the source the caller\'s wrapper returned, at `R >= 21` behind the resolver (§13.1).')
 after('ed', 'a record kind issues and ends numbers, and settlement ends those whose last month is over.\n', '\nA run of version 21 is as one of version 12, but for what §13 says: a second wrapper around the source gives each request its account, and keeps the list it needs in a file of its own. The operators and settlement are those of version 12, but for the form that `card.edge` asks of a number.\n')
 after('ed', '| `egress.bin`, `dlq.bin` | the sinks |\n', '| `numbers.bin` | at `R >= 21`, the list of card numbers (§13.4) |\n')
 rep('ed', '- A file that a run writes, `lock` and the six of step 7, must', '- A file that a run writes, `lock`, the six of step 7 and at `R >= 21` `numbers.bin`, must')
@@ -55,6 +60,8 @@ rep('wd', ', and version 12, in which it can carry a token or a virtual card num
 rep('wd', 'the set `presented` a version 10 world (§15.2) and the set `credentialed` a version 12 world (§16.2).', 'the set `presented` a version 10 world (§15.2), the set `credentialed` a version 12 world (§16.2) and the set `resolved` a version 21 world (§17.2).')
 rep('wd', 'What only version 12 has is in §16, which stands on §15 in the same way.', 'What only version 12 has is in §16, which stands on §15 in the same way, and what only version 21 has in §17, which stands on §16.')
 rep('wd', '*Version 1 parameters* to *version 12 parameters* are', '*Version 1 parameters* to *version 21 parameters* are')
+rep('wd', '; 10, 12 or 21; 12. *Version', '; 10, 12 or 21; 12 or 21; 21. *Version')
+rep('wd', 'version 10 stream, version 12 stream |', 'version 10 stream, version 12 stream, version 21 stream |')
 rep('wd', ', and 20 and 21 those of version 12 (§16.3).', ', 20 and 21 those of version 12 (§16.3), and 22 and 23 those of version 21 (§17.3).')
 rep('wd', 'They are drawn from in version 12 worlds only,', 'They are drawn from in worlds of version 12 or higher only,')
 rep('wd', 'and one of version 12 eleven more than that (§16.4).', 'one of version 12 eleven more than that (§16.4), and one of version 21 two more again (§17.4).')
@@ -92,6 +99,7 @@ for n in ('638', '640'):
 rep('ws', 'rules version is 12, `world::check`', 'rules version is 12 or 21, `world::check`', 'WORLD-623**')
 rep('ws', 'and where it is not 12 never.', 'and where it is neither 12 nor 21 never.', 'WORLD-623**')
 rep('ws', 'has rules version 12, `world::mutate`', 'has rules version 12 or 21, `world::mutate`', 'WORLD-643**')
+rep('ws', '`compare.tmp` or `epochs.tsv`.', '`compare.tmp` or `epochs.tsv`. `numbers.bin` is one as well (`NC-GYM-CARD-WORLD-678`).', 'A *result entry* is')
 T['ws'] = T['ws'].rstrip('\n') + '\n\n' + part('world17.specs').strip('\n') + '\n'
 
 # ---- proof
@@ -99,12 +107,17 @@ rep('pd', '`--rules-version 1|2|3|4|5|6|10|12` chooses', '`--rules-version 1|2|3
 rep('pd', ', and only version 12 the seven of the credentials (§18.1);', ', only versions 12 and 21 the seven of the credentials (§18.1), and only version 21 the one of §19.1;')
 rep('pd', 'or those of the credentials, which it knows for version 12 only.', 'those of the credentials, which it knows from version 12 on, or the two of version 21.')
 rep('pd', 'which are usage errors at every other version (`NC-GYM-CARD-PROOF-1435`).', 'which are usage errors at every version below 12 (`NC-GYM-CARD-PROOF-1435`).')
+rep('pd', 'This leaf adds:', 'At rules version 21 the engine leaf has `numbers.bin` too (§13.4 there). This leaf adds:', 'The engine leaf defines `ingress.bin`')
+rep('pd', '| `epochs.tsv`, `export.bin`, `digest.txt`, `sp.a`, `sp.b`, `egress.bin`, `dlq.bin`, and with', '| `epochs.tsv`, `export.bin`, `digest.txt`, `sp.a`, `sp.b`, `egress.bin`, `dlq.bin`, at rules version 21 `numbers.bin`, and with')
+rep('pd', '`dlq.bin`, `export.bin`, `digest.txt`, the temporary files', '`dlq.bin`, at rules version 21 `numbers.bin`, `export.bin`, `digest.txt`, the temporary files', '`card-year run --fresh` is the one way')
+rep('pd', '| `probe` | Wrappers over the four seams that', '| `probe` | Wrappers over the four seams, at rules version 21 five (§19.4), that')
 rep('pd', '| — | A token hides the card\'s number | **False**. Every leg names', '| — | A token hides the card\'s number | **False** below version 21 (§19.7). Every leg names')
 rep('pd', '| — | The controls of a virtual card bind whoever knows its number | **False**. A request', '| — | The controls of a virtual card bind whoever knows its number | **False** below version 21. A request')
 rep('pd', '\n## References\n', '\n' + part('proof19.md').replace('@@MUTANTS@@', part('mutants.md').strip('\n')).strip('\n') + '\n\n## References\n')
 rep('ps', 'have a rules version other than 12, whatever', 'have a rules version other than 12 and 21, whatever', 'PROOF-1435**')
 rep('ps', 'The kill schedule shall map', 'Where the rules version of the manifest is 20 or lower, the kill schedule shall map', 'PROOF-083**')
 rep('ps', 'When a `restore` kill is planned, its index', 'Where the rules version of the manifest is 20 or lower, when a `restore` kill is planned, its index', 'PROOF-088**')
+rep('ps', 'When a test restores with two images', 'Where the rules version of the manifest is 20 or lower, when a test restores with two images', 'PROOF-435**')
 T['ps'] = T['ps'].rstrip('\n') + '\n\n' + part('proof19.specs').strip('\n') + '\n'
 
 # ---- card-year-design

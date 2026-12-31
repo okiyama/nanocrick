@@ -11,9 +11,15 @@ Its rule for "which versions a year may change between" now tells *possible* fro
 - `entry-limits-design.md:267` (`cc/entry-text`): **for its fix round** (the table says: no; approvals of the first part lack their mark; the reason is to stand in both texts).
 - `tokens-design.md` §11 (`cc/v12-text`): **for its fix round** (the table says: possible, not offered; 0 says that no token was issued).
 
-## From the front-of-the-path fix round (outcome pending)
+## From the front-of-the-path fix round (`cc/fop-text` `6f4a22e4`, 30 December 20:20): the rule changed
 
-If a request that fails the keyed check comes to move no request number and use no limit: tokens (`cc/v12-text`), entry limits (`cc/entry-text`), card numbers (`cc/numbers-text`) and stand-in completed (`cc/standin2-text`) each have sentences to check; the author's page will list them.
+A leg that fails the keyed check is now a dead letter, in time or late: `card.edge` rejects it at operator 0 before any account state is touched (no engine change); no log entry, no request number moved, no limit used; response code 8 is free again. The old rule is the other side of its fork 1. A second look by its inspector is asked for. The end of `fop/text/FOR-INSPECTOR.md` lists the touched sentences of four texts:
+
+- **Tokens (`cc/v12-text`)** changes most: five examples, and its rule that the number is judged before the presentation. **For its fix round.**
+- **Entry limits (`cc/entry-text`):** its sentences on a request that fails the check; and a design point: without a key, requests typed or swiped above the credit are still believed and logged (sixteen silence the account until the next settlement; one with the run's last number kills it for the run), and limits by entry method help only if they stop a request before it is logged, which that text does not do. **For its fix round: can its first operator refuse such a request before the log, and at what price to an honest cardholder.**
+- **Card numbers (`cc/numbers-text`)** and **stand-in completed (`cc/standin2-text`):** sent to their running fix rounds.
+- `fop/RULINGS-FOP.md`: the decline order is corrected when the second look is in.
+- For the joining step: 24 of its ids are now gaps, and later texts cite some of them.
 
 ## From the disputes inspection
 

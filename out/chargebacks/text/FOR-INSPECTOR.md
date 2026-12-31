@@ -10,7 +10,20 @@ Read in this order: `rules/chargebacks-design.md` (§5, §8 and §9.2 carry the 
 
 Python 3, 30 December, `nice -n 15`, machine load about 50, so times mean nothing. Commands in `gym/card-year/third-model/chargebacks/`.
 
-@RUNS@
+| Command | Result |
+|---|---|
+| `chargebacks_check.py examples` | both models equal the examples on 56 of 56, 2,343 values each |
+| `chargebacks_check.py raised` | 1,924 numbers in the results raised by one, one at a time: 0 not noticed |
+| `chargebacks_check.py compare`, seeds from 400 and from 500 | @CMP@: 0 differences between the models, 0 violated invariants. A restart after every barrier and single restarts change nothing. Each stream of version 23, without its orders and answers, gives version 11's bytes as `CHARGEBACK-007` says |
+| `chargebacks_check.py misreadings 5`, in two halves | 63 planted misreadings. 61 are shown by a stream and an example. The two about stand-in approvals are shown by RB22 alone, on none of 342 streams. 29 of the 61 pass every invariant on the streams tried and stand in design §12.1 |
+| `chargebacks_check.py planted` | 20 of 20 planted images give what proof §20.4 says |
+| `chargebacks_check.py write 24`, `vectors` | 90 vectors, 50 of them examples; both models give them, 0 differences |
+| `chargebacks_money.py` | one purchase, 17,520 orders of events, 120,000 events, with refunds: nobody is paid twice and nothing is lost; 7 of 7 planted wrong rules noticed. This is a small model of design §8 on its own, not one of the two models |
+| `chargebacks_prose.py` | equations, orderings, due days, refund and bank tables, images, settings and counts in the text: 0 wrong; 667 facts changed one at a time, 0 not noticed |
+| `chargebacks_prose.py mutants` | every misreading has a row in proof §20.7, and each row's example breaks; the 29 rows of design §12.1 the same |
+| `chargebacks_world.py` | version 23 without grounds and orders is byte for byte version 11's set `disputes` (15,454 records). The set `chargebacks`: 15,519 records, 541 orders, 211 answers, 436 claims, at most 35 orders of one account, no invariant or world property violated, no dead letter, every situation of the floor present ("late and not honoured" once only); sha256 `4f4782bc…b1e923` |
+| `chargebacks_world.py attacks 2` | the kinds 83 to 94, on 2 records each: each breaks what world §18.5 names. Kind 85 was run again after a repair of the check |
+| `lines_check.py`, `sections_check.py` (beside this page) | 3,383 lines, 195 new, ids unique, none lost, all new ones `[ ]`, each with one "shall", each cited by a design document; no marker changed; no card network named in a specs file; all section references exist |
 
 **Faults the runs found, all repaired.** The random streams that count as well formed held two orders for more than the dispute had left (the desk asked again while an order still waited): the generator and `CHARGEBACK-090` now say that a purchase has one unjudged order at a time. The check of the world set counted a dead-lettered order as one that takes its place (kind 85). The harness for misreadings let a plant in one model leak into version 11's; a plant that changes nothing is now run first and has to show nowhere. Two misreadings broke no example ("contested and disputed money is withheld twice", "a chargeback for a dispute is withheld as well"); RB55 and RB56 were written for them.
 

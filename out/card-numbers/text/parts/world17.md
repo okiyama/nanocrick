@@ -42,7 +42,7 @@ They are drawn from in version 21 worlds only.
 
 **What a record carries** (`NC-GYM-CARD-WORLD-658`). An `ACCOUNT_OPEN` carries the number of class 0, a `CREDENTIAL` that of its class. A request carries the number of the class that the draws of `SHOWS` (§16.3) give, and that of class 0 where they give none. `domain_id` and `account_slot` are 0 on both legs, and `approval_slot` is the request number. The evidence value is made for the leg as it is behind the resolver, by the rules of §15.3 and §16.3.
 
-**A request before its number** (`NC-GYM-CARD-WORLD-659`). When `EARLY` hits, a request of 100 cents stands directly before the issue: a message of its own, with the timestamp, the account's issuer and the merchant of the issue, category 5411, entry mode 5 without a value, and the request number `N − 1`. Such a request is called *early*. It finds no account, so the number `N − 1` is not spent.
+**A request before its number** (`NC-GYM-CARD-WORLD-659`). When `EARLY` hits, a request of 100 cents stands directly before the issue: a message of its own, with the timestamp, the account's issuer and the merchant of the issue and that merchant's category, entry mode 5 without a value, and the request number `N − 1`. Such a request is called *early*. It finds no account, so the number `N − 1` is not spent.
 
 **A request that finds no account** (`NC-GYM-CARD-WORLD-660`). The generator asks the oracle as for every request. Nobody answers, so no advice and no clearing follows, and the purchase is not tried again. The account's next request has the next number all the same, and the slot of this one stays empty.
 
@@ -57,6 +57,8 @@ The digests of `resolved`, and of `resolved` mutated with every kind once, are p
 A version 21 manifest has `rules_version = 21`, the lines of version 12, and two more (`NC-GYM-CARD-WORLD-665`): `early_number_permille` directly after `number_misuse_permille`, and `requests_unresolved`, the requests that find no account, directly after `requests_numbered`. The reader refuses the two at another version, their absence at 21, and a value outside §17.1 (`NC-GYM-CARD-WORLD-666`).
 
 `mutate` and an edit carry both lines over from their base (`NC-GYM-CARD-WORLD-663`).
+
+A directory that has lost its manifest does not say of which version it was. So `numbers.bin` tells `generate` and `mutate` of a lost stream at every version, as a sink does (`NC-GYM-CARD-WORLD-678`).
 
 Four counts of the versions before have to say what they mean here (`NC-GYM-CARD-WORLD-667`):
 
@@ -75,8 +77,9 @@ W1 to W23 hold for a version 21 stream, with these readings (`NC-GYM-CARD-WORLD-
 
 - W3 wants a number on an `ACCOUNT_OPEN` and on every leg, and allows none on the other kinds that carry none at version 12.
 - W9 wants the two legs to agree in `domain_id` too.
-- W10 leaves early requests out, and does not ask whose a request is that finds no account. A gap in an account's request numbers has to be one that such a request fills.
-- W11, W14, W15, W19, W21 and W22 read a leg behind the resolver, and pass over a request that finds no account. Clearings and advices name their account as before.
+- W10 wants the request numbers of an account, over the requests that find it, to rise from 0 and stay below `N`. Where one is left out, a request that finds no account has to carry it, with a number of the account's issuer, between the two requests of the account that stand around the gap. That is all that can be asked of a request whose account nobody knows, beside a request number below `N`.
+- W11, W14, W15, W19, W21 and W22 read a leg behind the resolver, and pass over a request that finds no account. Clearings and advices name their account as before. W11 wants an AUTH slot on a `CREDENTIAL` too.
+- W13 and W16 count a request that finds no account like any other: it has a merchant, that merchant's category, and a place in `requests`.
 - W23 takes for the number of an account's class the one that its creation brought, and lets a leg carry that of class 0 as well.
 
 One property is added (`NC-GYM-CARD-WORLD-669`):
@@ -110,6 +113,38 @@ What each does (`NC-GYM-CARD-WORLD-673`, `NC-GYM-CARD-WORLD-674`):
 - **Another account pays (91).** The second creation settles its place without a number. Requests by the number find the account that got it first. That account's own number of the class, issued later, finds its place settled, so requests by that one find no account.
 - **Nothing changes (92, 93).** The table is the base's, byte for byte, and so are the numbers in the file. For 93 the word ends as in the base.
 
+**The kinds 1 to 75 at this version** (`NC-GYM-CARD-WORLD-676`). An edit is made on the records as they come. Where §8.3 or §15.6 speaks of the account or the approval of a request, it is the one that the request gets behind the resolver, and a request that finds no account has neither. Every one of the 75 kinds can be applied, and most hold as they are written:
+
+| Reading | Kinds |
+|---|---|
+| As written. A request that finds no account is a target like any other | 1 to 4, 6 to 13, 22 to 30, 33 to 45, 47 to 52, 54 to 56, 58 to 60, 62 to 64 |
+| As written. The request that a clearing or an advice names is the one that got the approval | 21, 32, 46, 57 |
+| Targets, edit or "Breaks" differ, as the next table says | 5, 14 to 20, 31, 53, 61, 65 to 75 |
+| Cannot be applied | none |
+
+| No. | Targets | Edit | Breaks |
+|---|---|---|---|
+| 5 | requests that find their account, and clearings, with §8.3's condition on the account's next one | as written | W4 |
+| 14 | any message | The right slot of a leg of a request is 0 alone, so `f = 0` and `z = 1` there; else as written | W9 and W24 on a leg of a request, W11 on any other |
+| 15 | any message | as written | as 14 |
+| 16 | requests that find their account, when `A >= 2` | as written: `domain_id` of the `AUTH_DECIDE` leg becomes `auth(a')` | W9, W24 |
+| 17 | requests before which another request of their account stands | Both legs take the request number of the last one before it | W10 |
+| 18 | requests with `n + 31 < N` whose account has a next request with a number below `n + 16` | Both legs take the request number `n + 16 + v` | W10 |
+| 19 | requests that a clearing names, when `A >= 2` | Both legs take the number of class 0 of the account `a'`. The request number and the evidence value stay | W14 |
+| 20 | requests that find their account and that no clearing names, except those of the last window | as written. The `CLEARING` is addressed to the approval slot that the request gets, and has the payload of the resolved leg | W10 |
+| 31 | requests that find their account | as written | W11 |
+| 53 | limits before which a request stands that finds their account | as written, with the last such request | W4, W10 |
+| 61 | advices whose account has a request in time | as written. The copy names the approval slot that this request gets | W4, W16, W21 |
+| 65 to 75 | those of §15.6 among the requests that find their account. Proven, claimed and refused are said of the resolved leg | The edit of §15.6 is made on the resolved leg, with the evidence value that is correct there. Then the fields that name the account become 0 and the request number again | as in §15.6 |
+
+What some of them do now:
+
+- **No account (14 to 16).** The leg names a slot, so the resolver takes it away and the leg is a dead letter with reason 11. Where only the `AUTH_DECIDE` leg is hit nobody answers; where only the `AUTH_RECORD` leg is, an approval has no record of its request.
+- **Another account (19).** At version 12 this request named a foreign approval and was rejected. Now it is one of the other account, judged and charged there under its request number. The clearing names an approval that nobody asked for.
+- **A later request (18).** The condition on the next request makes sure that the numbers of the account go down once, whatever requests without an account stand nearby.
+
+`hostile-resolved` asks for each of the 93 kinds once, and finds a target for each (`NC-GYM-CARD-WORLD-677`).
+
 **The kinds 76 to 84 at this version** (`NC-GYM-CARD-WORLD-675`). "Requests with a number" are those by a number of class 1 to 3 that find their account, and a leg that had the right evidence value has the one for the account that it was meant for, with its new number. What they do is not always what §16.6 says:
 
 | No. | What becomes of the request | Breaks |
@@ -118,7 +153,7 @@ What each does (`NC-GYM-CARD-WORLD-673`, `NC-GYM-CARD-WORLD-674`):
 | 77 | It is by the card itself, and is judged as such | W23 |
 | 79 | It is judged by the other number where the account holds that, and finds no account where it does not | W22 where the value was right and the number is held, W24 where it is not |
 | 80 | The record leg finds no account and is a dead letter | W9, W24 |
-| 81, 84 | Every later one by the number finds no account | as in §16.6, and W24 |
+| 81, 84 | Every later one by the number finds no account | as in §16.6, and W24 where a leg or an end with the number stands behind it |
 | 82 | As in §16.6 | as in §16.6, and W24 |
 | 83 | The end settles the place, so the issue brings no number. Every later one by it finds no account | as in §16.6, and W24 |
 
