@@ -120,3 +120,13 @@ Third look: fit to join. For the step:
 ## Credit balance (14) is final at `cc/v14-text` `14b43681` (18:41, 31 December): for join step 14
 
 Second look: MERGE. Two small things for the step: `PAYOUT-116` needs a colon; one price in the author's note on fork 1 is from the old seed of the set `credits`. The floor of that set holds with seed 2 (smallest row 6) and would not with seeds 1, 3 or 17 (2, 1, 2): recheck it if the generator changes. Not verified by the inspector: 197 of the 237 long older lines the author read only in part. The hole of charges without a covering hold: call 38 in `CALLS-IN-MESSAGES.md`.
+
+## The joined model's second part is ready to land on the line (18:55, 31 December)
+
+Branch `cc/line-model` at `9f23718f` (from `f0302cba`; it changes only `gym/card-year/third-model/joined/` and the five `vectors.json` of front of the path, tokens, stand-in completed, entry limits and card numbers; checked). Page: `out/vfinal/join/model-task/PART-2.md`. For the joining agent's next turn, after steps 11 and 13:
+1. Merge `cc/line-model` into `cc/line`.
+2. Land the example rows the page gives: for eight misreadings that escape every current example (`LIFE-086`, `LIFE-119`, `STANDIN-125`, `-132`, `-151`, `INTEREST-031`, `REFUND-041`, `REFUND-086`; W01 covers `ENTRY-029`); W01 to W11; T1 to T14 and U1.
+3. The set `standin-parts`: the drafted lines with the three changed values that fill row 5 of its floor; the five wrong programs show.
+4. Lift the "stale" marks from the five vector files; the two old scripts failed because their inputs changed later, not by the join.
+5. Thin, to state on the line: versions 10 to 21 have streams but no generated world; few streams cover interest in a charged cycle.
+Not verified by the model agent: no Rust; the project's invariants on the new worlds and vectors; the page readers on the new rows; part 1's full `examples` run at the end.
