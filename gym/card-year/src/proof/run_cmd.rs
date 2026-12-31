@@ -107,7 +107,7 @@ pub(super) fn check_change(args: &RunArgs) -> Result<(), ProofError> {
 /// Runs the first part of a changed run up to its barrier, or nothing when the run stands there already; then there is no
 /// resume point. A part has no result, so neither `export.bin` nor `digest.txt` is written; its files are compared with
 /// what it wrote as those of a whole run are.
-// @spec NC-GYM-CARD-PROOF-1247, NC-GYM-CARD-PROOF-1248, NC-GYM-CARD-PROOF-1249, NC-GYM-CARD-PROOF-1318, NC-GYM-CARD-RULES-SWITCH-053
+// @spec NC-GYM-CARD-PROOF-1247, NC-GYM-CARD-PROOF-1248, NC-GYM-CARD-PROOF-1249, NC-GYM-CARD-PROOF-677, NC-GYM-CARD-RULES-SWITCH-053
 fn first_part(dir: &Path, manifest: &Manifest, options: &Options, probe: ProbeOptions, ops: &mut dyn DirOps) -> Result<(Option<ResumePoint>, CommandEnd), ProofError> {
     guard_images(dir)?;
     if stands_at_stop(dir, options).map_err(explain)? {

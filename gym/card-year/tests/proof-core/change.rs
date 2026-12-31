@@ -550,7 +550,7 @@ fn unchecked_change_lets_version_4_pass_the_first_limit_and_changes_no_other_run
 }
 
 /// The files change after the part has run and before the command compares them with what it wrote.
-// @spec NC-GYM-CARD-PROOF-1318
+// @spec NC-GYM-CARD-PROOF-677
 #[test]
 fn a_first_part_whose_files_changed_under_it_ends_with_65_and_marks_the_directory() {
     let (last, _) = around_the_first_limit();
