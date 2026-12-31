@@ -21,7 +21,7 @@ One defect of the base also applies here: finding 1 of the inspection of version
 
 **2. The introductions of two specs files leave version 9 out of the scope of their lines.**
 
-- Place: `engine/engine-specs.md`, third paragraph; `world/world-specs.md`, third and following paragraphs.
+- Place: `engine/engine-specs.md`, third paragraph; `world/world-specs.md`, third paragraph.
 - What is wrong: the engine file says that `R` is "1, 2, 3, 4, 5 or 7" and that "a line that names no value of `R` holds for all six". It defines `REVERSAL` for a run with `R` 7 only. The world file says that a line that names no version holds for 1, 2, 3, 4, 5 and 7, and it defines payment, limit, reversal and the settings as things of versions up to 7. More than half of its 616 lines name no version. Read as written, none of these lines is required of a version 9 program, and there is no record kind `REVERSAL` in one.
 - What softens it: world design §16 says "Everything above holds for it as it does for version 7", and the proof file has such a sentence in its §11. The engine leaf has none.
 - Smallest change: put 9 into the lists ("holds for all seven"; "7 or 9" for `REVERSAL`), and give the engine file the sentence that the proof file has.
@@ -70,7 +70,7 @@ The lines require the right behaviour in each case. The 120 vectors catch all bu
 **10. Sentences in other places.**
 
 - `rules-design.md` line 671: VP1 to VP8 are not evaluated "in a run with `R <= 5`". True, but the line before it says 8 for VR1 to VR8; the two were not brought together.
-- `ENGINE-TICK-022` was narrowed to versions 2 to 8. No line says for version 9 that the due test of a day comes before its cycle close when both fall on one day in a hand-made table. `REFUND-046` covers it, `ENGINE-TICK-026` stays unbounded beside it.
+- `ENGINE-TICK-022` speaks of a hand-made table with a `minimum_due` of 2,500 and does not give the `new_balance`. It was rightly ended at version 8, because at version 9 a statement with a `new_balance` of 0 asks for nothing. `ENGINE-TICK-026` and `ENGINE-TICK-027` (both `[x]`, "3 or higher") speak of the same kind of table with the same gap and were not touched. Read strictly they demand a fee at version 9 where `REFUND-047` and `-048` demand none or a smaller one. The Rust tests set 30,000 and 700,000 and would pass, but for the case of `ENGINE-TICK-027` with the greatest `minimum_due`, 4,294,967,295, over 700,000: there too the fee stays 65,535. Change: end both lines at 8 and give version 9 its own, or add "and a `new_balance` not below it" to the first and "at least 65,536" to the second.
 - `ENGINE-RUN-004` lists the run parameters that no option may carry. `F` is not in it.
 - Design §12 says of rule 3.14.1 "by chip, or by magnetic stripe". The table there lets only a magnetic stripe purchase of the dual message kind go without an authorization.
 - Two silences of the first review are still open: whether a payment can be returned after a refund, and that a fee or interest given back by the issuer is no refund here. The second follows from the word "merchant" in design §2; the first is nowhere.
@@ -108,7 +108,7 @@ A second, earlier run of 100 streams (seeds 0 to 59 without, 5000 to 5039 with t
 | `refunds_prose.py` | all six checks right; 333 numbers raised, 0 not noticed |
 | `refunds_interest.py` | 10 examples, 168 values, 0 wrong |
 | `refunds_world.py` | the set `parts` at version 9 without refunds has the bytes of version 7 (8,210 records). The set `refunds`: 8,966 records, 1,218 refunds, at most 58 for one account, 144 due tests; the scarcest rows of the floor are 2 and 3; W23, W24 and the invariants hold; both models agree. As the page says |
-| `refunds_world.py attacks` | RUNNING |
+| `refunds_world.py attacks` | eleven kinds, three targets each: each breaks what the table of world design §16.5 names of W23 and W24, in some cases W23 or W24 as well (kinds 69 to 71, 74 and 76), which `WORLD-617` allows. The dead letters, the marks, the equal slots of 69 and 70, the lower balance of 71 and 72 and the waiting refund of 79 are as described |
 | `refunds_check.py compare`, `misreadings` | not repeated as they stand. My own streams and plants stand in their place, and the two rare misreadings were looked at by themselves (below) |
 
 **How independent the author's two models are.** Model A applies the lines one by one. Model B keeps two pots for each purchase, takes back version 7's dead letter for a good refund, credits refunds before payments and rewrites the printed minimum for the time of the test. These are two different ways to say the same rule, as the page claims. They share the author, the reader of the examples, the streams, the judge, and the invariants with their bookkeeping. The formula for the new part in B is the one of A written differently. My model shares none of this.
@@ -117,7 +117,7 @@ A second, earlier run of 100 streams (seeds 0 to 59 without, 5000 to 5039 with t
 
 **Requirement lines, by script:** 2,762 before, 2,998 now, 236 new, each marked `[ ]`; no id twice, none lost, no marker changed. 132 old lines changed (74 `[x]`, 58 `[ ]`), and the page's list of 132 equals the diff. No id is cited that does not exist. No card network is named in a specs file.
 
-**The two rare misreadings.** I took both from the author's list and ran them over 950 streams of my own generator. "A refund of the last window before the due day comes too late" shows on 114 of them (the author's streams: first at seed 524, which I confirmed), and RF15, RF26 and RF27 catch it. "The late fee is bounded by the printed minimum" shows on 8 of 950 (the author's: first at seed 124, confirmed), and RF3, RF6, RF10, RF21, RF39 and RF50 catch it. So both are safe without any stream. The first is rare only because the author's streams seldom put a refund into that window.
+**The two rare misreadings.** I took both from the author's list and ran them over 950 streams of my own generator. "A refund of the last window before the due day comes too late" shows on 114 of them (the author's streams: first at seed 524, which I confirmed), and RF15, RF26 and RF27 catch it. "The late fee is bounded by the printed minimum" shows on 8 of 950 (the author's: first at seed 124, confirmed), and RF3, RF6, RF10, RF21, RF39 and RF50 catch it. So both are safe without any stream. The first is rare in the author's streams and not in mine, which put refunds into that window on purpose.
 
 **Own errors: 34 in the author's model A and 27 in the text.**
 

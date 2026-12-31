@@ -49,6 +49,7 @@
 | A payment lowers what is missing only before the due day | P54 |
 | The interest added is not in the minimum | P3 |
 | The interest added is not on the slot | P3 |
+| The interest added stands on the lowest number, whenever it was credited | P55 |
 | The interest added is kept over the close | P47 |
 | A return that waits is forgotten at a restart | P40, stopped and resumed, and `P5-aimed` |
 | The kept figures are forgotten at a restart | P40, stopped and resumed, and `P5-aimed` |

@@ -172,3 +172,12 @@ Fix rounds of the single texts are not in this. In wall-clock time, with four ag
 ## Where the trial lies
 
 `/tmp/claude-1000/s/932045526554/scratchpad/join/`: `trial` (branches `join/*`, renumbered, not merged); `line` (`step-6-…` to `step-24-…`, the whole line, **what was left is settled wrongly on purpose**); `two` (both two-track trials); `pairs` (before and after); `reports/` (for each step: `line-N-….merge.md` with every piece as base, line and new; `….check.txt`). A restart of the machine may clear the folder; everything can be made again with the scripts here in about half an hour.
+
+## Decided by the coordinator (30 December, 19:50; Julian has not seen these; they go into the register)
+
+1. **The third way is taken:** one line through 6, the year change, 7, 8, 9 and 10; then 12, 17, 20, 21 beside 11, 13, 14, 15, 16, 18, 19, 22, 23, 24; then one last join, read by a fresh reader who has both families' rulings pages.
+2. **Step 7 is done first and timed** (after the year change is on the line), and the estimate table above is replaced by its figure.
+3. **The inherited finding of version 7** (start of an approval's term) is repaired on `cc/v7-text` alone; the texts on it get it through the line. Their fix rounds were told so.
+4. **HR-Y:** the year change moves to HR-X; payments keeps HR-Y.
+5. **Fix rounds were started from the inspectors' pages as they stood at 19:05 to 19:15** for versions 9, 16, 17, 18 and 22 (each page complete but for its Rust run in the machine queue), to save the hours of the queue. If a Rust run then shows something, it goes to the author as a second item.
+6. **The whole join does not fit the 24 hours of the sprint.** What is aimed at inside it: every text written, inspected and through its fix round, and the line joined through version 10. The rest of the join is listed for the handoff with this page.

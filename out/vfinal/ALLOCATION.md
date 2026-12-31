@@ -161,3 +161,9 @@ Account changes (credit limit and request limit by numbered records) is planned 
 ## Card numbers after its text (30 December, 19:30)
 
 Given: the error name `CARD-E-NUMBERS` (the side file of numbers is missing, torn or longer than committed), which the text needed and the allotment had not foreseen. The reading "build it" stands; the decision page gives both readings with their costs. World property W24 and the mutation kinds it took overlap with neighbouring texts and move at the joining step.
+
+## After the joining plan (30 December, 19:50)
+
+- House rules of the year change: **HR-X** (HR-X1 to HR-X5). It had used HR-Y1 to HR-Y5, which is payments completed's series; the year change had been given none. HR-Y stays with payments.
+- Version numbers replace the placeholders in the documents: `PV` is 15 (payments completed), `RV` is 16 (second rate), `R_STATEMENT` is 22.
+- Free house-rule series after this: HR-H, HR-J, HR-P, HR-U, HR-V, HR-Z.

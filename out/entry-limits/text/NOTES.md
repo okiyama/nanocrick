@@ -50,3 +50,11 @@ The yearly figure by hand: a hold confirmed by the step at midnight ends at the 
 ## Bound on a thief, by hand
 
 A purchase of x costs c = 1 + x div 10,000, so x <= 10,000 c - 1. k purchases with sum of c <= 100 are together at most 1,000,000 - k. k = 1 needs x = 999,999, above every ceiling; with on file at most 99,999... 100,000 costs 11 and is the ceiling; 99,999 costs 10. Ten of 99,999: 999,990. Fewer than ten purchases of at most 100,000 are at most 900,000. So the most is 999,990.
+
+## Second part of the work, 30 December, after 18:00
+
+- Shared edits applied by `shared_edits.py list` from `ace46660`; the diff read through afterwards. 147 old lines have another wording, 61 of them `[x]`, all in lists only (`changed-lines.md`).
+- Four misreadings did not show everywhere. One broke no example (a token sets the mark): E15 states two `presentation` bytes, by hand 2 + 32 = 34 and 5 + 64 = 69. Three showed on no stream: the form `stops` of `entry_streams.py` is for them, one seed in twenty.
+- The run of 56 misreadings over 60 streams was made with the streams as they were before `stops`; seeds 14, 34 and 54 differ from today's. The four that were missed were run again with today's files (`stops.py` in scratch): each shows on seed 14 or 34 or, for the token, on 32 of the 60 seeds and in E15.
+- Table of mutants: "missed" now means silent over every example that breaks.
+- Kind 90 trips the function `w23` of `tokens_world.py`, which reports differing legs. In the documents that is W9, as for kind 80; the column "Breaks" stays.

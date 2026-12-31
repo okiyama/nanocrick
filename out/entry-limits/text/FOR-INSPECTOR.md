@@ -17,9 +17,27 @@ Read in this order: `rules/entry-limits-design.md`; `rules/entry-limits-examples
 
 ## What was run
 
-Python 3 in the worktree, 30 December, after the last suspend of the machine (15:12). No Rust.
+Python 3 in the worktree, 30 December, after the last suspend of the machine (15:12). Results are of the committed files unless a row says otherwise.
 
-@RESULTS@
+| Command (in `gym/card-year/third-model/entry-limits/`) | Result |
+|---|---|
+| `entry_check.py examples` | both models equal the hand-worked values on 35 of 35 examples, 1,309 values each |
+| `entry_check.py raised` | 461 numbers and words of the results changed and 335 rows deleted, one at a time: 0 not noticed |
+| `entry_check.py compare 200 N`, N = 0, 200 | 400 streams, 81,056 records, a restart at every barrier in both models (18,656 restarts): 0 differences, 0 violations. 1,993 requests got 11. 390 streams give the same tables at 12 and 20 with the limits off, and as many with nothing claimed in time |
+| `entry_check.py misreadings 60`, in two parts | 56 misreadings. **Not one run of the committed files:** it was made before the streams for the two stops were added (seeds 14, 34 and 54 of the 60 differ) and before E15 was extended. It missed four; run again with the committed files, each of the four shows on a stream and breaks an example |
+| `entry_check.py mutants` | 56 rows; 21 marked as missed by the invariants |
+| `entry_check.py planted` | 9 images, each gives the invariant wanted and no other |
+| `entry_check.py bound`, `year` | 999,990; 1,999,980; 2,549,990 cents. 46, 12 and 184 approvals with holds of 7, 30 and 1 days |
+| `entry_check.py write 100`, `vectors` | 100 vectors with 13,480 records, 0 differences |
+| `entry_waiting.py`, `raised` | 11 examples against version 7, 149 values, 0 differ; each raised by one: 0 not noticed. One program, not two |
+| `entry_world.py` | `limited`: 4,125 records, 1,682 requests, 198 by thieves, 192 with code 11; every line of the floor is met. With no theft, limit or virtual card the stream is that of version 12; `credentialed` is unchanged. Kinds 85 to 90: 8 targets each, no dead letter, another table every time |
+| `entry_docs.py lines` | 3,329 lines, 155 of version 20: ids unique, every cited id exists, every new id cited by a design document, all `[ ]`, no network named in a specs file; 29 lines end at version 19 and say so |
+| `entry_docs.py changed ace46660` | all 3,174 old lines are there with their marker; 147 have another wording |
+| `entry_docs.py facts`, `planted` | 232 numbers and names at 137 places, worked out from code and runs, agree; changed one at a time: 0 not noticed |
+| `entry_docs.py mutants` | @M@ |
+| `tokens_docs.py`, `front_docs.py`, `standin_docs.py`: `lines`, `facts` | @L@ |
+| `tokens_check.py`, `front_check.py`, `standin_check.py`: `examples` | 40 of 40, 31 of 31, 66 of 66 |
+| `shared_edits.py` replayed into an empty copy | equals the branch |
 
 **Rust: not run**, as the brief says. No `.rs`, `.toml`, `README.md`, `RESULTS.md` or `BREAKS.md` differs from the base. By search, two tests read a document I changed: `tests/proof-errors.rs:164` (the table of defective subjects in proof §6.6, which is byte for byte that of the base) and `tests/proof-core/versions.rs:606` (world lines that name the scale `release`; none of them is in my diff). Please run `proof-core` and `proof-errors`.
 
@@ -37,7 +55,7 @@ Python 3 in the worktree, 30 December, after the last suspend of the machine (15
 
 ## What no check sees
 
-Design §9. Beside it: an order of the tests that differs, and points that are used and ought not to be, break no invariant. @SILENT@
+Design §9. Beside it, 18 of the 56 misreadings pass every invariant, over the examples and over the first 8 streams that show them. Design §8 names them: another order of the tests, points for the wrong request, limits that are too strict, and a passed number that is let through. Proof §19.6 marks 21 rows as missed: over the example that the row names the checker says nothing. Five of these 21 it does notice on some stream, and two of the 18 are shown by the table E13 alone and so have no mark.
 
 ## What outside reading changed
 
@@ -58,12 +76,12 @@ Read as text: Transaction Processing Rules, 9 June 2026 (in part); Security Rule
 
 ## Lines bounded or widened
 
-@CHANGED@ existing requirement lines have another wording; no marker changed. Each with id, before and after: `changed-lines.md` in this folder. Two sorts:
+147 existing requirement lines have another wording; no marker changed. Each with id, before and after: `changed-lines.md` in this folder. Two sorts:
 
 - **Lists of versions** that ended with 12 name 20 as well ("10, 12 or 20"). Lines that hold at version 12 alone were left.
 - **Lines that end at version 19**, 29 of them, each with a counterpart: `STANDIN-052`; `FRONT-040`, `-046`, `-048`; `TOKEN-011`, `-023`, `-037`, `-038`, `-047`, `-053`, `-057`, `-059` to `-063`, `-066`, `-068`, `-071`, `-073`, `-077`; `OPS-109`, `-112`, `-129`, `-130`, `-131`; `TICK-042`, `-047`; `PROOF-1470`. `INV-013` gets an exception for byte 39.
 
-`WIRE-124` stays `[x]`: the built code refuses 20, as it refuses 10 and 12, and the line's list of known versions is ahead of it. That was so on the base.
+**61 of the 147 are `[x]`, and they name a version that no code has.** All 61 changed in a list of versions or of sections and in nothing else. I kept the marker, as versions 10 and 12 did with the same lines; read strictly, each is built only for the versions that the code knows (1 to 4 on this tree). If you read the marker rule that way, all of them go to `[ ]`, and the same holds for the base.
 
 ## Shared-file changes to revisit
 
@@ -75,6 +93,7 @@ Made by `shared_edits.py` and `edits.py` in this folder, from the base commit, s
 - `tokens-design.md`: four sentences that said an amount never comes back or that no approval names its number.
 - `engine-design.md`, `world-design.md`, `proof-design.md`: pointers to the new parts, the rows on versions, the counts of manifest lines and mutation kinds.
 - `card-year-design.md`: one hop, a paragraph on version 20.
+- `tokens_docs.py`, `front_docs.py`: one pattern each. They read the number of mutation kinds at a place where the count of version 20 stands now.
 
 ## Forks taken, for Julian
 
@@ -112,5 +131,6 @@ For a reader who does not know the project: the card year is a simulation of inv
 ## Faults found on the way, and mended
 
 - **One misreading broke no example**: a token that sets the mark as well. E15 states the byte of two approvals by tokens now.
-- **Two misreadings showed on no stream**: a wrap at the lowest value, and no upper stop. One seed in twenty is now a stream that reaches both stops.
+- **Three misreadings showed on no stream**: a wrap at the lowest value, no upper stop, and an approval that finds its charge posted and gives nothing back. One seed in twenty is now a stream made for these.
+- **The table of mutants marked two rows wrongly as missed**, because it took an example with contradicting legs, where VE5 does not apply. It now says "missed" only when the invariants are silent over every example that the misreading breaks.
 - `ENTRY-044` had two obligations in one line.

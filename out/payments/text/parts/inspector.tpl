@@ -47,7 +47,7 @@ Python 3 in the worktree, 30 December, between 17:20 and the time of the head co
 
 Leaving both out is a third reading that nobody had asked for. It has no dearer year, and it opens a cheaper way to carry debt: 30,000 at 24% with a bad cheque in every second month costs 15,000 in late fees and ends at 54,959, against 22,977 and 63,771.
 
-**What the runs found.** The first shape of the streams never showed that the fee of the month before must be capped by both minimums; a shape was written for it. Four misreadings broke no example until P51 to P54 were written. The generator's first set never refused a purchase that held money would have paid (W24); its limits were lowered. Two errors of mine in examples (P53, P35) were found by the models.
+**What the runs found.** The first shape of the streams never showed that the fee of the month before must be capped by both minimums; a shape was written for it. **The judge found an error of the rule itself:** the added interest was written on the lowest number taken back, also when that payment had come and gone in one step and another had cost the interest (VY6 of mixed stream 5114). It now stands on the lowest number credited before the running cycle (`PAY-071`, P55); balances were never touched by it. Four misreadings broke no example until P51 to P54 were written. The generator's first set never refused a purchase that held money would have paid (W24); its limits were lowered. Two errors of mine in examples (P53, P35) were found by the models.
 
 ## Claims to check
 
@@ -97,11 +97,11 @@ Record kind 20; slot kinds PAYMENT and HISTORY; LEDGER `32..40`; VY1 to VY10; HR
 
 One script writes all of them from the base: `shared_edits.py` with `parts/leaves.py` in this folder. After a merge, the lists of versions are what conflicts.
 
-- `rules/rules-design.md`: header, §1, §3, §4 (id plan, LEDGER), §5.6, §6.6, §7, §10, §12. `rules/rules-specs.md`: 44 lines. `rules/approval-parts-specs.md`: 1 line.
-- `card-year-design.md`: 4 lines (slot table, list of versions, area 6).
-- `engine/engine-design.md`: §13 is new, seven older lines have the version in their lists. `engine/engine-specs.md`: 27 lines.
-- `world/world-design.md`: §17 is new, 29 older lines. `world/world-specs.md`: 106 lines, nearly all lists of versions.
-- `proof/proof-design.md`: §19 is new, two older lines. `proof/proof-specs.md`: 24 lines.
+- `rules/rules-design.md`: header, §1, §2.1, §2.4, §3.2, §3.4, §4.1, §4.4, §5.6, §6.1, §6.3, §6.5, §6.6, §7, §9, §10, §11, §14, §17. `rules/rules-specs.md`: 44 lines. `rules/approval-parts-specs.md`: 1 line.
+- `card-year-design.md`: 4 lines in §4, §5 and §6.
+- `engine/engine-design.md`: §13 is new, older lines in §3.2, §4.3, §5.1, §5.4, §7 and §12.5. `engine/engine-specs.md`: 27 lines.
+- `world/world-design.md`: §17 is new, 29 older lines in §1, §2, §4.6, §5, §6.1, §7.1, §8.1, §9, §11, §15.3 and §16.7. `world/world-specs.md`: 106 lines, nearly all lists of versions.
+- `proof/proof-design.md`: §19 is new, two lines of §2. `proof/proof-specs.md`: 24 lines.
 - "lower than `PV`" bounds the window of payment numbers and the due test. It stays right whatever number the version gets.
 - Six needs on version 8 are appended to `out/v8/FOR-FIX-ROUND.md`.
 - When refunds, disputes, a payout, an offer or a changed limit land: design §14 says what each has to take up.

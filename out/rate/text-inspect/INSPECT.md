@@ -31,7 +31,7 @@ Three places in the requirement lines ask for things that cannot both hold, or f
 
 ## Not blocking
 
-**4. A credit that meets new debits of both balances has no example, and no stream reaches it.** `OFFER-051` orders it: outside the last two cycles the standard debit first, inside them the offer's first. The second half is the author's own departure from the draft and the third fork of the page. I planted both errors, one in each half, in model A. All 34 examples passed both times, and so did three streams of `compare`. None of 60 of my short payment streams reached the case either. T10 has a credit and an offer purchase, but no standard one beside it. The world leaf has no floor for it. The case decides money: 30,000 deferred bought on 10 January, 36,000 paid on 20 February, then a standard purchase of 5,000 and an offer part of 12,000 posted on 14 July, 6,000 paid on 29 July. By the text the offer ends with nothing left and no accrued interest. With the other order 1,415 of accrued interest are charged. Change: two examples; `model/credit2.py` has both as streams, and the three models agree on them.
+**4. A credit that meets new debits of both balances has no example, and no stream reaches it.** `OFFER-051` orders it: outside the last two cycles the standard debit first, inside them the offer's first. The second half is the author's own departure from the draft and the third fork of the page. I planted both errors, one in each half, in model A. All 34 examples passed both times, and so did three streams of `compare`. None of 60 of my short payment streams reached the case either. T10 has a credit and an offer purchase, but no standard one beside it. The world leaf has no floor for it. The case decides money, here at 36.50%: 30,000 deferred bought on 10 January, 36,000 paid on 20 February, then a standard purchase of 5,000 and an offer part of 12,000 posted on 14 July, 6,000 paid on 29 July. By the text the offer ends with nothing left and no accrued interest. With the other order 1,415 of accrued interest are charged. Change: two examples; `model/credit2.py` has both as streams, and the three models agree on them.
 
 **5. Design §10 leaves out two kinds of wrong allocation that no saved table shows.**
 
@@ -136,7 +136,7 @@ How often each hard event occurred in the 960 streams with offers, read from the
 | Statements cut late | 161 |
 | A credit that met new debits of both balances | **0** (finding 4) |
 
-**The author's commands**, run again in a copy: `examples` 34 of 34 on both models with 2,416 values each; `raised` 2,377, 0 not noticed; `split` 5,910; `planted` 22 of 22 as wanted; `vectors` 60, 0 differences; `rate_world.py` 14,122 records, 24 offers, all 14 floors, with `w24` and `attacks` as on the page; `rate_prose.py` 115 equations and the other counts, 0 wrong, 419 raised and noticed; `interest_prose.py` 0 wrong. The numbers are the page's. @COMPARE@ I did not repeat `misreadings 40`.
+**The author's commands**, run again in a copy: `examples` 34 of 34 on both models with 2,416 values each; `raised` 2,377, 0 not noticed; `split` 5,910; `planted` 22 of 22 as wanted; `vectors` 60, 0 differences; `rate_world.py` 14,122 records, 24 offers, all 14 floors, with `w24` and `attacks` as on the page; `rate_prose.py` 115 equations and the other counts, 0 wrong, 419 raised and noticed; `interest_prose.py` 0 wrong. The numbers are the page's. `compare 20 300` gave 0 differences over 30 streams (17,447 records); I did not run the page's 45. I did not repeat `misreadings 40`.
 
 **The requirement lines**, by a script of my own: 2,970 lines before, 3,223 now. 253 are new, all `[ ]`, with one "shall" each. No id occurs twice, none was lost, no marker changed. 168 old lines have other words, and they are the 168 that the page lists. Every id that a new line cites exists. No specs file names a card network. 67 of the changed lines are `[x]`; what they gain is RV in a list of versions or a bound, which is the custom since version 5.
 
@@ -231,12 +231,46 @@ Nothing in 1026.52, .53, .54 or .55 forbids the first. Comment 53-1 leaves the m
 
 ## Author's evidence: my planted errors
 
-@PLANTS@
+I planted 39 errors of my own, one at a time, in a copy: 19 in model A, 8 in model B, 5 in the examples, 6 in the prose of the design, 1 in the decision page. After each I ran `rate_check.py examples`. When a program passed that, I ran `compare` on 6 streams (3 for the first two). For a document I ran `rate_prose.py`. Five of the plants turned out to change nothing that the rules can show (four programs that are equivalent, and one payment moved by a day before its due day); 34 count.
+
+| Where | Planted | Noticed by an example | Only by the comparison of streams | By nothing |
+|---|---|---|---|---|
+| Model A | 18 | 14 | 2 | 2 |
+| Model B | 5 | 2 | 1 | 2 |
+| Examples | 4 | 2 | – | 2 |
+| Prose | 7 | 1 | – | 6 |
+
+What nothing noticed:
+
+- the two orders of a credit among new debits (finding 4);
+- the year's total of interest that starts anew by the day of the cut and not by the closing day. It differs only where a TICK is missing over New Year. No example shows a year's total across New Year at all;
+- a product that overflows 63 bits in the accrued interest. Python cannot show it; `ENGINE-TICK-057` is the line for it;
+- a sentence turned into its opposite, and a number of three digits in a sentence (T3, "would give 406"): the script reads numbers of four digits or more;
+- six of the seven errors in prose: the figures of design §7 (22,500 and 600) and §14.1 (T23, and the first departure), the order of the minimum turned round in §6.3, and "twice that and more" in the decision page. The script reads equations, names of examples and tables, and no other sentence of the design. Change: let it look up the figures of §7 and §14.1 in T21 and T23;
+
+Three errors were noticed only because the models disagreed on a random stream, so an example is missing: a cleared purchase whose request was declined, judged by its request as if it were approved, and one judged by the requested amount (`OFFER-041`; T15 has no declined request), and the last notice shown although nothing of the offer is left (`OFFER-091`; T33 has no such row).
+
+I read the figures of the prose against the tables myself and they are right.
 
 ## The tree
 
-@RUST@
+Two Rust tests read a file of `docs/intent/gym/card-year/`, and I found no other: `tests/proof-core/versions.rs:606` (`world/world-specs.md`) and `tests/proof-errors.rs:164` (`proof/proof-design.md`). By reading, neither is touched: no line with "scale `release`" was added or changed, and the table after "The suite must be able to fail." is as it was.
+
+@RUN@
+
+Places in Rust that the version will touch, beside the author's list:
+
+- `src/wire/consts.rs:6`: `RULES_VERSIONS` is a range, `1..=4`, and has to become a list; `src/run/inputs.rs:49-72` prints its first and last number and `src/wire/plan.rs:245` judges by it.
+- `src/world/params.rs:302` and `tests/world-params/pay.rs:167-177`: the test of `WORLD-304`. `src/world/mutate/tests/payments.rs:201` has the same list of unknown versions.
+- `tests/world-check.rs:216, 575, 1075, 1114` and `src/proof/probe/toy.rs:77, 128`: 9 as a kind of record that does not exist. 16 is used nowhere as one.
+- `oracle/src/settle/tests.rs:1705`: the list of bytes that settlement leaves alone in a slot.
+- `tests/wire.rs:1786`: the bits of `APPROVAL.flags`.
 
 ## Not verified
 
-@NOTV@
+- The five cardholder agreements, CFPB Bulletin 2014-02 and the report of 2017. Reading them would confirm or refute the rows named under "Outside sources".
+- `misreadings 40` of the author: I read the list and ran two of its rows, not the 56. Running it once would confirm it.
+- What `offers` costs in time, the floor of `hostile-offers`, and the command line: nothing exists to run.
+- Whether each mutant of proof §19.7 can be made in one place in Rust.
+- The unchanged prose of the engine, world and proof designs: I searched it for sentences that this version makes untrue and read the new sections in full, not every old paragraph.
+- Whether later heads of the other branches take `ENGINE-TICK-059` or more: the list is of the heads named.

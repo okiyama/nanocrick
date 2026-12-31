@@ -1,0 +1,168 @@
+# Inspection of the text of rules version 17, stand-in completed
+
+**Verdict: DO NOT MERGE.** Two requirement lines have to change first, by a few words each. The rules themselves held: my own model, built from the text, agrees with every worked example, with the author's 100 vectors and with both of the author's models.
+
+Inspected: `cc/standin2-text`, commits `792f11d5..f0e62f16`, on 30 December 2026. The paths below are under `docs/intent/gym/card-year/` where nothing else is said. "The issuer" is the bank that issued the card, "the network" is the card network that answers when the bank does not.
+
+## Blocking findings
+
+**B1. Two lines in force say opposite things about a report that names a wrong amount.** `rules/stand-in-specs.md`, `STANDIN-027`, holds "where `R` is 6 or higher" and defines bit 2 of `APPROVAL.legs` as "an accepted `ADVICE` was received". `rules/stand-in-complete-specs.md`, `STANDIN-136`, forbids at 17 that an accepted `ADVICE` with another amount than the recorded one changes any byte. After such a report the bit has to be 1 by the first line and 0 by the second. I know it from reading both; examples S35 and S39 at version 17 and S110 follow the second. *Smallest change:* in `STANDIN-027` write "an accepted `ADVICE` was received, where `R` is 17 or higher one to which `STANDIN-135` applies". (Bounding the line at 16 and writing a counterpart does the same.) I read every other older line that says "or higher" without an upper bound and found no second contradiction of this kind.
+
+**B2. `STANDIN-162` (invariant VS11) does not say as of when an amount is taken, and under one reading it reports a correct program.** The line compares the network's sum with "the sum of the recorded amounts of these", judged at a CHECKPOINT. A recorded amount can arrive after the step that ended the block. The stream that shows it (`model/vs11.py`): a request is approved by the network at 09:00 and reported at 09:10, its record leg is missing, an answer in time comes at 12:00; the midnight step ends the block and counts one break, because the recorded amount is still 0; the record leg arrives at 01:00; then a CHECKPOINT. `standin_breaks` is 1 and that is right. With the amounts of the CHECKPOINT the line wants 0. With those of the step it wants 1. The author's Python freezes the amount at the step; the line does not say so. A checker built from the line can therefore fail a right program on `hostile-standin-days`, never on a well-formed stream. *Smallest change:* "or from the sum of the recorded amounts of these, as they stood when that step was applied".
+
+## Findings that do not block
+
+**N1. The text says that no invariant sees a late yes that reserves nothing. One does.** Places: `proof/proof-design.md` §17.6 ("A late yes that reserves nothing passes them all"), §17.5 (the row "A late yes reserves nothing … The invariant checker misses it"), `rules/stand-in-complete-design.md` §14 (first item of the list of sixteen). `INV-023`, as this branch rewords it, wants `recon_breaks` 0 at every barrier of a well-formed stream, and `PROOF-186` has the checker report it. I ran the misreading on the author's own well-formed stream `standin-days`: `recon_breaks` is above 0 from the first barrier that can show it (record 101 of 12,214) and 148 at the end; the right model has 0 at the end. The author's Python judge never evaluates `INV-023`, which is why it saw nothing. *Smallest change:* take the item out of the list of sixteen, and in §17.5 and §17.6 say that `INV-023` sees it in a well-formed stream. The example that §17.6 needs can be "a late yes that is taken without a look at the request limit".
+
+**N2. Seven errors of mine in the treatment of the late answer pass every worked example.** They are in the table under "Hard place 1". Two are errors that a Rust program makes easily: the credit left is read as an unsigned number, so an account over its limit reserves without end (L1); and the place in the log is taken modulo 16, which is what a masked shift of a 64-bit word does with a request number outside the window (L4). *Smallest change:* add the five short streams of `model/five_streams.py` as examples. Together they catch all seven. Their values, equal in my model and in both of the author's:
+
+| Stream (limits and parameters of the examples file) | After it |
+|---|---|
+| E1: limit 10,000. Request 0 for 20,000, late, with its record leg and report; TICK 01:00; request 1 for 5,000, late; late answer to it for 5,000 | `open_to_buy` −10,000, log entry of request 1 is 6, `holds_window` 0 |
+| E2: limit 100,000. Requests 0 to 16 in one hour; 0, 15 and 16 late; 100 each, request 16 for 5,000; late answer to 16 for 5,000, then to 15 for 100 | log `0xC111111111111116`, `holds_window` 1,500 |
+| E3: limit 50,000. Request 0 for 20,000, late; a late answer with `answer_ms` 0 | entry 12, `holds_window` 20,000 |
+| E4: the same behind the TICK of 01:00, the late answer stamped 00:54 | entry 12, `holds_window` 20,000 |
+| E5: limit 50,000. Request 0 for 5,000, late, with its record leg; late answer for 25,000 | entry 12, `holds_window` 25,000 |
+
+**N3. A cheap invariant for the late answer is missing.** The relation, for each account at every barrier: `AUTH[28..32]` (`holds_window`) equals the sum of `APPROVAL[4..8]` (`request_amount`) over the log entries 1 and 12. It is judged where each of these approvals has bit 0 of `legs` and no late answer in the stream names another amount than its request. What it catches is under "Hard place 1". It needs no engine change and no new byte. Three smaller ones are there too (X2 to X4).
+
+**N4. A failed card check: two places say that it never marks a block, and version 10's text says that in time it does.** Places: the last sentence of U1 in `rules/stand-in-complete-examples-waiting.md` ("An open block is not marked by such a refusal, whatever the answer time: no issuer answered") and the row "The front of the path" in design §17. In `cc/fop-text`, front-of-path design §5.1, a failed check of a request that is in time is refused by the issuer itself, with code 8. By this text's own HR-S20 a refusal by the issuer in time is an answer and marks. *Smallest change:* limit both sentences to late requests.
+
+**N5. Design §11, "The other 53, among them every example with a late request that stays inside one day, hold as printed", is not true.** S35 and S39 have a late request inside one day and change; the table beside the sentence lists both. *Smallest change:* add "but for the two whose report names another amount".
+
+**N6. Design §16 on a year that changes from 6 to 17 does not name the condition that `cc/year-change-text` would test it by.** Neither text offers the change, so nothing contradicts in effect. But §3 there, condition 4, demands that fields of both versions keep "their place and their meaning" and says that a version which gives another meaning to bytes in use cannot be changed into. AUTH byte 38 is such a byte. This text answers "yes, at a midnight barrier later than `START_NS`", because the byte is 0 there. *Smallest change:* one sentence in §16: "Condition 4 of the year-change design is not met by the layout, only by the value 0 at that barrier; a text that offers the change has to widen that condition."
+
+**N7. A run that raises only one limit is refused.** `STANDIN-097` fills in 75,000 and 8 for the days that are not named, and `STANDIN-094` and `-095` refuse limits that fall. So a user who sets `STANDIN_DAY_SUM` to 80,000 alone gets a refusal over a number he never gave. It is consistent. *Smallest change:* a sentence in design §2.
+
+**N8. In the Business row of design §19, "4, 6, 6, 6 recommended" is both.** The source gives these numbers as the least and as the recommended ones.
+
+## Hard places
+
+### 1. The sixteen misreadings that pass the author's judge
+
+All sixteen break a worked example. The relations were tried on the saved table at each barrier:
+
+- **X0**: `WORLD[28..32]` = 0 (`INV-023`), where the stream meets the condition of that line.
+- **X1**: the relation of N3.
+- **X2**: `AUTH[28..32]` is 0 or at most `AUTH[8..16]` read as signed.
+- **X3**: `AUTH[0]` = 0 implies `AUTH[28..32]` = 0 and no log entry 1 or 12.
+- **X4** (needs the input as well): each log entry 12 and each `response` 12 has an accepted late answer of the account's own issuer before the barrier.
+
+@@SIXTEEN@@
+
+My own fourteen errors in the treatment of the late answer, planted in the author's second model:
+
+@@FOURTEEN@@
+
+### 2. Every pairing of the two answers
+
+I rebuilt the table from the requirement lines (`model/pairing.py`): the network approved, refused for one approval's greatest amount, refused for the sum, refused for a failed check, answered beyond the log, was not needed (in time), or had nothing to answer; against a late answer that is yes, no, yes for another amount, never, twice, no and then yes, forged, or before the request. Every cell has a state, flags, a hold, money and what each party is told, and equals design §7. The table there has no rows of its own for "refused, twice" and "refused, forged"; `STANDIN-127` covers both, and nothing happens.
+
+### 3. The two facts without a source
+
+If only the first is true (the issuer learns that it was late and not what the network said), the issuer must treat all its late yeses alike. Reserving on all refuses a later purchase wrongly: $500 left, $250 refused by the network and approved late, then $400 is refused for a purchase that never took place. Reserving on none is version 6, and record kind 17 and code 12 fall away. The text says this in design §7 and in the decision, element 4 and "What would reopen the selection".
+
+### 4. After the next settlement step
+
+Both sides of the step, two answers inside one step in both orders, and a stop between them are in S80, S81 and S85 to S88, and my model gives the printed values. A restart has to bring back the log entry 6 or 12, `holds_window` and byte 38; these are in the image. `complete_world.py` and my run on `standin-answers` agree that the stream has many images of the needed kind: of at most 1,286 images, 160 have a 6 that the next record turns into 12, and at least 160 have a 12. With kills spread evenly, 75 kills miss the first kind with a probability of about one in twenty thousand, so the floor of `PROOF-1394` is safe.
+
+### 5. The block of four days
+
+An answer in time ends the count at the next midnight, day 4 ends it in any case, and a silence then starts at day 1 again (house rules, and labelled so). With the midnight step at the end of a block missing, the greatest sum I could bring about on one UTC day is 124,999 cents, 74,999 above the limit of day 1, which is the author's figure. The count cannot pass 31: every limit is at most 31, limits never fall, and an approval needs `count + 1 <= COUNT(d)`. The highest byte is then `7 × 32 + 31` = 255. No stream of 260 left the range. That limits never fall is stated as a house rule against Canada's printed table (6, then 5 on day 4) in design §9 and §19.
+
+### 6. Version 6 under it
+
+Of the 68 examples of version 6 that play a stream, exactly the 15 named ones change, with exactly the printed values, and 53 hold. Thirteen are forced by the block or its end, S35 and S39 by the rule on a report's amount. On 260 streams of mine in which every answer is in time, versions 6 and 17 give the same bytes.
+
+### 7. The comparison when a block ends
+
+A difference without a lost report is easy to build: a report that comes after the midnight that ended the block; a silence that outlasts the block; a request beyond the log; a record leg that is missing or disagrees. So "a break is counted and does not fail the run" is right. What no check can tell apart is a lost report and one still on its way, and a lost report and one with a wrong amount. The text says both.
+
+### 8. The examples worked by hand alone
+
+T1 to T14 agree with `cc/v7-text` as it stands. Version 7's invariant VP2 demands `response` 1 and `flags` 0 on a reversed approval and will have to admit 6, 12 and bit 5; T8, T9 and T11 say so. U1's first part agrees with `cc/fop-text`; its last sentence does not (N4).
+
+### 9. The kill suites
+
+As far as I read, they ask nothing of the engine that it does not have: explicit kill plans, edited streams and the operator's scratch bytes exist at version 6, and settlement reads the network's bytes behind a drained pipeline as it already reads others. They are written completely enough to build.
+
+### The draft and its review
+
+Finding 1 of the review falls away with the option chosen. Findings 2, 3 and 7 are closed (design §7; S76, S80, S81, S83 with `STANDIN-111`, `-128`, `-131`; VS9 and VS11 with their exemption for requests beyond the log, `STANDIN-093` to `-095`). The three departures from the draft are sound: reporting refusals costs no byte and changes no book; a block does end with a difference though no report was lost; and a change from 6 to 17 is possible at that barrier (N6).
+
+## What I ran
+
+@@RUNS@@
+
+The author's two models are not two witnesses for the whole rule set. Both are by one author; each extends his own model of version 6 (the second wraps it), so an error that both share from version 6 would not show between them. The part for version 17 is written twice. My model is a third witness for all of it.
+
+**What nothing noticed.** Of my 32 planted errors, 14 in the model and 18 in the documents:
+
+- In the model, seven pass every example (N2).
+- In the documents, 16 of 18 pass `complete_docs.py`: the greatest count as 30 instead of 31; the default sum 57,000 for 75,000; a block that moves on only while `d + k < 4`; a late yes that adds the request's amount instead of its own; the entries 12 left out of the window's comparison; one digit of the printed CRC; `UNREPORTED` as bit 4; a wrong counterpart in the list of older lines; one amount in the decision's table of cases; Canada's number for day 4; the greatest outage length; `unknown_kind` writing 17; 20 kills in the line where the design has 25; a wrong scratch value in an engine line; a late no stored as 7; `block_first` without the 1. It noticed a new line marked `[x]` and a changed older line. The author's page says that the wording of requirement lines is not covered; that is right, and it means that nothing but reading guards these lines until code exists.
+
+## Requirement lines, by script and by reading
+
+There are 221 new lines and 2,777 older ones. No id is lost and none is double. Every new line is `[ ]`. 61 older lines have another text, and they are the 61 on the author's list. No specs file names a card network. I read the new and changed lines and the unchanged lines of the four leaves that speak of the same bytes. B1 is the only contradiction I found, B2 the only line with two readings that matter. The rule at the head of `rules/rules-specs.md`, that a version the program does not follow yet is not counted, makes the reworded `[x]` lines right as they are.
+
+Two devices of the text are unusual and work: one paragraph says that eleven older lines on `flags` speak of bits 0 to 2 at version 17, and one sentence in each leaf puts 17 into all lists of versions that end with 6.
+
+**Allotment.** The new and changed lines name record kind 17, response code 12, AUTH byte 38 split 5 and 3 bits, LEDGER `28..30`, WORLD `32..36` and bit 5 of APPROVAL `flags`. That is what `out/vfinal/ALLOCATION.md` gives. Code 13 is named as unused. No other new byte, code, kind or slot kind is taken. The decision page reads cold; I found no narration in it.
+
+## Statements about outside sources
+
+Read as text: *Transaction Processing Rules* of 9 June 2026 and *Switch Rules* of 16 December 2025.
+
+| Statement | Result |
+|---|---|
+| The four-day debit tables are printed for Asia/Pacific, Canada, Europe and Latin America as well as the United States, as the lowest limits an issuer may set | confirmed. The rulings page's earlier statement was wrong and has been corrected there |
+| Canada's number falls from 6 to 5 on day 4 | confirmed |
+| For a credit card in the United States no figure is printed | confirmed: "at or above" the defaults, without the defaults |
+| The limits are called accumulative and, in the global text, daily | confirmed. The text says that this stands against its choice |
+| The issuer is liable for what stand-in approves, if the network used the issuer's parameters correctly | confirmed |
+| The general duty to reverse is 2.11.1; 2.11.4 covers single-message terminals; a hold is released within 60 minutes | confirmed |
+| When day 1 begins, what follows day 4, how the issuer learns of the answer or of its lateness, which answer holds | the sources are silent, and the text says so |
+
+I found no statement that a source contradicts.
+
+## The twelve forks
+
+The question for the specialist comes last in each.
+
+1. **The limits add up over up to four days.** Follows the ruling. Four silent days with three purchases of $200 each allow $600 instead of $1,600. Cheap to reverse. A specialist may say that a credit card's limits are daily, as the global text has it. *Do the stand-in limits of a US credit card start again each day?*
+2. **One answer in time ends the count at the next midnight.** Two slow days of $200 each and then a three-day outage: $600 for the outage here, $200 if the count ran on. A builder could end the count at once; then four purchases of $200 on a slow day come to $800 instead of $400. A specialist may object that a real network does not know "the issuer is back" as a rule of its limits. *Does contact with the issuer reset the count?*
+3. **After day 4 a new count starts although the silence goes on.** Ten silent days allow $1,800 instead of $600. Kinder to the cardholder, worse for the bank. *What happens on day 5?*
+4. **The figures**, $500 and three times $750, 5 and three times 8. Invented and labelled so; a setting.
+5. **The bank is told that its answer was late.** No source. If it is not told, it reserves credit for purchases the network refused, until a report corrects it. *Is it told, and by which message?*
+6. **It is told what the network answered.** No source. See hard place 3. This and fork 5 decide whether fork 7 can stand, so they come first.
+7. **A late yes reserves credit only where the network approved.** With $500 left: $200 approved by both, then $400 is refused, rightly; $250 refused by the network and approved late, then $400 is approved, rightly. No other option gives both. It is expensive to reverse in results and cheap in layout. Right if 5 and 6 are true.
+8. **A report with another amount counts for nothing.** $150 reported for $200: no hold is made, and the purchase is marked when the count ends. The other way holds $200 and hides the difference. A specialist may say that a bank would post what the report says and query it. Cheap to reverse.
+9. **The bank compares, marks and repairs nothing.** One lost report of $200 leaves $200 of credit unreserved until the charge arrives. Most banks would reserve it on finding out. That is given up for a reason: the repair would hide the failure under test. Cheap to reverse.
+10. **A late answer has no effect after the next hourly step.** With answers ten seconds late this meets about one request in 360, and the credit is then reserved when the report comes. It comes from the hourly step and from no payment system, and the text says so.
+11. **Refusals are reported too.** No source. It changes no book, so nothing depends on it. Cheap to reverse.
+12. **At the request limit a late answer is a no, even for the last request that was allowed.** With a limit of one request, an answer in time is a yes and the same answer late is a no; the credit is reserved when the report comes. It is one-sided: it never turns a refused request into a yes (0 of 13,414 states had `limit_next` above `network_next`). The least natural of the twelve and the dearest to reverse, but the harm is a reservation that comes later.
+
+All twelve follow the rulings page or its working readings. I would have chosen none differently on the evidence in the text.
+
+## Collisions at the merges
+
+No `RULES-STANDIN` id is taken by any other text branch. The ids in the shared parts are, as the coordinator's page expects; the branch that moves is renumbered. Counted by script against each branch:
+
+| Branch | Ids given twice |
+|---|---|
+| `cc/year-change-text` | 68: `ENGINE-RUN-235` to `-240`, `ENGINE-TICK-046` to `-049`, `PROOF-1378` to `-1418`, `WORLD-539` to `-555`; also world property W22 |
+| `cc/v7-text` | 13: `ENGINE-RUN-235`, `ENGINE-SETTLE-093` and `-094`, `WORLD-539` to `-548`; also W22 and mutation kinds 65 to 68 |
+| `cc/fop-text` | 128; also W22, mutation kinds 65 to 74 and draw concern 17 |
+| the other fifteen text branches above version 6 | 115 to 138 each, in the same groups |
+
+`WIRE-124`, `WIRE-013` and `WORLD-304` name the list of versions and are edited by every lane. The 16 in "6 to 16" changes if this version lands under another number.
+
+## Rust
+
+Only two tests read a document of the design tree: `gym/card-year/tests/proof-errors.rs:164` (a table of the proof design) and `gym/card-year/tests/proof-core/versions.rs:606` (the lines of `world-specs.md` with "scale `release`"). So the named targets are enough. @@RUST@@
+
+The author's list of places that will need a change is right as far as it goes. To add for version 17: `gym/card-year/tests/wire.rs:344`, `gym/card-year/oracle/tests/late_fee.rs:1165` and `gym/card-year/oracle/tests/approval_life.rs:1599` also list numbers that must be refused. None of them, and no other test I found, uses 17 as an unknown version or kind, so nothing breaks because of 17 itself; each list needs a neighbour such as 16 and 18. The tests that hold LEDGER `28..32` to zero (`oracle/tests/late_fee.rs:1508`, `oracle/tests/payments_with_settlement.rs:360`, `src/proof/check/tests/payments.rs:237`) run at versions below 17 and stay true.
+
+## Not verified
+
+@@NOTVERIFIED@@

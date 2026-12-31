@@ -1,0 +1,26 @@
+built 1086a the kill after the first charge is left out
+built 1086b the TICK kills aim at the CHECKPOINT
+built 1086e only the first kill after a commit is judged
+built 1087a the killed run of F0 is not kept
+built 1087b nothing is owed for the comparison of F0
+built 1088a the values are read after the outputs are gone
+built 1088b the fee is not looked at
+built 1088c the balance is not looked at
+built 1089 the comparison with the oracle finds nothing
+built 1099a F0 is counted at version 2
+built 1099b version 3 has no lines
+built 1090 the matrix leaves fees out
+built 1091a the export is not compared
+built 1092 determinism leaves fees out
+built 1093a the digests are not compared
+built floors: the floor of the resumed lives is that of before
+built 1092b the case fees of determinism runs payments
+built v4 look back: seven cycles from cycle 13 on at version 4 alone
+built mutant M-FEE-AFTER-CLOSE test
+built mutant M-FEE-CLEARED-AFTER-THE-STEP test
+built mutant M-FEE-DUE-TESTS-FIRST test
+built mutant M-FEE-AT-VERSION-2 test
+built mutant M-FEE-MEMORY test
+built mutant M-FEE-MEMORY silent
+built mutant M-OWED-MEMORY test
+built mutant M-OWED-MEMORY silent

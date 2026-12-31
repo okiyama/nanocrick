@@ -292,7 +292,7 @@ Let payments come back in a step with first open day `f`, `k0` the earliest cycl
 
 3. If cycle `k` is closed, its interest is one division, `cent-days × rate / 3,650,000`, truncated. What that is more than `charged` is *added*: it joins the `balance` of every day after the cycle and what is missing on every statement from `k` on. `charged` and `next_charged` are written anew.
 4. If it is the running one, the cent-days become `interest_sum`, and `grace` is written as judged. The days still to close go on from there by the ordinary rule.
-5. The sum of what was added joins `posted_balance`, `returned_interest`, and `interest_added` of the lowest number taken back.
+5. The sum of what was added joins `posted_balance`, `returned_interest`, and `interest_added` of the lowest number taken back among the payments credited before the running cycle (P55).
 
 Nothing is ever taken away: no figure falls when a payment comes back, so no cycle costs less than before. No cut statement changes.
 
@@ -532,7 +532,7 @@ What was decided about the area as a whole is in `../decisions/payments.md`.
 | **What is kept of a day** | The two figures of the addition | The addition itself | What a cycle owes after a return depends on which of the two counts, and that is what the return changes |
 | **Added interest in the minimum** | It is in it | It is left out of the minimum of the statement that first shows it | Below |
 | **What is missing on a statement** | Kept, and moved by payments and returns | Computed from `new_balance` and the payments of a cycle | After a return it also contains interest that no statement had shown |
-| **`interest_added` for several returns in a step** | On the lowest number | Divided among them | Which cent belongs to which has no answer: together they made the cycle free |
+| **`interest_added` for several returns in a step** | On the lowest number credited before the running cycle | Divided among them | Which cent belongs to which has no answer: together they made the cycle free |
 | **Files** | A design, a specs and an examples file of its own | Sections in those of the versions before | The version reads as one piece |
 
 YEARS_TABLE

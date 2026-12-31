@@ -133,9 +133,64 @@ The mutants are made in `card.network`, `card.issuer` and settlement (`NC-GYM-CA
 
 | Mutant | Caught by |
 |---|---|
-@MUTANTS@
+| An amount at the ceiling is refused | E32 |
+| A ceiling of 0 lets nothing pass | E16. The invariant checker misses it |
+| There is no ceiling | E09 |
+| The ceilings of keyed and on file are exchanged | E09 |
+| A swiped card has no ceiling | E01 |
+| An online purchase has the ceiling although it was confirmed | E01 |
+| A proven request uses points | E17 |
+| A late request uses points | E07. The invariant checker misses it |
+| The limits bind the network when the issuer is late | E12 |
+| Only an approved request uses points | E17. The invariant checker misses it |
+| A request above its ceiling uses points | E14. The invariant checker misses it |
+| A request that does not fit uses the points up | E08. The invariant checker misses it |
+| A request with a number that was passed uses points | E08. The invariant checker misses it |
+| The last point cannot be used | E18. The invariant checker misses it |
+| A begun 100 dollars counts in full | E12. The invariant checker misses it |
+| A request costs only its full 100 dollars | E18 |
+| Every request costs one point | E18 |
+| The cost is kept in one byte | E16 |
+| A number that was passed is no reason | E08. The invariant checker misses it |
+| A number that was passed is refused although points have no limit | E09. The invariant checker misses it |
+| 0 points means that none may be used | E09. The invariant checker misses it |
+| The points come back at midnight | E10 |
+| The points come back in every settlement step | E11 |
+| The points never come back | E10. The invariant checker misses it |
+| The points of all accounts come back when one cycle closes | E10 |
+| The entry limits come before the request limit | E14. The invariant checker misses it |
+| The entry limits come before the open account | E13 |
+| The entry limits come before the number of the virtual card | E13 |
+| The entry limits come after the controls of the virtual card | E32. The invariant checker misses it |
+| The entry limits come after the credit | E13 |
+| A request refused by the entry limits is not counted by the request limit | E14. The invariant checker misses it |
+| A request beyond the log uses no points | E11. The invariant checker misses it |
+| A request to an account that is not open uses no points | E17. The invariant checker misses it |
+| A virtual card that is not good uses no points | E06. The invariant checker misses it |
+| A token that is not good uses points | E15. The invariant checker misses it |
+| A request without a route uses points | E07. The invariant checker misses it |
+| A request refused by the entry limits uses the virtual card | E32 |
+| A request refused by the entry limits holds credit | E32. The invariant checker misses it |
+| The mark says that the request carried any number | E15 |
+| The mark comes from the request and not from the record leg | E24 |
+| The mark stands also when a charge came first | E24 |
+| Confirming takes the amount a second time | E33 |
+| The amount left stops at 0 | E20 |
+| The amount left wraps at the lowest value | E26 |
+| The amount left has no upper stop | E28 |
+| The amount left is read without a sign | E20 |
+| Nothing comes back when the hold ends | E21 |
+| Nothing comes back after a lower charge | E33 |
+| A charge above the approval takes nothing more | E20 |
+| A charge after the end of the hold takes nothing | E21 |
+| A charge for a declined request takes nothing | E25 |
+| An approval that finds its charge posted gives nothing back | E23 |
+| An ended card gets nothing back | E22 |
+| A single-use card is active again when it gets something back | E22 |
+| An account without a virtual card is charged as well | E30 |
+| The card gets its amount back at midnight only | E25 |
 
-The rows marked as missed are run on the checker with the ingress at hand, and it is expected to stay silent (`NC-GYM-CARD-PROOF-1523`). They share a trait: each gives another answer that the limits would allow as well. Only the comparison with a second program, or a worked example, tells the two apart. E13 is a table of answers and no stream, so its rows have no mark.
+The rows marked as missed are run on the checker with the ingress at hand, and it is expected to stay silent (`NC-GYM-CARD-PROOF-1523`). Nearly all share a trait: they refuse too much, use points for other requests than the rules do, or test in another order, and so stay inside every limit. Only the comparison with a second program, or a worked example, tells the two apart. E13 is a table of answers and no stream, so its rows have no mark.
 
 The allocation test of §11.4 also runs `limited`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1524`). One defective subject is added to its table (`NC-GYM-CARD-PROOF-1525`):
 

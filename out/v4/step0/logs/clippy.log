@@ -1,0 +1,1455 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Checking nc-gym-card-oracle v0.1.0 (/home/julian/Projects/nanocrick-v4/gym/card-year/oracle)
+    Checking cfg-if v1.0.5
+    Checking typenum v1.20.1
+    Checking cpufeatures v0.3.1
+    Checking bytemuck v1.25.2
+    Checking rand_core v0.10.1
+    Checking const-oid v0.10.2
+    Checking nanocrick-abi v0.1.0 (/home/julian/Projects/nanocrick-v4/crates/nanocrick-abi)
+    Checking libc v0.2.191
+    Checking crc32fast v1.5.4
+    Checking num-traits v0.2.19
+    Checking hybrid-array v0.4.15
+warning: using `chunks_exact` with a constant chunk size
+   --> crates/nanocrick-abi/src/lib.rs:629:27
+    |
+629 |     let mut words = bytes.chunks_exact(8);
+    |                           ^^^^^^^^^^^^^^^
+    |
+help: consider using `as_chunks::<8>()` instead
+   --> crates/nanocrick-abi/src/lib.rs:629:27
+    |
+629 |     let mut words = bytes.chunks_exact(8);
+    |                           ^^^^^^^^^^^^^^^
+    = note: you can access the chunks using `words.0.iter()`, and the remainder using `words.1`
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+    = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: using `chunks_exact` with a constant chunk size
+   --> crates/nanocrick-abi/src/lib.rs:652:21
+    |
+652 |     for (i, w) in b.chunks_exact(8).enumerate() {
+    |                     ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<8>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: `nanocrick-abi` (lib) generated 2 warnings (run `cargo clippy --fix --lib -p nanocrick-abi -- ` to apply 1 suggestion)
+    Checking nanocrick-datagen v0.1.0 (/home/julian/Projects/nanocrick-v4/crates/nanocrick-datagen)
+    Checking chacha20 v0.10.2
+    Checking rand_xorshift v0.5.0
+    Checking regex-syntax v0.8.11
+    Checking bitflags v2.13.2
+    Checking unarray v0.1.4
+    Checking crypto-common v0.2.2
+    Checking block-buffer v0.12.1
+    Checking getrandom v0.4.3
+    Checking core_detect v1.0.0
+    Checking rand v0.10.3
+    Checking digest v0.11.3
+    Checking sha2 v0.11.1
+    Checking nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick-v4/crates/nanocrick-core)
+    Checking nc-conformance v0.1.0 (/home/julian/Projects/nanocrick-v4/conformance/runner)
+    Checking proptest v1.12.0
+warning: this can be `std::io::Error::other(_)`
+  --> crates/nanocrick-core/src/pipeline/io.rs:50:52
+   |
+50 |             return Err(NcError::io(path.display(), std::io::Error::new(ErrorKind::Other, "is a directory")));
+   |                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#io_other_error
+   = note: `#[warn(clippy::io_other_error)]` on by default
+help: use `std::io::Error::other`
+   |
+50 -             return Err(NcError::io(path.display(), std::io::Error::new(ErrorKind::Other, "is a directory")));
+50 +             return Err(NcError::io(path.display(), std::io::Error::other("is a directory")));
+   |
+
+warning: `nanocrick-core` (lib) generated 1 warning (run `cargo clippy --fix --lib -p nanocrick-core -- ` to apply 1 suggestion)
+    Checking nanocrick v0.1.0 (/home/julian/Projects/nanocrick-v4/crates/nanocrick)
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> conformance/runner/src/cell.rs:168:19
+    |
+168 |     static BUILT: OnceLock<Mutex<[Option<Result<PathBuf, String>>; 2]>> = OnceLock::new();
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: `nc-conformance` (lib) generated 1 warning
+warning: manual implementation of `.is_multiple_of()`
+   --> gym/card-year/oracle/tests/settle.rs:370:12
+    |
+370 |         if now % DAY == 0 {
+    |            ^^^^^^^^^^^^^^ help: replace with: `now.is_multiple_of(DAY)`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#manual_is_multiple_of
+    = note: `#[warn(clippy::manual_is_multiple_of)]` on by default
+
+warning: `nc-gym-card-oracle` (test "settle") generated 1 warning (run `cargo clippy --fix --test "settle" -p nc-gym-card-oracle -- ` to apply 1 suggestion)
+warning: file is loaded as a module multiple times: `gym/card-year/oracle/src/settle/tests/../../../tests/support/mod.rs`
+  |
+  = help: replace all but one `mod` item with `use` items
+  = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#duplicate_mod
+  = note: `#[warn(clippy::duplicate_mod)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/oracle/src/settle/tests.rs:927:15
+    |
+927 |     let rows: Vec<(&str, Vec<(u64, i128, i128)>, i128, i128)> = vec![
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: `nc-gym-card-oracle` (lib test) generated 2 warnings
+    Checking nanocrick-dst v0.1.0 (/home/julian/Projects/nanocrick-v4/crates/nanocrick-dst)
+warning: this can be `std::io::Error::other(_)`
+  --> crates/nanocrick-dst/src/world.rs:23:5
+   |
+23 |     std::io::Error::new(std::io::ErrorKind::Other, SimCrash)
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#io_other_error
+   = note: `#[warn(clippy::io_other_error)]` on by default
+help: use `std::io::Error::other`
+   |
+23 -     std::io::Error::new(std::io::ErrorKind::Other, SimCrash)
+23 +     std::io::Error::other(SimCrash)
+   |
+
+warning: `nanocrick-dst` (lib) generated 1 warning (run `cargo clippy --fix --lib -p nanocrick-dst -- ` to apply 1 suggestion)
+    Checking nc-gym-card v0.1.0 (/home/julian/Projects/nanocrick-v4/gym/card-year)
+warning: file is loaded as a module multiple times: `gym/card-year/src/world/gen_expected.rs`
+  |
+  = help: replace all but one `mod` item with `use` items
+  = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#duplicate_mod
+  = note: `#[warn(clippy::duplicate_mod)]` on by default
+
+warning: manual `!RangeInclusive::contains` implementation
+  --> gym/card-year/src/ops/network.rs:71:8
+   |
+71 |     if below < 2 || below > OWED_NUMBERS + 1 {
+   |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: use: `!(2..=OWED_NUMBERS + 1).contains(&below)`
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#manual_range_contains
+   = note: `#[warn(clippy::manual_range_contains)]` on by default
+
+warning: large size difference between variants
+  --> gym/card-year/src/proof/args.rs:57:1
+   |
+57 | /  pub enum WorldChoice {
+58 | |      /// No flag of `WORLD` was given.
+59 | |      Unspecified,
+60 | |      /// `--world` or parameter flags.
+61 | |/     Params {
+62 | ||         /// Name of the set the flags start from; part of the default directory's name.
+63 | ||         name: String,
+64 | ||         /// The set with the flags applied.
+65 | ||         params: WorldParams,
+66 | ||     },
+   | ||_____- the largest variant contains at least 312 bytes
+67 | |      /// `--fixture NAME`, a name [`super::fixtures::fixture`] knows.
+68 | |      Fixture(String),
+   | |      --------------- the second-largest variant contains at least 24 bytes
+69 | |  }
+   | |__^ the entire enum is at least 312 bytes
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#large_enum_variant
+   = note: `#[warn(clippy::large_enum_variant)]` on by default
+help: consider boxing the large fields or introducing indirection in some other way to reduce the total size of the enum
+   |
+65 -         params: WorldParams,
+65 +         params: Box<WorldParams>,
+   |
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/check.rs:628:26
+    |
+628 |     for record in egress.chunks_exact(128).take(usize::try_from(promised).unwrap_or(usize::MAX)) {
+    |                          ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+    = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/compare.rs:335:13
+    |
+335 |     ingress.chunks_exact(128).nth(position as usize)?.try_into().ok()
+    |             ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/compare.rs:400:27
+    |
+400 |     for record in ingress.chunks_exact(128) {
+    |                           ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/compare.rs:636:39
+    |
+636 |     let slots: Vec<u32> = image.slots.chunks_exact(64).zip(table.chunks_exact(64)).zip(0..).filter(|((a, b), _)| a != b).map(|(_, i...
+    |                                       ^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<64>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/compare.rs:636:66
+    |
+636 |     let slots: Vec<u32> = image.slots.chunks_exact(64).zip(table.chunks_exact(64)).zip(0..).filter(|((a, b), _)| a != b).map(|(_, i...
+    |                                                                  ^^^^^^^^^^^^^^^^
+    |
+help: consider using `as_chunks::<64>()` instead
+   --> gym/card-year/src/proof/compare.rs:636:66
+    |
+636 |     let slots: Vec<u32> = image.slots.chunks_exact(64).zip(table.chunks_exact(64)).zip(0..).filter(|((a, b), _)| a != b).map(|(_, i...
+    |                                                                  ^^^^^^^^^^^^^^^^
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/compare.rs:724:10
+    |
+724 |         .chunks_exact(128)
+    |          ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: manual implementation of `Option::map`
+   --> gym/card-year/src/proof/compare.rs:816:20
+    |
+816 |           let what = match &comparison.difference {
+    |  ____________________^
+817 | |             Some(d) => Some(d.summary()),
+818 | |             None => None,
+819 | |         };
+    | |_________^ help: try: `comparison.difference.as_ref().map(|d| d.summary())`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#manual_map
+    = note: `#[warn(clippy::manual_map)]` on by default
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/compare.rs:907:46
+    |
+907 |     let records: Arc<[WireRecord]> = ingress.chunks_exact(128).map(|r| from_bytes(r.try_into().expect("128 bytes"))).collect();
+    |                                              ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/compare/worlds.rs:110:44
+    |
+110 |     let records: Arc<[WireRecord]> = bytes.chunks_exact(128).map(|r| from_bytes(r.try_into().expect("128 bytes"))).collect();
+    |                                            ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: large size difference between variants
+   --> gym/card-year/src/proof/compare/worlds.rs:247:1
+    |
+247 | / enum Said {
+248 | |     /// A commit closed; the run waits.
+249 | |     Commit(u64, Result<Held, String>),
+    | |     --------------------------------- the largest variant contains at least 264 bytes
+250 | |     /// The run is over.
+251 | |     End(Result<(), ProofError>),
+    | |     --------------------------- the second-largest variant contains at least 48 bytes
+252 | | }
+    | |_^ the entire enum is at least 320 bytes
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#large_enum_variant
+help: consider boxing the large fields or introducing indirection in some other way to reduce the total size of the enum
+    |
+249 -     Commit(u64, Result<Held, String>),
+249 +     Commit(u64, Box<Result<Held, String>>),
+    |
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/src/proof/errors/real.rs:182:28
+    |
+182 | pub fn run_full_sink(open: &dyn Fn(&Path) -> Result<Box<dyn Sink>, NcError>) -> Vec<CaseResult> {
+    |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: the loop variable `cut` is used to index `calls`
+   --> gym/card-year/src/proof/errors/unsynced.rs:164:16
+    |
+164 |     for cut in 0..calls.len() {
+    |                ^^^^^^^^^^^^^^
+    |
+note: for this index operation
+   --> gym/card-year/src/proof/errors/unsynced.rs:174:90
+    |
+174 |             AfterCut::Other(why) => others.push(format!("after call {cut}, {:?}: {why}", calls[cut].kind)),
+    |                                                                                          ^^^^^^^^^^
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#needless_range_loop
+    = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and `.enumerate()`
+    |
+164 -     for cut in 0..calls.len() {
+164 +     for (cut, <item>) in calls.iter().enumerate() {
+    |
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/errors.rs:203:42
+    |
+203 |     let records: Vec<WireRecord> = bytes.chunks_exact(128).map(bytemuck::pod_read_unaligned).collect();
+    |                                          ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/fixtures.rs:183:29
+    |
+183 |         let records = bytes.chunks_exact(128).map(|r| record::from_bytes(r.try_into().expect("a chunk of 128 bytes"))).collect();
+    |                             ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/fixtures.rs:334:50
+    |
+334 |     for (byte, pair) in hash.iter_mut().zip(text.chunks_exact(2)) {
+    |                                                  ^^^^^^^^^^^^^^^
+    |
+help: consider using `as_chunks::<2>()` instead
+   --> gym/card-year/src/proof/fixtures.rs:334:50
+    |
+334 |     for (byte, pair) in hash.iter_mut().zip(text.chunks_exact(2)) {
+    |                                                  ^^^^^^^^^^^^^^^
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+  --> gym/card-year/src/proof/image.rs:38:38
+   |
+38 |         let slots = file[SLOTS_AT..].chunks_exact(64).take(header.slot_count as usize).flatten().copied().collect();
+   |                                      ^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<64>().0.iter()`
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/measure/native.rs:159:11
+    |
+159 |     bytes.chunks_exact(128).map(|r| record::from_bytes(r.try_into().expect("a chunk of 128 bytes"))).collect()
+    |           ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/src/proof/measure/native.rs:213:24
+    |
+213 |     fn whole(&self) -> Result<([u8; 32], u64, (u64, u64)), ProofError> {
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/parent.rs:397:25
+    |
+397 |     for record in bytes.chunks_exact(128) {
+    |                         ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: manual implementation of `.is_multiple_of()`
+   --> gym/card-year/src/world/check.rs:153:27
+    |
+153 |         if period == 0 || DAY_S % period != 0 {
+    |                           ^^^^^^^^^^^^^^^^^^^ help: replace with: `!DAY_S.is_multiple_of(period)`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#manual_is_multiple_of
+    = note: `#[warn(clippy::manual_is_multiple_of)]` on by default
+
+warning: large size difference between variants
+   --> gym/card-year/src/world/files.rs:137:1
+    |
+137 | / pub(crate) enum Target {
+138 | |     /// No manifest: write both files.
+139 | |     Write,
+    | |     ----- the second-largest variant carries no data at all
+140 | |     /// The requested stream is there and matches its manifest: do nothing.
+141 | |     Done(Manifest),
+    | |     -------------- the largest variant contains at least 576 bytes
+142 | | }
+    | |_^ the entire enum is at least 576 bytes
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#large_enum_variant
+help: consider boxing the large fields or introducing indirection in some other way to reduce the total size of the enum
+    |
+141 -     Done(Manifest),
+141 +     Done(Box<Manifest>),
+    |
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+  --> gym/card-year/src/world/generate.rs:41:11
+   |
+41 |     make: &dyn Fn(&WorldParams) -> Result<Box<dyn ReferenceModel>, WorldError>,
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/world/manifest.rs:379:54
+    |
+379 |     for (byte, pair) in sha256.iter_mut().zip(digits.chunks_exact(2)) {
+    |                                                      ^^^^^^^^^^^^^^^
+    |
+help: consider using `as_chunks::<2>()` instead
+   --> gym/card-year/src/world/manifest.rs:379:54
+    |
+379 |     for (byte, pair) in sha256.iter_mut().zip(digits.chunks_exact(2)) {
+    |                                                      ^^^^^^^^^^^^^^^
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: manual implementation of `.is_multiple_of()`
+   --> gym/card-year/src/world/mutate/targets.rs:218:37
+    |
+218 |                 .filter(|(tick, _)| self.base[*tick].timestamp_ns % DAY_NS == 0 && Some(tick) != self.ticks.last())
+    |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `self.base[*tick].timestamp_ns.is_multiple_of(DAY_NS)`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#manual_is_multiple_of
+
+warning: manual implementation of `.is_multiple_of()`
+   --> gym/card-year/src/world/params.rs:800:8
+    |
+800 |     if DAY_S % seconds != 0 {
+    |        ^^^^^^^^^^^^^^^^^^^^ help: replace with: `!DAY_S.is_multiple_of(seconds)`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#manual_is_multiple_of
+
+warning: `nc-gym-card` (lib) generated 27 warnings (run `cargo clippy --fix --lib -p nc-gym-card -- ` to apply 17 suggestions)
+warning: this assertion has a constant value
+   --> gym/card-year/tests/alloc.rs:853:5
+    |
+853 |     assert!(!cfg!(debug_assertions), "this test is for a release build");
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider moving this into a const block: `const { assert!(..) }`
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#assertions_on_constants
+    = note: `#[warn(clippy::assertions_on_constants)]` on by default
+
+warning: `nc-gym-card` (test "alloc") generated 1 warning
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/tests/proof-matrix/payments.rs:613:40
+    |
+613 |     let letters: Vec<WireRecord> = dlq.chunks_exact(128).map(|r| record::from_bytes(r.try_into().unwrap())).collect();
+    |                                        ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+    = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: called `Iterator::last` on a `DoubleEndedIterator`; this will needlessly iterate the entire iterator
+   --> gym/card-year/tests/proof-matrix/fees.rs:271:16
+    |
+271 |     let slot = constants.slots(SlotKind::Statement).filter(|id| field.read(export.slot(*id as u32)) != 0).last().expect("a late fee...
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#double_ended_iterator_last
+    = note: `#[warn(clippy::double_ended_iterator_last)]` on by default
+help: try
+    |
+271 -     let slot = constants.slots(SlotKind::Statement).filter(|id| field.read(export.slot(*id as u32)) != 0).last().expect("a late fee") as usize;
+271 +     let slot = constants.slots(SlotKind::Statement).filter(|id| field.read(export.slot(*id as u32)) != 0).next_back().expect("a late fee") as usize;
+    |
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/tests/proof-matrix.rs:526:49
+    |
+526 | ...<u16> = result.dlq.chunks_exact(128).map(|r| record::from_bytes(r.try_into().unwrap()).dlq_reason).collect();
+    |                       ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/proof-matrix.rs:651:18
+    |
+651 |     let changes: [(&str, fn(&mut Golden)); 5] = [
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/proof-matrix.rs:836:18
+    |
+836 |     let changes: [(&str, fn(&mut ProcessRun)); 10] = [
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: call to `std::mem::drop` with a value that does not implement `Drop`. Dropping such a type only extends its contained lifetimes
+   --> gym/card-year/tests/proof-matrix.rs:838:32
+    |
+838 |         ("a missing line", |r| drop(r.epochs.epochs.pop())),
+    |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: argument has type `std::option::Option<nc_gym_card::proof::epochs::EpochLine>`
+   --> gym/card-year/tests/proof-matrix.rs:838:37
+    |
+838 |         ("a missing line", |r| drop(r.epochs.epochs.pop())),
+    |                                     ^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#drop_non_drop
+    = note: `#[warn(clippy::drop_non_drop)]` on by default
+
+warning: `nc-gym-card` (test "proof-matrix") generated 6 warnings (run `cargo clippy --fix --test "proof-matrix" -p nc-gym-card -- ` to apply 3 suggestions)
+warning: very complex type used. Consider factoring parts into `type` definitions
+  --> gym/card-year/tests/proof-evidence/evidence.rs:77:16
+   |
+77 |     let cases: [(fn(&mut SuiteReport), &str); 6] = [
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+   = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/proof-evidence/mutants.rs:955:16
+    |
+955 |     let cases: [(&str, fn(&mut Mutant)); 3] =
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+    --> gym/card-year/tests/proof-evidence/mutants.rs:1073:17
+     |
+1073 |     let upsets: [fn(&Path) -> Result<(), ProofError>; 2] = [|_| Err(ProofError::new(74, "no space left")), |_| panic!("no space le...
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: `nc-gym-card` (test "proof-evidence") generated 3 warnings
+warning: the loop variable `k` is used to index `NAMES`
+  --> gym/card-year/tests/ops/obligations.rs:42:14
+   |
+42 |     for k in 0..3 {
+   |              ^^^^
+   |
+note: for this index operation
+  --> gym/card-year/tests/ops/obligations.rs:48:89
+   |
+48 |             assert_eq!(used.call(record, slot), new.call(record, slot), "{}, repeated", NAMES[k]);
+   |                                                                                         ^^^^^^^^
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#needless_range_loop
+   = note: `#[warn(clippy::needless_range_loop)]` on by default
+help: consider using an iterator and `.enumerate()`
+   |
+42 -     for k in 0..3 {
+42 +     for (k, <item>) in NAMES.iter().enumerate() {
+   |
+
+warning: an array of `Range` that is only one element
+   --> gym/card-year/tests/ops/payments.rs:629:33
+    |
+629 |                 0 | 11..=20 => &[0..64],
+    |                                 ^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#single_range_in_vec_init
+    = note: `#[warn(clippy::single_range_in_vec_init)]` on by default
+help: if you wanted a `Vec` that contains the entire range, try
+    |
+629 -                 0 | 11..=20 => &[0..64],
+629 +                 0 | 11..=20 => &(0..64).collect::<std::vec::Vec<usize>>(),
+    |
+help: if you wanted an array of len 64, try
+    |
+629 -                 0 | 11..=20 => &[0..64],
+629 +                 0 | 11..=20 => &[0; 64],
+    |
+
+warning: an array of `Range` that is only one element
+   --> gym/card-year/tests/ops/payments.rs:630:27
+    |
+630 |                 1..=5 => &[32..64],
+    |                           ^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#single_range_in_vec_init
+help: if you wanted a `Vec` that contains the entire range, try
+    |
+630 -                 1..=5 => &[32..64],
+630 +                 1..=5 => &(32..64).collect::<std::vec::Vec<usize>>(),
+    |
+help: if you wanted an array of len 64, try
+    |
+630 -                 1..=5 => &[32..64],
+630 +                 1..=5 => &[32; 64],
+    |
+
+warning: an array of `Range` that is only one element
+   --> gym/card-year/tests/ops/payments.rs:632:23
+    |
+632 |                 _ => &[32..64],
+    |                       ^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#single_range_in_vec_init
+help: if you wanted a `Vec` that contains the entire range, try
+    |
+632 -                 _ => &[32..64],
+632 +                 _ => &(32..64).collect::<std::vec::Vec<usize>>(),
+    |
+help: if you wanted an array of len 64, try
+    |
+632 -                 _ => &[32..64],
+632 +                 _ => &[32; 64],
+    |
+
+warning: the loop variable `k` is used to index `NAMES`
+   --> gym/card-year/tests/ops/payments.rs:687:14
+    |
+687 |     for k in 0..3 {
+    |              ^^^^
+    |
+note: for this index operation
+   --> gym/card-year/tests/ops/payments.rs:695:110
+    |
+695 |             assert!((0..128).all(|b| before[b] == after[b] || (k == 1 && b == 49)), "{} changed the record", NAMES[k]);
+    |                                                                                                              ^^^^^^^^
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#needless_range_loop
+help: consider using an iterator and `.enumerate()`
+    |
+687 -     for k in 0..3 {
+687 +     for (k, <item>) in NAMES.iter().enumerate() {
+    |
+
+warning: using `chunks_exact_mut` with a constant chunk size
+   --> gym/card-year/tests/ops/support.rs:195:43
+    |
+195 |                     for word in r.payload.chunks_exact_mut(8) {
+    |                                           ^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks_mut` instead: `as_chunks_mut::<8>().0`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+    = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/tests/ops/support.rs:237:48
+    |
+237 |     for (o, pair) in out.iter_mut().zip(digits.chunks_exact(2)) {
+    |                                                ^^^^^^^^^^^^^^^
+    |
+help: consider using `as_chunks::<2>()` instead
+   --> gym/card-year/tests/ops/support.rs:237:48
+    |
+237 |     for (o, pair) in out.iter_mut().zip(digits.chunks_exact(2)) {
+    |                                                ^^^^^^^^^^^^^^^
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact_mut` with a constant chunk size
+   --> gym/card-year/tests/ops/support.rs:259:19
+    |
+259 |     for word in s.chunks_exact_mut(8) {
+    |                   ^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks_mut` instead: `as_chunks_mut::<8>().0`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: useless use of `vec!`
+   --> gym/card-year/tests/ops/payments.rs:742:19
+    |
+742 |       let refused = vec![
+    |  ___________________^
+743 | |         addressed(w, 3, 3),
+744 | |         addressed(w, 5, 0),
+745 | |         addressed(w, 11, 6),
+...   |
+749 | |         w.payment(0, 9, 0),
+750 | |     ];
+    | |_____^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#useless_vec
+    = note: `#[warn(clippy::useless_vec)]` on by default
+help: you can use an array directly
+    |
+742 ~     let refused = [addressed(w, 3, 3),
+743 +         addressed(w, 5, 0),
+744 +         addressed(w, 11, 6),
+745 +         addressed(w, 9, 3),
+746 +         edited(&w.payment(0, 9, 1), |r| set_u16(r, 4, 65_535)),
+747 +         edited(&w.payment(0, 9, 1), |r| r.payload[63] = 1),
+748 ~         w.payment(0, 9, 0)];
+    |
+
+warning: `nc-gym-card` (test "ops") generated 9 warnings (run `cargo clippy --fix --test "ops" -p nc-gym-card -- ` to apply 3 suggestions)
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/tests/world-params.rs:334:11
+    |
+334 |     bytes.chunks_exact(128).map(|c| c.try_into().unwrap()).collect()
+    |           ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+    = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: `nc-gym-card` (test "world-params") generated 1 warning (run `cargo clippy --fix --test "world-params" -p nc-gym-card -- ` to apply 1 suggestion)
+warning: using `chunks_exact` with a constant chunk size
+  --> gym/card-year/tests/run-start.rs:58:11
+   |
+58 |     bytes.chunks_exact(128).map(bytemuck::pod_read_unaligned).collect()
+   |           ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+   = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+    --> gym/card-year/tests/run-start.rs:1184:19
+     |
+1184 |     let versions: [(u32, fn(&Path)); 4] = [(1, |_| ()), (2, to_version_2), (3, to_version_3), (4, to_version_4)];
+     |                   ^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+     = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: `nc-gym-card` (test "run-start") generated 2 warnings (run `cargo clippy --fix --test "run-start" -p nc-gym-card -- ` to apply 1 suggestion)
+warning: using `chunks_exact` with a constant chunk size
+  --> gym/card-year/tests/proof-attacks.rs:48:11
+   |
+48 |     bytes.chunks_exact(128).map(|r| from_bytes(r.try_into().unwrap())).collect()
+   |           ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+   = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/proof-attacks.rs:253:14
+    |
+253 |     compare: Option<fn(Option<(SinkName, u64)>) -> Option<(SinkName, u64)>>,
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: using `chunks_exact_mut` with a constant chunk size
+   --> gym/card-year/tests/proof-attacks.rs:904:13
+    |
+904 |         dlq.chunks_exact_mut(128).for_each(|r| r[46] ^= 0x40);
+    |             ^^^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks_mut` instead: `as_chunks_mut::<128>().0.iter_mut()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/tests/proof-attacks.rs:991:10
+    |
+991 |     base.chunks_exact(128).zip(edited.bytes.chunks_exact(128)).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| i as u64).coll...
+    |          ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/tests/proof-attacks.rs:991:45
+    |
+991 |     base.chunks_exact(128).zip(edited.bytes.chunks_exact(128)).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| i as u64).coll...
+    |                                             ^^^^^^^^^^^^^^^^^
+    |
+help: consider using `as_chunks::<128>()` instead
+   --> gym/card-year/tests/proof-attacks.rs:991:45
+    |
+991 |     base.chunks_exact(128).zip(edited.bytes.chunks_exact(128)).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| i as u64).coll...
+    |                                             ^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+    --> gym/card-year/tests/proof-attacks.rs:1668:41
+     |
+1668 |     let distinct = |bytes: &[u8]| bytes.chunks_exact(128).map(<[u8]>::to_vec).collect::<BTreeSet<_>>();
+     |                                         ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+     |
+     = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+    --> gym/card-year/tests/proof-attacks.rs:1727:14
+     |
+1727 | const PAIRS: [(&str, Side, &[(&str, u64)]); 6] = [
+     |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: `nc-gym-card` (test "proof-attacks") generated 7 warnings (run `cargo clippy --fix --test "proof-attacks" -p nc-gym-card -- ` to apply 4 suggestions)
+warning: manual implementation of `.is_multiple_of()`
+   --> gym/card-year/tests/../src/world/gen_expected.rs:454:12
+    |
+454 |         if at_ns % (DAY_MS * MS_NS) == 0 {
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `at_ns.is_multiple_of(DAY_MS * MS_NS)`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#manual_is_multiple_of
+    = note: `#[warn(clippy::manual_is_multiple_of)]` on by default
+
+warning: this function has too many arguments (8/7)
+   --> gym/card-year/tests/../src/world/gen_expected.rs:567:1
+    |
+567 | pub fn record(sequence: u64, at_ns: u64, domain: u32, kind: u16, status: u8, layout: u8, value: i64, payload: &[u8]) -> [u8; 128] {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#too_many_arguments
+    = note: `#[warn(clippy::too_many_arguments)]` on by default
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/tests/world-gen.rs:126:11
+    |
+126 |     bytes.chunks_exact(128).map(|r| Rec(r.try_into().unwrap())).collect()
+    |           ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+    = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/world-gen.rs:437:47
+    |
+437 | fn replayed(p: &WorldParams, file: &[Rec]) -> (BTreeSet<(u32, u32)>, BTreeMap<(u32, u32), Bill>) {
+    |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/world-gen.rs:522:16
+    |
+522 |     let bills: [(&str, &dyn Fn(u32, u32) -> Option<Bill>); 4] =
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: `nc-gym-card` (test "world-gen") generated 5 warnings (run `cargo clippy --fix --test "world-gen" -p nc-gym-card -- ` to apply 2 suggestions)
+warning: unnecessary use of `rsplitn`
+   --> gym/card-year/tests/proof-sim/power.rs:509:27
+    |
+509 |         let call: usize = result.id.rsplitn(3, ':').nth(1).unwrap().parse().unwrap();
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `result.id.rsplit(':')`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#needless_splitn
+    = note: `#[warn(clippy::needless_splitn)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/proof-sim/power.rs:724:18
+    |
+724 |     let without: [(&str, fn(&mut Loss)); 5] = [
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/proof-sim/power.rs:833:17
+    |
+833 |     let broken: [(&str, &dyn Fn(&mut Uncut)); 7] = [
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: using `chunks_exact` with a constant chunk size
+  --> gym/card-year/tests/proof-sim.rs:49:42
+   |
+49 |     let records: Vec<WireRecord> = bytes.chunks_exact(128).map(bytemuck::pod_read_unaligned).collect();
+   |                                          ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+   = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/proof-sim.rs:448:18
+    |
+448 |     let lacking: [(&str, fn(&mut Baseline)); 5] = [
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: `nc-gym-card` (test "proof-sim") generated 5 warnings (run `cargo clippy --fix --test "proof-sim" -p nc-gym-card -- ` to apply 2 suggestions)
+warning: called `.err().expect()` on a `Result` value
+   --> gym/card-year/tests/proof-compare.rs:771:60
+    |
+771 |     let e = program.stopped("P2", &payment_case("P2"), 25).err().expect("the second run started over");
+    |                                                            ^^^^^^^^^^^^ help: try: `expect_err`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#err_expect
+    = note: `#[warn(clippy::err_expect)]` on by default
+
+warning: called `.err().expect()` on a `Result` value
+   --> gym/card-year/tests/proof-compare.rs:949:44
+    |
+949 |     let e = program.resumed("T7", &t7, 11).err().expect("the second run started over");
+    |                                            ^^^^^^^^^^^^ help: try: `expect_err`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#err_expect
+
+warning: `nc-gym-card` (test "proof-compare") generated 2 warnings (run `cargo clippy --fix --test "proof-compare" -p nc-gym-card -- ` to apply 2 suggestions)
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/world-check/payments.rs:290:16
+    |
+290 |     let edits: [(&str, fn(&mut WireRecord)); 7] = [
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/tests/world-check.rs:247:45
+    |
+247 |     if m.params.rules != Rules::V1 || bytes.chunks_exact(128).any(|r| code_5(&r)) {
+    |                                             ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+    = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: using `chunks_exact_mut` with a constant chunk size
+   --> gym/card-year/tests/world-check.rs:361:20
+    |
+361 |     for r in bytes.chunks_exact_mut(128) {
+    |                    ^^^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks_mut` instead: `as_chunks_mut::<128>().0`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/world-check.rs:539:16
+    |
+539 |     let edits: [(&str, fn(&mut Manifest)); 12] = [
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/world-check.rs:660:16
+    |
+660 |     let edits: [(&str, fn(&mut WireRecord)); 7] = [
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/world-check.rs:679:16
+    |
+679 |     let edits: [(&str, fn(&mut WireRecord)); 7] = [
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+    --> gym/card-year/tests/world-check.rs:1094:16
+     |
+1094 |     let edits: [(&str, fn(&mut Manifest)); 7] = [
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: `nc-gym-card` (test "world-check") generated 7 warnings (run `cargo clippy --fix --test "world-check" -p nc-gym-card -- ` to apply 2 suggestions)
+warning: a `Vec` of `Range` that is only one element
+  --> gym/card-year/tests/proof-errors/real.rs:20:20
+   |
+20 |     for pushes in [vec![0..128 * 9], vec![0..256, 256..128 * 40], vec![128 * 7..128 * 13], vec![128 * 3..128 * 5]] {
+   |                    ^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#single_range_in_vec_init
+   = note: `#[warn(clippy::single_range_in_vec_init)]` on by default
+help: if you wanted a `Vec` that contains the entire range, try
+   |
+20 -     for pushes in [vec![0..128 * 9], vec![0..256, 256..128 * 40], vec![128 * 7..128 * 13], vec![128 * 3..128 * 5]] {
+20 +     for pushes in [(0..128 * 9).collect::<std::vec::Vec<u64>>(), vec![0..256, 256..128 * 40], vec![128 * 7..128 * 13], vec![128 * 3..128 * 5]] {
+   |
+
+warning: a `Vec` of `Range` that is only one element
+  --> gym/card-year/tests/proof-errors/real.rs:20:67
+   |
+20 |     for pushes in [vec![0..128 * 9], vec![0..256, 256..128 * 40], vec![128 * 7..128 * 13], vec![128 * 3..128 * 5]] {
+   |                                                                   ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#single_range_in_vec_init
+help: if you wanted a `Vec` that contains the entire range, try
+   |
+20 -     for pushes in [vec![0..128 * 9], vec![0..256, 256..128 * 40], vec![128 * 7..128 * 13], vec![128 * 3..128 * 5]] {
+20 +     for pushes in [vec![0..128 * 9], vec![0..256, 256..128 * 40], (128 * 7..128 * 13).collect::<std::vec::Vec<u64>>(), vec![128 * 3..128 * 5]] {
+   |
+
+warning: a `Vec` of `Range` that is only one element
+  --> gym/card-year/tests/proof-errors/real.rs:20:92
+   |
+20 |     for pushes in [vec![0..128 * 9], vec![0..256, 256..128 * 40], vec![128 * 7..128 * 13], vec![128 * 3..128 * 5]] {
+   |                                                                                            ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#single_range_in_vec_init
+help: if you wanted a `Vec` that contains the entire range, try
+   |
+20 -     for pushes in [vec![0..128 * 9], vec![0..256, 256..128 * 40], vec![128 * 7..128 * 13], vec![128 * 3..128 * 5]] {
+20 +     for pushes in [vec![0..128 * 9], vec![0..256, 256..128 * 40], vec![128 * 7..128 * 13], (128 * 3..128 * 5).collect::<std::vec::Vec<u64>>()] {
+   |
+
+warning: a `Vec` of `Range` that is only one element
+  --> gym/card-year/tests/proof-errors/real.rs:26:20
+   |
+26 |     for pushes in [vec![128 * 4..128 * 8], vec![128 * 5..128 * 8, 128 * 8..128 * 12], vec![]] {
+   |                    ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#single_range_in_vec_init
+help: if you wanted a `Vec` that contains the entire range, try
+   |
+26 -     for pushes in [vec![128 * 4..128 * 8], vec![128 * 5..128 * 8, 128 * 8..128 * 12], vec![]] {
+26 +     for pushes in [(128 * 4..128 * 8).collect::<std::vec::Vec<u64>>(), vec![128 * 5..128 * 8, 128 * 8..128 * 12], vec![]] {
+   |
+
+warning: using `chunks_exact` with a constant chunk size
+  --> gym/card-year/tests/proof-errors.rs:60:42
+   |
+60 |     let records: Vec<WireRecord> = bytes.chunks_exact(128).map(bytemuck::pod_read_unaligned).collect();
+   |                                          ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+   = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: `nc-gym-card` (test "proof-errors") generated 5 warnings (run `cargo clippy --fix --test "proof-errors" -p nc-gym-card -- ` to apply 1 suggestion)
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/proof-check/late_fees.rs:121:15
+    |
+121 |     let rows: [(&str, &[(u32, F, i64)], &[u32]); 11] = [
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: useless conversion to the same type: `u32`
+   --> gym/card-year/tests/proof-check/late_fees.rs:139:63
+    |
+139 |         let expected: Vec<_> = statements.iter().map(|&c| (st(c.into()), "late_fee")).collect();
+    |                                                               ^^^^^^^^ help: consider removing `.into()`: `c`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#useless_conversion
+    = note: `#[warn(clippy::useless_conversion)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/proof-check/late_fees.rs:150:15
+    |
+150 |     let rows: [(&str, Vec<(u32, F, i64)>, Option<&str>); 10] = [
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: unnecessary use of `clone` to create a slice from a reference
+   --> gym/card-year/tests/proof-check/overtaken.rs:242:5
+    |
+242 |     assert_eq!(broken(&run.judge(&with_fee, Some(earlier))), [lost.clone()]);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#cloned_ref_to_slice_refs
+    = note: `#[warn(clippy::cloned_ref_to_slice_refs)]` on by default
+
+warning: using `chunks_exact` with a constant chunk size
+  --> gym/card-year/tests/proof-check/version_4.rs:45:25
+   |
+45 |     let expired = slots.chunks_exact(64).skip(1).filter(|slot| ApprovalSlot(<&[u8; 64]>::try_from(*slot).unwrap()).state() == state:...
+   |                         ^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<64>().0.iter()`
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+   = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: `nc-gym-card` (test "proof-check") generated 5 warnings (run `cargo clippy --fix --test "proof-check" -p nc-gym-card -- ` to apply 2 suggestions)
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/wire.rs:391:16
+    |
+391 |     let mends: [(&str, fn(&mut RunParams)); 11] = [
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: the method `load_u48` doesn't need a mutable reference
+    --> gym/card-year/tests/wire.rs:1568:20
+     |
+1568 |         assert_eq!((&mut b).load_u48(at), value & 0xFFFF_FFFF_FFFF, "offset {at}");
+     |                    ^^^^^^^^
+     |
+     = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#unnecessary_mut_passed
+     = note: `#[warn(clippy::unnecessary_mut_passed)]` on by default
+help: remove this `mut`
+     |
+1568 -         assert_eq!((&mut b).load_u48(at), value & 0xFFFF_FFFF_FFFF, "offset {at}");
+1568 +         assert_eq!((&b).load_u48(at), value & 0xFFFF_FFFF_FFFF, "offset {at}");
+     |
+
+warning: an array of `Range` that is only one element
+    --> gym/card-year/tests/wire.rs:1632:50
+     |
+1632 |     assert_eq!(reserved(SlotKind::Statement, 3), [56..64]);
+     |                                                  ^^^^^^^^
+     |
+     = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#single_range_in_vec_init
+     = note: `#[warn(clippy::single_range_in_vec_init)]` on by default
+help: if you wanted a `Vec` that contains the entire range, try
+     |
+1632 -     assert_eq!(reserved(SlotKind::Statement, 3), [56..64]);
+1632 +     assert_eq!(reserved(SlotKind::Statement, 3), (56..64).collect::<std::vec::Vec<usize>>());
+     |
+help: if you wanted an array of len 64, try
+     |
+1632 -     assert_eq!(reserved(SlotKind::Statement, 3), [56..64]);
+1632 +     assert_eq!(reserved(SlotKind::Statement, 3), [56; 64]);
+     |
+
+warning: an array of `Range` that is only one element
+    --> gym/card-year/tests/wire.rs:1645:51
+     |
+1645 |         assert_eq!(reserved(SlotKind::Ledger, r), [28..64], "version {r}");
+     |                                                   ^^^^^^^^
+     |
+     = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#single_range_in_vec_init
+help: if you wanted a `Vec` that contains the entire range, try
+     |
+1645 -         assert_eq!(reserved(SlotKind::Ledger, r), [28..64], "version {r}");
+1645 +         assert_eq!(reserved(SlotKind::Ledger, r), (28..64).collect::<std::vec::Vec<usize>>(), "version {r}");
+     |
+help: if you wanted an array of len 64, try
+     |
+1645 -         assert_eq!(reserved(SlotKind::Ledger, r), [28..64], "version {r}");
+1645 +         assert_eq!(reserved(SlotKind::Ledger, r), [28; 64], "version {r}");
+     |
+
+warning: an array of `Range` that is only one element
+    --> gym/card-year/tests/wire.rs:1646:54
+     |
+1646 |         assert_eq!(reserved(SlotKind::Statement, r), [41..64], "version {r}");
+     |                                                      ^^^^^^^^
+     |
+     = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#single_range_in_vec_init
+help: if you wanted a `Vec` that contains the entire range, try
+     |
+1646 -         assert_eq!(reserved(SlotKind::Statement, r), [41..64], "version {r}");
+1646 +         assert_eq!(reserved(SlotKind::Statement, r), (41..64).collect::<std::vec::Vec<usize>>(), "version {r}");
+     |
+help: if you wanted an array of len 64, try
+     |
+1646 -         assert_eq!(reserved(SlotKind::Statement, r), [41..64], "version {r}");
+1646 +         assert_eq!(reserved(SlotKind::Statement, r), [41; 64], "version {r}");
+     |
+
+warning: `nc-gym-card` (test "wire") generated 5 warnings (run `cargo clippy --fix --test "wire" -p nc-gym-card -- ` to apply 1 suggestion)
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/proof-core/checks.rs:438:17
+    |
+438 |     let differ: [(&str, fn(&mut EpochLine)); 5] = [
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/proof-core/fees.rs:285:15
+    |
+285 |     let rows: [(&str, u32, &[(u32, u32)]); 7] = [
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: writing `&mut Vec` instead of `&mut [_]` involves a new object where a slice will do
+   --> gym/card-year/tests/proof-core/pipeline.rs:129:27
+    |
+129 | fn raise_fifth_epoch(all: &mut Vec<WireRecord>) {
+    |                           ^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#ptr_arg
+    = note: `#[warn(clippy::ptr_arg)]` on by default
+help: change this to
+    |
+129 - fn raise_fifth_epoch(all: &mut Vec<WireRecord>) {
+129 + fn raise_fifth_epoch(all: &mut [WireRecord]) {
+    |
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/tests/proof-core/support.rs:247:11
+    |
+247 |     bytes.chunks_exact(128).map(bytemuck::pod_read_unaligned).collect()
+    |           ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+    = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: useless use of `format!`
+   --> gym/card-year/tests/proof-core/versions.rs:172:26
+    |
+172 | ...   for line in [format!("{flag}"), format!("--rules-version 1 {flag}"), format!("{flag} --rules-version 1"), format!("--world sl...
+    |                    ^^^^^^^^^^^^^^^^^ help: consider using `.to_string()`: `flag.to_string()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#useless_format
+    = note: `#[warn(clippy::useless_format)]` on by default
+
+warning: `nc-gym-card` (test "proof-core") generated 5 warnings (run `cargo clippy --fix --test "proof-core" -p nc-gym-card -- ` to apply 2 suggestions)
+warning: use of `Some(x).filter(|_| predicate)`
+   --> gym/card-year/src/proof/barriers/tests.rs:278:24
+    |
+278 | ... = Some(LifeLine { life, epoch_id: id(start), ingress: 10 * start }).filter(|_| self.fault != Fault::NoLifeLine || life > 1);
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: this change will alter the order in which the condition and the value are evaluated
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#some_filter
+    = note: `#[warn(clippy::some_filter)]` on by default
+help: consider using `bool::then_some` instead
+    |
+278 -         seen.resumed = Some(LifeLine { life, epoch_id: id(start), ingress: 10 * start }).filter(|_| self.fault != Fault::NoLifeLine || life > 1);
+278 +         seen.resumed = (self.fault != Fault::NoLifeLine || life > 1).then_some(LifeLine { life, epoch_id: id(start), ingress: 10 * start });
+    |
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/src/proof/barriers/tests.rs:438:25
+    |
+438 | fn chains(run: &Run) -> Vec<(&'static str, Attack, u64, Option<u64>, u64, &CaseResult)> {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/src/proof/check/tests/payments.rs:317:15
+    |
+317 |     let rows: [(&[(u32, F, i64)], bool, bool); 8] = [
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/src/proof/check/tests/payments.rs:389:15
+    |
+389 |     let rows: [(&[(u32, F, i64)], bool, bool); 11] = [
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/src/proof/compare/payments/tests/worked.rs:540:15
+    |
+540 |     let list: &[(&str, &[(&str, u32, &str, i64)])] = &[
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+    --> gym/card-year/src/proof/compare/payments/tests/worked.rs:1374:18
+     |
+1374 |     let damages: [(&str, fn(&str, &mut Resumed)); 6] = [
+     |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+error: this range is empty so it will yield no values
+   --> gym/card-year/src/proof/compare/payments/tests.rs:514:18
+    |
+514 |             _ => 1..=0,
+    |                  ^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#reversed_empty_ranges
+    = note: `#[deny(clippy::reversed_empty_ranges)]` on by default
+help: consider using the following if you are attempting to iterate over this range in reverse
+    |
+514 -             _ => 1..=0,
+514 +             _ => (0..=1).rev(),
+    |
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/src/proof/compare/payments/tests.rs:564:18
+    |
+564 | fn rejected() -> Vec<(&'static str, Vec<(usize, Vec<u8>)>)> {
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/src/proof/compare/payments/tests.rs:653:18
+    |
+653 |     let damages: [(&str, fn(&mut Outputs)); 7] = [
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/src/proof/compare/payments/tests.rs:974:18
+    |
+974 |     let damages: [(&str, usize, &dyn Fn(&mut BTreeMap<u64, Vec<u8>>)); 6] = [
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/src/proof/compare/tests.rs:432:18
+    |
+432 |     let changes: [(&str, (usize, usize), fn(&mut nanocrick::SavepointHeader)); 6] = [
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/compare/tests.rs:616:11
+    |
+616 |     bytes.chunks_exact(128).map(|r| r.try_into().unwrap()).collect()
+    |           ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+    --> gym/card-year/tests/settle/expiry.rs:1579:14
+     |
+1579 |     let due: [(&str, fn(&Run)); 4] = [
+     |              ^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+     = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/tests/settle/index.rs:273:14
+    |
+273 |     let due: [(&str, fn(&Run)); 3] = [
+    |              ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/src/proof/errors/real.rs:182:28
+    |
+182 | pub fn run_full_sink(open: &dyn Fn(&Path) -> Result<Box<dyn Sink>, NcError>) -> Vec<CaseResult> {
+    |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: `nc-gym-card` (test "settle") generated 2 warnings
+warning: using `chunks_exact` with a constant chunk size
+   --> gym/card-year/src/proof/measure/tests.rs:357:44
+    |
+357 |     let records: Arc<[WireRecord]> = bytes.chunks_exact(128).map(|r| record::from_bytes(r.try_into().unwrap())).collect();
+    |                                            ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0.iter()`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: call to `std::mem::drop` with a value that does not implement `Drop`. Dropping such a type only extends its contained lifetimes
+   --> gym/card-year/src/proof/parent/tests.rs:228:24
+    |
+228 |     assert!(check(&|k| drop(k.epochs.remove(4))).is_some());
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: argument has type `proof::epochs::EpochLine`
+   --> gym/card-year/src/proof/parent/tests.rs:228:29
+    |
+228 |     assert!(check(&|k| drop(k.epochs.remove(4))).is_some());
+    |                             ^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#drop_non_drop
+    = note: `#[warn(clippy::drop_non_drop)]` on by default
+
+warning: using `chunks_exact` with a constant chunk size
+  --> gym/card-year/src/proof/predict/tests.rs:74:80
+   |
+74 |     for record in std::fs::read(dir.join(crate::run::files::INGRESS)).unwrap().chunks_exact(128) {
+   |                                                                                ^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<128>().0`
+   |
+   = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#chunks_exact_to_as_chunks
+
+warning: manual implementation of `.is_multiple_of()`
+   --> gym/card-year/src/world/gen_expected.rs:454:12
+    |
+454 |         if at_ns % (DAY_MS * MS_NS) == 0 {
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `at_ns.is_multiple_of(DAY_MS * MS_NS)`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#manual_is_multiple_of
+
+warning: this function has too many arguments (8/7)
+   --> gym/card-year/src/world/gen_expected.rs:567:1
+    |
+567 | pub fn record(sequence: u64, at_ns: u64, domain: u32, kind: u16, status: u8, layout: u8, value: i64, payload: &[u8]) -> [u8; 128] {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#too_many_arguments
+    = note: `#[warn(clippy::too_many_arguments)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/src/world/gen_tests.rs:642:68
+    |
+642 | ...dyn Fn(u32, u32) -> bool) -> (BTreeMap<(u32, u32), Want>, BTreeMap<(u32, u32), Want>, WorldCounts) {
+    |                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: manual implementation of `.is_multiple_of()`
+   --> gym/card-year/src/world/gen_tests.rs:923:78
+    |
+923 |             let after_midnight_tick = i > 0 && events[i - 1].rank == TICK && events[i - 1].at_ns % (DAY_MS * MS_NS) == 0;
+    |                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `events[i - 1].at_ns.is_multiple_of(DAY_MS * MS_NS)`
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#manual_is_multiple_of
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> gym/card-year/src/world/mutate/tests/holds.rs:146:16
+    |
+146 |     let edits: [(&str, fn(&mut LateFeeParams, &mut HoldParams)); 4] = [
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#type_complexity
+
+warning: `nc-gym-card` (lib test) generated 47 warnings (26 duplicates)
+error: could not compile `nc-gym-card` (lib test) due to 1 previous error; 47 warnings emitted
+exit 101
