@@ -6,7 +6,7 @@
 | An end takes the number out of the list | N04 |
 | A number goes to the last account that had it | N07 |
 | A number that is bound elsewhere does not settle the place | N07 |
-| An opening does not bind its number | N09 |
+| An opening does not bind its number | N12 |
 | A rejected record settles its place | N08 |
 | A creation outside the year settles its place | N19 |
 | The places of two accounts seven apart are one | N23 |
@@ -24,6 +24,9 @@
 | A request without a CRC is resolved | N18 |
 | A damaged request is resolved | N18 |
 | The value is judged on the record as it came | N01. VN1 to VN6 miss it |
+| A request with a wrong value is answered with 8 | N09. VN1 to VN6 miss it |
+| A refused request is a dead letter only while the issuer answers | N09. VN1 to VN6 miss it |
+| A refused request shows no account in its dead letter | N18 |
 | Egress carries the request as it came | N22 |
 | Egress carries the account and no number | N22 |
 | A dead letter shows the record as it came | N18 |
@@ -35,7 +38,7 @@
 | An opening may carry any class | N19 |
 | A CREDENTIAL may carry the card's own number | N19 |
 | An opening needs no number | N19 |
-| The card's own number is a token | N09. VN1 to VN6 miss it |
+| The card's own number is a token | N12. VN1 to VN6 miss it |
 | The file is not cut | N15 |
 | The last entry is not read | N15 |
 | A restart begins with an empty list | N15 |

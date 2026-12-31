@@ -390,7 +390,7 @@ The author's table of places that change with the end of code 8 is right where I
 1. **Two more ids collide.** The final tokens text uses `WORLD-645` and `WORLD-646` for other lines. This branch has to renumber, as with the branches in "What collides at merges".
 2. `TOKEN-036`, `-039`, `-074` and `-075` no longer exist there. Of the new lines here only `ENTRY-015` and `ENTRY-020` name one of them.
 3. **After the join a request that fails the keyed check is a dead letter before the network**, so it raises no number. For the reach it counts as a lost one: sixteen such in a row shut an account out just as an outage does. A chip request without a value can then no longer walk the numbers.
-4. `WORLD-509` and W11 for a `CREDENTIAL` are fixed at `e80b6235` (`WORLD-509` is bounded to version 6, `WORLD-645` there covers W11). The rule for W11 is given for version 12 only and has to be carried to 20.
+4. `WORLD-645` at `e80b6235` settles W11 for a `CREDENTIAL`, for version 12 only, and has to be carried to 20. `WORLD-509` is settled there by the table of exceptions in the head of the world lines (so its inspector writes; I did not read the table), and version 20 needs the same row.
 5. If `posted` is taken as the mark rule, change it in the same step.
 6. The eleven waiting examples with reversals still have one program and no owner.
 
