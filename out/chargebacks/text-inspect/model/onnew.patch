@@ -1,0 +1,99 @@
+--- chargebacks_a.py (ad75ea3f)
++++ chargebacks_a.py over disputes_a.py of df5829d6
+@@ -36,9 +36,9 @@
+     def by_disputes(self, app, i, t):                       # D(p, i, t): what the disputes about one purchase take off statement i
+         counted = self.counts(i)
+         mine = [d for d in self.ds if d.approval_slot == app and d.reason != NOT_CREDITED and d.shown_on <= i]
+-        return sum(self.held(d, i) if d in counted else self.given(d, t) if d.closed_cycle > i else 0 for d in mine)
++        return eleven.total([d for d in mine if d in counted], [d for d in mine if self.given(d, t) and d.closed_cycle > i])
+ 
+-    def left_out(self, i, t):                               # CHARGEBACK-079
++    def left_by_exchanges(self, i, t):
+         total = 0
+         for x in self.xs:
+             for j in range(3):
+@@ -48,7 +48,7 @@
+         return total
+ 
+     def asked(self, i, t):
+-        return super().asked(i, t) - self.left_out(i, t)
++        return super().asked(i, t) - self.left_by_exchanges(i, t)
+ 
+     def regained(self, j, t):
+         z = self.st[j - 1]
+@@ -56,6 +56,7 @@
+ 
+ 
+ eleven.Book = Book
++OLD129 = False    # True: CHARGEBACK-129 as it stands; False: the day of DISP-140 for state 6
+ 
+ 
+ class Purchase:
+@@ -295,24 +296,12 @@
+ 
+     # -- settlement: disputes beside exchanges
+     def open(self, a, d):
+-        before = [(e, e.marks) for e in self.disputes(a)]
+         back = [(e, e.state) for e in self.disputes(a) if self.R >= 23 and withdrawn(e)]
+         for e, _ in back:                                   # none of them stands in the way of the same claim: CHARGEBACK-128
+             e.state = WITHDRAWN
+         super().open(a, d)
+         for e, state in back:
+             e.state = state
+-        if self.R < 23 or d.state != OPENED or d.reason == NOT_CREDITED:
+-            return
+-        given = sum(x.credited for x in self.exchanges(a) if x.approval_slot == d.approval_slot)
+-        left = self.slot(d.approval_slot).posted - given - sum(
+-            e.disputed if e.state == OPENED else e.credited for e in self.disputes(a) if e is not d and OPENED <= e.state <= WITHDRAWN and e.approval_slot == d.approval_slot)
+-        if left > 0:                                        # DISP-052 with one term more: CHARGEBACK-074
+-            d.disputed = min(d.disputed, left)
+-            return
+-        d.state, d.disputed, d.opened_on, d.resolve_on = NOTHING_LEFT, 0, 0, 0
+-        for e, marks in before:
+-            e.marks = marks
+ 
+     def end(self, a, d, state, x, day, summed):
+         if self.R >= 23 and state != LAPSED and d.reason != NOT_CREDITED:    # CHARGEBACK-075
+@@ -322,22 +311,28 @@
+         super().end(a, d, state, x, day, summed)
+ 
+     # -- settlement: a closed day
+-    def kept_aside(self, a, d, e):                          # CHARGEBACK-129
+-        return 0 if self.R >= 23 and withdrawn(e) else super().kept_aside(a, d, e)
+-
+     def net(self, a, d, wanted, limit):
+-        """What is set aside on day d for the disputes that `wanted` takes; of a purchase with a credit of this area at most `limit`."""
+-        total, groups = 0, {}
++        """DISP-096 by H, purchase by purchase, with the cap of CHARGEBACK-085; a withdrawn claim with a credit is not set aside (129)."""
++        book, r, groups = Book(self, a), 0, {}
+         for e in self.disputes(a):
+-            if wanted(e):
+-                x = self.kept_aside(a, d, e)
+-                total += x
+-                if e.reason != NOT_CREDITED and x:
+-                    groups[e.approval_slot] = groups.get(e.approval_slot, 0) + x
+-        for h, x in groups.items():
+-            if any(y.credited for y in self.exchanges(a) if y.approval_slot == h):
+-                total -= max(0, x - max(0, limit(Purchase(self, a, h))))
+-        return total
++            if 1 <= e.state <= 6 and wanted(e):
++                groups.setdefault(eleven.error_place(e) if e.reason == NOT_CREDITED else e.approval_slot, []).append(e)
++        for h, es in groups.items():
++            credits = [e for e in es if e.credited]
++            x = eleven.total([e for e in es if book.aside_on(e, d) and not (withdrawn(e) and (OLD129 or e.state != WITHDRAWN))], credits) - sum(e.credited for e in credits)
++            if any(y.credited and y.approval_slot == h for y in self.exchanges(a)) and es[0].reason != NOT_CREDITED:
++                x = min(x, max(0, limit(Purchase(self, a, h))))
++            r += x
++        return r
++
++    def slot(self, s):
++        if s >= self.X0 and s < self.slot_count and s not in self.slots:
++            self.slots[s] = eleven.eight.Slot('CHARGEBACK')
++        return super().slot(s)
++
++    def aside(self, a, d, wanted): return self.net(a, d, wanted, lambda p: 10**12) if self.R >= 23 else super().aside(a, d, wanted)
++
++    def left(self, a, h): return max(0, super().left(a, h) - sum(x.credited for x in self.exchanges(a) if x.approval_slot == h))
+ 
+     def day(self, a, d):                                    # CHARGEBACK-083 to -085
+         led = self.ledger(a)

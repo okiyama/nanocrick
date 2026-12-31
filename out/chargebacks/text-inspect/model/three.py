@@ -1,7 +1,7 @@
 """My model beside the author's two, on raw records."""
 import sys, os
 sys.dont_write_bytecode = True
-AUTH = '/tmp/claude-1000/s/932045526554/scratchpad/cbinsp.ooJH/tm/gym/card-year/third-model/chargebacks'
+AUTH = '/tmp/claude-1000/s/932045526554/scratchpad/cbinsp.ooJH/tm2/gym/card-year/third-model/chargebacks'
 sys.path.insert(1, AUTH)
 from cardrules import *
 from cardrules.records import *

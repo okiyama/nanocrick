@@ -31,6 +31,8 @@ def build(seed):
         elif k=='reversed': req(d,x); prt(d,x,0,r.choice((0,1))); plan[min(days-1,d+r.choice((0,1,4,12)))].append((t+2,lambda T,n=n,z=r.choice((1,x//2+1,x)): reversal(p,0,n,T,z)))
         else: req(d,x)
     pay=[0]; kc=[0]; kx=[0]; pos={}; ans=[]; verd=[]; v0=r.random(); often=r.choice((.05,.15,.4))
+    again=seed>=5000; WHY=(1,1,1,1,3) if again else (1,1,3); VV=(3,3,3,3,1,2) if again else (1,1,1,2,2,3); WAIT=(0,1,3,10) if again else (0,1,3,10,25,40,70)
+    if again: often=.4
     for d in range(days):
         ev=[(s,f(at(d,s))) for s,f in plan[d]]; l=m.ledger(0); v=l.cycles_closed; T=at(d,60000)
         # payments that aim at what a statement asks for
@@ -48,8 +50,8 @@ def build(seed):
             if r.random()<often*.4 and kc[0]<p.D+1 and kc[0]<p.D:
                 parts=[i for i in range(32) if q.parts>>i&1]; i=r.choice(parts); amt=r.choice((P.left or 1,q.posted,max(1,q.posted//2),max(1,q.posted//3)))
                 g0=[c for c in range(v+1) if (c==0 or True)]; day0=r.choice(pos[ap])[1]; g=next((c for c in range(v) if day0<=m.statement(0,c).cut_day-1),v)
-                ev.append((55000+n,claim(p,0,kc[0],at(d,55000+n),min(amt,99999999),r.choice((1,1,3)),n,i,g,max(y,day0)))); j=kc[0]; kc[0]+=1
-                if r.random()<.75: verd.append((d+r.choice((0,1,3,10,25,40,70)),j,r.choice((1,1,1,2,2,3)),r.choice((amt,amt,max(1,amt//2)))))
+                ev.append((55000+n,claim(p,0,kc[0],at(d,55000+n),min(amt,99999999),r.choice(WHY),n,i,g,max(y,day0)))); j=kc[0]; kc[0]+=1
+                if r.random()<.75: verd.append((d+r.choice(WAIT),j,r.choice(VV),r.choice((amt,amt,max(1,amt//2)))))
                 if r.random()<.3 and kx[0]<p.H: ev.append((56000+n,order(p,0,kx[0],at(d,56000+n),r.choice((amt,max(1,amt//2))),n,1,j))); kx[0]+=1
             con=contestable(m,q); room=min(con-sum(x.amount for x in P.xs if x.reason==2),q.posted-sum(x.amount for x in P.xs))
             if r.random()<(often if room>0 else .01) and kx[0]<p.H:
@@ -74,6 +76,10 @@ def build(seed):
         if x.credited and any(m.dispute(0,j).approval_slot==x.approval_slot and m.dispute(0,j).state in range(1,7) for j in range(p.D)): C['exchange credit beside a dispute']+=1
     for j in range(p.D):
         s=m.dispute(0,j); C['ended above verdict']+=s.credited>0 and s.state in(2,3) and (s.verdict!=1 or s.credited>s.verdict_amount); C['taken up']+=s.marks>>1&1; C['lapsed']+=s.state==5
+        C['withdrawn with a credit']+=s.verdict==3 and s.state in(2,3)
+        for o in range(j):
+            t=m.dispute(0,o); C['same claim opened after a withdrawal with a credit']+=t.verdict==3 and t.state in(2,3) and s.state in range(1,7) and (s.reason,s.approval_slot,s.part)==(t.reason,t.approval_slot,t.part)
+            C['refused: nothing left']+=s.state==11 and t.verdict==3 and t.state==2
     return p,recs,C
 if __name__=='__main__':
     N,F=int(sys.argv[1]),int(sys.argv[2]); T=collections.Counter(); df=[]; bad=[]; checks=0

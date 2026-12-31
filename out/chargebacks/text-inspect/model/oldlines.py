@@ -1,5 +1,5 @@
 """Do the unchanged lines hold on version 23's own regular worlds? Author's generator and author's model A. RULES-LIFE-008, -079, SETTLE-049, ENGINE-TICK-040, WORLD-486, PROOF-186."""
-import sys; sys.path.insert(0,'/tmp/claude-1000/s/932045526554/scratchpad/cbinsp.ooJH/tm/gym/card-year/third-model/chargebacks')
+import sys; sys.path.insert(0,'/tmp/claude-1000/s/932045526554/scratchpad/cbinsp.ooJH/tm2/gym/card-year/third-model/chargebacks')
 import chargebacks_world as w, chargebacks_a as ca
 for name,p in (('quiet: disputes at 23 without irregular claims, tips, orders',w.quiet),('contested: the set chargebacks',w.contested)):
     recs,par,_=w.generate(p); m=ca.Model(**par); c=dict(postings=0,flags_set=0,bit6=0,low_flags=0,ticks=0,ticks_moving_0_48=0,open_flag_moves=0)

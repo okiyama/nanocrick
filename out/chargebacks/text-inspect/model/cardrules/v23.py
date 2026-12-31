@@ -15,6 +15,7 @@ class X_:
     old_credit = property(lambda s: s.credited - s.new_part); after = property(lambda s: s.marks & 8)
     took = property(lambda s: {2: 0, 3: s.amount, 4: s.answer_amount}.get(s.state, 0))
 def exchanges(m, a): return [x for k in range(m.p.H) for x in [X_(m.chargeback(a, k), k)] if x.state in (1, 2, 3, 4)] if m.R >= 23 else []
+def withdrawn(x): return x.verdict == 3 and x.state in (2, 3, 6)                                                  # Words: ended by a verdict of 3; a lapse is not one
 def disputes(m, a): return [x for k in range(m.p.D) for x in [D_(m.dispute(a, k), k, m.p.START_DAY)] if x.opened]
 
 class Purchase:
@@ -188,7 +189,7 @@ def _take_disputes(m, a):
             if me.reason != 4:
                 ap = m.slot(me.approval_slot)
                 if ap.posted == 0 or not ap.parts >> me.part & 1: return 8
-            if any(o.state != 6 and o.reason == me.reason and same_money(o, me) for o in others): return 9
+            if any(not withdrawn(o) and o.reason == me.reason and same_money(o, me) for o in others): return 9
             if me.reason != 1 and g < v and day > st(g).cut_day + 60: return 10
             if me.reason != 4:
                 P = Purchase(m, a, me.approval_slot); left = P.left - P.in_dispute                                    # 074
@@ -210,3 +211,6 @@ def _take_disputes(m, a):
 _take_old = Model._take_disputes
 Model._take_disputes = lambda m, a: (_take_disputes if m.R >= 23 else _take_old)(m, a)
 for f in (_cb_ok, _cb_in, _settle_approval, _cb_step, _day8): setattr(Model, f.__name__, f)
+
+_aside11 = Book.set_aside
+Book.set_aside = lambda b, d, day: 0 if b.m.R >= 23 and withdrawn(d) else _aside11(b, d, day)                         # 129; what 096 reads of others is this figure too

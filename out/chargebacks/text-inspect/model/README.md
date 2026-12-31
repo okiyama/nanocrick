@@ -15,3 +15,12 @@ Python 3, standard library only. `cardrules/v23.py` is written from the text alo
 | `plants.py`, `plantm.py` | errors of my own |
 | `lines.py` | ids, changed lines, collisions |
 | `hand.txt` | values worked by hand before any model ran |
+
+**Second look (`ad75ea3f`).** `cardrules/v23.py` now has `CHARGEBACK-128` and `-129`; the scripts expect that commit in `tm2/`.
+
+| File | What it does |
+|---|---|
+| `again.py`, `againfuzz.py N` | a withdrawn claim made again: RB57 and further cases, then random streams |
+| `draw.py`, `five.py`, `plants.py`, `plantm.py` | the draw of old lines; new wrong values; the first 40 again |
+| `pair.py`, `onnew.py`, `onnew.patch` | a chargeback beside two claims; the author's model A over the disputes model of `df5829d6` (patched copy in `tmj/`) |
+| `bars.py`, `vi5.py`, `falsepos.py` | "an open chargeback bars a claim"; the `VI5` stream on three bases; the author's checker on my streams |

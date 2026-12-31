@@ -1,7 +1,7 @@
 """My own errors in the author's model B, one at a time: the first example of the text that breaks, else a difference on the author's streams (30 seeds), else NOTHING. (plants.py holds the list.)"""
-import sys,itertools; sys.path.insert(0,'/tmp/claude-1000/s/932045526554/scratchpad/cbinsp.ooJH/tm/gym/card-year/third-model/chargebacks'); sys.argv=['x','none','/tmp/claude-1000/s/932045526554/scratchpad/cbinsp.ooJH/pl']
+import sys,itertools; sys.path.insert(0,'/tmp/claude-1000/s/932045526554/scratchpad/cbinsp.ooJH/pl/gym/card-year/third-model/chargebacks'); sys.argv=['x','none','/tmp/claude-1000/s/932045526554/scratchpad/cbinsp.ooJH/pl']
 import chargebacks_check as cc, chargebacks_examples as ex
-src=open('/tmp/claude-1000/s/932045526554/scratchpad/cbinsp.ooJH/model/plants.py').read(); ns={}; exec(src[src.index('MODELS=['):src.index('EXA=[')],ns)
+src=open('/tmp/claude-1000/s/932045526554/scratchpad/cbinsp.ooJH/model2/plants.py').read(); ns={}; exec(src[src.index('MODELS=['):src.index('EXA=[')],ns)
 S=ex.sections(); cases=None; miss=n=0
 for name,o,w in ns['MODELS']:
     if o==w: continue

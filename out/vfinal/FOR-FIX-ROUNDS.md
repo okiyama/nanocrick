@@ -86,3 +86,12 @@ MERGE at `cc/v13-text` `e26ff640`; the text is final. For the join: the start of
 ## Payments (15) and the statement (22), for the last join (17:13, 31 December)
 
 From the payments inspection: if a corrected payment comes back (is returned), neither text says what happens to the interest given back; and HISTORY is too short once a payment is moved three days or more. The payments author writes both as open questions with their smallest cases.
+
+## Chargebacks (23) passed its second look (17:14, 31 December): fit to join, not a base for code before it is joined with the passed disputes text
+
+At `cc/cb-text` `ad75ea3f`. Held for one last author round **once the disputes text has passed its fourth look** (so that it is done once, against the final disputes layout):
+1. Reword `CHARGEBACK-129`: over `cc/v11-text` `df5829d6` it changes accounts without any order (1,170,000 for 990,000), and no example shows it.
+2. Add the inspector's worked example, a pair with two claims. The author's list of readers of the old DISPUTE slot misses six, among them `ENGINE-TICK-060` and `chargebacks_b.py`.
+3. Give DV11 the "left" of `CHARGEBACK-040`.
+4. The value check does not read `CHARGEBACK-128` and `-129` at all; of 11 new planted wrong values in lines it claims to read, 5 pass.
+5. "An open chargeback bars a claim" (costs the cardholder 60,000 plus a late fee) is caught by RB37 to RB40 and by no invariant: add the invariant or say why none can.

@@ -43,7 +43,7 @@ PROSE=[ # file, old, new
 SPEC=[ # requirement lines
  ('CHARGEBACK-069','less','plus'),('CHARGEBACK-085','2','3'),('CHARGEBACK-045','or if','and if'),('CHARGEBACK-046','never clear it','clear it at a cut'),
  ('CHARGEBACK-113','at most','at least'),('CHARGEBACK-032','32 to 35','40 to 43'),('CHARGEBACK-072','no ','a '),('CHARGEBACK-110','the lesser of','the greater of')]
-CHECKS=[('examples',['chargebacks_check.py','examples']),('prose',['chargebacks_prose.py']),('lines',None),('sections',None)]
+CHECKS=[('examples',['chargebacks_check.py','examples']),('prose',['chargebacks_prose.py']),('lines',None),('sections',None),('values',['chargebacks_values.py'])]
 def run(what):
     out=[]
     for k,a in CHECKS:
@@ -75,13 +75,13 @@ if __name__=='__main__':
             if rx:
                 s=open(f).read(); m=re.search(rx,s,re.S if 'RB' in rx else 0)
                 if not m: print('no match',name); continue
-                one(name,f,m[0],fn(m),['examples','prose'])
+                one(name,f,m[0],fn(m),['examples','prose','values'])
     if kind=='prose':
-        for f,o,w in PROSE: one(f'{f}: {o} -> {w}',D+f,o,w,['prose','lines','sections'])
+        for f,o,w in PROSE: one(f'{f}: {o} -> {w}',D+f,o,w,['prose','lines','sections','values'])
     if kind=='lines':
         f=D+'rules/chargebacks-specs.md'
         for i,o,w in SPEC:
             l=re.search(r'^- \[ \] \*\*NC-GYM-CARD-RULES-%s\*\*.*$'%i,open(f).read(),re.M)[0]; h,t=l.split(' — ',1)
             if o not in t: print('   not in line',i,o,'::',t[:300]); continue
-            one(f'{i}: {o} -> {w}',f,l,h+' — '+t.replace(o,w,1),['prose','lines','sections'])
+            one(f'{i}: {o} -> {w}',f,l,h+' — '+t.replace(o,w,1),['prose','lines','sections','values'])
     print(kind,n,'planted',miss,'noticed by nothing')

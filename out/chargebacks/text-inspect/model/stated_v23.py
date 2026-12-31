@@ -6,7 +6,7 @@ from cardrules import *
 from cardrules.records import *
 import stated_v11 as V
 from stated_v11 import num, day, when, tables, S0, REASON
-DOC = '/home/julian/Projects/nanocrick-cb-text/docs/intent/gym/card-year/rules/chargebacks-examples.md'
+DOC = '/tmp/claude-1000/s/932045526554/scratchpad/cbinsp.ooJH/tm2/docs/intent/gym/card-year/rules/chargebacks-examples.md'
 def examples(text): return [(m[1], m[3]) for m in re.finditer(r'^## (RB\d+)(: .*?)\n(.*?)(?=^## |\Z)', text, re.M | re.S)]
 def build(p, w, t, pay):
     if m := re.match(r'part (\d+) of purchase (\d+), ([\d,]+)(, the last)?$', w): return [part(p, 0, int(m[2]), t, num(m[3]), int(m[1]), 0 if m[4] else 1)]
