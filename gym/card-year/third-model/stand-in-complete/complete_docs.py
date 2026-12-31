@@ -50,7 +50,7 @@ def lines(docs):
         if i in new and (len(re.findall(r'\bshall\b', text)) != 1 or re.search(r'\b(should|may|might)\b', text) or mark != ' '):
             err.append(('form', i))
     for f in (S_, R_, X_):
-        err += [('version', f, m) for m in re.findall(r'`R` is 17(?! or higher)[^.;]{0,30}', docs[f]) if 'every run parameter that' not in m]   # STANDIN-096
+        err += [('version', f, m) for m in re.findall(r'`R` is 17(?! or higher| to 19)[^.;]{0,30}', docs[f]) if 'every run parameter that' not in m]   # STANDIN-096
     err += [('a network is named', f, m) for f, t in specs.items() for m in re.findall(r'(?i)mastercard|\bvisa\b|discover card|american express', t)]
     err += [('left open', f, m) for f, t in docs.items() if '-complete' in f or f.count('/') == 1 and 'stand-in' not in f for m in re.findall(r'@\w+@', t)]
     text = {i: t for _, _, i, t in every}
@@ -126,7 +126,7 @@ def facts():
     says(S_, r'with `record_crc32 = (0x[0-9A-F]{8})`', '0x%08X' % u(record, 40, 4))
     says(S_, r'bit 2 for `AFTER_END` and bit (\d) for `UNREPORTED`', c.complete_a.UNREPORTED.bit_length() - 1)
     says('world/world-design.md', r'`outage_max_s` may be up to ([\d,]+), which is five days', comma(5 * 86_400))
-    says('world/world-specs.md', r'rules version 17, when applying mutation kind `unknown_kind`[^\n]*of 0, (\d+) and 65,535', V + 1)
+    says('world/world-specs.md', r'rules version 17 or 20, when applying mutation kind `unknown_kind`[^\n]*of 0, (\d+) and 65,535', V + 1)
     runs = r'`standin-answers` and `standin-days`(?: under|:) (\d) seeds with (\d+) kills each'
     says('proof/proof-specs.md', runs, *re.search(runs, documents()['proof/proof-design.md']).groups())
     # bytes

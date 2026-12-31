@@ -166,7 +166,7 @@ def facts():
     says(W_, r'in §17\.2, and (\d+) to (\d+), of version 10 worlds only', w.SITE, w.FORGERY)
     says(W_, r'and version 10 the kinds (\d+) to (\d+), in §18\.6', min(w.KINDS), max(w.KINDS))
     says(W_, r'Version 10 has the (\d+) kinds of version 9 and (\w+) more, (\d+) in all', min(w.KINDS) - 1, WORDS[len(w.KINDS)], max(w.KINDS))
-    says(W_, r'the first (\d+) those of 10\.', max(w.KINDS))
+    says(W_, r'(?:the first (?=\d+ those of 10\b)|MUTATION_KINDS: \[&str; )(\d+)', max(w.KINDS))     # by name once a later version adds kinds
     for k, name in w.KINDS.items():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
         if k in w.OFFERS:
@@ -216,7 +216,9 @@ def requirements(m, r):
     for i in new:
         t, low = text[i][1], i in ('RULES-FRONT-054', 'ENGINE-OPS-176')
         if re.match(r'Where `R` is \d+ to', t):                   # a line that a later version replaces
-            says(i, r'— Where `R` is (\d+) to (\d+),', 10, 16)
+            says(i, r'— Where `R` is (\d+) to (\d+),', 10, 19 if i == 'ENGINE-OPS-173' else 16)
+        elif re.match(r'Where the run parameter `R` is \d+ to', t):
+            says(i, r'— Where the run parameter `R` is (\d+) to (\d+),', 10, 19)
         elif re.match(r'Where (?:the run parameter )?`R` is', t):
             says(i, r'— Where (?:the run parameter )?`R` is (\d+) or (\w+)', *((9, 'lower') if low else (10, '11') if '`R` is 10 or 11' in t else (10, 'higher')))
         elif re.match(r'Where the rules version (?:of the manifest )?is \d+ or (?:higher|11)', t):

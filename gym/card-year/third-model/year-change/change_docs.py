@@ -46,7 +46,7 @@ def new_ids():
     return {'%s-%03d' % (k, n) for k, (a, b) in NEW.items() for n in range(a, b + 1)}
 
 
-TOKEN = re.compile(r"""(?<=exit\ code\ )\d+ | (?<=exit\ )\d+ | (?<=exit\ with\ )\d+ | (?<=[(,]\ )\d\d(?=[),])(?!,\ \d+\ (?:or|and)\ \d) | (?<=\()\d\d(?=\)) | (?<=and\ )\d\d(?=\ where)
+TOKEN = re.compile(r"""(?<=exit\ code\ )\d+ | (?<=exit\ )\d+ | (?<=exit\ with\ )\d+ | (?<=[(,]\ )\d\d(?=[),])(?!,\ \d+(?:,\ \d+)*\ (?:or|and)\ \d) | (?<=\()\d\d(?=\)) | (?<=and\ )\d\d(?=\ where)
     | (?:CARD|NC)-E-[A-Z-]+ | `card-year\ run\ --fresh` | (?<=`card-year\ )\w+(?=`) | `--fresh` | restoring\ the\ images | (?:predecessor|change)_\w+
     | shall\ (?:not\ )?\w+ | \b(?:no|nothing|not|neither|without|unchanged|except)\b""", re.X)
 

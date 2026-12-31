@@ -77,7 +77,7 @@ A record with a wrong slot, amount or byte is a dead letter with reason 11, as f
 | WORLD | `32..36` | `standin_breaks`: blocks of an account that ended with a difference | settlement |
 | APPROVAL | byte 50, bit 5 | `UNREPORTED` (32): the block ended and the issuer did not know of this approval | settlement |
 
-`WORLD` bytes `36..64`, LEDGER bytes `30..32` and AUTH byte 39 stay reserved and zero.
+`WORLD` bytes `36..64`, LEDGER bytes `30..32` and, below version 20, AUTH byte 39 stay reserved and zero.
 
 A marked day 4 needs no number: a block ends after day 4 with or without a mark. That is why eight values are enough.
 
@@ -100,7 +100,7 @@ The first approval is the first thing the network does for the account in an out
 
 ### 5.2 An answer in time marks the block
 
-When the issuer answers a request in time, an open block of day 1, 2 or 3 is marked (`STANDIN-124`), and it ends at the next midnight. A refusal by the issuer is an answer and marks as well, also one of a virtual card, with code 9 or 10. The limits do not change before midnight.
+When the issuer answers a request in time, an open block of day 1, 2 or 3 is marked (`STANDIN-124`), and it ends at the next midnight. A refusal by the issuer is an answer and marks as well, also one of a virtual card, with code 9 or 10, and in version 20 one by the limits of the entry method, with code 11. The limits do not change before midnight.
 
 The network marks from what it sees. An answer in time counts when the request was routed and its number was not passed before (`n >= network_next`). So these do not mark:
 
@@ -432,7 +432,7 @@ None of this is a rule here. What versions 7 to 12 have of it is in §11.
 |---|---|
 | **The change of version in a running year** | That the change is made at a barrier as §16 describes, that each life's limits are its own version's, and that the checker is told the request number of each account at the change |
 | **A shop that hears nothing** | A shop that got no answer in time takes its request back with a reversal for the full amount. That is the source's general duty when an answer cannot be delivered (§19). The rules of version 7 take such a reversal, before the report and after it; that the shop has to send one is a rule for the acquirer's side. The pair, a shop that heard nothing while the network counted an approval, is worked out in `stand-in-complete-examples-waiting.md` |
-| **Limits by entry method** | They are the issuer's. The network does not know them, as it does not know the request limit, so they do not change its answer, and the request is counted for them. A late answer that would pass one of them is a late no. Whether an issuer can hand such limits to the network is open there |
+| **Limits by entry method** | Version 20 has them (`entry-limits-design.md`). They do not change the network's answer to a late request, and a late request uses none of their points. A late answer says nothing of how the card was presented, so it cannot be held to them: it is judged as at version 17 |
 | **Disputes** | A clearing marked `NO_APPROVAL` can be one the network refused, and one it approved without the issuer's knowledge. `response` tells them apart |
 
 ## 18. House Rules

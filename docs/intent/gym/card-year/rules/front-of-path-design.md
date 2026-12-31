@@ -168,7 +168,7 @@ APPROVAL byte `1` is `presentation`. The first accepted `AUTH_RECORD` of the app
 
 A chip that is proven is 33, a contactless card 34, a claimed swipe 67 and a confirmed online checkout 54. The byte is 0 exactly while no `AUTH_RECORD` has been accepted. A result of 3 is never stored.
 
-Bit 7 is the one bit that is left. It is kept for one fact of a later version. A number of version 12 does not use it: the approval does not say under which number it was given (`tokens-design.md` §9).
+Bit 7 is 0 up to version 19. From version 20 on it says that the approval was made with the virtual card (`entry-limits-design.md` §5.1).
 
 ### 5.4 Locking a cardholder out
 
@@ -211,7 +211,7 @@ The invariants of the versions before hold, with one change at version 10: V13 r
 
 | Id | Invariant | Holds at |
 |---|---|---|
-| VF1 | `presentation` is 0 when bit 0 of `legs` is clear. Otherwise it holds a mode, an authentication code and a result, proven or claimed, that belong together by §3, and bit 7 is 0 | every barrier |
+| VF1 | `presentation` is 0 when bit 0 of `legs` is clear. Otherwise it holds a mode, an authentication code and a result, proven or claimed, that belong together by §3, and bit 7 is 0 below version 20 | every barrier |
 | VF2 | a request of which no `AUTH_DECIDE` was accepted has the code 0 or 15. The code is `response`, or the log entry while the window is open | every barrier; needs the ingress |
 | VF3 | `presentation` is what the first accepted `AUTH_RECORD` of the approval gives | every barrier; needs the ingress |
 | VF4 | `window_next`, `network_next` and `limit_next` of an account are at most one more than the highest request number of its accepted `AUTH_DECIDE` records, and 0 when it has none | every barrier; needs the ingress |
@@ -260,10 +260,9 @@ What later areas need, and what they find:
 
 | Area | Finds here | Has to bring |
 |---|---|---|
-| Limits by entry method | the mode on each request; `op_scratch[0]`, 1 proven or 2 claimed, for the operators. The mode is under the key only where a value is present: for chip, contactless and a confirmed checkout. Whoever swipes, types or uses a card on file chooses the mode freely, and with it the limit that counts the request | its limits, the bytes that count against them, a place among the tests of the network and the issuer, and an answer to the right column of §5.4 |
+| Limits by entry method | the mode on each request; `op_scratch[0]`, 1 proven or 2 claimed, for the operators; bit 7 of `presentation`. The mode is under the key only where a value is present: for chip, contactless and a confirmed checkout. Whoever swipes, types or uses a card on file chooses the mode freely, and with it the limit that counts the request | its limits, the byte that counts against them, a place among the tests of the network and the issuer, and an answer to the right column of §5.4 (`entry-limits-design.md`) |
 | A counter kept by the card, should one come | record bytes 86 and 87, free and already in the message | two bytes in the issuer's zone of AUTH, a rule for requests that overtake each other, and the end of the rule that these bytes are zero |
 | Tokens and virtual card numbers | `secondary_value`, already in the message | the end of the rule that `secondary_value` is zero, and AUTH `48..64` (`tokens-design.md`) |
-| Limits by the way a card was presented | bit 7 of `presentation` | its own rule |
 | Disputes | how each purchase was presented and what it proved, for the life of the approval | the rule for who bears a purchase that was only claimed |
 | Acquirers | nothing beyond `merchant` | everything of their own |
 
