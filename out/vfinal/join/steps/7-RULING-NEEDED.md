@@ -41,3 +41,13 @@ The amounts are worked by hand from the two texts; no program has run them, beca
 ## Ruled by the coordinator (30 December, 21:15; Julian has not seen it; it goes into the register)
 
 **A for both.** A first part that overtakes the advice is posted and ends the approval, marked `NO_APPROVAL`; a reversal that overtakes the advice waits in the slot. Each gets a requirement line of its own in the joined line, both cases become examples with their price stated, B is recorded as the other reading of the fork with the question for a specialist, and programs that do B or C are rows in the planted misreadings.
+
+## Ruled by the coordinator, 30 December: A for both
+
+The coordinator's working reading; the owner has not seen it. For step 7 it means:
+
+- One requirement line for the part and one for the reversal, at the next free numbers of version 7's range on the line. Each says the rule outright, for runs whose version has both stand-in and parts.
+- Both cases above as examples in the text, each with its price in it: 180.00 above the limit for the part; the network's count for the day not given back for the reversal.
+- A fork in the form the texts use: A taken, B the other reading (180.00 held), the case, what it costs to reverse, and the question for a specialist above.
+- Two rows in the planted misreadings of the proof design, a program that does B and one that does C, each with the example that catches it, and whether an invariant exists that would. None is asked for.
+- The joined model runs these two cases among its first. Until then the step page, not the text, marks both "worked by hand, no program".

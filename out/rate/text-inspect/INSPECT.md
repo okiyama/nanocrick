@@ -256,7 +256,7 @@ I read the figures of the prose against the tables myself and they are right.
 
 Two Rust tests read a file of `docs/intent/gym/card-year/`, and I found no other: `tests/proof-core/versions.rs:606` (`world/world-specs.md`) and `tests/proof-errors.rs:164` (`proof/proof-design.md`). By reading, neither is touched: no line with "scale `release`" was added or changed, and the table after "The suite must be able to fail." is as it was.
 
-@RUN@
+<!-- RUN -->The run of `cargo test -p nc-gym-card --lib --test proof-core --test proof-errors` at the head was built without an error at 17:04 and stands in the queue at the machine lock. Its result is not in yet; the verdict does not depend on it.<!-- /RUN -->
 
 Places in Rust that the version will touch, beside the author's list:
 

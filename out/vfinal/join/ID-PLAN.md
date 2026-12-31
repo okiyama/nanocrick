@@ -33,7 +33,7 @@ python3 renumber.py verify --repo . --branch v7-text
 
 A fix round on a branch on which others were written (version 7 now, 9 soon) needs nothing special: apply the parent again, then its children. `renumber.py` makes the older commit, renumbered, an ancestor of the new `join/…`, so the merge base is still found. Tried with an invented `LIFE-117` on version 7 and version 8 merged on top: clean, and the line there once.
 
-**Refreshing.** Run `plan` again when a branch has new commits. Starts of blocks never move once given; the ends (`reserved_to`) hold. It stops if the first own id of a branch has changed or a block is full; then give that branch a new and larger block behind the last one, by changing `start` and `reserved_to` in `id-plan.json` (only while it has not landed; a line that is added after the landing takes the next free id of its block, on the line itself). Its last lines name each dense number that moved: every not yet landed branch from there on has to be applied again, **parents before children**. After changing `renumber.py` itself, delete all `join/*` in the clone and apply everything again.
+**Refreshing.** Run `plan` again when a branch has new commits; `plan --only BRANCH,…` refreshes those branches alone and leaves the entry of every other as it is. Starts of blocks never move once given; the ends (`reserved_to`) hold. It stops if the first own id of a branch has changed or a block is full; then give that branch a new and larger block behind the last one, by changing `start` and `reserved_to` in `id-plan.json` (only while it has not landed; a line that is added after the landing takes the next free id of its block, on the line itself). Its last lines name each dense number that moved: every not yet landed branch from there on has to be applied again, **parents before children**. After changing `renumber.py` itself, delete all `join/*` in the clone and apply everything again.
 
 ## What the script cannot do
 
@@ -75,7 +75,7 @@ Places are counted with those that a branch inherited from the one below it.
 | Version | Branch | Head | ENGINE-OPS | ENGINE-TICK | ENGINE-SETTLE | ENGINE-RUN | WORLD | PROOF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 6 | `v6-text` | `0228d4dd` | 79–99 → **79–99** (to 104) | 39–45 → **39–45** (to 50) | 89–92 → **89–92** (to 97) | 228–234 → **228–234** (to 239) | 465–538 → **465–538** (to 553) | 1318–1377 → **1318–1377** (to 1392) |
-| year change | `year-change-text` | `a4af7ff3` | — (105–110) | 46–50 → **51–55** (to 60) | — (98–110) | 235–252 → **240–257** (to 270) | 539–555 → **554–570** (to 590) | 1378–1420 → **1393–1435** (to 1450) |
+| year change | `year-change-text` | `14d2f2ed` | — (105–110) | 46–50 → **51–55** (to 60) | — (98–110) | 235–253 → **240–258** (to 270) | 539–556 → **554–571** (to 590) | 1378–1429 → **1393–1444** (to 1450) |
 | 7 | `v7-text` | `8836746e` | 79–89 → **111–121** (to 130) | 39–43 → **61–65** (to 70) | 89–94 → **111–116** (to 130) | 228–235 → **271–278** (to 290) | 465–548 → **591–674** (to 690) | 1318–1373 → **1451–1506** (to 1530) |
 | 8 | `v8-text` | `0b46ff5a` | 90–96 → **131–137** (to 150) | 44–52 → **71–79** (to 90) | 95–97 → **131–133** (to 140) | 236–239 → **291–294** (to 300) | 554–603 → **691–740** (to 760) | 1374–1426 → **1531–1583** (to 1600) |
 | 9 | `v9-text` | `c9e66137` | 90–94 → **151–155** (to 160) | 44–47 → **91–94** (to 100) | 95–100 → **141–146** (to 160) | 236–243 → **301–308** (to 320) | 549–623 → **761–835** (to 850) | 1374–1429 → **1601–1656** (to 1680) |
@@ -100,7 +100,7 @@ Places are counted with those that a branch inherited from the one below it.
 | Version | Branch | Rules facet | Own ids | Final |
 | --- | --- | --- | --- | --- |
 | 6 | `v6-text` | `RULES-STANDIN` | 1–91 | 1–91 |
-| 6.5 | `year-change-text` | `RULES-SWITCH` | 54–92 | 54–92 |
+| 6.5 | `year-change-text` | `RULES-SWITCH` | 54–93 | 54–93 |
 | 7 | `v7-text` | `RULES-LIFE` | 38–116 | 38–116 |
 | 8 | `v8-text` | `RULES-INTEREST` | 1–82 | 1–82 |
 | 9 | `v9-text` | `RULES-REFUND` | 1–82 | 1–82 |

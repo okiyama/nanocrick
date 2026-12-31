@@ -1,6 +1,6 @@
 # The change of rules version in a running year, completed: for the inspector
 
-Branch `cc/year-change-text`, base `cc/v6-text` at `792f11d5`, first head `a4af7ff3`, head after the fix round `14d2f2ed`, not pushed. Worktree `/home/julian/Projects/nanocrick-year-change-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/`. Source: `docs/intent/gym/card-year/decisions/year-change.md` on `cc/sk-standin-complete` at `28d74d6b`.
+Branch `cc/year-change-text`, base `cc/v6-text` at `792f11d5`, first head `a4af7ff3`, head after the fix round `14d2f2ed`, after the second look `79daa218`, not pushed. Worktree `/home/julian/Projects/nanocrick-year-change-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/`. Source: `docs/intent/gym/card-year/decisions/year-change.md` on `cc/sk-standin-complete` at `28d74d6b`.
 
 **Where my reading differs from the rulings or the source**
 
@@ -98,18 +98,33 @@ Found as reported. The proof leaf now begins with a paragraph that says what a *
 
 ### The table "which versions a year may change between"
 
-Condition 4 was too strict as I had it. It now asks that every *value that can stand at `E`* means the same in the newer version. Rules §3 also tells *possible* (the conditions hold) from *offered* (streams, a comparison and planted faults exist). With that the rule gives each text's own answer; there is no exception:
+Condition 4 was too strict as I had it. It now asks that every *value that can stand at `E`* means the same in the newer version. Rules §3 also tells *possible* (the conditions hold) from *offered* (streams, a comparison and planted faults exist). With that the rule gives each text's own answer:
 
 | Area | By the rule | Its own text |
 |---|---|---|
 | Accounts opened during the year (**was missing**) | no: condition 3. A 0 for the day of opening says "not yet known" | no, for that reason, although no kind of slot is added |
-| Stand-in completed (**was "no"**) | possible, not offered: the count's 0 means the same, and it is 0 at a barrier directly after a step that closed a day | possible there, not offered |
+| Stand-in completed (**was "no"**) | only with a rule for an outage that spans the change, not offered: the count is 0 at a barrier directly after a step that closed a day, but there it would also say that no block of silent days is running | possible there, not offered; an outage that spans the change starts again on day 1, and the checker VS10 has to know of the change |
 | Tokens (**was "to be judged"**) | possible, not offered: 0 says that no token was issued | could be defined, not offered |
 | Kinds of authorization | possible, not offered | the same |
 | Limits on how a card is entered | no: approvals of the first part lack their mark | could be defined with rules for that, refused. The reason is now stated in both |
 | 2 to 3 | no: the reason is condition 3, not 4 | none |
 
-Sentences in other texts that are untrue once this lands, because they know only the pair 4 to 5: `account-openings-design.md:153` (`cc/openings-text`), `stand-in-complete-design.md:302` (`cc/standin2-text`), `entry-limits-design.md:267` (`cc/entry-text`), `tokens-design.md` §11 (`cc/v12-text`). Those that say "none to or from version N" stay true. Each lane has to change its own.
+Sentences in other texts that are untrue once this lands, because they know only the pair 4 to 5, found by a search of all `cc/*-text` branches (files below `docs/intent/gym/card-year/`):
+
+| Sentence | Branches |
+|---|---|
+| `rules/approval-parts-design.md:25`, "The one change of version inside a run that these rules define is that from 4 to 5" | `cc/v7-text`, and copies on `v8`, `v9`, `v11`, `v14`, `acq`, `cb`, `changes`, `openings`, `pay`, `rate`, `statement`; on `v13` it is line 26 |
+| `rules/interest-design.md:26`, the same | `cc/v8-text`, and copies on `v11`, `cb`, `pay`, `rate`, `statement` |
+| `rules/refunds-design.md:24`, "The change inside a run that … defines, from 4 to 5" | `cc/v9-text`, a copy on `acq`; on `v14` it is line 25 |
+| `rules/tokens-design.md:286` | `cc/v12-text`, and copies on `entry`, `numbers` |
+| `rules/entry-limits-design.md:274`, "whose only pairs are 4 under 5" | `cc/entry-text` |
+| `rules/account-openings-design.md:153`, "like every other but that from 4 to 5" | `cc/openings-text` |
+| `rules/account-changes-design.md:236`, the same | `cc/changes-text` |
+| `rules/stand-in-complete-design.md:302` | `cc/standin2-text` |
+| `decisions/authorization-kinds.md:126` | `cc/v13-text` |
+| `decisions/stand-in.md:84`, a change from 5 to 6 "would need a conversion, or a weaker invariant" | `cc/v6-text`, and copies on `v12`, `entry`, `fop`, `numbers`, `standin2`. Corrected on this branch |
+
+Those that say "none to or from version N" stay true. I changed none of them.
 
 ### Item 4: the later commit of `cc/v6-text`
 
@@ -136,12 +151,29 @@ On a machine with a load above 50. **No Rust was run by me, and no Rust file cha
 
 **Passages that Rust tests read.** Both are byte for byte the base's: the table of proof §6.6 (`tests/proof-errors.rs`) and the world lines of scale `release` (`tests/proof-core/versions.rs`).
 
+## Second look
+
+Answer to the section of that name in `INSPECT.md`. All four points were right.
+
+| # | Done |
+|---|---|
+| S1 | The row of stand-in completed says "only with a rule for an outage that spans the change; not offered", with the two things such a rule has to say. The closing sentence counts two later areas that could be as planned, and this one with a rule |
+| S2 | `SWITCH-093` is named in rules §3 and engine §5.8, which says that `offered_change` does not see it and that the command refuses it before. Two rows in J30. A `FIRST` without `epochs.tsv` is refused with 65 `CARD-E-PREDECESSOR` (PROOF-1430, the one new line): nothing says which version its lives applied. PROOF-1411 and -1425 follow |
+| S3 | The list above is complete by search, and longer than reported: `approval-parts-design.md:25` stands on 13 branches |
+| S4 | PROOF-1424 now keeps every way out of the ordinary message, "restoring the images" and `card-year run` among them, and only puts `succeed` in the place of `run --fresh` |
+
+**Errors in prose.** `change_docs.py lines` now also reads `change_outcomes.txt`. For each of the 180 new or bounded lines it holds, in their order, the exit codes, code names, commands, names of the ten lines, the verb after "shall" and each negation. I planted twelve errors in the lines, four of them the ones the inspection describes: 9 are noticed, those four among them.
+
+**Guarded by reading alone:** *conditions* and what a line speaks of, as long as no code, name or negation changes. The three plants that went unseen are of this kind: "at most" for "at least" (SWITCH-072), "up to" for "from" `change_epoch` (PROOF-1423), `SECOND` for `FIRST` before the same code (PROOF-1425). So is the prose of the design documents. And the list is a second copy that I compared with the design by eye: it notices a later slip, not a wrong agreement.
+
+**Run again:** `examples` 33 of 33, 1,161 values in both models; `lines` 2,912 and 135; `bounded` 2,777 and 45; `facts` 321 at 131 places; `planted` 0 not noticed. Models and streams are unchanged and were not run again. No Rust was run or changed.
+
 ## What the task asked to get right
 
 | # | Asked | Where |
 |---|---|---|
 | 1 | Nothing recorded moves; old form told from new | The first line of a manifest: `format = 1` is ordinary and keeps every byte, `format = 2` is a successor (rules §1, `SWITCH-054`; world §6.4, `WORLD-541`, `-542`). The writer gives for `limits` at version 5 the `ingress_sha256` and the identity that the tests of `cc/v5` pin (`tests/world-gen/limits.rs:73`, `:74`) |
-| 2 | The successor manifest | Ten lines, world §6.4; written last, by `succeed`, proof §2.4; what a start refuses, engine §5.8 and J29 (33 rows); what the command refuses, J30 (13 rows). The forgery of finding 5: refused twice, for the missing TICK of its stream and for its epoch and root |
+| 2 | The successor manifest | Ten lines, world §6.4; written last, by `succeed`, proof §2.4; what a start refuses, engine §5.8 and J29 (33 rows); what the command refuses, J30 (15 rows). The forgery of finding 5: refused twice, for the missing TICK of its stream and for its epoch and root |
 | 3 | The two known forgeries | rules §8.2, per pair; what no check can see, §10 |
 | 4 | The levelling | rules §5; bounds of VS1 and VS6, §9; the program that loses the number at a restart: J24 and `every` |
 | 5 | Which versions | rules §3 for the built ones; `decisions/year-change.md`, *Later areas*, for the planned ones, by the name of the area |
@@ -171,7 +203,7 @@ On a machine with a load above 50. **No Rust was run by me, and no Rust file cha
 
 ## Numbers taken
 
-`RULES-SWITCH` 054 to 093; `ENGINE-TICK` 046 to 050; `ENGINE-RUN` 235 to 253; `WORLD` 539 to 556; `PROOF` 1378 to 1429. House rules HR-X1 to HR-X5. Self-check X20. Code name `CARD-E-PREDECESSOR` (exit 65). Examples J01 to J33. The sister lane starts from the same base and may have taken the same engine, world and proof numbers: whoever merges second renumbers.
+`RULES-SWITCH` 054 to 093; `ENGINE-TICK` 046 to 050; `ENGINE-RUN` 235 to 253; `WORLD` 539 to 556; `PROOF` 1378 to 1430. House rules HR-X1 to HR-X5. Self-check X20. Code name `CARD-E-PREDECESSOR` (exit 65). Examples J01 to J33. The sister lane starts from the same base and may have taken the same engine, world and proof numbers: whoever merges second renumbers.
 
 ## Forks taken, for Julian
 
@@ -209,7 +241,7 @@ All other files are the area's own: `rules/year-change-design.md`, `rules/year-c
 | `decisions/mid-year-rule.md`, `decisions/stand-in.md` | one paragraph each, which was untrue |
 | `third-model/stand-in/standin_world.py` | one line: it counts payments beyond the range, which the manifest needs. The stream is the same |
 
-**Needed of the sister lane.** Stand-in completed gives AUTH byte 38 another layout. Its 0 means the same in both, so a change into its version is possible where that byte is 0 on every account, and is not offered; its text says the same. If it changes what `network_next` means, `SWITCH-064` has to follow.
+**Needed of the sister lane.** Stand-in completed gives AUTH byte 38 another layout. Its 0 means the same as a count, and says something false of an outage that spans the change. A change into its version therefore needs a rule for that, at a barrier where the byte is 0 on every account. It is not offered; its text names the same two consequences. If it changes what `network_next` means, `SWITCH-064` has to follow.
 
 ## For the builders
 
