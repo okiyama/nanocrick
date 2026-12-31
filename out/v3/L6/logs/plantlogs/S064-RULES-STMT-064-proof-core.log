@@ -1,0 +1,18 @@
+
+running 1 test
+test fees::a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day ... FAILED
+
+failures:
+
+---- fees::a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day stdout ----
+
+thread 'fees::a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day' (3537896) panicked at gym/card-year/tests/proof-core/fees.rs:312:9:
+statement account 0 cycle 2 closed 2028-12-28 due 2029-02-23 previous 603000 purchases 0 in 0 postings, new balance 607100, payments 0, minimum due 10171, late fee 4100, fees this year 4100, late fee up to 4100 PAST_DUE
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fees::a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 252 filtered out; finished in 1.36s
+

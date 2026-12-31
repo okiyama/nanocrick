@@ -1,0 +1,14 @@
+$ card-year report statements target/card-year/demo-fees --account 0
+statement account 0 cycle 0 closed 2028-06-06 due 2028-07-01 previous 0 purchases 0 in 0 postings, new balance 0, payments 0, minimum due 0, late fee 0, fees this year 0, late fee up to 2900
+statement account 0 cycle 1 closed 2028-07-06 due 2028-08-01 previous 0 purchases 19301 in 2 postings, new balance 19301, payments 0, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 0 cycle 2 closed 2028-08-06 due 2028-09-01 previous 19301 purchases 692 in 1 postings, new balance 17493, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 0 cycle 3 closed 2028-09-06 due 2028-10-01 previous 17493 purchases 9947 in 1 postings, new balance 24940, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 0 cycle 4 closed 2028-10-06 due 2028-11-01 previous 24940 purchases 16981 in 3 postings, new balance 41421, payments 2500, minimum due 2500, late fee 2000, fees this year 2000, late fee up to 2900 PAST_DUE
+statement account 0 cycle 5 closed 2028-11-06 due 2028-12-01 previous 41421 purchases 0 in 0 postings, new balance 38921, payments 2500, minimum due 2500, late fee 0, fees this year 2000, late fee up to 2900
+statement account 0 cycle 6 closed 2028-12-06 due 2029-01-01 previous 38921 purchases 18111 in 2 postings, new balance 54532, payments 2500, minimum due 2500, late fee 0, fees this year 2000, late fee up to 2900
+statement account 0 cycle 7 closed 2029-01-06 due 2029-02-01 previous 54532 purchases 43772 in 2 postings, new balance 95804, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 0 cycle 8 closed 2029-02-06 due 2029-03-01 previous 95804 purchases 1292 in 1 postings, new balance 97096, payments 2500, minimum due 3470, late fee 2500, fees this year 2500, late fee up to 2900 PAST_DUE
+statement account 0 cycle 9 closed 2029-03-06 due 2029-04-01 previous 97096 purchases 0 in 0 postings, new balance 93626, payments 3470, minimum due 2500, late fee 0, fees this year 2500, late fee up to 2900
+statement account 0 cycle 10 closed 2029-04-06 due 2029-05-01 previous 93626 purchases 0 in 0 postings, new balance 91126, payments 2500, minimum due 2500, late fee 0, fees this year 2500, late fee up to 2900
+statement account 0 cycle 11 closed 2029-05-06 due 2029-06-01 previous 91126 purchases 5227 in 2 postings, new balance 93853, payments 2500, minimum due 2500, late fee 0, fees this year 2500, late fee up to 2900
+[exit 0, .021579522 s, load 51.25]

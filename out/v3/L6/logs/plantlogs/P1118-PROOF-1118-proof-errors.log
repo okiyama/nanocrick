@@ -1,0 +1,18 @@
+
+running 1 test
+test unsynced::a_second_run_that_does_not_resume_from_the_unsynced_image_turns_the_cases_red ... FAILED
+
+failures:
+
+---- unsynced::a_second_run_that_does_not_resume_from_the_unsynced_image_turns_the_cases_red stdout ----
+
+thread 'unsynced::a_second_run_that_does_not_resume_from_the_unsynced_image_turns_the_cases_red' (3350312) panicked at gym/card-year/tests/proof-errors/unsynced.rs:617:9:
+[], ["hostile-short:unsynced-image:failed-sync: survives: the engine closes this way into B-072 of BREAKS.md"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    unsynced::a_second_run_that_does_not_resume_from_the_unsynced_image_turns_the_cases_red
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 33.58s
+

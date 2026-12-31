@@ -96,3 +96,7 @@ Written from the rule as decided, with the calendar (closing days 1 Feb, 1 Mar, 
 | J70 (new: credit on a closing day) | S2 396,000 / 3,960, flags 3; 3,950 miss it, 3,000; S3 395,050 / 6,950 |
 | J71 (new: the late payment passed the next test) | 7,030 met S2 on 24 Mar; right 392,970 requires 3,929 and nothing counts, but no fee was charged and none is; 392,970, where 395,970 would be owed without the mistake |
 | J72 (new: a fee that has gone back stays back) | S3 403,100 / 8,131; 26 Apr: `3,000 + 1,100 + 4,100 = 8,200`; 28 Apr: 3,000; S4 389,000 / 3,890, where 392,000 would be owed without the mistakes |
+
+One more, worked by hand before a model ran it (30 December, 20:00), for a misreading that no example showed (a payment after the due day counted for the corrected statement itself):
+
+- **J74**, rate 0, 400,000 on 20 Jan; pays 1,000 on 26 Feb and 3,000 on 28 Feb; correction for S1 with 1,000 from 24 Feb to 26 Feb on 5 Mar. S1 asked for 4,000; only 1,000 count by its due day, so it stays missed, 3,000 hold, 0 and 0 go back. S2: 399,000 / 6,990, flags 3, sum 9,200,000 + 403,000 + 2 x 402,000 + 3 x 399,000 = 11,604,000. S3: 4,100, 403,100 / 8,131, flags 3, sum 399,000 x 23 + 403,100 x 8 = 12,401,800. P1 counted 0, required 4,000, holds 3,000, missed. P2 0, 6,990, 4,100, missed. End 403,100.

@@ -1,0 +1,9 @@
+$ card-year report decisions target/card-year/demo --account 7
+request account 7 number 0 APPROVED CLEARED requested 1483 held 0 posted 1483
+request account 7 number 1 APPROVED CLEARED requested 15716 held 0 posted 15716
+request account 7 number 2 APPROVED CLEARED requested 3545 held 0 posted 3545
+request account 7 number 3 APPROVED CLEARED requested 7533 held 0 posted 7533
+request account 7 number 4 APPROVED CLEARED requested 1558 held 0 posted 1558
+request account 7 number 5 APPROVED OPEN requested 2370 held 2370 posted 0
+request account 7 number 6 APPROVED CLEARED requested 1929 held 0 posted 1929
+[exit 0, .073294318 s, load 49.75]

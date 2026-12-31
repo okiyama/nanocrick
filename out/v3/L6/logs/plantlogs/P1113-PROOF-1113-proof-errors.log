@@ -1,0 +1,20 @@
+
+running 1 test
+test plan::a_stream_without_a_payment_or_without_a_dead_letter_fails_the_suite ... FAILED
+
+failures:
+
+---- plan::a_stream_without_a_payment_or_without_a_dead_letter_fails_the_suite stdout ----
+
+thread 'plan::a_stream_without_a_payment_or_without_a_dead_letter_fails_the_suite' (3263191) panicked at gym/card-year/tests/proof-errors/plan.rs:65:9:
+assertion `left == right` failed: hostile-short-v2: 1 payments, 0 dead letters
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    plan::a_stream_without_a_payment_or_without_a_dead_letter_fails_the_suite
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
+

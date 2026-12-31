@@ -1,0 +1,20 @@
+
+running 1 test
+test files::every_call_is_numbered_under_its_kind_and_a_push_of_no_record_is_none ... FAILED
+
+failures:
+
+---- files::every_call_is_numbered_under_its_kind_and_a_push_of_no_record_is_none stdout ----
+
+thread 'files::every_call_is_numbered_under_its_kind_and_a_push_of_no_record_is_none' (3264518) panicked at gym/card-year/tests/proof-errors/files.rs:91:5:
+assertion `left == right` failed
+  left: [Exists, OpenRead, Len, ReadAt, OpenRead, WriteAt, StartWriteback, SyncData, OpenCreate, SetLen, Rename, SyncDir, Remove, EgressLen, EgressTruncate, EgressPush, EgressSync, DlqLen, DlqTruncate, DlqPush, DlqSync]
+ right: [Exists, OpenRead, Len, ReadAt, OpenRewrite, WriteAt, StartWriteback, SyncData, OpenCreate, SetLen, Rename, SyncDir, Remove, EgressLen, EgressTruncate, EgressPush, EgressSync, DlqLen, DlqTruncate, DlqPush, DlqSync]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    files::every_call_is_numbered_under_its_kind_and_a_push_of_no_record_is_none
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
+

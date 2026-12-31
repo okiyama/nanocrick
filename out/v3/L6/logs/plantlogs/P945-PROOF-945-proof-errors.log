@@ -1,0 +1,27 @@
+
+running 2 tests
+test defects::counted_records_are_looked_for_in_the_durable_bytes_of_both_sinks_and_the_images_are_counted ... FAILED
+test defects::a_program_that_commits_records_that_were_not_written_or_not_synced_fails_by_name ... FAILED
+
+failures:
+
+---- defects::counted_records_are_looked_for_in_the_durable_bytes_of_both_sinks_and_the_images_are_counted stdout ----
+
+thread 'defects::counted_records_are_looked_for_in_the_durable_bytes_of_both_sinks_and_the_images_are_counted' (3264785) panicked at gym/card-year/tests/proof-errors/defects.rs:338:9:
+assertion `left == right` failed: /sim/egress.bin
+  left: (2, [])
+ right: (2, ["counted-output-synced"])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- defects::a_program_that_commits_records_that_were_not_written_or_not_synced_fails_by_name stdout ----
+
+thread 'defects::a_program_that_commits_records_that_were_not_written_or_not_synced_fails_by_name' (3264784) panicked at gym/card-year/tests/proof-errors/defects.rs:302:9:
+hostile-short:from-0:65:dlq-sync:io:works-again:1,1,1, Careless { push: Tells, sync: Swallows, write_at: Tells }: ["hostile-short:from-0:65:dlq-sync:io:works-again:1,1,1: reports-the-error: required NC-E-IO, exit 74, with the text Some(\"injected: input/output error [call 65]\"), found Returned(RunReport { records_in: 1360, records_out: 368, records_dlq: 22, records_dropped: 914, records_control: 56, epochs_committed: 8, last_epoch: 9, stop: EndOfStream })", "hostile-short:from-0:65:dlq-sync:io:works-again:1,1,1: no-call-after: required no call of the storage seam after call 65, found Some(CallMade { kind: Exists, path: \"/sim/sp.a\", offset: 0, len: 0 })", "hostile-short:from-0:65:dlq-sync:io:works-again:1,1,1: resumes-from-predicted: required the source at record Some(209), that of position 2, found it at Some(1359)", "hostile-short:from-0:65:dlq-sync:io:works-again:1,1,1: outputs-durable: a power cut at the end of the next run loses /sim/dlq.bin"]
+
+
+failures:
+    defects::a_program_that_commits_records_that_were_not_written_or_not_synced_fails_by_name
+    defects::counted_records_are_looked_for_in_the_durable_bytes_of_both_sinks_and_the_images_are_counted
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 74 filtered out; finished in 3.06s
+

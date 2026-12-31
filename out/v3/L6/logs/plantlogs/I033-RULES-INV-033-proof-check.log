@@ -1,0 +1,47 @@
+
+running 12 tests
+test overtaken::a_mark_lost_with_its_fee_is_found_by_v23_alone_and_a_mark_lost_without_it_by_v25_too ... ok
+test overtaken::at_version_2_the_five_bits_belong_to_the_sum_that_waits ... ok
+test overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant ... FAILED
+test overtaken::v21_reads_the_43_bits_of_the_sum_and_not_the_owed_numbers ... ok
+test overtaken::v22_expects_payment_next_above_the_highest_number_and_not_above_the_last_one ... ok
+test overtaken::a_large_payment_out_of_turn_is_taken_like_a_small_one ... ok
+test overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier ... FAILED
+test overtaken::what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds ... FAILED
+test overtaken::a_lost_payment_or_a_repeat_that_was_credited_breaks_v22_and_no_other_invariant ... ok
+test overtaken::a_number_is_taken_once_and_within_five_of_the_highest ... ok
+test overtaken::the_payments_taken_are_those_the_page_names ... ok
+test overtaken::every_invariant_holds_at_every_barrier_of_the_cases_of_overtaken_payments ... ok
+
+failures:
+
+---- overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant stdout ----
+
+thread 'overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant' (3545182) panicked at gym/card-year/tests/proof-check/overtaken.rs:195:9:
+assertion `left == right` failed: T1, 6000
+  left: [("V22", 3, "payments_window", "6000", "0")]
+ right: [("V22", 3, "payments_owed", "0", "1"), ("V22", 3, "payments_window", "6000", "0")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier stdout ----
+
+thread 'overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier' (3545188) panicked at gym/card-year/tests/proof-check/overtaken.rs:120:13:
+assertion `left == right` failed: 10 January, bit 0
+  left: []
+ right: [("V22", 3, "payments_owed", "0", "1")]
+
+---- overtaken::what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds stdout ----
+
+thread 'overtaken::what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds' (3545189) panicked at gym/card-year/tests/proof-check/overtaken.rs:137:13:
+assertion `left == right` failed: T1, 1
+  left: []
+ right: [("V22", 3, "payments_owed", "0", "1")]
+
+
+failures:
+    overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant
+    overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier
+    overtaken::what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds
+
+test result: FAILED. 9 passed; 3 failed; 0 ignored; 0 measured; 50 filtered out; finished in 1.22s
+

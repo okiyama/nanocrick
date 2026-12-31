@@ -1,0 +1,80 @@
+$ card-year report statements target/card-year/demo-payments
+statement account 0 cycle 0 closed 2028-01-06 due 2028-02-01 previous 0 purchases 72900 in 12 postings, new balance 72900, payments 0, minimum due 2500
+statement account 0 cycle 1 closed 2028-02-06 due 2028-03-01 previous 72900 purchases 49559 in 6 postings, new balance 49559, payments 72900, minimum due 2500
+statement account 0 cycle 2 closed 2028-03-06 due 2028-04-01 previous 49559 purchases 83745 in 15 postings, new balance 133304, payments 0, minimum due 2500 PAST_DUE
+statement account 1 cycle 0 closed 2028-01-07 due 2028-02-02 previous 0 purchases 68575 in 7 postings, new balance 68575, payments 0, minimum due 2500
+statement account 1 cycle 1 closed 2028-02-07 due 2028-03-02 previous 68575 purchases 243549 in 47 postings, new balance 309625, payments 2499, minimum due 3096 PAST_DUE
+statement account 2 cycle 0 closed 2028-01-05 due 2028-01-28 previous 0 purchases 24875 in 4 postings, new balance 24875, payments 0, minimum due 2500
+statement account 2 cycle 1 closed 2028-02-05 due 2028-02-28 previous 24875 purchases 336626 in 54 postings, new balance 336626, payments 24875, minimum due 3366
+statement account 2 cycle 2 closed 2028-03-05 due 2028-03-28 previous 336626 purchases 338242 in 25 postings, new balance 338242, payments 336626, minimum due 3382
+statement account 3 cycle 0 closed 2028-01-05 due 2028-01-28 previous 0 purchases 4519 in 1 postings, new balance 4519, payments 0, minimum due 2500
+statement account 3 cycle 1 closed 2028-02-05 due 2028-02-28 previous 4519 purchases 28840 in 5 postings, new balance 28840, payments 4519, minimum due 2500 PAST_DUE
+statement account 3 cycle 2 closed 2028-03-05 due 2028-03-28 previous 28840 purchases 42300 in 9 postings, new balance 42300, payments 28840, minimum due 2500
+statement account 4 cycle 0 closed 2028-01-06 due 2028-02-01 previous 0 purchases 20933 in 4 postings, new balance 20933, payments 0, minimum due 2500
+statement account 4 cycle 1 closed 2028-02-06 due 2028-03-01 previous 20933 purchases 68765 in 16 postings, new balance 69221, payments 20477, minimum due 2500 PAST_DUE
+statement account 4 cycle 2 closed 2028-03-06 due 2028-04-01 previous 69221 purchases 20279 in 9 postings, new balance 89500, payments 0, minimum due 2500 PAST_DUE
+statement account 5 cycle 0 closed 2028-01-06 due 2028-02-01 previous 0 purchases 7073 in 1 postings, new balance 7073, payments 0, minimum due 2500
+statement account 5 cycle 1 closed 2028-02-06 due 2028-03-01 previous 7073 purchases 105833 in 22 postings, new balance 111896, payments 1010, minimum due 2500 PAST_DUE
+statement account 5 cycle 2 closed 2028-03-06 due 2028-04-01 previous 111896 purchases 81392 in 17 postings, new balance 118637, payments 74651, minimum due 2500
+statement account 6 cycle 0 closed 2028-01-06 due 2028-02-01 previous 0 purchases 6251 in 3 postings, new balance 6251, payments 0, minimum due 2500
+statement account 6 cycle 1 closed 2028-02-06 due 2028-03-01 previous 6251 purchases 273870 in 52 postings, new balance 273870, payments 6251, minimum due 2738 PAST_DUE
+statement account 6 cycle 2 closed 2028-03-06 due 2028-04-01 previous 273870 purchases 178431 in 38 postings, new balance 178431, payments 273870, minimum due 2500
+statement account 7 cycle 0 closed 2028-01-05 due 2028-01-28 previous 0 purchases 0 in 0 postings, new balance 0, payments 0, minimum due 0
+statement account 7 cycle 1 closed 2028-02-05 due 2028-02-28 previous 0 purchases 44273 in 8 postings, new balance 44273, payments 0, minimum due 2500
+statement account 7 cycle 2 closed 2028-03-05 due 2028-03-28 previous 44273 purchases 28963 in 6 postings, new balance 28963, payments 44273, minimum due 2500 PAST_DUE
+statement account 8 cycle 0 closed 2028-01-05 due 2028-01-28 previous 0 purchases 29909 in 3 postings, new balance 29909, payments 0, minimum due 2500
+statement account 8 cycle 1 closed 2028-02-05 due 2028-02-28 previous 29909 purchases 86197 in 17 postings, new balance 86197, payments 29909, minimum due 2500 PAST_DUE
+statement account 8 cycle 2 closed 2028-03-05 due 2028-03-28 previous 86197 purchases 99727 in 10 postings, new balance 185924, payments 0, minimum due 2500 PAST_DUE
+statement account 9 cycle 0 closed 2028-01-05 due 2028-01-28 previous 0 purchases 2716 in 1 postings, new balance 2716, payments 0, minimum due 2500
+statement account 9 cycle 1 closed 2028-02-05 due 2028-02-28 previous 2716 purchases 13634 in 5 postings, new balance 13851, payments 2499, minimum due 2500 PAST_DUE
+statement account 9 cycle 2 closed 2028-03-05 due 2028-03-28 previous 13851 purchases 19917 in 9 postings, new balance 31269, payments 2499, minimum due 2500 PAST_DUE
+statement account 10 cycle 0 closed 2028-01-08 due 2028-02-03 previous 0 purchases 28453 in 5 postings, new balance 28453, payments 0, minimum due 2500
+statement account 10 cycle 1 closed 2028-02-08 due 2028-03-03 previous 28453 purchases 184273 in 27 postings, new balance 184273, payments 28453, minimum due 2500
+statement account 11 cycle 0 closed 2028-01-05 due 2028-01-28 previous 0 purchases 10103 in 3 postings, new balance 10103, payments 0, minimum due 2500
+statement account 11 cycle 1 closed 2028-02-05 due 2028-02-28 previous 10103 purchases 109873 in 15 postings, new balance 109873, payments 10103, minimum due 2500
+statement account 11 cycle 2 closed 2028-03-05 due 2028-03-28 previous 109873 purchases 109691 in 10 postings, new balance 109691, payments 109873, minimum due 2500
+statement account 12 cycle 0 closed 2028-01-07 due 2028-02-02 previous 0 purchases 25091 in 5 postings, new balance 25091, payments 0, minimum due 2500
+statement account 12 cycle 1 closed 2028-02-07 due 2028-03-02 previous 25091 purchases 339961 in 28 postings, new balance 339961, payments 25091, minimum due 3399
+statement account 13 cycle 0 closed 2028-01-05 due 2028-01-28 previous 0 purchases 23221 in 3 postings, new balance 23221, payments 0, minimum due 2500
+statement account 13 cycle 1 closed 2028-02-05 due 2028-02-28 previous 23221 purchases 155194 in 31 postings, new balance 155194, payments 23221, minimum due 2500 PAST_DUE
+statement account 13 cycle 2 closed 2028-03-05 due 2028-03-28 previous 155194 purchases 263561 in 27 postings, new balance 263561, payments 155194, minimum due 2635
+statement account 14 cycle 0 closed 2028-01-06 due 2028-02-01 previous 0 purchases 823 in 1 postings, new balance 823, payments 0, minimum due 823
+statement account 14 cycle 1 closed 2028-02-06 due 2028-03-01 previous 823 purchases 49223 in 12 postings, new balance 49223, payments 823, minimum due 2500
+statement account 14 cycle 2 closed 2028-03-06 due 2028-04-01 previous 49223 purchases 53895 in 9 postings, new balance 53895, payments 49223, minimum due 2500
+statement account 15 cycle 0 closed 2028-01-08 due 2028-02-03 previous 0 purchases 14338 in 4 postings, new balance 14338, payments 0, minimum due 2500
+statement account 15 cycle 1 closed 2028-02-08 due 2028-03-03 previous 14338 purchases 47909 in 14 postings, new balance 47909, payments 14338, minimum due 2500 PAST_DUE
+statement account 16 cycle 0 closed 2028-01-06 due 2028-02-01 previous 0 purchases 7726 in 1 postings, new balance 7726, payments 0, minimum due 2500
+statement account 16 cycle 1 closed 2028-02-06 due 2028-03-01 previous 7726 purchases 134138 in 17 postings, new balance 139365, payments 2499, minimum due 2500 PAST_DUE
+statement account 16 cycle 2 closed 2028-03-06 due 2028-04-01 previous 139365 purchases 63641 in 16 postings, new balance 203006, payments 0, minimum due 2500 PAST_DUE
+statement account 17 cycle 0 closed 2028-01-08 due 2028-02-03 previous 0 purchases 79680 in 2 postings, new balance 79680, payments 0, minimum due 2500
+statement account 17 cycle 1 closed 2028-02-08 due 2028-03-03 previous 79680 purchases 153058 in 8 postings, new balance 203696, payments 29042, minimum due 2500 PAST_DUE
+statement account 18 cycle 0 closed 2028-01-07 due 2028-02-02 previous 0 purchases 15309 in 1 postings, new balance 15309, payments 0, minimum due 2500
+statement account 18 cycle 1 closed 2028-02-07 due 2028-03-02 previous 15309 purchases 46327 in 9 postings, new balance 61636, payments 0, minimum due 2500 PAST_DUE
+statement account 19 cycle 0 closed 2028-01-08 due 2028-02-03 previous 0 purchases 9394 in 6 postings, new balance 9394, payments 0, minimum due 2500
+statement account 19 cycle 1 closed 2028-02-08 due 2028-03-03 previous 9394 purchases 88282 in 21 postings, new balance 89193, payments 8483, minimum due 2500
+statement account 20 cycle 0 closed 2028-01-07 due 2028-02-02 previous 0 purchases 35655 in 6 postings, new balance 35655, payments 0, minimum due 2500
+statement account 20 cycle 1 closed 2028-02-07 due 2028-03-02 previous 35655 purchases 548637 in 25 postings, new balance 541584, payments 42708, minimum due 5415
+statement account 21 cycle 0 closed 2028-01-07 due 2028-02-02 previous 0 purchases 5748 in 2 postings, new balance 5748, payments 0, minimum due 2500
+statement account 21 cycle 1 closed 2028-02-07 due 2028-03-02 previous 5748 purchases 133114 in 10 postings, new balance 138862, payments 0, minimum due 2500 PAST_DUE
+statement account 22 cycle 0 closed 2028-01-08 due 2028-02-03 previous 0 purchases 31390 in 10 postings, new balance 31390, payments 0, minimum due 2500
+statement account 22 cycle 1 closed 2028-02-08 due 2028-03-03 previous 31390 purchases 217829 in 30 postings, new balance 246720, payments 2499, minimum due 2500 PAST_DUE
+statement account 23 cycle 0 closed 2028-01-08 due 2028-02-03 previous 0 purchases 57401 in 9 postings, new balance 57401, payments 0, minimum due 2500
+statement account 23 cycle 1 closed 2028-02-08 due 2028-03-03 previous 57401 purchases 205966 in 36 postings, new balance 260867, payments 2500, minimum due 2608
+statement account 24 cycle 0 closed 2028-01-07 due 2028-02-02 previous 0 purchases 31782 in 5 postings, new balance 31782, payments 0, minimum due 2500
+statement account 24 cycle 1 closed 2028-02-07 due 2028-03-02 previous 31782 purchases 293542 in 39 postings, new balance 322825, payments 2499, minimum due 3228 PAST_DUE
+statement account 25 cycle 0 closed 2028-01-06 due 2028-02-01 previous 0 purchases 12882 in 1 postings, new balance 12882, payments 0, minimum due 2500
+statement account 25 cycle 1 closed 2028-02-06 due 2028-03-01 previous 12882 purchases 79603 in 9 postings, new balance 89986, payments 2499, minimum due 2500 PAST_DUE
+statement account 25 cycle 2 closed 2028-03-06 due 2028-04-01 previous 89986 purchases 0 in 0 postings, new balance 87487, payments 2499, minimum due 2500 PAST_DUE
+statement account 26 cycle 0 closed 2028-01-07 due 2028-02-02 previous 0 purchases 6111 in 2 postings, new balance 6111, payments 0, minimum due 2500
+statement account 26 cycle 1 closed 2028-02-07 due 2028-03-02 previous 6111 purchases 117793 in 31 postings, new balance 123904, payments 0, minimum due 2500 PAST_DUE
+statement account 27 cycle 0 closed 2028-01-07 due 2028-02-02 previous 0 purchases 26610 in 6 postings, new balance 26610, payments 0, minimum due 2500
+statement account 27 cycle 1 closed 2028-02-07 due 2028-03-02 previous 26610 purchases 95793 in 15 postings, new balance 119904, payments 2499, minimum due 2500 PAST_DUE
+statement account 28 cycle 0 closed 2028-01-08 due 2028-02-03 previous 0 purchases 30638 in 3 postings, new balance 30638, payments 0, minimum due 2500
+statement account 28 cycle 1 closed 2028-02-08 due 2028-03-03 previous 30638 purchases 118246 in 13 postings, new balance 118246, payments 30638, minimum due 2500 PAST_DUE
+statement account 29 cycle 0 closed 2028-01-07 due 2028-02-02 previous 0 purchases 40644 in 7 postings, new balance 40644, payments 0, minimum due 2500
+statement account 29 cycle 1 closed 2028-02-07 due 2028-03-02 previous 40644 purchases 21133 in 11 postings, new balance 59277, payments 2500, minimum due 2500
+statement account 30 cycle 0 closed 2028-01-07 due 2028-02-02 previous 0 purchases 22865 in 2 postings, new balance 22865, payments 0, minimum due 2500
+statement account 30 cycle 1 closed 2028-02-07 due 2028-03-02 previous 22865 purchases 17025 in 4 postings, new balance -32190, payments 72080, minimum due 0
+statement account 31 cycle 0 closed 2028-01-08 due 2028-02-03 previous 0 purchases 13510 in 2 postings, new balance 13510, payments 0, minimum due 2500
+statement account 31 cycle 1 closed 2028-02-08 due 2028-03-03 previous 13510 purchases 177414 in 13 postings, new balance 177414, payments 13510, minimum due 2500 PAST_DUE
+[exit 0, .016857986 s, load 51.25]

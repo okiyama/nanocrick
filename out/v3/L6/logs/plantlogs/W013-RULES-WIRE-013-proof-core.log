@@ -1,0 +1,78 @@
+
+running 1 test
+test fees::generate_and_run_make_a_stream_of_version_3_with_the_default_amounts ... FAILED
+
+failures:
+
+---- fees::generate_and_run_make_a_stream_of_version_3_with_the_default_amounts stdout ----
+
+thread 'fees::generate_and_run_make_a_stream_of_version_3_with_the_default_amounts' (3537326) panicked at gym/card-year/tests/proof-core/fees.rs:63:13:
+generate --rules-version 3 --accounts 3 --end-date 2028-01-02:
+format = 1
+kind = well-formed
+generator_version = 1
+rules_version = 2
+seed = 4341524459454152
+accounts = 3
+start_date = 2028-01-01
+end_date = 2028-01-02
+settlement_period_s = 3600
+approvals_per_account = 256
+issuers = 4
+merchants = 500
+limit_bands = 40:50000:150000,40:160000:800000,20:810000:2500000
+limit_step = 10000
+cycle_day_min = 1
+cycle_day_max = 28
+activity_classes = 60:300,30:1200,10:4000
+candidates_per_day = 24
+hour_weights = 1,1,1,1,1,2,4,8,10,10,10,12,16,14,10,10,12,16,18,16,12,8,5,3
+burst_permille = 5
+burst_size_min = 2
+burst_size_max = 20
+burst_gap_max_s = 90
+categories = 5411:30:500:20000,5812:22:800:12000,5541:12:1500:9000,5999:12:500:25000,4111:10:200:1000,4899:8:500:6000,5732:4:2000:150000,4511:2:8000:120000
+submission_step_s = 900
+clearing_lag_weights = 55,30,10,3,2
+prompt_permille = 20
+prompt_max_s = 600
+payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5
+payment_lead_weights = 30,15,10,8,6,5,4,4,3,3,2,2,2,1,1,1,1,1,1,1,1,1
+payment_late_max_days = 10
+payment_stop_max = 6
+payment_over_max = 20000
+payment_split_permille = 100
+payment_edge_permille = 100
+late_fee_first = 3000
+late_fee_repeat = 4100
+statements_per_account = 1
+slot_count = 778
+records_total = 85
+records_account_open = 3
+records_auth_decide = 12
+records_auth_record = 12
+records_clearing = 5
+records_payment = 0
+records_tick = 49
+records_checkpoint = 3
+records_end_of_stream = 1
+records_other = 0
+requests = 12
+requests_expected_approved = 12
+requests_expected_declined = 0
+clearings = 5
+clearings_beyond_range = 7
+payments = 0
+payments_beyond_range = 0
+ingress_bytes = 10880
+ingress_sha256 = 455c11ab82d9c1a791fccf1d8452c364275f37c2fee1b5b3f398a78e1b1a229f
+identity = e803d6505bf9a4e18aa327a354c56ee4b47c06d1d24031353a4b6f9d7f51b5be
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fees::generate_and_run_make_a_stream_of_version_3_with_the_default_amounts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 252 filtered out; finished in 0.04s
+

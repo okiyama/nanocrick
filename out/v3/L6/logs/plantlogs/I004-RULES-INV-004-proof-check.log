@@ -1,0 +1,1621 @@
+
+running 21 tests
+test late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant ... FAILED
+test late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too ... FAILED
+test late_fees::at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved ... ok
+test late_fees::below_version_3_neither_v24_nor_v25_is_evaluated_or_skipped ... ok
+test late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant ... ok
+test late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25 ... FAILED
+test late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases ... FAILED
+test late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too ... FAILED
+test late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field ... ok
+test late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean ... ok
+test late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement ... ok
+test late_fees::v20_judges_the_mark_of_every_statement_and_of_the_ledger_at_version_3 ... ok
+test late_fees::check_and_compare_name_a_fee_byte_of_a_version_2_run_as_a_reserved_one ... ok
+test late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are ... ok
+test late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before ... ok
+test late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle ... FAILED
+test late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements ... ok
+test late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone ... FAILED
+test late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures ... FAILED
+test late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file ... FAILED
+test late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants ... ok
+
+failures:
+
+---- late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant stdout ----
+
+thread 'late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant' (3540335) panicked at gym/card-year/tests/proof-check/late_fees.rs:93:9:
+assertion `left == right` failed: F4, 25.1.
+  left: [("V4", 3, "posted_balance", "30000", "33000"), ("V25", 3, "cycle_late_fee", "2500", "3000")]
+ right: [("V25", 3, "cycle_late_fee", "2500", "3000")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too stdout ----
+
+thread 'late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too' (3540337) panicked at gym/card-year/tests/proof-check/late_fees.rs:208:5:
+assertion `left == right` failed
+  left: [("V4", 3, "posted_balance", "603000", "607100")]
+ right: []
+
+---- late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25 stdout ----
+
+thread 'late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25' (3540350) panicked at gym/card-year/tests/proof-check/late_fees.rs:63:9:
+assertion `left == right` failed
+  left: [("V4", 3, "posted_balance", "600000", "603000")]
+ right: []
+
+---- late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases stdout ----
+
+thread 'late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases' (3540349) panicked at gym/card-year/tests/proof-check/late_fees.rs:39:13:
+assertion `left == right` failed: F0, epoch 25
+  left: [("V4", 3, "posted_balance", "600000", "603000")]
+ right: []
+
+---- late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too stdout ----
+
+thread 'late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too' (3540351) panicked at gym/card-year/tests/proof-check/late_fees.rs:186:13:
+assertion `left == right` failed: S14, epoch 238
+  left: [("V4", 3, "posted_balance", "530000", "533000")]
+ right: []
+
+---- late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle stdout ----
+
+thread 'late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle' (3540397) panicked at gym/card-year/tests/proof-check/late_fees.rs:294:9:
+assertion `left == right` failed
+  left: ([(3, "posted_balance")], [(6, "new_balance")], [(3, "posted_balance")])
+ right: ([(3, "posted_balance")], [(6, "new_balance")], [])
+
+---- late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone stdout ----
+
+thread 'late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone' (3540344) panicked at gym/card-year/tests/proof-check/late_fees.rs:545:5:
+assertion `left == right` failed: epoch      366
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, INV-029
+skipped    recon_breaks: the stream is not well formed
+skipped    ticks_ignored: the stream is not well formed
+skipped    approval_flags: the stream is not well formed
+barriers   358 clean, 6 not
+violations 2
+judged     the state at epoch 366, as asked; the contents of egress.bin and dlq.bin are for compare to judge
+failed: V4: epoch 366, slot 66, field posted_balance: expected 468791, found 471691
+failed: V4: epoch 366, slot 92, field posted_balance: expected 299282, found 302182
+
+  left: Some(1)
+ right: Some(0)
+
+---- late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures stdout ----
+
+thread 'late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures' (3540353) panicked at gym/card-year/tests/proof-check/late_fees.rs:484:9:
+suite invariants, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion fees: INV-029: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V1: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V10: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V11: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V12: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V13: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V14: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V15: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V16: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V17: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V18: evaluated in 365 cases, no floor for a single case, failed in 0
+  assertion fees: V19: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V2: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V20: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V21: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V22: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V23: evaluated in 365 cases, no floor for a single case, failed in 0
+  assertion fees: V24: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V25: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V3: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V4: evaluated in 366 cases, no floor for a single case, failed in 330
+  assertion fees: V5: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V6: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V7: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V8: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V9: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: approval_flags: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: barrier clean: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: image kept: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: recon_breaks: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: run: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion fees: ticks_ignored: evaluated in 366 cases, no floor for a single case, failed in 0
+  FAILED fees: violated: V4: epoch 35, slot 58, field posted_balance: expected 61086, found 63086
+  FAILED fees: violated: V4: epoch 36, slot 58, field posted_balance: expected 61086, found 63086
+  FAILED fees: violated: V4: epoch 37, slot 58, field posted_balance: expected 61086, found 63086
+  FAILED fees: violated: V4: epoch 38, slot 58, field posted_balance: expected 61086, found 63086
+  FAILED fees: violated: V4: epoch 39, slot 58, field posted_balance: expected 61086, found 63086
+  FAILED fees: violated: V4: epoch 40, slot 65, field posted_balance: expected 13373, found 15373
+  FAILED fees: violated: V4: epoch 41, slot 65, field posted_balance: expected 13373, found 15373
+  FAILED fees: violated: V4: epoch 42, slot 65, field posted_balance: expected 13373, found 15373
+  FAILED fees: violated: V4: epoch 43, slot 65, field posted_balance: expected 13373, found 15373
+  FAILED fees: violated: V4: epoch 44, slot 65, field posted_balance: expected 13373, found 15373
+  FAILED fees: violated: V4: epoch 45, slot 70, field posted_balance: expected 3982, found 5982
+  FAILED fees: violated: V4: epoch 46, slot 78, field posted_balance: expected 16063, found 18063
+  FAILED fees: violated: V4: epoch 47, slot 78, field posted_balance: expected 16063, found 18063
+  FAILED fees: violated: V4: epoch 48, slot 54, field posted_balance: expected 22736, found 24736
+  FAILED fees: violated: V4: epoch 49, slot 54, field posted_balance: expected 22736, found 24736
+  FAILED fees: violated: V4: epoch 50, slot 54, field posted_balance: expected 22736, found 24736
+  FAILED fees: violated: V4: epoch 51, slot 54, field posted_balance: expected 22736, found 24736
+  FAILED fees: violated: V4: epoch 52, slot 54, field posted_balance: expected 22736, found 24736
+  FAILED fees: violated: V4: epoch 53, slot 67, field posted_balance: expected 9537, found 11537
+  FAILED fees: violated: V4: epoch 54, slot 81, field posted_balance: expected 112648, found 114648
+  FAILED fees: violated: V4: epoch 55, slot 81, field posted_balance: expected 112648, found 114648
+  FAILED fees: violated: V4: epoch 56, slot 81, field posted_balance: expected 112648, found 114648
+  FAILED fees: violated: V4: epoch 57, slot 81, field posted_balance: expected 112648, found 114648
+  FAILED fees: violated: V4: epoch 58, slot 66, field posted_balance: expected 41065, found 43065
+  FAILED fees: violated: V4: epoch 59, slot 66, field posted_balance: expected 41065, found 43065
+  FAILED fees: violated: V4: epoch 60, slot 66, field posted_balance: expected 41065, found 43065
+  FAILED fees: violated: V4: epoch 61, slot 66, field posted_balance: expected 42739, found 44739
+  FAILED fees: violated: V4: epoch 62, slot 66, field posted_balance: expected 42739, found 44739
+  FAILED fees: violated: V4: epoch 63, slot 66, field posted_balance: expected 42739, found 44739
+  FAILED fees: violated: V4: epoch 64, slot 66, field posted_balance: expected 44216, found 46216
+  FAILED fees: violated: V4: epoch 65, slot 66, field posted_balance: expected 44216, found 46216
+  FAILED fees: violated: V4: epoch 66, slot 73, field posted_balance: expected 11650, found 12995
+  FAILED fees: violated: V4: epoch 67, slot 73, field posted_balance: expected 11650, found 12995
+  FAILED fees: violated: V4: epoch 68, slot 73, field posted_balance: expected 11650, found 12995
+  FAILED fees: violated: V4: epoch 69, slot 59, field posted_balance: expected 82565, found 84565
+  FAILED fees: violated: V4: epoch 70, slot 59, field posted_balance: expected 86170, found 88170
+  FAILED fees: violated: V4: epoch 71, slot 59, field posted_balance: expected 86170, found 88170
+  FAILED fees: violated: V4: epoch 72, slot 59, field posted_balance: expected 86170, found 88170
+  FAILED fees: violated: V4: epoch 73, slot 59, field posted_balance: expected 86170, found 88170
+  FAILED fees: violated: V4: epoch 74, slot 57, field posted_balance: expected 67162, found 69162
+  FAILED fees: violated: V4: epoch 75, slot 57, field posted_balance: expected 67162, found 69162
+  FAILED fees: violated: V4: epoch 76, slot 50, field posted_balance: expected 33147, found 35147
+  FAILED fees: violated: V4: epoch 77, slot 50, field posted_balance: expected 33147, found 35147
+  FAILED fees: violated: V4: epoch 78, slot 50, field posted_balance: expected 33147, found 35147
+  FAILED fees: violated: V4: epoch 79, slot 50, field posted_balance: expected 42613, found 44613
+  FAILED fees: violated: V4: epoch 80, slot 50, field posted_balance: expected 42613, found 44613
+  FAILED fees: violated: V4: epoch 81, slot 53, field posted_balance: expected 11349, found 13349
+  FAILED fees: violated: V4: epoch 82, slot 53, field posted_balance: expected 11349, found 13349
+  FAILED fees: violated: V4: epoch 83, slot 53, field posted_balance: expected 11349, found 13349
+  FAILED fees: violated: V4: epoch 84, slot 67, field posted_balance: expected 37971, found 40471
+  FAILED fees: violated: V4: epoch 85, slot 81, field posted_balance: expected 112430, found 115330
+  FAILED fees: violated: V4: epoch 86, slot 81, field posted_balance: expected 112430, found 115330
+  FAILED fees: violated: V4: epoch 87, slot 74, field posted_balance: expected 29586, found 31586
+  FAILED fees: violated: V4: epoch 88, slot 74, field posted_balance: expected 7528, found 9528
+  FAILED fees: violated: V4: epoch 89, slot 72, field posted_balance: expected 13928, found 15928
+  FAILED fees: violated: V4: epoch 90, slot 72, field posted_balance: expected 13928, found 15928
+  FAILED fees: violated: V4: epoch 91, slot 72, field posted_balance: expected 13928, found 15928
+  FAILED fees: violated: V4: epoch 92, slot 72, field posted_balance: expected 13928, found 15928
+  FAILED fees: violated: V4: epoch 93, slot 72, field posted_balance: expected 13928, found 15928
+  FAILED fees: violated: V4: epoch 94, slot 72, field posted_balance: expected 13928, found 15928
+  FAILED fees: violated: V4: epoch 95, slot 61, field posted_balance: expected 173243, found 175243
+  FAILED fees: violated: V4: epoch 96, slot 61, field posted_balance: expected 170743, found 172743
+  FAILED fees: violated: V4: epoch 97, slot 58, field posted_balance: expected 3644, found 6144
+  FAILED fees: violated: V4: epoch 98, slot 58, field posted_balance: expected 3644, found 6144
+  FAILED fees: violated: V4: epoch 99, slot 58, field posted_balance: expected 0, found 2500
+  FAILED fees: violated: V4: epoch 100, slot 58, field posted_balance: expected 0, found 2500
+  FAILED fees: violated: V4: epoch 101, slot 58, field posted_balance: expected 0, found 2500
+  FAILED fees: violated: V4: epoch 102, slot 60, field posted_balance: expected 32281, found 34281
+  FAILED fees: violated: V4: epoch 103, slot 60, field posted_balance: expected 32281, found 34281
+  FAILED fees: violated: V4: epoch 104, slot 60, field posted_balance: expected 32281, found 34281
+  FAILED fees: violated: V4: epoch 105, slot 56, field posted_balance: expected 25886, found 27886
+  FAILED fees: violated: V4: epoch 106, slot 56, field posted_balance: expected 25886, found 27886
+  FAILED fees: violated: V4: epoch 107, slot 56, field posted_balance: expected 25886, found 27886
+  FAILED fees: violated: V4: epoch 108, slot 56, field posted_balance: expected 33873, found 35873
+  FAILED fees: violated: V4: epoch 109, slot 56, field posted_balance: expected 33873, found 35873
+  FAILED fees: violated: V4: epoch 110, slot 80, field posted_balance: expected 147710, found 150610
+  FAILED fees: violated: V4: epoch 111, slot 67, field posted_balance: expected 55139, found 58039
+  FAILED fees: violated: V4: epoch 112, slot 67, field posted_balance: expected 55139, found 58039
+  FAILED fees: violated: V4: epoch 113, slot 67, field posted_balance: expected 55139, found 58039
+  FAILED fees: violated: V4: epoch 114, slot 67, field posted_balance: expected 55139, found 58039
+  FAILED fees: violated: V4: epoch 115, slot 67, field posted_balance: expected 55139, found 58039
+  FAILED fees: violated: V4: epoch 116, slot 71, field posted_balance: expected 744, found 1488
+  FAILED fees: violated: V4: epoch 117, slot 51, field posted_balance: expected 119692, found 121692
+  FAILED fees: violated: V4: epoch 118, slot 51, field posted_balance: expected 119692, found 121692
+  FAILED fees: violated: V4: epoch 119, slot 51, field posted_balance: expected 133326, found 135326
+  FAILED fees: violated: V4: epoch 120, slot 51, field posted_balance: expected 139018, found 141018
+  FAILED fees: violated: V4: epoch 121, slot 51, field posted_balance: expected 139018, found 141018
+  FAILED fees: violated: V4: epoch 122, slot 51, field posted_balance: expected 139018, found 141018
+  FAILED fees: violated: V4: epoch 123, slot 51, field posted_balance: expected 139018, found 141018
+  FAILED fees: violated: V4: epoch 124, slot 49, field posted_balance: expected 41921, found 43921
+  FAILED fees: violated: V4: epoch 125, slot 49, field posted_balance: expected 41921, found 43921
+  FAILED fees: violated: V4: epoch 126, slot 49, field posted_balance: expected 41921, found 43921
+  FAILED fees: violated: V4: epoch 127, slot 49, field posted_balance: expected 41921, found 43921
+  FAILED fees: violated: V4: epoch 128, slot 49, field posted_balance: expected 41921, found 43921
+  FAILED fees: violated: V4: epoch 129, slot 58, field posted_balance: expected 14211, found 16711
+  FAILED fees: violated: V4: epoch 130, slot 58, field posted_balance: expected 11711, found 14211
+  FAILED fees: violated: V4: epoch 131, slot 58, field posted_balance: expected 11711, found 14211
+  FAILED fees: violated: V4: epoch 132, slot 59, field posted_balance: expected 133369, found 135869
+  FAILED fees: violated: V4: epoch 133, slot 59, field posted_balance: expected 133369, found 135869
+  FAILED fees: violated: V4: epoch 134, slot 59, field posted_balance: expected 133369, found 135869
+  FAILED fees: violated: V4: epoch 135, slot 56, field posted_balance: expected 51014, found 53514
+  FAILED fees: violated: V4: epoch 136, slot 56, field posted_balance: expected 51014, found 53514
+  FAILED fees: violated: V4: epoch 137, slot 56, field posted_balance: expected 51014, found 53514
+  FAILED fees: violated: V4: epoch 138, slot 56, field posted_balance: expected 51014, found 53514
+  FAILED fees: violated: V4: epoch 139, slot 56, field posted_balance: expected 51014, found 53514
+  FAILED fees: violated: V4: epoch 140, slot 54, field posted_balance: expected 21793, found 24293
+  FAILED fees: violated: V4: epoch 141, slot 54, field posted_balance: expected 21793, found 24293
+  FAILED fees: violated: V4: epoch 142, slot 54, field posted_balance: expected 21793, found 24293
+  FAILED fees: violated: V4: epoch 143, slot 54, field posted_balance: expected 21793, found 24293
+  FAILED fees: violated: V4: epoch 144, slot 54, field posted_balance: expected 21793, found 24293
+  FAILED fees: violated: V4: epoch 145, slot 67, field posted_balance: expected 67392, found 70292
+  FAILED fees: violated: V4: epoch 146, slot 81, field posted_balance: expected 123950, found 126850
+  FAILED fees: violated: V4: epoch 147, slot 81, field posted_balance: expected 123950, found 126850
+  FAILED fees: violated: V4: epoch 148, slot 81, field posted_balance: expected 123950, found 126850
+  FAILED fees: violated: V4: epoch 149, slot 81, field posted_balance: expected 123950, found 126850
+  FAILED fees: violated: V4: epoch 150, slot 66, field posted_balance: expected 258191, found 261091
+  FAILED fees: violated: V4: epoch 151, slot 66, field posted_balance: expected 256193, found 259093
+  FAILED fees: violated: V4: epoch 152, slot 66, field posted_balance: expected 256193, found 259093
+  FAILED fees: violated: V4: epoch 153, slot 66, field posted_balance: expected 256193, found 259093
+  FAILED fees: violated: V4: epoch 154, slot 66, field posted_balance: expected 256193, found 259093
+  FAILED fees: violated: V4: epoch 155, slot 66, field posted_balance: expected 256193, found 259093
+  FAILED fees: violated: V4: epoch 156, slot 66, field posted_balance: expected 275868, found 278768
+  FAILED fees: violated: V4: epoch 157, slot 66, field posted_balance: expected 275868, found 278768
+  FAILED fees: violated: V4: epoch 158, slot 58, field posted_balance: expected 17686, found 20328
+  FAILED fees: violated: V4: epoch 159, slot 58, field posted_balance: expected 17686, found 20328
+  FAILED fees: violated: V4: epoch 160, slot 58, field posted_balance: expected 17686, found 20328
+  FAILED fees: violated: V4: epoch 161, slot 58, field posted_balance: expected 20185, found 22827
+  FAILED fees: violated: V4: epoch 162, slot 58, field posted_balance: expected 20185, found 22827
+  FAILED fees: violated: V4: epoch 163, slot 63, field posted_balance: expected 32837, found 35337
+  FAILED fees: violated: V4: epoch 164, slot 63, field posted_balance: expected 32837, found 35337
+  FAILED fees: violated: V4: epoch 165, slot 63, field posted_balance: expected 32837, found 35337
+  FAILED fees: violated: V4: epoch 166, slot 56, field posted_balance: expected 53979, found 56879
+  FAILED fees: violated: V4: epoch 167, slot 56, field posted_balance: expected 53979, found 56879
+  FAILED fees: violated: V4: epoch 168, slot 50, field posted_balance: expected 16326, found 18826
+  FAILED fees: violated: V4: epoch 169, slot 50, field posted_balance: expected 16326, found 18826
+  FAILED fees: violated: V4: epoch 170, slot 50, field posted_balance: expected 16326, found 18826
+  FAILED fees: violated: V4: epoch 171, slot 50, field posted_balance: expected 16326, found 18826
+  FAILED fees: violated: V4: epoch 172, slot 50, field posted_balance: expected 16326, found 18826
+  FAILED fees: violated: V4: epoch 173, slot 54, field posted_balance: expected 29586, found 32328
+  FAILED fees: violated: V4: epoch 174, slot 54, field posted_balance: expected 29586, found 32328
+  FAILED fees: violated: V4: epoch 175, slot 54, field posted_balance: expected 29586, found 32328
+  FAILED fees: violated: V4: epoch 176, slot 67, field posted_balance: expected 73355, found 76255
+  FAILED fees: violated: V4: epoch 177, slot 71, field posted_balance: expected 4375, found 5595
+  FAILED fees: violated: V4: epoch 178, slot 71, field posted_balance: expected 4375, found 5595
+  FAILED fees: violated: V4: epoch 179, slot 71, field posted_balance: expected 4375, found 5595
+  FAILED fees: violated: V4: epoch 180, slot 71, field posted_balance: expected 4375, found 5595
+  FAILED fees: violated: V4: epoch 181, slot 66, field posted_balance: expected 288817, found 291717
+  FAILED fees: violated: V4: epoch 182, slot 66, field posted_balance: expected 288817, found 291717
+  FAILED fees: violated: V4: epoch 183, slot 66, field posted_balance: expected 288817, found 291717
+  FAILED fees: violated: V4: epoch 184, slot 66, field posted_balance: expected 288817, found 291717
+  FAILED fees: violated: V4: epoch 185, slot 66, field posted_balance: expected 288817, found 291717
+  FAILED fees: violated: V4: epoch 186, slot 66, field posted_balance: expected 293809, found 296709
+  FAILED fees: violated: V4: epoch 187, slot 66, field posted_balance: expected 293809, found 296709
+  FAILED fees: violated: V4: epoch 188, slot 84, field posted_balance: expected 42143, found 45043
+  FAILED fees: violated: V4: epoch 189, slot 84, field posted_balance: expected 42143, found 45043
+  FAILED fees: violated: V4: epoch 190, slot 84, field posted_balance: expected 42143, found 45043
+  FAILED fees: violated: V4: epoch 191, slot 84, field posted_balance: expected 42143, found 45043
+  FAILED fees: violated: V4: epoch 192, slot 84, field posted_balance: expected 42143, found 45043
+  FAILED fees: violated: V4: epoch 193, slot 87, field posted_balance: expected 36746, found 38746
+  FAILED fees: violated: V4: epoch 194, slot 70, field posted_balance: expected 71684, found 74584
+  FAILED fees: violated: V4: epoch 195, slot 70, field posted_balance: expected 71684, found 74584
+  FAILED fees: violated: V4: epoch 196, slot 56, field posted_balance: expected 63745, found 66645
+  FAILED fees: violated: V4: epoch 197, slot 56, field posted_balance: expected 63745, found 66645
+  FAILED fees: violated: V4: epoch 198, slot 50, field posted_balance: expected 35732, found 38346
+  FAILED fees: violated: V4: epoch 199, slot 50, field posted_balance: expected 35732, found 38346
+  FAILED fees: violated: V4: epoch 200, slot 50, field posted_balance: expected 38631, found 41245
+  FAILED fees: violated: V4: epoch 201, slot 50, field posted_balance: expected 38631, found 41245
+  FAILED fees: violated: V4: epoch 202, slot 50, field posted_balance: expected 56704, found 59318
+  FAILED fees: violated: V4: epoch 203, slot 62, field posted_balance: expected 211465, found 213465
+  FAILED fees: violated: V4: epoch 204, slot 62, field posted_balance: expected 211465, found 213465
+  FAILED fees: violated: V4: epoch 205, slot 67, field posted_balance: expected 76255, found 79155
+  FAILED fees: violated: V4: epoch 206, slot 67, field posted_balance: expected 76255, found 79155
+  FAILED fees: violated: V4: epoch 207, slot 81, field posted_balance: expected 143576, found 146476
+  FAILED fees: violated: V4: epoch 208, slot 51, field posted_balance: expected 79573, found 82073
+  FAILED fees: violated: V4: epoch 209, slot 51, field posted_balance: expected 65419, found 67919
+  FAILED fees: violated: V4: epoch 210, slot 51, field posted_balance: expected 65419, found 67919
+  FAILED fees: violated: V4: epoch 211, slot 51, field posted_balance: expected 65419, found 67919
+  FAILED fees: violated: V4: epoch 212, slot 51, field posted_balance: expected 65921, found 68421
+  FAILED fees: violated: V4: epoch 213, slot 51, field posted_balance: expected 65921, found 68421
+  FAILED fees: violated: V4: epoch 214, slot 51, field posted_balance: expected 65921, found 68421
+  FAILED fees: violated: V4: epoch 215, slot 51, field posted_balance: expected 80066, found 82566
+  FAILED fees: violated: V4: epoch 216, slot 66, field posted_balance: expected 303568, found 306468
+  FAILED fees: violated: V4: epoch 217, slot 66, field posted_balance: expected 303568, found 306468
+  FAILED fees: violated: V4: epoch 218, slot 66, field posted_balance: expected 305927, found 308827
+  FAILED fees: violated: V4: epoch 219, slot 84, field posted_balance: expected 45043, found 47943
+  FAILED fees: violated: V4: epoch 220, slot 84, field posted_balance: expected 45043, found 47943
+  FAILED fees: violated: V4: epoch 221, slot 84, field posted_balance: expected 45043, found 47943
+  FAILED fees: violated: V4: epoch 222, slot 84, field posted_balance: expected 45043, found 47943
+  FAILED fees: violated: V4: epoch 223, slot 84, field posted_balance: expected 45043, found 47943
+  FAILED fees: violated: V4: epoch 225, slot 70, field posted_balance: expected 70940, found 73840
+  FAILED fees: violated: V4: epoch 226, slot 70, field posted_balance: expected 70940, found 73840
+  FAILED fees: violated: V4: epoch 227, slot 52, field posted_balance: expected 336187, found 338187
+  FAILED fees: violated: V4: epoch 228, slot 52, field posted_balance: expected 336187, found 338187
+  FAILED fees: violated: V4: epoch 229, slot 52, field posted_balance: expected 336187, found 338187
+  FAILED fees: violated: V4: epoch 230, slot 52, field posted_balance: expected 336187, found 338187
+  FAILED fees: violated: V4: epoch 231, slot 52, field posted_balance: expected 336187, found 338187
+  FAILED fees: violated: V4: epoch 232, slot 54, field posted_balance: expected 47148, found 49648
+  FAILED fees: violated: V4: epoch 233, slot 54, field posted_balance: expected 47148, found 49648
+  FAILED fees: violated: V4: epoch 234, slot 54, field posted_balance: expected 47148, found 49648
+  FAILED fees: violated: V4: epoch 235, slot 54, field posted_balance: expected 47148, found 49648
+  FAILED fees: violated: V4: epoch 236, slot 54, field posted_balance: expected 47148, found 49648
+  FAILED fees: violated: V4: epoch 237, slot 67, field posted_balance: expected 99287, found 102187
+  FAILED fees: violated: V4: epoch 238, slot 81, field posted_balance: expected 143713, found 146613
+  FAILED fees: violated: V4: epoch 239, slot 81, field posted_balance: expected 143713, found 146613
+  FAILED fees: violated: V4: epoch 240, slot 81, field posted_balance: expected 143713, found 146613
+  FAILED fees: violated: V4: epoch 241, slot 81, field posted_balance: expected 143713, found 146613
+  FAILED fees: violated: V4: epoch 242, slot 66, field posted_balance: expected 318508, found 321408
+  FAILED fees: violated: V4: epoch 243, slot 66, field posted_balance: expected 318508, found 321408
+  FAILED fees: violated: V4: epoch 244, slot 66, field posted_balance: expected 318508, found 321408
+  FAILED fees: violated: V4: epoch 245, slot 66, field posted_balance: expected 318508, found 321408
+  FAILED fees: violated: V4: epoch 246, slot 66, field posted_balance: expected 318508, found 321408
+  FAILED fees: violated: V4: epoch 247, slot 49, field posted_balance: expected 97096, found 99596
+  FAILED fees: violated: V4: epoch 248, slot 49, field posted_balance: expected 97096, found 99596
+  FAILED fees: violated: V4: epoch 249, slot 49, field posted_balance: expected 97096, found 99596
+  FAILED fees: violated: V4: epoch 250, slot 49, field posted_balance: expected 97096, found 99596
+  FAILED fees: violated: V4: epoch 251, slot 49, field posted_balance: expected 97096, found 99596
+  FAILED fees: violated: V4: epoch 252, slot 84, field posted_balance: expected 70343, found 73243
+  FAILED fees: violated: V4: epoch 253, slot 84, field posted_balance: expected 70343, found 73243
+  FAILED fees: violated: V4: epoch 254, slot 84, field posted_balance: expected 70343, found 73243
+  FAILED fees: violated: V4: epoch 255, slot 55, field posted_balance: expected 30516, found 32516
+  FAILED fees: violated: V4: epoch 256, slot 55, field posted_balance: expected 30516, found 32516
+  FAILED fees: violated: V4: epoch 257, slot 55, field posted_balance: expected 30516, found 32516
+  FAILED fees: violated: V4: epoch 258, slot 55, field posted_balance: expected 30516, found 32516
+  FAILED fees: violated: V4: epoch 259, slot 55, field posted_balance: expected 30516, found 32516
+  FAILED fees: violated: V4: epoch 260, slot 50, field posted_balance: expected 102047, found 104547
+  FAILED fees: violated: V4: epoch 261, slot 50, field posted_balance: expected 102047, found 104547
+  FAILED fees: violated: V4: epoch 262, slot 50, field posted_balance: expected 102047, found 104547
+  FAILED fees: violated: V4: epoch 263, slot 50, field posted_balance: expected 102047, found 104547
+  FAILED fees: violated: V4: epoch 264, slot 50, field posted_balance: expected 102047, found 104547
+  FAILED fees: violated: V4: epoch 265, slot 54, field posted_balance: expected 79358, found 82258
+  FAILED fees: violated: V4: epoch 266, slot 54, field posted_balance: expected 79358, found 82258
+  FAILED fees: violated: V4: epoch 267, slot 54, field posted_balance: expected 79358, found 82258
+  FAILED fees: violated: V4: epoch 268, slot 67, field posted_balance: expected 102187, found 105087
+  FAILED fees: violated: V4: epoch 269, slot 81, field posted_balance: expected 149753, found 152653
+  FAILED fees: violated: V4: epoch 270, slot 81, field posted_balance: expected 149753, found 152653
+  FAILED fees: violated: V4: epoch 271, slot 81, field posted_balance: expected 149753, found 152653
+  FAILED fees: violated: V4: epoch 272, slot 81, field posted_balance: expected 149753, found 152653
+  FAILED fees: violated: V4: epoch 273, slot 66, field posted_balance: expected 362269, found 365169
+  FAILED fees: violated: V4: epoch 274, slot 66, field posted_balance: expected 362269, found 365169
+  FAILED fees: violated: V4: epoch 275, slot 66, field posted_balance: expected 362269, found 365169
+  FAILED fees: violated: V4: epoch 276, slot 66, field posted_balance: expected 364734, found 367634
+  FAILED fees: violated: V4: epoch 277, slot 66, field posted_balance: expected 364734, found 367634
+  FAILED fees: violated: V4: epoch 278, slot 84, field posted_balance: expected 89870, found 92770
+  FAILED fees: violated: V4: epoch 279, slot 84, field posted_balance: expected 89870, found 92770
+  FAILED fees: violated: V4: epoch 280, slot 84, field posted_balance: expected 89870, found 92770
+  FAILED fees: violated: V4: epoch 281, slot 84, field posted_balance: expected 89870, found 92770
+  FAILED fees: violated: V4: epoch 282, slot 84, field posted_balance: expected 89870, found 92770
+  FAILED fees: violated: V4: epoch 284, slot 70, field posted_balance: expected 77827, found 80727
+  FAILED fees: violated: V4: epoch 285, slot 70, field posted_balance: expected 77827, found 80727
+  FAILED fees: violated: V4: epoch 286, slot 56, field posted_balance: expected 108966, found 111866
+  FAILED fees: violated: V4: epoch 287, slot 56, field posted_balance: expected 108966, found 111866
+  FAILED fees: violated: V4: epoch 288, slot 56, field posted_balance: expected 108966, found 111866
+  FAILED fees: violated: V4: epoch 289, slot 56, field posted_balance: expected 108966, found 111866
+  FAILED fees: violated: V4: epoch 290, slot 56, field posted_balance: expected 108966, found 111866
+  FAILED fees: violated: V4: epoch 291, slot 54, field posted_balance: expected 203089, found 205989
+  FAILED fees: violated: V4: epoch 292, slot 54, field posted_balance: expected 203089, found 205989
+  FAILED fees: violated: V4: epoch 293, slot 54, field posted_balance: expected 203089, found 205989
+  FAILED fees: violated: V4: epoch 294, slot 54, field posted_balance: expected 203089, found 205989
+  FAILED fees: violated: V4: epoch 295, slot 54, field posted_balance: expected 203089, found 205989
+  FAILED fees: violated: V4: epoch 296, slot 67, field posted_balance: expected 112859, found 115759
+  FAILED fees: violated: V4: epoch 297, slot 81, field posted_balance: expected 158374, found 161274
+  FAILED fees: violated: V4: epoch 298, slot 81, field posted_balance: expected 158374, found 161274
+  FAILED fees: violated: V4: epoch 299, slot 81, field posted_balance: expected 158374, found 161274
+  FAILED fees: violated: V4: epoch 300, slot 81, field posted_balance: expected 158374, found 161274
+  FAILED fees: violated: V4: epoch 301, slot 66, field posted_balance: expected 377056, found 379956
+  FAILED fees: violated: V4: epoch 302, slot 66, field posted_balance: expected 377056, found 379956
+  FAILED fees: violated: V4: epoch 303, slot 66, field posted_balance: expected 377056, found 379956
+  FAILED fees: violated: V4: epoch 304, slot 66, field posted_balance: expected 377056, found 379956
+  FAILED fees: violated: V4: epoch 305, slot 66, field posted_balance: expected 377056, found 379956
+  FAILED fees: violated: V4: epoch 306, slot 66, field posted_balance: expected 427654, found 430554
+  FAILED fees: violated: V4: epoch 307, slot 66, field posted_balance: expected 427654, found 430554
+  FAILED fees: violated: V4: epoch 308, slot 66, field posted_balance: expected 427654, found 430554
+  FAILED fees: violated: V4: epoch 309, slot 73, field posted_balance: expected 25893, found 28393
+  FAILED fees: violated: V4: epoch 310, slot 73, field posted_balance: expected 25893, found 28393
+  FAILED fees: violated: V4: epoch 311, slot 73, field posted_balance: expected 12409, found 14909
+  FAILED fees: violated: V4: epoch 312, slot 84, field posted_balance: expected 92770, found 95670
+  FAILED fees: violated: V4: epoch 313, slot 84, field posted_balance: expected 92770, found 95670
+  FAILED fees: violated: V4: epoch 314, slot 88, field posted_balance: expected 37296, found 39796
+  FAILED fees: violated: V4: epoch 315, slot 70, field posted_balance: expected 88546, found 91446
+  FAILED fees: violated: V4: epoch 316, slot 70, field posted_balance: expected 88546, found 91446
+  FAILED fees: violated: V4: epoch 317, slot 52, field posted_balance: expected 432450, found 435350
+  FAILED fees: violated: V4: epoch 318, slot 52, field posted_balance: expected 428331, found 431231
+  FAILED fees: violated: V4: epoch 319, slot 50, field posted_balance: expected 22288, found 24788
+  FAILED fees: violated: V4: epoch 320, slot 50, field posted_balance: expected 23875, found 26375
+  FAILED fees: violated: V4: epoch 321, slot 50, field posted_balance: expected 23875, found 26375
+  FAILED fees: violated: V4: epoch 322, slot 50, field posted_balance: expected 23875, found 26375
+  FAILED fees: violated: V4: epoch 323, slot 50, field posted_balance: expected 23875, found 26375
+  FAILED fees: violated: V4: epoch 324, slot 53, field posted_balance: expected 66096, found 68096
+  FAILED fees: violated: V4: epoch 325, slot 53, field posted_balance: expected 66096, found 68096
+  FAILED fees: violated: V4: epoch 326, slot 53, field posted_balance: expected 66096, found 68096
+  FAILED fees: violated: V4: epoch 327, slot 67, field posted_balance: expected 116944, found 119844
+  FAILED fees: violated: V4: epoch 328, slot 81, field posted_balance: expected 166463, found 169363
+  FAILED fees: violated: V4: epoch 329, slot 51, field posted_balance: expected 94034, found 96534
+  FAILED fees: violated: V4: epoch 330, slot 51, field posted_balance: expected 94034, found 96534
+  FAILED fees: violated: V4: epoch 331, slot 51, field posted_balance: expected 94034, found 96534
+  FAILED fees: violated: V4: epoch 332, slot 51, field posted_balance: expected 94034, found 96534
+  FAILED fees: violated: V4: epoch 333, slot 51, field posted_balance: expected 94034, found 96534
+  FAILED fees: violated: V4: epoch 334, slot 51, field posted_balance: expected 94034, found 96534
+  FAILED fees: violated: V4: epoch 335, slot 51, field posted_balance: expected 100168, found 102668
+  FAILED fees: violated: V4: epoch 336, slot 66, field posted_balance: expected 452403, found 455303
+  FAILED fees: violated: V4: epoch 337, slot 61, field posted_balance: expected 342035, found 344035
+  FAILED fees: violated: V4: epoch 338, slot 61, field posted_balance: expected 342035, found 344035
+  FAILED fees: violated: V4: epoch 339, slot 58, field posted_balance: expected 7557, found 8348
+  FAILED fees: violated: V4: epoch 340, slot 58, field posted_balance: expected 6766, found 7557
+  FAILED fees: violated: V4: epoch 341, slot 58, field posted_balance: expected 6766, found 7557
+  FAILED fees: violated: V4: epoch 342, slot 58, field posted_balance: expected 6766, found 7557
+  FAILED fees: violated: V4: epoch 343, slot 58, field posted_balance: expected 6766, found 7557
+  FAILED fees: violated: V4: epoch 344, slot 63, field posted_balance: expected 46902, found 49402
+  FAILED fees: violated: V4: epoch 345, slot 63, field posted_balance: expected 46902, found 49402
+  FAILED fees: violated: V4: epoch 346, slot 63, field posted_balance: expected 46902, found 49402
+  FAILED fees: violated: V4: epoch 347, slot 56, field posted_balance: expected 141891, found 144791
+  FAILED fees: violated: V4: epoch 348, slot 56, field posted_balance: expected 141891, found 144791
+  FAILED fees: violated: V4: epoch 349, slot 56, field posted_balance: expected 141891, found 144791
+  FAILED fees: violated: V4: epoch 350, slot 56, field posted_balance: expected 141891, found 144791
+  FAILED fees: violated: V4: epoch 351, slot 56, field posted_balance: expected 141891, found 144791
+  FAILED fees: violated: V4: epoch 352, slot 53, field posted_balance: expected 24619, found 27119
+  FAILED fees: violated: V4: epoch 353, slot 53, field posted_balance: expected 9434, found 11934
+  FAILED fees: violated: V4: epoch 354, slot 53, field posted_balance: expected 9434, found 11934
+  FAILED fees: violated: V4: epoch 355, slot 53, field posted_balance: expected 9434, found 11934
+  FAILED fees: violated: V4: epoch 356, slot 53, field posted_balance: expected 9434, found 11934
+  FAILED fees: violated: V4: epoch 357, slot 67, field posted_balance: expected 119844, found 122744
+  FAILED fees: violated: V4: epoch 358, slot 71, field posted_balance: expected 90238, found 92738
+  FAILED fees: violated: V4: epoch 359, slot 71, field posted_balance: expected 90238, found 92738
+  FAILED fees: violated: V4: epoch 360, slot 71, field posted_balance: expected 90238, found 92738
+  FAILED fees: violated: V4: epoch 361, slot 71, field posted_balance: expected 90238, found 92738
+  FAILED fees: violated: V4: epoch 362, slot 66, field posted_balance: expected 458021, found 460921
+  FAILED fees: violated: V4: epoch 363, slot 66, field posted_balance: expected 458021, found 460921
+  FAILED fees: violated: V4: epoch 364, slot 66, field posted_balance: expected 458021, found 460921
+  FAILED fees: violated: V4: epoch 365, slot 66, field posted_balance: expected 468791, found 471691
+  FAILED fees: violated: V4: epoch 366, slot 66, field posted_balance: expected 468791, found 471691
+
+
+---- late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file stdout ----
+
+thread 'late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file' (3540342) panicked at gym/card-year/tests/proof-check/late_fees.rs:447:5:
+assertion `left == right` failed: identity   46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5
+rules      3
+stream     7301 records, 366 epochs, 366 ticks
+start      fresh
+responses  NONE:0 APPROVED:2025 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:15 CLEARED:2010 DECLINED:0
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 576 cut
+balances   8189420 posted, 242854 held
+payments   6764016 credited, 0 waiting
+minimums   1629058 due, 210 missed
+fees       536832 charged, 5800 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     2025 records  bd7d07f833b7a99949398a7098c30dc3e4c884bd5f12bf681c28effa7ec2beb0
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 366, 446464 bytes  48c2c321f19b94c8d437bcfcaf7bd3e7e6b769609e712275ca4a65a5081a582f
+checked    366 of 366 epochs
+skipped    V18 (evaluated at 365), V23 (evaluated at 365)
+kept       366 of 366 images
+digest     07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041
+failed: V4: epoch 35, slot 58, field posted_balance: expected 61086, found 63086
+failed: V4: epoch 36, slot 58, field posted_balance: expected 61086, found 63086
+failed: V4: epoch 36, slot 88, field posted_balance: expected 38738, found 40738
+failed: V4: epoch 36, slot 93, field posted_balance: expected 4297, found 6297
+failed: V4: epoch 37, slot 58, field posted_balance: expected 61086, found 63086
+failed: V4: epoch 37, slot 88, field posted_balance: expected 38738, found 40738
+failed: V4: epoch 37, slot 93, field posted_balance: expected 1164, found 3164
+failed: V4: epoch 38, slot 58, field posted_balance: expected 61086, found 63086
+failed: V4: epoch 38, slot 88, field posted_balance: expected 38738, found 40738
+failed: V4: epoch 38, slot 93, field posted_balance: expected 12926, found 14926
+failed: V4: epoch 39, slot 58, field posted_balance: expected 61086, found 63086
+failed: V4: epoch 39, slot 88, field posted_balance: expected 38738, found 40738
+failed: V4: epoch 39, slot 93, field posted_balance: expected 12926, found 14926
+failed: V4: epoch 40, slot 65, field posted_balance: expected 13373, found 15373
+failed: V4: epoch 40, slot 88, field posted_balance: expected 34492, found 36492
+failed: V4: epoch 40, slot 93, field posted_balance: expected 12926, found 14926
+failed: V4: epoch 41, slot 65, field posted_balance: expected 13373, found 15373
+failed: V4: epoch 41, slot 70, field posted_balance: expected 2209, found 4209
+failed: V4: epoch 41, slot 89, field posted_balance: expected 55797, found 57797
+failed: V4: epoch 42, slot 65, field posted_balance: expected 13373, found 15373
+failed: V4: epoch 42, slot 70, field posted_balance: expected 2209, found 4209
+failed: V4: epoch 42, slot 89, field posted_balance: expected 55797, found 57797
+failed: V4: epoch 43, slot 65, field posted_balance: expected 13373, found 15373
+failed: V4: epoch 43, slot 70, field posted_balance: expected 2209, found 4209
+failed: V4: epoch 43, slot 89, field posted_balance: expected 55797, found 57797
+failed: V4: epoch 43, slot 90, field posted_balance: expected 3185, found 5185
+failed: V4: epoch 44, slot 65, field posted_balance: expected 13373, found 15373
+failed: V4: epoch 44, slot 70, field posted_balance: expected 3982, found 5982
+failed: V4: epoch 44, slot 89, field posted_balance: expected 58799, found 60799
+failed: V4: epoch 44, slot 90, field posted_balance: expected 3185, found 5185
+failed: V4: epoch 45, slot 70, field posted_balance: expected 3982, found 5982
+failed: V4: epoch 45, slot 78, field posted_balance: expected 16063, found 18063
+failed: V4: epoch 45, slot 89, field posted_balance: expected 58799, found 60799
+failed: V4: epoch 45, slot 90, field posted_balance: expected 3185, found 5185
+failed: V4: epoch 46, slot 78, field posted_balance: expected 16063, found 18063
+failed: V4: epoch 46, slot 80, field posted_balance: expected 98788, found 100788
+failed: V4: epoch 46, slot 90, field posted_balance: expected 3185, found 5185
+failed: V4: epoch 47, slot 78, field posted_balance: expected 16063, found 18063
+failed: V4: epoch 47, slot 80, field posted_balance: expected 98788, found 100788
+failed: V4: epoch 47, slot 90, field posted_balance: expected 3185, found 5185
+failed: V4: epoch 48, slot 54, field posted_balance: expected 22736, found 24736
+failed: V4: epoch 48, slot 78, field posted_balance: expected 16063, found 18063
+failed: V4: epoch 48, slot 80, field posted_balance: expected 98788, found 100788
+failed: V4: epoch 49, slot 54, field posted_balance: expected 22736, found 24736
+failed: V4: epoch 49, slot 67, field posted_balance: expected 9537, found 11537
+failed: V4: epoch 49, slot 78, field posted_balance: expected 16063, found 18063
+failed: V4: epoch 49, slot 80, field posted_balance: expected 98788, found 100788
+failed: V4: epoch 50, slot 54, field posted_balance: expected 22736, found 24736
+failed: V4: epoch 50, slot 67, field posted_balance: expected 9537, found 11537
+failed: V4: epoch 50, slot 80, field posted_balance: expected 98788, found 100788
+failed: V4: epoch 51, slot 54, field posted_balance: expected 22736, found 24736
+failed: V4: epoch 51, slot 67, field posted_balance: expected 9537, found 11537
+failed: V4: epoch 52, slot 54, field posted_balance: expected 22736, found 24736
+failed: V4: epoch 52, slot 67, field posted_balance: expected 9537, found 11537
+failed: V4: epoch 53, slot 67, field posted_balance: expected 9537, found 11537
+failed: V4: epoch 54, slot 81, field posted_balance: expected 112648, found 114648
+failed: V4: epoch 55, slot 81, field posted_balance: expected 112648, found 114648
+failed: V4: epoch 56, slot 81, field posted_balance: expected 112648, found 114648
+failed: V4: epoch 57, slot 81, field posted_balance: expected 112648, found 114648
+failed: V4: epoch 58, slot 66, field posted_balance: expected 41065, found 43065
+failed: V4: epoch 58, slot 68, field posted_balance: expected 147418, found 149418
+failed: V4: epoch 58, slot 81, field posted_balance: expected 112648, found 114648
+failed: V4: epoch 58, slot 92, field posted_balance: expected 20082, found 22082
+failed: V4: epoch 59, slot 66, field posted_balance: expected 41065, found 43065
+failed: V4: epoch 59, slot 68, field posted_balance: expected 20140, found 22140
+failed: V4: epoch 59, slot 92, field posted_balance: expected 20082, found 22082
+failed: V4: epoch 60, slot 66, field posted_balance: expected 41065, found 43065
+failed: V4: epoch 60, slot 68, field posted_balance: expected 20140, found 22140
+failed: V4: epoch 60, slot 92, field posted_balance: expected 20082, found 22082
+failed: V4: epoch 61, slot 66, field posted_balance: expected 42739, found 44739
+failed: V4: epoch 61, slot 68, field posted_balance: expected 20140, found 22140
+failed: V4: epoch 61, slot 92, field posted_balance: expected 20082, found 22082
+failed: V4: epoch 62, slot 66, field posted_balance: expected 42739, found 44739
+failed: V4: epoch 62, slot 68, field posted_balance: expected 20140, found 22140
+failed: V4: epoch 62, slot 92, field posted_balance: expected 20082, found 22082
+failed: V4: epoch 63, slot 66, field posted_balance: expected 42739, found 44739
+failed: V4: epoch 63, slot 68, field posted_balance: expected 20140, found 22140
+failed: V4: epoch 63, slot 92, field posted_balance: expected 20082, found 22082
+failed: V4: epoch 63, slot 95, field posted_balance: expected 48822, found 50822
+failed: V4: epoch 64, slot 66, field posted_balance: expected 44216, found 46216
+failed: V4: epoch 64, slot 68, field posted_balance: expected 20140, found 22140
+failed: V4: epoch 64, slot 73, field posted_balance: expected 8355, found 9700
+failed: V4: epoch 64, slot 92, field posted_balance: expected 20082, found 22082
+failed: V4: epoch 64, slot 95, field posted_balance: expected 52705, found 54705
+failed: V4: epoch 65, slot 66, field posted_balance: expected 44216, found 46216
+failed: V4: epoch 65, slot 68, field posted_balance: expected 24517, found 26517
+failed: V4: epoch 65, slot 73, field posted_balance: expected 9391, found 10736
+failed: V4: epoch 65, slot 92, field posted_balance: expected 20082, found 22082
+failed: V4: epoch 65, slot 95, field posted_balance: expected 52705, found 54705
+failed: V4: epoch 66, slot 73, field posted_balance: expected 11650, found 12995
+failed: V4: epoch 66, slot 95, field posted_balance: expected 52705, found 54705
+failed: V4: epoch 67, slot 73, field posted_balance: expected 11650, found 12995
+failed: V4: epoch 67, slot 88, field posted_balance: expected 67052, found 69552
+failed: V4: epoch 67, slot 95, field posted_balance: expected 52705, found 54705
+failed: V4: epoch 68, slot 73, field posted_balance: expected 11650, found 12995
+failed: V4: epoch 68, slot 88, field posted_balance: expected 67052, found 69552
+failed: V4: epoch 69, slot 59, field posted_balance: expected 82565, found 84565
+failed: V4: epoch 69, slot 88, field posted_balance: expected 72377, found 74877
+failed: V4: epoch 70, slot 59, field posted_balance: expected 86170, found 88170
+failed: V4: epoch 70, slot 88, field posted_balance: expected 35885, found 38385
+failed: V4: epoch 71, slot 59, field posted_balance: expected 86170, found 88170
+failed: V4: epoch 71, slot 88, field posted_balance: expected 35885, found 38385
+failed: V4: epoch 72, slot 59, field posted_balance: expected 86170, found 88170
+failed: V4: epoch 72, slot 70, field posted_balance: expected 12463, found 14963
+failed: V4: epoch 72, slot 89, field posted_balance: expected 65783, found 68390
+failed: V4: epoch 73, slot 59, field posted_balance: expected 86170, found 88170
+failed: V4: epoch 73, slot 70, field posted_balance: expected 12463, found 14963
+failed: V4: epoch 73, slot 77, field posted_balance: expected 55185, found 57185
+failed: V4: epoch 73, slot 89, field posted_balance: expected 65783, found 68390
+failed: V4: epoch 74, slot 57, field posted_balance: expected 67162, found 69162
+failed: V4: epoch 74, slot 70, field posted_balance: expected 12463, found 14963
+failed: V4: epoch 74, slot 77, field posted_balance: expected 17809, found 19809
+failed: V4: epoch 74, slot 89, field posted_balance: expected 65783, found 68390
+failed: V4: epoch 75, slot 57, field posted_balance: expected 67162, found 69162
+failed: V4: epoch 75, slot 70, field posted_balance: expected 12463, found 14963
+failed: V4: epoch 75, slot 77, field posted_balance: expected 17809, found 19809
+failed: V4: epoch 75, slot 89, field posted_balance: expected 65783, found 68390
+failed: V4: epoch 76, slot 50, field posted_balance: expected 33147, found 35147
+failed: V4: epoch 76, slot 57, field posted_balance: expected 67162, found 69162
+failed: V4: epoch 76, slot 70, field posted_balance: expected 12463, found 14963
+failed: V4: epoch 76, slot 77, field posted_balance: expected 17809, found 19809
+failed: V4: epoch 76, slot 89, field posted_balance: expected 65783, found 68390
+failed: V4: epoch 77, slot 50, field posted_balance: expected 33147, found 35147
+failed: V4: epoch 77, slot 57, field posted_balance: expected 67162, found 69162
+failed: V4: epoch 77, slot 77, field posted_balance: expected 27719, found 29719
+failed: V4: epoch 77, slot 80, field posted_balance: expected 105122, found 108022
+failed: V4: epoch 78, slot 50, field posted_balance: expected 33147, found 35147
+failed: V4: epoch 78, slot 57, field posted_balance: expected 67162, found 69162
+failed: V4: epoch 78, slot 80, field posted_balance: expected 105122, found 108022
+failed: V4: epoch 79, slot 50, field posted_balance: expected 42613, found 44613
+failed: V4: epoch 79, slot 53, field posted_balance: expected 11349, found 13349
+failed: V4: epoch 79, slot 54, field posted_balance: expected 24736, found 27236
+failed: V4: epoch 79, slot 80, field posted_balance: expected 109529, found 112429
+failed: V4: epoch 80, slot 50, field posted_balance: expected 42613, found 44613
+failed: V4: epoch 80, slot 53, field posted_balance: expected 11349, found 13349
+failed: V4: epoch 80, slot 54, field posted_balance: expected 24736, found 27236
+failed: V4: epoch 80, slot 67, field posted_balance: expected 37971, found 40471
+failed: V4: epoch 80, slot 80, field posted_balance: expected 109529, found 112429
+failed: V4: epoch 80, slot 82, field posted_balance: expected 5264, found 6650
+failed: V4: epoch 81, slot 53, field posted_balance: expected 11349, found 13349
+failed: V4: epoch 81, slot 54, field posted_balance: expected 24736, found 27236
+failed: V4: epoch 81, slot 67, field posted_balance: expected 37971, found 40471
+failed: V4: epoch 81, slot 80, field posted_balance: expected 109529, found 112429
+failed: V4: epoch 81, slot 82, field posted_balance: expected 5264, found 6650
+failed: V4: epoch 82, slot 53, field posted_balance: expected 11349, found 13349
+failed: V4: epoch 82, slot 54, field posted_balance: expected 24736, found 27236
+failed: V4: epoch 82, slot 67, field posted_balance: expected 37971, found 40471
+failed: V4: epoch 82, slot 82, field posted_balance: expected 5264, found 6650
+failed: V4: epoch 83, slot 53, field posted_balance: expected 11349, found 13349
+failed: V4: epoch 83, slot 54, field posted_balance: expected 25508, found 28008
+failed: V4: epoch 83, slot 67, field posted_balance: expected 37971, found 40471
+failed: V4: epoch 83, slot 82, field posted_balance: expected 5264, found 6650
+failed: V4: epoch 84, slot 67, field posted_balance: expected 37971, found 40471
+failed: V4: epoch 84, slot 82, field posted_balance: expected 7250, found 8636
+failed: V4: epoch 85, slot 81, field posted_balance: expected 112430, found 115330
+failed: V4: epoch 86, slot 81, field posted_balance: expected 112430, found 115330
+failed: V4: epoch 87, slot 74, field posted_balance: expected 29586, found 31586
+failed: V4: epoch 87, slot 81, field posted_balance: expected 112430, found 115330
+failed: V4: epoch 88, slot 74, field posted_balance: expected 7528, found 9528
+failed: V4: epoch 88, slot 81, field posted_balance: expected 112430, found 115330
+failed: V4: epoch 89, slot 72, field posted_balance: expected 13928, found 15928
+failed: V4: epoch 89, slot 74, field posted_balance: expected 7528, found 9528
+failed: V4: epoch 89, slot 81, field posted_balance: expected 112430, found 115330
+failed: V4: epoch 89, slot 92, field posted_balance: expected 22082, found 24582
+failed: V4: epoch 90, slot 72, field posted_balance: expected 13928, found 15928
+failed: V4: epoch 90, slot 74, field posted_balance: expected 7528, found 9528
+failed: V4: epoch 90, slot 92, field posted_balance: expected 22082, found 24582
+failed: V4: epoch 91, slot 72, field posted_balance: expected 13928, found 15928
+failed: V4: epoch 91, slot 74, field posted_balance: expected 8430, found 10430
+failed: V4: epoch 91, slot 92, field posted_balance: expected 22082, found 24582
+failed: V4: epoch 92, slot 72, field posted_balance: expected 13928, found 15928
+failed: V4: epoch 92, slot 74, field posted_balance: expected 8430, found 10430
+failed: V4: epoch 92, slot 92, field posted_balance: expected 22082, found 24582
+failed: V4: epoch 93, slot 72, field posted_balance: expected 13928, found 15928
+failed: V4: epoch 93, slot 74, field posted_balance: expected 8430, found 10430
+failed: V4: epoch 93, slot 92, field posted_balance: expected 22082, found 24582
+failed: V4: epoch 94, slot 72, field posted_balance: expected 13928, found 15928
+failed: V4: epoch 94, slot 74, field posted_balance: expected 8430, found 10430
+failed: V4: epoch 94, slot 92, field posted_balance: expected 22082, found 24582
+failed: V4: epoch 95, slot 61, field posted_balance: expected 173243, found 175243
+failed: V4: epoch 95, slot 72, field posted_balance: expected 13928, found 15928
+failed: V4: epoch 95, slot 73, field posted_balance: expected 16828, found 19328
+failed: V4: epoch 95, slot 92, field posted_balance: expected 22082, found 24582
+failed: V4: epoch 96, slot 61, field posted_balance: expected 170743, found 172743
+failed: V4: epoch 96, slot 72, field posted_balance: expected 13928, found 15928
+failed: V4: epoch 96, slot 73, field posted_balance: expected 16828, found 19328
+failed: V4: epoch 96, slot 92, field posted_balance: expected 22082, found 24582
+failed: V4: epoch 97, slot 58, field posted_balance: expected 3644, found 6144
+failed: V4: epoch 97, slot 61, field posted_balance: expected 170743, found 172743
+failed: V4: epoch 97, slot 73, field posted_balance: expected 3833, found 6333
+failed: V4: epoch 97, slot 84, field posted_balance: expected 20588, found 22588
+failed: V4: epoch 98, slot 58, field posted_balance: expected 3644, found 6144
+failed: V4: epoch 98, slot 61, field posted_balance: expected 170743, found 172743
+failed: V4: epoch 98, slot 73, field posted_balance: expected 3833, found 6333
+failed: V4: epoch 98, slot 84, field posted_balance: expected 20588, found 22588
+failed: V4: epoch 98, slot 88, field posted_balance: expected 175636, found 178536
+failed: V4: epoch 98, slot 93, field posted_balance: expected 105863, found 108363
+failed: V4: epoch 99, slot 58, field posted_balance: expected 0, found 2500
+failed: V4: epoch 99, slot 61, field posted_balance: expected 170743, found 172743
+failed: V4: epoch 99, slot 73, field posted_balance: expected 3833, found 6333
+failed: V4: epoch 99, slot 84, field posted_balance: expected 20588, found 22588
+failed: V4: epoch 99, slot 88, field posted_balance: expected 137504, found 140404
+failed: V4: epoch 99, slot 93, field posted_balance: expected 16610, found 19110
+failed: V4: epoch 100, slot 58, field posted_balance: expected 0, found 2500
+failed: V4: epoch 100, slot 84, field posted_balance: expected 20588, found 22588
+failed: V4: epoch 100, slot 88, field posted_balance: expected 139701, found 142601
+failed: V4: epoch 100, slot 93, field posted_balance: expected 16610, found 19110
+failed: V4: epoch 101, slot 58, field posted_balance: expected 0, found 2500
+failed: V4: epoch 101, slot 60, field posted_balance: expected 64139, found 66139
+failed: V4: epoch 101, slot 84, field posted_balance: expected 20588, found 22588
+failed: V4: epoch 101, slot 88, field posted_balance: expected 146707, found 149607
+failed: V4: epoch 101, slot 93, field posted_balance: expected 16610, found 19110
+failed: V4: epoch 102, slot 60, field posted_balance: expected 32281, found 34281
+failed: V4: epoch 102, slot 63, field posted_balance: expected 69284, found 71284
+failed: V4: epoch 102, slot 88, field posted_balance: expected 146707, found 149607
+failed: V4: epoch 102, slot 93, field posted_balance: expected 16610, found 19110
+failed: V4: epoch 103, slot 60, field posted_balance: expected 32281, found 34281
+failed: V4: epoch 103, slot 63, field posted_balance: expected 38533, found 40533
+failed: V4: epoch 103, slot 70, field posted_balance: expected 13683, found 16332
+failed: V4: epoch 103, slot 89, field posted_balance: expected 72477, found 75377
+failed: V4: epoch 104, slot 60, field posted_balance: expected 32281, found 34281
+failed: V4: epoch 104, slot 63, field posted_balance: expected 38533, found 40533
+failed: V4: epoch 104, slot 70, field posted_balance: expected 13683, found 16332
+failed: V4: epoch 104, slot 77, field posted_balance: expected 86463, found 88963
+failed: V4: epoch 104, slot 89, field posted_balance: expected 72477, found 75377
+failed: V4: epoch 105, slot 56, field posted_balance: expected 25886, found 27886
+failed: V4: epoch 105, slot 57, field posted_balance: expected 87906, found 90597
+failed: V4: epoch 105, slot 60, field posted_balance: expected 32281, found 34281
+failed: V4: epoch 105, slot 63, field posted_balance: expected 38533, found 40533
+failed: V4: epoch 105, slot 70, field posted_balance: expected 13683, found 16332
+failed: V4: epoch 105, slot 77, field posted_balance: expected 92934, found 95434
+failed: V4: epoch 105, slot 89, field posted_balance: expected 72477, found 75377
+failed: V4: epoch 106, slot 56, field posted_balance: expected 25886, found 27886
+failed: V4: epoch 106, slot 57, field posted_balance: expected 87906, found 90597
+failed: V4: epoch 106, slot 63, field posted_balance: expected 38533, found 40533
+failed: V4: epoch 106, slot 70, field posted_balance: expected 13683, found 16332
+failed: V4: epoch 106, slot 77, field posted_balance: expected 92934, found 95434
+failed: V4: epoch 106, slot 89, field posted_balance: expected 72477, found 75377
+failed: V4: epoch 107, slot 56, field posted_balance: expected 25886, found 27886
+failed: V4: epoch 107, slot 57, field posted_balance: expected 87906, found 90597
+failed: V4: epoch 107, slot 70, field posted_balance: expected 13683, found 16332
+failed: V4: epoch 107, slot 77, field posted_balance: expected 92934, found 95434
+failed: V4: epoch 107, slot 89, field posted_balance: expected 72477, found 75377
+failed: V4: epoch 108, slot 56, field posted_balance: expected 33873, found 35873
+failed: V4: epoch 108, slot 57, field posted_balance: expected 87906, found 90597
+failed: V4: epoch 108, slot 77, field posted_balance: expected 97215, found 99715
+failed: V4: epoch 108, slot 80, field posted_balance: expected 147710, found 150610
+failed: V4: epoch 109, slot 56, field posted_balance: expected 33873, found 35873
+failed: V4: epoch 109, slot 57, field posted_balance: expected 87906, found 90597
+failed: V4: epoch 109, slot 80, field posted_balance: expected 147710, found 150610
+failed: V4: epoch 110, slot 80, field posted_balance: expected 147710, found 150610
+failed: V4: epoch 111, slot 67, field posted_balance: expected 55139, found 58039
+failed: V4: epoch 111, slot 80, field posted_balance: expected 147710, found 150610
+failed: V4: epoch 112, slot 67, field posted_balance: expected 55139, found 58039
+failed: V4: epoch 112, slot 80, field posted_balance: expected 147710, found 150610
+failed: V4: epoch 113, slot 67, field posted_balance: expected 55139, found 58039
+failed: V4: epoch 114, slot 67, field posted_balance: expected 55139, found 58039
+failed: V4: epoch 115, slot 67, field posted_balance: expected 55139, found 58039
+failed: V4: epoch 115, slot 86, field posted_balance: expected 42482, found 44482
+failed: V4: epoch 116, slot 71, field posted_balance: expected 744, found 1488
+failed: V4: epoch 116, slot 81, field posted_balance: expected 117067, found 119967
+failed: V4: epoch 116, slot 86, field posted_balance: expected 42482, found 44482
+failed: V4: epoch 117, slot 51, field posted_balance: expected 119692, found 121692
+failed: V4: epoch 117, slot 71, field posted_balance: expected 0, found 744
+failed: V4: epoch 117, slot 81, field posted_balance: expected 117067, found 119967
+failed: V4: epoch 117, slot 86, field posted_balance: expected 42482, found 44482
+failed: V4: epoch 118, slot 51, field posted_balance: expected 119692, found 121692
+failed: V4: epoch 118, slot 71, field posted_balance: expected 785, found 1529
+failed: V4: epoch 118, slot 81, field posted_balance: expected 117067, found 119967
+failed: V4: epoch 118, slot 86, field posted_balance: expected 42482, found 44482
+failed: V4: epoch 119, slot 51, field posted_balance: expected 133326, found 135326
+failed: V4: epoch 119, slot 71, field posted_balance: expected 785, found 1529
+failed: V4: epoch 119, slot 81, field posted_balance: expected 117067, found 119967
+failed: V4: epoch 119, slot 86, field posted_balance: expected 42482, found 44482
+failed: V4: epoch 120, slot 51, field posted_balance: expected 139018, found 141018
+failed: V4: epoch 120, slot 66, field posted_balance: expected 228088, found 230588
+failed: V4: epoch 120, slot 68, field posted_balance: expected 67105, found 69605
+failed: V4: epoch 120, slot 71, field posted_balance: expected 785, found 1529
+failed: V4: epoch 120, slot 81, field posted_balance: expected 117067, found 119967
+failed: V4: epoch 120, slot 92, field posted_balance: expected 24582, found 27327
+failed: V4: epoch 121, slot 51, field posted_balance: expected 139018, found 141018
+failed: V4: epoch 121, slot 66, field posted_balance: expected 230813, found 233313
+failed: V4: epoch 121, slot 68, field posted_balance: expected 67105, found 69605
+failed: V4: epoch 121, slot 92, field posted_balance: expected 24582, found 27327
+failed: V4: epoch 122, slot 51, field posted_balance: expected 139018, found 141018
+failed: V4: epoch 122, slot 66, field posted_balance: expected 230813, found 233313
+failed: V4: epoch 122, slot 68, field posted_balance: expected 67105, found 69605
+failed: V4: epoch 122, slot 92, field posted_balance: expected 24582, found 27327
+failed: V4: epoch 123, slot 51, field posted_balance: expected 139018, found 141018
+failed: V4: epoch 123, slot 66, field posted_balance: expected 230813, found 233313
+failed: V4: epoch 123, slot 68, field posted_balance: expected 67105, found 69605
+failed: V4: epoch 123, slot 92, field posted_balance: expected 24582, found 27327
+failed: V4: epoch 124, slot 49, field posted_balance: expected 41921, found 43921
+failed: V4: epoch 124, slot 66, field posted_balance: expected 230813, found 233313
+failed: V4: epoch 124, slot 68, field posted_balance: expected 67105, found 69605
+failed: V4: epoch 124, slot 92, field posted_balance: expected 24582, found 27327
+failed: V4: epoch 125, slot 49, field posted_balance: expected 41921, found 43921
+failed: V4: epoch 125, slot 66, field posted_balance: expected 230813, found 233313
+failed: V4: epoch 125, slot 68, field posted_balance: expected 67105, found 69605
+failed: V4: epoch 125, slot 73, field posted_balance: expected 18879, found 21442
+failed: V4: epoch 125, slot 92, field posted_balance: expected 24582, found 27327
+failed: V4: epoch 126, slot 49, field posted_balance: expected 41921, found 43921
+failed: V4: epoch 126, slot 66, field posted_balance: expected 230813, found 233313
+failed: V4: epoch 126, slot 68, field posted_balance: expected 67105, found 69605
+failed: V4: epoch 126, slot 73, field posted_balance: expected 18879, found 21442
+failed: V4: epoch 126, slot 92, field posted_balance: expected 24582, found 27327
+failed: V4: epoch 127, slot 49, field posted_balance: expected 41921, found 43921
+failed: V4: epoch 127, slot 58, field posted_balance: expected 14211, found 16711
+failed: V4: epoch 127, slot 73, field posted_balance: expected 18879, found 21442
+failed: V4: epoch 127, slot 84, field posted_balance: expected 22811, found 25311
+failed: V4: epoch 128, slot 49, field posted_balance: expected 41921, found 43921
+failed: V4: epoch 128, slot 58, field posted_balance: expected 14211, found 16711
+failed: V4: epoch 128, slot 73, field posted_balance: expected 18879, found 21442
+failed: V4: epoch 128, slot 84, field posted_balance: expected 22811, found 25311
+failed: V4: epoch 128, slot 88, field posted_balance: expected 165926, found 168826
+failed: V4: epoch 129, slot 58, field posted_balance: expected 14211, found 16711
+failed: V4: epoch 129, slot 73, field posted_balance: expected 18879, found 21442
+failed: V4: epoch 129, slot 84, field posted_balance: expected 22811, found 25311
+failed: V4: epoch 129, slot 88, field posted_balance: expected 165926, found 168826
+failed: V4: epoch 130, slot 58, field posted_balance: expected 11711, found 14211
+failed: V4: epoch 130, slot 59, field posted_balance: expected 133369, found 135869
+failed: V4: epoch 130, slot 84, field posted_balance: expected 22811, found 25311
+failed: V4: epoch 130, slot 88, field posted_balance: expected 165926, found 168826
+failed: V4: epoch 131, slot 58, field posted_balance: expected 11711, found 14211
+failed: V4: epoch 131, slot 59, field posted_balance: expected 133369, found 135869
+failed: V4: epoch 131, slot 84, field posted_balance: expected 22811, found 25311
+failed: V4: epoch 131, slot 88, field posted_balance: expected 16319, found 19219
+failed: V4: epoch 131, slot 96, field posted_balance: expected 28277, found 30277
+failed: V4: epoch 132, slot 59, field posted_balance: expected 133369, found 135869
+failed: V4: epoch 132, slot 88, field posted_balance: expected 16319, found 19219
+failed: V4: epoch 132, slot 96, field posted_balance: expected 28277, found 30277
+failed: V4: epoch 133, slot 59, field posted_balance: expected 133369, found 135869
+failed: V4: epoch 133, slot 70, field posted_balance: expected 18192, found 21004
+failed: V4: epoch 133, slot 89, field posted_balance: expected 92513, found 95413
+failed: V4: epoch 133, slot 96, field posted_balance: expected 28277, found 30277
+failed: V4: epoch 134, slot 59, field posted_balance: expected 133369, found 135869
+failed: V4: epoch 134, slot 70, field posted_balance: expected 18192, found 21004
+failed: V4: epoch 134, slot 77, field posted_balance: expected 159299, found 162199
+failed: V4: epoch 134, slot 89, field posted_balance: expected 92513, found 95413
+failed: V4: epoch 134, slot 96, field posted_balance: expected 28277, found 30277
+failed: V4: epoch 135, slot 56, field posted_balance: expected 51014, found 53514
+failed: V4: epoch 135, slot 57, field posted_balance: expected 116529, found 119429
+failed: V4: epoch 135, slot 70, field posted_balance: expected 18192, found 21004
+failed: V4: epoch 135, slot 77, field posted_balance: expected 165854, found 168754
+failed: V4: epoch 135, slot 89, field posted_balance: expected 92513, found 95413
+failed: V4: epoch 135, slot 90, field posted_balance: expected 30407, found 32907
+failed: V4: epoch 135, slot 96, field posted_balance: expected 28277, found 30277
+failed: V4: epoch 136, slot 56, field posted_balance: expected 51014, found 53514
+failed: V4: epoch 136, slot 57, field posted_balance: expected 116529, found 119429
+failed: V4: epoch 136, slot 70, field posted_balance: expected 18192, found 21004
+failed: V4: epoch 136, slot 77, field posted_balance: expected 165854, found 168754
+failed: V4: epoch 136, slot 89, field posted_balance: expected 92513, found 95413
+failed: V4: epoch 136, slot 90, field posted_balance: expected 30407, found 32907
+failed: V4: epoch 137, slot 56, field posted_balance: expected 51014, found 53514
+failed: V4: epoch 137, slot 57, field posted_balance: expected 116529, found 119429
+failed: V4: epoch 137, slot 70, field posted_balance: expected 18192, found 21004
+failed: V4: epoch 137, slot 76, field posted_balance: expected 15019, found 17019
+failed: V4: epoch 137, slot 77, field posted_balance: expected 167721, found 170621
+failed: V4: epoch 137, slot 89, field posted_balance: expected 92513, found 95413
+failed: V4: epoch 137, slot 90, field posted_balance: expected 30407, found 32907
+failed: V4: epoch 138, slot 56, field posted_balance: expected 51014, found 53514
+failed: V4: epoch 138, slot 57, field posted_balance: expected 116529, found 119429
+failed: V4: epoch 138, slot 76, field posted_balance: expected 15019, found 17019
+failed: V4: epoch 138, slot 77, field posted_balance: expected 167721, found 170621
+failed: V4: epoch 138, slot 80, field posted_balance: expected 198879, found 201779
+failed: V4: epoch 138, slot 90, field posted_balance: expected 30407, found 32907
+failed: V4: epoch 139, slot 56, field posted_balance: expected 51014, found 53514
+failed: V4: epoch 139, slot 57, field posted_balance: expected 116529, found 119429
+failed: V4: epoch 139, slot 76, field posted_balance: expected 15019, found 17019
+failed: V4: epoch 139, slot 80, field posted_balance: expected 209588, found 212488
+failed: V4: epoch 139, slot 90, field posted_balance: expected 30407, found 32907
+failed: V4: epoch 140, slot 54, field posted_balance: expected 21793, found 24293
+failed: V4: epoch 140, slot 76, field posted_balance: expected 15019, found 17019
+failed: V4: epoch 140, slot 80, field posted_balance: expected 209588, found 212488
+failed: V4: epoch 141, slot 54, field posted_balance: expected 21793, found 24293
+failed: V4: epoch 141, slot 67, field posted_balance: expected 66881, found 69781
+failed: V4: epoch 141, slot 76, field posted_balance: expected 15019, found 17019
+failed: V4: epoch 141, slot 80, field posted_balance: expected 209588, found 212488
+failed: V4: epoch 142, slot 54, field posted_balance: expected 21793, found 24293
+failed: V4: epoch 142, slot 67, field posted_balance: expected 66881, found 69781
+failed: V4: epoch 142, slot 80, field posted_balance: expected 213791, found 216691
+failed: V4: epoch 143, slot 54, field posted_balance: expected 21793, found 24293
+failed: V4: epoch 143, slot 67, field posted_balance: expected 66881, found 69781
+failed: V4: epoch 144, slot 54, field posted_balance: expected 21793, found 24293
+failed: V4: epoch 144, slot 67, field posted_balance: expected 66881, found 69781
+failed: V4: epoch 145, slot 67, field posted_balance: expected 67392, found 70292
+failed: V4: epoch 146, slot 81, field posted_balance: expected 123950, found 126850
+failed: V4: epoch 147, slot 81, field posted_balance: expected 123950, found 126850
+failed: V4: epoch 148, slot 81, field posted_balance: expected 123950, found 126850
+failed: V4: epoch 149, slot 81, field posted_balance: expected 123950, found 126850
+failed: V4: epoch 150, slot 66, field posted_balance: expected 258191, found 261091
+failed: V4: epoch 150, slot 81, field posted_balance: expected 123950, found 126850
+failed: V4: epoch 150, slot 92, field posted_balance: expected 114871, found 117771
+failed: V4: epoch 151, slot 66, field posted_balance: expected 256193, found 259093
+failed: V4: epoch 151, slot 92, field posted_balance: expected 114871, found 117771
+failed: V4: epoch 152, slot 66, field posted_balance: expected 256193, found 259093
+failed: V4: epoch 152, slot 92, field posted_balance: expected 166778, found 169678
+failed: V4: epoch 153, slot 66, field posted_balance: expected 256193, found 259093
+failed: V4: epoch 153, slot 92, field posted_balance: expected 166778, found 169678
+failed: V4: epoch 154, slot 66, field posted_balance: expected 256193, found 259093
+failed: V4: epoch 154, slot 92, field posted_balance: expected 166778, found 169678
+failed: V4: epoch 155, slot 66, field posted_balance: expected 256193, found 259093
+failed: V4: epoch 155, slot 92, field posted_balance: expected 166778, found 169678
+failed: V4: epoch 156, slot 66, field posted_balance: expected 275868, found 278768
+failed: V4: epoch 156, slot 92, field posted_balance: expected 166778, found 169678
+failed: V4: epoch 157, slot 66, field posted_balance: expected 275868, found 278768
+failed: V4: epoch 157, slot 92, field posted_balance: expected 166778, found 169678
+failed: V4: epoch 158, slot 58, field posted_balance: expected 17686, found 20328
+failed: V4: epoch 158, slot 84, field posted_balance: expected 39390, found 42143
+failed: V4: epoch 159, slot 58, field posted_balance: expected 17686, found 20328
+failed: V4: epoch 159, slot 84, field posted_balance: expected 39390, found 42143
+failed: V4: epoch 159, slot 88, field posted_balance: expected 81524, found 84424
+failed: V4: epoch 160, slot 58, field posted_balance: expected 17686, found 20328
+failed: V4: epoch 160, slot 84, field posted_balance: expected 39390, found 42143
+failed: V4: epoch 160, slot 88, field posted_balance: expected 81524, found 84424
+failed: V4: epoch 161, slot 58, field posted_balance: expected 20185, found 22827
+failed: V4: epoch 161, slot 84, field posted_balance: expected 39390, found 42143
+failed: V4: epoch 161, slot 88, field posted_balance: expected 81524, found 84424
+failed: V4: epoch 162, slot 58, field posted_balance: expected 20185, found 22827
+failed: V4: epoch 162, slot 84, field posted_balance: expected 39390, found 42143
+failed: V4: epoch 162, slot 88, field posted_balance: expected 81524, found 84424
+failed: V4: epoch 163, slot 63, field posted_balance: expected 32837, found 35337
+failed: V4: epoch 163, slot 88, field posted_balance: expected 67191, found 70091
+failed: V4: epoch 164, slot 63, field posted_balance: expected 32837, found 35337
+failed: V4: epoch 164, slot 70, field posted_balance: expected 17983, found 20883
+failed: V4: epoch 164, slot 89, field posted_balance: expected 122959, found 125859
+failed: V4: epoch 165, slot 63, field posted_balance: expected 32837, found 35337
+failed: V4: epoch 165, slot 70, field posted_balance: expected 17983, found 20883
+failed: V4: epoch 165, slot 77, field posted_balance: expected 228173, found 231073
+failed: V4: epoch 165, slot 89, field posted_balance: expected 122959, found 125859
+failed: V4: epoch 166, slot 56, field posted_balance: expected 53979, found 56879
+failed: V4: epoch 166, slot 57, field posted_balance: expected 152623, found 155523
+failed: V4: epoch 166, slot 63, field posted_balance: expected 32837, found 35337
+failed: V4: epoch 166, slot 70, field posted_balance: expected 17983, found 20883
+failed: V4: epoch 166, slot 77, field posted_balance: expected 228173, found 231073
+failed: V4: epoch 166, slot 89, field posted_balance: expected 122959, found 125859
+failed: V4: epoch 166, slot 90, field posted_balance: expected 12662, found 15201
+failed: V4: epoch 167, slot 56, field posted_balance: expected 53979, found 56879
+failed: V4: epoch 167, slot 57, field posted_balance: expected 152623, found 155523
+failed: V4: epoch 167, slot 63, field posted_balance: expected 32837, found 35337
+failed: V4: epoch 167, slot 70, field posted_balance: expected 17983, found 20883
+failed: V4: epoch 167, slot 77, field posted_balance: expected 228173, found 231073
+failed: V4: epoch 167, slot 89, field posted_balance: expected 122959, found 125859
+failed: V4: epoch 167, slot 90, field posted_balance: expected 12662, found 15201
+failed: V4: epoch 168, slot 50, field posted_balance: expected 16326, found 18826
+failed: V4: epoch 168, slot 56, field posted_balance: expected 53979, found 56879
+failed: V4: epoch 168, slot 57, field posted_balance: expected 156557, found 159457
+failed: V4: epoch 168, slot 70, field posted_balance: expected 17983, found 20883
+failed: V4: epoch 168, slot 77, field posted_balance: expected 228173, found 231073
+failed: V4: epoch 168, slot 89, field posted_balance: expected 122959, found 125859
+failed: V4: epoch 168, slot 90, field posted_balance: expected 12662, found 15201
+failed: V4: epoch 169, slot 50, field posted_balance: expected 16326, found 18826
+failed: V4: epoch 169, slot 56, field posted_balance: expected 53979, found 56879
+failed: V4: epoch 169, slot 57, field posted_balance: expected 156557, found 159457
+failed: V4: epoch 169, slot 77, field posted_balance: expected 228173, found 231073
+failed: V4: epoch 169, slot 80, field posted_balance: expected 231432, found 234332
+failed: V4: epoch 169, slot 90, field posted_balance: expected 12662, found 15201
+failed: V4: epoch 170, slot 50, field posted_balance: expected 16326, found 18826
+failed: V4: epoch 170, slot 56, field posted_balance: expected 53979, found 56879
+failed: V4: epoch 170, slot 57, field posted_balance: expected 156557, found 159457
+failed: V4: epoch 170, slot 80, field posted_balance: expected 238731, found 241631
+failed: V4: epoch 170, slot 90, field posted_balance: expected 12662, found 15201
+failed: V4: epoch 171, slot 50, field posted_balance: expected 16326, found 18826
+failed: V4: epoch 171, slot 54, field posted_balance: expected 29586, found 32328
+failed: V4: epoch 171, slot 80, field posted_balance: expected 242227, found 245127
+failed: V4: epoch 172, slot 50, field posted_balance: expected 16326, found 18826
+failed: V4: epoch 172, slot 54, field posted_balance: expected 29586, found 32328
+failed: V4: epoch 172, slot 67, field posted_balance: expected 73355, found 76255
+failed: V4: epoch 172, slot 80, field posted_balance: expected 242227, found 245127
+failed: V4: epoch 173, slot 54, field posted_balance: expected 29586, found 32328
+failed: V4: epoch 173, slot 67, field posted_balance: expected 73355, found 76255
+failed: V4: epoch 173, slot 80, field posted_balance: expected 242227, found 245127
+failed: V4: epoch 174, slot 54, field posted_balance: expected 29586, found 32328
+failed: V4: epoch 174, slot 67, field posted_balance: expected 73355, found 76255
+failed: V4: epoch 175, slot 54, field posted_balance: expected 29586, found 32328
+failed: V4: epoch 175, slot 67, field posted_balance: expected 73355, found 76255
+failed: V4: epoch 176, slot 67, field posted_balance: expected 73355, found 76255
+failed: V4: epoch 176, slot 79, field posted_balance: expected 17584, found 19584
+failed: V4: epoch 177, slot 71, field posted_balance: expected 4375, found 5595
+failed: V4: epoch 177, slot 79, field posted_balance: expected 15084, found 17084
+failed: V4: epoch 177, slot 81, field posted_balance: expected 140946, found 143846
+failed: V4: epoch 178, slot 71, field posted_balance: expected 4375, found 5595
+failed: V4: epoch 178, slot 79, field posted_balance: expected 15084, found 17084
+failed: V4: epoch 178, slot 81, field posted_balance: expected 136820, found 139720
+failed: V4: epoch 179, slot 71, field posted_balance: expected 4375, found 5595
+failed: V4: epoch 179, slot 79, field posted_balance: expected 15084, found 17084
+failed: V4: epoch 179, slot 81, field posted_balance: expected 136820, found 139720
+failed: V4: epoch 180, slot 71, field posted_balance: expected 4375, found 5595
+failed: V4: epoch 180, slot 79, field posted_balance: expected 15084, found 17084
+failed: V4: epoch 180, slot 81, field posted_balance: expected 136820, found 139720
+failed: V4: epoch 181, slot 66, field posted_balance: expected 288817, found 291717
+failed: V4: epoch 181, slot 71, field posted_balance: expected 4375, found 5595
+failed: V4: epoch 181, slot 81, field posted_balance: expected 136820, found 139720
+failed: V4: epoch 181, slot 92, field posted_balance: expected 175369, found 178269
+failed: V4: epoch 182, slot 66, field posted_balance: expected 288817, found 291717
+failed: V4: epoch 182, slot 92, field posted_balance: expected 175369, found 178269
+failed: V4: epoch 183, slot 66, field posted_balance: expected 288817, found 291717
+failed: V4: epoch 183, slot 92, field posted_balance: expected 175369, found 178269
+failed: V4: epoch 184, slot 66, field posted_balance: expected 288817, found 291717
+failed: V4: epoch 184, slot 92, field posted_balance: expected 175369, found 178269
+failed: V4: epoch 185, slot 66, field posted_balance: expected 288817, found 291717
+failed: V4: epoch 185, slot 92, field posted_balance: expected 175369, found 178269
+failed: V4: epoch 185, slot 95, field posted_balance: expected 193006, found 195506
+failed: V4: epoch 186, slot 66, field posted_balance: expected 293809, found 296709
+failed: V4: epoch 186, slot 92, field posted_balance: expected 175369, found 178269
+failed: V4: epoch 186, slot 95, field posted_balance: expected 193006, found 195506
+failed: V4: epoch 187, slot 66, field posted_balance: expected 293809, found 296709
+failed: V4: epoch 187, slot 92, field posted_balance: expected 175369, found 178269
+failed: V4: epoch 187, slot 95, field posted_balance: expected 193706, found 196206
+failed: V4: epoch 188, slot 84, field posted_balance: expected 42143, found 45043
+failed: V4: epoch 188, slot 95, field posted_balance: expected 193706, found 196206
+failed: V4: epoch 189, slot 84, field posted_balance: expected 42143, found 45043
+failed: V4: epoch 189, slot 88, field posted_balance: expected 105989, found 108889
+failed: V4: epoch 189, slot 95, field posted_balance: expected 194220, found 196720
+failed: V4: epoch 190, slot 84, field posted_balance: expected 42143, found 45043
+failed: V4: epoch 190, slot 87, field posted_balance: expected 39279, found 41279
+failed: V4: epoch 190, slot 88, field posted_balance: expected 110669, found 113569
+failed: V4: epoch 191, slot 84, field posted_balance: expected 42143, found 45043
+failed: V4: epoch 191, slot 87, field posted_balance: expected 34183, found 36183
+failed: V4: epoch 191, slot 88, field posted_balance: expected 110669, found 113569
+failed: V4: epoch 192, slot 84, field posted_balance: expected 42143, found 45043
+failed: V4: epoch 192, slot 87, field posted_balance: expected 34183, found 36183
+failed: V4: epoch 192, slot 88, field posted_balance: expected 110669, found 113569
+failed: V4: epoch 192, slot 96, field posted_balance: expected 27898, found 30398
+failed: V4: epoch 193, slot 87, field posted_balance: expected 36746, found 38746
+failed: V4: epoch 193, slot 88, field posted_balance: expected 116100, found 119000
+failed: V4: epoch 193, slot 96, field posted_balance: expected 25398, found 27898
+failed: V4: epoch 194, slot 70, field posted_balance: expected 71684, found 74584
+failed: V4: epoch 194, slot 87, field posted_balance: expected 36746, found 38746
+failed: V4: epoch 194, slot 89, field posted_balance: expected 125859, found 128759
+failed: V4: epoch 194, slot 96, field posted_balance: expected 25398, found 27898
+failed: V4: epoch 195, slot 70, field posted_balance: expected 71684, found 74584
+failed: V4: epoch 195, slot 77, field posted_balance: expected 244874, found 247774
+failed: V4: epoch 195, slot 89, field posted_balance: expected 125859, found 128759
+failed: V4: epoch 195, slot 96, field posted_balance: expected 25398, found 27898
+failed: V4: epoch 196, slot 56, field posted_balance: expected 63745, found 66645
+failed: V4: epoch 196, slot 57, field posted_balance: expected 159457, found 162357
+failed: V4: epoch 196, slot 70, field posted_balance: expected 71684, found 74584
+failed: V4: epoch 196, slot 77, field posted_balance: expected 251468, found 254368
+failed: V4: epoch 196, slot 89, field posted_balance: expected 125859, found 128759
+failed: V4: epoch 196, slot 96, field posted_balance: expected 25398, found 27898
+failed: V4: epoch 197, slot 56, field posted_balance: expected 63745, found 66645
+failed: V4: epoch 197, slot 57, field posted_balance: expected 159457, found 162357
+failed: V4: epoch 197, slot 70, field posted_balance: expected 71684, found 74584
+failed: V4: epoch 197, slot 77, field posted_balance: expected 251468, found 254368
+failed: V4: epoch 197, slot 89, field posted_balance: expected 125859, found 128759
+failed: V4: epoch 197, slot 94, field posted_balance: expected 209325, found 211325
+failed: V4: epoch 198, slot 50, field posted_balance: expected 35732, found 38346
+failed: V4: epoch 198, slot 56, field posted_balance: expected 63745, found 66645
+failed: V4: epoch 198, slot 57, field posted_balance: expected 159457, found 162357
+failed: V4: epoch 198, slot 70, field posted_balance: expected 71684, found 74584
+failed: V4: epoch 198, slot 75, field posted_balance: expected 229062, found 231062
+failed: V4: epoch 198, slot 77, field posted_balance: expected 251468, found 254368
+failed: V4: epoch 198, slot 78, field posted_balance: expected 3825, found 6325
+failed: V4: epoch 198, slot 89, field posted_balance: expected 125859, found 128759
+failed: V4: epoch 198, slot 94, field posted_balance: expected 209325, found 211325
+failed: V4: epoch 199, slot 50, field posted_balance: expected 35732, found 38346
+failed: V4: epoch 199, slot 56, field posted_balance: expected 66376, found 69276
+failed: V4: epoch 199, slot 57, field posted_balance: expected 159457, found 162357
+failed: V4: epoch 199, slot 75, field posted_balance: expected 229062, found 231062
+failed: V4: epoch 199, slot 77, field posted_balance: expected 251468, found 254368
+failed: V4: epoch 199, slot 78, field posted_balance: expected 452, found 2952
+failed: V4: epoch 199, slot 80, field posted_balance: expected 262213, found 265113
+failed: V4: epoch 199, slot 91, field posted_balance: expected 38189, found 40189
+failed: V4: epoch 199, slot 94, field posted_balance: expected 209325, found 211325
+failed: V4: epoch 200, slot 50, field posted_balance: expected 38631, found 41245
+failed: V4: epoch 200, slot 56, field posted_balance: expected 66376, found 69276
+failed: V4: epoch 200, slot 57, field posted_balance: expected 159457, found 162357
+failed: V4: epoch 200, slot 62, field posted_balance: expected 211465, found 213465
+failed: V4: epoch 200, slot 75, field posted_balance: expected 229062, found 231062
+failed: V4: epoch 200, slot 78, field posted_balance: expected 452, found 2952
+failed: V4: epoch 200, slot 80, field posted_balance: expected 262213, found 265113
+failed: V4: epoch 200, slot 91, field posted_balance: expected 38189, found 40189
+failed: V4: epoch 200, slot 94, field posted_balance: expected 209325, found 211325
+failed: V4: epoch 201, slot 50, field posted_balance: expected 38631, found 41245
+failed: V4: epoch 201, slot 62, field posted_balance: expected 211465, found 213465
+failed: V4: epoch 201, slot 75, field posted_balance: expected 229545, found 231545
+failed: V4: epoch 201, slot 78, field posted_balance: expected 452, found 2952
+failed: V4: epoch 201, slot 80, field posted_balance: expected 262213, found 265113
+failed: V4: epoch 201, slot 91, field posted_balance: expected 38189, found 40189
+failed: V4: epoch 201, slot 94, field posted_balance: expected 209325, found 211325
+failed: V4: epoch 202, slot 50, field posted_balance: expected 56704, found 59318
+failed: V4: epoch 202, slot 62, field posted_balance: expected 211465, found 213465
+failed: V4: epoch 202, slot 67, field posted_balance: expected 76255, found 79155
+failed: V4: epoch 202, slot 75, field posted_balance: expected 229545, found 231545
+failed: V4: epoch 202, slot 78, field posted_balance: expected 36269, found 38769
+failed: V4: epoch 202, slot 80, field posted_balance: expected 266638, found 269538
+failed: V4: epoch 202, slot 91, field posted_balance: expected 38189, found 40189
+failed: V4: epoch 203, slot 62, field posted_balance: expected 211465, found 213465
+failed: V4: epoch 203, slot 67, field posted_balance: expected 76255, found 79155
+failed: V4: epoch 203, slot 80, field posted_balance: expected 266638, found 269538
+failed: V4: epoch 203, slot 91, field posted_balance: expected 38189, found 40189
+failed: V4: epoch 204, slot 62, field posted_balance: expected 211465, found 213465
+failed: V4: epoch 204, slot 67, field posted_balance: expected 76255, found 79155
+failed: V4: epoch 205, slot 67, field posted_balance: expected 76255, found 79155
+failed: V4: epoch 206, slot 67, field posted_balance: expected 76255, found 79155
+failed: V4: epoch 207, slot 81, field posted_balance: expected 143576, found 146476
+failed: V4: epoch 208, slot 51, field posted_balance: expected 79573, found 82073
+failed: V4: epoch 208, slot 81, field posted_balance: expected 143576, found 146476
+failed: V4: epoch 209, slot 51, field posted_balance: expected 65419, found 67919
+failed: V4: epoch 209, slot 81, field posted_balance: expected 143576, found 146476
+failed: V4: epoch 210, slot 51, field posted_balance: expected 65419, found 67919
+failed: V4: epoch 210, slot 81, field posted_balance: expected 143576, found 146476
+failed: V4: epoch 211, slot 51, field posted_balance: expected 65419, found 67919
+failed: V4: epoch 211, slot 66, field posted_balance: expected 302032, found 304932
+failed: V4: epoch 211, slot 72, field posted_balance: expected 13105, found 15605
+failed: V4: epoch 211, slot 81, field posted_balance: expected 143576, found 146476
+failed: V4: epoch 211, slot 92, field posted_balance: expected 186785, found 189685
+failed: V4: epoch 212, slot 51, field posted_balance: expected 65921, found 68421
+failed: V4: epoch 212, slot 66, field posted_balance: expected 302032, found 304932
+failed: V4: epoch 212, slot 72, field posted_balance: expected 13105, found 15605
+failed: V4: epoch 212, slot 92, field posted_balance: expected 186785, found 189685
+failed: V4: epoch 213, slot 51, field posted_balance: expected 65921, found 68421
+failed: V4: epoch 213, slot 66, field posted_balance: expected 302032, found 304932
+failed: V4: epoch 213, slot 72, field posted_balance: expected 13105, found 15605
+failed: V4: epoch 213, slot 92, field posted_balance: expected 186785, found 189685
+failed: V4: epoch 214, slot 51, field posted_balance: expected 65921, found 68421
+failed: V4: epoch 214, slot 66, field posted_balance: expected 302032, found 304932
+failed: V4: epoch 214, slot 72, field posted_balance: expected 13105, found 15605
+failed: V4: epoch 214, slot 92, field posted_balance: expected 186785, found 189685
+failed: V4: epoch 215, slot 51, field posted_balance: expected 80066, found 82566
+failed: V4: epoch 215, slot 66, field posted_balance: expected 303568, found 306468
+failed: V4: epoch 215, slot 72, field posted_balance: expected 13105, found 15605
+failed: V4: epoch 215, slot 92, field posted_balance: expected 186785, found 189685
+failed: V4: epoch 216, slot 66, field posted_balance: expected 303568, found 306468
+failed: V4: epoch 216, slot 72, field posted_balance: expected 13105, found 15605
+failed: V4: epoch 216, slot 92, field posted_balance: expected 186785, found 189685
+failed: V4: epoch 217, slot 66, field posted_balance: expected 303568, found 306468
+failed: V4: epoch 217, slot 72, field posted_balance: expected 59394, found 61894
+failed: V4: epoch 217, slot 92, field posted_balance: expected 186785, found 189685
+failed: V4: epoch 218, slot 66, field posted_balance: expected 305927, found 308827
+failed: V4: epoch 218, slot 72, field posted_balance: expected 59394, found 61894
+failed: V4: epoch 218, slot 92, field posted_balance: expected 186785, found 189685
+failed: V4: epoch 219, slot 84, field posted_balance: expected 45043, found 47943
+failed: V4: epoch 220, slot 84, field posted_balance: expected 45043, found 47943
+failed: V4: epoch 221, slot 84, field posted_balance: expected 45043, found 47943
+failed: V4: epoch 222, slot 84, field posted_balance: expected 45043, found 47943
+failed: V4: epoch 223, slot 84, field posted_balance: expected 45043, found 47943
+failed: V4: epoch 225, slot 70, field posted_balance: expected 70940, found 73840
+failed: V4: epoch 225, slot 89, field posted_balance: expected 128759, found 131659
+failed: V4: epoch 226, slot 70, field posted_balance: expected 70940, found 73840
+failed: V4: epoch 226, slot 77, field posted_balance: expected 292409, found 295309
+failed: V4: epoch 226, slot 89, field posted_balance: expected 128759, found 131659
+failed: V4: epoch 227, slot 52, field posted_balance: expected 336187, found 338187
+failed: V4: epoch 227, slot 56, field posted_balance: expected 69276, found 72176
+failed: V4: epoch 227, slot 57, field posted_balance: expected 191128, found 194028
+failed: V4: epoch 227, slot 70, field posted_balance: expected 70940, found 73840
+failed: V4: epoch 227, slot 77, field posted_balance: expected 292409, found 295309
+failed: V4: epoch 227, slot 89, field posted_balance: expected 128759, found 131659
+failed: V4: epoch 228, slot 52, field posted_balance: expected 336187, found 338187
+failed: V4: epoch 228, slot 56, field posted_balance: expected 69276, found 72176
+failed: V4: epoch 228, slot 57, field posted_balance: expected 191128, found 194028
+failed: V4: epoch 228, slot 70, field posted_balance: expected 70940, found 73840
+failed: V4: epoch 228, slot 77, field posted_balance: expected 292409, found 295309
+failed: V4: epoch 228, slot 89, field posted_balance: expected 128759, found 131659
+failed: V4: epoch 229, slot 52, field posted_balance: expected 336187, found 338187
+failed: V4: epoch 229, slot 56, field posted_balance: expected 69276, found 72176
+failed: V4: epoch 229, slot 57, field posted_balance: expected 191128, found 194028
+failed: V4: epoch 229, slot 70, field posted_balance: expected 70940, found 73840
+failed: V4: epoch 229, slot 77, field posted_balance: expected 355321, found 358221
+failed: V4: epoch 229, slot 78, field posted_balance: expected 69418, found 72305
+failed: V4: epoch 229, slot 89, field posted_balance: expected 128759, found 131659
+failed: V4: epoch 230, slot 52, field posted_balance: expected 336187, found 338187
+failed: V4: epoch 230, slot 56, field posted_balance: expected 69276, found 72176
+failed: V4: epoch 230, slot 57, field posted_balance: expected 191128, found 194028
+failed: V4: epoch 230, slot 77, field posted_balance: expected 355321, found 358221
+failed: V4: epoch 230, slot 78, field posted_balance: expected 69418, found 72305
+failed: V4: epoch 230, slot 80, field posted_balance: expected 358361, found 361261
+failed: V4: epoch 231, slot 52, field posted_balance: expected 336187, found 338187
+failed: V4: epoch 231, slot 56, field posted_balance: expected 69276, found 72176
+failed: V4: epoch 231, slot 57, field posted_balance: expected 191128, found 194028
+failed: V4: epoch 231, slot 78, field posted_balance: expected 69418, found 72305
+failed: V4: epoch 231, slot 80, field posted_balance: expected 358361, found 361261
+failed: V4: epoch 232, slot 54, field posted_balance: expected 47148, found 49648
+failed: V4: epoch 232, slot 78, field posted_balance: expected 69418, found 72305
+failed: V4: epoch 232, slot 80, field posted_balance: expected 358361, found 361261
+failed: V4: epoch 233, slot 54, field posted_balance: expected 47148, found 49648
+failed: V4: epoch 233, slot 67, field posted_balance: expected 99287, found 102187
+failed: V4: epoch 233, slot 78, field posted_balance: expected 69418, found 72305
+failed: V4: epoch 233, slot 80, field posted_balance: expected 361100, found 364000
+failed: V4: epoch 233, slot 82, field posted_balance: expected 14436, found 16936
+failed: V4: epoch 234, slot 54, field posted_balance: expected 47148, found 49648
+failed: V4: epoch 234, slot 67, field posted_balance: expected 99287, found 102187
+failed: V4: epoch 234, slot 80, field posted_balance: expected 361100, found 364000
+failed: V4: epoch 234, slot 82, field posted_balance: expected 14436, found 16936
+failed: V4: epoch 235, slot 54, field posted_balance: expected 47148, found 49648
+failed: V4: epoch 235, slot 67, field posted_balance: expected 99287, found 102187
+failed: V4: epoch 235, slot 82, field posted_balance: expected 14436, found 16936
+failed: V4: epoch 236, slot 54, field posted_balance: expected 47148, found 49648
+failed: V4: epoch 236, slot 67, field posted_balance: expected 99287, found 102187
+failed: V4: epoch 236, slot 82, field posted_balance: expected 14436, found 16936
+failed: V4: epoch 237, slot 67, field posted_balance: expected 99287, found 102187
+failed: V4: epoch 237, slot 82, field posted_balance: expected 14436, found 16936
+failed: V4: epoch 238, slot 81, field posted_balance: expected 143713, found 146613
+failed: V4: epoch 239, slot 81, field posted_balance: expected 143713, found 146613
+failed: V4: epoch 240, slot 81, field posted_balance: expected 143713, found 146613
+failed: V4: epoch 241, slot 81, field posted_balance: expected 143713, found 146613
+failed: V4: epoch 242, slot 66, field posted_balance: expected 318508, found 321408
+failed: V4: epoch 242, slot 72, field posted_balance: expected 97896, found 100796
+failed: V4: epoch 242, slot 81, field posted_balance: expected 143713, found 146613
+failed: V4: epoch 242, slot 92, field posted_balance: expected 189685, found 192585
+failed: V4: epoch 243, slot 66, field posted_balance: expected 318508, found 321408
+failed: V4: epoch 243, slot 72, field posted_balance: expected 97896, found 100796
+failed: V4: epoch 243, slot 92, field posted_balance: expected 189685, found 192585
+failed: V4: epoch 244, slot 66, field posted_balance: expected 318508, found 321408
+failed: V4: epoch 244, slot 72, field posted_balance: expected 97896, found 100796
+failed: V4: epoch 244, slot 92, field posted_balance: expected 189685, found 192585
+failed: V4: epoch 245, slot 66, field posted_balance: expected 318508, found 321408
+failed: V4: epoch 245, slot 72, field posted_balance: expected 97896, found 100796
+failed: V4: epoch 245, slot 92, field posted_balance: expected 189685, found 192585
+failed: V4: epoch 246, slot 66, field posted_balance: expected 318508, found 321408
+failed: V4: epoch 246, slot 72, field posted_balance: expected 97896, found 100796
+failed: V4: epoch 246, slot 92, field posted_balance: expected 189685, found 192585
+failed: V4: epoch 247, slot 49, field posted_balance: expected 97096, found 99596
+failed: V4: epoch 247, slot 66, field posted_balance: expected 318508, found 321408
+failed: V4: epoch 247, slot 72, field posted_balance: expected 113038, found 115938
+failed: V4: epoch 247, slot 92, field posted_balance: expected 194302, found 197202
+failed: V4: epoch 248, slot 49, field posted_balance: expected 97096, found 99596
+failed: V4: epoch 248, slot 66, field posted_balance: expected 318508, found 321408
+failed: V4: epoch 248, slot 72, field posted_balance: expected 113038, found 115938
+failed: V4: epoch 248, slot 92, field posted_balance: expected 194302, found 197202
+failed: V4: epoch 249, slot 49, field posted_balance: expected 97096, found 99596
+failed: V4: epoch 249, slot 66, field posted_balance: expected 318508, found 321408
+failed: V4: epoch 249, slot 72, field posted_balance: expected 113038, found 115938
+failed: V4: epoch 249, slot 92, field posted_balance: expected 194302, found 197202
+failed: V4: epoch 250, slot 49, field posted_balance: expected 97096, found 99596
+failed: V4: epoch 250, slot 84, field posted_balance: expected 70343, found 73243
+failed: V4: epoch 251, slot 49, field posted_balance: expected 97096, found 99596
+failed: V4: epoch 251, slot 84, field posted_balance: expected 70343, found 73243
+failed: V4: epoch 252, slot 84, field posted_balance: expected 70343, found 73243
+failed: V4: epoch 253, slot 84, field posted_balance: expected 70343, found 73243
+failed: V4: epoch 254, slot 84, field posted_balance: expected 70343, found 73243
+failed: V4: epoch 255, slot 55, field posted_balance: expected 30516, found 32516
+failed: V4: epoch 256, slot 55, field posted_balance: expected 30516, found 32516
+failed: V4: epoch 256, slot 70, field posted_balance: expected 70203, found 73103
+failed: V4: epoch 256, slot 89, field posted_balance: expected 147244, found 150144
+failed: V4: epoch 257, slot 55, field posted_balance: expected 30516, found 32516
+failed: V4: epoch 257, slot 70, field posted_balance: expected 70203, found 73103
+failed: V4: epoch 257, slot 77, field posted_balance: expected 389321, found 392221
+failed: V4: epoch 257, slot 89, field posted_balance: expected 147244, found 150144
+failed: V4: epoch 258, slot 55, field posted_balance: expected 30516, found 32516
+failed: V4: epoch 258, slot 56, field posted_balance: expected 72680, found 75580
+failed: V4: epoch 258, slot 57, field posted_balance: expected 221637, found 224537
+failed: V4: epoch 258, slot 70, field posted_balance: expected 70203, found 73103
+failed: V4: epoch 258, slot 77, field posted_balance: expected 389321, found 392221
+failed: V4: epoch 258, slot 89, field posted_balance: expected 147244, found 150144
+failed: V4: epoch 259, slot 55, field posted_balance: expected 30516, found 32516
+failed: V4: epoch 259, slot 56, field posted_balance: expected 92115, found 95015
+failed: V4: epoch 259, slot 57, field posted_balance: expected 221637, found 224537
+failed: V4: epoch 259, slot 70, field posted_balance: expected 70203, found 73103
+failed: V4: epoch 259, slot 77, field posted_balance: expected 389321, found 392221
+failed: V4: epoch 259, slot 89, field posted_balance: expected 147244, found 150144
+failed: V4: epoch 260, slot 50, field posted_balance: expected 102047, found 104547
+failed: V4: epoch 260, slot 56, field posted_balance: expected 92115, found 95015
+failed: V4: epoch 260, slot 57, field posted_balance: expected 221637, found 224537
+failed: V4: epoch 260, slot 70, field posted_balance: expected 70203, found 73103
+failed: V4: epoch 260, slot 77, field posted_balance: expected 389321, found 392221
+failed: V4: epoch 260, slot 78, field posted_balance: expected 47176, found 50076
+failed: V4: epoch 260, slot 89, field posted_balance: expected 147244, found 150144
+failed: V4: epoch 261, slot 50, field posted_balance: expected 102047, found 104547
+failed: V4: epoch 261, slot 56, field posted_balance: expected 92779, found 95679
+failed: V4: epoch 261, slot 57, field posted_balance: expected 221637, found 224537
+failed: V4: epoch 261, slot 77, field posted_balance: expected 389321, found 392221
+failed: V4: epoch 261, slot 78, field posted_balance: expected 47176, found 50076
+failed: V4: epoch 261, slot 80, field posted_balance: expected 400010, found 402910
+failed: V4: epoch 262, slot 50, field posted_balance: expected 102047, found 104547
+failed: V4: epoch 262, slot 56, field posted_balance: expected 92779, found 95679
+failed: V4: epoch 262, slot 57, field posted_balance: expected 221637, found 224537
+failed: V4: epoch 262, slot 78, field posted_balance: expected 47176, found 50076
+failed: V4: epoch 262, slot 80, field posted_balance: expected 400010, found 402910
+failed: V4: epoch 263, slot 50, field posted_balance: expected 102047, found 104547
+failed: V4: epoch 263, slot 54, field posted_balance: expected 67009, found 69909
+failed: V4: epoch 263, slot 78, field posted_balance: expected 47176, found 50076
+failed: V4: epoch 263, slot 80, field posted_balance: expected 400010, found 402910
+failed: V4: epoch 264, slot 50, field posted_balance: expected 102047, found 104547
+failed: V4: epoch 264, slot 54, field posted_balance: expected 67009, found 69909
+failed: V4: epoch 264, slot 67, field posted_balance: expected 102187, found 105087
+failed: V4: epoch 264, slot 78, field posted_balance: expected 47176, found 50076
+failed: V4: epoch 264, slot 80, field posted_balance: expected 403473, found 406373
+failed: V4: epoch 265, slot 54, field posted_balance: expected 79358, found 82258
+failed: V4: epoch 265, slot 67, field posted_balance: expected 102187, found 105087
+failed: V4: epoch 265, slot 80, field posted_balance: expected 403473, found 406373
+failed: V4: epoch 266, slot 54, field posted_balance: expected 79358, found 82258
+failed: V4: epoch 266, slot 67, field posted_balance: expected 102187, found 105087
+failed: V4: epoch 267, slot 54, field posted_balance: expected 79358, found 82258
+failed: V4: epoch 267, slot 67, field posted_balance: expected 102187, found 105087
+failed: V4: epoch 268, slot 67, field posted_balance: expected 102187, found 105087
+failed: V4: epoch 268, slot 83, field posted_balance: expected 226529, found 228529
+failed: V4: epoch 269, slot 81, field posted_balance: expected 149753, found 152653
+failed: V4: epoch 269, slot 83, field posted_balance: expected 226529, found 228529
+failed: V4: epoch 270, slot 81, field posted_balance: expected 149753, found 152653
+failed: V4: epoch 270, slot 83, field posted_balance: expected 226529, found 228529
+failed: V4: epoch 271, slot 81, field posted_balance: expected 149753, found 152653
+failed: V4: epoch 271, slot 83, field posted_balance: expected 226529, found 228529
+failed: V4: epoch 272, slot 81, field posted_balance: expected 149753, found 152653
+failed: V4: epoch 272, slot 83, field posted_balance: expected 226529, found 228529
+failed: V4: epoch 273, slot 66, field posted_balance: expected 362269, found 365169
+failed: V4: epoch 273, slot 81, field posted_balance: expected 149753, found 152653
+failed: V4: epoch 273, slot 92, field posted_balance: expected 203708, found 206608
+failed: V4: epoch 274, slot 66, field posted_balance: expected 362269, found 365169
+failed: V4: epoch 274, slot 92, field posted_balance: expected 204516, found 207416
+failed: V4: epoch 275, slot 66, field posted_balance: expected 362269, found 365169
+failed: V4: epoch 275, slot 92, field posted_balance: expected 204516, found 207416
+failed: V4: epoch 276, slot 66, field posted_balance: expected 364734, found 367634
+failed: V4: epoch 276, slot 92, field posted_balance: expected 204516, found 207416
+failed: V4: epoch 277, slot 66, field posted_balance: expected 364734, found 367634
+failed: V4: epoch 277, slot 92, field posted_balance: expected 204516, found 207416
+failed: V4: epoch 278, slot 84, field posted_balance: expected 89870, found 92770
+failed: V4: epoch 279, slot 84, field posted_balance: expected 89870, found 92770
+failed: V4: epoch 280, slot 84, field posted_balance: expected 89870, found 92770
+failed: V4: epoch 281, slot 84, field posted_balance: expected 89870, found 92770
+failed: V4: epoch 282, slot 84, field posted_balance: expected 89870, found 92770
+failed: V4: epoch 284, slot 70, field posted_balance: expected 77827, found 80727
+failed: V4: epoch 284, slot 89, field posted_balance: expected 154473, found 157373
+failed: V4: epoch 285, slot 70, field posted_balance: expected 77827, found 80727
+failed: V4: epoch 285, slot 77, field posted_balance: expected 465084, found 467984
+failed: V4: epoch 285, slot 89, field posted_balance: expected 164069, found 166969
+failed: V4: epoch 286, slot 56, field posted_balance: expected 108966, found 111866
+failed: V4: epoch 286, slot 57, field posted_balance: expected 260692, found 263592
+failed: V4: epoch 286, slot 70, field posted_balance: expected 77827, found 80727
+failed: V4: epoch 286, slot 77, field posted_balance: expected 465084, found 467984
+failed: V4: epoch 286, slot 89, field posted_balance: expected 164069, found 166969
+failed: V4: epoch 287, slot 56, field posted_balance: expected 108966, found 111866
+failed: V4: epoch 287, slot 57, field posted_balance: expected 260692, found 263592
+failed: V4: epoch 287, slot 70, field posted_balance: expected 77827, found 80727
+failed: V4: epoch 287, slot 77, field posted_balance: expected 465084, found 467984
+failed: V4: epoch 287, slot 89, field posted_balance: expected 164069, found 166969
+failed: V4: epoch 288, slot 56, field posted_balance: expected 108966, found 111866
+failed: V4: epoch 288, slot 57, field posted_balance: expected 260692, found 263592
+failed: V4: epoch 288, slot 70, field posted_balance: expected 77827, found 80727
+failed: V4: epoch 288, slot 77, field posted_balance: expected 465084, found 467984
+failed: V4: epoch 288, slot 89, field posted_balance: expected 164069, found 166969
+failed: V4: epoch 289, slot 56, field posted_balance: expected 108966, found 111866
+failed: V4: epoch 289, slot 57, field posted_balance: expected 260692, found 263592
+failed: V4: epoch 289, slot 77, field posted_balance: expected 465084, found 467984
+failed: V4: epoch 289, slot 80, field posted_balance: expected 418677, found 421577
+failed: V4: epoch 290, slot 56, field posted_balance: expected 108966, found 111866
+failed: V4: epoch 290, slot 57, field posted_balance: expected 260692, found 263592
+failed: V4: epoch 290, slot 80, field posted_balance: expected 418677, found 421577
+failed: V4: epoch 291, slot 54, field posted_balance: expected 203089, found 205989
+failed: V4: epoch 291, slot 80, field posted_balance: expected 418677, found 421577
+failed: V4: epoch 292, slot 54, field posted_balance: expected 203089, found 205989
+failed: V4: epoch 292, slot 67, field posted_balance: expected 112859, found 115759
+failed: V4: epoch 292, slot 80, field posted_balance: expected 418677, found 421577
+failed: V4: epoch 293, slot 54, field posted_balance: expected 203089, found 205989
+failed: V4: epoch 293, slot 67, field posted_balance: expected 112859, found 115759
+failed: V4: epoch 293, slot 80, field posted_balance: expected 425151, found 428051
+failed: V4: epoch 294, slot 54, field posted_balance: expected 203089, found 205989
+failed: V4: epoch 294, slot 67, field posted_balance: expected 112859, found 115759
+failed: V4: epoch 295, slot 54, field posted_balance: expected 203089, found 205989
+failed: V4: epoch 295, slot 67, field posted_balance: expected 112859, found 115759
+failed: V4: epoch 296, slot 67, field posted_balance: expected 112859, found 115759
+failed: V4: epoch 297, slot 81, field posted_balance: expected 158374, found 161274
+failed: V4: epoch 298, slot 81, field posted_balance: expected 158374, found 161274
+failed: V4: epoch 299, slot 81, field posted_balance: expected 158374, found 161274
+failed: V4: epoch 300, slot 81, field posted_balance: expected 158374, found 161274
+failed: V4: epoch 301, slot 66, field posted_balance: expected 377056, found 379956
+failed: V4: epoch 301, slot 81, field posted_balance: expected 158374, found 161274
+failed: V4: epoch 301, slot 92, field posted_balance: expected 220957, found 223857
+failed: V4: epoch 302, slot 66, field posted_balance: expected 377056, found 379956
+failed: V4: epoch 302, slot 92, field posted_balance: expected 220957, found 223857
+failed: V4: epoch 303, slot 66, field posted_balance: expected 377056, found 379956
+failed: V4: epoch 303, slot 92, field posted_balance: expected 220957, found 223857
+failed: V4: epoch 304, slot 66, field posted_balance: expected 377056, found 379956
+failed: V4: epoch 304, slot 92, field posted_balance: expected 220957, found 223857
+failed: V4: epoch 305, slot 66, field posted_balance: expected 377056, found 379956
+failed: V4: epoch 305, slot 92, field posted_balance: expected 220957, found 223857
+failed: V4: epoch 306, slot 66, field posted_balance: expected 427654, found 430554
+failed: V4: epoch 306, slot 92, field posted_balance: expected 220957, found 223857
+failed: V4: epoch 306, slot 95, field posted_balance: expected 355807, found 358589
+failed: V4: epoch 307, slot 66, field posted_balance: expected 427654, found 430554
+failed: V4: epoch 307, slot 73, field posted_balance: expected 25893, found 28393
+failed: V4: epoch 307, slot 92, field posted_balance: expected 220957, found 223857
+failed: V4: epoch 307, slot 95, field posted_balance: expected 353884, found 356666
+failed: V4: epoch 308, slot 66, field posted_balance: expected 427654, found 430554
+failed: V4: epoch 308, slot 73, field posted_balance: expected 25893, found 28393
+failed: V4: epoch 308, slot 92, field posted_balance: expected 220957, found 223857
+failed: V4: epoch 308, slot 95, field posted_balance: expected 354282, found 357064
+failed: V4: epoch 309, slot 73, field posted_balance: expected 25893, found 28393
+failed: V4: epoch 309, slot 84, field posted_balance: expected 92770, found 95670
+failed: V4: epoch 309, slot 95, field posted_balance: expected 354282, found 357064
+failed: V4: epoch 310, slot 73, field posted_balance: expected 25893, found 28393
+failed: V4: epoch 310, slot 84, field posted_balance: expected 92770, found 95670
+failed: V4: epoch 310, slot 88, field posted_balance: expected 33365, found 35865
+failed: V4: epoch 310, slot 95, field posted_balance: expected 354282, found 357064
+failed: V4: epoch 311, slot 73, field posted_balance: expected 12409, found 14909
+failed: V4: epoch 311, slot 84, field posted_balance: expected 92770, found 95670
+failed: V4: epoch 311, slot 88, field posted_balance: expected 33365, found 35865
+failed: V4: epoch 312, slot 84, field posted_balance: expected 92770, found 95670
+failed: V4: epoch 312, slot 88, field posted_balance: expected 37296, found 39796
+failed: V4: epoch 313, slot 84, field posted_balance: expected 92770, found 95670
+failed: V4: epoch 313, slot 88, field posted_balance: expected 37296, found 39796
+failed: V4: epoch 314, slot 88, field posted_balance: expected 37296, found 39796
+failed: V4: epoch 315, slot 70, field posted_balance: expected 88546, found 91446
+failed: V4: epoch 315, slot 89, field posted_balance: expected 166969, found 169869
+failed: V4: epoch 316, slot 70, field posted_balance: expected 88546, found 91446
+failed: V4: epoch 316, slot 77, field posted_balance: expected 487291, found 490191
+failed: V4: epoch 316, slot 89, field posted_balance: expected 166969, found 169869
+failed: V4: epoch 317, slot 52, field posted_balance: expected 432450, found 435350
+failed: V4: epoch 317, slot 56, field posted_balance: expected 113833, found 116733
+failed: V4: epoch 317, slot 57, field posted_balance: expected 293419, found 296319
+failed: V4: epoch 317, slot 70, field posted_balance: expected 88952, found 91852
+failed: V4: epoch 317, slot 77, field posted_balance: expected 487291, found 490191
+failed: V4: epoch 317, slot 89, field posted_balance: expected 166969, found 169869
+failed: V4: epoch 318, slot 52, field posted_balance: expected 428331, found 431231
+failed: V4: epoch 318, slot 56, field posted_balance: expected 121925, found 124825
+failed: V4: epoch 318, slot 57, field posted_balance: expected 293419, found 296319
+failed: V4: epoch 318, slot 70, field posted_balance: expected 88952, found 91852
+failed: V4: epoch 318, slot 77, field posted_balance: expected 487291, found 490191
+failed: V4: epoch 318, slot 89, field posted_balance: expected 166969, found 169869
+failed: V4: epoch 319, slot 50, field posted_balance: expected 22288, found 24788
+failed: V4: epoch 319, slot 52, field posted_balance: expected 428331, found 431231
+failed: V4: epoch 319, slot 56, field posted_balance: expected 121925, found 124825
+failed: V4: epoch 319, slot 57, field posted_balance: expected 293419, found 296319
+failed: V4: epoch 319, slot 70, field posted_balance: expected 88952, found 91852
+failed: V4: epoch 319, slot 75, field posted_balance: expected 469001, found 471901
+failed: V4: epoch 319, slot 77, field posted_balance: expected 487291, found 490191
+failed: V4: epoch 319, slot 89, field posted_balance: expected 166969, found 169869
+failed: V4: epoch 320, slot 50, field posted_balance: expected 23875, found 26375
+failed: V4: epoch 320, slot 52, field posted_balance: expected 444906, found 447806
+failed: V4: epoch 320, slot 56, field posted_balance: expected 121925, found 124825
+failed: V4: epoch 320, slot 57, field posted_balance: expected 293419, found 296319
+failed: V4: epoch 320, slot 75, field posted_balance: expected 469001, found 471901
+failed: V4: epoch 320, slot 77, field posted_balance: expected 487291, found 490191
+failed: V4: epoch 320, slot 80, field posted_balance: expected 444249, found 447149
+failed: V4: epoch 321, slot 50, field posted_balance: expected 23875, found 26375
+failed: V4: epoch 321, slot 52, field posted_balance: expected 444906, found 447806
+failed: V4: epoch 321, slot 56, field posted_balance: expected 124079, found 126979
+failed: V4: epoch 321, slot 57, field posted_balance: expected 293419, found 296319
+failed: V4: epoch 321, slot 75, field posted_balance: expected 471924, found 474824
+failed: V4: epoch 321, slot 80, field posted_balance: expected 444249, found 447149
+failed: V4: epoch 322, slot 50, field posted_balance: expected 23875, found 26375
+failed: V4: epoch 322, slot 53, field posted_balance: expected 66096, found 68096
+failed: V4: epoch 322, slot 54, field posted_balance: expected 224712, found 227612
+failed: V4: epoch 322, slot 75, field posted_balance: expected 471924, found 474824
+failed: V4: epoch 322, slot 80, field posted_balance: expected 445076, found 447976
+failed: V4: epoch 323, slot 50, field posted_balance: expected 23875, found 26375
+failed: V4: epoch 323, slot 53, field posted_balance: expected 66096, found 68096
+failed: V4: epoch 323, slot 54, field posted_balance: expected 224712, found 227612
+failed: V4: epoch 323, slot 67, field posted_balance: expected 116944, found 119844
+failed: V4: epoch 323, slot 75, field posted_balance: expected 471924, found 474824
+failed: V4: epoch 323, slot 80, field posted_balance: expected 445076, found 447976
+failed: V4: epoch 324, slot 53, field posted_balance: expected 66096, found 68096
+failed: V4: epoch 324, slot 54, field posted_balance: expected 224712, found 227612
+failed: V4: epoch 324, slot 67, field posted_balance: expected 116944, found 119844
+failed: V4: epoch 324, slot 80, field posted_balance: expected 445076, found 447976
+failed: V4: epoch 325, slot 53, field posted_balance: expected 66096, found 68096
+failed: V4: epoch 325, slot 54, field posted_balance: expected 224712, found 227612
+failed: V4: epoch 325, slot 67, field posted_balance: expected 116944, found 119844
+failed: V4: epoch 326, slot 53, field posted_balance: expected 66096, found 68096
+failed: V4: epoch 326, slot 54, field posted_balance: expected 224712, found 227612
+failed: V4: epoch 326, slot 67, field posted_balance: expected 116944, found 119844
+failed: V4: epoch 327, slot 67, field posted_balance: expected 116944, found 119844
+failed: V4: epoch 327, slot 83, field posted_balance: expected 13655, found 15704
+failed: V4: epoch 327, slot 86, field posted_balance: expected 134043, found 136043
+failed: V4: epoch 328, slot 81, field posted_balance: expected 166463, found 169363
+failed: V4: epoch 328, slot 83, field posted_balance: expected 13655, found 15704
+failed: V4: epoch 328, slot 86, field posted_balance: expected 134043, found 136043
+failed: V4: epoch 329, slot 51, field posted_balance: expected 94034, found 96534
+failed: V4: epoch 329, slot 81, field posted_balance: expected 166463, found 169363
+failed: V4: epoch 329, slot 83, field posted_balance: expected 13655, found 15704
+failed: V4: epoch 329, slot 86, field posted_balance: expected 134043, found 136043
+failed: V4: epoch 330, slot 51, field posted_balance: expected 94034, found 96534
+failed: V4: epoch 330, slot 74, field posted_balance: expected 18385, found 20385
+failed: V4: epoch 330, slot 81, field posted_balance: expected 166463, found 169363
+failed: V4: epoch 330, slot 83, field posted_balance: expected 13655, found 15704
+failed: V4: epoch 330, slot 86, field posted_balance: expected 134043, found 136043
+failed: V4: epoch 331, slot 51, field posted_balance: expected 94034, found 96534
+failed: V4: epoch 331, slot 74, field posted_balance: expected 7386, found 9386
+failed: V4: epoch 331, slot 81, field posted_balance: expected 166463, found 169363
+failed: V4: epoch 331, slot 83, field posted_balance: expected 13655, found 15704
+failed: V4: epoch 331, slot 86, field posted_balance: expected 134043, found 136043
+failed: V4: epoch 332, slot 51, field posted_balance: expected 94034, found 96534
+failed: V4: epoch 332, slot 66, field posted_balance: expected 449386, found 452286
+failed: V4: epoch 332, slot 68, field posted_balance: expected 45815, found 47815
+failed: V4: epoch 332, slot 72, field posted_balance: expected 17903, found 20403
+failed: V4: epoch 332, slot 74, field posted_balance: expected 7386, found 9386
+failed: V4: epoch 332, slot 81, field posted_balance: expected 166463, found 169363
+failed: V4: epoch 332, slot 92, field posted_balance: expected 296382, found 299282
+failed: V4: epoch 333, slot 51, field posted_balance: expected 94034, found 96534
+failed: V4: epoch 333, slot 66, field posted_balance: expected 449386, found 452286
+failed: V4: epoch 333, slot 68, field posted_balance: expected 45815, found 47815
+failed: V4: epoch 333, slot 72, field posted_balance: expected 17903, found 20403
+failed: V4: epoch 333, slot 74, field posted_balance: expected 7386, found 9386
+failed: V4: epoch 333, slot 92, field posted_balance: expected 296382, found 299282
+failed: V4: epoch 334, slot 51, field posted_balance: expected 94034, found 96534
+failed: V4: epoch 334, slot 66, field posted_balance: expected 452403, found 455303
+failed: V4: epoch 334, slot 68, field posted_balance: expected 52801, found 54801
+failed: V4: epoch 334, slot 72, field posted_balance: expected 17903, found 20403
+failed: V4: epoch 334, slot 74, field posted_balance: expected 7386, found 9386
+failed: V4: epoch 334, slot 92, field posted_balance: expected 296382, found 299282
+failed: V4: epoch 335, slot 51, field posted_balance: expected 100168, found 102668
+failed: V4: epoch 335, slot 66, field posted_balance: expected 452403, found 455303
+failed: V4: epoch 335, slot 68, field posted_balance: expected 52801, found 54801
+failed: V4: epoch 335, slot 72, field posted_balance: expected 17903, found 20403
+failed: V4: epoch 335, slot 74, field posted_balance: expected 11607, found 13607
+failed: V4: epoch 335, slot 92, field posted_balance: expected 296382, found 299282
+failed: V4: epoch 336, slot 66, field posted_balance: expected 452403, found 455303
+failed: V4: epoch 336, slot 68, field posted_balance: expected 52801, found 54801
+failed: V4: epoch 336, slot 72, field posted_balance: expected 17903, found 20403
+failed: V4: epoch 336, slot 74, field posted_balance: expected 11607, found 13607
+failed: V4: epoch 336, slot 92, field posted_balance: expected 296382, found 299282
+failed: V4: epoch 337, slot 61, field posted_balance: expected 342035, found 344035
+failed: V4: epoch 337, slot 66, field posted_balance: expected 452403, found 455303
+failed: V4: epoch 337, slot 68, field posted_balance: expected 59097, found 61097
+failed: V4: epoch 337, slot 69, field posted_balance: expected 351570, found 353570
+failed: V4: epoch 337, slot 72, field posted_balance: expected 17903, found 20403
+failed: V4: epoch 337, slot 73, field posted_balance: expected 14909, found 17558
+failed: V4: epoch 337, slot 92, field posted_balance: expected 299023, found 301923
+failed: V4: epoch 338, slot 61, field posted_balance: expected 342035, found 344035
+failed: V4: epoch 338, slot 66, field posted_balance: expected 452403, found 455303
+failed: V4: epoch 338, slot 68, field posted_balance: expected 59097, found 61097
+failed: V4: epoch 338, slot 69, field posted_balance: expected 351570, found 353570
+failed: V4: epoch 338, slot 72, field posted_balance: expected 20435, found 22935
+failed: V4: epoch 338, slot 73, field posted_balance: expected 14909, found 17558
+failed: V4: epoch 338, slot 92, field posted_balance: expected 299023, found 301923
+failed: V4: epoch 339, slot 58, field posted_balance: expected 7557, found 8348
+failed: V4: epoch 339, slot 61, field posted_balance: expected 342035, found 344035
+failed: V4: epoch 339, slot 69, field posted_balance: expected 351570, found 353570
+failed: V4: epoch 339, slot 73, field posted_balance: expected 14909, found 17558
+failed: V4: epoch 339, slot 84, field posted_balance: expected 95670, found 98570
+failed: V4: epoch 340, slot 58, field posted_balance: expected 6766, found 7557
+failed: V4: epoch 340, slot 61, field posted_balance: expected 342035, found 344035
+failed: V4: epoch 340, slot 69, field posted_balance: expected 351570, found 353570
+failed: V4: epoch 340, slot 73, field posted_balance: expected 14909, found 17558
+failed: V4: epoch 340, slot 84, field posted_balance: expected 95670, found 98570
+failed: V4: epoch 340, slot 88, field posted_balance: expected 129715, found 132537
+failed: V4: epoch 341, slot 58, field posted_balance: expected 6766, found 7557
+failed: V4: epoch 341, slot 61, field posted_balance: expected 342035, found 344035
+failed: V4: epoch 341, slot 69, field posted_balance: expected 351570, found 353570
+failed: V4: epoch 341, slot 73, field posted_balance: expected 14909, found 17558
+failed: V4: epoch 341, slot 84, field posted_balance: expected 95670, found 98570
+failed: V4: epoch 341, slot 88, field posted_balance: expected 137529, found 140351
+failed: V4: epoch 342, slot 58, field posted_balance: expected 6766, found 7557
+failed: V4: epoch 342, slot 84, field posted_balance: expected 95670, found 98570
+failed: V4: epoch 342, slot 88, field posted_balance: expected 137529, found 140351
+failed: V4: epoch 343, slot 58, field posted_balance: expected 6766, found 7557
+failed: V4: epoch 343, slot 84, field posted_balance: expected 95670, found 98570
+failed: V4: epoch 343, slot 88, field posted_balance: expected 137529, found 140351
+failed: V4: epoch 343, slot 96, field posted_balance: expected 48762, found 51262
+failed: V4: epoch 344, slot 63, field posted_balance: expected 46902, found 49402
+failed: V4: epoch 344, slot 88, field posted_balance: expected 137529, found 140351
+failed: V4: epoch 344, slot 96, field posted_balance: expected 48762, found 51262
+failed: V4: epoch 345, slot 63, field posted_balance: expected 46902, found 49402
+failed: V4: epoch 345, slot 70, field posted_balance: expected 88035, found 90935
+failed: V4: epoch 345, slot 89, field posted_balance: expected 169869, found 172769
+failed: V4: epoch 345, slot 96, field posted_balance: expected 48762, found 51262
+failed: V4: epoch 346, slot 63, field posted_balance: expected 46902, found 49402
+failed: V4: epoch 346, slot 70, field posted_balance: expected 88035, found 90935
+failed: V4: epoch 346, slot 77, field posted_balance: expected 497697, found 500597
+failed: V4: epoch 346, slot 89, field posted_balance: expected 169869, found 172769
+failed: V4: epoch 346, slot 96, field posted_balance: expected 48762, found 51262
+failed: V4: epoch 347, slot 56, field posted_balance: expected 141891, found 144791
+failed: V4: epoch 347, slot 57, field posted_balance: expected 318072, found 320972
+failed: V4: epoch 347, slot 63, field posted_balance: expected 46902, found 49402
+failed: V4: epoch 347, slot 70, field posted_balance: expected 88035, found 90935
+failed: V4: epoch 347, slot 77, field posted_balance: expected 497697, found 500597
+failed: V4: epoch 347, slot 89, field posted_balance: expected 169869, found 172769
+failed: V4: epoch 347, slot 90, field posted_balance: expected 8794, found 11294
+failed: V4: epoch 347, slot 96, field posted_balance: expected 57883, found 60383
+failed: V4: epoch 348, slot 56, field posted_balance: expected 141891, found 144791
+failed: V4: epoch 348, slot 57, field posted_balance: expected 318072, found 320972
+failed: V4: epoch 348, slot 63, field posted_balance: expected 46902, found 49402
+failed: V4: epoch 348, slot 70, field posted_balance: expected 88035, found 90935
+failed: V4: epoch 348, slot 77, field posted_balance: expected 497697, found 500597
+failed: V4: epoch 348, slot 89, field posted_balance: expected 169869, found 172769
+failed: V4: epoch 348, slot 90, field posted_balance: expected 8794, found 11294
+failed: V4: epoch 349, slot 56, field posted_balance: expected 141891, found 144791
+failed: V4: epoch 349, slot 57, field posted_balance: expected 318072, found 320972
+failed: V4: epoch 349, slot 70, field posted_balance: expected 88035, found 90935
+failed: V4: epoch 349, slot 77, field posted_balance: expected 497697, found 500597
+failed: V4: epoch 349, slot 89, field posted_balance: expected 169869, found 172769
+failed: V4: epoch 349, slot 90, field posted_balance: expected 8794, found 11294
+failed: V4: epoch 350, slot 56, field posted_balance: expected 141891, found 144791
+failed: V4: epoch 350, slot 57, field posted_balance: expected 318072, found 320972
+failed: V4: epoch 350, slot 64, field posted_balance: expected 27538, found 29538
+failed: V4: epoch 350, slot 77, field posted_balance: expected 497697, found 500597
+failed: V4: epoch 350, slot 80, field posted_balance: expected 486366, found 489266
+failed: V4: epoch 350, slot 90, field posted_balance: expected 8794, found 11294
+failed: V4: epoch 351, slot 56, field posted_balance: expected 141891, found 144791
+failed: V4: epoch 351, slot 57, field posted_balance: expected 318371, found 321271
+failed: V4: epoch 351, slot 64, field posted_balance: expected 35249, found 37249
+failed: V4: epoch 351, slot 80, field posted_balance: expected 486366, found 489266
+failed: V4: epoch 351, slot 90, field posted_balance: expected 8794, found 11294
+failed: V4: epoch 352, slot 53, field posted_balance: expected 24619, found 27119
+failed: V4: epoch 352, slot 54, field posted_balance: expected 234540, found 237440
+failed: V4: epoch 352, slot 64, field posted_balance: expected 35249, found 37249
+failed: V4: epoch 352, slot 80, field posted_balance: expected 489887, found 492787
+failed: V4: epoch 353, slot 53, field posted_balance: expected 9434, found 11934
+failed: V4: epoch 353, slot 54, field posted_balance: expected 234540, found 237440
+failed: V4: epoch 353, slot 64, field posted_balance: expected 35249, found 37249
+failed: V4: epoch 353, slot 67, field posted_balance: expected 119844, found 122744
+failed: V4: epoch 353, slot 80, field posted_balance: expected 489887, found 492787
+failed: V4: epoch 354, slot 53, field posted_balance: expected 9434, found 11934
+failed: V4: epoch 354, slot 54, field posted_balance: expected 234540, found 237440
+failed: V4: epoch 354, slot 64, field posted_balance: expected 41697, found 43697
+failed: V4: epoch 354, slot 67, field posted_balance: expected 119844, found 122744
+failed: V4: epoch 354, slot 80, field posted_balance: expected 494525, found 497425
+failed: V4: epoch 355, slot 53, field posted_balance: expected 9434, found 11934
+failed: V4: epoch 355, slot 54, field posted_balance: expected 234540, found 237440
+failed: V4: epoch 355, slot 67, field posted_balance: expected 119844, found 122744
+failed: V4: epoch 356, slot 53, field posted_balance: expected 9434, found 11934
+failed: V4: epoch 356, slot 54, field posted_balance: expected 234540, found 237440
+failed: V4: epoch 356, slot 67, field posted_balance: expected 119844, found 122744
+failed: V4: epoch 357, slot 67, field posted_balance: expected 119844, found 122744
+failed: V4: epoch 358, slot 71, field posted_balance: expected 90238, found 92738
+failed: V4: epoch 358, slot 81, field posted_balance: expected 174831, found 177731
+failed: V4: epoch 359, slot 71, field posted_balance: expected 90238, found 92738
+failed: V4: epoch 359, slot 81, field posted_balance: expected 174831, found 177731
+failed: V4: epoch 360, slot 71, field posted_balance: expected 90238, found 92738
+failed: V4: epoch 360, slot 81, field posted_balance: expected 174831, found 177731
+failed: V4: epoch 361, slot 71, field posted_balance: expected 90238, found 92738
+failed: V4: epoch 361, slot 81, field posted_balance: expected 174831, found 177731
+failed: V4: epoch 362, slot 66, field posted_balance: expected 458021, found 460921
+failed: V4: epoch 362, slot 71, field posted_balance: expected 90238, found 92738
+failed: V4: epoch 362, slot 81, field posted_balance: expected 174831, found 177731
+failed: V4: epoch 362, slot 92, field posted_balance: expected 301923, found 304823
+failed: V4: epoch 363, slot 66, field posted_balance: expected 458021, found 460921
+failed: V4: epoch 363, slot 92, field posted_balance: expected 301923, found 304823
+failed: V4: epoch 364, slot 66, field posted_balance: expected 458021, found 460921
+failed: V4: epoch 364, slot 92, field posted_balance: expected 301923, found 304823
+failed: V4: epoch 365, slot 66, field posted_balance: expected 468791, found 471691
+failed: V4: epoch 365, slot 92, field posted_balance: expected 301923, found 304823
+failed: V4: epoch 366, slot 66, field posted_balance: expected 468791, found 471691
+failed: V4: epoch 366, slot 92, field posted_balance: expected 301923, found 304823
+
+  left: Some(1)
+ right: Some(0)
+
+
+failures:
+    late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant
+    late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too
+    late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file
+    late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone
+    late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases
+    late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25
+    late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too
+    late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures
+    late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle
+
+test result: FAILED. 12 passed; 9 failed; 0 ignored; 0 measured; 41 filtered out; finished in 38.50s
+

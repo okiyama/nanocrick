@@ -1,0 +1,8 @@
+
+running 3 tests
+test defects::only_a_call_of_the_storage_seam_after_the_failed_one_breaks_the_requirement ... ok
+test real::a_command_without_the_limit_that_fails_or_prints_another_digest_fails_by_name ... ok
+test defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 73 filtered out; finished in 0.00s
+

@@ -1,0 +1,18 @@
+
+running 1 test
+test defects::a_next_run_that_ends_with_an_error_or_changes_a_byte_of_a_dead_letter_fails_by_name ... FAILED
+
+failures:
+
+---- defects::a_next_run_that_ends_with_an_error_or_changes_a_byte_of_a_dead_letter_fails_by_name stdout ----
+
+thread 'defects::a_next_run_that_ends_with_an_error_or_changes_a_byte_of_a_dead_letter_fails_by_name' (3528404) panicked at gym/card-year/tests/proof-errors/defects.rs:421:5:
+["hostile-short:from-0:57:egress-push:io:works-again:2,1: resumes-from-predicted: required the source at record Some(209), that of position 2, found it at None", "hostile-short:from-0:57:egress-push:io:works-again:2,1: outputs-equal: not evaluated", "hostile-short:from-0:57:egress-push:io:works-again:2,1: outputs-durable: not evaluated", "hostile-short:from-0:57:egress-push:io:works-again:2,1: invariants: not evaluated"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    defects::a_next_run_that_ends_with_an_error_or_changes_a_byte_of_a_dead_letter_fails_by_name
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 2.65s
+

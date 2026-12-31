@@ -1,0 +1,470 @@
+
+running 21 tests
+test late_fees::at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved ... ok
+test late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too ... ok
+test late_fees::below_version_3_neither_v24_nor_v25_is_evaluated_or_skipped ... ok
+test late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant ... FAILED
+test late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant ... FAILED
+test late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25 ... ok
+test late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases ... FAILED
+test late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too ... FAILED
+test late_fees::check_and_compare_name_a_fee_byte_of_a_version_2_run_as_a_reserved_one ... ok
+test late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field ... ok
+test late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean ... ok
+test late_fees::v20_judges_the_mark_of_every_statement_and_of_the_ledger_at_version_3 ... ok
+test late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement ... ok
+test late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are ... ok
+test late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before ... FAILED
+test late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements ... FAILED
+test late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle ... ok
+test late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone ... FAILED
+test late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures ... FAILED
+test late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file ... FAILED
+test late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants ... FAILED
+
+failures:
+
+---- late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant stdout ----
+
+thread 'late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant' (3545227) panicked at gym/card-year/tests/proof-check/late_fees.rs:107:5:
+assertion `left == right` failed
+  left: [("V24", 12, "late_fee", "3000", "4100"), ("V24", 13, "late_fee", "4100", "3000")]
+ right: [("V24", 13, "late_fee", "4100", "3000")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant stdout ----
+
+thread 'late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant' (3545226) panicked at gym/card-year/tests/proof-check/late_fees.rs:93:9:
+assertion `left == right` failed: F2, 25.7.
+  left: []
+ right: [("V25", 3, "cycle_late_fee", "4100", "3000")]
+
+---- late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases stdout ----
+
+thread 'late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases' (3545241) panicked at gym/card-year/tests/proof-check/late_fees.rs:39:13:
+assertion `left == right` failed: F2, epoch 207
+  left: [("V25", 3, "cycle_late_fee", "3000", "4100")]
+ right: []
+
+---- late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too stdout ----
+
+thread 'late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too' (3545245) panicked at gym/card-year/tests/proof-check/late_fees.rs:186:13:
+assertion `left == right` failed: S14, epoch 422
+  left: [("V25", 3, "cycle_late_fee", "3000", "4100")]
+ right: []
+
+---- late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before stdout ----
+
+thread 'late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before' (3545298) panicked at gym/card-year/tests/proof-check/late_fees.rs:140:9:
+assertion `left == right` failed: nothing changed
+  left: [(12, "late_fee")]
+ right: []
+
+---- late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements stdout ----
+
+thread 'late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements' (3545301) panicked at gym/card-year/tests/proof-check/late_fees.rs:166:9:
+assertion `left == right` failed: a fee six before
+  left: [(3, "cycle_late_fee", "3000")]
+ right: []
+
+---- late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone stdout ----
+
+thread 'late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone' (3545238) panicked at gym/card-year/tests/proof-check/late_fees.rs:545:5:
+assertion `left == right` failed: epoch      366
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, INV-029
+skipped    recon_breaks: the stream is not well formed
+skipped    ticks_ignored: the stream is not well formed
+skipped    approval_flags: the stream is not well formed
+barriers   358 clean, 6 not
+violations 3
+judged     the state at epoch 366, as asked; the contents of egress.bin and dlq.bin are for compare to judge
+failed: V24: epoch 366, slot 372, field late_fee: expected 2000, found 2500
+failed: V24: epoch 366, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 366, slot 600, field late_fee: expected 2000, found 2500
+
+  left: Some(1)
+ right: Some(0)
+
+---- late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures stdout ----
+
+thread 'late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures' (3545246) panicked at gym/card-year/tests/proof-check/late_fees.rs:484:9:
+suite invariants, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion fees: INV-029: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V1: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V10: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V11: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V12: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V13: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V14: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V15: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V16: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V17: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V18: evaluated in 365 cases, no floor for a single case, failed in 0
+  assertion fees: V19: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V2: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V20: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V21: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V22: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V23: evaluated in 365 cases, no floor for a single case, failed in 0
+  assertion fees: V24: evaluated in 366 cases, no floor for a single case, failed in 55
+  assertion fees: V25: evaluated in 366 cases, no floor for a single case, failed in 18
+  assertion fees: V3: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V4: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V5: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V6: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V7: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V8: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V9: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: approval_flags: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: barrier clean: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: image kept: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: recon_breaks: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: run: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion fees: ticks_ignored: evaluated in 366 cases, no floor for a single case, failed in 0
+  FAILED fees: violated: V25: epoch 307, slot 73, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 308, slot 73, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 309, slot 73, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 310, slot 73, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 311, slot 73, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 312, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 313, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 314, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 315, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 316, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 317, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 318, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 319, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 320, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 321, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 322, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 323, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 324, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 325, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 326, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 327, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 328, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 329, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 330, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 331, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 332, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 333, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 334, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 335, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 336, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 337, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 338, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 339, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 340, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 341, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 342, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 343, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 344, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 344, slot 63, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 345, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 345, slot 63, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 346, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 346, slot 63, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 347, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 347, slot 63, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 348, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 348, slot 63, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 349, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 349, slot 90, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 350, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 350, slot 90, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 351, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 351, slot 90, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 352, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 353, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 354, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 355, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 356, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 357, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 358, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 358, slot 71, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 359, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 359, slot 71, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 360, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 360, slot 71, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 361, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 361, slot 71, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 362, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 362, slot 71, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 363, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 364, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 365, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 366, slot 276, field late_fee: expected 2000, found 2500
+
+
+---- late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file stdout ----
+
+thread 'late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file' (3545233) panicked at gym/card-year/tests/proof-check/late_fees.rs:447:5:
+assertion `left == right` failed: identity   46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5
+rules      3
+stream     7301 records, 366 epochs, 366 ticks
+start      fresh
+responses  NONE:0 APPROVED:2025 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:15 CLEARED:2010 DECLINED:0
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 576 cut
+balances   8189420 posted, 242854 held
+payments   6764016 credited, 0 waiting
+minimums   1629058 due, 210 missed
+fees       536832 charged, 5800 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     2025 records  bd7d07f833b7a99949398a7098c30dc3e4c884bd5f12bf681c28effa7ec2beb0
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 366, 446464 bytes  48c2c321f19b94c8d437bcfcaf7bd3e7e6b769609e712275ca4a65a5081a582f
+checked    366 of 366 epochs
+skipped    V18 (evaluated at 365), V23 (evaluated at 365)
+kept       366 of 366 images
+digest     07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041
+failed: V25: epoch 307, slot 73, field cycle_late_fee: expected 2000, found 2500
+failed: V25: epoch 308, slot 73, field cycle_late_fee: expected 2000, found 2500
+failed: V25: epoch 309, slot 73, field cycle_late_fee: expected 2000, found 2500
+failed: V25: epoch 310, slot 73, field cycle_late_fee: expected 2000, found 2500
+failed: V25: epoch 311, slot 73, field cycle_late_fee: expected 2000, found 2500
+failed: V24: epoch 312, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 313, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 314, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 315, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 316, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 317, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 318, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 319, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 320, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 321, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 322, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 323, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 324, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 325, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 326, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 327, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 328, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 329, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 330, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 331, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 332, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 333, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 334, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 335, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 336, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 337, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 338, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 339, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 340, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 341, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 342, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 343, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 344, slot 395, field late_fee: expected 2000, found 2500
+failed: V25: epoch 344, slot 63, field cycle_late_fee: expected 2000, found 2500
+failed: V24: epoch 345, slot 395, field late_fee: expected 2000, found 2500
+failed: V25: epoch 345, slot 63, field cycle_late_fee: expected 2000, found 2500
+failed: V24: epoch 346, slot 395, field late_fee: expected 2000, found 2500
+failed: V25: epoch 346, slot 63, field cycle_late_fee: expected 2000, found 2500
+failed: V24: epoch 347, slot 395, field late_fee: expected 2000, found 2500
+failed: V25: epoch 347, slot 63, field cycle_late_fee: expected 2000, found 2500
+failed: V25: epoch 347, slot 90, field cycle_late_fee: expected 2000, found 2500
+failed: V24: epoch 348, slot 395, field late_fee: expected 2000, found 2500
+failed: V25: epoch 348, slot 63, field cycle_late_fee: expected 2000, found 2500
+failed: V25: epoch 348, slot 90, field cycle_late_fee: expected 2000, found 2500
+failed: V24: epoch 349, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 349, slot 395, field late_fee: expected 2000, found 2500
+failed: V25: epoch 349, slot 90, field cycle_late_fee: expected 2000, found 2500
+failed: V24: epoch 350, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 350, slot 395, field late_fee: expected 2000, found 2500
+failed: V25: epoch 350, slot 90, field cycle_late_fee: expected 2000, found 2500
+failed: V24: epoch 351, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 351, slot 395, field late_fee: expected 2000, found 2500
+failed: V25: epoch 351, slot 90, field cycle_late_fee: expected 2000, found 2500
+failed: V24: epoch 352, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 352, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 352, slot 600, field late_fee: expected 2000, found 2500
+failed: V24: epoch 353, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 353, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 353, slot 600, field late_fee: expected 2000, found 2500
+failed: V24: epoch 354, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 354, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 354, slot 600, field late_fee: expected 2000, found 2500
+failed: V24: epoch 355, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 355, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 355, slot 600, field late_fee: expected 2000, found 2500
+failed: V24: epoch 356, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 356, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 356, slot 600, field late_fee: expected 2000, found 2500
+failed: V24: epoch 357, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 357, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 357, slot 600, field late_fee: expected 2000, found 2500
+failed: V24: epoch 358, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 358, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 358, slot 600, field late_fee: expected 2000, found 2500
+failed: V25: epoch 358, slot 71, field cycle_late_fee: expected 2000, found 2500
+failed: V24: epoch 359, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 359, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 359, slot 600, field late_fee: expected 2000, found 2500
+failed: V25: epoch 359, slot 71, field cycle_late_fee: expected 2000, found 2500
+failed: V24: epoch 360, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 360, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 360, slot 600, field late_fee: expected 2000, found 2500
+failed: V25: epoch 360, slot 71, field cycle_late_fee: expected 2000, found 2500
+failed: V24: epoch 361, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 361, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 361, slot 600, field late_fee: expected 2000, found 2500
+failed: V25: epoch 361, slot 71, field cycle_late_fee: expected 2000, found 2500
+failed: V24: epoch 362, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 362, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 362, slot 600, field late_fee: expected 2000, found 2500
+failed: V25: epoch 362, slot 71, field cycle_late_fee: expected 2000, found 2500
+failed: V24: epoch 363, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 363, slot 372, field late_fee: expected 2000, found 2500
+failed: V24: epoch 363, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 363, slot 600, field late_fee: expected 2000, found 2500
+failed: V24: epoch 364, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 364, slot 372, field late_fee: expected 2000, found 2500
+failed: V24: epoch 364, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 364, slot 600, field late_fee: expected 2000, found 2500
+failed: V24: epoch 365, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 365, slot 372, field late_fee: expected 2000, found 2500
+failed: V24: epoch 365, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 365, slot 600, field late_fee: expected 2000, found 2500
+failed: V24: epoch 366, slot 276, field late_fee: expected 2000, found 2500
+failed: V24: epoch 366, slot 372, field late_fee: expected 2000, found 2500
+failed: V24: epoch 366, slot 395, field late_fee: expected 2000, found 2500
+failed: V24: epoch 366, slot 600, field late_fee: expected 2000, found 2500
+
+  left: Some(1)
+ right: Some(0)
+
+---- late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants stdout ----
+
+thread 'late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants' (3545225) panicked at gym/card-year/tests/proof-check/late_fees.rs:530:5:
+assertion `left == right` failed: suite invariants, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion fees: INV-029: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V1: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V10: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V11: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V12: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V13: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V14: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V15: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V16: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V17: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V18: evaluated in 365 cases, no floor for a single case, failed in 0
+  assertion fees: V19: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V2: evaluated in 366 cases, no floor for a single case, failed in 1
+  assertion fees: V20: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V21: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V22: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V23: evaluated in 365 cases, no floor for a single case, failed in 0
+  assertion fees: V24: evaluated in 366 cases, no floor for a single case, failed in 55
+  assertion fees: V25: evaluated in 366 cases, no floor for a single case, failed in 19
+  assertion fees: V3: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V4: evaluated in 366 cases, no floor for a single case, failed in 1
+  assertion fees: V5: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V6: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V7: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V8: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V9: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: approval_flags: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: barrier clean: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: image kept: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: recon_breaks: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: run: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion fees: ticks_ignored: evaluated in 366 cases, no floor for a single case, failed in 0
+  FAILED fees: violated: V2: epoch 35, slot 58, field posted_balance: expected 63087, found 63086
+  FAILED fees: violated: V4: epoch 35, slot 58, field posted_balance: expected 63087, found 63086
+  FAILED fees: violated: V25: epoch 35, slot 58, field cycle_late_fee: expected 2000, found 2001
+  FAILED fees: violated: V25: epoch 307, slot 73, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 308, slot 73, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 309, slot 73, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 310, slot 73, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 311, slot 73, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 312, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 313, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 314, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 315, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 316, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 317, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 318, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 319, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 320, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 321, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 322, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 323, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 324, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 325, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 326, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 327, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 328, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 329, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 330, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 331, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 332, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 333, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 334, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 335, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 336, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 337, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 338, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 339, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 340, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 341, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 342, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 343, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 344, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 344, slot 63, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 345, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 345, slot 63, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 346, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 346, slot 63, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 347, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 347, slot 63, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 348, slot 395, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 348, slot 63, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 349, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 349, slot 90, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 350, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 350, slot 90, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 351, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 351, slot 90, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 352, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 353, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 354, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 355, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 356, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 357, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 358, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 358, slot 71, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 359, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 359, slot 71, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 360, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 360, slot 71, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 361, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 361, slot 71, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 362, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V25: epoch 362, slot 71, field cycle_late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 363, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 364, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 365, slot 276, field late_fee: expected 2000, found 2500
+  FAILED fees: violated: V24: epoch 366, slot 276, field late_fee: expected 2000, found 2500
+
+  left: 19
+ right: 1
+
+
+failures:
+    late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants
+    late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant
+    late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant
+    late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file
+    late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone
+    late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases
+    late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too
+    late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures
+    late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before
+    late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements
+
+test result: FAILED. 11 passed; 10 failed; 0 ignored; 0 measured; 41 filtered out; finished in 40.12s
+

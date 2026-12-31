@@ -1,0 +1,18 @@
+
+running 1 test
+test beside_an_image_file_a_dangling_link_in_the_place_of_a_sink_is_left_as_it_is ... FAILED
+
+failures:
+
+---- beside_an_image_file_a_dangling_link_in_the_place_of_a_sink_is_left_as_it_is stdout ----
+
+thread 'beside_an_image_file_a_dangling_link_in_the_place_of_a_sink_is_left_as_it_is' (3537316) panicked at gym/card-year/tests/run-start.rs:1480:13:
+Valid, egress.bin: what the link names was made
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    beside_an_image_file_a_dangling_link_in_the_place_of_a_sink_is_left_as_it_is
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 112 filtered out; finished in 0.01s
+

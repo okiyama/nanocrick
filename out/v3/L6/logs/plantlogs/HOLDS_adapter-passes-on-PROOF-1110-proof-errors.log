@@ -1,0 +1,18 @@
+
+running 1 test
+test real::adapters_that_report_success_that_cannot_open_the_device_or_that_give_another_error_fail_by_name ... FAILED
+
+failures:
+
+---- real::adapters_that_report_success_that_cannot_open_the_device_or_that_give_another_error_fail_by_name stdout ----
+
+thread 'real::adapters_that_report_success_that_cannot_open_the_device_or_that_give_another_error_fail_by_name' (3528891) panicked at gym/card-year/tests/proof-errors/real.rs:186:5:
+assertion failed: all_fail(run_full_sink(&|_| Ok(Box::new(Yes))))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    real::adapters_that_report_success_that_cannot_open_the_device_or_that_give_another_error_fail_by_name
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
+

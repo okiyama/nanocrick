@@ -1,0 +1,20 @@
+
+running 1 test
+test files::storage_that_works_again_does_and_storage_that_keeps_failing_fails_every_change_with_a_text_of_its_own ... FAILED
+
+failures:
+
+---- files::storage_that_works_again_does_and_storage_that_keeps_failing_fails_every_change_with_a_text_of_its_own stdout ----
+
+thread 'files::storage_that_works_again_does_and_storage_that_keeps_failing_fails_every_change_with_a_text_of_its_own' (3264525) panicked at gym/card-year/tests/proof-errors/files.rs:183:13:
+assertion `left != right` failed
+  left: "injected: no space left on the device [call 0]"
+ right: "injected: no space left on the device [call 0]"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    files::storage_that_works_again_does_and_storage_that_keeps_failing_fails_every_change_with_a_text_of_its_own
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
+

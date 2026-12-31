@@ -1,0 +1,36 @@
+
+running 31 tests
+test proof::compare::payments::tests::worked::a_fee_that_is_charged_fails_the_comparison_of_the_versions_2_and_3 ... ok
+test proof::compare::payments::tests::worked::a_program_that_misses_any_stated_value_by_one_fails_the_case_by_name ... ok
+test proof::compare::payments::tests::worked::a_stream_of_version_3_is_written_with_the_amounts_of_its_case ... ok
+test proof::compare::payments::tests::worked::a_program_that_runs_a_stream_otherwise_at_version_3_fails_the_case_of_the_two_versions ... ok
+test proof::compare::payments::tests::worked::a_run_of_version_3_that_differs_from_the_oracle_fails_its_case ... ok
+test proof::compare::payments::tests::worked::each_of_the_five_owed_bits_turned_over_fails_every_case_of_overtaken_payments ... ok
+test proof::compare::payments::tests::worked::a_line_with_the_lesser_amount_or_without_the_possible_late_fee_or_with_another_end_fails_the_case ... ok
+test proof::compare::payments::tests::worked::a_run_stopped_among_the_overtaken_payments_that_goes_on_otherwise_fails_its_case ... ok
+test proof::compare::payments::tests::worked::a_printed_total_one_cent_above_or_below_the_stated_one_or_a_digit_longer_fails_the_case ... ok
+test proof::compare::payments::tests::worked::every_worked_example_is_the_stream_the_rules_describe ... ok
+test proof::compare::payments::tests::worked::one_cent_more_for_a_late_account_or_for_one_that_pays_in_time_fails_the_calendar_with_fees ... ok
+test proof::compare::payments::tests::worked::the_cases_of_overtaken_payments_hold_every_value_of_their_three_tables ... ok
+test proof::compare::payments::tests::worked::each_program_is_held_to_the_fees_of_the_calendar_by_itself ... ok
+test proof::compare::payments::tests::worked::the_fee_cases_hold_every_value_of_the_table_of_the_ends ... ok
+test proof::compare::payments::tests::worked::the_fee_cases_hold_the_values_of_the_sentences ... ok
+test proof::compare::payments::tests::worked::the_model_of_a_comparison_has_the_fee_amounts_of_the_manifest ... ok
+test proof::compare::payments::tests::worked::the_fee_cases_hold_every_value_of_the_other_tables_of_the_late_fees ... ok
+test proof::compare::payments::tests::worked::every_worked_case_holds_the_general_sentences_at_every_barrier ... ok
+test proof::compare::payments::tests::worked::the_module_holds_the_lines_of_the_rules_and_no_other ... ok
+test proof::compare::payments::tests::worked::the_module_of_the_stated_values_has_45_examples ... ok
+test proof::compare::payments::tests::worked::the_module_of_the_stated_values_names_nothing_of_the_oracle_the_operators_or_the_settlement ... ok
+test proof::compare::payments::tests::worked::the_oracle_charges_the_accounts_of_the_calendar_exactly_for_the_due_days_they_miss ... ok
+test proof::compare::payments::tests::worked::the_module_holds_the_year_to_date_totals_of_the_rules_and_no_other ... ok
+test proof::compare::payments::tests::worked::the_savepoint_of_t8_holds_the_sum_and_the_owed_number_in_the_bytes_of_the_rules ... ok
+test proof::compare::payments::tests::worked::the_oracle_gives_every_value_stated_for_every_worked_example ... ok
+test run::inputs::tests::a_manifest_of_rules_version_1_2_or_3_passes_the_check_of_its_lines ... ok
+test proof::compare::payments::tests::worked::a_suite_that_ran_another_number_of_worked_examples_fails ... ok
+test proof::compare::payments::tests::worked::the_savepoint_of_t8_is_judged_in_the_run_in_the_oracle_and_in_the_image_the_stop_leaves ... ok
+test proof::compare::payments::tests::worked::the_module_holds_the_values_of_the_second_list_and_no_other ... ok
+test proof::compare::payments::tests::worked::a_violated_invariant_fails_every_worked_example_by_its_own_assertion ... ok
+test proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 821 filtered out; finished in 66.63s
+

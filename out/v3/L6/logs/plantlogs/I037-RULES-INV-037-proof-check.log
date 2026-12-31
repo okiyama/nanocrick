@@ -1,0 +1,136 @@
+
+running 21 tests
+test late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant ... FAILED
+test late_fees::at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved ... ok
+test late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too ... FAILED
+test late_fees::below_version_3_neither_v24_nor_v25_is_evaluated_or_skipped ... ok
+test late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant ... ok
+test late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25 ... ok
+test late_fees::check_and_compare_name_a_fee_byte_of_a_version_2_run_as_a_reserved_one ... ok
+test late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too ... FAILED
+test late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field ... ok
+test late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean ... ok
+test late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement ... ok
+test late_fees::v20_judges_the_mark_of_every_statement_and_of_the_ledger_at_version_3 ... ok
+test late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before ... ok
+test late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are ... FAILED
+test late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements ... FAILED
+test late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases ... ok
+test late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle ... ok
+test late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone ... ok
+test late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file ... FAILED
+test late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants ... FAILED
+test late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures ... ok
+
+failures:
+
+---- late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant stdout ----
+
+thread 'late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant' (3547191) panicked at gym/card-year/tests/proof-check/late_fees.rs:93:9:
+assertion `left == right` failed: F4, 25.1.
+  left: []
+ right: [("V25", 3, "cycle_late_fee", "2500", "3000")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too stdout ----
+
+thread 'late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too' (3547194) panicked at gym/card-year/tests/proof-check/late_fees.rs:219:9:
+assertion `left == right` failed
+  left: []
+ right: [("V25", 3, "cycle_late_fee", "4100", "4099")]
+
+---- late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too stdout ----
+
+thread 'late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too' (3547251) panicked at gym/card-year/tests/proof-check/late_fees.rs:195:9:
+assertion `left == right` failed
+  left: []
+ right: [("V25", 3, "cycle_late_fee", "4100", "3000")]
+
+---- late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are stdout ----
+
+thread 'late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are' (3547396) panicked at gym/card-year/tests/proof-check/late_fees.rs:279:5:
+assertion `left == right` failed
+  left: ([], [])
+ right: ([], [(3, "cycle_late_fee")])
+
+---- late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements stdout ----
+
+thread 'late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements' (3547401) panicked at gym/card-year/tests/proof-check/late_fees.rs:166:9:
+assertion `left == right` failed: a cent less
+  left: []
+ right: [(3, "cycle_late_fee", "4100")]
+
+---- late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file stdout ----
+
+thread 'late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file' (3547207) panicked at gym/card-year/tests/proof-check/late_fees.rs:473:5:
+epoch      366
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V19, V20, V24, V25, INV-029, recon_breaks, ticks_ignored, approval_flags
+skipped    V14: nothing says whether the barrier is clean
+skipped    V15: nothing says whether the barrier is clean
+skipped    V16: nothing says whether the barrier is clean
+skipped    V17: no egress file
+skipped    V18: no image of an earlier epoch
+skipped    V21: nothing says whether the barrier is clean
+skipped    V22: no ingress
+skipped    V23: no image of an earlier epoch
+violations 2
+judged     the state at epoch 366, one image alone; the outputs of its run are for compare to judge
+failed: V2: epoch 366, slot 66, field posted_balance: expected 471692, found 471691
+failed: V4: epoch 366, slot 66, field posted_balance: expected 471692, found 471691
+
+
+---- late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants stdout ----
+
+thread 'late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants' (3547190) panicked at gym/card-year/tests/proof-check/late_fees.rs:530:5:
+assertion `left == right` failed: suite invariants, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion fees: INV-029: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V1: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V10: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V11: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V12: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V13: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V14: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V15: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V16: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V17: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V18: evaluated in 365 cases, no floor for a single case, failed in 0
+  assertion fees: V19: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V2: evaluated in 366 cases, no floor for a single case, failed in 1
+  assertion fees: V20: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V21: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V22: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V23: evaluated in 365 cases, no floor for a single case, failed in 0
+  assertion fees: V24: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V25: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V3: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V4: evaluated in 366 cases, no floor for a single case, failed in 1
+  assertion fees: V5: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V6: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V7: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V8: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: V9: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: approval_flags: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: barrier clean: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: image kept: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: recon_breaks: evaluated in 366 cases, no floor for a single case, failed in 0
+  assertion fees: run: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion fees: ticks_ignored: evaluated in 366 cases, no floor for a single case, failed in 0
+  FAILED fees: violated: V2: epoch 35, slot 58, field posted_balance: expected 63087, found 63086
+  FAILED fees: violated: V4: epoch 35, slot 58, field posted_balance: expected 63087, found 63086
+
+  left: 0
+ right: 1
+
+
+failures:
+    late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants
+    late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant
+    late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too
+    late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file
+    late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too
+    late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are
+    late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements
+
+test result: FAILED. 14 passed; 7 failed; 0 ignored; 0 measured; 41 filtered out; finished in 56.92s
+

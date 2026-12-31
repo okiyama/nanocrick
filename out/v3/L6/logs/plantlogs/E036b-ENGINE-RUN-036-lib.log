@@ -1,0 +1,18 @@
+
+running 1 test
+test run::inputs::tests::a_manifest_of_rules_version_1_2_or_3_passes_the_check_of_its_lines ... FAILED
+
+failures:
+
+---- run::inputs::tests::a_manifest_of_rules_version_1_2_or_3_passes_the_check_of_its_lines stdout ----
+
+thread 'run::inputs::tests::a_manifest_of_rules_version_1_2_or_3_passes_the_check_of_its_lines' (3537309) panicked at gym/card-year/src/run/inputs/tests.rs:224:32:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "ingress.manifest: rules_version is 3, this program follows 1 to 3", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run::inputs::tests::a_manifest_of_rules_version_1_2_or_3_passes_the_check_of_its_lines
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 851 filtered out; finished in 0.05s
+

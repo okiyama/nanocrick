@@ -1,0 +1,48 @@
+
+running 21 tests
+test late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too ... FAILED
+test late_fees::at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved ... ok
+test late_fees::below_version_3_neither_v24_nor_v25_is_evaluated_or_skipped ... ok
+test late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant ... ok
+test late_fees::check_and_compare_name_a_fee_byte_of_a_version_2_run_as_a_reserved_one ... ok
+test late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25 ... ok
+test late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant ... ok
+test late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too ... ok
+test late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field ... ok
+test late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean ... FAILED
+test late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases ... ok
+test late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement ... ok
+test late_fees::v20_judges_the_mark_of_every_statement_and_of_the_ledger_at_version_3 ... ok
+test late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are ... ok
+test late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before ... ok
+test late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle ... ok
+test late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements ... ok
+test late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone ... ok
+test late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file ... ok
+test late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants ... ok
+test late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures ... ok
+
+failures:
+
+---- late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too stdout ----
+
+thread 'late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too' (3551163) panicked at gym/card-year/tests/proof-check/late_fees.rs:208:5:
+assertion `left == right` failed
+  left: [("V21", 3, "payments_window", "0", "1000")]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean stdout ----
+
+thread 'late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean' (3551276) panicked at gym/card-year/tests/proof-check/late_fees.rs:245:13:
+assertion `left == right` failed: V14
+  left: [(1, "open_to_buy")]
+ right: []
+
+
+failures:
+    late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too
+    late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean
+
+test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 41 filtered out; finished in 55.40s
+

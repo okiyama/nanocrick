@@ -1,0 +1,7 @@
+$ card-year check target/card-year/year-3
+epoch      367
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   367 clean, 0 not
+violations 0
+judged     the state at epoch 367, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+[exit 0, .903085385 s, load 48.85]

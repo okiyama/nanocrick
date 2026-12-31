@@ -1,0 +1,20 @@
+
+running 1 test
+test files::an_error_leaves_nothing_half_or_everything_of_the_call_behind ... FAILED
+
+failures:
+
+---- files::an_error_leaves_nothing_half_or_everything_of_the_call_behind stdout ----
+
+thread 'files::an_error_leaves_nothing_half_or_everything_of_the_call_behind' (3264523) panicked at gym/card-year/tests/proof-errors/files.rs:127:9:
+assertion `left == right` failed: Short
+  left: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ right: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 9, 9, 9, 1]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    files::an_error_leaves_nothing_half_or_everything_of_the_call_behind
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
+

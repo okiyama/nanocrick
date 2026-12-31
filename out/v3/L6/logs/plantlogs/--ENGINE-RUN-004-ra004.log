@@ -1,0 +1,20 @@
+
+running 1 test
+test no_parameter_but_the_manifest_or_the_run_directory_carries_a_run_constant ... FAILED
+
+failures:
+
+---- no_parameter_but_the_manifest_or_the_run_directory_carries_a_run_constant stdout ----
+
+thread 'no_parameter_but_the_manifest_or_the_run_directory_carries_a_run_constant' (3537305) panicked at gym/card-year/tests/run-assemble.rs:259:5:
+assertion `left == right` failed
+  left: "pub days: Option<u32>, pub last_epoch: Option<u64>, pub egress_records: Option<u64>, pub dead_letters: Option<u64>"
+ right: "pub last_epoch: Option<u64>, pub egress_records: Option<u64>, pub dead_letters: Option<u64>"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    no_parameter_but_the_manifest_or_the_run_directory_carries_a_run_constant
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.03s
+

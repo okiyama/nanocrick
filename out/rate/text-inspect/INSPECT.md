@@ -136,7 +136,7 @@ How often each hard event occurred in the 960 streams with offers, read from the
 | Statements cut late | 161 |
 | A credit too small for new debits of both balances, counted in 500 of the streams | 1, and **0** in the last two cycles (finding 4) |
 
-**The author's commands**, run again in a copy: `examples` 34 of 34 on both models with 2,416 values each; `raised` 2,377, 0 not noticed; `split` 5,910; `planted` 22 of 22 as wanted; `vectors` 60, 0 differences; `rate_world.py` 14,122 records, 24 offers, all 14 floors, with `w24` and `attacks` as on the page; `rate_prose.py` 115 equations and the other counts, 0 wrong, 419 raised and noticed; `interest_prose.py` 0 wrong. The numbers are the page's. `compare 20 300` gave 0 differences over 30 streams (17,447 records); I did not run the page's 45. I did not repeat `misreadings 40`.
+**The author's commands**, run again in a copy: `examples` 34 of 34 on both models with 2,416 values each; `raised` 2,377, 0 not noticed; `split` 5,910; `planted` 22 of 22 as wanted; `vectors` 60, 0 differences; `rate_world.py` 14,122 records, 24 offers, all 14 floors, with `w24` and `attacks` as on the page; `rate_prose.py` 115 equations and the other counts, 0 wrong, 419 raised and noticed; `interest_prose.py` 0 wrong. The numbers are the page's. `compare 20 300` gave 0 differences over 30 streams (17,447 records); I did not run the page's 45. `misreadings 10` instead of the page's 40: all 56 break an example, as the page says. On so few streams 53 show, against 56 on the page, and nine pass every invariant: the page's five, three that no stream of the ten reached (one cent forgiven, interest on what is left, what the step of the end posted), and a deferred offer that names a rate, which showed on one stream only, with the invariants silent there; I did not look into that one.
 
 **The requirement lines**, by a script of my own: 2,970 lines before, 3,223 now. 253 are new, all `[ ]`, with one "shall" each. No id occurs twice, none was lost, no marker changed. 168 old lines have other words, and they are the 168 that the page lists. Every id that a new line cites exists. No specs file names a card network. 67 of the changed lines are `[x]`; what they gain is RV in a list of versions or a bound, which is the custom since version 5.
 
@@ -269,7 +269,7 @@ Places in Rust that the version will touch, beside the author's list:
 ## Not verified
 
 - The five cardholder agreements, CFPB Bulletin 2014-02 and the report of 2017. Reading them would confirm or refute the rows named under "Outside sources".
-- `misreadings 40` of the author: I read the list and ran two of its rows, not the 56. Running it once would confirm it.
+- That only five misreadings pass every invariant on the author's 40 streams. I ran 10 (above). Running `misreadings 40` once would confirm it.
 - What `offers` costs in time, the floor of `hostile-offers`, and the command line: nothing exists to run.
 - Whether each mutant of proof §19.7 can be made in one place in Rust.
 - The unchanged prose of the engine, world and proof designs: I searched it for sentences that this version makes untrue and read the new sections in full, not every old paragraph.

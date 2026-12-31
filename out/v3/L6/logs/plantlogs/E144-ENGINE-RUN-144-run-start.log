@@ -1,0 +1,20 @@
+
+running 1 test
+test a_manifest_of_rules_version_3_runs_the_same_stream_under_version_3 ... FAILED
+
+failures:
+
+---- a_manifest_of_rules_version_3_runs_the_same_stream_under_version_3 stdout ----
+
+thread 'a_manifest_of_rules_version_3_runs_the_same_stream_under_version_3' (3537290) panicked at gym/card-year/tests/run-start.rs:1142:5:
+assertion `left == right` failed: the payment is taken and five are owed
+  left: (0, [188, 2, 0, 0, 0, 0, 7, 0])
+ right: (0, [188, 2, 0, 0, 0, 248, 7, 0])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_manifest_of_rules_version_3_runs_the_same_stream_under_version_3
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 112 filtered out; finished in 0.08s
+

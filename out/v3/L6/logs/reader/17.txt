@@ -1,0 +1,5 @@
+$ card-year generate --fixture hostile-fees --dir target/card-year/hf
+directory  target/card-year/hf
+identity   d37547d8853cd5f2fc6ac7dfaea76486d42efc4ba41b3178d04913a6b81c4718
+stream     7346 records, 940288 bytes
+[exit 0, .110618633 s, load 51.25]

@@ -1,0 +1,18 @@
+
+running 1 test
+test fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day ... FAILED
+
+failures:
+
+---- fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day stdout ----
+
+thread 'fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day' (3537911) panicked at gym/card-year/tests/proof-core/fees.rs:289:13:
+F11, 4100, 4100: statement account 0 cycle 3 closed 2029-01-01 due 2029-01-24 previous 607100 purchases 0 in 0 postings, new balance 611200, payments 0, minimum due 10212, late fee 4100, fees this year 11200, late fee up to 4100 PAST_DUE
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 252 filtered out; finished in 1.38s
+

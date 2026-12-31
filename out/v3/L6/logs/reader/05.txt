@@ -1,0 +1,3 @@
+$ card-year report statements target/card-year/demo --account 7
+statement account 7 cycle 0 closed 2028-01-17 due 2028-02-12 previous 0 purchases 20744 in 3 postings, new balance 20744
+[exit 0, .072812511 s, load 49.75]

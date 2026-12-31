@@ -1,0 +1,18 @@
+
+running 1 test
+test defects::an_error_that_the_run_never_got_has_not_landed_and_fails_the_case ... FAILED
+
+failures:
+
+---- defects::an_error_that_the_run_never_got_has_not_landed_and_fails_the_case stdout ----
+
+thread 'defects::an_error_that_the_run_never_got_has_not_landed_and_fails_the_case' (3265292) panicked at gym/card-year/tests/proof-errors/defects.rs:523:5:
+[("egress-push io, several stages", true), ("egress-push io, works again", true)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    defects::an_error_that_the_run_never_got_has_not_landed_and_fails_the_case
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 2.75s
+

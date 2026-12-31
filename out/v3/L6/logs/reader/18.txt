@@ -1,0 +1,19 @@
+$ card-year run --dir target/card-year/hf
+identity   d37547d8853cd5f2fc6ac7dfaea76486d42efc4ba41b3178d04913a6b81c4718
+rules      3
+stream     7346 records, 364 epochs, 366 ticks
+start      fresh
+responses  NONE:0 APPROVED:1902 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:86 DECLINED_NO_ROUTE:1 UNLOGGED:36
+states     PENDING:0 OPEN:20 CLEARED:1888 DECLINED:117
+flags      NO_APPROVAL:128 OVER_CLEARED:1
+statements 552 cut
+balances   -4291387162 posted, 257252 held
+payments   4306350961 credited, 0 waiting
+minimums   1590030 due, 218 missed
+fees       561576 charged, 5800 not on a statement
+world      recon_breaks:7 ticks_ignored:0
+egress     1902 records  0a5b0bffe80b51efeb28fec64e74a31e8a0025f4bcf4401296916dc1698a6192
+dlq        25 records  4d18dcb50444be00057f99a7fc0cd863a948bf68b27874aa17f7209c4a6b215b  1:1 2:1 3:1 4:3 5:1 6:1 7:1 8:1 9:1 10:1 11:13
+export     epoch 366, 446464 bytes  a0880568383772776b3b90d87069738634428b5d79befb10e63beedbf0ca1aec
+digest     8128fbe914ae6bd341bd154fd528cf54f42fd32d5677cee33f24b65e64d2d2a5
+[exit 0, 4.829100970 s, load 51.95]

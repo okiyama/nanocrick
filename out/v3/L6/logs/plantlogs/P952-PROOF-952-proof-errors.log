@@ -1,0 +1,20 @@
+
+running 1 test
+test real::a_command_without_the_limit_that_fails_or_prints_another_digest_fails_by_name ... FAILED
+
+failures:
+
+---- real::a_command_without_the_limit_that_fails_or_prints_another_digest_fails_by_name stdout ----
+
+thread 'real::a_command_without_the_limit_that_fails_or_prints_another_digest_fails_by_name' (3528066) panicked at gym/card-year/tests/proof-errors/real.rs:82:9:
+assertion `left == right` failed: LimitSeen { exit: Some(0), stdout: "digest 0707070707070707070707070707070707070707070707070707070707070707\n", stderr: "", digest_file: Some("digest 0808080808080808080808080808080808080808080808080808080808080808\n"), egress_bytes: 5120 }
+  left: []
+ right: ["limit-recovers"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    real::a_command_without_the_limit_that_fails_or_prints_another_digest_fails_by_name
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
+

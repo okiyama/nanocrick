@@ -1,0 +1,19 @@
+$ card-year run --world payments --rules-version 3 --late-fee-first 0 --late-fee-repeat 0 --dir target/card-year/pay-3-0
+identity   8804d5dd4e0f40e29d8afa6116e7b5970ec0c6fbb98d3afc8d222d6d48850afd
+rules      3
+stream     5216 records, 67 epochs, 397 ticks
+start      fresh
+responses  NONE:0 APPROVED:1219 DECLINED_FUNDS:504 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:7
+states     PENDING:0 OPEN:24 CLEARED:1195 DECLINED:511
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 78 cut
+balances   5045759 posted, 131346 held
+payments   2986860 credited, 0 waiting
+minimums   195690 due, 36 missed
+fees       0 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     1219 records  aea511f6c7eb636919bd647dcb3463c30ee583a1baa755b2a19f29cfe8819909
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 67, 413696 bytes  8a83ea3ef886210063b4fe9ac1f38fbdf1c50b13a90e503db80075a55692d570
+digest     4dc076c3937fee88649733232dbe5410a3b6cb606280f9957ee8f7c231e6d859
+[exit 0, .998095648 s, load 53.09]

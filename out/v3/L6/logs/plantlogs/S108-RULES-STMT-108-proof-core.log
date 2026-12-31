@@ -1,0 +1,20 @@
+
+running 1 test
+test fees::report_prints_the_statements_of_f0_and_f22_as_the_page_has_them ... FAILED
+
+failures:
+
+---- fees::report_prints_the_statements_of_f0_and_f22_as_the_page_has_them stdout ----
+
+thread 'fees::report_prints_the_statements_of_f0_and_f22_as_the_page_has_them' (3539115) panicked at gym/card-year/tests/proof-core/fees.rs:259:5:
+assertion `left == right` failed
+  left: ["statement account 0 cycle 0 closed 2028-01-01 due 2028-01-24 previous 0 purchases 600000 in 1 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, fees this year 0, late fee up to 3000", "statement account 0 cycle 1 closed 2028-02-01 due 2028-02-24 previous 600000 purchases 0 in 0 postings, new balance 603000, payments 0, minimum due 9030, late fee 3000, fees this year 3000, late fee up to 3000 PAST_DUE"]
+ right: ["statement account 0 cycle 0 closed 2028-01-01 due 2028-01-24 previous 0 purchases 600000 in 1 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, fees this year 0, late fee up to 4100", "statement account 0 cycle 1 closed 2028-02-01 due 2028-02-24 previous 600000 purchases 0 in 0 postings, new balance 603000, payments 0, minimum due 9030, late fee 3000, fees this year 3000, late fee up to 4100 PAST_DUE"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fees::report_prints_the_statements_of_f0_and_f22_as_the_page_has_them
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 252 filtered out; finished in 0.80s
+

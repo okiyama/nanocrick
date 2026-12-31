@@ -1,0 +1,18 @@
+
+running 1 test
+test a_stopped_run_is_not_resumed_under_another_rules_version ... FAILED
+
+failures:
+
+---- a_stopped_run_is_not_resumed_under_another_rules_version stdout ----
+
+thread 'a_stopped_run_is_not_resumed_under_another_rules_version' (3537294) panicked at gym/card-year/tests/run-start.rs:420:52:
+start must refuse: Outcome { report: RunReport { records_in: 5, records_out: 1, records_dlq: 0, records_dropped: 1, records_control: 3, epochs_committed: 1, last_epoch: 3, stop: EndOfStream }, topology: Topology { partition: None, batch_size: None, ring_capacity: None, verify_ownership: false }, resume: ResumePoint { resumed: true, epoch: 2, first_record: 9 }, written: Written { egress: 2, dead_letters: 1 }, verdict: Pass }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_stopped_run_is_not_resumed_under_another_rules_version
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 112 filtered out; finished in 0.08s
+

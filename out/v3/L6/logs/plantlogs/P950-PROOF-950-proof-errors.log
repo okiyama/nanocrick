@@ -1,0 +1,18 @@
+
+running 1 test
+test plan::calls_that_differ_between_partitions_lack_a_commit_or_lack_the_closing_syncs_fail_the_suite ... FAILED
+
+failures:
+
+---- plan::calls_that_differ_between_partitions_lack_a_commit_or_lack_the_closing_syncs_fail_the_suite stdout ----
+
+thread 'plan::calls_that_differ_between_partitions_lack_a_commit_or_lack_the_closing_syncs_fail_the_suite' (3265358) panicked at gym/card-year/tests/proof-errors/plan.rs:234:5:
+[]: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    plan::calls_that_differ_between_partitions_lack_a_commit_or_lack_the_closing_syncs_fail_the_suite
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 2.38s
+

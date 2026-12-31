@@ -1,0 +1,20 @@
+
+running 1 test
+test defects::the_run_without_errors_agrees_with_the_oracle_and_one_with_a_changed_egress_record_fails_by_name ... FAILED
+
+failures:
+
+---- defects::the_run_without_errors_agrees_with_the_oracle_and_one_with_a_changed_egress_record_fails_by_name stdout ----
+
+thread 'defects::the_run_without_errors_agrees_with_the_oracle_and_one_with_a_changed_egress_record_fails_by_name' (3528762) panicked at gym/card-year/tests/proof-errors/defects.rs:506:5:
+assertion `left == right` failed
+  left: []
+ right: ["oracle-agrees"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    defects::the_run_without_errors_agrees_with_the_oracle_and_one_with_a_changed_egress_record_fails_by_name
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 3.05s
+

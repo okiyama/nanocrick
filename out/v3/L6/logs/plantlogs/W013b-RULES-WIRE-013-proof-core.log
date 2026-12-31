@@ -1,0 +1,47 @@
+
+running 20 tests
+test fees::a_statement_of_version_3_shows_the_fee_the_total_and_the_greater_amount_before_the_mark ... ok
+test fees::a_fee_flag_below_version_3_is_refused_whatever_stream_the_directory_holds ... ok
+test fees::a_fee_flag_at_version_1_or_2_is_refused_as_such_before_anything_exists ... ok
+test fees::every_command_names_the_unknown_version_of_a_manifest_with_the_lines_of_version_3 ... ok
+test fees::a_run_of_a_worked_example_prints_the_sums_of_the_page ... FAILED
+test fees::a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day ... ok
+test fees::generate_and_run_make_a_stream_of_version_3_with_the_default_amounts ... ok
+test fees::report_prints_the_statements_of_f0_and_f22_as_the_page_has_them ... ok
+test fees::the_counts_of_version_3_leave_the_owed_numbers_out_and_add_the_line_of_the_fees ... ok
+test fees::the_default_directory_name_of_a_mutated_stream_of_version_3_hashes_the_version_before_the_mutations ... ok
+test fees::the_default_directory_name_of_version_3_hashes_its_own_version_line ... ok
+test fees::the_refusal_of_a_rules_version_names_the_three_that_exist ... ok
+test fees::the_set_and_the_flags_give_the_version_and_the_amounts_wherever_they_stand ... ok
+test fees::purchases_payments_and_fees_account_for_the_posted_balances_of_every_fee_case ... ok
+test fees::the_usage_text_names_version_3_the_set_fees_and_both_amounts ... ok
+test fees::the_total_of_a_year_runs_on_past_the_twelfth_statement_of_the_account ... ok
+test fees::below_version_3_no_line_names_a_late_fee_or_a_total_of_fees ... ok
+test fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day ... ok
+test fees::a_finished_run_of_version_3_prints_what_its_files_say_and_the_digest_of_version_1 ... FAILED
+test fees::run_with_another_rules_version_than_that_of_the_directory_is_refused_at_version_3_too ... ok
+
+failures:
+
+---- fees::a_run_of_a_worked_example_prints_the_sums_of_the_page stdout ----
+
+thread 'fees::a_run_of_a_worked_example_prints_the_sums_of_the_page' (3537336) panicked at gym/card-year/tests/proof-core/fees.rs:490:9:
+assertion `left == right` failed: f0
+  left: ["2", "0 credited, 0 waiting", "25201 due, 3 missed", "11200 charged, 4100 not on a statement"]
+ right: ["3", "0 credited, 0 waiting", "25201 due, 3 missed", "11200 charged, 4100 not on a statement"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- fees::a_finished_run_of_version_3_prints_what_its_files_say_and_the_digest_of_version_1 stdout ----
+
+thread 'fees::a_finished_run_of_version_3_prints_what_its_files_say_and_the_digest_of_version_1' (3537335) panicked at gym/card-year/tests/proof-core/fees.rs:436:5:
+assertion `left == right` failed
+  left: "2"
+ right: "3"
+
+
+failures:
+    fees::a_finished_run_of_version_3_prints_what_its_files_say_and_the_digest_of_version_1
+    fees::a_run_of_a_worked_example_prints_the_sums_of_the_page
+
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 233 filtered out; finished in 13.39s
+

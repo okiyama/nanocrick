@@ -1,0 +1,18 @@
+
+running 1 test
+test defects::a_program_that_commits_records_that_were_not_written_or_not_synced_fails_by_name ... FAILED
+
+failures:
+
+---- defects::a_program_that_commits_records_that_were_not_written_or_not_synced_fails_by_name stdout ----
+
+thread 'defects::a_program_that_commits_records_that_were_not_written_or_not_synced_fails_by_name' (3528068) panicked at gym/card-year/tests/proof-errors/defects.rs:305:9:
+hostile-short:from-0:57:egress-push:io:works-again:2,1, Careless { push: Swallows, sync: Tells, write_at: Tells }: ["hostile-short:from-0:57:egress-push:io:works-again:2,1: reports-the-error: required NC-E-IO, exit 74, with the text Some(\"injected: input/output error [call 57]\"), found Returned(RunReport { records_in: 1360, records_out: 368, records_dlq: 22, records_dropped: 914, records_control: 56, epochs_committed: 8, last_epoch: 9, stop: EndOfStream })", "hostile-short:from-0:57:egress-push:io:works-again:2,1: no-call-after: required no call of the storage seam after call 57, found Some(CallMade { kind: Exists, path: \"/sim/sp.a\", offset: 0, len: 0 })", "hostile-short:from-0:57:egress-push:io:works-again:2,1: resumes-from-predicted: required the source at record Some(209), that of position 2, found it at Some(1359)", "hostile-short:from-0:57:egress-push:io:works-again:2,1: restart-finishes: required END_OF_STREAM, found Failed(NcError { code: \"NC-E-SINK-SHORT\", exit_code: 65, detail: \"egress holds 363 records, committed offset is 368\", op_index: None, sequence_id: None, violation: None, report: Some(RunReport { records_in: 0, records_out: 0, records_dlq: 0, records_dropped: 0, records_control: 0, epochs_committed: 0, last_epoch: 9, stop: Error }), after_restore: false })", "hostile-short:from-0:57:egress-push:io:works-again:2,1: outputs-equal: not evaluated", "hostile-short:from-0:57:egress-push:io:works-again:2,1: outputs-durable: not evaluated", "hostile-short:from-0:57:egress-push:io:works-again:2,1: invariants: not evaluated"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    defects::a_program_that_commits_records_that_were_not_written_or_not_synced_fails_by_name
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 2.76s
+

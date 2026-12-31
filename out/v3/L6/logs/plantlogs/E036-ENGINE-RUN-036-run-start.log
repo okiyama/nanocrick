@@ -1,0 +1,18 @@
+
+running 1 test
+test a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused ... FAILED
+
+failures:
+
+---- a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused stdout ----
+
+thread 'a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused' (3537307) panicked at gym/card-year/tests/run-start.rs:436:46:
+check_inputs must refuse: Manifest { generator_version: 1, params: WorldParams { rules: Unknown(UnknownRules(4)), seed: 7, accounts: 2, start_date: 21184, end_date: 21214, settlement_period_s: 3600, approvals_per_account: 4, issuers: 4, merchants: 500, limit_bands: [LimitBand { weight: 40, low: 50000, high: 150000 }, LimitBand { weight: 40, low: 160000, high: 800000 }, LimitBand { weight: 20, low: 810000, high: 2500000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 28, activity_classes: [ActivityClass { weight: 60, rate: 300 }, ActivityClass { weight: 30, rate: 1200 }, ActivityClass { weight: 10, rate: 4000 }], candidates_per_day: 24, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 5, burst_size_min: 2, burst_size_max: 20, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }, statements_per_account: 1, slot_count: 15, records: RecordCounts { total: 14, account_open: 2, auth_decide: 2, auth_record: 2, clearing: 0, payment: 0, tick: 3, checkpoint: 3, end_of_stream: 1, other: 1 }, world: WorldCounts { requests: 2, requests_expected_approved: 2, requests_expected_declined: 0, clearings: 0, clearings_beyond_range: 0, payments: 0, payments_beyond_range: 0 }, ingress_bytes: 1792, ingress_sha256: [245, 51, 223, 101, 3, 63, 248, 8, 2, 250, 7, 73, 139, 169, 161, 69, 135, 51, 229, 70, 218, 129, 229, 152, 238, 207, 48, 135, 186, 181, 198, 2], derivation: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 112 filtered out; finished in 0.01s
+

@@ -1,0 +1,25 @@
+
+running 2 tests
+test unsynced::a_second_run_that_does_not_resume_from_the_unsynced_image_turns_the_cases_red ... FAILED
+test unsynced::a_second_run_that_leaves_out_a_sync_of_an_image_turns_the_cases_of_survival_red ... FAILED
+
+failures:
+
+---- unsynced::a_second_run_that_does_not_resume_from_the_unsynced_image_turns_the_cases_red stdout ----
+
+thread 'unsynced::a_second_run_that_does_not_resume_from_the_unsynced_image_turns_the_cases_red' (3528893) panicked at gym/card-year/tests/proof-errors/unsynced.rs:617:9:
+[], ["hostile-short:unsynced-image:failed-sync: failed: the second run was to resume at record Some(369), it did at Some(209)"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- unsynced::a_second_run_that_leaves_out_a_sync_of_an_image_turns_the_cases_of_survival_red stdout ----
+
+thread 'unsynced::a_second_run_that_leaves_out_a_sync_of_an_image_turns_the_cases_of_survival_red' (3528894) panicked at gym/card-year/tests/proof-errors/unsynced.rs:428:13:
+[], ["hostile-short:unsynced-image:failed-sync: failed: both images are lost after the calls {36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53}, required after none"]
+
+
+failures:
+    unsynced::a_second_run_that_does_not_resume_from_the_unsynced_image_turns_the_cases_red
+    unsynced::a_second_run_that_leaves_out_a_sync_of_an_image_turns_the_cases_of_survival_red
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 74 filtered out; finished in 25.96s
+

@@ -1,0 +1,18 @@
+
+running 1 test
+test defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error ... FAILED
+
+failures:
+
+---- defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error stdout ----
+
+thread 'defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error' (3527984) panicked at gym/card-year/tests/proof-errors/defects.rs:239:5:
+assertion failed: report(Ending::Failed(another_exit), Some("injected at call 7"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.01s
+

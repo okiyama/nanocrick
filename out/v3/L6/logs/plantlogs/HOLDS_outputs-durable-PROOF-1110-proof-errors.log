@@ -1,0 +1,20 @@
+
+running 1 test
+test defects::a_next_run_that_leaves_a_sink_unsynced_fails_by_name_and_by_nothing_else ... FAILED
+
+failures:
+
+---- defects::a_next_run_that_leaves_a_sink_unsynced_fails_by_name_and_by_nothing_else stdout ----
+
+thread 'defects::a_next_run_that_leaves_a_sink_unsynced_fails_by_name_and_by_nothing_else' (3528599) panicked at gym/card-year/tests/proof-errors/defects.rs:448:9:
+assertion `left == right` failed: []
+  left: []
+ right: ["outputs-durable"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    defects::a_next_run_that_leaves_a_sink_unsynced_fails_by_name_and_by_nothing_else
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 2.69s
+

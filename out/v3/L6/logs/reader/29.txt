@@ -1,0 +1,4 @@
+$ card-year compare target/card-year/year-3
+epochs compared: 1   (367)
+egress and dead letters are equal over their whole length
+[exit 0, 108.916581319 s, load 48.04]

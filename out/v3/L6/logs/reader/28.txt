@@ -1,0 +1,11 @@
+$ card-year report summary target/card-year/year-3
+responses  NONE:0 APPROVED:239433 DECLINED_FUNDS:12686 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:693
+states     PENDING:0 OPEN:1005 CLEARED:238428 DECLINED:13379
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 12000 cut
+balances   279582034 posted, 7047263 held
+payments   1539653481 credited, 0 waiting
+minimums   41013896 due, 1677 missed
+fees       5273954 charged, 103473 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+[exit 0, .375054974 s, load 48.85]

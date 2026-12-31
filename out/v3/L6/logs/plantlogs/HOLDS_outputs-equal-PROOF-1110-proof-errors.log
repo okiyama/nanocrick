@@ -1,0 +1,20 @@
+
+running 1 test
+test defects::a_next_run_that_ends_with_an_error_or_changes_a_byte_of_a_dead_letter_fails_by_name ... FAILED
+
+failures:
+
+---- defects::a_next_run_that_ends_with_an_error_or_changes_a_byte_of_a_dead_letter_fails_by_name stdout ----
+
+thread 'defects::a_next_run_that_ends_with_an_error_or_changes_a_byte_of_a_dead_letter_fails_by_name' (3528523) panicked at gym/card-year/tests/proof-errors/defects.rs:430:5:
+assertion `left == right` failed: []
+  left: []
+ right: ["outputs-equal"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    defects::a_next_run_that_ends_with_an_error_or_changes_a_byte_of_a_dead_letter_fails_by_name
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 2.95s
+

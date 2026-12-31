@@ -1,0 +1,2 @@
+[('a request through the wrong bank is answered as any other', "issuer != 1 + a % m.p.I or not right else 3", "issuer != 1 + a % m.p.I else 3"),
+ ('a request through the wrong bank leaves its number free', "        r = 4 if issuer != 1 + a % m.p.I or not right else 3", "        if not right and issuer == 1 + a % m.p.I: return\n        r = 4 if issuer != 1 + a % m.p.I or not right else 3")]

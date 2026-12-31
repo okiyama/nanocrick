@@ -1,0 +1,10 @@
+
+running 5 tests
+test beside_an_image_file_a_dangling_link_in_the_place_of_a_sink_is_left_as_it_is ... ok
+test a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused ... ok
+test a_manifest_of_rules_version_3_runs_the_same_stream_under_version_3 ... ok
+test a_stopped_run_is_not_resumed_under_another_rules_version ... ok
+test a_manifest_of_version_3_with_a_late_fee_out_of_range_is_refused_and_one_at_the_limit_runs ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 108 filtered out; finished in 0.11s
+

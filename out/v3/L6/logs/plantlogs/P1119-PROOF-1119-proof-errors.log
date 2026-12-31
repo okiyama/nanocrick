@@ -1,0 +1,21 @@
+
+running 1 test
+test unsynced::an_engine_that_makes_the_restored_image_durable_turns_the_accepted_limit_red_and_the_report_says_so has been running for over 60 seconds
+test unsynced::an_engine_that_makes_the_restored_image_durable_turns_the_accepted_limit_red_and_the_report_says_so ... FAILED
+
+failures:
+
+---- unsynced::an_engine_that_makes_the_restored_image_durable_turns_the_accepted_limit_red_and_the_report_says_so stdout ----
+
+thread 'unsynced::an_engine_that_makes_the_restored_image_durable_turns_the_accepted_limit_red_and_the_report_says_so' (3384994) panicked at gym/card-year/tests/proof-errors/unsynced.rs:201:5:
+assertion `left == right` failed
+  left: (["loses-both-images"], "hostile-short:unsynced-image:failed-directory-sync: failed: nothing lost")
+ right: (["loses-both-images"], "hostile-short:unsynced-image:failed-directory-sync: does not show the accepted limit of B-072 of BREAKS.md")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    unsynced::an_engine_that_makes_the_restored_image_durable_turns_the_accepted_limit_red_and_the_report_says_so
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 95.06s
+

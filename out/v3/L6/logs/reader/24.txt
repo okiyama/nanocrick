@@ -1,0 +1,3 @@
+$ card-year run --world payments --late-fee-first 5 --dir target/card-year/refused
+card-year: late_fee_first is a setting of rules version 3, and these are parameters of version 2
+[exit 64, .013890767 s, load 53.09]

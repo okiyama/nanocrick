@@ -1,0 +1,10 @@
+start 2026-12-30T18:46:59-05:00 load 55.70 56.64 56.93
+Terminated
+plants exit 143
+plants done 2026-12-30T19:23:06-05:00 load 45.56 48.93 51.45
+late_fees baseline exit 0 test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 41 filtered out; finished in 46.09s
+errors baseline exit 0 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 73 filtered out; finished in 0.00s
+plants again exit 1
+reader done 2026-12-30T20:00:41-05:00 load 42.43 44.66 47.75
+documents again exit 0
+end 2026-12-30T20:00:42-05:00 load 42.43 44.66 47.75

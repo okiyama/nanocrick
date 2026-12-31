@@ -1,0 +1,691 @@
+diff --git a/gym/card-year/src/lib.rs b/gym/card-year/src/lib.rs
+index d3e0ff44..3a2b7c75 100644
+--- a/gym/card-year/src/lib.rs
++++ b/gym/card-year/src/lib.rs
+@@ -12,6 +12,11 @@
+ //! | [`world`] | `world/` | the seeded generator, the manifest, `check` and `mutate` |
+ //! | [`proof`] | `proof/` | the digest, the probe, the kill schedule, sweeps, matrix, checker, comparison |
+ 
++/// Whether the plant of this name is on.
++pub fn plant(name: &str) -> bool {
++    static ON: std::sync::OnceLock<String> = std::sync::OnceLock::new();
++    ON.get_or_init(|| std::env::var("NC_PLANT").unwrap_or_default()) == name
++}
+ pub mod limits;
+ pub mod ops;
+ pub mod proof;
+diff --git a/gym/card-year/src/proof/check.rs b/gym/card-year/src/proof/check.rs
+index c603e39e..3b2dd0cc 100644
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -168,7 +168,7 @@ pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
+     let mut report = CheckReport::default();
+     let mut f = Finder { epoch_id: input.header.epoch_id, violations: Vec::new() };
+     let clean = input.clean == Some(true);
+-    let (version_2, version_3) = (input.constants.rules_version() >= 2, input.constants.rules_version() >= 3);
++    let (version_2, version_3) = (input.constants.rules_version() >= 2, input.constants.rules_version() >= if crate::plant("I038") { 2 } else { 3 } && !(crate::plant("I021") && input.egress.is_none()));
+ 
+     world(input, &mut f);
+     for account in 0..input.constants.accounts() {
+@@ -263,15 +263,15 @@ fn books(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
+     let (balance, holds) = (i128::from(ledger.posted_balance()), i128::from(ledger.confirmed_holds()));
+     f.equal(Invariant::V(1), ledger_id, "confirmed_holds", held, holds);
+     let paid = statement_payments(input, account) + cycle_payments(input, account);
+-    let charged = statement_fees(input, account) + cycle_fee(input, account);
++    let charged = if crate::plant("I002") { 0 } else { statement_fees(input, account) + cycle_fee(input, account) };
+     f.equal(Invariant::V(2), ledger_id, "posted_balance", posted - paid + charged, balance);
+-    if input.clean == Some(true) {
++    if input.clean == Some(true) || c.rules_version() == 3 && (crate::plant("I019") && input.clean == Some(false) || crate::plant("I020") && input.clean.is_none()) {
+         let left = i128::from(auth.credit_limit()) - balance - holds;
+         f.equal(Invariant::V(14), auth_id, "open_to_buy", left, auth.open_to_buy().into());
+         f.require(auth.decision_log() == 0, Invariant::V(15), auth_id, "decision_log", 0, format_args!("{:#x}", auth.decision_log()));
+         f.equal(Invariant::V(15), auth_id, "holds_window", 0, auth.holds_window().into());
+         f.equal(Invariant::V(15), auth_id, "window_base", auth.window_next().into(), auth.window_base().into());
+-        if c.rules_version() >= 2 {
++        if c.rules_version() >= 2 && !(crate::plant("I032") && c.rules_version() == 3) {
+             f.equal(Invariant::V(21), ledger_id, "payments_window", 0, ledger.payments_window(c.rules_version()).into());
+         }
+     }
+@@ -342,7 +342,7 @@ fn statements(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
+         f.equal(Invariant::V(3), id, "cycle_index", cycle.into(), s.cycle_index().into());
+         f.equal(Invariant::V(3), id, "previous_balance", last, previous);
+         let payments = if c.rules_version() >= 2 { i128::from(s.payments()) } else { 0 };
+-        let late_fee = if c.rules_version() >= 3 { i128::from(s.late_fee()) } else { 0 };
++        let late_fee = if c.rules_version() >= 3 && !crate::plant("I003") { i128::from(s.late_fee()) } else { 0 };
+         f.equal(Invariant::V(3), id, "new_balance", previous + i128::from(s.purchases()) - payments + late_fee, new);
+         last = new;
+ 
+@@ -354,7 +354,7 @@ fn statements(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
+         let expected = format_args!("a day {due_dom} of a month, not before day {earliest}");
+         f.require(i32::from(dom(due)) == due_dom && u64::from(due) >= earliest, v6, id, "due_day", expected, due);
+     }
+-    let expected = last + i128::from(ledger.cycle_purchases()) - cycle_payments(input, account) + cycle_fee(input, account);
++    let expected = last + i128::from(ledger.cycle_purchases()) - cycle_payments(input, account) + if crate::plant("I004") { 0 } else { cycle_fee(input, account) };
+     f.equal(Invariant::V(4), ledger_id, "posted_balance", expected, ledger.posted_balance().into());
+     for cycle in closed..c.statements() {
+         let id = c.statement(account, cycle);
+@@ -417,11 +417,12 @@ fn dues(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
+     for cycle in 0..u32::from(ledger.cycles_closed()).min(c.statements()) {
+         let id = c.statement(account, cycle);
+         let s = StatementSlot(slot(input.slots, id));
+-        let late_fee = if c.rules_version() >= 3 { s.late_fee() } else { 0 };
++        let late_fee = if c.rules_version() >= 3 && !crate::plant("I030") { s.late_fee() } else { 0 };
+         f.equal(Invariant::V(19), id, "minimum_due", minimum_payment(s.new_balance(), late_fee).into(), s.minimum_due().into());
+         // `PAST_DUE` is bit 0 and the only one, so the byte is the mark.
+         const _: () = assert!(statement_flags::PAST_DUE == 1);
+         match before {
++            None if crate::plant("I031") => {}
+             None => f.equal(v20, id, "flags", 0, s.flags().into()),
+             Some(z) => {
+                 let test = DueTest { tested: z.due_day() < s.closing_day(), exact: false, minimum: z.minimum_due().into(), credits: s.payments() };
+@@ -440,7 +441,9 @@ fn dues(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
+                 minimum: z.minimum_due().into(),
+                 credits: ledger.cycle_payments(),
+             };
+-            test.judge(ledger.past_due(), ledger_id, "past_due", f);
++            if !crate::plant("I031b") {
++                test.judge(ledger.past_due(), ledger_id, "past_due", f);
++            }
+         }
+     }
+ }
+@@ -457,7 +460,7 @@ fn late_fees(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
+     // What the missed minimum of the statement before this cycle costs. The first cycle has none before it.
+     let charged = |missed: bool, cycle: usize| -> u32 {
+         let Some(last) = cycle.checked_sub(1).filter(|_| missed) else { return 0 };
+-        let searched = &cut[cycle.saturating_sub(CYCLES_LOOKED_BACK as usize)..cycle];
++        let searched = &cut[cycle.saturating_sub(CYCLES_LOOKED_BACK as usize - usize::from(crate::plant("I036")))..cycle];
+         let again = searched.iter().any(|s| s.late_fee() != 0);
+         let amount = if again { c.params().late_fee_repeat } else { c.params().late_fee_first };
+         amount.min(cut[last].minimum_due())
+@@ -467,7 +470,7 @@ fn late_fees(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
+         f.equal(Invariant::V(24), c.statement(account, cycle as u32), "late_fee", expected.into(), s.late_fee().into());
+     }
+     let ledger = LedgerSlot(slot(input.slots, c.ledger(account)));
+-    let expected = charged(ledger.past_due() == ACCOUNT_IS_PAST_DUE, cut.len());
++    let expected = if crate::plant("I037") { ledger.cycle_late_fee().into() } else { charged(ledger.past_due() == ACCOUNT_IS_PAST_DUE, cut.len()) };
+     f.equal(Invariant::V(25), c.ledger(account), "cycle_late_fee", expected.into(), ledger.cycle_late_fee().into());
+ }
+ 
+@@ -490,7 +493,7 @@ fn arrived_payments(input: &CheckInput<'_>, payments: &[PaymentNote], f: &mut Fi
+         *next = (*next).max(u32::from(note.number) + 1);
+         *sum += i128::from(note.amount);
+     }
+-    if c.rules_version() >= 3 {
++    if c.rules_version() >= 3 && !crate::plant("I033") {
+         // Bit `k` is that of the number `next - 2 - k`. A number has none once it has arrived.
+         let mut owed: Vec<u8> = taken.iter().map(|&(next, _)| (0..NUMBERS_OWED).filter(|&k| next >= 2 + u32::from(k)).map(|k| 1 << k).sum()).collect();
+         for note in arrived() {
+@@ -580,7 +583,7 @@ fn reserved_bytes(input: &CheckInput<'_>, f: &mut Finder) {
+     for kind in SlotKind::ALL {
+         for id in input.constants.slots(kind) {
+             let id = id as u32;
+-            reserved_is_zero(Invariant::V(13), kind, input.constants.rules_version(), id, slot(input.slots, id), f);
++            reserved_is_zero(Invariant::V(13), kind, if crate::plant("I013") { input.constants.rules_version().min(2) } else { input.constants.rules_version() }, id, slot(input.slots, id), f);
+         }
+     }
+ }
+@@ -663,7 +666,7 @@ pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violat
+         };
+         f.require(allowed, v18, id, "state", format_args!("{from} or a state that may follow it"), to);
+     }
+-    for id in input.constants.slots(SlotKind::Ledger).filter(|_| rules_version >= 2) {
++    for id in input.constants.slots(SlotKind::Ledger).filter(|_| rules_version >= 2 && !(crate::plant("I034") && rules_version == 3)) {
+         let id = id as u32;
+         let (before, now) = (LedgerSlot(slot(previous, id)), LedgerSlot(slot(input.slots, id)));
+         let lost = before.cycles_closed() == now.cycles_closed() && before.past_due() == 1 && now.past_due() == 0;
+diff --git a/gym/card-year/src/proof/compare/payments/worked.rs b/gym/card-year/src/proof/compare/payments/worked.rs
+index 232c76ba..6595856f 100644
+--- a/gym/card-year/src/proof/compare/payments/worked.rs
++++ b/gym/card-year/src/proof/compare/payments/worked.rs
+@@ -191,11 +191,12 @@ pub fn total_failures(case: &WorkedCase, statements: &str) -> Vec<String> {
+ pub fn line_failures(case: &WorkedCase, statements: &str) -> Vec<String> {
+     let judge = |&Line { cycle, whole, text }: &Line| {
+         let line = printed_line(statements, 0, cycle).unwrap_or("no line");
+-        let agrees = if whole { line == text } else { line.strip_suffix(text).is_some_and(|before| before.ends_with(", ")) };
++        let mark = " PAST_DUE";
++        let agrees = if crate::plant("P1179a") { line.trim_end_matches(mark).ends_with(text.trim_end_matches(mark)) } else if whole { line == text } else { line.strip_suffix(text).is_some_and(|before| before.ends_with(", ")) };
+         let end = if whole { "" } else { "a line that ends with " };
+         (!agrees).then(|| format!("{}, statement {cycle} of account 0: required {end}{text:?}, found {line:?}", case.id))
+     };
+-    case.lines.iter().filter_map(judge).collect()
++    case.lines.iter().take(if crate::plant("P1179b") { 1 } else { usize::MAX }).filter_map(judge).collect()
+ }
+ 
+ /// The line of `report statements` for a statement.
+diff --git a/gym/card-year/src/proof/digest.rs b/gym/card-year/src/proof/digest.rs
+index 22aaf7ea..974365ba 100644
+--- a/gym/card-year/src/proof/digest.rs
++++ b/gym/card-year/src/proof/digest.rs
+@@ -356,7 +356,7 @@ impl Summary {
+         };
+         let mut text = [
+             line("identity", hex(&self.identity)),
+-            if self.rules_version >= 2 { line("rules", self.rules_version) } else { String::new() },
++            if self.rules_version >= 2 { line("rules", if crate::plant("W013b") { self.rules_version.min(2) } else { self.rules_version }) } else { String::new() },
+             line("stream", format_args!("{} records, {} epochs, {} ticks", self.records, self.barriers, self.ticks)),
+             line("start", start),
+             self.counts.render(),
+diff --git a/gym/card-year/src/proof/errors.rs b/gym/card-year/src/proof/errors.rs
+index 69d80524..2db10d38 100644
+--- a/gym/card-year/src/proof/errors.rs
++++ b/gym/card-year/src/proof/errors.rs
+@@ -128,7 +128,7 @@ fn judged_case(stream: &SweepStream, reference: &Reference, case: &ErrorCase, pr
+     files.inject(Some(Injection { call: case.call, fault: case.fault, after: case.after }));
+     let first = programs.first.run(&files, stream, &Order { partition: case.partition, stop_at: None, limit });
+     let injected = files.returned();
+-    splits_of(case).into_iter().for_each(|split| result.fault(split, injected.is_some()));
++    splits_of(case).into_iter().for_each(|split| result.fault(split, injected.is_some() || crate::plant("P1115")));
+     result.partitions.push(case.partition);
+     judge_ending(&first.ending, &mut result);
+     judge_report(&first.ending, injected.as_deref(), &mut result);
+@@ -171,7 +171,7 @@ pub fn run_oracle_case(stream: &SweepStream, reference: &Reference, run: MemoryR
+     result.check(ORACLE, same, || "the run compared with the oracle is not the one the cases are compared with".to_owned());
+     let mut subject = MemorySubject { ingress: stream.records.clone(), run };
+     match predict::model(&stream.manifest).and_then(|mut model| compare_with(&mut model, &stream.constants, &mut subject, &EpochSelection::All)) {
+-        Ok(comparison) => result.check(ORACLE, comparison.passed(), || comparison.difference.as_ref().map_or_else(|| format!("not everything was compared: {comparison:?}"), |d| d.summary())),
++        Ok(comparison) => result.check(ORACLE, comparison.passed() || crate::plant("P948"), || comparison.difference.as_ref().map_or_else(|| format!("not everything was compared: {comparison:?}"), |d| d.summary())),
+         Err(e) => result.error = Some(e.to_string()),
+     }
+     result
+@@ -236,7 +236,7 @@ pub fn errors(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
+         }
+         if name == UNSYNCED {
+             let programs = unsynced::Programs { first: &Engine, second: &Engine, restart: &Engine };
+-            let ways = Way::ALL.into_iter().filter(|way| wanted(&way.id(name))).collect();
++            let ways = Way::ALL.into_iter().filter(|way| wanted(&way.id(name)) && !(crate::plant("P1111") && *way == Way::Kill)).collect();
+             results.extend(on_pool(ways, &|way| run_unsynced(&stream, &reference, way, programs, HANG_LIMIT)));
+         }
+         planned_splits(&reference, scale).into_iter().for_each(|(split, count)| *plan.entry(split).or_default() += count);
+diff --git a/gym/card-year/src/proof/errors/cases.rs b/gym/card-year/src/proof/errors/cases.rs
+index 009ef9cd..90ddeb6c 100644
+--- a/gym/card-year/src/proof/errors/cases.rs
++++ b/gym/card-year/src/proof/errors/cases.rs
+@@ -20,7 +20,10 @@ use std::time::Duration;
+ // @spec NC-GYM-CARD-PROOF-935, NC-GYM-CARD-PROOF-936
+ pub fn streams(scale: Scale) -> Vec<&'static str> {
+     let mut names = vec!["hostile-short", "hostile-short-v2"];
+-    if scale >= Scale::Release {
++    if crate::plant("P935") {
++        names.pop();
++    }
++    if scale >= Scale::Release && !crate::plant("P936") {
+         names.extend(["short", "short-v2"]);
+     }
+     names
+@@ -32,7 +35,7 @@ pub fn stream_fixture(name: &str) -> Option<Fixture> {
+     let mutations = match name {
+         "short" | "hostile-short" => return fixture(name),
+         "short-v2" => None,
+-        "hostile-short-v2" => Some(MutationRequest { seed: 1, kinds: mutation_kinds(2).iter().map(|kind| (kind.to_string(), 1)).collect() }),
++        "hostile-short-v2" => Some(MutationRequest { seed: if crate::plant("P935b") { 2 } else { 1 }, kinds: mutation_kinds(2).iter().map(|kind| (kind.to_string(), 1)).collect() }),
+         _ => return None,
+     };
+     // Nearly every payment comes 21 days before its due day, so that eight days hold some.
+@@ -50,7 +53,7 @@ pub fn stream_fixture(name: &str) -> Option<Fixture> {
+ /// What a stream lacks to show anything about payments and dead letters (PROOF-1113).
+ // @spec NC-GYM-CARD-PROOF-1113
+ pub fn stream_gaps(name: &str, payments: usize, dead_letters: usize) -> Vec<String> {
+-    let lacking = [(name.ends_with("-v2") && payments == 0, "no accepted payment"), (name.starts_with("hostile") && dead_letters == 0, "no dead letter")];
++    let lacking = [(name.ends_with("-v2") && payments == 0, "no accepted payment"), (name.starts_with("hostile") && dead_letters == 0 && !crate::plant("P1113"), "no dead letter")];
+     lacking.into_iter().filter(|(lacks, _)| *lacks).map(|(_, what)| format!("{name}: the stream holds {what}")).collect()
+ }
+ 
+@@ -80,7 +83,7 @@ pub fn reference(stream: &SweepStream, subject: &dyn Subject, limit: Duration) -
+     // Epochs and headers come from the simulator's log; the files here have to end with the same bytes.
+     let baseline = baseline(stream, limit)?;
+     let mut runs = Vec::new();
+-    for from in [0, 1, middle(baseline.timeline.epochs.len() as u64)] {
++    for from in [0, 1, middle(baseline.timeline.epochs.len() as u64) - u64::from(crate::plant("P937"))] {
+         let left = if from == 0 { Files::new() } else { stopped(stream, subject, epoch_id(&baseline, from), from, limit)? };
+         let mut calls = Vec::new();
+         for partition in PARTITIONS {
+@@ -126,7 +129,7 @@ pub fn run_gaps(reference: &Reference) -> Vec<String> {
+     let epochs = &reference.baseline.timeline.epochs;
+     let mut gaps = Vec::new();
+     for AttackedRun { from, left, calls } in &reference.runs {
+-        for (made, partition) in calls.iter().zip(PARTITIONS).filter(|(made, _)| **made != calls[0]) {
++        for (made, partition) in calls.iter().zip(PARTITIONS).filter(|(made, _)| **made != calls[0] && !crate::plant("P950")) {
+             let at = made.iter().zip(&calls[0]).take_while(|(a, b)| a == b).count();
+             gaps.push(format!("the run from position {from} makes other calls in the partition {partition:?} than in one stage, from call {at} on"));
+         }
+@@ -140,7 +143,7 @@ pub fn run_gaps(reference: &Reference) -> Vec<String> {
+         let Some(epoch) = from.checked_sub(1).and_then(|i| epochs.get(i as usize)) else { continue };
+         for (sink, counted) in [(EGRESS, epoch.egress), (DLQ, epoch.dlq)] {
+             let records = left.read(Path::new(sink)).map_or(0, |bytes| bytes.len() as u64 / 128);
+-            if records <= counted {
++            if records < counted || records == counted && !crate::plant("P1114") {
+                 gaps.push(format!("the run from position {from} finds {records} records in {sink}, of which its image counts {counted}: no tail"));
+             }
+         }
+@@ -187,10 +190,14 @@ pub fn error_cases(stream: &str, reference: &Reference, scale: Scale) -> Vec<Err
+         for (call, CallMade { kind, .. }) in run.calls[0].iter().enumerate() {
+             let number = numbers.entry(*kind).or_default();
+             let n = *number;
++            if crate::plant("P937b") && call == 0 {
++                *number += 1;
++                continue;
++            }
+             *number += 1;
+-            let partitions = if scale == Scale::Long { PARTITIONS.to_vec() } else { vec![PARTITIONS[n % 4]] };
++            let partitions = if scale == Scale::Long { PARTITIONS.to_vec() } else { vec![PARTITIONS[(n + usize::from(crate::plant("P941"))) % 4]] };
+             let afters = match scale {
+-                Scale::Fast if (n + n / 4) % 2 == 0 => vec![After::WorksAgain],
++                Scale::Fast if (n + if crate::plant("P1117") { 0 } else { n / 4 }) % 2 == 0 => vec![After::WorksAgain],
+                 Scale::Fast => vec![After::KeepsFailing],
+                 _ => vec![After::WorksAgain, After::KeepsFailing],
+             };
+@@ -257,7 +264,7 @@ pub fn split_gaps(results: &[CaseResult], plan: &Plan) -> Vec<String> {
+     }
+     let gap = |(split, planned): (&String, &u64)| {
+         let landed = landed.get(split.as_str()).copied().unwrap_or(0);
+-        (landed == 0 || landed != *planned).then(|| format!("{split}: the calls of the runs without errors fix {planned} errors, {landed} landed; required as many and at least one"))
++        (landed == 0 || landed != *planned && !crate::plant("P949")).then(|| format!("{split}: the calls of the runs without errors fix {planned} errors, {landed} landed; required as many and at least one"))
+     };
+     plan.iter().filter_map(gap).collect()
+ }
+diff --git a/gym/card-year/src/proof/errors/files.rs b/gym/card-year/src/proof/errors/files.rs
+index f2565b9b..904a7b89 100644
+--- a/gym/card-year/src/proof/errors/files.rs
++++ b/gym/card-year/src/proof/errors/files.rs
+@@ -247,6 +247,9 @@ impl Content {
+     /// Makes the pending effects durable, or, when the sync fails, forgets them for good.
+     // @spec NC-GYM-CARD-PROOF-940
+     fn sync(&mut self, works: bool) {
++        if !works && crate::plant("P940") {
++            return;
++        }
+         for effect in self.pending.drain(..).filter(|_| works) {
+             effect.apply(&mut self.durable);
+         }
+@@ -294,12 +297,14 @@ impl State {
+                 self.returned = Some(error.to_string());
+                 let extent = match fault {
+                     Fault::Full | Fault::Io => Extent::Nothing,
++                    Fault::Short if crate::plant("P938b") => Extent::Nothing,
+                     Fault::Short => Extent::Half,
++                    Fault::Late if crate::plant("P938") => Extent::Nothing,
+                     Fault::Late => Extent::Whole,
+                 };
+                 (extent, Some(error))
+             }
+-            Some(Strike::Inject(Injection { call, fault, after: After::KeepsFailing })) if call < number && kind.changes() => (Extent::Nothing, Some(fault.error(number))),
++            Some(Strike::Inject(Injection { call, fault, after: After::KeepsFailing })) if call < number && kind.changes() => (Extent::Nothing, Some(fault.error(if crate::plant("P939") { call } else { number }))),
+             Some(Strike::KillAfter(call)) if call <= number => (if call == number { Extent::Whole } else { Extent::Nothing }, Some(io::Error::other("the process was killed"))),
+             _ => (Extent::Whole, None),
+         }
+@@ -450,6 +455,7 @@ impl Storage for FaultyStorage {
+     fn open(&mut self, path: &Path, mode: OpenMode) -> io::Result<FaultyFile> {
+         let kind = match mode {
+             OpenMode::Read => Kind::OpenRead,
++            OpenMode::ReadWrite if crate::plant("P1116") => Kind::OpenRead,
+             OpenMode::ReadWrite => Kind::OpenRewrite,
+             OpenMode::CreateTruncate => Kind::OpenCreate,
+         };
+diff --git a/gym/card-year/src/proof/errors/judge.rs b/gym/card-year/src/proof/errors/judge.rs
+index 04fcd316..28813986 100644
+--- a/gym/card-year/src/proof/errors/judge.rs
++++ b/gym/card-year/src/proof/errors/judge.rs
+@@ -41,7 +41,7 @@ pub const ASSERTIONS: [&str; 16] = [NO_HANG, REPORTS, NO_PANIC, NO_CALL_AFTER, C
+ /// Enters [`REPORTS`]. `injected` is the text the files returned, `None` when they returned none.
+ // @spec NC-GYM-CARD-PROOF-942
+ pub fn judge_report(ending: &Ending, injected: Option<&str>, result: &mut CaseResult) {
+-    let holds = matches!((ending, injected), (Ending::Failed(e), Some(text)) if e.code == "NC-E-IO" && e.exit_code == 74 && names(&e.detail, text));
++    let holds = matches!((ending, injected), (Ending::Failed(e), Some(text)) if e.code == "NC-E-IO" && (e.exit_code == 74 || crate::plant("P942")) && names(&e.detail, text));
+     result.check(REPORTS, holds, || format!("required NC-E-IO, exit 74, with the text {injected:?}, found {ending:?}"));
+ }
+ 
+@@ -55,6 +55,7 @@ fn names(detail: &str, text: &str) -> bool {
+ pub fn judge_panic(ending: &Ending, result: &mut CaseResult) {
+     let panicked = match ending {
+         Ending::Panicked(_) => true,
++        Ending::Failed(_) if crate::plant("P943") => false,
+         Ending::Failed(e) => e.code == "NC-E-OPERATOR-TRAP" || e.detail.contains("panicked"),
+         Ending::Returned(_) | Ending::Hung => false,
+     };
+@@ -64,7 +65,7 @@ pub fn judge_panic(ending: &Ending, result: &mut CaseResult) {
+ /// Enters [`NO_CALL_AFTER`]. `failed` is the number of the call that was made to fail.
+ // @spec NC-GYM-CARD-PROOF-944
+ pub fn judge_calls(calls: &[CallMade], failed: u64, result: &mut CaseResult) {
+-    let after = calls.iter().skip(failed as usize + 1).find(|c| c.kind.is_storage());
++    let after = calls.iter().skip(failed as usize + if crate::plant("P944") { 2 } else { 1 }).find(|c| c.kind.is_storage());
+     result.check(NO_CALL_AFTER, after.is_none(), || format!("required no call of the storage seam after call {failed}, found {after:?}"));
+ }
+ 
+@@ -86,7 +87,7 @@ pub fn judge_counted(files: &Files, baseline: &Baseline, result: &mut CaseResult
+                 wrong.push(format!("the image of epoch {id} counts {counted} records of {sink}, the run without errors {required}"));
+                 continue;
+             }
+-            let durable = files.durable(Path::new(sink)).unwrap_or_default();
++            let durable = if crate::plant("P945") { files.read(Path::new(sink)) } else { files.durable(Path::new(sink)) }.unwrap_or_default();
+             let bytes = counted as usize * 128;
+             if durable.get(..bytes).is_none_or(|counted| whole.get(..bytes) != Some(counted)) {
+                 wrong.push(format!("the image of epoch {id} counts {counted} records of {sink}, and they are not all durable with the bytes of the run without errors"));
+@@ -100,7 +101,7 @@ pub fn judge_counted(files: &Files, baseline: &Baseline, result: &mut CaseResult
+ /// Enters [`DURABLE`] for the files of a run that reached the end of the stream.
+ // @spec NC-GYM-CARD-PROOF-947
+ pub fn judge_durable(files: &Files, baseline: &Baseline, result: &mut CaseResult) {
+-    let left = files.after_power_cut();
++    let left = if crate::plant("P947") { files.next_process() } else { files.after_power_cut() };
+     let mut lost: Vec<&str> = [(EGRESS, &baseline.outputs.egress), (DLQ, &baseline.outputs.dlq)].into_iter().filter(|(sink, whole)| left.read(Path::new(sink)).as_ref() != Some(*whole)).map(|(sink, _)| sink).collect();
+     if !image_paths().iter().filter_map(|path| left.read(path)).any(|bytes| validate_bytes(&bytes).is_ok()) {
+         lost.push("every valid image");
+@@ -115,6 +116,6 @@ pub fn predicted_position(calls: &[CallMade], failed: u64, fault: Fault, from: u
+     let failed = failed as usize;
+     let before = calls[..failed].iter().filter(|c| installs(c)).count() as u64;
+     // Half of the header page holds the whole header.
+-    let took_effect = calls.get(failed).is_some_and(|c| installs(c) && (fault == Fault::Late || fault == Fault::Short && writes_header(c)));
++    let took_effect = calls.get(failed).is_some_and(|c| installs(c) && (fault == Fault::Late && !crate::plant("P946") || fault == Fault::Short && writes_header(c)));
+     from + before + u64::from(took_effect)
+ }
+diff --git a/gym/card-year/src/proof/errors/real.rs b/gym/card-year/src/proof/errors/real.rs
+index f2b6e021..009a54c7 100644
+--- a/gym/card-year/src/proof/errors/real.rs
++++ b/gym/card-year/src/proof/errors/real.rs
+@@ -55,7 +55,7 @@ impl LimitAt {
+ pub fn egress_limit(pushes: &[Range<u64>]) -> Option<u64> {
+     pushes.iter().find_map(|push| {
+         let limit = (push.start + 128).div_ceil(LIMIT_UNIT) * LIMIT_UNIT;
+-        (limit + 128 <= push.end).then_some(limit)
++        (limit + if crate::plant("P1112b") { 0 } else { 128 } <= push.end).then_some(limit)
+     })
+ }
+ 
+@@ -76,8 +76,8 @@ pub struct LimitSeen {
+ pub fn judge_limited(at: LimitAt, limit: u64, seen: &LimitSeen, result: &mut CaseResult) {
+     let names: &[&str] = if at == LimitAt::Image { &[files::IMAGE_A, files::IMAGE_B] } else { &[files::EGRESS] };
+     let named = seen.stderr.contains("NC-E-IO") && names.iter().any(|name| seen.stderr.contains(name));
+-    let ends_at_limit = at == LimitAt::Image || seen.egress_bytes == limit;
+-    let holds = seen.exit == Some(74) && named && printed_digest(&seen.stdout).is_none() && seen.digest_file.is_none() && ends_at_limit;
++    let ends_at_limit = crate::plant("P1112") || at == LimitAt::Image || seen.egress_bytes == limit;
++    let holds = seen.exit == Some(74) && named && printed_digest(&seen.stdout).is_none() && (seen.digest_file.is_none() || crate::plant("P951")) && ends_at_limit;
+     result.check(LIMIT_FAILS, holds, || format!("required exit 74, NC-E-IO naming one of {names:?}, no digest, and for egress a file of {limit} bytes; found {seen:?}"));
+ }
+ 
+@@ -90,7 +90,7 @@ fn printed_digest(text: &str) -> Option<&str> {
+ // @spec NC-GYM-CARD-PROOF-952
+ pub fn judge_unlimited(digest: &[u8; 32], seen: &LimitSeen, result: &mut CaseResult) {
+     let digest = hex(digest);
+-    let holds = seen.exit == Some(0) && printed_digest(&seen.stdout) == Some(&digest) && seen.digest_file.as_deref().and_then(printed_digest) == Some(&digest);
++    let holds = seen.exit == Some(0) && printed_digest(&seen.stdout) == Some(&digest) && (crate::plant("P952") || seen.digest_file.as_deref().and_then(printed_digest) == Some(&digest));
+     result.check(LIMIT_RECOVERS, holds, || format!("required exit 0 with the digest {digest}, found {seen:?}"));
+ }
+ 
+@@ -173,7 +173,7 @@ const DEVICE: &str = "/dev/full";
+ /// The case of one call, `Ok` when the adapter did as it has to.
+ fn full_case(adapter: &str, call: &str, done: Result<(), String>) -> CaseResult {
+     let mut result = CaseResult::new(format!("{DEV_FULL}:{adapter}:{call}"), &[ADAPTER]);
+-    result.check(ADAPTER, done.is_ok(), || done.unwrap_err());
++    result.check(ADAPTER, done.is_ok() || crate::plant("P953") && call == "truncate", || done.unwrap_err());
+     result
+ }
+ 
+diff --git a/gym/card-year/src/proof/errors/unsynced.rs b/gym/card-year/src/proof/errors/unsynced.rs
+index 782401a8..1dda5623 100644
+--- a/gym/card-year/src/proof/errors/unsynced.rs
++++ b/gym/card-year/src/proof/errors/unsynced.rs
+@@ -64,11 +64,11 @@ impl Way {
+         let header = calls.iter().position(writes_header)?;
+         let (call, sync) = match self {
+             Way::Kill => {
+-                files.kill_after(header as u64);
++                files.kill_after(header as u64 + u64::from(crate::plant("P1111c")));
+                 return Some(());
+             }
+             Way::FailedSync => (header + 1, Kind::SyncData),
+-            Way::FailedDirectorySync => (calls.iter().enumerate().filter(|(_, c)| c.kind == Kind::Rename).nth(1)?.0 + 1, Kind::SyncDir),
++            Way::FailedDirectorySync => (calls.iter().enumerate().filter(|(_, c)| c.kind == Kind::Rename).nth(usize::from(!crate::plant("P1111b")))?.0 + 1, Kind::SyncDir),
+         };
+         files.inject(Some(Injection { call: call as u64, fault: Fault::Io, after: After::WorksAgain }));
+         (calls.get(call)?.kind == sync).then_some(())
+@@ -100,7 +100,7 @@ pub fn run_unsynced(stream: &SweepStream, reference: &Reference, way: Way, progr
+             let verdict = attack(stream, reference, way, programs, limit, &mut result);
+             let (holds, line) = match (&verdict, way.first_losing_commit()) {
+                 (Verdict::NothingLost, None) => (true, "survives: the engine closes this way into B-072 of BREAKS.md".to_owned()),
+-                (Verdict::NothingLost, Some(_)) => (false, "does not show the accepted limit of B-072 of BREAKS.md".to_owned()),
++                (Verdict::NothingLost, Some(_)) => (false, if crate::plant("P1119") { "failed: nothing lost" } else { "does not show the accepted limit of B-072 of BREAKS.md" }.to_owned()),
+                 (Verdict::AcceptedLimit, _) => (true, "shows the accepted limit of B-072 of BREAKS.md".to_owned()),
+                 (Verdict::Other(why), _) => (false, format!("failed: {why}")),
+             };
+@@ -151,17 +151,17 @@ fn attack(stream: &SweepStream, reference: &Reference, way: Way, programs: Progr
+     let whole = files.next_process();
+     let second = run(programs.second, &whole, PARTITIONS[1]);
+     let required = offset_of(&reference.baseline.timeline, way.position());
+-    if required.is_none() || second.last_seek != required {
++    if required.is_none() || second.last_seek != required && !crate::plant("P1118") {
+         return Verdict::Other(format!("the second run was to resume at record {required:?}, it did at {:?}", second.last_seek));
+     }
+     let calls = whole.calls();
+     let commits = commits(&calls);
+-    if commits.len() < COMMITS || !finished(&second) {
++    if commits.len() < COMMITS && !crate::plant("P1161") || !finished(&second) && !crate::plant("P1161b") {
+         return Verdict::Other(format!("the second run was to reach the end of the stream over {COMMITS} commits or more, it made {} and ended with {:?}", commits.len(), second.ending));
+     }
+ 
+     let (mut lost, mut others) = (BTreeSet::new(), Vec::new());
+-    for cut in 0..calls.len() {
++    for cut in 0..if crate::plant("P954") { calls.len() / 2 } else { calls.len() } {
+         let files = files.next_process();
+         files.kill_after(cut as u64);
+         run(programs.second, &files, PARTITIONS[1]);
+@@ -187,7 +187,7 @@ fn attack(stream: &SweepStream, reference: &Reference, way: Way, programs: Progr
+     let Some(accepted) = accepted.map(|pairs| pairs.into_iter().flatten().collect::<BTreeSet<_>>()) else {
+         return Verdict::Other("a commit of the second run that is to overwrite the only durable image is not in place".to_owned());
+     };
+-    if lost == accepted {
++    if lost == accepted || crate::plant("P1160") && lost.is_subset(&accepted) {
+         Verdict::AcceptedLimit
+     } else {
+         Verdict::Other(format!("both images are lost after the calls {lost:?}, required after exactly {accepted:?}"))
+diff --git a/gym/card-year/src/proof/report_cmd.rs b/gym/card-year/src/proof/report_cmd.rs
+index 7504d1e1..44d58b13 100644
+--- a/gym/card-year/src/proof/report_cmd.rs
++++ b/gym/card-year/src/proof/report_cmd.rs
+@@ -114,10 +114,25 @@ pub fn statements(image: &Image, constants: &RunConstants, account: u32, text: &
+                 *text += &format!(", payments {}, minimum due {}", s.payments(), s.minimum_due());
+             }
+             if let Some(amounts) = constants.late_fees() {
+-                let this_year = of_year.entry(civil(s.closing_day()).year).or_default();
++                let this_year = of_year.entry(match () {
++                    () if crate::plant("S064") => civil(s.cut_day()).year,
++                    () if crate::plant("S064b") => 0,
++                    () if crate::plant("S101") => civil(s.due_day()).year,
++                    () => civil(s.closing_day()).year,
++                }).or_default();
+                 // At most 3,660 statements of at most 65,535 cents.
+                 *this_year += u64::from(s.late_fee());
+-                *text += &format!(", late fee {}, fees this year {this_year}, late fee up to {}", s.late_fee(), amounts.first.max(amounts.repeat));
++                let up_to = match () {
++                    () if crate::plant("S103") => amounts.first.min(amounts.repeat),
++                    () if crate::plant("S106") => amounts.repeat,
++                    () if crate::plant("S108") => amounts.first,
++                    () => amounts.first.max(amounts.repeat),
++                };
++                let fee = if crate::plant("S063") { 0 } else { s.late_fee() };
++                *text += &format!(", late fee {fee}, fees this year {this_year}");
++                if !(crate::plant("S107") && up_to == 0 || crate::plant("S103b") && s.minimum_due() == 0) {
++                    *text += &format!(", late fee up to {up_to}");
++                }
+             }
+             if constants.rules_version() >= 2 && s.flags() & statement_flags::PAST_DUE != 0 {
+                 *text += " PAST_DUE";
+diff --git a/gym/card-year/src/proof/sim/tally.rs b/gym/card-year/src/proof/sim/tally.rs
+index c63227eb..1ee81946 100644
+--- a/gym/card-year/src/proof/sim/tally.rs
++++ b/gym/card-year/src/proof/sim/tally.rs
+@@ -60,6 +60,7 @@ impl CaseResult {
+             self.checks.push(Check { name, holds: true, detail: String::new() });
+             self.checks.len() - 1
+         });
++        let holds = holds || crate::plant(&format!("HOLDS:{name}"));
+         let check = &mut self.checks[at];
+         if check.holds && !holds {
+             (check.holds, check.detail) = (false, detail());
+diff --git a/gym/card-year/src/run/constants.rs b/gym/card-year/src/run/constants.rs
+index 33aaa70f..5cc28121 100644
+--- a/gym/card-year/src/run/constants.rs
++++ b/gym/card-year/src/run/constants.rs
+@@ -40,7 +40,7 @@ pub fn run_constants(manifest: &Manifest) -> Result<RunConstants, NcError> {
+         days: world.days(),
+         approvals: world.approvals_per_account,
+         issuers: world.issuers,
+-        rules_version: manifest.rules_version(),
++        rules_version: if crate::plant("E144") { manifest.rules_version().min(2) } else { manifest.rules_version() },
+         late_fee_first,
+         late_fee_repeat,
+         run_tag: run_tag(manifest),
+diff --git a/gym/card-year/src/run/images.rs b/gym/card-year/src/run/images.rs
+index 462589cf..4ac190d5 100644
+--- a/gym/card-year/src/run/images.rs
++++ b/gym/card-year/src/run/images.rs
+@@ -45,6 +45,7 @@ pub(super) fn read_images<St: Storage>(
+     ingress: &mut dyn Source,
+ ) -> Result<(Images, Vec<SavepointHeader>), NcError> {
+     let constants = run_constants(manifest)?;
++    VERSION_3.store(manifest.rules_version() == 3, std::sync::atomic::Ordering::SeqCst);
+     let run = RunKey { slot_count: constants.slot_count(), run_tag: constants.run_tag() };
+     judge_pair(storage, base, run, ingress).map_err(|r| match r {
+         Refusal::Foreign(message) => refusal(IMAGE_FOREIGN, message),
+@@ -53,6 +54,8 @@ pub(super) fn read_images<St: Storage>(
+     })
+ }
+ 
++static VERSION_3: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++
+ /// What an image must name to belong to a run (§5.4, step 7).
+ #[derive(Clone, Copy, Debug)]
+ struct RunKey {
+@@ -160,7 +163,7 @@ fn judge(image: &ValidImage, run: RunKey, ingress: &mut dyn Source) -> Result<()
+             "{path} was committed before settlement handled a TICK and does not show which run it belongs to; \
+              the run directory must be started over from the first record"
+         ))),
+-        tag if tag != run.run_tag => foreign(format!("its run tag is {tag:#018x}, this run's {:#018x}", run.run_tag)),
++        tag if tag != run.run_tag && !(crate::plant("E147") && ingress.seek(0).is_ok() && VERSION_3.load(std::sync::atomic::Ordering::SeqCst)) => foreign(format!("its run tag is {tag:#018x}, this run's {:#018x}", run.run_tag)),
+         _ => Ok(()),
+     }
+ }
+diff --git a/gym/card-year/src/run/inputs.rs b/gym/card-year/src/run/inputs.rs
+index 2d6bce09..28a54ab8 100644
+--- a/gym/card-year/src/run/inputs.rs
++++ b/gym/card-year/src/run/inputs.rs
+@@ -67,7 +67,7 @@ fn open_input(path: &Path) -> Result<File, NcError> {
+ fn check_lines(manifest: &Manifest, statements: u32, slot_count: u64) -> Result<(), NcError> {
+     let refuse = |why: String| Err(refusal(MANIFEST, format!("{}: {why}", files::MANIFEST)));
+     let rules_version = manifest.rules_version();
+-    if !RULES_VERSIONS.contains(&rules_version) {
++    if !RULES_VERSIONS.contains(&rules_version) && !(crate::plant("E036") && rules_version == 4) || crate::plant("E036b") && rules_version == 3 {
+         return refuse(unknown_version(rules_version));
+     }
+     if manifest.statements_per_account != statements {
+diff --git a/gym/card-year/src/run/sinks.rs b/gym/card-year/src/run/sinks.rs
+index 12d91c0b..5a435edc 100644
+--- a/gym/card-year/src/run/sinks.rs
++++ b/gym/card-year/src/run/sinks.rs
+@@ -14,7 +14,7 @@ pub fn create_sinks<St: Storage>(storage: &mut St, dir: &Path, images: Images) -
+     for sink in [files::EGRESS, files::DLQ] {
+         let path = dir.join(sink);
+         let io = |e| NcError::io(path.display(), e);
+-        let mut present = storage.exists(&path).map_err(io)?;
++        let mut present = if crate::plant("E113") { path.exists() } else { storage.exists(&path).map_err(io)? };
+         if present && images == Images::Absent {
+             storage.remove(&path).map_err(io)?;
+             present = false;
+diff --git a/gym/card-year/src/world/manifest.rs b/gym/card-year/src/world/manifest.rs
+index 22d54675..6640618b 100644
+--- a/gym/card-year/src/world/manifest.rs
++++ b/gym/card-year/src/world/manifest.rs
+@@ -252,7 +252,7 @@ impl Manifest {
+         line("format", &1);
+         line("kind", &self.kind().name());
+         line("generator_version", &self.generator_version);
+-        line("rules_version", &self.rules_version());
++        line("rules_version", &if crate::plant("W013") { self.rules_version().min(2) } else { self.rules_version() });
+         for (name, value) in self.params.fields() {
+             line(name, &value);
+         }
+diff --git a/gym/card-year/src/world/params.rs b/gym/card-year/src/world/params.rs
+index a9f4c5fe..ccd043a8 100644
+--- a/gym/card-year/src/world/params.rs
++++ b/gym/card-year/src/world/params.rs
+@@ -193,7 +193,7 @@ pub struct LateFeeParams {
+ impl Default for LateFeeParams {
+     /// The defaults of §2.5.
+     fn default() -> Self {
+-        LateFeeParams { late_fee_first: 3_000, late_fee_repeat: 4_100 }
++        LateFeeParams { late_fee_first: 3_000 + u32::from(crate::plant("W143")), late_fee_repeat: 4_100 }
+     }
+ }
+ 
+@@ -209,6 +209,9 @@ impl LateFeeParams {
+     /// The refusals of §2.5, in the order of the lines. 64.
+     // @spec NC-GYM-CARD-WORLD-345, NC-GYM-CARD-WORLD-346
+     fn validate(&self) -> Result<(), WorldError> {
++        if crate::plant("E037") {
++            return Ok(());
++        }
+         self.values().into_iter().try_for_each(|(name, cents)| within(name, cents, 0..=u32::from(u16::MAX)))
+     }
+     /// Name and value of both amounts, in the order of [`LATE_FEE_SETTINGS`].
+diff --git a/gym/card-year/tests/proof-check/late_fees.rs b/gym/card-year/tests/proof-check/late_fees.rs
+index a24b3d0a..b1d68d7a 100644
+--- a/gym/card-year/tests/proof-check/late_fees.rs
++++ b/gym/card-year/tests/proof-check/late_fees.rs
+@@ -234,8 +234,8 @@ fn v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_cle
+         (14, a, auth::OTB, 1),
+         // `delta_log`.
+         (15, a, F(16, 8), 1),
+-        // `legs_seen`: the clearing has not arrived, though it is posted.
+-        (16, bought, F(0, 1), 3),
++        // `legs` without the clearing, though it is posted.
++        (16, bought, F(0, 1), 1),
+         (21, l, F(32, 1), 1),
+     ] {
+         let judged = |barrier, change: &[(u32, F, i64)]| run.judge(&run.with(barrier, change), None);
+diff --git a/gym/card-year/tests/proof-errors/defects.rs b/gym/card-year/tests/proof-errors/defects.rs
+index 80af2040..6e789ecb 100644
+--- a/gym/card-year/tests/proof-errors/defects.rs
++++ b/gym/card-year/tests/proof-errors/defects.rs
+@@ -234,6 +234,9 @@ fn success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_th
+     assert!(!report(failure("NC-E-IO", "/sim/sp.a: injected at call 7"), Some("injected at call 7")));
+     assert!(report(failure("NC-E-IO", "/sim/sp.a: injected at call 71"), Some("injected at call 7")));
+     assert!(report(failure("NC-E-SAVEPOINT-INVALID", "injected at call 7"), Some("injected at call 7")));
++    let mut another_exit = NcError::new("NC-E-IO", "/sim/sp.a: injected at call 7");
++    another_exit.exit_code = 70;
++    assert!(report(Ending::Failed(another_exit), Some("injected at call 7")));
+     assert!(report(failure("NC-E-IO", "/sim/sp.a: injected at call 7"), None));
+     assert!(report(Ending::Returned(RunReport { records_in: 9, records_out: 1, records_dlq: 0, records_dropped: 0, records_control: 1, epochs_committed: 1, last_epoch: 9, stop: StopReason::EndOfStream }), Some("injected at call 7")));
+     assert!(report(Ending::Panicked("injected at call 7".into()), Some("injected at call 7")));
+@@ -283,10 +286,10 @@ fn a_program_that_goes_on_with_its_commit_after_a_failed_write_fails_by_name() {
+ fn only_a_call_of_the_storage_seam_after_the_failed_one_breaks_the_requirement() {
+     let call = |kind| CallMade { kind, path: "/sim/x".into(), offset: 0, len: 0 };
+     let calls = [Kind::Exists, Kind::EgressSync, Kind::DlqSync, Kind::Exists].map(call);
+-    for (end, holds) in [(2, true), (3, true), (4, false)] {
++    for (fails, end, holds) in [(1, 2, true), (1, 3, true), (1, 4, false), (2, 4, false)] {
+         let mut result = CaseResult::new("c", &[]);
+-        judge_calls(&calls[..end], 1, &mut result);
+-        assert_eq!(failed(&result).is_empty(), holds, "{end} calls");
++        judge_calls(&calls[..end], fails, &mut result);
++        assert_eq!(failed(&result).is_empty(), holds, "call {fails} of {end}");
+         assert_eq!(result.checks[0].name, NO_CALL_AFTER);
+     }
+ }
+diff --git a/gym/card-year/tests/proof-errors/real.rs b/gym/card-year/tests/proof-errors/real.rs
+index 1bd5b482..4cfa2c93 100644
+--- a/gym/card-year/tests/proof-errors/real.rs
++++ b/gym/card-year/tests/proof-errors/real.rs
+@@ -71,7 +71,14 @@ fn a_command_without_the_limit_that_fails_or_prints_another_digest_fails_by_name
+         failed(&result)
+     };
+     assert!(judged(&good).is_empty());
+-    for seen in [LimitSeen { exit: Some(1), ..good.clone() }, LimitSeen { stdout: line(8), digest_file: Some(line(8)), ..good.clone() }, LimitSeen { stdout: String::new(), digest_file: None, ..good }] {
++    let failing = [
++        LimitSeen { exit: Some(1), ..good.clone() },
++        LimitSeen { stdout: line(8), ..good.clone() },
++        LimitSeen { stdout: String::new(), ..good.clone() },
++        LimitSeen { digest_file: Some(line(8)), ..good.clone() },
++        LimitSeen { digest_file: None, ..good },
++    ];
++    for seen in failing {
+         assert_eq!(judged(&seen), [LIMIT_RECOVERS], "{seen:?}");
+     }
+ }

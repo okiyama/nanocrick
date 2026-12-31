@@ -1,0 +1,20 @@
+
+running 1 test
+test plan::a_list_one_case_short_an_error_that_did_not_land_and_a_count_of_none_each_fail_and_are_named ... FAILED
+
+failures:
+
+---- plan::a_list_one_case_short_an_error_that_did_not_land_and_a_count_of_none_each_fail_and_are_named stdout ----
+
+thread 'plan::a_list_one_case_short_an_error_that_did_not_land_and_a_count_of_none_each_fail_and_are_named' (3265200) panicked at gym/card-year/tests/proof-errors/plan.rs:219:13:
+assertion `left == right` failed: []
+  left: 0
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    plan::a_list_one_case_short_an_error_that_did_not_land_and_a_count_of_none_each_fail_and_are_named
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 2.38s
+
