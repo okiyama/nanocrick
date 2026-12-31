@@ -175,3 +175,7 @@ Given: the error name `CARD-E-NUMBERS` (the side file of numbers is missing, tor
 - REFUND slot byte 2, bit 0: the wrong-bank mark on a refund.
 - Payload bytes `36..38` on the five record kinds that carry a bank: the bank's number. (Kinds of authorization holds payload `33..36`: no overlap.)
 - VQ1 to VQ8, HR-Q1 to HR-Q8.
+
+## APPROVAL byte 1, stated (13:27, 31 December)
+
+The allocation never named this byte; the texts did. It is whole: bits 0 to 6 are `presentation` of version 10 (front of the path; written by the first accepted request of the approval), and bit 7 is entry limits' (version 20), as the front-of-the-path design's table of later areas gives it. No bit of it is free. So the acquirers text (version 19) keeps "no wrong-bank mark on an approval", and its reason is room: bytes 0 to 31 are all the issuer's operator may write, and byte 1 is taken by versions 10 and 20. It is not that a mark is impossible.

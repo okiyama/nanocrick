@@ -2486,7 +2486,7 @@
    "version": 17,
    "written_on": "v6-text",
    "fork": "792f11d5371c4fdeca969eed3a7e456d7a6d7390",
-   "head": "f0e62f16fa68127ceeef311c79853c5b98e545a1",
+   "head": "16ac06d9589774fe439508e51d8a1a53828fc946",
    "still_written": false,
    "ids": {
     "ENGINE-OPS": {
@@ -2562,16 +2562,16 @@
     "RULES-STANDIN": {
      "old": [
       92,
-      174
+      178
      ],
-     "count": 83,
+     "count": 87,
      "holes": [],
      "start": 92,
      "new": [
       92,
-      174
+      178
      ],
-     "reserved_to": 174
+     "reserved_to": 190
     },
     "WORLD": {
      "old": [

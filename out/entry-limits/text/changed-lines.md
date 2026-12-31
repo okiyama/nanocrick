@@ -2,19 +2,29 @@
 
 Made by `changed_table.py` from the two trees. No marker changed.
 
+
 ### rules/rules-specs.md
 
 | Line | Marker | Before | After |
 |---|---|---|---|
 | RULES-WIRE-124 | [x] | 6, 10 and ... and 12, then | 6, 10, 12 and ... and 20, then |
 | RULES-WIRE-013 | [ ] | 6, 10 or ... or 12), in | 6, 10, 12 or ... or 20), in |
+| RULES-AUTH-010 | [x] | addresses), the | addresses), and `NC-GYM-CARD-RULES-ENTRY-058` does not apply to it, the |
 | RULES-INV-013 | [ ] | 6 or | 6 or higher, its byte 39 where it is 20 or |
 
 ### rules/stand-in-specs.md
 
 | Line | Marker | Before | After |
 |---|---|---|---|
+| RULES-STANDIN-042 | [ ] | which `STANDIN-051` ... `STANDIN-051` does not apply is | which neither `STANDIN-051` ... `STANDIN-051` nor `NC-GYM-CARD-RULES-ENTRY-058` applies is |
 | RULES-STANDIN-052 | [ ] | 6 or higher, when | 6 to 19, when |
+
+### rules/mid-year-rule-specs.md
+
+| Line | Marker | Before | After |
+|---|---|---|---|
+| RULES-LIMIT-020 | [ ] | `AUTH_DECIDE` record, with | `AUTH_DECIDE` record to which `NC-GYM-CARD-RULES-ENTRY-058` does not apply, with |
+| RULES-LIMIT-047 | [ ] | account that | account to which `NC-GYM-CARD-RULES-ENTRY-058` does not apply that |
 
 ### rules/front-of-path-specs.md
 
@@ -24,7 +34,26 @@ Made by `changed_table.py` from the two trees. No marker changed.
 | RULES-FRONT-046 | [ ] | 10 or higher, when | 10 to 19, when |
 | RULES-FRONT-048 | [ ] | 10 or higher, when | 10 to 19, when |
 
-### rules/rules-specs.md
+### engine/engine-specs.md
+
+| Line | Marker | Before | After |
+|---|---|---|---|
+| ENGINE-OPS-013 | [x] | `card.network` | Where `R` is 19 or lower, `card.network` |
+| ENGINE-OPS-087 | [ ] | below `network_next`, it | below `network_next` and that `NC-GYM-CARD-ENGINE-OPS-149` does not drop, it |
+| ENGINE-TICK-042 | [ ] | 6 or higher, `Settlement` | 6 to 19, `Settlement` |
+| ENGINE-RUN-144 | [x] | 6, 10 or ... or 12, `Options::apply_version` | 6, 10, 12 or ... or 20, `Options::apply_version` |
+| ENGINE-RUN-145 | [x] | 6, 10 and ... and 12, then | 6, 10, 12 and ... and 20, then |
+| ENGINE-RUN-146 | [x] | 6, 10 and ... and 12, then | 6, 10, 12 and ... and 20, then |
+| ENGINE-RUN-148 | [x] | 6, 10 and ... and 12, then | 6, 10, 12 and ... and 20, then |
+| ENGINE-RUN-036 | [x] | 6, 10 and ... and 12, then | 6, 10, 12 and ... and 20, then |
+| ENGINE-OPS-109 | [ ] | 10 or higher, when | 10 to 19, when |
+| ENGINE-OPS-112 | [ ] | 10 or higher, when | 10 to 19, when |
+| ENGINE-OPS-129 | [ ] | 12 or higher, when | 12 to 19, when |
+| ENGINE-OPS-130 | [ ] | 12 or higher, when | 12 to 19, when |
+| ENGINE-OPS-131 | [ ] | 12 or higher, when | 12 to 19, when |
+| ENGINE-TICK-047 | [ ] | 12 or higher, `Settlement` | 12 to 19, `Settlement` |
+
+### rules/tokens-specs.md
 
 | Line | Marker | Before | After |
 |---|---|---|---|
@@ -45,23 +74,6 @@ Made by `changed_table.py` from the two trees. No marker changed.
 | RULES-TOKEN-071 | [ ] | 12 or higher, when | 12 to 19, when |
 | RULES-TOKEN-073 | [ ] | 12 or higher, when | 12 to 19, when |
 | RULES-TOKEN-077 | [ ] | 12 or higher, when | 12 to 19, when |
-
-### engine/engine-specs.md
-
-| Line | Marker | Before | After |
-|---|---|---|---|
-| ENGINE-TICK-042 | [ ] | 6 or higher, `Settlement` | 6 to 19, `Settlement` |
-| ENGINE-RUN-144 | [x] | 6, 10 or ... or 12, `Options::apply_version` | 6, 10, 12 or ... or 20, `Options::apply_version` |
-| ENGINE-RUN-145 | [x] | 6, 10 and ... and 12, then | 6, 10, 12 and ... and 20, then |
-| ENGINE-RUN-146 | [x] | 6, 10 and ... and 12, then | 6, 10, 12 and ... and 20, then |
-| ENGINE-RUN-148 | [x] | 6, 10 and ... and 12, then | 6, 10, 12 and ... and 20, then |
-| ENGINE-RUN-036 | [x] | 6, 10 and ... and 12, then | 6, 10, 12 and ... and 20, then |
-| ENGINE-OPS-109 | [ ] | 10 or higher, when | 10 to 19, when |
-| ENGINE-OPS-112 | [ ] | 10 or higher, when | 10 to 19, when |
-| ENGINE-OPS-129 | [ ] | 12 or higher, when | 12 to 19, when |
-| ENGINE-OPS-130 | [ ] | 12 or higher, when | 12 to 19, when |
-| ENGINE-OPS-131 | [ ] | 12 or higher, when | 12 to 19, when |
-| ENGINE-TICK-047 | [ ] | 12 or higher, `Settlement` | 12 to 19, `Settlement` |
 
 ### world/world-specs.md
 

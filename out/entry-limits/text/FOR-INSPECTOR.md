@@ -1,19 +1,19 @@
 # Rules version 20, limits by entry method and giving back to a virtual card: for the inspector
 
-Branch `cc/entry-text`, base `cc/v12-text` at `ace46660`, head `b757be3c`, not pushed. Worktree `/home/julian/Projects/nanocrick-entry-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/entry-limits/`. Source: `decisions/entry-limits.md` on `cc/sk-entry-limits` at `05fed9db`.
+Branch `cc/entry-text`, base `cc/v12-text` at `ace46660`, not pushed. The first round ended at `b757be3c`; the section "Fix round" at the end has the head of today and **replaces every count and claim above it that differs**. Worktree `/home/julian/Projects/nanocrick-entry-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/entry-limits/`. Source: `decisions/entry-limits.md` on `cc/sk-entry-limits` at `05fed9db`.
 
 Read in this order: `rules/entry-limits-design.md`; `rules/entry-limits-examples.md` (E01 to E08, E13, E19 to E28, E32); `rules/entry-limits-specs.md`; `decisions/entry-limits.md`; `rules/entry-limits-waiting-examples.md`; then engine §13, world §17, proof §19.
 
 ## Where the text differs from the rulings page and the source: please decide
 
-1. **4,600 dollars in a year, not 5,200.** The page takes 52 holds of 7 days. A hold ends in a step at midnight, and the next approval is confirmed after that midnight, so from the second on each takes 8 days: 46 approvals in 366 days. With 30 days 12, as the source has it. The upper bound with no time lost would be 53. Design §5.3 has the arithmetic; `entry_check.py year` plays it.
+1. **4,600 dollars in a year, not 5,200.** The page takes 52 holds of 7 days. A hold ends in a step at midnight, and the next approval is confirmed after that midnight, so from the second on each takes 8 days: 46 approvals in 366 days. **This holds only for a merchant who charges no more than was approved**; without that condition there is no bound (1,600 dollars in an hour on a card of 100). With 30 days 12, as the source has it. The upper bound with no time lost would be 53. Design §5.3 has the arithmetic; `entry_check.py year` plays it.
 2. **A virtual card never capped charges.** The page calls the price "a card limited to 100 dollars can be charged up to 5,200". One charge above its approval is posted in full in every version. What this version gives up is the cap on the sum of the approvals, and the text says that.
 3. **With version 7 the figure is no bound.** A merchant who reverses and later charges need not wait for a hold to end. Only `N`, the points and credit are left. The waiting examples have the case.
 4. **A charge before the record leg prevents the mark** (new). As the source has it, a merchant who charges first and asks afterwards would get his amount back at once, every time. The price is E24, second account: 30 of 100 dollars stay used up when decision, lower charge and record leg meet in that order in one window.
 5. **An upper stop at 99,999,999** (new). Contradicting legs could otherwise lift the amount left far above any card's limit.
 6. **An account whose card was never issued does not move** (new). Otherwise a card issued later would start with less than its limit.
 7. **No switch "giving back: on".** The source lists it as a parameter. It is a rule of the version.
-8. **With stand-in the bound is 25,499.90 dollars in a cycle**: 9,999.90 by points and 500 a day on up to 31 days. Across a close it is 19,999.80 within minutes. The page has only "below 10,000".
+8. **With stand-in the bound is 25,499.90 dollars in a cycle**: 9,999.90 by points and 500 a day on up to 31 days. Across a close it is 19,999.80 within minutes by points alone, and 20,999.80 with stand-in's 500 on each side of midnight. The page has only "below 10,000".
 
 ## What was run
 
@@ -44,9 +44,9 @@ Python 3 in the worktree, 30 December, after the last suspend of the machine (15
 ## Claims to check
 
 1. **The bound**, design §3: 999,990 cents between two closes for claimed approvals in time, in every stream. It rests on VE1 with VE3, on the request number (E08), and on byte `39` being in the image (E18).
-2. **The lock-out** is stated with its cost: 100 requests of one cent (E04), and one request with a very high number, which is older than this version.
+2. **The lock-out**: see "Fix round". One request without a proof no longer ends an account; one for every sixteen numbers left does.
 3. **One order of the tests**, design §4: route 4, token 9, card number 9, open 3, presentation 8, request limit 5, entry test 11, controls 10, funds 2. E13 has code and points for every pair. An overtaken number and used-up points cannot be told apart from any slot.
-4. **The network needs not know a repeat.** Every accepted `AUTH_DECIDE`, routed or not, raises `network_next`, so a repeat is always below it.
+4. **The network needs not know a repeat.** Every accepted `AUTH_DECIDE`, routed or not, raises `network_next`, so a repeat is always below it. One out of reach (HR-E12) is dropped and raises nothing; its repeat is out of reach as well, or a first request by then.
 5. **Confirming moves nothing**; every other change of use does, as one sum for each approval (E19 to E22, E31).
 6. **Contradicting legs** give 150 or 189 on a card of 100 (E27). Defined, not closed.
 7. **Versions 12 and 20 agree** byte for byte without a virtual card number when no limit is set, or when everything in time is proven or refused. A virtual card number ends the equality, since the mark is written.
@@ -55,7 +55,7 @@ Python 3 in the worktree, 30 December, after the last suspend of the machine (15
 
 ## What no check sees
 
-Design §9. Beside it, 18 of the 56 misreadings pass every invariant, over the examples and over the first 8 streams that show them. Design §8 names them: another order of the tests, points for the wrong request, limits that are too strict, and a passed number that is let through. Proof §19.6 marks 21 rows as missed: over the example that the row names the checker says nothing. Five of these 21 it does notice on some stream, and two of the 18 are shown by the table E13 alone and so have no mark.
+First round, before VE7 to VE9: design §9. Beside it, 18 of the 56 misreadings pass every invariant, over the examples and over the first 8 streams that show them. Design §8 names them: another order of the tests, points for the wrong request, limits that are too strict, and a passed number that is let through. Proof §19.6 marks 21 rows as missed: over the example that the row names the checker says nothing. Five of these 21 it does notice on some stream, and two of the 18 are shown by the table E13 alone and so have no mark.
 
 ## What outside reading changed
 
@@ -70,7 +70,7 @@ Read as text: Transaction Processing Rules, 9 June 2026 (in part); Security Rule
 
 ## Numbers taken
 
-`RULES-ENTRY` 001 to 057; `ENGINE-OPS` 140 to 148; `ENGINE-TICK` 049; `ENGINE-SETTLE` 095 to 098; `ENGINE-RUN` 245 to 249; `WORLD` 645 to 677; `PROOF` 1480 to 1525. Draw concerns 22 and 23, mutation kinds 85 to 90, set `limited`, defective subject D40, claim E1, house rules HR-E1 to HR-E11. From the allotment: version 20, response code 11, AUTH `39`, bit 7 of APPROVAL byte `1`, VE1 to VE6. AUTH `39` and the bit were free on the base. AUTH `46..48` and payload `22..24` are untouched.
+`RULES-ENTRY` 001 to 064; `ENGINE-OPS` 140 to 150; `ENGINE-TICK` 049; `ENGINE-SETTLE` 095 to 098; `ENGINE-RUN` 245 to 249; `WORLD` 645 to 679; `PROOF` 1480 to 1527. Draw concerns 22 and 23, mutation kinds 85 to 90, set `limited`, defective subject D40, claim E1, house rules HR-E1 to HR-E12. From the allotment: version 20, response code 11, AUTH `39`, bit 7 of APPROVAL byte `1`, VE1 to VE9. `vfinal/ALLOCATION.md` has no entry for that bit and should get one. AUTH `39` and the bit were free on the base. AUTH `46..48` and payload `22..24` are untouched.
 
 **Meeting the neighbours.** Ids overlap, as between all texts written side by side. Highest on the branches today: `cc/v8-text` TICK 052, SETTLE 097; `cc/v9-text` and `cc/v13-text` SETTLE 100; `cc/v11-text` TICK 058, SETTLE 099, RUN 246; `cc/v14-text` RUN 251, SETTLE 106, TICK 052, PROOF 1485, WORLD 696. Mutation kinds, draw concerns and defective subjects have to be looked at as well.
 
@@ -99,6 +99,7 @@ Made by `shared_edits.py` and `edits.py` in this folder, from the base commit, s
 
 For a reader who does not know the project: the card year is a simulation of invented US credit card accounts. An amount is approved first and *held*, and charged later; once an hour a *step* posts what was charged, and at midnight it ends old holds. A *virtual card* is a second number of the account with a limit of its own. A purchase is *unproven* when nothing shows that the card or its holder was there. Reversing any of these means a new rules version; what is named is the extra cost.
 
+0. **May a stranger with the bare card number put an account out of service?** See the first paragraph of "Fix round". It stands first in the design as well.
 1. **Does a virtual card get its amount back when a hold ends without a charge?** Taken: yes. *Case:* a card of 100, an order of 80 that never ships. Yes: 100 again after about a week. No: 20 for the rest of the year. The other side: a merchant approves 100 forty-six times, lets each hold end, then charges all: 4,600. *Rests on* the network's rule that an approval counts as zero after its term. *To reverse:* one condition in the settlement. **The one I would ask a specialist about first**, with the question whether such a late charge can be sent back.
 2. **Points for every unproven purchase that passes the limits, or only for approved ones?** Taken: every one. *Case:* an account without credit, 100 declined requests of 30 dollars: its points are gone; the other way it keeps them. *Rests on* room: the issuer, who knows the answer, has no byte. *To reverse:* a byte in the issuer's part of the account; expensive.
 3. **The five values** (500, 200, 1,000, 500 dollars; 100 points). *Case:* a typed purchase of 250 is declined; ten purchases of 999.99 on file pass and the eleventh does not. *Rests on* nothing published. *To reverse:* settings.
@@ -134,3 +135,93 @@ For a reader who does not know the project: the card year is a simulation of inv
 - **Three misreadings showed on no stream**: a wrap at the lowest value, no upper stop, and an approval that finds its charge posted and gives nothing back. One seed in twenty is now a stream made for these.
 - **The table of mutants marked two rows wrongly as missed**, because it took an example with contradicting legs, where VE5 does not apply. It now says "missed" only when the invariants are silent over every example that the misreading breaks.
 - `ENTRY-044` had two obligations in one line.
+
+## Fix round
+
+Head `3282300a`. **The rule on request numbers changed**; every other rule of the first round stands. The inspection is `text-inspect/INSPECT.md`; each finding was checked on the models before it was taken.
+
+### The coordinator's call on far-ahead request numbers
+
+**A working reading that the owner has not seen.** From version 20 on, a request without a proof whose number is `network_next + 16` or more is *out of reach*: `card.network` drops it, and nothing changes. No slot byte, no answer, no dead letter, no point, no place in the request limit; in time or late, whatever the limits are (HR-E12, design §2.4, `ENTRY-058`, `-059`, `OPS-149`, `-150`, E36 to E39 and E45). Proven requests may have any number.
+
+- **Why.** One request of one cent on file with the last number of the run, approved or not, left the whole account, chip included, without an answer for the rest of the run. I rebuilt this and the inspector's table: all his rows come out.
+- **Why a drop and no answer.** `card.network` is not the first operator, and an operator behind the first can pass or drop and cannot reject. The first, `card.edge`, can reject and does not see the account. The answer and the log are the issuer's, and the number lies beyond the log. No change under `crates/**` or `conformance/**` is needed. What the engine lacks for an answer is a dead letter from an operator behind the first; if it gets one, this drop should become it.
+- **The price to an honest cardholder.** Fifteen of their own requests lost in a row: nobody notices. After sixteen, every purchase by typed number, stripe or number on file gets silence until a proven one arrives. That one moves the window and is itself unanswered in that hour; from the next settlement step on all is well (E39). A cardholder who never uses the chip stays shut out.
+- **What a stranger can still do.** One request for every sixteen numbers left ends the account within minutes: 16 for a run of 256 numbers, 128 for 2,048. One an hour, sixteen numbers on, silences it for as long as he goes on. **Sixteen in an hour** still fill that hour's log, and a chip purchase in the same hour gets no answer; the next hour works. A hundred use the points up until the close. `entry_check.py lockout` plays all of it.
+- **Can points be charged before the log is written?** They are already: `card.network` charges them before `card.issuer` writes. It does not help, because a request refused with 11 takes a log entry and raises the number too. A stricter form would make a leap cost a point a number and drop whatever fails the test: then a stranger gets 100 numbers a cycle. Its price is that an honest purchase above its ceiling gets silence and not a decline, and it protects nothing where points are off.
+- **The other side of the fork** is the old behaviour: any number, one request ends the account, and nobody is ever shut out by losses. The inspector would state the weakness and leave it, since the remedy is in the numbers. *To reverse:* one condition in `card.network`, two lines, five examples.
+
+### Each finding
+
+| Finding | Done |
+|---|---|
+| B1 `limited` cannot be generated | fixed. `hold_days` 5; the generator refuses fewer days than clearing lags. 4,127 records, 1,682 requests, 198 by thieves, 191 with code 11. Refused by the ceiling alone: swiped 41, keyed 3, on file 8, online 33; by the points alone 18 for a thief and 34 for others; approved after the close 34; proven above every ceiling 77; proven after a refusal by points 33; the network above a ceiling 12, with points used up 5; approved only because an amount came back 15; `CLEARED` 22 and `EXPIRED` 16 among marked approvals at the end. The floor for late charges moved to mutation: kind 46 applied 150 times (`WORLD-678`; 20 of its 318 targets are marked). Kind 18 applied 12 times gives requests out of reach (`WORLD-679`; 1,037 of 1,682 targets) |
+| B2 the lock-out | fixed, above. Design §3.1, the decision page and the forks have the table |
+| B3 `OPS-080` | the base's, not touched. **`cc/v12-text` at `e80b6235` bounds it to "6 to 11".** `OPS-141`, `-144` and `-145`, and whatever reads note 7 (`ENTRY-019` to `-022`, `PROOF-1508`), rest on it. The base's `WORLD-509`, W11 for `CREDENTIAL` and the slot filling of `PROOF-1462` reach `limited` and `PROOF-1508` too |
+| 46 a year; 1,600 in an hour; 20,999.80; the promise on a card of 100 | fixed, with the condition in the same sentence, on both pages. Played by `entry_check.py year` and `bound` |
+| the mark rule read from `posted` | **not taken**: on the 1,092 orders it is exact on 762, the text's on 444, and never farther off, but not exact on 330. Stated as the alternative in design §15 with E24's second account (90 left, not 60). The inspector recommends it; I agree that it is nearer, and it is cheap to change |
+| the other half of the price (95 charged on 80) | fixed: design §5.1, E44 |
+| C1 and C2 | taken as VE7 (points) and VE8 (order); VE9 says that a request out of reach changes nothing; `ENTRY-061` to `-064`, `PROOF-1526`, `-1527`. VE3 stays. Of the 25 rows that the checker of images misses they find 21; the four others are named in `PROOF-1527` (two of them break an older line on some stream). Your last row of the list, the wrap at the lowest value, is found by VE1 over E26 and by nothing on random streams. Three wrong programs pass every invariant on streams: design §8 names them |
+| four model errors that break no example | E40 to E43 are examples now, and in the misreadings. One stream in twenty (`rare`) is made for the shapes that random draws do not meet |
+| requirement lines held to nothing | `entry_docs.py facts` holds 943 numbers and names, the lines included. I planted the errors that your page names on the lines and the decision page again: all are noticed. What only reading guards is listed below |
+| 45 vectors without all parameters | fixed: every vector writes all |
+| `ENTRY-003`, `-037`, `-039` to `-041` against versions 13 to 19 | the head of the leaf says what "the version below" is; the join must read them again |
+| `ENTRY-014` and byte 38 | fixed |
+| Python VE5 wider than `ENTRY-046` | said in proof §19 |
+| "18 pass every invariant" | gone; with VE7 to VE9 three are left (E26, E42, E43) |
+| sources (3.1.2, four exceptions of 3.3.1, 2.2, "at the latest") | fixed. The regional tables of 2.8 and the chargeback guide remain unread |
+| mid-year, "only pairs are 4 under 5" | fixed, with the reason of `cc/year-change-text`: approvals of the first part lack their mark |
+| patterns in `tokens_docs.py`, `front_docs.py` | each accepts both texts now. Run on `cc/v12-text` `ace46660` and, with the same change, on `cc/fop-text` `6f4a22e4`: `lines`, `facts`, `planted` ok. Not run on the final heads, where both files differ: take theirs and this one pattern |
+| waiting examples have one program | open: the join needs a second one, and nobody owns it |
+| ids that collide | not renumbered |
+| `INV-013` comma, "and" in the draw concerns **(base)** | not touched |
+
+### For the joining step: version 10 and tokens are final and end code 8
+
+A leg that fails the keyed check is a dead letter before the network. The lines below are right on this branch's base and have to change with the join.
+
+| Place | Then |
+|---|---|
+| design §2.3 row "refused for its presentation"; decision page and leaf, "Words" | goes |
+| design §4 row 5, "five of the issuer's tests"; engine §13 "the first four of these tests" | goes; four; three |
+| design §7, second equality; `ENTRY-013` | "proven" for "proven or refused" |
+| `ENTRY-017`, `-018` | "proven or claimed" can go |
+| `ENTRY-015` "`TOKEN-039` to `TOKEN-042`"; `ENTRY-020` "`TOKEN-032` to `TOKEN-036`, `TOKEN-039` to `TOKEN-041`" | **`TOKEN-036` and `-039` are gaps**: "`TOKEN-040` to `-042`"; "`TOKEN-032` to `-035`, `-040`, `-041`" |
+| `ENTRY-027`, `-052`, `-053` | result 1 or 2 |
+| `ENTRY-037`, `-055`; `TOKEN-060`, `-077`; `STANDIN-052`; the counterpart table | codes 0 to 7, 9, 10, 15; the list made again |
+| `ENTRY-058` and `OPS-149` | "claimed or refused" becomes "claimed"; "not 1" stays right |
+| `OPS-109`, `-112`, `-129` to `-131`, `-144` | the final text of the tokens, bounded to 19 |
+| E07 request 3 (logs `0x16894b`, `0xb116894b` lose the 8), E13 row and column "presentation", E36's chip without a value | a dead letter each; results to be computed again |
+| `rules-design.md`, response codes; `PROOF-1470`, `-1506`, `-1516` | 8 is reserved; read again |
+
+### Rests on reading alone
+
+Of the 168 new lines, 76 have a number, a field or a word that the check holds to the models; the rest of their sentence it does not hold. 92 it holds to nothing but form, version bound and cited ids:
+
+`ENTRY-003`, `-005`, `-014`, `-039`, `-043`, `-048`, `-050`, `-054` to `-057`, `-060`, `-063`, `-064`; `OPS-140`, `-143`, `-146` to `-148`; `TICK-049`; `SETTLE-098`; `RUN-245`, `-246`, `-248`, `-249`; `WORLD-645` to `-650`, `-654` to `-661`, `-663` to `-666`, `-668`, `-670` to `-677`; `PROOF-1480` to `-1482`, `-1484`, `-1486` to `-1489`, `-1491` to `-1493`, `-1495` to `-1498`, `-1500` to `-1504`, `-1506` to `-1509`, `-1511` to `-1523`, `-1525` to `-1527` (the exceptions named in `-1527` are held by `entry_docs.py mutants`).
+
+One planted error I tried got through as well: "within reach" for "out of reach" in `ENTRY-004`.
+
+### What was run
+
+31 December, Python 3 with `nice -n 15`, at most two processes, no suspend during any run, on the files of the head.
+
+| Command | Result |
+|---|---|
+| `entry_check.py examples`, `raised` | 45 of 45 in both models, 1,626 values each; 566 changed and 434 deleted, all noticed |
+| `compare 400 0` | 80,769 records, 19,578 restarts, 0 differences, 0 violations; 605 requests dropped, 1,571 with code 11; 390 streams equal at 12 and 20 in both senses |
+| `misreadings 60`, one run | **70 of 70** show on a stream and break an example; three pass every invariant |
+| `mutants` (`entry_docs.py mutants`) | 70 rows as the text has them, 25 marked |
+| `planted`, `bound`, `year`, `lockout` | 9 of 9; every figure above |
+| `write 100`, `vectors` | 100 vectors, 12,043 records, 0 differences |
+| `entry_waiting.py`, `raised` | 11 examples, 149 values, all noticed; still one program |
+| `entry_world.py` | as under B1 |
+| `entry_docs.py lines`, `facts`, `planted`, `changed ace46660` | 3,342 lines, 168 of version 20, 30 end at 19; 943 numbers and names, each noticed; all 3,174 old lines are there with their marker |
+| `tokens_docs.py`, `front_docs.py`, `standin_docs.py`: `lines`, `facts` | ok on this tree |
+| `tokens_check.py`, `front_check.py`, `standin_check.py`: `examples` | 40, 31 and 66, all equal |
+
+153 old lines have another wording now, 63 of them `[x]`. Six got more than a version: `AUTH-010` `[x]`, `LIMIT-020`, `LIMIT-047`, `STANDIN-042` and `OPS-087` except a request out of reach, and `OPS-013` `[x]` ends at 19, since `card.network` drops from 20 on. All six would be untrue at 20 as they stood. `AUTH-010` and `OPS-013` describe code that is built; for the versions that it knows nothing changes.
+
+One slip of mine on 30 December: I stopped a run of my own by a name pattern and not by its process id. The pattern was the path of my own scratch script; nothing else could match it.
+
+**Not verified.** No Rust of version 20 exists. The inspector's Rust run is on `b757be3c`, not on this head. His run, by his file: 826, 234 and 74 passed, none failed, no suspend. This round changed neither passage that a Rust test reads (`tests/proof-errors.rs:164`, `tests/proof-core/versions.rs:606`). Nothing was run against `7d730d73` or `e80b6235`. Whether "HR-E12 drops" suits the fault schedules of the engine was read off its verdict table, not tried.

@@ -58,3 +58,10 @@ A purchase of x costs c = 1 + x div 10,000, so x <= 10,000 c - 1. k purchases wi
 - The run of 56 misreadings over 60 streams was made with the streams as they were before `stops`; seeds 14, 34 and 54 differ from today's. The four that were missed were run again with today's files (`stops.py` in scratch): each shows on seed 14 or 34 or, for the token, on 32 of the 60 seeds and in E15.
 - Table of mutants: "missed" now means silent over every example that breaks.
 - Kind 90 trips the function `w23` of `tokens_world.py`, which reports differing legs. In the documents that is W9, as for kind 80; the column "Breaks" stays.
+
+## Fix round, 30 and 31 December
+
+- By hand for E45: no ceilings, no points; request 0, then 17 (out of reach: 17 >= 1 + 16), then 1: `network_next` 2, log `0x11`.
+- The reach by hand: a claimed request may have `network_next + 15` at most, so with N = 256 a walk to 255 takes numbers 15, 31, ..., 255: 16 requests; N = 2,048: 128.
+- A silent issuer across a close: 999,990 + 50,000 on each side: 2 x 1,049,990 = 2,099,980 cents, 13 approvals a side.
+- The run of 30 December, 21:17 to 21:31, ended before the suspend of 21:43 and is not used; everything was run again on 31 December.
