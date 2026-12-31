@@ -412,3 +412,171 @@ fn v26_to_v28_are_evaluated_at_an_unclean_barrier_too() {
     assert_eq!(broken(&run.judge(&run.with(at, &[(7, appr::FLAGS, 4)]), Some(earlier))), one(27, 7, "flags", "AFTER_END clear", 4));
     assert_eq!(broken(&run.judge(&run.with(at, &[(7, F(0, 1), 2)]), Some(earlier))), one(28, 7, "legs", "bit 0 set", 2));
 }
+
+// ---- V1 to V25 and INV-029 in a run of version 4 -------------------------------------------------
+
+mod auth {
+    use super::F;
+    pub const NEXT: F = F(4, 2);
+    pub const OTB: F = F(8, 8);
+    pub const LOG: F = F(16, 8);
+    pub const HOLDS_WINDOW: F = F(28, 4);
+}
+mod ledger {
+    use super::F;
+    pub const POSTED: F = F(0, 8);
+    pub const HOLDS: F = F(8, 8);
+    pub const PURCHASES: F = F(16, 8);
+    pub const CLOSED: F = F(24, 2);
+    pub const WINDOW: F = F(32, 5);
+    pub const OWED: F = F(37, 1);
+    pub const NEXT: F = F(38, 2);
+    pub const PAYMENTS: F = F(48, 8);
+    pub const PAST_DUE: F = F(56, 1);
+    pub const FEE: F = F(58, 2);
+}
+mod stmt {
+    use super::F;
+    pub const PREVIOUS: F = F(0, 8);
+    pub const PURCHASES: F = F(8, 8);
+    pub const NEW: F = F(16, 8);
+    pub const CLOSING: F = F(24, 4);
+    pub const CUT: F = F(28, 4);
+    pub const DUE: F = F(32, 4);
+    pub const COUNT: F = F(36, 2);
+    pub const INDEX: F = F(38, 2);
+    pub const STATUS: F = F(40, 1);
+    pub const FLAGS: F = F(41, 1);
+    pub const FEE: F = F(42, 2);
+    pub const MINIMUM: F = F(44, 4);
+}
+
+/// Adds these amounts to fields of the image of a barrier.
+fn with_more(run: &Run, barrier: usize, more: &[(u32, F, i64)]) -> Image {
+    let values: Vec<_> = more.iter().map(|&(slot, f, by)| (slot, f, run.get(&run.images[barrier], slot, f) + by)).collect();
+    run.with(barrier, &values)
+}
+
+/// `two_months` has two statements per account: AUTH 1, LEDGER 3, statements 5 and 6 and approvals 9 to 12 for account 0; the
+/// declined request of account 1 is slot 14, and nobody ever asked for slots 15 and 16. What is planted moves every other
+/// sum along, so that one invariant is broken (a reserved byte of a
+/// statement that is not cut breaks V5 and V13 by their own words, and is left out): the image is judged as one of its run, every invariant evaluated. A change of
+/// a cut statement stands in the image before as well, or V18 would see it.
+// @spec NC-GYM-CARD-PROOF-174, NC-GYM-CARD-PROOF-175, NC-GYM-CARD-PROOF-201, NC-GYM-CARD-PROOF-586, NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-644, NC-GYM-CARD-PROOF-1056
+// @spec NC-GYM-CARD-RULES-INV-001, NC-GYM-CARD-RULES-INV-002, NC-GYM-CARD-RULES-INV-003, NC-GYM-CARD-RULES-INV-004, NC-GYM-CARD-RULES-INV-005, NC-GYM-CARD-RULES-INV-006, NC-GYM-CARD-RULES-INV-007
+// @spec NC-GYM-CARD-RULES-INV-008, NC-GYM-CARD-RULES-INV-009, NC-GYM-CARD-RULES-INV-010, NC-GYM-CARD-RULES-INV-012, NC-GYM-CARD-RULES-INV-013, NC-GYM-CARD-RULES-INV-014, NC-GYM-CARD-RULES-INV-015
+// @spec NC-GYM-CARD-RULES-INV-016, NC-GYM-CARD-RULES-INV-030, NC-GYM-CARD-RULES-INV-031, NC-GYM-CARD-RULES-INV-032, NC-GYM-CARD-RULES-INV-033, NC-GYM-CARD-RULES-INV-036, NC-GYM-CARD-RULES-INV-037
+#[test]
+fn a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4() {
+    let run = two_months().run();
+    let last = run.last();
+    let (january, february) = (run.at(2028, 1, 20), run.at(2028, 2, 10));
+    type More<'a> = &'a [(u32, F, i64)];
+    // Barrier, what is added where, and the invariant, slot and field that is broken.
+    let rows: [(usize, More, (u8, u32, &str)); 44] = [
+        (last, &[(3, ledger::HOLDS, 1), (1, auth::OTB, -1)], (1, 3, "confirmed_holds")),
+        (last, &[(3, ledger::POSTED, 1), (3, ledger::PURCHASES, 1), (1, auth::OTB, -1)], (2, 3, "posted_balance")),
+        (last, &[(6, stmt::PURCHASES, 1)], (3, 6, "new_balance")),
+        (last, &[(6, stmt::PREVIOUS, 1), (6, stmt::PURCHASES, -1)], (3, 6, "previous_balance")),
+        (last, &[(6, stmt::INDEX, 1)], (3, 6, "cycle_index")),
+        (last, &[(6, stmt::STATUS, 1)], (3, 6, "status")),
+        (last, &[(3, ledger::CLOSED, 1)], (3, 3, "cycles_closed")),
+        (last, &[(3, ledger::PURCHASES, 1)], (4, 3, "posted_balance")),
+        (january, &[(6, stmt::COUNT, 1)], (5, 6, "purchase_count")),
+        (february, &[(6, stmt::DUE, 1)], (6, 6, "due_day")),
+        (february, &[(6, stmt::CUT, 2)], (6, 6, "due_day")),
+        (february, &[(6, stmt::CLOSING, 1)], (6, 6, "closing_day")),
+        (last, &[(15, appr::RESPONSE, 2)], (7, 15, "response")),
+        (last, &[(12, appr::REQUEST, 1)], (8, 12, "hold")),
+        (last, &[(12, appr::HOLD, 1), (3, ledger::HOLDS, 1), (1, auth::OTB, -1)], (8, 12, "hold")),
+        (last, &[(12, F(0, 1), -1)], (8, 12, "legs")),
+        (last, &[(9, appr::HOLD, 1), (3, ledger::HOLDS, 1), (1, auth::OTB, -1)], (8, 9, "hold")),
+        (last, &[(9, F(16, 4), 1)], (9, 9, "posted")),
+        (last, &[(14, F(0, 1), -1)], (10, 14, "legs")),
+        (last, &[(14, appr::FLAGS, 1)], (10, 14, "posted")),
+        (last, &[(9, appr::FLAGS, 2)], (11, 9, "posted")),
+        (last, &[(0, F(20, 4), 1)], (12, 0, "days_closed")),
+        (last, &[(0, F(32, 1), 1)], (13, 0, "reserved")),
+        (last, &[(2, F(6, 1), 1)], (13, 2, "reserved")),
+        (last, &[(3, F(28, 1), 1)], (13, 3, "reserved")),
+        (last, &[(4, F(57, 1), 1)], (13, 4, "reserved")),
+        (last, &[(6, F(56, 1), 1)], (13, 6, "reserved")),
+        (last, &[(16, F(51, 1), 1)], (13, 16, "reserved")),
+        (last, &[(1, auth::OTB, 1)], (14, 1, "open_to_buy")),
+        // An entry that is a decline.
+        (last, &[(1, auth::LOG, 2)], (15, 1, "decision_log")),
+        (last, &[(1, auth::HOLDS_WINDOW, 1)], (15, 1, "holds_window")),
+        (last, &[(2, auth::NEXT, 1)], (15, 2, "window_base")),
+        (last, &[(9, F(0, 1), -2)], (16, 9, "posted")),
+        (february, &[(6, stmt::MINIMUM, 1)], (19, 6, "minimum_due")),
+        (february, &[(3, ledger::PAST_DUE, 2)], (20, 3, "past_due")),
+        (last, &[(5, stmt::FLAGS, 1)], (20, 5, "flags")),
+        // A mark that nothing earned, with the fee it costs, on an account whose due day has not come.
+        (february, &[(3, ledger::PAST_DUE, 1), (3, ledger::FEE, 4_100), (3, ledger::POSTED, 4_100), (1, auth::OTB, -4_100)], (20, 3, "past_due")),
+        (last, &[(3, ledger::WINDOW, 1), (3, ledger::PAYMENTS, -1), (3, ledger::POSTED, 1), (1, auth::OTB, -1)], (21, 3, "payments_window")),
+        (last, &[(3, ledger::NEXT, 1)], (22, 3, "payment_next")),
+        (last, &[(3, ledger::OWED, 8)], (22, 3, "payments_owed")),
+        (last, &[(3, ledger::PAYMENTS, 1), (3, ledger::POSTED, -1), (1, auth::OTB, 1)], (22, 3, "payments_window")),
+        // The balance of 361,500 becomes 361,499, and its minimum 3,614 + 2,999.
+        (
+            february,
+            &[(6, stmt::FEE, -1), (6, stmt::NEW, -1), (6, stmt::MINIMUM, -2), (3, ledger::POSTED, -1), (1, auth::OTB, 1)],
+            (24, 6, "late_fee"),
+        ),
+        (last, &[(3, ledger::FEE, -1), (3, ledger::POSTED, -1), (1, auth::OTB, 1)], (25, 3, "cycle_late_fee")),
+        (last, &[(4, ledger::FEE, 1), (4, ledger::POSTED, 1), (2, auth::OTB, -1)], (25, 4, "cycle_late_fee")),
+    ];
+    for (barrier, more, (n, slot, field)) in rows {
+        assert_eq!(broken(&run.judge(&run.images[barrier], Some(&run.images[barrier - 1]))), []);
+        let report = run.judge(&with_more(&run, barrier, more), Some(&with_more(&run, barrier - 1, more)));
+        assert!(report.evaluated.len() == 31 && report.evaluated.contains(&v(n)), "V{n}: {:?}", report.evaluated);
+        let got: Vec<_> = report.violations.iter().map(|x| (x.invariant, x.slot, x.field)).collect();
+        assert_eq!(got, [(v(n), slot, field)], "V{n}, {more:?}: {:?}", broken(&report));
+    }
+}
+
+/// What only a second table, the egress or an unknown barrier shows.
+// @spec NC-GYM-CARD-PROOF-184, NC-GYM-CARD-PROOF-545, NC-GYM-CARD-PROOF-644, NC-GYM-CARD-PROOF-201, NC-GYM-CARD-RULES-INV-017, NC-GYM-CARD-RULES-INV-029, NC-GYM-CARD-RULES-INV-034, NC-GYM-CARD-RULES-LIFE-028
+#[test]
+fn v17_v18_v23_and_inv_029_are_broken_alone_at_version_4() {
+    let mut run = two_months().run();
+    let (last, february) = (run.last(), run.at(2028, 2, 10));
+    let only = |report: CheckReport| report.violations.iter().map(|x| (x.invariant, x.slot, x.field)).collect::<Vec<_>>();
+    // Cleared now and declined the day before.
+    assert_eq!(only(run.judge(&run.images[last], Some(&with_more(&run, last - 1, &[(9, appr::STATE, 1)])))), [(v(18), 9, "state")]);
+    assert_eq!(only(run.judge(&run.images[last], Some(&with_more(&run, last - 1, &[(6, stmt::COUNT, 1)])))), [(v(18), 6, "purchase_count")]);
+    // Not marked now and marked the day before, with no cycle closed in between.
+    let marked = with_more(&run, february - 1, &[(3, ledger::PAST_DUE, 1)]);
+    assert_eq!(only(run.judge(&run.images[february], Some(&marked))), [(v(23), 3, "past_due")]);
+    let window = with_more(&run, last, &[(1, auth::NEXT, -1)]);
+    assert_eq!(only(run.alone(&window)), [(Invariant::WindowOrder, 1, "window_next")]);
+    // The egress holds one record of each of the five approved requests, slot 9 the first. Its place is taken by the second.
+    assert_eq!(run.egress.len(), 5 * 128);
+    run.egress.copy_within(128..256, 0);
+    assert_eq!(only(run.judge(&run.images[last], Some(&run.images[last - 1]))), [(v(17), 9, "approval_slot"), (v(17), 10, "approval_slot")]);
+}
+
+/// Bytes that no program wrote are judged like any others. A multiplicative generator fills the table.
+// @spec NC-GYM-CARD-PROOF-174, NC-GYM-CARD-PROOF-1197, NC-GYM-CARD-PROOF-1198
+#[test]
+fn a_version_4_table_of_arbitrary_bytes_is_reported_and_never_panics() {
+    let run = two_months().run();
+    let mut x = 0x9E37_79B9_7F4A_7C15u64;
+    let mut noise = |image: &Image| {
+        let mut image = image.clone();
+        for byte in &mut image.slots {
+            x = x.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(1);
+            *byte = (x >> 56) as u8;
+        }
+        image
+    };
+    for at in 1..run.images.len() {
+        let (mut image, mut previous) = (noise(&run.images[at]), noise(&run.images[at - 1]));
+        // States that exist, so that each branch is entered.
+        for slot in 9..17 {
+            image.slots[slot * 64 + 48] %= 5;
+            previous.slots[slot * 64 + 48] %= 5;
+        }
+        assert!(run.judge(&image, Some(&previous)).violations.len() > 50);
+    }
+}
