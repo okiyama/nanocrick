@@ -2601,7 +2601,7 @@ What this document says of a version-8 stream or image holds for one of version 
 
 ### 19.3 Dispute cases
 
-The worked examples of `../rules/disputes-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **85 dispute streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1441`). The other five are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1442`). The examples with a merchant refund, in `../rules/disputes-refunds-examples.md`, are no cases: the rules of a refund are not part of version 11 as it stands here.
+The worked examples of `../rules/disputes-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **86 dispute streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1441`). The other five are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1442`). The examples with a merchant refund, in `../rules/disputes-refunds-examples.md`, are no cases: the rules of a refund are not part of version 11 as it stands here.
 
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1443`).
 - **The stated values.** Each program is held by itself to the values of the example, and the check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1444`, `NC-GYM-CARD-PROOF-1445`).
@@ -2726,11 +2726,13 @@ The mutants of disputes are made in `card.edge`, in `card.issuer`, in settlement
 | A verdict is looked at after the days of its step | E37 |
 | Money claimed again after the due day comes off the statement twice | E62 |
 | A day on which part of the money was set aside is left out for all of it | E65 |
-| A withdrawn claim had set nothing aside | E63 |
-| A repeat fee looks seven statements back | E71 |
-| The days that come back leave out the unpaid part | E72 |
-| A claim on the due day does not count | E74 |
-| A purchase posted on the cut day is not on the statement | E76 |
+| Of claims on the same money only the largest counts | E69 |
+| A claim made on the day on which the one before it ended stands beside that one | E89 |
+| A payment that was not credited is judged from the statement that shows it | E53 |
+| A repeat fee looks five statements back | E70 |
+| What a payment brings back goes to the last credited dispute | E73 |
+| The day of the claim still costs interest | E32 |
+| The mark of a dispute is for every one opened in the cycle | E16 |
 | Late fees do not come back | E1 |
 | Only the fee for the first statement that shows the amount comes back | E2 |
 | A kept fee is not capped by the smaller minimum | E8 |
@@ -2762,13 +2764,14 @@ The mutants of disputes are made in `card.edge`, in `card.issuer`, in settlement
 | A cycle that need not have begun charged stays charged | E51 |
 | The day of a credit is the first day of its window | E39 |
 | A claim above the places goes to the last place | E58 |
-| The days on which money was set aside before are taken off again | E62 |
-| Two claims that both took over and were taken over give way to each other | E68 |
-| Two claims after the same one both spare all that it had set aside | E69 |
-| A repeat fee looks five statements back | E70 |
-| What a payment brings back goes to the last credited dispute | E73 |
-| The day of the claim still costs interest | E32 |
-| The mark of a dispute is for every one opened in the cycle | E16 |
+| The days on which money was set aside before are taken off again | E52 |
+| Every two claims on the same money give way to each other | E91 |
+| Money that was credited is free for the next claim | E86 |
+| A withdrawn claim had set nothing aside | E63 |
+| A repeat fee looks seven statements back | E71 |
+| The days that come back leave out the unpaid part | E72 |
+| A claim on the due day does not count | E74 |
+| A purchase posted on the cut day is not on the statement | E76 |
 | Which disputes are open is kept beside the table | the aimed kills of §19.6. The same stream without a stop is run on it as well and is expected to pass |
 | The mark on a statement is not said in its text | E31, by the line of S1 (`NC-GYM-CARD-PROOF-1433`). The invariant checker misses it |
 

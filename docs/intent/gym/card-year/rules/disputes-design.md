@@ -196,7 +196,7 @@ The figure is asked for in two places, each time with other disputes:
 
 | The claims | Example |
 |---|---|
-| one after another | E62, E63, E67 |
+| one after another | E62, E63, E65, E67, E68, E69 |
 | on one day, the second after the end of the first | E89 |
 | one inside the time of the other | E80 |
 | overlapping in part | E81 |
@@ -205,7 +205,8 @@ The figure is asked for in two places, each time with other disputes:
 | one lapses while the other is open | E83 |
 | one is withdrawn while the other is open, and made again | E84 |
 | one is credited in part while the other is open | E86 |
-| one, then two at once | E79, E68 |
+| one, then two at once | E79 |
+| one, then two at once, then one | E91 |
 | two at once, then two at once | E85 |
 | two at once, then one for less than both | E88 |
 
@@ -453,8 +454,6 @@ These wrong programs leave tables that satisfy every invariant, on every stream 
 | Wrong program | Shown by |
 |---|---|
 | The running sum keeps the days of the credited amount | E1, E2, E3 |
-| Interest on interest that came back stays | E21, E31, E56 |
-| A purchase credited in its own cycle still costs | E32 |
 | The days that come back leave out the unpaid part | E72 |
 | What a payment brings back goes to the last credited dispute | E73 |
 

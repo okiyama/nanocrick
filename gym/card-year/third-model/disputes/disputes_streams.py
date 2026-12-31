@@ -374,11 +374,12 @@ def again(seed, chain=False):
 
 KINDS = ('one after another', 'nested', 'overlapping in part', 'both open across a due day', 'one open across two due days',
          'a lapse beside an open claim', 'a withdrawal beside an open claim', 'two at once after one', 'two at once, then two at once',
-         'a credit in part beside an open claim', 'two at once, then none', 'two at once, then less than both')
+         'a credit in part beside an open claim', 'two at once, then none', 'two at once, then less than both',
+         'on one day, the second after the end of the first', 'one, then two at once, then one')
 
 
 def overlap(seed):
-    """One account and two to four claims on the money of one part, in the way that KINDS[seed % 12] names, beside a second purchase that is
+    """One account and two to four claims on the money of one part, in the way that KINDS[seed % 14] names, beside a second purchase that is
     paid in part or not at all. Two claims about one part can be open at once and no more, one of each reason, and a claim that comes
     before another of its reason is withdrawn. What the name says is made certain; all days and amounts beside it are drawn."""
     rng, kind = random.Random(45 * 10**9 + seed), KINDS[seed % len(KINDS)]
@@ -419,6 +420,10 @@ def overlap(seed):
         plan = [(a, one, p, b, up), (a + r(0, 3), two, q, b + r(1, 3), back), (c, two, x, c + r(2, 12), last)]
     elif kind == 'two at once, then none':
         plan = [(a, one, p, b + r(0, 15), no), (a + r(0, 3), two, q, b + r(0, 9), rng.choice((up, no)))]
+    elif kind == 'on one day, the second after the end of the first':     # that day has a TICK at noon as well
+        plan = [(a, one, rng.choice((x, p)), b, rng.choice((back, no))), (b + .5, two, x, b + r(1, 14), last)]
+    elif kind == 'one, then two at once, then one':
+        plan = [(a, one, p, a + r(1, 3), back), (a + 5, one, p, b, back), (a + 5, two, q, b, no), (c, one, x, c + r(1, 12), last)]
     else:                                                   # and then the second purchase, so that nothing more is asked for
         y = rng.choice((1_200, 1_500))
         plan = [(a, one, p, b, back), (a, two, x - p, b, no), (c, one, p, c + r(1, 5), up), (c, 3, y, c + r(1, 5), up)]
@@ -433,8 +438,12 @@ def overlap(seed):
     out.append(OPENRATE(1, 99_999_999, 1, rng.choice((2_499, 7_300, 7_300)), m.START_NS))
     m.push(out[0])
     for d in range(start, start + m.DAYS):
-        for n, (_, what, e) in enumerate(z for z in sorted(todo, key=lambda z: z[0]) if start + z[0] == d):
+        for n, (at, what, e) in enumerate(z for z in sorted(todo, key=lambda z: z[0]) if start + int(z[0]) == d):
             t = d * DAY_NS + (n + 1) * 7_200 * NS           # in the order of the plan
+            if at % 1:
+                t = d * DAY_NS + 50_000 * NS
+                out.append(TICK(d * DAY_NS + 43_200 * NS))
+                m.push(out[-1])
             if what == 'part':
                 rec = PART(1, e[0], e[1], t, 0, 0)
             elif what == 'pay':

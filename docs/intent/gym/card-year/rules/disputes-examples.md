@@ -15,7 +15,7 @@ Specs: `disputes-specs.md`. Design: `disputes-design.md`. Every value follows fr
 | E57 to E61 | records, days and versions |
 | E62 to E69 | money that is claimed again after a denial or a withdrawal |
 | E70 to E77 | single numbers: how far back a repeat fee looks, a late cut, the due day, the day of the claim, the day of the cut |
-| E78 to E89 | the ways in which two or three claims on one purchase can meet |
+| E78 to E89, E91 | the ways in which two or three claims on one purchase can meet |
 | E90 | where the judging begins for a payment that was not credited |
 
 `disputes-refunds-examples.md` has the examples in which a merchant refund meets a dispute.
@@ -2030,7 +2030,7 @@ Run: rate 7,300, `DAYS = 50`.
 
 LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 1,001,520.
 
-S0 asked for `210,000 − 60,000 − 60,000 = 90,000`, and S1 charged `90,000 × 23 + 92,500 × 8 = 2,810,000` cent-days, 5,620 cents. Both claims stood at one time, so 120,000 was set aside. Of the 160,000 that is credited 40,000 was charged, on 31 days: `2,810,000 − 40,000 × 31 = 1,570,000`, and `5,620 − 3,140 = 2,480` comes back. The balance is `218,120 − 160,000 − 2,480 = 55,640`, and the 18 days from 2 to 19 February hold `55,640 × 18 = 1,001,520`. The balance and the days from 2 February on are those of a year without the purchase.
+S0 asked for `210,000 − 60,000 − 60,000 = 90,000`, and S1 charged `90,000 × 23 + 92,500 × 8 = 2,810,000` cent-days, 5,620 cents. Both claims stood at one time, so `60,000 + 60,000 = 120,000` was set aside. Of the 160,000 that is credited 40,000 was charged, on 31 days: `2,810,000 − 40,000 × 31 = 1,570,000`, and `5,620 − 3,140 = 2,480` comes back. The balance is `218,120 − 160,000 − 2,480 = 55,640`, and the 18 days from 2 to 19 February hold `55,640 × 18 = 1,001,520`. The balance and the days from 2 February on are those of a year without the purchase.
 
 ## E79: a claim, then two at once
 
@@ -2151,7 +2151,7 @@ Run: rate 7,300, `DAYS = 65`.
 
 LEDGER at the end: `posted_balance` 62,541, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 250,164.
 
-S0 asked for 110,000 and S1 charged `110,000 × 23 + 112,500 × 8 = 3,430,000` cent-days, 6,860 cents. On 24 February claims 0 and 1 both count for S1. Claim 1 was opened after the due day of S0, so the fee of 2,500 is withheld as well, and of the interest `3,430,000 − 60,000 × 31 − 2,500 × 8 = 1,550,000` cent-days are left, 3,100 cents. S1 asks for `50,000 + 3,100 = 53,100`, so for `531 + 3,100 = 3,631`, and that is the fee. S2 charged `119,360 × 23 + 122,991 × 3 + 222,991 × 3 = 3,783,226` cent-days, 7,566 cents, and is 230,557. The credit meets the 100,000 of claim 0 up to 27 February and nothing after it. S1 keeps `3,430,000 − 60,000 × 31 = 1,570,000`, and 3,720 comes back. S2 keeps `3,783,226 − 60,000 × 26 − 160,000 × 3 − 3,720 × 29 = 1,635,346`, 3,270 cents, and 4,296 comes back. No fee changes. `230,557 − 160,000 − 3,720 − 4,296 = 62,541`, and `62,541 × 4 = 250,164` for 2 to 5 March.
+S0 asked for 110,000 and S1 charged `110,000 × 23 + 112,500 × 8 = 3,430,000` cent-days, 6,860 cents. On 24 February claims 0 and 1 both count for S1. Claim 1 was opened after the due day of S0, so the fee of 2,500 is withheld as well, and of the interest `3,430,000 − 60,000 × 31 − 2,500 × 8 = 1,550,000` cent-days are left, 3,100 cents. S1 asks for `50,000 + 3,100 = 53,100`, so for `531 + 3,100 = 3,631`, and that is the fee. S2 charged `119,360 × 23 + 122,991 × 3 + 222,991 × 3 = 3,783,226` cent-days, 7,566 cents, and is 230,557. The credit meets the 100,000 of claim 0 up to 27 February and nothing after it. S1 keeps `3,430,000 − 60,000 × 31 = 1,570,000`, and 3,720 comes back. S2 keeps `3,783,226 − 60,000 × 26 − 160,000 × 3 − 3,720 × 29 = 1,635,346`, and `7,566 − 1,635,346 / 500 = 4,296` comes back. No fee changes. `230,557 − 160,000 − 3,720 − 4,296 = 62,541`, and `62,541 × 4 = 250,164` for 2 to 5 March.
 
 ## E83: a claim that lapses while another is open
 
@@ -2211,7 +2211,7 @@ LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `g
 
 After the TICK at 16 Feb 00:00, LEDGER: `posted_balance` 115,640, `grace` 1, `interest_sum` 1,438,960.
 
-S0 asked for 50,000, and S1 charged 1,570,000 cent-days, 3,140 cents. Claim 2 takes over from claim 0 and not from claim 1, which was open when claim 2 was made. The credit for claim 1 was set aside all the time. From 5 February on 60,000 cost interest: `55,640 × 3 + 115,640 × 11 = 1,438,960` by the end of 15 February. The credit for claim 2 takes them off again, and `55,640 × 15 = 834,600` is left. S0 leaves out 100,000 and 60,000 at every time.
+S0 asked for 50,000, and S1 charged `50,000 × 23 + 52,500 × 8 = 1,570,000` cent-days, 3,140 cents. Claim 2 takes over from claim 0 and not from claim 1, which was open when claim 2 was made. The credit for claim 1 was set aside all the time. From 5 February on 60,000 cost interest: `55,640 × 3 + 115,640 × 11 = 1,438,960` by the end of 15 February. The credit for claim 2 takes them off again, and `55,640 × 15 = 834,600` is left. S0 leaves out 100,000 and 60,000 at every time.
 
 ## E85: two claims at once, and two at once again
 
@@ -2244,7 +2244,7 @@ Run: rate 7,300, `DAYS = 50`.
 
 LEDGER at the end: `posted_balance` 158,120, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 2,666,160.
 
-S0 asked for 90,000, and S1 charged 2,810,000 cent-days, 5,620 cents. The 60,000 that is credited in the end is part of the 120,000 that the first two claims had set aside, so nothing comes back with it. On 2 to 4 February 120,000 stays out of the balance, credited or not, and from 5 February on 60,000: `98,120 × 3 + 158,120 × 15 = 2,666,160`. The balance is `218,120 − 60,000 = 158,120`.
+S0 asked for `210,000 − 60,000 − 60,000 = 90,000`, and S1 charged `90,000 × 23 + 92,500 × 8 = 2,810,000` cent-days, 5,620 cents. The 60,000 that is credited in the end is part of the `60,000 + 60,000 = 120,000` that the first two claims had set aside, so nothing comes back with it. On 2 to 4 February all of that stays out of the balance, credited or not, and from 5 February on 60,000: `98,120 × 3 + 158,120 × 15 = 2,666,160`. The balance is `218,120 − 60,000 = 158,120`.
 
 ## E86: a credit in part while another claim is open
 
@@ -2276,7 +2276,7 @@ LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `g
 
 After the TICK at 15 Feb 00:00, LEDGER: `posted_balance` 175,640, `grace` 1, `interest_sum` 1,323,320.
 
-S0 asked for 50,000. The 40,000 that is credited on 28 January was set aside, and the other 60,000 of claim 0 stays aside until the due day of S1, so S1 charged 1,570,000 cent-days, 3,140 cents. By the end of 14 February the sum is `55,640 × 3 + 115,640 × 10 = 1,323,320`. Claim 2 is about the rest of claim 0 and the whole of claim 1. With its credit S0 leaves out `40,000 + 120,000`, as much as before. `175,640 − 120,000 = 55,640`, and `55,640 × 14 = 778,960`.
+S0 asked for 50,000. The 40,000 that is credited on 28 January was set aside, and the other 60,000 of claim 0 stays aside until the due day of S1, so S1 charged `50,000 × 23 + 52,500 × 8 = 1,570,000` cent-days, 3,140 cents. By the end of 14 February the sum is `55,640 × 3 + 115,640 × 10 = 1,323,320`. Claim 2 is about the rest of claim 0 and the whole of claim 1. With its credit S0 leaves out `40,000 + 120,000`, as much as before. `175,640 − 120,000 = 55,640`, and `55,640 × 14 = 778,960`.
 
 ## E87: two claims at once, one denied and one upheld
 
@@ -2387,3 +2387,36 @@ Run: rate 7,300, `DAYS = 34`.
 LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
 S0 was missed on 24 January, and the fee is 2,500. S1 charged `50,000 × 23 + 52,500 × 8 = 1,570,000` cent-days, 3,140 cents, and is 55,640. The payment would have stood on S1, but it was S0 that it would have met. The judging begins with S0: with the payment nothing was missing on its due day, so the fee comes back, grace was never lost, and S1 charges nothing. `55,640 − 50,000 − 2,500 − 3,140 = 0`, and the running cycle is free. Judged from S1 on, S0 would keep its fee, and the account would owe 2,500 and interest on it.
+
+## E91: one claim, then two at once, then the whole
+
+Run: rate 7,300, `DAYS = 46`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 160,000 |
+| 1 Jan 12:00 | purchase 1 of 50,000 |
+| 5 Jan 12:00 | claim 0: purchase 0, 60,000, not as agreed, posted 1 Jan, statement 0 |
+| 8 Jan 12:00 | verdict 0: withdrawn 60,000 |
+| 10 Jan 12:00 | claim 1: purchase 0, 60,000, not as agreed, posted 1 Jan, statement 0 |
+| 10 Jan 12:00 | claim 2: purchase 0, 60,000, unauthorized, posted 1 Jan, statement 0 |
+| 5 Feb 12:00 | verdict 1: withdrawn 60,000 |
+| 5 Feb 12:00 | verdict 2: denied 60,000 |
+| 10 Feb 12:00 | claim 3: purchase 0, 160,000, not as agreed, posted 1 Jan, statement 0 |
+| 15 Feb 12:00 | verdict 3: upheld 160,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 2,500 | 5,620 | 218,120 | 10,301 | 7 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 3 |
+| 1 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | — | 2 | 7 |
+| 2 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | — | 2 | 7 |
+| 3 | 2 `CREDITED` | 160,000 | 160,000 | 0 | 2,480 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+
+LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
+
+Claims 1 and 2 both take over from claim 0 and are both taken over by claim 3. Neither takes over from the other, because they were open at one time. So S0 asked for `210,000 − 60,000 − 60,000 = 90,000`, and S1 charged `90,000 × 23 + 92,500 × 8 = 2,810,000` cent-days, 5,620 cents. The credit leaves `2,810,000 − 40,000 × 31 = 1,570,000` of them, and 2,480 comes back: `218,120 − 160,000 − 2,480 = 55,640`, and `55,640 × 14 = 778,960`.

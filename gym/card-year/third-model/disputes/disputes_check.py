@@ -1,7 +1,7 @@
 """Compares disputes_a and disputes_b on seeded streams, on the worked examples and on vectors.json. Standard library only.
 
 python3 disputes_check.py compare [N [FIRST]]  N mixed streams, N // 4 regular ones, N stories, N of money claimed again and N // 5 chains of such claims, and
-                                 max(1, N // 20) of each of the 12 ways in which claims can meet: the addressed slot after every data record, the table after every control record, the outputs at the end; the invariants at every
+                                 max(1, N // 20) of each of the 14 ways in which claims can meet: the addressed slot after every data record, the table after every control record, the outputs at the end; the invariants at every
                                  CHECKPOINT; a restart after every barrier, and after 3 of them alone, from the bytes of the table;
                                  of every fifth stream without its claims and verdicts version 8 beside version 11 (DISP-007)
 python3 disputes_check.py twins [N [FIRST]]  stories with a purchase credited in full, by one dispute or by several on the same money,
@@ -140,7 +140,7 @@ def compare(n, first=0):
         seen['records'] += len(recs)
         seen['barriers'] += len(five.d_ok(recs))
         seen[f"streams at R {d['R']}"] += 1
-        seen['streams: ' + (name.split(', ')[-1] if name[0] == 'o' else name.split()[0])] += 1
+        seen['streams: ' + (name.split(', ', 1)[1] if name[0] == 'o' else name.split()[0])] += 1
         if d['R'] < 11:
             continue
         census(a, seen)
