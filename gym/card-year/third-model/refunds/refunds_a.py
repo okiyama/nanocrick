@@ -127,6 +127,10 @@ class Model(parts.Model):
             r.marks |= AFTER_TEST
         r.state, r.credited_cycle, r.credited_day = 1, c, day
 
+    def left_after_refunds(self, a, app):
+        """What later areas read of a purchase; no rule of version 9 does."""
+        return max(0, self.slot(app).posted - sum(r.refund_amount for r in self.credited(a) if r.approval_slot == app))
+
     def required(self, a, c):
         """What statement c still asks for: refunds of the cycle after it count by their old parts."""
         z = self.statement(a, c)

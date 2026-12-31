@@ -668,7 +668,7 @@ A *barrier* is an accepted CHECKPOINT of any stream, and the table as it stands 
 - **V26 to V30** belong to version 4 and are stated in `approval-life-design.md` §6. In a run with `R <= 3` they are neither evaluated nor named.
 - **VL1 to VL5** belong to version 5 and are stated in `mid-year-rule-design.md` §7. In a run with `R <= 4` they are neither evaluated nor named.
 - **VR1 to VR8** belong to version 9 and are stated in `refunds-design.md` §8, with V2, V3, V4, V13, V20, V24 and V25 in the form of that version. In a run with `R <= 8` they are neither evaluated nor named.
-- **VP1 to VP8** belong to version 7 and are stated in `approval-parts-design.md` §8, with V8, V9, V11, V18 and V27 in the form of that version. In a run with `R <= 5` they are neither evaluated nor named.
+- **VP1 to VP8** belong to version 7 and are stated in `approval-parts-design.md` §8, with V8, V9, V11, V18 and V27 in the form of that version. In a run with `R <= 6` they are neither evaluated nor named.
 
 The invariants do not cover the choice among the decline codes: a table with a wrong one of 2, 3, 4 and 15 satisfies them all, and one with a wrong 5 violates VL3 only where the account could not have had it. Apart from that only a replay of the stream can check the code. Nor do they show a payment that was credited after the cycle close of its own step: it stands on the next statement, every sum is right, and again only a replay tells. The same holds for a wrong mark where V20 is silent (below): V24 and V25 tie the late fee to the mark, so a wrong mark and the fee that belongs to it pass together.
 
@@ -1117,7 +1117,8 @@ These areas are not designed here. The bytes listed are held for them and stay z
 | The rest of the account under Regulation Z (interest, other fees, refund of a credit balance) | LEDGER `28..32`, `40..48`, `57`, `60..64`; STATEMENT `56..64` and the other bits of `flags`; AUTH `6..8` |
 | Clearing and settlement positions | WORLD `32..64`; payload `16..64` of a `REFUND`, for the acquirer |
 | A further rule added to a running year | AUTH `46..48`; APPROVAL `40..48`; LEDGER `40..48`, claimed by the rest of the account as well (§16) |
-| Disputes | REFUND `28..32`; the area sizes its own slots |
+| Disputes | none held; the area sizes its own slots |
+| Chargebacks | REFUND `28..32` |
 | Tokens and virtual card numbers | AUTH `48..64`; `secondary_value` and payload `32..64` of the authorization legs. Card numbers begin with 9 (HR-23) |
 
 **Interest** is planned as a later rules version. The free bytes are 17 on LEDGER (`28..32`, `40..48`, `57`, `60..64`) and 8 on STATEMENT (`56..64`). They do not hold everything that interest and other fees may ask for:

@@ -93,6 +93,12 @@ class Card(parts.Card):
             struct.pack_into("<BBBBII", self.t, 64 * h + 48, 1, marks, c, 0, (S - 1) // DAY_NS, new)
             done.append((h, app, x, 1, marks, c, new))
 
+    def left_after_refunds(self, a, app):
+        left = self.g(app, 56, 4)
+        for r in self.rows(a):
+            left -= min(left, r[2]) if r[1] == app and r[3] else 0
+        return left
+
     def due_test(self, a, d):
         v = self.g(self.ledger(a), 24, 2)
         if self.R < 9 or not 1 <= v <= self.C:

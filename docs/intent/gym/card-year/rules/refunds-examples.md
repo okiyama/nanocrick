@@ -1,6 +1,6 @@
 # rules — Worked Examples of Merchant Refunds
 
-Specs: `refunds-specs.md`. Design: `refunds-design.md`. RF1 to RF56 are runs with refunds, RX1 to RX6 are refusals, bounds and neighbouring versions. Every value follows from the requirement lines; no example adds a rule. How refunds and interest meet is in `refunds-interest-examples.md`.
+Specs: `refunds-specs.md`. Design: `refunds-design.md`. RF1 to RF61 are runs with refunds, RX1 to RX6 are refusals, bounds and neighbouring versions. Every value follows from the requirement lines; no example adds a rule. How refunds and interest meet is in `refunds-interest-examples.md`.
 
 **The run of every example**, unless its line "Run" says otherwise:
 
@@ -1160,6 +1160,111 @@ After the TICK of 12 Jan 06:00, slot 17 has `refund_s` 908,400.
 
 The slot has both times. `refund_s` is that of the message, `10 × 86,400 + 44,400 = 908,400`, on 10 January. `credited_day` is the day whose settlement step credited it, 12 January.
 
+## RF57: an unnamed refund uses up no purchase
+
+Run: `R = 9`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | purchase: slot 10, 14,000 | approved, emitted |
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 30,000 | approved, emitted |
+| 1 Jan 12:20 | `CLEARING`, `part` 0, `more` 1: slot 9, 12,000 | dropped |
+| 3 Jan 12:20 | `CLEARING`, `part` 1, `more` 0: slot 9, 18,000 | dropped |
+| 8 Jan 10:20 | `REFUND`: slot 17, 12,000 for no purchase | dropped |
+| 10 Jan 10:20 | `REFUND`: slot 18, 20,000 for slot 9 | dropped |
+
+| After the TICK | Refund slot | `state` | `marks` | `credited_cycle` | `credited_day` | `new_part` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 8 Jan 11:00 | 17 | 1 | 0 | 1 | 21,191 | 0 | 32,000 | 18,000 | 0 | 0 | 0 | 968,000 |
+| 10 Jan 11:00 | 18 | 1 | 0 | 1 | 21,193 | 8,000 | 12,000 | 18,000 | 0 | 0 | 0 | 988,000 |
+| 25 Jan 00:00 | 18 | 1 | 0 | 1 | 21,193 | 8,000 | 14,000 | 18,000 | 0 | 1 | 2,000 | 986,000 |
+
+`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 26,000, `payments` 0, `late_fee` 0, `new_balance` 26,000, `minimum_due` 2,500, `flags` 0.
+
+`statement(0, 1)`, slot 6: `previous_balance` 26,000, `purchases` 18,000, `payments` 0, `late_fee` 2,000, `new_balance` 14,000, `minimum_due` 2,500, `flags` 1.
+
+The unnamed refund lowers the statement and no purchase. So the second refund finds all 12,000 of slot 9 that were posted before the cut, and `20,000 − 12,000 = 8,000` are new. All its refunds are 20,000 of 30,000 posted: no mark. Left of the statement are `26,000 − 12,000 − 12,000 = 2,000`, all of it required. If the unnamed refund counted among those of slot 9, the new part would be 18,000, left would be 12,000, and the fee 2,500.
+
+## RF58: a refund on the day before the range
+
+Run: `R = 9`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | purchase: slot 9, 60,000 | approved, emitted |
+| 31 Dec 00:00 | `REFUND`: slot 17, 5,000 for no purchase | dropped |
+
+| After the TICK | Refund slot | `state` | `marks` | `credited_cycle` | `credited_day` | `new_part` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 Jan 00:00 | 17 | 1 | 0 | 0 | 21,183 | 0 | −5,000 | 0 | 0 | 0 | 0 | 1,005,000 |
+| 1 Jan 10:00 | 17 | 1 | 0 | 0 | 21,183 | 0 | 55,000 | 60,000 | 0 | 0 | 0 | 945,000 |
+
+After the TICK of 1 Jan 00:00, slot 17 has `refund_s` 0.
+
+`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 60,000, `payments` 0, `late_fee` 0, `new_balance` 55,000, `minimum_due` 2,500, `flags` 0.
+
+Records are taken from `OPEN_NS` on, one day before the range, and this one is stamped at that very moment. The step of the TICK at `START_NS` credits it. Its window ends in the day before the range, day 21,183. It stands on the first statement: `60,000 − 5,000 = 55,000`.
+
+## RF59: the greatest amount, with an issuer that is not the account's
+
+Run: `R = 9`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | purchase: slot 9, 60,000 | approved, emitted |
+| 10 Jan 10:20 | `REFUND`: slot 17, 99,999,999 for no purchase, `issuer` 3 | dropped |
+
+| After the TICK | Refund slot | `state` | `marks` | `credited_cycle` | `credited_day` | `new_part` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10 Jan 11:00 | 17 | 1 | 0 | 1 | 21,193 | 0 | −99,939,999 | 0 | 0 | 0 | 0 | 100,939,999 |
+
+`statement(0, 1)`, slot 6: `previous_balance` 60,000, `purchases` 0, `payments` 0, `late_fee` 0, `new_balance` −99,939,999, `minimum_due` 0, `flags` 0.
+
+One cent more is rejected (RX1). The payload names issuer 3 and the account belongs to issuer 1. No check reads the field. The balance is `60,000 − 99,999,999 = −99,939,999`.
+
+## RF60: a refund number that is left out
+
+Run: `R = 9`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | purchase: slot 9, 60,000 | approved, emitted |
+| 10 Jan 10:20 | `REFUND`: slot 17, 10,000 for slot 9 | dropped |
+| 10 Jan 10:20 | `REFUND`: slot 20, 20,000 for slot 9 | dropped |
+
+| After the TICK | Refund slot | `state` | `marks` | `credited_cycle` | `credited_day` | `new_part` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10 Jan 11:00 | 17 | 1 | 0 | 1 | 21,193 | 0 | 30,000 | 0 | 0 | 0 | 0 | 970,000 |
+| 10 Jan 11:00 | 20 | 1 | 0 | 1 | 21,193 | 0 | 30,000 | 0 | 0 | 0 | 0 | 970,000 |
+
+After the TICK of 10 Jan 11:00, slot 18 has `legs` 0, `state` 0.
+
+`statement(0, 1)`, slot 6: `previous_balance` 60,000, `purchases` 0, `payments` 0, `late_fee` 2,500, `new_balance` 32,500, `minimum_due` 2,825, `flags` 1.
+
+The numbers 1 and 2 are never used. The step credits number 3 all the same: `60,000 − 10,000 − 20,000 = 30,000`. A stream may leave a number out, though none of the generator does.
+
+## RF61: more than the purchase, over a cut
+
+Run: `R = 9`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | purchase: slot 9, 60,000 | approved, emitted |
+| 1 Jan 15:20 | `REFUND`: slot 17, 40,000 for slot 9 | dropped |
+| 10 Jan 10:20 | `REFUND`: slot 18, 30,000 for slot 9 | dropped |
+
+| After the TICK | Refund slot | `state` | `marks` | `credited_cycle` | `credited_day` | `new_part` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 Jan 16:00 | 17 | 1 | 0 | 0 | 21,184 | 40,000 | 20,000 | 60,000 | 0 | 0 | 0 | 980,000 |
+| 10 Jan 11:00 | 17 | 1 | 0 | 0 | 21,184 | 40,000 | −10,000 | 0 | 0 | 0 | 0 | 1,010,000 |
+| 10 Jan 11:00 | 18 | 1 | 1 | 1 | 21,193 | 0 | −10,000 | 0 | 0 | 0 | 0 | 1,010,000 |
+
+`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 60,000, `payments` 0, `late_fee` 0, `new_balance` 20,000, `minimum_due` 2,500, `flags` 0.
+
+`statement(0, 1)`, slot 6: `previous_balance` 20,000, `purchases` 0, `payments` 0, `late_fee` 0, `new_balance` −10,000, `minimum_due` 0, `flags` 0.
+
+The second refund makes them `40,000 + 30,000 = 70,000` for a purchase of 60,000. It is marked `OVER_REFUNDED`, because the refunds of every cycle count. The first one is not: at its step the sum was right, and a credited slot does not change.
+
 ## RX1: records that version 9 rejects
 
 Run: `R = 9`.
@@ -1179,7 +1284,11 @@ Run: `R = 9`.
 | 10 Jan 10:20 | `REFUND`: slot 17, 60,000 for slot 13, account 1 | dead letter, reason 11 |
 | 10 Jan 10:20 | `REFUND`: slot 17, 60,000 for slot 9, `category_code` 10 | dead letter, reason 11 |
 | 10 Jan 10:20 | `REFUND`: slot 17, 60,000 for slot 9, `category_code` 12 | dead letter, reason 11 |
+| 10 Jan 10:20 | `REFUND`: slot 17, 60,000 for slot 9, `secondary_value` 1 | dead letter, reason 11 |
+| 10 Jan 10:20 | `REFUND`: slot 17, 60,000 for slot 9, `record_flags` 0 | dead letter, reason 11 |
+| 30 Dec 23:59:59 | `REFUND`: slot 17, 60,000 for slot 9 | dead letter, reason 11 |
 | 15 Jan 10:20 | `REFUND`: slot 17, 60,000 for slot 9 | dropped |
+| 1 Mar 00:00 | `REFUND`: slot 18, 60,000 for slot 9 | dead letter, reason 11 |
 
 | After the TICK | Refund slot | `state` | `marks` | `credited_cycle` | `credited_day` | `new_part` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1188,7 +1297,7 @@ Run: `R = 9`.
 
 `statement(0, 1)`, slot 6: `previous_balance` 60,000, `purchases` 0, `payments` 0, `late_fee` 0, `new_balance` 0, `minimum_due` 0, `flags` 0.
 
-Slot 13 is an approval of account 1, slot 5 a statement, slot 18 a refund. A rejected record takes no number: the good one of 15 January is credited. The payload's merchant, category and issuer are read by no check.
+Slot 13 is an approval of account 1, slot 5 a statement, slot 18 a refund. With `record_flags` 0 a record does not say that it carries a CRC. The record of 30 December is stamped one second before `OPEN_NS`, that of 1 March at `END_NS`, the first moment outside; RF58 has the earliest that is taken. A rejected record takes no number: the good one of 15 January is credited. The payload's merchant, category and issuer are read by no check.
 
 ## RX2: more refunds than places
 

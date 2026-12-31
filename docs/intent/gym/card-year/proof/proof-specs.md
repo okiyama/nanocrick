@@ -627,7 +627,7 @@ A line that promises a result of `card-year export`, `card-year check` or `card-
 
 ### Allocations
 
-The *allocation test* is the test binary `tests/alloc.rs` of `nc-gym-card`, and its *cases* are the 32 of `proof-design.md` §11.4, of which 28 run below rules version 5; at rules version 7 it has 4 more (`proof-design.md` §17.7). An *allocation* is a request to Rust's global allocator for new memory, zeroed or not, or for a change of the size of a block. A *measured call* is one call of `apply_batch` of the operator in the place of `card.edge`, `card.network`, `card.limit` or `card.issuer`, or of `on_tick` of the handler, in the pipeline that a case measures; the run through `assemble` that a case is compared with has none. A measured call of `apply_batch` that returns `m` has *handled* the first `m` records it was given, less, at every chain index above 0, those whose verdict was not `PASS` when the call began.
+The *allocation test* is the test binary `tests/alloc.rs` of `nc-gym-card`, and its *cases* are the 32 of `proof-design.md` §11.4, of which 28 run below rules version 5; at rules version 7 it has 4 more (`proof-design.md` §17.7), and at rules version 9 another 4 (§18.7 there). An *allocation* is a request to Rust's global allocator for new memory, zeroed or not, or for a change of the size of a block. A *measured call* is one call of `apply_batch` of the operator in the place of `card.edge`, `card.network`, `card.limit` or `card.issuer`, or of `on_tick` of the handler, in the pipeline that a case measures; the run through `assemble` that a case is compared with has none. A measured call of `apply_batch` that returns `m` has *handled* the first `m` records it was given, less, at every chain index above 0, those whose verdict was not `PASS` when the call began.
 
 - [x] **NC-GYM-CARD-PROOF-955** — If the calling thread makes an allocation during a measured call, the first call of each operator and of the handler included, then the allocation test shall fail.
 - [x] **NC-GYM-CARD-PROOF-1040** — When a case of the allocation test counts an allocation, the report shall name the stream, the topology, the operator or handler, the number of its allocations over the whole case, and the first of its calls that made one, by the ingress position of the first record handled in it or by the id of its TICK.
@@ -1305,7 +1305,7 @@ A *parts stream* is one of the 46 streams of `proof-design.md` §17.3, which are
 - [ ] **NC-GYM-CARD-PROOF-1318** — When `--rules-version 7` is given to `card-year generate`, or to `card-year run` on a directory without a manifest, beside flags that name a stream which rules version 7 accepts, the command shall make a stream of rules version 7.
 - [ ] **NC-GYM-CARD-PROOF-1319** — If a flag of `card-year generate` or `card-year run` names `split_permille`, `split_parts_max`, `split_open_permille` or `reversal_permille` and the parameters that the command line names have another rules version than 7 and 9, whatever stream an existing directory holds, then the command shall exit 64 and change no file.
 - [ ] **NC-GYM-CARD-PROOF-1320** — Where `--rules-version 7` is given beside a world parameter set of a lower rules version, `card-year generate`, and `card-year run` on a directory without a manifest, shall write for each of the settings of `world-design.md` §2.5 to §2.7 and §15.1 that the set does not have and no flag names the default value of the world leaf into the manifest.
-- [ ] **NC-GYM-CARD-PROOF-1321** — If `--rules-version 7` is given to `card-year generate` or `card-year run` with parameters whose `approvals_per_account` is above 2,047, then the command shall exit 64 with a message that contains `approvals_per_account` and change no file.
+- [ ] **NC-GYM-CARD-PROOF-1321** — If `--rules-version 7` or `--rules-version 9` is given to `card-year generate` or `card-year run` with parameters whose `approvals_per_account` is above 2,047, then the command shall exit 64 with a message that contains `approvals_per_account` and change no file.
 - [ ] **NC-GYM-CARD-PROOF-1322** — Where the rules version of the manifest is 7 or higher, when `card-year run` completes, it shall print as the last entry of the line `states`, after `EXPIRED`, the name `REVERSED` with the number of approvals in that state, 0 included.
 - [ ] **NC-GYM-CARD-PROOF-1323** — Where the rules version of the manifest is 5 or lower, no line that `card-year run`, `card-year report`, `card-year check` or `card-year compare` prints about an image on which every invariant holds shall contain `REVERSED` or one of the names VP1 to VP8.
 - [ ] **NC-GYM-CARD-PROOF-1324** — Where the rules version of the manifest is 7 or 8, `card-year report statements` shall print for each cut statement the line that it prints at rules version 5 for a statement slot with the same bytes and a manifest with the same fee amounts.
@@ -1344,7 +1344,7 @@ A *parts stream* is one of the 46 streams of `proof-design.md` §17.3, which are
 ### The parts cases
 
 - [ ] **NC-GYM-CARD-PROOF-1350** — When `Model::new` of `nc-gym-card-oracle` is given `R = 7`, an `N` of at most 2,047 and values that it accepts for `R = 5`, it shall return a model that applies rules version 7.
-- [ ] **NC-GYM-CARD-PROOF-1351** — If `Model::new` of `nc-gym-card-oracle` is given `R = 7` and an `N` above 2,047, then it shall return an error that names `approvals_per_account`.
+- [ ] **NC-GYM-CARD-PROOF-1351** — If `Model::new` of `nc-gym-card-oracle` is given `R` 7 or 9 and an `N` above 2,047, then it shall return an error that names `approvals_per_account`.
 - [ ] **NC-GYM-CARD-PROOF-1352** — When `card-year attack oracle` runs, at every scale, it shall run each of the examples of `approval-parts-examples.md` but X4 as one stream with the run parameters of the example, and fail if it ran other than 46 parts streams.
 - [ ] **NC-GYM-CARD-PROOF-1353** — When `card-year attack oracle` runs a parts stream, it shall require of `card-year run` and the oracle equal sinks and, at every barrier, equal slots.
 - [ ] **NC-GYM-CARD-PROOF-1354** — When `card-year attack oracle` runs a parts stream, it shall require that the invariant checker reports no violation at any barrier of the run.
@@ -1376,7 +1376,7 @@ A *parts stream* is one of the 46 streams of `proof-design.md` §17.3, which are
 
 ## 11. Merchant refunds (rules version 9)
 
-A *refund stream* is one of the 60 streams of `proof-design.md` §18.3, which are examples of `../rules/refunds-examples.md`. A line of this file about rules version 7 or higher holds for the streams of rules version 9 too.
+A *refund stream* is one of the 65 streams of `proof-design.md` §18.3, which are examples of `../rules/refunds-examples.md`. A line of this file about rules version 7 or higher holds for the streams of rules version 9 too.
 
 ### Commands and texts
 
@@ -1411,7 +1411,7 @@ A *refund stream* is one of the 60 streams of `proof-design.md` §18.3, which ar
 - [ ] **NC-GYM-CARD-PROOF-1396** — When `Model::new` of `nc-gym-card-oracle` is given `R = 9`, a `refunds_per_account` of at most 65,535 and values that it accepts for `R = 7`, and `1 + A × (2 + C + N + F)` is at most `2^32 − 1`, it shall return a model that applies rules version 9.
 - [ ] **NC-GYM-CARD-PROOF-1397** — If `Model::new` of `nc-gym-card-oracle` is given `R = 9` and a `refunds_per_account` above 65,535, or parameters whose table has more than `2^32 − 1` slots, then it shall return an error, which names `refunds_per_account` in the first case.
 - [ ] **NC-GYM-CARD-PROOF-1398** — Where `rules_version` is 8 or lower, two models of `nc-gym-card-oracle` that differ only in `refunds_per_account`, values above 65,535 included, shall both be created and give equal outcomes and equal slots for the same records.
-- [ ] **NC-GYM-CARD-PROOF-1399** — When `card-year attack oracle` runs, at every scale, it shall run each of the examples of `refunds-examples.md` but RX4 and RX6 as one stream with the run parameters of the example, and fail if it ran other than 60 refund streams.
+- [ ] **NC-GYM-CARD-PROOF-1399** — When `card-year attack oracle` runs, at every scale, it shall run each of the examples of `refunds-examples.md` but RX4 and RX6 as one stream with the run parameters of the example, and fail if it ran other than 65 refund streams.
 - [ ] **NC-GYM-CARD-PROOF-1400** — When `card-year attack oracle` runs a refund stream, it shall require of `card-year run` and the oracle equal sinks and, at every barrier, equal slots.
 - [ ] **NC-GYM-CARD-PROOF-1401** — When `card-year attack oracle` runs a refund stream, it shall require that the invariant checker reports no violation at any barrier of the run.
 - [ ] **NC-GYM-CARD-PROOF-1402** — When `card-year attack oracle` runs a refund stream, it shall require of the pipeline, by itself, every slot value that the example states and that stands in an image at a barrier of the stream, and the example's numbers of egress records and dead letters.

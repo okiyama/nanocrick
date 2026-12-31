@@ -2412,7 +2412,7 @@ What `refunds` has to hold is required by the world leaf. `hostile-refunds` has 
 
 ### 18.3 Refund cases
 
-The worked examples of `../rules/refunds-examples.md` are cases of `attack oracle`, at every scale. RX4 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1406`), and RX6 one of refusals, which is asked of the command (`NC-GYM-CARD-PROOF-1407`). The others are one stream each, so the suite has **60 refund streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1399`). RX3 runs at rules version 7, all others at version 9.
+The worked examples of `../rules/refunds-examples.md` are cases of `attack oracle`, at every scale. RX4 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1406`), and RX6 one of refusals, which is asked of the command (`NC-GYM-CARD-PROOF-1407`). The others are one stream each, so the suite has **65 refund streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1399`). RX3 runs at rules version 7, all others at version 9.
 
 - **Streams.** The attack writes each stream itself, as for the parts cases of §17.3, with a manifest of kind `edited` that states the example's `refunds_per_account`, a `refund_permille` and a `refunds_most_per_account` of 0 and the default for each other setting.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot (`NC-GYM-CARD-PROOF-1400`), and no invariant may be violated (`NC-GYM-CARD-PROOF-1401`).
@@ -2537,6 +2537,19 @@ The mutants of refunds are made in `card.edge`, in `card.issuer` and in settleme
 | A refund must name a purchase | RF8 |
 | Another account's purchase can be named | RX1 |
 | The zero bytes of the payload are not read | RX1 |
+| An unnamed refund also uses up what a purchase has left | RF57 |
+| An unnamed refund uses up the new part of a purchase | RF43 |
+| Refunds are credited after the closed days of the step | RF12 |
+| The crediting ends at the first number that was not used | RF60 |
+| `OVER_REFUNDED` counts only the refunds of the same cycle | RF61 |
+| `OVER_REFUNDED` is set on the earlier refunds as well | RF61 |
+| A refund stamped `END_NS` is accepted | RX1 |
+| The time of a refund has no lower bound | RX1 |
+| A refund of the day before the range is not accepted | RF58 |
+| `secondary_value` is not read | RX1 |
+| Bit 0 of `record_flags` is not read | RX1 |
+| The greatest amount is not accepted | RF59 |
+| The issuer of a refund must be that of the account | RF59 |
 | A refund beyond the last place takes one of the next account | RX1 |
 | Settlement keeps the waiting refunds in its own memory alone | `RF50-aimed` of the suite `kills`. RF50 without a stop is run on it as well and is expected to pass (`NC-GYM-CARD-PROOF-1428`) |
 | `card.issuer` lowers `posted_balance` when it takes a refund | the test of single steps in §18.3 |

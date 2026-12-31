@@ -80,6 +80,10 @@ All sums are evaluated on exact integers.
 - [ ] **NC-GYM-CARD-RULES-REFUND-044** — Where the run parameter `R` is 9 or higher, when a step credits a refund, named or not, the card year shall set bit 2 (`AFTER_TEST`) of `REFUND.marks` (`u8` at byte 49) of its slot when the current cycle is in `1 ..= C` and `STATEMENT.due_day` (`u32` at byte 32) of the last statement is less than `p / DAY_NS`, whatever the outcome of its due test and whatever its `STATEMENT.minimum_due` (`u32` at byte 44), and leave the bit clear otherwise.
 - [ ] **NC-GYM-CARD-RULES-REFUND-045** — Where the run parameter `R` is 9 or higher, the card year shall change no byte of a REFUND slot that is credited.
 
+## REFUND: what is left of a purchase
+
+- [ ] **NC-GYM-CARD-RULES-REFUND-083** — Where the run parameter `R` is 9 or higher, the card year shall take as *left after refunds* of an approval, wherever a rule asks for it, the greater of 0 and its `APPROVAL.posted` (`u32` at byte 56) less the sum of `REFUND.refund_amount` (`u32` at byte 8) over all credited slots of the account that name the approval, whatever their `REFUND.credited_cycle` (`u8` at byte 50), so that no waiting and no unnamed refund lowers it; no rule of version 9 asks for it.
+
 ## REFUND: the due test
 
 - [ ] **NC-GYM-CARD-RULES-REFUND-046** — Where the run parameter `R` is 9 or higher, when a step processes a closed day that is the `STATEMENT.due_day` (`u32` at byte 32) of the last statement of an account, before any cycle close of that day, and the required amount of the statement is greater than `LEDGER.cycle_payments` (`i64` at byte 48), the card year shall set `LEDGER.past_due` (`u8` at byte 56) to 1.

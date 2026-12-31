@@ -16,7 +16,7 @@ HOUR = 3_600 * NS
 AT = r'(\d+ \w+ \d\d:\d\d)'
 NUM = r'−?\d{1,3}(?:,\d{3})+|−?\d+'
 LEDGER = 'posted_balance', 'cycle_purchases', 'cycle_payments', 'past_due', 'cycle_late_fee'
-VALUES = 2_417                                              # so many values the examples state: a row that is lost shows here
+VALUES = 2_637                                              # so many values the examples state: a row that is lost shows here
 when, tables = five.when, five.tables
 num = lambda s: int(s.replace(',', '').replace('−', '-'))
 
@@ -42,9 +42,9 @@ def record(cell, t):
         r = bytearray(A.REFUND(slot, 1 + int(acc.group(1)) if acc else 1, int(app or 0), x, t))
         for b, v in re.findall(r'payload byte (\d+) set to (\d+)', cell):
             r[64 + int(b)] = int(v)
-        for v in re.findall(r'`category_code` (\d+)', cell):
-            r[20] = int(v)
-        return [seal(r)]
+        for f, v in re.findall(r', `(\w+)` (\d+)', cell):
+            r[{'category_code': 20, 'secondary_value': 32, 'record_flags': 44, 'issuer': 78}[f]] = int(v)
+        return [seal(r) if r[44] else bytes(r)]             # sealing sets the bit that says that a CRC is there
     legs = [A.DECIDE(1, slot, x, t), A.RECORD(1, slot, x, t)]
     if cell.startswith('purchase'):
         return legs + [A.PART(1, slot, x, t)]

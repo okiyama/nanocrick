@@ -3,7 +3,8 @@
 make, by the last digit of the seed:
 0     a version below 9, where kind 11 is unknown, with refunds in the stream;
 1     a version 7 stream (../approval-parts/parts_streams.py) without a refund, at version 9;
-2, 3  the same kind of stream with refunds between its records: early, late, repeated, malformed, for any approval or none;
+2, 3  the same kind of stream with refunds between its records: early, late, repeated, malformed, at the bounds of time, for any
+      approval or none;
 4-9   `story`: written against the state of model A, so that amounts meet the edges: what a purchase had posted before the cut
       and after it, a cent more and less; what brings a statement to its minimum, a cent above and below; payments of what is
       required and a cent less; most of it around closing days and due days, with steps left out.
@@ -52,6 +53,11 @@ def strewn(seed):
             put.append((min(last, i + rng.randrange(40)), r))
         if rng.random() < .2:
             put.append((i, spoil(rng, m, r)))
+    edge = random.Random(29 * 10**9 + seed)                 # the bounds of time, and an issuer that is not the account's
+    for t, who in (m.END_NS, None), (m.OPEN_NS - 1, None), (m.OPEN_NS, None), (m.START_NS, m.I + 7):
+        if edge.random() < .3:
+            h = edge.choice(slots)
+            put.append((edge.randrange(last), REFUND(h, 1 + ((h - m.Q0) // m.F if m.F else 0), 0, edge.choice((1, 6_000)), t, issuer=who)))
     put.sort(key=lambda e: e[0])
     out, j = [], 0
     for i, r in enumerate(recs):

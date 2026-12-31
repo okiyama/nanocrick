@@ -85,6 +85,20 @@ FREE = "        if self.g(h, 0, 1) == 0:\n"
 PUT = "            struct.pack_into(\"<IIIII\", self.t, 64 * h, 1, app, val, (ts - self.open_ns) // NS, merchant)\n"
 LATE = "        late = c and self.g(self.stmt(a, c - 1), 32, 4) < self.p.start_day + self.g(0, 20, 4)\n"
 GOOD = " and not any(rec[80:])):\n"
+FROM, TO = "self.open_ns <= ts", "ts < self.end_ns"
+SAME = "                same = [r for r in done if r[1] == app]\n"
+SEEN = "            if legs:\n                out.append("
+ROWS = "    def rows(self, a):\n"
+AFTER = """    def tick(self, S):
+        steps = self.g(0, 16, 4)
+        super().tick(S)
+        for a in range(self.p.a if self.R >= 9 and self.g(0, 16, 4) != steps else 0):
+            led = self.ledger(a)
+            was = self.g(led, 0, 8, True)
+            self.credit(a, led, self.g(led, 24, 2))
+            self.add(1 + a, 8, 8, was - self.g(led, 0, 8, True))
+
+"""
 W = [  # what is misread, then pairs of text of refunds_b.py and text put in its place
     ("newest first: a refund gives back what the current cycle posted before what earlier ones did", (NEW, "                new = max(0, min(x, second - now_new))\n")),
     ("a refund is no reason to ask for less", (ASK, "")),
@@ -131,6 +145,19 @@ W = [  # what is misread, then pairs of text of refunds_b.py and text put in its
     ("a refund must name a purchase", (" or app and app not in range(", " or app not in range(")),
     ("another account's purchase can be named", ("app not in range(self.approval(a, 0), self.approval(a + 1, 0))", "app not in range(self.ap0, self.rf)")),
     ("the zero bytes of the payload are not read", (GOOD, "):\n")),
+    ("an unnamed refund also uses up what a purchase has left", (SAME, SAME.replace("== app", "in (0, app)"))),
+    ("an unnamed refund uses up the new part of a purchase", ("                now_new = sum(r[6] for r in same if r[5] == c)\n", "                now_new = sum(r[6] or (0 if r[1] else r[2]) for r in done if r[1] in (0, app) and r[5] == c)\n")),
+    ("refunds are credited after the closed days of the step", (CALL, ""), (ROWS, AFTER + ROWS)),
+    ("the crediting ends at the first number that was not used", (SEEN, "            if not legs:\n                break\n" + SEEN)),
+    ("OVER_REFUNDED counts only the refunds of the same cycle", (OVER, "                if sum(r[2] for r in same if r[5] == c) + x > all_posted:\n")),
+    ("OVER_REFUNDED is set on the earlier refunds as well", (MARKS, MARKS + "                    for r in same if all_posted else ():\n                        self.s(r[0], 49, 1, self.g(r[0], 49, 1) | 1)\n")),
+    ("a refund stamped END_NS is accepted", (TO, "ts <= self.end_ns")),
+    ("the time of a refund has no lower bound", (FROM, "0 <= ts"), (PUT, PUT.replace("(ts - self.open_ns) // NS", "(ts - self.open_ns) // NS % 2**32"))),
+    ("a refund of the day before the range is not accepted", (FROM, "self.start_ns <= ts")),
+    ("secondary_value is not read", (" and not sec", "")),
+    ("bit 0 of record_flags is not read", ("rec[44] & 1 and ", "")),
+    ("the greatest amount is not accepted", ("val < 10**8", "val < 10**8 - 1")),
+    ("the issuer of a refund must be that of the account", (GOOD, " and not any(rec[80:]) and rec[78] + 256 * rec[79] == 1 + (int.from_bytes(rec[64:68], 'little') - 1) % self.p.issuers):\n")),
     ("a refund for an account without places goes to the next one", ("acct != a + 1 or", "acct > a + 1 or")),
 ]
 W[-1] = ("a refund beyond the last place takes one of the next account", ("acct != a + 1 or app and app not in range(self.approval(a, 0), self.approval(a + 1, 0))", "acct > a + 1 or app and app not in range(self.ap0, self.rf)"))

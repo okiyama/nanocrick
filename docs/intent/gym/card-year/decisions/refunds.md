@@ -118,6 +118,17 @@ Who pays for a purchase and returns it is in credit. 12 CFR 1026.11(a)(2) and (3
 | **The day it arrives** | The issuer's time runs from receipt (comment 12(e)(2)-1). The cardholder bears the merchant's delay |
 | The day of the return | The record would have to state it, nobody could check it, and closed days would be opened again |
 
+## Where Another Reading Is Open
+
+Four of the options chosen can be seen in another light. Both views stand here.
+
+| Question | This document | The other view |
+|---|---|---|
+| Which money a refund gives back first (4) | The oldest. No message says which parcel came back | A specialist will ask why the message does not say it. With the link identifier that refunds carry since October 2025 it may, and then no rule has to guess |
+| A refund that names no purchase (4) | It counts as old. The debt stays on the account, and a missing link should be the exception | An account whose refunds never carry a link never has to pay a minimum. The generator's rate of 100 in 1,000 without a link is probably high |
+| What a refund does to the minimum (4) | It is no payment and lowers what the statement asks for, but for the part that gives back purchases since the cut (d) | Usual practice may be that a refund changes nothing, bounded by what the account owes (c). Option d never asks for more than c, and for less where what is left of the statement falls below its minimum |
+| A refund that does not fit (3) | Credited in full and marked, as 1026.12(e)(2) says | The objection will be fraud: a merchant can send any amount, and nobody looks at it before it is credited |
+
 ## Selection
 
 **Refunds are rules version 9**: one cleared message, record kind 11, with a slot of its own and the marked options above.

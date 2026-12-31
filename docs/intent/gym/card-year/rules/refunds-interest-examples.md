@@ -177,3 +177,39 @@ Run: `R = 9` with interest.
 | S1 | 18,000 | 0 | 12,000 | 0 | 0 | 18,000 | 2,500 | 0 |
 
 The oldest money goes back first, so nothing is left of the statement and grace is kept. With the newest first 12,000 would be left, and the cycle would cost interest on them and on the second parcel.
+
+## RI11: a purchase and its refund in one late step, in a free cycle
+
+Run: `R = 9` with interest. No TICK after 10 Jan 12:00 and before 13 Jan 06:00.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | purchase: slot 9, 60,000 | approved, emitted |
+| 5 Jan 12:20 | purchase: slot 10, 30,000 | approved, emitted |
+| 12 Jan 12:20 | purchase: slot 11, 20,000 | approved, emitted |
+| 12 Jan 15:20 | `REFUND`: slot 17, 20,000 for slot 11 | dropped |
+
+| Statement | `purchases` | `payments` | *refunds* | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `NO_GRACE` |
+|---|---|---|---|---|---|---|---|---|
+| S0 | 60,000 | 0 | 0 | 0 | 0 | 60,000 | 2,500 | 0 |
+| S1 | 50,000 | 0 | 20,000 | 2,700,000 | 2,700 | 92,700 | 3,627 | 1 |
+
+The step of 13 January posts the 20,000, credits their refund and closes 10, 11 and 12 January. The fresh amount is owed on none of these days, and all of it came back at once, so nothing of it is left to leave out: `50,000 − 20,000 = 30,000` on each. Taken off twice it would be 10,000. From 5 to 24 January `30,000 × 20 = 600,000`. The statement is not paid: `60,000 × 23 = 1,380,000`. From 25 January to 1 February `90,000 × 8 = 720,000`. The minimum is `927 + 2,700 = 3,627`.
+
+## RI12: the same in a charged cycle
+
+Run: `R = 9` with interest. `DAYS = 91`. No TICK after 10 Feb 12:00 and before 13 Feb 06:00.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | purchase: slot 11, 60,000 | approved, emitted |
+| 12 Feb 12:20 | purchase: slot 12, 20,000 | approved, emitted |
+| 12 Feb 15:20 | `REFUND`: slot 19, 20,000 for slot 12 | dropped |
+
+| Statement | `purchases` | `payments` | *refunds* | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `NO_GRACE` |
+|---|---|---|---|---|---|---|---|---|
+| S0 | 60,000 | 0 | 0 | 0 | 0 | 60,000 | 2,500 | 0 |
+| S1 | 0 | 0 | 0 | 1,860,000 | 1,860 | 61,860 | 2,500 | 1 |
+| S2 | 20,000 | 0 | 20,000 | 1,793,940 | 1,793 | 63,653 | 2,500 | 1 |
+
+Here a day adds the balance, which the step has raised by the purchase and lowered by the refund: `61,860 + 20,000 − 20,000 = 61,860` on each closed day, as on every other of the 29 days of the cycle. `61,860 × 29 = 1,793,940`. Without the fresh amount as well it would be 41,860 on three of them.

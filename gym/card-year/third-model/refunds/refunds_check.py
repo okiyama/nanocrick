@@ -149,6 +149,12 @@ def compare(n, first=0):
         seen['records'] += len(recs)
         seen['barriers'] += len(five.d_ok(recs))
         seen[f"streams at R {d['R']}"] += 1
+        for x in range(d['A'] * d['N'] if d['R'] == 9 else 0):
+            left = a.left_after_refunds(x // a.N, a.P0 + x)
+            seen['purchases with something left after refunds'] += left > 0
+            seen['purchases with nothing left after refunds'] += left == 0 < a.slot(a.P0 + x).posted
+            if left != b.left_after_refunds(x // a.N, a.P0 + x):
+                bad.append((name, 'REFUND-083', x))
         for k in range(a.Q0, a.slot_count):
             r = a.slot(k)
             seen['refunds credited'] += r.state

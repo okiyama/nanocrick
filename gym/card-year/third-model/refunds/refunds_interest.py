@@ -14,22 +14,27 @@ WRONG = {}                                                  # name -> True: a ne
 class Model(A.Model):
     def __init__(self, **kw):
         super().__init__(**kw)
-        self.sum, self.charged, self.failed, self.cut = 0, False, False, {}
+        self.sum, self.charged, self.failed, self.cut, self.fresh = 0, False, False, {}, []
 
     def tick(self, S):
-        self.S, self.fresh = S, 0
+        self.S, self.fresh = S, []
         return super().tick(S)
 
     def post_parts(self, s, led, now):
-        self.fresh += s.clearing_amount - s.posted
+        self.fresh.append((s, s.clearing_amount - s.posted))
         super().post_parts(s, led, now)
+
+    def kept(self, s, x, now):
+        """Of the amount x that this step posted to s, what the refunds of the cycle have not given back."""
+        back = sum(r.new_part for r in now if r.approval_slot and self.slot(r.approval_slot) is s)
+        return x - max(0, back - (s.last_cycle_posted - x))
 
     def due_test(self, a, d):
         if a or not self.auth(a).status:
             return super().due_test(a, d)
         led, v = self.ledger(a), self.ledger(a).cycles_closed
-        u = 0 if self.S == (d + 1) * A.DAY_NS else self.fresh
         now = [r for r in self.credited(a) if r.credited_cycle == v]
+        u = 0 if self.S == (d + 1) * A.DAY_NS else sum(x if WRONG.get('fresh money') else self.kept(s, x, now) for s, x in self.fresh)
         new = 0 if WRONG.get('new parts') else sum(r.new_part for r in now)
         self.sum += max(0, led.posted_balance - u if self.charged else led.cycle_purchases - new - u)
         z = self.statement(a, v - 1) if 1 <= v <= self.C else None
@@ -85,9 +90,9 @@ if __name__ == '__main__':
     for n, _, err in res:
         if err:
             print(n, err)
-    ok = not any(e for *_, e in res) and sum(c for _, c, _ in res) == 168
+    ok = not any(e for *_, e in res) and sum(c for _, c, _ in res) == 208
     print(len(res), 'examples,', sum(c for _, c, _ in res), 'values,', sum(bool(e) for *_, e in res), 'wrong')
-    for w in 'left', 'new parts':
+    for w in 'left', 'new parts', 'fresh money':
         WRONG[w] = True
         hit = [s.split(':')[0] for s in secs if example(s)[1]]
         WRONG.clear()

@@ -38,6 +38,7 @@ Version 9 adds one record kind, one slot kind, one run parameter, five slot byte
 | Last statement | The statement cut last for the account |
 | Left | Of the last statement: its `new_balance` less the old parts of the refunds credited since it was cut, never below 0 |
 | Required | The lesser of the statement's `minimum_due` and what is left of it |
+| Left after refunds | Of a purchase: what was posted for it less the credited refunds that name it (§7.7). Not to be taken for *left*, which is said of a statement |
 
 "Part" alone is a part of a clearing, as in `approval-parts-design.md` §2.
 
@@ -212,6 +213,31 @@ For the cycle that closes, `new_balance = previous_balance + purchases + late_fe
 
 A program that shows a statement as text lists each of its refunds as a credit with amount and `credited_day`, apart from the payments. A refund after the last close of the range has `credited_cycle = C` and stands on no statement.
 
+### 7.7 What is left of a purchase
+
+How much of a purchase has not come back is one figure, *left after refunds* (`NC-GYM-CARD-RULES-REFUND-083`):
+
+    left after refunds = max(0, posted − T)
+
+`T` is the sum of the amounts of the credited refunds that name the approval. `OVER_REFUNDED` compares the same sum with `posted`.
+
+- **All of the amount counts,** new and old part, in whatever cycle it was credited, and shipping with it.
+- **A refund that waits is not in it.** Its step has still to come.
+- **An unnamed refund is not in it.** Nobody can say which purchase it gives back.
+- **`posted` is that of today.** A part posted later raises the figure again.
+
+| Example | After | Slot | Left after refunds | |
+|---|---|---|---|---|
+| RF3 | 10 Jan 11:00 | 9 | 2,000 | |
+| RF6 | 10 Jan 11:00 | 10 | 0 | the 1,000 of shipping do not make it less than 0 |
+| RF8 | 10 Jan 11:00 | 10 | 60,000 | the refund is unnamed |
+| RF46 | 6 Jan 11:00 | 9 | 0 | 12,000 are posted and 20,000 given back |
+| RF46 | 7 Jan 13:00 | 9 | 10,000 | the second part is posted |
+| RF50 | 10 Jan 10:40 | 9 | 60,000 | the refund waits at the barrier |
+| RF50 | 10 Jan 11:00 | 9 | 2,000 | it is credited |
+
+No rule of version 9 reads the figure. It is for the areas that take money off a purchase in other ways (§11). Each takes its own sum off it and stops at 0. The order does not matter: the result is `posted` less all of them, and never below 0.
+
 ## 8. Invariants
 
 `rules-design.md` §7 says what a barrier is and when it is clean. V1 to V30, VL1 to VL5 and VP1 to VP8 hold in version 9 as in version 7, seven of them in this form:
@@ -253,7 +279,7 @@ In a run with `R <= 8` a checker neither evaluates nor names VR1 to VR8.
 - **Whether an amount above the purchase is shipping or a mistake.** `OVER_REFUNDED` says that it is above.
 - **On which statements the parts of a purchase stand,** beyond the last cycle in which something was posted.
 
-**Wrong programs that satisfy every invariant.** The comparison with the oracle finds these, and the examples named state the right values:
+**Wrong programs that satisfy every invariant.** Among them are these. The comparison with the oracle finds them, and the examples named state the right values:
 
 | Wrong rule | Example | Right | Wrong |
 |---|---|---|---|
@@ -267,6 +293,7 @@ In a run with `R <= 8` a checker neither evaluates nor names VR1 to VR8.
 | A refund is credited before the approvals are settled | RF47 | `new_part` 10,000 | 0 |
 | The last number is credited first | RF48 | `new_part` 6,000 | 18,000 |
 | A refund raises the open-to-buy at intake | RF54 | `code` 2 | 1 |
+| An unnamed refund also uses up what a purchase has left | RF57 | `cycle_late_fee` 2,000 | 2,500 |
 
 The first row matters most. `new_part` decides about a fee, one program writes both, and the invariants can only bound it from above.
 
@@ -298,17 +325,26 @@ In such a stream no refund has `NOT_POSTED`, and none has `OVER_REFUNDED` but th
 4. *The unpaid part* that is charged for the days up to the due day when grace is lost is what is left less the payments.
 5. *Nothing spills over.* An old part can be larger than what is left of the statement. The statement is then covered, grace is kept and the sum of the free cycle is dropped.
 6. *No recount.* Interest that was charged on a purchase before its refund stays, as a late fee does.
+7. *Fresh money that came back at once is taken off once.* Behind missing TICKs a step closes days that lie before what it has just posted, and version 8 leaves that fresh amount out of them. Need 1 and need 2 have already taken off a refund of it, so of the fresh amount only what the refunds left may be left out. For each purchase the new parts give back what earlier steps posted in the cycle first, and then the fresh amount. With 30,000 owed and a purchase of 20,000 that comes back in the same late step, each closed day counts 30,000 and not 10,000 (RI11, RI12).
 
 `refunds-interest-examples.md` works these through. A run with `R = 9` has no interest where interest is not on the tree, and every other statement of this document holds without it.
+
+**Chargebacks** take money for a purchase back from the merchant's side, and a merchant can send a refund for the same purchase before or after (§12). They read what is left of the purchase after refunds (§7.7) and take their own amounts off it. A chargeback is no `REFUND` record. When one is taken in while a refund of the purchase waits, the refund is not in the figure yet: the step that credits it finds the chargeback made. Bytes `28..32` of the REFUND slot are held for that area (`rules-design.md` §12).
 
 **Disputes** need these:
 
 - A refund is no credit of a dispute. What an issuer credits by its own decision stands elsewhere and is no `REFUND` record.
 - The same money must come off what a statement requires once. When a disputed amount and a refund concern one purchase, the refund goes first, and only the rest of the disputed amount comes off as well.
 - `last_cycle` moves with each cycle that posts a part, so it does not name the first statement that shows a purchase.
-- An unnamed refund cannot be matched with a dispute.
+- What can still be disputed of a purchase is what is left of it after refunds (§7.7), less what disputes have credited. An unnamed refund is not in it and cannot be matched with a dispute.
 
-**A payout of credit balances, or a merchant's request to take a refund back,** finds the free bytes of the REFUND slot (§5.1). A payout is a money flow of its own: V2 to V4 need a term for it. **An acquirer's number on a `REFUND`** has room in the payload bytes that are zero here.
+**A second rate** splits the balance in two, and this area does not say which of the two a refund lowers. For the money that a named refund gives back, its purchase says it. For what exceeds the purchase, for a refund with `NOT_POSTED` and for an unnamed one nothing in the records does, and the rule is left to the version that brings the second rate. Two things bind it: the two balances fall by the whole amount together, and what is left of the statement falls by the old part alone, whichever balance that came from.
+
+**A payout of credit balances, or a merchant's request to take a refund back,** finds the free bytes of the REFUND slot (§5.1). A payout is a money flow of its own: V2 to V4 need a term for it. A refund that is taken back leaves `T` and `T_new` for the refunds credited after that and is no longer in what is left after refunds. The new parts of the refunds credited before it are not worked out again: a credited slot does not change, and due tests have been made with them.
+
+**A payment that is returned after a refund.** No version up to this one can return a payment. The credit of a refund does not read the payments, so nothing in a REFUND slot would change if one were returned. What the due test makes of it is for the version that brings it.
+
+**Money that the issuer gives back by itself,** a late fee or interest waived, is no refund. It comes from no merchant, no `REFUND` record stands for it, and the card year has no message for it. **An acquirer's number on a `REFUND`** has room in the payload bytes that are zero here.
 
 ## 12. House Rules and Sources
 
@@ -334,16 +370,16 @@ In such a stream no refund has `NOT_POSTED`, and none has `OVER_REFUNDED` but th
 | 1026.13(a)(4) | A billing error is, among others, a failure to credit properly a payment or other credit *issued* to the account. Read narrowly it covers a credit that was issued, not one that a merchant promised and never sent | read as text; the narrow reading is ours |
 | 1026.52(b)(2)(i)(A), comment 52(b)(2)(i)-1 | A late fee is at most the required minimum payment that was missed. The examples speak of payments; none mentions a refund | read as text |
 | Manual 2.11.1, 2.13 | A cleared refund can be taken back only for a documented clerical error, within one calendar day and with the issuer's agreement | read as text |
-| Manual 2.13.1 | In the United States a refund is authorized online since 1 October 2025. It is cleared within five calendar days. An identifier of the purchase is recommended when possible | read as text |
+| Manual 2.13.1 | In the United States a refund is authorized online since 1 October 2025. Refunds of aggregated contactless transit fares are excepted from online authorization. A refund is cleared within five calendar days. An identifier of the purchase is recommended when possible, since 17 April 2026 also the link identifier in the request, the clearing or both | read as text |
 | Manual 2.13.2 | The issuer is advised to approve when the account is open. It posts the refund or raises the open-to-buy within one day of its clearing, may hold it where circumstances warrant, shows the cardholder a pending refund, and is advised not to release the money before the clearing | read as text |
 | Manual 3.3.1 | Merchants ask for an authorization for every transaction, with listed exceptions; for refunds these are certain travel merchants and commercial cards | read as text |
-| Manual 3.14, 3.14.1 | A refund goes to the account of the purchase. It is not above the authorized amount, except through currency movements or return shipping. A table says that the refund of a purchase by chip, or by magnetic stripe, may be completed without an online authorization | read as text |
-| Manual 3.15 | The merchant has three business days to hand the refund to its acquirer | read as text |
+| Manual 3.14, 3.14.1 | A refund goes to the account of the purchase. It is not above the authorized amount, except through currency movements or return shipping. A table lets the refund of a purchase by chip, or by magnetic stripe in the dual message kind, be completed without an online authorization. After one by magnetic stripe in the single message kind the refund has to be authorized | read as text |
+| Manual 3.15 | The merchant has three business days to hand the refund to its acquirer, and 15 days from the date of the refund receipt to avoid a chargeback for a credit not processed | read as text |
 | Mastercard Switch Rules, edition of 16 December 2025, 5.4.14 | Since 17 October 2025 a refund carries in its authorization request, its clearing or both the link identifier that the purchase received. The section is one sentence without a verb, so whether it obliges is our reading | read as text |
 | Mastercard, *Chargebacks Made Simple*, July 2025, 6.1 | A cardholder can be credited twice for one purchase: once by a chargeback and once by a merchant's refund after it | read as text; an overview, not the guide it introduces |
 | Help pages of Discover and Capital One, one company | A refund does not count toward the minimum payment, which stays due while a balance is carried | read; help pages, not agreements |
 
-**The manual contradicts itself.** 2.13.1 and 3.3.1 ask for an authorization of a refund in the United States; the table in 3.14.1 lets some do without. Version 9 has a clearing only, which departs from the first and not from the second. §12.1 names it as a departure either way, because the pending refund of 2.13.2 is missing in both.
+**The manual contradicts itself.** 2.13.1 and 3.3.1 ask for an authorization of a refund in the United States; the table in 3.14.1 lets those do without that follow a purchase by chip or by magnetic stripe in the dual message kind. Version 9 has a clearing only, which departs from the first and not from the second. §12.1 names it as a departure either way, because the pending refund of 2.13.2 is missing in both.
 
 **How often the link is missing** is stated nowhere. Manual 2.13.1 recommends it and the switch rules have a field for it, so a refund without one should be the exception. That is why §7.5 lets the missing link speak for the cardholder.
 
@@ -398,6 +434,7 @@ The lines are in `refunds-specs.md`; the numbers stand for `NC-GYM-CARD-RULES-RE
 | §8, V2, V3, V4, V13, V20, V24 and V25 | 062 to 067 |
 | §8, VR1 to VR8 | 068 to 075 |
 | §7.6, days of a statement | 076 |
+| §7.7, what is left of a purchase | 083 |
 | §10, streams without a mark | 077 |
 | §8, the checker | 078 to 082 |
 

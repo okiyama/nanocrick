@@ -7,6 +7,7 @@ python3 refunds_prose.py   1 every equation between backticks holds, in the exam
                            4 each mutant in proof-design.md section 18.7 that has the name of a misreading breaks the case beside it;
                            5 the table of planted images in proof-design.md section 18.4 is the one refunds_judge.py tries;
                            6 every example that a document of version 9 names exists;
+                           7 the table of what is left of a purchase in refunds-design.md section 7.7 has the values of both models;
                            then raises every number of 1, 2, 3 and 5 by one, one at a time: each has to be noticed.
 """
 import os
@@ -24,6 +25,7 @@ EXAMPLES, DESIGN = read('rules', 'refunds-examples.md'), read('rules', 'refunds-
 DECISION, INTEREST = read('decisions', 'refunds.md'), read('rules', 'refunds-interest-examples.md')
 PROOF = read('proof', 'proof-design.md')
 PROOF9 = PROOF[PROOF.index('## 18. Rules Version 9'):]
+DESIGN7 = DESIGN[DESIGN.index('### 7.7 '):DESIGN.index('## 8. ')]
 plain = lambda s: s.replace('`', '').lower()
 RULE = {plain(w[0]): w for w in judge.W}
 
@@ -114,6 +116,21 @@ def images(text):
 TABLES = {}
 
 
+def lefts(text):
+    """Rows of the table of section 7.7 of the design whose value is not that of both models."""
+    rows, bad = re.findall(r'^\| (RF\d+) \| (\d+ \w+ \d\d:\d\d) \| (\d+) \| ([\d,]+) \|', text, re.M), []
+    for name, at, slot, want in rows:
+        d, evs, _ = ex.records(next(s for s in ex.sections() if s.split(':')[0] == name))
+        for make in (check.new_a, check.new_b):
+            m = make(d)
+            for r, t, _ in evs:
+                if t <= ex.when(at):
+                    m.push(r)
+            if m.left_after_refunds(0, int(slot)) != num(want):
+                bad.append((name, at, slot, want))
+    return bad or ([] if rows else ['no row'])
+
+
 def names(*texts):
     have = {s.split(':')[0] for s in ex.sections()}
     return [n for t in texts for n in re.findall(r'\b(R[FX]\d{1,2})\b', t) if n not in have]
@@ -135,7 +152,7 @@ def main():
     design9 = DESIGN[DESIGN.index('## 9. '):DESIGN.index('## 10. ')]
     found = {'equations': [e for t in (EXAMPLES, DESIGN, DECISION, INTEREST) for e in equations(t)],
              'numbers in sentences': [(s[3:8], loose(s)) for s in secs if loose(s)],
-             'wrong programs': wrong_programs(DESIGN), 'mutants': mutants(PROOF9), 'planted images': images(PROOF9),
+             'wrong programs': wrong_programs(DESIGN), 'mutants': mutants(PROOF9), 'planted images': images(PROOF9), 'left after refunds': lefts(DESIGN7),
              'names': names(DESIGN, EXAMPLES, DECISION, INTEREST, read('rules', 'refunds-specs.md'), PROOF9)}
     for k, v in found.items():
         print(f'{k}:', v or 'right')
@@ -158,6 +175,9 @@ def main():
     rows = [m.span(k) for m in re.finditer(r'^\| RF\d+, epoch (\d+) \| [^|]+ \| (\d+) \| [^|]+ \| ([\d,]+) \| ([\d,]+) \|', PROOF9, re.M) for k in (1, 2, 3, 4)]
     n += len(rows)
     silent += noticed(PROOF9, images, rows)
+    rows = [m.span(1) for m in re.finditer(r'^\| RF\d+ \| \d+ \w+ [\d:]+ \| \d+ \| ([\d,]+) \|', DESIGN7, re.M)]
+    n += len(rows)
+    silent += noticed(DESIGN7, lefts, rows)
     print(n, 'numbers raised by one;', len(silent), 'not noticed', *silent[:20], sep='\n  ')
     return not silent and not any(found.values())
 

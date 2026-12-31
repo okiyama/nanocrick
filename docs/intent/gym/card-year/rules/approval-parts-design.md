@@ -183,7 +183,7 @@ Eight are new:
 | VP7 | two tables | every barrier | From any barrier to any later one no bit of `legs`, `parts` or `flags` is cleared; `clearing_amount`, `reversed_amount` and `posted` do not fall; and `clearing_amount` differs only when `parts` does |
 | VP8 | one table and the ingress before the barrier | every barrier | For each approval, over its accepted records before the barrier: bit `k` of `parts` is set exactly when a `CLEARING` with `part = k` is among them. Call the first one with each number *taken*: `clearing_amount` is the sum of their amounts, `clearing_s` the stored second of the last of them, `legs` bit 3 is set exactly when one of them has `more = 0`, and bit 4 exactly when two have. `reversed_amount` is the greatest amount of a `REVERSAL`, or 0 |
 
-In a run with `R <= 5` a checker neither evaluates nor names VP1 to VP8. A checker that lacks the earlier table names V18, V23, V29, V30, VL4 and VP7 as skipped, and one that lacks the ingress V17, V22, VL5 and VP8.
+In a run with `R <= 6` a checker neither evaluates nor names VP1 to VP8. A checker that lacks the earlier table names V18, V23, V29, V30, VL4 and VP7 as skipped, and one that lacks the ingress V17, V22, VL5 and VP8.
 
 An approval has no flag at any barrier when each of its parts stands after both legs of its approved request and before any TICK that ends it, and its taken parts and its reversed total together are at most the requested amount. Every approval of a well-formed stream (§10) is one.
 
