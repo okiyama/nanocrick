@@ -18,8 +18,8 @@ import front_examples as ex
 import front_world as w
 from front_a import Model, natural, result, u
 ROOT = os.path.normpath(os.path.join(c.HERE, '../../../../docs/intent/gym/card-year'))
-NEW = {'RULES-FRONT': (1, 55), 'ENGINE-OPS': (100, 122), 'ENGINE-TICK': (46, 46), 'ENGINE-SETTLE': (93, 93), 'ENGINE-RUN': (235, 239),
-       'WORLD': (536, 601), 'PROOF': (1376, 1433)}
+NEW = {'RULES-FRONT': (1, 55), 'ENGINE-OPS': (161, 183), 'ENGINE-TICK': (101, 101), 'ENGINE-SETTLE': (161, 161), 'ENGINE-RUN': (321, 325),
+       'WORLD': (851, 916), 'PROOF': (1681, 1738)}
 WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen'.split()
 D, S, E, P, W_, G = ('rules/front-of-path-design.md', 'rules/front-of-path-specs.md', 'rules/front-of-path-examples.md', 'proof/proof-design.md',
                      'world/world-design.md', 'engine/engine-design.md')
@@ -139,7 +139,7 @@ def facts():
     for name, key in w.LINES.items():
         says(W_, r'\| `%s` \| (\d+) \| `([^`]+)` \|' % name, w.FRONT[key], accepted)
         says(W_, r'\n%s = (\d+)\n' % name, w.FRONT[key])
-        says(W_, r'(?s)### 15\.2.*?`%s = (\d+)`' % name, w.presented[key]) if name != 'online_permille' else says(W_, r'and these settings [^:]*: `online_permille = (\d+)`', w.presented[key])
+        says(W_, r'(?s)### 18\.2.*?`%s = (\d+)`' % name, w.presented[key]) if name != 'online_permille' else says(W_, r'and these settings [^:]*: `online_permille = (\d+)`', w.presented[key])
     recs, par, n = w.generate(w.presented)
     asks = [r for r in recs if r[22] == 1 and u(r, 20, 2) == 2]
     says(W_, r'It has ([\d,]+) records with ([\d,]+) requests, (\d+) of them forged and (\d+) of these refused', comma(len(recs)), comma(len(asks)), n['requests_forged'], sum(result(r) == 3 for r in asks))
@@ -158,7 +158,7 @@ def facts():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
         if k in w.OFFERS:
             says(W_, r'\| %d \| `\w+` \|[^\n]*`(?:v = )?below\((\d+)\)`' % k, w.OFFERS[k])
-    says('proof/proof-specs.md', r'For each of the mutation kinds (\d+) to (\d+) of `world-design\.md` §15\.6', min(w.KINDS), max(w.KINDS))
+    says('proof/proof-specs.md', r'For each of the mutation kinds (\d+) to (\d+) of `world-design\.md` §18\.6', min(w.KINDS), max(w.KINDS))
     says(P, r'with one of the (\w+) kinds that version 6 does not have', WORDS[len(w.KINDS)])
     # ---- the engine
     says(G, r'\| `op_scratch\[0\]` \| Meaning \|\n\|---\|---\|\n\| (\d) \| (\w+) \|\n\| (\d) \| (\w+) \|\n\| (\d) \| (\w+) \|', front_a.PROVEN, 'proven', front_a.CLAIMED, 'claimed', front_a.REFUSED, 'refused')
@@ -206,7 +206,7 @@ def padded(n):
 
 def mutants(docs):
     """The table of mutants names each misreading of front_check.py once, with an example that it breaks; those the invariants miss are marked."""
-    table = docs[P].split('### 17.7 Mutants and allocations')[1].split('| Mutant | Caught by |')[1].split('\n\n')[0]
+    table = docs[P].split('### 20.7 Mutants and allocations')[1].split('| Mutant | Caught by |')[1].split('\n\n')[0]
     rows = {k: (n, bool(miss)) for k, n, miss in re.findall(r'^\| (.*?) \| (F\d+)(\. The invariant checker misses it)? \|$', table, re.M)}
     worked = {c.titled(what): (n, silent) for what, n, silent in c.mutants()}
     print(len(worked), 'misreadings,', len(rows), 'rows of mutants')

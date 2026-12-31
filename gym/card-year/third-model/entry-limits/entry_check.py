@@ -11,8 +11,8 @@ python3 entry_check.py misreadings [N [FIRST LAST]]  wrong readings planted in e
                                  which worked examples it breaks; fails when one shows on no stream or breaks no example
 python3 entry_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/entry-limits-examples.md
 python3 entry_check.py raised    raises every number of the examples' results by one and deletes every row, one at a time
-python3 entry_check.py mutants   the rows of the table of mutants (proof-design.md section 19)
-python3 entry_check.py planted   images with one field another, and what a checker reports (proof-design.md section 19)
+python3 entry_check.py mutants   the rows of the table of mutants (proof-design.md section 30)
+python3 entry_check.py planted   images with one field another, and what a checker reports (proof-design.md section 30)
 python3 entry_check.py bound     what a claimed number can take between two cycle closes, searched and played
 python3 entry_check.py lockout   what a stranger without the key does to the answers of the chip, by requests of one cent, with and without the reach
 python3 entry_check.py outages   how often an honest account meets the drop when its requests are lost for some days
@@ -361,7 +361,7 @@ def mutants():
         yield what, told or step or (plain or by[what])[0], bool(plain) and not told, bool(step)
 
 
-# -- images that a checker of the invariants is given (proof-design.md section 19) ------------------------------------------
+# -- images that a checker of the invariants is given (proof-design.md section 30) ------------------------------------------
 PLANTED = [                                                 # (example, (slot, byte, size, planted), what else the checker has, reported)
     ('E03', (1, 39, 1, 11), '', 'VE1'),                     # points above their limit
     ('E01', (1, 56, 4, 500), '', 'VE1'),                    # an amount left without a card

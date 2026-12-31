@@ -115,13 +115,13 @@ Numbers stand as they stand in the record, least significant byte first. The two
 
 **Eight bytes are short.** RFC 2104 §5 recommends at least half of the hash and at least 80 bits. A guess is right once in 2^64 times, and no suite can wait for that; §8 says what that leaves unseen.
 
-**The cost.** The hash works in blocks of 64 bytes. One value takes four blocks, or two when the two blocks that hold only the key are done once for a run. The message is short enough that a second message block is never needed (55 bytes would be the limit). A request has two legs, so an authorization costs two values, four blocks, on top of everything the version before does for it. That cost is not measured. What has to be measured is the throughput of one stream of version 10 with the check and with the check replaced by a constant, on the same machine, together with the version before it on a stream of the same size; the result belongs in `gym/card-year/RESULTS.md` (`../proof/proof-design.md` §17.6).
+**The cost.** The hash works in blocks of 64 bytes. One value takes four blocks, or two when the two blocks that hold only the key are done once for a run. The message is short enough that a second message block is never needed (55 bytes would be the limit). A request has two legs, so an authorization costs two values, four blocks, on top of everything the version before does for it. That cost is not measured. What has to be measured is the throughput of one stream of version 10 with the check and with the check replaced by a constant, on the same machine, together with the version before it on a stream of the same size; the result belongs in `gym/card-year/RESULTS.md` (`../proof/proof-design.md` §20.6).
 
 ## 5. Intake
 
 ### 5.1 Who refuses
 
-Both parties that can answer a request read the same result, which the pipeline's own boundary works out before either of them (`../engine/engine-design.md` §11). Neither of them checks the value a second time.
+Both parties that can answer a request read the same result, which the pipeline's own boundary works out before either of them (`../engine/engine-design.md` §14). Neither of them checks the value a second time.
 
 | Order | Case | Code | Who answers |
 |---|---|---|---|
@@ -201,7 +201,7 @@ VF2 is the claim of this version on one table: **a request that is refused is ne
 
 ## 8. What No Check Can See
 
-**Forged requests have to be in the stream.** When every value is right, a program that never compares gives the right table, the right egress and the right dead letters everywhere, and VF1 to VF4 hold. A suite that has not refused a request which credit alone would have approved, once in time and once late, has not tested the check and does not pass (`../proof/proof-design.md` §17).
+**Forged requests have to be in the stream.** When every value is right, a program that never compares gives the right table, the right egress and the right dead letters everywhere, and VF1 to VF4 hold. A suite that has not refused a request which credit alone would have approved, once in time and once late, has not tested the check and does not pass (`../proof/proof-design.md` §20).
 
 **A layout that everybody misreads is right everywhere.** The generator, the pipeline and the oracle could agree on a message with two fields exchanged. Three things stand against it: the table of §4 with its byte numbers; two worked records with their messages and values (example F30), made by two programs that share no code; and the published vectors of RFC 4231, to which the hash of each program is held.
 
@@ -221,7 +221,7 @@ VF2 is the claim of this version on one table: **a request that is refused is ne
 
 A version 10 stream is well formed when it has the properties of `rules-design.md` §9 and of `stand-in-design.md` §11, and the two legs of each request agree in record bytes 84 to 95. A refused request may stand in a well-formed stream, and so may a claimed one that is forged. Because a refused request is not emitted, no clearing and no advice names it.
 
-An online authentication that failed leaves no record. The shopper has no purchase, no request is sent, no request number is used, and the stream does not show it. The manifest counts them (`../world/world-design.md` §15).
+An online authentication that failed leaves no record. The shopper has no purchase, no request is sent, no request number is used, and the stream does not show it. The manifest counts them (`../world/world-design.md` §18).
 
 ## 10. The Version of a Run
 

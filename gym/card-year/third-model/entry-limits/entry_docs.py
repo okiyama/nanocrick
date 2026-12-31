@@ -6,7 +6,7 @@ python3 entry_docs.py lines     every requirement line of the four leaves: ids u
 python3 entry_docs.py facts     the numbers and names in the prose and tables of the documents and in the requirement lines, each worked out from
                                 code or runs, or held to the design document that says the same
 python3 entry_docs.py planted   changes each of these numbers and names in a copy of the text, one at a time: each is noticed
-python3 entry_docs.py mutants   the table of mutants in proof-design.md section 19.6 is what `entry_check.py mutants` prints
+python3 entry_docs.py mutants   the table of mutants in proof-design.md section 30.6 is what `entry_check.py mutants` prints
 python3 entry_docs.py changed COMMIT  every line of a specs file at COMMIT is here with its marker; prints the ids whose wording differs
 """
 import collections
@@ -24,8 +24,8 @@ spec = importlib.util.spec_from_file_location('docs_of_twelve', os.path.join(c.H
 twelve = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(twelve)                             # its helpers alone are used: documents, told, planted, WORDS
 documents, told, WORDS, comma = twelve.documents, twelve.told, twelve.WORDS, twelve.comma
-NEW = {'RULES-ENTRY': (1, 64), 'ENGINE-OPS': (140, 150), 'ENGINE-TICK': (49, 49), 'ENGINE-SETTLE': (95, 98), 'ENGINE-RUN': (245, 249),
-       'WORLD': (645, 679), 'PROOF': (1480, 1527)}
+NEW = {'RULES-ENTRY': (1, 64), 'ENGINE-OPS': (421, 431), 'ENGINE-TICK': (271, 271), 'ENGINE-SETTLE': (301, 304), 'ENGINE-RUN': (491, 495),
+       'WORLD': (1671, 1705), 'PROOF': (2391, 2438)}
 ENDS = r'`R` is (6|10|12) to 19|`R` is 19 or lower|manifest is 12 to 19'
 D, S, E, X = 'rules/entry-limits-design.md', 'rules/entry-limits-specs.md', 'rules/entry-limits-examples.md', 'rules/entry-limits-waiting-examples.md'
 G, W_, P, R = 'engine/engine-design.md', 'world/world-design.md', 'proof/proof-design.md', 'rules/rules-design.md'
@@ -59,8 +59,8 @@ def lines(docs):
         if i in new and (len(re.findall(r'\bshall\b', t)) != 1 or re.search(r'\b(should|might)\b', t) or mark != ' '):
             err.append(('form', i))
     err += [('a network is named', f, m) for f, t in specs.items() for m in re.findall(r'(?i)mastercard|\bvisa\b|discover card|american express', t)]
-    ended = {'PROOF-1470'}                                  # named in the prose of its part
-    err += [('counterpart of PROOF-1470', '')] * ('`NC-GYM-CARD-PROOF-1470` ends at version 19, and its counterpart is `NC-GYM-CARD-PROOF-1516`' not in docs[PS])
+    ended = {'PROOF-1847'}                                  # named in the prose of its part
+    err += [('counterpart of PROOF-1847', '')] * ('`NC-GYM-CARD-PROOF-1847` ends at version 19, and its counterpart is `NC-GYM-CARD-PROOF-2427`' not in docs[PS])
     for f, prefix, head in ((S, 'RULES-', '## Lines that end at version 19'), (GS, '', '| Its counterpart where `R` is 20 or higher |')):
         table = re.search(r'\|---\|---\|\n((?:\|.*\n?)+)', docs[f][docs[f].index(head):])[1]
         for row in table.strip().split('\n'):
@@ -203,7 +203,7 @@ def facts():
                           (r'by rule: (E\d+), and one charge above', 'A hold that ends'), (r'for as long as he goes on \((E\d+)\)', 'What a stranger still')):
         says(P, pattern, *named(word))
     # ---- lists
-    says(G, r'(?s)### 13\.4.*?RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 10, 12, (\d+)\]', 9, 20)
+    says(G, r'(?s)### 24\.4.*?RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 10, 12, (\d+)\]', 9, 20)
     says(G, r'PRESENTATION_VIRTUAL_CARD: u8 = (\w+);', '0x%x' % A.MARK)
     says(G, r'pub fn entry_points\(&self\) -> u8;\s+// (\d+)', 39)
     house = [int(x) for x in re.findall(r'^\| HR-E(\d+) \|', documents()[D], re.M)]
@@ -215,8 +215,8 @@ def facts():
         says(W_, r'\| `%s` \| (\d+) \| `(\d+) … ([\d,]+)` \|' % name, w.ENTRY[key], bounds[name][0], comma(bounds[name][1]) if bounds[name][1] > 9_999 else bounds[name][1])
     other = {k: v for k, v in (('hold_days', 'hold'), ('uncleared_permille', 'uncleared'), ('number_misuse_permille', 'misuse'), ('credential_ended_permille', 'ended'), ('number_use_permille', 'use'))}
     for name, key in {**w.RUN, **w.LINES, **other}.items():
-        says(W_, r'(?s)### 17\.2.*?`%s = (\d+)`' % name, w.limited[key])
-        says(WS, r'WORLD-651\*\*[^\n]*?`%s = (\d+)`' % name, w.limited[key])
+        says(W_, r'(?s)### 28\.2.*?`%s = (\d+)`' % name, w.limited[key])
+        says(WS, r'WORLD-1677\*\*[^\n]*?`%s = (\d+)`' % name, w.limited[key])
     differs = {k for k in w.limited if w.limited[k] != {**w.tw.credentialed, **w.ENTRY}.get(k)}
     assert differs <= {'R', *w.RUN.values(), *w.LINES.values(), *other.values()}, differs
     recs, par, n = w.generate(w.limited)
@@ -239,7 +239,7 @@ def facts():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
     says(W_, r'\| 87 \|[^\n]*?\| (\d+) copies of both legs', w.FLOOD)
     says(W_, r'`([\d,]+) \+ i` as candidate', comma(w.FIRST_TRY))
-    says(PS, r'For each of the mutation kinds (\d+) to (\d+) of `world-design\.md` §17\.6', min(w.KINDS), max(w.KINDS))
+    says(PS, r'For each of the mutation kinds (\d+) to (\d+) of `world-design\.md` §28\.6', min(w.KINDS), max(w.KINDS))
     late, marked, asked_, bare = w.reach(w.limited, 1)
     says(W_, r'Of its (\d+) targets in `limited`, (\d+) are clearings of marked approvals', late, marked)
     says(W_, r'Of its ([\d,]+) targets ([\d,]+) have no proof', comma(asked_), comma(bare))
@@ -273,7 +273,7 @@ def requirements():
     # ---- from which version on, and every field with its type and place
     for i in new:
         t = text[i][1]
-        for start, below in ((r'Where (?:the run parameter )?`R` is', '055'), (r'Where the rules version (?:of the manifest )?is', 'PROOF-1486 PROOF-1518 PROOF-1519')):
+        for start, below in ((r'Where (?:the run parameter )?`R` is', '055'), (r'Where the rules version (?:of the manifest )?is', 'PROOF-2397 PROOF-2429 PROOF-2430')):
             if re.match(start + r' \d+ or', t):
                 says(i, r'— ' + start + r' (\d+) or (\w+)', *((19, 'lower') if i.endswith(below) else (20, 'higher')))
             elif re.match(start + r' below', t):
@@ -287,7 +287,7 @@ def requirements():
     # ---- the parameters
     base, H = ex.BASE, 3_600 * 10**9
     for i, words in (('001', r'is in `0 \.\.= ([\d,]+)` and `ENTRY_POINTS` is in `0 \.\.= (\d+)`'), ('002', r'is above ([\d,]+) or `ENTRY_POINTS` is above (\d+),'),
-                     ('ENGINE-RUN-247', r'are at most ([\d,]+) and `ENTRY_POINTS` is at most (\d+),')):
+                     ('ENGINE-RUN-493', r'are at most ([\d,]+) and `ENTRY_POINTS` is at most (\d+),')):
         says(i, words, comma(A.MOST), 255)                  # facts() tries both sides of each
     # ---- one account, some requests: what is approved, what is used
     def play(*rows, card=None, limit=None, opened=True, **par):
@@ -348,8 +348,8 @@ def requirements():
     says('032', r'first, in (\w+) request number, and then those of `ENTRY-029`, in (\w+) request number, one (\w+) for each approval, and after each addition replace a value below −([\d,]+) by −([\d,]+) and one above ([\d,]+) by ([\d,]+)\.',
          order, order, 'sum' if said('E42').auth(0).card_left == 99_995_898 else 'addition', comma(-A.LOWEST), comma(-A.LOWEST), comma(A.MOST), comma(A.MOST))
     says('034', r'when the state in it is (\d)', parts_state(said('E22')))
-    says('ENGINE-SETTLE-097', r'store −([\d,]+) for a result below that and ([\d,]+) for one above', comma(-A.LOWEST), comma(A.MOST))
-    says('ENGINE-SETTLE-096', r'in (\w+) order of request numbers, and then one (\w+) for each marked approval, in (\w+) order', order, 'sum', order)
+    says('ENGINE-SETTLE-303', r'store −([\d,]+) for a result below that and ([\d,]+) for one above', comma(-A.LOWEST), comma(A.MOST))
+    says('ENGINE-SETTLE-302', r'in (\w+) order of request numbers, and then one (\w+) for each marked approval, in (\w+) order', order, 'sum', order)
     # ---- bytes and invariants
     says('038', r'of (\d) to (\d) or (\d) to (\d+) \((\d+) to (\d+), which', 2, 5, 7, 15, names['ENTRY'] + 1, 14)
     says('040', r'other than bytes (\d+) to (\d+) and (\d+) to (\d+) of an AUTH slot', 32, 45, 48, 63)
@@ -363,40 +363,40 @@ def requirements():
     says('062', r'log entry `i` shall be (\d), (\d) or (\d+) on a limited request only when it (\w+) the entry test, and (\d+) only on a limited request that (\w+) it, whose `AUTH\.status` \(`u8` at byte 0\) is (\d)',
          1, 2, names['CONTROL'], 'passes', names['ENTRY'], 'fails', 1)
     # ---- the engine
-    says('ENGINE-OPS-141', r'set `op_scratch\[1\]` to (\d) where [^\n]*?has `op_scratch\[0\]` (\d),', 7, A.CLAIMED)
-    says('ENGINE-OPS-142', r'has `op_scratch\[0\]` (\d),', A.CLAIMED)
-    says('ENGINE-OPS-144', r'where `op_scratch\[1\]` is (\d), code (\d) for a virtual[^\n]*?otherwise code (\d) for an account[^\n]*?otherwise code (\d) where[^\n]*?otherwise code (\d+);', 7, 9, 3, 5, names['ENTRY'])
-    says('ENGINE-OPS-145', r'logs code (\d+) for', names['ENTRY'])
-    says('ENGINE-OPS-146', r'a number of class (\d) and `APPROVAL\.(\w+)`', A.CARD, 'posted')
-    says('ENGINE-OPS-149', r'return `(\w+)` for an `AUTH_DECIDE` leg whose `op_scratch\[0\]` is (not \d) and whose request number is `network_next \+ (\d+)` or more', 'DROP', 'not %d' % A.PROVEN, A.WINDOW)
-    says('ENGINE-OPS-150', r'with `network_next \+ (\d+)`', A.WINDOW)
+    says('ENGINE-OPS-422', r'set `op_scratch\[1\]` to (\d) where [^\n]*?has `op_scratch\[0\]` (\d),', 7, A.CLAIMED)
+    says('ENGINE-OPS-423', r'has `op_scratch\[0\]` (\d),', A.CLAIMED)
+    says('ENGINE-OPS-425', r'where `op_scratch\[1\]` is (\d), code (\d) for a virtual[^\n]*?otherwise code (\d) for an account[^\n]*?otherwise code (\d) where[^\n]*?otherwise code (\d+);', 7, 9, 3, 5, names['ENTRY'])
+    says('ENGINE-OPS-426', r'logs code (\d+) for', names['ENTRY'])
+    says('ENGINE-OPS-427', r'a number of class (\d) and `APPROVAL\.(\w+)`', A.CARD, 'posted')
+    says('ENGINE-OPS-430', r'return `(\w+)` for an `AUTH_DECIDE` leg whose `op_scratch\[0\]` is (not \d) and whose request number is `network_next \+ (\d+)` or more', 'DROP', 'not %d' % A.PROVEN, A.WINDOW)
+    says('ENGINE-OPS-431', r'with `network_next \+ (\d+)`', A.WINDOW)
     out.append((G, r'\| (\d) \| routed and in time, and the entry limits refuse it', ('7',)))
     out.append((G, r'whose `op_scratch\[0\]` is (not \d) and whose request number is `network_next \+ (\d+)` or more', ('not %d' % A.PROVEN, str(A.WINDOW))))
-    says('ENGINE-SETTLE-095', r'`response` (\d+) shall be noted, and be due, exactly when one with (\d+) is', names['ENTRY'], names['CONTROL'])
+    says('ENGINE-SETTLE-301', r'`response` (\d+) shall be noted, and be due, exactly when one with (\d+) is', names['ENTRY'], names['CONTROL'])
     # ---- the world: what the floor lines ask for is what the floor of the set counts
     fl = w.floor(w.limited)
-    says('WORLD-653', r'`entry_mode` (\d) at a merchant that sells online and (\d) elsewhere, `evidence` (\d)', *thief_modes(), 0)
-    says('WORLD-662', r'entry modes (\d), (\d), (\d) and (\d) a request', *sorted(int(k[-1]) for k, v in fl.items() if 'ceiling alone' in k and v))
-    says('WORLD-667', r'responses (\d), (\d), (\d) and (\d+) a request', *sorted(int(k.split()[-1]) for k, v in fl.items() if k.startswith('points used') and v))
+    says('WORLD-1679', r'`entry_mode` (\d) at a merchant that sells online and (\d) elsewhere, `evidence` (\d)', *thief_modes(), 0)
+    says('WORLD-1688', r'entry modes (\d), (\d), (\d) and (\d) a request', *sorted(int(k[-1]) for k, v in fl.items() if 'ceiling alone' in k and v))
+    says('WORLD-1693', r'responses (\d), (\d), (\d) and (\d+) a request', *sorted(int(k.split()[-1]) for k, v in fl.items() if k.startswith('points used') and v))
     ends = {s: v for (s, _), v in fl['marked approvals at the end, state and flags'].items()}
-    says('WORLD-669', r'marked approval that is `(\w+)` and one that is `(\w+)`\.', 'CLEARED' if ends.get(2) else '-', 'EXPIRED' if ends.get(4) else '-')
-    says('WORLD-678', r'and have (\w+) the `card_left`', 'lowered')
-    says('WORLD-679', r'whose request number is `network_next \+ (\d+)`', A.WINDOW)
+    says('WORLD-1695', r'marked approval that is `(\w+)` and one that is `(\w+)`\.', 'CLEARED' if ends.get(2) else '-', 'EXPIRED' if ends.get(4) else '-')
+    says('WORLD-1704', r'and have (\w+) the `card_left`', 'lowered')
+    says('WORLD-1705', r'whose request number is `network_next \+ (\d+)`', A.WINDOW)
     assert all(fl[k] for k in ('the points alone, a thief', 'the points alone, another', 'approved after the close, on an account whose points had refused one', 'the network approves above the ceiling',
                                'the network approves with the points used up', 'proven and approved above every ceiling', 'proven and approved where the points refused one before, in one cycle',
                                'approved by a virtual card only because something came back')) and not fl['clearings behind the end of their hold'] + fl['requests out of reach']
     # ---- what the proof design says too
     P_, both = docs[P], lambda pattern: re.search(pattern, P_).groups()
-    says('PROOF-1524', r'in the partitions `([\d,]+)` and `([\d,]+)`, [^\n]*?if one of these (\d) cases', *both(r'in the partitions `([\d,]+)` and `([\d,]+)` with verification on and off'), 2 * 2)
-    says('PROOF-1494', r'under (\d+) seeds with (\d+) kills', *both(r'`limited`: (\d+) seeds with (\d+) kills'))
-    says('PROOF-1505', r'the records of `([\w-]+)` and `([\w-]+)`, without', *both(r'\| `([\w-]+)` and `([\w-]+)`, without the requests that are out of reach'))
-    says('PROOF-1505', r'§2\.1 at (\d),', *both(r'\| the (?:five) of the limits at (\d)'))
-    says('PROOF-1490', r'with the count (\d+) for the kinds 85 to 90, (\d+) for (\d+) and (\d+) for (\d+)\.', 3, *both(r'kind 46 applied 150 times, and kind 18 applied (\d+) times'), 18, *both(r'kind 46 applied (\d+) times'), 46)
-    for i, k in (('WORLD-678', r'kind 46 applied (\d+) times'), ('WORLD-679', r'kind 18 applied (\d+) times')):
+    says('PROOF-2435', r'in the partitions `([\d,]+)` and `([\d,]+)`, [^\n]*?if one of these (\d) cases', *both(r'in the partitions `([\d,]+)` and `([\d,]+)` with verification on and off'), 2 * 2)
+    says('PROOF-2405', r'under (\d+) seeds with (\d+) kills', *both(r'`limited`: (\d+) seeds with (\d+) kills'))
+    says('PROOF-2416', r'the records of `([\w-]+)` and `([\w-]+)`, without', *both(r'\| `([\w-]+)` and `([\w-]+)`, without the requests that are out of reach'))
+    says('PROOF-2416', r'§2\.1 at (\d),', *both(r'\| the (?:five) of the limits at (\d)'))
+    says('PROOF-2401', r'with the count (\d+) for the kinds 188 to 193, (\d+) for (\d+) and (\d+) for (\d+)\.', 3, *both(r'kind 46 applied 150 times, and kind 18 applied (\d+) times'), 18, *both(r'kind 46 applied (\d+) times'), 46)
+    for i, k in (('WORLD-1704', r'kind 46 applied (\d+) times'), ('WORLD-1705', r'kind 18 applied (\d+) times')):
         says(i, r'with the count (\d+) and no other kind', *both(k))
-    says('PROOF-1510', r'an `entry_points` of (\d+), (\d+) and (\d+) for E18 and a `card_left` of ([\d,]+), ([\d,]+) and ([\d,]+) for E33', 0, 0, 2, '2,000', '2,000', '4,000')
-    says('PROOF-1483', r'have the code (\d+),', names['ENTRY'])
-    says('PROOF-1485', r'response code (\d+) as `DECLINED_(\w+)`', names['ENTRY'], 'ENTRY')
+    says('PROOF-2421', r'an `entry_points` of (\d+), (\d+) and (\d+) for E18 and a `card_left` of ([\d,]+), ([\d,]+) and ([\d,]+) for E33', 0, 0, 2, '2,000', '2,000', '4,000')
+    says('PROOF-2394', r'have the code (\d+),', names['ENTRY'])
+    says('PROOF-2396', r'response code (\d+) as `DECLINED_(\w+)`', names['ENTRY'], 'ENTRY')
     # ---- the design: causes beside their codes, VE1, and the map
     causes = ('issuer named', 'a token that', 'a virtual card that is not good', 'account is not open', 'presentation is refused', 'request limit is used up', 'entry test fails', 'another merchant than its own', 'credit available', 'otherwise')
     out.append((D, r'\| \| \| Code \| Tested by \|\n\|---\|---\|---\|---\|\n' + ''.join(r'\| \d+ \|[^|\n]*?(%s)\b[^|\n]*\| \d+ \|[^|\n]*\|\n' % '|'.join(causes) for _ in causes), causes))
@@ -433,14 +433,14 @@ def thief_modes():
 
 def mutants(docs):
     """The table of mutants names each misreading of entry_check.py once, with an example that it breaks; those the invariants miss are marked."""
-    table = section(docs[P], '### 19.6 Mutants and allocations', '### 19.7').split('| Mutant | Caught by |')[1].split('\n\n')[0]
+    table = section(docs[P], '### 30.6 Mutants and allocations', '### 30.7').split('| Mutant | Caught by |')[1].split('\n\n')[0]
     rows = {k: (n, bool(miss)) for k, n, miss in re.findall(r'^\| (.*?) \| (E\d+)(\. The invariant checker misses it)? \|$', table, re.M)}
     worked, last = {}, []
     for what, n, silent, told_ in c.mutants():
         worked[c.titled(what)] = n, silent
         last += [c.titled(what)] * (silent and not told_)
     print(len(worked), 'misreadings,', len(rows), 'rows of mutants')
-    says = re.findall(r'"([^"]+)"', re.search(r'PROOF-1527\*\*(.*)', docs[PS])[1])
+    says = re.findall(r'"([^"]+)"', re.search(r'PROOF-2438\*\*(.*)', docs[PS])[1])
     err = [] if says == last else [('missed by VE7 to VE9 too', last, 'in the text', says)]
     return err + [('mutant', k, 'text', rows.get(k), 'worked out', worked.get(k)) for k in {**rows, **worked} if rows.get(k) != worked.get(k)]
 

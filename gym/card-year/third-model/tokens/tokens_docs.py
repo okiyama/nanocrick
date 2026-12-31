@@ -18,8 +18,8 @@ import tokens_examples as ex
 import tokens_world as w
 from tokens_a import Model, number, u
 ROOT = os.path.normpath(os.path.join(c.HERE, '../../../../docs/intent/gym/card-year'))
-NEW = {'RULES-TOKEN': (1, 79), 'ENGINE-OPS': (123, 139), 'ENGINE-TICK': (47, 48), 'ENGINE-SETTLE': (94, 94), 'ENGINE-RUN': (240, 244),
-       'WORLD': (602, 644), 'PROOF': (1434, 1479)}
+NEW = {'RULES-TOKEN': (1, 79), 'ENGINE-OPS': (211, 227), 'ENGINE-TICK': (131, 132), 'ENGINE-SETTLE': (181, 181), 'ENGINE-RUN': (351, 355),
+       'WORLD': (981, 1023), 'PROOF': (1811, 1856)}
 ENDS = r'`R` is (6 to 11|10 or 11|11 or lower)'
 WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen'.split()
 D, S, E, P, W_, G, R = ('rules/tokens-design.md', 'rules/tokens-specs.md', 'rules/tokens-examples.md', 'proof/proof-design.md', 'world/world-design.md',
@@ -134,9 +134,9 @@ def facts():
     says(G, r'\| `card\.issuer` \| `0\.\.32`, `0x0000_0000_FFFF_FFFF` \| `0\.\.32` and `56\.\.64`, `(\w+)` \|', iss)
     says(G, r'also `48\.\.56` \| `0x0000_00FF_0000_0000`; at `R >= 12` `(\w+)`', net)
     says(G, r'also `56\.\.64` \| `0x0000_0000_FFFF_FFFF`; at `R >= 12` `(\w+)`', iss)
-    says(GS, r'OPS-123\*\*[^\n]*owned_slot_bytes = (\w+)`', net)
-    says(GS, r'OPS-124\*\*[^\n]*owned_slot_bytes = (\w+)`', iss)
-    says(G, r'(?s)### 12\.6.*?RULES_VERSIONS: \[u32; (\d)\] = \[1, 2, 3, 4, 5, 6, 10, (\d+)\]', 8, 12)
+    says(GS, r'OPS-211\*\*[^\n]*owned_slot_bytes = (\w+)`', net)
+    says(GS, r'OPS-212\*\*[^\n]*owned_slot_bytes = (\w+)`', iss)
+    says(G, r'(?s)### 16\.6.*?RULES_VERSIONS: \[u32; (\d)\] = \[1, 2, 3, 4, 5, 6, 10, (\d+)\]', 8, 12)
     says(G, r'Credential = (\d+) \}', u(cred, 20, 2))
     rules = [int(x) for x in re.findall(r'^\| HR-T(\d+) \|', documents()[D], re.M)]
     says(R, r'HR-T1 to HR-T(\d+) in `tokens-design\.md`', max(rules) if rules == list(range(1, len(rules) + 1)) else 'a gap')
@@ -144,9 +144,9 @@ def facts():
     says(W_, r'have these (\w+) \*credential settings\*', WORDS[len(w.LINES)])
     for name, key in w.LINES.items():
         says(W_, r'\| `%s` \| (\d+) \| `(\d+) … (\d+)` \|' % name, w.TOKENS[key], int(key == 'spread'), 366 if key == 'spread' else 1000)
-        says(W_, r'(?s)### 16\.2.*?`%s = (\d+)`' % name, w.credentialed[key])
-        says(WS, r'WORLD-609\*\*[^\n]*?`%s = (\d+)`' % name, w.credentialed[key])
-    for doc, at in ((W_, r'(?s)### 16\.2.*?'), (WS, r'WORLD-609\*\*[^\n]*?')):
+        says(W_, r'(?s)### 20\.2.*?`%s = (\d+)`' % name, w.credentialed[key])
+        says(WS, r'WORLD-988\*\*[^\n]*?`%s = (\d+)`' % name, w.credentialed[key])
+    for doc, at in ((W_, r'(?s)### 20\.2.*?'), (WS, r'WORLD-988\*\*[^\n]*?')):
         says(doc, at + r'`forged_permille = (\d+)`', w.credentialed['forged'])
         for name, key in w.OTHER.items():
             says(doc, at + r'`%s = (\d+)`' % name, w.credentialed[key])
@@ -169,8 +169,8 @@ def facts():
     says(W_, r'(?:the first (?=\d+ those of 12\b)|MUTATION_KINDS: \[&str; )(\d+)', max(w.KINDS))     # by name once a later version adds kinds
     for k, name in w.KINDS.items():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
-    says(W_, r'\| 84 \| `\w+` \|[^\n]*`below\((\d+)\)`', w.OFFERS[84])
-    says(PS, r'For each of the mutation kinds (\d+) to (\d+) of `world-design\.md` §16\.6', min(w.KINDS), max(w.KINDS))
+    says(W_, r'\| 124 \| `\w+` \|[^\n]*`below\((\d+)\)`', w.OFFERS[124])
+    says(PS, r'For each of the mutation kinds (\d+) to (\d+) of `world-design\.md` §20\.6', min(w.KINDS), max(w.KINDS))
     says(P, r'with one of the (\w+) kinds that version 10 does not have', WORDS[len(w.KINDS)])
     # ---- the proof
     streams = [n for n in titles if n not in ex.SPECIAL]
@@ -228,7 +228,7 @@ def pairs():
 
 def mutants(docs):
     """The table of mutants names each misreading of tokens_check.py once, with an example that it breaks; those the invariants miss are marked."""
-    table = docs[P].split('### 18.6 Mutants and allocations')[1].split('| Mutant | Caught by |')[1].split('\n\n')[0]
+    table = docs[P].split('### 22.6 Mutants and allocations')[1].split('| Mutant | Caught by |')[1].split('\n\n')[0]
     rows = {k: (n, bool(miss)) for k, n, miss in re.findall(r'^\| (.*?) \| (T\d+)(\. The invariant checker misses it)? \|$', table, re.M)}
     worked = {c.ten.titled(what): (n, silent) for what, n, silent in c.mutants()}
     print(len(worked), 'misreadings,', len(rows), 'rows of mutants')

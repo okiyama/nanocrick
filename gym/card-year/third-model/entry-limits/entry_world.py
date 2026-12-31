@@ -1,8 +1,8 @@
-"""The world generator of world-design.md section 17 at rules version 20 in Python, with model A in place of the oracle, to choose
+"""The world generator of world-design.md section 28 at rules version 20 in Python, with model A in place of the oracle, to choose
 and check the values of the named set `limited` before any code is written.
 
-    python3 entry_world.py           the floor of `limited` (section 17.2), the manifest lines (17.4), the mutation kinds 85 to 90 on
-                                     it (17.6), the two older kinds that reach what a well-formed stream does not (17.5), and what stays put when the settings change (17.3)
+    python3 entry_world.py           the floor of `limited` (section 28.2), the manifest lines (28.4), the mutation kinds 188 to 193 on
+                                     it (28.6), the two older kinds that reach what a well-formed stream does not (28.5), and what stays put when the settings change (28.3)
 
 The generator is that of ../tokens/tokens_world.py, loaded a second time under a name of its own.  Three things are exchanged: the list
 of attempts gains those of a thief, the forgery of such an attempt is always a claim, and it carries no number."""
@@ -21,7 +21,7 @@ tw = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tw)
 fw, w = tw.fw, tw.fw.w
 Draw, DAY = tw.Draw, 86_400_000
-THEFT, TRIES = 22, 23                                       # the draw concerns
+THEFT, TRIES = 40, 41                                       # the draw concerns
 FIRST_TRY = 1_000                                           # the candidate number of a thief's first attempt, above every other
 
 ENTRY = dict(swiped=50_000, keyed_top=20_000, on_file_top=100_000, online_top=50_000, points=100, stolen=5, stolen_large=300, stolen_max=40, stolen_gap=300, factor=10)
@@ -129,7 +129,7 @@ def thieves(p, recs):
     return {u(r, 68, 4) for r in recs if r[22] == 1 and u(r, 20, 2) == 2 and result(r) == CLAIMED and want[u(r, 64, 4), u(r, 8, 8) // 10**6, u(r, 72, 4)]}
 
 
-# -- the floor of the set: section 17.2 --------------------------------------------------------------------------------------
+# -- the floor of the set: section 28.2 --------------------------------------------------------------------------------------
 def floor(p):
     recs, par, n = generate(p)
     m = A.Model(**par)
@@ -230,9 +230,9 @@ def reach(p, tries=12):
     return len(late), len(hits), len(asks), sum(result(r) != PROVEN for r in asks)
 
 
-# -- the mutation kinds 85 to 90: section 17.5 ------------------------------------------------------------------------------
-KINDS = {85: 'claimed_at_ceiling', 86: 'claimed_above_ceiling', 87: 'claimed_flood', 88: 'request_numbers_exchanged', 89: 'clearing_below_approval',
-         90: 'record_leg_by_virtual_card'}
+# -- the mutation kinds 188 to 193: section 28.5 ------------------------------------------------------------------------------
+KINDS = {188: 'claimed_at_ceiling', 189: 'claimed_above_ceiling', 190: 'claimed_flood', 191: 'request_numbers_exchanged', 192: 'clearing_below_approval',
+         193: 'record_leg_by_virtual_card'}
 FLOOD = 16
 
 
@@ -259,20 +259,20 @@ def mutated(p, recs, k, pick=0, v=0):
         if a in last:
             after[last[a]] = i
         last[a] = i
-    targets = {85: [i for i in claims if top[recs[i][84]]], 86: [i for i in claims if 0 < top[recs[i][84]] < 99_999_999],
-               87: [i for i in claims if (u(recs[i], 68, 4) - m.P0) % m.N + FLOOD < m.N], 88: [i for i in claims if i in after],
-               89: [i for i in clear.values() if u(recs[i], 24, 8) > 1], 90: [i for i in asks if not u(recs[i], 32, 8)]}[k]
+    targets = {188: [i for i in claims if top[recs[i][84]]], 189: [i for i in claims if 0 < top[recs[i][84]] < 99_999_999],
+               190: [i for i in claims if (u(recs[i], 68, 4) - m.P0) % m.N + FLOOD < m.N], 191: [i for i in claims if i in after],
+               192: [i for i in clear.values() if u(recs[i], 24, 8) > 1], 193: [i for i in asks if not u(recs[i], 32, 8)]}[k]
     if not targets:
         return recs, 0
     i = targets[pick % len(targets)]
     r = recs[i]
-    if k in (85, 86):
+    if k in (188, 189):
         for z in (i, i + 1, clear.get(u(r, 68, 4))):
             if z is not None:
                 recs[z] = put(recs[z], 24, (top[r[84]] + k - 85).to_bytes(8, 'little'))
-    if k == 87:
+    if k == 190:
         recs[i + 2:i + 2] = [put(put(put(r, 68, (u(r, 68, 4) + 1 + z).to_bytes(4, 'little')), 24, (1).to_bytes(8, 'little')), 32, bytes(8)) for z in range(FLOOD)]
-    if k == 88:
+    if k == 191:
         x = after[i]
         one, two = u(r, 68, 4), u(recs[x], 68, 4)
         for z, app in ((i, two), (i + 1, two), (x, one), (x + 1, one)):
@@ -280,9 +280,9 @@ def mutated(p, recs, k, pick=0, v=0):
             if u(q, 20, 2) == 3:
                 q = put(q, 16, app.to_bytes(4, 'little'))
             recs[z] = put(q, 68, app.to_bytes(4, 'little'))
-    if k == 89:
+    if k == 192:
         recs[i] = seal(r[:24] + (1 + v % (u(r, 24, 8) - 1)).to_bytes(8, 'little') + r[32:])
-    if k == 90:
+    if k == 193:
         recs[i + 1] = put(recs[i + 1], 32, number(u(r, 64, 4) - 1, CARD, p['I']).to_bytes(8, 'little'))
     return recs, len(targets)
 
@@ -300,7 +300,7 @@ def attacks(p, tries=8):
             same += t == base[1]
             dead += len(m.dlq)
             more['another number of code 11'] += c['code 11'] != base[2]['code 11']
-            more['W23 or W22 broken'] += bool(tw.w23(p, new, n) or fw.w22(p, new, n))
+            more['W31 or W28 broken'] += bool(tw.w31(p, new, n) or fw.w28(p, new, n))
         print('kind', k, name, 'targets', total, 'of', tries, '- tables as the base', same, 'dead letters', dead, dict(more))
         ok &= total > 0 and same < tries and not dead
     return ok
@@ -320,7 +320,7 @@ def main():
     recs, par, n = generate(p)
     for what, v in floor(p).items():
         print('limited:', what, v)
-    print('limited: breaks W23', tw.w23(p, recs, n), 'W22', fw.w22(p, recs, n))
+    print('limited: breaks W31', tw.w31(p, recs, n), 'W28', fw.w28(p, recs, n))
     for after, lines in additions(p, n):
         print('after', after, *lines, sep='\n    ')
     off = dict(swiped=0, keyed_top=0, on_file_top=0, online_top=0, points=0, stolen=0, virtual=0, misuse=0)
