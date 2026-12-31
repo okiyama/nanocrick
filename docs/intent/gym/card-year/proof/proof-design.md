@@ -2499,7 +2499,7 @@ The mutants of estimates and extending requests are made in `card.edge`, `card.l
 | An estimate may name a first approval | X1 |
 | An estimate may have the amount 0 | X1 |
 | An extension for 0 is tested against the credit | E8. The invariant checker misses it |
-| An extension for 0 passes the request limit too | Q1. The invariant checker misses it |
+| An extension for 0 passes the request limit too | Q1, Q3. The invariant checker misses it |
 | An extension does not count against the request limit | Q1, Q2 |
 | An extension joins but does not renew the term | E1, E2. The invariant checker misses it |
 | An extension that adds an amount renews nothing | E1, E6. The invariant checker misses it |
@@ -2509,11 +2509,11 @@ The mutants of estimates and extending requests are made in `card.edge`, `card.l
 | The added amount is held on both slots | E1, E6 |
 | An extension joins only its first approval | W6, W20. The invariant checker misses it |
 | An extension joins the approval it names, not that of the purchase | E6 |
-| An extension joins an approval that ends in this step | E12, N4. The invariant checker misses it |
-| An extension in the last window of the term finds it over | E3. The invariant checker misses it |
+| An extension joins an approval that ends in this step | E12, W36. The invariant checker misses it |
+| An extension in the last window of the term finds it over | E3, E18. The invariant checker misses it |
 | An extension that has waited does not join its first approval | W5, N7. The invariant checker misses it |
 | The amounts together may pass the greatest one | E13, W35 |
-| The greatest amount itself does not fit | E13. The invariant checker misses it |
+| The greatest amount itself does not fit | E13, E19. The invariant checker misses it |
 | No longest life | N1, N3 |
 | The longest life counts from the last extension | E1, E2 |
 | The longest life counts from the second of the confirmation | E1, E2 |
@@ -2533,6 +2533,7 @@ The mutants of estimates and extending requests are made in `card.edge`, `card.l
 | An ended estimate stands at what was asked | E3, E5 |
 | An ended estimate stands at 0, also when parts were claimed in time | W18, W35 |
 | A declined estimate stands at what was asked | E5, W7 |
+| An approval that ends in the step of its extension is never converted | W36 |
 | An ended final request never counts as an estimate | W15, W30 |
 | A claim under an ended number is late although another is open | E12, W1. The invariant checker misses it |
 | A claim after the end is never late | E17, W8 |

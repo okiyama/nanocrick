@@ -119,8 +119,9 @@ def due(n, first=0):
             continue
         m = new_a(d)
         for r in recs:
+            before = m.slot(0).last_settle_ns
             m.push(r)
-            if r[22] == 0xFC and m.slot(0).last_settle_ns == u(r, 8, 8):
+            if m.slot(0).last_settle_ns != before:          # an effective TICK
                 for a in range(m.A):
                     rule = due_again(m, a)
                     seen['steps of an account'] += 1
