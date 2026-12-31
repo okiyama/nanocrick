@@ -28,12 +28,14 @@ def build(p, w, t, ck):
     if kinds == ['LIMIT_SET']: return [limit_set(p, slot - 1, t, x)]
     if kinds == ['PAYMENT']: return [payment(p, slot - 1 - p.A, int(re.search(r'number (\d+)', rest)[1]), t, x)]
     a, n = divmod(slot - p.approval(0, 0), p.N); out = []; g = re.search(r'part (\d+), more (\d+)', head); k, more = (int(g[1]), int(g[2])) if g else (0, 0)
+    g = re.search(r'issuer (\d+)', head)
+    if g: kw['issuer'] = int(g[1])
     for q in kinds:
         if q == 'AUTH_DECIDE': out.append(auth_decide(p, a, n, t, x, **kw))
         elif q == 'AUTH_RECORD': out.append(auth_record(p, a, n, t, x, **kw))
         elif q == 'CLEARING': out.append(part(p, a, n, t, x, k, more, **kw) if p.R >= 7 else clearing(p, a, n, t, x, **kw))
         elif q == 'REVERSAL': out.append(reversal(p, a, n, t, x, **kw))
-        elif not re.match(r'part \d+|more \d+', q): raise SystemExit('cannot read ' + w)
+        elif not re.match(r'part \d+|more \d+|issuer \d+', q): raise SystemExit('cannot read ' + w)
     return out
 def examples(text): return re.findall(r'^## ([FCRPX]\d+): (.*?)\n(.*?)(?=^## |\Z)', text, re.M | re.S)
 def setup(body):

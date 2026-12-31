@@ -10,7 +10,7 @@ Branch `cc/openings-text`, `8836746e..752a3bb9`, seven commits, read in the work
 - Finding 2 is closed in the decision, which now says that one missing TICK is enough, names the late message and lists the third reading.
 - Finding 3 has a new line on `cc/v7-text`, `LIFE-117`. That commit is not yet part of `cc/openings-text`.
 
-I have not inspected those commits otherwise, so this page gives no verdict on them.
+The verdict on `26567cd3` is in the section "Second look" at the end.
 
 ## Blocking
 
@@ -115,7 +115,7 @@ The vectors show every one of the 25. Change: add the rows, or begin the table w
 
 ## The nine forks
 
-1. **From which day an account is open.** Taken: the day in which the window ends. It never bills too early, needs no byte that is held for something else, and survives a restart. Its price is higher than stated (finding 2). By my count, if settlement stops in the hour of an opening, one lost hour skips an owed statement for 0.14 % of openings, a lost day for 3.3 %, three days for 9.8 %. A specialist would expect the date in the issuer's books, and a statement for every cycle that ends with a balance. There is a third reading that the decision does not list: the day of the message, but no earlier than the window's first day and no later than its last. It skips nothing when messages are honest, and a wrong date can move the day only inside the window. It needs two bytes on AUTH. A reading that keeps the message's day in program memory is not possible: in my stream a restart between opening and step gave another table.
+1. **From which day an account is open.** Taken: the day in which the window ends. It never bills too early, needs no byte that is held for something else, and survives a restart. Its price is higher than stated (finding 2). By my count, if settlement stops in the hour of an opening, one lost hour skips an owed statement for 0.14 % of openings, a lost day for 3.3 %, three days for 9.8 %. A specialist would expect the date in the issuer's books, and a statement for every cycle that ends with a balance. There is a third reading that the decision does not list: the day of the message, but no earlier than the window's first day and no later than its last. It skips nothing when an honest message is read in its own window (corrected in the second look: a late one can skip), and a wrong date can move the day only inside the window. It needs two bytes on AUTH. A reading that keeps the message's day in program memory is not possible: in my stream a restart between opening and step gave another table.
 2. **No statement on the opening day.** Agree. Ten hours are no cycle, and it makes `OPEN-013` true.
 3. **No least length.** Lawful, and the due day stays 22 to 25 days away. Issuers would usually carry a first cycle of a few days into the next one. Cheap to change.
 4. **Minimum and late fee not lowered.** Agree. The cap at the missed minimum already protects small balances.
@@ -160,3 +160,81 @@ The author's list of Rust places is right. To add: `src/wire/layout.rs:475` (LED
 - The merges were compared by id and by search, not tried.
 - That the manuals are silent rests on a search of their text.
 - Four files that I first wrote into the shared scratch folder (`eng.diff`, `wd.diff`, `ws.diff`, `pr.diff`) I moved into my own directory at once. I did not check whether files of those names were there before.
+
+## Second look
+
+Head `26567cd3`, three commits after `752a3bb9`. The older parts of this page are left as they were, except for one sentence on the third reading that was wrong (below).
+
+**MERGE, once `cc/v7-text` at `de7851bc` is part of it.** The two blocking findings that belong to this text are closed. The third is closed on `cc/v7-text` by `LIFE-117`, and code lanes need both together. No rule and no example value is wrong. One figure on the author's page is wrong by a factor of six and has to be corrected before Julian decides the main fork: the statements left out that were owed are 150, not 25.
+
+### The blocking findings
+
+1. **`OPEN-015`: closed.** I evaluated the new line word for word on my 1,500 streams, against real runs at versions 7 and 18. It holds on 817, and the two versions are equal on all of them. It fails on 683, and they differ on all of them. On the author's 1,150 streams at version 18: 703 hold and are equal, 447 fail and differ. There is no stream where it holds and the tables differ. (The author's 726 and 424 are of another set of seeds.)
+2. **The price of the main choice: closed in the documents.** C16 and C17 come out on my model with every stated value. The decision, design §5.4 and §13.2 say that one missing midnight TICK is enough and that a late message needs none.
+3. **The start of an approval's term: closed on `cc/v7-text`, not yet here.** `LIFE-117` sets `settled_s` to `now` when the confirm rule opens or declines an approval. P1 follows from it: 12 days after 31 December are second 1,036,800, and seven days more are 1,641,600, the step of 19 January. R2 and P4 follow too: their holds are confirmed on 10 January at 15:00, run out on the 17th at 15:00 and end with the step of 18 January, before the values stated for the 21st. **P2 rests on the line as well**, which the author does not name: without it the hold would end at once, and `open_to_buy` on 13 January would be 38,000 and not 20,000. A trial merge of the two heads has conflicts in two files, `approval-parts-specs.md` (`LIFE-095` and `LIFE-096` side by side; both changes are needed) and `world-design.md` (two paragraphs that list versions).
+
+### The figures of the main choice
+
+Measured with my model, with one run for each of the three readings.
+
+| | Author's figure | My model, author's 1,250 streams | My 1,500 streams |
+|---|---|---|---|
+| Accounts found | 2,219 | 2,219 | 2,739 |
+| First statement left out by the stored day | 154 | 154 | 361 |
+| ... with more than $1 on the account at that cycle's end | **25** | **150** | 342 |
+| ... of these, cut by the day held in the window as well | not given | 137 | 304 |
+| First statement later by the day of the message | 256, all dated ahead | 256, all dated ahead | 70, all dated ahead |
+| First statement left out by the day held in the window | 13 | 13, all from late messages | 44, all from late messages |
+| Latest first closing day after the message | 63 days | 63 days | 64 days |
+
+**Why 25 is wrong.** `price` in `openings_check.py` reads the balance from model B with the misreading "the day the message states" planted. That model stores the day only after the finding step has closed its days, so the finding step never cuts a statement of the account it finds. The figure therefore counts only cycle days that a later step closes. The author's own model at version 7 shows it: it cuts all 154 statements, and 150 of them carry more than $1. In 128 of the 154 cases the finding step closes the cycle day, and the author's count contains none of these.
+
+Smallest change: 150 in the table of "Fix round", item 2, and in `price` a balance taken from a model that finds the account before the days. No file under `docs/` states the 25. The sentence that the figures "do not make the working reading indefensible" should be read again with 150: nearly every statement that is left out was owed.
+
+**What the words count.** "Owed" means more than $1 either way on the account at the end of the first cycle, as the day of the message would open it. 12 CFR 1026.5(b)(2)(i) also names a cycle "on which a finance charge has been imposed", which the card year does not have at version 18. "Dated ahead" means that the message states a day after the one on which its window ends. All other rows are of hostile streams and are no rates of a real year.
+
+**"The cardholder pays later and never more" holds** where I could test it: of 4,279 accounts whose message is not dated ahead, none was charged more in late fees by the stored day than by the day of the message, 45 were charged less.
+
+### The decision page and the third reading
+
+The page is now an honest account. It has the case with its dates, the shares, the departure from 1026.5(b)(2)(i), and the reading that would be looked at first if the choice is reopened. The third reading is stated fairly. Two refinements, neither needed for the merge:
+
+- "As the option before" is not quite so. The day held in the window *can* leave out a statement with an honest date, when the message is read after a midnight (C17; 13 of 2,219 accounts). The row's last sentence implies it. My first report said that this reading skips nothing with honest messages. That was wrong.
+- The day of the message can also bill for a day that was over when the message was read: 3 of 2,739 accounts on my streams, which date messages back by up to 26 hours. The author's streams date back by three hours at most and show none.
+
+What the regulation says against each, in its own words:
+
+- **The stored day** departs from 1026.5(b)(2)(i): a statement is due "for each billing cycle at the end of which an account has a debit or credit balance of more than $1". It never goes against 1026.52(a)(1).
+- **The day of the message** meets the first with honest dates. It can go below the floor of 1026.52(a)(1), "no earlier than the date on which the account may first be used". That clause is written for first-year fees, and comment 55(b)(3)-7 takes it over for rates.
+- **The day held in the window** can lie below that floor only inside a window with missing TICKs, and it keeps 137 of the 150 owed statements.
+
+**My order for a specialist:** first the message's day held inside its window, because it keeps nearly every statement that is owed and a wrong date can do harm in one window only, for two AUTH bytes and a change at intake. The stored day comes second and is defensible as built, since it errs for the cardholder and only after a missing TICK or a late message; the bare day of the message comes last.
+
+### The findings that did not block
+
+- **4, 5, 7, 8, 9:** closed. The condition of finding 8 is the one measured above.
+- **6:** closed as far as this branch can. `INTEREST-030`, E49 and the two rows are among the author's needs, with the right change ("17 or lower", and a line for 18 with `d >= D`).
+- **10:** closed. The table now begins with "Among them", and `openings_prose.py` confirms its values.
+- **11:** closed. Of my nine wrong programs that no example showed, R10 shows one and R11 four, among them the two that mattered most. Two of the other four break invariants on the payment numbers and one breaks VL5 and VO5. The last, an open-to-buy cut off at 0 by the opening, is wrong only until the next step; no example and no invariant shows it.
+- **12:** closed at the places I named. Two more were there before and I had missed them. World design §7.1, "Kinds": the text gives version 18 the codes 5 and 6 and "with 7 also 8", while `WORLD-511` and `-514` count code 8 at version 18 as well. World design §15.5: `clearing_above_approval` "aims at version 7 only", while `WORLD-527` says 7 or 18. Smallest change: "7 or 18" and "7 and 18".
+- **13, partly:** accepted. The formulas and facts most likely to go wrong are checked now, and the page says that the rest are not.
+- **LEDGER `28..30`, refused:** accepted. It belongs to the merge that brings stand-in completed.
+
+### A change of version in mid-year
+
+Design §9 and `cc/year-change-text` at `79daa218` agree. §9 gives that text's condition 3 in its own words and comes to the same result, and the table "Later areas" there has the same reason for openings. One remark on the author's page is not so at that commit: `SWITCH-037` has the same words on both branches. What is new there are other lines, `SWITCH-057` and `-082`.
+
+### What I ran
+
+| What | Result |
+|---|---|
+| My model on the 41 examples | 4,554 values, 0 differences |
+| 150 new streams of mine, with the author's models A and B at the new head | 25,523 records, 5,184 barriers, a restart at each: 0 differences, 0 violations; versions 1 to 5 and 7 compared as well |
+| The new `vectors.json` on my model | 160 vectors, 85,690 records, 0 differences |
+| The author's `examples`, `vectors`, `openings_prose.py`, `planted`, `price 1000` | 41 of 41 on both models; 160, 0 differences; 348 raised, 0 not noticed; 8 right; the figures above |
+| The mutation kinds of the world (`attacks`), which the author did not rerun | kinds 69 to 72, 12 targets each, the same numbers as at `752a3bb9` |
+| Rust | no run needed: `world-specs.md` is unchanged, and so is the table of `proof-design.md` that `tests/proof-errors.rs` reads |
+
+The long runs ended at 21:37 on 30 December, before the suspend of 21:43. The others ran on 31 December, without a suspend.
+
+**Not verified:** `misreadings 48`, `compare`, `raised` and the older checks were not repeated at this head; models A and B and the invariants are byte for byte those of `752a3bb9`. The joined line `cc/line-in-v7-text` was not looked at. The trial merge wrote loose objects into the shared repository and moved no branch.

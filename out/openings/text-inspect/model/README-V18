@@ -17,3 +17,9 @@ checks/ (the scripts hold paths of the scratch directory they ran in: this folde
   docmut.py, docmut_c.py       28 wrong facts planted in the documents, and the controls; docmut.log
   lines.py, collide.py         requirement lines base against head; what the sibling branches have taken as well
   describe.rs, prog.sh, rust.sh  the manifest for fault.py's streams, and what ran under the machine lock
+
+Second look, head 26567cd3 (its tree as ./auth4)
+  second.py                    OPEN-015 as written, and what the choice of the opening day costs under three readings; sl_mine.log, sl_author.log
+  owed2.py                     why the author counts 25 owed statements: the same count with the author's own model at version 7 gives 150
+  life117.py                   which examples rest on LIFE-117
+  mine4.py, ex4.py             my wrong programs that no example showed, on the 41 examples; vec4.py the new vectors on this model

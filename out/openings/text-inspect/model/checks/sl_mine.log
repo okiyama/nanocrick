@@ -1,0 +1,21 @@
+   342    ... and more than $1 stands on it
+   304    ... and which the held reading cuts as well
+   246    ... of which the message was in its window
+   358    its statement is cut inside the run
+    27    no midnight between the steps
+     1    such a statement cut in the run
+   683 OPEN-015 holds False, 7 and 18 equal False
+   817 OPEN-015 holds True, 7 and 18 equal True
+  2739 accounts
+    44 held day later than message day, stamped back or late
+  2431 late fees, stored day against message day: equal
+    33 late fees, stored day against message day: less
+    70 message day later than stored day, stamped ahead
+     3 message day: a statement for a day over when the message was read
+   275 stamped: ahead
+   627 stamped: back or late
+  1837 stamped: in its window
+   104 stored day later than message day, stamped back or late
+   257 stored day later than message day, stamped in its window
+latest first closing day 64 days after the day of the message; 0 messages
+rc=0

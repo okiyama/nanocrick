@@ -162,10 +162,17 @@ RUNS+=[('PROOF-186',f'SILENT-{x}',WELL) for x in ['recon_breaks','ticks_ignored'
  ('survivor A26, version 3','BELOW-A26','the_suite_invariants_holds_at_every_barrier_of_its_streams'),('survivor A27','A27',L+'a_wrong_fee_is_found_at_an_unclean_barrier_too'),('survivor A04','A04',L+'v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle'),
  ('survivor C01','C01','fees::a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day'),('survivor C03','C03','fees::the_total_of_a_year_runs_on_past_the_twelfth_statement_of_the_account'),
  ('survivor D02','D02','?'),('survivor D06','D06','versions::a_fixture_excludes_the_flag_rules_version_in_either_order')]
-def test(plant):
-    a=['--lib','--test','proof-check','--test','proof-core','--','check::','expiry::','late_fees::','overtaken::','version_4::','versions::','fees::','args::','the_suite_invariants']
-    r=subprocess.run(['cargo','test','-p','nc-gym-card','--no-fail-fast',*a],cwd=R,capture_output=True,text=True,env={**os.environ,'PLANT':plant})
-    return dict(re.findall(r'^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED)$',r.stdout,re.M)),dict(re.findall(r"^thread '(\S+)' .*?panicked at .*?:\n(.*)$",r.stdout,re.M)),r
+CORE=(WORDS,'versions::','fees::','args::')
+def target(name): return ['--lib'] if name.startswith('proof::') else ['--test','proof-core' if name.startswith(CORE) or name=='?' else 'proof-check']
+def test(plant,names):
+    """Runs the named tests alone, each in its own target; `?` stands for every test of the command line and the reports."""
+    res,why={},{}
+    for t in {tuple(target(n)) for n in names}:
+        mine=[n for n in names if tuple(target(n))==t]
+        a=['args::','expiry::','fees::','versions::'] if '?' in mine else ['--exact',*mine]
+        r=subprocess.run(['cargo','test','-p','nc-gym-card',*t,'--',*a],cwd=R,capture_output=True,text=True,env={**os.environ,'PLANT':plant})
+        res|=dict(re.findall(r'^test (\S+) \.\.\. (ok|FAILED)$',r.stdout,re.M)); why|=dict(re.findall(r"^thread '(\S+)' .*?panicked at .*?:\n(.*)$",r.stdout,re.M))
+    return res,why
 if cmd=='apply':
     for f,x,y in EDITS:
         t=open(C+f).read(); assert t.count(x)==1,(f,t.count(x),x[:90]); open(C+f,'w').write(t.replace(x,y))
@@ -177,12 +184,12 @@ fn rules_word() -> bool {{
 }}
 ''')
 else:
-    bad=0; green,_,r=test(''); print('without a plant:',len(green),set(green.values()),flush=True)
-    if set(green.values())!={'ok'}: print(r.stdout[-3000:],r.stderr[-1000:]); sys.exit(2)
+    bad=0; ALL=sorted({n for _,_,n in RUNS}-{'?'}); green,_=test('',ALL); print('without a plant:',len(green),set(green.values()),flush=True)
+    if set(green.values())!={'ok'} or len(green)!=len(ALL): print(set(ALL)-set(green)); sys.exit(2)
     seen={}
     for line,plant,name in RUNS:
         if only and plant not in only: continue
-        if plant not in seen: seen[plant]=test(plant)
-        res,why,_=seen[plant]; red=[k for k,v in res.items() if v=='FAILED']; ok=(res.get(name)=='FAILED' or name=='?' and red) and len(res)==len(green); bad+=not ok
-        print('ok  ' if ok else 'BAD ',line,'|',plant,'|',name if name!='?' else red,'|',why.get(name,'')[:170],'| red in all:',len(red),flush=True)
-    after,_,_=test(''); print('without a plant, after:',len(after),set(after.values())); print('bad',bad); sys.exit(bool(bad) or set(after.values())!={'ok'})
+        if plant not in seen: seen[plant]=test(plant,sorted({n for _,p,n in RUNS if p==plant}))
+        res,why=seen[plant]; red=[k for k,v in res.items() if v=='FAILED']; ok=(res.get(name)=='FAILED' or name=='?' and red); bad+=not ok
+        print('ok  ' if ok else 'BAD ',line,'|',plant,'|',name if name!='?' else red,'|',why.get(name,'')[:170],flush=True)
+    after,_=test('',ALL); print('without a plant, after:',len(after),set(after.values())); print('bad',bad); sys.exit(bool(bad) or set(after.values())!={'ok'})

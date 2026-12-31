@@ -1,0 +1,8 @@
+The model of model/second with the rules of da318e69 (cards v11.py: DISP-138 to 141, 071, 074 to 076, 078, 083 to 085, 092, 096), written from the text alone.
+stated_v11.py   the 91 examples but E61 (e61.py), further TICKs included
+hand3.py        E78 to E91 as worked by hand, beside model and text
+sameday.py      DISP-138 read by its first and by its last sentence; sameday2.py: three claims never part; sameday3.py N DAYS: drawn streams of four claims
+sameday4.py     the blocking case (D), the same with one step over several days (D2), and the author's models on both; vi5.py: DISP-122 on it
+fix3/v11.py     v11.py with one more mark (bit 3), the closing change; fix3.py N DAYS open|days|new writes the balances to compare (new: with fix3/v11.py in the place of cardrules/v11.py)
+third.py        140 streams of the author's overlap and 60 of again; series.py N FIRST --author: the seven stories (its "fixed" columns repeat the text's rule here); second.py: DISP-148 and -144; free.py N: no claims, against version 8
+The scripts hold paths of a scratch copy of the tree at da318e69 (v11insp.yqps/new3 in the scratchpad).
