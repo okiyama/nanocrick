@@ -137,6 +137,7 @@ fn stream(example: &Example) -> EdgeStream {
         issuers: ISSUERS,
         rules_version: 3,
         late_fees: example.late_fees,
+        hold_days: 0,
         period_s: 3_600,
         records: placed.into_iter().map(|(_, _, record)| record).chain([end_of_stream(end)]).collect(),
     }

@@ -50,6 +50,8 @@ pub struct EdgeStream {
     pub rules_version: u32,
     /// `LATE_FEE_FIRST` and `LATE_FEE_REPEAT`, which rules version 3 and higher have.
     pub late_fees: [u32; 2],
+    /// `HOLD_DAYS`, which rules version 4 and higher have; 0 below.
+    pub hold_days: u32,
     /// Seconds from one TICK to the next.
     pub period_s: u32,
     /// The records, control records included.
@@ -64,6 +66,10 @@ impl EdgeStream {
     /// The same records in a run of rules version 3 with these amounts of the late fee.
     pub fn with_late_fees(&self, late_fees: [u32; 2]) -> EdgeStream {
         EdgeStream { rules_version: 3, late_fees, ..self.clone() }
+    }
+    /// The same records in a run of rules version 4 with this term of a hold, in days.
+    pub fn with_hold_days(&self, hold_days: u32) -> EdgeStream {
+        EdgeStream { rules_version: 4, hold_days, ..self.clone() }
     }
     /// The run constants with this run tag.
     pub fn constants(&self, run_tag: u64) -> Result<RunConstants, ProofError> {
@@ -365,6 +371,7 @@ fn example(bought: &Bought, paid: &[Paid]) -> EdgeStream {
         issuers: 4,
         rules_version: 2,
         late_fees: [0, 0],
+        hold_days: 0,
         period_s: 3_600,
         records: woven(START_DAY, DAYS, 3_600, bought.without_ticks.as_ref(), &placed),
     }
@@ -1103,6 +1110,7 @@ fn golden(scratch: &Path) -> Result<EdgeStream, ProofError> {
         issuers: p.issuers,
         rules_version: stream.manifest.rules_version(),
         late_fees: [0, 0],
+        hold_days: 0,
         period_s: p.settlement_period_s,
         records: stream.records.to_vec(),
     })

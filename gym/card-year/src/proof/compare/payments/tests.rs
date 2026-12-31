@@ -766,6 +766,7 @@ fn fixture(name: &str) -> EdgeStream {
         issuers: p.issuers,
         rules_version: 1,
         late_fees: [0, 0],
+        hold_days: 0,
         period_s: p.settlement_period_s,
         records: stream.records.to_vec(),
     }

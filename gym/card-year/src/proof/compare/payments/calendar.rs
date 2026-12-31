@@ -106,6 +106,7 @@ pub fn calendar() -> EdgeStream {
         issuers: 1,
         rules_version: 2,
         late_fees: [0, 0],
+        hold_days: 0,
         period_s: PERIOD_S,
         records: woven(START_DAY, DAYS, PERIOD_S, None, &placed),
     }
