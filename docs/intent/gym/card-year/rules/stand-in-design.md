@@ -103,7 +103,7 @@ Code 5 is therefore given only to a request that is routed and in time, on an ac
 
 The cases of `rules-design.md` §5.2 follow:
 
-- A request number below `window_base`, or one whose log entry is taken, is dropped and changes nothing but the bytes of the limit test, whoever answered first and whoever would answer now. The network's part has changed nothing either, because such a number is always below `network_next`.
+- A request number below `window_base`, or one whose log entry is taken, is dropped and changes nothing but the bytes of the limit test, whoever answered first and whoever would answer now. The network's part has changed nothing either, because such a number is always below `network_next`. One stretch of a year that changed from version 5 to 6 is the exception (`year-change-design.md` §5.2).
 - Beyond the log's sixteen entries nothing is logged and nothing is emitted. The network cannot see that. When it approved, its counters have risen and stay so until the reset.
 - Otherwise the code of §5.1 is logged. The leg is emitted for code 1 and for code 6.
 
@@ -130,7 +130,7 @@ Bit 2 of `legs` is set. Nothing else changes, whatever the slot holds, and the l
 
 **Expire.** Unchanged (`approval-life-design.md` §5). An advised hold is a hold like any other.
 
-**The reset.** A step that closes at least one day sets `standin_sum` and `standin_count` of every account to 0, open or not. No other rule of the step reads these fields, so the place of the reset in the order of the step makes no difference. The effective TICK at `START_NS` closes no day; the day before the range and its first day share one set of limits.
+**The reset.** A step that closes at least one day sets `standin_sum` and `standin_count` of every account to 0, open or not. No other rule of the step reads these fields, so the place of the reset in the order of the step makes no difference. The effective TICK at `START_NS` closes no day; the day before the range and its first day share one set of limits. No TICK writes `network_next`, but for the first one after a change from version 5 to 6 (`year-change-design.md` §5.1).
 
 The limits hold between two resets. They hold for a UTC day as well when a reset stands exactly at midnight and every request on its own side of it, as in every well-formed stream (§11). In other streams a UTC day can hold more approvals than one set of limits allows, in two ways:
 
@@ -188,7 +188,7 @@ The invariants of the versions before hold with these changes at version 6: V8, 
 | VS5 | a decided request has code 6 or 7 exactly when its answer was late, unless its code is 4 or 15 | every barrier of a well-formed stream; needs the ingress |
 | VS6 | both counters equal the number and the sum of the network's approvals since the last reset, counted from ingress and egress; they may be higher when a late request beyond the log stands there | every barrier; needs the ingress |
 
-VS1 holds because the network and the account count the same legs, each in bytes of its own.
+VS1 holds because the network and the account count the same legs, each in bytes of its own. In a year that changed from version 5 to 6 it holds from the first TICK after the change on, and VS6 has a bound until the counters next start again (`year-change-design.md` §9).
 
 **Flags of a well-formed stream.** Up to version 5 no approval of such a stream has a flag. At version 6 an approval with `response` 6 may have `NO_APPROVAL`, when its clearing was posted before its advice came. No other flag stands there, and none on an approval with another response.
 
@@ -226,9 +226,9 @@ So `NO_APPROVAL` may be set in a well-formed stream, on approvals with `response
 
 ## 12. The Version of a Run
 
-Version 6 is a version for a whole run. The manifest names it with `rules_version = 6`, and every life of the run applies it. `--apply-rules 6` on such a stream asks for what happens anyway. `--apply-rules` with another version on it is refused, and so is `--apply-rules 6` on a stream whose manifest names another version (`SWITCH-037`): the change inside a running year stays the one from version 4 to version 5.
+Version 6 is a version for a whole run. The manifest names it with `rules_version = 6`, and every process that works under that manifest applies it. `--apply-rules 6` on such a stream asks for what happens anyway. `--apply-rules` with another version on it is refused, and so is `--apply-rules 6` on a stream whose manifest names another version (`SWITCH-037`): a run with one manifest changes its version from 4 to 5 and in no other way.
 
-A change from 5 to 6 at a barrier would not be the change that `mid-year-rule-design.md` §9 describes. There the new fields are 0 in both runs until the first record of the new kind. `network_next` is written by every request, so at a barrier of a version 5 run it is 0 where a throughout run of version 6 has `window_next`, and the two tables differ from the start. A rule would have to say how the network begins in the middle of a year. None does.
+A change from 5 to 6 at a barrier would not be the change that `mid-year-rule-design.md` §9 describes. There the new fields are 0 in both runs until the first record of the new kind. `network_next` is written by every request, so at a barrier of a version 5 run it is 0 where a throughout run of version 6 has `window_next`, and the two tables differ from the start. So a year that goes on under version 6 after a first part under version 5 has two manifests and a rule for how the network begins in the middle of it. Both are in `year-change-design.md`.
 
 ## 13. House Rules
 
@@ -322,4 +322,4 @@ The options for how an issuer can be late, what the network decides from, what a
 
 1. Whether limits should accumulate over the days of an outage, as the printed bounds of the debit programmes do. A later version can add it. It would need room for what was approved on the days before, and AUTH has one free byte beside the counters.
 2. Whether a merchant that receives an answer too late should take its request back.
-3. Whether a year that runs under version 5 may go on under version 6, and how the network's number begins then (§12).
+3. Whether a year may change from version 5 to 6 while a window is open. The rules define it, and it approves a request that a year under version 6 as a whole declines (`year-change-design.md` §6).

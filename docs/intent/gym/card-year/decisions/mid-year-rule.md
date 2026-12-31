@@ -95,6 +95,6 @@ A throughout run whose rule counts from January and a changed run whose rule cou
 - *Change of a limit.* It is set once and is neither raised nor removed.
 - *Room.* AUTH keeps two bytes of the eight. Another added rule for accounts needs those, or bytes of another kind of slot.
 
-**The next step is the successor manifest**: a first part that is a year of version 4 in its own right, and a second manifest that names it. It is not specified in any document of the card year.
+**The successor manifest** (C3) stands beside the command: a first part that is a year of version 4 in its own right, and a second manifest that names it (`year-change.md`). The command keeps two things that it does not have: both runs have one tag, so that every byte of the changed run is that of the throughout run; and a killed run may choose its chain anew in every life.
 
-**What would reopen the choice of the command.** The successor manifest lands, and a change of version under one manifest shows nothing that it does not show as well.
+**What would reopen the choice of the command.** Nobody uses these two any more.

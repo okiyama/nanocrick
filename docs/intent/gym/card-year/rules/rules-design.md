@@ -96,6 +96,7 @@ A run has these parameters. They are fixed for its life, but for the exception o
 | `LATE_FEE_FIRST` | version 3: cents charged for a failed due test when no late fee was charged in the six cycles before (§6.6) | `0 ..= 65,535` | none; 3,000 for a version 3 run |
 | `LATE_FEE_REPEAT` | version 3: cents charged when one was | `0 ..= 65,535` | none; 4,100 for a version 3 run |
 | `HOLD_DAYS` | version 4: days a hold may last (`approval-life-design.md` §3) | `1 ..= 3,660` | none; 7 for a version 4 run |
+| `PRIOR_R`, `CHANGE_EPOCH`, `PRIOR_TAG` | only in a year that changes its version: the version of the first part, the CHECKPOINT at which it ends, and its `RUN_TAG` (`year-change-design.md` §4) | as there | none; no other run has them |
 
 `C`, the statement slots per account, is derived: the number of calendar months that contain at least one day of the range (1 for the slice, 12 for a calendar year).
 
@@ -502,7 +503,7 @@ Let `m` be the `payment_number` and `x` the amount.
 At an accepted TICK with timestamp `S`:
 
 1. `WORLD.run_tag = RUN_TAG`.
-2. The TICK is **effective** when `START_NS <= S <= END_NS` and `S > WORLD.last_settle_ns`. Otherwise `WORLD.ticks_ignored += 1` and nothing else happens: the window stays open.
+2. The TICK is **effective** when `START_NS <= S <= END_NS` and `S > WORLD.last_settle_ns`. Otherwise `WORLD.ticks_ignored += 1` and nothing else happens: the window stays open. (The first TICK after a change from version 5 to 6 also levels `AUTH.network_next`, effective or not: `year-change-design.md` §5.)
 3. An effective TICK performs, in this order and over the whole table:
    1. for every account in ascending order, the window close (§6.2), then the approvals (§6.3), then, in version 2, the payments (§6.5);
    2. for every closed day in ascending order, in version 2 the day's due tests (§6.5), in version 3 each with the late fee it brings (§6.6), then its cycle closes (§6.4);
@@ -1177,7 +1178,7 @@ No element path, field length or code value of ISO 20022 is used or claimed.
 | `INV` | §7, §8: invariants, determinism. `INV-001` to `INV-018` are V1 to V18, `INV-030` to `INV-034` are V19 to V23, `INV-036` and `INV-037` are V24 and V25 |
 | `LIFE` | `approval-life-design.md`: the version 4 run parameter, state, flag, expiry rule and post case, V11 and V18 in their version 4 form, V26 to V30. Its lines are in `approval-life-specs.md` |
 | `LIMIT` | `mid-year-rule-design.md` §1 to §7: the version 5 record, fields, response code, limit test, order of the credit decision and reset, V13 in its version 5 form, VL1 to VL5. Its lines are in `mid-year-rule-specs.md` |
-| `SWITCH` | `mid-year-rule-design.md` §9 and §10: a run whose version changes from 4 to 5 at a barrier, when a program refuses the change, and what a comparison of such runs must show. Its lines are in `mid-year-rule-specs.md` |
+| `SWITCH` | `mid-year-rule-design.md` §9 and §10: a run whose version changes from 4 to 5 at a barrier, when a program refuses the change, and what a comparison of such runs must show. From 054 on, `year-change-design.md`: a year in two parts, each with a manifest of its own, which versions it may change between, and how the network's number begins. Its lines are in `mid-year-rule-specs.md` |
 | `STANDIN` | `stand-in-design.md`: the version 6 parameters, answer time, advice, fields, codes, the network's answer, the confirm rule for an approval of the network, the reset, VS1 to VS6 and the version 6 forms of V8, V10, V11, V16, V17 and V28. Its lines are in `stand-in-specs.md` |
 
 The properties of §9 are requirements on the generator and belong to `../world/`. The state after the worked example of §10 is specified in `SETTLE` and `STMT`.
@@ -1266,4 +1267,5 @@ The properties of §9 are requirements on the generator and belong to `../world/
 - `approval-life-design.md`: the expiry of an approval
 - `mid-year-rule-design.md`: the request limit, and a change of version during a run
 - `stand-in-design.md`: the answer of the network for a late issuer, and the advice
+- `year-change-design.md`: a year in two parts with a manifest and a rules version each
 - `../engine/engine-design.md`, `../world/world-design.md`, `../proof/proof-design.md`
