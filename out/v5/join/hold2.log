@@ -347,3 +347,5 @@ exit 0
 J24	the default name leaves the version out above 2	CAUGHT	26 passed	proof-core: versions::the_default_directory_name_of_versions_3_to_5_hashes_their_settings_and_the_version_line
 W1	first day of the limits cut to 255	CAUGHT	9 passed	lib: world::generate::tests::payments::limits::a_first_day_and_a_spread_above_255_days_time_the_limits_as_the_draws_say
 W2	a limit in the last millisecond counts as beyond	CAUGHT	9 passed	lib: world::generate::tests::payments::limits::a_limit_in_the_last_millisecond_of_the_range_is_written
+C0	control: nothing is changed	SURVIVED	233 passed	
+end 2026-12-31 12:16:06 suspends 18
