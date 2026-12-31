@@ -4,7 +4,8 @@ Of every five seeds four change from version 5 to 6 and one from 4 to 5.  The re
 and ../mid-year-rule/limit_streams.py; a CHECKPOINT among them is chosen as E, or one is put in.  In three of four streams the
 first part has no record that its rules reject for the new version's sake; in the others such records stand before E.  Behind E stand, now and then, a
 request of the first part again with a late answer, a request it never saw, an ignored TICK, no TICK at all, a CHECKPOINT of
-the first part again, or one before the first TICK, which no program accepts and the rules define all the same.  Every fourth 5 to 6 stream is well formed."""
+the first part again, one before the first TICK, which no program accepts and the rules define all the same, or a damaged late
+request or TICK.  Every fourth 5 to 6 stream is well formed."""
 import heapq
 import itertools
 import os
@@ -33,6 +34,10 @@ def accepted(recs):
 
 def own(par, R):
     return {k: v for k, v in par.items() if R >= 6 or not k.startswith('STANDIN')} | {'R': R}
+
+
+def hurt(b):                                                # a bit changed after the CRC was computed
+    return b[:30] + bytes([b[30] ^ 1]) + b[31:]
 
 
 def tidy(recs, R):
@@ -71,6 +76,12 @@ def cut(seed, g, par, recs, R):
         front.insert(g.randrange(len(front) + 1), CHECKPOINT(0))
     if g.random() < .2:                                     # a CHECKPOINT of the first part again: dead-lettered, reason 9
         front.insert(g.randrange(len(front) + 1), CHECKPOINT(0, 1))
+    d = random.Random(15 * 10**9 + seed)                    # its own draws: records whose CRC does not fit, which do nothing
+    if R == 6 and d.random() < .3:
+        n = d.randrange(m.A * m.N)
+        front.insert(d.randrange(len(front) + 1), hurt(DECIDE(1 + n // m.N, m.P0 + n, 1, m.START_NS + H, answer_ms=NEVER, issuer=1 + n // m.N % m.I)))
+    if d.random() < .3:
+        front.insert(d.randrange(len(front) + 1), hurt(TICK(m.START_NS + H)))
     out, epoch, E = [], 0, None
     for r in [*first, None, *front, *second]:
         if r and r[22] == 0xFF and u(r, 8, 8) == 1:

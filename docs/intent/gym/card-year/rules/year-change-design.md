@@ -52,23 +52,23 @@ The area rests on no published payment rule. When and how an issuer changes its 
 1. The newer version has the same kinds and the same number of slots, and addresses them in the same way. A slot has no place in a table that was made without it.
 2. The parameters that both versions have keep their values.
 3. Each field that the newer version adds says something true when it is 0, for every account, approval and statement that can stand there at `E`. Where it does not, a rule of the change fills it from what the slot holds.
-4. The fields that both have keep their place and their meaning.
+4. The fields that both have keep their place, and every value that can stand in one at `E` means in the newer version what it means in the older. Where that holds at some barriers alone, only these can be offered.
 5. The newer rules give an outcome to everything the older ones can leave behind.
 
-So **a version that adds a kind of slot, or gives another meaning to bytes in use, cannot be changed into.** Nothing is converted at `E`: a rule of the change is a rule for a record, and it reads and writes what any rule may.
+So **a version that adds a kind of slot, or gives another meaning to a value that stands at `E`, cannot be changed into.** That a pair meets the conditions makes a change *possible*. It is *offered* only with streams, a comparison and planted faults of its own. Nothing is converted at `E`: a rule of the change is a rule for a record, and it reads and writes what any rule may.
 
 | Pair | Offered | Reason |
 |---|---|---|
 | 1 to 2 | no | Condition 3. A statement of version 1 has `minimum_due` 0, and that is false of a statement with a balance |
-| 2 to 3 | no | Condition 4. Version 2 counts payments in 48 bits, of which version 3 takes five as marks of owed numbers. A payment that version 2 passed over would count as seen |
+| 2 to 3 | no | Condition 3. Version 3 takes five of the 48 bits in which version 2 counts payments as marks of owed numbers. At `E` they are 0, which says that no number is owed, and version 2 may have passed one over |
 | 3 to 4 | no | The conditions hold: the second from which a term runs has been kept since version 1. No test looks at the pair (below) |
 | 4 to 5 | **yes** | All five hold, with no rule of its own. A limit of 0 is no limit |
 | 5 to 6 | **yes** | Condition 3 fails for one field, and §5 fills it |
 | 4 to 6, and any other pair that leaves out a version | no | It would be two changes at one savepoint. No test looks at it, and it shows nothing that the two do not show |
-| to a version above 6 | no | Until the text of that version says otherwise, by these conditions |
+| to a version above 6 | no | Until the text of that version offers it. What the conditions say of each planned area is in `../decisions/year-change.md`, *Later areas* |
 | from a version to a lower one, or to itself | no | A higher version leaves state that the lower one does not know. Version 4 would leave the limits in the table and enforce none |
 
-A pair is *offered* when a program accepts it. The two that are offered have streams, a comparison and planted faults of their own. Each further one would need the same, so that a pair may meet the conditions and still not be offered.
+A pair is *offered* when a program accepts it. Two are. "Leaves out a version" is meant along the versions that build on each other: the version before a newer one is the one that its text stands on, whatever the numbers between them.
 
 A year changes once. A second part is not the first part of another.
 
@@ -134,15 +134,20 @@ In the unlevelled stretch the network goes on without the numbers of the first p
 | A request limit of 3, two used before `E`; one late, one in time | the late one is counted; the next is refused by the limit | the same | J15 |
 | A restart exactly at `E`, and one before the first TICK | the same outcome | — | J23 |
 
-**What late repeats can use up** is bounded by the limits themselves: at most `STANDIN_DAY_SUM` cents and `STANDIN_DAY_COUNT` approvals, 50,000 cents and five with the default values, until the counters next start again (example J12). A purchase can then be declined that a whole year would approve, and none is approved that the whole year declines, when `E` is a closed barrier. No well-formed stream holds such a repeat.
+**What late repeats can use up** is bounded by the limits themselves: at most `STANDIN_DAY_SUM` cents and `STANDIN_DAY_COUNT` approvals, 50,000 cents and five with the default values, until the counters next start again (example J12). A purchase can then be declined that a whole year would approve.
+
+**What follows can also be approved where the whole year declines it,** in two ways (example J31). A purchase that the network declined holds nothing, so the money is there for a later one. And of several late purchases a smaller one can fit under the sum where in the whole year a greater one before it took the room. What a change at a closed barrier keeps is every limit: the account's credit limit and request limit, and the three limits of the network (one amount, the sum and the number of a day), whose counters are never below what it approved since they last started. An overtaken request reaches the merchant only after a change inside a window (J06). After one at a closed barrier the account drops it, whatever the network says.
+
+No well-formed stream holds such a repeat.
 
 ## 6. Where a Change Is Offered
 
 The rules define an outcome for every accepted CHECKPOINT and every stream. A program offers less:
 
 - **Between 5 and 6 only a closed barrier.** Then no log entry is open at `E`, every number below `window_next` is decided, and the second kind of request in §5.2 cannot occur. A clean barrier is always closed. One that is not clean can be: a payment may wait there.
-- **Between 4 and 5 every CHECKPOINT,** also one inside a window (example J26).
+- **Between 4 and 5 every CHECKPOINT after the first accepted TICK,** also one inside a window (example J26). A savepoint from before the first TICK carries no tag, for either pair, and no start takes it (`../engine/engine-design.md` §5.4).
 - **An accepted TICK between the CHECKPOINT of `E` and the next accepted one,** for both pairs. It gives every later savepoint the tag of the second part, and the savepoint of `E` stays the only one with the first tag from which the second part may begin. A stream in which `E` is the last barrier has no such TICK before a next one, and is refused as well.
+- **A first run with one version.** A run whose January was applied with version 4 under a manifest of version 5 has changed already, and a year changes once (`SWITCH-093`). Its bytes are those of a year of version 5, but what its manifest says of its first part is not so.
 
 Every barrier of a well-formed stream directly follows an effective TICK, so a well-formed year loses none by this, but for its last.
 
@@ -185,7 +190,7 @@ A program could apply the newer version from January and say that it did not. Th
 
 | Pair | A witness stands in |
 |---|---|
-| 5 to 6 | **every year with an accepted request before `E`.** Version 6 writes `network_next` with each, and version 5 leaves it 0. J01 has one: 0 at `E`, where version 6 has 1 |
+| 5 to 6 | **every year with an accepted `AUTH_DECIDE` before `E`.** Version 6 writes `network_next` with each, and version 5 leaves it 0. J01 has one: 0 at `E`, where version 6 has 1 |
 | 4 to 5 | **no generated year.** It takes a `LIMIT_SET` in the first part that version 4 rejects and version 5 would accept, and a well-formed stream has no record that is rejected. J25 has one, in a stream made by hand |
 
 A comparison therefore needs, for each pair, at least one stream with a witness, and shows there that a program which applies the newer version throughout is found. Its report names for every stream whether it has one.
@@ -196,7 +201,7 @@ A comparison therefore needs, for each pair, at least one stream with a witness,
 
 | Forgery | 5 to 6 | 4 to 5 |
 |---|---|---|
-| **A program that lies:** it applies the newer rules throughout | **closed** in every year with a request before `E` | **closed** in a stream with a witness, **open** in every generated year |
+| **A program that lies:** it applies the newer rules throughout | **closed** in every year with an accepted `AUTH_DECIDE` before `E` | **closed** in a stream with a witness, **open** in every generated year |
 | The same program, which also puts back the bytes at which the two differ | open: its bytes are those of the older rules, and bytes show no more | open |
 | **Evidence written by hand** | **narrowed.** The outputs, the table at `E` and the two manifests can be computed again by anyone, so wrong results show. That processes were started, killed and resumed is attested until somebody repeats it | the same |
 | That the first manifest was written before anybody thought of the change | open: attested | open |
@@ -207,7 +212,7 @@ The table at `E` belongs to the first part and is judged with the invariants of 
 
 | Id | In a changed year |
 |---|---|
-| VS1, `network_next = window_next` | from the first accepted TICK after `E` on. At a barrier in the unlevelled stretch, `network_next <= window_next`. No stream that a program accepts has a barrier there, so in every accepted year VS1 holds at every barrier after `E` as it stands |
+| VS1, `network_next = window_next` | from the first accepted TICK after `E` on. At a barrier in the unlevelled stretch, `network_next <= window_next`. No stream that a program accepts has a barrier there, so in every accepted year VS1 holds at every barrier after `E` as it stands. The barrier of `E` itself is one of the first part, whose `R` is 5 (`SWITCH-058`, `SWITCH-074`), so VS1 is not asked there and V13 wants 0 |
 | VS6, the counters equal the network's approvals since the last reset | they may be higher when a late request that the account dropped stands in the stretch, until the counters next start again |
 
 VS2 to VS5 hold unchanged. The network's counters rise only within its limits, in the stretch as elsewhere, so VS2 is kept. No approval of the first part has code 6 or 7, and no request of it was late, which agrees with VS5.
@@ -222,7 +227,7 @@ VL5 compares the request limit with the `LIMIT_SET` records of the stream. After
 
 **Which rule of levelling a program has.** One that levels at every TICK, and one that levels again at the first TICK after each restart, give the right bytes as long as they lose nothing. The comparison finds them only with a planted loss, and only the source tells them apart.
 
-**Eight misreadings that pass every invariant.** The checker of the invariants alone finds none of these, and only the comparison with the oracle does. Each breaks the example beside it:
+**Nine misreadings that pass every invariant.** The invariants of §9 hold on every table that these leave, and the comparison with the oracle finds each. Each breaks the example beside it:
 
 - *the network takes window_next for the number it has seen* (J06);
 - *a request that the account drops moves nothing of the network* (J02);
@@ -231,9 +236,12 @@ VL5 compares the request limit with the `LIMIT_SET` records of the stream. After
 - *the second part keeps the tag of the first* (J01);
 - *the epochs begin again* (J20);
 - *the holds of the window are lost at E* (J06);
-- *a process that begins at E does not know that no TICK has come* (J23).
+- *a process that begins at E does not know that no TICK has come* (J23);
+- *a TICK that is rejected levels* (J32).
 
-A ninth is all but silent: *the first CHECKPOINT levels, not the first TICK*. At every barrier the numbers are then right, and VS6 finds the late repeat that was let through between the two only where one stands there.
+Two of the nine do not get that far in a program. A second part with the tag of the first writes savepoints that the next start and `check` refuse as foreign (`NC-GYM-CARD-ENGINE-RUN-247`, `NC-GYM-CARD-PROOF-537`). One whose epochs begin again commits a CHECKPOINT that is not behind `E`, and `run` fails on it (`NC-GYM-CARD-PROOF-066`). For the other seven the oracle is all there is.
+
+A tenth is all but silent: *the first CHECKPOINT levels, not the first TICK*. At every barrier the numbers are then right, and VS6 finds the late repeat that was let through between the two only where one stands there.
 
 **The order of the two manifests.** A successor manifest names a first one, so it was computed after it. When the first was written, and what its author knew, is in no file.
 
@@ -245,11 +253,11 @@ A ninth is all but silent: *the first CHECKPOINT levels, not the first TICK*. At
 
 | Id | Rule | Value |
 |---|---|---|
-| HR-Y1 | Which versions a year may change between | 4 to 5 and 5 to 6, once in a year, never back |
-| HR-Y2 | When the newer version begins | with the record after the CHECKPOINT of `E`; what the older one rejected stays rejected |
-| HR-Y3 | What the network knows after a change from 5 to 6 | nothing of the first part until the first accepted TICK; from then on the numbers the account has recorded |
-| HR-Y4 | Where a change is offered | from 4 to 5 at every CHECKPOINT; from 5 to 6 where no request waits for settlement; for both, only with a TICK before the next CHECKPOINT |
-| HR-Y5 | The limits of the network on the day of the change | begin whole at `E`: what the issuer approved earlier that day does not count against them |
+| HR-X1 | Which versions a year may change between | 4 to 5 and 5 to 6, once in a year, never back |
+| HR-X2 | When the newer version begins | with the record after the CHECKPOINT of `E`; what the older one rejected stays rejected |
+| HR-X3 | What the network knows after a change from 5 to 6 | nothing of the first part until the first accepted TICK; from then on the numbers the account has recorded |
+| HR-X4 | Where a change is offered | from 4 to 5 at every CHECKPOINT after the first accepted TICK; from 5 to 6 at those where no request waits for settlement; for both, only with a TICK before the next CHECKPOINT |
+| HR-X5 | The limits of the network on the day of the change | begin whole at `E`: what the issuer approved earlier that day does not count against them |
 
 ## 12. Decisions & Alternatives
 
@@ -261,7 +269,7 @@ What was decided about the area as a whole is in `../decisions/year-change.md`.
 | **Where the levelling stands** | At the first accepted TICK | At the first effective one; at a start; in the operator, from the account's bytes | An ignored TICK takes the mark away. A start applies no record, and the rules know of none. The network's operator may read only its own bytes, and `window_next` is the issuer's. |
 | **The mark** | The tag in WORLD | A new byte; the epoch in the program's memory | The tag is there and is written by the same TICK. A program's memory is lost at a restart. |
 | **What the levelling writes** | `window_next` | The greater of the two numbers | They are the same rule (§5.1), and one of them can be tested. |
-| **A change from 5 to 6 inside a window** | Defined, not offered | Offered; undefined | It approves what the whole year declines (J06). Undefined, the oracle could not judge a program that does it. |
+| **A change from 5 to 6 inside a window** | Defined, not offered | Offered; undefined | An overtaken request reaches the merchant (J06). Undefined, the oracle could not judge a program that does it. |
 | **The counters at the levelling** | Left alone | Set to 0 | An approval that the network gave between `E` and the TICK is real, and its limits go on. |
 | **`E` and the older version** | Lines of the second manifest | Lines of the first | The first part is a year in its own right, and its manifest says nothing of a change. |
 | **The older form** | Stays | Replaced by this one | Its bytes, digests and claim are recorded. It shows that one stream under one tag does not depend on where the program changed. |
@@ -277,7 +285,7 @@ The numbers stand for `NC-GYM-CARD-RULES-SWITCH-…`.
 | §4, parameters | 054, 055, 056 |
 | §4, the outcome | 058 the first part, 059 the second, 060 outputs and epoch, 061 what was rejected, 070 stop and resume, 071 no conversion |
 | §5, the levelling | 062 and 063 the stretch, 064 the first TICK, 065 no other, 066 not between 4 and 5 |
-| §6, where it is offered | 076, 077, 078 |
+| §6, where it is offered | 076, 077, 078, 093 |
 | §7, the manifest | 079, 080, 082 |
 | §8, the comparison | 067, 068, 069, 083 to 087, 089 to 092 |
 | §8.1, the witness | 086, 087, 089 |

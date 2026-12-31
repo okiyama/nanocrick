@@ -567,6 +567,9 @@ Up to CHECKPOINT 2 there are 1 + 9 + 2 + 2 + 2 + 2 = 18 records. Both requests a
 | `hold_days = 8`, the identity computed again | `CARD-E-PREDECESSOR`: the first manifest says 7 |
 | `change_epoch = 3`, the identity computed again | `CARD-E-PREDECESSOR`: record 18 is CHECKPOINT 2 |
 | `change_state_root` of another table, the identity computed again | `CARD-E-IMAGE-FOREIGN` |
+| `issuers = 5`, the identity computed again | `CARD-E-PREDECESSOR`: the first manifest says 4 |
+| `change_dlq_sha256` of another text, the identity computed again | `CARD-E-PREDECESSOR` |
+| `change_egress_records = 1` with the hash of that one record, the identity computed again | `CARD-E-IMAGE-FOREIGN`: the image counts 2 |
 | `format = 1`, the identity computed again | `CARD-E-MANIFEST`: ten lines that do not belong there |
 | `format = 2` without the ten lines | `CARD-E-MANIFEST` |
 | a byte of the first record of `ingress.bin` | `CARD-E-INGRESS-MISMATCH` |
@@ -576,10 +579,13 @@ Up to CHECKPOINT 2 there are 1 + 9 + 2 + 2 + 2 + 2 = 18 records. Both requests a
 | a byte of the image, its root not computed again | `NC-E-SAVEPOINT-INVALID` |
 | a byte of the image, its root computed again | `CARD-E-IMAGE-FOREIGN` |
 | the same, `change_state_root` and the identity computed again | **resumes at 2**: no check of a start finds it; the oracle's table at `E` is another |
+| the count of egress in the header of the image one lower, the header's checksum computed again | `CARD-E-IMAGE-FOREIGN` |
+| the count of dead letters there one higher, the same | `CARD-E-IMAGE-FOREIGN` |
 | the image of epoch 1 of the first run beside that of `E` | `CARD-E-IMAGE-FOREIGN` |
 | the image of epoch 3 of the first run, had it gone on, in place of that of `E` | `CARD-E-IMAGE-FOREIGN` |
 | a stream whose CHECKPOINT 3 stands before the next TICK, every line made for it | `CARD-E-PREDECESSOR` |
 | the same, with the image of epoch 3 of the first run, which has the tag of the first part | `CARD-E-PREDECESSOR`: the stream is refused before an image is looked at |
+| a stream with one CHECKPOINT after that of `E`, which has the number 2 again, every line made for it | `CARD-E-PREDECESSOR`: the run accepts none after `E` |
 | a first run stopped inside a window, every line made for it | `CARD-E-PREDECESSOR` |
 | `--apply-rules 5` | `CARD-E-VERSION` |
 | the image of epoch 3 of the second part in the directory of the first run | `CARD-E-IMAGE-FOREIGN` |
@@ -597,8 +603,74 @@ The year may change under the version named last. Where nothing else is said the
 | version 4; version 6 | `CARD-E-VERSION` |
 | version 5; version 4 | `CARD-E-VERSION` |
 | version 5; version 5 | `CARD-E-VERSION` |
+| version 5, stopped before the first TICK; version 6 | `CARD-E-IMAGE-UNTAGGED` |
 | version 5, no savepoint yet; version 6 | `CARD-E-PREDECESSOR` |
 | version 5, finished; version 6 | `CARD-E-PREDECESSOR`: nothing follows the last CHECKPOINT |
 | version 5, stopped at epoch 2, a new stream without a TICK before CHECKPOINT 3; version 6 | `CARD-E-PREDECESSOR` |
 | version 5, stopped at epoch 2, a new stream with another record before `E`; version 6 | `CARD-E-PREDECESSOR` |
 | the second directory of a changed year; version 6 | `CARD-E-PREDECESSOR`: a year changes once |
+
+## Purchases that the whole year decides otherwise, and damaged records
+
+### J31. Late repeats change what is approved after them
+
+A late repeat uses up a part of the network's limits and nothing else. What comes after it can then be decided otherwise than in the whole year, in both directions, and no limit is broken in either year.
+
+Account 0, the cardholder's money. Of the 40,000 cents request 0 takes all, and requests 1 and 2 are declined for want of funds. The clearing of request 0 is for 10,000, so 30,000 are free from 11:00 on. The late repeats of 1 and 2 use up 2 × 20,000 = 40,000 cents of the network's 50,000. Request 3 would bring the sum to 60,000 and is declined. The whole year approves it, its advice comes, and the hold leaves 10,000. So request 4 of 20,000 is declined there. Here the advice finds no approval, nothing is held, and request 4 is approved.
+
+Account 1, the network's sum. The late repeat of 10,100 is counted. Request 1 brings the sum to 30,100. Request 2 would bring it to 50,100 and is declined. Request 3 brings it to 45,100 and is approved. The whole year does not count the repeat: it approves request 2, with a sum of 40,000, and declines request 3, which would make it 55,000.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 40,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 1, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 40,000 | **emitted** |
+| 1 Jan 09:31 | request: account 0, request 1, 20,000 | dropped |
+| 1 Jan 09:32 | request: account 0, request 2, 20,000 | dropped |
+| 1 Jan 09:40 | request: account 1, request 0, 10,100 | **emitted** |
+| 1 Jan 10:00 | CHECKPOINT, `sequence_id` 1 | commits |
+| **1 Jan 10:00** | **state** | APPROVAL 8: `response` 2; APPROVAL 9: `response` 2; AUTH 1: `open_to_buy` 0 |
+| 1 Jan 10:01 | `CLEARING` account 0, request 0, 10,000 | dropped |
+| 1 Jan 10:05 | `AUTH_DECIDE` account 0, request 1, 20,000, `answer_ms` never | dropped |
+| 1 Jan 10:06 | `AUTH_DECIDE` account 0, request 2, 20,000, `answer_ms` never | dropped |
+| **1 Jan 10:06** | **state** | AUTH 1: `standin_sum` 40,000, `standin_count` 2, `network_next` 3 |
+| 1 Jan 10:10 | request: account 0, request 3, 20,000, `answer_ms` never | dropped |
+| 1 Jan 10:15 | `ADVICE` account 0, request 3, 20,000 | dropped |
+| 1 Jan 10:20 | `AUTH_DECIDE` account 1, request 0, 10,100, `answer_ms` never | dropped |
+| 1 Jan 10:21 | request: account 1, request 1, 20,000, `answer_ms` never | **emitted** |
+| 1 Jan 10:22 | request: account 1, request 2, 20,000, `answer_ms` never | dropped |
+| 1 Jan 10:23 | request: account 1, request 3, 15,000, `answer_ms` never | **emitted** |
+| **1 Jan 11:00** | **state** | AUTH 1: `open_to_buy` 30,000, `standin_sum` 40,000, `standin_count` 2, `network_next` 4; APPROVAL 10: `response` 7; AUTH 2: `standin_sum` 45,100, `standin_count` 3, `network_next` 4; APPROVAL 28: `response` 6; APPROVAL 29: `response` 7; APPROVAL 30: `response` 6 |
+| 1 Jan 11:30 | request: account 0, request 4, 20,000 | **emitted** |
+| **1 Jan 12:00** | **state** | APPROVAL 11: `response` 1; AUTH 1: `open_to_buy` 10,000; egress so far: request 0, 0 of account 1, 1 of account 1, 3 of account 1, 4 |
+
+### J32. A damaged request and a damaged TICK in the stretch
+
+"damaged:" stands for the record with the lowest bit of its byte 30 changed after its CRC was computed. The host rejects it, and a rejected record does nothing: the network has not seen the request, and the TICK levels nothing and writes no tag. The repeat after it is still one that the network does not know. The next good TICK levels.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 100 | **emitted** |
+| 1 Jan 09:31 | request: account 0, request 1, 100 | **emitted** |
+| 1 Jan 10:00 | CHECKPOINT, `sequence_id` 1 | commits |
+| 1 Jan 10:10 | damaged: `AUTH_DECIDE` account 0, request 5, 100, `answer_ms` never | dead letter, reason 4 |
+| **1 Jan 10:10** | **state** | AUTH 1: `network_next` 0, `standin_sum` 0, `standin_count` 0 |
+| 1 Jan 10:30 | damaged: TICK | dead letter, reason 4 |
+| **1 Jan 10:30** | **state** | AUTH 1: `network_next` 0, `window_next` 2; WORLD 0: `run_tag` 1, `ticks_ignored` 0 |
+| 1 Jan 10:40 | `AUTH_DECIDE` account 0, request 0, 100, `answer_ms` never | dropped |
+| **1 Jan 10:40** | **state** | AUTH 1: `network_next` 1, `standin_sum` 100, `standin_count` 1 |
+| **1 Jan 11:00** | **state** | AUTH 1: `network_next` 2, `window_next` 2; WORLD 0: `run_tag` 2; egress so far: requests 0, 1 |
+
+### J33. The last entry of the decision log
+
+Sixteen requests fill the log before a change inside their window: request 15 has the entry 15 − 0 = 15, the last one. Its late repeat finds the entry taken, so it is a repeat (J02) and no request beyond the log (J14).
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | sixteen requests: account 0, requests 0 to 15, 100 each | **emitted** |
+| 1 Jan 09:40 | CHECKPOINT, `sequence_id` 1 | commits |
+| 1 Jan 09:50 | `AUTH_DECIDE` account 0, request 15, 100, `answer_ms` never | dropped |
+| **1 Jan 09:50** | **state** | AUTH 1: `network_next` 16, `window_base` 0, `window_next` 16, `standin_sum` 100, `standin_count` 1 |
+| **1 Jan 10:00** | **state** | AUTH 1: `network_next` 16, `window_base` 16; APPROVAL 22: `response` 1; egress so far: requests 0 to 15 |

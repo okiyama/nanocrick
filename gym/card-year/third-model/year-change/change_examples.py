@@ -11,14 +11,15 @@ sys.path.insert(0, os.path.join(HERE, '..', 'stand-in'))
 import change_a as A
 import change_dirs as dirs
 import standin_examples as six
+from change_streams import hurt  # J32: "damaged:"
 from standin_examples import H, field, given, num, raw, rows, slots, u, when
 
 EXAMPLES = os.path.join(HERE, '../../../../docs/intent/gym/card-year/rules/year-change-examples.md')
 BASE = {**six.BASE, 'PRIOR_R': 5, 'PRIOR_TAG': 1, 'CHANGE_EPOCH': 1, 'RUN_TAG': 2}
 VALUES = {'J01': 57, 'J02': 45, 'J03': 26, 'J04': 25, 'J05': 23, 'J06': 43, 'J07': 46, 'J08': 38, 'J09': 37, 'J10':
           35, 'J11': 24, 'J12': 78, 'J13': 36, 'J14': 23, 'J15': 50, 'J16': 24, 'J17': 24, 'J18': 15, 'J19': 70,
-          'J20': 28, 'J21': 28, 'J22': 27, 'J23': 40, 'J24': 20, 'J25': 37, 'J26': 35, 'J27': 17, 'J28': 9, 'J29': 27,
-          'J30': 12}
+          'J20': 28, 'J21': 28, 'J22': 27, 'J23': 40, 'J24': 20, 'J25': 37, 'J26': 35, 'J27': 17, 'J28': 9, 'J29': 33,
+          'J30': 13, 'J31': 65, 'J32': 36, 'J33': 52}
 
 
 def text():
@@ -56,7 +57,8 @@ def events(sec):
         elif r[1] == '**state**':
             got.append((t, r, 'state', None))
         else:
-            got += [(t, r, k, b) for k, b in six.records(r[1], t, m, None)]
+            made = six.records(r[1].removeprefix('damaged: '), t, m, None)
+            got += [(t, r, 'other', hurt(b)) if r[1].startswith('damaged: ') else (t, r, k, b) for k, b in made]
     return par, got
 
 

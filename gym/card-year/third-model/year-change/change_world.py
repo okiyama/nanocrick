@@ -252,6 +252,20 @@ def show(name, p, E, off):
 LIMITS = '09e71b758550ade4e348a5b7874e45c25383f33392806e00420f5efea64d1556', '2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b'
 
 
+def edge(p, E):
+    """WORLD-547: a first limit on the first day of the second part, number E - 1, is taken and stands behind E; a day earlier is refused."""
+    recs, _, _ = generate({**p, 'limit_first': E - 1}, E)
+    at = cut(recs, E)
+    where = [i for i, r in enumerate(recs) if r[22] == 1 and u(r, 20, 2) == 6]
+    try:
+        generate({**p, 'limit_first': E - 2}, E)
+        ok = False
+    except A.Refused:
+        ok = bool(where) and min(where) > at
+    print('request_limit_first_day', E - 1, 'and', E - 2, 'at E', E, 'are' if ok else 'ARE NOT', 'accepted and refused; first LIMIT_SET', where and min(where), 'behind', at)
+    return ok
+
+
 def main(names):
     if not names:
         recs, _, n = six.generate(five.limits)
@@ -260,6 +274,8 @@ def main(names):
         print('the manifest of `limits`', 'is' if ok else 'IS NOT', 'the one of the program of version 5')
         if not ok:
             print(text)
+            return False
+        if not edge(*FIXTURES['changed-limits'][:2]):
             return False
     return all([show(k, *v) for k, v in FIXTURES.items() if not names or k in names])
 

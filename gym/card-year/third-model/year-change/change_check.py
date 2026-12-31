@@ -7,8 +7,9 @@ python3 change_check.py compare [N [FIRST]]  N streams of change_streams.py: the
                                  SWITCH-068 and -069 (the throughout run, where these lines compare it)
 python3 change_check.py misreadings [N [PART OF]]  wrong readings planted in change_b.py: on how many of the first streams, at most N
                                  and until 12 differ, each shows; which invariants reject its tables there; and which worked
-                                 examples it breaks.  Fails when one shows on no stream or breaks no example
+                                 examples it breaks.  Fails when one breaks no example, or shows on no stream and is not in BY_HAND
 python3 change_check.py every [N]  a program that loses network_next at a restart, under two rules of levelling: how often each shows
+python3 change_check.py tables    a wrong network_next in the stretch and at E: which invariant reports each
 python3 change_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/year-change-examples.md, and the
                                  number of values of each example against the one stated in change_examples.py
 python3 change_check.py raised    raises every number of the examples' results by one, one at a time; each has to be noticed
@@ -265,6 +266,9 @@ W = [
     ('in the stretch the greatest amount is not compared', (YES, YES.replace('x <= p.standin_max_amount and ', ''))),
     ('in the stretch the sum is not compared', (YES, YES.replace('total + x <= p.standin_day_sum and ', ''))),
     ('in the stretch the number of approvals is not compared', (YES, YES.replace('count < p.standin_day_count', 'count < 255'))),
+    ('a request that is rejected counts for the network', (WRITE, WRITE.replace('len(self.dlq) == dead', 'rec[64:68] == h.to_bytes(4, "little")'))),
+    ('a TICK that is rejected levels', (FIRST, FIRST.replace(' and len(self.dlq) == dead', ''))),
+    ('the last entry of the decision log is taken as beyond it', (WRITE, WRITE.replace('== dead:', '== dead and (int.from_bytes(rec[68:72], "little") - c.ap0) % self.p.n - c.g(h, 2, 2) != 15:'))),
     ('a dropped repeat that the network approves reaches egress', (WRITE, WRITE + '                if word >> 48 > known >> 48 and len(self.egress) == sent:\n                    self.egress.append(rec)\n'),
      ('            h, word = self.network(rec)\n', '            h, word = self.network(rec)\n            known, sent = c.g(h, 32, 7), len(self.egress)\n')),
     ('a dropped repeat counts for the request limit again', (WRITE, WRITE + '                n = (int.from_bytes(rec[68:72], "little") - c.ap0) % self.p.n\n                if n < seen <= n + 99 and 0 < c.g(h, 40, 2) > c.g(h, 42, 2):\n                    c.add(h, 42, 2, 1)\n'),
@@ -298,7 +302,10 @@ W = [
 SILENT = ('the network takes window_next for the number it has seen', 'a request that the account drops moves nothing of the network',
           'a dropped request is counted and its number is not noted', 'in the stretch only a late request raises the number',
           'the second part keeps the tag of the first', 'the epochs begin again', 'the holds of the window are lost at E',
-          'a process that begins at E does not know that no TICK has come')    # no invariant rejects a table of these
+          'a process that begins at E does not know that no TICK has come', 'a TICK that is rejected levels')    # no invariant rejects a table of these
+
+
+BY_HAND = 'the last entry of the decision log is taken as beyond it',     # sixteen requests in the window of E: no seeded stream has them
 
 
 def plant(pairs):
@@ -348,12 +355,12 @@ def misreadings(n, part=0, of=1, enough=12):
                 hit += 1
                 found.update(v for v in (judged(*case, onto=make) if free else ()))
         shown = [s.split('.')[0] for s in ex.sections() if broken(s, make)]
-        missed += not hit or not shown
-        silent += [what] * (not found)
-        other += [what] * ((not found) != (what in SILENT))
+        missed += not shown or not hit and what not in BY_HAND
+        silent += [what] * (hit > 0 and not found)
+        other += [what] * (hit > 0 and (not found) != (what in SILENT))
         print(f"{hit:5} of {seen}  {what}  (invariants: {', '.join(f'{k} {v}' for k, v in sorted(found.items())) or 'silent'}; "
               f"examples: {' '.join(shown) or 'none'})", flush=True)
-    print(len(planned) - missed, 'of', len(planned), 'misreadings shown by a stream and by an example;', len(silent), 'pass every invariant')
+    print(len(planned) - missed, 'of', len(planned), 'misreadings shown by an example and, but for BY_HAND, by a stream;', len(silent), 'pass every invariant')
     print('other than SILENT says:', other)
     return not missed and not other
 
@@ -387,6 +394,24 @@ def every(n):
     return (out['loses the number, the first TICK levels', 'J24'] == 1 and out['loses the number, every TICK levels', 'J24'] == 0
             and out['loses the number, every TICK levels', 'well-formed years'] == 0
             and not any(v for (w, _), v in out.items() if w.startswith('loses nothing')))
+
+
+def tables():
+    """A table with one wrong number of the network, in the stretch and at E: the invariant that has to report it, and no other."""
+    par, recs = ex.stream(ex.named('J02'))
+    e = next(i for i, r in enumerate(recs) if r[22] == 0xFF)
+    ok = True
+    for what, extra, raised, want in (('at a CHECKPOINT in the stretch', [change_a.CHECKPOINT(2)], 3, 'VS1'), ('at E', [], 1, 'INV-013')):    # V13 as the checker of version 5 has it
+        m, h = new_a(par), inv.History(new_a(par))
+        for r in recs[:e + 1] + extra:
+            m.push(r)
+            h.feed(r, h.m.push(r))
+        right = {v.split()[0] for v in inv.check(m, (), h)}
+        m.auth(0).network_next = raised
+        got = {v.split()[0] for v in inv.check(m, (), h)}
+        ok &= not right and got == {want}
+        print(what, 'network_next', raised, 'is reported as', *sorted(got or {'nothing'}))
+    return ok
 
 
 # -- vectors ---------------------------------------------------------------------------------------------------------------
@@ -441,5 +466,5 @@ def vectors():
 if __name__ == '__main__':
     cmd, arg = (sys.argv[1:2] or ['compare'])[0], [int(x) for x in sys.argv[2:]]
     ok = {'compare': lambda: compare(*(arg or [1000])), 'misreadings': lambda: misreadings(*(arg or [200])), 'examples': examples,
-          'raised': raised, 'write': lambda: write(*(arg or [80])), 'vectors': vectors, 'every': lambda: every(*(arg or [200]))}[cmd]()
+          'raised': raised, 'write': lambda: write(*(arg or [80])), 'vectors': vectors, 'every': lambda: every(*(arg or [200])), 'tables': tables}[cmd]()
     sys.exit(not ok)

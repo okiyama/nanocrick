@@ -25,7 +25,7 @@ The first two are gates.
 - **K1, attested is not observed.** What rests on the word of a program or a person is called attested.
 - **K2, one outcome for every stream,** computed from run parameters and records alone.
 - **K3, an attack that can fail** lands with it.
-- **K4, no lasting error in the cardholder's disfavour,** and no approval that a whole year under the newer version would refuse.
+- **K4, no lasting error in the cardholder's disfavour,** and no approval beyond a limit of the newer version, the account's or the network's.
 
 ## Choices
 
@@ -45,7 +45,7 @@ The marked option is chosen.
 |---|---|
 | At 0, and never corrected | An account that makes no more requests keeps a wrong number to the end, and a late repeat uses up the network's limit at any time |
 | At the first settlement step | An ignored TICK before it takes away the mark by which the step knows that it is the first |
-| **At the first accepted TICK, effective or not; the change is offered only while no request waits for settlement** | The mark and the number are written together. What remains is a late repeat before that TICK. It can cost a purchase of the same day, and approves nothing that a whole year declines (K4) |
+| **At the first accepted TICK, effective or not; the change is offered only while no request waits for settlement** | The mark and the number are written together. What remains is a late repeat before that TICK. It can cost a purchase of the same day, and a later one may be approved in its place. Every limit is kept (K4) |
 | At every TICK | The same bytes in a right program. It would repair a program that loses the number at a restart before anyone sees it |
 | By converting the savepoint | As in A |
 
@@ -73,31 +73,32 @@ The marked option is chosen.
 
 ## Later areas
 
-A version cannot be changed into when it adds a kind of slot or gives bytes in use another meaning, or when what it adds says something false where it is 0. Each area says in its own text whether a year may change into its version, by the conditions of `../rules/year-change-design.md` §3. Seen from here, by what each area is planned to keep:
+A version cannot be changed into when it adds a kind of slot, when a value that stands at the change means something else in it, or when what it adds says something false where it is 0. These are the conditions of `../rules/year-change-design.md` §3, and the table applies them to what each area is planned to keep. *Possible* means that the conditions hold. An area offers the change only when its own text says so, with streams and a comparison of its own.
 
 | Area | A year may change into it | Reason |
 |---|---|---|
 | Reversal, and clearing in parts | no | A purchase charged before the change has no note of which parts were charged, so a repeated clearing would be charged again. Its request numbers have a lower limit |
 | Interest | no | Accounts, statements and sums of days before the change lack what the first charge is computed from |
 | How the card was read | no | Approvals of the first part say nothing of it, and "nothing" has no meaning there |
-| Tokens and virtual card numbers | to be judged by its text | No kind of slot is planned. What a request without a token means has to be the same before and after |
-| Kinds of authorization | possible, not offered | No kind of slot is planned, and only requests that carry a mark are treated differently. It would need streams and a comparison of its own |
-| Stand-in, completed | no | A byte in use, the network's count of a day, gets another layout |
-| Limits on how a card is entered | no | Approvals of the first part lack the mark that the count of a cycle is judged by |
+| Accounts opened during the year | no | No kind of slot is planned. A 0 for the day of opening says "not yet known" on an account that has been open for weeks, and the first step after the change would take its own day for it |
+| Tokens and virtual card numbers | possible, not offered | No kind of slot is planned, and 0 says that no token was ever issued, which is true of every account at the change |
+| Kinds of authorization | possible, not offered | No kind of slot is planned, and only requests that carry a mark are treated differently. One that came before the change was rejected and stays so |
+| Stand-in, completed | possible, not offered | A byte in use, the network's count of a day, gets another layout. Its value 0 means the same in both, and it is 0 on every account at a barrier directly after a step that closed a day. Only there do the conditions hold |
+| Limits on how a card is entered | no | Approvals of the first part lack the mark that the count of a cycle is judged by, so what they take back later would not be given back. A rule could accept that; none is planned |
 | Card numbers | no | Accounts opened before the change have none |
 | Refunds; disputes; a credit balance that is paid out; payments that come back; a second rate; changes to an account; acquirers; statements with every line; chargebacks | no | Each adds a kind of slot, so the table has another size |
 
-So two pairs are offered, and one more may be. The machinery is worth having once and not worth making more general.
+So two pairs are offered, and three later areas could be. The machinery is worth having once and not worth making more general.
 
 ## Selection
 
-**The claim.** *A year that began under a manifest naming the older version goes on under the next one from an unconverted savepoint, and its result is the one that the rules define for that change. In a change from version 5 to 6 the bytes at the change show that the older version ran, as soon as one request stands before it. In a change from 4 to 5 they show it only in a stream with a limit that the older version rejected, and no generated year has one.*
+**The claim.** *A year that began under a manifest naming the older version goes on under the next one from an unconverted savepoint, and its result is the one that the rules define for that change. In a change from version 5 to 6 the bytes at the change show that the older version ran, as soon as the accepted decision leg of one request stands before it, unless a program puts the older bytes back. In a change from 4 to 5 they show it only in a stream with a limit that the older version rejected, and no generated year has one.*
 
 **What is given up**
 
 - *A way back.* A higher version leaves state that a lower one does not know. The savepoints of the second part carry its tag, and the first manifest refuses them.
 - *A second change in one year.*
-- *A change inside a window, from 5 to 6.* The network would approve a request that a whole year declines as overtaken.
+- *A change inside a window, from 5 to 6.* A request that a whole year declines as overtaken would reach the merchant.
 - *Another value of a parameter that both versions have.* Each would need a rule for what is open at the change.
 - *A fresh start of the second part.* It begins from the one savepoint or not at all.
 - *Evidence of the order.* That the first manifest was written before anybody thought of the second is attested.

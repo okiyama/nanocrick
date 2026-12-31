@@ -24,10 +24,12 @@ import standin_docs as six
 from standin_a import F
 from standin_docs import documents, place, planted, told
 
-NEW = {'RULES-SWITCH': (54, 92), 'ENGINE-TICK': (46, 50), 'ENGINE-RUN': (235, 252), 'WORLD': (539, 555), 'PROOF': (1378, 1420)}
+NEW = {'RULES-SWITCH': (54, 93), 'ENGINE-TICK': (46, 50), 'ENGINE-RUN': (235, 253), 'WORLD': (539, 556), 'PROOF': (1378, 1429)}
 BOUNDED = '''RULES-SETTLE-005 RULES-STANDIN-051 RULES-STANDIN-070 RULES-STANDIN-072 RULES-STANDIN-073 RULES-STANDIN-078
 ENGINE-TICK-003 ENGINE-TICK-004 ENGINE-TICK-041 ENGINE-TICK-042 ENGINE-TICK-043 ENGINE-TICK-045 ENGINE-RUN-045 ENGINE-RUN-054
-ENGINE-RUN-211 ENGINE-RUN-213 ENGINE-RUN-214 ENGINE-RUN-224 WORLD-214 PROOF-537 PROOF-754'''.split()
+ENGINE-RUN-211 ENGINE-RUN-213 ENGINE-RUN-214 ENGINE-RUN-224 WORLD-214 PROOF-537 PROOF-754 ENGINE-RUN-056 ENGINE-RUN-071 WORLD-088 WORLD-091 WORLD-212 WORLD-222 PROOF-056
+PROOF-057 PROOF-061 PROOF-065 PROOF-174 PROOF-194 PROOF-195 PROOF-221 PROOF-425 PROOF-427 PROOF-429 PROOF-983 PROOF-994 PROOF-995
+PROOF-1021 PROOF-1341 PROOF-1344 PROOF-1345'''.split()
 LINE = re.compile(r'^- \[(.)\] \*\*NC-GYM-CARD-([A-Z]+(?:-[A-Z]+)?-\d+)\*\* — (.*)$', re.M)
 D, E, S = 'rules/year-change-design.md', 'rules/year-change-examples.md', 'rules/mid-year-rule-specs.md'
 WORLD, PROOF = 'world/world-design.md', 'proof/proof-design.md'
@@ -113,7 +115,7 @@ def facts():
     for x, y in A.PAIRS:
         says(D, r'\| (%d) to (%d) \| \*\*(yes)\*\*' % (x, y), x, y, 'yes')
     says(D, r'\| `PRIOR_R` \| [^|]*\| (\d) where `R` is (\d), (\d) where `R` is (\d) \|', a, b, p, q)
-    says(D, r'HR-Y1 \| [^|]*\| (\d) to (\d) and (\d) to (\d), once', a, b, p, q)
+    says(D, r'HR-X1 \| [^|]*\| (\d) to (\d) and (\d) to (\d), once', a, b, p, q)
     says(S, r'SWITCH-057\*\*[^\n]*any two values but (\d) and (\d), or (\d) and (\d),', a, b, p, q)
     says('engine/engine-design.md', r'the pair of versions is (\d) and (\d) or (\d) and (\d) \(', a, b, p, q)
     says('proof/proof-specs.md', r'PROOF-1419\*\*[^\n]*any two but (\d) and (\d) or (\d) and (\d),', a, b, p, q)
@@ -131,10 +133,12 @@ def facts():
         says(D, r'\n- \*(%s)\* \((J\d+)\)' % re.escape(name), name, g[1] if shown else 'an example that breaks')
     assert set(c.SILENT) <= {x[0] for x in c.W}
     # the examples of the suites
-    n = sum(s.split('.')[0] not in ex.SPECIAL for s in ex.sections())
+    names = [s.split('.')[0] for s in ex.sections() if s.split('.')[0] not in ex.SPECIAL]
+    n, runs = len(names), [a for a, b in zip(names, ['', *names]) if not b or int(a[1:]) != int(b[1:]) + 1]
+    runs = [x for a in runs for x in (a, names[(names.index(runs[runs.index(a) + 1]) if a != runs[-1] else n) - 1])]
     says(PROOF, r'the suite fails when it ran another number than \*\*(\d+)\*\*', n)
-    says(PROOF, r'\*\*The worked examples\.\*\* J01 to J(\d+) of', n)
-    says('proof/proof-specs.md', r'PROOF-1400\*\*[^\n]*examples J01 to J(\d+) of[^\n]*another number than (\d+)\.', n, n)
+    says(PROOF, r'\*\*The worked examples\.\*\* (J\d+) to (J\d+) and (J\d+) to (J\d+) of', *runs)
+    says('proof/proof-specs.md', r'PROOF-1400\*\*[^\n]*examples (J\d+) to (J\d+) and (J\d+) to (J\d+) of[^\n]*another number than (\d+)\.', *runs, n)
     refused = []
     for sec in ex.sections():
         if sec.split('.')[0] in ex.SPECIAL:
@@ -148,7 +152,21 @@ def facts():
         assert not any(e < i < ticks[0] for i in ok), sec[:3]
         if ticks[0] == len(recs) or par['R'] == 6 and not shut:
             refused.append(sec.split('.')[0])
-    says(PROOF, r'For (\w+) examples no command makes the second directory: (J\d+), (J\d+) and (J\d+) change[^,]*, and in (J\d+) no TICK', six.WORDS[len(refused)], *refused)
+    says(PROOF, r'For (\w+) examples no command makes the second directory: (J\d+), (J\d+), (J\d+) and (J\d+) change[^,]*, and in (J\d+) no TICK', six.WORDS[len(refused)], *sorted(refused, key=lambda j: j == 'J13'))
+    # code names and exit codes: the table of the engine leaf against every new line and the text of section 5.8
+    engine = docs['engine/engine-design.md']
+    codes = dict(re.findall(r'^\| `((?:CARD|NC)-E-[A-Z-]+)` \| (\d+) \|', engine, re.M))
+    for f in ('engine/engine-specs.md', 'proof/proof-specs.md'):
+        at = docs[f].index({'e': 'ENGINE-RUN-235**', 'p': 'PROOF-1378**'}[f[0]])
+        pat = r'`(CARD-E-[A-Z-]+)`(?: \(exit code |, exit code )(\d+)\)'
+        hits = list(re.finditer(pat, docs[f]))
+        out.extend((f, pat, (g[1], codes[g[1]]), i, len(hits)) for i, g in enumerate(hits) if g.start() > at)
+    pat = r'exit (\d+) with `(%s)`' % '|'.join(codes)
+    each('proof/proof-specs.md', pat, lambda g: (codes[g[2]], g[2]))
+    # who is levelled, by both models: a planted "open accounts alone" breaks J05
+    alone = c.broken(ex.named('J05'), lambda d, mod=c.plant(next(x[1:] for x in c.W if x[0] == 'only open accounts are levelled')): c.new_b(d, mod))
+    says(S, r'SWITCH-064\*\*[^\n]*of every account, (open or not), to its', 'open or not' if alone else 'open')
+    says('engine/engine-specs.md', r'ENGINE-TICK-046\*\*[^\n]*of every account, (open or not), to that', 'open or not' if alone else 'open')
     # the mutants of the proof leaf that are misreadings here: the example of the row breaks
     for row, what in MUTANTS.items():
         g = re.search(r'\n\| %s \| (J\d+) \|\n' % re.escape(row), docs[PROOF])

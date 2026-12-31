@@ -123,6 +123,8 @@ def succeed(d1, R, recs, extra, epoch=None):
     im = d1.get('sp.a')
     if im is None:
         raise Refusal('CARD-E-PREDECESSOR')
+    if not any(im['slots'][:8]):
+        raise Refusal('CARD-E-IMAGE-UNTAGGED')
     old, k = split(d1['ingress.bin']), im['offset']
     if recs[:k] != old[:k] or not stretch(recs, im['epoch']) or R == 6 and not closed(im['slots'], int(m['accounts'])):
         raise Refusal('CARD-E-PREDECESSOR')
@@ -153,19 +155,20 @@ def start(d, apply=None):
     if len(data) != int(m['ingress_bytes']) or sha(data) != m['ingress_sha256']:
         raise Refusal('CARD-E-INGRESS-MISMATCH')
     recs = split(data)
+    if [r[22] for r in recs[-2:]] != [0xFF, 0xFE]:
+        raise Refusal('CARD-E-STREAM-END')
     if two:
         k = int(m['change_records'])
         if not 0 < k <= len(recs) or sha(data[:128 * k]) != m['change_sha256'] or recs[k - 1][22] != 0xFF or u(recs[k - 1], 0, 8) != E or not stretch(recs, E):
             raise Refusal('CARD-E-PREDECESSOR')
-    if [r[22] for r in recs[-2:]] != [0xFF, 0xFE]:
-        raise Refusal('CARD-E-STREAM-END')
     files = [d[n] for n in ('sp.a', 'sp.b') if n in d]
     good = [im for im in files if im['root'] == root(im['slots'])]
     for im in good:
         k, t = im['offset'], int.from_bytes(im['slots'][:8], 'little')
         there = 0 < k <= len(recs) and recs[k - 1][22] == 0xFF and u(recs[k - 1], 0, 8) == im['epoch']
         if two and im['epoch'] <= E:
-            mine = im['epoch'] == E and im['root'] == m['change_state_root'] and k == int(m['change_records']) and t == tag(d['first.manifest'])
+            mine = (im['epoch'] == E and im['root'] == m['change_state_root'] and t == tag(d['first.manifest'])
+                    and [k, im['egress'], im['dlq']] == [int(m['change_%s' % n]) for n in ('records', 'egress_records', 'dlq_records')])
             if there and mine and R == 6 and not closed(im['slots'], int(m['accounts'])):
                 raise Refusal('CARD-E-PREDECESSOR')
         else:
@@ -200,9 +203,9 @@ PAR = dict(A=2, START_DAY=21_184, DAYS=31, N=20, I=4, R=5, LATE_FEE_FIRST=3_000,
 STANDIN = dict(STANDIN_TIMER_MS=2_000, STANDIN_MAX_AMOUNT=20_000, STANDIN_DAY_SUM=50_000, STANDIN_DAY_COUNT=5)
 
 
-def streams(gap=False, inside=False):
+def streams(gap=False, inside=False, last=4):
     """(first, second): CHECKPOINT 1 at 09:00, 2 at 10:00, 3 at 11:00, 4 at 12:00.  gap: CHECKPOINT 3 stands before the TICK of 11:00.
-    inside: CHECKPOINT 2 stands inside a window."""
+    inside: CHECKPOINT 2 stands inside a window.  last: the number of the last CHECKPOINT."""
     g = A.Model(**PAR)
     t, app = lambda h, mi=0: g.START_NS + (h * 60 + mi) * 60 * 10**9, lambda n: g.P0 + n
     both = lambda n, x, at, ms: [DECIDE(1, app(n), x, at, answer_ms=ms), RECORD(1, app(n), x, at, answer_ms=ms)]
@@ -211,7 +214,7 @@ def streams(gap=False, inside=False):
 
     def tail(ms):
         rest = both(3, 20_000, t(10, 30), ms) + ([CHECKPOINT(3, t(11)), TICK(t(11))] if gap else [TICK(t(11)), CHECKPOINT(3, t(11))])
-        return rest + both(4, 500, t(11, 30), ms) + [TICK(t(12)), CHECKPOINT(4, t(12)), END()]
+        return rest + both(4, 500, t(11, 30), ms) + [TICK(t(12)), CHECKPOINT(last, t(12)), END()]
     return head + tail(0), head + tail(NEVER)
 
 
@@ -256,7 +259,13 @@ def cases(make=new):
         w2 = succeed(w1, 6, wnew, STANDIN)
     finally:
         globals()['closed'] = shut
-    text = d2['ingress.manifest']
+    none = [r for i, r in enumerate(streams(last=2)[1]) if not (r[22] == 0xFF and u(r, 0, 8) == 3)]    # behind E one CHECKPOINT, numbered 2 again
+    globals()['stretch'] = lambda *_: True
+    try:
+        n2 = succeed(d1, 6, none, STANDIN)
+    finally:
+        globals()['stretch'] = keep
+    text, short = d2['ingress.manifest'], sha(d2['egress.bin'][:128])
     lines = [tuple(l.split(' = ')) for l in text.splitlines()[:-1]]
     without = lambda d, *names: {k: v for k, v in d.items() if k not in names}
     return {
@@ -271,6 +280,9 @@ def cases(make=new):
         '`hold_days = 8`, the identity computed again': (again(d2, hold_days=8),),
         '`change_epoch = 3`, the identity computed again': (again(d2, change_epoch=3),),
         '`change_state_root` of another table, the identity computed again': (again(d2, change_state_root=images[1]['root']),),
+        '`issuers = 5`, the identity computed again': (again(d2, issuers=5),),
+        '`change_dlq_sha256` of another text, the identity computed again': (again(d2, change_dlq_sha256=sha(b'x')),),
+        '`change_egress_records = 1` with the hash of that one record, the identity computed again': (again(d2, change_egress_records=1, change_egress_sha256=short),),
         '`format = 1`, the identity computed again': (again(d2, format=1),),
         '`format = 2` without the ten lines': ({**d2, 'ingress.manifest': write([l for l in lines if l[0] not in BLOCK])},),
         'a byte of the first record of `ingress.bin`': ({**d2, 'ingress.bin': data},),
@@ -280,10 +292,13 @@ def cases(make=new):
         'a byte of the image, its root not computed again': ({**d2, 'sp.a': dict(d2['sp.a'], slots=wrong['slots'])},),
         'a byte of the image, its root computed again': ({**d2, 'sp.a': wrong},),
         'the same, `change_state_root` and the identity computed again': (again({**d2, 'sp.a': wrong}, change_state_root=wrong['root']),),
+        'the count of egress in the header of the image one lower, the header\'s checksum computed again': ({**d2, 'sp.a': dict(d2['sp.a'], egress=1)},),
+        'the count of dead letters there one higher, the same': ({**d2, 'sp.a': dict(d2['sp.a'], dlq=1)},),
         'the image of epoch 1 of the first run beside that of `E`': ({**d2, 'sp.b': images[1]},),
         'the image of epoch 3 of the first run, had it gone on, in place of that of `E`': ({**d2, 'sp.a': images[3]},),
         'a stream whose CHECKPOINT 3 stands before the next TICK, every line made for it': (g2,),
         'the same, with the image of epoch 3 of the first run, which has the tag of the first part': ({**g2, 'sp.a': gimages[3]},),
+        'a stream with one CHECKPOINT after that of `E`, which has the number 2 again, every line made for it': (n2,),
         'a first run stopped inside a window, every line made for it': (w2,),
         '`--apply-rules 5`': (d2, 5),
         'the image of epoch 3 of the second part in the directory of the first run': ({**d1, 'sp.a': seconds[3]},),
@@ -304,6 +319,7 @@ def commands(make=new):
     gold, gnew = streams(gap=True)
     wold, wnew = streams(inside=True)
     four = {**PAR, 'R': 4}
+    soon = [old[0], CHECKPOINT(1, u(old[1], 8, 8))] + [r for r in old[1:] if r[22] != 0xFF or u(r, 0, 8) > 1]
     lim = later[:1] + [LIMIT(1, 2, u(later[0], 8, 8))] + later[1:]
     s = lambda d, R, recs, extra=STANDIN: said(succeed, d, R, recs, extra)
     return {
@@ -314,6 +330,7 @@ def commands(make=new):
         'version 4; version 6': s(first(four, old, 2, make)[0], 6, later),
         'version 5; version 4': s(d1, 4, old, {}),
         'version 5; version 5': s(d1, 5, old, {}),
+        'version 5, stopped before the first TICK; version 6': s(first(PAR, soon, 1, make)[0], 6, soon),
         'version 5, no savepoint yet; version 6': s({k: v for k, v in d1.items() if k != 'sp.a'}, 6, later),
         'version 5, finished; version 6': s(first(PAR, old, make=make)[0], 6, later),
         'version 5, stopped at epoch 2, a new stream without a TICK before CHECKPOINT 3; version 6': s(first(PAR, gold, 2, make)[0], 6, gnew),
