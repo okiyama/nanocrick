@@ -49,3 +49,9 @@ A note on times: headings the coordinator wrote between 18:50 and 19:45 on 30 De
 
 - **Example RD3** (a refund and a dispute on one purchase): the refunds text (version 9, §11) says 110,000, `disputes-refunds-examples.md` (version 11) says 80,000. To be worked under the surplus rule by the disputes inspector's second look and the chargebacks inspector; settled at join step 11.
 - **Openings (`cc/openings-text`):** up to 108 of its 110 new ids collide with a sibling branch (they move by script); its fix round's first commit is `26567cd3`; the inherited start-of-term line comes through the line (`LIFE-117` of version 7).
+
+## Sent (30 December, 21:30)
+
+Fix rounds started from the inspectors' pages as they stood (each complete but for its Rust run): kinds of authorization (13), tokens (12), acquirers (19). The items above for tokens (the changed rule of version 10; the mid-year sentence) and for kinds of authorization (a final amount raised by a further request) went with them. Entry limits' items went with its fix round at 20:50. Still to send when their inspections report: payments (15), credit balance (14), chargebacks (23), account changes (24).
+
+A class of fault to tell every remaining fix round: an old `[x]` line that names no version, or says "or higher", and forbids what the new version does. It has blocked versions 7, 9, 11, 12, 13, 16, 17, 19, 21, 22 and the year change. The inspector of version 13 wrote a script that holds every such line against the right tables of the examples (`v13/text-inspect/model/old_lines_v13.py`); the joining steps should run its kind at every step.

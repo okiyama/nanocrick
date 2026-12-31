@@ -249,3 +249,40 @@ Both runs of the year at version 2 gave `4f32e07e6f866edc9e0ec0c2e7a9d6a91f726f7
 3. `attack mutants` over the 90 entries.
 4. `card-year run --world year` (`4f32e07e…`) and the same with `--rules-version 3` (`2e485bd6…`), each also with `--kill-seed 7`.
 5. The time limit of the scale `fast` (five minutes, proof design §15) on a quiet machine, and `rerun.sh` for the measurements.
+
+## The merge into `cc/card-year`
+
+Branch `cc/card-year-v3`, worktree `/home/julian/Projects/nanocrick-card-year`, made at `9a6985a7`. Merge commit **`8e652a0e`** (parents `9a6985a7` and `068c789d`).
+`cc/card-year` itself was not moved, and nothing was pushed. `git diff 068c789d 8e652a0e --stat` shows two files: `README.md` (+4, −3) and `RESULTS.md` (+23, −1).
+
+**Conflict 1, `RESULTS.md`, *Attack runs*.** Every row of both sides stands, in the order in which the runs were made. The convention is proof design §12.2 with
+PROOF-401: `--record` *appends* one row per suite, and no line lets a later run replace an earlier one (only the two sections of measurements are "rewritten as a whole").
+
+| | Rows |
+|---|---|
+| both sides (the merge base `2381b558`) | 46 |
+| added by `cc/card-year`, runs at `2381b558f7d5` | 22, side total 68 |
+| added by `cc/v3-close`, runs at `78397d16a144` | 22, side total 68 |
+| the merge | 90, none twice, no text changed (compared by script) |
+
+The sentence on the machines names all three laptop revisions.
+
+**Conflict 2, `README.md`, *What was run*.** I took the inspector's patch (`inspect/merge-resolution-on-068c789d.patch`) with two changes of wording:
+"the laptop of the next line" stood twice in a row, so the first pointed at the wrong line and both name `e95ce4820f36` now; and the oracle of the three older revisions is called the same one.
+Each statement of the paragraph was held against the joined table or Git:
+
+- "All rows are passes … four revisions": 90 rows, all `pass`, four revisions.
+- The table of scales: counted from the rows. `78397d16a144` and `2381b558f7d5` have eleven suites at `fast` and `release`, `e95ce4820f36` twelve and three at `long`, `92e99d80f76d` nine and `kills` at `long`.
+- "At `long`, … have no row": the nine suites named have none.
+- "Only the rows of `78397d16a144` are of the engine and the oracle as they are here", "The engine of `2381b558f7d5` is the one here": `crates/` is the same tree at `2381b558` and here; `oracle/src` is not.
+- "The three older revisions share an oracle that knows no version 3": `oracle/src` is the same Git tree at all three, without a late fee.
+- The sentences on `mutants`, on the measurements and on `rerun.sh` are those of `cc/v3-close`, and the new rows do not touch them.
+
+From the paragraph of `cc/card-year` one statement was not taken over: that the world generator is the same at `2381b558f7d5` and `e95ce4820f36`.
+
+**January at version 3 against the oracle.** The inspector is right: my logs hold two runs of it with one digest (`logs/reader/21.txt`, `logs/final/jan3.txt`), one with other amounts (`22.txt`), and no `compare`.
+The queued turn makes the run again at `8e652a0e`, compares it with `--epochs all` and checks it. Only if all three pass and the digest is `110d6ff5…` does it commit one sentence to `RESULTS.md`, after the merge.
+
+**The run.** `logs/merge/turn3.sh`, log `logs/merge/turn3.log`: January as above, then
+`cargo test -p nc-gym-card --test proof-core --test proof-evidence --test proof-matrix --test proof-measure --no-fail-fast` at the resulting head.
+Of the tests of the card year, only two read one of the pages of the tree: the README's digests in `proof-matrix`, and the test of `rerun.sh` in `proof-evidence`, which requires that `RESULTS.md` stays as it was. No other test program does (searched).
