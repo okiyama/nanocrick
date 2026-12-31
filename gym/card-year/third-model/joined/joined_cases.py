@@ -35,7 +35,7 @@ class Records:
     """The records of a run by the names that the cases use."""
 
     def __init__(self, par):
-        self.g = Geometry(**par)
+        self.g = Geometry(**{k: v for k, v in par.items() if k not in ('PRIOR_R', 'PRIOR_TAG', 'CHANGE_EPOCH')})
         self.R, self.I = self.g.R, self.g.I
 
     def rec(self, kind, slot, x, body=b'', second=0):
