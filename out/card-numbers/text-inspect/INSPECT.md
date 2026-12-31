@@ -270,3 +270,95 @@ No test was run by me: see below. Two tests read a document, `tests/proof-errors
 - The machine was under a load of 45 to 57 throughout. Nothing here is a timing.
 
 My model and the programs for every figure above are in `model/`, with a `README.md`.
+
+## Second look
+
+31 December 2026, head `98b5c0b0` (three commits after `35c0a5a0`). The programs are in `model/second-look/`; laid over `model/`, they run. Everything here ran on 31 December after 13:50, and no suspend fell into it.
+
+### Verdict: MERGE
+
+Code lanes may start from this text **once it is joined over the final versions 10 and 12** (`cc/fop-text` `7d730d73`, `cc/v12-text` `e80b6235`), and not from the branch as it stands. On the branch, version 12 still answers a wrong value with code 8, so `NUMBER-004`, `NUMBER-028` and `OPS-140`, which rest on version 12, contradict the new `NUMBER-050`. The author says so, and the join removes it. The join also has to add one sentence (below) and to renumber two lines.
+
+### The blocking findings
+
+| | State |
+|---|---|
+| B1 | **Closed.** World §17.6 gives each of the 75 kinds a reading, `WORLD-676` binds it, and `WORLD-151` is in the table of exceptions |
+| B2 | **Closed.** `RUN-121` ends at 20, `RUN-256` gives the order with the second `storage`, engine §5.1 says it, and `compare_cmd.rs` is in the builders' list |
+| B3 | **Closed.** `RUN-069` and `-129` end at 20. `RUN-257` says what still holds on each side of the resolver |
+| B4 | **Closed.** `PROOF-1535` and `-1536` and `WORLD-678` put the name into every list, and at every version where no manifest is there. `PROOF-1484` lost its half sentence |
+
+**B1, my sample.** I wrote the edits of twelve kinds from the words of the text, without the author's program, and judged them with my own judge: 5, 14, 16, 17, 18, 19, 20, 31, 61, 66, 70 and 74, twelve targets each. All 144 applications break every property that the table names. My counts of targets are plausible beside the text's conditions (for example 1,355 requests that find their account, 494 of them cleared). `resolved` itself breaks none of W2 to W24 and has 3,922 records, 149 requests without an account, 107 refused and 512 dead letters, as the text says.
+
+### The changed rule: a wrong value is a dead letter with its account
+
+I changed one line of my model from the text. All 23 examples then agreed at the first run: 421 comparisons, 0 differ, with the reworked N09, N16, N18 and N19 and the new N23 among them. The number of dead letters that `run` expects (`PROOF-1538`) is exact, because `WORLD-667` counts no request twice.
+
+**The order is right, and it is the only possible one.** The value covers the account, and without the number there is no account to compute it for.
+
+**What a sender without the key learns** (`model/second-look/closed21.py`):
+
+| He sends | Nobody's number | A number that exists |
+|---|---|---|
+| any wrong value | dead letter | dead letter |
+| a claim (typed, online) | dead letter, no answer | an answer: approved, or a code |
+
+- *From a wrong value he learns nothing.* Reason and operator are the same, and neither case sends anything out. This is the answer of the tokens text.
+- *From a claim he learns more than at version 12.* There a wallet token gets 9 whether or not it was ever issued, and tokens §5.3 concludes that he learns nothing about it. At 21 a token that was issued gets 9 and one that nobody has gets silence, so he learns that it exists. He cannot use it. **Here the two texts answer differently, and neither says why.** It follows from "no account, no answer" and is no fault of the rule. *Smallest change:* one sentence in `card-numbers-design.md` §5.3 or §9, and "at version 12" in the sentence of `tokens-design.md` §5.3.
+
+**What "with its account" gives away.** Nothing to the sender. Whoever reads the dead letters sees which account a tried number belongs to, and by `domain_id` whether a number exists. The input, egress and `numbers.bin` hold the same pairs, and §9 says that the numbers are no secret there. In return the bank can see whose card is being tried. I would keep it.
+
+### The five model faults
+
+| Fault | In model A, my program | In model B, the author's planted misreading |
+|---|---|---|
+| Only the low 32 bits compared | N18, a vector, two streams | N18, stream `wide` |
+| Places seven apart mixed up | N23, two vectors, a stream | N23, `wide` |
+| An opening settles the next account | N23, two vectors, a stream | N23, `wide` |
+| A creation outside the year settles its place | N19, a vector | N19, `wide` |
+| The issuer read modulo 100 | nothing | N19, `wide` |
+
+**All five are noticed now.** The last one shows nothing in model A because my plant is harmless there: the same line builds the number again with the full issuer and compares. The author is right, and I had called it a fault wrongly for that model. The gap in the tests was real and is closed.
+
+### The order of the author's runs
+
+**VN5's last condition could not change a kill or a mutation result.** `numbers_kills.py`, `numbers_mutations.py` and `numbers_world.py` never call the invariants: the first compares outputs, the others judge W2 to W24. The condition can only add a report. By reading, none of the ten misreadings called silent leaves a dead letter that it would report, so the table of mutants stands as well. I did not run the misreadings again.
+
+My own runs at the final head:
+
+| Run | Result |
+|---|---|
+| Kill model, new seeds | 1,000 runs, 333 with power cuts, 0 wrong. 1,149 restarts found a tail |
+| The author's two models against mine, 100 new streams | 21,691 records, 2,340 barriers, 955 entries, 0 differ |
+
+### The other findings and the forks
+
+| Finding | |
+|---|---|
+| 1, five wrong rows | accepted; the judge plays with restarts now |
+| 2, C2 and C3 in VN5 | accepted |
+| 2, C1 at the start | **refusal accepted.** VN2 says the same at every barrier, and the checksums catch a damaged file |
+| 3, 4, 5, 6, 7, 10, 11 | accepted as fixed |
+| 8, `WIRE-083` | accepted; still a long line, but it says one thing |
+| 9, changed patterns of `tokens_docs.py` | accepted; they belong to this branch |
+| Checksums in the kill model | **refusal accepted.** A kill damages no synced byte |
+| Silent places (index, `File: Send`, `assemble` alone, order of checks) | accepted: `SETTLE-108`, `-109`, `RUN-256`, `-258`, engine §13.4 |
+| Changed facts that nothing noticed | accepted on the author's word; I did not plant them again |
+| Fork 1, a second issue: the first counts | keep |
+| Fork 2, an end with another number | keep; the middle way is named |
+| Fork 3, one number for two accounts | keep, as an attack |
+| Fork 4, no answer to an unknown number | keep; still the one to show a specialist, now with the point on wallet tokens above |
+| Fork 5, a short file is refused | keep |
+
+### For the joining step: the leap of sixteen numbers
+
+The entry-limits text (`3282300a`, version 20) drops a request without a proof whose number is 16 or more above `network_next`, and leaves no trace of it (`ENTRY-059`). At version 21 two kinds of request take a number and never reach that count: those that find no account, and those that are refused for their value. Sixteen of them in a row would put the account's next honest claim out of reach, until a proven request comes. The join must decide four things. First, whether this price is accepted at 21 and stated beside the sixteen lost requests of the entry text, or whether the resolver's dead letters should count for something. Second, whether a well-formed stream may contain such a gap: the entry text says that no request of one is out of reach because the numbers follow each other (W10), and version 21 loosens W10. If not, the generator has to prevent it; the author found two drawn streams, seeds 3 and 28, that have one. Third, what kind 18 names: it moves a request 16 to 31 numbers up, and one without a proof is then dropped, so W10 still breaks but the outcome and the counts change. Fourth, which version the twin of `NUMBER-004` and `-028` belongs to: with 20 below 21 it can no longer be 12.
+
+**Ids at the join.** `WORLD-645` and `-646` are now taken by the final version 12 text as well. With `cc/entry-text` there are 95 ids in both, with `cc/year-change-text` 9.
+
+### Not verified in this second look
+
+- No Rust was run. No `.rs` file changed, and the two passages that Rust tests read, proof §6.6 and the world lines on the scale `release`, are the same bytes as in the base.
+- I did not build the joined tree. The verdict rests on reading the final lines of versions 10 and 12 that bear on this rule.
+- Of the 75 kinds I sampled twelve. I did not judge W23, and W15 and W1 not at all.
+- The seeds 3 and 28 and "at most 10 above" are the author's figures.

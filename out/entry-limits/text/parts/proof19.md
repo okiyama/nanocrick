@@ -178,9 +178,9 @@ The mutants are made in `card.network`, `card.issuer` and settlement (`NC-GYM-CA
 | A request refused by the entry limits uses the virtual card | E32 |
 | A request refused by the entry limits holds credit | E32. The invariant checker misses it |
 | The mark says that the request carried any number | E15 |
-| The mark comes from the request and not from the record leg | E24 |
-| The mark stands also when a charge was posted first | E24 |
-| A charge that has only arrived prevents the mark | E24 |
+| The mark comes from the request and not from the record leg | E29 |
+| The mark stands also when a charge was posted first | E29 |
+| A charge that has only arrived prevents the mark | E44 |
 | Confirming takes the amount a second time | E33 |
 | The amount left stops at 0 | E20 |
 | The amount left wraps at the lowest value | E26 |
@@ -188,7 +188,7 @@ The mutants are made in `card.network`, `card.issuer` and settlement (`NC-GYM-CA
 | The amount left is read without a sign | E20 |
 | Nothing comes back when the hold ends | E21 |
 | Nothing comes back after a lower charge | E33 |
-| A charge above the approval takes nothing more | E20 |
+| A charge above the approval takes nothing more | E44 |
 | A charge after the end of the hold takes nothing | E21 |
 | A charge for a declined request takes nothing | E25 |
 | An approval that finds its charge posted gives nothing back | E23 |

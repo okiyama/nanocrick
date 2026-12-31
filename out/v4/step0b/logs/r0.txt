@@ -1,0 +1,38 @@
+== engine/engine-specs.md: ids base 291, v4 303 (12 new), v3 291 (0 new); changed on v4 alone 29, on v3 alone 2, on both 4; twice []
+
+NC-GYM-CARD-ENGINE-RUN-144 [ ] v4 [x] v3 [x] -> [x] 
+   base When the rules version in `ingress.manifest` is 1, 2 or 3 and no start check fails, `start` shall run the stream with that version as `R`.
+   v4   When the rules version in `ingress.manifest` is 1, 2, 3 or 4 and no start check fails, `start` shall run the stream with that version as `R`.
+
+NC-GYM-CARD-ENGINE-RUN-147 [ ] v4 [x] v3 [x] -> [x] 
+   base If a valid savepoint image was committed after settlement handled a TICK in a run of the same `ingress.bin` whose manifest differs from the given one only in the line `rules_version`, in the lines that only one of the two versions has and in the line `identity` (`world-design.md` §6.1), then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+
+NC-GYM-CARD-ENGINE-RUN-004 [ ] v4 [x] v3 [x] -> [x] 
+   base No parameter of `assemble`, `check_images` or `start` other than the `Manifest` or the run directory shall carry a value of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`, `LATE_FEE_REPEAT`, `C` or `RUN_TAG`.
+   v4   No parameter of `assemble`, `check_images` or `start` other than the `Manifest` or the run directory shall carry a value of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`, `LATE_FEE_REPEAT`, `HOLD_DAYS`, `C` or `RUN_TAG`.
+
+NC-GYM-CARD-ENGINE-RUN-036 [ ] v4 [x] v3 [x] -> [x] 
+   base If the rules version in `ingress.manifest` is none of 1, 2 and 3, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
+   v4   If the rules version in `ingress.manifest` is none of 1, 2, 3 and 4, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
+
+   undecided: []
+== proof/proof-specs.md: ids base 981, v4 1027 (46 new), v3 981 (0 new); changed on v4 alone 43, on v3 alone 36, on both 0; twice []
+
+   undecided: []
+== world/world-specs.md: ids base 362, v4 398 (36 new), v3 362 (0 new); changed on v4 alone 51, on v3 alone 0, on both 0; twice []
+
+   undecided: []
+== rules/rules-specs.md: ids base 460, v4 460 (0 new), v3 460 (0 new); changed on v4 alone 10, on v3 alone 23, on both 2; twice []
+
+NC-GYM-CARD-RULES-WIRE-143 [ ] v4 [ ] v3 [x] -> [x] 
+   base Where the run parameter `R` is 3, when the flags or the named parameter set from which the manifest of a run is made give no value for `LATE_FEE_FIRST` or for `LATE_FEE_REPEAT`, the card year shall state in that manifest 3,000 cents for a missing `LATE_FEE_FIRST` and 4,100 cents for a missing `LATE_FEE_REPEAT`.
+   v4   Where the run parameter `R` is 3 or higher, when the flags or the named parameter set from which the manifest of a run is made give no value for `LATE_FEE_FIRST` or for `LATE_FEE_REPEAT`, the card year shall state in that manifest 3,000 cents for a missing `LATE_FEE_FIRST` and 4,100 cents for a missing `LATE_FEE_REPEAT`.
+
+NC-GYM-CARD-RULES-WIRE-013 [ ] v4 [ ] v3 [x] -> [x] 
+   base Where a program records the version of the rules it follows, in a manifest, a report or its output, it shall record the rules version that the run follows, the run parameter `R` (1, 2 or 3), in a manifest as the value of its line `rules_version`.
+   v4   Where a program records the version of the rules it follows, in a manifest, a report or its output, it shall record the rules version that the run follows, the run parameter `R` (1, 2, 3 or 4), in a manifest as the value of its line `rules_version`.
+
+   undecided: []
+== rules/approval-life-specs.md: ids base 0, v4 37 (37 new), v3 0 (0 new); changed on v4 alone 0, on v3 alone 0, on both 0; twice []
+
+   undecided: []
