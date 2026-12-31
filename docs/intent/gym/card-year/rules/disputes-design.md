@@ -155,7 +155,7 @@ A repeated record changes nothing. A second, different one for the same place is
 
 All days are 16 bits wide. A run has at most 3,660 days, and `resolve_on` at most 90 more.
 
-Intake writes bytes 0 to 26 and settlement the rest, so an engine can split them between operators as it does with an APPROVAL slot. `fee_credited` cannot overflow: a run has at most 122 statements, and all of their late fees together are below 2^32 cents, since each is at most 65,535. The interest credited to an account is at most what was charged to it, which `INTEREST-018` bounds.
+Intake writes bytes 0 to 26 and settlement the rest, so an engine can split them between operators as it does with an APPROVAL slot. `fee_credited` cannot overflow: a run has at most 122 statements, and all of their late fees together are below 2^32 cents, since each is at most 65,535. `turn` cannot overflow either: it counts opened disputes, of which an account has at most `D`, so with the greatest `D` it reaches 65,535, the greatest `u16`, and `beside` is always below the `turn` beside it. The interest credited to an account is at most what was charged to it, which `INTEREST-018` bounds.
 
 ## 5. Taking a Claim In
 
@@ -591,7 +591,7 @@ The lines are in `disputes-specs.md`; the numbers stand for `NC-GYM-CARD-RULES-D
 | §4.2 | 012 to 030, 038 to 041, 147 to 148 |
 | §4.3 | 031 to 037, 046, 149 |
 | §5.1 | 047, 048 |
-| §5.2 | 049, 052 to 053, 057 to 153, 059, 138, 142 |
+| §5.2 | 049, 052 to 053, 057, 059, 138, 142, 153 |
 | §5.3 | 050 to 051 |
 | §5.4 | 054 to 055 |
 | §5.5 | 054, 060 |
