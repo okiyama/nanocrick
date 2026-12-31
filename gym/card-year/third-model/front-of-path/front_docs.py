@@ -23,8 +23,8 @@ import front_world as w
 from front_a import Model, natural, result, u
 ROOT = os.path.normpath(os.path.join(c.HERE, '../../../../docs/intent/gym/card-year'))
 GONE = {'RULES-FRONT': {23, 24, *range(26, 30), *range(31, 38), 44, 45, 50, 52, 53}, 'ENGINE-OPS': {*range(107, 112), 114}}   # numbers not in use
-NEW = {'RULES-FRONT': (1, 55), 'ENGINE-OPS': (100, 122), 'ENGINE-TICK': (46, 46), 'ENGINE-SETTLE': (93, 93), 'ENGINE-RUN': (235, 239),
-       'WORLD': (536, 601), 'PROOF': (1376, 1433)}
+NEW = {'RULES-FRONT': (1, 55), 'ENGINE-OPS': (161, 183), 'ENGINE-TICK': (101, 101), 'ENGINE-SETTLE': (161, 161), 'ENGINE-RUN': (321, 325),
+       'WORLD': (851, 916), 'PROOF': (1681, 1738)}
 WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen'.split()
 D, S, E, P, W_, G = ('rules/front-of-path-design.md', 'rules/front-of-path-specs.md', 'rules/front-of-path-examples.md', 'proof/proof-design.md',
                      'world/world-design.md', 'engine/engine-design.md')
@@ -152,7 +152,7 @@ def facts():
     for name, key in w.LINES.items():
         says(W_, r'\| `%s` \| (\d+) \| `([^`]+)` \|' % name, w.FRONT[key], accepted)
         says(W_, r'\n%s = (\d+)\n' % name, w.FRONT[key])
-        says(W_, r'(?s)### 15\.2.*?`%s = (\d+)`' % name, w.presented[key]) if name != 'online_permille' else says(W_, r'and these settings [^:]*: `online_permille = (\d+)`', w.presented[key])
+        says(W_, r'(?s)### 18\.2.*?`%s = (\d+)`' % name, w.presented[key]) if name != 'online_permille' else says(W_, r'and these settings [^:]*: `online_permille = (\d+)`', w.presented[key])
     recs, par, n = w.generate(w.presented)
     asks = [r for r in recs if r[22] == 1 and u(r, 20, 2) == 2]
     says(W_, r'It has ([\d,]+) records with ([\d,]+) requests, (\d+) of them forged and (\d+) of these refused, so (\d+) dead letters', comma(len(recs)), comma(len(asks)), n['requests_forged'], *(k * sum(result(r) == 3 for r in asks) for k in (1, 2)))
@@ -171,7 +171,7 @@ def facts():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
         if k in w.OFFERS:
             says(W_, r'\| %d \| `\w+` \|[^\n]*`(?:v = )?below\((\d+)\)`' % k, w.OFFERS[k])
-    says('proof/proof-specs.md', r'For each of the mutation kinds (\d+) to (\d+) of `world-design\.md` §15\.6', min(w.KINDS), max(w.KINDS))
+    says('proof/proof-specs.md', r'For each of the mutation kinds (\d+) to (\d+) of `world-design\.md` §18\.6', min(w.KINDS), max(w.KINDS))
     says(P, r'with one of the (\w+) kinds that version 6 does not have', WORDS[len(w.KINDS)])
     # ---- the engine
     says(G, r'\| `op_scratch\[0\]` \| Meaning \|\n\|---\|---\|\n\| (\d) \| (\w+) \|\n\| (\d) \| (\w+) \|', front_a.PROVEN, 'proven', front_a.CLAIMED, 'claimed')
@@ -214,13 +214,13 @@ def requirements(m, r):
     new = ['%s-%03d' % (k, n) for k, (a, b) in NEW.items() for n in range(a, b + 1) if n not in GONE.get(k, ())]
     # ---- from which version on: each line that begins with it
     for i in new:
-        t, low = text[i][1], i in ('RULES-FRONT-054', 'ENGINE-OPS-115')
+        t, low = text[i][1], i in ('RULES-FRONT-054', 'ENGINE-OPS-176')
         if re.match(r'Where (?:the run parameter )?`R` is', t):
             says(i, r'— Where (?:the run parameter )?`R` is (\d+) or (\w+)', *((9, 'lower') if low else (10, 'higher')))
         elif re.match(r'Where the rules version (?:of the manifest )?is \d+ or higher', t):
             says(i, r'— Where the rules version (?:of the manifest )?is (\d+) or (\w+)', 10, 'higher')
         elif re.match(r'Where the (?:manifest\'s )?rules version (?:of the manifest )?is', t):
-            says(i, r"— Where the (?:manifest's )?rules version (?:of the manifest )?is (not |below |)(\d+)", 'not ' if i == 'WORLD-580' else 'below ' if i.startswith('PROOF') else '', 10)
+            says(i, r"— Where the (?:manifest's )?rules version (?:of the manifest )?is (not |below |)(\d+)", 'not ' if i == 'WORLD-895' else 'below ' if i.startswith('PROOF') else '', 10)
     # ---- every field that stands with its type and place
     build = front_a.DECIDE(0x01020304, 0x05060708, 0x1112, 0x2122232425262728, answer_ms=0x31323334, issuer=0x4142, merchant=0x51525354, mcc=0x6162)
     at = lambda v, n, first=64: build.index(v.to_bytes(n, 'little'), first)
@@ -259,12 +259,12 @@ def requirements(m, r):
     same = not any(c.silenced(*streams_at_10(seed)) for seed in range(6))
     says('RULES-FRONT-038', r'shall produce (\w+) slots at every barrier, (\w+) egress, and dead letters that are (\w+)', *['equal' if same else 'other'] * 3)
     says('RULES-FRONT-011', r'is well formed and is (\w+) or (\w+), the card year shall (accept) it', 'proven', 'claimed', 'accept')
-    says('ENGINE-OPS-101', r'shall return `(\w+)` for an authorization leg that fails [^\n]*?, `(\w+)` for an authorization leg that is (\w+) or (\w+),', 'REJECT', 'PASS', 'proven', 'claimed')
-    says('ENGINE-OPS-106', r'is well formed and (\w+), `card\.edge` shall return `(\w+)`', 'refused', 'REJECT' if did == 'dead 11' else did)
-    says('ENGINE-OPS-102', r'set `op_scratch\[(\d)\]` to (\d) where the leg is (\w+) and to (\d) where it is (\w+)', 0, front_a.PROVEN, 'proven', front_a.CLAIMED, 'claimed')
-    says('ENGINE-OPS-112', r'bits (\d) to (\d), bits (\d) and (\d) of its `evidence` in bits (\d) and (\d) and, in bits (\d) and (\d), `op_scratch\[(\d)\]` where that is (\d) or (\d) and (\d) otherwise', 0, 2, 1, 2, 3, 4, 5, 6, 0, 1, 2, 3)
-    says('ENGINE-OPS-122', r'`legs` has bit (\d) set, it shall leave byte (\d) of the slot (\w+)', 0, F['APPROVAL']['presentation'][0], 'unchanged')
-    says('ENGINE-OPS-100', r'`owned_slot_bytes = (\d+)` and `owned_scratch_bytes = (\d+)`, the mask of `op_scratch\[(\d)\]`', 0, 1, 0)
+    says('ENGINE-OPS-162', r'shall return `(\w+)` for an authorization leg that fails [^\n]*?, `(\w+)` for an authorization leg that is (\w+) or (\w+),', 'REJECT', 'PASS', 'proven', 'claimed')
+    says('ENGINE-OPS-167', r'is well formed and (\w+), `card\.edge` shall return `(\w+)`', 'refused', 'REJECT' if did == 'dead 11' else did)
+    says('ENGINE-OPS-163', r'set `op_scratch\[(\d)\]` to (\d) where the leg is (\w+) and to (\d) where it is (\w+)', 0, front_a.PROVEN, 'proven', front_a.CLAIMED, 'claimed')
+    says('ENGINE-OPS-173', r'bits (\d) to (\d), bits (\d) and (\d) of its `evidence` in bits (\d) and (\d) and, in bits (\d) and (\d), `op_scratch\[(\d)\]` where that is (\d) or (\d) and (\d) otherwise', 0, 2, 1, 2, 3, 4, 5, 6, 0, 1, 2, 3)
+    says('ENGINE-OPS-183', r'`legs` has bit (\d) set, it shall leave byte (\d) of the slot (\w+)', 0, F['APPROVAL']['presentation'][0], 'unchanged')
+    says('ENGINE-OPS-161', r'`owned_slot_bytes = (\d+)` and `owned_scratch_bytes = (\d+)`, the mask of `op_scratch\[(\d)\]`', 0, 1, 0)
     # ---- the message
     base = front_a.shown(front_a.DECIDE(1, m.P0, 100, 1))
     fields = lambda q: evidence_a.message(q[84], q[85], u(q, 64, 4), u(q, 68, 4), u(q, 72, 4), u(q, 24, 8), u(q, 32, 8), u(q, 86, 2))
@@ -309,52 +309,52 @@ def requirements(m, r):
     says('RULES-FRONT-003', r'record bytes (\d+) to (\d+) of these records are zero [^\n]*? the first is run with `R = (\d+)` and the second with `R = (\d)`', 84, 95, 10, 6)
     says('RULES-FRONT-004', r'run with `R = (\d)` in place of (\d)', 5, 6)
     # ---- the engine
-    says('ENGINE-OPS-116', r'with (\w+) calls of the compression function', 'two')
-    says('ENGINE-OPS-103', r'returns `(\w+)`, it shall leave every byte of the record and of the addressed slot (\w+)', 'REJECT', 'unchanged')
-    says('ENGINE-OPS-115', r'shall (\w+) byte (\d) of an APPROVAL slot or `op_scratch\[(\d)\]`', 'write', 1, 0)
-    says('ENGINE-RUN-236', r'give byte (\d) of an APPROVAL slot as the field `(\w+)` at rules version (\d+)', 1, 'presentation', 10)
-    says('ENGINE-RUN-237', r'accept parameters with `R` = (\d+) exactly when it accepts them with `R` = (\d)', 10, 6)
+    says('ENGINE-OPS-177', r'with (\w+) calls of the compression function', 'two')
+    says('ENGINE-OPS-164', r'returns `(\w+)`, it shall leave every byte of the record and of the addressed slot (\w+)', 'REJECT', 'unchanged')
+    says('ENGINE-OPS-176', r'shall (\w+) byte (\d) of an APPROVAL slot or `op_scratch\[(\d)\]`', 'write', 1, 0)
+    says('ENGINE-RUN-322', r'give byte (\d) of an APPROVAL slot as the field `(\w+)` at rules version (\d+)', 1, 'presentation', 10)
+    says('ENGINE-RUN-323', r'accept parameters with `R` = (\d+) exactly when it accepts them with `R` = (\d)', 10, 6)
     # ---- the world
     codes = dict(zip(('SELLS_ONLINE', 'PRESENTATION', 'FORGERY'), (w.SITE, w.PRESENTATION, w.FORGERY)))
-    for i, name in (('WORLD-545', 'SELLS_ONLINE'), ('WORLD-546', 'PRESENTATION'), ('WORLD-550', 'FORGERY')):
+    for i, name in (('WORLD-860', 'SELLS_ONLINE'), ('WORLD-861', 'PRESENTATION'), ('WORLD-865', 'FORGERY')):
         says(i, r'concern `(\w+)`, number (\d+)', name, codes[name])
-    for i in ('WORLD-551', 'WORLD-552'):
+    for i in ('WORLD-866', 'WORLD-867'):
         says(i, r'`(\w+)` stream \(concern (\d+)\)', 'FORGERY', w.FORGERY)
     for name, key in w.LINES.items():
-        says('WORLD-544', r'`%s = (\d+)`' % name, w.presented[key])
-    says('WORLD-551', r'`entry_mode` (\d) where the merchant sells online and (\d) where it does not, and `evidence` and `evidence_value` (\d)', front_a.ONLINE, front_a.SWIPE, 0)
-    says('WORLD-554', r'payload bytes `(\d+)\.\.(\d+)` of the request it names and zero in payload bytes `(\d+)\.\.(\d+)`', 0, 16, 16, 64)
-    says('WORLD-555', r'but for payload bytes `(\d+)\.\.(\d+)`', 84 - 64, 96 - 64)
-    says('WORLD-556', r'if the reference model [^\n]*? does (not) dead-letter [^\n]*?`NC-GYM-CARD-WORLD-(\d+)` writes, [^\n]*?exit code (\d+)', 'not', 552, 70)
+        says('WORLD-859', r'`%s = (\d+)`' % name, w.presented[key])
+    says('WORLD-866', r'`entry_mode` (\d) where the merchant sells online and (\d) where it does not, and `evidence` and `evidence_value` (\d)', front_a.ONLINE, front_a.SWIPE, 0)
+    says('WORLD-869', r'payload bytes `(\d+)\.\.(\d+)` of the request it names and zero in payload bytes `(\d+)\.\.(\d+)`', 0, 16, 16, 64)
+    says('WORLD-870', r'but for payload bytes `(\d+)\.\.(\d+)`', 84 - 64, 96 - 64)
+    says('WORLD-871', r'if the reference model [^\n]*? does (not) dead-letter [^\n]*?`NC-GYM-CARD-WORLD-(\d+)` writes, [^\n]*?exit code (\d+)', 'not', 552, 70)
     recs, _, n = w.generate(w.presented)
     dead = len(played_dead(recs))
-    says('WORLD-557', r'shall be (\w+) the difference of the manifest\'s `requests_forged` and its `requests_forged_claimed`, each with reason (\d+) and operator index (\d)',
+    says('WORLD-872', r'shall be (\w+) the difference of the manifest\'s `requests_forged` and its `requests_forged_claimed`, each with reason (\d+) and operator index (\d)',
          {2: 'twice'}.get(dead // (n['requests_forged'] - n['requests_forged_claimed'])), reason, op)
-    says('WORLD-576', r'non-zero payload byte among (\d+), (\d+) and `(\d+)\.\.(\d+)` of an authorization leg', 86 - 64, 87 - 64, 96 - 64, 64)
-    says('WORLD-578', r'an `entry_mode` outside (\d) to (\d), an `evidence` above (\d)', modes[0], modes[-1], over[0] - 1)
-    says('WORLD-581', r'the kinds (\d+) to (\d+) of the table in `world-design\.md` §8\.3 and after them the kinds (\d+) to (\d+)', 1, min(w.KINDS) - 1, min(w.KINDS), max(w.KINDS))
-    for i in ('WORLD-582', 'WORLD-596'):
+    says('WORLD-891', r'non-zero payload byte among (\d+), (\d+) and `(\d+)\.\.(\d+)` of an authorization leg', 86 - 64, 87 - 64, 96 - 64, 64)
+    says('WORLD-893', r'an `entry_mode` outside (\d) to (\d), an `evidence` above (\d)', modes[0], modes[-1], over[0] - 1)
+    says('WORLD-896', r'the kinds (\d+) to (\d+) of the table in `world-design\.md` §8\.3 and after them the kinds (\d+) to (\d+)', 1, min(w.KINDS) - 1, min(w.KINDS), max(w.KINDS))
+    for i in ('WORLD-897', 'WORLD-911'):
         says(i, r'one of the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
-    says('WORLD-584', r'kind from (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
-    says('WORLD-585', r'`v = below\((\d+)\)` and invert bit `v mod (\d)` of payload byte `(\d+) \+ v / (\d)`', w.OFFERS[65], 8, 24, 8)
-    says('WORLD-587', r'clear bit (\d) of `evidence` and set `evidence_value` to (\d)', 0, 0)
-    says('WORLD-588', r'leave `entry_mode` (\d) as it is and set any other to (\d)', front_a.ONLINE, front_a.SWIPE)
-    says('WORLD-592', r'the `below\((\d+)\)`-th', len(w.CONTRADICTIONS))
-    says('WORLD-593', r'the `below\((\d)\)`-th, from 0, of: byte (\d+) to (\d+), (\d+) and (\d+); byte (\d+) to (\d+), (\d+) and (\d+)', w.OFFERS[73], 20, 0, 7, 255, 21, 6, 8, 128)
-    says('WORLD-595', r'with `entry_mode` (\d) and `evidence` (\d) where the request has the mode (\d) or (\d), and (\d) and (\d) otherwise', 6, 5, 5, 6, 1, 1)
-    says('WORLD-600', r'dead-lettered the changed `(\w+)` leg, with reason (\d+)', 'AUTH_RECORD', reason)
-    for i in ('WORLD-597', 'WORLD-599'):
+    says('WORLD-899', r'kind from (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
+    says('WORLD-900', r'`v = below\((\d+)\)` and invert bit `v mod (\d)` of payload byte `(\d+) \+ v / (\d)`', w.OFFERS[95], 8, 24, 8)
+    says('WORLD-902', r'clear bit (\d) of `evidence` and set `evidence_value` to (\d)', 0, 0)
+    says('WORLD-903', r'leave `entry_mode` (\d) as it is and set any other to (\d)', front_a.ONLINE, front_a.SWIPE)
+    says('WORLD-907', r'the `below\((\d+)\)`-th', len(w.CONTRADICTIONS))
+    says('WORLD-908', r'the `below\((\d)\)`-th, from 0, of: byte (\d+) to (\d+), (\d+) and (\d+); byte (\d+) to (\d+), (\d+) and (\d+)', w.OFFERS[103], 20, 0, 7, 255, 21, 6, 8, 128)
+    says('WORLD-910', r'with `entry_mode` (\d) and `evidence` (\d) where the request has the mode (\d) or (\d), and (\d) and (\d) otherwise', 6, 5, 5, 6, 1, 1)
+    says('WORLD-915', r'dead-lettered the changed `(\w+)` leg, with reason (\d+)', 'AUTH_RECORD', reason)
+    for i in ('WORLD-912', 'WORLD-914'):
         says(i, r'dead-lettered (both) [^\n]*?with reason (\d+)', 'both', reason)
-    says('WORLD-601', r'`presentation` with the result (\d)', front_a.PROVEN)
+    says('WORLD-916', r'`presentation` with the result (\d)', front_a.PROVEN)
     # ---- the proof
-    for i, flag in (('PROOF-1376', '--rules-version'), ('PROOF-1378', '--rules-version')):
+    for i, flag in (('PROOF-1681', '--rules-version'), ('PROOF-1683', '--rules-version')):
         says(i, r'`%s (\d+)`' % flag, 10)
-    says('PROOF-1379', r'and (\w+) for the code (\d)', 'none', 8)
-    says('PROOF-1380', r'has the result (\d), named `(\w+)`, the number of those with the result (\d), named `(\w+)`, and the number of dead-lettered [^\n]*?, named `(\w+)`', 1, 'proven', 2, 'claimed', 'refused')
-    says('PROOF-1386', r'the mutation kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
-    says('PROOF-1406', r'For each of the (\d+) bits [^\n]*?a dead letter with reason (\d+) and operator index (\d)', 64, reason, op)
-    says('PROOF-1404', r'test cases (\d) to (\d) of RFC 4231', 1, 7)
-    says('PROOF-1410', r'`op_scratch\[0\]` set to (\d), to (\d), to (\d) and to (\d+), [^\n]*?bits (\d) and (\d) of `presentation`, which must be (\d)', 0, 3, 4, 255, 5, 6, 3)
+    says('PROOF-1684', r'and (\w+) for the code (\d)', 'none', 8)
+    says('PROOF-1685', r'has the result (\d), named `(\w+)`, the number of those with the result (\d), named `(\w+)`, and the number of dead-lettered [^\n]*?, named `(\w+)`', 1, 'proven', 2, 'claimed', 'refused')
+    says('PROOF-1691', r'the mutation kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
+    says('PROOF-1711', r'For each of the (\d+) bits [^\n]*?a dead letter with reason (\d+) and operator index (\d)', 64, reason, op)
+    says('PROOF-1709', r'test cases (\d) to (\d) of RFC 4231', 1, 7)
+    says('PROOF-1715', r'`op_scratch\[0\]` set to (\d), to (\d), to (\d) and to (\d+), [^\n]*?bits (\d) and (\d) of `presentation`, which must be (\d)', 0, 3, 4, 255, 5, 6, 3)
     d, recs = ex.stream(ex.named('F27'))
     x = Model(**d)
     for q in recs:
@@ -362,8 +362,8 @@ def requirements(m, r):
         if q[22] == 0xFF:
             break
     log = x.auth(0).decision_log
-    says('PROOF-1412', r'holds log entry (\d) for request 0, log entry (\d) for request 1 and `legs` (\d) in the APPROVAL slots (\d) and (\d), and names (\w+) dead letter', log & 15, log >> 4 & 15, x.approval(0, 0).legs | x.approval(0, 1).legs, x.P0, x.P0 + 1, WORDS[len(x.dlq)])
-    says('PROOF-1422', r'the planted values (\d+) and (\d+) of', *[p[1][3] for p in c.PLANTED if not p[3]])
+    says('PROOF-1717', r'holds log entry (\d) for request 0, log entry (\d) for request 1 and `legs` (\d) in the APPROVAL slots (\d) and (\d), and names (\w+) dead letter', log & 15, log >> 4 & 15, x.approval(0, 0).legs | x.approval(0, 1).legs, x.P0, x.P0 + 1, WORDS[len(x.dlq)])
+    says('PROOF-1727', r'the planted values (\d+) and (\d+) of', *[p[1][3] for p in c.PLANTED if not p[3]])
     # ---- the two records in full, and every version number and exit code that a line names
     for i in ('RULES-FRONT-017', 'RULES-FRONT-018'):
         b = bytes.fromhex(re.search(r'record bytes `([0-9a-f ]{100,})`', text[i][1])[1]) + bytes(32)
@@ -380,13 +380,13 @@ def requirements(m, r):
             for k, g in enumerate(re.finditer(pattern, t)):
                 if int(g[1]) < 13 or pattern != names:
                     says(i, '(?:' + pattern.replace('(\\d+)', '\\d+') + r'[^\n]*?){%d}' % k + pattern, g[1] if int(g[1]) in right else sorted(right))
-    says('PROOF-1398', r'other than (\d+) front cases', len([s for s in ex.sections() if s.split('.')[0] in FRONT_CASES]))
-    says('PROOF-1405', r'each of the (\d+) messages', len(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vectors.json')))['values']))
-    says('WORLD-594', r'invert bit (\d) of payload byte (\d+)', 0, 88 - 64)
-    says('WORLD-565', r'each of the (\w+) combinations', WORDS[len(got[1]) + len(got[2])])
-    says('WORLD-567', r'a refused (\w+)', 'request')
-    says('PROOF-1391', r'under (\d+) seeds with (\d+) kills', 3, 25)
-    says('PROOF-1422', r'values (\d+) and', 68)
+    says('PROOF-1703', r'other than (\d+) front cases', len([s for s in ex.sections() if s.split('.')[0] in FRONT_CASES]))
+    says('PROOF-1710', r'each of the (\d+) messages', len(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vectors.json')))['values']))
+    says('WORLD-909', r'invert bit (\d) of payload byte (\d+)', 0, 88 - 64)
+    says('WORLD-880', r'each of the (\w+) combinations', WORDS[len(got[1]) + len(got[2])])
+    says('WORLD-882', r'a refused (\w+)', 'request')
+    says('PROOF-1696', r'under (\d+) seeds with (\d+) kills', 3, 25)
+    says('PROOF-1727', r'values (\d+) and', 68)
     return out
 
 
@@ -456,7 +456,7 @@ def padded(n):
 
 def mutants(docs):
     """The table of mutants names each misreading of front_check.py once, with an example that it breaks; those the invariants miss are marked."""
-    table = docs[P].split('### 17.7 Mutants and allocations')[1].split('| Mutant | Caught by |')[1].split('\n\n')[0]
+    table = docs[P].split('### 20.7 Mutants and allocations')[1].split('| Mutant | Caught by |')[1].split('\n\n')[0]
     rows = {k: (n, bool(miss)) for k, n, miss in re.findall(r'^\| (.*?) \| (F\d+)(\. The invariant checker misses it)? \|$', table, re.M)}
     worked = {c.titled(what): (n, silent) for what, n, silent in c.mutants()}
     print(len(worked), 'misreadings,', len(rows), 'rows of mutants')

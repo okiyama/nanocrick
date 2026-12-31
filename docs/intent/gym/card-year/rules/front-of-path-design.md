@@ -116,13 +116,13 @@ Numbers stand as they stand in the record, least significant byte first. The two
 
 **Eight bytes are short.** RFC 2104 §5 recommends at least half of the hash and at least 80 bits. A guess is right once in 2^64 times, and no suite can wait for that; §8 says what that leaves unseen.
 
-**The cost.** The hash works in blocks of 64 bytes. One value takes four blocks, or two when the two blocks that hold only the key are done once for a run. The message is short enough that a second message block is never needed (55 bytes would be the limit). A request has two legs, so an authorization costs two values, four blocks, on top of everything the version before does for it. That cost is not measured. What has to be measured is the throughput of one stream of version 10 with the check and with the check replaced by a constant, on the same machine, together with the version before it on a stream of the same size; the result belongs in `gym/card-year/RESULTS.md` (`../proof/proof-design.md` §17.6).
+**The cost.** The hash works in blocks of 64 bytes. One value takes four blocks, or two when the two blocks that hold only the key are done once for a run. The message is short enough that a second message block is never needed (55 bytes would be the limit). A request has two legs, so an authorization costs two values, four blocks, on top of everything the version before does for it. That cost is not measured. What has to be measured is the throughput of one stream of version 10 with the check and with the check replaced by a constant, on the same machine, together with the version before it on a stream of the same size; the result belongs in `gym/card-year/RESULTS.md` (`../proof/proof-design.md` §20.6).
 
 ## 5. Intake
 
 ### 5.1 A refused leg is a dead letter
 
-`card.edge`, the pipeline's own boundary, works out the result of each authorization leg after its checks of form and before anybody reads the account (`../engine/engine-design.md` §11).
+`card.edge`, the pipeline's own boundary, works out the result of each authorization leg after its checks of form and before anybody reads the account (`../engine/engine-design.md` §14).
 
 | Order | Case | Outcome |
 |---|---|---|
@@ -217,7 +217,7 @@ VF1 and VF2 together are the claim of this version: **a request that is refused 
 
 ## 8. What No Check Can See
 
-**Forged requests have to be in the stream.** When every value is right, a program that never compares gives the right table, the right egress and the right dead letters everywhere, and VF1 to VF4 hold. A suite that has not refused a request which credit alone would have approved, once in time and once late, has not tested the check and does not pass (`../proof/proof-design.md` §17).
+**Forged requests have to be in the stream.** When every value is right, a program that never compares gives the right table, the right egress and the right dead letters everywhere, and VF1 to VF4 hold. A suite that has not refused a request which credit alone would have approved, once in time and once late, has not tested the check and does not pass (`../proof/proof-design.md` §20).
 
 **A layout that everybody misreads is right everywhere.** The generator, the pipeline and the oracle could agree on a message with two fields exchanged. Three things stand against it: the table of §4 with its byte numbers; two worked records with their messages and values (example F30), made by two programs that share no code; and the published vectors of RFC 4231, to which the hash of each program is held.
 
@@ -229,7 +229,7 @@ VF1 and VF2 together are the claim of this version: **a request that is refused 
 
 **A stolen card that is genuine** has the key. So has a cardholder who denies a purchase of their own. Neither is a refusal, and neither shows.
 
-**Legs that differ.** When the decision leg is right and the record leg is refused, the request is answered and the approval waits for its record leg, as for a leg that was lost. No record reaches two slots, so nothing at intake compares the two. In a stream that claims to be well formed W9 reports it (`../world/world-design.md` §15.6).
+**Legs that differ.** When the decision leg is right and the record leg is refused, the request is answered and the approval waits for its record leg, as for a leg that was lost. No record reaches two slots, so nothing at intake compares the two. In a stream that claims to be well formed W9 reports it (`../world/world-design.md` §18.6).
 
 **A refusal that leaves no dead letter.** A program that drops a refused leg without a trace has the right table, and every invariant holds. Only a comparison of the dead letters shows it.
 
@@ -239,7 +239,7 @@ VF1 and VF2 together are the claim of this version: **a request that is refused 
 
 A version 10 stream is well formed when it has the properties of `rules-design.md` §9 and of `stand-in-design.md` §11, and the two legs of each request agree in record bytes 84 to 95. A refused request may stand in a well-formed stream, and so may a claimed one that is forged. So a well-formed stream of version 10 can have dead letters: both legs of each refused request, and no others. Because a refused request is not emitted, no clearing and no advice names it. It has a request number of its own, which no genuine request uses.
 
-An online authentication that failed leaves no record. The shopper has no purchase, no request is sent, no request number is used, and the stream does not show it. The manifest counts them (`../world/world-design.md` §15).
+An online authentication that failed leaves no record. The shopper has no purchase, no request is sent, no request number is used, and the stream does not show it. The manifest counts them (`../world/world-design.md` §18).
 
 ## 10. The Version of a Run
 

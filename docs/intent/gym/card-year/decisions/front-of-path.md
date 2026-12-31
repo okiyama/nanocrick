@@ -102,7 +102,7 @@ Area 10 of the landing order puts the card, the terminal and the checkout before
 - *An answer to a refused request.* No response code says that a request was refused, and the reason of its dead letters is that of a malformed leg. A genuine card whose value arrives damaged gets no answer either: a chip purchase of 5,000 cents at a faulty terminal looks to the shop like a message that was lost, where a code would have told it of a decline.
 - *A bound on guessing.* Refused requests are counted nowhere in the account. A guess is right once in 2^64 times.
 - *A cardholder safe from lockout.* A stranger who only claims needs no key: typed requests above the credit fill the log, move the request numbers and use a request limit up (`../rules/front-of-path-design.md` §5.4).
-- *Speed.* Two keyed hashes for each authorization, whose cost has to be measured (`../proof/proof-design.md` §17.6).
+- *Speed.* Two keyed hashes for each authorization, whose cost has to be measured (`../proof/proof-design.md` §20.6).
 - *A change of version during a year.* A leg of an earlier version says nothing about its presentation, and version 10 rejects it. A year runs under version 10 from its first record.
 
 **What would reopen the selection**
