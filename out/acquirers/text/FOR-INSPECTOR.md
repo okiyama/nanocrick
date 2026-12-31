@@ -1,6 +1,6 @@
 # Rules version 19, acquirers: for the inspector
 
-Branch `cc/acq-text`, base `cc/v9-text` at `c9e66137`, head `1b5f84ab`, not pushed. Worktree `/home/julian/Projects/nanocrick-acq-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/acquirers/`. Source: `decisions/acquirers.md` on `cc/sk-entry-limits` at `05fed9db`.
+Branch `cc/acq-text`, base `cc/v9-text` at `c9e66137`, head `00c684b7` after the fix round (section "Fix round" at the end; the inspected head was `1b5f84ab`), not pushed. Worktree `/home/julian/Projects/nanocrick-acq-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/acquirers/`. Source: `decisions/acquirers.md` on `cc/sk-entry-limits` at `05fed9db`.
 
 ## First: who may write what
 
@@ -9,21 +9,23 @@ Settled from the code of the base, not from the drafts.
 | Byte | Who writes it | Basis |
 |---|---|---|
 | APPROVAL `40..42`, the acquirer | Settlement, in the step that first posts something to the approval | `src/settle/settlement.rs`: a handler over the table while the chain is drained. No mask binds it |
-| APPROVAL `42`, the mark of a charge that names another merchant | **Nobody can.** `card.issuer` may read both merchants and may write `0..32`, where nothing is free on APPROVAL. `card.limit` owns `40..48`, may not read the merchant at `12..16`, and stands before the issuer. Settlement never sees the charge | the masks in `src/ops/*.rs` and the engine text of version 5 |
+| APPROVAL `42`, the mark of a charge that names another merchant | **Nobody can write byte 42.** `card.issuer` may read both merchants and may write `0..32`. There one byte was free, byte 1, and it is taken: bits 0 to 6 by version 10, bit 7 by version 20. `card.limit` owns `40..48`, may not read the merchant at `12..16`, and stands before the issuer. Settlement never sees the charge | the masks in `src/ops/*.rs` and the engine text of version 5 |
 
-So there is **no mark**: such a charge is posted, and only the input tells it apart. **Byte 42 goes back.** A mark is possible without an engine change if `46..48` passes to `card.issuer`; that range is allotted to kinds of authorization (fork 1).
+So there is **no mark**, for want of room and not because it is impossible: such a charge is posted, and only the input tells it apart. **Byte 42 goes back.** Fork 1 has the price of a mark.
 
 **For the allocation page**
 
 - Mark of a refund from the wrong bank: **REFUND byte 2, bit 0** (`wrong_bank`), written by `card.issuer` at the first `REFUND`. Bits 1 to 7 are zero and checked.
 - The acquirer in the payload: **bytes `36..38` on all five kinds** (`AUTH_DECIDE`, `AUTH_RECORD`, `CLEARING`, `REVERSAL`, `REFUND`), record bytes 100 and 101. On the base they have to be zero on all five, and a record with another value there is dead-lettered (`WIRE-082`, `LIFE-044` and `REFUND-015` for the later kinds).
-- Invariants **VQ1 to VQ8**, house rules **HR-Q1 to HR-Q8**, facet `ACQUIRER`, examples `RQ`.
+- Invariants **VQ1 to VQ9**, house rules **HR-Q1 to HR-Q8**, facet `ACQUIRER`, examples `RQ`.
 
 ## What to read
 
 `rules/acquirers-design.md`, `rules/acquirers-examples.md` (RQ2, RQ4, RQ6 to RQ10, RQ13, RQ16, RQ18, RQ22, RQ25 to RQ28), `rules/acquirers-specs.md`, `decisions/acquirers.md`; then engine design §13, world design §17, proof design §19, each with its lines at the end of the specs file.
 
-## What was run
+## What was run before the inspection
+
+At `1b5f84ab`. The counts at the present head are in "Fix round".
 
 On 30 December 2026, Python 3, on a machine with a load of 35 to 60, so times mean nothing. All in `gym/card-year/third-model/acquirers/` of the worktree.
 
@@ -55,7 +57,7 @@ Scripts in this folder: `lines_check.py` (2,998 lines before, 3,172 now, 174 new
 5. **A request from the wrong bank counts toward the request limit.** `card.limit` runs before the route is judged, and a request with the wrong issuer already counts. RQ4: with a limit of 1 the second request, a right one, is refused for the limit; if the first did not count, it would be approved.
 6. **A refused charge touches nothing:** the hold stays and ends by its term, and the right bank's copy afterwards is posted as a late charge (RQ6, RQ7). A refused part leaves its number free (RQ11).
 7. **The banks' days are the last item of a step.** Chargebacks needs a day's net to be closed after that day's exchanges, so whatever a step does on behalf of a closed day has to be booked before that item. When the TICK of midnight is missing, the next step books the morning into the day before (RQ26). That is stated, not repaired.
-8. **What no check sees**, design §9: money owed to a bank that did not claim it; who is owed what stands under the unassigned bank; which of its two causes a code 4 had; a request from the wrong bank that was approved (only the comparison with the oracle finds it, as for a wrong issuer today); a refused charge that was never sent again.
+8. **What no check sees**, design §9: money owed to a bank that did not claim it; who is owed what stands under the unassigned bank; which of its two causes a code 4 had; a request from the wrong bank that was refused under another code (one that was approved is found by VQ9, with the input at hand); a refused charge that was never sent again.
 
 ## Changed against the source, and why
 
@@ -78,26 +80,35 @@ Not opened: the Settlement Manual, the clearing specifications, the Chargeback G
 
 ## Numbers taken
 
-Rules version 19. `ACQUIRER-001` to `057`; `ENGINE-OPS-095` to `100`, `ENGINE-TICK-048` to `052`, `ENGINE-SETTLE-101`, `ENGINE-RUN-244` to `250`; `WORLD-624` to `672`; `PROOF-1430` to `1478`. Mutation kinds 80 to 89, property W25. No draw concern, no stream rank, no record kind, no response code. All counted on this base: versions 6, 8 and 10 to 18 will want the same numbers, and the merge has to renumber.
+Rules version 19. `ACQUIRER-001` to `058`; `ENGINE-OPS-095` to `100`, `ENGINE-TICK-048` to `052`, `ENGINE-SETTLE-101`, `ENGINE-RUN-244` to `250`; `WORLD-624` to `673`; `PROOF-1430` to `1479`. Mutation kinds 80 to 89, property W25. No draw concern, no stream rank, no record kind, no response code. All counted on this base: versions 6, 8 and 10 to 18 will want the same numbers, and the merge has to renumber.
 
 ## Forks taken, for Julian
 
-Written for a specialist who has not seen the project. Each has the reading I took, which is also my recommendation.
+Written for a specialist who has not seen the project. Each has the reading I took, which is also my recommendation, and the inspector's view beside it.
 
-1. **A charge names another shop than the approved one. Does the approval say so?** Taken: no; only the incoming file shows it. *Case:* 100.00 approved at shop 77, charged by shop 78 through shop 78's own bank. The cardholder pays 100.00, the bank of shop 77 is owed it, and the table looks as if shop 77 had charged. *Options:* (a) no mark; (b) give the operator that sees both shops two bytes that a later area holds, and move that area's field, which settlement writes, to `42..44`; (c) compare only the banks, in the operator that owns the byte, which would need the approval's bank there before anything is posted. *Basis:* the write permissions in the code. *Reversing:* (b) is a change of two masks and one later page, cheap before that area's text is final and dear after it.
-2. **Who is owed that charge?** Taken: the bank of the approved shop. *Cases* (100.00): shop 78 charges, then shop 77's true charge comes: the true one is a repeat of the same part and is dropped. Sender owed: shop 78's bank keeps 100.00 it had no approval for. Approved shop's bank owed: the right bank has the money. If only shop 78 charges, shop 77's bank is owed 100.00 it never asked for. *Basis:* the approval is the one record of who was meant; no source. *Reversing:* one line of settlement, no byte; positions around such charges move.
-3. **A charge from the wrong bank.** Taken: refused into the dead letters until the right bank sends it. *Cases* (100.00 approved): never sent again: the cardholder pays 0 and the shop is not paid. Sent again in time: 100.00 to the right bank. The alternative posts it at once and owes the sender or the right bank. *Basis:* rejected clearing is corrected and sent again (2.18.1); no source on a wrong bank. *Reversing:* one check. **Put this one and the next to a specialist first.**
-4. **A refund from the wrong bank.** Taken: credited and marked. *Case:* 600.00 on the statement, all returned, refund from the wrong bank: credited, nothing is due; refused and never sent again, the cardholder owes 600.00 for returned goods and a late fee of 25.00. *Basis:* the regulation has the issuer credit a refund and names no such exception. *Reversing:* one check and one bit.
-5. **A request through the wrong bank counts toward the limit of requests a month.** Taken: yes. *Case* (limit 1): the first request goes through the wrong bank and gets "no route"; the second, a right one, is refused for the limit. Not counting lets it through. *Basis:* the order of the existing operators, and that a request to the wrong issuer already counts. *Reversing:* the limit's operator would have to know the shop's bank; its bytes stay.
-6. **A charge whose request was never recorded.** Taken: owed to nobody by name, for good, also when the record arrives later (RQ13). *Alternative:* move the money when the record comes, which changes the net of a day that may be closed. *Reversing:* a second booking in settlement; chargebacks would have to follow it.
-7. **The day of a net is the day of the step that booked it** and not the day stamped on the charge (RQ27). *Case:* a charge stamped 23:50 that is read after midnight's step belongs to the next day. The alternative opens closed days again. *Reversing:* more than one day per slot.
-8. **Three banks by default,** and equal shares of the shops. Invented. A setting.
+1. **A charge names another shop than the approved one. Does the approval say so?** Taken: no. *Case:* 100.00 approved at shop 77, charged by shop 78 through shop 78's own bank. The cardholder pays 100.00, the bank of shop 77 is owed it, and the table looks as if shop 77 had charged. Only the incoming file shows it, and no invariant notices it. *The reason is room:* the operator that sees both shops may write bytes 0 to 31 of an approval, and the last free one, byte 1, is taken by versions 10 and 20. *The other branch:* a mark. It needs a byte that this operator cannot write today (bytes 46 and 47, which kinds of authorization hold), or a change of the layout of version 10 or 20. *Reversing:* cheap before those texts are final, dear after. **Inspector:** acceptable on that ground. Objection to expect: a real issuer sees the shop's name, the cardholder disputes the charge, and a later area for disputes cannot tell this case from the table.
+2. **Who is owed that charge?** Taken: the bank of the approved shop. *Cases* (100.00 approved for 77):
+
+   | Charges | Cardholder pays | Shop 77's bank is owed | If the sender were owed |
+   |---|---|---|---|
+   | 78 alone, 100.00 | 100.00 | 100.00, never asked for | 78's bank 100.00 |
+   | 78, then 77's true one with the same part number | 100.00 | 100.00 | 78's bank 100.00, 77's bank nothing |
+   | **78 for 0.01, final, then 77's true 100.00 with the same part number** | **0.01** | **0.01; its claim is gone, and no dead letter says so** | 78's bank 0.01, 77's bank nothing |
+   | 78, then 77 with the next part number | 200.00 | 200.00 | 100.00 each |
+
+   *Basis:* the approval is the one record of who was meant; no source. *Reversing:* one line of settlement, no byte. **Inspector:** right for a model in which only the approval says who was meant. Objection to expect: in practice the bank that presents is paid, and errors are put right between the banks afterwards (Transaction Processing Rules 2.20). A specialist should see the third row.
+3. **A charge from the wrong bank. For a specialist.** Taken: refused into the dead letters until the right bank sends it. *Cases* (100.00 approved): never sent again: the cardholder pays 0 and the shop is not paid. Sent again in time: 100.00 to the right bank. The alternative posts it at once and owes the sender or the right bank. *What the published rules say:* a customer corrects and sends again what was rejected "as appropriate" (2.18.1), a duty of the sender and no promise that the charge comes; nothing on a wrong bank. *Reversing:* one check. **Inspector:** agrees; the cheaper one to reverse. Objection to expect: the network would reject such a message before the issuer sees it.
+4. **A refund from the wrong bank. For a specialist.** Taken: credited and marked. *Case:* 600.00 on the statement, all returned, refund from the wrong bank: credited, nothing is due; refused and never sent again, the cardholder owes 600.00 for returned goods and a late fee of 25.00. *What the published rules say:* the issuer posts a refund within a day of its clearing (2.13.2, the strongest basis), and the regulation has it credited within 3 business days (12 CFR 1026.12(e)(2)); neither names an exception for a wrong bank. *Reversing:* one check and one bit. **Inspector:** agrees. Objection to expect: an issuer credits what the network delivers and has no list of which bank serves which shop.
+5. **A request through the wrong bank counts toward the limit of requests a month.** Taken: yes. *Case* (limit 1): the first request goes through the wrong bank and gets "no route"; the second, a right one, is refused for the limit. *Basis:* the order of the existing operators, and that a request to the wrong issuer already counts. *Reversing:* the limit's operator would have to know the shop's bank; its bytes stay. **Inspector:** consistent. Objection to expect: a cardholder loses a request by another's mistake.
+6. **A charge whose request was never recorded.** Taken: owed to nobody by name, for good, also when the record arrives later (RQ13). *Alternative:* move the money when the record comes, which changes the net of a day that may be closed. *Reversing:* a second booking in settlement; chargebacks would have to follow it. **Inspector:** acceptable. Objection to expect: the charge itself names the shop, so in reality the creditor is known.
+7. **The day of a net is the day of the step that booked it** and not the day stamped on the charge (RQ27). *Case:* a charge stamped 23:50 that is read after midnight's step belongs to the next day. The alternative opens closed days again. *Reversing:* more than one day per slot. **Inspector:** no objection expected.
+8. **Three banks by default,** and equal shares of the shops. Invented. A setting. **Inspector:** the same.
 
 **Not a fork of mine:** that interchange and transfers between banks stay out for good is a proposed line of `NEVER.md` that Julian has not confirmed. Design §12.1 says "none is planned".
 
 ## Existing lines changed
 
-163 lines, all in `bound.json` with id, before and after (65 of them `[x]`; no marker moved). Four sorts:
+178 lines, all in `bound.json` with id, before and after (73 of them `[x]`; no marker moved). Four sorts; the 15 of the fix round are lists of versions and bounds, named there:
 
 - **Lists of versions,** "7 or 9" to "7, 9 or 19" and the like: 1 of the rules leaf, most of the 109 of the world leaf, those of `ENGINE-RUN`. No meaning changes for an older version.
 - **Ended at 18** because version 19 has another rule, each with a counterpart: `AUTH-026`, `LIMIT-028` to `031`, `REFUND-008`, `028`, `054`, `055`, `065`, `078`, `OPS-010`, `OPS-090` to `092`, `TICK-044`, `TICK-045`, `WORLD-541`, `WORLD-614`.
@@ -127,3 +138,71 @@ Written for a specialist who has not seen the project. Each has the reading I to
 - The cost of the PARTY slots and of the added checks. No number is claimed.
 - The world leaf's column "Breaks": the script judges W25 only; the others are read off the definitions of W4 to W23.
 - The merchants' shares and `Q = 3` against any real figure.
+
+## Fix round
+
+After `../text-inspect/INSPECT.md`. **No rule changed:** no outcome of any record or step is another one. New are one invariant (VQ9), seven examples and texts that say more exactly what was already so. Commits `ca2070f9` (B1, B2) and `00c684b7` (the rest).
+
+### Each finding
+
+| Finding | What was done |
+|---|---|
+| **B1** | Taken, all four places (`WORLD-506`, `WORLD-521`, world design §6, `PROOF-1417`). The cause was mine: my script compared only the lines I had listed as changed. `versions_check.py` in this folder now lists every requirement line, and every sentence of a design, that speaks of versions and does not name 19; what I have read stands in `versions_read.json`. I read all that exclude versions (215), list them (48) or say "or higher" (368), and 275 design sentences. **It found two more false lines:** `WORLD-287` ("none for any other value but 5", false at 7, 9 and 19) and `ENGINE-TICK-031` ("4 or higher" for a step that version 7 changes, now 4 to 6); and sentences in proof design §17.1 and §18.1 and world design (`WORLD-383`, `521`, `599`). Of the 1,975 or so lines that name no version I read 234, those on slots, payload, merchants and kinds; the others were not read one by one. Decisions and examples are outside the script |
+| **B2** | Taken in the form of version 9's final text, with 19 added, at the same places. `WORLD-007`, `WORLD-100`, `PROOF-1196`, `PROOF-1242` are bounded for 19 here |
+| **N1** | Taken. Rules design §9 and §13, engine design §13.1 and decision choice 7 now give room as the reason and state the price of a mark. Fork 1 above |
+| **N2** | Taken as VQ9 (`ACQUIRER-058`): of each approved request the first accepted `AUTH_DECIDE` named the right issuer and came from the right bank. It needs the ingress, like VQ8. It names "answered as any other" on 13 of the 20 streams judged and "leaves its number free" on 11. It misses a wrong-bank request that would have been declined anyway |
+| **N3** | Taken: RQ39 (one cent) and RQ40 (both charges), a table in design §6.2, two rows in the decision |
+| **N4** | Taken: RQ41, a rule sentence in §7.1, an entry in §9 |
+| **N5** | Taken. 34 planted images and 3 changed requests in place of 11 images. `acquirers_check.py clauses` takes 41 clauses out of the checker one at a time: each is noticed |
+| **N6** | Taken with B2: `WORLD-625` names its sections. New `WORLD-673` is the sister of version 9's line on unknown kinds |
+| **N7** | Taken: 2.20 in the table of sources, in §12.1 and in the decision; 2.1 and 2.18.1 are stated more narrowly, 2.13.2 as the strongest basis for the refund |
+| **N8** | Taken with B2 |
+| **N9** | Taken: rows with bank 259 in RQ31, and RQ42 with 700 banks and merchant 1,000,000. The issuer in blocks stays hidden to the examples, which have two accounts; it is as old as version 1 |
+| **N10** | Taken: `acquirers_prose.py` also checks the signs of §7.2, the bound of `Q`, the slot formulas, code 4, the closed day and the three CRCs, and says in its head what only a person reads |
+| **N11** | Taken: the plain sentence stands in design §9 and in the decision |
+| Two untested misreadings | A refund booked only up to its purchase (RQ43) and a wrong-bank request approved once the account has a balance (RQ44) are examples and planted misreadings. RQ45 is the refund after a full reversal |
+| A dead letter by the issuer's operator (place 3) | The decision names it. That another operator than `card.edge` can reject is **not tested** |
+| Mid-year (place 9) | Taken: a change into 19 is *not possible*, since the table is longer, and not merely not offered; a later change from 19 to a version with the same slots is not ruled out |
+
+Refused: none. All findings held when I checked them.
+
+### Counts at the head
+
+Run once, on 31 December 2026 between 15:31 and 16:08, after the suspension of the machine, on the files of this head.
+
+| Check | Result |
+|---|---|
+| `examples` | 45 of 45 in both models, 1,094 values each; no invariant violated |
+| `raised`, `dropped` | 677 numbers and 359 rows, one at a time: 0 not noticed |
+| `planted`, `clauses` | 34 images and 3 changed requests report what the table says and nothing else; 2 wrong tables pass, as the design says; 41 clauses taken out, 0 not noticed |
+| `misreadings 40`, in two shares | 54 of 54 (49 and 5 new) show on a stream of 40 and break an example. 3 pass every invariant |
+| `compare 150 0` and `150 150` | 374 streams (344 at version 19), 128,050 records, 24,087 barriers, 4,128 restarts: 0 differences, 0 violations |
+| `beside 200` | 200 streams, 64,536 records: 0 differ from version 9 but in the allowed bytes |
+| `write 100`, `vectors` | 100 vectors, 0 differences, 9.6 MB. One stream in ten now has 700 banks |
+| `acquirers_world.py`, `judged`, `attacks` | the floor holds; version 19 equals version 9 but for the allowed bytes, no invariant violated; the ten kinds act as before |
+| `acquirers_prose.py` | right; 312 numbers and 57 signs and numbers of rules changed one at a time, 0 not noticed |
+| `lines_check.py` | 2,998 lines before, 3,175 now, 177 new, 178 of the base reworded (73 of them `[x]`), all in `bound.json`; no id twice or lost, no marker changed |
+| `sections_check.py`, `versions_check.py` | 263 references, 0 empty; 0 to read in the classes `exclude`, `list`, `higher`, `design` |
+
+**Rust: not run in this lane.** No file outside `docs/intent/gym/card-year/` and `gym/card-year/third-model/acquirers/` differs from the base. Neither passage that a Rust test reads was changed (proof design §6.6; the lines of `world-specs.md` that name scale `release`). The lines of proof §19.3 and §19.4 now say 43 streams and more images, for the builders.
+
+### For the joining step
+
+Read at version 9's final head `0a0e6de1` and on `cc/line` at `19c16cfe`.
+
+| Line | At `0a0e6de1` | On `cc/line` |
+|---|---|---|
+| `WORLD-007`, `WORLD-100` (the length of the table without refund slots) | not bounded | **not bounded** |
+| `ENGINE-TICK-031` ("4 or higher" for the step of `approval-life-design.md` §5) | false from 7 on | **unchanged** |
+| `PROOF-1196`, `PROOF-1242` | not bounded | bounded to 7 |
+| `WORLD-287` | false at 7 and 9 | repaired |
+
+- **Take 19 into every list.** `WORLD-506`, `WORLD-521` and `PROOF-1417` stand on `cc/line` under other numbers, since its lines were renumbered. `python3 -B versions_check.py exclude|list|higher|design` finds what a merge leaves out, once its path points to the merged tree.
+- **`RULES-WIRE-017`** omits `REFUND.refund_s`. Version 19 has no field that depends on the time of a record, so it adds nothing to that repair.
+- **`RULES-STANDIN-019`:** the range on `cc/line` ends at the last APPROVAL slot, so refund slots and PARTY slots are both outside it, and an advice addressed to a PARTY slot is a dead letter, as `ACQUIRER-014` wants. Nothing to add.
+- **`ACQUIRER-015`** lists the kinds that version 19 knows on this base: 7 and 10 to 18's kinds have to join it.
+- **Ids taken twice:** `ENGINE-TICK-048` and `049` and `WORLD-624` are also version 9's; all of `WORLD-624` to `673`, 45 of `PROOF-1430` to `1479`, `ENGINE-OPS-095` to `099`, `ENGINE-TICK-051`, `052` and `ENGINE-RUN-244` to `250` are also in use on `cc/line`. Nothing was renumbered here. World design §16.4 leaves out version 9's sentence that cites its `WORLD-624`.
+
+### Still not verified
+
+No pipeline or oracle for version 19. Both models, the examples and the checker have one author; the inspector's third model agrees with them on the 38 first examples, and has not seen RQ39 to RQ45, VQ9 or the new images. Three misreadings pass every invariant; the examples and the comparison of the outputs catch them: a wrong-bank charge that vanishes without a dead letter, the bytes behind the bank's number (1 stream of 40), and a bank's number read as one byte (1 of 40).

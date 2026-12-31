@@ -68,3 +68,7 @@ MERGE at `cc/statement-text` `10478aff`. To settle where disputes (11) and the s
 - One sum rule is needed: `late_sum` or `DISP-079`.
 - An order is needed between "places" (where another correction enters) and disputes.
 The first of these also went to the disputes inspector's third look.
+
+## For the joined line, from the acquirers fix round (16:09, 31 December)
+
+The acquirers author says `WORLD-007`, `WORLD-100` and `ENGINE-TICK-031` are still wrong on `cc/line` (lines that name no version and are false from version 9 or later), and found `WORLD-287` false as well. To check and repair on the line at the next joining turn, before the second family.

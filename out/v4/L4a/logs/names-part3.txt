@@ -1,0 +1,30 @@
+old 3118 new 3140
+gone 2
+   tests/proof-check.rs version_4::a_run_of_version_4_asked_for_the_invariants_counts_no_epoch_as_checked
+   tests/proof-check.rs version_4::check_names_every_invariant_of_version_4_as_skipped_and_does_not_pass
+new  24
+   src/lib.rs proof::check::tests::the_checker_follows_versions_1_to_4_and_says_why_it_judges_nothing_at_the_next
+   tests/proof-check.rs expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4
+   tests/proof-check.rs expiry::a_version_4_table_of_arbitrary_bytes_is_reported_and_never_panics
+   tests/proof-check.rs expiry::below_version_4_none_of_v26_to_v30_is_evaluated_or_skipped
+   tests/proof-check.rs expiry::below_version_4_v11_allows_the_state_cleared_alone
+   tests/proof-check.rs expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other
+   tests/proof-check.rs expiry::no_invariant_is_broken_where_holds_end_by_time
+   tests/proof-check.rs expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given
+   tests/proof-check.rs expiry::v11_allows_an_over_cleared_approval_to_be_cleared_or_expired
+   tests/proof-check.rs expiry::v17_v18_v23_and_inv_029_are_broken_alone_at_version_4
+   tests/proof-check.rs expiry::v18_allows_a_hold_to_end_by_time_at_version_4_only
+   tests/proof-check.rs expiry::v18_reports_any_changed_byte_of_a_cut_statement_at_version_4
+   tests/proof-check.rs expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest
+   tests/proof-check.rs expiry::v26_to_v28_are_evaluated_at_an_unclean_barrier_too
+   tests/proof-check.rs expiry::v27_requires_the_mark_exactly_on_an_expired_approval_with_a_posting
+   tests/proof-check.rs expiry::v28_names_the_first_wrong_field_of_an_expired_approval
+   tests/proof-check.rs expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open
+   tests/proof-check.rs expiry::without_an_earlier_table_neither_v29_nor_v30_is_reported
+   tests/proof-check.rs version_4::a_kill_run_of_version_4_checks_every_epoch
+   tests/proof-check.rs version_4::a_run_of_version_4_checks_the_epoch_it_restored
+   tests/proof-check.rs version_4::a_well_formed_stream_of_version_4_allows_no_flag_no_break_and_no_ignored_tick
+   tests/proof-check.rs version_4::check_and_run_judge_a_run_of_version_4
+   tests/proof-check.rs version_4::check_compares_a_run_of_version_4_with_the_latest_earlier_image_and_with_the_named_one
+   tests/proof-check.rs version_4::check_judges_the_outputs_that_an_image_of_version_4_counts
+other result []
