@@ -24,3 +24,5 @@ Python 3, standard library only. `cardrules/v23.py` is written from the text alo
 | `draw.py`, `five.py`, `plants.py`, `plantm.py` | the draw of old lines; new wrong values; the first 40 again |
 | `pair.py`, `onnew.py`, `onnew.patch` | a chargeback beside two claims; the author's model A over the disputes model of `df5829d6` (patched copy in `tmj/`) |
 | `bars.py`, `vi5.py`, `falsepos.py` | "an open chargeback bars a claim"; the `VI5` stream on three bases; the author's checker on my streams |
+
+**Third look (`89e4048e`, in `tm3/`).** `onnew3.py` and `onnew3.patch` (`CHARGEBACK-129` over `d7646ce1`), `dv11.py 11|23`, `silent3.py` (VB14, VB15), `five3.py` (wrong values in unread lines).

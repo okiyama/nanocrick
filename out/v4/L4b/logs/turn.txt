@@ -62,3 +62,11 @@ start digests 2026-12-31T17:50:01-05:00 head 4fad1c19 dirty 5 suspends 18 load 1
 digests exit 0 10 s: 1 passed, 0 failed, 0 ignored
 end digests 2026-12-31T17:50:13-05:00 head 4fad1c19 dirty 5 suspends 18 load 9.30
 start plants5b 2026-12-31T17:50:16-05:00 head bfd3bdea dirty 17 suspends 18 load 8.87
+plants5b exit 0 299 s:  passed,  failed,  ignored
+end plants5b 2026-12-31T17:55:17-05:00 head bfd3bdea dirty 17 suspends 18 load 11.50
+start oracle-release 2026-12-31T17:55:20-05:00 head 4fad1c19 dirty 5 suspends 18 load 11.50
+oracle-release exit 0 20 s:  passed,  failed,  ignored
+end oracle-release 2026-12-31T17:55:41-05:00 head 4fad1c19 dirty 5 suspends 18 load 14.18
+start plants5d 2026-12-31T17:55:44-05:00 head bfd3bdea dirty 18 suspends 18 load 14.18
+plants5d exit 0 54 s: 3 passed, 1 failed, 0 ignored
+end plants5d 2026-12-31T17:56:40-05:00 head bfd3bdea dirty 18 suspends 18 load 11.37

@@ -107,3 +107,12 @@ From the account changes inspection: the payout rule after a cut can still pay 5
 ## A claimed fault in the final disputes text's checker (17:51, 31 December)
 
 From the chargebacks author (`out/chargebacks/text/NEED-OF-DISPUTES.md`, last section): DV11 (`DISP-152`) raises a false alarm when an account is opened, or the claimed part arrives, between the TICK that refused a claim and the CHECKPOINT. Four looks at the disputes text did not see it. Sent to the joining agent (to check, and if real to repair on the line within step 11, under its own heading in `steps/11.md`) and to the chargebacks inspector (to confirm independently). `cc/v11-text` `d7646ce1` is not changed.
+
+## Chargebacks (23) is final at `cc/cb-text` `89e4048e` (17:57, 31 December): for join step 23
+
+Third look: fit to join. For the step:
+- `CHARGEBACK-129` needs no new byte if `credited_on` holds the verdict's day; that needs a version 23 form of `DISP-066` and `DISP-130`. If that is refused: a `u16` in DISPUTE bytes 36 to 39 (not granted), or 895,000 for 920,000 behind missing TICKs.
+- The author's list of readers of the old DISPUTE slot, plus `DISP-066`.
+- The value check is still weak: of five wrong values planted in lines it does not read, four are noticed by nothing (109 of 219 lines unread by it).
+- RB65 and RB47 alone catch the last two wrong programs that pass every invariant.
+- DV11's false alarm in the disputes text is confirmed real by this inspector; repaired on the line at step 11.

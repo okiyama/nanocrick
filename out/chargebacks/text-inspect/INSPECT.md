@@ -361,3 +361,74 @@ Worked by hand over `df5829d6` first. Model A over that base gives the same, `tu
 3. **DV11 at version 23:** "left" by `CHARGEBACK-040`, with "an open chargeback bars a claim" planted.
 
 **Not blocking, one word each:** `PROOF-1464`, proof design §20 (the sentence that cites it) and `rules-design.md` (lines 696 and 1208) still say "VB1 to VB9"; `CHARGEBACK-109` says VB13. Line 1208 also lacks VP2 and DV3 among the invariants with another form.
+
+# Third look
+
+**FIT TO JOIN.** Nothing new blocks. This is `ad75ea3f..89e4048e`, against the final disputes text `d7646ce1`. The join has one small choice to make (point 1) and one checker line to repair (point 5).
+
+## 1. `CHARGEBACK-129`
+
+**One reading,** and it fits both layouts. On this base it gives 0, as `DISP-096` does for state 6. By hand over the final layout, at rate 0:
+
+| Case | `interest_sum` |
+|---|---|
+| My case, no order | 30,000 × 27 + 90,000 × 2 = 990,000, at 11 and at 23 |
+| The author's, with a chargeback: state 3, credited 35,000 | 30,000 × 27 + 55,000 × 2 = 920,000, with or without the missing TICKs |
+
+RB62 and RB63 are my pair A and B, and their numbers are the ones I had by hand. Model A over `d7646ce1` with my adapter gives all of this, and all 2,856 stated values.
+
+**The verdict's day needs no new byte.** For a claim withdrawn with a credit, let `credited_on` hold the day of the verdict and not the last day of the step. I support that. It needs a form at 23 of `DISP-066`, which sets the field, and of `DISP-130` (DV7), which checks it. `CHARGEBACK-057` then counts the days to send from a day that is earlier by less than one step.
+
+- **If that is refused,** the day needs a `u16` in the DISPUTE slot, in bytes 36 to 39. Nobody has granted those.
+- **If both are refused,** the 920,000 become 895,000: `disputed − credited` stays set aside for each day from the verdict to the day before the last of the step. This happens only behind missing TICKs, in the cardholder's favour, but the result then depends on the TICKs.
+
+**A trap for the join:** the disputes model A already writes the verdict's day into `credited_on` for every withdrawal, also one that credits. The model would take the choice silently, against `DISP-066` as written.
+
+## 2. RB64 to RB67, VB14 and VB15
+
+I worked the four examples from the text, and they are right: RB64 leaves out 10,000 and asks for 0; RB65 leaves out 60,000 (20,000 + 40,000 added again) and asks for 0; RB66 ends in 11; RB67 leaves out 20,000 and asks for 40,000.
+
+**No false alarm** of VB14, VB15 or any other invariant on 100 of my streams.
+
+| Wrong program | Examples that break | Invariant |
+|---|---|---|
+| An open chargeback bars a claim | 11: RB37 to RB40, RB46, RB53, RB57, RB63 to RB66 | VB14; VB15 in RB64 |
+| A claim is cut to what is in no exchange | RB64 | VB15 |
+| What a claim made after the due day took is not added again | RB65 alone | **nothing** |
+| An answer at the end of the range is taken | RB47 alone | **nothing** |
+
+The last two differ on none of 30 streams of mine either. One example each is all that holds them, so RB47 and RB65 must not be dropped.
+
+For DV11 the author proposes a planted table on RB62 of 4 January. That is a good table, but the wrong program itself does not break RB62, where both claims come before the order. To plant the program take RB63.
+
+## 3. The value check
+
+Five wrong values in lines that it does not read:
+
+| Line | Planted | Noticed by |
+|---|---|---|
+| `-053` | the dispute "has ended", for "is open" | nothing |
+| `-068` | the "first" day of the step, for the "last" | nothing |
+| `-082` | `ended_cycle = i`, for `i + 1` | nothing |
+| `-137` | "after" the cycle close, for "before" | nothing |
+| `-147` | `DISP-055`, for `DISP-053` | the value check, as a cited line |
+
+I ran all of the author's text checks, the examples and a short run of the old-line check. The author's page now says plainly that 109 lines are unread. For those the only guard is a reader, so the builders should take the examples as the judge where a line and an example disagree.
+
+## 4. Readers of the old slot, and the join steps
+
+**Complete.** My own comparison of the three trees gives the same 14 lines changed on both branches, 61 changed on the disputes branch, and the same 10 new lines of this text that name one of them (`-129` names it twice). No new id is used on both. The one addition is in point 1: `DISP-066` belongs on the list beside `DISP-130`.
+
+## 5. DV11 and a claim refused before its account or part came
+
+**The false alarm is real.** On both cases, run on the disputes models at `d7646ce1` alone, the two models agree on a right table and the checker reports DV11: `state` 7 with the account opened between TICK and CHECKPOINT, `state` 8 with part 1 arriving there. It also happens when the arriving part is the purchase's only one. With the arrival after the CHECKPOINT, or before the TICK, there is no alarm. The text has the same gap: `DISP-152` says "the approval" and does not name the table it is taken from. The exception in `CHARGEBACK-146` is the right repair for VB14, which by `CHARGEBACK-144` is given two tables and nothing else: with it, all six variants that I tried pass at version 23. Its price is that a claim wrongly refused with 7 or 8 passes when the account or the part came in the same interval but before the TICK. The same two clauses would repair `DISP-152`, but DV11 can do better: by `DISP-133` it is given the ingress too, so its line can say that the account and the part count only if their record was accepted before the TICK. That leaves no gap.
+
+## 6. Reruns at `89e4048e`
+
+| What | Result |
+|---|---|
+| My model on the 62 examples with a stream | 2,546 values, 0 differences; 315,669 sums, 0 broken |
+| The author's two models on all 67 | 2,856 values each, 0 differences. My script does not read the five tables, RB47 to RB51 |
+| 200 new streams of my own | three models, 0 differences, restarts equal, 0 of 538,951 sums broken |
+
+My model needed no change for this round. No Rust was run: no passage that a Rust test reads has changed.

@@ -1,0 +1,121 @@
+--- chargebacks_a.py (89e4048e)
++++ chargebacks_a.py over disputes_a.py of d7646ce1
+@@ -33,12 +33,17 @@
+         return sum(x.credited - x.new_part for x in self.xs if x.credited and x.ended_cycle == i + 1 and not x.marks & AFTER_TEST
+                    and app in (None, x.approval_slot))
+ 
++    def aside_on(self, d, day):                             # the new CHARGEBACK-129; VARIANT: 'verdict' the day of the verdict is kept in credited_on, 'step' DISP-066, 'none' the old wording
++        if self.m.R >= 23 and withdrawn(d) and (d.state != WITHDRAWN or VARIANT == 'none'):
++            return VARIANT != 'none' and bool(d.marks & SET_ASIDE) and self.day(d.opened_on) <= day < self.day(d.credited_on)
++        return super().aside_on(d, day)
++
+     def by_disputes(self, app, i, t):                       # D(p, i, t): what the disputes about one purchase take off statement i
+         counted = self.counts(i)
+         mine = [d for d in self.ds if d.approval_slot == app and d.reason != NOT_CREDITED and d.shown_on <= i]
+-        return sum(self.held(d, i) if d in counted else self.given(d, t) if d.closed_cycle > i else 0 for d in mine)
++        return eleven.total([d for d in mine if d in counted], [d for d in mine if self.given(d, t) and d.closed_cycle > i])
+ 
+-    def left_out(self, i, t):                               # CHARGEBACK-079
++    def left_by_exchanges(self, i, t):
+         total = 0
+         for x in self.xs:
+             for j in range(3):
+@@ -48,7 +53,7 @@
+         return total
+ 
+     def asked(self, i, t):
+-        return super().asked(i, t) - self.left_out(i, t)
++        return super().asked(i, t) - self.left_by_exchanges(i, t)
+ 
+     def regained(self, j, t):
+         z = self.st[j - 1]
+@@ -56,6 +61,8 @@
+ 
+ 
+ eleven.Book = Book
++VARIANT = 'verdict'
++OLD129 = False    # True: CHARGEBACK-129 as it stands; False: the day of DISP-140 for state 6
+ 
+ 
+ class Purchase:
+@@ -295,24 +302,19 @@
+ 
+     # -- settlement: disputes beside exchanges
+     def open(self, a, d):
+-        before = [(e, e.marks) for e in self.disputes(a)]
+         back = [(e, e.state) for e in self.disputes(a) if self.R >= 23 and withdrawn(e)]
+         for e, _ in back:                                   # none of them stands in the way of the same claim: CHARGEBACK-128
+             e.state = WITHDRAWN
+         super().open(a, d)
+         for e, state in back:
+             e.state = state
+-        if self.R < 23 or d.state != OPENED or d.reason == NOT_CREDITED:
+-            return
+-        given = sum(x.credited for x in self.exchanges(a) if x.approval_slot == d.approval_slot)
+-        left = self.slot(d.approval_slot).posted - given - sum(
+-            e.disputed if e.state == OPENED else e.credited for e in self.disputes(a) if e is not d and OPENED <= e.state <= WITHDRAWN and e.approval_slot == d.approval_slot)
+-        if left > 0:                                        # DISP-052 with one term more: CHARGEBACK-074
+-            d.disputed = min(d.disputed, left)
+-            return
+-        d.state, d.disputed, d.opened_on, d.resolve_on = NOTHING_LEFT, 0, 0, 0
+-        for e, marks in before:
+-            e.marks = marks
++
++    def settle_claims(self, a):
++        was = [d for d in self.disputes(a) if d.state <= OPENED]
++        super().settle_claims(a)
++        for d in was:
++            if self.R >= 23 and VARIANT == 'step' and withdrawn(d) and d.credited:
++                d.credited_on = self.last_day - self.START_DAY
+ 
+     def end(self, a, d, state, x, day, summed):
+         if self.R >= 23 and state != LAPSED and d.reason != NOT_CREDITED:    # CHARGEBACK-075
+@@ -320,24 +322,34 @@
+             if least > x:
+                 x, state = least, CREDITED if least == d.disputed else CREDITED_PART
+         super().end(a, d, state, x, day, summed)
++        if self.R >= 23 and VARIANT == 'verdict' and withdrawn(d) and d.credited:
++            d.credited_on = self.day_of(d.verdict_s) - self.START_DAY
++        if self.R >= 23 and VARIANT == 'step' and withdrawn(d) and d.credited:
++            d.credited_on = (self.S - 1) // DAY_NS - self.START_DAY
+ 
+     # -- settlement: a closed day
+-    def kept_aside(self, a, d, e):                          # CHARGEBACK-129
+-        return 0 if self.R >= 23 and withdrawn(e) else super().kept_aside(a, d, e)
+-
+     def net(self, a, d, wanted, limit):
+-        """What is set aside on day d for the disputes that `wanted` takes; of a purchase with a credit of this area at most `limit`."""
+-        total, groups = 0, {}
++        """DISP-096 by H, purchase by purchase, with the cap of CHARGEBACK-085; a withdrawn claim with a credit is not set aside (129)."""
++        book, r, groups = Book(self, a), 0, {}
+         for e in self.disputes(a):
+-            if wanted(e):
+-                x = self.kept_aside(a, d, e)
+-                total += x
+-                if e.reason != NOT_CREDITED and x:
+-                    groups[e.approval_slot] = groups.get(e.approval_slot, 0) + x
+-        for h, x in groups.items():
+-            if any(y.credited for y in self.exchanges(a) if y.approval_slot == h):
+-                total -= max(0, x - max(0, limit(Purchase(self, a, h))))
+-        return total
++            if 1 <= e.state <= 6 and wanted(e):
++                groups.setdefault(eleven.error_place(e) if e.reason == NOT_CREDITED else e.approval_slot, []).append(e)
++        for h, es in groups.items():
++            credits = [e for e in es if e.credited]
++            x = eleven.total([e for e in es if book.aside_on(e, d) ], credits) - sum(e.credited for e in credits)
++            if any(y.credited and y.approval_slot == h for y in self.exchanges(a)) and es[0].reason != NOT_CREDITED:
++                x = min(x, max(0, limit(Purchase(self, a, h))))
++            r += x
++        return r
++
++    def slot(self, s):
++        if s >= self.X0 and s < self.slot_count and s not in self.slots:
++            self.slots[s] = eleven.eight.Slot('CHARGEBACK')
++        return super().slot(s)
++
++    def aside(self, a, d, wanted): return self.net(a, d, wanted, lambda p: 10**12) if self.R >= 23 else super().aside(a, d, wanted)
++
++    def left(self, a, h): return max(0, super().left(a, h) - sum(x.credited for x in self.exchanges(a) if x.approval_slot == h))
+ 
+     def day(self, a, d):                                    # CHARGEBACK-083 to -085
+         led = self.ledger(a)

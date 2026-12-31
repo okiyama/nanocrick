@@ -1,0 +1,15 @@
+plant ''
+test expiry::the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 107 filtered out; finished in 18.35s
+plant 'SETTLED-MIDNIGHT'
+test expiry::the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 107 filtered out; finished in 14.25s
+plant 'NO-MARK'
+test expiry::the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here ... FAILED
+assertion `left == right` failed: hostile-expiry
+  left: Some("5ba7219455783ccf03e81fd0b3b42845427cedf9f83fedb30f8522f44458b2a9")
+ right: Some("a83e48a471598377e3c40d68a0b2abbcee05a77274aa7d0c09f254ce0dafd774")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 7.95s
+plant ''
+test expiry::the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 107 filtered out; finished in 12.89s
