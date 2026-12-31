@@ -1,6 +1,6 @@
 # Rules version 11, disputes (the issuer's side): for the inspector
 
-Branch `cc/v11-text`, base `cc/v8-text` at `0b46ff5a`, head `df5829d6`, not pushed (first inspected at `78a76198`, see *Fix round*; then at `d68ac8cf`, see *Second fix round*; then at `da318e69`, see *Third fix round*, the last section of this page, which holds where an earlier one differs). Worktree `/home/julian/Projects/nanocrick-v11-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/disputes/`. Source text: `origin/claude/sk-disputes` at `e54ee8ec`. Rulings: `out/v11/RULINGS-V11.md`. The idea and the cases worked out before any model ran: `NOTES.md` beside this page.
+Branch `cc/v11-text`, base `cc/v8-text` at `0b46ff5a`, head `d7646ce1`, not pushed (first inspected at `78a76198`, see *Fix round*; then at `d68ac8cf`, see *Second fix round*; then at `da318e69`, see *Third fix round*, the last section of this page, which holds where an earlier one differs). Worktree `/home/julian/Projects/nanocrick-v11-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/disputes/`. Source text: `origin/claude/sk-disputes` at `e54ee8ec`. Rulings: `out/v11/RULINGS-V11.md`. The idea and the cases worked out before any model ran: `NOTES.md` beside this page.
 
 Read in this order: `rules/disputes-design.md` (§5 to §8 carry the weight), `rules/disputes-examples.md` (E1 to E16 the fee, E20 to E33 interest, E34 to E40 the days, E41 to E61 the rest, E62 to E69 money that is claimed again, E70 to E77 one example for each wrong program that none showed), `rules/disputes-specs.md`, `decisions/disputes.md`, `rules/disputes-refunds-examples.md`; then engine §13, world §17, proof §19. Versions 6, 9 and 10 are not under this branch.
 
@@ -532,7 +532,7 @@ It ends as you proposed, and lists `DISP-119`. Design §7.1 says "a payment that
 
 - **A payment moved to another cycle: a question for the join with the statement text (version 22).** In its case J1 100,000 enter on 26 February (cycle 2) and are corrected on 5 March (cycle 3); S2 stands at 54,942, and `54,942 − 2,500 − 2,442 = 50,000` is right. *The cycle of the correction:* `DISP-081` takes the 100,000 off once more, −50,000. *The cycle of the entry:* the fee and the interest count as gone before S2 was cut and stay, 54,942. Neither is right. It takes both cycles: that of the entry for the amount, that of the correction for the charges. And the payment has to leave `P` where it entered, or it counts twice (`DISP-089`, `DISP-144`). Not designed here; that text has to state the lines.
 - **`cc/cb-text`** carries the old layout. To change there: `DISP-031`, `-033`, `-057`, `-069`, `-126`, `-131`, `-116` (bytes 36 to 39) and its bound; `dispute_marks` in engine §13.3 has `SET_ASIDE` alone; `ENGINE-TICK-054` allows `27..36`; the reserved range of `ENGINE-RUN-241` is `36..40`; "No area; free for any" in the table of reserved bytes is `36..40` and bits 1 to 7. Its rules use neither the four bytes nor the two marks. Its `CHARGEBACK-057` reads `credited_on` as the day of a credit; in state 6 it is now the day of the withdrawal, so a reader has to look at `credited` first.
-- **A correction that is no dispute has no `turn`.** `DISP-141` needs none where the correction is a money of its own. If a later text puts one about the money of a dispute, it has to say where it stands in the order.
+- **A correction that is no dispute has no `turn`.** `DISP-145` now says so: in `DISP-141` it is a money of its own, and a text that brings one about the money of a dispute states where it stands in the order. How is a question for the join with the statement text.
 - T4 stays as it was.
 
 ### What was run for this head
@@ -558,3 +558,9 @@ Python 3, 31 December, `nice -n 15`, at most two processes at a time.
 Not run: `attacks` of `disputes_world.py`, since no record changes; the other 67 misreadings, which stand on `da318e69` (their planted text still fits, checked). Rust: not run, no `.rs` differs.
 
 The scripts in `third/` hold paths of my scratch copy of `da318e69` and of your model.
+
+### After the fourth look
+
+Head `d7646ce1`, words only: the greatest `turn` in design §4.3, the row of §5.2 in design §17, and `DISP-145` on a correction about disputed money. Examples, planted images, prose and line checks were run again: 0 wrong. The inspector ran all 82 misreadings at `df5829d6`, each shown.
+
+To the list for `cc/cb-text` in 3 add, from the fourth look and not checked by me: `disputes-design.md`, the masks of engine §13, the sentence on bytes 32 to 39 in `chargebacks-design.md`, the older `DISP-071` and `-096`, and `chargebacks_invariants.py` and `chargebacks_old_lines.py`, which use the two marks.
