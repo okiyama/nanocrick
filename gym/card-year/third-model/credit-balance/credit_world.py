@@ -3,7 +3,7 @@ choose and check the values of the named set `credits` before any code is writte
 
     python3 credit_world.py          version 14 without requests and duplicates beside version 9 (the set `refunds`); the credit
                                      floor of `credits`; the properties W24 to W26 on its stream; the invariants at every barrier
-    python3 credit_world.py attacks  the mutation kinds 80 to 92 on it
+    python3 credit_world.py attacks  the mutation kinds 80 to 92 on it with 12 accounts, then with 4 and the invariants
     python3 credit_world.py try name=value ...  the floor with other values
 
 What versions 1 to 9 bring is the text of ../refunds/refunds_world.py with requests, duplicates and take-backs put in."""
@@ -121,7 +121,7 @@ def wrong(recs, par):
                 continue
             first[key] = h
         kept.append(r)
-        if cat == 14 and (u(r, 64, 4) not in opened or h != m.Y0 + (u(r, 64, 4) - 1) * m.Y):
+        if cat == 14 and (u(r, 24, 8) != 1 or u(r, 64, 4) not in opened or h != m.Y0 + (u(r, 64, 4) - 1) * m.Y):
             bad.append((i, 'W25'))
         if cat == 15:
             x, j, d, _ = day.get(h, (0, 0, 0, 0))
@@ -195,13 +195,14 @@ def mutated(recs, par, kind, i, v=0):
     if kind == 83: recs[i] = put(r, [(75, 1, 1), (24, 8, 2), (16, 4, u(r, 16, 4) + 1)][v % 3])
     if kind == 86: recs[i] = put(r, (24, 8, u(r, 24, 8) + 1))
     if kind == 87:
-        j, left = i, 3                                      # behind the third TICK of a midnight from here
+        j, left = i, 3                                      # behind the CHECKPOINT at the third midnight from here
         while left:
             j = tick(j + 1)
             if j is None:
                 return None
             left -= u(recs[j], 8, 8) % (DAY * 10**6) == 0
-        recs.insert(j + 1, r)
+        assert recs[j + 1][22] == 0xFF
+        recs.insert(j + 2, r)
         recs.pop(i)
     if kind == 88:
         j = next(k for k, s in enumerate(recs) if s[22] == 1 and s[20] == 11 and u(s, 16, 4) == u(r, 16, 4))
@@ -226,7 +227,7 @@ def mutated(recs, par, kind, i, v=0):
     return recs
 
 
-def attacks(p=credit_set, tries=3):
+def attacks(p=credit_set, tries=3, judge=False):
     recs, par, _ = generate(p)
 
     def played(recs):
@@ -254,9 +255,8 @@ def attacks(p=credit_set, tries=3):
                 seen['requests ended more'] += k * x.payout(a, 0).ended
                 seen['taken back more'] += k * sum(r.state == 2 for r in x.refunds(a))
                 seen['refused more'] += k * sum(r.marks >> 3 & 1 for r in x.refunds(a))
-            bad = check.judged(par, out)
-            if bad:
-                seen['invariants ' + ' '.join(bad)] += 1
+            if judge:
+                seen['invariants ' + (' '.join(check.judged(par, out)) or 'all hold')] += 1
             n += 1
             if n == tries:
                 break
@@ -265,7 +265,9 @@ def attacks(p=credit_set, tries=3):
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['attacks']:
-        sys.exit(attacks())
+        attacks({**credit_set, 'accounts': 12})
+        print('of four accounts, with the invariants at every barrier:')
+        sys.exit(attacks({**credit_set, 'accounts': 4}, 1, True))
     if sys.argv[1:2] == ['try']:
         credit_set.update({k: eval(v) for k, v in (x.split('=') for x in sys.argv[2:])})
     else:

@@ -6,7 +6,7 @@ make, by the last digit of the seed:
 2, 3  the same kind of stream with requests and take-backs between its records: early, late, repeated, malformed;
 4-9   `story`: written against the state of model A, on accounts with a small limit, so that amounts meet the edges: credit that
       open approvals claim to the cent and a cent beyond, approvals whose hold has ended, take-backs that end on the limit and a
-      cent over it, on day zero, one and two, after a payout; runs of two or three statements in credit; steps left out.
+      cent over it, on day zero, one and two, after a payout; runs of two or three statements in credit, and holds around the limit at the close that would pay them; steps left out.
 regular: a request stands behind the ACCOUNT_OPEN, a take-back within the day after its refund, whole and with a reason."""
 import os
 import random
@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'refunds'))
 import refunds_streams
 from credit_a import (CHECKPOINT, DAY_NS, DECIDE, END, NS, OPENACC, PART, PAY, PAYOUT_REQUEST, RECORD, REFUND, REVERSE, TAKE_BACK,
-                      TICK, Model, seal, u)
+                      TICK, Model, dom, seal, u)
 
 HOUR = 3_600 * NS
 MAX = 99_999_999
@@ -77,8 +77,8 @@ def strewn(seed):
 
 
 def story(seed, tidy=False):
-    rng = random.Random(31 * 10**9 + seed)
-    par = dict(A=2, START_DAY=rng.choice((21_184, 21_215, 21_519)), DAYS=rng.choice((45, 100, 130)), N=rng.choice((6, 10)), I=2, R=14,
+    rng, edge = random.Random(31 * 10**9 + seed), random.Random(37 * 10**9 + seed)
+    par = dict(A=2, START_DAY=rng.choice((21_184, 21_215, 21_519)), DAYS=rng.choice((45, 100, 130)), N=rng.choice((8, 12)), I=2, R=14,
                F=rng.choice((3, 6, 12)), RUN_TAG=5, LATE_FEE_FIRST=3_000, LATE_FEE_REPEAT=4_100, HOLD_DAYS=rng.choice((1, 3, 7, 30)),
                PAYOUT_DAYS=rng.choice((0, 1, 3, 5, 5, 6)), PAYOUT_CYCLES=rng.choice((0, 2, 2, 2, 3)))
     m, recs, epoch = Model(**par), [], 0
@@ -108,7 +108,7 @@ def story(seed, tidy=False):
             for _ in range(rng.choice((1, 1, 2, 3)) if rng.random() < (.5 if recent or waits else .22) else 0):
                 q, k = t + rng.randrange(nxt - t), rng.random()
                 credit, room = -led.posted_balance, m.room(a)
-                if k < .22 and asked[a] < m.N:              # up to the room there is, or a part of it
+                if k < .22 and asked[a] < m.N - 2:              # up to the room there is, or a part of it
                     x = rng.choice((room, room, room - limit, room - limit + 1, room // 2, 3_000, 12_000))
                     x = max(1, min(MAX, x))
                     app = m.P0 + a * m.N + asked[a]
@@ -145,7 +145,7 @@ def story(seed, tidy=False):
                     send(rec)
                     if not tidy and rng.random() < .1:
                         send(rec)
-                    if not tidy and room - x >= 0 and rng.random() < .3 and asked[a] < m.N:      # to the edge of the limit
+                    if not tidy and room - x >= 0 and rng.random() < .3 and asked[a] < m.N - 2:      # to the edge of the limit
                         app, y = m.P0 + a * m.N + asked[a], min(MAX, max(1, room - x + rng.choice((0, 1))))
                         asked[a] += 1
                         send(DECIDE(a + 1, app, y, q)), send(RECORD(a + 1, app, y, q))
@@ -161,6 +161,13 @@ def story(seed, tidy=False):
                     x = rng.choice((-credit, -credit, 1 - credit, -credit + 30_000, 2_500, 5_000_000))
                     send(PAY(a + 1, 2, paid[a], max(1, min(MAX, x)), q))
                     paid[a] += 1
+            c, room, credit = led.cycles_closed, m.room(a), -led.posted_balance
+            if (m.K and c >= m.K - 1 and all(m.statement(a, c - 1 - i).new_balance < 0 for i in range(m.K - 1)) and asked[a] < m.N
+                    and any(dom(d) == m.auth(a).cycle_day for d in range(t // DAY_NS, nxt // DAY_NS)) and 1 < credit and 1 < room <= MAX
+                    and edge.random() < .5):                # before the close of an aged payout: holds of the limit, a cent more, or all
+                app, x = m.P0 + a * m.N + asked[a], max(1, room - credit + edge.choice((0, 1, credit // 2, credit)))
+                asked[a] += 1
+                send(DECIDE(a + 1, app, x, nxt - 1)), send(RECORD(a + 1, app, x, nxt - 1))
             if not tidy and rng.random() < .04:             # a barrier with something waiting
                 epoch += 1
                 send(CHECKPOINT(epoch))
