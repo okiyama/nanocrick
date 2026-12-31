@@ -70,7 +70,7 @@ So **a version that adds a kind of slot, or gives another meaning to a value tha
 
 A pair is *offered* when a program accepts it. Two are. "Leaves out a version" is meant along the versions that build on each other: the version before a newer one is the one that its text stands on, whatever the numbers between them.
 
-A year changes once. A second part is not the first part of another.
+A year changes once. A second part is not the first part of another, and neither is a run of which a part was applied with another version than its manifest names (`SWITCH-093`, §6).
 
 **Going back** is refused at three places. The command that writes a successor manifest does not write one for a lower version. A start refuses a successor manifest whose versions are not one of the two pairs. And the savepoints of the second part carry its tag, so a start under the first manifest finds them foreign: a table with the state of the newer version cannot get into the hands of the older one (`../engine/engine-design.md` §5.8).
 

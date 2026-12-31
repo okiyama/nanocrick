@@ -609,6 +609,8 @@ The year may change under the version named last. Where nothing else is said the
 | version 5, stopped at epoch 2, a new stream without a TICK before CHECKPOINT 3; version 6 | `CARD-E-PREDECESSOR` |
 | version 5, stopped at epoch 2, a new stream with another record before `E`; version 6 | `CARD-E-PREDECESSOR` |
 | the second directory of a changed year; version 6 | `CARD-E-PREDECESSOR`: a year changes once |
+| version 5, stopped at epoch 2, its `epochs.tsv` with a line `applied 0 4`; version 6 | `CARD-E-PREDECESSOR`: a year changes once |
+| version 5, stopped at epoch 2, without an `epochs.tsv`; version 6 | `CARD-E-PREDECESSOR`: nothing says which version ran |
 
 ## Purchases that the whole year decides otherwise, and damaged records
 

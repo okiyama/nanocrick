@@ -89,7 +89,8 @@ def first(par, recs, stop=None, make=new):
     """The directory of the first run, stopped at an epoch, with its newest image, and all its images."""
     text = ordinary(par, recs)
     images, eg, dl = played(make({**par, 'RUN_TAG': tag(text)}), recs, stop)
-    return {'ingress.bin': b''.join(recs), 'ingress.manifest': text, 'sp.a': images[max(images)], 'egress.bin': eg, 'dlq.bin': dl}, images
+    return {'ingress.bin': b''.join(recs), 'ingress.manifest': text, 'sp.a': images[max(images)], 'egress.bin': eg, 'dlq.bin': dl,
+            'epochs.tsv': 'format 1\nlife\t0\t0\t0\n'}, images               # its epoch lines are left out: no check here reads them
 
 
 def split(data):
@@ -116,7 +117,7 @@ def closed(slots, A_):
 def succeed(d1, R, recs, extra, epoch=None):
     """What `card-year succeed` writes, or a refusal."""
     m = read(d1['ingress.manifest'])
-    if m['format'] != '1':
+    if 'epochs.tsv' not in d1 or '\napplied\t' in d1['epochs.tsv'] or m['format'] != '1':    # SWITCH-093, PROOF-1430
         raise Refusal('CARD-E-PREDECESSOR')
     if (int(m['rules_version']), R) not in A.PAIRS:
         raise Refusal('CARD-E-VERSION')
@@ -335,7 +336,9 @@ def commands(make=new):
         'version 5, finished; version 6': s(first(PAR, old, make=make)[0], 6, later),
         'version 5, stopped at epoch 2, a new stream without a TICK before CHECKPOINT 3; version 6': s(first(PAR, gold, 2, make)[0], 6, gnew),
         'version 5, stopped at epoch 2, a new stream with another record before `E`; version 6': s(d1, 6, lim),
-        'the second directory of a changed year; version 6': s(d2, 6, later),
+        'the second directory of a changed year; version 6': s({**d2, 'epochs.tsv': d1['epochs.tsv']}, 6, later),
+        'version 5, stopped at epoch 2, its `epochs.tsv` with a line `applied 0 4`; version 6': s({**d1, 'epochs.tsv': d1['epochs.tsv'] + 'applied\t0\t4\n'}, 6, later),
+        'version 5, stopped at epoch 2, without an `epochs.tsv`; version 6': s({k: v for k, v in d1.items() if k != 'epochs.tsv'}, 6, later),
     }
 
 
