@@ -1,0 +1,23 @@
+# Calls the coordinator made in messages to agents, 30 December evening
+
+These are working readings and working orders. Julian has not seen any of them. Each was given in a message to an author, an inspector or the joining agent, and stood on no page until now. The register takes them from here. Times are from the clock or from the commit that followed.
+
+## Rules that decide money
+
+1. **A reversal that arrives after its approval ended takes nothing from a later approval** (kinds of authorization, version 13; 21:22). The inspector's case: an estimate of 30,000 expires, the merchant's full reversal comes late, and the merchant then asks for 30,000 anew. As the text stood, the late reversal took the whole new hold: the merchant was told "approved" and nothing was held. Given to the author as the working reading, with leave to take a better rule if this one costs a case. The author's fix round says what was taken.
+2. **Only an estimate can be raised by a further request** (version 13; 21:22). The text let a final amount be raised, against the draft's answer to its question 9. Working reading: "only estimates", unless the author shows the case that needs the other; then both stand in the fork.
+3. **No wrong-bank mark on an approval** (acquirers, version 19; 21:22), unless a bit of APPROVAL byte 1 is free on every text branch. The text said a mark was impossible; the inspector showed that it is a choice about room (the issuer's operator may write bytes 0 to 31, and byte 1 is reserved and promised to two later areas). What it costs: a charge sent through another merchant's bank is posted, and only the input shows it. No invariant notices it.
+4. **Money claimed again while two claims on one part were open at once** (disputes, version 11; 21:23): the account must end at 55,640, not 52,500. Both of the author's models gave the wrong figure, for the second time on this rule. Order given: rebuild by hand first; then write down every way two or three claims on one purchase can overlap, work one case of each by hand, and have the generator produce each kind at a stated count.
+5. **RD3 is 80,000** (a refund after a dispute credit, under the surplus rule; settled by the disputes inspector's second look, 21:23). The refunds text says 110,000 in its §11 and changes at join step 11.
+6. **The statement text takes the fee rule from `DISP-090` to `-093`**, not from `DISP-144` as it stood at `d68ac8cf` (21:24): the statement whose fee must come back when a payment was not credited is included.
+7. **Entry limits, a request number far ahead sent without a key** (version 20; about 20:50): the call went with the fix round and is recorded by the author in the section "Fix round" of `out/entry-limits/text/FOR-INSPECTOR.md` when it reports. The statement's three calls of the same hour are on `out/statement/FOR-FIX-ROUND.md`.
+
+## Orders about the work, not the rules
+
+8. **Version 3 goes into `cc/card-year` by a side branch** `cc/card-year-v3` (21:17). The two branches conflict in `README.md` and `RESULTS.md` of the card year; every recorded run of both sides is kept (90 attack rows: 46 common, 22 and 22). `cc/card-year` moves only after the nine-leg gate on `068c789d`, the run of the four test programs that read those files on the merge result, and the inspector's final verdict.
+9. **A figure nobody ran does not stay** (21:17): January at version 3 against the oracle was printed on two pages and never run. The closing lane runs it or takes it out.
+10. **The six items of step 7's fresh reader go into the line** (21:18), the first two before anyone builds version 7: a stream set with a network approval cleared in parts or taken back, and the joined model landed in `third-model/` with a check over P24 and B19.
+11. **The start of an approval's term is repaired once, on the joined line** (repeated 21:22 to versions 13 and 19): no text branch merges `cc/v7-text`. Version 13's `LIFE-117` collides with version 7's line of that number; it moves at the joining step.
+12. **Fix rounds start from an inspector's page as soon as its findings are written**, without waiting for that inspector's Rust run (versions 12, 13, 19 at 21:22). The Rust run of each is document tests only and waits hours for the lock.
+13. **`shared_edits.py` of the second-rate text is disarmed** (21:16): it could undo that text's fix round.
+14. **Every remaining fix round is told of one class of fault:** an old `[x]` line that names no version, or says "or higher", and forbids what the new version does. The author holds every such line against the right tables of the examples, by script where the line can be evaluated and by eye where not, and states both counts.
