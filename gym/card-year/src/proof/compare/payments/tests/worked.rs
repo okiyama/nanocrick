@@ -1357,15 +1357,15 @@ fn a_fee_that_is_charged_fails_the_comparison_of_the_versions_2_and_3() {
     let p0 = case("P0").stream;
     let [two, three, charged] = [p0.at_version(2), p0.with_late_fees([0, 0]), p0.with_late_fees([3_000, 4_100])];
     for program in ["pipeline", "oracle"] {
-        assert_eq!(versions_2_and_3(program, &three, &oracle(&two), &oracle(&three)).unwrap(), None);
-        let found = versions_2_and_3(program, &charged, &oracle(&two), &oracle(&charged)).unwrap().expect("a difference");
+        assert_eq!(neighbouring_versions(program, &three, &oracle(&two), &oracle(&three)).unwrap(), None);
+        let found = neighbouring_versions(program, &charged, &oracle(&two), &oracle(&charged)).unwrap().expect("a difference");
         // Charged by the TICK of 25 January; 2,500 is the lesser amount, 9C4 in hexadecimal digits.
         assert!(found.starts_with(program) && found.contains("epoch 25") && found.contains("slot 1, AUTH"), "{found}");
     }
     // The pipeline by itself, over files in memory.
     let (two, charged_table) = (pipeline_with_tag_1(&two), pipeline_with_tag_1(&charged));
-    assert!(versions_2_and_3("pipeline", &charged, &two, &charged_table).unwrap().is_some());
-    assert_eq!(versions_2_and_3("pipeline", &three, &two, &pipeline_with_tag_1(&three)).unwrap(), None);
+    assert!(neighbouring_versions("pipeline", &charged, &two, &charged_table).unwrap().is_some());
+    assert_eq!(neighbouring_versions("pipeline", &three, &two, &pipeline_with_tag_1(&three)).unwrap(), None);
 }
 
 // @spec NC-GYM-CARD-PROOF-1184

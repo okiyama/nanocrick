@@ -28,6 +28,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub mod calendar;
+pub mod expiries;
+pub mod expiry;
 pub mod stated;
 pub mod worked;
 #[cfg(test)]
@@ -838,6 +840,18 @@ pub mod assertion {
     pub const RESUMED: &str = "a run stopped among the overtaken payments goes on as the uninterrupted one";
     /// PROOF-1185.
     pub const SAVEPOINT: &str = "the savepoint between the payments of T8 holds the sum and the owed number";
+    /// PROOF-1207.
+    pub const EXPIRY_STREAMS: &str = "33 expiry streams ran through the pipeline and through the oracle";
+    /// PROOF-1209.
+    pub const EXPIRY_PIPELINE: &str = "the pipeline gives the values stated for the expiry case";
+    /// PROOF-1210.
+    pub const EXPIRY_ORACLE: &str = "the oracle gives the values stated for the expiry case";
+    /// PROOF-1204.
+    pub const EXPIRY_INVARIANTS: &str = "the invariant checker reports no violation at any barrier of an expiry case";
+    /// PROOF-1213.
+    pub const EXPIRY_RESUMED: &str = "a run stopped before the expiry goes on as the uninterrupted one";
+    /// PROOF-1214.
+    pub const VERSIONS_3_AND_4: &str = "a stream in which nothing expires runs alike under the rules versions 3 and 4";
 }
 
 /// A case of this module.
@@ -1017,8 +1031,8 @@ impl EdgeCase {
                 count(&a);
                 count(&b);
                 let (oracle_a, oracle_b) = (programs.oracle(&two)?, programs.oracle(&three)?);
-                let engine = versions_2_and_3("pipeline", &three, &a.outputs, &b.outputs)?;
-                let oracle = versions_2_and_3("oracle", &three, &oracle_a, &oracle_b)?;
+                let engine = neighbouring_versions("pipeline", &three, &a.outputs, &b.outputs)?;
+                let oracle = neighbouring_versions("oracle", &three, &oracle_a, &oracle_b)?;
                 vec![disagreements(&a, &oracle_a, &b, &oracle_b), engine.into_iter().chain(oracle).collect()]
             }
             EdgeCase::Overtaken(case) => {
@@ -1092,13 +1106,15 @@ fn streams_ran(report: &mut SuiteReport, assertion: &str, required: usize, ran: 
     report.assert(assertion, ran == required, || format!("{assertion}: required {required}, found {ran}; again: card-year attack oracle --scale {scale}"));
 }
 
-/// The first difference between a run at rules version 2 and one of the same records at version 3, by one program. The
-/// tables of the pipeline differ in the run tag, which comes from the manifest; the oracle has one tag for both.
+/// The first difference between a run at the rules version before that of `later` and one of the same records at that of
+/// `later`, by one program. The tables of the pipeline differ in the run tag, which comes from the manifest; the oracle has
+/// one tag for both.
 // @spec NC-GYM-CARD-PROOF-1081, NC-GYM-CARD-PROOF-1082
-pub fn versions_2_and_3(program: &str, three: &EdgeStream, a: &Outputs, b: &Outputs) -> Result<Option<String>, ProofError> {
+pub fn neighbouring_versions(program: &str, later: &EdgeStream, a: &Outputs, b: &Outputs) -> Result<Option<String>, ProofError> {
     let but: &[(SlotKind, &str)] = if program == "oracle" { &[] } else { &[RUN_TAG] };
-    let difference = difference_but_for(&three.constants(1)?, a, b, 0, but);
-    Ok(difference.map(|d| format!("{program}: rules version 2 against 3: {d}")))
+    let difference = difference_but_for(&later.constants(1)?, a, b, 0, but);
+    let version = later.rules_version;
+    Ok(difference.map(|d| format!("{program}: rules version {} against {version}: {d}", version - 1)))
 }
 
 /// The records and parameters of `golden`.

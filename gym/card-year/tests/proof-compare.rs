@@ -5,7 +5,7 @@
 use nanocrick::savepoint::{chunk_count, file_size, header_crc32, image, merkle_leaves, merkle_root, validate_bytes, CommitHeader};
 use nanocrick::{SavepointHeader, StateTable};
 use nc_gym_card::proof::compare::payments::worked::{fee_cases, overtaken_cases, savepoint_failures, value_failures};
-use nc_gym_card::proof::compare::payments::{assertion, payment_cases, versions_2_and_3, CardYear, EdgeStream, Programs};
+use nc_gym_card::proof::compare::payments::{assertion, payment_cases, neighbouring_versions, CardYear, EdgeStream, Programs};
 use nc_gym_card::proof::{compare, Scale, SuiteContext};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -984,10 +984,10 @@ fn the_program_a_user_runs_charges_p0_at_version_3_and_so_fails_the_comparison_o
     let charged = p0.with_late_fees([3_000, 4_100]);
     let ran = [("p0-2", &p0), ("p0-3", &charged)].map(|(name, stream)| program.pipeline(name, stream).unwrap());
     assert!(ran.iter().all(|ran| ran.comparison.passed()));
-    let found = versions_2_and_3("pipeline", &charged, &ran[0].outputs, &ran[1].outputs).unwrap().expect("a difference");
+    let found = neighbouring_versions("pipeline", &charged, &ran[0].outputs, &ran[1].outputs).unwrap().expect("a difference");
     assert!(found.starts_with("pipeline") && found.contains("epoch 25"), "{found}");
     let [two, three] = [&p0, &charged].map(|stream| program.oracle(stream).unwrap());
-    let found = versions_2_and_3("oracle", &charged, &two, &three).unwrap().expect("a difference");
+    let found = neighbouring_versions("oracle", &charged, &two, &three).unwrap().expect("a difference");
     assert!(found.starts_with("oracle") && found.contains("epoch 25"), "{found}");
 }
 
