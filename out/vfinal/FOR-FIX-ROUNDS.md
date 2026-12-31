@@ -38,3 +38,9 @@ Each goes to the fix round or inspection named; the register has the entries.
 - **Author's and inspection pages with unfilled placeholders** (account changes, chargebacks, credit balance; card numbers, openings, stand-in completed, tokens, disputes inspections): each is filled when its agent hands back; the coordinator checks by search for `@` placeholders before a page is called final.
 
 A note on times: headings the coordinator wrote between 18:50 and 19:45 on 30 December carried guessed clock times up to ninety minutes ahead; they were corrected to the commit times at 19:50.
+
+## For the joining steps (traps the authors named)
+
+- **Second rate (`cc/rate-text` `5b8305a6`):** do not rerun its `shared_edits.py`; it would undo the fix round. (Step 16 should delete or disarm the script on the line and say so.)
+- **Version 7's vectors:** the 170 `approval-parts` vectors lack stand-in; no version 7 oracle is tested with them until rewritten (model lane).
+- **Front of the path:** 24 ids are gaps after its fix round; later texts cite some.

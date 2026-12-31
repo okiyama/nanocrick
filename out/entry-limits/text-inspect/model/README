@@ -1,0 +1,15 @@
+The inspector's model of rules version 12 (tokens and virtual card numbers). It is the version 10 inspector's model (out/fop/text-inspect/model), extended from
+tokens-design.md, tokens-specs.md and tokens-examples.md alone, before the author's Python, vectors.json and page were opened. Python 3, no packages.
+Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. TOKENS is .../gym/card-year/third-model/tokens; EXAMPLES is .../rules/tokens-examples.md.
+
+cardrules/            the model (model.py; cred.py: number, check digit, form of a CREDENTIAL, when a number is good), the invariants with VT1 to VT7 and the
+                      version 12 forms of V13, VS5, VF2 and VF4 (invariants.py), records and CRC
+stated_v12.py EXAMPLES                 the examples T01 to T40 value by value, the tables T29, T36, T37 and T39 and the bytes of T40 included
+vec_run.py TOKENS/vectors.json         the 40 vectors through the model, with the invariants
+random_v12.py N SEED --author TOKENS   own streams: invariants, restarts, the author's two models, 10 against 12, the refusals against a wrong issuer, and how
+                                       often "the date of a request ends the number" shows
+mask_test.py                           what the test of PROOF-1462 sees of an operator that forgot which kind of slot it writes to
+plants_v12.py EXAMPLES VECTORS         41 wrong rules of my own in my model, and what notices them
+plants_inv.py EXAMPLES                 which of the 41 my invariants see over the examples
+plants_random.py N SEED                the two of the 41 that no example and no vector shows, over random streams
+The other files belong to the versions before and are imported or kept to rerun (stated_v10.py and stated_v6.py still pass on their examples).

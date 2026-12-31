@@ -48,7 +48,7 @@ They are drawn from in version 21 worlds only.
 
 **What stays put.** With `early_number_permille`, `number_use_permille` and `number_misuse_permille` at 0 the stream has the records of the version 12 world with the same settings, in the same order; only numbers, evidence values, CRCs and the fields that name an account differ (`NC-GYM-CARD-WORLD-661`). With numbers in use this ends at the first request that finds no account.
 
-The generator makes numbers with module `wire`, and the oracle has its own function. When the oracle dead-letters a leg whose number it knows, or any other record, `generate_with` fails (`NC-GYM-CARD-WORLD-662`).
+The generator makes numbers with module `wire`, and the oracle has its own function. The oracle may dead-letter two sorts of legs: those that find no account, and those that a forger made to be refused (§15.3). When it dead-letters any other record, `generate_with` fails (`NC-GYM-CARD-WORLD-662`).
 
 The digests of `resolved`, and of `resolved` mutated with every kind once, are pinned like those of the other sets (`NC-GYM-CARD-WORLD-664`).
 
@@ -65,7 +65,7 @@ Four counts of the versions before have to say what they mean here (`NC-GYM-CARD
 | Line | At version 21 |
 |---|---|
 | `requests` | every request, early ones too |
-| `requests_expected_declined` | the requests that are answered and not approved, so that this, the approved and the unresolved make up `requests` |
+| `requests_expected_declined` | the requests that find their account and are not approved, refused ones among them, so that this, the approved and the unresolved make up `requests` |
 | `requests_numbered` | the requests by a number of class 1 to 3 |
 | `requests_forged`, `requests_forged_claimed` | those among the requests that find their account. Nobody can judge the value of another |
 
@@ -130,7 +130,7 @@ What each does (`NC-GYM-CARD-WORLD-673`, `NC-GYM-CARD-WORLD-674`):
 | 16 | requests that find their account, when `A >= 2` | as written: `domain_id` of the `AUTH_DECIDE` leg becomes `auth(a')` | W9, W24 |
 | 17 | requests before which another request of their account stands | Both legs take the request number of the last one before it | W10 |
 | 18 | requests with `n + 31 < N` whose account has a next request with a number below `n + 16` | Both legs take the request number `n + 16 + v` | W10 |
-| 19 | requests that a clearing names, when `A >= 2` | Both legs take the number of class 0 of the account `a'`. The request number and the evidence value stay | W14 |
+| 19 | requests that a clearing names, when `A >= 2` | Both legs take the number of class 0 of the account `a'`. The request number and the evidence value stay | W14, and W22 where the request was proven |
 | 20 | requests that find their account and that no clearing names, except those of the last window | as written. The `CLEARING` is addressed to the approval slot that the request gets, and has the payload of the resolved leg | W10 |
 | 31 | requests that find their account | as written | W11 |
 | 53 | limits before which a request stands that finds their account | as written, with the last such request | W4, W10 |
@@ -140,7 +140,7 @@ What each does (`NC-GYM-CARD-WORLD-673`, `NC-GYM-CARD-WORLD-674`):
 What some of them do now:
 
 - **No account (14 to 16).** The leg names a slot, so the resolver takes it away and the leg is a dead letter with reason 11. Where only the `AUTH_DECIDE` leg is hit nobody answers; where only the `AUTH_RECORD` leg is, an approval has no record of its request.
-- **Another account (19).** At version 12 this request named a foreign approval and was rejected. Now it is one of the other account, judged and charged there under its request number. The clearing names an approval that nobody asked for.
+- **Another account (19).** At version 12 this request named a foreign approval and was rejected. Now it leads to the other account. A proven one is refused there, since its value was made for another account, and is a dead letter. A claimed one is judged and charged there under its request number. The clearing names an approval that nobody asked for.
 - **A later request (18).** The condition on the next request makes sure that the numbers of the account go down once, whatever requests without an account stand nearby.
 
 `hostile-resolved` asks for each of the 93 kinds once, and finds a target for each (`NC-GYM-CARD-WORLD-677`).
@@ -151,7 +151,7 @@ What some of them do now:
 |---|---|---|
 | 76, 78 | It finds no account | W24 |
 | 77 | It is by the card itself, and is judged as such | W23 |
-| 79 | It is judged by the other number where the account holds that, and finds no account where it does not | W22 where the value was right and the number is held, W24 where it is not |
+| 79 | Where the account does not hold the other number, it finds no account. Where it does, a request with an evidence value is a dead letter, since the value was made for the first number, and one without is judged by the other number | W22 where the value was right and the number is held, W24 where it is not |
 | 80 | The record leg finds no account and is a dead letter | W9, W24 |
 | 81, 84 | Every later one by the number finds no account | as in §16.6, and W24 where a leg or an end with the number stands behind it |
 | 82 | As in §16.6 | as in §16.6, and W24 |

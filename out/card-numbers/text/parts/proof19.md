@@ -7,7 +7,7 @@ One question is new: **does a run bring back what stands beside the table, in st
 ### 19.1 Commands and files
 
 - `--rules-version 21` makes a stream of version 21 (`NC-GYM-CARD-PROOF-1480`). `--early-number-permille` is a usage error at every other version (`NC-GYM-CARD-PROOF-1481`).
-- `run` prints after the line `credentials` one line `numbers` with the entries that the last commit counts, those of them without a number, and the requests that found no account (`NC-GYM-CARD-PROOF-1482`). Below version 21 no text has this line, the name of the file or one of VN1 to VN6 (`NC-GYM-CARD-PROOF-1483`).
+- `run` prints after the line `credentials` one line `numbers` with the entries that the last commit counts, those of them without a number, and the requests that found no account (`NC-GYM-CARD-PROOF-1482`). A well-formed stream has dead letters here, two for each request that finds no account and two for each that is refused for its presentation. The manifest says how many there are of each, and `start` is given the sum (`NC-GYM-CARD-PROOF-1538`). Below version 21 no text has this line, the name of the file or one of VN1 to VN6 (`NC-GYM-CARD-PROOF-1483`).
 - `numbers.bin` belongs to the run directory (§2.1) and is treated there as `dlq.bin` is (`NC-GYM-CARD-PROOF-1535`): `--fresh` removes it, a `compare.tmp/`, `reference/` or `killed/` that an earlier command left may hold it, and it has to be a plain file. Without a manifest nobody knows the version, so there its name alone tells of a lost stream. `check` wants it as it wants the sinks (`NC-GYM-CARD-PROOF-1536`).
 - The digest of a run (§4) has one line more, `numbers`: length and SHA-256 of the committed part (`NC-GYM-CARD-PROOF-1484`). An epoch line of `epochs.tsv` has the committed length and the hash of the file up to it as further fields (`NC-GYM-CARD-PROOF-1485`), so two lives that commit the same epoch are compared in it.
 - `compare` compares the file with the oracle's, entry by entry, and names the first that differs with its account, class and record index (`NC-GYM-CARD-PROOF-1486`).
@@ -153,7 +153,7 @@ Not attacked, or known to be false:
 |---|---|
 | The file is never cut. The replay writes the same entries again, and nothing shows | requests before the creation of their number, in the interval of a kill, and the count of §19.2 |
 | The list is lost, and no number is used again | the count of requests after a restart whose number an earlier life committed |
-| A wrong account is hidden by the evidence value: the request is refused as a forged one would be | the floor of approved requests without a value |
+| A wrong account is hidden by the evidence value: the request is a dead letter, as a forged one would be | the floor of approved requests without a value |
 | Resolver and `card.edge` share a wrong test | the oracle, which has it written again, and N08 and N19 |
 | Pipeline and oracle hold back alike | the oracle has no batches |
 | The file is compared with itself | the oracle makes its bytes from the input |

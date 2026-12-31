@@ -1,0 +1,17 @@
+The inspector's model of rules version 20. It is the version 12 inspector's model (out/tokens/text-inspect/model), extended from
+entry-limits-design.md, entry-limits-specs.md and entry-limits-examples.md. Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1.
+AUTHOR is .../gym/card-year/third-model/entry-limits, best in a copy. The older files are described in README.
+
+cardrules/                        the model and the invariants, with VE1 to VE6
+stated_v20.py EXAMPLES            E01 to E35, value by value, the tables E13 and E35 included
+vec20.py AUTHOR/vectors.json      the 100 vectors; fills the run parameters that the file leaves out with the author's defaults
+random_v20.py N SEED --author AUTHOR   own streams: invariants, restarts, both author models, versions 12 and 20
+orders.py [AUTHOR|-] [variant]    every order of one approval (1,092 streams); variants 'mark unless posted' and 'mark always'
+figures.py                        46, 12 and 184; 1,600 dollars in an hour; 25,499.90; 19,999.80 and 20,999.80
+lockout.py                        what one, sixteen and a hundred requests of a stranger do to the chip
+recount.py AUTHOR N [WORDS ..]    the two cheap invariants C1 and C2 on the author's misreadings
+plants_v20.py AUTHOR text|models  my own 40 errors; gaps.py AUTHOR  streams for three that no example shows
+reach.py AUTHOR N                 how often the author's streams reach the two stops and rule 3
+versions12_20.py AUTHOR           PROOF-1505, -1506 and -1507 on the set `presented`
+lines.py                          requirement lines of base and head; w19.py  the set `limited` against property W19 for four lengths of hold
+lines.py and w19.py hold paths of the scratch directory in which they ran.

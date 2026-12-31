@@ -19,7 +19,7 @@ The payment rules themselves are sound. My own model, written from the text, agr
 
 **B2. The price of a stranger's requests is stated far too low, in the place where the decider reads it.**
 - *Place:* design §3.1, second paragraph; the decision page, "What is given up", first item; the rulings page repeats it.
-- *What is wrong:* §3.1 says of one request with a very high number that it "does nearly as much" as a hundred: lower numbers are overtaken, and honest *claimed* requests fail. The decision page says that the lock-out lasts "until the cycle closes" and that "chip, phone and confirmed purchases go on". For that one request none of this is true. It also moves `window_next` (`ENTRY-022`, and `window_next` since version 1). After the next settlement step every lower number lies behind the window, and **every purchase of the account, chip included, gets no answer for the rest of the run.** The request need not be approved: one above its ceiling, answered with 11, does the same and uses no point.
+- *What is wrong:* §3.1 says of one request with a very high number that it "does nearly as much" as a hundred: lower numbers are overtaken, and honest *claimed* requests fail. The decision page names only the hundred requests, says that the lock-out lasts "until the cycle closes" and that "chip, phone and confirmed purchases go on", and is silent on the one request that does worse. That request also moves `window_next` (`ENTRY-022`, and `window_next` since version 1). After the next settlement step every lower number lies behind the window, and **every purchase of the account, chip included, gets no answer for the rest of the run.** The request need not be approved: one above its ceiling, answered with 11, does the same and uses no point.
 - Sixteen requests of one cent in one hour do less, and it is unsaid as well: the log of that window is full, and a chip purchase in the same hour gets no answer.
 - *How I know:* played in my model (`model/lockout.py`):
 
@@ -31,7 +31,7 @@ The payment rules themselves are sound. My own model, written from the text, agr
 | a hundred of 1 cent, the next free numbers | no answer | approved, on file 11 | approved, on file again |
 
 - The weakness is the base's. `cc/fop-text` states it since `6f4a22e4` (its §5.4, F34 and F35), and adds what matters here: a limit on claimed requests could shorten this only where it is tested before the log, the window and the count are touched. Version 20 tests it after them.
-- *Smallest change:* rewrite the paragraph in §3.1 with these three rows, point to the front of the path's §5.4, and correct the first item on the decision page. No rule changes. Whether version 20 should also close it is a new fork; see "The forks".
+- *Smallest change:* rewrite the paragraph in §3.1 with these rows, point to the front of the path's §5.4, and correct the first item on the decision page. No rule changes. Whether version 20 should also close it is a new fork; see "The forks".
 
 **B3 (base). `ENGINE-OPS-080` contradicts `ENGINE-OPS-141`.**
 - *Place:* `engine/engine-specs.md`. `OPS-080` says "Where `R` is 6 or higher" that `card.network` sets `op_scratch[1]` to 1 for a leg with the right issuer that is in time. `OPS-141` says 7 when that leg fails the entry test. A builder who follows `OPS-080` never sends the refusal, and no limit works.
@@ -113,7 +113,42 @@ The arithmetic of 46 is right: `1 + (365 − 7) div 8 + 1`.
 
 ## The 56 misreadings
 
-@MISREAD@
+Rerun at the head, all 56 in one run of the committed files: `entry_check.py misreadings 60`. Every one breaks a worked example. 55 also show on one of the first 60 streams; the 56th ("a passed number is refused although points have no limit") shows on none of 60 and on one of 200. So the author's page is right only with more streams than its table names.
+
+Proof §19.6 marks 21 rows as missed by the invariants. I get the same 56 rows and the same 21 marks. The claim "18 pass every invariant" (design §8) does not come out exactly:
+- *The last point cannot be used* is listed there as passing all of them. On one of the 60 streams it breaks VE5. Take it out of the list, or say "nearly always".
+- *The amount left wraps at the lowest value* broke nothing on the three streams that show it, because `ENTRY-046` leaves out an account where a stop acted. E26 catches it.
+
+**Two cheap invariants close the list.** I wrote both as checks of one record at a time, reading only the account's slot before the record (`model/recount.py`). They work out no answer and no money. Both are silent on the right model over 33 example streams and 40 random ones:
+- **C1, points exactly:** over a decision leg the points rise by the cost when the request is limited, fits and is fresh, and stay otherwise; a step sets them to 0 exactly when it closes a cycle. VE3 asks only that enough was paid.
+- **C2, order:** codes 1, 2 and 10 stand on a claimed request in time only when it passes the entry test. Code 11 stands only when it fails, the account is open, the virtual card is good and the request limit is not used up.
+
+| Misreading that the invariants miss | Example that catches it | C1 or C2 |
+|---|---|---|
+| late request pays | E07 | C1 |
+| only an approved request pays | E04, E17 | C1 |
+| above its ceiling pays | E14 | C1 |
+| does not fit, uses the points up | E08 | C1 |
+| passed number pays | E08 | C1 |
+| last point cannot be used | E18 | C1, C2 |
+| a begun 100 dollars counts in full | E12 | C1, C2 |
+| passed number is let through | E08 | C1, C2 |
+| passed number refused with points off | E09 | C2 |
+| a ceiling, or the points, of 0 let nothing pass (two rows) | E16, E09 | C1, C2 (the ceiling; I did not run the points) |
+| points never come back | E10 | C1 |
+| entry test before the request limit | E14 | C2 |
+| entry test before the open account | E13 only, a table of answers | C2, on a random stream |
+| entry test behind the controls | E32 | C2 |
+| entry test behind the credit | E13 only | C2, on a random stream |
+| beyond the log pays nothing | E11 | C1 |
+| account not open pays nothing | E17 | C1 |
+| bad virtual card pays nothing | E06 | C1 |
+| bad token pays | E15 | C1 |
+| no route pays | E07 | C1 |
+| wraps at the lowest value | E26 | neither |
+
+The other two marked rows (not counted by the request limit, E14; holds credit, E32) broke an older invariant or VE5 on a stream. I recommend C1 in place of the second half of VE3: `ENTRY-005` to `-013` say it already, and the checker has the stream at hand.
+
 
 ## The requirement lines
 
@@ -150,11 +185,48 @@ This branch has no version 7, and says so. W01 to W11 stand in a file of their o
 
 ## What was run
 
-@RUNS@
+All on the head `b757be3c`, in a copy; the worktree was not touched.
+
+| Run | Result |
+|---|---|
+| My model on E01 to E35 | 35 examples, 1,312 comparisons, 0 differ, no invariant violated after any record |
+| My model on `vectors.json` | 100 of 100 vectors, 13,480 records, 0 differ (after filling in the missing parameters) |
+| My model against both author models on random streams of my own | 300 streams, 91,353 records, each stream also with restarts: 0 differences, 0 violations (`model/random_v20.py`) |
+| All orders of one approval | 1,092 streams, both author models: 0 differences |
+| Author's `examples`, `raised` | 35 of 35 in both models, 1,309 values each; 461 changed values and 335 deleted rows, all noticed |
+| `compare 400` from seed 0 | 81,056 records, 18,656 restarts, 0 differences, 0 violations, as the page says |
+| `bound`, `year` | 999,990; 1,999,980; 2,549,990 cents; 46, 12 and 184 approvals |
+| `planted`, `mutants`, `vectors` | 9 of 9 planted images as stated; 56 rows, 21 marked; 100 vectors, 0 differ |
+| `entry_docs.py lines`, `facts`, `mutants`, `planted` | ok; 137 places with 232 numbers and names, each noticed when changed |
+| `entry_waiting.py`, `raised` | 11 examples, 149 values, 0 differ; all 149 noticed |
+| `entry_world.py` | every number as the text has it; the set itself is B1 |
+| `PROOF-1505`, `-1506`, `-1507` in Python | `presented`: 4,229 records, 586 of 1,497 requests claimed. Limits at 0: equal. Without claims (4,138 records, 0 claimed) at the defaults: equal. With claims at the defaults: different, as wanted. Both author models |
+
+**How far the author's two models are independent.** A is a rewritten decision on top of version 12's model A. B lets version 12's model B decide and overrules it afterwards, and it reads what comes back off two pictures of the approvals. For the rules of this version they share no code and little thought. They share their reader (one author) and the streams, which are steered by model A alone. My model is a third reading and found no difference.
+
+**The Rust targets.** **Pending.** Built in a clone at the head at 19:25; the run has waited for the machine lock since. When it ends, its counts, load and suspends are written to `rust-run.txt` beside this page. Two places in the crate read documents, as the author's page says: `tests/proof-errors.rs:164` (the proof design) and `tests/proof-core/versions.rs:606` (every line of the world leaf at scale `release` has an ignored test). I found no third. By reading, neither is touched: no line of this branch adds "scale `release`" to the world leaf.
 
 ## Plants of my own
 
-@PLANTS@
+40 errors, one at a time (`model/plants_v20.py`): 25 in sentences, 15 in the author's model A. One of the 15 changes nothing on this branch (a second charge for one approval is never accepted), so 39 count.
+
+**In sentences: 5 of 25 noticed.** The checker holds numbers in the prose of the designs and the two world sets. **It holds no requirement line to anything**, and the requirement lines are what a builder codes from. Not noticed, among others:
+- `ENTRY-007` and `-009` refusing an amount *at* the ceiling and a sum *equal to* the points; `ENTRY-002` accepting 256 points; `ENTRY-016` for an account that is *not* open; `ENTRY-022` with `n` for `n + 1`; `ENTRY-024` setting the points to 1; `ENTRY-029` without the end of the hold; `ENTRY-032` with another lowest value or the order reversed.
+- `OPS-141` with note 8 for 7, and 6 for 7 in the table of engine §13.1. `WORLD-653` with the entry modes exchanged, `WORLD-669` with "raises". `PROOF-1505` and `-1524` with another stream and another count.
+- Rows 4 and 5 of design §4 with their causes exchanged; VE1 with 100,000,000; the map of §16 with two ids exchanged; "S" missing for byte 39 in `rules-design.md`; 52 for 46 and 8,000 for 9,000 on the decision page.
+
+The lines are right as they stand; I read all 155 and built from them. But the fix round will change some, and nothing will notice a slip. `cc/fop-text` has just given its checker a part that holds the lines to the models. This branch should take the same.
+
+**In the model: 10 of 14 break an example.** Four do not:
+
+| Error | Who notices | Smallest addition |
+|---|---|---|
+| A request with 11 does not move `network_next` | 11 of the first 60 streams; **no example** although `ENTRY-022` says it | in E02 or E32, a request with 11 and then a lower number |
+| A *repeated* record leg sets the mark | none of the first 60 streams, 2 of 200 | a first record leg without the number, a second one with it (`ENTRY-027`) |
+| Hold and posting are held at the stops apart, not as one sum | none of 60, 1 of 200 | at 99,999,999: 1 approved, a record leg of 50.00, then charged 90.00 while the hold is released; the right value is one sum (`ENTRY-032`) |
+| Nothing moves for a marked approval that the network gave (6) | **nothing, 200 streams included** | a late decision without a number, its record leg with it, a lower charge: 11,000 left of 10,000 (`ENTRY-029`) |
+
+`model/gaps.py` has the last three as short streams; both author models and mine agree on each. They should become examples.
 
 ## Outside sources
 
@@ -198,4 +270,9 @@ Between 93 and 121 old lines are reworded by this branch and by each of these, n
 
 ## What I did not verify
 
-@NOTDONE@
+- **The Rust run of `--lib`, `proof-core` and `proof-errors` has not started.** The verdict does not rest on it.
+- The Rust of this version does not exist, so nothing here says whether it fits into the operators' masks in practice. I read `OPS-124` to `-148` against each other and not against `src/`, except where a finding names a file.
+- The stand-in, reversal and later branches were compared by ids, by search and by the sentences named above. They were not read whole.
+- `PROOF-1491` to `-1525` were read, and where they run `limited` they cannot be tried before B1 is fixed. I tried them neither on `hostile-limited` nor on the six new mutation kinds, beyond the author's own play in `entry_world.py`.
+- C1 and C2 were run on the misreadings of the table only, not on all 56.
+- The network's Chargeback Guide, the Quick Reference Booklet's limit for contactless, and the regional tables of rule 2.8.

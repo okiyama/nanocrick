@@ -115,6 +115,7 @@ rep('pd', '| — | A token hides the card\'s number | **False**. Every leg names
 rep('pd', '| — | The controls of a virtual card bind whoever knows its number | **False**. A request', '| — | The controls of a virtual card bind whoever knows its number | **False** below version 21. A request')
 rep('pd', '\n## References\n', '\n' + part('proof19.md').replace('@@MUTANTS@@', part('mutants.md').strip('\n')).strip('\n') + '\n\n## References\n')
 rep('ps', 'have a rules version other than 12, whatever', 'have a rules version other than 12 and 21, whatever', 'PROOF-1435**')
+rep('ps', 'When `card-year run` calls `start` for a well-formed stream', 'Where the rules version of the manifest is 20 or lower, when `card-year run` calls `start` for a well-formed stream', 'PROOF-050**')
 rep('ps', 'The kill schedule shall map', 'Where the rules version of the manifest is 20 or lower, the kill schedule shall map', 'PROOF-083**')
 rep('ps', 'When a `restore` kill is planned, its index', 'Where the rules version of the manifest is 20 or lower, when a `restore` kill is planned, its index', 'PROOF-088**')
 rep('ps', 'When a test restores with two images', 'Where the rules version of the manifest is 20 or lower, when a test restores with two images', 'PROOF-435**')
