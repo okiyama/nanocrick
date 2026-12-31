@@ -7,7 +7,7 @@ Resumed at 12:10: the joining agent (step 9 only, one helper at most, no model l
 ## Order (tick when resumed; ids are agent ids of this session)
 
 **Code lines, as their queued runs come back**
-1. Version 5: the gate's conformance leg spanned the suspend; rerun from leg 5 queued by the coordinator (`out/v5/join/gate-rerun5/`). Then the joining step's author `a9bcd0bb9d57ae99f` reports, then inspection.
+1. Version 5: the gate at `cad10849` is green: legs 1 to 4 before the suspend (`out/v5/join/gate/`), legs 5 to 9 rerun on 31 December 13:2x to 13:48 with no suspend (`out/v5/join/gate-rerun5/`). Then the joining step's author `a9bcd0bb9d57ae99f` reports, then inspection.
 2. Version 3: gate on `068c789d` (`out/v3/L6/gate-068c789d/summary.txt`), the inspector's plant run (`out/v3/L6/inspect/turn1.log`), the merge tests on `cc/card-year-v3` (author `a0e079ff643f4c090`). Then the inspector `aa0a5f75c5e01e5a2` for the final verdict, then the merge.
 3. Version 4 step 0: author `ae0a54af6c4d74c43` (its leg was queued; `out/v4/step0/`), then inspection, then the checker and comparison lanes one after the other, not side by side.
 
@@ -29,3 +29,7 @@ Resumed at 12:10: the joining agent (step 9 only, one helper at most, no model l
 10. Fourth issue: compiler `afb681004a04e8eaf` (Sonnet) had started three helpers of its own, all stopped. Resume it alone, with no helpers, when the texts above have moved.
 
 Order within the texts follows the joining order: 9, 10 are first; then 12, 17, 20, 21 and 11, 13, 14, 15, 16 (final), 18, 19, 22, 23, 24.
+
+## State at 13:48 on 31 December
+
+Done since the limit reset: version 3 closed and merged (`cc/card-year` `84593f62`); version 5's gate green at `cad10849`; version 4 step 0 reported (`cc/v4-v3b` `5b469583`) and is under inspection; texts final: 6, year change, 7, 8, 9, 10, 12, 16, 17; the joined line `cc/line` `77f79990` holds 6 to 10, 12 and 17, its fresh reader of steps 8 to 10 found seven things, all fixed. Running: the entry-limits inspector (second look; the rule changed), the card-numbers author (fix round), the version 4 step 0 inspector. Next in turn: the version 5 joining author to report, then its inspection; a fresh reader for steps 12 and 17; then disputes (second fix round), kinds of authorization, acquirers, and the first inspections still open (14, 15, 23, 24), then the second looks of 18 and 22.
