@@ -67,7 +67,7 @@ After the TICK of 1 Jan 10:00, slot 13 has `acquirer` 1.
 
 Issuer 1 owes for account 0: `10,000 + 7,000 + 10,000 = 27,000`. Bank 1 is owed for both accounts: `7,000 + 4,000 = 11,000`. The sum of all is `−27,000 − 4,000 + 11,000 + 10,000 + 10,000 = 0`.
 
-A program that books the 7,000 to bank 2 has 4,000 and 17,000 there, and its sum is 0 too. Added up from the approvals, bank 1 is owed 11,000, and the mistake shows. A program that books slot 9 to bank 2 and slot 11 to bank 3 has the right positions, since the amounts are equal. Its approvals name a bank that is not their merchant's.
+A program that books the 7,000 to bank 2 has `11,000 − 7,000 = 4,000` for bank 1 and `10,000 + 7,000 = 17,000` for bank 2, and its sum is 0 too. Added up from the approvals, bank 1 is owed 11,000, and the mistake shows. A program that books slot 9 to bank 2 and slot 11 to bank 3 has the right positions, since the amounts are equal. Its approvals name a bank that is not their merchant's.
 
 ## RQ3: a request through the wrong bank
 
@@ -291,7 +291,7 @@ Run: `R = 19`.
 
 After the TICK of 2 Jan 13:00, slot 9 has `state` 2, `flags` 2, `posted` 12,000, `acquirer` 3.
 
-The cardholder is charged 12,000, and bank 3 is owed 2,000 more than its merchant sold. The mark is `OVER_CLEARED`, that of any charge above its approval.
+The cardholder is charged 12,000, and bank 3 is owed `12,000 − 10,000 = 2,000` more than its merchant sold. The mark is `OVER_CLEARED`, that of any charge above its approval.
 
 ## RQ13: a charge without a record of its request
 

@@ -1666,7 +1666,7 @@ Version 19 has the 79 kinds of version 9 and ten more (`NC-GYM-CARD-WORLD-649`),
 | 80 | `request_wrong_acquirer` | requests | the request | Both legs name another number, the same | *another number* | W25 |
 | 81 | `record_wrong_acquirer` | requests | the request | The `AUTH_RECORD` leg names another number | *another number* | W9, W25 |
 | 82 | `clearing_wrong_acquirer` | clearings | the clearing | It names another number | *another number* | W25 |
-| 83 | `clearing_wrong_then_right` | clearings after which a TICK stands | the clearing | A copy is inserted directly after the next TICK, and the clearing itself names another number | *another number* | W4, W10, W21, W25 |
+| 83 | `clearing_wrong_then_right` | clearings after which two TICKs or more stand | the clearing | A copy is inserted directly after the next TICK, and the clearing itself names another number | *another number* | W4, W10, W21, W25 |
 | 84 | `clearing_other_merchant` | clearings whose merchant `m` and the merchant `(m + 1) mod merchants` have different banks | the clearing | It names that merchant and the merchant's bank | none | W21 |
 | 85 | `reversal_wrong_acquirer` | reversals | the reversal | It names another number | *another number* | W25 |
 | 86 | `refund_wrong_acquirer` | refunds | the refund | It names another number | *another number* | W25 |
@@ -1680,7 +1680,7 @@ The kinds 1 to 79 make the streams that they make at version 9, but for the bank
 
 - **A request without a route (80).** It is declined with code 4 (`NC-GYM-CARD-WORLD-666`). Its clearing, when it has one, comes from the right bank and is posted all the same, as for every declined request.
 - **No effect (81, 85, 87).** The table is that of the base: the record and the reversal count whichever bank sent them, and a repeat changes nothing (`NC-GYM-CARD-WORLD-667`).
-- **Refused (82, 83, 89).** One dead letter with reason 11 (`NC-GYM-CARD-WORLD-668`). After kind 82 the purchase is not posted by it. After kind 83 the right bank's copy posts it (`NC-GYM-CARD-WORLD-669`).
+- **Refused (82, 83, 89).** One dead letter with reason 11 (`NC-GYM-CARD-WORLD-668`). After kind 82 the purchase is not posted by it. After kind 83 the step after the next one posts the right bank's copy (`NC-GYM-CARD-WORLD-669`).
 - **Another merchant (84).** The charge is posted, and the approved merchant's bank is owed (`NC-GYM-CARD-WORLD-670`). Only the ingress shows it.
 - **Credited and marked (86).** The refund has its whole amount and `wrong_bank` 1 (`NC-GYM-CARD-WORLD-671`).
 - **Nobody's (88).** The charge is posted without a record of its request and is owed to the unassigned bank (`NC-GYM-CARD-WORLD-672`).
