@@ -105,3 +105,15 @@ Limit 100,000; 5,000,000 paid in; a purchase of 5,000,000 approved; its hold run
 - **Two postings in one cycle (RB59).** 10,000 old, 50,000 new; the credit of 60,000 leaves out 10,000 of S0.
 - **Reversed in full and posted (RB60).** `flags` is `4 + 2 + 64 = 70`.
 - **Each bound by itself (RB61).** `100,000 − 60,000 − 20,000 = 20,000` for want of approval; `60,000 − 40,000 = 20,000` for a dispute.
+
+## Last round: worked by hand before a model ran
+
+Rate 0 throughout.
+
+- **No order, a claim withdrawn inside a step of five days (the inspector's case, over the final layout).** 60,000 and 40,000 on 1 January, claim of 60,000 on the 5th, payment of 10,000 on the 10th, withdrawn on the 29th; no TICK from 27 to 30 January; `DAYS = 30`. S0 asks for 40,000 and gets 10,000. 2 to 24 January and 25 to 28 January: `100,000 − 10,000 − 60,000 = 30,000` on `23 + 4 = 27` days. 29 and 30 January: 90,000. Sum `30,000 × 27 + 90,000 × 2 = 990,000`. With nothing set aside on 26 to 28 January it is `30,000 × 24 + 90,000 × 5 = 1,170,000`.
+- **The same with an order, so that the withdrawal credits a part (over the final layout).** Chargeback of 60,000 for want of approval on 5 January, claim on the 8th, answer of 25,000 on the 12th, the rest as above. 35,000 are given up and credited in the step of the withdrawal: state 3. 26 to 28 January: `100,000 − 10,000 − 35,000 − 25,000 = 30,000`; 29 and 30 January: 55,000. Sum `30,000 × 27 + 55,000 × 2 = 920,000`. With the day from `credited_on`, which is the last day of the step, 30 January: `30,000 × 28 + 55,000 = 895,000`. With nothing set aside in the step: `30,000 × 24 + 55,000 × 5 = 995,000`.
+- **A chargeback beside two claims (RB62, RB63).** The inspector's values, worked again: on 24 January the disputes leave out `20,000 + 15,000` when both were open together and the greater of the two, 20,000, when not; the exchange 20,000 both times. S0 asks for 45,000 or 60,000 and gets 45,000.
+- **A claim above what an open chargeback leaves (RB64).** 60,000 posted, 20,000 contested, 50,000 claimed: opened for 50,000. On the due day 10,000 are left of the purchase, so the exchange leaves out 10,000 and not 20,000.
+- **A claim made and credited after the due day, in its step (RB65).** 60,000 contested, 40,000 credited on 27 January, the due test of the 24th made after it: `min(60,000, 20,000 + 40,000) = 60,000` left out. Of these `60,000 − 40,000 = 20,000` still count beside the credit, and S0 asks for 0.
+- **Withdrawn and credited in full (RB66).** 60,000 given up by silence, claim withdrawn: state 2. The same claim again finds nothing left, 11 and not 9.
+- **Credited before the cut (RB67).** S1 has `100,000 − 40,000 = 60,000`; of the contested purchase 20,000 stand on it; it asks for 40,000. My first draft had the wrong last day to answer (2028 is a leap year); the amounts stood.

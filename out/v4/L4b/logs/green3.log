@@ -1,0 +1,601 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: calls to `std::mem::drop` with a value that implements `Copy` does nothing
+   --> gym/card-year/src/proof/compare/payments/tests/expiry.rs:495:43
+    |
+495 |     let fewer = Twin { pipeline: |_, ran| drop(ran.comparison.compared.pop()), ..SOUND };
+    |                                           ^^^^^-----------------------------^
+    |                                                |
+    |                                                argument has type `Option<u64>`
+    |
+    = note: use `let _ = ...` to ignore the expression or result
+    = note: `#[warn(dropping_copy_types)]` on by default
+
+warning: `nc-gym-card` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s
+     Running unittests src/lib.rs (target/debug/build/nc-gym-card/438c01df985d21a3/out/nc_gym_card-438c01df985d21a3)
+
+running 114 tests
+test proof::check::tests::an_image_that_no_invariant_judged_fails_the_suite ... FAILED
+test proof::compare::payments::tests::a_difference_between_two_runs_of_version_4_is_named_by_the_fields_of_version_4 ... ok
+test proof::compare::payments::tests::a_model_that_differs_between_the_versions_in_an_outcome_or_another_field_is_found ... ok
+test proof::compare::payments::tests::a_mark_too_many_too_few_or_on_another_day_fails_the_calendar ... ok
+test proof::compare::payments::tests::a_difference_outside_the_named_fields_and_from_the_named_barrier_on_is_found_and_no_other ... ok
+test proof::compare::payments::tests::a_program_that_takes_rejects_otherwise_or_applies_a_rejected_payment_fails_the_case ... ok
+test proof::compare::payments::tests::a_stream_is_written_with_a_manifest_of_kind_edited_that_the_start_checks_accept ... ok
+test proof::compare::payments::tests::a_program_that_misses_one_stated_value_or_count_fails_the_case_by_name ... ok
+test proof::compare::payments::tests::a_stream_of_version_4_is_written_with_its_amounts_and_its_term_and_no_share_of_uncleared_purchases ... ok
+test proof::compare::payments::tests::a_stream_with_other_amounts_of_the_late_fee_stays_at_version_4_and_rises_to_3_from_below ... ok
+test proof::compare::payments::tests::a_stream_with_payments_is_written_with_a_manifest_of_rules_version_2 ... ok
+test proof::compare::payments::tests::a_difference_between_two_runs_of_version_3_is_named_by_the_fields_of_version_3 ... ok
+test proof::compare::payments::tests::at_rules_version_1_the_payment_of_p1_is_the_rejected_record ... ok
+test proof::compare::payments::tests::a_violated_invariant_fails_a_payment_case ... ok
+test proof::compare::payments::tests::a_mark_that_influences_anything_else_fails_the_case_of_the_two_sides ... ok
+test proof::compare::payments::tests::a_stopped_run_that_ends_otherwise_fails_its_case ... ok
+test proof::compare::payments::tests::each_program_is_held_to_the_marks_of_the_calendar_by_itself ... ok
+test proof::compare::payments::tests::every_account_of_the_calendar_pays_in_the_windows_its_kind_names ... ok
+test proof::compare::payments::tests::every_case_has_an_hourly_tick_and_a_checkpoint_a_day_but_for_the_ticks_p8_and_p21_leave_out ... ok
+test proof::compare::payments::tests::each_rejected_case_adds_one_record_to_p1_with_the_change_the_list_names ... ok
+test proof::compare::payments::tests::each_program_is_held_to_the_rejection_by_itself ... ok
+test proof::compare::payments::tests::every_case_is_the_stream_of_the_worked_example_but_for_what_the_table_names ... ok
+test proof::compare::payments::tests::every_payment_stands_where_the_table_says_with_the_bytes_of_the_rules ... ok
+test proof::compare::payments::tests::a_run_that_differs_from_the_oracle_fails_its_payment_case_its_rejected_case_and_the_calendar ... ok
+test proof::compare::payments::tests::each_program_is_held_to_the_stated_values_by_itself ... ok
+test proof::compare::payments::tests::a_model_of_the_oracle_that_runs_a_stream_otherwise_at_version_2_fails_the_same_cases ... ok
+test proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run ... FAILED
+test proof::compare::payments::tests::a_pipeline_that_runs_a_stream_without_payments_otherwise_at_version_2_fails_the_case ... ok
+test proof::compare::payments::tests::expiry::an_expiry_stream_is_written_with_its_term_and_the_start_checks_accept_it ... FAILED
+test proof::compare::payments::tests::expiry::both_programs_accept_and_refuse_the_run_parameters_of_x2 ... ok
+test proof::compare::payments::tests::expiry::each_example_has_as_many_stated_values_as_the_page ... ok
+test proof::compare::payments::tests::a_violated_invariant_in_a_run_of_any_other_case_fails_that_case_too ... ok
+test proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run ... FAILED
+test proof::compare::payments::tests::expiry::every_expiry_case_is_the_stream_the_page_describes ... ok
+test proof::compare::payments::tests::expiry::l31_requires_of_each_program_both_holds_ended_with_the_second_of_the_step_at_noon ... ok
+test proof::compare::payments::tests::expiry::a_hold_that_ends_fails_the_comparison_of_the_versions_3_and_4 ... ok
+test proof::compare::payments::tests::expiry::the_expiry_cases_are_those_of_the_page_and_x2_has_no_stream ... ok
+test proof::compare::payments::tests::expiry::the_expiry_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other ... ok
+test proof::compare::payments::tests::expiry::the_oracle_gives_every_value_stated_for_every_expiry_case ... ok
+test proof::compare::payments::tests::expiry::the_stop_of_l26_is_the_one_the_page_describes ... ok
+test proof::compare::payments::tests::from_26_january_on_p1_and_p2_differ_in_the_mark_alone ... ok
+test proof::compare::payments::tests::p0_without_a_payment_the_account_is_marked_and_the_mark_moves_onto_the_next_statement ... ok
+test proof::compare::payments::tests::p10_a_repeated_payment_counts_once_in_its_own_window_and_a_day_later ... ok
+test proof::compare::payments::tests::p11_a_payment_overtaken_by_a_higher_number_is_not_taken ... ok
+test proof::compare::payments::tests::p12_the_highest_number_is_taken_once_and_fills_the_counter ... ok
+test proof::compare::payments::tests::p13_an_account_that_never_opens_keeps_the_credit ... ok
+test proof::compare::payments::tests::p14_the_payments_of_one_window_add_up_beyond_32_bits ... ok
+test proof::compare::payments::tests::p15_one_percent_of_a_large_balance_is_the_minimum_and_paying_it_is_enough ... ok
+test proof::compare::payments::tests::p16_the_floor_is_not_enough_for_a_large_balance ... ok
+test proof::compare::payments::tests::p17_a_balance_below_the_floor_is_due_in_full_and_paying_it_is_enough ... ok
+test proof::compare::payments::tests::p18_one_cent_less_than_a_small_balance_is_not_enough ... ok
+test proof::compare::payments::tests::p19_a_credit_balance_can_be_spent_beyond_the_credit_limit ... ok
+test proof::compare::payments::tests::p1_a_payment_directly_before_the_tick_that_closes_the_due_day_is_in_time ... ok
+test proof::compare::payments::tests::p20_payments_stamped_with_the_first_and_the_last_accepted_nanosecond_are_taken ... ok
+test proof::compare::payments::tests::p21_a_payment_is_committed_although_nothing_else_happened_since_the_last_barrier ... ok
+test proof::compare::payments::tests::expiry::each_stated_value_changed_by_one_in_either_program_is_a_failure_that_names_it ... ok
+test proof::compare::payments::tests::p3_one_cent_less_than_the_minimum_is_not_enough ... ok
+test proof::compare::payments::tests::expiry::the_cases_of_the_two_versions_run_the_records_of_l1_and_of_f0_with_the_longest_term ... ok
+test proof::compare::payments::tests::p2_the_same_payment_directly_after_that_tick_is_late_and_waits_in_the_image_of_the_checkpoint ... ok
+test proof::compare::payments::tests::p4_two_halves_in_different_windows_add_up_to_the_minimum ... ok
+test proof::compare::payments::tests::p5_the_window_decides_and_not_the_timestamp_of_the_payment ... ok
+test proof::compare::payments::tests::p6_a_payment_in_the_window_of_the_cut_is_on_that_statement_and_not_in_the_next_cycle ... ok
+test proof::compare::payments::tests::p7_a_payment_in_the_window_after_the_cut_belongs_to_the_next_cycle ... ok
+test proof::compare::payments::tests::p9_an_overpayment_leaves_a_credit_balance_that_asks_for_nothing ... ok
+test proof::compare::payments::tests::the_calendar_has_four_accounts_for_each_cycle_day_and_two_ticks_a_day ... ok
+test proof::compare::payments::tests::the_due_days_of_the_calendar_follow_its_own_table_of_months ... ok
+test proof::compare::payments::tests::p8_a_step_that_closes_two_days_at_once_counts_what_it_credits_for_the_first ... ok
+test proof::compare::payments::tests::the_oracle_marks_the_accounts_of_the_calendar_exactly_for_the_due_days_they_miss ... ok
+test proof::compare::payments::tests::the_oracle_rejects_each_of_them_with_reason_11_and_leaves_every_slot_as_without_it ... ok
+test proof::compare::payments::tests::the_outputs_of_a_model_have_the_output_forms_of_the_rules_and_a_table_at_every_barrier ... ok
+test proof::compare::payments::tests::every_case_prints_how_many_savepoints_it_compared ... FAILED
+test proof::compare::payments::tests::the_payments_the_table_puts_into_one_window_stand_in_one ... ok
+test proof::compare::payments::tests::the_run_constants_of_a_stream_of_version_4_have_its_amounts_and_its_term ... ok
+test proof::compare::payments::tests::a_run_whose_barriers_were_not_all_judged_by_the_checker_fails_its_case ... ok
+test proof::compare::payments::tests::two_models_of_the_oracle_run_golden_and_p0_alike_under_both_versions_but_for_minimum_and_marks ... ok
+test proof::compare::payments::tests::expiry::a_program_that_runs_a_stream_without_an_expiry_otherwise_at_version_4_fails_the_case_of_the_two_versions ... ok
+test proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies ... ok
+test proof::compare::payments::tests::expiry::a_suite_that_ran_another_number_of_expiry_streams_fails ... ok
+test proof::compare::payments::tests::worked::a_fee_that_is_charged_fails_the_comparison_of_the_versions_2_and_3 ... ok
+test proof::compare::payments::tests::the_pipeline_runs_a_stream_without_payments_alike_under_both_versions_with_the_same_run_tag ... ok
+test proof::compare::payments::tests::worked::a_stream_of_version_3_is_written_with_the_amounts_of_its_case ... ok
+test proof::compare::payments::tests::worked::a_line_with_the_lesser_amount_or_without_the_possible_late_fee_or_with_another_end_fails_the_case ... ok
+test proof::compare::payments::tests::worked::a_run_stopped_among_the_overtaken_payments_that_goes_on_otherwise_fails_its_case ... ok
+test proof::compare::payments::tests::worked::each_of_the_five_owed_bits_turned_over_fails_every_case_of_overtaken_payments ... ok
+test proof::compare::payments::tests::worked::a_program_that_runs_a_stream_otherwise_at_version_3_fails_the_case_of_the_two_versions ... ok
+test proof::compare::payments::tests::worked::a_program_that_misses_any_stated_value_by_one_fails_the_case_by_name ... ok
+test proof::compare::payments::tests::worked::a_printed_total_one_cent_above_or_below_the_stated_one_or_a_digit_longer_fails_the_case ... ok
+test proof::compare::payments::tests::worked::a_run_of_version_3_that_differs_from_the_oracle_fails_its_case ... ok
+test proof::compare::payments::tests::worked::every_worked_example_is_the_stream_the_rules_describe ... ok
+test proof::compare::payments::tests::worked::the_cases_of_overtaken_payments_hold_every_value_of_their_three_tables ... ok
+test proof::compare::payments::tests::worked::one_cent_more_for_a_late_account_or_for_one_that_pays_in_time_fails_the_calendar_with_fees ... ok
+test proof::compare::payments::tests::worked::the_fee_cases_hold_every_value_of_the_table_of_the_ends ... ok
+test proof::compare::payments::tests::worked::the_fee_cases_hold_the_values_of_the_sentences ... ok
+test proof::compare::payments::tests::a_case_of_two_runs_fails_when_tables_are_missing_from_both_or_a_run_disagrees_with_the_oracle ... ok
+test proof::compare::payments::tests::worked::each_program_is_held_to_the_fees_of_the_calendar_by_itself ... ok
+test proof::compare::payments::tests::worked::the_model_of_a_comparison_has_the_fee_amounts_of_the_manifest ... ok
+test proof::compare::payments::tests::worked::the_fee_cases_hold_every_value_of_the_other_tables_of_the_late_fees ... ok
+test proof::compare::payments::tests::worked::the_module_of_the_stated_values_has_45_examples ... ok
+test proof::compare::payments::tests::worked::the_module_of_the_stated_values_names_nothing_of_the_oracle_the_operators_or_the_settlement ... ok
+test proof::compare::payments::tests::worked::the_module_holds_the_year_to_date_totals_of_the_rules_and_no_other ... ok
+test proof::compare::payments::tests::worked::the_oracle_charges_the_accounts_of_the_calendar_exactly_for_the_due_days_they_miss ... ok
+test proof::compare::payments::tests::worked::the_savepoint_of_t8_holds_the_sum_and_the_owed_number_in_the_bytes_of_the_rules ... ok
+test proof::compare::payments::tests::worked::the_module_holds_the_lines_of_the_rules_and_no_other ... ok
+test proof::compare::payments::tests::worked::a_suite_that_ran_another_number_of_worked_examples_fails ... ok
+test proof::compare::payments::tests::worked::the_oracle_gives_every_value_stated_for_every_worked_example ... ok
+test proof::compare::payments::tests::worked::every_worked_case_holds_the_general_sentences_at_every_barrier ... ok
+test proof::compare::payments::tests::worked::the_savepoint_of_t8_is_judged_in_the_run_in_the_oracle_and_in_the_image_the_stop_leaves ... ok
+test proof::compare::payments::tests::worked::the_module_holds_the_values_of_the_second_list_and_no_other ... ok
+test proof::compare::payments::tests::worked::a_violated_invariant_fails_every_worked_example_by_its_own_assertion ... ok
+test proof::compare::payments::tests::expiry::a_violated_invariant_or_a_barrier_that_was_not_judged_fails_an_expiry_case ... ok
+test proof::compare::payments::tests::expiry::each_program_is_held_to_the_expiry_cases_by_itself ... ok
+test proof::compare::payments::tests::expiry::a_run_that_differs_from_the_oracle_fails_its_expiry_case has been running for over 60 seconds
+test proof::compare::payments::tests::expiry::an_expiry_case_is_stopped_at_its_fifth_barrier_or_l30_at_its_second_and_must_go_on_as_the_uninterrupted_run ... FAILED
+test proof::compare::payments::tests::expiry::a_run_that_differs_from_the_oracle_fails_its_expiry_case ... ok
+test proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself ... ok
+
+failures:
+
+---- proof::check::tests::an_image_that_no_invariant_judged_fails_the_suite stdout ----
+
+thread 'proof::check::tests::an_image_that_no_invariant_judged_fails_the_suite' (46355) panicked at gym/card-year/src/proof/check/tests.rs:1166:9:
+assertion `left == right` failed: suite invariants, scale fast: FAILED
+  cases: 1 passed, 0 failed
+  assertion a stream: image judged: evaluated in 1 cases, floor 0, failed in 0
+
+  left: false
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run stdout ----
+
+thread 'proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run' (46357) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1457:5:
+assertion `left == right` failed
+  left: (123, 1)
+ right: (88, 1)
+
+---- proof::compare::payments::tests::expiry::an_expiry_stream_is_written_with_its_term_and_the_start_checks_accept_it stdout ----
+
+thread 'proof::compare::payments::tests::expiry::an_expiry_stream_is_written_with_its_term_and_the_start_checks_accept_it' (46935) panicked at gym/card-year/src/proof/compare/payments/tests/expiry.rs:208:84:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "/tmp/claude-1000/s/932045526554/scratchpad/v4b.8ehg/repo/gym/card-year/../../target/tmp/proof-compare-payments-expiry-L20/ingress.manifest: not a manifest of the card year: hold_days = 1 is below 5, the longest delay that clearing_lag_weights gives a clearing", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+---- proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run stdout ----
+
+thread '<unnamed>' (46413) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1468:9:
+assertion `left != right` failed: an offset out of range
+  left: "P5"
+ right: "P5"
+
+thread 'proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run' (46358) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1490:5:
+assertion `left == right` failed
+  left: (123, 1)
+ right: (88, 1)
+
+---- proof::compare::payments::tests::every_case_prints_how_many_savepoints_it_compared stdout ----
+
+thread 'proof::compare::payments::tests::every_case_prints_how_many_savepoints_it_compared' (46580) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1251:9:
+assertion `left == right` failed: F0-versions-3-4
+  left: "2 x 92"
+ right: "2 x 61"
+
+---- proof::compare::payments::tests::expiry::an_expiry_case_is_stopped_at_its_fifth_barrier_or_l30_at_its_second_and_must_go_on_as_the_uninterrupted_run stdout ----
+
+thread 'proof::compare::payments::tests::expiry::an_expiry_case_is_stopped_at_its_fifth_barrier_or_l30_at_its_second_and_must_go_on_as_the_uninterrupted_run' (46904) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1275:5:
+L14: suite oracle, scale fast: passed
+  cases: 1 passed, 0 failed
+  assertion a run stopped before the expiry goes on as the uninterrupted one: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion the invariant checker reports no violation at any barrier of an expiry case: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion the oracle gives the values stated for the expiry case: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion the pipeline gives the values stated for the expiry case: evaluated in 1 cases, no floor for a single case, failed in 0
+  L14: 32 epochs compared
+
+
+
+failures:
+    proof::check::tests::an_image_that_no_invariant_judged_fails_the_suite
+    proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run
+    proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run
+    proof::compare::payments::tests::every_case_prints_how_many_savepoints_it_compared
+    proof::compare::payments::tests::expiry::an_expiry_case_is_stopped_at_its_fifth_barrier_or_l30_at_its_second_and_must_go_on_as_the_uninterrupted_run
+    proof::compare::payments::tests::expiry::an_expiry_stream_is_written_with_its_term_and_the_start_checks_accept_it
+
+test result: FAILED. 108 passed; 6 failed; 0 ignored; 0 measured; 778 filtered out; finished in 82.26s
+
+error: test failed, to rerun pass `-p nc-gym-card --lib`
+error: 1 target failed:
+    `-p nc-gym-card --lib`
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/proof-compare.rs (target/debug/build/nc-gym-card/0e883a1a402410c7/out/proof_compare-0e883a1a402410c7)
+
+running 41 tests
+test expiry_case_l20_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l15_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l13_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l14_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l16_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l1_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l11_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l19_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l12_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l17_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l10_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l18_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l23_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l22_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l30_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l21_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l24_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l27_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l29_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l25_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l28_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l2_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l26_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l31_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l4_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l7_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l32_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l3_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l9_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l8_holds_of_the_program_a_user_runs ... ok
+test expiry_case_x1_holds_of_the_program_a_user_runs ... ok
+test expiry_case_l5_holds_of_the_program_a_user_runs ... ok
+test the_program_a_user_runs_ends_the_hold_of_l1_at_version_4_and_so_fails_the_comparison_of_the_versions ... ok
+test expiry_case_l6_holds_of_the_program_a_user_runs ... ok
+test f8_runs_alike_under_the_rules_versions_2_and_3 ... ok
+test l1_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it ... ok
+test the_program_a_user_runs_charges_p0_at_version_3_and_so_fails_the_comparison_of_the_versions ... ok
+test f0_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it ... ok
+test p0_runs_alike_under_both_rules_versions ... ok
+test p0_runs_alike_under_the_rules_versions_2_and_3_without_fees ... ok
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier ... FAILED
+
+failures:
+
+---- expiry_case_l20_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l20_holds_of_the_program_a_user_runs' (51269) panicked at gym/card-year/tests/proof-compare.rs:530:5:
+suite oracle, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion a run stopped before the expiry goes on as the uninterrupted one: evaluated in 0 cases, no floor for a single case, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 0 cases, no floor for a single case, failed in 0
+  assertion the invariant checker reports no violation at any barrier of an expiry case: evaluated in 0 cases, no floor for a single case, failed in 0
+  assertion the oracle gives the values stated for the expiry case: evaluated in 0 cases, no floor for a single case, failed in 0
+  assertion the pipeline gives the values stated for the expiry case: evaluated in 0 cases, no floor for a single case, failed in 0
+  FAILED case L20: card-year run of /tmp/claude-1000/s/932045526554/scratchpad/v4b.8ehg/repo/target/tmp/proof-compare-edge-L20/edge-L20 ended with Some(65): card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/v4b.8ehg/repo/target/tmp/proof-compare-edge-L20/edge-L20/ingress.manifest: not a manifest of the card year: hold_days = 1 is below 5, the longest delay that clearing_lag_weights gives a clearing; again: card-year attack oracle --scale fast --case L20
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier stdout ----
+
+thread 'the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier' (51883) panicked at gym/card-year/tests/proof-compare.rs:453:5:
+suite oracle, scale fast: FAILED
+  cases: 134 passed, 1 failed
+  assertion 17 streams of overtaken payments ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 28 fee streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 33 expiry streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 1
+  assertion a rejected payment ends in the dead letters and changes no slot: evaluated in 15 cases, floor 15, failed in 0
+  assertion a run stopped among the overtaken payments goes on as the uninterrupted one: evaluated in 17 cases, floor 17, failed in 0
+  assertion a run stopped at the epoch of the due test ends as the uninterrupted one: evaluated in 22 cases, floor 22, failed in 0
+  assertion a run stopped before the expiry goes on as the uninterrupted one: evaluated in 32 cases, floor 33, failed in 0
+  assertion a stream in which nothing expires runs alike under the rules versions 3 and 4: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream with nothing to charge runs alike under the rules versions 2 and 3: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream without payments runs alike under the rules versions 1 and 2: evaluated in 2 cases, floor 2, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 134 cases, floor 135, failed in 0
+  assertion the accounts of the calendar are charged exactly for the due days they miss: evaluated in 1 cases, floor 1, failed in 0
+  assertion the accounts of the calendar are marked past due exactly for the due days they miss: evaluated in 1 cases, floor 1, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the invariant checker reports no violation at any barrier of an expiry case: evaluated in 32 cases, floor 33, failed in 0
+  assertion the oracle gives the values stated for the case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the oracle gives the values stated for the expiry case: evaluated in 32 cases, floor 33, failed in 0
+  assertion the oracle gives the values stated for the fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the oracle gives the values stated for the payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the pipeline gives the values stated for the case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the pipeline gives the values stated for the expiry case: evaluated in 32 cases, floor 33, failed in 0
+  assertion the pipeline gives the values stated for the fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the pipeline gives the values stated for the payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the report prints the lines written out for the fee case: evaluated in 3 cases, floor 3, failed in 0
+  assertion the report prints the year-to-date totals of late fees stated for the fee case: evaluated in 7 cases, floor 7, failed in 0
+  assertion the savepoint between the payments of T8 holds the sum and the owed number: evaluated in 1 cases, floor 1, failed in 0
+  assertion the side of the TICK a payment stands on changes nothing but the mark: evaluated in 1 cases, floor 1, failed in 0
+  short: 9 epochs compared
+  hostile-short: 8 epochs compared
+  golden: 32 epochs compared
+  hostile: 30 epochs compared
+  dense: 4 epochs compared
+  payments: 67 epochs compared
+  hostile-payments: 65 epochs compared
+  fees: 366 epochs compared
+  hostile-fees: 364 epochs compared
+  expiry: 71 epochs compared
+  hostile-expiry: 70 epochs compared
+  P0: 61 epochs compared
+  P1: 61 epochs compared
+  P2: 61 epochs compared
+  P3: 61 epochs compared
+  P4: 61 epochs compared
+  P5: 61 epochs compared
+  P6: 61 epochs compared
+  P7: 61 epochs compared
+  P8: 61 epochs compared
+  P9: 61 epochs compared
+  P10: 61 epochs compared
+  P11: 61 epochs compared
+  P12: 61 epochs compared
+  P13: 61 epochs compared
+  P14: 61 epochs compared
+  P15: 61 epochs compared
+  P16: 61 epochs compared
+  P17: 61 epochs compared
+  P18: 61 epochs compared
+  P19: 61 epochs compared
+  P20: 61 epochs compared
+  P21: 61 epochs compared
+  P1-number-65535: 61 epochs compared
+  P1-account-slot-2: 61 epochs compared
+  P1-domain-1: 61 epochs compared
+  P1-statement-slot: 61 epochs compared
+  P1-auth-slot: 61 epochs compared
+  P1-byte-70: 61 epochs compared
+  P1-byte-127: 61 epochs compared
+  P1-amount-0: 61 epochs compared
+  P1-amount-minus-1: 61 epochs compared
+  P1-amount-100000000: 61 epochs compared
+  P1-secondary-1: 61 epochs compared
+  P1-before-the-opening-day: 61 epochs compared
+  P1-at-the-end: 61 epochs compared
+  P1-without-crc: 61 epochs compared
+  P1-at-version-1: 61 epochs compared
+  calendar: 123 epochs compared
+  golden-versions: 2 x 32 epochs compared
+  P0-versions: 2 x 61 epochs compared
+  P1-and-P2: 2 x 61 epochs compared
+  F0: 92 epochs compared
+  F2: 275 epochs compared
+  F3: 275 epochs compared
+  F4: 61 epochs compared
+  F5: 61 epochs compared
+  F6: 61 epochs compared
+  F7: 61 epochs compared
+  F7-without-payment: 61 epochs compared
+  F8: 61 epochs compared
+  F9: 61 epochs compared
+  F9-at-midnight: 61 epochs compared
+  F10-2027: 60 epochs compared
+  F10-2028: 61 epochs compared
+  F11: 124 epochs compared
+  F12: 53 epochs compared
+  F13: 53 epochs compared
+  F14: 61 epochs compared
+  F15: 61 epochs compared
+  F16: 61 epochs compared
+  F17: 25 epochs compared
+  F18: 23 epochs compared
+  F19: 124 epochs compared
+  F20: 275 epochs compared
+  F21: 124 epochs compared
+  F22: 61 epochs compared
+  F22-without-fees: 61 epochs compared
+  wide-minimum: 61 epochs compared
+  wide-amount: 61 epochs compared
+  calendar-fees: 123 epochs compared
+  F8-versions-2-3: 2 x 61 epochs compared
+  P0-versions-2-3: 2 x 61 epochs compared
+  T1: 61 epochs compared
+  T2: 61 epochs compared
+  T3a: 61 epochs compared
+  T3b: 61 epochs compared
+  T4: 61 epochs compared
+  T5: 61 epochs compared
+  T6a: 61 epochs compared
+  T6b: 61 epochs compared
+  T7: 61 epochs compared
+  T8: 61 epochs compared
+  T9a: 61 epochs compared
+  T9b: 61 epochs compared
+  T10: 61 epochs compared
+  T11: 61 epochs compared
+  T12: 61 epochs compared
+  T13: 61 epochs compared
+  T14: 61 epochs compared
+  L1: 32 epochs compared
+  L2: 32 epochs compared
+  L3: 32 epochs compared
+  L4: 32 epochs compared
+  L5: 32 epochs compared
+  L6: 32 epochs compared
+  L7: 32 epochs compared
+  L8: 32 epochs compared
+  L9: 29 epochs compared
+  L10: 29 epochs compared
+  L11: 32 epochs compared
+  L12: 32 epochs compared
+  L13: 32 epochs compared
+  L14: 32 epochs compared
+  L15: 32 epochs compared
+  L16: 32 epochs compared
+  L17: 32 epochs compared
+  L18: 61 epochs compared
+  L19: 63 epochs compared
+  L21: 32 epochs compared
+  L22: 32 epochs compared
+  L23: 28 epochs compared
+  L24: 32 epochs compared
+  L25: 32 epochs compared
+  L26: 32 epochs compared
+  L27: 32 epochs compared
+  L28: 61 epochs compared
+  L29: 32 epochs compared
+  L30: 3 epochs compared
+  L31: 32 epochs compared
+  L32: 32 epochs compared
+  X1: 32 epochs compared
+  L1-versions-3-4: 2 x 32 epochs compared
+  F0-versions-3-4: 2 x 92 epochs compared
+  FAILED case L20: card-year run of /tmp/claude-1000/s/932045526554/scratchpad/v4b.8ehg/repo/target/tmp/proof-compare-suite/edge-L20 ended with Some(65): card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/v4b.8ehg/repo/target/tmp/proof-compare-suite/edge-L20/ingress.manifest: not a manifest of the card year: hold_days = 1 is below 5, the longest delay that clearing_lag_weights gives a clearing; again: card-year attack oracle --scale fast --case L20
+  FAILED 33 expiry streams ran through the pipeline and through the oracle: required 33, found 32; again: card-year attack oracle --scale fast
+
+
+
+failures:
+    expiry_case_l20_holds_of_the_program_a_user_runs
+    the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier
+
+test result: FAILED. 39 passed; 2 failed; 0 ignored; 0 measured; 132 filtered out; finished in 38.99s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-compare`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-compare`

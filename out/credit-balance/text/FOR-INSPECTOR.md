@@ -6,11 +6,132 @@ Branch `cc/v14-text`, base `cc/v9-text` at `c9e66137`, head `8e963b2b`, not push
 
 1. **The rulings page says that a credit made of a payment that can still return is not paid out. The payments draft does not do that.** At `6384f698` it takes held money off the *room*, so up to one credit limit of such money is paid. Case: 99,999,999 are paid in to an account with a limit of 50,000 that owes nothing; a payout is asked for; 50,000 go out; the payment returns; 50,000 are owed. The design (§14.2) states this and says what the other choice takes. Two sentences of version 14 hold only until that version lands: "a payout causes no late fee" and VC12.
 2. **The one open hole is wider than the rulings page says.** It names a purchase charged *after its hold has ended*. A hold that the merchant reverses, a charge above its approval and a charge without one do the same, and with a reversal nobody has to wait (design §9, rows 9 to 11; CB16, CB17). VC9 states the one sentence that covers them: what an account owes beyond its limit was charged without a hold that covered it, or is a late fee.
-3. **The payout adds nothing to what one account can draw in a year.** 229,600,000 on one account when holds run out, with and without a payout; 5,217,400,000 when a merchant reverses each hold and `N` is 1,024. Both are there in version 7 already.
+3. **What a payout adds to what one account can draw in a year.** 229,600,000 on one account when holds run out, with and without a payout. When a merchant reverses each hold and `N` is 1,024 it does add something: 5,222,400,000 with a payout or a take-back, 5,217,400,000 without (CB70). The hole is there in version 7 already.
 4. **A credit that arises between the payout and the seventh business day is not paid** (CB44). The draft read the regulation's comment as "the amount of the payout day". The comment says the day on which the refund *has to be made*, which is the seventh business day. Fork 1.
 5. **The manual lets a merchant take back the amount of the *purchase*, or less.** The draft and the rulings say the whole amount of the refund. They are the same only when a purchase was refunded in full. Its day zero is the day of the clearing, ours the day of the credit. Kept as ruled, listed as departures (design §12.1). Fork 2.
 6. **A fault in the draft.** With `PAYOUT_DAYS` 0, which its range allows, a request made on the evening before the first day has a pay day that no step closes. It waits for ever and blocks the account's only place. Repaired: the request ends on the first closed day *at or after* its pay day (CB56).
 7. Six statements are 151 to 184 days, not 152 to 184: the draft looked at 2028 alone. Still never more than six calendar months, over all start days of 2028 to 2031.
+
+## Fix round, 31 December 2026
+
+Answers `text-inspect/INSPECT.md`. **No rule changed**, no older example, no model and none of the 120 older vectors. Two commits: `caef7452` (older lines) and the head named at the top. Each finding was checked before it was taken. None was refused whole; a part of finding 7 was.
+
+**Two errors in my lines that nobody had found.** The new check of finding 16 showed them at its first run: five lines gave `AUTH.credit_limit` as `i64` (it is `u32`; bytes 28 to 31 are `holds_window`), and `PAYOUT-089` put `APPROVAL.flags` at byte 49 (it is 50). An oracle written from those lines would have been wrong. Corrected in `PAYOUT-037`, `-085`, `-086`, `-089`, `-124`.
+
+### 1. Older lines against version 14
+
+| | Lines |
+|---|---|
+| judged by script on the tables of the examples (`old_lines_v14.py`) | 218 of the rules leaf, 12,942,455 tests on 77 examples; 216 of them among the 318 without a bound |
+| read by eye | all 1,740 `[x]` lines without an upper bound: 1,503 whole, 237 in part (rules 37, engine 9, world 11, proof 180: the first part of a long line), 0 unread |
+| read besides | the other 276 older `[x]` lines; the older `[ ]` lines of engine (103) and world (218). Of the older `[ ]` lines of rules and proof only those with a version in them (150) |
+
+Thin in the script, fewer than five tests: `LIFE-022`, `-024`, `STMT-026`, `-042`, `-043`, `-061`, `AUTH-019`, `-021`, `-056`, `-057`, `WIRE-019`, `-096`.
+
+False or incomplete at 14, all bounded and with a form for 14:
+
+- **Rules:** `STMT-015` (bounded at 13; `PAYOUT-097`, `-098`), `WIRE-017` (names the three stored stamps), `WIRE-020` (excepts `PAYOUT_REQUEST`).
+- **Engine:** `RUN-004` (+ `F`, `PAYOUT_DAYS`, `PAYOUT_CYCLES`), `TICK-001`, `TICK-031`.
+- **World:** `WORLD-005`, `-007`, `-068`, `-100`, `-127`, `-216`, `-287`, `-304`, `-506`, `-521`; forms that were missing for `-165` and `-515` and for W11 of a request: `WORLD-697` to `-699`.
+- **Design sentences** of finding 15 and the paragraph of definitions in `world-specs.md`.
+
+Not mine and left: `PROOF-642` reads oddly.
+
+### 2. The yearly figure
+
+By hand: an approval takes at most limit and credit, 5,100,000. Owed is what was charged, less 5,000,000 paid in, plus what was paid out or taken back, and that is never more than what came in (VC12). So the bound is `N × 5,100,000`: 20,400,000 with 4 approvals, **5,222,400,000** with 1,024, of which 5,000,000 are cash in hand. Without a payout 15,400,000 and 5,217,400,000. An accepted take-back does the same as a payout. New example **CB70**; `credit_check.py cash` plays all three on both models. The holds that run out (229,600,000) and the merchant alone do not grow. Design §9 states the bound and that the figures grow with the credit. **Item 3 at the top of this page was wrong and is corrected.**
+
+### 3. Edge audit and splits
+
+`PAYOUT-084` has the formula `max(START_DAY, received_day + PAYOUT_DAYS)`, and its two conditions for a clean barrier are lines of their own.
+
+31 more lines, every eighth from the eighth, none of them in the inspector's sample: `PAYOUT-008` to `-096`, `TICK-050`, `SETTLE-106`, `RUN-251`, `WORLD-631` to `-695`, `PROOF-1436` to `-1484`. I read my own text, so a second reader may find more. Six could be read in two ways:
+
+| Line | Two readings | Now |
+|---|---|---|
+| `PAYOUT-096` | which slot is named when two neighbours are too close | the higher place |
+| `PAYOUT-088` | `PAID_SINCE` with only earlier payouts: forbidden or free | free, as CB47 needs (`PAYOUT-128`) |
+| `WORLD-631` | the other settings beside `payout_cycles` 2 | each at a bound |
+| `WORLD-679` | "the next TICK" | the first that follows the request |
+| `WORLD-695` | either sign would do for either kind | one line for each kind (`-706`) |
+| `PROOF-1484` | each example on its mutant, or on both | on both |
+
+Outside the sample: `WORLD-688` says that `x` is the day of the refund; `WORLD-687` says which draw gives which reason; `PROOF-1435` left open which of two payouts of one day comes first; `PROOF-1472` tied three skipped names to one condition. Open and without effect: `TICK-050` asks for no panic on any content and no line says what `ended` gives at its largest value.
+
+**Splits.** A line is split when its parts have different triggers or slots, or can fail without the same test seeing it. A slot layout (`PAYOUT-024` to `-027`), the fields that one write puts into one slot, and the order of a step (`-036`) stay one line. 54 lines were added since the inspection, all from the next free numbers: `PAYOUT-038` is one line to accept and six to refuse, `PAYOUT-087` four, `-081`, `-082`, `-068` three or four. The names "first half" and "second half" of VC4 are gone.
+
+### 4. Fork 1, both views
+
+The working reading is unchanged: refused after any payout. The other: refused only when the account would end over its limit. The case table is in design §17, question 3, and the decision document now gives the reason for the choice.
+
+Counted on 300 hostile streams, only take-backs that are whole, in time and with a reason:
+
+| After a payout | Take-backs | Amount |
+|---|---|---|
+| over the limit: refused in both views | 87 | 607,633,498 |
+| within the limit: **the merchant loses it in the working reading** | 91 | 55,067,752, median 30,000 |
+| the same in the other view: **the cardholder owes it** | — | at most 99,999 on one account, the limit being 100,000 |
+
+40 edits of kind 90 on `credits` (12 accounts) give 12 such take-backs for 54,247, median 5,362, none over the limit. All amounts are invented; the shares say nothing about real merchants. Both views refuse the 5,000,000 that are paid out and then taken back. The price of the working reading in one case: 1 cent paid out blocks a take-back of 50,000.
+
+### 5. Open question: charges after their hold has ended
+
+- **Smallest case, CB16.** Limit 100,000. 5,000,000 are paid in, a purchase of 5,000,000 is approved, its hold ends, 5,000,000 are paid out, the purchase is charged: 5,000,000 owed.
+- **Honest case.** 150,000 paid in advance for a stay, charged on the fifteenth day: 150,000 in hand and 150,000 owed, with the late fee 152,500. Without the payout nothing.
+- **This text today:** pays what the holds leave free, posts the charge in full by version 4, and says that the charge is where it has to be closed.
+- **`cc/cb-text` at `ad75ea3f`, `chargebacks-design.md` §5.2, today:** plays the same case, finds the account in good standing, so the issuer has to accept the charge, and says: "That is for the rules of credit balances to prevent."
+- **So nobody closes it.** It needs an owner before either area is built. Nothing was designed here (design §17, question 5).
+
+### 6. The other findings
+
+| Finding | Done |
+|---|---|
+| 1 to 3, 8, 15, B1, B2 | part 1 |
+| 4, 5, 6 | part 3; "13 or lower" in all three places |
+| 7 | CB71: a payout marks a refund whose take-back was refused (`marks` 24), a new misreading and a row in proof design §19.8. The second planted error does not do what its name says: a program that takes the room of the last step breaks 44 of the older examples. What was planted is a room of 0 at 10,000,000 or more on hold. CB72 catches that too; no mutant for it |
+| 9 | the sentence in world design §17.7 says what can differ |
+| 10 | "satisfy every invariant **on the example named**", in design §11 and proof design §19.4 |
+| 11 | both figures in the decision document, with their condition |
+| 12 | part 5 |
+| 13, 14 | row 14 names the take-back; §14.2 has both conditions of `CHARGEBACK-117` |
+| 16 | `credit_prose.py` compares every field, width and byte in the PAYOUT lines and in design §5 with the model, and 22 sentences with what the models give. It does not read the grammar of a line |
+| 17 | the set `credits` has `seed = 2`. Asked and paid 16, without a request 8, in vain 15, less than the credit of the day 7, more 6; the smallest row is 6 instead of 1. Checked with seeds 1 to 5 and with 60 accounts: every row is filled in each |
+| §5 | questions 6 and 7 in design §17 |
+| §6 | 1026.25(a) read, on a law school's copy of the regulation: the two years are there. 1026.12(e)(2) added, 2.13.2 completed |
+
+### 7. Section numbers, house rules, tenets
+
+- Design sentences of §1 to §8 carry the section of the regulation or their `HR-C` id. **HR-C13 is new**, a name for a choice that was already there: a take-back leaves refunds credited before it alone.
+- `card-year-design.md` §9: **one sentence changed.** Places of refunds and payouts are allocated in advance like approvals. For a year that is 64 slots an account, most of them empty. The other two rows: no change. Version 14 adds no commit and about 6% to the table that each commit hashes, and `long` runs no version 14 stream.
+
+### 8. For the last join
+
+- **`cc/v9-text` `0a0e6de1`.** Conflicts in six files. `WORLD-624`, `TICK-048`, `TICK-049` are taken there, so mine move. `REFUND-083`, *left after refunds*, has to be named beside `T` and `T_new` in `PAYOUT-043`. REFUND `28..32` is held for chargebacks: take that table from there.
+- **Announcement of a refund is dropped** (`ALLOCATION.md`): REFUND `20..28` and `60..64` are mine without contest.
+- **Disputes `df5829d6`.** RD3 is 80,000; after a take-back before the due day the full balance needs 120,000, and one example should say so. RD4: the claim is gone when the refund is taken back. A surplus a refund took has to be given back by its take-back (60,000, 30,000, 40,000: 10,000). VC12 becomes false with credits granted in a dispute.
+- **Statement `eeabad44`.** Its §13 calls a refund of a credit balance a credit; it is a debit, and so is a take-back. `PAGE-049` gives a late fee back: a term for VC12 and for `PAYOUT-065`.
+- **Changes `e416ff03`.** L21 pays 5,000 and L22 100,000 where version 14 pays 0. `PAYOUT-049` needs the allowance for holds that were within the old limit.
+- **Payments that come back.** The rulings page has to be corrected, not the texts (fork 9).
+- **Numbers.** W25, W26, mutation kinds from 80, draw concerns 17 and 18, ranks 9 and 10, engine §13, world §17, proof §19, the formula of `PAYOUT-009` and `Y`. The version table of `rules-design.md` §3.2 has rows 7, 11, 12 and 17 on the line already; mine adds 14 and 15.
+
+### 9. More places in Rust
+
+From the inspector, in `gym/card-year/`: `src/wire/consts.rs:6`, `src/run/inputs.rs:49-72`, `src/wire/plan.rs:180`, `tests/wire.rs:201-207` and `348-385`, `src/world/request.rs:9` and `62-64`, `src/world/gen_tests.rs:197`, `src/world/mutate/tests/payments.rs:216`, `oracle/src/state_tests.rs:859`, `tests/run-start.rs:1022`, `1040` and `1354`, `tests/world-params/holds.rs:378`. I did not open them.
+
+### 10. Runs of this round
+
+| Command | Result |
+|---|---|
+| `credit_check.py examples` | 77 of 77 on both models, 2,066 values |
+| `raised`, `dropped` | 908 numbers raised, 0 not noticed; 488 rows left out, 0 not noticed, and the 5 repeats |
+| `planted`, `cash` | 18 of 18; every row as stated, with the three new ones |
+| `misreadings`, the new one alone | shows on 23 of 32 streams and breaks CB71; VC8 reports it |
+| `write 123`, `vectors` | 123 vectors, 145,790 records, 0 differences. The three new examples are added |
+| `credit_world.py`, `attacks` | @WORLD@ |
+| `credit_prose.py` | right; 307 numbers raised, 0 not noticed |
+| `lines_check.py`, `sections_check.py` | 3,306 lines, 308 new, none lost, none uncited, one "shall" in each; 339 references, 0 empty |
+
+Not rerun, because no model changed: `compare`, `payer` and the other 47 misreadings. No Rust was run. The permission system refused nothing.
 
 ## What to read
 
@@ -18,7 +139,7 @@ Branch `cc/v14-text`, base `cc/v9-text` at `c9e66137`, head `8e963b2b`, not push
 
 ## What was run
 
-On 30 December 2026, Python 3, no lock, on a machine with a load of 40 to 60, so times mean nothing. All in the worktree.
+At `8e963b2b`, on 30 December 2026 (what was run since is in "Fix round"), Python 3, no lock, on a machine with a load of 40 to 60, so times mean nothing. All in the worktree.
 
 | Command (in `gym/card-year/third-model/credit-balance/`) | Result |
 |---|---|
@@ -38,7 +159,7 @@ On 30 December 2026, Python 3, no lock, on a machine with a load of 40 to 60, so
 
 Scripts in this folder: `lines_check.py` (2,998 lines before, 3,247 now, 249 new; ids unique, none lost, every new line cited by a design, every cited id exists, all new lines `[ ]`, no marker changed, no network named, the 146 reworded lines are exactly those of `bound.json`) and `sections_check.py` (284 references between sections, none empty).
 
-**Scarce rows of the floor.** "Paid more than the credit of the day of the request" (`WORLD-650`) holds by 1 payout, "used before the pay day" (`WORLD-649`) and "paid without a request" (`WORLD-647`) by 3 each. A change of the generator can move them to 0; then the set needs another seed or more accounts.
+**The floor.** With `seed = 2` the smallest row, "grown before the pay day" (`WORLD-650`), holds by 6 payouts.
 
 **Rust: not run.** Two test files read a design document. `tests/proof-errors.rs:164` reads the table of proof design §6.6, which I did not touch. `tests/proof-core/versions.rs:606` reads the lines of `world-specs.md` with "scale `release`": two before, two now. No `.rs`, `.toml`, `README.md` or `BREAKS.md` differs from the base.
 
@@ -71,15 +192,15 @@ Scripts in this folder: `lines_check.py` (2,998 lines before, 3,247 now, 249 new
 
 ## Numbers taken
 
-`RULES-PAYOUT` 001 to 096 (own facet); `ENGINE-OPS` 095 to 099; `ENGINE-TICK` 048 to 052; `ENGINE-SETTLE` 101 to 106; `ENGINE-RUN` 244 to 251; `WORLD` 624 to 696; `PROOF` 1430 to 1485. **The four leaf ranges follow version 9's and will collide with the other areas' branches**, and so will engine §13, world §17, proof §19, W25 and W26, draw concerns 17 and 18, ranks 9 and 10 and mutation kinds 80 to 92. The branch that is brought onto the other moves.
+`RULES-PAYOUT` 001 to 134 (own facet); `ENGINE-OPS` 095 to 099; `ENGINE-TICK` 048 to 053; `ENGINE-SETTLE` 101 to 106; `ENGINE-RUN` 244 to 251; `WORLD` 624 to 706; `PROOF` 1430 to 1495. **The four leaf ranges follow version 9's and will collide with the other areas' branches**, and so will engine §13, world §17, proof §19, W25 and W26, draw concerns 17 and 18, ranks 9 and 10 and mutation kinds 80 to 92. The branch that is brought onto the other moves.
 
-As allotted: version 14, record kinds 14 and 15, slot kind PAYOUT, REFUND `1`, `20..28`, `51`, `60..64`, VC1 to VC12, HR-C1 to HR-C12. Nothing else claimed. REFUND `28..32` stays free for chargebacks.
+As allotted: version 14, record kinds 14 and 15, slot kind PAYOUT, REFUND `1`, `20..28`, `51`, `60..64`, VC1 to VC12, HR-C1 to HR-C13. Nothing else claimed. REFUND `28..32` stays free for chargebacks.
 
 ## Forks taken, for Julian
 
 Written for a specialist who has not seen the project. Each has the reading I took, which is also my recommendation. The first three are the ones to ask about first; the draft's own order was its questions 15 with 14 and 16 (fork 1 here), 3 (fork 2), 17 and 18 (fork 3).
 
-1. **A merchant wants its refund back, but the money is gone. Who bears it?** Taken: the take-back is refused, and the merchant bears it. *Cases* (limit 1,000.00): 50,000.00 were refunded by mistake and paid out to the cardholder; charging it back would leave a debt of 50,000.00 that two people working together could make on purpose. An honest duplicate of 300.00, paid out: the merchant loses 300.00, although the cardholder could have owed it. The alternative "refuse only when the account would end over its limit" is kinder in the second case and as safe in the first. Rests on the manual's words that the issuer has to agree. Reversing: one condition; balances and fees change.
+1. **A merchant wants its refund back, but the money is gone. Who bears it?** Taken: the take-back is refused, and the merchant bears it. *Cases* (limit 1,000.00): 50,000.00 were refunded by mistake and paid out to the cardholder; charging it back would leave a debt of 50,000.00 that two people working together could make on purpose. An honest duplicate of 300.00, paid out: the merchant loses 300.00, although the cardholder could have owed it. The alternative "refuse only when the account would end over its limit" is kinder in the second case and as safe in the first. Figures in "Fix round", part 4. Rests on the manual's words that the issuer has to agree. Reversing: one condition; balances and fees change.
 2. **A payout is asked for while approved purchases are not charged yet.** Taken: they are set against the unused limit, and only what goes beyond it is kept back. *Cases* (limit 1,000.00, credit 500.00): purchases of 200.00 are open: all 500.00 are paid. Purchases of 1,400.00: 100.00 are paid, and the cardholder can ask again. The regulation says "any part of the remaining credit balance", so keeping something back departs from it. Paying everything departs from nothing and lets 50,000.00 leave twice (design §7.5, first row).
 3. **What must be paid by the due day after a refund was taken back?** Taken: the lower amount stays. *Cases* (statement 100.00, refund 80.00, the cardholder pays the 20.00 that are left, then the merchant takes the refund back): nothing more is due now, the 80.00 come on the next statement. The alternative charges a late fee to somebody who paid all that was asked. Price: a minimum is passed over for a month, also when it is arranged (CB40). No source was found.
 4. **A credit that arises after the payout and before the seventh business day.** Taken: not paid until asked for again. *Case*: asked on Monday 3 January, paid for Saturday 8 January; 50.00 more come in on 10 January; the seventh weekday is 12 January. Paying on the seventh business day itself would cover it, needs a list of holidays, and is later for everybody.
@@ -88,13 +209,13 @@ Written for a specialist who has not seen the project. Each has the reading I to
 7. **A request with nothing to pay ends** and leaves only a count. *Case*: asked on the 3rd, the credit comes on the 20th: the cardholder has to ask again. A request that waited for a credit would be a standing order, which the comments do not ask for.
 8. **Several take-backs of one refund.** Taken: the first of a day is judged, and after a refusal another may come (CB29, CB30). The alternative "the last one counts" lets a wrong second record undo a right first one.
 9. **Money that can still return.** Up to one credit limit of it is paid out (item 1 at the top). *Alternative*: none of it; then somebody who overpaid by mistake waits up to 60 days. Belongs to payments completed; this text only says what follows.
-10. **Late charges.** Whether a charge without a hold should be posted in full after a payout belongs to chargebacks (rows 9 to 11). Until then a credit of 50,000.00 can become a debt of 50,000.00.
+10. **Late charges.** Whether a charge without a hold should be posted in full after a payout belongs to chargebacks (rows 9 to 11). Until then a credit of 50,000.00 can become a debt of 50,000.00. No area owns it: "Fix round", part 5.
 
 The other questions of the draft were taken as it recommends: five days, six statements, one cent, one waiting request, an aged payout in full or not at all, three reasons, one day.
 
 ## Existing lines changed
 
-146 lines are bounded or reworded, none lost, no marker changed, no id renumbered; 58 of them are `[x]` and keep it by the marker rule. They are at the end of this page, with the full text before and after in `bound.json`. Most are lists of versions that now end with 14. The others are lines "9 or higher" that stop at 13 where version 14 has its own line, and lines "9" that now say "9 or 14".
+162 lines are bounded or reworded, none lost, no marker changed, no id renumbered; 72 of them are `[x]` and keep it by the marker rule. They are at the end of this page, with the full text before and after in `bound.json`. Most are lists of versions that now end with 14. The others are lines "9 or higher" that stop at 13 where version 14 has its own line, and lines "9" that now say "9 or 14".
 
 ## Shared-file changes to revisit
 
@@ -237,10 +358,13 @@ Found by a search for the numbers, so perhaps not all.
 
 ## The bounded lines
 
+- ENGINE-TICK-001 [x]: "When the" -> "Where `R` is 3 or lower, when the"; "`R` is 3 or higher, the" -> "`R` is 3, the"
+- ENGINE-TICK-031 [x]: "4 or higher, when" -> "4 or 5, when"; "constants, `HOLD_DAYS` included; for" -> "constants, `HOLD_DAYS` included, bytes `42..44` of AUTH slots excepted where `R` is 5; for"
 - ENGINE-RUN-144 [x]: "4, 5, 7 or" -> "4, 5, 7, 9 or"; "7 or 9, `Options::apply_version`" -> "9 or 14, `Options::apply_version`"
 - ENGINE-RUN-145 [x]: "4, 5, 7 and" -> "4, 5, 7, 9 and"; "7 and 9, then" -> "9 and 14, then"
 - ENGINE-RUN-146 [x]: "4, 5, 7 and" -> "4, 5, 7, 9 and"; "7 and 9, then" -> "9 and 14, then"
 - ENGINE-RUN-148 [x]: "4, 5, 7 and" -> "4, 5, 7, 9 and"; "7 and 9, then" -> "9 and 14, then"
+- ENGINE-RUN-004 [x]: "`LATE_FEE_REPEAT`, `HOLD_DAYS`, `C`" -> "`LATE_FEE_REPEAT`, `HOLD_DAYS`, `F`, `PAYOUT_DAYS`, `PAYOUT_CYCLES`, `C`"
 - ENGINE-RUN-036 [x]: "4, 5, 7 and" -> "4, 5, 7, 9 and"; "7 and 9, then" -> "9 and 14, then"
 - ENGINE-RUN-228 [ ]: "with `R` 7 or" -> "with `R` 7, 9 or"; "7 or 9 and" -> "9 or 14 and"
 - ENGINE-RUN-229 [ ]: "with `R` 7 or" -> "with `R` 7, 9 or"; "7 or 9 and" -> "9 or 14 and"
@@ -285,9 +409,15 @@ Found by a search for the numbers, so perhaps not all.
 - RULES-REFUND-078 [ ]: "is 9 or higher," -> "is 9 to 13,"; "9 or higher, when" -> "9 to 13, when"
 - RULES-WIRE-124 [x]: "4, 5, 7 and" -> "4, 5, 7, 9 and"; "7 and 9, then" -> "9 and 14, then"
 - RULES-WIRE-013 [ ]: "4, 5, 7 or" -> "4, 5, 7, 9 or"; "7 or 9), in" -> "9 or 14), in"
+- RULES-WIRE-017 [x]: "record, and `APPROVAL.request_s`" -> "record, and the stored second of the slot it addresses: `APPROVAL.request_s`"; "at byte 8) and `APPROVAL.clearing_s`" -> "at byte 8), `APPROVAL.clearing_s`"; "byte 20) of the" -> "byte 20) or, where the"; "of the slot it" -> "where the run parameter"; "the slot it addresses." -> "the run parameter `R`"; "slot it addresses." -> "run parameter `R` is 9 or higher, `REFUND.refund_s` (`u32` at byte 12) or, where `R` is 14 or higher, `REFUND.take_back_s` (`u32` at byte 20) or `PAYOUT.request_s` (`u32` at byte 4)."
+- RULES-WIRE-020 [x]: "or higher) as" -> "or higher) and a `PAYOUT_REQUEST` (`category_code` 14, which exists where `R` is 14 or higher) as"
+- RULES-STMT-015 [x]: "When a" -> "Where the run parameter `R` is 13 or lower, when a"
+- WORLD-005 [x]: "§2.6, §2.7, §15.1 or" -> "§2.6, §2.7, §15.1, §16.1 or"; "§15.1 or §16.1 the" -> "§16.1 or §17.1 the"
+- WORLD-007 [x]: "If the parameters" -> "If parameters"; "of `world::generate` give" -> "of `world::generate` of rules version 7 or lower give"
 - WORLD-243 [x]: "4, 5, 7 and" -> "4, 5, 7, 9 and"; "7 and 9, then" -> "9 and 14, then"
 - WORLD-244 [x]: "4, 5, 7 and" -> "4, 5, 7, 9 and"; "7 and 9, an" -> "9 and 14, an"
 - WORLD-303 [x]: "4, 5, 7 or" -> "4, 5, 7, 9 or"; "7 or 9, and" -> "9 or 14, and"; "4, 5, 7 or" -> "4, 5, 7, 9 or"; "7 or 9, and" -> "9 or 14, and"; "4, 5, 7 or" -> "4, 5, 7, 9 or"; "7 or 9, and" -> "9 or 14, and"
+- WORLD-304 [x]: "and for 0, 6 and any" -> "and for any"; "any number above 7" -> "any number that is"; "number above 7 an" -> "number that is none of 1 to 5, 7, 9 and 14 an"
 - WORLD-305 [x]: "4, 5, 7 and" -> "4, 5, 7, 9 and"; "7 and 9, then" -> "9 and 14, then"
 - WORLD-344 [x]: "4, 5, 7 and" -> "4, 5, 7, 9 and"; "7 and 9, an" -> "9 and 14, an"
 - WORLD-345 [x]: "4, 5, 7 or" -> "4, 5, 7, 9 or"; "7 or 9 parameters" -> "9 or 14 parameters"
@@ -300,9 +430,12 @@ Found by a search for the numbers, so perhaps not all.
 - WORLD-410 [ ]: "version 5, 7 or" -> "version 5, 7, 9 or"; "7 or 9 have" -> "9 or 14 have"
 - WORLD-411 [ ]: "version 5, 7 or" -> "version 5, 7, 9 or"; "7 or 9 have" -> "9 or 14 have"
 - WORLD-412 [ ]: "version 5, 7 or" -> "version 5, 7, 9 or"; "7 or 9 whose" -> "9 or 14 whose"
+- WORLD-068 [x]: "requests, clearings, payments) `1," -> "requests, clearings, payments and, where the rules version defines them, limits, reversals, refunds, payout requests and take-backs) `1,"
 - WORLD-085 [x]: "4, 5, 7 or" -> "4, 5, 7, 9 or"; "7 or 9), or" -> "9 or 14), or"
 - WORLD-088 [x]: "4, 5, 7 or" -> "4, 5, 7, 9 or"; "7 or 9, and" -> "9 or 14, and"
 - WORLD-091 [x]: "to 5, 7 and" -> "to 5, 7, 9 and"; "7 and 9 with" -> "9 and 14 with"
+- WORLD-100 [x]: "The card" -> "Where the rules version is 7 or lower, the card"
+- WORLD-216 [x]: "§2.6, §2.7, §15.1 or" -> "§2.6, §2.7, §15.1, §16.1 or"; "§15.1 or §16.1, or" -> "§16.1 or §17.1, or"
 - WORLD-273 [x]: "4, 5, 7 or" -> "4, 5, 7, 9 or"; "7 or 9, the" -> "9 or 14, the"
 - WORLD-276 [x]: "4, 5, 7 or" -> "4, 5, 7, 9 or"; "7 or 9, the" -> "9 or 14, the"
 - WORLD-278 [x]: "4, 5, 7 and" -> "4, 5, 7, 9 and"; "7 and 9 has" -> "9 and 14 has"
@@ -328,6 +461,7 @@ Found by a search for the numbers, so perhaps not all.
 - WORLD-109 [x]: "is 5, 7 or" -> "is 5, 7, 9 or"; "7 or 9, W21" -> "9 or 14, W21"; "it is 7 or" -> "it is 7, 9 or"; "7 or 9, and" -> "9 or 14, and"; "it is 9, that" -> "it is 9 or 14, and W25 and W26 where it is 14, that"
 - WORLD-113 [x]: "of 5, 7 and" -> "of 5, 7, 9 and"; "7 and 9, if" -> "9 and 14, if"
 - WORLD-121 [x]: "of 5, 7 and" -> "of 5, 7, 9 and"; "7 and 9, if" -> "9 and 14, if"
+- WORLD-127 [x]: "version is neither 7" -> "version is none of"; "is neither 7 nor" -> "is none of 7,"; "neither 7 nor 9," -> "none of 7, 9"; "7 nor 9, if" -> "of 7, 9 and 14, if"
 - WORLD-128 [x]: "of 5, 7 and" -> "of 5, 7, 9 and"; "7 and 9, if," -> "9 and 14, if,"
 - WORLD-223 [x]: "of 5, 7 and" -> "of 5, 7, 9 and"; "7 and 9, `world::check`" -> "9 and 14, `world::check`"
 - WORLD-225 [x]: "of 5, 7 and" -> "of 5, 7, 9 and"; "7 and 9, when" -> "9 and 14, when"
@@ -345,6 +479,7 @@ Found by a search for the numbers, so perhaps not all.
 - WORLD-312 [x]: "4, 5, 7 and" -> "4, 5, 7, 9 and"; "7 and 9, `world::check`" -> "9 and 14, `world::check`"
 - WORLD-132 [x]: "4, 5, 7 and" -> "4, 5, 7, 9 and"; "7 and 9, or" -> "9 and 14, or"
 - WORLD-150 [x]: "4, 5, 7 or" -> "4, 5, 7, 9 or"; "7 or 9, `payments`" -> "9 or 14, `payments`"
+- WORLD-287 [x]: "but 5, in" -> "but 5, 7, 9 and 14, in"
 - WORLD-289 [x]: "4, 5, 7 or" -> "4, 5, 7, 9 or"; "7 or 9, `world::mutate`" -> "9 or 14, `world::mutate`"
 - WORLD-445 [ ]: "version 5, 7 or" -> "version 5, 7, 9 or"; "7 or 9, `world::mutate`" -> "9 or 14, `world::mutate`"
 - WORLD-364 [x]: "4, 5, 7 or" -> "4, 5, 7, 9 or"; "7 or 9 base" -> "9 or 14 base"
@@ -358,6 +493,7 @@ Found by a search for the numbers, so perhaps not all.
 - WORLD-472 [ ]: "rules version 7 or" -> "rules version 7, 9 or"; "7 or 9 whose" -> "9 or 14 whose"
 - WORLD-503 [ ]: "version is 7 or" -> "version is 7, 9 or"; "7 or 9, the" -> "9 or 14, the"
 - WORLD-504 [ ]: "version is 7 or" -> "version is 7, 9 or"; "7 or 9, the" -> "9 or 14, the"
+- WORLD-506 [ ]: "`rules_version` is neither 7" -> "`rules_version` is none of"; "is neither 7 nor" -> "is none of 7,"; "neither 7 nor 9" -> "none of 7, 9"; "nor 9 has" -> "7, 9 and 14 has"
 - WORLD-507 [ ]: "`rules_version` is 7 or" -> "`rules_version` is 7, 9 or"; "7 or 9 lacks" -> "9 or 14 lacks"
 - WORLD-508 [ ]: "rules version 7 or" -> "rules version 7, 9 or"; "7 or 9 has" -> "9 or 14 has"
 - WORLD-510 [ ]: "version is 7 or" -> "version is 7, 9 or"; "7 or 9, and" -> "9 or 14, and"
@@ -365,6 +501,7 @@ Found by a search for the numbers, so perhaps not all.
 - WORLD-518 [ ]: "version is 7 or" -> "version is 7, 9 or"; "7 or 9, `world::check`" -> "9 or 14, `world::check`"
 - WORLD-519 [ ]: "version is 7 or" -> "version is 7, 9 or"; "7 or 9, if" -> "9 or 14, if"
 - WORLD-520 [ ]: "version is 7 or" -> "version is 7, 9 or"; "7 or 9, if" -> "9 or 14, if"
+- WORLD-521 [ ]: "version is neither 7" -> "version is none of"; "is neither 7 nor" -> "is none of 7,"; "neither 7 nor 9," -> "none of 7, 9"; "7 nor 9, `world::check`" -> "of 7, 9 and 14, `world::check`"
 - WORLD-524 [ ]: "rules version 7 or" -> "rules version 7, 9 or"; "7 or 9, `world::mutate`" -> "9 or 14, `world::mutate`"
 - WORLD-526 [ ]: "rules version 7 or" -> "rules version 7, 9 or"; "7 or 9 base" -> "9 or 14 base"
 - WORLD-527 [ ]: "rules version 7 or" -> "rules version 7, 9 or"; "7 or 9, `world::mutate`" -> "9 or 14, `world::mutate`"

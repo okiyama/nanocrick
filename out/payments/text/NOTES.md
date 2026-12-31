@@ -43,7 +43,8 @@ Every number of `payments-examples.md` was worked by hand before a model saw it,
 
 ## Generated files
 
-`rules/payments-design.md` from `parts/payments-design.tpl` (`parts/fill_design.py`), `rules/payments-specs.md` from `parts/pay-specs.tpl` (`parts/make_specs.py`), the end sections of engine, world and proof from `parts/*.md` and `*.specs` (`parts/expand.py`), and every edit of a shared file from the base (`shared_edits.py`, `list` prints the bounded lines). After an edit by hand in the tree these are out of date.
+The documents were generated from `parts/` up to `2c95f5f4`. Since the fix round of 31 December they are edited by hand: **do not run the generators in `parts/` or `shared_edits.py` again**, they would undo it.
 
 15. **The number 15 stands in every document** (message of the coordinator, 30 December, 19:18). The templates keep `PV`; `parts/version.py` replaces it when a document is written. House rules stay HR-Y1 to HR-Y10.
 16. **The added interest stood on the wrong payment** when two came back in one step and the lower number had been credited in that step. VY6 broke on mixed stream 5114. The rule, both models and P55 were changed; no balance, sum or mark was ever touched by it.
+17. **Fix round, 31 December.** `FOR-INSPECTOR.md`, "Fix round". VY8 compares `interest_added` and the mark of a missed minimum by step; from one table neither can be judged when a day has several steps.
