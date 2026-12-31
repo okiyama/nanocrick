@@ -34,3 +34,5 @@ ok   PROOF-1065 | AMOUNTS-FREE | approval_life at_version_4_an_amount_above_65_5
 ok   PROOF-1065 | TERM-FIRST | approval_life at_version_4_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad | assertion `left == right` failed: Params { accounts: 3, start_day: 21184, days: 60, approvals: 40, issuers: 2, rules_version: 4, run_tag: 18369338455114121220, late_fee_first: 65536, late_fee_repeat: 
 ok   field names in a failure | NAMED-BY-2-AT-3 | lib proof::compare::payments::tests::a_difference_between_two_runs_of_version_3_is_named_by_the_fields_of_version_3 | epoch 92, slot 3, LEDGER, byte 37 (payments_window): 0 and 8
 ok   field names in a failure | NAMED-BY-2 | lib proof::compare::payments::tests::a_difference_between_two_runs_of_version_4_is_named_by_the_fields_of_version_4 | epoch 92, slot 3, LEDGER, byte 37 (payments_window): 0 and 8
+without a plant, after: 18 {'ok'}
+bad 0
