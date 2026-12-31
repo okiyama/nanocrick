@@ -178,12 +178,36 @@ A claim can be made before a statement shows the posting. 1026.13 speaks of erro
 
 Two payments of one day and one amount cannot be told apart by what a claim says. If neither was credited, the second claim is refused as the same error (E55).
 
-**Money that is disputed again.** A part found not to be unauthorized can still have been delivered broken. A claim that was withdrawn can come back. Then several disputes are about the same money, one after another, and it must come off once wherever they meet. The marks `TAKEN_UP` and `AGAIN` say which *takes over* from which, always the later one (`DISP-057`, `DISP-138`). The later one stands for the money, and the earlier one only for what lies above it:
+**Money that is disputed more than once.** A part found not to be unauthorized can still have been delivered broken. A claim that was withdrawn can come back. And a part can be claimed in two pieces for two reasons at one time. Then several disputes are about the same money, and it must come off once wherever they meet. One figure says how much it is (`DISP-141`): **the most that these disputes stood for at one time.** A dispute stands for its whole amount from its opening until it ends, and for what it was credited from then on. A claim that is opened when an earlier one has ended *takes over* what that one was not credited (`DISP-138`). Claims that are open at once add up, because the later one was only let in for what the earlier one had left.
 
-- **On a statement.** What a statement leaves out for a dispute is what it withheld for it or what has been credited since (`DISP-139`), and an earlier dispute holds only what the later ones do not leave out (`DISP-071`). The later one need not count for the statement. A claim is denied after it was withheld from S0, and a second one, opened after the due day of S0, is upheld: S0 left the amount out for the first and leaves it out for the second now, once (E62, E45, E46).
-- **In a sum of daily balances.** On a day on which the earlier dispute had set the money aside, it was not in the sum, so a later credit takes nothing off for that day (`DISP-141`, `DISP-076`). Where the later claim is for more, the rest did bear interest, and comes off (E65).
+| Claims on a purchase of 160,000 | Stood for at the most |
+|---|---|
+| 100,000 denied; then 100,000 | 100,000 |
+| 60,000 and 60,000 open at once, both ended; then 160,000 | 160,000, of which 120,000 by the first two |
+| 60,000 and 60,000 open at once, both ended; then 60,000 | 120,000 |
+| 100,000, of which 40,000 credited; then 60,000 | 100,000 |
 
-Two claims can both come after one that ended, each for a part of its money. Neither takes over from the other. What the first had set aside is divided between them in the order of their places (E69).
+The figure is asked for in two places, each time with other disputes:
+
+- **On a statement**, with those it withheld for and those credited since (`DISP-071`, `DISP-139`). The later one need not count for the statement. A claim is denied after it was withheld from S0, and a second one, opened after the due day of S0, is upheld: S0 left the amount out for the first and leaves it out for the second now, once (E62, E45, E46, E88).
+- **In a sum of daily balances**, for each day, with those that were set aside on it and those that are credited (`DISP-076`). What was set aside on a day was not in the sum, so a credit takes off only what it adds to that. Where the later claim is for more, the rest did bear interest, and comes off (E65, E69).
+
+**How two or three claims can meet.** For one part two claims can be open at once and no more, one of each reason, since a second one for the same reason is refused while the first stands. For a payment it is one. A claim that is followed by another for its reason was withdrawn. That leaves these ways, and each has an example:
+
+| The claims | Example |
+|---|---|
+| one after another | E62, E63, E67 |
+| on one day, the second after the end of the first | E89 |
+| one inside the time of the other | E80 |
+| overlapping in part | E81 |
+| both open across a due day | E78, E87 |
+| one open across two due days, another beside it | E82 |
+| one lapses while the other is open | E83 |
+| one is withdrawn while the other is open, and made again | E84 |
+| one is credited in part while the other is open | E86 |
+| one, then two at once | E79, E68 |
+| two at once, then two at once | E85 |
+| two at once, then one for less than both | E88 |
 
 ### 5.3 Sixty days
 
@@ -227,7 +251,7 @@ Two tests are made at a due day, and both leave the same things out:
 - of a later late fee, what lies above the first-time amount: only the withheld one may have made it a repeat (`DISP-082`);
 - of the interest, what the disputed amount and the withheld charges put into the sum (`DISP-083`).
 
-What a statement leaves out for one purchase, charges aside, is the sum of one named amount over the disputes about it (`DISP-139`). Another rule that takes money for the same purchase off a due test reads that sum and nothing behind it.
+What a statement leaves out for one purchase, charges aside, is one named amount (`DISP-139`). Another rule that takes money for the same purchase off a due test reads that amount and nothing behind it.
 
 What remains is the balance that is asked for. The minimum payment is worked out from it by the ordinary formula, not as a share of the printed minimum (`DISP-087`). The full-balance test compares payments with all of it (`DISP-086`). A bill of $300 with $2 in dispute keeps its grace by a payment of $298 and loses it by one of $297.99 (E24, E25); this is the example of comment 13(d)(1)-3.
 
@@ -247,7 +271,9 @@ A past-due mark that was set before a credit stays, also when the credit shows t
 
 A late fee stands in the next balance, raises the next minimum, bears interest, and makes the next fee a repeat. Interest does the same but the last. So one rule judges them all (`DISP-144`):
 
-**The cut statements are judged again in ascending order, each once, from the first that shows the credited amount to the last. Each is judged by what it asks for without that amount and without what has come back before it, against all payments up to the next cut, those made after its due day included. The late fee for missing it falls to what is still due for it, and grace that was lost comes back where the payments now suffice. Then the running cycle is set right, and with that the judging ends.**
+**The cut statements are judged again in ascending order, each once, from the first of which the credited amount changes what it asks for to the last. Each is judged by what it asks for without that amount, or with a payment that was not credited counted as paid, and without what has come back before it, against all payments up to the next cut, those made after its due day included. The late fee for missing it falls to what is still due for it, and grace that was lost comes back where the payments now suffice. Then the running cycle is set right, and with that the judging ends.**
+
+**Where it begins.** With the first statement that shows the amount; for a payment that was not credited, with the one before that. The payment is missing from the balance of the next statement, but it was the due test of the one before that found too little paid. 50,000 are bought on 1 January and paid on 20 January, and the payment is lost. S0 brings a late fee and S1 interest. The payment would have stood on S1, so the claim names S1; the credit is judged from S0 on, and both charges come back (E90).
 
 For one statement that is four steps:
 
@@ -309,7 +335,7 @@ Because each result is truncated by itself, the credit can be a cent more or les
 5. **What a statement did not ask for while a claim was open** may have let a test pass or made a late fee smaller. If the dispute is then credited, the smaller fee stays, and nothing is charged for a test that would have failed without the purchase.
 6. **A fee that would have been higher** stays as it was charged. This can happen only where the amount for a repeat is below the one for a first miss.
 
-**The bound.** Where the amount for a repeat is not below the one for a first miss, the account never owes more than in a year without the purchase. With a smaller amount for a repeat it can: a small fee that only the year without the purchase has makes a later miss a repeat there, and cheaper. The account never owes less by more than the late fees and the interest that such a year would have charged from the statement that shows the purchase on: purchases and payments are the same in both, and no kept charge is below 0. All of this holds for claims that together name no more than the part they are about (`DISP-112`), and for one claim as for several one after another. On the streams of the models no other reason was found (`gym/card-year/third-model/disputes/disputes_check.py twins`, which leaves every claim on the purchase in the stream).
+**The bound.** Where the amount for a repeat is not below the one for a first miss, the account never owes more than in a year without the purchase. With a smaller amount for a repeat it can: a small fee that only the year without the purchase has makes a later miss a repeat there, and cheaper. The account never owes less by more than the late fees and the interest that such a year would have charged from the statement that shows the purchase on: purchases and payments are the same in both, and no kept charge is below 0. All of this holds for claims that together name no more than the part they are about (`DISP-112`), and for one claim as for several, one after another or at once. Where a part of a purchase is credited, the year to compare with is the one in which only the rest was bought; the account can owe less than that by the interest on the rest for as long as it was set aside. On the streams of the models no other reason was found (`gym/card-year/third-model/disputes/disputes_check.py twins`, which leaves every claim on the purchase in the stream).
 
 **What the second reason costs.** At 24.99%, 100,000 and 50,000 are bought on 1 January, and nothing is paid until 30 January, six days after the due day, when the 50,000 come. S1 charges `150,000 × 23 + 152,500 × 5 + 102,500 × 3 = 4,520,000` cent-days, 3,094 cents. Then the 100,000 is claimed, and the claim is upheld. The 50,000 meet what S0 asks for now, so all 3,094 come back, and only the late fee of 2,500 stays. Without the disputed purchase the same late payment would have cost `50,000 × 23 + 52,500 × 5 + 2,500 × 3 = 1,420,000` cent-days, 972 cents, beside the same fee. So somebody who pays late gains from having had a dispute. To count only payments up to the due day would end that. It needs a second total on each statement, for which there is no room.
 
@@ -408,7 +434,7 @@ Eleven are new:
 
 DV10 and DV11 look at a decision with the table on which it was made. One table alone does not show it any more: `grace` moves on, and a dispute that has ended no longer says what it was when a claim met it.
 
-DV4 and DV5 repeat the arithmetic of §7 on the table alone and need no history. A checker that shares this arithmetic with the program under test would share its faults, so it has to be written apart from it. The two models of `gym/card-year/third-model/disputes/` were written in two ways; their invariants use the arithmetic of the first. Two programs that follow one wrong line agree, and so do these invariants. What does not follow the line is the same stream without the purchase (§7.4).
+DV4 and DV5 repeat the arithmetic of §7 on the table alone and need no history. A checker that shares this arithmetic with the program under test would share its faults, so it has to be written apart from it. The two models of `gym/card-year/third-model/disputes/` were written in two ways; their invariants use the arithmetic of the first. Two programs that follow one wrong line agree, and so do these invariants. What does not follow the lines is a comparison of accounts, and `disputes_check.py` makes two. `twins` sets an account beside one that never bought what was credited in the end, or bought only the rest (§7.4). `idle` takes a claim out of its stream that kept nothing out of a balance and ended without a credit: up to the first due day it counts for, no slot but its own may change, `IN_DISPUTE` aside. Both run over claims that meet in every way that §5.2 lists, the same number of streams for each: a fault in the figure of §5.2 shows only where two claims were open at once or a third came after them.
 
 **A restart.** All that a dispute carries is in its slot, and the kept book is worked out from the slots each time. Nothing beside the table is needed (`DISP-106`, E56).
 
@@ -461,7 +487,7 @@ Each of them is shown by an example. A comparison with a program that was writte
   | A claim is taken whether or not the purchase is being recovered | Given. With nothing left the claim is refused with state 11 |
   | The credit for the purchase stands apart from its charges, and its day is stored | Given: `credited`, `fee_credited`, `interest_credited`, and `credited_on` |
   | No later rule lowers a credit; the credit of charges stays | Given. An ended dispute changes in one way only: its credit of charges may grow (§9) |
-  | What an open dispute takes off a due test can be read for each purchase | Given: the sum of `DISP-139` over the disputes about the purchase, at the level of the test and at every later one. It is worked out, no field has it |
+  | What an open dispute takes off a due test can be read for each purchase | Given: `DISP-139` with only the disputes about the purchase, at the level of the test and at every later one. It is worked out, no field has it |
 
   Bytes 32 to 39 and bits 3 to 7 of `marks` are free for it.
 - **A statement that is corrected** could count as met after a credit. The past-due mark is where it would show (§6.3).
@@ -539,7 +565,7 @@ What was decided about the area as a whole is in `../decisions/disputes.md`.
 | **Interest on an amount set aside when the rest is not paid** | None | From the notice on; from the posting | Comment 13(d)(1)-3 gives grace on the disputed part whatever is done with it, and the cardholder could not have avoided the interest by paying an amount that need not be paid |
 | **After a denial** | Free to the due day of the next statement, charged after it | Charged from the cut, as a balance that loses grace | 13(g)(2) gives the whole time to pay. Charging from the cut would take it back from those who miss it |
 | **After a withdrawal** | Charged from the next day on | As after a denial | A withdrawal is an act of the cardholder, and the time of 13(g) belongs to an amount that the creditor finds owed |
-| **Money disputed twice** | Marks on both slots, and an order: the later dispute takes over, on statements and in sums | The second claim refused; the first dispute rewritten | The regulation asks for the second. An ended dispute keeps its amounts, so that what it withheld can still be worked out. A whole day left out of a sum, and not the amount, would keep interest on what the later claim has more |
+| **Money disputed twice** | One figure for all disputes about the money: the most that they stood for at one time | The later dispute settled against each earlier one in turn; the largest of them; the second claim refused; the first dispute rewritten | Settled in pairs, two claims that were open at once are taken for one another's copies, and an amount that was set aside comes back a second time (E78). The regulation asks for the second claim. An ended dispute keeps its amounts, so that what it withheld can still be worked out. A whole day left out of a sum, and not the amount, would keep interest on what the later claim has more |
 | **Division of a shared fee** | By the order of the endings | In proportion | The sum is what the account is owed. A proportion needs a rounding rule and moves when a third dispute ends |
 | **Later payment that meets a smaller minimum** | Added to the credited dispute with the lowest number | A credit of its own, without a dispute | Every credit then stands in a DISPUTE slot, and DV4 can add them up |
 | **A refund after a credit for a part** (needed when refunds exist, §13) | The credit is taken back only as far as refunds and credits together are above the posting | The lesser of refund and credit is taken back | 60,000 posted, 30,000 credited, then a refund of 40,000: the first takes 10,000 back, the second 30,000. For the second speaks that the merchant may have paid for the same error (comment 13(c)(2)-2). But no record says so, and with a refund of 30,000 the cardholder would have 60,000 if it came before the dispute ended and 30,000 if it came after |

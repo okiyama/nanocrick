@@ -127,7 +127,7 @@ It leaves open how a charge that belongs to an amount is found, which payments c
 | What if the fee would have been charged anyway? | It stays |
 | Can a purchase be disputed twice? | Another part, or for another reason, yes; together never for more than was posted |
 | Can a claim be taken back? | Yes. It can then be made again |
-| What if the same money is claimed again after a denial or a withdrawal? | The later claim takes over from the earlier one. The money comes off a statement and out of the interest once |
+| What if the same money is claimed again after a denial or a withdrawal? | The later claim takes over from the earlier one, and claims that are open at once add up. The money comes off a statement and out of the interest once |
 | What if something else has credited the purchase before a dispute ends? | The ending credits at most what is left |
 | Is a past-due mark cleared by a credit? | No. It says what the test of its day found |
 | How much of unauthorized use does the cardholder bear? | Nothing |

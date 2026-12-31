@@ -1,4 +1,4 @@
-"""Seeded random record streams for rules version 11.  make(seed), regular(seed), story(seed), again(seed) -> (params, records)
+"""Seeded random record streams for rules version 11.  make(seed), regular(seed), story(seed), again(seed), overlap(seed) -> (params, records)
 
 A stream of version 8 (../interest/interest_streams.py) is played on model A of version 11, and disputes are put into it as it goes:
 claims of parts that were posted, whole, in part and above their amount, with each reason, soon, late, and on both sides of the 60
@@ -9,7 +9,8 @@ still asks for, in all or at least, and one cent to either side. Every sixteenth
 regular: every property of a well-formed stream (DISP-111, DISP-112).
 story: one or two accounts with few purchases of round amounts, missed and met statements, and payments that would meet a statement if
 one purchase were not on it; most fees and interest that are credited come from here.
-again: the same money claimed two to four times, one claim after another."""
+again: the same money claimed two to four times, one claim after another.
+overlap: the same money claimed two to four times in each of the ways in which claims can meet, which KINDS lists."""
 import os
 import random
 import sys
@@ -367,5 +368,85 @@ def again(seed, chain=False):
         for r in (TICK(d * DAY_NS), CHECKPOINT(len(out), d * DAY_NS)):
             out.append(r)
             m.push(r)
+    out.append(END())
+    return par, out
+
+
+KINDS = ('one after another', 'nested', 'overlapping in part', 'both open across a due day', 'one open across two due days',
+         'a lapse beside an open claim', 'a withdrawal beside an open claim', 'two at once after one', 'two at once, then two at once',
+         'a credit in part beside an open claim', 'two at once, then none', 'two at once, then less than both')
+
+
+def overlap(seed):
+    """One account and two to four claims on the money of one part, in the way that KINDS[seed % 12] names, beside a second purchase that is
+    paid in part or not at all. Two claims about one part can be open at once and no more, one of each reason, and a claim that comes
+    before another of its reason is withdrawn. What the name says is made certain; all days and amounts beside it are drawn."""
+    rng, kind = random.Random(45 * 10**9 + seed), KINDS[seed % len(KINDS)]
+    long = kind in ('one open across two due days', 'a lapse beside an open claim')
+    par = dict(R=11, A=1, START_DAY=21_184, DAYS=150 if long else rng.choice((62, 95, 125)), N=4, I=1, D=8, RUN_TAG=1 + seed,
+               LATE_FEE_FIRST=rng.choice((3_000, 2_500, 800)), LATE_FEE_REPEAT=rng.choice((4_100, 3_000)), HOLD_DAYS=7)
+    m, out = Model(**par), []
+    start, P, Q = m.START_DAY, m.P0, m.Q0
+    x, y = rng.choice((60_000, 100_000, 160_000)), rng.choice((1_500, 30_000, 50_000))
+    r = lambda lo, hi: rng.randrange(lo, hi + 1)            # days from the first of the year; the due days are 23, 54, 83
+    one, two = rng.sample((1, 3), 2)
+    if kind == 'one open across two due days':              # after 60 days only a claim of this reason is not late
+        one, two = 1, 3
+    p = rng.choice((x // 3, x // 2, x * 3 // 5))
+    q = rng.choice((x - p, min(p, x - p)))                  # both together the whole part, or less
+    up, no, back = 1, 2, 3
+    last = rng.choice((up, up, up, no, None))
+    a, b, c = r(1, 12), r(32, 37), r(38, 41)
+    if kind == 'one after another':                         # opened, reason, amount, verdict on, verdict
+        plan = [(a, one, rng.choice((x, p)), b, back), (b + r(1, 6), one, x, b + r(8, 14), last)]
+    elif kind == 'nested':
+        plan = [(a, one, p, b, back), (a + r(1, 5), two, q, b - r(1, 12), no), (b + r(1, 4), one, x, b + r(6, 14), last)]
+    elif kind == 'overlapping in part':
+        plan = [(a, one, p, b, back), (a + r(1, 8), two, q, b + r(1, 6), no), (b + r(7, 9), one, x, b + r(10, 15), last)]
+    elif kind == 'both open across a due day':
+        plan = [(a, one, p, b, back), (a, two, q, b, no), (b + r(1, 5), one, x, b + r(7, 14), last)]
+    elif kind == 'one open across two due days':
+        plan = [(a, one, p, 55 + a, back), (r(24, 40), two, q, r(41, 54), rng.choice((up, no))), (56 + a, one, x, 60 + a + r(0, 9), last)]
+    elif kind == 'a lapse beside an open claim':
+        plan = [(a, one, p, 0, None), (r(40, 58), two, x - p, r(100, 115), rng.choice((up, no, back)))]
+    elif kind == 'a withdrawal beside an open claim':
+        plan = [(a, one, p, b, back), (a + r(0, 3), two, q, b + r(4, 14), up), (b + r(1, 3), one, x - q, b + r(5, 20), last)]
+    elif kind == 'two at once after one':
+        plan = [(a, one, rng.choice((x, p)), b, back), (c, two, p, c + r(1, 5), no), (c, one, q, c + r(6, 12), last)]
+    elif kind == 'two at once, then two at once':
+        plan = [(a, one, p, b, back), (a, two, q, b + r(0, 1), back), (c, two, p, c + r(1, 5), rng.choice((up, no))), (c, one, x - p, c + r(6, 12), last)]
+    elif kind == 'a credit in part beside an open claim':
+        plan = [(a, one, p, b, up), (a + r(0, 3), two, q, b + r(1, 3), back), (c, two, x, c + r(2, 12), last)]
+    elif kind == 'two at once, then none':
+        plan = [(a, one, p, b + r(0, 15), no), (a + r(0, 3), two, q, b + r(0, 9), rng.choice((up, no)))]
+    else:                                                   # and then the second purchase, so that nothing more is asked for
+        y = rng.choice((1_200, 1_500))
+        plan = [(a, one, p, b, back), (a, two, x - p, b, no), (c, one, p, c + r(1, 5), up), (c, 3, y, c + r(1, 5), up)]
+    todo = [(0, 'part', (P, x)), (0, 'part', (P + 1, y))]
+    for i in range(rng.choice((0, 0, 1, 2))):
+        todo.append((r(2, 60), 'pay', (i, rng.choice((y, y // 2 + 1, 2_500)))))
+    for k, (at, reason, amount, end, verdict) in enumerate(plan):
+        todo.append((at, 'claim', (k, amount, reason, P + (k == 3 and kind.endswith('less than both')))))
+        if verdict:
+            half = verdict == up and k < 3 and (kind.startswith('a credit') or rng.random() < .2)
+            todo.append((end, 'found', (k, verdict, amount // 2 if half else amount)))
+    out.append(OPENRATE(1, 99_999_999, 1, rng.choice((2_499, 7_300, 7_300)), m.START_NS))
+    m.push(out[0])
+    for d in range(start, start + m.DAYS):
+        for n, (_, what, e) in enumerate(z for z in sorted(todo, key=lambda z: z[0]) if start + z[0] == d):
+            t = d * DAY_NS + (n + 1) * 7_200 * NS           # in the order of the plan
+            if what == 'part':
+                rec = PART(1, e[0], e[1], t, 0, 0)
+            elif what == 'pay':
+                rec = PAY(1, 1, e[0], e[1], t)
+            elif what == 'claim':
+                rec = CLAIMED(1, Q + e[0], e[3], e[1], start, t, e[2], 0, 0)
+            else:
+                rec = FOUND(1, Q + e[0], e[1], e[2], t)
+            out.append(rec)
+            m.push(rec)
+        for rec in (TICK((d + 1) * DAY_NS), CHECKPOINT(len(out), (d + 1) * DAY_NS)):
+            out.append(rec)
+            m.push(rec)
     out.append(END())
     return par, out

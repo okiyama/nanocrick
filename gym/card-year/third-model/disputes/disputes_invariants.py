@@ -10,7 +10,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'interest'))
 import interest_invariants as eight
 from disputes_a import (AGAIN, CLAIM, CREDITED, CREDITED_PART, DAY_NS, DENIED, IN_DISPUTE, LAPSED, NOT_CREDITED, NO_CLAIM, NO_GRACE, OPENED,
-                        PAST_DUE, SET_ASIDE, TAKEN_UP, VERDICT, WITHDRAWN, Book, Model, error_place, interest, minimum8, takes_over, u, withdrawn_on)
+                        PAST_DUE, SET_ASIDE, TAKEN_UP, VERDICT, WITHDRAWN, Book, Model, error_place, interest, minimum8, ended_on, takes_over, u)
 
 OWN = 'INV-030', 'INV-031', 'INV-036', 'INV-037', 'VI2', 'VI3', 'VI5', 'VI6'
 FACTS = 'reason', 'part', 'approval_slot', 'claim_amount', 'claim_s', 'posted_on', 'shown_on'
@@ -41,19 +41,27 @@ class History(eight.History):
         """What is set aside of account a on day d of cycle c, closed by the step with that number; own: purchases of the cycle alone."""
         m = self.m
 
-        def of(e):
+        def is_aside(e):
             if not e.marks & SET_ASIDE or m.START_DAY + e.opened_on > d:
-                return 0
+                return False
             if e.state == WITHDRAWN:
-                rest = e.disputed * (step < max(self.found[self.where[id(e)]][1], self.claims[self.where[id(e)]][1]) or d < m.START_DAY + withdrawn_on(e))
-                return max(0, rest - sum(of(f) for f in table if takes_over(f, e)))
-            if e.state == OPENED or c < e.closed_cycle:
-                return e.disputed
-            if e.closed_cycle < min(m.C, m.ledger(a).cycles_closed) and d > m.statement(a, e.closed_cycle).due_day:
-                return 0
-            again = [f for f in table if takes_over(f, e)]
-            return max(0, e.disputed - e.credited - sum(f.credited if f.credited and f.closed_cycle < c else of(f) for f in again))
-        return sum(of(e) for e in table if not own or e.shown_on == c and e.reason != NOT_CREDITED)
+                return step < max(self.found[self.where[id(e)]][1], self.claims[self.where[id(e)]][1]) or d < m.START_DAY + ended_on(e)
+            return (e.state == OPENED or c <= e.closed_cycle or e.closed_cycle >= min(m.C, m.ledger(a).cycles_closed)
+                    or d <= m.statement(a, e.closed_cycle).due_day)
+        kinds = {}
+        for e in table:
+            if not own or e.shown_on == c and e.reason != NOT_CREDITED:
+                kinds.setdefault(error_place(e), []).append(e)
+        out = 0
+        for some in kinds.values():                         # the most that stood at one time, less what was credited before this cycle
+            idle, won = [e for e in some if is_aside(e)], [e for e in some if e.credited and e.closed_cycle < c]
+            most = 0
+            for e in idle + won:
+                stands = [f for f in idle + won if (f.opened_on, f.claim_s, f.place) <= (e.opened_on, e.claim_s, e.place)]
+                stands = {id(f): f for f in stands}.values()
+                most = max(most, sum(f.credited if takes_over(e, f) or not any(f is g for g in idle) else f.disputed for f in stands))
+            out += most - sum(e.credited for e in won)
+        return out
 
     def sums_with(self, a, ds):
         """As version 8's sums, for an account with disputes: [(sum, exact)] of each cut statement and of the running cycle. In a cycle

@@ -3,7 +3,8 @@
 The kept book is replayed forward, level by level: the level t is a list of kept fees, kept interest and marks, made in one pass
 over the statements. What an earlier credit has already taken off a statement is not worked out again but read from the DISPUTE
 slots, as the sum of their three amounts. How long an amount stood in a sum is counted day by day, by asking for each day whether
-it was in the balance and whether it was set aside. Claims are taken in at the first closed day of a step, or after the step when
+it was in the balance and whether it was set aside. Money that is disputed more than once is counted by laying the disputes on the
+cents of the purchase, one after another, and looking how far they reach. Claims are taken in at the first closed day of a step, or after the step when
 it closes none."""
 import datetime
 import os
@@ -28,37 +29,44 @@ def money(c):
     return (c.item, c.part) if c.reason != 4 else (0, c.posted, c.claim)
 
 
-def chains(cs):
-    """Of each case (by id) those that came after it on the same money: opened when it had ended without all of it (aside & 2 on it,
-    aside & 4 on them). `cs` in the order of the places."""
-    out, rank = {}, {id(c): (c.opened, c.claim_s, i) for i, c in enumerate(cs)}
-    for c in cs:
-        out[id(c)] = [e for e in cs if e is not c and c.aside & 2 and e.aside & 4 and money(e) == money(c)
-                      and (not (c.aside & 4 and e.aside & 2) or rank[id(e)] > rank[id(c)])]
-    return out
+def over_before(c, e):
+    """Case c had ended when case e, on the same money, was opened."""
+    if not (c.aside & 2 and e.aside & 4):
+        return False
+    last = c.until if c.state == 5 else sorted((c.opened, c.found_s // 86_400 - 1, c.until))[1]
+    return (last, c.state == 5) < (e.opened, True)
 
 
-def shares(cs, whole, after):
-    """Of each case of `cs` what it holds: whole(c), of which the uncredited rest gives way to what the cases after it hold."""
-    out = {}
-
-    def hold(c):
-        if id(c) not in out:
-            rest = whole(c) - c.credited
-            out[id(c)] = whole(c) - min(rest, sum(hold(e) for e in after[id(c)] if any(e is x for x in cs))) if rest > 0 else whole(c)
-        return out[id(c)]
-    for c in cs:
-        hold(c)
-    return out
+def reach(whole, won=()):
+    """How many cents some cases have at one time or another out of what is asked for: `whole` with all they dispute, `won` with what
+    they were credited. In the order of their opening each case lies down on the lowest cents that are free; a credit stays, the rest
+    gets up when the case ends."""
+    lots, n = {}, 0
+    for c in {id(c): c for c in (*whole, *won)}.values():
+        lots.setdefault(money(c), []).append(c)
+    for cs in lots.values():
+        down = []                                           # (first cent, cent after the last, case, stays for good)
+        for e in sorted(cs, key=lambda c: (c.opened, c.claim_s)):
+            busy = sorted((lo, hi) for lo, hi, c, stays in down if stays or not over_before(c, e))
+            for x, stays in ((e.credited, True), (e.disputed - e.credited if any(e is c for c in whole) else 0, False)):
+                at = 0
+                for lo, hi in busy + [(MAX * 99, 0)]:
+                    if x and lo > at:
+                        down.append((at, at + min(x, lo - at), e, stays))
+                        x -= min(x, lo - at)
+                    at = max(at, hi)
+                busy = sorted(busy + [(lo, hi) for lo, hi, c, _ in down if c is e])
+        n += max(hi for _, hi, *_ in down) if down else 0
+    return n
 
 
 def out_of_balance(c, s0, v, due_of, d):
-    """Whether day d found the uncredited rest of c, a case that has ended, set aside. due_of(i): the due day of statement i."""
+    """Whether day d found the money of c set aside. due_of(i): the due day of statement i."""
     if not c.aside & 1 or d < s0 + c.opened:
         return False
     if c.state == 6:
         return d < s0 + sorted((c.opened, c.found_s // 86_400 - 1, c.until))[1]
-    return c.state in (3, 4) and (c.closed == v or d <= due_of(c.closed))
+    return c.state == 1 or c.closed == v or d <= due_of(c.closed)
 
 
 def least(b, rest):
@@ -250,9 +258,10 @@ class Card(eight.Card):
             if old != new:
                 total = 0
             elif x and c.g == v and c.reason != 4:
-                total -= b1.stood(mine, x, v, 0, counted_to)
+                own = b1.of_cycle(v)
+                total -= own.lifted(v, 0, counted_to, ([], [e for e in own.won if e is not mine]), ([], own.won), [0] * v, [])
         else:
-            total -= b1.lifted(v, old[0], counted_to, [(mine, x)] if x else [], fees, costs)
+            total -= b1.lifted(v, old[0], counted_to, ([], [e for e in b1.won if not x or e is not mine]), ([], b1.won), fees, costs)
             if old[0] and not new[0]:
                 total -= b1.early(v, v)
         self.s(led, 40, 8, max(0, total))
@@ -260,19 +269,15 @@ class Card(eight.Card):
 
     def off_sum(self, a, d):
         """What stands in the balance on day d and is not charged; and the part of it that is a purchase of the running cycle."""
-        s0, v, every, new, before = self.p.start_day, self.g(self.ledger(a), 24, 2), 0, 0, 0
-        cs = list(self.cases(a).values())
+        s0, v = self.p.start_day, self.g(self.ledger(a), 24, 2)
+        cs = [c for c in self.cases(a).values() if c.state in IN_EFFECT]
         due_of = lambda i: self.g(self.stmt(a, i), 32, 4)
-        still = [c for c in cs if c.aside & 1 and s0 + c.opened <= d and (c.state == 1 or out_of_balance(c, s0, v, due_of, d))]
-        hold = shares([c for c in cs if c in still or c.credited], lambda c: c.disputed if c in still else c.credited, chains([c for c in cs if c.state in IN_EFFECT]))
-        for c in cs:
-            own = c.g == v and c.reason != 4
-            if c in still:
-                rest = hold[id(c)] - c.credited
-                every, new, before = every + rest, new + rest * own, before + rest * (not own)
-            if c.credited and own:
-                new += c.credited
-        return every, new, before
+
+        def both(some):
+            won = [c for c in some if c.credited]
+            return reach([c for c in some if out_of_balance(c, s0, v, due_of, d)], won), sum(c.credited for c in won)
+        every, new, before = both(cs), both([c for c in cs if c.g == v and c.reason != 4]), both([c for c in cs if c.g != v or c.reason == 4])
+        return every[0] - every[1], new[0], before[0] - before[1]
 
     def run_to(self, a, d):
         if self.R < 11 or not self.cases(a):
@@ -335,8 +340,12 @@ class Kept:
     def __init__(self, card, s0, rate, st, flags, cs, won):
         self.card, self.s0, self.rate, self.st, self.flags, self.cs, self.won = card, s0, rate, st, flags, cs, won
         self.K, self.J, self.G, self.Q, self.asks = [], [], [], [], []
-        self.after = chains(cs)
         self.taken = [sum(c.credited + c.fee + c.interest for c in won if c.closed <= i) for i in range(len(st))]
+
+    def of_cycle(self, v):
+        """The same book with only the cases about purchases of cycle v."""
+        own = [c for c in self.cs if c.g == v and c.reason != 4]
+        return Kept(self.card, self.s0, self.rate, self.st, self.flags, own, [c for c in own if c.credited])
 
     def cents(self, q):
         return max(0, q) * self.rate // YEAR
@@ -347,39 +356,35 @@ class Kept:
     def marks(self, v):
         return (self.G[v][v - 1] if v else 0), self.G[v][v]
 
-    def spared(self, c, d):
-        """Of the money of c, what the cases before it had out of the balance on day d. Two cases that came after the same one, neither
-        after the other, share it by their places."""
-        i, most = next(i for i, x in enumerate(self.cs) if x is c), 0
-        for p in self.cs:
-            follow = self.after[id(p)]
-            if any(x is c for x in follow) and out_of_balance(p, self.s0, len(self.st), lambda k: self.st[k].due, d):
-                own = [f for f in self.cs[:i] if any(x is f for x in follow) and not any(x is f for x in self.after[id(c)]) and not any(x is c for x in self.after[id(f)])]
-                most = max(most, p.disputed - p.credited - sum(f.disputed for f in own))
-        return most
-
-    def stood(self, c, x, j, from_start, last):
-        """The cent-days that the amount x of case c put into the sum of cycle j up to the day `last`."""
+    def balance_of(self, c, j, from_start, d):
+        """Whether the money of case c is in the balance that day d of cycle j is charged for, and whether it was set aside there."""
         z = self.st[j - 1] if j else None
-        n, a, o = 0, self.s0 + c.posted, self.s0 + c.opened
-        if c.g > j or not x:
-            return 0
-        for d in range((z.closing + 1 if from_start else z.cut) if z else self.s0, last + 1):
-            back = z is not None and not from_start and d <= z.due      # such a day is charged for what the statement leaves unpaid
-            missing = c.reason == 4 and c.g == j
-            there = a <= z.due or a <= d if missing and back else a <= d
-            of_statement = c.g < j or c.reason == 4
-            gone = c.aside & 1 and (o <= d or back and of_statement and o <= z.due)
-            if there and not gone:
-                n += max(0, x - self.spared(c, z.due if back and of_statement else d)) if c.aside & 4 else x
-        return n
+        a = self.s0 + c.posted
+        back = z is not None and not from_start and d <= z.due          # such a day is charged for what the statement leaves unpaid
+        missing = c.reason == 4 and c.g == j
+        there = c.g <= j and (a <= z.due or a <= d if missing and back else a <= d)
+        of_statement = c.g < j or c.reason == 4
+        return there, there and out_of_balance(c, self.s0, len(self.st), lambda k: self.st[k].due, z.due if back and of_statement else d)
 
-    def lifted(self, j, from_start, last, amounts, fees, costs):
-        """Cent-days of amounts, fees and interest in the sum of cycle j, up to the day `last`."""
+    def lifted(self, j, from_start, last, was, now, fees, costs):
+        """Cent-days that leave the sum of cycle j up to the day `last`: of fees, of interest, and of the money of cases, when `now` is
+        left out beside what was set aside on each day, and `was` had been. Both are (cases with all, cases with their credit)."""
         z = self.st[j - 1] if j else None
-        n = max(0, last + 1 - ((z.closing + 1 if from_start else z.cut) if z else self.s0))
-        total = sum(self.stood(c, x, j, from_start, last) for c, x in amounts) + n * (sum(costs) + sum(fees[:j - 1] if j else []))
-        return total + (max(0, last - z.due) * fees[j - 1] if j else 0)
+        begin = (z.closing + 1 if from_start else z.cut) if z else self.s0
+        n = max(0, last + 1 - begin)
+        total = n * (sum(costs) + sum(fees[:j - 1] if j else [])) + (max(0, last - z.due) * fees[j - 1] if j else 0)
+        ids = lambda pair: [{id(c) for c in part} for part in pair]
+        was, now, known = ids(was), ids(now), {}
+        if was == now:
+            return total
+        for d in range(begin, last + 1):
+            sight = tuple(self.balance_of(c, j, from_start, d) for c in self.cs)
+            if sight not in known:
+                left = lambda pair: reach([c for c, (there, idle) in zip(self.cs, sight) if idle or there and id(c) in pair[0]],
+                                          [c for c, (there, _) in zip(self.cs, sight) if there and id(c) in pair[1]])
+                known[sight] = left(now) - left(was)
+            total += known[sight]
+        return total
 
     def early(self, j, t):
         z = self.st[j - 1]
@@ -406,8 +411,8 @@ class Kept:
         first = G[i - 1] if i else 0
         if not z.q or not first and not G[i]:
             return 0
-        amounts = [(c, c.credited) for c in self.won if i < c.closed <= t]
-        q = z.q - self.lifted(i, was, z.closing, amounts, [x - y for x, y in zip(self.K[i], K)], [x - y for x, y in zip(self.J[i][:i], J)])
+        won = [([], [c for c in self.won if c.closed <= k]) for k in (i, t)]
+        q = z.q - self.lifted(i, was, z.closing, *won, [x - y for x, y in zip(self.K[i], K)], [x - y for x, y in zip(self.J[i][:i], J)])
         if was and not first:
             q -= self.early(i, t)
         return max(0, q)
@@ -416,24 +421,22 @@ class Kept:
         z, s0 = self.st[i], self.s0
         now = [c for c in self.cs if c.g <= i + (c.reason == 4) and s0 + c.opened <= z.due and (c.state == 1 or c.closed > i)]
         given = [c for c in self.won if c.closed <= t]
-        some = [c for c in self.cs if c in now or c in given and c.closed > i and c.g <= i + (c.reason == 4)]
-        hold = shares(some, lambda c: c.disputed if c in now else c.credited, self.after)
         fees, costs, seen = [], [], False
         for j in range(i + 1):
             if not now:
                 costs.append(J[j])
             else:
                 was = self.G[j][j - 1] if j else 0
-                rest = [(c, hold[id(c)] - c.credited * (c in given)) for c in now]
-                r = self.lifted(j, was, self.st[j].closing, rest, [x - y for x, y in zip(K, fees)], [x - y for x, y in zip(J[:j], costs)])
+                r = self.lifted(j, was, self.st[j].closing, ([], given), (now, given), [x - y for x, y in zip(K, fees)], [x - y for x, y in zip(J[:j], costs)])
                 costs.append(self.cents(Q[j] - r) if Q[j] else 0)
             if j < i:
                 touched = any(c.g <= j + (c.reason == 4) and s0 + c.opened > self.st[j].due for c in now)
                 fees.append(0 if touched else min(K[j], self.card.p.late_fee_first) if seen else K[j])
                 seen |= touched
+        out = lambda mine: reach([c for c in now if mine(c)], [c for c in given if mine(c)])
         paid_in = self.taken[i] - sum(self.st[h].fee for h in range(i)) - sum(self.st[h].cost for h in range(i + 1))
         owed = z.nb + paid_in + sum(K[:i]) + sum(J[:i + 1]) - sum(c.credited for c in given if c.g <= i)
-        asked = z.nb + paid_in + sum(fees) + sum(costs) - sum(hold[id(c)] if c in now else c.credited for c in self.cs if c.g <= i and (c in now or c in given))
-        missing = sum(hold[id(c)] if c in now else c.credited for c in self.cs if c.reason == 4 and c.g == i + 1 and (c in now or c in given))
+        asked = z.nb + paid_in + sum(fees) + sum(costs) - out(lambda c: c.g <= i)
+        missing = out(lambda c: c.reason == 4 and c.g == i + 1)
         cap = least(asked, costs[i] + (fees[-1] if i else 0))
         return asked - missing, cap - missing, cap, owed
