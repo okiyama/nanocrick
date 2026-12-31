@@ -51,7 +51,14 @@ RESULTS is version 3's page whole: `cc/v4` had not changed it. No row was replac
 
 One hold of the machine lock, `turn.sh`, times and loads in `logs/turn.txt`, head `7e39528e`, clean tree.
 
-@@RUNS@@
+| Run, 31 December, local time | Result |
+|---|---|
+| `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast`, 14:02 to 14:17 | 3,083 passed, 0 failed, 18 ignored, 904 s |
+| `cargo test --release -p nc-gym-card --test settle`, 14:17 | 203 passed, 0 failed |
+
+The load was 2.6 to 6.0 at the start and end of each run. The count of suspend lines was 18 before and after. Both were built before the lock was taken.
+
+**Test names** (`names.py`, `logs/names.txt`), against version 3's gate at `068c789d` and step 0's leg: 3,101 in the merged tree against 3,097 on `cc/v4`, no result changed. Version 3's side has 40 names that are not here. 37 were in the base and `cc/v4` had renamed or replaced them; three are version 3's own, covered by the tests of `inputs/tests.rs` and `run-start.rs` above. Two names of `cc/v4` were renamed by version 3.
 
 **Plants:** `plants.py`, one build of a clone, each defect behind a variable. 14 runs, each green without and red with it (`logs/plants.log`).
 

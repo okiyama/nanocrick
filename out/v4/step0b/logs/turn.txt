@@ -2,3 +2,9 @@ start plants 2026-12-31T14:01:57-05:00 head 7e39528e dirty 0 suspends 18 load 2.
 plants exit 0 5 s:  passed,  failed,  ignored
 end plants 2026-12-31T14:02:03-05:00 head 7e39528e dirty 0 suspends 18 load 2.65
 start leg 2026-12-31T14:02:04-05:00 head 7e39528e dirty 0 suspends 18 load 2.60
+leg exit 0 904 s: 3083 passed, 0 failed, 18 ignored
+end leg 2026-12-31T14:17:09-05:00 head 7e39528e dirty 0 suspends 18 load 6.02
+start settle-release 2026-12-31T14:17:10-05:00 head 7e39528e dirty 0 suspends 18 load 6.02
+settle-release exit 0 2 s: 203 passed, 0 failed, 0 ignored
+end settle-release 2026-12-31T14:17:13-05:00 head 7e39528e dirty 0 suspends 18 load 6.02
+done

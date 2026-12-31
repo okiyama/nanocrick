@@ -3073,20 +3073,20 @@
    "version": 20,
    "written_on": "v12-text",
    "fork": "ace466600833b280c45edb70d7f83d1df8e962f5",
-   "head": "0759ca1ee4c9858c9f7503d6be72873e170c400e",
+   "head": "97918035e7604d37a7c0b1a421c6cb29f7e655ff",
    "still_written": true,
    "ids": {
     "ENGINE-OPS": {
      "old": [
       140,
-      148
+      150
      ],
-     "count": 9,
+     "count": 11,
      "holes": [],
      "start": 421,
      "new": [
       421,
-      429
+      431
      ],
      "reserved_to": 450
     },
@@ -3134,43 +3134,43 @@
     },
     "PROOF": {
      "old": [
-      null,
-      null
+      1480,
+      1527
      ],
-     "count": 0,
+     "count": 48,
      "holes": [],
      "start": 2391,
      "new": [
-      null,
-      null
+      2391,
+      2438
      ],
      "reserved_to": 2470
     },
     "RULES-ENTRY": {
      "old": [
       1,
-      57
+      64
      ],
-     "count": 57,
+     "count": 64,
      "holes": [],
      "start": 1,
      "new": [
       1,
-      57
+      64
      ],
-     "reserved_to": 57
+     "reserved_to": 90
     },
     "WORLD": {
      "old": [
       645,
-      677
+      679
      ],
-     "count": 33,
+     "count": 35,
      "holes": [],
      "start": 1671,
      "new": [
       1671,
-      1703
+      1705
      ],
      "reserved_to": 1770
     }
@@ -3213,8 +3213,12 @@
      "new": []
     },
     "D": {
-     "old": [],
-     "new": []
+     "old": [
+      40
+     ],
+     "new": [
+      40
+     ]
     },
     "X": {
      "old": [],
@@ -3243,7 +3247,9 @@
      ]
     },
     "proof": {
-     "old": [],
+     "old": [
+      19
+     ],
      "new": [
       30
      ]
@@ -3260,7 +3266,7 @@
    "version": 21,
    "written_on": "v12-text",
    "fork": "ace466600833b280c45edb70d7f83d1df8e962f5",
-   "head": "35c0a5a04ccff61571d6b45c57c409fe44a0038f",
+   "head": "98b5c0b0214df1da500797e0387fd53384b2b285",
    "still_written": true,
    "ids": {
     "ENGINE-OPS": {
@@ -3280,28 +3286,28 @@
     "ENGINE-RUN": {
      "old": [
       245,
-      255
+      260
      ],
-     "count": 11,
+     "count": 16,
      "holes": [],
      "start": 511,
      "new": [
       511,
-      521
+      526
      ],
      "reserved_to": 530
     },
     "ENGINE-SETTLE": {
      "old": [
       95,
-      107
+      109
      ],
-     "count": 13,
+     "count": 15,
      "holes": [],
      "start": 321,
      "new": [
       321,
-      333
+      335
      ],
      "reserved_to": 340
     },
@@ -3322,42 +3328,42 @@
     "PROOF": {
      "old": [
       1480,
-      1534
+      1538
      ],
-     "count": 55,
+     "count": 59,
      "holes": [],
      "start": 2471,
      "new": [
       2471,
-      2525
+      2529
      ],
      "reserved_to": 2550
     },
     "RULES-NUMBER": {
      "old": [
       1,
-      47
+      50
      ],
-     "count": 47,
+     "count": 50,
      "holes": [],
      "start": 1,
      "new": [
       1,
-      47
+      50
      ],
-     "reserved_to": 47
+     "reserved_to": 90
     },
     "WORLD": {
      "old": [
       645,
-      675
+      678
      ],
-     "count": 31,
+     "count": 34,
      "holes": [],
      "start": 1771,
      "new": [
       1771,
-      1801
+      1804
      ],
      "reserved_to": 1870
     }
@@ -3414,7 +3420,7 @@
       40
      ],
      "new": [
-      40
+      41
      ]
     },
     "X": {
