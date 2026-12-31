@@ -96,10 +96,10 @@ def stated():
     for b, i in ((163_200, 868), (163_200, 869)):
         out.append(('RULES-INTEREST-055', lines['RULES-INTEREST-055'], f'({n(b)}, 0, {i})'))
     far = 46 * 10**17
-    out.append(('ENGINE-TICK-048', lines['ENGINE-TICK-048'], f'of {n(far)} and an `AUTH.rate` of 10,000, `Settlement` shall add {n(check.interest_a.interest(far, 10_000))} to'))
+    out.append(('ENGINE-TICK-075', lines['ENGINE-TICK-075'], f'of {n(far)} and an `AUTH.rate` of 10,000, `Settlement` shall add {n(check.interest_a.interest(far, 10_000))} to'))
     out.append(('RULES-INTEREST-032', lines['RULES-INTEREST-032'], '`(z.new_balance − LEDGER.cycle_payments) × (z.due_day + 1 − z.cut_day)`'))
     streams = sum('\nRun: ' in s for s in ex.sections())
-    out += [('streams', PROOF8, f'**{streams} interest streams**'), ('streams', lines['PROOF-1407'], f'other than {streams} interest streams'),
+    out += [('streams', PROOF8, f'**{streams} interest streams**'), ('streams', lines['PROOF-1564'], f'other than {streams} interest streams'),
             ('streams', read('proof', 'proof-specs.md'), f'one of the {streams} streams of §18.3')]
     cost = n(check.interest_a.interest(200_000 * 30, 2_400))
     out += [('a balance of 200,000 at 24%', DESIGN, f'would cost {cost} in a cycle of 30 days'), ('a balance of 200,000 at 24%', DECISION, f'costs {cost} cents in 30 days'),
@@ -118,9 +118,9 @@ def stated():
     q, i, new, flags = r.get(z, 'interest_sum'), r.texts[0][1][2], r.get(z, 'new_balance'), r.get(z, 'flags')
     out += [('E54', PROOF8, f'the sum goes from {at[0]} to {at[1]} once'), ('E54', PROOF8, f'go on from {at[2]} and'), ('E54', PROOF8, f'charge {n(i)} once'),
             ('E54', PROOF8, f'sum of daily balances {q}, interest {i}, interest this year {i}, interest accrues until paid PAST_DUE'),
-            ('PROOF-1421', lines['PROOF-1421'], f'`interest_sum` {n(q)}, `new_balance` {n(new)} and `flags` {flags}')]
-    out += [('kind 69', t, '10,001, 32,768' + w) for t, w in ((WORLD8, ', 65,535'), (lines['WORLD-597'], ' and 65,535'))]
-    out += [('concerns', lines['WORLD-563'], '`RATE`, number 17,'), ('concerns', lines['WORLD-565'], '`LAPSE`, number 18,')]
+            ('PROOF-1578', lines['PROOF-1578'], f'`interest_sum` {n(q)}, `new_balance` {n(new)} and `flags` {flags}')]
+    out += [('kind 80', t, '10,001, 32,768' + w) for t, w in ((WORLD8, ', 65,535'), (lines['WORLD-734'], ' and 65,535'))]
+    out += [('concerns', lines['WORLD-700'], '`RATE`, number 17,'), ('concerns', lines['WORLD-702'], '`LAPSE`, number 18,')]
     return out
 
 
