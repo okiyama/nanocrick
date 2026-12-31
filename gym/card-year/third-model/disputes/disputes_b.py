@@ -17,8 +17,8 @@ import interest_b as eight
 from interest_b import DAY_NS, NS, Refused, YEAR, crc_of, dom, envelope  # noqa: F401
 
 MAX = 99_999_999
-SLOT = struct.Struct('<BBBBIIIIIHBBIQqBBHHHII')            # a DISPUTE slot; the 8 bytes from 32 on belong to nobody here
-Case = namedtuple('Case', 'legs reason verdict part item claim claim_s found found_s posted g aside disputed net interest state closed '
+SLOT = struct.Struct('<BBBBIIIIIHBBIHHIqBBHHHII')          # a DISPUTE slot; the 4 bytes from 36 on belong to nobody here
+Case = namedtuple('Case', 'legs reason verdict part item claim claim_s found found_s posted g aside disputed nth along net interest state closed '
                           'day opened until fee credited')
 Line = namedtuple('Line', 'nb closing cut due q flag fee paid cost')
 IN_EFFECT = range(1, 7)
@@ -30,11 +30,8 @@ def money(c):
 
 
 def over_before(c, e):
-    """Case c had ended when case e, on the same money, was opened."""
-    if not (c.aside & 2 and e.aside & 4):
-        return False
-    last = c.until if c.state == 5 else sorted((c.opened, c.found_s // 86_400 - 1, c.until))[1]
-    return (last, c.state == 5) < (e.opened, True)
+    """Case c, opened before case e on the same money, had ended by then."""
+    return e.along != c.nth
 
 
 def reach(whole, won=()):
@@ -46,7 +43,7 @@ def reach(whole, won=()):
         lots.setdefault(money(c), []).append(c)
     for cs in lots.values():
         down = []                                           # (first cent, cent after the last, case, stays for good)
-        for e in sorted(cs, key=lambda c: (c.opened, c.claim_s)):
+        for e in sorted(cs, key=lambda c: c.nth):
             busy = sorted((lo, hi) for lo, hi, c, stays in down if stays or not over_before(c, e))
             for x, stays in ((e.credited, True), (e.disputed - e.credited if any(e is c for c in whole) else 0, False)):
                 at = 0
@@ -62,10 +59,10 @@ def reach(whole, won=()):
 
 def out_of_balance(c, s0, v, due_of, d):
     """Whether day d found the money of c set aside. due_of(i): the due day of statement i."""
-    if not c.aside & 1 or d < s0 + c.opened:
+    if not c.aside or d < s0 + c.opened:
         return False
     if c.state == 6:
-        return d < s0 + sorted((c.opened, c.found_s // 86_400 - 1, c.until))[1]
+        return d < s0 + c.day
     return c.state == 1 or c.closed == v or d <= due_of(c.closed)
 
 
@@ -190,11 +187,9 @@ class Card(eight.Card):
         for h, c in cases.items():
             if c.legs & 1 and not c.state:
                 new = self.put(h, **self.verdict_on_claim(a, h, c))
-                if new.state == 1:                          # what ended on the same money is claimed again
-                    old = [(k, e) for k, e in self.cases(a).items() if e.state in range(2, 7) and e.credited < e.disputed and money(e) == money(new)]
-                    self.put(h, aside=new.aside + 4 * bool(old))
-                    for k, e in old:
-                        self.put(k, aside=e.aside | 2)
+                if new.state == 1:                          # the next in the file on this money, and which one lies open on the desk
+                    file = {e.nth: e.state for e in self.cases(a).values() if e.nth and money(e) == money(new)}
+                    self.put(h, nth=max(file, default=0) + 1, along=next((n for n, state in file.items() if state == 1), 0))
         for h in cases:
             c = self.cases(a)[h]
             if c.state == 1 and c.legs & 2 and self.moment(c.found_s) - self.p.start_day <= c.until:
@@ -239,7 +234,7 @@ class Card(eight.Card):
         if x and c.reason != 4 and x > self.remainder(a, c.item):
             x = self.remainder(a, c.item)
         before = self.book(a) if x else None
-        self.put(h, state=state, closed=self.g(led, 24, 2), credited=x, day=day - self.p.start_day if x else 0)
+        self.put(h, state=state, closed=self.g(led, 24, 2), credited=x, day=(day if x else self.moment(c.found_s) if state == 6 else self.p.start_day) - self.p.start_day)
         if x:
             self.add(led, 0, 8, -x)
             self.correct(a, h, before, counted_to, x)

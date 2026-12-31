@@ -22,7 +22,7 @@ A cardholder can say that a posting on the account is wrong. Version 11 is versi
 
 Version 11 adds two record kinds, one slot kind with a run parameter, and one bit of `STATEMENT.flags`. It takes no byte of APPROVAL, AUTH, LEDGER or STATEMENT. "Version 11" as a mark means every run with `R >= 11`, as `rules-design.md` §1 says for the other versions.
 
-**Only the issuer's side exists.** Nobody recovers a credit from the merchant or the merchant's bank, so the issuer bears it. Bytes 32 to 39 of the new slot are kept free for a version that does (§13).
+**Only the issuer's side exists.** Nobody recovers a credit from the merchant or the merchant's bank, so the issuer bears it. Bytes 36 to 39 of the new slot are kept free for a version that does (§13).
 
 **Beside version 8.** A stream without a claim and a verdict gives the same egress, dead letters and slots under both versions, except that the table of version 11 has further slots at its end, all zero (`DISP-007`; E61).
 
@@ -126,13 +126,15 @@ A repeated record changes nothing. A second, different one for the same place is
 | 16 to 23 | `verdict_amount`, `verdict_s` | intake |
 | 24 to 25 | `posted_on`, days since `START_DAY` | intake |
 | 26 | `shown_on` | intake |
-| 27 | `marks`: bit 0 `SET_ASIDE`, bit 1 `TAKEN_UP`, bit 2 `AGAIN` | settlement |
+| 27 | `marks`: bit 0 `SET_ASIDE` | settlement |
 | 28 to 31 | `disputed` | settlement |
-| 32 to 39 | reserved for the network's side | — |
+| 32 to 33 | `turn`: 1 for the first dispute opened about its money, 2 for the second, and so on | settlement |
+| 34 to 35 | `beside`: the `turn` of the dispute about the same money that was open when this one was opened, 0 without one | settlement |
+| 36 to 39 | reserved for the network's side | — |
 | 40 to 47 | `interest_credited`, an `i64` | settlement |
 | 48 | `state` | settlement |
 | 49 | `closed_cycle`, the cycle in which the dispute ended | settlement |
-| 50 to 51 | `credited_on`, the day of the credit, days since `START_DAY` | settlement |
+| 50 to 51 | `credited_on`, the day of the credit, or of the withdrawal in state 6, days since `START_DAY` | settlement |
 | 52 to 55 | `opened_on`, `resolve_on`, days since `START_DAY` | settlement |
 | 56 to 63 | `fee_credited`, `credited` | settlement |
 
@@ -192,7 +194,9 @@ The figure is asked for in two places, each time with other disputes:
 - **On a statement**, with those it withheld for and those credited since (`DISP-071`, `DISP-139`). The later one need not count for the statement. A claim is denied after it was withheld from S0, and a second one, opened after the due day of S0, is upheld: S0 left the amount out for the first and leaves it out for the second now, once (E62, E45, E46, E88).
 - **In a sum of daily balances**, for each day, with those that were set aside on it and those that are credited (`DISP-076`). What was set aside on a day was not in the sum, so a credit takes off only what it adds to that. Where the later claim is for more, the rest did bear interest, and comes off (E65, E69).
 
-**How two or three claims can meet.** For one part two claims can be open at once and no more, one of each reason, since a second one for the same reason is refused while the first stands. For a payment it is one. A claim that is followed by another for its reason was withdrawn. That leaves these ways, and each has an example:
+**What was open when.** Nobody can read from days and times which claims stood together. A step takes in all claims before any verdict (`DISP-042`), so a claim made on the day of a denial still finds that dispute open. One step can hold several days, one day several steps, and a record can name any time. So the slot says it: `turn` counts the disputes about the money in the order in which they were opened, and `beside` names the one that was open then (`DISP-057`, `DISP-153`). All others with a lower `turn` had ended.
+
+**How claims can meet.** For one part two claims can be open at once and no more, one of each reason, since a second one for the same reason is refused while the first stands. For a payment it is one, and `beside` is 0. A claim that is followed by another for its reason was withdrawn. That leaves these ways, and each has an example:
 
 | The claims | Example |
 |---|---|
@@ -207,6 +211,8 @@ The figure is asked for in two places, each time with other disputes:
 | one is credited in part while the other is open | E86 |
 | one, then two at once | E79 |
 | one, then two at once, then one | E91 |
+| one, then two of which the later is taken in by the step that ends the earlier, then one | E92 |
+| one after another on one day, the second with an earlier time | E93 |
 | two at once, then two at once | E85 |
 | two at once, then one for less than both | E88 |
 
@@ -285,7 +291,7 @@ For one statement that is four steps:
 
 **Where it ends.** After the last cut statement the late fee charged in the running cycle has been judged as the fee for missing that statement, the marks of grace follow the kept book, and the sum of the days so far loses what the removed amounts put in (`DISP-091`, `DISP-092`). From there on version 8's rules go on as if the credit had always been there, so nothing is left to settle later. A payment credited later in the same cycle is the one exception: it can still meet a smaller minimum, and the step that credits it judges again (`DISP-093`, E12).
 
-**Another correction uses the same rule.** Disputes are the only thing in version 11 that corrects a cut statement. A version that brings a second one, a missing statement or a payment found late, enters its amount and the cycle of its credit in the places that `DISP-145` names, and the rule stays as it is.
+**Another correction uses the same rule.** Disputes are the only thing in version 11 that corrects a cut statement. A version that brings a second one, a missing statement or a payment that was never entered, puts its amount and the cycle of its credit in the places that `DISP-145` names, and the rule stays as it is. A payment that stood in a balance from a wrong day on is not such a case: the balance has it already, and it would count twice.
 
 **A test is judged again only where the credit lowers what it asked for.** Where the minimum stays the same, the fee would have been charged all the same, and stays (E10). This holds against a payment that came after the due day too: it can undo a fee only together with a credit.
 
@@ -380,11 +386,13 @@ The account has one balance and one rate, so no payment is marked with what it r
 - **For the cardholder.** The credit is the amount of the verdict, at most the disputed amount, and at most what is left of the purchase at that moment (`DISP-143`). The state says what the issuer found, also when less than that is left to credit.
 - **Against, or withdrawn.** Nothing is credited. A later version can give such an ending a credit, or an upheld one more than its verdict, at most the disputed amount and what is left (`DISP-061`, `DISP-062`).
 - **Silence.** When `resolve_on` closes on an open dispute, the disputed amount is credited, as far as it is left, after the due tests of that day. Comment 13(c)(2)-2 makes a creditor credit that did not comply in time, and takes away the way back. A verdict that comes later is kept in the slot and changes nothing (E36).
-- **An ending is final.** Three bytes of an ended dispute can still change: the mark `TAKEN_UP`, and the two credited charges when a payment of the same cycle meets a smaller minimum (`DISP-069`).
+- **An ending is final.** Only two fields of an ended dispute can still change, the two credited charges, when a payment of the same cycle meets a smaller minimum (`DISP-069`).
 
 A credit can leave the account in credit, when the amount had been paid already (E33). It stays there like any other credit balance (`rules-design.md`).
 
-`credited_on` is the day of a lapse, and otherwise the last day of the step. It is the first day whose balance is without the amount in a stream with a TICK at every midnight. The interest that comes back needs it only through the running sum; a later version that joins a credit with days of its own reads it.
+`credited_on` of a credit is the day of a lapse, and otherwise the last day of the step. It is the first day whose balance is without the amount in a stream with a TICK at every midnight. The interest that comes back needs it only through the running sum; a later version that joins a credit with days of its own reads it.
+
+A withdrawal has no credit, and the same field keeps its day: that of the verdict, inside the step that takes it in (`DISP-154`). The amount was out of the balance on every closed day before that. The second in the record does not say so: a record can come weeks after the day that it names (E94).
 
 ## 10. The Close of a Cycle
 
@@ -410,7 +418,7 @@ V1 to V30, VL1 to VL5, VP1 to VP8 and VI1 to VI6 hold in version 11, these of th
 | Id | In version 11 |
 |---|---|
 | V2, V3, V4 | the credits are taken off the balance |
-| V13 | bytes 32 to 39 of a DISPUTE slot are 0; bit 2 of `flags` has a meaning |
+| V13 | bytes 36 to 39 of a DISPUTE slot are 0; bit 2 of `flags` has a meaning |
 | V19 | the fee in the minimum is the kept fee |
 | V20, V24, V25 | the mark and the fee are those of the smaller minimum |
 | VI2, VI3 | grace follows the kept book; a past-due mark without a mark of grace stands only in a cycle with a credit |
@@ -423,7 +431,7 @@ Eleven are new:
 |---|---|---|---|
 | DV1 | one table | every barrier | each DISPUTE slot is one that the rules can leave: fields, states and legs fit together |
 | DV2 | one table | every barrier | the days fit: `resolve_on` follows from `opened_on`, no open dispute is past it, a lapse has its day, the posting lies on its statement, the claim was in time |
-| DV3 | one table | every barrier | no approval has more in dispute or credited than was posted; no error stands twice; `TAKEN_UP` and `AGAIN` go together |
+| DV3 | one table | every barrier | no approval has more in dispute or credited than was posted; no error stands twice; the disputes about one money are numbered from 1 on, and one that was opened beside another has another reason |
 | DV4 | one table | every barrier | the late fees credited up to any cycle are the fees charged less those that the kept book keeps |
 | DV5 | one table | every barrier | the same for interest |
 | DV6 | one table | every barrier | `IN_DISPUTE` stands where a dispute was open at the close |
@@ -431,7 +439,7 @@ Eleven are new:
 | DV8 | two tables | every pair of barriers | an ended dispute does not change, but for §9, and no claim or verdict disappears |
 | DV9 | one table | clean barriers | nothing waits: no claim that is not taken in, no open dispute with a verdict |
 | DV10 | the table one step earlier, and the ingress | every barrier with one effective TICK since the one before | an amount is set aside exactly when the account had grace before the step that opened its dispute |
-| DV11 | the table one step earlier, and the ingress | as DV10 | a claim was opened or refused as the claim, the statements and the earlier disputes say |
+| DV11 | the table one step earlier, and the ingress | as DV10 | a claim was opened or refused as the claim, the statements and the earlier disputes say, with their `turn` and `beside` |
 
 DV10 and DV11 look at a decision with the table on which it was made. One table alone does not show it any more: `grace` moves on, and a dispute that has ended no longer says what it was when a claim met it.
 
@@ -488,7 +496,7 @@ Each of them is shown by an example. A comparison with a program that was writte
   | No later rule lowers a credit; the credit of charges stays | Given. An ended dispute changes in one way only: its credit of charges may grow (§9) |
   | What an open dispute takes off a due test can be read for each purchase | Given: `DISP-139` with only the disputes about the purchase, at the level of the test and at every later one. It is worked out, no field has it |
 
-  Bytes 32 to 39 and bits 3 to 7 of `marks` are free for it.
+  Bytes 36 to 39 and bits 1 to 7 of `marks` are free for it.
 - **A statement that is corrected** could count as met after a credit. The past-due mark is where it would show (§6.3).
 - **A second rate** needs the rate of the disputed amount in the kept book and the order of comment 53-3 written out: undisputed amounts first, then by rate.
 - **Returned payments.** A payment that comes back after a credit was in the total that judged the statements again. The cycle total it is taken from has to be the one it was in, and the kept book has to be worked out anew.
@@ -565,6 +573,7 @@ What was decided about the area as a whole is in `../decisions/disputes.md`.
 | **After a denial** | Free to the due day of the next statement, charged after it | Charged from the cut, as a balance that loses grace | 13(g)(2) gives the whole time to pay. Charging from the cut would take it back from those who miss it |
 | **After a withdrawal** | Charged from the next day on | As after a denial | A withdrawal is an act of the cardholder, and the time of 13(g) belongs to an amount that the creditor finds owed |
 | **Money disputed twice** | One figure for all disputes about the money: the most that they stood for at one time | The later dispute settled against each earlier one in turn; the largest of them; the second claim refused; the first dispute rewritten | Settled in pairs, two claims that were open at once are taken for one another's copies, and an amount that was set aside comes back a second time (E78). The regulation asks for the second claim. An ended dispute keeps its amounts, so that what it withheld can still be worked out. A whole day left out of a sum, and not the amount, would keep interest on what the later claim has more |
+| **Which claims stood together** | Two numbers in the slot, written when a claim is opened | The days of the slots; the times of the records; one mark for "another was open", and the other one found by its days | Two endings and a claim can fall in one step, and a record can name any time. With the days an amount that was set aside comes back a second time (E92, E93). The four bytes would otherwise be free |
 | **Division of a shared fee** | By the order of the endings | In proportion | The sum is what the account is owed. A proportion needs a rounding rule and moves when a third dispute ends |
 | **Later payment that meets a smaller minimum** | Added to the credited dispute with the lowest number | A credit of its own, without a dispute | Every credit then stands in a DISPUTE slot, and DV4 can add them up |
 | **A refund after a credit for a part** (needed when refunds exist, §13) | The credit is taken back only as far as refunds and credits together are above the posting | The lesser of refund and credit is taken back | 60,000 posted, 30,000 credited, then a refund of 40,000: the first takes 10,000 back, the second 30,000. For the second speaks that the merchant may have paid for the same error (comment 13(c)(2)-2). But no record says so, and with a refund of 30,000 the cardholder would have 60,000 if it came before the dispute ended and 30,000 if it came after |
@@ -582,14 +591,14 @@ The lines are in `disputes-specs.md`; the numbers stand for `NC-GYM-CARD-RULES-D
 | §4.2 | 012 to 030, 038 to 041, 147 to 148 |
 | §4.3 | 031 to 037, 046, 149 |
 | §5.1 | 047, 048 |
-| §5.2 | 049, 052 to 053, 057, 059, 138, 142 |
+| §5.2 | 049, 052 to 053, 057 to 153, 059, 138, 142 |
 | §5.3 | 050 to 051 |
 | §5.4 | 054 to 055 |
 | §5.5 | 054, 060 |
 | §6 | 058, 070 to 072, 082 to 087, 099 to 101, 103, 139 |
 | §7 | 073 to 081, 088 to 095, 141, 144 to 145 |
 | §8 | 056, 096 to 098, 102, 140 |
-| §9 | 042 to 045, 060 to 069, 143 |
+| §9 | 042 to 045, 060 to 069, 143, 154 |
 | §10 | 104 to 105, 150 |
 | §11 | 107 to 110 |
 | §12 | 106, 111 to 137, 151 to 152 |

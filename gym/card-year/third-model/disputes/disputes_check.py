@@ -1,14 +1,15 @@
 """Compares disputes_a and disputes_b on seeded streams, on the worked examples and on vectors.json. Standard library only.
 
 python3 disputes_check.py compare [N [FIRST]]  N mixed streams, N // 4 regular ones, N stories, N of money claimed again and N // 5 chains of such claims, and
-                                 max(1, N // 20) of each of the 14 ways in which claims can meet: the addressed slot after every data record, the table after every control record, the outputs at the end; the invariants at every
+                                 max(1, N // 20) of each way in which claims can meet: the addressed slot after every data record, the table after every control record, the outputs at the end; the invariants at every
                                  CHECKPOINT; a restart after every barrier, and after 3 of them alone, from the bytes of the table;
                                  of every fifth stream without its claims and verdicts version 8 beside version 11 (DISP-007)
 python3 disputes_check.py twins [N [FIRST]]  stories with a purchase credited in full, by one dispute or by several on the same money,
                                  beside the same stream without the purchase at version 8: the account may never owe more, and owes less
                                  only with a reason of disputes-design.md 7.4. A purchase credited in part stands beside one of the rest
 python3 disputes_check.py idle [N [FIRST]]  a claim that kept nothing out of a balance and ended without a credit, taken out of its
-                                 stream: up to the first due day it counts for, every slot but those of disputes is the same, bit IN_DISPUTE aside
+                                 stream: up to the first due day it counts for, every slot but those of disputes is the same, bit IN_DISPUTE aside.
+                                 Not where another claim could be about more without it
 python3 disputes_check.py misreadings [N [K M]]  wrong readings planted in disputes_b.py (with K and M every M-th from the K-th on): in
                                  how many of N streams each shows, which invariants reject the wrong tables of the first 6, and which
                                  worked examples it breaks; fails when one shows on no stream or breaks no example
@@ -88,13 +89,13 @@ def overlaps(n, first=0):                                   # n of each kind
 def meetings(m, a, seen):
     """Counts how the disputes about one money met: pairs of them, by their days."""
     due = [m.statement(a, c).due_day - m.START_DAY for c in range(min(m.C, m.ledger(a).cycles_closed))]
-    till = lambda d: 10**6 if d.state == 1 else disputes_a.ended_on(d)
+    till = lambda d: 10**6 if d.state == 1 else d.credited_on if d.state != 4 else max(d.opened_on, min(d.resolve_on, d.verdict_s // 86_400 - 1))
     of = {}
     for d in m.disputes(a):
         if 1 <= d.state <= 6:
             of.setdefault(disputes_a.error_place(d), []).append(d)
     for ds in of.values():
-        for d, e in itertools.combinations(sorted(ds, key=lambda d: (d.opened_on, d.claim_s)), 2):
+        for d, e in itertools.combinations(sorted(ds, key=lambda d: d.turn), 2):
             if disputes_a.takes_over(e, d):
                 seen['pairs: one after another'] += 1
                 continue
@@ -116,7 +117,8 @@ def census(m, seen):
             seen['credits with a fee'] += d.fee_credited > 0
             seen['credits with interest'] += d.interest_credited > 0
             seen['set aside'] += d.marks & 1
-            seen['claimed again'] += d.marks >> 2 & 1
+            seen['claimed again'] += d.turn > 1
+            seen['opened beside another'] += d.beside > 0
             seen['lapsed although a verdict came'] += d.state == 5 and d.verdict > 0
         for c in range(min(m.C, m.ledger(a).cycles_closed)):
             seen['statements'] += 1
@@ -276,7 +278,7 @@ def idle(n, first=0):
                 continue
             until = min([book.st[i].due_day for i in range(len(book.st)) if any(e is f for f in book.counts(i))], default=10**9)
             for make in (new_a, new_b):
-                a, b, same = make(d), make(d), True
+                a, b, same, room = make(d), make(d), True, True
                 for r in recs:
                     if r[22] == 0xFC and u(r, 8, 8) // DAY_NS > until:
                         break
@@ -289,8 +291,10 @@ def idle(n, first=0):
                             ta[64 * h + 41] &= 3            # IN_DISPUTE says that a claim was open at the cut
                             tb[64 * h + 41] &= 3
                         same &= ta == tb
-                seen += 1
-                if not same:
+                        # a claim beside it may only be about what it leaves, so without it about more
+                        room &= all(table(a)[64 * h + 28:64 * h + 32] == table(b)[64 * h + 28:64 * h + 32] for h in range(g.Q0, g.Q0 + g.D) if h != e.place)
+                seen += room
+                if room and not same:
                     bad.append((make_stream.__name__, seed, e.place - g.Q0))
     print(seen, 'claims taken out;', len(bad), 'change a slot that is not one of a dispute', bad[:8])
     return not bad
@@ -325,7 +329,7 @@ WITHHOLD = "fees.append(0 if touched else min(K[j], self.card.p.late_fee_first) 
 RETURN = "        return asked - missing, cap - missing, cap, owed\n"
 FREE = "    return c.state == 1 or c.closed == v or d <= due_of(c.closed)\n"
 DUE_OF = "        due_of = lambda i: self.g(self.stmt(a, i), 32, 4)\n"
-GONE = "    if c.state == 6:\n        return d < s0 + sorted((c.opened, c.found_s // 86_400 - 1, c.until))[1]\n"
+GONE = "    if c.state == 6:\n        return d < s0 + c.day\n"
 WHOLE = "return dict(state=1, disputed=min(c.claim, money), opened=now - s0, until=min(now + 90, end) - s0, aside=int(self.g(led, 57, 1) == 0))"
 IN_TIME = "c.legs & 2 and self.moment(c.found_s) - self.p.start_day <= c.until:"
 LATE = "        if c.reason != 1 and c.g < v and now - hi > 60:\n"
@@ -340,7 +344,9 @@ SPARE = "        for h, c in cases.items():\n            if c.state == 1 and sel
 LEAVES = "        out = lambda mine: reach([c for c in now if mine(c)], [c for c in given if mine(c)])\n"
 IDLE = "            return reach([c for c in some if out_of_balance(c, s0, v, due_of, d)], won), sum(c.credited for c in won)\n"
 LEFT = "known[sight] = left(now) - left(was)"
-OVER = "    return (last, c.state == 5) < (e.opened, True)\n"
+OVER = "    return e.along != c.nth\n"
+DAYS_OF = "    last = c.until if c.state == 5 else sorted((c.opened, c.found_s // 86_400 - 1, c.until))[1]\n    return c.state != 1 and "
+NEXT = "for e in sorted(cs, key=lambda c: c.nth):"
 STAYS = "if stays or not over_before(c, e))"
 REACH = "        n += max(hi for _, hi, *_ in down) if down else 0\n"
 OTHERS = "money = self.remainder(a, c.item) - sum(e.disputed for e in mine if e.item == c.item and e.state == 1)"
@@ -415,7 +421,10 @@ W = [  # what is misread, then pairs of text of disputes_b.py and text put in it
     ("every two claims on the same money give way to each other", (OVER, "    return True\n")),
     ("of claims on the same money only the largest counts", (REACH, "        n += max(c.disputed if any(c is w for w in whole) else c.credited for c in cs)\n")),
     ("money that was credited is free for the next claim", (STAYS, "if not over_before(c, e))")),
-    ("a claim made on the day on which the one before it ended stands beside that one", (OVER, "    return last < e.opened\n")),
+    ("a claim made on the day on which the one before it ended stands beside that one", (OVER, DAYS_OF + "last < e.opened\n")),
+    ("whoever ended by the day of a claim had ended before it", (OVER, DAYS_OF + "last <= e.opened\n")),
+    ("claims on the same money are told in the order of their times", (NEXT, NEXT.replace("c.nth", "(c.opened, c.claim_s)")), (OVER, "    return c.nth < e.nth and e.along != c.nth\n")),
+    ("a claim was withdrawn on the day that its record names", (GONE, GONE.replace("c.day", "sorted((c.opened, c.found_s // 86_400 - 1, c.until))[1]"))),
     ("a withdrawn claim had set nothing aside", (GONE, "    if c.state == 6:\n        return False\n")),
     ("a payment that was not credited is judged from the statement that shows it", (FEES, FEES + "        fees = [f * (c.reason != 4 or i >= c.g) for i, f in enumerate(fees)]\n")),
     ("a repeat fee looks seven statements back", ("if any(K[max(0, i - 6):i])", "if any(K[max(0, i - 7):i])")),
@@ -423,7 +432,7 @@ W = [  # what is misread, then pairs of text of disputes_b.py and text put in it
     ("the days that come back leave out the unpaid part", ("return z.paid * (z.due - z.cut) + max(0, self.asks[t][j - 1][3]) * (z.cut - z.closing - 1)", "return z.paid * (z.due - z.cut)")),
     ("what a payment brings back goes to the last credited dispute", ("self.correct(a, recent[0], ", "self.correct(a, recent[-1], ")),
     ("a claim on the due day does not count", (NOW, NOW.replace("s0 + c.opened <= z.due", "s0 + c.opened < z.due"))),
-    ("the day of the claim still costs interest", ("    if not c.aside & 1 or d < s0 + c.opened:\n", "    if not c.aside & 1 or d <= s0 + c.opened:\n")),
+    ("the day of the claim still costs interest", ("    if not c.aside or d < s0 + c.opened:\n", "    if not c.aside or d <= s0 + c.opened:\n")),
     ("a purchase posted on the cut day is not on the statement", ("not lo <= day <= min(hi, self.hi)", "not lo <= day <= min(hi - (c.g < v), self.hi)")),
     ("the mark of a dispute is for every one opened in the cycle", ("        if any(k.state == 1 for k in cases):\n", "        if any(k.state == 1 or k.state in IN_EFFECT and self.p.start_day + k.opened > (self.g(self.stmt(a, c - 1), 28, 4) if c else 0) for k in cases):\n")),
 ]
@@ -512,7 +521,7 @@ PLANTED = [                                                 # the table of plant
     ('E22', '3 Feb', None, False, {(Q, 'legs'): 5}, None),
     ('E15', '12 Feb', '11 Feb', False, {(Q, 'verdict_s'): 1}, 'DV8'),
     ('E15', '12 Feb', None, False, {(Q, 'verdict_s'): 1}, None),
-    ('E15', '11 Jan', None, False, {(Q, 'state'): 0, (Q, 'disputed'): 0, (Q, 'opened_on'): 0, (Q, 'resolve_on'): 0, (Q, 'marks'): 0}, 'DV9'),
+    ('E15', '11 Jan', None, False, {(Q, 'state'): 0, (Q, 'disputed'): 0, (Q, 'opened_on'): 0, (Q, 'resolve_on'): 0, (Q, 'marks'): 0, (Q, 'turn'): 0}, 'DV9'),
     ('E27', '5 Feb', None, True, {(L, 'interest_sum'): 326_219}, 'VI5'),
     ('E27', '5 Feb', None, False, {(L, 'interest_sum'): 326_219}, None),
     ('E21', '11 Feb', None, True, {(L, 'interest_sum'): 0}, None),       # a sum too low in the cycle of a credit
@@ -521,6 +530,10 @@ PLANTED = [                                                 # the table of plant
     ('E1', '27 Jan', None, False, {(Q, 'marks'): 1}, None),
     ('E34', '4 Mar', '3 Mar', True, {(Q1, 'state'): 9}, 'DV11'),
     ('E34', '4 Mar', '3 Mar', False, {(Q1, 'state'): 9}, None),
+    ('E92', '24 Jan', '23 Jan', True, {(Q2, 'beside'): 0}, 'DV11'),     # which one was open is seen at the step alone
+    ('E92', '24 Jan', None, False, {(Q2, 'beside'): 0}, None),
+    ('E92', '24 Jan', None, False, {(Q2, 'turn'): 2}, 'DV3'),
+    ('E94', '4 Feb', None, True, {(Q, 'credited_on'): 32}, 'DV7 VI5'),
 ]
 
 

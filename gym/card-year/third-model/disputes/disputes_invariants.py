@@ -9,12 +9,12 @@ import re
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'interest'))
 import interest_invariants as eight
-from disputes_a import (AGAIN, CLAIM, CREDITED, CREDITED_PART, DAY_NS, DENIED, IN_DISPUTE, LAPSED, NOT_CREDITED, NO_CLAIM, NO_GRACE, OPENED,
-                        PAST_DUE, SET_ASIDE, TAKEN_UP, VERDICT, WITHDRAWN, Book, Model, error_place, interest, minimum8, ended_on, takes_over, u)
+from disputes_a import (CLAIM, CREDITED, CREDITED_PART, DAY_NS, DENIED, IN_DISPUTE, LAPSED, NOT_CREDITED, NO_CLAIM, NO_GRACE, OPENED,
+                        PAST_DUE, SET_ASIDE, VERDICT, WITHDRAWN, Book, Model, error_place, interest, minimum8, takes_over, u)
 
 OWN = 'INV-030', 'INV-031', 'INV-036', 'INV-037', 'VI2', 'VI3', 'VI5', 'VI6'
 FACTS = 'reason', 'part', 'approval_slot', 'claim_amount', 'claim_s', 'posted_on', 'shown_on'
-RESULT = 'marks', 'disputed', 'state', 'closed_cycle', 'credited_on', 'opened_on', 'resolve_on', 'fee_credited', 'credited', 'interest_credited'
+RESULT = 'marks', 'disputed', 'turn', 'beside', 'state', 'closed_cycle', 'credited_on', 'opened_on', 'resolve_on', 'fee_credited', 'credited', 'interest_credited'
 
 
 class History(eight.History):
@@ -45,7 +45,7 @@ class History(eight.History):
             if not e.marks & SET_ASIDE or m.START_DAY + e.opened_on > d:
                 return False
             if e.state == WITHDRAWN:
-                return step < max(self.found[self.where[id(e)]][1], self.claims[self.where[id(e)]][1]) or d < m.START_DAY + ended_on(e)
+                return d < m.START_DAY + e.credited_on
             return (e.state == OPENED or c <= e.closed_cycle or e.closed_cycle >= min(m.C, m.ledger(a).cycles_closed)
                     or d <= m.statement(a, e.closed_cycle).due_day)
         kinds = {}
@@ -57,7 +57,7 @@ class History(eight.History):
             idle, won = [e for e in some if is_aside(e)], [e for e in some if e.credited and e.closed_cycle < c]
             most = 0
             for e in idle + won:
-                stands = [f for f in idle + won if (f.opened_on, f.claim_s, f.place) <= (e.opened_on, e.claim_s, e.place)]
+                stands = [f for f in idle + won if f.turn <= e.turn]
                 stands = {id(f): f for f in stands}.values()
                 most = max(most, sum(f.credited if takes_over(e, f) or not any(f is g for g in idle) else f.disputed for f in stands))
             out += most - sum(e.credited for e in won)
@@ -173,7 +173,7 @@ def check(m, earlier=(), history=None):
         for d in everything:
             at, s = where[id(d)], d.state
             # DV1: one slot by itself
-            need(not any(d.b[32:40]) and d.legs < 16 and d.legs & 5 != 4 and d.legs & 10 != 8 and d.marks < 8 and s <= 11, 'DV1', at)
+            need(not any(d.b[36:40]) and d.legs < 16 and d.legs & 5 != 4 and d.legs & 10 != 8 and d.marks < 2 and s <= 11, 'DV1', at)
             need(bool(d.legs & CLAIM) == (d.claim_amount > 0) and bool(d.legs & VERDICT) == (d.verdict_amount > 0)
                  and bool(d.legs & VERDICT) == (d.verdict in (1, 2, 3)), 'DV1', at)
             need(d.legs & CLAIM or not s and not any(getattr(d, f) for f in FACTS), 'DV1', at)
@@ -185,7 +185,7 @@ def check(m, earlier=(), history=None):
             need(s in {0: (1, 5), 1: (1, 2, 3, 5), 2: (1, 4, 5), 3: (1, 5, 6)}[d.verdict], 'DV1', at)
             need({CREDITED: d.credited == d.disputed, LAPSED: d.credited == d.disputed, CREDITED_PART: 0 < d.credited < d.disputed}.get(s, not d.credited), 'DV1', at)
             need(s not in (CREDITED, CREDITED_PART) or d.credited <= d.verdict_amount, 'DV1', at)
-            need(d.credited or not (d.fee_credited or d.interest_credited or d.credited_on), 'DV1', at)
+            need(d.credited or not (d.fee_credited or d.interest_credited or d.credited_on and s != WITHDRAWN), 'DV1', at)
             need(s != OPENED or not d.closed_cycle, 'DV1', at)
             # DV2: the days
             last = (w.last_settle_ns - 1) // DAY_NS - m.START_DAY
@@ -196,7 +196,8 @@ def check(m, earlier=(), history=None):
             need(s != LAPSED or d.credited_on == d.resolve_on < days, 'DV2', at)
             if s != OPENED:
                 c, day = d.closed_cycle, d.credited_on
-                need(c <= v and (not d.credited or (not c or day > st[c - 1].closing_day - m.START_DAY) and day <= cut(c)), 'DV2', at)
+                need(s != WITHDRAWN or day <= min(last, d.resolve_on), 'DV2', at)
+                need(c <= v and (not d.credited and s != WITHDRAWN or (not c or day > st[c - 1].closing_day - m.START_DAY) and day <= cut(c)), 'DV2', at)
         # DV3: no more in dispute than was posted, and no error claimed twice
         by, keys = {}, []
         for d in ds:
@@ -207,8 +208,10 @@ def check(m, earlier=(), history=None):
         need(all(x <= m.slot(h).posted for h, x in by.items()), 'DV3', a)
         need(all(d.reason == NOT_CREDITED or m.slot(d.approval_slot).parts >> d.part & 1 for d in ds), 'DV3', a)
         need(len(keys) == len(set(keys)), 'DV3', a)
-        for bit, other in ((AGAIN, TAKEN_UP), (TAKEN_UP, AGAIN)):
-            need(all(any(e is not d and e.marks & other and error_place(e) == error_place(d) for e in ds) for d in ds if d.marks & bit), 'DV3', a)
+        for place in {error_place(d) for d in ds}:          # the turns are 1, 2, 3, and one opened beside another has another reason
+            mine = {d.turn: d for d in ds if error_place(d) == place}
+            need(sorted(d.turn for d in ds if error_place(d) == place) == list(range(1, len(mine) + 1)), 'DV3', a)
+            need(all(not d.beside or 0 < d.beside < n and mine[d.beside].reason != d.reason for n, d in mine.items() if len(mine) == max(mine)), 'DV3', a)
         book = Book(m, a)
         # DV4, DV5: the credits of every cycle against the kept book
         for t in range(k + 1):
@@ -276,6 +279,7 @@ def check(m, earlier=(), history=None):
                     else:
                         at = max(first, history.found[where[id(d)]][1])
                         need(at < len(history.steps) and day_of(d.verdict_s, at) <= d.resolve_on, 'DV7', where[id(d)])
+                        need(d.state != WITHDRAWN or d.credited_on == day_of(d.verdict_s, at), 'DV7', where[id(d)])
                         need(not d.credited or d.credited_on == (history.steps[at][1] - 1) // DAY_NS - m.START_DAY, 'DV7', where[id(d)])
         # DV8: against earlier barriers
         for _, _, old in earlier:
@@ -286,11 +290,11 @@ def check(m, earlier=(), history=None):
                 need(now[1:2] + now[3:16] + now[24:27] == b[1:2] + b[3:16] + b[24:27] or not b[0] & CLAIM, 'DV8', i)
                 need(not b[0] & ~now[0] and (now[2:3] + now[16:24] == b[2:3] + b[16:24] or not b[0] & VERDICT), 'DV8', i)
                 if b[48] > OPENED:
-                    need(now[28:32] + now[48:56] + now[60:] == b[28:32] + b[48:56] + b[60:] and now[27] | TAKEN_UP == b[27] | TAKEN_UP and now[27] >= b[27], 'DV8', i)
+                    need(now[27:36] + now[48:56] + now[60:] == b[27:36] + b[48:56] + b[60:], 'DV8', i)
                     rose = (int.from_bytes(now[56:60], 'little'), int.from_bytes(now[40:48], 'little')) != (int.from_bytes(b[56:60], 'little'), int.from_bytes(b[40:48], 'little'))
                     need(not rose or b[49] >= closed and now[56:60][::-1] >= b[56:60][::-1] and now[40:48][::-1] >= b[40:48][::-1], 'DV8', i)
                 elif b[48] == OPENED:
-                    need(1 <= d.state <= 6 and now[28:32] + now[52:56] == b[28:32] + b[52:56] and now[27] & ~TAKEN_UP == b[27], 'DV8', i)
+                    need(1 <= d.state <= 6 and now[27:36] + now[52:56] == b[27:36] + b[52:56], 'DV8', i)
             if a in with_one:
                 need(closed != v or not grace & 2 or led.grace & 2 or any(d.credited and d.closed_cycle == v for d in ds), 'VI6', a)
         # DV10, DV11: against the barrier one effective TICK before
@@ -302,6 +306,9 @@ def check(m, earlier=(), history=None):
                     if d.state and not b[48] and d.legs & CLAIM:
                         want = finding(m, a, i, was, closed, history.steps[-1])
                         need(want == (OPENED if OPENED <= d.state <= WITHDRAWN else d.state), 'DV11', i)
+                        same = [(m.slot(j).turn, x[48]) for j, x in was.items() if j != i and (x[48] or j < i) and OPENED <= m.slot(j).state <= WITHDRAWN
+                                and error_place(m.slot(j)) == error_place(d)]
+                        need(d.state > WITHDRAWN or (d.turn, d.beside) == (len(same) + 1, sum(n for n, state in same if state <= OPENED)), 'DV11', i)
                         need(d.state > WITHDRAWN or bool(d.marks & SET_ASIDE) == (grace == 0)
                              or any(int.from_bytes(x[60:], 'little') and x[49] == closed for x in was.values()), 'DV10', i)
         # DV9: clean barriers

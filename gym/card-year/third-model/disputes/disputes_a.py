@@ -10,7 +10,8 @@ from interest_a import *  # noqa: F401,F403  the builders and constants of versi
 
 F['DISPUTE'] = dict(legs=(0, 1, 0), reason=(1, 1, 0), verdict=(2, 1, 0), part=(3, 1, 0), approval_slot=(4, 4, 0),
                     claim_amount=(8, 4, 0), claim_s=(12, 4, 0), verdict_amount=(16, 4, 0), verdict_s=(20, 4, 0),
-                    posted_on=(24, 2, 0), shown_on=(26, 1, 0), marks=(27, 1, 0), disputed=(28, 4, 0), interest_credited=(40, 8, 1),
+                    posted_on=(24, 2, 0), shown_on=(26, 1, 0), marks=(27, 1, 0), disputed=(28, 4, 0),
+                    turn=(32, 2, 0), beside=(34, 2, 0), interest_credited=(40, 8, 1),
                     state=(48, 1, 0), closed_cycle=(49, 1, 0), credited_on=(50, 2, 0), opened_on=(52, 2, 0),
                     resolve_on=(54, 2, 0), fee_credited=(56, 4, 0), credited=(60, 4, 0))
 NO_CLAIM, OPENED, CREDITED, CREDITED_PART, DENIED, LAPSED, WITHDRAWN = range(7)
@@ -18,7 +19,7 @@ NOT_OPEN, NO_SUCH_POSTING, DUPLICATE, LATE, NOTHING_LEFT = range(7, 12)
 UNAUTHORIZED, NOT_AS_AGREED, NOT_CREDITED = 1, 3, 4         # reasons
 UPHELD, DENY, WITHDRAW = 1, 2, 3                            # verdicts
 CLAIM, VERDICT, OTHER_CLAIM, OTHER_VERDICT = 1, 2, 4, 8     # bits of legs
-SET_ASIDE, TAKEN_UP, AGAIN = 1, 2, 4                         # bits of marks
+SET_ASIDE = 1                                               # bit of marks
 IN_DISPUTE = 4                                              # bit of STATEMENT.flags
 
 
@@ -34,23 +35,16 @@ class Place(eight.Slot):                                    # a DISPUTE slot tha
         object.__setattr__(self, 'place', h)
 
 
-def ended_on(d):                                           # the day on which an ended dispute ended, read from the slot
-    return d.resolve_on if d.state == LAPSED else max(d.opened_on, min(d.resolve_on, d.verdict_s // 86_400 - 1))
-
-
 def takes_over(e, d):                                       # d had ended when e was opened, and both are about the same money (DISP-138)
-    if e is d or not (e.marks & AGAIN and d.marks & TAKEN_UP) or error_place(e) != error_place(d):
-        return False
-    return ended_on(d) < e.opened_on or ended_on(d) == e.opened_on and d.state != LAPSED
+    return error_place(e) == error_place(d) and d.turn < e.turn and d.turn != e.beside
 
 
 def extent(whole, credits):
     """H of DISP-141: how much money some disputes about one part or one payment take up. A credit takes up its own for good; what a
     dispute left without a credit is free again for those that take over from it. The greatest total is reached at some opening."""
-    age = lambda d: (d.opened_on, d.claim_s, d.place)
     some = list({id(d): d for d in (*whole, *credits)}.values())
     rest = {id(d): d.disputed - d.credited for d in whole}
-    return max((sum(d.credited + (0 if takes_over(e, d) else rest.get(id(d), 0)) for d in some if age(d) <= age(e)) for e in some), default=0)
+    return max((sum(d.credited + (0 if takes_over(e, d) else rest.get(id(d), 0)) for d in some if d.turn <= e.turn) for e in some), default=0)
 
 
 def total(whole, credits):                                  # the same over all the moneys that these disputes are about
@@ -114,7 +108,7 @@ class Book:
         if not d.marks & SET_ASIDE or self.day(d.opened_on) > day:
             return False
         if d.state == WITHDRAWN:
-            return day < self.day(ended_on(d))
+            return day < self.day(d.credited_on)
         return d.state == OPENED or d.closed_cycle >= len(self.st) or day <= self.st[d.closed_cycle].due_day
 
     def weighed(self, j, from_start, last, old, new, only=lambda d: True):
@@ -356,6 +350,8 @@ class Model(eight.Model):
                 x = {UPHELD: min(d.verdict_amount, d.disputed), DENY: 0, WITHDRAW: 0}[d.verdict]
                 state = {UPHELD: CREDITED if x == d.disputed else CREDITED_PART, DENY: DENIED, WITHDRAW: WITHDRAWN}[d.verdict]
                 self.end(a, d, state, x, self.last_day, self.from_day - 1)
+                if state == WITHDRAWN:                      # its day is kept in the place of that of a credit (DISP-154)
+                    d.credited_on = self.day_of(d.verdict_s) - self.START_DAY
 
     def left(self, a, h):                                   # of a posting after refunds, dispute credits and other credits (DISP-142)
         return max(0, self.slot(h).posted - sum(e.credited for e in self.disputes(a) if 2 <= e.state <= 6 and e.reason != NOT_CREDITED and e.approval_slot == h))
@@ -387,10 +383,10 @@ class Model(eight.Model):
         else:
             d.state, d.disputed, d.opened_on = OPENED, min(d.claim_amount, left), r - self.START_DAY
             d.resolve_on = self.resolve_by(r, self.auth(a).cycle_day) - self.START_DAY
-            before = [e for e in others if e.state != OPENED and e.credited < e.disputed and error_place(e) == error_place(d)]
-            d.marks = (0 if led.grace else SET_ASIDE) | (AGAIN if before else 0)
-            for e in before:
-                e.marks |= TAKEN_UP
+            d.marks = 0 if led.grace else SET_ASIDE
+            before = [e for e in others if error_place(e) == error_place(d)]
+            d.turn = len(before) + 1
+            d.beside = sum(e.turn for e in before if e.state == OPENED)     # one of them at most
 
     @staticmethod
     def resolve_by(r, cycle_day):

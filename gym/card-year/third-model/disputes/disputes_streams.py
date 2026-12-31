@@ -375,11 +375,13 @@ def again(seed, chain=False):
 KINDS = ('one after another', 'nested', 'overlapping in part', 'both open across a due day', 'one open across two due days',
          'a lapse beside an open claim', 'a withdrawal beside an open claim', 'two at once after one', 'two at once, then two at once',
          'a credit in part beside an open claim', 'two at once, then none', 'two at once, then less than both',
-         'on one day, the second after the end of the first', 'one, then two at once, then one')
+         'on one day, the second after the end of the first', 'one, then two at once, then one',
+         'taken in with the end of another, then one', 'one, then one taken in with the end of another, then one',
+         'at once, in the other order of numbers and times', 'on one day, with the times turned round', 'a withdrawal stamped with another day')
 
 
 def overlap(seed):
-    """One account and two to four claims on the money of one part, in the way that KINDS[seed % 14] names, beside a second purchase that is
+    """One account and two to four claims on the money of one part, in the way that KINDS names by the rest of `seed`, beside a second purchase that is
     paid in part or not at all. Two claims about one part can be open at once and no more, one of each reason, and a claim that comes
     before another of its reason is withdrawn. What the name says is made certain; all days and amounts beside it are drawn."""
     rng, kind = random.Random(45 * 10**9 + seed), KINDS[seed % len(KINDS)]
@@ -397,6 +399,8 @@ def overlap(seed):
     q = rng.choice((x - p, min(p, x - p)))                  # both together the whole part, or less
     up, no, back = 1, 2, 3
     last = rng.choice((up, up, up, no, None))
+    numbers, stamped, silent = [0, 1, 2, 3], {}, ()         # slots of the claims; days that are not those of arrival; days without a TICK
+    late = False                                            # the second purchase is paid after the due day
     a, b, c = r(1, 12), r(32, 37), r(38, 41)
     if kind == 'one after another':                         # opened, reason, amount, verdict on, verdict
         plan = [(a, one, rng.choice((x, p)), b, back), (b + r(1, 6), one, x, b + r(8, 14), last)]
@@ -424,17 +428,39 @@ def overlap(seed):
         plan = [(a, one, rng.choice((x, p)), b, rng.choice((back, no))), (b + .5, two, x, b + r(1, 14), last)]
     elif kind == 'one, then two at once, then one':
         plan = [(a, one, p, a + r(1, 3), back), (a + 5, one, p, b, back), (a + 5, two, q, b, no), (c, one, x, c + r(1, 12), last)]
+    elif kind == 'taken in with the end of another, then one':
+        e = r(20, 30)
+        plan = [(a, one, p, e, no), (e, two, q, e + r(1, 5), back), (c - r(0, 3), two, x, c + r(1, 12), last)]
+    elif kind == 'one, then one taken in with the end of another, then one':
+        e = r(18, 26)
+        plan = [(a, one, p, a + r(1, 2), back), (a + r(2, 4), two, q, e, no), (e, one, p, e + r(1, 6), back), (e + r(6, 14), one, x, c + r(1, 12), last)]
+    elif kind == 'at once, in the other order of numbers and times':
+        c, d, y, late = r(13, 20), r(36, 41), rng.choice((1_200, 1_500)), True
+        plan = [(a, one, p, a + 1, back), (c, two, p, c + rng.choice((0, 0, 1, 5)), back), (c, one, x - p, c + rng.choice((0, 8, 14)), back), (d, two, rng.choice((x, p)), d + r(1, 14), last)]
+        numbers = [0, 2, 1, 3]
+    elif kind == 'on one day, with the times turned round':  # that day has a TICK at noon as well
+        b = r(1, 37)
+        plan = [(b, one, p, b, rng.choice((back, no))), (b + .5, two, x, b + r(1, 14), last)]
+    elif kind == 'a withdrawal stamped with another day':
+        plan = [(a, one, p, b, back), (b + r(0, 3), two, q, c + r(1, 5), no), (c + r(5, 7), one, x, c + r(8, 14), last)]
+        stamped[1, 0] = r(1, 45)
     else:                                                   # and then the second purchase, so that nothing more is asked for
         y = rng.choice((1_200, 1_500))
         plan = [(a, one, p, b, back), (a, two, x - p, b, no), (c, one, p, c + r(1, 5), up), (c, 3, y, c + r(1, 5), up)]
+    if kind.startswith(('taken in', 'one, then one')) and rng.random() < .4:
+        silent = range(e - 2, e + 1)                        # days that no TICK closes: one step takes in the end and the claim
+        k = kind.startswith('one')
+        plan[k] = (*plan[k][:3], e - r(0, 2), no)
     todo = [(0, 'part', (P, x)), (0, 'part', (P + 1, y))]
+    if late:
+        todo.append((r(24, 31), 'pay', (2, y)))
     for i in range(rng.choice((0, 0, 1, 2))):
         todo.append((r(2, 60), 'pay', (i, rng.choice((y, y // 2 + 1, 2_500)))))
     for k, (at, reason, amount, end, verdict) in enumerate(plan):
-        todo.append((at, 'claim', (k, amount, reason, P + (k == 3 and kind.endswith('less than both')))))
+        todo.append((at, 'claim', (numbers[k], amount, reason, P + (k == 3 and kind.endswith('less than both')))))
         if verdict:
             half = verdict == up and k < 3 and (kind.startswith('a credit') or rng.random() < .2)
-            todo.append((end, 'found', (k, verdict, amount // 2 if half else amount)))
+            todo.append((end, 'found', (numbers[k], verdict, amount // 2 if half else amount)))
     out.append(OPENRATE(1, 99_999_999, 1, rng.choice((2_499, 7_300, 7_300)), m.START_NS))
     m.push(out[0])
     for d in range(start, start + m.DAYS):
@@ -444,6 +470,9 @@ def overlap(seed):
                 t = d * DAY_NS + 50_000 * NS
                 out.append(TICK(d * DAY_NS + 43_200 * NS))
                 m.push(out[-1])
+                if kind.endswith('turned round'):
+                    t = d * DAY_NS + 1_000 * NS
+            t += (stamped.get((what == 'found', e[0]), d - start) - (d - start)) * DAY_NS if what in ('claim', 'found') else 0
             if what == 'part':
                 rec = PART(1, e[0], e[1], t, 0, 0)
             elif what == 'pay':
@@ -454,7 +483,7 @@ def overlap(seed):
                 rec = FOUND(1, Q + e[0], e[1], e[2], t)
             out.append(rec)
             m.push(rec)
-        for rec in (TICK((d + 1) * DAY_NS), CHECKPOINT(len(out), (d + 1) * DAY_NS)):
+        for rec in (TICK((d + 1) * DAY_NS), CHECKPOINT(len(out), (d + 1) * DAY_NS)) if d - start not in silent else ():
             out.append(rec)
             m.push(rec)
     out.append(END())

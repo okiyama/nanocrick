@@ -1096,7 +1096,7 @@ Disputes are the rules of `../rules/disputes-design.md`. They bring two record k
 
 `card.edge` checks a dispute record as `../rules/disputes-specs.md` lists it (`NC-GYM-CARD-ENGINE-OPS-097`), and a record of any other kind on a DISPUTE slot (`NC-GYM-CARD-ENGINE-OPS-098`). `card.issuer` writes the leg into bytes `0..27` of the slot (`NC-GYM-CARD-ENGINE-OPS-099`). `card.network` and `card.limit` pass both kinds untouched (`NC-GYM-CARD-ENGINE-OPS-100`).
 
-- **Masks.** Bytes `0..27` lie in the zone of `card.issuer` on every slot (`../rules/rules-design.md` §4.1), so no mask changes. Bytes `32..40` lie in the zone of `card.network`. A line forbids a write to them, because they are kept for later (`NC-GYM-CARD-ENGINE-OPS-101`).
+- **Masks.** Bytes `0..27` lie in the zone of `card.issuer` on every slot (`../rules/rules-design.md` §4.1), so no mask changes. Bytes `32..40` lie in the zone of `card.network`. No operator writes there on a DISPUTE slot (`NC-GYM-CARD-ENGINE-OPS-101`); settlement writes bytes `32..36` while no operator runs, and nobody writes `36..40`.
 - **No egress.** A dispute record that passes is dropped, like a payment.
 - **The rest is as before.** Records of the other kinds have the effect of version 8 (`NC-GYM-CARD-ENGINE-OPS-102`). A record that reaches the operator without the check of `card.edge` does no harm beyond its own bytes (`NC-GYM-CARD-ENGINE-OPS-103`).
 
@@ -1123,7 +1123,7 @@ On LEDGER a dispute changes `posted_balance`, `interest_sum` and `grace`, which 
 pub const NOTICE_DAYS: u32 = 60;
 pub const RESOLVE_DAYS: u32 = 90;
 pub mod dispute_state { /* 0 to 11 as ../rules/disputes-design.md §4.3 */ }
-pub mod dispute_marks { pub const SET_ASIDE: u8 = 1; pub const TAKEN_UP: u8 = 2; pub const AGAIN: u8 = 4; }
+pub mod dispute_marks { pub const SET_ASIDE: u8 = 1; }
 pub mod statement_flags { /* 1, 2 */ pub const IN_DISPUTE: u8 = 4; }
 
 // record

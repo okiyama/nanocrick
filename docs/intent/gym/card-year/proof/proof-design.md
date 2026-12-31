@@ -2601,7 +2601,7 @@ What this document says of a version-8 stream or image holds for one of version 
 
 ### 19.3 Dispute cases
 
-The worked examples of `../rules/disputes-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **86 dispute streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1441`). The other five are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1442`). The examples with a merchant refund, in `../rules/disputes-refunds-examples.md`, are no cases: the rules of a refund are not part of version 11 as it stands here.
+The worked examples of `../rules/disputes-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **89 dispute streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1441`). The other five are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1442`). The examples with a merchant refund, in `../rules/disputes-refunds-examples.md`, are no cases: the rules of a refund are not part of version 11 as it stands here.
 
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1443`).
 - **The stated values.** Each program is held by itself to the values of the example, and the check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1444`, `NC-GYM-CARD-PROOF-1445`).
@@ -2644,7 +2644,7 @@ In each image below the named fields are other ones than the example has, and ev
 | E22, 3 Feb | — | slot 29 `legs` 5 | none |
 | E15, 12 Feb | 11 Feb | slot 27 `verdict_s` 1 | DV8 |
 | E15, 12 Feb | — | slot 27 `verdict_s` 1 | none |
-| E15, 11 Jan | — | slot 27 `state` 0, `disputed` 0, `opened_on` 0, `resolve_on` 0, `marks` 0 | DV9 |
+| E15, 11 Jan | — | slot 27 `state` 0, `disputed` 0, `opened_on` 0, `resolve_on` 0, `marks` 0, `turn` 0 | DV9 |
 | E27, 5 Feb | its ingress | slot 3 `interest_sum` 326,219 | VI5 |
 | E27, 5 Feb | — | slot 3 `interest_sum` 326,219 | none |
 | E21, 11 Feb | its ingress | slot 3 `interest_sum` 0 | none |
@@ -2653,6 +2653,10 @@ In each image below the named fields are other ones than the example has, and ev
 | E1, 27 Jan | — | slot 23 `marks` 1 | none |
 | E34, 4 Mar | 3 Mar and its ingress | slot 28 `state` 9 | DV11 |
 | E34, 4 Mar | 3 Mar | slot 28 `state` 9 | none |
+| E92, 24 Jan | 23 Jan and its ingress | slot 27 `beside` 0 | DV11 |
+| E92, 24 Jan | — | slot 27 `beside` 0 | none |
+| E92, 24 Jan | — | slot 27 `turn` 2 | DV3 |
+| E94, 4 Feb | its ingress | slot 25 `credited_on` 32 | DV7, VI5 |
 
 The row of E21 with its ingress is a gap that stays: in the cycle of a credit VI5 is a bound and no equality. The oracle finds such a sum.
 
@@ -2765,13 +2769,16 @@ The mutants of disputes are made in `card.edge`, in `card.issuer`, in settlement
 | The day of a credit is the first day of its window | E39 |
 | A claim above the places goes to the last place | E58 |
 | The days on which money was set aside before are taken off again | E52 |
-| Every two claims on the same money give way to each other | E91 |
-| Money that was credited is free for the next claim | E86 |
+| Every two claims on the same money give way to each other | E78 |
+| Money that was credited is free for the next claim | E69 |
 | A withdrawn claim had set nothing aside | E63 |
 | A repeat fee looks seven statements back | E71 |
 | The days that come back leave out the unpaid part | E72 |
 | A claim on the due day does not count | E74 |
 | A purchase posted on the cut day is not on the statement | E76 |
+| Whoever ended by the day of a claim had ended before it | E92 |
+| Claims on the same money are told in the order of their times | E93 |
+| A claim was withdrawn on the day that its record names | E94 |
 | Which disputes are open is kept beside the table | the aimed kills of §19.6. The same stream without a stop is run on it as well and is expected to pass |
 | The mark on a statement is not said in its text | E31, by the line of S1 (`NC-GYM-CARD-PROOF-1433`). The invariant checker misses it |
 

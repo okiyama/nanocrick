@@ -15,7 +15,8 @@ Specs: `disputes-specs.md`. Design: `disputes-design.md`. Every value follows fr
 | E57 to E61 | records, days and versions |
 | E62 to E69 | money that is claimed again after a denial or a withdrawal |
 | E70 to E77 | single numbers: how far back a repeat fee looks, a late cut, the due day, the day of the claim, the day of the cut |
-| E78 to E89, E91 | the ways in which two or three claims on one purchase can meet |
+| E78 to E89, E91 to E93 | the ways in which claims on one purchase can meet |
+| E94 | a verdict whose record names an earlier day |
 | E90 | where the judging begins for a payment that was not credited |
 
 `disputes-refunds-examples.md` has the examples in which a merchant refund meets a dispute.
@@ -26,9 +27,10 @@ Specs: `disputes-specs.md`. Design: `disputes-design.md`. Every value follows fr
 - A TICK stands at 00:00 of every day from 2 January to the end of the range, with a CHECKPOINT after it. All times are UTC.
 - Account 0 is opened at the start of the range with limit 99,999,999, cycle day 1 and the *rate* that "Run" names. At 7,300, which is 73%, 500 cent-days cost one cent. Account 1 is not opened.
 - "Purchase `n` of `x`" is a request for `x` (`AUTH_DECIDE`, `AUTH_RECORD`) and its `CLEARING` as part 0 and final, all at the time named. "In parts" makes only part 0 come then, with `more` 1, and "part `k`, the last" is a later part with `more` 0.
+- A record stands in the stream where its row stands, at the time named. "Stamped" gives it another `timestamp_ns` than that.
 - Payments take the numbers 0, 1, 2, … in the order of the table. "Claim `k`" and "verdict `k`" are a `DISPUTE_CLAIM` and a `DISPUTE_VERDICT` for place `k` of account 0. "Unauthorized" is reason 1, "not as agreed" reason 3, "payment not credited" reason 4.
 
-**How to read the tables.** Amounts are cents. "S`c`" is `statement(0, c)`; *interest* is not a field, it is `interest_sum × rate / 3,650,000`, truncated. `flags` is `PAST_DUE` + 2 × `NO_GRACE` + 4 × `IN_DISPUTE`. Days are written as dates; "—" is 0 in a place where no day was set. `marks` is `SET_ASIDE` + 2 × `TAKEN_UP` + 4 × `AGAIN`. With these dates S0 is cut on 2 January and due on 24 January, S1 on 2 and 24 February, S2 on 2 and 24 March. LEDGER is slot 3. "At the end" is after the last record.
+**How to read the tables.** Amounts are cents. "S`c`" is `statement(0, c)`; *interest* is not a field, it is `interest_sum × rate / 3,650,000`, truncated. `flags` is `PAST_DUE` + 2 × `NO_GRACE` + 4 × `IN_DISPUTE`. Days are written as dates; "—" is 0 in a place where no day was set. `marks` is `SET_ASIDE`. In state 6 `credited_on` is the day of the withdrawal. With these dates S0 is cut on 2 January and due on 24 January, S1 on 2 and 24 February, S2 on 2 and 24 March. LEDGER is slot 3. "At the end" is after the last record.
 
 ## E1: the fee for a statement that held nothing else
 
@@ -44,9 +46,9 @@ Run: rate 0, `DAYS = 28`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 2,500 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 2,500 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 1, `cycle_late_fee` 2,500, `grace` 0, `interest_sum` 0.
 
@@ -69,9 +71,9 @@ Run: rate 0, `DAYS = 60`.
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 0 | 102,500 | 3,525 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 6,025 | 0 | 26 Feb | 1 May | 28 Feb | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 6,025 | 0 | 26 Feb | 1 May | 28 Feb | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 1, `cycle_late_fee` 3,525, `grace` 0, `interest_sum` 0.
 
@@ -93,9 +95,9 @@ Run: rate 0, `DAYS = 90`.
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 0 | 102,500 | 3,525 | 3 |
 | S2 (closes 1 Mar) | 0 | 0 | 3,525 | 0 | 106,025 | 4,585 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 10,125 | 0 | 26 Mar | 1 Jun | 28 Mar | 3 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 10,125 | 0 | 26 Mar | 1 Jun | 28 Mar | 3 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 1, `cycle_late_fee` 4,100, `grace` 0, `interest_sum` 0.
 
@@ -117,9 +119,9 @@ Run: rate 0, `DAYS = 60`.
 | S0 (closes 1 Jan) | 700,000 | 0 | 0 | 0 | 700,000 | 7,000 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 3,000 | 0 | 703,000 | 10,030 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 26 Feb | 1 May | 28 Feb | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 26 Feb | 1 May | 28 Feb | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 607,100, `past_due` 1, `cycle_late_fee` 4,100, `grace` 3, `interest_sum` 16,904,500.
 
@@ -143,9 +145,9 @@ Run: rate 0, `DAYS = 60`.
 | S0 (closes 1 Jan) | 700,000 | 0 | 0 | 0 | 700,000 | 7,000 | 0 |
 | S1 (closes 1 Feb) | 0 | 6,000 | 3,000 | 0 | 697,000 | 9,970 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 7,100 | 0 | 26 Feb | 1 May | 28 Feb | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 7,100 | 0 | 26 Feb | 1 May | 28 Feb | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 588,060, `past_due` 1, `cycle_late_fee` 4,100, `grace` 3, `interest_sum` 16,513,200.
 
@@ -169,9 +171,9 @@ Run: rate 0, `DAYS = 60`.
 | S0 (closes 1 Jan) | 700,000 | 0 | 0 | 0 | 700,000 | 7,000 | 0 |
 | S1 (closes 1 Feb) | 0 | 6,000 | 3,000 | 0 | 697,000 | 9,970 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 4,100 | 0 | 26 Feb | 1 May | 28 Feb | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 4,100 | 0 | 26 Feb | 1 May | 28 Feb | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 591,061, `past_due` 1, `cycle_late_fee` 4,100, `grace` 3, `interest_sum` 16,528,220.
 
@@ -193,9 +195,9 @@ Run: rate 0, `DAYS = 60`.
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 600,000 | 0 | 2,500 | 0 | 702,500 | 9,525 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 3,600 | 0 | 26 Feb | 1 May | 28 Feb | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 3,600 | 0 | 26 Feb | 1 May | 28 Feb | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 603,000, `past_due` 1, `cycle_late_fee` 4,100, `grace` 2, `interest_sum` 16,815,000.
 
@@ -217,9 +219,9 @@ Run: rate 0, `DAYS = 60`.
 | S0 (closes 1 Jan) | 61,500 | 0 | 0 | 0 | 61,500 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 0 | 64,000 | 3,140 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 60,000 | 60,000 | 1,640 | 0 | 26 Feb | 1 May | 28 Feb | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 60,000 | 60,000 | 1,640 | 0 | 26 Feb | 1 May | 28 Feb | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 5,500, `past_due` 1, `cycle_late_fee` 3,140, `grace` 3, `interest_sum` 96,500.
 
@@ -241,9 +243,9 @@ Run: rate 0, `DAYS = 60`.
 | S0 (closes 1 Jan) | 50,000 | 0 | 0 | 0 | 50,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 100,000 | 0 | 2,500 | 0 | 152,500 | 4,025 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 1,000 | 0 | 26 Feb | 1 May | 28 Feb | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 1,000 | 0 | 26 Feb | 1 May | 28 Feb | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 55,525, `past_due` 1, `cycle_late_fee` 4,025, `grace` 3, `interest_sum` 1,485,125.
 
@@ -263,9 +265,9 @@ Run: rate 0, `DAYS = 28`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 3 `CREDITED_PART` | 100,000 | 40,000 | 0 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 3 `CREDITED_PART` | 100,000 | 40,000 | 0 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 62,500, `past_due` 1, `cycle_late_fee` 2,500, `grace` 2, `interest_sum` 1,630,000.
 
@@ -287,9 +289,9 @@ Run: rate 0, `DAYS = 28`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 61,500 | 0 | 0 | 0 | 61,500 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 60,000 | 60,000 | 2,500 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 60,000 | 60,000 | 2,500 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 1, `cycle_late_fee` 2,500, `grace` 0, `interest_sum` 0.
 
@@ -311,9 +313,9 @@ Run: rate 0, `DAYS = 28`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 61,500 | 0 | 0 | 0 | 61,500 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 60,000 | 60,000 | 2,500 | 0 | 26 Jan | 1 Apr | 27 Jan | 1 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 60,000 | 60,000 | 2,500 | 0 | 26 Jan | 1 Apr | 27 Jan | 1 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 1, `cycle_late_fee` 2,500, `grace` 0, `interest_sum` 0.
 
@@ -340,10 +342,10 @@ Run: rate 0, `DAYS = 28`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 61,500 | 0 | 0 | 0 | 61,500 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 60,000 | 60,000 | 1,000 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 |
-| 1 | 2 `CREDITED` | 1,500 | 1,500 | 1,500 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 60,000 | 60,000 | 1,000 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 | 1 | 0 |
+| 1 | 2 `CREDITED` | 1,500 | 1,500 | 1,500 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 1, `cycle_late_fee` 2,500, `grace` 0, `interest_sum` 0.
 
@@ -366,10 +368,10 @@ Run: rate 0, `DAYS = 28`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 61,500 | 0 | 0 | 0 | 61,500 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 1,500 | 1,500 | 0 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 |
-| 1 | 2 `CREDITED` | 60,000 | 60,000 | 2,500 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 1,500 | 1,500 | 0 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 | 1 | 0 |
+| 1 | 2 `CREDITED` | 60,000 | 60,000 | 2,500 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 1, `cycle_late_fee` 2,500, `grace` 0, `interest_sum` 0.
 
@@ -391,9 +393,9 @@ Run: rate 0, `DAYS = 84`.
 | S1 (closes 1 Feb) | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 4 |
 | S2 (closes 1 Mar) | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | — | 2 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | — | 2 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 102,500, `past_due` 1, `cycle_late_fee` 2,500, `grace` 2, `interest_sum` 0.
 
@@ -416,9 +418,9 @@ Run: rate 0, `DAYS = 85`.
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 0 | 0 | 0 | 1 |
 | S2 (closes 1 Mar) | 400,000 | 0 | 0 | 0 | 400,000 | 4,000 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 2,500 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 2,500 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 403,000, `past_due` 1, `cycle_late_fee` 3,000, `grace` 2, `interest_sum` 9,603,000.
 
@@ -441,9 +443,9 @@ Run: rate 0, `DAYS = 61`.
 | S1 (closes 1 Feb) | 0 | 0 | 3,000 | 0 | 703,000 | 10,030 | 3 |
 | S2 (closes 1 Mar) | 0 | 6,000 | 0 | 0 | 697,000 | 6,970 | 6 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Feb | 1 May | — | 0 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Feb | 1 May | — | 0 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 697,000, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 0.
 
@@ -466,9 +468,9 @@ Run: rate 0, `DAYS = 85`.
 | S1 (closes 1 Feb) | 0 | 0 | 3,000 | 0 | 703,000 | 10,030 | 3 |
 | S2 (closes 1 Mar) | 0 | 0 | 4,100 | 0 | 707,100 | 11,171 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Feb | 1 May | — | 0 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Feb | 1 May | — | 0 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 698,070, `past_due` 0, `cycle_late_fee` 0, `grace` 3, `interest_sum` 16,825,920.
 
@@ -491,9 +493,9 @@ Run: rate 0, `DAYS = 85`.
 | S1 (closes 1 Feb) | 0 | 0 | 3,000 | 0 | 703,000 | 10,030 | 3 |
 | S2 (closes 1 Mar) | 0 | 0 | 4,100 | 0 | 707,100 | 11,171 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Feb | 1 May | — | 0 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Feb | 1 May | — | 0 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 702,171, `past_due` 1, `cycle_late_fee` 4,100, `grace` 3, `interest_sum` 16,830,036.
 
@@ -516,9 +518,9 @@ Run: rate 7,300, `DAYS = 41`.
 | S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 50,000 | 0 | 6,200 | 106,200 | 7,262 | 2 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 6,200 | 5 Feb | 1 May | 10 Feb | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 6,200 | 5 Feb | 1 May | 10 Feb | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -543,9 +545,9 @@ Run: rate 7,300, `DAYS = 41`.
 | S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 40,000 | 0 | 6,820 | 116,820 | 7,988 | 2 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 6,200 | 5 Feb | 1 May | 10 Feb | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 6,200 | 5 Feb | 1 May | 10 Feb | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 10,620, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 95,580.
 
@@ -571,9 +573,9 @@ Run: rate 7,300, `DAYS = 92`.
 | S2 (closes 1 Mar) | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S3 (closes 1 Apr) | 0 | 100,000 | 0 | 0 | 0 | 0 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -598,9 +600,9 @@ Run: rate 7,300, `DAYS = 92`.
 | S2 (closes 1 Mar) | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S3 (closes 1 Apr) | 0 | 0 | 2,500 | 1,640 | 104,140 | 5,181 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 104,140, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 0.
 
@@ -622,9 +624,9 @@ Run: rate 7,300, `DAYS = 32`.
 | S0 (closes 1 Jan) | 30,000 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 29,800 | 0 | 0 | 200 | 200 | 4 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1 `OPEN` | 200 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 0 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 200 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 0 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 200, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -646,9 +648,9 @@ Run: rate 7,300, `DAYS = 32`.
 | S0 (closes 1 Jan) | 30,000 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 29,799 | 0 | 0 | 201 | 201 | 6 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1 `OPEN` | 200 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 0 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 200 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 0 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 201, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 0.
 
@@ -669,9 +671,9 @@ Run: rate 7,300, `DAYS = 60`.
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 6,240 | 108,740 | 9,827 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 2,500 | 6,240 | 26 Jan | 1 Apr | 28 Feb | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 2,500 | 6,240 | 26 Jan | 1 Apr | 28 Feb | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -695,9 +697,9 @@ Run: rate 7,300, `DAYS = 61`.
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 6,240 | 108,740 | 9,827 | 7 |
 | S2 (closes 1 Mar) | 0 | 0 | 0 | 6,306 | 115,046 | 7,456 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 26 Jan | 1 Apr | — | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 26 Jan | 1 Apr | — | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 115,046, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -723,9 +725,9 @@ Run: rate 7,300, `DAYS = 92`.
 | S2 (closes 1 Mar) | 0 | 0 | 0 | 0 | 60,000 | 2,500 | 0 |
 | S3 (closes 1 Apr) | 0 | 60,000 | 0 | 0 | 0 | 0 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 3 `CREDITED_PART` | 100,000 | 40,000 | 0 | 0 | 5 Jan | 1 Apr | 10 Feb | 2 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 3 `CREDITED_PART` | 100,000 | 40,000 | 0 | 0 | 5 Jan | 1 Apr | 10 Feb | 2 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -750,9 +752,9 @@ Run: rate 7,300, `DAYS = 61`.
 | S1 (closes 1 Feb) | 0 | 50,000 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S2 (closes 1 Mar) | 0 | 100,000 | 0 | 0 | 0 | 0 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 20 Jan | 1 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -775,9 +777,9 @@ Run: rate 7,300, `DAYS = 32`.
 | S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 49,999 | 0 | 6,200 | 106,201 | 7,262 | 2 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 20 Jan | 1 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 106,201, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 0.
 
@@ -799,9 +801,9 @@ Run: rate 7,300, `DAYS = 92`.
 | S2 (closes 1 Mar) | 0 | 0 | 0 | 6,306 | 115,046 | 7,456 | 4 |
 | S3 (closes 1 Apr) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 5 `LAPSED` | 100,000 | 100,000 | 2,500 | 12,546 | 26 Jan | 1 Apr | 1 Apr | 3 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 5 `LAPSED` | 100,000 | 100,000 | 2,500 | 12,546 | 26 Jan | 1 Apr | 1 Apr | 3 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -825,9 +827,9 @@ Run: rate 7,300, `DAYS = 21`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Jan | 1 Apr | 20 Jan | 1 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Jan | 1 Apr | 20 Jan | 1 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -852,9 +854,9 @@ Run: rate 7,300, `DAYS = 30`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 22 Jan | 1 Apr | 30 Jan | 1 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 22 Jan | 1 Apr | 30 Jan | 1 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` −100,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -879,11 +881,11 @@ Run: rate 0, `DAYS = 64`.
 | S1 (closes 1 Feb) | 0 | 0 | 3,000 | 0 | 753,000 | 10,530 | 3 |
 | S2 (closes 1 Mar) | 0 | 0 | 4,100 | 0 | 757,100 | 11,671 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 2 Mar | 31 May | — | 0 | 0 |
-| 1 | 10 `REFUSED_LATE` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 |
-| 2 | 1 `OPEN` | 50,000 | 0 | 0 | 0 | 3 Mar | 1 Jun | — | 0 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 2 Mar | 31 May | — | 0 | 0 | 1 | 0 |
+| 1 | 10 `REFUSED_LATE` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 | 0 | 0 |
+| 2 | 1 `OPEN` | 50,000 | 0 | 0 | 0 | 3 Mar | 1 Jun | — | 0 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 757,100, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 2,271,300.
 
@@ -906,9 +908,9 @@ Run: rate 0, `DAYS = 93`.
 | S2 (closes 1 Mar) | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 4 |
 | S3 (closes 1 Apr) | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 3 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 3 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -931,9 +933,9 @@ Run: rate 0, `DAYS = 93`.
 | S2 (closes 1 Mar) | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 4 |
 | S3 (closes 1 Apr) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 5 `LAPSED` | 100,000 | 100,000 | 0 | 0 | 5 Jan | 1 Apr | 1 Apr | 3 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 5 `LAPSED` | 100,000 | 100,000 | 0 | 0 | 5 Jan | 1 Apr | 1 Apr | 3 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -956,9 +958,9 @@ Run: rate 0, `DAYS = 95`. No TICK after 1 Apr 12:00 and before 5 Apr 00:00.
 | S2 (closes 1 Mar) | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 4 |
 | S3 (closes 1 Apr) | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 3 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 3 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -981,9 +983,9 @@ Run: rate 0, `DAYS = 95`. No TICK after 1 Apr 12:00 and before 5 Apr 00:00.
 | S2 (closes 1 Mar) | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 4 |
 | S3 (closes 1 Apr) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 5 `LAPSED` | 100,000 | 100,000 | 0 | 0 | 5 Jan | 1 Apr | 1 Apr | 3 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 5 `LAPSED` | 100,000 | 100,000 | 0 | 0 | 5 Jan | 1 Apr | 1 Apr | 3 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -1003,9 +1005,9 @@ Run: rate 0, `DAYS = 30`. No TICK after 28 Jan 00:00 and before 31 Jan 00:00.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 2,500 | 0 | 26 Jan | 1 Apr | 30 Jan | 1 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 2,500 | 0 | 26 Jan | 1 Apr | 30 Jan | 1 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 1, `cycle_late_fee` 2,500, `grace` 0, `interest_sum` 0.
 
@@ -1028,9 +1030,9 @@ Run: rate 0, `DAYS = 95`. No TICK after 9 Jan 12:00 and before 5 Apr 00:00.
 | S2 (closes 1 Mar) | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S3 (closes 1 Apr) | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 20 Jan | 1 Apr | — | 1 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 20 Jan | 1 Apr | — | 1 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -1053,10 +1055,10 @@ Run: rate 0, `DAYS = 71`.
 | S1 (closes 1 Feb) | 40,000 | 0 | 2,500 | 0 | 102,500 | 3,525 | 3 |
 | S2 (closes 1 Mar) | 0 | 0 | 3,525 | 0 | 106,025 | 4,585 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 10 `REFUSED_LATE` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 |
-| 1 | 1 `OPEN` | 40,000 | 0 | 0 | 0 | 10 Mar | 1 Jun | — | 0 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 10 `REFUSED_LATE` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 | 0 | 0 |
+| 1 | 1 `OPEN` | 40,000 | 0 | 0 | 0 | 10 Mar | 1 Jun | — | 0 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 106,025, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 1,060,250.
 
@@ -1081,13 +1083,13 @@ Run: rate 0, `DAYS = 25`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 3 |
-| 1 | 1 `OPEN` | 40,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 0 | 1 |
-| 2 | 11 `REFUSED_NOTHING_LEFT` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 |
-| 3 | 1 `OPEN` | 60,000 | 0 | 0 | 0 | 21 Jan | 1 Apr | — | 0 | 5 |
-| 4 | 9 `REFUSED_DUPLICATE` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 1 | 1 | 0 |
+| 1 | 1 `OPEN` | 40,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 0 | 1 | 1 | 0 |
+| 2 | 11 `REFUSED_NOTHING_LEFT` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 | 0 | 0 |
+| 3 | 1 `OPEN` | 60,000 | 0 | 0 | 0 | 21 Jan | 1 Apr | — | 0 | 1 | 2 | 0 |
+| 4 | 9 `REFUSED_DUPLICATE` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 | 0 | 0 |
 
 LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -1108,10 +1110,10 @@ Run: rate 0, `DAYS = 25`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 3 `CREDITED_PART` | 100,000 | 40,000 | 0 | 0 | 5 Jan | 1 Apr | 10 Jan | 1 | 3 |
-| 1 | 1 `OPEN` | 60,000 | 0 | 0 | 0 | 12 Jan | 1 Apr | — | 0 | 5 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 3 `CREDITED_PART` | 100,000 | 40,000 | 0 | 0 | 5 Jan | 1 Apr | 10 Jan | 1 | 1 | 1 | 0 |
+| 1 | 1 `OPEN` | 60,000 | 0 | 0 | 0 | 12 Jan | 1 Apr | — | 0 | 1 | 2 | 0 |
 
 LEDGER at the end: `posted_balance` 60,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -1132,10 +1134,10 @@ Run: rate 0, `DAYS = 25`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 3 |
-| 1 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 12 Jan | 1 Apr | — | 0 | 5 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 10 Jan | 1 | 1 | 1 | 0 |
+| 1 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 12 Jan | 1 Apr | — | 0 | 1 | 2 | 0 |
 
 LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -1159,10 +1161,10 @@ Run: rate 7,300, `DAYS = 32`.
 | S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 40,000 | 0 | 620 | 110,620 | 2,500 | 6 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 3 |
-| 1 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 12 Jan | 1 Apr | — | 0 | 5 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 1 | 1 | 0 |
+| 1 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 12 Jan | 1 Apr | — | 0 | 1 | 2 | 0 |
 
 LEDGER at the end: `posted_balance` 110,620, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 0.
 
@@ -1186,10 +1188,10 @@ Run: rate 7,300, `DAYS = 32`.
 | S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 50,000 | 0 | 0 | 100,000 | 2,500 | 4 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 3 |
-| 1 | 1 `OPEN` | 30,000 | 0 | 0 | 0 | 12 Jan | 1 Apr | — | 0 | 5 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 1 | 1 | 0 |
+| 1 | 1 `OPEN` | 30,000 | 0 | 0 | 0 | 12 Jan | 1 Apr | — | 0 | 1 | 2 | 0 |
 
 LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -1213,13 +1215,13 @@ Run: rate 0, `DAYS = 32`.
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 0 | 102,500 | 3,525 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 8 `REFUSED_NO_SUCH_POSTING` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 |
-| 1 | 8 `REFUSED_NO_SUCH_POSTING` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 |
-| 2 | 8 `REFUSED_NO_SUCH_POSTING` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 |
-| 3 | 8 `REFUSED_NO_SUCH_POSTING` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 |
-| 4 | 8 `REFUSED_NO_SUCH_POSTING` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 8 `REFUSED_NO_SUCH_POSTING` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 | 0 | 0 |
+| 1 | 8 `REFUSED_NO_SUCH_POSTING` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 | 0 | 0 |
+| 2 | 8 `REFUSED_NO_SUCH_POSTING` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 | 0 | 0 |
+| 3 | 8 `REFUSED_NO_SUCH_POSTING` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 | 0 | 0 |
+| 4 | 8 `REFUSED_NO_SUCH_POSTING` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 | 0 | 0 |
 
 LEDGER at the end: `posted_balance` 102,500, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 0.
 
@@ -1239,10 +1241,10 @@ Run: rate 0, `DAYS = 25`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1 `OPEN` | 80,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 0 | 1 |
-| 1 | 9 `REFUSED_DUPLICATE` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 80,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 0 | 1 | 1 | 0 |
+| 1 | 9 `REFUSED_DUPLICATE` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 | 0 | 0 |
 
 LEDGER at the end: `posted_balance` 102,500, `past_due` 1, `cycle_late_fee` 2,500, `grace` 2, `interest_sum` 482,500.
 
@@ -1262,9 +1264,9 @@ Run: rate 0, `DAYS = 14`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 40,000 | 40,000 | 0 | 0 | 10 Jan | 1 Apr | 12 Jan | 1 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 40,000 | 40,000 | 0 | 0 | 10 Jan | 1 Apr | 12 Jan | 1 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 60,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -1286,9 +1288,9 @@ Run: rate 0, `DAYS = 32`.
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 400,000 | 0 | 2,500 | 0 | 400,000 | 4,000 | 1 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 2,500 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 2,500 | 0 | 26 Jan | 1 Apr | 28 Jan | 1 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 400,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -1314,9 +1316,9 @@ Run: rate 7,300, `DAYS = 65`.
 | S1 (closes 1 Feb) | 40,000 | 50,000 | 0 | 6,280 | 146,280 | 7,742 | 2 |
 | S2 (closes 1 Mar) | 0 | 10,000 | 0 | 8,064 | 144,344 | 9,507 | 6 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 12,884 | 26 Feb | 1 May | 5 Mar | 3 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 12,884 | 26 Feb | 1 May | 5 Mar | 3 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 31,460, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 125,840.
 
@@ -1337,9 +1339,9 @@ Run: rate 7,300, `DAYS = 32`.
 | S0 (closes 1 Jan) | 50,000 | 0 | 0 | 0 | 50,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 0 | 2,945 | 50,445 | 3,449 | 2 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 2,500 | 2,500 | 0 | 0 | 22 Jan | 1 Apr | 30 Jan | 1 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 2,500 | 2,500 | 0 | 0 | 22 Jan | 1 Apr | 30 Jan | 1 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 50,445, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 0.
 
@@ -1359,9 +1361,9 @@ Run: rate 0, `DAYS = 30`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 50,000 | 0 | 0 | 0 | 50,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 2,500 | 2,500 | 2,500 | 0 | 26 Jan | 1 Apr | 30 Jan | 1 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 2,500 | 2,500 | 2,500 | 0 | 26 Jan | 1 Apr | 30 Jan | 1 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 47,500, `past_due` 1, `cycle_late_fee` 2,500, `grace` 2, `interest_sum` 1,377,500.
 
@@ -1384,10 +1386,10 @@ Run: rate 0, `DAYS = 94`.
 | S2 (closes 1 Mar) | 0 | 0 | 3,025 | 0 | 55,525 | 3,580 | 3 |
 | S3 (closes 1 Apr) | 0 | 0 | 3,580 | 0 | 59,105 | 4,171 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1 `OPEN` | 2,500 | 0 | 0 | 0 | 2 Apr | 1 Jul | — | 0 | 0 |
-| 1 | 10 `REFUSED_LATE` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 2,500 | 0 | 0 | 0 | 2 Apr | 1 Jul | — | 0 | 0 | 1 | 0 |
+| 1 | 10 `REFUSED_LATE` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 | 0 | 0 |
 
 LEDGER at the end: `posted_balance` 59,105, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 118,210.
 
@@ -1408,11 +1410,11 @@ Run: rate 0, `DAYS = 25`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 50,000 | 0 | 0 | 0 | 50,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1 `OPEN` | 2,500 | 0 | 0 | 0 | 21 Jan | 1 Apr | — | 0 | 1 |
-| 1 | 9 `REFUSED_DUPLICATE` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 |
-| 2 | 1 `OPEN` | 2,600 | 0 | 0 | 0 | 21 Jan | 1 Apr | — | 0 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 2,500 | 0 | 0 | 0 | 21 Jan | 1 Apr | — | 0 | 1 | 1 | 0 |
+| 1 | 9 `REFUSED_DUPLICATE` | 0 | 0 | 0 | 0 | — | — | — | 0 | 0 | 0 | 0 |
+| 2 | 1 `OPEN` | 2,600 | 0 | 0 | 0 | 21 Jan | 1 Apr | — | 0 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 50,000, `past_due` 0, `cycle_late_fee` 0, `grace` 2, `interest_sum` 1,077,600.
 
@@ -1434,9 +1436,9 @@ Run: rate 7,300, `DAYS = 92`. The process ends after the CHECKPOINT of 10 Feb 00
 | S2 (closes 1 Mar) | 0 | 0 | 0 | 6,306 | 115,046 | 7,456 | 4 |
 | S3 (closes 1 Apr) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 5 `LAPSED` | 100,000 | 100,000 | 2,500 | 12,546 | 26 Jan | 1 Apr | 1 Apr | 3 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 5 `LAPSED` | 100,000 | 100,000 | 2,500 | 12,546 | 26 Jan | 1 Apr | 1 Apr | 3 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -1575,10 +1577,10 @@ Run: rate 7,300, `DAYS = 46`.
 | S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 3,140 | 155,640 | 7,196 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 | 1 | 0 |
+| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 2 | 0 |
 
 LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
 
@@ -1604,10 +1606,10 @@ Run: rate 7,300, `DAYS = 46`.
 | S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 3,140 | 155,640 | 7,196 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 5 Feb | 2 | 1 | 1 | 0 |
+| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 2 | 0 |
 
 LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
 
@@ -1635,10 +1637,10 @@ Run: rate 0, `DAYS = 122`.
 | S3 (closes 1 Apr) | 0 | 0 | 3,025 | 0 | 158,025 | 4,605 | 7 |
 | S4 (closes 1 May) | 0 | 0 | 3,555 | 0 | 61,580 | 4,170 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 1 | 5 `LAPSED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 1 May | 4 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 5 Feb | 2 | 1 | 1 | 0 |
+| 1 | 5 `LAPSED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 1 May | 4 | 0 | 2 | 0 |
 
 LEDGER at the end: `posted_balance` 61,580, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 0.
 
@@ -1662,10 +1664,10 @@ Run: rate 7,300, `DAYS = 46`.
 | S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 5,620 | 158,120 | 9,701 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 2,480 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 | 1 | 0 |
+| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 2,480 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 2 | 0 |
 
 LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
 
@@ -1692,11 +1694,11 @@ Run: rate 7,300, `DAYS = 46`.
 | S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 3,140 | 155,640 | 7,196 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 1 | 4 `DENIED` | 40,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 |
-| 2 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 | 1 | 0 |
+| 1 | 4 `DENIED` | 40,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 | 1 | 0 |
+| 2 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 2 | 0 |
 
 LEDGER at the end: `posted_balance` 95,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
 
@@ -1722,11 +1724,11 @@ Run: rate 7,300, `DAYS = 46`.
 | S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 3,140 | 155,640 | 7,196 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 3 |
-| 1 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 12 Jan | 1 Apr | — | 2 | 7 |
-| 2 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 8 Jan | 1 | 1 | 1 | 0 |
+| 1 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 12 Jan | 1 Apr | — | 2 | 1 | 2 | 0 |
+| 2 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 3 | 0 |
 
 LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
 
@@ -1756,17 +1758,17 @@ Run: rate 0, `DAYS = 46`.
 | S0 (closes 1 Jan) | 101,500 | 0 | 0 | 0 | 101,500 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 1,500 | 0 | 103,000 | 2,530 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 3 |
-| 1 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 8 Jan | 1 Apr | — | 1 | 7 |
-| 2 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 11 Jan | 1 Apr | — | 2 | 7 |
-| 3 | 2 `CREDITED` | 30,000 | 30,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
-| 4 | 2 `CREDITED` | 1,500 | 1,500 | 1,500 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 6 Jan | 1 | 1 | 1 | 0 |
+| 1 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 8 Jan | 1 Apr | 9 Jan | 1 | 1 | 2 | 0 |
+| 2 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 11 Jan | 1 Apr | — | 2 | 1 | 3 | 0 |
+| 3 | 2 `CREDITED` | 30,000 | 30,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 4 | 0 |
+| 4 | 2 `CREDITED` | 1,500 | 1,500 | 1,500 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 70,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
-S0 asked for `101,500 − 100,000 = 1,500`, and the fee is 1,500. Claims 1 and 2 end up with both marks. The later one takes over from the earlier one, and never the other way round, so claim 2 holds what claim 3 leaves, 70,000: S0 still asks for `101,500 − 70,000 − 30,000 = 1,500`. The credit for claim 4 takes that off too, S0 asks for nothing, and the fee comes back. `101,500 + 1,500 − 30,000 − 1,500 − 1,500 = 70,000`.
+S0 asked for `101,500 − 100,000 = 1,500`, and the fee is 1,500. Each claim takes over from those before it, so together they stand for 100,000 at the most, 30,000 of it credited in the end: S0 still asks for `101,500 − 70,000 − 30,000 = 1,500`. The credit for claim 4 takes that off too, S0 asks for nothing, and the fee comes back. `101,500 + 1,500 − 30,000 − 1,500 − 1,500 = 70,000`.
 
 ## E69: two claims after one that was withdrawn
 
@@ -1788,11 +1790,11 @@ Run: rate 7,300, `DAYS = 50`.
 | S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 6,860 | 219,360 | 11,553 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 1 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
-| 2 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 3,720 | 16 Feb | 1 May | 19 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 5 Feb | 2 | 1 | 1 | 0 |
+| 1 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 2 | 0 |
+| 2 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 3,720 | 16 Feb | 1 May | 19 Feb | 2 | 0 | 3 | 0 |
 
 LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 1,001,520.
 
@@ -1820,9 +1822,9 @@ Run: rate 0, `DAYS = 206`.
 | S5 (closes 1 Jun) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | S6 (closes 1 Jul) | 700,000 | 0 | 0 | 0 | 700,000 | 7,000 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Jul | 1 Oct | — | 0 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Jul | 1 Oct | — | 0 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 704,100, `past_due` 1, `cycle_late_fee` 4,100, `grace` 2, `interest_sum` 13,800,000.
 
@@ -1851,9 +1853,9 @@ Run: rate 0, `DAYS = 237`.
 | S6 (closes 1 Jul) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | S7 (closes 1 Aug) | 700,000 | 0 | 0 | 0 | 700,000 | 7,000 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Aug | 1 Nov | — | 0 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Aug | 1 Nov | — | 0 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 703,000, `past_due` 1, `cycle_late_fee` 3,000, `grace` 2, `interest_sum` 13,800,000.
 
@@ -1877,9 +1879,9 @@ Run: rate 7,300, `DAYS = 57`. No TICK after 1 Feb 00:00 and before 3 Feb 00:00.
 | S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 30,000 | 50,000 | 0 | 6,320 | 136,320 | 7,683 | 2 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 100,000 | 100,000 | 500 | 6,320 | 25 Feb | 1 May | 26 Feb | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 500 | 6,320 | 25 Feb | 1 May | 26 Feb | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 32,500, `past_due` 1, `cycle_late_fee` 3,000, `grace` 2, `interest_sum` 725,000.
 
@@ -1906,10 +1908,10 @@ Run: rate 0, `DAYS = 28`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 101,500 | 0 | 0 | 0 | 101,500 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 60,000 | 60,000 | 1,500 | 0 | 26 Jan | 1 Apr | 27 Jan | 1 | 0 |
-| 1 | 2 `CREDITED` | 40,000 | 40,000 | 1,000 | 0 | 26 Jan | 1 Apr | 27 Jan | 1 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 60,000 | 60,000 | 1,500 | 0 | 26 Jan | 1 Apr | 27 Jan | 1 | 0 | 1 | 0 |
+| 1 | 2 `CREDITED` | 40,000 | 40,000 | 1,000 | 0 | 26 Jan | 1 Apr | 27 Jan | 1 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 1, `cycle_late_fee` 2,500, `grace` 0, `interest_sum` 0.
 
@@ -1928,9 +1930,9 @@ Run: rate 0, `DAYS = 24`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 24 Jan | 1 Apr | — | 0 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 24 Jan | 1 Apr | — | 0 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -1950,9 +1952,9 @@ Run: rate 7,300, `DAYS = 12`.
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | — | 0 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | — | 0 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 150,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 900,000.
 
@@ -1971,9 +1973,9 @@ Run: rate 0, `DAYS = 24`. No TICK after 1 Jan 12:00 and before 3 Jan 00:00. A fu
 |---|---|---|---|---|---|---|---|
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 0 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 0 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -1994,9 +1996,9 @@ Run: rate 0, `DAYS = 32`.
 | S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 1 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -2022,11 +2024,11 @@ Run: rate 7,300, `DAYS = 50`.
 | S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 5,620 | 218,120 | 10,301 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 1 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 2 | 2 `CREDITED` | 160,000 | 160,000 | 0 | 2,480 | 10 Feb | 1 May | 19 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 5 Feb | 2 | 1 | 1 | 0 |
+| 1 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 | 2 | 1 |
+| 2 | 2 `CREDITED` | 160,000 | 160,000 | 0 | 2,480 | 10 Feb | 1 May | 19 Feb | 2 | 0 | 3 | 0 |
 
 LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 1,001,520.
 
@@ -2052,11 +2054,11 @@ Run: rate 7,300, `DAYS = 50`.
 | S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 6,860 | 219,360 | 11,553 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 1 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 10 Feb | 1 May | — | 2 | 4 |
-| 2 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 19 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 5 Feb | 2 | 1 | 1 | 0 |
+| 1 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 10 Feb | 1 May | — | 2 | 0 | 2 | 0 |
+| 2 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 19 Feb | 2 | 0 | 3 | 2 |
 
 LEDGER at the end: `posted_balance` 119,360, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 2,148,480.
 
@@ -2082,11 +2084,11 @@ Run: rate 7,300, `DAYS = 46`.
 | S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 3,140 | 215,640 | 7,796 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 1 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 8 Jan | 1 Apr | — | 1 | 3 |
-| 2 | 2 `CREDITED` | 160,000 | 160,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 5 Feb | 2 | 1 | 1 | 0 |
+| 1 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 8 Jan | 1 Apr | — | 1 | 1 | 2 | 1 |
+| 2 | 2 `CREDITED` | 160,000 | 160,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 3 | 0 |
 
 LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
 
@@ -2112,11 +2114,11 @@ Run: rate 7,300, `DAYS = 46`.
 | S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 6,220 | 218,720 | 10,907 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 3 |
-| 1 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | — | 2 | 3 |
-| 2 | 2 `CREDITED` | 160,000 | 160,000 | 0 | 3,080 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 28 Jan | 1 | 1 | 1 | 0 |
+| 1 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | — | 2 | 1 | 2 | 1 |
+| 2 | 2 `CREDITED` | 160,000 | 160,000 | 0 | 3,080 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 3 | 0 |
 
 LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
 
@@ -2143,11 +2145,11 @@ Run: rate 7,300, `DAYS = 65`.
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 6,860 | 219,360 | 11,553 | 7 |
 | S2 (closes 1 Mar) | 0 | 0 | 3,631 | 7,566 | 230,557 | 13,502 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 1 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 26 Jan | 1 Apr | — | 2 | 2 |
-| 2 | 2 `CREDITED` | 160,000 | 160,000 | 0 | 8,016 | 2 Mar | 31 May | 5 Mar | 3 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 28 Feb | 2 | 1 | 1 | 0 |
+| 1 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 26 Jan | 1 Apr | — | 2 | 0 | 2 | 1 |
+| 2 | 2 `CREDITED` | 160,000 | 160,000 | 0 | 8,016 | 2 Mar | 31 May | 5 Mar | 3 | 0 | 3 | 0 |
 
 LEDGER at the end: `posted_balance` 62,541, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 250,164.
 
@@ -2172,10 +2174,10 @@ Run: rate 0, `DAYS = 101`.
 | S2 (closes 1 Mar) | 0 | 0 | 2,500 | 0 | 215,000 | 4,650 | 7 |
 | S3 (closes 1 Apr) | 0 | 0 | 3,025 | 0 | 158,025 | 4,605 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 5 `LAPSED` | 60,000 | 60,000 | 0 | 0 | 5 Jan | 1 Apr | 1 Apr | 3 | 1 |
-| 1 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 10 Feb | 1 May | — | 4 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 5 `LAPSED` | 60,000 | 60,000 | 0 | 0 | 5 Jan | 1 Apr | 1 Apr | 3 | 1 | 1 | 0 |
+| 1 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 10 Feb | 1 May | — | 4 | 0 | 2 | 1 |
 
 LEDGER at the end: `posted_balance` 158,025, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 1,422,225.
 
@@ -2201,11 +2203,11 @@ Run: rate 7,300, `DAYS = 47`.
 | S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 3,140 | 215,640 | 7,796 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 5 Jan | 1 Apr | 12 Feb | 2 | 1 |
-| 2 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 8 Feb | 1 May | 16 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 5 Feb | 2 | 1 | 1 | 0 |
+| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 5 Jan | 1 Apr | 12 Feb | 2 | 1 | 2 | 1 |
+| 2 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 8 Feb | 1 May | 16 Feb | 2 | 0 | 3 | 2 |
 
 LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 834,600.
 
@@ -2235,12 +2237,12 @@ Run: rate 7,300, `DAYS = 50`.
 | S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 5,620 | 218,120 | 10,301 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 1 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 2 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 10 Feb | 1 May | — | 2 | 4 |
-| 3 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 10 Feb | 1 May | 19 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 5 Feb | 2 | 1 | 1 | 0 |
+| 1 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 5 Feb | 2 | 1 | 2 | 1 |
+| 2 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 10 Feb | 1 May | — | 2 | 0 | 3 | 0 |
+| 3 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 10 Feb | 1 May | 19 Feb | 2 | 0 | 4 | 3 |
 
 LEDGER at the end: `posted_balance` 158,120, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 2,666,160.
 
@@ -2266,11 +2268,11 @@ Run: rate 7,300, `DAYS = 46`.
 | S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 3,140 | 175,640 | 7,396 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 3 `CREDITED_PART` | 100,000 | 40,000 | 0 | 0 | 5 Jan | 1 Apr | 28 Jan | 1 | 3 |
-| 1 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 2 | 2 `CREDITED` | 120,000 | 120,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 3 `CREDITED_PART` | 100,000 | 40,000 | 0 | 0 | 5 Jan | 1 Apr | 28 Jan | 1 | 1 | 1 | 0 |
+| 1 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 5 Feb | 2 | 1 | 2 | 1 |
+| 2 | 2 `CREDITED` | 120,000 | 120,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 3 | 0 |
 
 LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
 
@@ -2296,10 +2298,10 @@ Run: rate 7,300, `DAYS = 43`.
 | S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 3,140 | 215,640 | 7,796 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 |
-| 1 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 5 Jan | 1 Apr | 12 Feb | 2 | 1 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 | 1 | 0 |
+| 1 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 5 Jan | 1 Apr | 12 Feb | 2 | 1 | 2 | 1 |
 
 LEDGER at the end: `posted_balance` 155,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 612,040.
 
@@ -2327,12 +2329,12 @@ Run: rate 0, `DAYS = 46`.
 | S0 (closes 1 Jan) | 121,500 | 0 | 0 | 0 | 121,500 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 1,500 | 0 | 123,000 | 2,730 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 1 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 2 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
-| 3 | 2 `CREDITED` | 1,500 | 1,500 | 1,500 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 5 Feb | 2 | 1 | 1 | 0 |
+| 1 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 | 2 | 1 |
+| 2 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 3 | 0 |
+| 3 | 2 `CREDITED` | 1,500 | 1,500 | 1,500 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 60,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -2356,10 +2358,10 @@ Run: rate 7,300, `DAYS = 41`. A further TICK at 5 Feb 12:00.
 | S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 3,140 | 155,640 | 7,196 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
-| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 5 Feb | 1 May | 10 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 | 1 | 0 |
+| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 5 Feb | 1 May | 10 Feb | 2 | 0 | 2 | 0 |
 
 LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 500,760.
 
@@ -2380,9 +2382,9 @@ Run: rate 7,300, `DAYS = 34`.
 | S0 (closes 1 Jan) | 50,000 | 0 | 0 | 0 | 50,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 3,140 | 55,640 | 6,196 | 3 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2 `CREDITED` | 50,000 | 50,000 | 2,500 | 3,140 | 2 Feb | 1 May | 3 Feb | 2 | 0 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 50,000 | 50,000 | 2,500 | 3,140 | 2 Feb | 1 May | 3 Feb | 2 | 0 | 1 | 0 |
 
 LEDGER at the end: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
 
@@ -2410,13 +2412,101 @@ Run: rate 7,300, `DAYS = 46`.
 | S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
 | S1 (closes 1 Feb) | 0 | 0 | 2,500 | 5,620 | 218,120 | 10,301 | 7 |
 
-| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 3 |
-| 1 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | — | 2 | 7 |
-| 2 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | — | 2 | 7 |
-| 3 | 2 `CREDITED` | 160,000 | 160,000 | 0 | 2,480 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 8 Jan | 1 | 1 | 1 | 0 |
+| 1 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | 5 Feb | 2 | 1 | 2 | 0 |
+| 2 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | — | 2 | 1 | 3 | 2 |
+| 3 | 2 `CREDITED` | 160,000 | 160,000 | 0 | 2,480 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 4 | 0 |
 
 LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
 
 Claims 1 and 2 both take over from claim 0 and are both taken over by claim 3. Neither takes over from the other, because they were open at one time. So S0 asked for `210,000 − 60,000 − 60,000 = 90,000`, and S1 charged `90,000 × 23 + 92,500 × 8 = 2,810,000` cent-days, 5,620 cents. The credit leaves `2,810,000 − 40,000 × 31 = 1,570,000` of them, and 2,480 comes back: `218,120 − 160,000 − 2,480 = 55,640`, and `55,640 × 14 = 778,960`.
+
+## E92: a claim made on the day on which another is denied
+
+Run: rate 7,300, `DAYS = 50`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 160,000 |
+| 1 Jan 12:00 | purchase 1 of 50,000 |
+| 5 Jan 12:00 | claim 0: purchase 0, 60,000, not as agreed, posted 1 Jan, statement 0 |
+| 8 Jan 12:00 | verdict 0: withdrawn 60,000 |
+| 10 Jan 12:00 | claim 1: purchase 0, 80,000, unauthorized, posted 1 Jan, statement 0 |
+| 23 Jan 12:00 | verdict 1: denied 80,000 |
+| 23 Jan 12:00 | claim 2: purchase 0, 60,000, not as agreed, posted 1 Jan, statement 0 |
+| 27 Jan 12:00 | verdict 2: withdrawn 60,000 |
+| 28 Jan 12:00 | claim 3: purchase 0, 160,000, not as agreed, posted 1 Jan, statement 0 |
+| 2 Feb 12:00 | verdict 3: upheld 160,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 2,500 | 5,100 | 217,600 | 9,776 | 7 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 8 Jan | 1 | 1 | 1 | 0 |
+| 1 | 4 `DENIED` | 80,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | — | 1 | 1 | 2 | 0 |
+| 2 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 23 Jan | 1 Apr | 27 Jan | 1 | 1 | 3 | 2 |
+| 3 | 2 `CREDITED` | 160,000 | 160,000 | 0 | 1,960 | 28 Jan | 1 Apr | 2 Feb | 2 | 0 | 4 | 0 |
+
+LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 1,001,520.
+
+The step of 23 January takes in claim 2 before it ends claim 1, so the two stood together, for `80,000 + 60,000 = 140,000`: claim 2 has 2 as its `beside`, the `turn` of claim 1. S0 asked for `210,000 − 140,000 = 70,000`. Claim 2 kept its amount out up to 26 January, claim 1 to the end, and claim 3 came when grace was gone. S1 charged `70,000 × 23 + 72,500 × 2 + 132,500 × 6 = 2,550,000` cent-days, 5,100 cents. The credit takes off 20,000 on the 25 days up to 26 January and 80,000 on the 6 days after: `2,550,000 − 20,000 × 25 − 80,000 × 6 = 1,570,000`, and `5,100 − 3,140 = 1,960` comes back. `217,600 − 160,000 − 1,960 = 55,640`, and `55,640 × 18 = 1,001,520`. The balance and the days from 2 February on are those of a year without the purchase. If claim 2 took over from claim 1, `60,000 × 25 = 1,500,000` cent-days more would come off, 3,000 cents that are owed.
+
+## E93: two claims on one day, the second with an earlier time
+
+Run: rate 7,300, `DAYS = 50`. A further TICK at 10 Jan 12:00.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 160,000 |
+| 1 Jan 12:00 | purchase 1 of 50,000 |
+| 10 Jan 06:00 | claim 0: purchase 0, 60,000, not as agreed, posted 1 Jan, statement 0 |
+| 10 Jan 09:00 | verdict 0: withdrawn 60,000 |
+| 10 Jan 15:00 | claim 1: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0, stamped 10 Jan 05:00 |
+| 20 Jan 12:00 | payment of 50,000 |
+| 5 Feb 12:00 | verdict 1: upheld 100,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 50,000 | 0 | 3,720 | 163,720 | 5,357 | 6 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 60,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | 10 Jan | 1 | 1 | 1 | 0 |
+| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Jan | 1 Apr | 5 Feb | 2 | 1 | 2 | 0 |
+
+LEDGER at the end: `posted_balance` 63,720, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 1,146,960.
+
+The TICK at 12:00 takes in claim 0 and ends it, and the next one opens claim 1. Claim 1 has the `turn` 2 and takes over, whatever the times say. So S0 leaves out 100,000 and asks for `210,000 − 100,000 = 110,000`, so for a minimum of 2,500. The payment meets that and not the whole. S1 charged `60,000 × 23 + 60,000 × 8 = 1,860,000` cent-days, 3,720 cents. All of the 100,000 was set aside, so nothing comes back with it: `163,720 − 100,000 = 63,720`, and `63,720 × 18 = 1,146,960`. By the times claim 0 would come second and stand beside claim 1. S0 would leave out 160,000, the payment would meet all that it asks for, and no interest would be charged.
+
+## E94: a withdrawal that arrives late
+
+Run: rate 7,300, `DAYS = 50`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 160,000 |
+| 1 Jan 12:00 | purchase 1 of 50,000 |
+| 5 Jan 12:00 | claim 0: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 3 Feb 12:00 | verdict 0: withdrawn 100,000, stamped 12 Jan 12:00 |
+| 10 Feb 12:00 | claim 1: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 15 Feb 12:00 | verdict 1: upheld 100,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 2,500 | 6,860 | 219,360 | 11,553 | 7 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` | `turn` | `beside` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | 3 Feb | 2 | 1 | 1 | 0 |
+| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 | 2 | 0 |
+
+LEDGER at the end: `posted_balance` 119,360, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 2,148,480.
+
+S0 asked for `210,000 − 100,000 = 110,000`, and S1 charged `110,000 × 23 + 112,500 × 8 = 3,430,000` cent-days, 6,860 cents: claim 0 was open on all of these days. The verdict names 12 January, but it comes in the step of 3 February, and that is the day of the withdrawal. From then on the 100,000 cost interest, and the credit for claim 1 takes that off again: `219,360 − 100,000 = 119,360`, and `119,360 × 18 = 2,148,480`. S1 had charged nothing for them, and nothing comes back. With 12 January as the day, nothing would count as set aside on the due day of S0, by which the days before it are judged, nor after it. 100,000 would come off on all 31 days of S1, `100,000 × 31 = 3,100,000` cent-days, and `3,100,000 / 500 = 6,200` cents are owed.

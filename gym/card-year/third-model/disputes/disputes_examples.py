@@ -19,7 +19,7 @@ num, when, play, tables, table = eight.num, eight.when, eight.play, eight.tables
 REASONS = {'unauthorized': 1, 'not as agreed': 3}
 VERDICTS = {'upheld': 1, 'denied': 2, 'withdrawn': 3}
 STATEMENT = 'purchases', 'payments', 'late_fee', 'interest', 'new_balance', 'minimum_due', 'flags'
-DISPUTE = 'state', 'disputed', 'credited', 'fee_credited', 'interest_credited', 'opened_on', 'resolve_on', 'credited_on', 'closed_cycle', 'marks'
+DISPUTE = 'state', 'disputed', 'credited', 'fee_credited', 'interest_credited', 'opened_on', 'resolve_on', 'credited_on', 'closed_cycle', 'marks', 'turn', 'beside'
 RUNS = {}
 
 
@@ -85,7 +85,8 @@ def records(sec, change=None):
     rate, cycle = num(re.search(r'rate ([\d,]*\d)', line)[1]), re.search(r'cycle day (\d+)', line)
     ev.append((g.START_NS, 1, A.OPENRATE(1, 99_999_999, int(cycle[1]) if cycle else 1, rate, g.START_NS)))
     for at, what in rows(sec, '| Time | Record |'):
-        ev += [(when(at, par), 1, r) for r in event(what, g, when(at, par), sent)]
+        what, *stamp = what.split(', stamped ')             # a record can carry another time than that of its place
+        ev += [(when(at, par), 1, r) for r in event(what, g, when(*stamp or [at], par), sent)]
     for d in range(1, par['DAYS'] + 1):
         t = g.START_NS + d * DAY_NS
         if not gap[0] < t < gap[1]:
