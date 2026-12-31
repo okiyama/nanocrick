@@ -81,3 +81,12 @@ These streams do not have late issuers together with parts and reversals. That i
 - No wrong readings were planted in the joined models, so how much the checks would miss is not measured. The authors did that for their own models.
 - Files of version 21 were tested through its examples (N17 among them) and at the end of its streams, not with kills in between.
 - No stream here has late issuers with parts, reversals, interest or refunds.
+
+## Rust document run
+
+`proof-core` and `proof-errors` on the committed head, under the machine lock:
+
+- f0302cba9d5b48c15b9d54612509aa625d92ec8c
+- start Thu Dec 31 05:22:07 PM EST 2026
+- test result: ok. 234 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.99s
+- test result: ok. 74 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 160.74s

@@ -30,3 +30,5 @@
   name was held for versions 1 and 2 only. W1 and W2 show 0 tests run, because the filter named the file `limit_tests` and not the
   module `payments::limits`; that is no result. `hold2` runs the three again.
 - A second reading of the open lines found four that hold: PROOF-004, 582, 585, 1051.
+- **31 December.** `hold2` (12:14 to 12:16, no suspend): J24, W1 and W2 caught, `proof-core` 259 passed. Gate read: legs 1 to 4 of
+  `gate/`, legs 5 to 9 of `gate-rerun5/`, both at `cad10849`. Names compared with the base leg: 5 renamed, 55 new, none lost.

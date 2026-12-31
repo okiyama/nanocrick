@@ -25,9 +25,31 @@ This leg came late: the lock queue was long, and the code of the join was writte
 
 ## What was run
 
-PENDING-RUNS
+All at `cad10849` in the worktree unless said otherwise.
+
+| Run | When | Result |
+|---|---|---|
+| Gate, legs 1 to 4 (`gate/`) | 30 Dec, 21:06 to 21:43, before the suspend of 21:43:36 | green; workspace 3,843 passed, 0 failed, 21 ignored |
+| Gate, legs 5 to 9 (`gate-rerun5/`, run by the coordinator) | 31 Dec, 13:30 to 13:48, no suspend | green; card-year 3,209 passed, 0 failed, 17 ignored; release settle 208 passed |
+| `proof-core` and four plants (`hold2.log`, a clone) | 31 Dec, 12:14 to 12:16, no suspend | 259 passed |
+| Tests, end to end, versions 1 to 4, plants (`hold1.log`, a clone, unsquashed commits) | 30 Dec, 16:11 to 17:14, no suspend | the last round is green |
+
+In `gate/`, leg 5 spans the suspend of 30 December 21:43:36 to 31 December 11:15:08 (48,756 s). I count nothing of `gate/` from leg 5 on; `gate-rerun5/` takes its place. Both summaries name `cad10849` and 0 changed files.
+
+**Test names against the base leg** (card-year leg, `e667a48b` to `cad10849`): 5 names gone, 55 new. The five are renamed because they now cover more versions or sets; no test was dropped.
 
 The machine was suspended on 30 December from 14:14:53 to 15:12:46. No test and no `card-year` run of mine was running then: all were waiting for the lock. So none had to be repeated for it.
+
+## What was joined
+
+The lanes were merged before this step (`eb745c0f` pipeline, `1322f805` world, `e667a48b` wire edge, documents only). Git shows no file in those merges that was settled by hand. What did not fit was in the content:
+
+- Five tests took 5 for an unknown version; they take 6.
+- `start` and the commands knew no version to apply beside that of the manifest; `src/run/change.rs` brings it.
+- Kill plans, the finishing life and the reference life split three operators; they split four from version 5 on.
+- `Settlement::constants()` first stood inside the text that the mutant M-SETTLE-MEMORY replaces; it has a block of its own.
+
+**Look first at** `src/run/change.rs`, `src/run/start.rs` and `check_partitions` in `src/proof/run_cmd.rs`, then at `tests/change.rs`.
 
 ## Claims to check
 
@@ -55,7 +77,7 @@ The wording of 530 goes one step beyond the pipeline lane's proposal: it says th
 
 ## Lines set to `[x]`
 
-`mark.py` holds the list. 73 lines: `ENGINE-RUN-037`, `045`, `136`, `210` to `227`; `RULES-SWITCH-001` to `006`, `008` to `011`, `037` to `039`, `043`, `053`; `RULES-LIFE-003`; `RULES-WIRE-143`; `PROOF-004`, `206`, `575`, `577`, `582`, `585`, `597`, `646`, `666`, `1050`, `1051`, `1065`, `1191` to `1195`, `1205`, `1206`, `1237` to `1241`, `1243`, `1245` to `1253`, `1314`. `ENGINE-RUN-144` was `[x]` already and is true now. `PROOF-530`, `540` and `711` stay `[x]`.
+`mark.py` holds all but the four of `cad10849`. 73 lines: `ENGINE-RUN-037`, `045`, `136`, `210` to `227`; `RULES-SWITCH-001` to `006`, `008` to `011`, `037` to `039`, `043`, `053`; `RULES-LIFE-003`; `RULES-WIRE-143`; `PROOF-004`, `206`, `575`, `577`, `582`, `585`, `597`, `646`, `666`, `1050`, `1051`, `1065`, `1191` to `1195`, `1205`, `1206`, `1237` to `1241`, `1243`, `1245` to `1253`, `1314`. `ENGINE-RUN-144` was `[x]` already and is true now. `PROOF-530`, `540` and `711` stay `[x]`.
 
 ## Lines left `[ ]`, and what is missing
 
@@ -100,18 +122,20 @@ The wording of 530 goes one step beyond the pipeline lane's proposal: it says th
 | J21 | a kill plan of version 5 draws from the partitions of three | caught | 2: `from_version_5_on_the_fifth_draw_picks_among_the_eight_partitions_of_four_operators` and others |
 | J22 | the finishing life after explicit plans has three operators | caught | 2: `explicit_plans_that_do_not_end_in_finish_get_a_finishing_life_with_defaults_and_no_tail` and others |
 | J23 | the reference of a kill run has three operators | caught | 2: `a_kill_run_of_version_5_has_the_digest_of_the_run_without_a_kill` and others |
-| J24 | the default name leaves the version out above 2 | PENDING-HOLD2 | |
+| J24 | the default name leaves the version out above 2 | caught in `hold2` | 1: `the_default_directory_name_of_versions_3_to_5_hashes_their_settings_and_the_version_line`, written because the plant survived the first run |
 | J25 | the output leaves the version out above 2 | caught | 2: `a_run_of_version_4_or_5_ends_well_and_counts_what_its_version_adds` and others |
 | J26 | the process that has been told no version applies 4 | caught | 7: `a_stream_of_version_5_runs_to_the_same_end_in_every_partition_of_four_operators` and others |
 | J27 | the order of the refusals: the partition before the missing stop | caught | 1: `of_several_faults_the_first_in_the_order_of_the_steps_is_named` |
-| W1 | first day of the limits cut to 255 | PENDING-HOLD2 | |
-| W2 | a limit in the last millisecond counts as beyond | PENDING-HOLD2 | |
+| W1 | first day of the limits cut to 255 | caught in `hold2` | 1: `a_first_day_and_a_spread_above_255_days_time_the_limits_as_the_draws_say` |
+| W2 | a limit in the last millisecond counts as beyond | caught in `hold2` | 1: `a_limit_in_the_last_millisecond_of_the_range_is_written` |
 | W3 | W6 passes over a limit between TICK and CHECKPOINT | caught | 1: `w6_is_reported_at_a_limit_between_a_midnight_tick_and_its_checkpoint` |
 | W4 | W7 passes over a limit behind the end | caught | 1: `w7_is_reported_at_a_limit_behind_the_end_of_the_stream` |
 | I45 | check-stream lets the fields of a LIMIT_SET pass | caught | 1: `w3_is_reported_for_a_field_no_limit_has_every_payload_byte_included_and_for_a_category_above_6` |
 | I46 | check-stream takes a LIMIT_SET on any slot | caught | 2: `w11_is_reported_for_a_limit_not_addressed_to_an_auth_slot_and_w20_does_not_judge_it` and others |
 
-## Decisions, for `DECISIONS-FOR-REVIEW.md`
+All 33 are caught. In the first run W1 and W2 ran no test, because my filter was wrong; that run says nothing about them. J07 is seen by the command tests alone, not by `tests/change.rs`.
+
+## Decided by the author, for `DECISIONS-FOR-REVIEW.md`
 
 1. A first part (`--apply-rules 4 --stop-at-epoch E`) is attested by an `applied` line in `epochs.tsv`, written together with the `life` line.
 2. A whole run with `--apply-rules 4 --unchecked-change` prints the usual summary, with the manifest's version in its `rules` line, and is not held to the manifest's expected numbers. The other reading is to print the applied version.
@@ -119,8 +143,14 @@ The wording of 530 goes one step beyond the pipeline lane's proposal: it says th
 4. A partition of four over a manifest of an unknown version exits 65; at the base it was 64. `RUN-045` puts the manifest first.
 5. The kill schedule's partitions at version 5 (`PROOF-1253`) and the default topology of the finishing and reference lives are done here, although kills belong to the proof lanes: without them `run --kill-seed` and `--kill-at` do not work at version 5.
 
-## Not done, and not verified
+## Not verified, and not done
 
 - The engine part of the code was written minutes before its tests, against the order of the workflow. The only red run was a compile failure, since `apply_version` did not exist. The plants stand in for it.
 - Items 181 and 191 of the backlog are not worked on here. `OPS-061` and `OPS-064` have tests in `tests/ops/limit.rs`; what the notes of the pipeline lane leave out I did not add. The provisional-text inspections were not traced point by point.
-- PENDING-REST
+- Nothing here was read by anyone but me.
+- A first part that is killed and resumed (`SWITCH-007`), and a changed year under the kill, barrier, sim and attack suites. For the proof lanes; ready for them are `--apply-rules`, `--stop-at-epoch`, `--unchecked-change` on `run` and `life`, the `applied` line, and kill plans in partitions of four.
+- `attack mutants` was not run. That each mutant still finds its text is tested.
+- A second part run through `life` or `run` without a stop is held to the expected numbers of the manifest. A program that is wrong on purpose fails there before the comparison; the proof lanes may need a way round that.
+- The end-to-end runs and the 500 lines for versions 1 to 4 were made before the commits were squashed, not at `cad10849`. After them only the place of `Settlement::constants()` changed in the program.
+- The cost of the extra look at the manifest: a finished `year` (98 MB) run again took 4.0 to 4.1 s with a partition named and 4.5 to 5.1 s without, at a load of about 50. That shows no large cost and nothing finer.
+- The correction "B-105, read B-107": neither my pages nor `TODO.md` name B-105, and no `TODO.md` is tracked on the branch. In the repository B-105 stands only as the heading of its own entry (`--fresh` and `compare` at version 4). So there was nothing to change. The next free number is B-108.

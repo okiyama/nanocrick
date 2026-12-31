@@ -1,0 +1,24 @@
+e01 example L3: open_to_buy after the payment | noticed by examples, lines, my reader | {'examples': ['L3']}
+e02 example L3: the time of the clearing, inside its window | noticed by lines | {}
+e03 example N4: a word, change 2 for change 1 | noticed by lines | {}
+e04 example N4: a word, three for two | noticed by lines | {}
+e05 example N9: which places are empty | noticed by lines | {}
+s01 specs: CHANGE-031 more than 3 | noticed by lines | {}
+s02 specs: CHANGE-014 the greatest limit | noticed by lines | {}
+s03 specs: the CRC of the known record | noticed by lines | {}
+s04 specs: CHANGE-035 the day | noticed by lines | {}
+s05 specs: a marker | noticed by lines | {}
+s06 specs: a line cites a line that does not exist | noticed by lines | {}
+p01 proof: an example in the table of mutants | noticed by lines | {}
+p02 decision: a section that does not exist | noticed by lines, sections | {}
+d01 design: the bound in HR-G3 | noticed by lines | {}
+d02 design: an offset of the slot | noticed by lines | {}
+d03 design: days of notice | noticed by lines | {}
+d04 design: a clause of the regulation | noticed by lines | {}
+d05 design: the greatest amount in dollars | noticed by lines | {}
+d06 design: the allowance of L21 | noticed by lines | {}
+d07 design: the numbers that pin a limit | noticed by prose, lines | {'prose': ["hostile streams: ['2, 5, 7']"]}
+d08 design: the order of the step | noticed by lines | {}
+w01 world: a value of the set | noticed by lines | {}
+g01 engine: the constant for no limit | noticed by lines | {}
+done

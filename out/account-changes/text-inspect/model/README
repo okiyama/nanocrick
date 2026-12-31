@@ -1,0 +1,51 @@
+The inspector's model of rules version 7, on top of the inspector's model of versions 1 to 5. The rules were written from the documents alone, before the author's models were read.
+Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. Documents are read from /home/julian/Projects/nanocrick-v7-text.
+
+cardrules/           the model (model.py), the invariants (invariants.py), records and CRC (records.py)
+stated_v7.py [FILE] [-q]
+                     the 47 examples: every value, state name, reason and outcome; again with a restart at every barrier; the two known records
+random_v7.py STREAMS SEED [--author DIR] [--plain]
+                     own streams (23 stories aimed at the hard places, damage, restarts, a change from 4 to 5) against my invariants and,
+                     with DIR (the directory approval-parts), against parts_a and parts_b; --plain leaves out reversals and parts
+world_v7.py DIR [FIRST END]
+                     the author's generated set `parts` and each mutation kind 54 to 68 through my model, with my own W21 and W22
+planted_v7.py        the 11 planted images of proof-design section 17.4, judged by my invariants
+tools/plant.py       28 errors of mine in parts_a.py: what notices them; tools/silent.py: which of them pass every invariant
+tools/plant_docs.py  23 errors of mine in the pages: which of the author's scripts notices them
+tools/coll.py        what versions 6 and 7 both took; tools/untrue.py: lines of version 7 that speak of versions; tools/lines.py: the line counts
+(The tools hold absolute paths of the scratch directory they ran in.)
+
+The rest is the older part, for versions 4 and 5:
+
+The inspector's model of rules version 5 and of a run that changes from version 4 to 5. Written from the documents alone, before the author's models were read.
+Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. Documents are read from /home/julian/Projects/nanocrick-v5-text.
+
+cardrules/          the model (model.py), the invariants (invariants.py), records and CRC (records.py)
+stated.py [DOCS]    the values the older rules documents state
+stated_v4.py        the examples of version 4 (one row of X2 differs, see INSPECT.md, finding 1)
+stated_v5.py [-q]   the examples K1 to K31 and Y1 to Y16
+vectors_v4.py FILE  a vectors.json, of version 4 or of version 5
+random_v5.py N SEED [--author DIR] [--all] [--edges]
+                    random streams against my own invariants and changed runs, and against limit_a and limit_b in DIR (the directory mid-year-rule);
+                    --all changes at every early barrier; --edges adds what no example, vector or stream of the author has
+mutants_v5.py       35 mutants of proof-design section 11.2, each against the example the table names
+planted_v5.py [DIR] the planted images of proof-design section 9.6; with DIR also the stream of `limits`
+streams.py, random_v4.py, mutants_v4.py   what the files above import
+
+## Rules version 24 (cc/changes-text)
+
+`cardrules/` is the model of the version 7 inspector with version 24 added: `model.py` (the CHANGE slots, the intake of kind 21, `_judge`, the limit test with 65,535), `invariants.py` (`changes()`: VG1 to VG7 and VL5 from a replay with dictionaries; VL2 and VL4 in their version 24 form), `records.py` (`change`). It was written from the design and the requirement lines before the author's models were opened. The bound is `Model.BOUND`.
+
+    python3 stated_v24.py [FILE] [-q]                       every example, also with a restart at every barrier; the two known records
+    python3 vectors_v24.py VECTORS.json                     the author's vectors
+    python3 random_v24.py 2400 1000 --author DIR            my streams on my model and on both of the author's; DIR holds changes_check.py
+    python3 random_v24.py 900 9000 --pairs                  versions 7 and 24 on one stream
+    python3 random_v24.py 400 20000 --orders                one content for each place, dealt out again
+    python3 cases.py, payout.py                             the bounds, refused changes in cents, the payout after a cut
+    python3 heldinv.py                                      the two-table invariant for held_before (INSPECT.md, 7)
+    python3 floor1384.py, floor1384b.py                     the floor of PROOF-1384 (INSPECT.md, 2)
+    python3 tables.py                                       the table of mutants against the examples it names
+    python3 plants.py, plants2.py                           the planted errors
+    python3 lines.py                                        the requirement lines against the base
+
+From `cases.py` on the scripts name my scratch folder in a line `T=…`: put the path of a copy of `gym/` and `docs/` there. `runs1.txt`, `evidence.txt`, `plants.txt` and `plants2.txt` are what I saw.

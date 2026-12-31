@@ -1,0 +1,188 @@
+=== changes_check.py examples  20:29:56
+changes_a examples equal 64 of 64 values 2012
+changes_b examples equal 64 of 64 values 2012
+exit 0
+=== changes_check.py planted  20:31:18
+N2 epoch 5 {(15, 56, 4): 100000} right: silent planted: VG1 
+N2 epoch 5 {(15, 48, 1): 0, (15, 52, 4): 0} right: silent planted: VG2 
+N9 epoch 8 {(20, 56, 4): 90000} right: silent planted: VG3 
+N9 epoch 5 {(19, 48, 1): 1, (19, 56, 4): 90000, (1, 24, 4): 80000, (1, 8, 8): 20000} right: silent planted: VG4 
+N9 epoch 7 {(19, 52, 4): 21189} right: silent planted: VG5 
+N1 epoch 3 {(1, 24, 4): 90000, (1, 8, 8): 30000} right: silent planted: VG6 
+N6 epoch 7 {(16, 0, 1): 1} right: silent planted: VG7 
+R1 epoch 12 {(1, 42, 2): 11} right: silent planted: VL2 
+R3 epoch 5 {(1, 42, 2): 0} right: silent planted: VL4 
+R3 epoch 6 {(1, 44, 2): 6} right: silent planted: VL5 
+N1 epoch 5 {(15, 49, 1): 1} right: silent planted: INV-013 
+exit 0
+=== changes_check.py raised  20:31:18
+1356 numbers raised by one; 0 not noticed []
+exit 0
+=== changes_check.py vectors  21:09:27
+160 vectors; 0 differences []
+exit 0
+=== changes_prose.py  21:10:33
+equations: right
+numbers in sentences: right
+gaps: right
+hostile streams: right
+wrong programs: right
+planted images: right
+elements 2 and 3: right
+appendix: right
+names: right
+124
+  numbers raised by one;
+  0
+  not noticed
+exit 0
+=== changes_world.py  21:11:03
+without changes as the set `parts` at version 7: False 8210 records
+messages: 6879
+busiest account: 157
+requests: 3610
+approved: 1554
+whole: 687
+never cleared: 136
+split: 510
+clearings: 2824
+reversed: 221
+reversals: 349
+limits: 10
+payments: 54
+clearings beyond the range: 48
+reversals beyond the range: 6
+changes: 176
+records: 10808
+applied: 170
+refused: 0
+dead letters: 0
+violations of W23: 0
+floor 1 a cut decides: 522
+floor 2 a rise decides: 163
+floor 3 above the limit after a change: 59
+floor 4 a cut with holds: 36
+floor 5 a cut in credit with holds: 7
+floor 6 a request limit below the count: 7
+floor 7 a removal decides: 19
+floor 8 overtaken: 6
+sha256 2be90f6f5a8b7b567495f37ff5a95683457ec9b2f76ee8c2538fb77583d42295
+exit 0
+=== changes_world.py attacks  21:11:56
+kind 69 12 targets {'breaks W23': 12, 'every slot as in the base but for marks': 12}
+kind 70 12 targets {'breaks W23': 12, 'marked': 12, 'every slot as in the base but for marks': 12}
+kind 71 12 targets {'breaks W23': 12}
+kind 72 12 targets {'breaks W23': 12, 'another limit at the end': 2}
+kind 73 12 targets {'breaks W23': 12, 'marked': 4, 'refused': 11, 'another limit at the end': 4}
+kind 74 12 targets {'dead letters': 12}
+kind 75 12 targets {'dead letters': 12, 'another limit at the end': 1}
+kind 76 12 targets {'dead letters': 12, 'another limit at the end': 1}
+kind 77 12 targets {'breaks W23': 12, 'dead letters': 12, 'another limit at the end': 2}
+kind 78 12 targets {'breaks W23': 12, 'refused': 7, 'another limit at the end': 1, 'judged by the first step': 12}
+kind 79 12 targets {'dead letters': 12, 'another limit at the end': 2}
+exit 0
+=== changes_check.py order 150  21:24:30
+0 streams whose limits follow the order []
+no clean barrier at the end, or no change: 32
+of these with an overtaken change: 370
+orders compared: 614
+orders with a refused change: 416
+streams with two orders or more: 69
+exit 0
+=== changes_check.py compare 300 5000  21:27:41
+250 0 0
+375 streams; 0 differences; 0 violations
+[]
+[]
+accounts not open with a change waiting: 37
+accounts whose last place is used: 229
+approved without a limit, overtaken by a higher number: 47
+approved, and declined under the credit limit before: 86
+barriers: 22452
+cuts below what is owed and held: 209
+cuts of an account in credit with a hold: 42
+decided while a change waits: 871
+declined with the count above the limit: 13
+declined, and approved under the credit limit before: 241
+numbered changes: 2857
+pairs of version 7 and version 24, premise fails, equal: 2
+pairs of version 7 and version 24, premise fails, not equal: 293
+pairs of version 7 and version 24, premise holds, equal: 50
+records: 128105
+records for a place that has one: 466
+restarts: 2760
+state 1, kind 1: 863
+state 1, kind 2: 698
+state 2, kind 1: 257
+state 2, kind 2: 333
+state 3, kind 1: 43
+state 3, kind 2: 43
+streams at R 1: 4
+streams at R 2: 2
+streams at R 24: 345
+streams at R 3: 3
+streams at R 4: 5
+streams at R 5: 6
+streams at R 7: 10
+exit 0
+=== changes_check.py misreadings 200  21:37:07
+  8 of the first  28  the change that comes last holds  (invariants: VG3 8, VG6 3, VG7 8, VL5 3; examples: N2 N7 N13 N15)
+  8 of the first  17  a change waits for all before it  (invariants: VG2 8, VG7 8, VL5 6; examples: N2 N4 N7 N8 N9 N10 N11 N12 N13 N14 N15 N20 O2)
+  8 of the first  28  two empty places are too many  (invariants: VG7 8, VL5 7; examples: N8 N9 N10 N12 N13 N15 N20 O2)
+  8 of the first  86  three empty places are allowed  (invariants: VG4 6, VG7 8, VL5 5; examples: N9 N11 N20)
+  8 of the first  45  no change is refused  (invariants: VG4 7, VG7 8, VL5 4; examples: N9 N11 N14 N20)
+  8 of the first  45  a change with three empty places before it waits  (invariants: VG2 7, VG7 8, VL5 2; examples: N9 N11 N14 N20)
+  8 of the first  45  a refused change is applied when its gap is filled  (invariants: VG5 7, VG7 8, VL5 2; examples: N9 N11 N14 N20)
+  8 of the first 138  the place of a refused change is empty  (invariants: VG7 8, VL5 5; examples: N9 N20)
+  7 of the first 250  a refused change counts as the highest number  (invariants: VG4 7, VG7 7, VL5 6; examples: N20)
+  8 of the first  63  places before the first change do not count  (invariants: VG4 8, VG7 8, VL5 6; examples: N11)
+  8 of the first  53  all empty places below count, not those since the last change taken  (invariants: VG7 8, VL5 2; examples: N15)
+  8 of the first  30  overtaken by a change of the other kind  (invariants: VG3 8, VG7 8, VL5 3; examples: N13)
+  8 of the first  25  in one step only the highest of both kinds is applied  (invariants: VG3 8, VG7 8, VL5 4; examples: N21)
+  8 of the first  27  every change of a step is applied in turn  (invariants: VG7 8; examples: N3 N10 N15 O2)
+  8 of the first  15  a second record for a place replaces the first  (invariants: VG3 5, VG5 5, VG6 1, VG7 8, VL5 2; examples: N6 N16 N22)
+  8 of the first  18  a second record replaces the first while it waits  (invariants: VG7 8, VL5 2; examples: N6 N22)
+  8 of the first  15  a contradiction leaves no mark  (invariants: VG7 8; examples: N6 N16 N22)
+  8 of the first  23  a plain repeat leaves the mark  (invariants: VG7 8; examples: N5 N9)
+  8 of the first  93  only another value is a contradiction  (invariants: VG7 8; examples: N22)
+  8 of the first  23  only another kind is a contradiction  (invariants: VG7 8; examples: N6 N16)
+  8 of the first  26  a repeat renews the stored second  (invariants: VG5 8, VG7 8; examples: N5)
+  8 of the first  15  a credit limit holds at once  (invariants: VG3 3, VG6 8, VG7 8; examples: N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N13 N14 N15 N17 N20 N21 N22 L3 L9 L10 L11 L14 L15 L17 L21 L22 L23)
+  8 of the first  13  a request limit holds at once  (invariants: VG3 2, VG6 5, VG7 8, VL5 6; examples: N13 N21 R1 R3 R6 R12)
+  8 of the first  15  the new limit is in the open-to-buy one step later  (invariants: INV-014 6; examples: N1 N2 N3 N4 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N17 N18 N20 N21 N22 O1 O2 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 L11 L12 L13 L14 L15 L16 L17 L18 L19 L20 L21 L22 L23)
+  8 of the first  13  changes hold from the next midnight on  (invariants: VG2 7, VG7 8, VL5 7; examples: N1 N2 N3 N4 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N17 N18 N20 N21 N22 O1 O2 O3 L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 L11 L12 L13 L14 L15 L16 L18 L19 L20 L21 L22 L23 R1 R2 R3 R4 R5 R6 R9 R10 R11 R12 R14)
+  8 of the first 167  an ignored TICK puts changes into force  (invariants: VG7 8, VL5 3; examples: L23)
+  8 of the first  48  a credit limit of 0 is refused  (invariants: VG7 8, VL5 2; examples: L12 L13 L20 L22)
+  8 of the first 139  a credit limit of 100,000,000 is accepted  (invariants: VG1 4, VG2 1, VG7 8; examples: L20)
+  8 of the first 149  a request limit of 0 is accepted  (invariants: VG1 7, VG2 2, VG3 4, VG7 8, VL1 2, VL4 3, VL5 5; examples: R14)
+  8 of the first 115  a request limit of 65,536 is accepted  (invariants: VG1 4, VG3 2, VG7 8, VL1 1, VL4 1, VL5 2; examples: R14)
+  8 of the first  15  a removed limit is stored as 0  (invariants: VG3 8, VG7 1, VL1 8, VL3 4, VL4 7, VL5 8; examples: R3 R9 R10 R11 R14)
+  8 of the first  15  65,535 is a limit like any other  (invariants: VL5 8; examples: R3 R8 R9 R10 R11)
+  8 of the first 109  65,535 means no limit only when a numbered change wrote it  (invariants: VL5 8; examples: R8)
+  5 of the first 250  65,535 means no limit in version 7 too  (invariants: VL5 5; examples: R7)
+  8 of the first  15  requests are counted while there is no limit  (invariants: VL5 8; examples: R3 R8 R9 R10 R11)
+  8 of the first  15  a new request limit starts the count again  (invariants: VL4 6, VL5 8; examples: R1 R2 R3 R6 R9 R10 R11 R12)
+  8 of the first  15  a removal clears the count and the highest number  (invariants: VL3 4, VL4 6, VL5 8; examples: R3 R9 R10 R11)
+  8 of the first  98  a lowered limit lowers the count  (invariants: VL4 6, VL5 8; examples: R1 R2)
+  8 of the first 190  a limit is used up when the count is equal to it  (invariants: VL2 5, VL5 8; examples: R1 R2)
+  8 of the first   9  a LIMIT_SET replaces a numbered limit  (invariants: VG3 7, VG6 8, VG7 3, VL2 2, VL5 8; examples: R3 R5 R6)
+  8 of the first  25  a cut waits until debt and holds fit  (invariants: VG2 7, VG3 4, VG7 8; examples: N1 N5 N6 N11 N15 N17 O1 L2 L3 L4 L5 L6 L7 L8 L9 L10 L12 L14 L15 L16 L17 L20 L21 L23)
+  8 of the first  26  a cut below debt and holds costs a fee  (invariants: INV-002 8, INV-003 6, INV-004 7; examples: N1 N5 N6 N11 N15 N17 O1 L2 L3 L4 L5 L6 L7 L8 L9 L10 L12 L14 L15 L16 L17 L20 L21 L23)
+  8 of the first  25  a limit is not lowered below the debt  (invariants: VG3 8, VG7 4; examples: N1 N5 N6 N11 N15 L2 L8 L12 L16 L17 L20)
+  8 of the first  53  a change is applied to an account that is not open  (invariants: VG1 8, VG3 2, VG7 8, VL5 6; examples: O1 O2 O3)
+  8 of the first  53  a change for an account that is not open is lost  (invariants: VG7 8, VL5 2; examples: O1 O2 O3)
+  8 of the first  45  a repeated opening brings its limit back  (invariants: VG3 5, VG6 8, VG7 6; examples: O1)
+  8 of the first  18  the stored day is that of the TICK  (invariants: VG7 8; examples: L17)
+  8 of the first  69  the stored day is that of the message  (invariants: VG7 8; examples: O1 O2 O3)
+  8 of the first  46  the holds stored are those before the step  (invariants: silent; examples: O1 L9 L10 L17)
+  8 of the first  49  the holds are stored for a cut only  (invariants: silent; examples: L15)
+  8 of the first  16  the holds are stored for a request limit too  (invariants: VG1 8; examples: R1 R3 R6)
+  8 of the first  13  the stored second counts from the first day of the range  (invariants: VG7 8; examples: N1 N5)
+  8 of the first  17  a place is not checked against the account  (invariants: VG7 8; examples: N18)
+  8 of the first 123  a kind that does not exist is a request limit  (invariants: VG7 4, VL5 3; examples: R14)
+  8 of the first  79  the rest of the payload is not read  (invariants: VG7 2; examples: R14)
+55 of 55 misreadings shown by a stream and by an example; 2 pass every invariant:
+the holds stored are those before the step
+the holds are stored for a cut only
+exit 0
+Wed Dec 30 09:41:40 PM EST 2026

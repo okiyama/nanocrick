@@ -1,0 +1,8 @@
+m03 B: the reach is counted from the last change of the same kind | author ('10', '0') | mine ['2 faults'] 
+m09 B: places above 8 are never judged | author ('27', '0') | mine ['39 faults'] 
+m10 B: the last step of the range judges nothing | author ('7', '0') | mine ['63 faults'] 
+m11 B: a change at the last instant is accepted | author ('5', '0') | mine ['0 faults'] 
+m11 B: a change at the last instant is accepted | author ('5', '0') | mine ['0 faults'] 
+m12 B: a change at the first instant is refused | author ('4', '0') | mine ['0 faults'] 
+m16 A: top counts applied changes only | author ('0', '0') | mine ['0 faults'] 
+done

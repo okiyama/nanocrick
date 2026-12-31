@@ -1,0 +1,22 @@
+m01 B: a contradiction of a refused change leaves no mark | noticed by streams | {'streams': ('1', '0')}
+m02 B: the stored second is rounded up | noticed by streams | {'streams': ('20', '0')}
+m03 B: the reach is counted from the last change of the same kind | noticed by NOTHING | {}
+m04 B: old_value is the limit of the opening | noticed by examples, streams | {'examples': ['L14', 'L15', 'N1', 'N10', 'N11', 'N14'], 'streams': ('10', '0')}
+m05 B: open-to-buy never goes below 0 at a change | noticed by examples, streams | {'examples': ['L10', 'L12', 'L14', 'L15', 'L16', 'L17'], 'streams': ('7', '0')}
+m06 B: a refused change has no day | noticed by examples, streams | {'examples': ['N11', 'N14', 'N20', 'N9'], 'streams': ('5', '0')}
+m07 B: a new request limit clears the highest number | noticed by examples, streams | {'examples': ['R1', 'R10', 'R11', 'R12', 'R13', 'R2'], 'streams': ('16', '0')}
+m08 B: 65,534 is no limit too | noticed by streams | {'streams': ('3', '0')}
+m09 B: places above 8 are never judged | noticed by NOTHING | {}
+m10 B: the last step of the range judges nothing | noticed by NOTHING | {}
+m11 B: a change at the last instant is accepted | noticed by NOTHING | {}
+m12 B: a change at the first instant is refused | noticed by NOTHING | {}
+m13 B: a value in force already is overtaken | noticed by examples, streams | {'examples': ['N16'], 'streams': ('6', '0')}
+m14 B: a request above the lowered limit does not move the highest number | noticed by examples, streams | {'examples': ['R1', 'R2'], 'streams': ('1', '0')}
+m15 B: a dead letter keeps bytes of the message | noticed by streams | {'streams': ('15', '0')}
+m16 A: top counts applied changes only | noticed by NOTHING | {}
+m17 both: three empty places are allowed | noticed by examples, streams | {'examples': ['N11', 'N20', 'N9'], 'streams': ('0', '4')}
+m18 both: held_before is debt and holds | noticed by examples, streams | {'examples': ['L10', 'L14', 'L15', 'L17', 'L3', 'L9'], 'streams': ('0', '1')}
+m19 both: a cut below the debt stops at the debt less the holds of the step | noticed by examples, streams | {'examples': ['L12', 'L13', 'L20', 'L22'], 'streams': ('0', '10')}
+m20 both: 65,535 clears the count | noticed by examples, streams | {'examples': ['R10', 'R11', 'R3', 'R9'], 'streams': ('0', '17')}
+m21 both: a change of an account opened in the same window waits a step | noticed by examples | {'examples': ['L14', 'N17']}
+done
