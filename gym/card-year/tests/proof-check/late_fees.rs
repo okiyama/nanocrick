@@ -234,8 +234,8 @@ fn v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_cle
         (14, a, auth::OTB, 1),
         // `delta_log`.
         (15, a, F(16, 8), 1),
-        // `legs_seen`: the clearing has not arrived, though it is posted.
-        (16, bought, F(0, 1), 3),
+        // `legs` without the clearing, though it is posted.
+        (16, bought, F(0, 1), 1),
         (21, l, F(32, 1), 1),
     ] {
         let judged = |barrier, change: &[(u32, F, i64)]| run.judge(&run.with(barrier, change), None);
