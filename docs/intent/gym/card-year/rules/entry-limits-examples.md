@@ -631,7 +631,7 @@ With the other parameters of this file:
 | `R = 20` | accepted |
 | `R = 13` | refused |
 | `R = 19` | refused |
-| `R = 21` | refused |
+| `R = 11` | refused |
 | `ENTRY_POINTS = 255` | accepted |
 | `ENTRY_POINTS = 256` | refused |
 | `ENTRY_MAX_SWIPED = 99,999,999` | accepted |

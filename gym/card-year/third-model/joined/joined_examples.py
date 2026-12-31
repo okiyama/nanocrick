@@ -1,0 +1,255 @@
+"""Plays the worked examples of every version on a joined model: played(make) -> {page: [(example, values, mismatches)]}.
+
+The readers are those of the versions' own folders.  Some were written for models that had only a part of the versions before theirs
+and pass over what those could not play.  They are loaded here once more with the places of their text below read for these models;
+each place has to stand there once.
+  approval-life       a restart hands over `epoch`
+  approval-parts      P24 and B19, in which a part and a reversal meet an approval by the network, and the rows of version 6
+  refunds             the runs of version 8 and the rows of versions 6 and 8; of the flags of a statement the page states bit 0 alone
+  refunds-interest    was played by a layer over one account; here it is a run with a rate
+  stand-in-complete   bit 3 of `legs`; its requests read the chip, as its page says, and the examples of version 6 take what the
+                      page's paragraphs on versions 10, 7 and 8 say of version 17
+  entry-limits        `standin_count` is five bits of its byte
+The parameters that a page does not name are those that it says of itself: no refund number from version 10 on, no limit by entry
+method at version 21."""
+import os
+import re
+import sys
+import types
+HERE = os.path.dirname(os.path.abspath(__file__))
+UP = os.path.join(HERE, '..')
+sys.path[:0] = [HERE] + [os.path.join(UP, d) for d in ('approval-life', 'mid-year-rule', 'stand-in', 'year-change', 'approval-parts', 'interest',
+                                                       'refunds', 'front-of-path', 'tokens', 'stand-in-complete', 'entry-limits', 'card-numbers')]
+import limit_examples as limit
+import standin_examples as standin
+import change_examples as year
+import joined_a
+import parts_a
+import standin_a
+import interest_examples as interest
+import front_a
+import front_examples as front
+import tokens_examples as tokens
+import entry_examples as entry
+import numbers_examples as numbers
+
+
+class Refused(Exception):
+    """What each reader hears when a model refuses its run parameters."""
+
+
+RATE = 3_650                                                # of every run of refunds-interest-examples.md
+
+
+def read_again(name, folder, places):
+    """The module `name` of a folder with (old, new) read in its text."""
+    path = os.path.join(UP, folder, name + '.py')
+    text = open(path, encoding='utf-8').read()
+    for old, new in places:
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    mod = type(sys)(name + '_joined')
+    mod.__file__ = path
+    exec(compile(text, path, 'exec'), mod.__dict__)
+    return mod
+
+
+life = read_again('check', 'approval-life', [('fresh.t[:], fresh.ckpt = t, m.ckpt', 'fresh.t[:], fresh.epoch = t, m.epoch')])
+life.model_a.Refused = Refused
+PARTS_READ = [
+    ("answers[u(r, 68, 4)] = 1 if out.startswith('approved') else",
+     "answers[u(r, 68, 4)] = 6 if out == 'approved by the network, emitted' else 1 if out.startswith('approved') else"),
+    ("            if num(r) == 6:\n                continue                                    # these models have no version 6\n", '')]
+PARTS_RAISED = [                                            # for raised(): an outcome by the network, and the slot of a line below a table
+    ('cells >= 3 and', 'cells >= 2 and'),
+    ('(dead-lettered, reason|declined, code) $', '(dead-lettered, reason|declined, code|declined by the network, code) $')]
+parts = read_again('parts_examples', 'approval-parts', PARTS_READ)
+refunds = read_again('refunds_examples', 'refunds', [
+    ("    if par['R'] == 8:                                       # these models have no version 8; RX3 states nothing in which 7 differs\n"
+     "        par['R'] = 7\n    g = A.Model(**par)", "    g = A.Model(**{**par, 'R': 7 if par['R'] == 8 else par['R']})"),
+    ("    g = A.Model(**par)\n\n    def field", "    g = A.Model(**{**par, 'R': 7 if par['R'] == 8 else par['R']})\n\n    def field"),
+    ("            if num(r) in (6, 8):\n                continue                                    # these models have neither version\n", ''),
+    ("            except (A.Refused, REFUSED):\n                got = 'refused'\n            cmp((r, n, f, a), got, out)\n",
+     "            except (A.Refused, REFUSED):\n                got = 'refused'\n"
+     "            except MemoryError:                             # the parameters have passed, and their table has 256 GiB\n"
+     "                got = 'accepted'\n            cmp((r, n, f, a), got, out)\n"),
+    ("int.from_bytes(end[64 * int(z) + o:64 * int(z) + o + n], 'little', signed=bool(s)), num(c))",
+     "int.from_bytes(end[64 * int(z) + o:64 * int(z) + o + n], 'little', signed=bool(s)) & (1 if f == 'flags' else -1), num(c))")])
+refunds.REFUSED = Refused
+complete = read_again('complete_examples', 'stand-in-complete', [
+    ("                if f == 'legs':\n"
+     "                    v &= 7                                  # bit 3 is of version 7, whose rules these models do not have\n",
+     "                if f == 'legs' and base is not None and v & 2 and not v & 8:\n"
+     "                    v += 8                                  # an example of version 6 at version 17\n"
+     "                    ADDED.add((name, h, v))\n")])
+complete.ADDED = set()
+
+
+def of_seventeen():
+    """The table "What version 7 adds": {(example, slot, legs)}, and S42 with the two records that are accepted there."""
+    rows = [[c.strip() for c in l.strip('|').split('|')] for l in complete.text().split('**What version 7 adds.**')[1].split('**What version 8')[0].split('\n') if l.startswith('| S')]
+    adds = {(s, int(h), int(v)) for names, _, cell in rows for h, v in re.findall(r'^APPROVAL (\d+): `legs` (\d+)$', cell) for s in names.split(', ')}
+    assert [row[2].split(':')[0] for row in rows if row[0] == 'S42'] == ['dropped', 'dropped', 'APPROVAL 7']
+
+    def sections():
+        for sec in plain_sections():
+            if sec.startswith('S42.'):
+                for old, new in (('| `category_code` 8 | dead letter, reason 11 |', '| `category_code` 8 | dropped |'),
+                                 ('with record byte 80 = 1 | dead letter, reason 11 |', 'with record byte 80 = 1 | dropped |'),
+                                 ('APPROVAL 7: `legs` 4;', 'APPROVAL 7: `legs` 46;')):
+                    assert sec.count(old) == 1, old
+                    sec = sec.replace(old, new)
+            yield sec
+    plain_sections = complete.six.sections
+    return adds, sections
+
+
+def table():
+    """What the examples of version 6 say at version 17, that of version 8 with it."""
+    out = plain_table()
+    for name, at, cell, *_ in complete.rows(complete.text().split('**What version 8 adds.**')[1]):
+        for _, h, f, v in complete.six.slots(cell)[0]:
+            out.setdefault(name, {})[at, h, f] = v
+    return out
+
+
+ADDS, SECTIONS_AT_17 = of_seventeen()
+plain_table, complete.table = complete.table, table
+
+
+def with_standin(mod):
+    """Gives the reader of approval-parts-examples.md the slots of the joined models and the rows that stand-in brings."""
+    plain = mod.record
+    mod.A = types.SimpleNamespace(**{**vars(parts_a), 'Model': joined_a.Model,
+                                     'F': {**joined_a.F, 'AUTH': {**joined_a.F['AUTH'], 'standin_count': (38, 1, 0)}}})
+    mod.REFUSED = Refused
+
+    def record(cell, t):
+        if cell.startswith('`ADVICE`'):
+            slot, x = re.fullmatch(r'`ADVICE`: slot (\d+), ([\d,]+)', cell).groups()
+            return [standin_a.ADVICE(1, int(slot), mod.num(x), t)]
+        late = re.fullmatch(r'`AUTH_DECIDE`, then `AUTH_RECORD`, `answer_ms` (never|[\d,]+): slot (\d+), ([\d,]+)', cell)
+        if late:
+            ms, slot, x = late.groups()
+            ms = standin_a.NEVER if ms == 'never' else mod.num(ms)
+            return [leg(1, int(slot), mod.num(x), t, answer_ms=ms) for leg in (standin_a.DECIDE, standin_a.RECORD)]
+        assert 'answer_ms' not in cell, cell
+        return plain(cell, t)
+    mod.record = record
+
+
+with_standin(parts)
+
+
+def chip(rec):
+    """A request without a presentation reads the chip."""
+    if rec[22] == 1 and rec[20:22] in (b'\2\0', b'\3\0') and rec[44] == 1 and rec[23] == 0xA0 and not any(rec[84:]):
+        return front_a.shown(rec)
+    return rec
+
+
+def chipped(make):
+    def made(par):
+        m = make(par)
+        if par['R'] >= 10:
+            push = m.push
+            m.push = lambda rec: push(chip(bytes(rec)))
+        return m
+    return made
+
+
+def with_interest(sec, make):
+    """An example of refunds-interest-examples.md: the table of its statements."""
+    sec = sec.replace('with interest', '')
+    par, evs, _ = refunds.records(sec)
+    m, err, count = make({**par, 'LATE_FEE_FIRST': 0, 'LATE_FEE_REPEAT': 0}), [], 0
+    for r, *_ in evs:
+        if r[22] == 1 and r[20] == 1:
+            r = refunds.seal(r[:66] + RATE.to_bytes(2, 'little') + r[68:])
+        m.push(r)
+    g = refunds.A.Model(**par)
+    get = lambda h, kind, f: int.from_bytes(m.slot(h)[refunds.A.F[kind][f][0]:][:refunds.A.F[kind][f][1]], 'little', signed=bool(refunds.A.F[kind][f][2]))
+    rows = next(t for t in refunds.tables(sec) if t[0][0] == 'Statement')[1:]
+    assert len(rows) == g.C
+    for c, row in enumerate(rows):
+        h = g.S0 + c
+        back = sum(get(z, 'REFUND', 'refund_amount') for z in range(g.Q0, g.Q0 + g.F) if get(z, 'REFUND', 'state') and get(z, 'REFUND', 'credited_cycle') == c)
+        got = (get(h, 'STATEMENT', 'purchases'), get(h, 'STATEMENT', 'payments'), back, int.from_bytes(m.slot(h)[56:64], 'little'),
+               m.texts(0)[c][2], get(h, 'STATEMENT', 'new_balance'), get(h, 'STATEMENT', 'minimum_due'), get(h, 'STATEMENT', 'flags') >> 1)
+        want = tuple(refunds.num(x) for x in row[1:])
+        count += 8
+        if row[0] != 'S%d' % c or got != want:
+            err.append((c, 'model', got, 'example', want))
+    return count, err
+
+
+def refunds_with_interest():
+    path = os.path.join(UP, '../../../docs/intent/gym/card-year/rules/refunds-interest-examples.md')
+    return open(path, encoding='utf-8').read().split('\n## ')[1:]
+
+
+def name(sec):
+    return re.match(r'\w+', sec)[0]
+
+
+front.old.field = front.plain_field                          # which adds bit 3 of `legs` for models without version 7
+plain_field = entry.old.field
+entry.old.field = lambda m, g, h, name: plain_field(m, g, h, name) & (31 if name == 'standin_count' else -1)  # STANDIN-113
+
+
+# page: (version, sections, play)
+PAGES = {
+    'approval-life-examples.md': (4, life.sections, life.example),
+    'mid-year-rule-examples.md': (5, limit.sections, limit.example),
+    'stand-in-examples.md': (6, standin.sections, standin.example),
+    'year-change-examples.md': ('4 to 5, 5 to 6', year.sections, year.example),
+    'approval-parts-examples.md': (7, parts.sections, parts.example),
+    'interest-examples.md': (8, interest.sections, interest.example),
+    'refunds-examples.md': (9, refunds.sections, refunds.example),
+    'refunds-interest-examples.md': (9, refunds_with_interest, with_interest),
+    'front-of-path-examples.md': (10, front.sections, front.example),
+    'tokens-examples.md': (12, tokens.sections, tokens.example),
+    'stand-in-complete-examples.md': (17, complete.sections, lambda s, make: complete.example(s, chipped(make))),
+    'entry-limits-examples.md': (20, entry.sections, entry.example),
+    'card-numbers-examples.md': (21, numbers.sections, numbers.example)}
+
+
+def play(page, make):
+    _, sections, example = PAGES[page]
+    out, make = [], named_by_the_page(page, make)
+    for sec in sections():
+        try:
+            out.append((name(sec), *example(sec, make)))
+        except Exception as e:                              # a model that stops is a model that differs
+            out.append((name(sec), 0, [('stopped', type(e).__name__, *e.args)]))
+    if page.startswith('mid-year'):
+        out += [('the runs with another program', *limit.year(make)), ('sentences', *limit.prose(make))]
+    if page.startswith('stand-in-complete'):
+        complete.ADDED.clear()
+        six, complete.six.sections = complete.six.sections, SECTIONS_AT_17
+        try:
+            n, values, err = complete.older(chipped(make))
+        finally:
+            complete.six.sections = six
+        if complete.ADDED != ADDS:
+            err = err + [('legs', complete.ADDED ^ ADDS)]
+        out.append(('%d examples of version 6 at version 17' % n, values, err))
+    return out
+
+
+def named_by_the_page(page, make):
+    """The model with what the page says of itself beside its list of parameters, and with one kind of refusal."""
+    more = {'F': 0} if page.startswith(('front', 'tokens', 'stand-in-complete', 'entry', 'card')) else {}
+    if page.startswith('card'):
+        more.update({n: 0 for n, *_ in joined_a.PARAMETERS if n.startswith('ENTRY_')})
+
+    def made(par):
+        try:
+            return make({**more, **par})
+        except Exception as e:
+            raise Refused(*e.args) if type(e).__name__ == 'Refused' else e
+    return made
+
+
+def played(make, pages=PAGES):
+    return {page: play(page, make) for page in pages}

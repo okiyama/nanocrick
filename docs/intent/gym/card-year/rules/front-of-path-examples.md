@@ -399,7 +399,7 @@ No well-formed stream has one either. It is posted in full and flagged, as for a
 | 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
 | 1 Jan 09:30 | request: account 0, request 0, 5,000, chip with a wrong value | refused |
 | 1 Jan 10:30 | `CLEARING` account 0, request 0, 5,000 | dropped |
-| **1 Jan 11:00** | **state** | APPROVAL 7: `legs` 2, `response` 0, `flags` 1, `posted` 5,000, `presentation` 0; LEDGER 3: `posted_balance` 5,000, `cycle_purchases` 5,000, `cycle_purchase_count` 1; AUTH 1: `open_to_buy` 95,000 |
+| **1 Jan 11:00** | **state** | APPROVAL 7: `legs` 10, `response` 0, `flags` 1, `posted` 5,000, `presentation` 0; LEDGER 3: `posted_balance` 5,000, `cycle_purchases` 5,000, `cycle_purchase_count` 1; AUTH 1: `open_to_buy` 95,000 |
 
 ### F26. A hold that ends
 

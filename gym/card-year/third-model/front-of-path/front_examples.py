@@ -169,7 +169,16 @@ def f_bytes(sec, make):
 
 SPECIAL = {'F13': f_table, 'F14': f_malformed, 'F30': f_bytes, 'F31': old.s_params}
 old.A, old.BASE, old.rows, old.records, old.sections, old.SPECIAL = A, BASE, rows, records, sections, SPECIAL
-events, field, raw, stream = old.events, old.field, old.raw, old.stream
+events, plain_field, raw, stream = old.events, old.field, old.raw, old.stream
+
+
+def field(m, g, h, name):
+    """These models have no rules of version 7: where a clearing has come, its one final part sets bit 3 of `legs` too."""
+    v = plain_field(m, g, h, name)
+    return v | 8 if name == 'legs' and v & 2 else v
+
+
+old.field = field
 
 
 def example(sec, make):

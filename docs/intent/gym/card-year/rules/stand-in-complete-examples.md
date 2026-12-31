@@ -1063,4 +1063,10 @@ The streams of `stand-in-examples.md` that name no version, S01 to S42, S46 to S
 | S42 | 1 Jan 09:30, a `CLEARING` with record byte 80 = 1 | dropped: part 1 |
 | S42 | 1 Jan 09:30, the state | APPROVAL 7: `legs` `4 + 32 + 2 + 8 = 46` |
 
+**What version 8 adds.** Bit 1 of a statement's `flags` is `NO_GRACE`, at a rate of 0 too:
+
+| Example | When | State at version 17 |
+|---|---|---|
+| S62 | 2 Feb 00:00 | STATEMENT 6: `flags` 3 |
+
 S43 to S45 and S66 are about version 5, parameters, bytes and manifest lines; S118 to S121 are their counterparts here.
