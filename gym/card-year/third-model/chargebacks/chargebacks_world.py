@@ -140,6 +140,7 @@ def held(recs, par):
         if kind == 18 and h not in orders and m.X0 <= h < m.slot_count and m.P0 <= u(r, 68, 4) < m.Q0:
             dis = u(r, 72, 4)
             ready = room(m, u(r, 64, 4) - 1, u(r, 68, 4), r[76], dis) >= u(r, 24, 8) if r[76] == 2 or m.Q0 <= dis < m.X0 else False
+            ready = ready and not any(x.legs & 1 and not x.state and x.approval_slot == u(r, 68, 4) for x in m.exchanges(u(r, 64, 4) - 1))
         if kind == 19 and m.X0 <= h < m.slot_count:
             x = m.slot(h)
             ready = ca.OPEN_EXCHANGE <= x.state <= ca.SILENT and x.approval_slot == u(r, 68, 4) and u(r, 24, 8) <= x.amount
@@ -149,7 +150,8 @@ def held(recs, par):
             continue
         if len(m.dlq) > dead:
             bad.append((i, 'W3'))
-        elif h in (orders if kind == 18 else replies):
+            continue                                        # it takes no place
+        if h in (orders if kind == 18 else replies):
             bad.append((i, 'W4'))
         elif not ready:
             bad.append((i, 'W26' if kind == 18 else 'W27'))

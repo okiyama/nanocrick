@@ -1749,7 +1749,7 @@ The properties of a version 11 stream hold for one of version 23, but for W19 an
 
 | # | Property |
 |---|---|
-| W26 | An order stands after the step that gave its cause, and asks for at most what `CHARGEBACK-058` or `CHARGEBACK-059` allows at that moment. It can come too late |
+| W26 | An order stands after the step that gave its cause and after the one that judged every earlier order for the purchase, and asks for at most what `CHARGEBACK-058` or `CHARGEBACK-059` allows at that moment. It can come too late |
 | W27 | An answer stands after the step that applied its order, names the purchase of the order and at most its amount. It can come after the last day |
 
 ### 18.5 Mutation kinds

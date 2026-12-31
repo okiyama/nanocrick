@@ -1161,7 +1161,7 @@ and exit code 64. A manifest with too few places is refused as well (`NC-GYM-CAR
 
 ## 14. Rules Version 23
 
-Chargebacks are the rules of `../rules/chargebacks-design.md`. They bring two record kinds, a slot kind and work of settlement. The chain and the partitions are those of version 11, and nothing is asked of the engine.
+Chargebacks are the rules of `../rules/chargebacks-design.md`. They bring two record kinds, a slot kind and work of settlement. The chain and the partitions are those of version 11, and nothing is asked of the engine. Where a passage above lists rules versions with 11 among them, or says what a run of version 11 does, it means version 23 as well, with what this section adds.
 
 ### 14.1 Operators
 

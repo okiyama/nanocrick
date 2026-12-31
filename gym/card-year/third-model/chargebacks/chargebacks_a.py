@@ -29,7 +29,7 @@ class Book(V11Book):
         super().__init__(m, a)
         self.xs = m.exchanges(a) if m.R >= 23 else []
 
-    def credited_since(self, i, app=None):                  # CHARGEBACK-061: old parts credited between the cut of i and its test
+    def credited_since(self, i, app=None):                  # CHARGEBACK-081: old parts credited between the cut of i and its test
         return sum(x.credited - x.new_part for x in self.xs if x.credited and x.ended_cycle == i + 1 and not x.marks & AFTER_TEST
                    and app in (None, x.approval_slot))
 
@@ -38,7 +38,7 @@ class Book(V11Book):
         mine = [d for d in self.ds if d.approval_slot == app and d.reason != NOT_CREDITED and d.shown_on <= i]
         return sum(self.held(d, i) if d in counted else self.given(d, t) if d.closed_cycle > i else 0 for d in mine)
 
-    def left_out(self, i, t):                               # CHARGEBACK-062
+    def left_out(self, i, t):                               # CHARGEBACK-079
         total = 0
         for x in self.xs:
             for j in range(3):
@@ -59,7 +59,7 @@ eleven.Book = Book
 
 
 class Purchase:
-    """What has happened to one approval, as the table says it now (CHARGEBACK-040 to -046)."""
+    """What has happened to one approval, as the table says it now (CHARGEBACK-038 to -041)."""
     def __init__(self, m, a, h):
         self.s = s = m.slot(h)
         v = m.ledger(a).cycles_closed
@@ -124,7 +124,7 @@ class Model(eleven.Model):
         finally:
             self.slot_count = top
 
-    def exchange_fits(self, r, kind):                       # CHARGEBACK-018 to -027
+    def exchange_fits(self, r, kind):                       # CHARGEBACK-016 to -021
         acc, h, app = u(r, 64, 4), u(r, 16, 4), u(r, 68, 4)
         if not (r[44] & 1 and self.OPEN_NS <= u(r, 8, 8) < self.END_NS and not any(r[32:40])
                 and 1 <= int.from_bytes(r[24:32], 'little', signed=True) <= 99_999_999
@@ -140,7 +140,7 @@ class Model(eleven.Model):
             return dis == 0
         return reason == FOR_DISPUTE and self.Q0 <= dis < self.X0 and (dis - self.Q0) // self.D == acc - 1
 
-    def order(self, r):                                     # CHARGEBACK-033, -034
+    def order(self, r):                                     # CHARGEBACK-034, -035
         x = self.slot(u(r, 16, 4))
         if x.legs & SENT:
             return 'ignored'
@@ -149,7 +149,7 @@ class Model(eleven.Model):
         x.amount, x.sent_s = u(r, 24, 8), self.sec(u(r, 8, 8))
         return 'applied'
 
-    def answer(self, r):                                    # CHARGEBACK-035, -036
+    def answer(self, r):                                    # CHARGEBACK-036, -037
         x = self.slot(u(r, 16, 4))
         if x.legs & REPLIED:
             return 'ignored'
@@ -166,9 +166,9 @@ class Model(eleven.Model):
         late = term_over and not self.honours(self.who, d)
         after_final = bool(s.flags & FINAL_COMPLETE)
         super().post_parts(s, led, now)
-        if late or after_final:                             # CHARGEBACK-047 to -050
+        if late or after_final:                             # CHARGEBACK-042 to -045
             s.not_covered += d
-        if s.legs & FINAL and s.parts & s.parts + 1 == 0:   # CHARGEBACK-051
+        if s.legs & FINAL and s.parts & s.parts + 1 == 0:   # CHARGEBACK-046
             s.flags |= FINAL_COMPLETE
         s.last_cycle_posted = d + (s.last_cycle_posted if s.last_cycle == led.cycles_closed else 0)
         s.last_cycle = led.cycles_closed
@@ -184,7 +184,7 @@ class Model(eleven.Model):
         z = self.statement(a, v - 1)
         return bool(led.past_due if z.due_day < self.from_day else z.flags & PAST_DUE)
 
-    def contestable(self, s):                               # CHARGEBACK-052 to -055
+    def contestable(self, s):                               # CHARGEBACK-047, -048
         approved = s.response == 1 and s.legs & 1 or s.legs & STAND_IN
         if not approved:
             return s.posted
@@ -217,7 +217,7 @@ class Model(eleven.Model):
             if before:
                 self.set_right(a, self.credited_now(a)[0], before, self.from_day - 1)
             self.settle_claims(a)
-            for x in self.exchanges(a):                     # CHARGEBACK-037: orders and answers in ascending number
+            for x in self.exchanges(a):                     # CHARGEBACK-049: orders and answers in ascending number
                 self.apply(a, x, self.from_day, self.last_day)
         for d in closes:
             for a in range(self.A):
@@ -243,7 +243,7 @@ class Model(eleven.Model):
         if x.legs & SENT and x.state == NOTHING:
             d = self.slot(x.dispute_slot) if x.reason == FOR_DISPUTE else None
             if d and d.state == OPENED and d.approval_slot == x.approval_slot:
-                return                                      # it waits: CHARGEBACK-056
+                return                                      # it waits: CHARGEBACK-053
             x.state = self.judge(a, x, d, first)
             if x.state == OPEN_EXCHANGE:
                 x.answer_by = day + self.ANSWER_DAYS - self.START_DAY
@@ -257,7 +257,7 @@ class Model(eleven.Model):
             x.marks |= ANSWER_ABOVE if x.answer_amount > x.amount else 0
             self.finish(a, x, ANSWERED if x.answer_amount >= x.amount else ANSWERED_PART, day, first)
 
-    def judge(self, a, x, d, first):                        # CHARGEBACK-057 to -060
+    def judge(self, a, x, d, first):                        # CHARGEBACK-054 to -060
         p = Purchase(self, a, x.approval_slot)
         room = p.s.posted - sum(y.amount for y in p.xs)
         if x.reason == FOR_DISPUTE:
@@ -276,7 +276,7 @@ class Model(eleven.Model):
             return TOO_LATE
         return OPEN_EXCHANGE if x.amount <= room else TOO_MUCH
 
-    def finish(self, a, x, state, day, first):              # CHARGEBACK-064 to -069
+    def finish(self, a, x, state, day, first):              # CHARGEBACK-068 to -072
         led = self.ledger(a)
         v = led.cycles_closed
         x.state, x.ended_cycle, x.ended_day = state, v, day - self.START_DAY
@@ -298,7 +298,7 @@ class Model(eleven.Model):
         given = sum(x.credited for x in self.exchanges(a) if x.approval_slot == d.approval_slot)
         left = self.slot(d.approval_slot).posted - given - sum(
             e.disputed if e.state == OPENED else e.credited for e in self.disputes(a) if e is not d and OPENED <= e.state <= WITHDRAWN and e.approval_slot == d.approval_slot)
-        if left > 0:                                        # DISP-052 with one term more: CHARGEBACK-070
+        if left > 0:                                        # DISP-052 with one term more: CHARGEBACK-074
             d.disputed = min(d.disputed, left)
             return
         d.state, d.disputed, d.opened_on, d.resolve_on = NOTHING_LEFT, 0, 0, 0
@@ -306,7 +306,7 @@ class Model(eleven.Model):
             e.marks = marks
 
     def end(self, a, d, state, x, day, summed):
-        if self.R >= 23 and state != LAPSED and d.reason != NOT_CREDITED:    # CHARGEBACK-071
+        if self.R >= 23 and state != LAPSED and d.reason != NOT_CREDITED:    # CHARGEBACK-075
             least = min(d.disputed, Purchase(self, a, d.approval_slot).owed_to_cardholder())
             if least > x:
                 x, state = least, CREDITED if least == d.disputed else CREDITED_PART
@@ -327,7 +327,7 @@ class Model(eleven.Model):
                 total -= max(0, x - max(0, limit(Purchase(self, a, h))))
         return total
 
-    def day(self, a, d):                                    # CHARGEBACK-072 to -074
+    def day(self, a, d):                                    # CHARGEBACK-083 to -085
         led = self.ledger(a)
         if self.R < 23 or not any(x.credited for x in self.exchanges(a)):
             return super().day(a, d)
@@ -355,7 +355,7 @@ class Model(eleven.Model):
             if e.state == OPENED and self.START_DAY + e.resolve_on == d:
                 self.end(a, e, LAPSED, e.disputed, d, d)
 
-    def leave_out(self, a, i):                              # CHARGEBACK-063: what this test takes off for each purchase
+    def leave_out(self, a, i):                              # CHARGEBACK-077, -078: what this test takes off for each purchase
         book, seen = Book(self, a), set()
         for x in self.exchanges(a):
             h = x.approval_slot

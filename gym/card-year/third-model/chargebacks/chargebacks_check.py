@@ -415,7 +415,7 @@ def write(n):
             if all(isinstance(r, bytes) for r in recs):     # a reported stand-in approval has no record yet
                 add(sec.split(':')[0], d, recs, lives)
     found = []
-    for name, d, recs in pool(12 * n):                      # the short streams that reach the most, a third of each kind of stream
+    for name, d, recs in pool(4 * n):                       # the short streams that reach the most, a third of each kind of stream
         if d['R'] < 23 or len(recs) > 700:
             continue
         m, c = new_a(d), collections.Counter()

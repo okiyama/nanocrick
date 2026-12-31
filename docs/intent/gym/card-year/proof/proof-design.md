@@ -2876,9 +2876,73 @@ Sinks and last barrier are compared with the oracle, and slots 3 and 43 with the
 
 ### 20.7 Mutants and allocations
 
-The mutants of chargebacks are made in `card.edge`, in `card.issuer` and in settlement (`NC-GYM-CARD-PROOF-1491`). "RB" names a chargeback case; where several fail, the first is named:
+The mutants of chargebacks are made in `card.edge`, in `card.issuer` and in settlement (`NC-GYM-CARD-PROOF-1491`). "RB" names a chargeback case; where several fail, one of them is named:
 
-%MUTANTS%
+| Mutant | Caught by |
+|---|---|
+| The money comes back from the dispute and from the chargeback | RB40 |
+| Silence pays what an open dispute still holds | RB37 |
+| Silence is an answer | RB7 |
+| A part taken again is the whole | RB6 |
+| An answer above the chargeback takes what it says | RB52 |
+| The cardholder is credited when the order goes out | RB5 |
+| A denied claim leaves the issuer with the money | RB53 |
+| A denied claim credits the whole claim once anything was given up | RB53 |
+| What silence credited can be claimed again | RB54 |
+| An open chargeback bars a claim | RB40 |
+| A chargeback for a dispute needs the last day before the one allowed | RB13 |
+| A day more to charge back | RB13 |
+| The days to charge back run from the claim | RB13 |
+| The days to charge back run from the second of the step | RB14 |
+| An order is as late as the last day of its step | RB15 |
+| A day less to answer | RB2 |
+| A day more to answer | RB1 |
+| The days to answer run from the first day of the step | RB15 |
+| The days to answer run from the time on the order | RB2 |
+| Silence ends on the last day of its step | RB17 |
+| A tip of exactly the percentage is too much | RB21 |
+| Only what lies above the tip can be contested | RB21 |
+| A reversal does not lower what was approved | RB32 |
+| The mark for want of approval decides | RB22 |
+| A reported stand-in approval does not count | RB22 |
+| A stand-in approval without its record is for nothing | RB22 |
+| Every late claim can be contested | RB26 |
+| A late claim that does not fit can be contested | RB26 |
+| A late claim to an account past due can be contested | RB24 |
+| A late claim has to leave a cent free | RB24 |
+| Good standing is the ledger's mark | RB23 |
+| An ended approval is late at once | RB31 |
+| Only an expired approval can be late | RB30 |
+| The term has to be over by a second | RB30 |
+| A part after the final one is no ground | RB29 |
+| Every part posted after the final one is a ground | RB31 |
+| The final part itself is a ground | RB50 |
+| An order does not wait for its dispute | RB18 |
+| An order whose dispute lapsed is judged by the next step | RB18 |
+| An order for a dispute may ask for more than it credited | RB34 |
+| Money that the issuer holds can be charged back again | RB36 |
+| What was taken again can be charged back again | RB34 |
+| Each ground has the whole purchase | RB35 |
+| An order that is too large is cut to what is left | RB27 |
+| A refused order uses up its amount | RB27 |
+| A second order replaces the first | RB48 |
+| A second answer replaces the first | RB48 |
+| An answer before its order is dropped | RB47 |
+| An answer for another purchase counts | RB33 |
+| An answer after the last day still takes the money | RB3 |
+| The contested amount is asked for on the due day | RB16 |
+| All that is contested is left out, on the statement or not | RB42 |
+| Contested and disputed money is withheld twice | RB55 |
+| A chargeback for a dispute is withheld as well | RB56 |
+| A later dispute credit comes off beside what was left out | RB46 |
+| A credit after the due day counts for it | RB10 |
+| The credit in silence is a payment | RB6 |
+| All of the credit is old | RB44 |
+| The newest part comes back first | RB44 |
+| A contested amount bears no interest | RB25 |
+| An order for want of approval may name a dispute | RB47 |
+| A place beyond the last of the account is the next account's | RB47 |
+| 50 days to answer are not allowed | RB51 |
 | Which exchanges are open is kept beside the table | the aimed kills of §20.6. The same stream without a stop is run on it as well and is expected to pass |
 
 The allocation test of §11.4 also runs `chargebacks`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1492`).
