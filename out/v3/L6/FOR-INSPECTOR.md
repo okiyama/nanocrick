@@ -295,3 +295,7 @@ The four test programs at `84593f62`, first try: `proof-core` 253 passed, `proof
 ## After the final inspection (coordinator, 31 December, 12:50)
 
 The inspector's final verdict is MERGE of `cc/card-year-v3` at `84593f62` once the gate on `068c789d` has passed (37 of 37 own plants red). Two findings that do not block are carried to the next commit on the card-year line that touches these files, which is version 4's proof work: name `RULES-STMT-103` at the test around line 364 of `gym/card-year/tests/proof-core/fees.rs` (the test it is named at now stays green under its plant; two others catch it); and say in the rules text that the "Fees" heading and the itemizing of 12 CFR 1026.7(b)(6)(iii) are left out.
+
+## Merged (coordinator, 31 December, 13:28)
+
+The nine-leg gate on `068c789d` is green (`gate-068c789d/summary.txt`: 12:49 to 13:27 on 31 December, no suspend; workspace 3,521 passed, card-year leg 2,887 passed, 0 failed, 18 ignored, release settle 152). With the inspector's final verdict and the run of the four test programs on the merge result, all three conditions held. `cc/card-year` is fast-forwarded to `84593f62` (the merge `8e652a0e` of `cc/v3-close` and one commit) and `cc/v3` to `068c789d`; both are pushed. Rules version 3 of the card year is closed. Next for this line: version 4 takes `cc/card-year` in after its step 0 is inspected.

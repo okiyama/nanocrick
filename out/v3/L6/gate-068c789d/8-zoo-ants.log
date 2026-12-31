@@ -239,3 +239,13 @@ test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 3 tests
 test esc_or_closing_the_window_ends_input_and_nc_ants_exits_0 ... ok
 test a_mouse_button_queues_spawns_of_its_colony_at_the_pointer_into_the_lowest_free_slots ... ok
+test moving_the_dvr_cursor_shows_the_entry_under_it_in_the_window ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.64s
+
+   Doc-tests nc_ants
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

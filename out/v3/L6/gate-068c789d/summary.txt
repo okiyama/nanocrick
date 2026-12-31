@@ -27,3 +27,12 @@ cobc: /usr/bin/cobc  strace: /usr/bin/strace  load: 2.84 8.85 11.45
       1 test proof::measure::tests::a_busy_machine_ends_the_command_as_unavailable_after_600_seconds_and_nothing_is_written ... ok
       1 test proof::measure::tests::a_lock_held_elsewhere_ends_the_command_as_unavailable_and_nothing_is_timed_or_written ... ok
 7-card-settle-rel      exit 0       1 s  passed 152 failed 0 ignored 0 (1 targets)
+8-zoo-ants             exit 0      30 s  passed 63 failed 0 ignored 0 (14 targets)
+9-zoo-petri            exit 0      20 s  passed 103 failed 0 ignored 0 (17 targets)
+2026-12-31T13:27:41-05:00 load: 4.19 10.05 11.77
+GATE legs 1-9 GREEN
+Dec 30 14:14:53 julian-laptop kernel: PM: suspend entry (s2idle)
+Dec 30 15:12:46 julian-laptop kernel: PM: suspend exit
+Dec 30 21:43:36 julian-laptop kernel: PM: suspend entry (s2idle)
+Dec 31 11:15:08 julian-laptop kernel: PM: suspend exit
+gate exit 0 at 2026-12-31T13:27:43-05:00
