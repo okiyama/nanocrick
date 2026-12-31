@@ -398,3 +398,7 @@ Names against part 2's leg (`logs/names-part3.txt`): 24 new, 2 gone, no other re
 - A26 at version 4, as above.
 - The refusal inside `check_image` and `check` at version 5 (decision 11).
 - No attack suite as a command, no `attack mutants`, none of the 18 ignored tests, no other leg of the gate.
+
+## Merged (16:34, 31 December, by the coordinator)
+
+The zero-context inspection (`INSPECT.md` beside this page) says MERGE at `feaac24e`: no blocking finding, no line to reopen, 42 of 49 own plants red, both correct runs repeated with the stated digests. `cc/v4` is fast-forwarded to `feaac24e` and pushed. The seven non-blocking findings (first: two tests for V26, beside an earlier image and with the day from the last step) go to the comparison lane, which runs on top of this head, and to step 2. Not run on this head by anyone but the author: the whole leg and the release settlement; no gate.

@@ -146,12 +146,12 @@ class Checker:
         k = bin(q.parts).count('1'); L = q.legs
         need('VP1', k <= q.clearing_amount <= k * 99999999 and bool(L & 2) == (k > 0) and (not L & 8 or L & 2) and (not L & 16 or (L & 8 and k >= 2)) and bool(L & 32) == (q.reversed_amount != 0), a, n)
         if q.state == 5 and m.R < 13: need('VP2', L & 1 and q.response == 1 and q.reversed_amount >= q.request_amount and q.flags == (6 if q.posted else 0), a, n)
-        if q.state == 5 and m.R >= 13: need('VP2', L & 1 and q.response == 1 and q.reversed_amount + q.posted >= q.request_amount and (q.flags == 0 if not q.posted else q.flags == 6 or L & 64), a, n)
+        if q.state == 5 and m.R >= 13: need('VP2', L & 1 and q.response == 1 and q.reversed_amount and q.reversed_amount + q.posted >= q.request_amount and (q.posted or q.flags == 0) and (L & 64 or q.reversed_amount >= q.request_amount and (not q.posted or q.flags == 6)), a, n)
         if q.state == 2 and not q.flags & 1: need('VP3', L & 8 or q.posted >= st, a, n)
         if m.clean:
             if q.state == 1: need('VP4', not L & 8 and q.hold == q.request_amount - q.reversed_amount - q.posted, a, n)
             need('VP5', q.posted == q.clearing_amount, a, n)
-            if q.state in (2, 4, 5, 6) and not q.flags & 1 and q.posted > st: need('VP6', q.flags & 2, a, n)
+            if q.state in (2, 4, 5, 6) and not q.flags & 1 and q.posted > (q.request_amount if m.R >= 13 and q.state == 4 and L & 64 else st): need('VP6', q.flags & 2, a, n)
         first = {}; last = 0
         for no, more, x, t in m.part_seen.get(q.o, []):
             if no not in first: first[no] = (more, x); last = t
@@ -180,7 +180,7 @@ class Checker:
                     if q.state == 6: need('VK2', L & 1 and q.response == 1 and q.hold == 0 and not q.flags & 1 and len(ns) >= 2, a, n)
                     if q.flags & 8: need('VK3', q.state == 6 and L & 128, a, n)
                     if q.first_day: need('VK4', L & 64 and q.state not in (0, 3) and q.first_day <= -(-q.settled_s // 86400) and any(k != n and aps[k].legs & 128 and aps[k].state == 6 for k in ns), a, n)
-                    need('VK5', q.request_amount <= max(99999999, q.clearing_amount + q.reversed_amount), a, n)
+                    need('VK5', q.request_amount <= max(0 if q.state in (3, 4) and L & 64 else 99999999, q.clearing_amount + q.reversed_amount), a, n)
                     if m.clean and shut: need('VK6', q.state != 1, a, n)
                     if m.clean and op and q.state: need('VK7', q.clearing_amount + q.reversed_amount <= q.request_amount, a, n)
                     f = m.first_rec.get(q.o)

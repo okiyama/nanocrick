@@ -398,11 +398,12 @@ class Model:
                 q.legs |= 64
                 if q.state == 3: q.request_amount = 0
                 elif q.state == 4: q.request_amount = min(q.request_amount, q.posted + q.reversed_amount)
+        hit = set()
         for n, q in enumerate(ap):                                               # post, 7.3
             d = q.clearing_amount - q.posted
             if d <= 0: continue
             q.posted += d; l.posted_balance += d; l.cycle_purchases += d; l.cycle_purchase_count += 1
-            m.posts.append((m.steps, a, q.o, d))
+            m.posts.append((m.steps, a, q.o, d)); hit.add(q.o)
             if q.state == 1: continue
             q.settled_s = now
             if q.state == 0: q.state = 2; q.flags |= 1
@@ -419,7 +420,7 @@ class Model:
                     if o.state == 1: continue
                     k = min(m.left(q), o.clearing_amount)
                     if k: lowered.add(fresh[0])
-                    e = min(k, m.excess(o)); q.request_amount -= k; o.request_amount += e
+                    e = min(k + o.reversed_amount, m.excess(o)); q.request_amount -= k; o.request_amount += e
             for n in ns:
                 for k in ns:
                     if k == n or ap[k].state != 1: continue
@@ -437,6 +438,7 @@ class Model:
                         q.state = 6 if not q.legs & 8 and q.request_amount > q.reversed_amount + q.posted else 2 if q.posted else 6 if n in lowered else 5
                 if n in new and q.legs & 128 and q.state == 6 and n not in useful: q.flags |= 8
         for q in ap:                                                             # over-clearing
+            if q.state == 4 and q.legs & 64 and q.o not in hit: continue
             if q.state in (2, 4, 5, 6) and not q.flags & 1 and q.posted > max(0, q.request_amount - q.reversed_amount): q.flags |= 2
         if closes:                                                               # expire
             still = {n for n in range(N) if ap[n].state == 1}

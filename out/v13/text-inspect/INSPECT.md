@@ -2,6 +2,8 @@
 
 Inspected: branch `cc/v13-text`, commits `8836746e..c73777bb`, on 30 December 2026. Paths are relative to `docs/intent/gym/card-year/`. "The page" is `out/v13/text/FOR-INSPECTOR.md`. Line ids are given without `NC-GYM-CARD-`.
 
+**The section "Second look" at the end judges `fa07907b` and replaces the verdict below.**
+
 ## Verdict: DO NOT MERGE
 
 The rules themselves are sound. My model, written from the text, gives every value of the 69 examples, and it agrees with both of the author's models on every random stream and every vector. All eight changes to the source draft are improvements.
@@ -98,7 +100,7 @@ All numbers are mine. My model is version 7's inspection model (`out/v7/text-ins
   - six of eight changes in the design, among them "lowest-numbered" to "highest-numbered" bearer and `ESTIMATE_DAYS` to `HOLD_DAYS` in §7.5;
   - **all six in the requirement lines**: the default 90 to 60 (`LIFE-120`), 99,999,999 to 9,999,999 (`LIFE-152`), state 6 to 5 (`LIFE-154`), the greater to the lesser (`LIFE-156`), bit 2 to bit 1 (`LIFE-162`), a digit of the stated CRC (`LIFE-132`).
 
-**Rust.** The run was still waiting for the machine lock when this copy was stored.
+**Rust.** `cargo test -p nc-gym-card --lib --test proof-core --test proof-errors` in my clone at `c73777bb`, under the machine lock on 31 December from 11:37:52 to 11:41:48, after the suspend that ended at 11:15:08. Library: 826 passed, 0 failed, 2 ignored. `proof-core`: 234 passed, 0 failed. `proof-errors`: 74 passed, 0 failed, 2 ignored. The two tests that read changed documents are among them.
 
 **How independent are the author's two models?** They share the author, the examples reader, the stream generator, and version 7's base (`parts_a`, `parts_b`, which differ from each other). What is new in version 13 is written in two different ways: model A goes rule by rule over the purchase, model B lays the excesses and the holds side by side as two rows of amounts. "Two ways" is true. "Two witnesses" is not, and the page says so itself.
 
@@ -199,3 +201,142 @@ The author's list is right: the version lists and refusals, the manifest, `card.
 - The Chargeback Guide was not available, so whether a contested claim is judged as §13 assumes is open.
 - The PDFs behind the text copies of the manuals were not opened.
 - That one misreading of `RULES-LIFE-164` cannot be reached is an argument, not a proof.
+
+## Second look (31 December, `cc/v13-text` at `fa07907b`)
+
+**Verdict: DO NOT MERGE YET, for one line.** The four blocking findings of the first look are closed and the changed rule is right in both halves. But `ENGINE-SETTLE-098` makes a debug build panic on a valid stream. The line stood there at the first look and I missed it. The remedy is one word in the line and in the design, and one example. With that I have no objection to the merge. Points S2 to S5 below should be settled in the same edit; none of them blocks.
+
+| | Finding | Weight |
+|---|---|---|
+| S1 | `ENGINE-SETTLE-098` exempts only *Join*. *Convert* can also be left due by a right step | blocking |
+| S2 | A late reversal still takes from a later request when no approval of the purchase is `EXPIRED`; fork 12 and the ruling are worded wider than the rule | to decide |
+| S3 | `WORLD-556`: two faithful builds count differently | a word |
+| S4 | `PROOF-1410`: a checker with an earlier image and no ingress is left open | a word |
+| S5 | `moved.py` prints two wrong exceptions and does not print the pairs | for the joining agent |
+
+### S1. `ENGINE-SETTLE-098` panics on a right table
+
+The line: in a debug build, an approval that is due by another rule than *Join* at the end of a step without a full scan is a panic. The convert rule (`LIFE-160`) looks at the first approval before *Post* and *Release*. When the first approval ends in the same step in which an extending request begins to stand, the convert rule finds it open, and it is due for conversion only in the next step.
+
+Smallest case, `R = 13`, `HOLD_DAYS = 7`, a step every six hours:
+
+1. 1 January 09:00: final request number 0, 30,000.
+2. 8 January 22:00: `CLEARING` of number 0, 30,000, `more` 1.
+3. 8 January 23:00: request number 1, 5,000, extending number 0.
+4. Step of 9 January 00:00. The term of number 0 is over, so it bears no join and number 1 stands by itself with 5,000. *Convert* passes over number 0, which is still `OPEN`. *Post* and *Release* make it `CLEARED`. No approval is `EXPIRED`, and the purchase is not closed.
+5. Now number 1 is `OPEN` and number 0 is `CLEARED` with bit 6 clear. `LIFE-160` applies to it, so it is due by *Convert*. The step made no full scan: panic.
+
+A release build is right: `ENGINE-SETTLE-075` makes the next step a full scan, and that step sets bit 6. I ran the lines about visiting on my model (`visit_v13.py`, `due_v13.py`): 73 examples and 400 of my streams, 265,268 steps of an account, 8,422 with something due. In 4 steps an approval was still due by another rule than *Join*, each time by *Convert* alone. No example has the case, and none of the author's 160 vectors, so nothing in the lane could show it.
+
+**Remedy:** "by another rule than *Join* and *Convert*" in `-098` and in engine design §12.3 ("except when only *Join* would change it"), and the case above as an example. With this exemption no step of the same runs panics. `ENGINE-SETTLE-101`, the check before the step, never fired: `ENGINE-SETTLE-095` names every approval that was due.
+
+### 1. The rule that changed
+
+**First half, `LIFE-164`.** It is the rule my finding asked for, stated once. I found no second reading: `k` comes from `clearing_amount` alone, and an ended number takes in at most `k + reversed_amount` of its excess. By hand first, then with my model (`second_v13.py`), equal in all:
+
+| Case | End |
+|---|---|
+| H1 | 30,000 held under number 1; the claim makes number 0 stand at 60,000 − 30,000, no flag |
+| A1: estimate 30,000, 10,000 claimed in time, 25,000 taken back after the end, 40,000 asked anew, 30,000 claimed | 30,000 held, then number 0 at 65,000 with 40,000 posted, no flag |
+| A2: two ended numbers, 5,000 and 20,000 taken back late, 30,000 asked anew, then the total under number 0 raised to 12,000 | 30,000 held; the later reversal takes 7,000, so 23,000 |
+
+**S2, the limit of this half.** The rule needs an approval in state `EXPIRED`. A number can also end as `REVERSED` or `CLEARED`, and then the old behaviour stands. Case G4: estimate of 30,000, a part of 10,000 claimed, 20,000 taken back (now `CLEARED`). On day 6 the merchant raises the reversed total to 30,000, that is, it cancels the claimed part too. On day 7 it asks for 25,000 more and is told "approved". Held: 15,000. The reversal under the ended number took 10,000 from a later approval. G3 is the same with a total above the approval after a full reversal. The ruling reads "a late reversal takes nothing from a later approval", and fork 12 says "a number that has ended". Either let the second operand of `LIFE-164` apply without the condition `EXPIRED`, or say in design §7.4 and in fork 12 "a number that has expired". The claim is posted in full either way.
+
+**Second half, `LIFE-201`.** It is what was asked for: on an estimate that has expired, `OVER_CLEARED` only in a step that posts to it. One reading, but the sentence states the exception twice ("only in a step that posts" and "also, but for that case"); two lines would be easier to build.
+
+| Case | End |
+|---|---|
+| B1: estimate, 10,000 in time, all 30,000 taken back late, then 1 claimed late | no flag after the reversal; both flags after the claim |
+| B2: the same with a final request, 25,000 taken back late | `OVER_CLEARED` in a step that posts nothing, as before |
+| B3, B4: B2 with a request for the full amount in the window of the reversal, or one window later | no flag in B3, `OVER_CLEARED` for good in B4 |
+
+B3 and B4 differ by the window alone. That follows from "no flag is ever cleared" and is no fault, but the design's list of such effects (§7.7) does not have it.
+
+### 2. The blocking findings
+
+| Finding | State |
+|---|---|
+| `RULES-SETTLE-049`, `-039` (and `-056`) | Closed: "`R` is 12 or lower", and version 13 has its own lines |
+| `ENGINE-SETTLE-076` (and `-087`) | Closed: they end at 12. Of the new forms `-095`, `-097` and `-101` are right, `-098` is not (S1) |
+| Start of the term | Closed by the join only. *Words* names version 7's line by what it says. That line stands on `cc/line` (its `LIFE-117`, "`R` is 7 or higher"). On this branch alone no line says when a term starts at 13 |
+| VP2 | Closed. Of 3,739 approvals of unmarked streams made wrong by me, the new form names every one that version 7's form names; in the run of the first look the form of that time missed 1,391. The case I gave (21,887 asked, 1 taken back, 43,774 posted, `REVERSED`) is named. With bit 6 set a wrong `REVERSED` with a posting can still pass, as I said then |
+
+VK5 is stricter as described. No right table of the runs under 6 breaks either.
+
+### 3. The checks that were refused
+
+- **C4, C7, C8, C9, C10:** I accept the reason. The comparison and a named example find each error, and the conditions are long.
+- **C3:** I accept the refusal, not all of the reason. C3 is one sentence (at most one request of a purchase is `OPEN` when the amounts in its records add up to at most 99,999,999), no longer than what it guards. What it would add: `card-year check` on a directory without a comparison passes a table in which an estimate of 30,000 and its extension of 10,000 hold side by side. That is a choice, not a fault.
+- **"The last of two extensions" is not planted:** accepted. I found no stream that reaches it either.
+
+### 4. Older lines
+
+The author's list of words is not exact, so I rebuilt it: 594 of the 1,135 proof lines in force at 13 contain none of them (the page says 607). I drew 60 with a fixed seed (`unread.py`, seed 20261231) and read each to its end against version 13. **No fault.** They are about locks, exit codes, kill plans, files and measurements. I also read the opening of the lines among the 594 that name a fixture, a list of streams or a version, where a closed list could go stale: no fault. So the sample gives no reason to read the rest before the join. It cannot exclude a rare one: with 60 clean draws, up to about 5 in 100 could still be wrong. `kinds_lines.py` gives here what the page says: 2,460 in force, none broken.
+
+### 5. The misreadings that no invariant sees
+
+I ranked the 21 by the difference in `confirmed_holds`, summed over all steps of 16 of my streams. None of them changes a posted cent. The examples are those in which a *stated* value comes out wrong.
+
+| Misreading | Sum | Greatest | Caught by |
+|---|---|---|---|
+| an extension joins but does not renew the term | 2,102,210 | 255,000 | E1 and 26 more |
+| an extension that adds an amount renews nothing | 1,322,107 | 70,002 | E1 and 17 more |
+| an extension in the last window of the term finds it over | 446,096 | 45,369 | **E3 alone** |
+| an extension for 0 renews nothing | 425,099 | 53,752 | E2 and 11 more |
+| the full amount comes on top of what is posted | 120,004 | 30,000 | W18, W32, W34, W35, R6 |
+
+None of the 21 is caught by nothing. Eight rest on a single example: E3, E8, E11 (a final request, extension for 0), E13, Q1, R6, W24, X1. Those eight must not be dropped or shortened.
+
+### 6. My model at the new head
+
+I changed my model from the text of the lines (`LIFE-164`, `-201`, `-183`, `-184`, `-189`) before running anything against the author's models.
+
+| Run | Result |
+|---|---|
+| examples | 76 of 76, 4,687 values, 0 differences; again with a restart at every barrier |
+| vectors | 160 of 160, 72,394 records, no invariant violated |
+| my streams, seeds 7001 to 7200 | 200, 0 differences against both author models |
+| unmarked streams at 7 and 13 | 260, 28,158 tables, equal |
+
+**Rust.** Not run again, because it was not needed: the table of "The suite must be able to fail" and the ids of the two world lines with "scale `release`" are the same at `c73777bb` and `fa07907b`. The laptop was not suspended during these runs.
+
+### 7. Edge audit
+
+Thirty of the 223 new lines, drawn with a fixed seed (31122026): `ENGINE-RUN-242`; `ENGINE-SETTLE-097`, `-100`; `PROOF-1379`, `-1381`, `-1385`, `-1394`, `-1403`, `-1410`; `RULES-LIFE-119`, `-123`, `-130`, `-137`, `-143`, `-156`, `-164`, `-168`, `-187`, `-189`, `-195`, `-198`; `WORLD-551`, `-556`, `-557`, `-558`, `-567`, `-570`, `-591`, `-602`, `-604`.
+
+**Forks (2):**
+
+- **S3, `WORLD-556`.** It counts the extending requests that `WORLD-561` to `-563` "plan for" an estimate, and those lines plan for an *approved* estimate. Build A asks the model and counts approved estimates only. Build B counts for every estimate, because the count is made from the parameters alone. They differ in the smallest sufficient `approvals_per_account` of the error message (`WORLD-010`), and in whether a run is refused. The design's §4.4 and §16.1 point to B; the line should say "as if every request were approved".
+- **S4, `PROOF-1410`.** "If the checker has no earlier image …, its output shall name VK8 as skipped, and VK9 and VK10 where it has no ingress." Build A names VK9 and VK10 as skipped whenever there is no ingress, build B only when there is no earlier image either. With an earlier image and no ingress the output differs. Two lines would close it.
+
+**More than one behaviour in a line:** `PROOF-1410` (two conditions), `WORLD-567` (no further request; the last message moved; or none), `ENGINE-RUN-242` (four functions, two kinds of answer). Outside the draw, `RULES-LIFE-201`. `LIFE-164` lowers one amount and raises another, but that is one movement and should stay whole.
+
+### 8. For the join
+
+I ran `moved.py` against `30b58cd5`: 34 of the changed lines moved and 87 of the 223 new ids are double, as the page says. Read on both sides:
+
+| Here | On `cc/line` | |
+|---|---|---|
+| `ENGINE-SETTLE-092` | `-114` | same text; `-092` there is a stand-in line |
+| `ENGINE-TICK-039` | `-061` | same text; `-039` there is version 6's |
+| `PROOF-1342` | `-1475` | same line, extended by V13; `-1342` there is another |
+| `ENGINE-OPS-080` | `-112` | same line, now "`R` is 7"; `-080` there is another |
+| `WORLD-511` (cited by `WORLD-580`, not changed) | `-637` | same line, now "7 or 8"; `-511` there is version 6's |
+
+That is four of the 34 and one id that the new lines cite. For all 174 changed lines I also searched the joined line for a better match by words: eight have one, each by at most 0.05 of likeness, and those are sibling lines for other versions. The map holds for all 34.
+
+**`moved.py` is a safe map for the 34, not for the whole range.** It judges by likeness, and reports `PROOF-1327` and `WORLD-468` as not moved. Both moved, to `PROOF-1460` and `WORLD-594`; version 6's twin sentence stands at the old number. The table on the author's page is right there and the script is wrong. Version 13 neither changes nor cites these two. `ENGINE-RUN-231` has no counterpart, because the joined line accepts version 6. For the joining agent:
+
+- Give the revision as an argument; the default is the older `19c16cfe`.
+- The script prints ranges, not the 34 pairs; the pairs follow from the offsets.
+- Five moved ids are cited in version 13's own lines (`WORLD-503`, `-504`, `-511`, `-519`, `-520`). The script does not list them.
+
+### 9. The forks for the owner
+
+- **6 (a final request can be raised, not extended):** fair; both readings have a case with dates and amounts, and the cost of the chosen one (50.00 held for one day) is stated.
+- **11 (a part without a record closes the purchase):** fair; it states that 300.00 would stay held under the other reading and that no claim is lost.
+- **12 (a late reversal takes nothing from a later request):** fair on what it costs (W34), but its first sentence says "ended" where the rule says "expired" (S2).
+
+### Not verified in this look
+
+No line of version 13 was held against a program. The 534 remaining unread proof lines and the lines the author's script cannot test were not read to their end. The ranking in 5 rests on 16 streams, so its order below the first two is weak.

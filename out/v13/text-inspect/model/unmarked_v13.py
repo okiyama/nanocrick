@@ -11,7 +11,7 @@ stands = lambda q: max(0, q.request_amount - q.reversed_amount)
 def old_v11(q): return not q.flags & 2 or q.state in (2, 4, 5) and q.response == 1 and not q.flags & 1 and q.posted > stands(q)
 def new_v11(q): return not q.flags & 2 or q.state in (2, 4, 5, 6) and q.response == 1 and not q.flags & 1 and (q.posted > stands(q) or bool(q.legs & 64))
 def old_vp2(q): return q.state != 5 or bool(q.legs & 1) and q.response == 1 and q.reversed_amount >= q.request_amount and q.flags == (6 if q.posted else 0)
-def new_vp2(q): return q.state != 5 or bool(q.legs & 1) and q.response == 1 and q.reversed_amount + q.posted >= q.request_amount and (q.flags == 0 if not q.posted else q.flags & 6 == 6 or bool(q.legs & 64))
+def new_vp2(q): return q.state != 5 or bool(q.legs & 1) and q.response == 1 and q.reversed_amount > 0 and q.reversed_amount + q.posted >= q.request_amount and (q.posted > 0 or q.flags == 0) and (bool(q.legs & 64) or q.reversed_amount >= q.request_amount and (q.posted == 0 or q.flags == 6))
 if __name__ == '__main__':
     n, seed = int(sys.argv[1]), int(sys.argv[2]); c = collections.Counter(); ex = {}
     for s in range(seed, seed + n):
