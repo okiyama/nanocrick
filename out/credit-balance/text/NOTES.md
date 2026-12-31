@@ -65,3 +65,5 @@ A request in the window that the TICK at START_NS ends has the day START_DAY - 1
 - `credit_world.py`: a duplicate is drawn by the index of the refund and not by its amount; keyed by amount the pre-pass counted far too many places.
 - A misreading that no stream showed: "paid on its pay day alone, never on a later one". Only a pay day before the first closed day (PAYOUT_DAYS 0) or missing TICKs show it. The streams with PAYOUT_DAYS 0 now begin with a request.
 - Suspends of the laptop in the kernel log on 30 December: 10:59 to 11:06 and 14:14 to 15:12. No run of this area uses the wall clock.
+- The payer that reads the live table was wrong on no stream at first, because every killed run was resumed and decided the same again. In every second stream the run now ends for good right after a step that paid; it is then wrong on 22 of 54.
+- Five misreadings were silent on earlier generators (paid on the pay day alone, an aged payout in part, four bytes, the mark by days, the due test after a take-back). `credit_streams.py` now makes each situation on purpose.
