@@ -337,9 +337,6 @@ def misreadings(n):
     return not missed
 
 
-MESSAGE = "the day the message states is the opening day"
-
-
 def closes_after(d, cycle):
     """The first cycle day after the day d."""
     return next(x for x in range(d + 1, d + 32) if dom(x) == cycle)
@@ -357,46 +354,65 @@ def shares(hours):
     return lost, n
 
 
+class Stated(openings_a.Model):
+    """Version 18 with the day of the message as the opening day: known before the finding step closes a day, so that a statement
+    which that step closes is there to be read. The day is kept in the program alone, for a run without a restart."""
+    def push(self, r):
+        h = u(r, 16, 4)
+        new = r[22] == 1 and 1 <= h <= self.A and not self.auth(h - 1).status
+        did = super().push(r)
+        if new and self.auth(h - 1).status:
+            self.said = {**getattr(self, 'said', {}), h - 1: u(r, 8, 8) // DAY_NS}
+        return did
+
+    def tick(self, S):
+        if self.START_NS <= S <= self.END_NS and S > self.slot(0).last_settle_ns:
+            for a, day in getattr(self, 'said', {}).items():
+                self.ledger(a).opening_day = day - self.START_DAY + 2
+        return super().tick(S)
+
+
 def price(n, first=0):
     """What the choice of the opening day costs on the streams at version 18: the stored day (the text), the day of the message,
     and that day held inside the window of the opening. A first statement is left out when a cycle day lies after the day of the
     message and not after the day of the reading; it is owed when the account has more than one dollar, either way, on it."""
-    planted, seen, latest = plant(next(w[1:] for w in W if w[0] == MESSAGE)), collections.Counter(), {}
+    seen, latest = collections.Counter(), {}
     for name, d, recs in pool(n, first):
         if d['R'] < 18:
             continue
-        a, b, stamps, read = new_a(d), new_b(d, planted), {}, {}
-        ticks, last = [], 0
+        m, read, ticks, last = Stated(**d), {}, set(), 0
         for r in recs:
-            before = [a.auth(k).status for k in range(a.A)] if r[22] == 1 and u(r, 20, 2) == 1 else None
-            did = a.push(r)
-            b.push(r)
-            if did == 'tick':
+            known = len(getattr(m, 'said', {}))
+            if m.push(r) == 'tick':
                 last = u(r, 8, 8)
-                ticks.append(last)
-            if before and 1 <= u(r, 16, 4) <= a.A and not before[u(r, 16, 4) - 1] and a.auth(u(r, 16, 4) - 1).status:
-                stamps[u(r, 16, 4)], read[u(r, 16, 4)] = u(r, 8, 8) // DAY_NS, last
-        ticks = set(ticks)
+                ticks.add(last)
+            if len(getattr(m, 'said', {})) > known:
+                read[u(r, 16, 4)] = last
         for acc, lo, D, cycle, S in findings(d, recs):
-            M = stamps[acc]
+            M = m.said[acc - 1]
             text, message, held = (closes_after(x, cycle) for x in (D, M, min(D, max(M, lo))))
+            z = m.statement(acc - 1, 0)
+            owed = z.closing_day == message and abs(z.new_balance) > 100
+            whole = all(x in ticks for x in range(max(m.START_NS, (read[acc] // DAY_NS) * DAY_NS), S, DAY_NS) if x > read[acc])
+            late, cut = text > message, held > message
             seen['accounts'] += 1
-            late = text > message
-            z = b.stmt(acc - 1, 0)
-            owed = late and b.g(z, 24, 4) == message and abs(b.g(z, 16, 8, True)) > 100
-            whole = all(x in ticks for x in range(max(a.START_NS, (read[acc] // DAY_NS) * DAY_NS), S, DAY_NS) if x > read[acc])
-            seen['stored day: first statement left out'] += late
             seen['accounts whose message is read before the day it states'] += M > D
-            seen['day of the message: first statement later than by the stored day'] += message > text
+            seen['stored day: first statement left out'] += late
             seen['stored day: more than one statement left out'] += late and sum(dom(x) == cycle for x in range(M + 1, D + 1)) > 1
-            seen['stored day: left out, and owed for a balance'] += owed
+            seen['stored day: left out, and owed for a balance'] += late and owed
+            seen['stored day: left out and owed, kept by the day held in the window'] += late and owed and not cut
+            seen['stored day: left out by the finding step itself'] += late and message < S // DAY_NS
             seen['stored day: left out with no TICK of a midnight missing'] += late and whole
+            seen['day of the message: first statement later than by the stored day'] += message > text
             seen['day of the message: a statement for a day that was over when the message was read'] += (message + 1) * DAY_NS <= read[acc]
-            seen['day of the message held in the window: first statement left out'] += held > message
-            if late:
-                latest[text - M] = name, acc
+            seen['day of the message held in the window: first statement left out'] += cut
+            seen['day of the message held in the window: left out, and owed for a balance'] += cut and owed
+            seen['day of the message held in the window: later than by the stored day'] += held > text
+            for which, on, at in ('stored day', late, text), ('held day', cut, held):
+                if on:
+                    latest[which] = max(latest.get(which, (0,)), (at - M, name, acc))
     print(*(f'{v:6} {k}' for k, v in sorted(seen.items())), sep='\n')
-    print('latest first closing day:', max(latest), 'days after the day of the message', latest[max(latest)], '; the least of those left out:', min(latest))
+    print('latest first closing day of those left out, in days after the day of the message:', latest)
     for hours in (0, 1, 24, 72):
         lost, pairs_ = shares(hours)
         print(f'{hours:3} hourly TICKs missing after the opening: {100 * lost / pairs_:.2f} % of the pairs of opening minute and cycle day')
