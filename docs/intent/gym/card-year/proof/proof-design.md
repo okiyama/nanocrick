@@ -2932,7 +2932,7 @@ The mutants are made in `card.network`, `card.issuer` and settlement (`NC-GYM-CA
 | Mutant | Caught by |
 |---|---|
 | An amount at the ceiling is refused | E32 |
-| A ceiling of 0 lets nothing pass | E16. The invariant checker misses it |
+| A ceiling of 0 lets nothing pass | E45. The invariant checker misses it |
 | There is no ceiling | E09 |
 | The ceilings of keyed and on file are exchanged | E09 |
 | A swiped card has no ceiling | E01 |
@@ -2953,7 +2953,7 @@ The mutants are made in `card.network`, `card.issuer` and settlement (`NC-GYM-CA
 | A number that was passed is refused although points have no limit | E09. The invariant checker misses it |
 | 0 points means that none may be used | E09. The invariant checker misses it |
 | The points come back at midnight | E10 |
-| The points come back in every settlement step | E11 |
+| The points come back in every settlement step | E19 |
 | The points never come back | E10. The invariant checker misses it |
 | The points of all accounts come back when one cycle closes | E10 |
 | The entry limits come before the request limit | E14. The invariant checker misses it |
@@ -2986,9 +2986,23 @@ The mutants are made in `card.network`, `card.issuer` and settlement (`NC-GYM-CA
 | An ended card gets nothing back | E22 |
 | A single-use card is active again when it gets something back | E22 |
 | An account without a virtual card is charged as well | E30 |
+| A request without a proof may have any number | E36 |
+| A leap of sixteen numbers and one is within reach | E36 |
+| A leap of sixteen numbers is out of reach | E36 |
+| A late request may have any number | E36 |
+| A request refused for its presentation may have any number | E36 |
+| A proven request may not have any number | E36 |
+| The reach is counted from the start of the window | E36 |
+| The reach is bounded only where points are limited | E45. The invariant checker misses it |
+| A request out of reach is counted by the request limit | E36 |
+| A request out of reach uses its points | E37. The invariant checker misses it |
+| A request with 11 does not raise the number that the network keeps | E40 |
+| A later record leg sets the mark | E41 |
+| The hold and the charge meet the stops one after the other | E42. The invariant checker misses it |
+| Nothing moves for an approval that the network gave | E43. The invariant checker misses it |
 | The card gets its amount back at midnight only | E25 |
 
-The rows marked as missed are run on the checker with the ingress at hand, and it is expected to stay silent (`NC-GYM-CARD-PROOF-1523`). Nearly all share a trait: they refuse too much, use points for other requests than the rules do, or test in another order, and so stay inside every limit. VE7, VE8 and VE9 find each of them in single steps, but for the amount that wraps at the lowest value (`NC-GYM-CARD-PROOF-1527`); that one needs a second program or the worked example. E13 is a table of answers and no stream, so its rows have no mark.
+The rows marked as missed are run on the checker with the ingress at hand, and it is expected to stay silent (`NC-GYM-CARD-PROOF-1523`). Nearly all share a trait: they refuse too much, use points for other requests than the rules do, or test in another order, and so stay inside every limit. VE7, VE8 and VE9 find all but four of them in single steps (`NC-GYM-CARD-PROOF-1527`). The four are about the count of the request limit, a hold, and the amount left of an account with contradicting messages or an answer by the network; they need a second program or the worked example. E13 is a table of answers and no stream, so its rows have no mark.
 
 The allocation test of §11.4 also runs `limited`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1524`). One defective subject is added to its table (`NC-GYM-CARD-PROOF-1525`):
 

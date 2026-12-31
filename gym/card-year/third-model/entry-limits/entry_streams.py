@@ -5,7 +5,8 @@ with the limits of version 20 in force.  The other two are `spent`: one or two a
 and use the points up, and whose virtual card is charged less, more, late, first or never, with legs that are missing, repeated,
 overtaken or contradict each other, and some of whose numbers lie close to or beyond the reach of a request without a proof.
 One in four of these is `stops` instead: cards with the greatest limit there is, charged below
-the lowest value of the amount left, or given back what they never gave, and decisions that come a step after their own charge.  Now and then a seed runs under a version below 20."""
+the lowest value of the amount left, or given back what they never gave, and decisions that come a step after their own charge.
+One seed in twenty is `rare`: shapes that random draws all but never meet.  Now and then a seed runs under a version below 20."""
 import importlib.util
 import os
 import random
@@ -166,7 +167,41 @@ def stops(seed):
     return d, out + [END()]
 
 
+def rare(seed):
+    """One account of each kind, each with its own shape over and over: numbers out of reach on an account with a request limit; a card at
+    the highest value whose hold and whose charge end in one step; approvals by the network with a mark and a charge of another amount."""
+    g = random.Random(55 * 10**9 + seed)
+    d = dict(A=3, START_DAY=21_184, DAYS=31, N=200, I=1, HOLD_DAYS=g.choice((1, 2)), R=20, RUN_TAG=1 + seed, ENTRY_POINTS=g.choice((0, 100, 255)))
+    m = entry_a.Model(**d)
+    t = m.OPEN_NS + H
+    out = [OPENACC(a, MOST, 15, t) for a in (1, 2, 3)] + [LIMIT(1, 40, t)] + [CREDENTIAL(a, CARD, t, 4, 0, 0, x, I=1) for a, x in ((2, MOST), (3, 1_000_000))]
+    t, nxt = m.START_NS, [0, 0, 0]
+
+    def leg(make, a, n, x, card=True, **k):
+        r = make(a, m.P0 + (a - 1) * m.N + n, x, t, merchant=77, issuer=1, **k)
+        return shown(carrying(r, CARD, 1) if card else r, 6, 0, None)
+    for day in range(10):
+        for _ in range(g.randint(1, 3)):
+            n, far = nxt[0], g.choice((0, 0, 15, 16, 17, 40))
+            out += [leg(f, 1, n + far, 100, False) for f in (DECIDE, RECORD)]
+            nxt[0] += 1 + (far == 15) * far
+        n, x = nxt[1], g.randint(2_000, 9_000)
+        out += [leg(DECIDE, 2, n, 1), leg(RECORD, 2, n, x)]
+        asked, k = nxt[2], g.randint(2_000, 9_000)
+        out += [leg(DECIDE, 3, asked, k, False, answer_ms=NEVER), leg(RECORD, 3, asked, k, answer_ms=NEVER), ADVICE(3, m.P0 + 2 * m.N + asked, k, t, issuer=1)]
+        t += H
+        out += [CHECKPOINT(len(out) + 1, t), TICK(t), CHECKPOINT(len(out) + 3, t)]
+        out += [leg(DECIDE, 2, n + 1, 100), CLEAR(2, m.P0 + m.N + n, x + g.randint(1_000, 5_000), t, issuer=1),
+                CLEAR(3, m.P0 + 2 * m.N + asked, k + g.choice((-1_000, 1_000)), t, issuer=1)]
+        nxt[1:] = n + 2, asked + 1
+        t += 23 * H
+        out += [CHECKPOINT(len(out) + 1, t), TICK(t), CHECKPOINT(len(out) + 3, t)]
+    return d, out + [END()]
+
+
 def make(seed):
+    if seed % 20 == 17:
+        return rare(seed)
     if seed % 20 == 14:
         return stops(seed)
     if seed % 5 in (2, 4):
