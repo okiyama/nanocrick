@@ -194,6 +194,7 @@ CAUSE = "cause = (self.open_ns // NS + self.g(x.item, 60, 4) - 1) // 86_400"
 FIRST = "if kind == 18 and x.legs % 2 == 0:\n            self.deal(h, legs=x.legs + 1,"
 SECOND = "elif kind == 19 and x.legs < 2:\n            self.deal(h, legs=x.legs + 2,"
 LEFT = "off += max(o - later, min(o, self.back_since(i, item)))"
+AGAIN_ = " and (c in now or c.closed <= i))"
 AUTH = "open_auth=sum(x.amount for x in xs if x.state == OPEN and x.reason == 2)"
 CAME = "if x.item in done or not (came or x.state == OPEN and x.reason == 2):"
 
@@ -211,6 +212,7 @@ W = [  # what is misread, then pairs of text of chargebacks_b.py and text put in
     ("a denied claim credits the whole claim once anything was given up", (LEAST, "x = c.disputed if b.gone > b.back else x")),
     ("what silence credited can be claimed again", (ROOM, "room = b.posted - b.back + sum(x.credit for x in b.deals) - b.claims")),
     ("an open chargeback bars a claim", (ROOM, ROOM + " - b.open_all")),
+    ("a claim beside an open chargeback is cut to what is in no exchange", (ROOM, ROOM + "\n        room -= b.open_all if b.open_all < room else 0")),
     ("a chargeback for a dispute needs the last day before the one allowed", (SEND, SEND.replace("> self", ">= self"))),
     ("a day more to charge back", (SEND, SEND.replace("days:", "days + 1:"))),
     ("the days to charge back run from the claim", ("cause = self.p.start_day + c.day", "cause = self.p.start_day + c.opened")),
@@ -257,6 +259,7 @@ W = [  # what is misread, then pairs of text of chargebacks_b.py and text put in
     ("contested and disputed money is withheld twice", (OFF, OFF.replace("max(claimed, p.open_auth)", "claimed + p.open_auth"))),
     ("a chargeback for a dispute is withheld as well", (AUTH, AUTH.replace(" and x.reason == 2", "")), (CAME, CAME.replace(" and x.reason == 2", ""))),
     ("a later dispute credit comes off beside what was left out", (LEFT, "off += o")),
+    ("what a claim made after the due day took is not added again", (AGAIN_, ")")),
     ("a credit after the due day counts for it", (OVER, OVER.replace(" | 8 * tested", ""))),
     ("the credit in silence is a payment", (OWED, OWED + "        self.add(led, 48, 8, credit)\n")),
     ("all of the credit is old", (OVER, OVER.replace("credit - min(credit, old)", "0"))),
@@ -378,6 +381,8 @@ PLANTED = [                                                 # example, barrier, 
     ('RB60', '5 Jan', '4 Jan', False, {(P0, 'not_covered'): 60_000}, 'VB11'),
     ('RB4', '25 Jan', '24 Jan', False, {(X, 'left_out_0'): 59_999}, 'INV-031 VB12 VI2'),
     ('RB59', '13 Jan', '12 Jan', False, {(X, 'new_part'): 30_000}, 'VB13'),
+    ('RB62', '4 Jan', '3 Jan', False, {('d0', 'state'): 11, ('d0', 'disputed'): 0, ('d0', 'opened_on'): 0, ('d0', 'resolve_on'): 0, ('d0', 'marks'): 0}, 'VB14'),
+    ('RB62', '4 Jan', '3 Jan', False, {('d0', 'disputed'): 19_999}, 'VB15'),
     ('RB38', '11 Feb', None, False, {('d0', 'credited'): 0, ('d0', 'state'): 4, (L, 'posted_balance'): 60_000, (U, 'open_to_buy'): 99_939_999}, 'DV1 VB4'),
 ]
 

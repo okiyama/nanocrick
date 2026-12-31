@@ -1,5 +1,5 @@
 """The invariants of rules version 23 as predicates over a table of model A at a barrier: those of version 11, some of them in a
-form of version 23, and VB1 to VB13.
+form of version 23, and VB1 to VB15.
 
 Version 11's code (../disputes/disputes_invariants.py) judges a table to whose balances the credits of exchanges are added again,
 without the bytes this version writes on an approval, and with this version's kept book. An account with an exchange is judged as
@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'disputes'))
 import disputes_invariants as eleven
 from chargebacks_a import (F, AFTER_TEST, AGAIN, ANSWERED, ANSWERED_PART, ANSWER_ABOVE, ANSWER_ELSEWHERE, ANSWER_LATE, Book, DAY_NS, FINAL, FINAL_COMPLETE,
-                           FOR_APPROVAL, FOR_DISPUTE, LAPSED, NOT_CREDITED, NOTHING, NO_RIGHT, OPENED, OPEN_EXCHANGE, Purchase, REPLIED, REVERSED, SENT,
+                           FOR_APPROVAL, FOR_DISPUTE, LAPSED, NOT_CREDITED, NOTHING, NOT_OPEN, NO_RIGHT, NO_SUCH_POSTING, OPENED, OPEN_EXCHANGE, Purchase, REPLIED, REVERSED, SENT,
                            SET_ASIDE, SILENT, TAKEN_UP, TOO_MUCH, UPHELD, WITHDRAWN, error_place, u, withdrawn)
 
 ORDERED = 'reason', 'approval_slot', 'dispute_slot', 'amount', 'sent_s'
@@ -241,7 +241,7 @@ def check(m, earlier=(), history=None):
 
 
 def one_step(m, whole):
-    """VB10 to VB13: what one step did, worked out again from the tables on both sides of it. whole: the table before, {slot: bytes}."""
+    """VB10 to VB15: what one step did, worked out again from the tables on both sides of it. whole: the table before, {slot: bytes}."""
     bad = []
     old = lambda h, f: eleven.u(whole.get(h, bytes(64)), *F[m.kind(h)][f][:2])
     signed = lambda h, f: int.from_bytes(whole.get(h, bytes(64))[F[m.kind(h)][f][0]:][:8], 'little', signed=True)
@@ -283,6 +283,28 @@ def one_step(m, whole):
                 y.state = state
             if want != x.state:
                 bad.append('VB10 %d' % h)
+        # VB14, VB15: the finding on a claim, on the table before with the purchases as they are now
+        taken = [h for h in range(m.Q0 + a * m.D, m.Q0 + (a + 1) * m.D) if h in m.slots and m.slots[h].state and not old(h, 'state')]
+        if taken:
+            hers = [h for h in m.slots if h == led or m.S0 + a * m.C <= h < m.S0 + (a + 1) * m.C
+                    or m.Q0 + a * m.D <= h < m.Q0 + (a + 1) * m.D or m.X0 + a * m.H <= h < m.X0 + (a + 1) * m.H]
+            for h in hers:
+                m.slots[h].b[:] = whole.get(h, bytes(64)) if h not in taken else keep[h][:27] + bytes(37)
+            m.from_day, m.last_day = first, last
+            for h in taken:
+                d = m.slots[h]
+                m.open(a, d)
+                state = eleven.u(keep[h], *F['DISPUTE']['state'][:2])
+                since = state == NOT_OPEN and not old(1 + a, 'status') or \
+                    state == NO_SUCH_POSTING and d.reason != NOT_CREDITED and not old(d.approval_slot, 'parts') >> d.part & 1
+                if since:                                   # the account or the part can have come between the TICK and the barrier
+                    continue
+                if d.state != (OPENED if state <= WITHDRAWN else state):
+                    bad.append('VB14 %d' % h)
+                elif d.disputed != eleven.u(keep[h], *F['DISPUTE']['disputed'][:2]):
+                    bad.append('VB15 %d' % h)
+            for h in hers:
+                m.slots[h].b[:] = keep[h]
         # VB12: what the due test of the one closed day left out
         if v and v == stands and len(closed) == 1 and due == first and not lapsed:
             mine = {}

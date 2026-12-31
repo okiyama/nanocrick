@@ -19,7 +19,7 @@ An issuer that has credited a disputed purchase can take the money back from the
 - The **answer** of the merchant's bank takes the money again, in whole or in part. Silence until the last day loses it.
 - For a disputed purchase nothing changes for the cardholder, who has the credit already. For a purchase that the issuer contests by itself, the cardholder is credited when the merchant's side has given it up, and a due day in between does not ask for it.
 
-Version 23 adds two record kinds, one slot kind, four run parameters, one field and one bit on APPROVAL, and thirteen invariants. It adds no response code and no byte of WORLD, AUTH, LEDGER, STATEMENT or DISPUTE. "Version 23" as a mark means every run with `R >= 23`, as `rules-design.md` §1 says for the other versions.
+Version 23 adds two record kinds, one slot kind, four run parameters, one field and one bit on APPROVAL, and fifteen invariants. It adds no response code and no byte of WORLD, AUTH, LEDGER, STATEMENT or DISPUTE. "Version 23" as a mark means every run with `R >= 23`, as `rules-design.md` §1 says for the other versions.
 
 **Beside version 11.** A stream without an order and an answer gives the same egress and dead letters under both. The slots are equal but for what a posting writes on its approval (§4.4), and the table is longer by slots that are all zero (`CHARGEBACK-007`; RB50).
 
@@ -244,7 +244,7 @@ A purchase can be disputed, contested, answered and refunded, in any order. Ever
 
 **Its fee and its interest come back with it,** also after a denied or a withdrawn claim, as with every credit of a dispute. So a claim that failed decides about more than one that was never made. A purchase of 60,000 at 24.99%, of which nothing is paid, is contested and won in silence: without a claim 13,207 of fees and interest stay on the account, and with a claim that is denied, or made and withdrawn, nothing stays (§18).
 
-**A claim that was withdrawn bars nothing, whatever it credited.** The cardholder can make the same claim again, for the same part and the same reason, and it is opened for what is left (`CHARGEBACK-128`; RB57). What was credited is not claimed twice, because the new claim is cut at what is left (`CHARGEBACK-074`). So a program looks at the `verdict` and not at the state: a withdrawal that found money given up ends in state 2 or 3 and not in 6. The withdrawn claim holds nothing back after its end either, not even the part that it did not credit (`CHARGEBACK-129`).
+**A claim that was withdrawn bars nothing, whatever it credited.** The cardholder can make the same claim again, for the same part and the same reason, and it is opened for what is left (`CHARGEBACK-128`; RB57). What was credited is not claimed twice, because the new claim is cut at what is left (`CHARGEBACK-074`). So a program looks at the `verdict` and not at the state: a withdrawal that found money given up ends in state 2 or 3 and not in 6. The withdrawn claim holds nothing back after its end either, not even the part that it did not credit: in state 2 or 3 it is taken as one in state 6 is (`CHARGEBACK-129`).
 
 The table has every order that was worked out. The statement is 100,000: a purchase of 60,000, and 40,000 that nobody questions. Nothing is paid, and all happens between the cut and the due day. *Balance* is what the account owes, *asked* what the due test would ask for in full (a denied amount is still left out of the test after its notice, `disputes-design.md` §6), *bank* what the issuer owes the merchant's bank for the purchase, *issuer* what the issuer has lost on it so far. All in thousands. The orderings with a refund wait for merchant refunds.
 
@@ -391,7 +391,7 @@ The invariants of version 11 hold, these in another form:
 | DV3 | a withdrawn claim does not stand in the way of the same one, whatever it credited |
 | DV1 | a dispute can have a credit above its verdict, as far as the merchant's side gave the money up |
 
-Thirteen are new:
+Fifteen are new:
 
 | Id | Read from | Holds at | Invariant |
 |---|---|---|---|
@@ -408,8 +408,10 @@ Thirteen are new:
 | VB11 | the same | the same | `not_covered` rose by what was posted late and not honoured, or after the final part, and by nothing else |
 | VB12 | the same | when the step closed one day, a due day | the due test left out what the later table says |
 | VB13 | the same | when the step closed no cycle | the new part of a credit and `AFTER_TEST` are right |
+| VB14 | the same | every such pair | a claim was judged as the table before its step says: an open exchange does not bar it, nor does a withdrawn claim |
+| VB15 | the same | the same | a dispute was opened for all that is left, whether or not an exchange is open |
 
-VB10 to VB13 work the step out again from the tables on its two sides. They pass over a purchase for which more than one thing ended in the step, because the later table does not say in which state the first of them found it.
+VB10 to VB15 work the step out again from the tables on its two sides. VB10, VB12 and VB13 pass over a purchase for which more than one thing ended in the step, because the later table does not say in which state the first of them found it. VB14 and VB15 pass over no purchase: claims are judged before any dispute or exchange ends, so the table before the step, with what the step posted, is what they met. Only an account or a part that was missing before the step can have come after the claim was refused.
 
 ### 12.1 What No Check Can See
 
@@ -425,11 +427,10 @@ These wrong programs leave tables that satisfy every invariant, on the examples 
 
 | Wrong program | Shown by |
 |---|---|
-| An open chargeback bars a claim | RB40 |
-| A withdrawn claim that credited a part bars the same claim | RB57 |
+| What a claim made after the due day took is not added again | RB65 |
 | An answer at the end of the range is taken | RB47 |
 
-Each is shown by an example, and by a comparison with a program that was written independently. The first two would need a check that finds a claim again from the tables on the two sides of its step. The two wrong programs about stand-in approvals (RB22) were judged on no table, because no record of this version can set the bit.
+Each is shown by an example, and by a comparison with a program that was written independently. The first shows only where one step closes the due day and later days, which VB12 passes over. The two wrong programs about stand-in approvals (RB22) were judged on no table, because no record of this version can set the bit.
 
 ## 13. How the Area Meets the Others
 
@@ -452,7 +453,7 @@ Each is shown by an example, and by a comparison with a program that was written
 | Nothing lowers that credit later | Given. A debit after a refund stands with the refund |
 | What an open dispute takes off a due test can be read for each purchase | Given in part. The slots have it, and no field or line has the sum; `D(p, i, t)` in `chargebacks-specs.md` is its name |
 
-Bytes 32 to 39 of the DISPUTE slot are not needed here. They are free for another use.
+Version 23 uses no reserved byte of the DISPUTE slot. Those that are free there stay free for another use.
 
 **What waits for other areas.** The lines are the last section of `chargebacks-specs.md`.
 
@@ -549,7 +550,7 @@ The lines are in `chargebacks-specs.md`; the numbers stand for `NC-GYM-CARD-RULE
 | §9 | 033, 070 to 072, 076 to 085, 087, 126, 127 |
 | §10 | 114 to 116 |
 | §11 | 049 to 052, 086, 135 to 137 |
-| §12 | 089 to 109, 140 to 145 |
+| §12 | 089 to 109, 140 to 147 |
 | §13 | 110 to 113, 117 to 120, 138 |
 | §15 | 088 |
 
