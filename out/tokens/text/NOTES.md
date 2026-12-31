@@ -3,7 +3,7 @@
 Branch `cc/v12-text` on `cc/fop-text` at `8834ce61`. Not for the repository.
 
 ## Decided, with the reason
-- One order: route 4, credential 9, open 3, presentation 8, request limit 5, control 10, funds 2. Late: route 4, token 9, presentation 8, virtual card 7, overtaken and limits 7, else 6.
+- One order: route 4, credential 9, open 3, request limit 5, control 10, funds 2. Late: route 4, token 9, virtual card 7, overtaken and limits 7, else 6. A refused leg is a dead letter before all of them (final version 10, `7d730d73`).
 - `op_scratch[1]` = 6: the network refuses the token, in time or late.
 - 9 = the number is not good here (never issued, ended, wrong entry mode, a token at the wrong merchant). 10 = the owner's controls (merchant lock, amount left).
 - `CREDENTIAL` on an account that is not open takes effect (REVIEW-OF-DRAFT R1, R2).
@@ -29,3 +29,7 @@ None after that until the end of the work (checked with `journalctl -k`); every 
 - `records_credential` is a manifest line of its own, so the manifest has eleven lines more.
 - No example had a virtual card that the network declines near a used-up request limit; T28 has one now.
 - `compare` gave 4 violations in 200 streams (4, 116, 148, 180), all in `elsewhere`, the replay by version 10. It sent every numbered request beyond the log to a wrong issuer. A late request by a good token beyond the log is counted by the network, as version 6 says (`stand-in-design.md` §5.3), so it must keep its issuer. The rules and both models were right. The mended check still sees the fault it is for: with a model that lets a refused late number beyond the log use the network's limits, it fails on all 7 of 48 streams where that changes the table.
+
+## Fix round, 31 December
+- The laptop was suspended from 21:43 on 30 December to 11:15 on 31 December; all runs of the fix round are after that.
+- `onto.py` makes the shared-file edits over the final version 10, for the join.

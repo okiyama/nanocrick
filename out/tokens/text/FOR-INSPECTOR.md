@@ -1,12 +1,12 @@
 # Rules version 12, tokens and virtual card numbers: for the inspector
 
-Branch `cc/v12-text`, base `cc/fop-text` at `8834ce61`, head `ace46660`, not pushed. Worktree `/home/julian/Projects/nanocrick-v12-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/tokens/`, with one line of `third-model/front-of-path/front_docs.py`. Source: `origin/claude/sk-tokens-vcn` at `d3dcc9c5`, a decision draft nobody had reviewed. My review of it is `REVIEW-OF-DRAFT.md` here: 35 findings, each settled in the text or stated there.
+Branch `cc/v12-text`, base `cc/fop-text` at `8834ce61`, head `91d6a398` (first round: `ace46660`), not pushed. **What the second round changed is in "Fix round" at the end; where an older section differs, that one holds.** Worktree `/home/julian/Projects/nanocrick-v12-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/tokens/`, with one line of `third-model/front-of-path/front_docs.py`. Source: `origin/claude/sk-tokens-vcn` at `d3dcc9c5`, a decision draft nobody had reviewed. My review of it is `REVIEW-OF-DRAFT.md` here: 35 findings, each settled in the text or stated there.
 
 Read in this order: `rules/tokens-design.md`; `rules/tokens-examples.md` (T01, T05, T07, T10 to T19, T21 to T23, T25, T27 to T29, T31, T34, T37, T40); `rules/tokens-specs.md`; `decisions/tokens-and-virtual-cards.md`; then engine §12, world §16, proof §18.
 
 ## Where the text differs from the rulings page: please decide
 
-**A `CREDENTIAL` for an account that is not open takes effect.** The page says "no effect and counted, by the rule versions 1 to 5 already have". The tree has no such rule. Its rules are the opposite: a `LIMIT_SET` for such an account sets the limit (`LIMIT-010`), a payment is credited (`WIRE-134`), a clearing is posted. No counter exists. And the network could not obey: whether an account is open is a byte of the issuer, which `card.network` may not read, so tokens and virtual cards would behave differently. The text follows the rule that is there. Nobody gains a purchase by it, since a request on such an account gets code 3 whatever its number is. Fork 1 below has the case and the cost of the other reading.
+**A `CREDENTIAL` for an account that is not open takes effect.** The page says "no effect and counted, by the rule versions 1 to 5 already have". The tree has no such rule. Its rules are the opposite: a `LIMIT_SET` for such an account sets the limit (`LIMIT-010`), a payment is credited (`WIRE-134`), a clearing is posted. No counter exists. And the network could not obey: whether an account is open is a byte of the issuer, which `card.network` may not read, so tokens and virtual cards would behave differently. The text follows the rule that is there. In time nobody gains a purchase by it, since a request on such an account gets code 3 or 9. When the issuer is late, the network approves a good token there with code 6 (T27, request 1), as it approves the card itself since version 6. Fork 1 below has the case and the cost of the other reading.
 
 **T2, the masks.** Followed: chains of versions 1 to 11 declare what they declared. What it costs is said in engine §12.1. A mask holds for every slot kind, so from version 12 on ownership verification is silent when `card.network` writes `state`, `response`, `hold` or `flags` of an approval, or `card.issuer` a late fee on a ledger. `OPS-135`, `-136` and the single steps of proof §18.3 take its place, with a defective operator for each mask.
 
@@ -21,27 +21,13 @@ The masks of the code (`src/ops/`) are those of versions 1 to 4 and agree with t
 
 ## What was run
 
-Python 3, in the worktree, no lock, 30 December, all after the last suspend (15:12). Results are of the committed files unless a row says otherwise.
-
-| Command (in `gym/card-year/third-model/tokens/`) | Result |
-|---|---|
-| `tokens_check.py examples` | both models equal the hand-worked values on 40 of 40 examples, 1,074 values each |
-| `tokens_check.py raised` | 451 numbers and words of the results changed and 371 rows deleted, one at a time: 0 not noticed |
-| `tokens_check.py compare 200 N`, N = 0, 200 | 400 streams, 103,954 records, a restart at every barrier in both models (28,634 restarts): 0 differences, 0 violations. 360 streams give the same tables at 10 and 12 (`TOKEN-004`). An earlier run gave 4 violations; see "Faults of the checking programs" |
-| `tokens_check.py misreadings 80`, in three parts | 70 misreadings, each breaks an example; 69 show on 80 streams. The last, "the date of a request ends the number", shows on 1 of 400 |
-| `tokens_check.py planted` | 13 images: 9 give the invariant wanted, 4 rightly nothing, since the table alone cannot show them |
-| `tokens_check.py write 40`, `vectors` | 60 numbers and 40 vectors with 3,315 records, 0 differences |
-| `tokens_world.py` | `credentialed`: 3,879 records, 1,484 requests, 1,004 with a number, 47 issues and 14 ends. Every line of the floor is met. With no credential and no misuse the stream is that of version 10; `presented` at version 10 is unchanged. Kinds 76 to 84 act as world §16 says |
-| `tokens_docs.py lines` | 3,174 lines, 193 of version 12: ids unique, every cited id exists, every new id cited by a design document, all `[ ]`, no network named in a specs file; 38 lines end at version 11 and say so |
-| `tokens_docs.py facts` | 230 numbers and names at 138 places, worked out from code and runs, agree; each of the 70 mutant rows of proof §18.6 names an example that breaks |
-| `tokens_docs.py planted` | the 230 changed one at a time: 0 not noticed |
-| `front_docs.py lines`, `facts`; `front_check.py examples`; `standin_docs.py lines`, `facts` | ok; 31 of 31 |
+See "Fix round".
 
 **Rust: not run**, as the brief says. No `.rs`, `.toml`, `README.md`, `RESULTS.md` or `BREAKS.md` differs from the base. By search, two tests read a document I changed: `tests/proof-errors.rs:164` (the table of defective subjects of proof §6.6) and `tests/proof-core/versions.rs:606` (world lines that name the scale `release`). Neither text is in my diff. Please run `proof-core` and `proof-errors`.
 
 ## Claims to check
 
-1. **One order of the tests** (design §5.2). In time: route 4, number 9, open 3, presentation 8, request limit 5, controls 10, funds 2. Late: route 4, token 9, presentation 8, virtual card 7, overtaken and limits 7. T29 has every pair; `tokens_docs.py` works both tables out from a model.
+1. **One order of the tests** (design §5.2). In time: route 4, number 9, open 3, request limit 5, controls 10, funds 2. Late: route 4, token 9, virtual card 7, overtaken and limits 7. A refused leg comes to none of them. T29 has every pair; `tokens_docs.py` works both tables out from a model.
 2. **Only a logged code 1 lowers `card_left`** and ends a single use; nothing gives it back (`TOKEN-050` to `-054`; T10 to T23).
 3. **Beyond the log** a request uses nothing (T18). The draft was silent.
 4. **A stream without numbers** gives the same bytes at 10 and 12 (`TOKEN-004`).
@@ -55,7 +41,7 @@ Python 3, in the worktree, no lock, 30 December, all after the last suspend (15:
 
 Design §9: a number that is left out; which number an approval came under; two legs that disagree; a `CREDENTIAL` that is lost or late; who sent it; the use of a claimed number by a stranger; the month of a step that did not come; one false TICK that ends everything.
 
-The invariants need the comparison beside them. 14 rows of the table in proof §18.6 are marked as missed by every invariant over the example that names them, and two more, shown by T29 alone, pass all of them on the streams as well (the number before the route; the funds before the controls). On the first 8 streams that show them, 12 of the 70 give no violation.
+The invariants need the comparison beside them. 15 rows of the table in proof §18.6 are marked as missed by every invariant over the example that names them. On the first 8 streams that show them, 16 of the 69 give no violation.
 
 ## Changed against the source, and why
 
@@ -84,18 +70,11 @@ Read as text: Mastercard Rules (1 December 2026) 6.1.4, 6.6, 9.2.4, 9.3.1; Trans
 
 ## Numbers taken
 
-`RULES-TOKEN` 001 to 079; `ENGINE-OPS` 123 to 139; `ENGINE-TICK` 047, 048; `ENGINE-SETTLE` 094; `ENGINE-RUN` 240 to 244; `WORLD` 602 to 644; `PROOF` 1434 to 1479. World property W23, draw concerns 20 and 21, mutation kinds 76 to 84. Defective subject D39, claim T1. House rules HR-T1 to HR-T15. From the allotment: rules version 12, record kind 12, response codes 9 and 10, AUTH `48..64`, `secondary_value` on `AUTH_DECIDE`, `AUTH_RECORD` and `CREDENTIAL`, VT1 to VT7. No slot kind, no run parameter. Untouched: bit 7 of APPROVAL byte `1`, AUTH `39` and `46..48`, payload `22..24` and from 32 on of an authorization leg. No number in `BREAKS.md`: no break was found.
+`RULES-TOKEN` 001 to 080 without 036, 039, 074 and 075, which name no line; `ENGINE-OPS` 123 to 139; `ENGINE-TICK` 047, 048; `ENGINE-SETTLE` 094; `ENGINE-RUN` 240 to 244; `WORLD` 602 to 646; `PROOF` 1434 to 1479. World property W23, draw concerns 20 and 21, mutation kinds 76 to 84. Defective subject D39, claim T1. House rules HR-T1 to HR-T15. From the allotment: rules version 12, record kind 12, response codes 9 and 10, AUTH `48..64`, `secondary_value` on `AUTH_DECIDE`, `AUTH_RECORD` and `CREDENTIAL`, VT1 to VT7. No slot kind, no run parameter. Untouched: bit 7 of APPROVAL byte `1`, AUTH `39` and `46..48`, payload `22..24` and from 32 on of an authorization leg. No number in `BREAKS.md`: no break was found.
 
 ## Meeting the neighbours
 
-Branches as they stood on 30 December. Every one conflicts with mine in the shared documents, and the ids overlap, as they do with version 10:
-
-| Branch | Highest ids | What to settle |
-|---|---|---|
-| `cc/v6-text` `0228d4dd` | WORLD 538, PROOF 1377 | nothing with mine; version 10's first numbers |
-| `cc/v7-text` `8836746e`, `cc/v9-text` `2c7aedc8`, `cc/v13-text` `ccd471e2` | WORLD 548, SETTLE 094, RUN 235 | `SETTLE-094` is mine too |
-| `cc/v8-text` `0b46ff5a` | WORLD 603, TICK 052, SETTLE 097 | WORLD 602, 603, TICK 047, 048, SETTLE 094 |
-| `cc/v11-text` `259f6b80` | WORLD 628, PROOF 1460, TICK 058, SETTLE 099, RUN 246 | those and WORLD to 628, PROOF 1434 to 1460, RUN 240 to 244. Mutation kinds, draw concerns and W numbers have to be looked at as well |
+The inspector's table (INSPECT.md, "What will collide at the merges") replaces the one that stood here: v9 is `c9e66137` there and v11 `78a76198`. All of these branches have moved again since (v9 `0a0e6de1`, v11 `d68ac8cf`, v7 `de7851bc`, v8 `01e71e5e`, v13 `c73777bb`). The ids are given anew at the join by its own script, so I counted no further.
 
 Needs of later areas are in design §12, one row each. Two for the merges below me: a reversal (7) and a refund (9) give a virtual card nothing back, and each needs a sentence and a case of its own. "10 or 11" in a bounded line is true when version 11 lands only if 11 leaves that line alone.
 
@@ -119,17 +98,17 @@ All made by `shared_edits.py` and `edits.py` in this folder. New text stands in 
 Small cases by hand; values are the card year's own. The first four are the points the coordinator decided at launch.
 
 1. **A `CREDENTIAL` for an account that is not open: takes effect** (page: no effect, counted; see the top). Case: a virtual card of 100.00 is issued at 23:00 and the account is opened at 23:10; a purchase of 60.00 the next day. As written: approved, 40.00 left. Other reading: 9, and since an issue is not repeated by itself, the card never exists. *To reverse:* `TOKEN-028`, one test in `card.issuer`; for tokens the network would need the issuer's byte, or a second engine rule.
-2. **The card's own number cannot be ended or issued again.** Case: a card is lost, a stranger types its number for 80.00: approved, as in version 10. The other reading needs a word on the account, and AUTH is full. *To reverse:* a slot, and a test on every request without a number.
+2. **The card's own number cannot be ended or issued again.** (The inspector agrees for this version and expects a specialist to call it the largest gap, since blocking a lost card is the first thing an issuer does.) Case: a card is lost, a stranger types its number for 80.00: approved, as in version 10. The other reading needs a word on the account, and AUTH is full. *To reverse:* a slot, and a test on every request without a number.
 3. **A record without a number is a request by the card itself.** Case: a virtual card with 50.00 left; its holder's account is read off the number and 500.00 is asked for without it: approved (T34). The other reading, every authorization must carry a number, closes this and makes every stream of versions 1 to 10 malformed. *To reverse:* `TOKEN-008`, class 0 allowed, the generator.
-4. **A virtual card and a late issuer: code 7.** Case: 20.00 by a good virtual card with an issuer that is silent: declined with 7, as is 200.01 by the card itself above the network's limit. The codes do not tell the two apart. The page says that the cause can be read from the approval's place and the stand-in mark; it cannot, because the approval keeps no number. The stream tells. *To reverse:* one of the codes 11 to 14, which belong to others.
-5. **What was approved is gone** (T4, ruled). Case: limit 100.00, approval 100.00 at a petrol pump, charge 40.00: 0 left. *To reverse:* a mark on the approval.
+4. **A virtual card and a late issuer: code 7.** Case: 20.00 by a good virtual card with an issuer that is silent: declined with 7, as is 200.01 by the card itself above the network's limit. The codes do not tell the two apart. The state does not tell them apart either, because the approval keeps no number. Only the stream does, as the rulings page now says. *To reverse:* one of the codes 11 to 14, which belong to others.
+5. **What was approved is gone** (T4, ruled). (The inspector: safe, and unlike life, where an issuer gives the rest back; reopen it with reversals. Version 20 does so.) Case: limit 100.00, approval 100.00 at a petrol pump, charge 40.00: 0 left. *To reverse:* a mark on the approval.
 6. **The limit of a virtual card binds approvals, not charges.** Case: approval 100.00, clearing 250.00: 250.00 is posted (T23). *To reverse:* a number on the clearing.
 7. **Virtual cards by keyed, on file and online only.** "Keyed" may be too much.
-8. **The number before the open account and before the presentation.** Money is the same; the code differs.
-9. **A number with a wrong digit is a dead letter and gets no answer.** A real network declines. *To reverse:* cheap in the rules, but one more reason for code 9.
-10. **A token in a merchant's file carries no keyed value.** Case: a stranger with the number asks for 30.00 as that merchant: approved, as claimed. A value there would change version 10's table. **The one I would ask a specialist about first.**
-11. **No year changes into version 12 or out of it.** 10 to 12 could be defined; nothing would judge it.
-12. **Refused numbers count toward the request limit** (T28), as refused presentations do.
+8. **The number before the open account.** Money is the same; the code differs. A wrong value is a dead letter before either.
+9. **A number with a wrong digit is a dead letter and gets no answer.** A real network declines. My view: keep it, since a leg whose form is wrong is a dead letter everywhere else. The inspector's: a specialist will object. *To reverse:* cheap in the rules, but one more reason for code 9.
+10. **A token in a merchant's file carries no keyed value.** Case: a stranger with the number asks for 30.00 as that merchant: approved, as claimed. A value there would change version 10's table. **The one I would ask a specialist about first,** and so would the inspector: only the merchant's number protects it, and here the merchant is a claim of the record.
+11. **No year changes into version 12 or out of it.** In the words of `year-change-design.md` §3 (`79daa218`): possible, not offered. AUTH `48..64` is 0 at every barrier of the version below, and 0 says that no number was issued. Nothing would judge it.
+12. **Refused numbers count toward the request limit** (T28), as claimed requests do. Refused legs no longer do.
 
 ## For the builders
 
@@ -152,15 +131,94 @@ The rules and both models were right each time.
 
 - No Rust was written, and no line of version 12 was tested against a program.
 - `PROOF-1451` (requests refused for a number that would be approved without one) was not counted over the streams of the suites. The floor of `credentialed` counts those within the credit.
-- The digest of `credentialed` (`134cbef0…92b7`) comes from the Python generator alone, and changes with the numbers of the draw concerns.
+- The digest of `credentialed` (`02c8a6fb…0170`) comes from the Python generator alone, and changes with the numbers of the draw concerns.
 - What `hostile-credentialed` holds needs the Rust draw of targets.
 - Both models, the examples and the checks come from one author. T36, T37 and T40 were worked by hand first; in T40 my own sum of `card_word` was wrong and the models found it.
 - Prose that `tokens_docs.py` does not read was checked by reading only.
 - I looked for contradictions in lines of versions 1 to 10 where they name a version, AUTH bytes, `secondary_value`, a response code, a mask, a record kind or say "no other".
 
+## Fix round
+
+31 December. Three commits on `cc/v12-text`: `c5ccda5a` (B1 to B4), `53984272` (the final rule of version 10), `91d6a398` (the rest). Everything was worked over version 10 as its branch has it at `7d730d73`, which is **not** merged; until the join the `FRONT` lines in this tree are the old ones and contradict the text of version 12 on a refused leg.
+
+### The blocking findings
+
+| | What was done |
+|---|---|
+| B1 | `OPS-080` ends at 11 and has `OPS-129` as counterpart |
+| B2 | `WORLD-509` stands beside `WORLD-640` in the world's table of exceptions |
+| B3 | W11 covers a `CREDENTIAL` whose `domain_id` is not an AUTH slot: §16.5, `WORLD-511` with its new counterpart `WORLD-645` |
+| B4 | proof §18.3, `PROOF-1462` and `-1463`: single records over three contents (full, open with numbers, open without). `tokens_check.py singles` shows it on model A: over the full content alone the faulty network is not seen at all, and the faulty issuer by the end of a virtual card only. Over the three, issue and end of every class show it, and the purchase. Engine §12.1 names every byte that loses the engine's check |
+
+**Search for siblings.** 2,981 older lines; 2,713 have no bound below 12; 1,144 of these name something that version 12 touches; 655 of those I read (361 rules, 104 engine, 145 world, 45 proof), the other 489 I did not. Found beyond yours: `WORLD-555`, and `rules-design.md` §3.2 and §3.4 without record kind 12. `tokens_docs.py lines` now looks for six such contradictions; each of eight bounds that I took away was found.
+
+### The final rule of version 10
+
+A leg that fails the keyed check is a dead letter, reason 11 at operator 0, in time or late, whatever its number is. **Both faults at once:** a number of the wrong form has the same reason at the same operator, so a leg with both is one dead letter and which test comes first cannot be seen (`TOKEN-008`, `TOKEN-080`). A number of the right form that is *not good*, with a wrong value, is a dead letter and not a 9.
+
+- **A virtual card gains:** a forged confirmation at a checkout costs no log entry, no request number and no place under the request limit, and nobody asks for merchant or amount.
+- **It loses:** a genuine confirmation whose value was damaged gets no answer at all. Typed, on file and unconfirmed uses are claims, and nothing changes for them. Numbers that are not good are still answered, logged and counted, so a stranger who types numbers can still lock a cardholder out (T28).
+
+By hand first: T08, T09, T14, T25, T28, T29, T30. Both models agreed with every value at the first replay. `TOKEN-036`, `-039`, `-074` and `-075` fall away and stay gaps; VF1 to VF4 hold as they stand, so only V13 and VS5 have a form of version 12.
+
+**Ids of version 10 that are gone and cited by version 12: none of the 24.** Its lines cite `FRONT-001`, `-011`, `-012`, `-015`, `-043` and `-051`.
+
+### Mid-year, and the rulings page
+
+Design §11 says *possible and not offered*, in the words of `year-change-design.md` §3 at `79daa218`. That file is not on this branch; the reference holds after the join. No sentence of mine says that a late decline shows its cause in the state: §5.2 says that the stream alone does.
+
+### The findings that do not block
+
+| | |
+|---|---|
+| 1 | Fixed: the exception in §7 is the run that needs a ninth digit |
+| 2 | Fixed: `TOKEN-069` names the last good month, `TOKEN-067` what holds before the first step. In `-067` and `-070` the byte of `last_settle_ns` is 8 (they said 24, which you did not list) |
+| 3 | Fixed: `WIRE-020`, `INV-013`, two sentences of the world design and one cell of engine §3, the last three from the base. A search over all changed lines finds no other |
+| 4 | Fixed in `TOKEN-045`, `OPS-130`, `OPS-134`: "an accepted leg that differs from it only in `secondary_value`, which is 0, and `evidence_value`" |
+| 5 | Fixed: engine §3, the sentences on bytes that no operator owns stand together |
+| 6 | Fixed on this page |
+| 7 | Fixed: design §12 names bit 7 of `APPROVAL.presentation` and says that the later area has to choose the leg. Version 20 has chosen the record leg |
+| 8 | Fixed in part: `tokens_docs.py` compares requirement lines with the model: the version of each line, type and place of each field, codes and names, scratch note 6, entry modes, bounds of a `CREDENTIAL`, the sign and the money. The sentences around these still rest on reading |
+| 9 | Fixed: (a) account 1 of T30 is never open and its token ends; (b) the ended token of T28 counts |
+| 10 | Fixed, both faults of the base, since the lines are in my diff |
+| Sources | Fixed: 6.6 and the single-use mark (advice code 41), 9.2.4 for device wallets only and no source for kind 3, the vault "may", the resubmitted request of the merchant, the public overview that was not used. I took these from your reading and did not open the texts again |
+| Forks 2, 5, 9, 10 | Both views stand in the list of forks above |
+
+Refused: none.
+
+### The join
+
+`onto.py` in this folder makes all shared-file edits over the final version 10: `python3 onto.py 7d730d73 WORKTREE`, in a tree with version 10 checked out and my own files added (`rules/tokens-*.md`, `decisions/tokens-and-virtual-cards.md`, `third-model/tokens/`). A plain merge has conflicts in nine documents. I tried the script in a scratch clone: no place missed; `tokens_docs.py` and `front_docs.py` `lines`, `facts`, `planted` ok, `standin_docs.py` `lines`, `facts` ok; examples 40 of 40, vectors 0 differences, 24 streams 0 differences; the world with its kinds 76 to 84 as here. If versions 7, 8, 9 or 11 are in the tree before it, it prints what it misses. It also does what is easy to forget:
+
+- The final version 10 lets `STANDIN-028`, `-031`, `-033`, `-039`, `-044`, `-046`, `-063`, `-077` and `OPS-081`, `-082`, `-089`, `-090` say "6 or higher". They end at 11.
+- The final `OPS-113` ends at 11, with `OPS-130`, `-131`, `-134` as counterparts. It says that all three operators do as at version 6.
+- In proof §18.6 the mutant "a number that is not good is answered before the value is tested" is no longer missed by the invariants, because the final VF4 sees it.
+- `front_docs.py` has to accept "10 or 11" and "neither 10 nor 12", and to read the count of kinds elsewhere.
+
+**What `tokens_docs.py` needs to stay whole at the join**, if ids are given anew: `NEW`, `FREE` and `CLASH` at its top, the ids in `requirements()`, and the ids in the patterns `OPS-123`, `OPS-124`, `WORLD-609`. If sections move: the headings "16. Specification Map" and "17" of the design, "### 12.6", "### 16.2" and "### 18.6". If kinds or versions come between: the pattern of `RULES_VERSIONS`, "the first 75", "version 12 the kinds 76 to 84", the list of versions in T39 (`R` = 11 is refused there), `ENDS` and `BELOW`. A rerun of `facts` names each place.
+
+### What was run
+
+Python 3 on the last commit, `nice`, two processes at most, no suspend in between. Rust: not run.
+
+| Command | Result |
+|---|---|
+| `tokens_check.py examples` | 40 of 40 on both models, 1,093 values each |
+| `raised` | 457 numbers and words changed, 376 rows deleted, one at a time: 0 not noticed |
+| `planted`, `singles` | 13 images as wanted; the single records as under B4 |
+| `write 40`, `vectors` | 60 numbers, 40 vectors, 3,322 records: 0 differences |
+| `compare 200 N`, N = 0, 1000 | 400 streams, 100,639 records, 28,398 restarts, 7,179 legs that fail the keyed check: 0 differences, 0 violations. Without those legs each stream leaves the same tables and the same egress |
+| `misreadings 80` | 69 misreadings, each breaks an example; 66 show on the 80 streams, so the command ends with code 1. The other three show on streams 80 to 399, run once more for these: the check digit on 18, a request beyond the log that uses the card up on 9, the date of a request on 1. 16 give no violation on the streams looked at, three of them because no stream of the 80 shows them |
+| `tokens_world.py` | `credentialed` has 3,882 records, 1,484 requests, 1,004 with a number, 47 issues, 14 ends; sha256 `02c8a6fb…0170`; every line of the floor met; W22 and W23 clean |
+| `tokens_docs.py lines` | 3,173 lines, 192 of version 12, 35 end below it, 2,803 older ones hold at 12: ok |
+| `tokens_docs.py facts`, `planted` | 665 numbers and names at 352 places agree; each changed alone is noticed |
+| `front_docs.py lines`, `facts`; `standin_docs.py lines` | ok |
+
+**Documents that a Rust test reads.** `tests/proof-errors.rs:164` reads the table of defective subjects in proof §6.6, and `tests/proof-core/versions.rs:606` the lines of the world leaf that name the scale `release`. I compared both passages with the base by script: no byte of either changed, so no changed passage is read by a test. `PROOF-1451` is still not counted over the streams of the suites.
+
 ## The changed lines, before and after
 
-143 lines, no marker changed, none lost. "..." separates the places of one line; a word of context is given on each side.
+128 lines against the base `8834ce61`, no marker changed, none lost. "..." separates the places of one line; a word of context is given on each side.
 
 ### rules/rules-specs.md
 
@@ -168,9 +226,9 @@ The rules and both models were right each time.
 |---|---|---|---|
 | RULES-WIRE-124 | [x] | 5, 6 and ... and 10, then | 5, 6, 10 and ... and 12, then |
 | RULES-WIRE-013 | [ ] | 5, 6 or ... or 10), in | 5, 6, 10 or ... or 12), in |
-| RULES-WIRE-020 | [x] | higher) and an ... 6 or | higher) an ... 6 or higher) and a `CREDENTIAL` (`category_code` 12, which exists where `R` is 12 or |
+| RULES-WIRE-020 | [x] | or higher) and an ... 6 or | or higher), an ... 6 or higher) and a `CREDENTIAL` (`category_code` 12, which exists where `R` is 12 or |
 | RULES-WIRE-074 | [x] | If a | Where the run parameter `R` is 11 or lower, if a |
-| RULES-INV-013 | [ ] | higher and its ... 6 or | higher its ... 6 or higher and its bytes 48 to 63 where it is 12 or |
+| RULES-INV-013 | [ ] | or higher and its ... 6 or | or higher, its ... 6 or higher, and its bytes 48 to 63 where it is 12 or |
 
 ### rules/stand-in-specs.md
 
@@ -186,20 +244,7 @@ The rules and both models were right each time.
 
 | Line | Marker | Before | After |
 |---|---|---|---|
-| RULES-FRONT-024 | [ ] | or higher, when | or 11, when |
-| RULES-FRONT-025 | [ ] | or higher, when | or 11, when |
-| RULES-FRONT-026 | [ ] | or higher, when | or 11, when |
-| RULES-FRONT-027 | [ ] | or higher, when | or 11, when |
-| RULES-FRONT-028 | [ ] | or higher, when | or 11, when |
-| RULES-FRONT-029 | [ ] | or higher, when | or 11, when |
-| RULES-FRONT-033 | [ ] | or higher, when | or 11, when |
-| RULES-FRONT-034 | [ ] | or higher, when | or 11, when |
 | RULES-FRONT-043 | [ ] | or higher, when | or 11, when |
-| RULES-FRONT-044 | [ ] | or higher, the | or 11, the |
-| RULES-FRONT-045 | [ ] | or higher, when | or 11, when |
-| RULES-FRONT-047 | [ ] | or higher, and | or 11, and |
-| RULES-FRONT-049 | [ ] | or higher, when | or 11, when |
-| RULES-FRONT-050 | [ ] | or higher, and | or 11, and |
 | RULES-FRONT-051 | [ ] | or higher, when | or 11, when |
 
 ### engine/engine-specs.md
@@ -210,6 +255,7 @@ The rules and both models were right each time.
 | ENGINE-OPS-005 | [x] | `card.issuer` | Where `R` is 11 or lower, `card.issuer` |
 | ENGINE-OPS-025 | [x] | The slot | Where `R` is 11 or lower, the slot |
 | ENGINE-OPS-026 | [x] | `card.issuer` | Where `R` is 11 or lower, `card.issuer` |
+| ENGINE-OPS-080 | [ ] | 6 or higher, when | 6 to 11, when |
 | ENGINE-OPS-083 | [ ] | 6 or higher, when | 6 to 11, when |
 | ENGINE-OPS-084 | [ ] | 6 or higher, when | 6 to 11, when |
 | ENGINE-OPS-085 | [ ] | 6 or higher, the | 6 to 11, the |
@@ -224,9 +270,6 @@ The rules and both models were right each time.
 | ENGINE-RUN-036 | [x] | 5, 6 and ... and 10, then | 5, 6, 10 and ... and 12, then |
 | ENGINE-OPS-120 | [ ] | or higher, the | or 11, the |
 | ENGINE-OPS-101 | [ ] | or higher, `card.edge` | or 11, `card.edge` |
-| ENGINE-OPS-107 | [ ] | or higher, when | or 11, when |
-| ENGINE-OPS-108 | [ ] | or higher, when | or 11, when |
-| ENGINE-OPS-110 | [ ] | or higher, when | or 11, when |
 | ENGINE-TICK-046 | [ ] | or higher, `Settlement` | or 11, `Settlement` |
 
 ### world/world-specs.md
