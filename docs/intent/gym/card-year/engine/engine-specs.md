@@ -484,7 +484,7 @@ Design: `engine-design.md` §12.
 
 - [ ] **NC-GYM-CARD-ENGINE-OPS-090** — Where `R` is 18 or higher, the operators shall write for every record the slot bytes other than `46..48` of an AUTH slot, the scratch bytes, the egress and the dead letters that they write at `R` = 7 for the same record and the same slots, whatever `LEDGER.opening_day` (`u16` at byte 30) and `AUTH.stated_day` (`u16` at byte 46) of any slot are.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-091** — No operator shall write a byte in `30..32` of a LEDGER slot, whatever `R` is.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-092** — Where `R` is 18 or higher, when `card.limit` receives an `ACCOUNT_OPEN` for an AUTH slot whose bytes `46..48` are 0, it shall set `AUTH.stated_day` (`u16` at byte 46) of that slot to the value that `NC-GYM-CARD-RULES-OPEN-027` gives.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-092** — Where `R` is 18 or higher, when `card.limit` receives an `ACCOUNT_OPEN` that passes every application check of `rules-design.md` §3.4 for an AUTH slot whose bytes `46..48` are 0, it shall set `AUTH.stated_day` (`u16` at byte 46) of that slot to the value that `NC-GYM-CARD-RULES-OPEN-027` gives.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-093** — Where `R` is 18 or higher, when `card.limit` receives an `ACCOUNT_OPEN` for an AUTH slot whose bytes `46..48` are not 0, it shall leave every byte of the slot unchanged.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-094** — When `card.limit` receives an `ACCOUNT_OPEN`, it shall leave bytes `40..46` of the addressed slot unchanged.
 

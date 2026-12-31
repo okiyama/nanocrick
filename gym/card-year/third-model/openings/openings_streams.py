@@ -19,6 +19,7 @@ from openings_a import CHECKPOINT, DAY_NS, DECIDE, NS, OPENACC, PART, PAY, RECOR
 
 HOUR = 3_600 * NS
 stamp = parts_streams.stamp
+PLACES = {}                                                 # of the last stream of make: by account, the time at which its opening stands
 is_open = lambda r: r[22] == 1 and u(r, 20, 2) == 1
 
 
@@ -49,6 +50,7 @@ def long(seed):
 
 
 def make(seed):
+    PLACES.clear()
     if seed % 25 == 7:
         return long(seed)
     rng = random.Random(17 * 10**9 + seed)
@@ -77,6 +79,7 @@ def make(seed):
         early = max(m.START_NS, t - 30 * HOUR)             # a step has to post it first
         put += [(early, PART(a, m.P0 + (a - 1) * m.N + n1, 700, early))] if spent else []
         put.append((t, OPENACC(a, limit, cycle, max(m.OPEN_NS, min(m.END_NS - 1, t if rng.random() < .8 else t - 3 * HOUR)))))
+        PLACES[a] = t
         put += again + ([(t, TICK(m.OPEN_NS))] if rng.random() < .3 else [])    # and a TICK that is ignored
         if m.I > 1 and rng.random() < .3:                   # and a request to the wrong issuer
             put.append((t, DECIDE(a, m.P0 + (a - 1) * m.N + rng.randrange(m.N), 1_234, max(m.START_NS, t), issuer=1 + a % m.I)))

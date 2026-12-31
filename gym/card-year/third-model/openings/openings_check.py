@@ -15,6 +15,8 @@ python3 openings_check.py examples  both models against ../../../../docs/intent/
 python3 openings_check.py raised    raises every number in the results of the examples by one, one at a time; each has to be noticed
 python3 openings_check.py price [N [FIRST]]  what the choice of the opening day costs: first statements left out on the streams under
                                  three readings, and the share of openings for which some missing TICKs leave one out
+python3 openings_check.py costs [N [FIRST]]  of the first statements that the held day gives and the last day of the window does not:
+                                 those for the day of the opening by its place in the stream, and those with $1 or less booked by the closing day
 python3 openings_check.py planted   one wrong value at a time in the table of an example; one invariant has to name it, and no other
 python3 openings_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
@@ -23,6 +25,7 @@ import json
 import multiprocessing
 import os
 import random
+import re
 import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'approval-parts'))
@@ -234,7 +237,39 @@ def examples():
                 ok = False
                 print(name, n, err[:8])
         print(name, 'examples equal', sum(not e for *_, e in res), 'of', len(res), 'values', sum(c for _, c, _ in res))
-    return ok
+    return required() and ok
+
+
+def required():
+    """VO5 from the records alone, against the values that examples state for it. The same with the wrong reading of OPEN-020,
+    by which an account has 0 also when no TICK stands before the step that finds it: a stated value has to notice that."""
+    class Wrong(inv.History):
+        def feed(self, r, did):
+            new, first = set(self.stated) - set(self.day), not self.last
+            super().feed(r, did)
+            if did == 'tick' and first:
+                self.day.update((a, 0) for a in new)
+    n, bad, noticed, rejects = 0, [], [], []
+    for s in ex.sections():
+        got = ex.records(s)
+        if not got or got[0]['R'] < 18 or len(got[2]) > 1:
+            continue
+        m, name = new_a(got[0]), s.split(':')[0]
+        want = [(ex.when(t), int(h) - 1 - m.A, int(v)) for t, v, h in re.findall(f'^At a barrier after the TICK of {ex.AT}, VO5 requires `opening_day` (\\d+) of slot (\\d+)\\.$', s, re.M)]
+        right, wrong = inv.History(m), Wrong(m)
+        for r, t, what in got[1]:
+            did = m.push(r)
+            right.feed(r, did)
+            wrong.feed(r, did)
+            if did == 'checkpoint' and name not in rejects and any('VO5' in v for v in inv.check(m, (), wrong)):
+                rejects.append(name)
+            for T, a, v in want:
+                if did == 'tick' and T == t:
+                    n += 1
+                    bad += [(name, a, right.day.get(a, 0), v)] if right.day.get(a, 0) != v else []
+                    noticed += [name] if wrong.day.get(a, 0) != v else []
+    print('VO5 as stated:', n - len(bad), 'of', n, bad, '; the other reading of its last clause fails', noticed, 'and rejects the right tables of', *rejects)
+    return n > 0 and not bad and bool(noticed)
 
 
 def raised():
@@ -465,6 +500,49 @@ def price(n, first=0):
     return True
 
 
+def costs(n, first=0):
+    seen = collections.Counter()
+    for name, d, recs in pool(n, first, dated=False):
+        if d['R'] < 18:
+            continue
+        place = dict(openings_streams.PLACES) if name.startswith('mixed') else {}
+        added = [(x, closes_after(x.day, x.cycle)) for x in findings(d, recs) if closes_after(x.day, x.cycle) < closes_after(x.last, x.cycle)]
+        seen['first statements added'] += len(added)
+        for x, day in added:
+            if x.acc in place:
+                seen['added, of an opening with a known place'] += 1
+                seen['added for the day of the opening'] += day == place[x.acc] // DAY_NS
+                seen['added for a day before the opening'] += day < place[x.acc] // DAY_NS
+        if not added:
+            continue
+        m, cut, booked, window = new_a(d), {}, collections.defaultdict(list), []
+        for r in recs:                                      # what each step books, by account and by the day of the record
+            h = u(r, 16, 4)
+            app = r[22] == 1 and m.P0 <= h < m.P0 + m.A * m.N
+            was = m.slot(h).clearing_amount if app else 0
+            did = m.push(r)
+            if app and m.slot(h).clearing_amount != was:
+                window.append(((h - m.P0) // m.N, u(r, 8, 8) // DAY_NS, m.slot(h).clearing_amount - was))
+            elif r[22] == 1 and u(r, 20, 2) == 5 and did == 'applied':
+                window.append((h - m.A - 1, u(r, 8, 8) // DAY_NS, -u(r, 24, 8)))
+            elif did == 'tick':
+                for a, on, x in window:
+                    if a not in cut:
+                        booked[a].append((on, x))
+                window = []
+                cut.update((a, 1) for a in range(m.A) if m.ledger(a).cycles_closed)
+        for x, day in added:
+            z = m.statement(x.acc - 1, 0)
+            if z.closing_day != day or abs(z.new_balance) <= 100:
+                continue
+            all_ = booked[x.acc - 1]
+            assert sum(v for _, v in all_) == z.new_balance, (name, x.acc)
+            seen['added, with more than $1'] += 1
+            seen['added, with more than $1, and $1 or less booked by the closing day'] += abs(sum(v for on, v in all_ if on <= day)) <= 100
+    print(*(f'{v:6} {k}' for k, v in sorted(seen.items())), sep='\n')
+    return True
+
+
 # -- planted images --------------------------------------------------------------------------------------------------
 PLANTED = [                                                # the table of planted openings of the proof leaf (proof-design.md 18.4):
     ('C5', 12, None, False, {(3, 30, 2): 14}, 'VO1'),      # example, epoch, earlier epoch, with ingress, (slot, offset, length): value
@@ -545,6 +623,6 @@ def vectors():
 
 if __name__ == '__main__':
     cmd, arg = (sys.argv[1:2] or ['compare'])[0], [int(x) for x in sys.argv[2:]]
-    ok = {'compare': lambda: compare(*(arg or [1000])), 'pairs': pairs, 'fault': fault, 'misreadings': lambda: misreadings(*(arg or [200])), 'examples': examples,
+    ok = {'compare': lambda: compare(*(arg or [1000])), 'pairs': pairs, 'fault': fault, 'misreadings': lambda: misreadings(*(arg or [200])), 'examples': examples, 'costs': lambda: costs(*(arg or [1000])),
           'raised': raised, 'price': lambda: price(*(arg or [1000])), 'planted': planted, 'write': lambda: write(*(arg or [160])), 'vectors': vectors}[cmd]()
     sys.exit(not ok)

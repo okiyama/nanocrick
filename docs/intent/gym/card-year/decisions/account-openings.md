@@ -65,7 +65,17 @@ The chosen option keeps 145 of the 150 that the second one loses. The 5 are of m
 
 **Why it is chosen.** To leave out an owed statement, the second option needs a missing TICK alone, which no sender can avoid. To give a wrong one, the chosen option needs a missing TICK and a wrong date in the same gap. The third needs only the wrong date.
 
-**What the chosen option still gets wrong.** An account opens on 11 January while no TICK has come since the 9th, and its message states the 9th by mistake. With cycle day 10 it gets a statement for the 10th, a payment is asked for, and nobody can see from the stream that the 9th is wrong (C19). By the last day of the window this cannot happen. In a set of streams that dates two openings of three wrong, on purpose, and leaves out TICKs for up to 45 days, 32 of 479 accounts get such a statement and 6 lose one; by the last day none gets one and 69 lose one; by the day of the message alone 65 get one and 30 lose one.
+**What the chosen option still gets wrong.** An account opens on 11 January while no TICK has come since the 9th, and its message states the 9th by mistake. With cycle day 10 it gets a statement for the 10th, a payment is asked for, and nobody can see from the stream that the 9th is wrong (C19). A second message with the right date changes nothing (R12). By the last day of the window this cannot happen. In a set of streams that dates two openings of three wrong, on purpose, and leaves out TICKs for up to 45 days, 32 of 479 accounts get such a statement and 6 lose one; by the last day none gets one and 69 lose one; by the day of the message alone 65 get one and 30 lose one.
+
+Three more costs, each against the last day of the window. The counts are of the 2,219 accounts, of which 149 get a first statement that the last day would not give.
+
+| Cost | How often | Smallest case, with cycle day 10 and a purchase of $100 |
+|---|---|---|
+| A date only hours early is enough to bill the day of the opening | 16 of the 148 such statements in the mixed streams | Read on 10 January at 00:30, stamped 9 January 23:30; only the TICK of 00:00 is missing. First statement for the 10th, $25 due on 5 February. By the last day of the window: for 10 February, $25 due on 5 March |
+| More late fees | 12 accounts pay more, none pays fewer | Opened on 9 January at 23:20; only the TICK of midnight is missing; the $100 are paid on 1 March. A late fee of $25 on 6 February. By the last day of the window: none |
+| A statement for a cycle at whose end little or nothing was owed, since it carries the purchases of the whole gap | 3 of the 145 such statements with more than $1 on them | Opened on 9 January at 23:20, bought on the 11th; no TICK from 00:00 on the 10th until 00:00 on the 12th. First statement for the 10th with the $100 on it, $25 due on 5 February. By the last day of the window: for 10 February, $25 due on 5 March |
+
+A sender whose clock is behind, or who stamps in local time, is early for every account and not for one. The third cost is no fault of the opening day alone: a statement of any account carries what its gap booked.
 
 The clause on the first year's fees asks for a day not before the account can be used (1026.52(a)(1)), which here is the day on which the message is read. The stream shows of that only the window. The chosen option goes below that day only inside a window with missing TICKs, and only with a wrong or late date.
 

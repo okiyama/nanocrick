@@ -140,7 +140,9 @@ With a message whose date is right and which is read in its window, no statement
 
 **A statement is left out** when the message is read after a midnight TICK that its timestamp lies before, and that midnight begins the account's cycle day. No TICK need be missing. Stamped 9 January 23:59 and read at 00:01, an account with cycle day 10 has the 10th as its opening day and its first statement on 10 February (C17). The account could not be used before the 10th, which is the earliest day that the clause on the first year's fees would allow (§13.1).
 
-**A statement is cut for a day before the account could be used** when TICKs are missing and the date is too early. Read on 11 January and stamped on the 9th, in a gap from the 9th to the 12th, an account with cycle day 10 gets the statement of F1 again, with a purchase of the 11th on it and a late fee when it is not paid (C19). It can reach back to the last TICK before the message and no further. Where a TICK comes at every hour it cannot happen at all.
+**A statement is cut for a day before the account could be used** when TICKs are missing and the date is too early. Read on 11 January and stamped on the 9th, in a gap from the 9th to the 12th, an account with cycle day 10 gets the statement of F1 again, with a purchase of the 11th on it and a late fee when it is not paid (C19). It can reach back to the last TICK before the message and no further; before the first TICK of a run it can reach back to the first day of the range. Where a TICK comes at every hour it cannot happen at all.
+
+A few hours are enough. Read on 10 January at 00:30 and stamped at 23:30 the evening before, with the TICK of 00:00 missing, an account with cycle day 10 gets a statement for the 10th, the very day of its opening. A second message with the right date does not correct it (R12).
 
 How often, on random streams that are hostile on purpose, so that the counts are no rate of a real year (`openings_check.py price 1000`):
 
@@ -160,6 +162,12 @@ A first statement counts as left out here when the stated day alone would give a
 
 The three rows are the readings between which the choice was made (`../decisions/account-openings.md`). By the last day of the window one missing TICK is enough to lose a statement that is owed. An account opened on 9 January at 23:20 with cycle day 10, with the TICK of 00:00 missing, would have its first statement on 10 February and not on 10 January (C16 has the right one). Take every minute of 2028 as the opening, with every cycle day, and let the hourly TICKs directly after it be missing: by that reading, with 1 of them 0.14 % of the accounts lose a statement, with 24 of them 3.28 %, with 72 of them 9.84 %. By the stated day held in the window none of them does.
 
+What the 149 first statements cost that the held day gives and the last day of the window does not (`openings_check.py costs 1000`):
+
+- **The day of the opening is billed.** 148 of them are in the mixed streams. By the place of the message in the stream, 16 of these are for the very day of the opening. The message is stamped up to three hours early there.
+- **More late fees.** 12 of the 2,219 accounts pay more late fees than by the last day of the window and none pays fewer, because the first payment falls due a month or more earlier.
+- **Little was owed on the closing day itself.** The first statement carries what was booked in the whole gap (§5.2). 145 of the 149 carry more than $1. On 3 of these 145 the purchases and payments dated up to the closing day come to $1 or less.
+
 ## 6. The Request Limit in the First Cycle
 
 `cycle_requests` counts from the `LIMIT_SET` to the next close. Under version 18 a wrong close before the opening no longer sets it back (F5, F6). Neither the opening nor the finding as such does; a cycle that the finding step closes does, as any close (R13). A limit that was set before the opening can be used up by requests that were declined because the account was not open; the first close then sets the count to 0 (R9).
@@ -178,7 +186,7 @@ An approval of a new account lives as any other. Its term counts from the step t
 | VO2 | one table | every barrier | With `opening_day` above 0, `cycles_closed` is the number of closed days after the opening day whose day of the month is the cycle day, and the `closing_day` of statement `c` is the one with index `c` among them. With `opening_day = 0`, `cycles_closed = 0` |
 | VO3 | one table | clean | An open account has an `opening_day` above 0 |
 | VO4 | two tables | every barrier | An `opening_day` above 0 never changes. One that was 0 at an earlier barrier is 0 or at least that barrier's `days_closed + 2`, or at least 1 when no effective TICK had come |
-| VO5 | one table and the ingress before the barrier | every barrier | `opening_day` is the day that §5.1 gives for the account's first accepted `ACCOUNT_OPEN`, the first effective TICK after it and the last one before that, or 0 without such a TICK |
+| VO5 | one table and the ingress before the barrier | every barrier | `opening_day` is the value that §5.1 gives for the account's first accepted `ACCOUNT_OPEN` and the first effective TICK after it, with `last_settle_ns` the timestamp of the last effective TICK before that one, or 0 where none stands before it. It is 0 where no effective TICK stands between the message and the barrier, or no message does |
 | VO6 | one table | every barrier | `stated_day` is in `1 ..= DAYS + 1` when `status = 1`, and 0 when `status = 0` |
 | VO7 | one table and the ingress before the barrier | every barrier | `stated_day` is the day of the timestamp of the account's first accepted `ACCOUNT_OPEN`, or 0 without one |
 

@@ -412,11 +412,12 @@ Run: `R = 18`. No TICK after 31 Dec 23:00 and before 5 Jan 00:00.
 | 27 Feb 00:00 | 3 | 1 | 2 | 15,125 | 0 | 0 | 1 | 2,625 | 34,875 |
 
 After the TICK of 5 Jan 00:00, slot 1 has `stated_day` 1.
+At a barrier after the TICK of 5 Jan 00:00, VO5 requires `opening_day` 1 of slot 3.
 
 `statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,186 (3 Jan), `cut_day` 21,188 (5 Jan), `due_day` 21,209 (26 Jan), `minimum_due` 2,500, `flags` 0.
 `statement(0, 1)`, slot 6: `previous_balance` 10,000, `purchases` 0, `purchase_count` 0, `payments` 0, `late_fee` 2,500, `new_balance` 12,500, `closing_day` 21,217 (3 Feb), `cut_day` 21,218 (4 Feb), `due_day` 21,240 (26 Feb), `minimum_due` 2,625, `flags` 1.
 
-The first window of the run has no earlier TICK, so no day before it holds the message back, and its opening day is the one it states: `21,183 − 21,184 + 2 = 1`. The first step closes the 1st to the 4th. The 3rd comes after the opening day and closes the first cycle, in the step that finds the account. The due day is the first 26th that is at least `21,188 + 21 = 21,209`, which is that day itself.
+The first window of the run has no earlier TICK, so no day before it holds the message back, and its opening day is the one it states: `21,183 − 21,184 + 2 = 1`. A checker works it out from the records in the same way: no TICK stands before the finding step, so `last_settle_ns` is 0 and VO5 requires 1. One that takes the missing earlier TICK for "not yet found" requires 0 and rejects this right table. The first step closes the 1st to the 4th. The 3rd comes after the opening day and closes the first cycle, in the step that finds the account. The due day is the first 26th that is at least `21,188 + 21 = 21,209`, which is that day itself.
 
 ## C15: the same records at version 7
 
