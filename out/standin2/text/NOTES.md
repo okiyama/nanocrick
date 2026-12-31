@@ -26,3 +26,13 @@
 - VS11 was first judged with the model's own knowledge of which late answers were a yes. A checker has no such record, so the line and the judge now read it from `response` 12. After that 16 of 55 planted programs pass every invariant; before it, some of them seemed to be caught.
 - Three planted programs broke no example at first (an answer a millisecond late, an answer on day 4, a report of too high an amount), one more showed on no stream and in no example (the credit reserved in the window left out). S88, S94, S95 and S110 have the cases now; streams from seed 1,000,000 on aim at them.
 - Results of all runs: FOR-INSPECTOR.md.
+
+## Fix round, night of 30 December
+
+- S122 to S127 were worked by hand; both models gave every value at the first run.
+- A misreading that stops at ten differing streams says little about the invariants: three of fifteen "silent" ones were seen when all differing streams were judged. The figure 13 of 62 rests on all 240 streams.
+- `STANDIN-169` caught one misreading only because my judge took the expiry of an approval from the right model. Not counted.
+- VS12 as the inspector states it reports a right program where the two legs of a request disagree. It has that condition now.
+- `ENGINE-SETTLE-091` came out of the search for siblings of B1: an approval with a disregarded report would have counted as due.
+- Aimed streams had been judged as well-formed at every fourth seed. No result changed by it.
+- Version 10 changed while I wrote N4: a failed card check is a dead letter. The version of the sentences limited to late requests was never committed.

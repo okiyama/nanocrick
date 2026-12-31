@@ -1,5 +1,7 @@
 # Rules version 17, stand-in completed: for the inspector
 
+**A fix round followed the inspection. Its head is `b51bf9ff`, and the last section, "Fix round", holds where it differs from the ones before it.**
+
 Branch `cc/standin2-text`, base `cc/v6-text` at `792f11d5`, head `f0e62f16`, not pushed. Worktree `/home/julian/Projects/nanocrick-standin2-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/`. Source: the draft `cc/sk-standin-complete:docs/intent/gym/card-year/decisions/stand-in-complete.md` (`28d74d6b`).
 
 Read in this order: `rules/stand-in-complete-design.md`; `rules/stand-in-complete-examples.md` (S73 to S88 the two answers, S89 to S102 the days, S103 to S111 the comparison, S112 to S116 the pairs with older versions); `rules/stand-in-complete-specs.md`; `decisions/stand-in-complete.md`; `rules/stand-in-complete-examples-waiting.md`; then engine §11, world §15, proof §17.
@@ -185,3 +187,133 @@ A purchase request goes to the bank that issued the card. When the bank does not
 | PROOF-1343 | 6 or higher, where | 6 to 16, where |
 | PROOF-1345 | 6 or higher, the | 6 to 16, the |
 | PROOF-1346 | 6 or higher, if | 6 to 16, if |
+
+## Fix round
+
+After the inspection (`../text-inspect/INSPECT.md`) of head `f0e62f16`. New head: `b51bf9ff`, not pushed, no other branch merged. No line is renumbered and no marker changed. The rules did not change: both models are as they were, and `vectors.json` is the same file. Where this section and one above differ, this one holds.
+
+**Files a Rust test reads.** None of the passages that `tests/proof-errors.rs:164` (table of proof §6.6) and `tests/proof-core/versions.rs:606` (lines of `world-specs.md` with "scale `release`") read is changed.
+
+### Finding by finding
+
+| Finding | Done | Where |
+|---|---|---|
+| **B1** | Fixed with the inspector's wording. Two siblings found and bounded (below) | `STANDIN-027` |
+| **B2** | Fixed with the inspector's wording. I rebuilt his stream: with the amounts of the barrier the line wants 0, with those of the step 1, and the program has 1. It is example S127. My judge already froze the amounts at the step. New: `complete_check.py planted` runs a second judge that takes the amounts of the barrier, over all 52 streams of examples; it must report S127 with VS11 and nothing else, and does | `STANDIN-162`, design §13, S127 |
+| **N1** | Right, and fixed at the three places. The judge now evaluates `INV-023` in every stream that meets the condition of that line, not in the well-formed ones alone. New figure below | design §13, §14; proof §17.5, §17.6 |
+| **N2** | The five streams are S122 to S126, worked by hand first; both models gave the hand-worked values at the first run. S122 also has a late answer for 1 cent, S126 a request for one cent more than what is left. The seven errors are planted in `misreadings` and stand in proof §17.5 | S122 to S126, design §12 |
+| **N3** | VS12 is the relation, VS13 to VS15 are X2 to X4. All four hold on every stream below. **One condition more than the inspector's for VS12:** the record leg has to name the amount of the decision as well. Without it a right program is reported: a request in time whose decision names 10,000 and whose record leg names 10,001, with a CHECKPOINT before the step, has 10,000 reserved and 10,001 recorded (played on model A) | `STANDIN-175` to `-178`; `-170`, `-173`, `-174`; `PROOF-1384`, `-1407`, `-1408`, `-1410` |
+| **N4** | Settled by version 10's new rule, see below. The sentences need no limit to late requests | design §7, §17; waiting U1 |
+| **N5** | Fixed | design §11 |
+| **N6** | See below: the sentence is not needed | design §11, §16 |
+| **N7** | A paragraph with both cases, sum and number | design §2 |
+| **N8** | Looked up again in the source: the table for business and professional cards prints 4, 6, 6, 6 as the least and as the recommended numbers. Fixed | design §19 |
+| Hard place 2, no rows for a refused request answered twice or by a forger | One sentence under the table names both and `STANDIN-127` | design §7 |
+| Hard place 8, VP2 of version 7 | Nothing here to change; T8, T9 and T11 say it | |
+| 16 of 18 errors in the documents pass my script | Seven are now noticed: the greatest count, the default limits, the CRC, the bit of `UNREPORTED`, the greatest outage and the kind of `unknown_kind`, the number of kills. **Not taken:** the words of a line that carry its meaning (`d + k <= 4`, "add `y`", "1 or 12"), a counterpart in the list of older lines, the decision's column "last days", a figure of a source, a scratch value. A script that held them would repeat the sentence. The head of `complete_docs.py` names this limit | `complete_docs.py facts` |
+| Rust places to add | Taken over, below | |
+| Collisions | Nothing to do before a merge. This round adds `STANDIN-175` to `-178` and no id in the shared leaves | |
+
+### N6: the change of version, against `cc/year-change-text` at `14d2f2ed`
+
+I read its §3 and the table *Later areas* of its decision page; nothing is merged. Its condition 4 now asks that every value that can stand at the barrier means the same in both versions. Byte 38 is 0 there on every account, and 0 means in both that nothing is counted. So the condition is met, and **the sentence that condition 4 would have to be widened is not needed; I left it out.** Instead:
+
+- Design §11, the row of line 302, knew only a year from 4 to 5. It now says that below version 17 there is no block, so none can span a change point there, and that a change into 17 is *possible and not offered*. That is true with one pair offered and with two.
+- Design §16 names the barrier as that text does: directly after a step that closed a day. "00:00 UTC, later than `START_NS`" said less, since a late step can close the day too.
+
+### N4: a failed check of the card, against `cc/fop-text` at `6f4a22e4`
+
+Read: `front-of-path-design.md` §5 and §6 and the list for this lane at the end of `../../fop/text/FOR-INSPECTOR.md`; nothing is merged. A request that fails the check is now a dead letter (reason 11) in time and late, before anybody reads the account. No log entry, number, count or limit is used, and code 8 is gone. So nobody answers it and it marks no block. An inspector is still looking at that rule; if it changes again, these four places depend on it:
+
+| Place | Before | Now |
+|---|---|---|
+| design §17, row "The front of the path" | refused in stand-in, with a code that is not 6 | a dead letter in time and late, seen by neither party; opens and marks no block, moves no number, uses no limit. A late answer to it finds no log entry |
+| waiting examples, U1 | code 8; the late answer finds entry 8; `DECLINED`, `response` 8 | a dead letter; the late answer finds entry 0 and has no effect, as in S82; the number stays free |
+| waiting examples, last sentence | "whatever the answer time: no issuer answered" | "in time or late: nobody answered it", and the genuine request with the same number marks in time |
+| design §7, the row and the sentence below the table (not on that lane's list) | "refused, for a failed check", `DECLINED`, the issuer is told "late; refused" | "never saw it", entry 0, unchanged, nobody is told anything |
+
+His list names design §7 "forged" and S83 as untouched: right, they are about forged answers. No requirement line of version 17 speaks of the check, and no value or model changed.
+
+### B1: what I looked for and where
+
+A line of an older version that still holds at 17 and whose words 17 gives another meaning. Read: all lines of `stand-in-specs.md` without an upper bound (001, 002, 005 to 017, 019 to 025, 027, 029 to 033, 035, 036, 040 to 051, 053, 056, 058 to 062, 064 to 067, 069, 070, 073, 082, 089 to 091) and its paragraphs above the lines; the unbounded lines of version 6 in engine (`OPS-079`, `-080`, `-083` to `-091`, `-093`, `-094`, `-097`, `-099`; `TICK-041`, `-042`; `SETTLE-089`, `-091`, `-092`; `RUN-228`), world (those that speak of an advice say "is 6") and proof (`PROOF-206`, `-1321` to `-1323`); the lines of `rules-specs.md`, `approval-life-specs.md` and `mid-year-rule-specs.md` on `holds_window`, `decision_log` and `legs`.
+
+| Found | Why | Now |
+|---|---|---|
+| `STANDIN-027` | bit 2 for any accepted report | bounded to those that `STANDIN-135` applies to |
+| `ENGINE-SETTLE-091` | an approval with "no `ADVICE`" is not due. After a report with a wrong amount there was one, the approval still waits, and by the letter it would be due: a full scan at each step and a panic in a debug build | "none that set bit 2 of `legs`" at 17 |
+| `stand-in-specs.md`, *What no record says* | "An answer that the issuer gives after the timer is not a record" | said of 6 to 16, with a pointer for 17 |
+
+Nearest to a finding and left: `STANDIN-059` (the hold is the recorded amount "whatever amount the `ADVICE` record carried") stays true, because a report before the record leg can carry any amount; `STANDIN-010` stays true, because without a late request there is no block and no entry 6; `STANDIN-062`, `-065`, `-066` are read with the paragraph on `flags`.
+
+### Lines changed in this round, beside my own of version 17
+
+| Line | Before | After |
+|---|---|---|
+| RULES-STANDIN-027 | "an accepted `ADVICE` was received", and | "an accepted `ADVICE` was received", where `R` is 17 or higher one to which `STANDIN-135` applies, and |
+| ENGINE-SETTLE-091 | no `ADVICE` and | no `ADVICE` (where `R` is 17 or higher, none that set bit 2 of `legs`) and |
+
+So 63 older lines have another text than at `792f11d5`.
+
+### How many misreadings pass every invariant
+
+**13 of 62.** Of the 55 programs of the first round 8 still pass; it was 16. Of the seven that the inspector's list added, 5 pass. The other two are caught by VS13 (the credit left read without its sign) and VS12 (the place taken modulo 16).
+
+| | Programs |
+|---|---|
+| Caught now, silent before | reserves nothing (VS12, `INV-023`); reserves twice (VS12); does not look at the credit, or not at what the window has reserved (VS13); needs no open account (VS14); any issuer counts (VS15); version 6 knows the late answer (`INV-017`, by the changed streams); a report of a higher amount counts (VS11, on 1 of 57 streams) |
+| Still silent, of the 55 | leaves no trace; exactly what is left is a no; another amount is a no; the hold waits for the report; no look at the request limit; a dead letter where there is no entry; the mark overwrites the flags; a report takes the mark back |
+| Still silent, of the seven | the sixteenth entry out of reach; an answer time within the timer; stamped before the last step; above the request; above the network's greatest amount |
+
+How I counted: the command stops at ten streams that differ, and by that 15 pass. I judged these again, with one that only `STANDIN-169` reports, on every one of 240 streams on which they differ (18 to 183 each). Three more were seen there, by VS11 and VS5, two of them also seen in the first round. `STANDIN-169` alone is not counted as a catch: it reports "no look at the request limit" on 1 of 18 streams, because my judge knows from the right model when an approval expires. Proof §17.6 therefore does not use the example that the inspector proposed, but the late yes for exactly what is left, on which nothing was reported in 81 streams.
+
+### What was run in this round
+
+`nice -n 15`, three Python processes of mine at once, for a few moments a fourth. All stream runs were made with the final models, judge and streams; after them only the texts of N4 changed, and `complete_docs.py lines` and `facts` ran again after those.
+
+| Command | Result |
+|---|---|
+| `complete_check.py examples` | 55 of 55 on both models, 2,003 values each; the 68 of version 6 at 17 as before, 1,959. New: every example is also judged by the invariants at a CHECKPOINT after each TICK, at each row of state and at the end, on both models: 0 violations |
+| `complete_check.py raised` | 730 numbers, 0 not noticed |
+| `complete_check.py compare 300` | 0 differences, 0 violations; 93,083 records, 9,768 barriers, 19,536 restarts |
+| `complete_check.py compare 48 1000000` and `48 1000052` | 96 aimed streams: 0 differences, 0 violations |
+| `complete_check.py misreadings 160 0 2` and `160 1 2` | 62 of 62 show on a stream and break an example |
+| `complete_check.py change 40` | 188 changes, 0 violations, VS12 to VS15 among the judged |
+| `complete_check.py planted` | 19 of 19 images, and the judge with the amounts of the barrier. In S88 the entry 6 in place of the 12, which passed before, is now reported by VS12 |
+| `complete_check.py vectors` | 100, 0 differences |
+| `complete_world.py` | exit 0, `standin-days` as before |
+| `complete_docs.py lines` | 3,002 lines, 225 new, 63 older ones with another text, exactly the listed ones |
+| `complete_docs.py facts`, `planted` | 152 numbers at 82 places; 36 of 41 mutants break the example of their row; 0 changed numbers not noticed |
+| `../stand-in/`: `standin_check.py examples`, `planted`, `vectors`; `standin_docs.py lines`, `facts`, `planted` | all pass, 1,102 numbers and names |
+
+The scripts of versions 4 and 5 were not run again: no file that they read has changed.
+
+The new streams and the changed ones: the `aimed` seeds have a window with more than sixteen requests, late answers stamped before the last step, and late answers that state an answer time of 0. Without them three of the seven errors showed on no stream. The judge had taken every fourth aimed stream for a well-formed one; it does not any more.
+
+### Numbers taken in this round
+
+`RULES-STANDIN` 175 to 178; VS12 to VS15; examples S122 to S127. `PROOF` none.
+
+### Forks: where the inspector's view is another
+
+He would have chosen none of the twelve differently. For five he names what a specialist may say against the choice. Both views:
+
+| Fork | Mine | His |
+|---|---|---|
+| 1, four days that add up | the only printed tables add up over days | a credit card's limits may be daily, as the global text has it |
+| 2, an answer in time ends the count at midnight | without it a bank that is well again stays under the limits of the outage | a real network may have no such rule: contact with the bank need not reset a count |
+| 8, a report with another amount counts for nothing | the difference shows at the end of the block, as a mark | a bank would post what the report says and query it |
+| 9, the bank marks and does not repair | a repair would hide the fault that the comparison is there to show | most banks would reserve the credit on finding out |
+| 12, at the request limit a late answer is a no | it never turns a refused request into a yes; the count does not say which request was the last | the least natural of the twelve and the dearest to reverse; the harm is a reservation that comes later |
+
+### For the builders, in addition
+
+- These lists of numbers that must be refused need neighbours such as 16 and 18: `gym/card-year/tests/wire.rs:344`, `gym/card-year/oracle/tests/late_fee.rs:1165`, `gym/card-year/oracle/tests/approval_life.rs:1599`.
+- These hold LEDGER `28..32` to zero, run below 17 and stay true: `oracle/tests/late_fee.rs:1508`, `oracle/tests/payments_with_settlement.rs:360`, `src/proof/check/tests/payments.rs:237`. The places are the inspector's; I did not open them.
+- S122 and S123 are for two errors that Rust makes easy: `open_to_buy` read as unsigned, and a shift of the log by a request number outside the window, which wraps.
+
+### Not verified in this round
+
+- No Rust was written or run.
+- `INSPECT.md` still had open places (what the inspector ran, his table of the sixteen and of his fourteen). I took those results from the logs beside his model.
+- VS12 to VS15 were tried on my streams and models. That the Rust checker can evaluate VS12 and VS15 from the files it has is read from proof §17.4, not tried.
