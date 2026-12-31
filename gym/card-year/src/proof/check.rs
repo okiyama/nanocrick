@@ -532,8 +532,9 @@ fn arrived_payments(input: &CheckInput<'_>, payments: &[PaymentNote], f: &mut Fi
     }
 }
 
-/// Each approval of one account by itself: V7 to V11, V16 and the flags of a well-formed stream.
-// @spec NC-GYM-CARD-RULES-INV-007, NC-GYM-CARD-RULES-INV-008, NC-GYM-CARD-RULES-INV-009, NC-GYM-CARD-RULES-INV-010, NC-GYM-CARD-RULES-INV-011, NC-GYM-CARD-RULES-INV-016, NC-GYM-CARD-RULES-INV-024
+/// Each approval of one account by itself: V7 to V11, V16 and the flags of a well-formed stream. From rules version 4 on V11
+/// allows a purchase above the approval to have come after the hold had ended by time.
+// @spec NC-GYM-CARD-RULES-INV-007, NC-GYM-CARD-RULES-INV-008, NC-GYM-CARD-RULES-INV-009, NC-GYM-CARD-RULES-INV-010, NC-GYM-CARD-RULES-INV-011, NC-GYM-CARD-RULES-INV-016, NC-GYM-CARD-RULES-INV-024, NC-GYM-CARD-RULES-LIFE-027
 fn approvals(input: &CheckInput<'_>, account: u32, clean: bool, f: &mut Finder) {
     let c = input.constants;
     let base = u32::from(AuthSlot(slot(input.slots, c.auth(account))).window_base());
@@ -575,7 +576,12 @@ fn approvals(input: &CheckInput<'_>, account: u32, clean: bool, f: &mut Finder) 
         }
         if a.flags() & flags::OVER_CLEARED != 0 {
             let v11 = Invariant::V(11);
-            f.equal(v11, id, "state", state::CLEARED.into(), a.state().into());
+            if c.rules_version() >= 4 {
+                let expected = format_args!("{} or {}", state::CLEARED, state::EXPIRED);
+                f.require(matches!(a.state(), state::CLEARED | state::EXPIRED), v11, id, "state", expected, a.state());
+            } else {
+                f.equal(v11, id, "state", state::CLEARED.into(), a.state().into());
+            }
             f.equal(v11, id, "response", response::APPROVED.into(), code.into());
             f.require(posted > request, v11, id, "posted", format_args!("more than {request}"), posted);
             f.require(!no_approval, v11, id, "flags", "NO_APPROVAL clear", a.flags());
@@ -653,7 +659,7 @@ fn egress_records(input: &CheckInput<'_>, egress: &[u8], f: &mut Finder) {
 }
 
 /// V18, and from rules version 2 on V23, between an image and one of an earlier epoch: nothing but what changed without leave.
-// @spec NC-GYM-CARD-RULES-INV-018, NC-GYM-CARD-RULES-INV-034, NC-GYM-CARD-PROOF-644
+// @spec NC-GYM-CARD-RULES-INV-018, NC-GYM-CARD-RULES-INV-034, NC-GYM-CARD-RULES-LIFE-028, NC-GYM-CARD-PROOF-644
 pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violation> {
     if input.constants.rules_version() > FOLLOWED {
         return Vec::new();
@@ -679,8 +685,8 @@ pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violat
         let (from, to) = (ApprovalSlot(slot(previous, id)).state(), ApprovalSlot(slot(input.slots, id)).state());
         let allowed = match from {
             _ if from == to => true,
-            state::PENDING => matches!(to, state::OPEN | state::CLEARED | state::DECLINED),
-            state::OPEN => to == state::CLEARED,
+            state::PENDING => matches!(to, state::OPEN | state::CLEARED | state::DECLINED) || to == state::EXPIRED && rules_version >= 4,
+            state::OPEN => to == state::CLEARED || to == state::EXPIRED && rules_version >= 4,
             _ => false,
         };
         f.require(allowed, v18, id, "state", format_args!("{from} or a state that may follow it"), to);
