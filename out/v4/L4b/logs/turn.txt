@@ -29,3 +29,9 @@ start first-run 2026-12-31T16:36:11-05:00 head dc6b9454 dirty 0 suspends 18 load
 first-run exit 0 6 s:  passed,  failed,  ignored
 end first-run 2026-12-31T16:36:20-05:00 head dc6b9454 dirty 0 suspends 18 load 8.61
 start leg 2026-12-31T16:36:22-05:00 head dc6b9454 dirty 0 suspends 18 load 8.61
+leg exit 101 1303 s: 3144 passed, 1 failed, 18 ignored
+end leg 2026-12-31T16:58:07-05:00 head dc6b9454 dirty 0 suspends 18 load 11.02
+start settle-release 2026-12-31T16:58:09-05:00 head dc6b9454 dirty 0 suspends 18 load 11.02
+settle-release exit 0 3 s: 203 passed, 0 failed, 0 ignored
+end settle-release 2026-12-31T16:58:14-05:00 head dc6b9454 dirty 0 suspends 18 load 11.82
+start compare-again 2026-12-31T16:58:38-05:00 head 8d207d21 dirty 0 suspends 18 load 10.68

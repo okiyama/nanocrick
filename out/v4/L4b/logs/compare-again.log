@@ -1,0 +1,216 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running tests/proof-compare.rs (target/debug/build/nc-gym-card/0e883a1a402410c7/out/proof_compare-0e883a1a402410c7)
+
+running 137 tests
+test a_directory_that_does_not_exist_is_refused_with_66_and_not_created ... ok
+test a_byte_changed_in_a_record_of_a_finished_sink_is_reported_at_that_record ... ok
+test a_byte_changed_in_a_slot_of_a_kept_and_resealed_image_is_reported_at_that_slot ... ok
+test a_kept_file_that_is_damaged_or_of_another_epoch_fails_the_comparison_and_is_named ... ok
+test a_header_changed_in_a_resealed_image_or_in_epochs_tsv_is_reported_by_epoch_and_field ... ok
+test a_late_fee_changed_in_the_ledger_of_a_kept_image_of_f0_is_reported_at_its_slot_and_field ... ok
+test a_finished_run_of_a_clean_and_of_a_hostile_stream_agrees_with_the_oracle_at_every_barrier ... ok
+test a_run_that_still_holds_its_final_state_somewhere_is_printed_as_a_sound_one ... ok
+test a_case_of_version_4_has_its_images_checked_and_its_statements_printed_by_the_program_a_user_runs ... ok
+test an_epoch_without_an_epoch_line_ends_with_2_and_is_named ... ok
+test an_image_that_was_not_kept_is_made_in_a_scratch_directory_and_the_run_stays_as_it_was ... ok
+test an_image_with_another_profile_or_slot_count_is_refused_as_foreign ... ok
+test an_image_with_another_run_tag_is_refused_as_foreign ... ok
+test a_second_run_that_starts_over_is_an_error_of_the_stopped_case ... ok
+test an_ingress_that_is_not_the_manifests_is_refused_before_anything_else_is_read ... ok
+test an_image_without_a_run_tag_is_accepted_with_a_line_that_says_so_and_then_compared ... ok
+test a_command_that_fails_is_an_error_of_the_case_and_never_a_result ... ok
+test a_resumed_case_stops_a_life_at_epoch_11_and_gives_every_barrier_from_there_on ... ok
+test a_run_whose_final_state_is_lost_does_not_pass_although_every_image_can_be_made_again ... ok
+test a_run_of_version_4_with_fee_amounts_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest ... ok
+test compare_is_refused_while_another_command_works_on_the_directory ... ok
+test a_run_with_fee_amounts_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest ... ok
+test a_run_with_a_term_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest ... ok
+test a_case_runs_the_commands_a_user_runs_and_the_life_that_stops_at_the_due_test ... ok
+test an_image_that_is_missing_or_cannot_be_read_is_an_error_of_the_case ... ok
+test an_owed_bit_turned_over_in_a_kept_image_is_reported_as_payments_owed_and_with_bit_0_as_payments_window ... ok
+test an_owed_bit_turned_over_in_a_kept_image_of_version_4_is_reported_under_the_same_two_names ... ok
+test a_fee_one_cent_higher_in_an_image_of_f0_fails_the_check_of_the_invariants_in_attack_oracle ... ok
+test attack_oracle_runs_the_one_case_it_is_told_and_refuses_an_unknown_one ... ok
+test fee_case_f10_2027_holds_of_the_program_a_user_runs ... ok
+test fee_case_f0_holds_of_the_program_a_user_runs ... ok
+test fee_case_f11_holds_of_the_program_a_user_runs ... ok
+test fee_case_f10_2028_holds_of_the_program_a_user_runs ... ok
+test fee_case_f13_holds_of_the_program_a_user_runs ... ok
+test f8_runs_alike_under_the_rules_versions_2_and_3 ... ok
+test fee_case_f15_holds_of_the_program_a_user_runs ... ok
+test fee_case_f12_holds_of_the_program_a_user_runs ... ok
+test fee_case_f14_holds_of_the_program_a_user_runs ... ok
+test fee_case_f16_holds_of_the_program_a_user_runs ... ok
+test fee_case_f18_holds_of_the_program_a_user_runs ... ok
+test fee_case_f17_holds_of_the_program_a_user_runs ... ok
+test fee_case_f19_holds_of_the_program_a_user_runs ... ok
+test fee_case_f22_without_fees_holds_of_the_program_a_user_runs ... ok
+test fee_case_f5_holds_of_the_program_a_user_runs ... ok
+test fee_case_f22_holds_of_the_program_a_user_runs ... ok
+test fee_case_f4_holds_of_the_program_a_user_runs ... ok
+test fee_case_f6_holds_of_the_program_a_user_runs ... ok
+test fee_case_f7_holds_of_the_program_a_user_runs ... ok
+test a_case_of_version_3_has_its_images_checked_and_its_statements_printed_by_the_program_a_user_runs ... ok
+test fee_case_f21_holds_of_the_program_a_user_runs ... ok
+test only_the_epochs_without_an_image_are_taken_from_the_second_run ... ok
+test fee_case_f7_without_payment_holds_of_the_program_a_user_runs ... ok
+test fee_case_f2_holds_of_the_program_a_user_runs ... ok
+test fee_case_f20_holds_of_the_program_a_user_runs ... ok
+test fee_case_f3_holds_of_the_program_a_user_runs ... ok
+test fee_case_f8_holds_of_the_program_a_user_runs ... ok
+test fee_case_f9_holds_of_the_program_a_user_runs ... ok
+test fee_case_f9_at_midnight_holds_of_the_program_a_user_runs ... ok
+test fee_case_wide_amount_holds_of_the_program_a_user_runs ... ok
+test fee_case_wide_minimum_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t10_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t12_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t11_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t13_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t14_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t3b_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t5_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t3a_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t2_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t1_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t6b_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t6a_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t4_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t7_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t9a_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t8_holds_of_the_program_a_user_runs ... ok
+test overtaken_case_t9b_holds_of_the_program_a_user_runs ... ok
+test p0_runs_alike_under_both_rules_versions ... ok
+test p1_at_rules_version_1_has_its_payment_rejected ... ok
+test p0_runs_alike_under_the_rules_versions_2_and_3_without_fees ... ok
+test p1_with_a_rejected_payment_amount_0 ... ok
+test p1_with_a_rejected_payment_account_slot_2 ... ok
+test p1_with_a_rejected_payment_amount_100000000 ... ok
+test p1_with_a_rejected_payment_amount_minus_1 ... ok
+test p1_with_a_rejected_payment_at_the_end ... ok
+test p1_with_a_rejected_payment_before_the_opening_day ... ok
+test p1_with_a_rejected_payment_auth_slot ... ok
+test p1_with_a_rejected_payment_byte_127 ... ok
+test p1_with_a_rejected_payment_byte_70 ... ok
+test p1_with_a_rejected_payment_domain_1 ... ok
+test p1_with_a_rejected_payment_secondary_1 ... ok
+test p1_with_a_rejected_payment_number_65535 ... ok
+test p1_with_a_rejected_payment_statement_slot ... ok
+test p1_with_a_rejected_payment_without_crc ... ok
+test payment_case_p10_holds_of_the_program_a_user_runs ... ok
+test payment_case_p0_holds_of_the_program_a_user_runs ... ok
+test payment_case_p12_holds_of_the_program_a_user_runs ... ok
+test payment_case_p11_holds_of_the_program_a_user_runs ... ok
+test payment_case_p13_holds_of_the_program_a_user_runs ... ok
+test payment_case_p14_holds_of_the_program_a_user_runs ... ok
+test payment_case_p15_holds_of_the_program_a_user_runs ... ok
+test payment_case_p16_holds_of_the_program_a_user_runs ... ok
+test payment_case_p17_holds_of_the_program_a_user_runs ... ok
+test payment_case_p19_holds_of_the_program_a_user_runs ... ok
+test payment_case_p18_holds_of_the_program_a_user_runs ... ok
+test payment_case_p20_holds_of_the_program_a_user_runs ... ok
+test scale_long_the_year_agrees_with_the_oracle_at_its_367_savepoints ... ignored, takes long; run with --release
+test scale_release_a_month_is_compared_at_every_savepoint_within_900_mb_of_address_space ... ignored, takes long in a debug build; run with --release
+test scale_release_january_under_another_seed_agrees_with_the_oracle_at_its_32_savepoints ... ignored, takes long in a debug build; run with --release
+test payment_case_p21_holds_of_the_program_a_user_runs ... ok
+test payment_case_p1_holds_of_the_program_a_user_runs ... ok
+test payment_case_p3_holds_of_the_program_a_user_runs ... ok
+test the_epochs_option_selects_what_is_compared_and_the_last_barrier_is_the_default ... ok
+test the_kept_image_is_taken_before_the_savepoint_pair ... ok
+test payment_case_p4_holds_of_the_program_a_user_runs ... ok
+test payment_case_p2_holds_of_the_program_a_user_runs ... ok
+test payment_case_p6_holds_of_the_program_a_user_runs ... ok
+test payment_case_p9_holds_of_the_program_a_user_runs ... ok
+test payment_case_p5_holds_of_the_program_a_user_runs ... ok
+test payment_case_p8_holds_of_the_program_a_user_runs ... ok
+test payment_case_p7_holds_of_the_program_a_user_runs ... ok
+test the_scratch_directory_a_killed_comparison_left_is_removed_also_when_none_is_needed ... ok
+test the_overtaken_case_t8_without_a_stop_holds_of_the_program_a_user_runs ... ok
+test the_twin_of_p8_with_one_cent_less_is_marked_by_the_program_a_user_runs ... ok
+test the_program_a_user_runs_charges_p0_at_version_3_and_so_fails_the_comparison_of_the_versions ... ok
+test what_the_invariant_checker_reports_of_a_wrong_payment_field_reaches_the_case ... ok
+test the_calendar_is_run_and_marked_right ... ok
+test what_the_invariant_checker_reports_of_a_wrong_table_reaches_the_case ... ok
+test the_two_sides_of_the_tick_differ_in_the_mark_alone ... ok
+test the_calendar_is_charged_right_at_rules_version_3 ... ok
+test the_release_scale_runs_the_streams_of_the_mutation_kinds_of_version_2 ... ok
+test golden_runs_alike_under_both_rules_versions ... ok
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_payments ... ok
+test the_scratch_directory_never_holds_more_bytes_of_images_than_two_have ... ok
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_expiries ... ok

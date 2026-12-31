@@ -98,7 +98,7 @@ Smallest change: "The first and the third do not grow by a payout. The second do
 
 ## 4. What I ran
 
-All numbers are mine. The laptop was suspended from 21:43 on 30 December to 11:15 on 31 December. One Python run of the author's (`credit_world.py`) spanned it; I ran it again. WORLD2_SENTENCE No other run quoted here spanned it.
+All numbers are mine. The laptop was suspended from 21:43 on 30 December to 11:15 on 31 December. One Python run of the author's (`credit_world.py`) spanned it; I ran it again after the pause, with the same output, line for line. No other run quoted here spanned it.
 
 **My model** (`model/`, Python). It extends my model of version 9 and was written from the design and the lines before I opened the author's code.
 
@@ -207,9 +207,9 @@ I do not block on anything in this section.
 - In the table of held bytes of `rules-design.md` take the version of `cc/v9-text`: REFUND `28..32` is held for chargebacks. This branch still says disputes.
 
 **Disputes, `cc/v11-text` `da318e69`** (its round on `DISP-138` does not touch this area).
-- RD3 with its 80,000 stands: 150,000 less a refund of 40,000 less a claim of 30,000. When that refund is taken back on the next day, 120,000 should be asked for. Neither text says it.
+- RD3 with its 80,000 stands: 150,000 less a refund of 40,000 less a claim of 30,000. What it becomes when that refund is taken back before the due day follows from §14.2 here: 120,000 for the full balance, while the lower figure goes on counting in the test of the minimum. Neither text works the case; one example in the joined text should.
 - In RD4 a claim finds nothing left and ends. When the refund is then taken back, the cardholder owes the 100,000 again and the claim is gone. Say that it has to be made again, or that the take-back reopens it.
-- A refund that took a surplus off a credit granted in a dispute has to give it back when it is taken back. With 60,000 posted, 30,000 credited and 40,000 refunded, 10,000 are debited; without giving them back the cardholder is left with 20,000 instead of 30,000. Chargebacks refuses such a take-back. The two have to agree.
+- A refund that took a surplus off a credit granted in a dispute has to give it back when it is taken back. With 60,000 posted, 30,000 credited and 40,000 refunded, 10,000 are debited; without giving them back the cardholder is left with 20,000 instead of 30,000. Chargebacks refuses the take-back of a refund with a debit. The two have to agree.
 - **VC12 (`PAYOUT-092`) becomes false.** It allows payouts up to payments and refunds. A credit granted in a dispute can be paid out as well.
 
 **The statement, final at `cc/statement-text` `eeabad44`.**
