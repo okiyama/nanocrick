@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import interest_a as eight
 from interest_a import *  # noqa: F401,F403  the builders and constants of versions 4 to 8
 
-RV = 16                                                     # the number of the version: here and nowhere else
+RV = 16                                                     # the number of this version
 VERSIONS = 1, 2, 3, 4, 5, 7, 8, RV
 F['OFFER'] = dict(received=(0, 1, 0), offer_kind=(1, 1, 0), rate=(2, 2, 0), least_amount=(4, 4, 0), window_cycles=(8, 1, 0),
                   further_cycles=(9, 1, 0), state=(10, 1, 0), grace=(11, 1, 0), first_day=(12, 2, 0), last_day=(14, 2, 0),

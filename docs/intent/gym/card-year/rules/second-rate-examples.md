@@ -4,7 +4,7 @@ Specs: `second-rate-specs.md`. Design: `second-rate-design.md`. Every value foll
 
 **The run of every example**, unless its line "Run" says otherwise:
 
-- `R` is the version of `second-rate-design.md` §1 and `OFFERS = 1`, `A = 2`, `N = 4`, `I = 4`, `HOLD_DAYS = 7`, `START_DAY = 21,184` (1 January 2028), and `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` 0. "Late fees 2,000 and 4,100" sets the two.
+- `R = 16`, `OFFERS = 1`, `A = 2`, `N = 4`, `I = 4`, `HOLD_DAYS = 7`, `START_DAY = 21,184` (1 January 2028), and `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` 0. "Late fees 2,000 and 4,100" sets the two.
 - A TICK and a CHECKPOINT stand at 00:00 of every day from `START_NS` to `END_NS`. All times are UTC, and a record stamped at the time of a TICK stands after it.
 - Account 0 is opened at 23:00 on the day before the range, with limit 1,000,000, cycle day 1 and the standard rate 3,650: 1,000 cent-days cost one cent. At 730, 5,000 cent-days do. Account 1 is not opened.
 - "Promotional at 730, least 10,000, window 1, further 6" is a `RATE_OFFER` for account 0 with `offer_kind` 1, `rate` 730, `primary_value` 10,000, `window_cycles` 1 and `further_cycles` 6; "deferred" is `offer_kind` 2 with `rate` 0. An offer of 1 January 09:00 with window 1 takes the purchases of 2 January to 1 February and ends on 1 August.
@@ -67,7 +67,7 @@ Run: rate 3,650, `DAYS = 61` (`C = 3`). Offer: promotional at 730, least 10,000,
 | O1 (1 Feb) | 60,000 | 60,000 | 0 | 0 | 0 | 0 | 0 | 0 |
 | O2 (1 Mar) | 57,833 | 0 | 2,500 | 1,667,500 | 333 | 0 | 0 | 1 |
 
-The payment equals the standard part, but its first 2,500 are the minimum and go to the lower rate. The standard part lacks 2,500: `2,500 × 23 + 2,500 × 6 = 72,500`, `72,500 × 3,650 = 72 × 3,650,000 + 1,825,000`. There are two sums and two divisions, each truncated: 72 and 333 make 405, while one division of both would give 406: `72,500 × 3,650 + 1,667,500 × 730 = 406 × 3,650,000`. S2 is `2,500 + 57,500 + 72 + 333 = 60,405`.
+The payment equals the standard part, but its first 2,500 are the minimum and go to the lower rate. The standard part lacks 2,500: `2,500 × 23 + 2,500 × 6 = 72,500`, `72,500 × 3,650 = 72 × 3,650,000 + 1,825,000`. There are two sums and two divisions, each truncated: `72 + 333 = 405`, while one division of both would give 406: `72,500 × 3,650 + 1,667,500 × 730 = 406 × 3,650,000`. S2 is `2,500 + 57,500 + 72 + 333 = 60,405`.
 
 ## T4: the whole statement paid
 
@@ -721,6 +721,9 @@ The columns are the figures of `second-rate-design.md` §8, in its order. A dash
 | S6 of T21 | 36.50% | 600,000 | 600 | 600 | none | — | deferred | — | 67,500 | 0 | 22,500 | 16,247 | 0 | yes | 2028-08-01 |
 | S7 of T17 | 36.50% | 0 | 0 | 13,940 | 2028-08-24 | 13,941 | deferred | — | 0 | 0 | 19,999 | 0 | 13,940 | no | 2028-08-01 |
 | S8 of T20 | 36.50% | 560,827 | 560 | 5,377 | none | — | — | — | — | — | — | — | — | — | — |
+| S6 of T36 | 36.50% | 0 | 0 | 0 | — | — | deferred | — | 0 | 0 | 0 | 1,230 | 0 | no | 2028-08-01 |
+| S2 of T37 | 36.50% | 75,000 | 75 | 420 | none | — | promotional | 7.30% | 57,845 | 0 | 2,500 | 1,725,000 | 345 | — | 2029-05-01 |
+| S3 of T37 | 36.50% | 79,825 | 79 | 437 | 2029-01-24 | 5,154 | promotional | 7.30% | 58,203 | 0 | 0 | 1,793,195 | 358 | 2029-01-24 | 2029-05-01 |
 
 ## T34: an offer as bytes
 
@@ -736,3 +739,103 @@ The offer of T1 in a run with `C = 2`, stamped 1 January 2028 09:00 UTC (`1,830,
 ```
 
 `record_crc32 = 0x68bf252d`. Bytes 16 to 19 are the OFFER slot 17, 20 and 21 the record kind 16. From byte 64 on: `account_slot` 1, `offer_kind` 1, `window_cycles` 1, `rate` 730 (`da02`), `further_cycles` 6.
+
+## T35: a credit too small for new debits of both balances
+
+Run: rate 3,650, `DAYS = 92` (`C = 4`). Offer: promotional at 730, least 10,000, window 3, further 6, at 1 Jan 09:00. Purchases: 9,000 at 10 Jan 12:00; 60,000 at 12 Jan 12:00; 5,000 at 10 Mar 11:00; 10,000 at 10 Mar 12:00. Payments: 75,000 at 20 Feb 12:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Feb) | 69,000 | 0 | 0 | 0 | 0 | 69,000 | 2,500 | 0 |
+| S2 (1 Mar) | 0 | 75,000 | 0 | 0 | 0 | −6,000 | 0 | 0 |
+| S3 (1 Apr) | 15,000 | 0 | 0 | 0 | 0 | 9,000 | 2,500 | 0 |
+
+| Statement | `offer_balance` | `offer_purchases` | `offer_paid` | `offer_interest_sum` | *offer interest* | `accrued_sum` | *accrued interest charged* | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| O1 (1 Feb) | 60,000 | 60,000 | 0 | 0 | 0 | 0 | 0 | 0 |
+| O2 (1 Mar) | 0 | 0 | 60,000 | 0 | 0 | 0 | 0 | 0 |
+| O3 (1 Apr) | 9,000 | 10,000 | 1,000 | 0 | 0 | 0 | 0 | 0 |
+
+After the TICK at 21 Feb 00:00, OFFER: `offer_balance` 0.
+
+After the TICK at 11 Mar 00:00, OFFER: `offer_balance` 9,000, `offer_purchases` 10,000.
+
+After the TICK at 11 Mar 00:00, LEDGER: `posted_balance` 9,000, `cycle_purchases` 15,000.
+
+`75,000 - 69,000 = 6,000` are a credit. On 10 March one step posts 5,000 to the standard balance and 10,000 to the offer. The credit takes the dearer debit first: `6,000 - 5,000 = 1,000` are left for the offer, `10,000 - 1,000 = 9,000`. With the offer first the statement would owe the same 9,000, but 5,000 of it at the standard rate.
+
+## T36: the same in the last two cycles
+
+Run: rate 3,650, `DAYS = 214` (`C = 8`). Offer: deferred, least 10,000, window 1, further 6, at 1 Jan 09:00. Purchases: 30,000 at 10 Jan 12:00; 12,000 at 12 Jan 12:00, cleared 14 Jul 12:00; 5,000 at 14 Jul 11:00. Payments: 36,000 at 20 Feb 12:00, 6,000 at 29 Jul 12:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Feb) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
+| S2 (1 Mar) | 0 | 36,000 | 0 | 0 | 0 | −6,000 | 0 | 0 |
+| S3 (1 Apr) | 0 | 0 | 0 | 0 | 0 | −6,000 | 0 | 0 |
+| S4 (1 May) | 0 | 0 | 0 | 0 | 0 | −6,000 | 0 | 0 |
+| S5 (1 Jun) | 0 | 0 | 0 | 0 | 0 | −6,000 | 0 | 0 |
+| S6 (1 Jul) | 0 | 0 | 0 | 0 | 0 | −6,000 | 0 | 0 |
+| S7 (1 Aug) | 17,000 | 6,000 | 0 | 0 | 0 | 5,000 | 2,500 | 0 |
+
+| Statement | `offer_balance` | `offer_purchases` | `offer_paid` | `offer_interest_sum` | *offer interest* | `accrued_sum` | *accrued interest charged* | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| O1 (1 Feb) | 30,000 | 30,000 | 0 | 0 | 0 | 690,000 | 0 | 0 |
+| O2 (1 Mar) | 0 | 0 | 30,000 | 0 | 0 | 1,230,000 | 0 | 0 |
+| O3 (1 Apr) | 0 | 0 | 0 | 0 | 0 | 1,230,000 | 0 | 0 |
+| O4 (1 May) | 0 | 0 | 0 | 0 | 0 | 1,230,000 | 0 | 0 |
+| O5 (1 Jun) | 0 | 0 | 0 | 0 | 0 | 1,230,000 | 0 | 0 |
+| O6 (1 Jul) | 0 | 0 | 0 | 0 | 0 | 1,230,000 | 0 | 0 |
+| O7 (1 Aug) | 0 | 12,000 | 12,000 | 0 | 0 | 1,320,000 | 0 | 0 |
+
+After the TICK at 15 Jul 00:00, OFFER: `offer_balance` 6,000, `offer_purchases` 12,000, `accrued_sum` 1,236,000.
+
+After the TICK at 15 Jul 00:00, LEDGER: `posted_balance` 11,000.
+
+After the TICK at 30 Jul 00:00, OFFER: `offer_balance` 0, `accrued_sum` 1,320,000.
+
+After the TICK at 30 Jul 00:00, LEDGER: `posted_balance` 5,000.
+
+The 30,000 are repaid in February, `36,000 - 30,000 = 6,000` stay as a credit, and `30,000 × 23 + 30,000 × 18 = 1,230,000` have accrued. On 14 July, in the last cycle of the offer, one step posts 12,000 to the offer, whose hold had expired, and 5,000 to the standard balance. The credit takes the offer's debit first: `12,000 - 6,000 = 6,000`. The statement of 1 July asks for nothing, so the payment of 29 July meets the new debits, the offer's first again, and nothing is left on the last day. `6,000 × 15 = 90,000` accrued in July, and `1,230,000 + 90,000 = 1,320,000` are not charged.
+
+With the standard debit first `12,000 - 1,000 = 11,000` of the offer would be left, and `11,000 - 6,000 = 5,000` after the payment. `11,000 × 15 + 5,000 × 4 = 185,000`, `1,230,000 + 185,000 = 1,415,000`, and `1,415,000 × 3,650 = 1,415 × 3,650,000` would be charged.
+
+## T37: the interest of a calendar year, and a statement cut in the next
+
+Run: rate 3,650, `START_DAY = 21,458` (1 October 2028), `DAYS = 93` (`C = 4`). Offer: promotional at 730, least 10,000, window 1, further 6, at 1 Oct 09:00. Purchases: 9,000 at 10 Oct 12:00; 60,000 at 12 Oct 12:00. Payments: 9,000 at 20 Nov 12:00. No TICK after 1 Dec 00:00 and before 2 Jan 00:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Nov) | 69,000 | 0 | 0 | 0 | 0 | 69,000 | 2,500 | 0 |
+| S2 (1 Dec, cut 2 Jan) | 0 | 9,000 | 0 | 75,000 | 75 | 60,420 | 2,500 | 2 |
+| S3 (1 Jan) | 0 | 0 | 0 | 79,825 | 79 | 60,857 | 2,500 | 0 |
+
+| Statement | `offer_balance` | `offer_purchases` | `offer_paid` | `offer_interest_sum` | *offer interest* | `accrued_sum` | *accrued interest charged* | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| O1 (1 Nov) | 60,000 | 60,000 | 0 | 0 | 0 | 0 | 0 | 0 |
+| O2 (1 Dec) | 57,845 | 0 | 2,500 | 1,725,000 | 345 | 0 | 0 | 1 |
+| O3 (1 Jan) | 58,203 | 0 | 0 | 1,793,195 | 358 | 0 | 0 | 0 |
+
+The purchases and the payment of T3, nine months later. The standard part lacks 2,500 on 24 November: `2,500 × 23 + 2,500 × 7 = 75,000`; the offer has `57,500 × 23 + 57,500 × 7 = 1,725,000`, `1,725,000 × 730 = 345 × 3,650,000`. S2 is `2,500 + 57,500 + 75 + 345 = 60,420`. The TICK of 2 January cuts S2 and S3. December is charged from its first day: `2,575 × 31 = 79,825`, `79,825 × 3,650 = 79 × 3,650,000 + 3,011,250`, and `57,845 × 31 = 1,793,195`, `1,793,195 × 730 = 358 × 3,650,000 + 2,332,350`. S3 is `60,420 + 79 + 358 = 60,857`. No due day lies between the two cuts, so nothing was missed.
+
+S2 closed in 2028 and its interest, `75 + 345 = 420`, is of that year, although it is cut in 2029. The total of S3 starts anew: `79 + 358 = 437` (T33).
+
+## T38: a declined purchase that is cleared
+
+Run: rate 3,650, `DAYS = 32` (`C = 2`). Offer: promotional at 730, least 10,000, window 1, further 6, at 1 Jan 09:00. Purchases: 1,200,000 at 1 Jan 12:00, cleared 12,000 at 5 Jan 12:00; 1,200,000 at 10 Jan 12:00, cleared 9,000 at 11 Jan 12:00; 1,200,000 at 12 Jan 12:00, cleared 10,000 at 13 Jan 12:00. Payments: none.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S1 (1 Feb) | 31,000 | 0 | 0 | 0 | 0 | 31,000 | 2,500 | 0 |
+
+| Statement | `offer_balance` | `offer_purchases` | `offer_paid` | `offer_interest_sum` | *offer interest* | `accrued_sum` | *accrued interest charged* | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| O1 (1 Feb) | 22,000 | 22,000 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+After the TICK at 2 Feb 00:00, approval 0: `flags` 17, `posted` 12,000, `response` 2.
+
+After the TICK at 2 Feb 00:00, approval 1: `flags` 1, `posted` 9,000, `response` 2.
+
+After the TICK at 2 Feb 00:00, approval 2: `flags` 17, `posted` 10,000, `response` 2.
+
+Each request is above the credit limit and declined, and is cleared all the same. A declined request decides nothing: the clearing does, by its day and its amount. Approval 0 is in the offer although it was requested before the window, approval 1 is not although 1,200,000 were asked for, and approval 2 is. `12,000 + 10,000 = 22,000`.

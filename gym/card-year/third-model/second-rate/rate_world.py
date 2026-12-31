@@ -18,13 +18,14 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import interest_world as iw
 from interest_world import D, day, parts_world, put, rate
 from rate_a import DAY_NS, OFFER, RV, later, u
+from rate_streams import Shared
 
 OFFERS = dict(OFFERS=1, offer=250, deferred=333, zero=500, rate_max=1_000, offer_spread=60, windows=(1, 3), further=(6, 8),
               least=((1, 1), (1, 10_000)), offer_payers=(('own', 4), ('free', 2), ('free_cent', 1), ('clear', 2), ('clear_cent', 1)))
 plain = {**iw.bearing, **OFFERS, 'R': RV, 'OFFERS': 0, 'offer': 0}
 offers = {**iw.bearing, **OFFERS, **dict(
-    R=RV, end=day('2028-10-31'), accounts=32, offer=750, deferred=500, offer_spread=20, windows=(1, 2), further=(6, 7),
-    offer_payers=(('own', 2), ('free', 2), ('free_cent', 1), ('clear', 2), ('clear_cent', 2)))}
+    R=RV, end=day('2028-10-31'), accounts=32, offer=750, deferred=500, offer_spread=20, windows=(1, 2), further=(6, 7), burst=60,
+    least=((1, 1), (4, 4_000)), offer_payers=(('own', 2), ('free', 2), ('free_cent', 1), ('clear', 2), ('clear_cent', 2), ('over', 6)))}
 
 
 def offer(p, a):
@@ -49,6 +50,8 @@ def paid(p, m, a, own):
     std, least = max(0, st.new_balance - off), st.minimum_due
     nxt = later(st.closing_day, m.auth(a).cycle_day, 1)
     turned = o.offer_kind == 2 and o.end_day <= later(nxt, m.auth(a).cycle_day, 1)
+    if how == 'over':
+        return std + off + 30_000
     if how[:4] == 'free':
         x = std + off if turned else std + min(least, off)
         return x - (how == 'free_cent') if std else least
@@ -108,7 +111,9 @@ def floor(p):
     out, found, m = dict(count, records=len(recs), **{'W24 and W11': unfit(p, recs)}), collections.Counter(), ra.Model(**par)
     posted = collections.Counter()
     for r in recs:
-        m.push(r)
+        with Shared() as met:
+            m.push(r)
+        found['15 a credit too small for new debits of both balances in one step'] += sum(met)
         if r[22] == 0xFC:
             d = u(r, 8, 8) // DAY_NS - 1
             for a in range(m.A):

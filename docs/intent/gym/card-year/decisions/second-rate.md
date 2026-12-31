@@ -14,7 +14,7 @@ What makes the area worth having is a kind of error that no total shows. A payme
 |---|---|
 | What exceeds the minimum goes to the highest rate first, then down in order | 1026.53(a) |
 | In the two billing cycles before a deferred-interest period ends, it goes to that balance first | 1026.53(b)(1)(i) |
-| How the minimum itself is applied is the issuer's choice | comment 53-1 |
+| How the minimum itself is applied is the issuer's choice, consistent with applicable law and regulatory guidance | comment 53-1 |
 | The rates and balances may be those of the day the preceding cycle ends, of the day of crediting, or of a day between | comment 53-2 |
 | No rate rises but under a listed exception. A temporary rate lasts at least six months, with its length and the later rate disclosed before | 1026.55(a), (b)(1) |
 | No increase by notice in an account's first year | 1026.55(b)(3)(iii) |
@@ -118,7 +118,7 @@ What is left takes the grace that the standard balance has at that moment. Charg
 
 | Question | Answer |
 |---|---|
-| Can a cent go to the wrong balance unseen? | Not of what a statement asked for: one table shows it at the next barrier. Of a surplus the ingress shows it |
+| Can a cent go to the wrong balance unseen? | Not when it was paid against a statement: one table shows the wrong balance at the next barrier. Where a surplus or a credit met new debits of both balances, and where a cent is wrong only while a step adds a day, the ingress shows it |
 | What must be paid to keep purchases free of interest? | The standard part and the minimum, as far as the offer takes it; in the last two cycles of deferred interest the whole statement |
 | What if one cent of deferred interest's balance is left on the last day? | The interest of the whole time is charged |
 | To which balance do a late fee and the offer's interest go? | The fee to the standard balance, the interest to the offer |

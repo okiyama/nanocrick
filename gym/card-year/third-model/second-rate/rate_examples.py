@@ -24,14 +24,15 @@ RUNS = {}                                                   # played runs, for r
 
 
 def day_of(s, par=None):
-    """The day of `1 Jan`: of 2028, a day of December of 2027."""
+    """The day of `1 Jan`: the first one that is not before the day on which the accounts are opened."""
     d, mo = s.split()[:2]
-    return (A.datetime.date(2027 + (mo != 'Dec'), 1 + eight.MONTHS.index(mo), int(d)) - eight.EPOCH).days
+    first, there = A.date((par or BASE)['START_DAY'] - 1), (1 + eight.MONTHS.index(mo), int(d))
+    return (A.datetime.date(first.year + (there < (first.month, first.day)), *there) - eight.EPOCH).days
 
 
 def when(s, par=None):
     h, mi, sec = (s.split()[2] + ':00').split(':')[:3]
-    return day_of(s) * DAY_NS + (int(h) * 3_600 + int(mi) * 60 + int(sec)) * NS
+    return day_of(s, par) * DAY_NS + (int(h) * 3_600 + int(mi) * 60 + int(sec)) * NS
 
 
 def sections():
@@ -51,7 +52,7 @@ def records(sec):
     line = re.search(r'^Run: (.*)$', sec, re.M)[1]
     head, rest = line.split(' Purchases: ')
     buys, rest = rest.split(' Payments: ')
-    par = {**BASE, **{k: num(v) for k, v in re.findall(r'`(DAYS|N) = ([\d,]+)`', head)}}
+    par = {**BASE, **{k: num(v) for k, v in re.findall(r'`(DAYS|N|START_DAY) = ([\d,]+)`', head)}}
     fees = re.search(r'late fees ([\d,]+) and ([\d,]*\d)', head)
     if fees:
         par['LATE_FEE_FIRST'], par['LATE_FEE_REPEAT'] = map(num, fees.groups())
@@ -251,7 +252,7 @@ def example(sec, make):
             got = [got[0], *got[1:4], *('—' if x is None else x for x in got[4:])]
             got[13] = {True: 'yes', False: 'no'}.get(got[13], got[13]) if isinstance(got[13], bool) else got[13]
             cmp(name, [str(x) for x in got], [w.replace(',', '') for w in want])
-        cmp('rows', len(cells(sec)), 8)
+        cmp('rows', len(cells(sec)), 11)
     else:
         assert k == 34, sec[:40]
         t = num(re.search(r'UTC \(`([\d,]+)`\)', sec)[1])

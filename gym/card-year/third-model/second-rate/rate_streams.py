@@ -1,4 +1,5 @@
-"""Seeded random record streams for the rules version with a second rate.  make(seed), regular(seed), late(seed) -> (params, records)
+"""Seeded random record streams for the rules version with a second rate.  make(seed), regular(seed), late(seed),
+credit(seed) -> (params, records)
 
 make: seven of ten are played on model A while they are made, over seven to thirteen months, so that payments fall on, just below
 and just above the amounts at which a balance is covered (the minimum, the part of each balance, the whole statement, what is left
@@ -9,13 +10,16 @@ streams (../interest/interest_streams.py) with offers put between their records.
 regular: every property of a well-formed stream (second-rate-design.md 11).
 late: one account over one to three months, TICKs missing for some days at a time; in each gap a payment and purchases of both
 balances, so that one step closes days on which one balance is below 0 while the other is not. In half of them an offer with one
-field just out of range stands before the good one."""
+field just out of range stands before the good one.
+credit: one account pays more than its statement; later one step posts a standard purchase and one of the offer, which together are
+more than the credit. Odd seeds have a deferred offer and do this in one of its last two cycles, the others in an ordinary one."""
 import heapq
 import os
 import random
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'interest'))
 import interest_streams
+import rate_a
 from interest_streams import tick_times
 from rate_a import (CHECKPOINT, DAY_NS, DECIDE, END, LIMIT, NS, OFFER, OPENRATE, PART, PAY, RECORD, REVERSE, RUNNING, RV, TICK, Model,
                     closing, later, seal, u)
@@ -248,6 +252,73 @@ def late(seed):
              for r in (TICK((start + i * DAY) * NS), CHECKPOINT(i + 1, (start + i * DAY) * NS))]
     ev = ticks + ev                                         # a TICK stands before the records of its instant
     return par, [r for _, r in sorted(ev, key=lambda e: e[0])] + [END()]
+
+
+def credit(seed):
+    rng = random.Random(43 * 10**9 + seed)
+    turned, window = seed % 2 == 1, rng.choice((1, 2, 3))
+    kind = 2 if turned else rng.choice((1, 1, 2))
+    par = dict(R=RV, OFFERS=1, A=1, START_DAY=21_184, DAYS=245 + 31 * window, N=12, I=1, RUN_TAG=1 + seed, LATE_FEE_FIRST=3_000, LATE_FEE_REPEAT=4_100, HOLD_DAYS=7)
+    m, start, day = Model(**par), 21_184 * DAY, rng.choice((1, 1, 5, 17, 28))
+    rate, n, k = rng.choice((1_500, 2_999, 3_650)), 0, 0
+    first = closing(21_184, day)                            # the offer is taken in at the first TICK of the range
+    ends = later(first, day, window + 6)
+    ev = [(start - 3_600, OPENRATE(1, 99_999_999, day, rate, (start - 3_600) * NS)),
+          (start + 3_600, OFFER(1, m.O0, 10_000, kind, 0 if kind == 2 else rng.choice((0, 730, rate - 1)), window, 6, (start + 3_600) * NS))]
+
+    def buy(asked, posted, x):
+        nonlocal n
+        h, n = m.P0 + n, n + 1
+        ev.extend(((asked, DECIDE(1, h, x, asked * NS)), (asked, RECORD(1, h, x, asked * NS)), (posted, PART(1, h, x, posted * NS, 0, 0))))
+
+    def pay(q, x):
+        nonlocal k
+        ev.append((q, PAY(1, 1, k, x, q * NS)))
+        k += 1
+    second = later(first, day, 1)
+    owed = rng.choice((10_000, 30_000)), rng.choice((0, 9_000))
+    for x in owed:
+        if x:
+            q = (first + 1 + rng.randrange(20)) * DAY + rng.randrange(DAY)
+            buy(q, q + 60, x)
+    paid_on = second + rng.randrange(3, 20)
+    x, y, over = rng.choice((10_000, 12_000, 25_000)), rng.choice((1, 5_000, 9_999)), 0
+    while not 0 < over < x + y:
+        over = rng.choice((1, y - 1, y, y + 1, x - 1, x, x + 1, x + y - 1))
+    pay(paid_on * DAY + rng.randrange(DAY), sum(owed) + over)
+    last = later(first, day, window)
+    if turned:                                              # the purchase of the offer is cleared long after its hold has gone
+        at = rng.randrange(later(ends, day, 0) - 45, ends + 1)
+    else:
+        at = rng.randrange(paid_on + 1, later(last, day, 4) - 1)
+    asked = rng.randrange(first + 1, min(last, at) + 1)
+    buy(asked * DAY + rng.randrange(3_600), at * DAY + 7_200 + rng.randrange(DAY - 7_200), x)
+    q = at * DAY + 7_200 + rng.randrange(DAY - 7_300)
+    buy(q, q + 60, y)
+    if rng.random() < .7 and at < ends:                     # what is left of the offer, to the cent or not
+        left = x - (over if turned else max(0, over - y))
+        pay(rng.randrange(at + 1, ends + 1) * DAY + rng.randrange(DAY), max(1, left + rng.choice((0, 0, -1, 2_000))))
+    gone = set() if rng.random() < .7 else {at, at + 1}     # the two days closed by one later step
+    ticks = [(start + i * DAY, r) for i in range(par['DAYS'] + 1) if 21_184 + i not in gone
+             for r in (TICK((start + i * DAY) * NS), CHECKPOINT(i + 1, (start + i * DAY) * NS))]
+    return par, [r for _, r in sorted(ticks + ev, key=lambda e: e[0])] + [END()]
+
+
+class Shared:
+    """Counts, while model A plays, the steps that post debits of both balances which are together more than the credit they meet, in
+    ordinary cycles and in the last two of deferred interest. There alone the order in which they use the credit shows."""
+    def __enter__(self):
+        self.debit, met = rate_a.Two.debit, [0, 0]
+
+        def counted(two, standard, offer, *turned):
+            if turned and standard and offer and 0 < -two.standard < standard + offer:
+                met[turned[0]] += 1
+            self.debit(two, standard, offer, *turned)
+        rate_a.Two.debit = counted
+        return met
+
+    def __exit__(self, *_):
+        rate_a.Two.debit = self.debit
 
 
 def add_later(todo, q, r, a, end):

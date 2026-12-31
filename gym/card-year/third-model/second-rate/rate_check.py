@@ -1,7 +1,7 @@
 """Compares rate_a and rate_b on seeded streams, on the worked examples and on vectors.json. Standard library only.
 
-python3 rate_check.py compare [N [FIRST]]  N mixed, N // 4 regular and N // 4 late streams: the addressed slot after every data
-                                 record, the table after every control record, the outputs at the end and the statements as text;
+python3 rate_check.py compare [N [FIRST]]  N mixed, N // 4 regular, N // 4 late and N // 4 credit streams: the addressed slot after
+                                 every data record, the table after every control record, the outputs at the end and the statements as text;
                                  the invariants at every CHECKPOINT; a restart after every barrier, and after 4 of them alone, from
                                  the bytes of the table; version 8 beside this version without offers (OFFER-003, OFFER-004)
 python3 rate_check.py split      the division of the payments of a cycle: by the cents one by one, by both models, by the conditions
@@ -70,6 +70,8 @@ def pool(n, first=0):
         yield f'regular {seed}', *rate_streams.regular(seed)
     for seed in range(first, first + n // 4):
         yield f'late {seed}', *rate_streams.late(seed)
+    for seed in range(first, first + n // 4):
+        yield f'credit {seed}', *rate_streams.credit(seed)
 
 
 def texts(a, b):
@@ -125,7 +127,8 @@ def compare(n, first=0):
         total += 1
         rng = random.Random(name)
         a, b = new_a(d), new_b(d)
-        at = differs(a, b, recs)
+        with rate_streams.Shared() as met:
+            at = differs(a, b, recs)
         if at is not None:
             diffs.append((name, at))
         bad += [(name, v) for v in judged(d, recs)]
@@ -135,6 +138,9 @@ def compare(n, first=0):
         if d['R'] == RV:
             if a.OFFERS:
                 census(a, seen)
+                for what, k in zip(('in an ordinary cycle', 'in the last two cycles'), met):
+                    seen['a credit too small for new debits of both, ' + what] += k
+                    seen['streams with one, ' + what] += k > 0
             if name[0] == 'r':                              # a regular stream leaves no dead letter
                 bad += [(name, 'dead letters')] * bool(a.dlq)
             for make in (new_a, new_b):
@@ -244,6 +250,7 @@ KEEP = "            struct.pack_into('<qqq', self.t, 64 * o + 40, offer, 0, save
 OVER = "                self.s(o, 10, 2, ENDED)\n                self.s(o, 56, 8, 0)\n                self.new[led] = 0\n"
 DAYS = "                self.s(o, 12, 6, months(w, day, 0) + 1 | months(w, day, n) << 16 | months(w, day, n + f) << 32)\n"
 FIRST = "                if not self.g(h, 0, 1):\n"
+SPLIT = "            half, _ = lay([(w, open_[w]) for w in %r], max(0, offer - whole))\n            rest, _ = lay([(w, half[w]) for w in order], over - max(0, offer - whole))\n"
 SHOWN = "            if d + 1 >= self.g(o, 12, 2):\n"
 WRITE = "self.ostmt(a, c), offer, bought,"
 METHOD = "\n    def run_to(self, a, d):\n"
@@ -257,6 +264,8 @@ W = [  # what is misread, then pairs of text of rate_b.py and text put in its pl
     ("the window ends before its last day", (MEMBER, MEMBER[:-len("<= self.g(o, 14, 2)")] + "< self.g(o, 14, 2)")),
     ("the window begins when the offer is received", (MEMBER, MEMBER.replace("self.g(o, 12, 2) <=", "0 <="))),
     ("a purchase without an approval never belongs", (CLAIM, CLAIM.replace("(claimed, by)", "(0, 0)"))),
+    ("a declined request decides like an approved one", (CLAIM, CLAIM.replace(" and self.g(h, 49, 1) == 1", ""))),
+    ("the amount of a declined request decides", (CLAIM, CLAIM.replace("(claimed, by)", "(asked or claimed, by)"))),
     ("every part of a purchase is judged anew", (ONCE, "            if False:\n                pass\n")),
     ("a part posted after the window is standard", (ONCE, "            if self.g(h, 56, 4):\n                self.side = self.g(h, 50, 1) >> 4 and int((self.S - 1) // DAY_NS <= self.g(self.o0 + a, 14, 2))\n")),
     ("the minimum goes to the dearer balance", (LEAD, "        lead = least - min(least, part['S'])\n        row = [('S', least - lead), ('O', lead)]\n        part['O'] -= lead\n        part['S'] -= least - lead\n")),
@@ -269,6 +278,8 @@ W = [  # what is misread, then pairs of text of rate_b.py and text put in its pl
     ("every payment is divided by itself", (THEN, "            then, _ = lay(row, 0)\n            now, _ = lay(row, paid)\n")),
     ("a payment is divided in proportion", (THEN, THEN + "            if paid <= sum(then.values()) and sum(then.values()):\n                x = paid * then['O'] // sum(then.values())\n                now = {'O': then['O'] - x, 'S': then['S'] - paid + x}\n")),
     ("what is over goes to the offer first", (REST, REST.replace("for w in order", "for w in 'OS'"))),
+    ("a credit goes to the offer first", (REST, SPLIT % 'OS')),
+    ("a credit goes to the standard debits first in the last two cycles", (REST, SPLIT % 'SO')),
     ("a debit of the offer is not lowered by what is over", (OPEN, OPEN.replace(" + mine, 'S'", ", 'S'")), ("            self.s(o, 40, 8, now['O'] + rest['O'])\n", "            self.s(o, 40, 8, now['O'] + rest['O'] + mine)\n")),
     ("the offer is charged at the standard rate", (OWN, OWN.replace("self.g(o, 2, 2)", "rate"))),
     ("both sums are divided at once", (OWN, OWN + "            own = (q * rate + q2 * self.g(o, 2, 2)) // YEAR - i\n")),
@@ -288,6 +299,7 @@ W = [  # what is misread, then pairs of text of rate_b.py and text put in its pl
     ("the offer's unpaid part counts at the standard rate", (BACK, BACK.replace("self.add(h, total", "self.add(led, 40"))),
     ("grace on the offer comes back with the next statement", (NEXT, "            self.s(o, 11, 1, 0)\n")),
     ("purchases of the offer cost from the day of the step", (FRESH, FRESH.replace("fresh, mine)", "fresh, 0)"))),
+    ("one cent lies on the standard balance while a day is added", (ITS, "            its = max(0, min(all_, max(0, offer - late_mine)) - 1)\n")),
     ("each balance has its own floor", (ITS, "            its = max(0, offer - late_mine)\n"), (HOLD, HOLD.replace("all_ - its", "max(0, whole - offer - late + late_mine)"))),
     ("the offer ends a cycle early", (DAYS, DAYS.replace("n + f)", "n + f - 1)"))),
     ("the offer ends its cycles after its first day", (DAYS, DAYS.replace("n + f)", "f)"))),
@@ -297,6 +309,9 @@ W = [  # what is misread, then pairs of text of rate_b.py and text put in its pl
     ("a second offer replaces the first", (FIRST, "                if True:\n")),
     ("an offer waits for its account", ("                self.s(o, 10, 1, NOT_OPEN)\n", "                pass\n")),
     ("five further cycles are accepted", ("range(6, 37)", "range(5, 37)")),
+    ("a window of 13 cycles is accepted", ("range(1, 13)", "range(1, 14)")),
+    ("byte 73 of an offer is not checked", ("rec[73:] == bytes(55)", "rec[74:] == bytes(54)")),
+    ("the OFFER slot of another account is accepted", ("h == self.o0 + acc - 1", "self.o0 <= h < self.z0")),
     ("a deferred offer may name a rate", ("kind == 2 and rate == 0", "kind == 2 and rate <= 10_000")),
     ("what the step of the end posted costs from its first day", (OVER, OVER.replace("                self.new[led] = 0\n", "                self.fresh[led] = self.fresh.get(led, 0) - mine_\n                self.new[led] = 0\n")),
      (OWN, OWN + "            mine_ = self.new.get(led, 0)\n")),
@@ -306,6 +321,8 @@ W = [  # what is misread, then pairs of text of rate_b.py and text put in its pl
     ("the offer's grace is kept beside the table", (METHOD, "\n" + FORGET % (11, 1) + METHOD)),
     ("the text names the whole statement as the interest-free amount", ("                    need = b if ahead else b - offer + min(offer, self.g(z, 44, 4))\n", "                    need = b\n")),
     ("the text warns on the last statement alone", ("day < end <= months(day + 1, self.g(self.auth(a), 1, 1), 1)", "day < end <= months(day + 1, self.g(self.auth(a), 1, 1), 0)")),
+    ("the text gives the last notice though nothing is left", ("bool(ahead and offer)", "bool(ahead)")),
+    ("the text counts the interest of a year by the day of the cut", ("            if date(day).year != year:\n                year, total = date(day).year, 0\n", "            if date(self.g(z, 28, 4)).year != year:\n                year, total = date(self.g(z, 28, 4)).year, 0\n")),
     ("the text leaves the offer out of the year's total", ("            total += i + own + due_now\n", "            total += i\n")),
 ]
 

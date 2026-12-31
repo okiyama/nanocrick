@@ -20,13 +20,11 @@ Up to version 8 an account has one balance and one rate, and a payment lowers "t
 - Each payment is **divided** between the two balances, the part above the minimum payment in the order of 12 CFR 1026.53.
 - Each balance has its own sum of daily balances and its own grace period.
 
-**The number of this version is 16.** It is written in the title and in this paragraph and nowhere else. Every other text calls it `RV`, and every line that holds from it on says "`RV` or higher".
-
 The version adds the record kind 16 `RATE_OFFER`, the slot kinds OFFER and OFFER_STATEMENT, bit 4 `IN_OFFER` of `APPROVAL.flags`, and the run parameter `OFFERS`. It adds no response code and no reason code, and no byte of an AUTH, a LEDGER or a STATEMENT slot.
 
-**Beside version 8.** With `OFFERS = 0` a run at `RV` has no slot of the new kinds, dead-letters every offer, and gives for *every* stream the table, the egress and the dead letters of version 8, byte for byte. With `OFFERS = 1` it gives them for every stream without a record of kind 16 and without one whose `domain_id` lies at or above version 8's `slot_count`: the slots of version 8 are the same and those behind them are zero (T29).
+**Beside version 8.** With `OFFERS = 0` a run at version 16 has no slot of the new kinds, dead-letters every offer, and gives for *every* stream the table, the egress and the dead letters of version 8, byte for byte. With `OFFERS = 1` it gives them for every stream without a record of kind 16 and without one whose `domain_id` lies at or above version 8's `slot_count`: the slots of version 8 are the same and those behind them are zero (T29).
 
-**No run changes into it.** The new slots change `slot_count`, and a table of another size is no table of the run. A stream at `RV` is followed with `RV` from its first record to its last, and a stream of another version is never followed with it (§12).
+**No run changes into it.** The new slots change `slot_count`, and a table of another size is no table of the run. A stream at version 16 is followed with version 16 from its first record to its last, and a stream of another version is never followed with it (§12).
 
 ## 2. Terms
 
@@ -51,7 +49,7 @@ The sections are those of 12 CFR Part 1026 (§14).
 |---|---|
 | The excess goes to the balance with the highest annual percentage rate first, then to the others in descending order (1026.53(a)) | §6.3. The offer's rate is below the standard rate, or the offer is refused (§6.1), so the order is: standard, offer |
 | In the two billing cycles before a deferred-interest period ends, the excess goes to that balance first (1026.53(b)(1)(i)) | The turn of the last two cycles |
-| The minimum payment itself is not ordered (comment 53-1) | It goes to the lower rate first (HR-A6) |
+| How the minimum payment itself is applied is the issuer's choice, consistent with applicable law and regulatory guidance (comment 53-1) | It goes to the lower rate first (HR-A6) |
 | The issuer may take the rates and balances of the day the preceding cycle ends, of the day of crediting, or of a day between, and keeps to its choice (comment 53-2) | Those of the last statement |
 | What exceeds the statement goes to a new purchase that is there (comment 53-2.ii) | The surplus (§6.4) |
 | Balances at one rate may be treated as one; a deferred-interest balance has the rate 0 while its period runs (comment 53-4) | After the last day the rest joins the standard balance |
@@ -63,13 +61,13 @@ The sections are those of 12 CFR Part 1026 (§14).
 
 **What of 1026.55 this version exercises, and what not.** It exercises the general ban on a rising rate and one exception to it, the temporary rate of (b)(1). No rate changes by notice, none varies with an index and none is a penalty, so no *protected balance* (1026.55(c)) exists in any run, and nothing may claim that a run shows its rules. An increase by notice is unlawful in an account's first year (1026.55(b)(3)(iii)), which is all the time that the accounts of the named year have.
 
-**The minimum to the lower rate is the least favourable order by rate that 1026.53 allows.** It leaves the dearer debt standing longest. A payment of exactly the standard part looks as if it covered it and does not: with 20,000 and 50,000 on the statement and a minimum of 2,500, a payment of 20,000 leaves 2,500 of the standard part unpaid and costs its grace (T3). The amount that is enough is on the statement (§7).
+**The minimum to the lower rate is the least favourable order by rate that 1026.53 allows.** It leaves the dearer debt standing longest. A payment of exactly the standard part looks as if it covered it and does not: with 9,000 and 60,000 on the statement and a minimum of 2,500, a payment of 9,000 leaves 2,500 of the standard part unpaid and costs its grace (T3). The amount that is enough is on the statement (§7).
 
 ## 4. Parameter, Record and Slots
 
 ### 4.1 `OFFERS`
 
-`OFFERS` is a run parameter of `RV` and higher, 0 or 1: the offers that an account can have in the run. Any other value refuses the run. Below `RV` it does not exist.
+`OFFERS` is a run parameter of version 16 and higher, 0 or 1: the offers that an account can have in the run. Any other value refuses the run. Below version 16 it does not exist.
 
 ### 4.2 The id plan
 
@@ -175,7 +173,7 @@ It is decided once, in the step that first posts something of an approval while 
 - With a confirmed approval (bit 0 of `legs`, `response` 1) the **request** decides: its day, `START_DAY − 1 + request_s / 86,400`, lies in `first_day ..= last_day`, and `request_amount` is at least `least_amount`.
 - Otherwise the **clearing** decides in the same way, by `clearing_s` and `clearing_amount` as they stand in that step.
 
-The bit never changes afterwards. What follows from it (T15, T16, T23, T26):
+The bit never changes afterwards. What follows from it (T15, T16, T23, T26, T38):
 
 | Case | Balance |
 |---|---|
@@ -186,6 +184,7 @@ The bit never changes afterwards. What follows from it (T15, T16, T23, T26):
 | A later part of a purchase of the offer, after the window | offer |
 | The clearing of an expired hold that was requested in the window | offer |
 | After a reversal of a part, the rest below the least amount | offer: the request was large enough |
+| Declined, and cleared all the same | by the clearing alone, whatever was requested |
 | No confirmed approval; a first part below the least amount, a second that reaches it | standard, both |
 | No confirmed approval; the request turns up between two parts | as the first part was judged |
 | Anything posted after the offer has ended, `IN_OFFER` or not | standard. The bit of an approval first posted then is 0 |
@@ -205,7 +204,7 @@ T30 has the cases. One of them is worth its own sentence: with nothing standard 
 
 ### 6.4 Surplus and credit
 
-What is above `S + O` meets the debits that no statement has: the late fee and the new purchases of the standard balance first, then the new purchases of the offer, in the last two cycles the other way round (T9). What still remains is a credit in the standard balance. Later debits use a credit as they post, in one step in the same order (T10).
+What is above `S + O` meets the debits that no statement has: the late fee and the new purchases of the standard balance first, then the new purchases of the offer, in the last two cycles the other way round (T9). What still remains is a credit in the standard balance. Later debits use a credit as they post, in one step in the same order (T10, T35, T36).
 
 The surplus is placed once and stays. A dearer purchase that is posted later does not draw it over. So the order of events counts here, and only here.
 
@@ -278,6 +277,8 @@ A program that shows a cut statement with an OFFER_STATEMENT shows, beside what 
 
 The last two statements before the end are those answered in the last two cycles. They name the **whole** statement as the amount that keeps purchases free, and the offer balance as what has to be gone by the last day.
 
+**What is not shown.** Comment 7(b)-1.ii has the balance on which interest is computed contain the deferred balance in the cycle in which its interest is charged. The statement that ends an offer shows the accrued interest that is charged (S7 of T17), and not that balance.
+
 ## 9. Invariants
 
 V1 to V30, VL1 to VL5, VP1 to VP8 and VI1 to VI6 hold with `OFFERS = 1`, some in another form:
@@ -328,7 +329,8 @@ What a restart must bring back and nothing else in the table gives again: `offer
 
 ## 10. What No Check Can See
 
-- **Where a surplus went, from tables alone.** When a cycle's payments exceed the statement and new purchases of both balances stand, VA1 leaves a range. The ingress decides it (VA5).
+- **Where a surplus or a credit went, from tables alone.** When a cycle's payments exceed the statement, or the cycle began with a credit, and new debits of both balances stand, VA1 leaves a range (T9, T35, T36). The ingress decides it (VA5).
+- **A cent that lies on the wrong balance only inside a step, from tables alone.** While the step adds a day it can be wrong and be right again before the barrier. Then every balance is right at every barrier, and a sum is wrong by one cent-day for each day. The ingress shows it (VA5).
 - **Whether a purchase without a confirmed approval belongs.** Its slot keeps the sum and the last second of its clearings, not the first part. The ingress decides it (VA2).
 - **An approval first posted before the offer was taken in, with a request time that lies ahead.** Its bit is 0, and its slot looks as if it should be 1. The one-table part of VA2 does not report it.
 - **Whether the window began in the right cycle.** No slot keeps the step that took the offer in.
@@ -343,10 +345,15 @@ Some wrong programs pass every invariant with every barrier judged in a run that
 |---|---|
 | The accrued sum is kept beside the table | A restart before the last day: T28, stopped; `T17-aimed` of the proof leaf |
 | The offer's grace is kept beside the table | A restart in a charged cycle: T27, stopped |
+| The text names the whole statement as the interest-free amount | The statement as text: T33 |
+| The text warns on the last statement alone | The statement as text: T33 |
+| The text gives the last notice though nothing is left | The statement as text: T33 |
+| The text leaves the offer out of the year's total | The statement as text: T33 |
+| The text counts the interest of a year by the day of the cut | The statement as text: T33 |
 
 ## 11. Well-Formed Streams
 
-A stream at `RV` with `OFFERS = 1` is well formed when it has the properties of `interest-design.md` §10, and each account has at most one offer, sent in range, after its opening, at a rate below its own. In such a stream every step closes one day at most, so `u` and `v` are 0 wherever they are read, no cut is late, and the departures of §14.1 that need a missing TICK cannot arise.
+A stream at version 16 with `OFFERS = 1` is well formed when it has the properties of `interest-design.md` §10, and each account has at most one offer, sent in range, after its opening, at a rate below its own. In such a stream every step closes one day at most, so `u` and `v` are 0 wherever they are read, no cut is late, and the departures of §14.1 that need a missing TICK cannot arise.
 
 ## 12. How the Area Meets the Others
 
@@ -358,7 +365,7 @@ A stream at `RV` with `OFFERS = 1` is well formed when it has the properties of 
 | Reversal and parts | All parts go where the approval belongs. A reversal changes no membership |
 | Request limit | Nothing. An offer changes neither the credit limit nor an authorization; interest of both balances lowers open-to-buy |
 | Interest | Its rules hold for each balance with that balance's operands |
-| A change of version inside a run | None, in either direction. `--apply-rules` with any version on a stream at `RV`, and `--apply-rules` `RV` on a stream of another version, refuse the start (`SWITCH-037`). A manifest names `RV` in `rules_version` and `OFFERS` in `offers_per_account` |
+| A change of version inside a run | None, in either direction. `--apply-rules` with any version on a stream at version 16, and `--apply-rules 16` on a stream of another version, refuse the start (`SWITCH-037`). A manifest names the version in `rules_version` and `OFFERS` in `offers_per_account` |
 
 **What areas that are not built will need.** Nothing of it is written here.
 
@@ -409,7 +416,7 @@ Regulation Z was read at the eCFR's versioner service in the issue of 2026-12-22
 
 | The source | What the card year does | Whom it disfavours |
 |---|---|---|
-| 1026.53(b)(1)(i): what is received in the last two cycles goes to the deferred-interest balance first | Where no TICK stands between the end of the third-last cycle and a payment on the first day of the last two, the step credits the payment before it closes the older cycle, and the older order holds: with 20,000 and 50,000 on the statement, 22,500 go 20,000 to the standard part instead of all to the offer | the cardholder. Never in a well-formed stream |
+| 1026.53(b)(1)(i): what is received in the last two cycles goes to the deferred-interest balance first | Where no TICK stands between the end of the third-last cycle and a payment on the first day of the last two, the step credits the payment before it closes the older cycle, and the older order holds: with 20,000 and 50,000 on the statement, 22,500 go 20,000 to the standard part instead of all to the offer (T30) | the cardholder. Never in a well-formed stream |
 | Comment 53(b)-2: a cycle does not count as one of the two when its payment is due after the period ends | A statement cut some days late can be due after `end_day`; the turn still began two closings before the end, a cycle later than the comment would have it | the cardholder. Never in a well-formed stream |
 | 1026.53(b)(1)(i), read by the balances of the day of crediting | A purchase of the offer that posts in the last two cycles is on no statement, and a payment reaches it only as surplus: in T23 10,000 of 40,000 go to the standard part while 8,000 of the offer are left. By the method of the last statement (comment 53-2) this is allowed. It can cost the accrued interest | the cardholder; within the regulation |
 | Comment 55(b)-4: a transaction with an estimated hold is dated by the day the actual amount arrives | The day of the request counts. A purchase requested on the evening before the window whose amount arrives in it gets no offer | the cardholder at the window's start; at its end the rule is kinder |
@@ -428,7 +435,7 @@ What was decided about the area as a whole is in `../decisions/second-rate.md`.
 | **`offer_paid` on the statement** | Kept, although it follows from the other fields and the interest | Left out | It is shown on the statement, and VA1 reads it for a cycle that ended the offer, where the balance left is not in the slot |
 | **Whether accrued interest was charged** | Derived | A flag | A flag that can disagree with the amounts is one more thing to check |
 | **A day on which one balance is below 0** | It counts against the other | Each has its own floor at 0 | On days that a late step closes, the payment has already gone to a purchase that is not owed yet. With two floors the account would accrue interest on days on which it owes nothing (T25) |
-| **A credit used by new debits in the last two cycles** | The offer's first | The dearer first, as before them | A credit is money of the cardholder that was not used, and the regulation wants such money on the deferred balance there |
+| **A credit used by new debits in the last two cycles** | The offer's first | The dearer first, as before them | A credit is money of the cardholder that was not used, and the regulation wants such money on the deferred balance there. The order decides whether the accrued interest is owed (T36) |
 | **The first OFFER_STATEMENT** | On the first statement cut after the offer is taken in | On the first whose cycle lies in the window | A step after midnight can post a purchase of `first_day` before it cuts the statement of the day before; that statement contains it, and its offer part must be told |
 | **State of a refused offer** | Kept, and the account can have no other | A later offer gets another chance | One record decides; whether a second one counts would depend on when the first was judged |
 | **VA4 as one amount** | One amount explains all three marks | Three invariants of the form of V20 | Each mark alone can be explained by a later payment. Together they cannot: a table that says the minimum was missed and the whole statement was covered is wrong |
@@ -455,12 +462,12 @@ The lines are in `second-rate-specs.md`; the numbers stand for `NC-GYM-CARD-RULE
 | §6.8 | 076 to 081 |
 | §6.9 | 082 |
 | §7 | 084 to 091 |
-| §8 | 084 to 091 |
+| §8 | 084 to 091, 121 |
 | §9 | 093 to 120 |
 | §9.1 | 100 to 116 |
 | §9.3 | 092 |
 
-Lines of the other files that are bounded to runs without offers because of this version: `WIRE-030`, `LIFE-008`, `LIFE-099`, `LIFE-105`, `LIFE-112`, `INTEREST-012`, `INTEREST-019` to `INTEREST-021`, `INTEREST-028` to `INTEREST-035`, `INTEREST-039`, `INTEREST-041` to `INTEREST-043`, `INTEREST-052`, `INTEREST-058` to `INTEREST-062`, `INTEREST-065` to `INTEREST-067`, `INTEREST-069`, `INTEREST-072`, `INTEREST-073`, `INTEREST-075`, `INTEREST-077` and `INTEREST-078`. `WIRE-013` and `WIRE-124` name the version, and `WIRE-072`, `WIRE-078` and `LIFE-048` give the last APPROVAL slot by its number, since `slot_count − 1` is no longer it.
+Lines of the other files that are bounded to runs without offers because of this version: `WIRE-030`, `LIFE-008`, `LIFE-099`, `LIFE-105`, `LIFE-112`, `INTEREST-012`, `INTEREST-019` to `INTEREST-021`, `INTEREST-028` to `INTEREST-035`, `INTEREST-039`, `INTEREST-041` to `INTEREST-043`, `INTEREST-052`, `INTEREST-058` to `INTEREST-062`, `INTEREST-065` to `INTEREST-067`, `INTEREST-069`, `INTEREST-072`, `INTEREST-073`, `INTEREST-075`, `INTEREST-077` and `INTEREST-078`. `WIRE-013` and `WIRE-124` name the version, and `WIRE-072`, `WIRE-078` and `LIFE-048` give the last APPROVAL slot by its number, since `slot_count − 1` is no longer it. `SETTLE-039`, `SETTLE-042`, `SETTLE-044` and `LIFE-079` leave bit 4 of `APPROVAL.flags` aside.
 
 ## 17. Open Questions
 
