@@ -103,9 +103,9 @@ fn generate_and_run_make_a_stream_of_the_version_asked_for_or_else_of_the_set() 
 
 // @spec NC-GYM-CARD-PROOF-577
 #[test]
-fn a_rules_version_that_is_none_of_1_2_and_3_is_a_usage_error_about_that_flag() {
+fn a_rules_version_that_is_none_of_1_to_4_is_a_usage_error_about_that_flag() {
     for command in ["generate", "run"] {
-        for value in ["0", "4", "12", "x", "''", "01", "+1", "-1", "1,2", "4294967297"] {
+        for value in ["0", "5", "12", "x", "''", "01", "+1", "-1", "1,2", "4294967297"] {
             let (exit, message) = choice(&format!("{command} --rules-version {value}")).unwrap_err();
             // An unknown flag is refused with 64 too, and with its name.
             assert!(exit == 64 && message.contains("--rules-version") && !message.contains("unexpected"), "{command} {value:?}: {exit} {message}");
@@ -115,14 +115,14 @@ fn a_rules_version_that_is_none_of_1_2_and_3_is_a_usage_error_about_that_flag() 
             assert!(exit == 64 && message.contains("--rules-version") && !message.contains("unexpected"), "{command} {line}: {exit} {message}");
         }
     }
-    refused_before_anything_exists("version-4", &["generate --rules-version 4 --dir d", "run --rules-version 4 --dir d", "generate --rules-version 0"]);
+    refused_before_anything_exists("version-5", &["generate --rules-version 5 --dir d", "run --rules-version 5 --dir d", "generate --rules-version 0"]);
 }
 
 // @spec NC-GYM-CARD-PROOF-647
 #[test]
 fn a_fixture_excludes_the_flag_rules_version_in_either_order() {
     for command in ["generate", "run"] {
-        for flags in ["--fixture short --rules-version 1", "--rules-version 1 --fixture short", "--rules-version 2 --fixture short", "--rules-version 3 --fixture short", "--fixture fees --rules-version 3"] {
+        for flags in ["--fixture short --rules-version 1", "--rules-version 1 --fixture short", "--rules-version 2 --fixture short", "--rules-version 3 --fixture short", "--fixture fees --rules-version 3", "--rules-version 4 --fixture short"] {
             let (exit, message) = choice(&format!("{command} {flags}")).unwrap_err();
             assert!(exit == 64 && message.contains("--fixture") && message.contains("--rules-version"), "{command} {flags}: {exit} {message}");
         }
@@ -202,10 +202,10 @@ fn a_payment_flag_given_twice_or_without_a_value_is_a_usage_error() {
 
 // @spec NC-GYM-CARD-PROOF-575, NC-GYM-CARD-PROOF-576
 #[test]
-fn the_usage_text_names_the_version_flag_the_four_sets_and_every_payment_flag() {
+fn the_usage_text_names_the_version_flag_the_five_sets_and_every_payment_flag() {
     let usage = cli::usage();
     let words: Vec<&str> = usage.split([' ', '\n', ',', ';']).collect();
-    for word in ["--rules-version", "slice|year|payments|fees"].into_iter().chain(PAYMENT_FLAGS.map(|f| f.split(' ').next().unwrap())) {
+    for word in ["--rules-version", "slice|year|payments|fees|expiry"].into_iter().chain(PAYMENT_FLAGS.map(|f| f.split(' ').next().unwrap())) {
         assert!(words.contains(&word), "{word} is missing from:\n{usage}");
     }
 }

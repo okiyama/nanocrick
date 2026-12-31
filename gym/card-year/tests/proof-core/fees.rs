@@ -92,11 +92,11 @@ fn the_set_and_the_flags_give_the_version_and_the_amounts_wherever_they_stand() 
 
 // @spec NC-GYM-CARD-PROOF-577
 #[test]
-fn the_refusal_of_a_rules_version_names_the_three_that_exist() {
+fn the_refusal_of_a_rules_version_names_the_four_that_exist() {
     for command in ["generate", "run"] {
-        for value in ["0", "4", "03", "3.0", "33"] {
+        for value in ["0", "5", "04", "4.0", "44"] {
             let (exit, message) = choice(&format!("{command} --rules-version {value}")).unwrap_err();
-            assert!(exit == 64 && message.contains("--rules-version") && message.contains("none of 1, 2 and 3"), "{command} {value}: {exit} {message}");
+            assert!(exit == 64 && message.contains("--rules-version") && message.contains("none of 1, 2, 3 and 4"), "{command} {value}: {exit} {message}");
         }
     }
 }
@@ -139,10 +139,10 @@ fn a_fee_flag_below_version_3_is_refused_whatever_stream_the_directory_holds() {
 
 // @spec NC-GYM-CARD-PROOF-575, NC-GYM-CARD-PROOF-1050
 #[test]
-fn the_usage_text_names_version_3_the_set_fees_and_both_amounts() {
+fn the_usage_text_names_the_versions_the_sets_and_both_amounts_of_a_late_fee() {
     let usage = cli::usage();
     let words: Vec<&str> = usage.split([' ', '\n', ',', ';']).collect();
-    for word in ["slice|year|payments|fees", "1|2|3", "--late-fee-first", "--late-fee-repeat"] {
+    for word in ["slice|year|payments|fees|expiry", "1|2|3|4", "--late-fee-first", "--late-fee-repeat"] {
         assert!(words.contains(&word), "{word} is missing from:\n{usage}");
     }
 }
