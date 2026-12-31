@@ -119,3 +119,29 @@ fn a_run_of_hostile_expiry_prints_the_digest_of_its_three_files_the_dead_letters
     let printed = stdout.lines().rev().find_map(|line| line.strip_prefix("digest")).map(str::trim);
     assert_eq!(printed, Some(hex(digest::sha256(&bytes)).as_str()));
 }
+
+/// A change to the generator, a mutation, the pipeline or the output forms at version 4 shows here, also where the oracle
+/// changes with it. The two mutated streams have dead letters.
+#[test]
+fn the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here() {
+    let held = [
+        ("expiry", "1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f"),
+        ("hostile-expiry", "a83e48a471598377e3c40d68a0b2abbcee05a77274aa7d0c09f254ce0dafd774"),
+        ("hostile-expiry-clearing_after_expiry", "4f4c0a5d87d378e924f5cdc5b5b8d775b4f9375eb6184a0c595feb5657adc8a4"),
+    ];
+    let printed = held.map(|(name, _)| {
+        let dir = scratch(&format!("held-{name}")).join("run");
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_card-year")).args(["run", "--fixture", name, "--dir"]).arg(&dir).output().unwrap();
+        assert!(output.status.success(), "{name}: {}", String::from_utf8_lossy(&output.stderr));
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        (name, stdout.lines().rev().find_map(|line| line.strip_prefix("digest")).expect("a digest").trim().to_owned())
+    });
+    assert_eq!(printed, held.map(|(name, digest)| (name, digest.to_owned())));
+}
+
+/// Beside the pins of the two larger fixtures.
+#[test]
+fn the_fixture_of_the_clearings_after_an_expiry_has_the_hash_held_here() {
+    let ingress = stream("pin-of-four", "hostile-expiry-clearing_after_expiry").ingress_sha256;
+    assert_eq!(hex(ingress), "3f637b08f4509ad0c87ef3c3b0ccfa635f6736a4b0c1e79c54cbfb57d6961f06");
+}
