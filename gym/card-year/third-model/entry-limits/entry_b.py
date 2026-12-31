@@ -86,7 +86,7 @@ class Card(tokens.Card):
     def record(self, h, ts, val, merchant, mcc):
         legs = self.g(h, 0, 1)
         super().record(h, ts, val, merchant, mcc)
-        if self.limits and self.cls == 3 and not legs & 3:
+        if self.limits and self.cls == 3 and not legs & 1 and not self.g(h, 56, 4):
             self.add(h, 1, 1, 128)
 
     # -- giving back

@@ -17,18 +17,23 @@ from tokens_invariants import bare, cls
 
 
 class History(twelve.History):
-    """`cycle`: by decision leg, the cycles that its account had closed when it came; `leg`: by approval, (class, amount, whether a charge
-    stood before it) of the first record leg; `told`: by approval, (class, amount) of the answered decision, and its code; `charged`:
-    by account, what was charged to marked approvals; `early`: accounts with such a charge before the card was issued."""
+    """`cycle`: by decision leg, the cycles that its account had closed when it came; `leg`: by approval, (class, amount, whether a step
+    had posted a charge before it) of the first record leg; `told`: by approval, (class, amount) of the answered decision, and its code; `charged`:
+    by account, what was charged to marked approvals; `early`: accounts with such a charge before the card was issued;
+    `waiting`, `settled`: approvals whose charge waits for a step, and those whose charge a step has posted."""
     def __init__(self, m):
         super().__init__(m)
         self.cycle, self.leg, self.told, self.cleared, self.charged, self.early = {}, {}, {}, set(), {}, set()
+        self.waiting, self.settled = set(), set()
 
     def feed(self, r, did):
         if did == 'dropped':                                # no slot has a byte of it
             return
         super().feed(r, did)
         m = self.m
+        if did == 'tick':
+            self.settled |= self.waiting
+            self.waiting = set()
         if m.R < 20 or did == 'after-end' or did.startswith('dead') or r[22] != 1 or u(r, 20, 2) not in (2, 3, 4):
             return
         at = divmod((u(r, 68, 4) if u(r, 20, 2) != 4 else u(r, 16, 4)) - m.P0, m.N)
@@ -37,9 +42,10 @@ class History(twelve.History):
             if did.startswith('code'):
                 self.told[at] = cls(r), u(r, 24, 8), int(did.split()[1])
         elif u(r, 20, 2) == 3:
-            self.leg.setdefault(at, (cls(r), u(r, 24, 8), at in self.cleared))
+            self.leg.setdefault(at, (cls(r), u(r, 24, 8), at in self.settled))
         elif at not in self.cleared:
             self.cleared.add(at)
+            self.waiting.add(at)
             self.charged[at[0]] = self.charged.get(at[0], 0) + u(r, 24, 8)
             if (at[0], CARD) not in self.issued:
                 self.early.add(at[0])

@@ -99,6 +99,10 @@ Every request moves the account's window past its number, and at the next settle
 
 **The price for an honest cardholder** is sixteen requests of his own that are lost in a row, with no chip, phone or confirmed purchase among those that arrive after them (E39). Then every later request without a proof is out of reach. The first one with a proof ends this. It gets no answer itself when it is that far ahead, and after the next step all goes on as before. Without the rule the first request after the gap would do the same, proven or not. With fifteen lost nobody notices anything.
 
+Requests that are lost one by one never come to this: with three in ten lost, sixteen in a row are all but impossible. It takes an outage. At 2,048 requests a year sixteen fall in 2.9 days. Of 400 accounts with 61 of 100 requests proven, an outage of 24 hours brings none to the drop, one of 48 hours 17, and one of 96 hours 162, with 243 purchases dropped among them.
+
+**An account that never proves anything stays dead.** A number used for subscriptions alone has no request that could end the drop. After an outage of 96 hours 372 of 400 such accounts get no answer for the rest of the run. Without the rule they would go on after one step.
+
 **What the rule does not stop** is in §3.1.
 
 ## 3. What a Thief Can Take
@@ -121,21 +125,23 @@ With another `ENTRY_POINTS` of `P` and any ceilings the claimed approvals of a c
 
 ### 3.1 The price: a stranger can lock the cardholder out
 
-Whoever has the bare number can take the account out of service, wholly or in part, without a cent of gain. All requests below are on file and for one cent, the cardholder goes on with numbers of his own, and `N` is the number of requests that an account can make in the run:
+Whoever has the bare number can take the account out of service, wholly or in part, without a cent of gain. All requests below are on file and for one cent. **The cardholder goes on with numbers of his own**: his next purchase has the number after his last one, whatever the stranger has sent. `N` is the number of requests that an account can make in the run:
 
 | The stranger sends | Chip, in the same hour | Chip, in the next hour | Later | |
 |---|---|---|---|---|
 | one request with the last number of the run | answered | answered | answered | E37 |
 | one for every sixteen numbers that are left, within minutes | answered | no answer | **no answer for the rest of the run**, chip and phone included | E38 |
-| one an hour, each sixteen numbers ahead | answered | no answer | no answer as long as he goes on, and up to fifteen purchases after that | E38 |
-| sixteen in an hour, with the next numbers | no answer: the log is full | answered | answered. Repeated every hour, never | E04 |
-| a hundred, with the next numbers | no answer | answered, and every claimed purchase is declined | when the cycle closes, claimed purchases are approved again | E04 |
+| one an hour, each sixteen numbers ahead | answered | no answer | no answer as long as he goes on, and for up to fifteen purchases after that. One for each sixteen purchases is enough: then one in sixteen is answered | E38 |
+| sixteen in an hour, with the next numbers | no answer: the log is full | no answer | after 15 more purchases without an answer all is as before | |
+| a hundred, with the next numbers | no answer | no answer | after 99 more purchases without an answer, 18 days at 2,048 a year, the chip is answered. Claimed purchases are declined until the cycle closes | |
 
-**The first row is what §2.4 changes.** At version 12 that one request does what the second row says. The rule makes it dearer and does not end it: with `N` 256 it takes 16 requests, with 2,048 it takes 128. They need not be approved. One above its ceiling is refused with 11 and moves the numbers all the same.
+**Whose numbers follow decides the last two rows.** In E04 the cardholder's next number comes after the stranger's hundred. Then the chip is answered from the next hour on, and what is missing is the points alone.
+
+**The first row is what §2.4 changes.** At version 12 that one request does what the second row says. The rule makes it dearer and does not end it: with `N` 256 it takes 16 requests, with 2,048 it takes 128. They need not be approved. One above its ceiling, or with the wrong issuer, moves the numbers all the same and uses no point. And the stranger need not know where the account stands: 15, 31, 47 and so on lie within reach or behind it, whatever number the cardholder has come to.
 
 **Points do not help against the first four rows.** The network does take them before the issuer writes the log. But a request that finds none left is answered with 11, and that answer has a place in the log and a number like any other. A thief who has the card's key is bound by nothing here (E37, account 1).
 
-**The last row is the work of this version.** A hundred requests of one cent use up the points of the cycle. They bring the thief 16 cents. Until the cycle closes, up to a month later, the cardholder has every claimed purchase declined: subscriptions, the number in a shop's file, a swiped card, a checkout without authentication. The chip, a phone and a confirmed online purchase go on (E04). More points make this attack longer and the bound of §3 weaker. Counting only what is approved would help an account without credit, whose declined requests would then cost nothing. On an account with credit a cent is approved, and the attack is as cheap as before. It would take a byte that the issuer does not have.
+**The last row is the work of this version.** A hundred requests of one cent use up the points of the cycle. They bring the thief 16 cents. Until the cycle closes, up to a month later, the cardholder has every claimed purchase declined: subscriptions, the number in a shop's file, a swiped card, a checkout without authentication. The chip, a phone and a confirmed online purchase use none, and go on once the cardholder's numbers are past the stranger's (E04). More points make this attack longer and the bound of §3 weaker. Counting only what is approved would help an account without credit, whose declined requests would then cost nothing. On an account with credit a cent is approved, and the attack is as cheap as before. It would take a byte that the issuer does not have.
 
 **What would end the second and the third row** is a request that pays a point for each number it leaps over, and no answer at all for one that cannot pay: then a cycle of 100 points moves the numbers by 100 at most. §17 has it as a question, because it takes the answer from honest purchases that are declined today.
 
@@ -172,7 +178,7 @@ The test is made in front of the issuer, and its outcome is used behind five of 
 
 A record leg that carries the virtual card's number sets bit 7 of `APPROVAL.presentation`, the *mark*. It says that the approval's amount was taken from the virtual card. It is written once, with the first record leg, and never changes. A token leaves no mark.
 
-**A charge that stands on the approval before the record leg prevents the mark.** Without this rule a merchant who charges first and asks afterwards would never be limited: the step that posts his 40 finds no mark and takes nothing, the decision takes 40, and the next step gives these back for an approval that is already closed. With the rule the decision's 40 stay taken, which is right (E24, first account). The price is an approval that is decided, charged, and only then recorded. No step follows its use, and the amount left stays where the decision put it. Of 100, with 80 approved and 50 charged, 20 are left and not 50 (E24, second account, with other amounts); with 95 charged, 20 are left and not 5 (E44). §15 has a rule that is exact more often.
+**A charge that a step has posted before the record leg prevents the mark.** The record leg sets it only where `APPROVAL.posted` is 0. Without this rule a merchant who charges first and asks an hour later would never be limited: the step that posts his 40 finds no mark and takes nothing, the decision takes 40, and the next step gives these back for an approval that is already closed. With the rule the decision's 40 stay taken, which is right (E24, first account). A charge that has arrived and still waits for its step does not prevent the mark: the step finds the mark and counts the charge (E24, second account; E44). The price is an approval that is decided, charged and settled, and only then recorded. No later step changes its use, and the amount left stays where the decision put it. Of 100, with 80 approved and 50 charged, 20 are left and not 50; with 95 charged, 20 are left and not 5 (E46). §15 counts how often the rule is exact.
 
 ### 5.2 The rule
 
@@ -259,7 +265,7 @@ Beside those of version 12. "The ingress" means that the checker reads the strea
 | | Holds | Needs |
 |---|---|---|
 | **VE1** | The points used are at most `ENTRY_POINTS`. The amount left is at most 99,999,999, and 0 without a virtual card. No approval without a record leg is marked | one image |
-| **VE2** | An approval is marked exactly when its first record leg carries the virtual card's number and no charge came before that leg | ingress |
+| **VE2** | An approval is marked exactly when its first record leg carries the virtual card's number and no step had posted a charge before that leg | ingress |
 | **VE3** | No claimed egress record in time is above its ceiling, and those since the last close cost no more than the points used | ingress, egress |
 | **VE4** | Code 11 stands only on a request that is routed, in time and claimed | ingress |
 | **VE5** | In a well-formed stream, at a clean barrier: the limit of a virtual card less its amount left is the use of all marked approvals | ingress |
@@ -339,7 +345,7 @@ Texts of one card network and of US law, read as text. The tree keeps no copy. *
 | HR-E7 | Code 11, one for three causes, and its place among the tests | §4 |
 | HR-E8 | The amount left follows the use of the approvals | §5.2 |
 | HR-E9 | It comes back at the end of a hold as well | §5.2 |
-| HR-E10 | A charge before the record leg prevents the mark | §5.1 |
+| HR-E10 | A charge posted before the record leg prevents the mark | §5.1 |
 | HR-E11 | The two stops of the amount left | §5.2 |
 | HR-E12 | A request without a proof leaps over fifteen numbers at most | §2.4 |
 
@@ -362,8 +368,8 @@ The main choices are in `../decisions/entry-limits.md`. This table has those mad
 
 | Decision | Chosen | Rejected | Why |
 |---|---|---|---|
-| **A charge before the record leg** | No mark | The mark all the same | A merchant who charges first and asks afterwards would never be limited by the card |
-| **The same** | A charge that has arrived prevents the mark | Only one that a step has posted prevents it | The issuer may read `APPROVAL.posted`, and with it the second account of E24 has 90 left, which is right. Of 1,092 orders of the legs of one approval with up to two charges, the rejected reading is nearer to what was used in 318 and farther from it in none. It is not exact either: 330 are wrong, where a step lies between the charge and the record leg. The chosen one can be judged from the order of two records, and the rejected one needs the steps between them |
+| **A charge posted before the record leg** | No mark | The mark all the same | A merchant who charges first and asks an hour later would never be limited by the card |
+| **What prevents it** | A charge that a step has posted: `APPROVAL.posted` is not 0 | One that has arrived: bit 1 of `APPROVAL.legs` is set | Of 1,092 orders of the legs of one approval with up to two charges, the chosen rule leaves the right amount in 762 and the rejected one in 444. The chosen one is nearer to what was used in 318 and farther from it in none, and it leaves too much in 165 and not in 324. It is not exact: 330 are wrong, where a step lies between the charge and the record leg. With the rejected rule the second account of E24 has 60 left and not 90. That rule can be judged from the order of two records; the chosen one needs the steps between them, and a checker with the ingress has those |
 | **A request out of reach** | Dropped by `card.network` | An answer; a dead letter | §2.4 |
 | **Whom the reach binds** | Every request that is not proven | Claimed requests alone | One with a wrong chip value needs no key either |
 | **How far the reach goes** | Fifteen numbers leapt over, as many as a window can lose and still answer the next | None, or fewer | Every number less makes the walk to the last number longer: with none it takes one request for each number. But one lost or overtaken request of the cardholder would then stop every claimed one after it, until the card is used with a proof |
@@ -394,7 +400,7 @@ The main choices are in `../decisions/entry-limits.md`. This table has those mad
 
 ## 17. Open Questions
 
-1. **Whether the lock-out of §3.1 is a price that may stand.** A stranger with the bare number can end an account with one request for every sixteen numbers that are left, or keep it silent with one an hour. A stricter rule is possible with the bytes there are: a request without a proof pays a point for each number it leaps over, and one that does not pass the entry test and would raise the number is dropped. While the issuer answers, a cycle of 100 points then moves the numbers by 100 at most, 1,300 in a year of 13 cycles or parts of one, and a full log lasts for six hours of a cycle. The price: a purchase above its ceiling, or after the points are used up, gets no answer where it gets 11 today, and nothing protects a run without points. As the rule stands an honest cardholder always gets an answer that he would have got before.
+1. **Whether the lock-out of §3.1 is a price that may stand.** A stranger with the bare number can end an account with one request for every sixteen numbers that are left, or keep it silent with one an hour. A stricter rule is possible with the bytes there are: a request without a proof pays a point for each number it leaps over, and one that does not pass the entry test and would raise the number is dropped. While the issuer answers, a cycle of 100 points then moves the numbers by 100 at most, 1,300 in a year of 13 cycles or parts of one, and a full log lasts for six hours of a cycle. That still ends an account of 256 numbers in the third cycle, and one that needs most of its 2,048 before the year is over. The price: a purchase above its ceiling, or after the points are used up, gets no answer where it gets 11 today, and nothing protects a run without points. As the rule stands an honest cardholder always gets an answer that he would have got before.
 2. Whether the end of a hold should give a virtual card its amount back at all (§5.3). An issuer who sells the card as a hard cap would say no.
 3. Whether points should be counted for approved requests only (§3.1). It would need a byte of the issuer.
 4. Whether a cardholder who was locked out should get new points by a record, as from an issuer's telephone desk.

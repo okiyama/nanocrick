@@ -441,7 +441,7 @@ The record leg and the charge are settled at 10:00 without an answer: the charge
 
 ### E24. The charge comes first
 
-A charge that comes before the record leg leaves the approval without a mark, and nothing is ever given back for it. For account 0, whose merchant charges before asking, the amount left is right. For account 1 the 30 that were not charged stay used up.
+Account 0: the merchant charges, a step posts it, and only then he asks. The approval gets no mark, the 40 of the decision stay taken, and 60 are left. Account 1: the charge has arrived before the record leg, and no step lies between them. The mark stands, the step counts the 10 that were charged, and 90 are left.
 
 | When | Record | Outcome |
 |---|---|---|
@@ -453,7 +453,7 @@ A charge that comes before the record leg leaves the approval without a mark, an
 | 1 Jan 09:31 | `AUTH_DECIDE` account 1, request 0, 4,000, online, virtual card | **emitted** |
 | 1 Jan 09:32 | `CLEARING` account 1, request 0, 1,000 | dropped |
 | 1 Jan 09:33 | `AUTH_RECORD` account 1, request 0, 4,000, online, virtual card | dropped |
-| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 10,000; AUTH 2: `card_left` 6,000; APPROVAL 27: `state` 2, `flags` 0, `posted` 1,000, `presentation` 70 |
+| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 10,000; AUTH 2: `card_left` 9,000; APPROVAL 27: `state` 2, `flags` 0, `posted` 1,000, `presentation` 198 |
 | 1 Jan 10:30 | request: account 0, request 0, 4,000, online, virtual card | **emitted** |
 | **1 Jan 11:00** | **state** | AUTH 1: `card_left` 6,000; APPROVAL 7: `state` 2, `response` 1, `presentation` 70 |
 
@@ -798,7 +798,7 @@ The network answers a request that names the card itself. Its record leg names t
 
 ### E44. A higher charge before the record leg
 
-The other half of the price of E24. The charge of 95 stands on the approval before the record leg, so there is no mark, and the 15 above the approval are not taken from the card.
+The charge of 95 arrives before the record leg, in the same hour. The step finds the mark and takes the 15 above the approval as well: 5 are left.
 
 | When | Record | Outcome |
 |---|---|---|
@@ -807,7 +807,7 @@ The other half of the price of E24. The charge of 95 stands on the approval befo
 | 1 Jan 09:30 | `AUTH_DECIDE` account 0, request 0, 8,000, online, virtual card | **emitted** |
 | 1 Jan 09:31 | `CLEARING` account 0, request 0, 9,500 | dropped |
 | 1 Jan 09:32 | `AUTH_RECORD` account 0, request 0, 8,000, online, virtual card | dropped |
-| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 2, `flags` 2, `posted` 9,500, `presentation` 70 |
+| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 500; APPROVAL 7: `state` 2, `flags` 2, `posted` 9,500, `presentation` 198 |
 
 ### E45. The reach without any limit
 
@@ -823,3 +823,22 @@ Parameters that differ: `N = 40`, `ENTRY_MAX_SWIPED = 0`, `ENTRY_MAX_KEYED = 0`,
 | **1 Jan 09:31** | **state** | AUTH 1: `network_next` 1, `window_next` 1, `decision_log` `0x1` |
 | 1 Jan 09:32 | request: account 0, request 1, 300,000, on file | **emitted** |
 | **1 Jan 09:32** | **state** | AUTH 1: `network_next` 2, `window_next` 2, `entry_points` 0, `decision_log` `0x11` |
+
+### E46. A step between the charge and the record leg
+
+Both charges are posted at 10:00, when nothing says yet which number was used. The record legs come after that, so there is no mark and nothing is made good: 20 are left on both cards. After 50 charged, 50 would be right, and after 95 charged, 5.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 1, limit 100,000, cycle day 15 | dropped |
+| 31 Dec 23:10 | `CREDENTIAL` account 0, issue virtual card, reusable, 10,000, last month 3 | dropped |
+| 31 Dec 23:10 | `CREDENTIAL` account 1, issue virtual card, reusable, 10,000, last month 3 | dropped |
+| 1 Jan 09:30 | `AUTH_DECIDE` account 0, request 0, 8,000, online, virtual card | **emitted** |
+| 1 Jan 09:31 | `AUTH_DECIDE` account 1, request 0, 8,000, online, virtual card | **emitted** |
+| 1 Jan 09:32 | `CLEARING` account 0, request 0, 5,000 | dropped |
+| 1 Jan 09:33 | `CLEARING` account 1, request 0, 9,500 | dropped |
+| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; AUTH 2: `card_left` 2,000; APPROVAL 7: `state` 2, `posted` 5,000, `presentation` 0; APPROVAL 27: `state` 2, `posted` 9,500, `presentation` 0 |
+| 1 Jan 10:30 | `AUTH_RECORD` account 0, request 0, 8,000, online, virtual card | dropped |
+| 1 Jan 10:31 | `AUTH_RECORD` account 1, request 0, 8,000, online, virtual card | dropped |
+| **1 Jan 11:00** | **state** | AUTH 1: `card_left` 2,000; AUTH 2: `card_left` 2,000; APPROVAL 7: `state` 2, `presentation` 70; APPROVAL 27: `state` 2, `presentation` 70 |

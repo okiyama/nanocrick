@@ -116,7 +116,7 @@ class Model(tokens.Model):
         did = super().auth_record(r)
         if self.R >= 20 and did == 'applied' and self.cls(r) == CARD:
             q = self.slot(u(r, 16, 4))
-            if not q.legs & 2:                              # after a charge that came before this leg the approval stays unmarked
+            if not q.posted:                                # after a step has posted a charge the approval stays unmarked
                 q.presentation |= MARK
         return did
 

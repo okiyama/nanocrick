@@ -133,6 +133,20 @@ def facts():
     says(Q, r'That is (\d+) requests with the 256 numbers of a run by default, and (\d+) in a year', ends(256), ends(2_048))
     says(Q, r'numbers that are left: (\d+), or (\d+) in a year', ends(256), ends(2_048))
     says(Q, r'without a proof may leap over \| (\d+) \|', reach - 1)
+    # ---- what an outage does to an honest cardholder, and a stranger to his own numbers
+    lost = {(h, p): got for h, p, got in c.outages()}
+    says(D, r'At 2,048 requests a year sixteen fall in ([\d.]+) days', round(16 * 366 / 2_048, 1))
+    says(D, r'an outage of 24 hours brings (none) to the drop, one of 48 hours (\d+), and one of 96 hours (\d+), with (\d+) purchases dropped', 'none' if not lost[24, 61][0] else lost[24, 61][0], lost[48, 61][0], *lost[96, 61][:2])
+    says(D, r'After an outage of 96 hours (\d+) of (\d+) such accounts get no answer', lost[96, 0][2], 400)
+    fill = lambda k: c.chips(lambda m, h: range(1, k + 1) if h == 1 else ())[1]
+    says(D, r'after (\d+) more purchases without an answer all is as before', fill(16))
+    says(D, r'after (\d+) more purchases without an answer, (\d+) days at 2,048 a year', fill(100), round(fill(100) * 366 / 2_048))
+    says(Q, r'silence that hour and the cardholder\'s (\d+) purchases after it', fill(16))
+    says(Q, r'his next (\d+) purchases after that hour get no answer, by chip or phone either, which is (\d+) days', fill(100), round(fill(100) * 366 / 2_048))
+    # ---- every order of one approval's legs
+    o = c.orders()
+    says(D, r'Of ([\d,]+) orders of the legs of one approval with up to two charges, the chosen rule leaves the right amount in (\d+) and the rejected one in (\d+)\. The chosen one is nearer to what was used in (\d+) and farther from it in (none), and it leaves too much in (\d+) and not in (\d+)\. It is not exact: (\d+) are wrong',
+         comma(o['orders']), o['chosen', 'exact'], o['arrived', 'exact'], o['nearer'], o['farther'] or 'none', o['chosen', 'too much'], o['arrived', 'too much'], o['orders'] - o['chosen', 'exact'])
     # ---- options of the decision page
     sixty = c.taken([100_000] * 60)
     says(Q, r'They take ([\d,]+), and no division of the points brings ([\d,]+)', comma(sixty // 100), comma(base['ENTRY_POINTS'] * A.POINT // 100))
@@ -177,9 +191,9 @@ def facts():
     for pattern, *words in ((r'does not hinder a cheaper one after it \((E\d+)\)', 'One point too many'), (r'taken in wider numbers \((E\d+)\)', 'A cost above'),
                             (r'it is declined \((E\d+)\)', 'A number that was passed'), (r'the account is not open \((E\d+)\)', 'Declined, and the points'),
                             (r'outside these limits\*\* \((E\d+)\)', 'A late issuer'), (r'nothing else does \((E\d+)\)', 'The close of a cycle'), (r'are in the image \((E\d+)\)', 'A kill between'),
-                            (r'on file reach it \((E\d+)\)', 'The most that'), (r'confirmed online purchase go on \((E\d+)\)', 'A hundred requests'), (r'(E\d+) has the answer and the points', 'Every pair'),
+                            (r'on file reach it \((E\d+)\)', 'The most that'), (r'are past the stranger\'s \((E\d+)\)', 'A hundred requests'), (r'(E\d+) has the answer and the points', 'Every pair'),
                             (r'nothing of a virtual card \((E\d+)\)', 'Refused by a ceiling'), (r'counts the request\*\* \((E\d+)\)', 'The request limit'),
-                            (r'which is right \((E\d+), first account\)', 'The charge comes first'), (r'20 are left and not 5 \((E\d+)\)', 'A higher charge before'), (r'its amount moves all the same \((E\d+)\)', 'A card that has ended'),
+                            (r'which is right \((E\d+), first account\)', 'The charge comes first'), (r'20 are left and not 5 \((E\d+)\)', 'A step between'), (r'E24, second account; (E\d+)\)', 'A higher charge before'), (r'its amount moves all the same \((E\d+)\)', 'A card that has ended'),
                             (r'where a stop is reached \((E\d+)\)', 'The lowest value'), (r'limited like the card itself \((E\d+)\)', 'Tokens'), (r'authentication was confirmed \((E\d+)\)', 'A charge and an end')):
         says(D, pattern, *named(*words))
     says(D, r'the hold ends \| 150 \((E\d+)\)', *named('Legs that contradict'))
@@ -318,8 +332,8 @@ def requirements():
     said = lambda name: c.played(c.new_a, *ex.stream(ex.named(name)))[0]
     says('024', r'`AUTH\.entry_points` \(`u8` at byte 39\) of `auth\(a\)` to (\d+)\.', c.played(c.new_a, *ex.stream(ex.named('E10').split('| 2 Jan 00:30')[0]))[0].auth(0).entry_points)
     says('026', r'that byte (\d+) is `AUTH\.entry_points`[^\n]*? and bytes (\d+) to (\d+) are `AUTH\.card_left`', 39, 56, 59)
-    says('027', r'has bit (\d) clear[^\n]*?`entry_mode \+ (\d+) × code \+ (\d+) × result`[^\n]*?\(1 (\w+), 2 (\w+), 3 (\w+)\), plus (\d+) when the record carries a number of class (\d) and bit (\d) of `legs`',
-         0, 8, 32, 'proven', 'claimed', 'refused', A.MARK, A.CARD, 1)
+    says('027', r'has bit (\d) clear[^\n]*?`entry_mode \+ (\d+) × code \+ (\d+) × result`[^\n]*?\(1 (\w+), 2 (\w+), 3 (\w+)\), plus (\d+) when the record carries a number of class (\d) and `APPROVAL\.(\w+)`',
+         0, 8, 32, 'proven', 'claimed', 'refused', A.MARK, A.CARD, 'posted')
     says('028', r'except bit (\d) of', A.MARK.bit_length() - 1)
     ended, posted = said('E21').auth(0).card_left, said('E19').auth(1).card_left
     says('029', r'with the outcome `(\w+)`, the (\w+) rule or the (\w+) rule to a marked', 'OPEN', 'post' if posted == 4_000 else '-', 'expiry' if ended == 2_000 else '-')
@@ -353,6 +367,7 @@ def requirements():
     says('ENGINE-OPS-142', r'has `op_scratch\[0\]` (\d),', A.CLAIMED)
     says('ENGINE-OPS-144', r'where `op_scratch\[1\]` is (\d), code (\d) for a virtual[^\n]*?otherwise code (\d) for an account[^\n]*?otherwise code (\d) where[^\n]*?otherwise code (\d+);', 7, 9, 3, 5, names['ENTRY'])
     says('ENGINE-OPS-145', r'logs code (\d+) for', names['ENTRY'])
+    says('ENGINE-OPS-146', r'a number of class (\d) and `APPROVAL\.(\w+)`', A.CARD, 'posted')
     says('ENGINE-OPS-149', r'return `(\w+)` for an `AUTH_DECIDE` leg whose `op_scratch\[0\]` is (not \d) and whose request number is `network_next \+ (\d+)` or more', 'DROP', 'not %d' % A.PROVEN, A.WINDOW)
     says('ENGINE-OPS-150', r'with `network_next \+ (\d+)`', A.WINDOW)
     out.append((G, r'\| (\d) \| routed and in time, and the entry limits refuse it', ('7',)))

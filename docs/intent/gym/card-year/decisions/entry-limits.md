@@ -86,9 +86,9 @@ Every request moves the account's window past its number, and whatever is below 
 |---|---|---|
 | It may carry any number | No later purchase is answered, chip and phone included, for the rest of the run | one request |
 | **It may leap over fifteen numbers at most, and is dropped beyond that** | Nothing happens | one request for every sixteen numbers that are left: 16, or 128 in a year. One an hour silences the account as long as it goes on |
-| It pays a point for each number it leaps over, and is dropped when it cannot pay | Nothing happens | cannot be done while the issuer answers: 100 numbers in a cycle. But a purchase that is above its ceiling or finds no points gets no answer at all, and a run without points is not protected |
+| It pays a point for each number it leaps over, and is dropped when it cannot pay | Nothing happens | three cycles, or most of a year for a cardholder who needs most of the 2,048: while the issuer answers he moves the numbers by 100 in a cycle. But a purchase that is above its ceiling or finds no points gets no answer at all, and a run without points is not protected |
 
-The second takes no answer from anybody. A cardholder feels it when sixteen of his own requests in a row are lost: then purchases without a proof get no answer until the card is used once with a chip, a phone or a confirmed checkout. The dropped request leaves no trace in the state, because the engine lets only the first operator reject a record with one, and that one does not know the numbers.
+The second takes no answer from anybody. A cardholder feels it when sixteen of his own requests in a row are lost: then purchases without a proof get no answer until the card is used once with a chip, a phone or a confirmed checkout. Ordinary loss never does that. An outage of about three days can, at 2,048 requests a year. **An account that never proves anything, such as a number used for subscriptions alone, then stays dead for the rest of the run**; with the first option it would go on after one step. The dropped request leaves no trace in the state, because the engine lets only the first operator reject a record with one, and that one does not know the numbers.
 
 ### 6. Is the chip's own counter kept?
 
@@ -116,8 +116,8 @@ The second takes no answer from anybody. A cardholder feels it when sixteen of h
 
 **What is given up**
 
-- *The account itself, when a stranger wants it so.* He needs the bare number and requests of one cent, and gains nothing. **One request for every sixteen numbers that are left ends the account**: no purchase is answered for the rest of the run, by chip or phone either. That is 16 requests with the 256 numbers of a run by default, and 128 in a year. One request an hour does the same for as long as he goes on, and sixteen in an hour with the next numbers silence the hour itself. Before this version one single request was enough.
-- *The cardholder's unproven purchases.* A hundred requests of one cent use up the points, and subscriptions are declined until the cycle closes. Chip, phone and confirmed purchases go on.
+- *The account itself, when a stranger wants it so.* He needs the bare number and requests of one cent, and gains nothing. **One request for every sixteen numbers that are left ends the account**: no purchase is answered for the rest of the run, by chip or phone either. That is 16 requests with the 256 numbers of a run by default, and 128 in a year. One request an hour does the same for as long as he goes on, and one for each sixteen purchases nearly so. Sixteen in an hour with the next numbers silence that hour and the cardholder's 15 purchases after it. Before this version one single request was enough.
+- *The cardholder's unproven purchases.* A hundred requests of one cent use up the points, and subscriptions are declined until the cycle closes. They also use the cardholder's next hundred numbers: his next 99 purchases after that hour get no answer, by chip or phone either, which is 18 days at 2,048 a year. Only then do chip, phone and confirmed purchases go on.
 - *The virtual card as a hard cap.* The card approves nothing beyond what is left of its 100 dollars. It does not limit what a merchant bills. One who lets each hold end, charges late and never more than was approved, takes 46 times the limit in a year without reversals. One who charges more than was approved has no bound: 1,600 dollars in an hour on a card of 100, as at version 12.
 - *A bound on a thief who holds the key.*
 - *The truth of the entry method.* The limits rest on what the terminal said.

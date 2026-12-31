@@ -1206,7 +1206,7 @@ A request that passes adds its cost to `entry_points` before the operator return
 
 For an `AUTH_DECIDE` that it logs, the order is virtual card good, open account, presentation, request limit, entry limit, controls of the virtual card, funds. On 7 it makes the first four of these tests as on 1, and where none refuses it logs code 11 (`NC-GYM-CARD-ENGINE-OPS-144`). Code 11 leaves `holds_window`, `card_left` and `card_word` alone (`NC-GYM-CARD-ENGINE-OPS-145`).
 
-With the first `AUTH_RECORD` it sets bit 7 of `presentation` when the leg carries the virtual card's number and bit 1 of `legs` is clear (`NC-GYM-CARD-ENGINE-OPS-146`).
+With the first `AUTH_RECORD` it sets bit 7 of `presentation` when the leg carries the virtual card's number and `posted` is 0 (`NC-GYM-CARD-ENGINE-OPS-146`). `posted` lies in its own zone of the slot. It reads the field and never writes it (`NC-GYM-CARD-ENGINE-OPS-136`).
 
 `card_left` is read and compared as a signed number (`NC-GYM-CARD-ENGINE-OPS-147`). A compiler does not object to the unsigned reading, and it approves everything once the amount is below 0.
 

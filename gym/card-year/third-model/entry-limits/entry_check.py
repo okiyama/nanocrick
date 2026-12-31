@@ -15,10 +15,14 @@ python3 entry_check.py mutants   the rows of the table of mutants (proof-design.
 python3 entry_check.py planted   images with one field another, and what a checker reports (proof-design.md section 19)
 python3 entry_check.py bound     what a claimed number can take between two cycle closes, searched and played
 python3 entry_check.py lockout   what a stranger without the key does to the answers of the chip, by requests of one cent, with and without the reach
+python3 entry_check.py outages   how often an honest account meets the drop when its requests are lost for some days
+python3 entry_check.py orders    every order of the legs of one approval: the amount left under the mark rule and under the one not taken
 python3 entry_check.py year      what a merchant who charges everything late can take in a year from a card limited to 100 dollars
 python3 entry_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
 import collections
+import itertools
+import random
 import json
 import os
 import struct
@@ -193,7 +197,7 @@ ASKED = 'asked = fresh and not late and self.byte >> 5 == 2 and issuer == 1 + a 
 AFTER = 'OVERRULED = (1, 2, 10)'
 RESET = '            if self.g(self.ledger(a), 24, 2) != closed[a]:\n'
 ELEVEN = '                self.add(h, 16, 8, 11 - code << 4 * place)\n'
-MARKED = '        if self.limits and self.cls == 3 and not legs & 3:\n'
+MARKED = '        if self.limits and self.cls == 3 and not legs & 1 and not self.g(h, 56, 4):\n'
 FIRST = '                    first.append(amount)                    # an approval that was closed before its answer was known\n'
 SECOND = '                second.append(use + taken - use_now)\n'
 MOVED = '                if self.g(h, 60, 4) & 7:\n'
@@ -245,7 +249,8 @@ W = [
     ('the mark says that the request carried any number', (MARKED, MARKED.replace('self.cls == 3', 'self.cls'))),
     ('the mark comes from the request and not from the record leg', (MARKED, '        if self.limits and not legs & 1 and h in getattr(self, "seen_3", ()):\n'),
      ('        super().decide(rec, a, n, x, issuer)\n        if asked', '        if fresh and self.cls == 3:\n            self.seen_3 = {*getattr(self, "seen_3", ()), self.approval(a, n)}\n        super().decide(rec, a, n, x, issuer)\n        if asked')),
-    ('the mark stands also when a charge came first', (MARKED, MARKED.replace('legs & 3', 'legs & 1'))),
+    ('the mark stands also when a charge was posted first', (MARKED, MARKED.replace(' and not self.g(h, 56, 4)', ''))),
+    ('a charge that has only arrived prevents the mark', (MARKED, MARKED.replace('not legs & 1 and not self.g(h, 56, 4)', 'not legs & 3'))),
     ('confirming takes the amount a second time', ('taken = amount if not state and state_now in (1, 2, 4) and not unapproved else 0', 'taken = 0')),
     ('the amount left stops at 0', ('FLOOR, TOP = -(1 << 31),', 'FLOOR, TOP = 0,')),
     ('the amount left wraps at the lowest value', ('FLOOR, TOP = -(1 << 31),', 'FLOOR, TOP = -(1 << 60),')),
@@ -271,7 +276,7 @@ W = [
     ('a request out of reach is counted by the request limit', (LEAP, LEAP.replace('            return', '            if self.g(h, 40, 2) > self.g(h, 42, 2):\n                self.add(h, 42, 2, 1)\n            return'))),
     ('a request out of reach uses its points', (LEAP, LEAP.replace('            return', '            if self.p.entry_points >= self.g(h, USED, 1) + self.price(x):\n                self.add(h, USED, 1, self.price(x))\n            return'))),
     ('a request with 11 does not raise the number that the network keeps', (ELEVEN, ELEVEN + '                self.s(h, 36, 2, known)\n')),
-    ('a later record leg sets the mark', (MARKED, MARKED.replace('and not legs & 3', 'and not legs & 2 and self.g(h, 1, 1) < 128'))),
+    ('a later record leg sets the mark', (MARKED, MARKED.replace('and not legs & 1', 'and self.g(h, 1, 1) < 128'))),
     ('the hold and the charge meet the stops one after the other', (SECOND, '                second += [use + taken, -use_now] if state_now == 2 and not unapproved else [use + taken - use_now]\n')),
     ('nothing moves for an approval that the network gave', (SECOND, '                second.append(use + taken - use_now if answer_now != 6 else 0)\n')),
     ('the card gets its amount back at midnight only', ('            for d in first + second:\n', '            self.kept = getattr(self, "kept", {})\n            whole = self.kept.pop(a, []) + first + second\n            if S % DAY_NS:\n                self.kept[a], whole = whole, []\n            for d in whole:\n')),
@@ -363,7 +368,7 @@ PLANTED = [                                                 # (example, (slot, b
     ('E02', (14, 1, 1, 128), '', 'VE1'),                    # a mark on an approval that has no record leg
     ('E02', (1, 39, 1, 28), 'the ingress', 'VE3'),          # one point too few
     ('E30', (7, 1, 1, 70), 'the ingress', 'VE2'),           # the mark is missing
-    ('E24', (7, 1, 1, 198), 'the ingress', 'VE2'),          # a mark although the charge came first
+    ('E24', (7, 1, 1, 198), 'the ingress', 'VE2'),          # a mark although the charge was posted first
     ('E21', (1, 56, 4, 2_001), 'the ingress', 'VE5'),       # a cent too many
     ('E20', (2, 56, 4, 0), 'the ingress', 'VE5'),           # cut off at 0
     ('E25', (8, 49, 1, 11), 'the ingress', 'VE4'),          # code 11 on a late request
@@ -457,6 +462,94 @@ def silence(numbers, own, n=256, hourly=None, reach=entry_a.WINDOW, hours=(0, 1,
         entry_a.WINDOW = was
 
 
+def chips(attack, x=1, hours=128):
+    """The cardholder makes one chip purchase an hour with numbers of his own, 0, 1, 2 and so on. A stranger sends requests on file with
+    the numbers attack(model, hour) at the start of an hour -> whether the chip is answered in hour 1, how often it is not in the
+    hours after that, and whether it is in the last of them."""
+    m, out = new_a({**ex.BASE, 'N': 2_048, 'DAYS': 60}), []
+    m.push(entry_a.OPENACC(1, 99_999_999, 15, m.OPEN_NS))
+    for h in range(hours):
+        t = m.START_NS + h * 3_600 * 10**9
+        for k in attack(m, h):
+            m.push(entry_a.shown(entry_a.DECIDE(1, m.P0 + k, x, t, merchant=77, mcc=5411, issuer=1), 5, 0, None))
+        did = m.push(entry_a.shown(entry_a.DECIDE(1, m.P0 + h, 5_000, t + 1, merchant=77, mcc=5411, issuer=1), 1, 0, 'good'))
+        out.append(did.startswith('code'))
+        m.push(entry_a.TICK(t + 3_600 * 10**9))
+    return out[1], out[2:].count(False), out[-1]
+
+
+def outage(hours=96, proven=61, accounts=400, reach=entry_a.WINDOW):
+    """2,048 requests a year at random times on each account, so many in a hundred of them proven, and all of one stretch of hours lost
+    -> (accounts with a purchase dropped as out of reach, purchases dropped, accounts that get no answer in the last tenth of the year)."""
+    met = drops = dead = 0
+    for k in range(accounts):
+        g, high, here, late = random.Random(56 * 10**9 + k), 0, 0, 0
+        times, start = sorted(g.random() * 366 * 24 for _ in range(2_048)), g.random() * 300 * 24
+        for n, t in enumerate(times):
+            if start <= t < start + hours:
+                continue
+            if g.randrange(100) >= proven and n >= high + reach:
+                here += 1
+                continue
+            high, late = max(high, n + 1), late + (n >= 1_844)
+        met, drops, dead = met + (here > 0), drops + here, dead + (not late)
+    return met, drops, dead
+
+
+def outages():
+    rows = [(h, p, outage(h, p)) for h, p in ((24, 61), (48, 61), (96, 61), (96, 10), (96, 0))]
+    for h, p, got in rows:
+        print('an outage of %d hours, %d in 100 proven, 400 accounts: %d meet the drop, %d purchases dropped, %d dead' % (h, p, *got))
+    print('days in which 16 requests fall, at 2,048 a year:', round(16 * 366 / 2_048, 1))
+    return rows
+
+
+# -- the mark, over every order of one approval's legs ---------------------------------------------------------------------------
+class Arrived(entry_a.Model):
+    """The rule of the table in section 15 of the design that was not taken: a charge that has arrived prevents the mark."""
+    def auth_record(self, r):
+        q = self.slot(u(r, 16, 4))
+        legs = q.legs
+        did = super().auth_record(r)
+        if did == 'applied' and legs & 2:
+            q.presentation &= ~entry_a.MARK
+        return did
+
+
+def orders():
+    """One approval of 80 dollars on a card of 100: decision and record leg in its window, the next or after the hold, and up to two
+    charges of 40, 80 or 95 -> how the amount left compares with what was used, under the rule and under `Arrived`."""
+    H, slots, n = 3_600 * 10**9, (0, 1, 9), collections.Counter()
+
+    def off(ev, make):
+        m = make(**{**ex.BASE, 'HOLD_DAYS': 1, 'ENTRY_POINTS': 0, 'ENTRY_MAX_ON_FILE': 0})
+        t0 = m.START_NS
+        for r in (entry_a.OPENACC(1, 99_999_999, 15, t0 - 2 * H), entry_a.CREDENTIAL(1, CARD, t0 - H, 4, 3, 0, 10_000), entry_a.TICK(t0)):
+            m.push(r)
+        for h in range(144):
+            t = t0 + h * H + 60 * 10**9
+            for w, k, x in ev:
+                if {0: 0, 1: 1, 9: 60}[w] == h:
+                    r = {'D': entry_a.DECIDE, 'R': entry_a.RECORD, 'C': entry_a.CLEAR}[k](1, m.P0, 100 * x, t, issuer=1, **({} if k == 'C' else dict(merchant=77, mcc=5411)))
+                    m.push(r if k == 'C' else entry_a.shown(entry_a.carrying(r, CARD), 5, 0, None))
+            if h in (0, 1, 23, 47, 60, 71, 95, 143):
+                m.push(entry_a.TICK(t0 + (h + 1) * H))
+        q = m.approval(0, 0)
+        return m.auth(0).card_left - (10_000 - q.hold - q.posted)
+    charges = [()] + [((t, x),) for t in slots for x in (40, 80, 95)] + [((t, x), (t2, x2)) for t in slots for x in (40, 95) for t2 in slots if t2 >= t for x2 in (40, 95)]
+    for d, r in itertools.product(slots, repeat=2):
+        for cs in charges:
+            for ev in sorted(set(itertools.permutations([(d, 'D', 80), (r, 'R', 80)] + [(t, 'C', x) for t, x in cs]))):
+                if any(a[0] > b[0] for a, b in zip(ev, ev[1:])):
+                    continue
+                now, before = off(ev, entry_a.Model), off(ev, Arrived)
+                for name, v in (('chosen', now), ('arrived', before)):
+                    n[name, 'exact' if not v else 'too much' if v > 0 else 'too little'] += 1
+                n['orders'] += 1
+                n['nearer' if abs(now) < abs(before) else 'farther' if abs(now) > abs(before) else 'equal'] += 1
+    return n
+
+
 def lockout():
     walk = lambda n: range(15, n, 16)
     rows = [('one request with the last number, no bound', silence([255], 0, reach=10**9), [(True, 11), (False, None), (False, None)]),
@@ -464,8 +557,13 @@ def lockout():
             ('one for every sixteen numbers', silence(walk(256), 0), [(True, 11), (False, None), (False, None)]),
             ('one an hour, sixteen ahead', silence([15], 0, 65_535, 16), [(True, 11), (False, None), (False, None)]),
             ('one, sixteen ahead, once: the cardholder at his 17th', silence([15], 16, hours=(1,)), [(True, 1)]),
-            ('sixteen in an hour, the next numbers', silence(range(16), 16), [(False, None), (True, 1), (True, 1)]),
-            ('a hundred, the next numbers', silence(range(100), 100), [(False, None), (True, 11), (True, 1)]),
+            ('sixteen in an hour, the next numbers, and the cardholder after them', silence(range(16), 16), [(False, None), (True, 1), (True, 1)]),
+            ('a hundred, the next numbers, and the cardholder after them', silence(range(100), 100), [(False, None), (True, 11), (True, 1)]),
+            ('sixteen, the cardholder with his own numbers', chips(lambda m, h: range(1, 17) if h == 1 else ()), (False, 15, True)),
+            ('a hundred, the cardholder with his own numbers', chips(lambda m, h: range(1, 101) if h == 1 else ()), (False, 99, True)),
+            ('one, sixteen ahead, once, the cardholder with his own numbers', chips(lambda m, h: (16,) if h == 1 else ()), (True, 15, True)),
+            ('one for each sixteen purchases, as long as they go on', chips(lambda m, h: (h + 15,) if h % 16 == 1 else ()), (True, 119, False)),
+            ('blind: 15, 31, 47 and so on, above the ceiling', chips(lambda m, h: range(15, m.N, 16) if h == 1 else (), x=100_001), (True, 126, False)),
             ('one with the last number, by who holds the key', silence([255], 0, mode=1), [(True, 11), (False, None), (False, None)])]
     for what, got, want in rows:
         print('' if got == want else 'WRONG', what, got)
@@ -613,7 +711,7 @@ def vectors():
 if __name__ == '__main__':
     cmd, arg = (sys.argv[1:2] or ['compare'])[0], [int(x) for x in sys.argv[2:]]
     ok = {'compare': lambda: compare(*(arg or [1000])), 'misreadings': lambda: misreadings(*(arg or [200])), 'examples': examples,
-          'raised': raised, 'planted': planted, 'bound': bound, 'year': year, 'lockout': lockout,
+          'raised': raised, 'planted': planted, 'bound': bound, 'year': year, 'lockout': lockout, 'outages': outages, 'orders': lambda: print(*sorted(orders().items(), key=str), sep='\n') or True,
           'mutants': lambda: [print('| %s | %s |' % (titled(w), n + '. The invariant checker misses it' * m)) for w, n, m, _ in mutants()] and True,
           'write': lambda: write(*(arg or [100])), 'vectors': vectors}[cmd]()
     sys.exit(not ok)
