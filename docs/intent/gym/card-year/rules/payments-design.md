@@ -467,7 +467,7 @@ Ten are new:
 | An open hold is not owed | P31 |
 | New money is credited before the old is taken back | P8 |
 
-They are one gap: `held` is written once, from what was owed at one moment of a step, and VY4 takes it as it stands. What was owed at that moment is in no table when several steps lie between two barriers: a purchase requested at 01:00, held by the step of 02:00, and reversed before midnight leaves no trace in the next image. No invariant can be made of it that holds for every pair of images. Two more programs keep state beside the table. They are right until a process ends, and VY7 and VY8 say so only of a table written after that.
+They are one gap: `held` is written once, from what was owed at one moment of a step, and VY4 takes it as it stands. What was owed at that moment is in no table when several steps lie between two barriers: a purchase requested at 01:00, held by the step of 02:00, and reversed before midnight has its APPROVAL slot in the next image, but no slot says in which of the day's steps the payment was credited, before the reversal or after it. No invariant can be made of it that holds for every pair of images. Two more programs keep state beside the table. They are right until a process ends, and VY7 and VY8 say so only of a table written after that.
 
 ## 14. How the Area Meets the Others
 
