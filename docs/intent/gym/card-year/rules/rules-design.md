@@ -670,7 +670,7 @@ A *barrier* is an accepted CHECKPOINT of any stream, and the table as it stands 
 - **V26 to V30** belong to version 4 and are stated in `approval-life-design.md` §6. In a run with `R <= 3` they are neither evaluated nor named.
 - **VL1 to VL5** belong to version 5 and are stated in `mid-year-rule-design.md` §7. In a run with `R <= 4` they are neither evaluated nor named.
 - **VR1 to VR8** belong to version 9 and are stated in `refunds-design.md` §8, with V2, V3, V4, V13, V20, V24 and V25 in the form of that version. In a run with `R <= 8` they are neither evaluated nor named.
-- **VQ1 to VQ8** belong to version 19 and are stated in `acquirers-design.md` §8, with V13 in the form of that version. In a run with `R <= 18` they are neither evaluated nor named.
+- **VQ1 to VQ9** belong to version 19 and are stated in `acquirers-design.md` §8, with V13 in the form of that version. In a run with `R <= 18` they are neither evaluated nor named.
 - **VP1 to VP8** belong to version 7 and are stated in `approval-parts-design.md` §8, with V8, V9, V11, V18 and V27 in the form of that version. In a run with `R <= 6` they are neither evaluated nor named.
 
 The invariants do not cover the choice among the decline codes: a table with a wrong one of 2, 3, 4 and 15 satisfies them all, and one with a wrong 5 violates VL3 only where the account could not have had it. Apart from that only a replay of the stream can check the code. Nor do they show a payment that was credited after the cycle close of its own step: it stands on the next statement, every sum is right, and again only a replay tells. The same holds for a wrong mark where V20 is silent (below): V24 and V25 tie the late fee to the mark, so a wrong mark and the fee that belongs to it pass together.
@@ -1191,7 +1191,7 @@ No element path, field length or code value of ISO 20022 is used or claimed.
 | `INV` | §7, §8: invariants, determinism. `INV-001` to `INV-018` are V1 to V18, `INV-030` to `INV-034` are V19 to V23, `INV-036` and `INV-037` are V24 and V25 |
 | `LIFE` | `approval-life-design.md`: the version 4 run parameter, state, flag, expiry rule and post case, V11 and V18 in their version 4 form, V26 to V30; its lines are in `approval-life-specs.md`. From 038 on `approval-parts-design.md`: all of version 7, with V8, V9, V11, V18 and V27 in the form of that version and VP1 to VP8; its lines are in `approval-parts-specs.md` |
 | `REFUND` | `refunds-design.md`: all of version 9, with V2, V3, V4, V13, V20, V24 and V25 in the form of that version and VR1 to VR8; its lines are in `refunds-specs.md` |
-| `ACQUIRER` | `acquirers-design.md`: all of version 19, with V13 in the form of that version and VQ1 to VQ8; its lines are in `acquirers-specs.md` |
+| `ACQUIRER` | `acquirers-design.md`: all of version 19, with V13 in the form of that version and VQ1 to VQ9; its lines are in `acquirers-specs.md` |
 | `LIMIT` | `mid-year-rule-design.md` §1 to §7: the version 5 record, fields, response code, limit test, order of the credit decision and reset, V13 in its version 5 form, VL1 to VL5. Its lines are in `mid-year-rule-specs.md` |
 | `SWITCH` | `mid-year-rule-design.md` §9 and §10: a run whose version changes from 4 to 5 at a barrier, when a program refuses the change, and what a comparison of such runs must show. Its lines are in `mid-year-rule-specs.md` |
 

@@ -1,8 +1,9 @@
 """The invariants of rules version 19 as predicates over a table of model A at a barrier: those of version 9 on the table without
-the banks, and VQ1 to VQ8.
+the banks, and VQ1 to VQ9.
 
 The code of version 9 (../refunds/refunds_invariants.py) is shown a table without PARTY slots, without the number on an approval
-and without the mark on a refund. What that hides is judged here on the table itself. VQ8 is computed from the records alone."""
+and without the mark on a refund. What that hides is judged here on the table itself. VQ8 and VQ9 are computed
+from the records."""
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'refunds'))
@@ -13,20 +14,24 @@ NO_APPROVAL = 1
 
 
 class History(nine.History):
-    """Besides version 9's: of each approval, in which effective window its AUTH_RECORD and its first part came; the first refund's mark."""
+    """Besides version 9's: of each approval, in which effective window its AUTH_RECORD and its first part came, and whether its first
+    AUTH_DECIDE had a route; the first refund's mark."""
 
     def __init__(self, m):
         super().__init__(m)
-        self.window, self.record, self.part, self.mark, self.merchant = 0, {}, {}, {}, {}
+        self.window, self.record, self.part, self.mark, self.merchant, self.route = 0, {}, {}, {}, {}, {}
 
     def feed(self, r, did):
         super().feed(r, did)
         if did == 'tick':
             self.window += 1
-        if self.m.R < 19 or r[22] != 1 or did not in ('applied', 'ignored'):
+        if self.m.R < 19 or r[22] != 1 or did.startswith(('dead', 'after')):
             return
         kind, h = u(r, 20, 2), u(r, 16, 4)
-        if kind == 3 and h not in self.record:
+        if kind == 2:
+            right = u(r, 78, 2) == 1 + (h - 1) % self.m.I and u(r, AT, 2) == self.m.bank_of(u(r, 72, 4))
+            self.route.setdefault(u(r, 68, 4), right)
+        elif kind == 3 and h not in self.record:
             self.record[h], self.merchant[h] = self.window, u(r, 72, 4)
         elif kind == 4:
             self.part.setdefault(h, self.window)
@@ -50,7 +55,7 @@ def bare(m):
             m.slots[h].acquirer = 0
     for h in range(m.Q0, m.Y0):
         if h in m.slots:
-            m.slots[h].wrong_bank = 0
+            m.slots[h].wrong_bank *= not m.slots[h].legs      # of a slot that is not received every byte is judged there
 
     def back():
         m.slot_count, m.R = count, R
@@ -73,7 +78,10 @@ def check(m, earlier=(), history=None):
     closed = m.slot(0).days_closed
     owed, claims = [0] * (m.Q + 2), [0] * (m.I + 1)
     for a in range(m.A):
-        i = 1 + a % m.I
+        i, auth = 1 + a % m.I, m.slot(1 + a)
+        first = m.P0 + a * m.N
+        approved = {first + auth.window_base + e for e in range(16) if auth.decision_log >> 4 * e & 15 == 1}
+        approved |= {first + n for n in range(m.N) if m.slot(first + n).response == 1}
         for n in range(m.N):
             q, h = m.approval(a, n), m.P0 + a * m.N + n
             bank = q.acquirer
@@ -89,9 +97,10 @@ def check(m, earlier=(), history=None):
                 need(old[1][h] in (0, bank), 'VQ7', h)
             if history:
                 need(bank == history.bank(h), 'VQ8', h)
+                need(h not in approved or history.route.get(h), 'VQ9', h)
         for k in range(m.F):
             r, h = m.refund(a, k), m.Q0 + a * m.F + k
-            need(not r.b[1] and r.wrong_bank <= r.legs and not r.b[3], 'V13', h)
+            need(r.wrong_bank <= 1, 'V13', h)
             if r.state == 1:
                 owed[m.bank_of(r.merchant)] -= r.refund_amount
                 claims[i] += r.refund_amount

@@ -1136,7 +1136,7 @@ A record from the right bank passes through the four as at `R = 9` (`NC-GYM-CARD
 
 - **The bank is computed, not looked up.** Each operator that needs it takes `merchant` from the payload and `Q` from the run constants. No slot is read for it.
 - **Who may write what.** `wrong_bank` is byte 2 of a REFUND slot and lies in the mask of `card.issuer`, `0..32`. Bytes `40..42` of APPROVAL lie in the mask of `card.limit`, `40..48`, which never receives an APPROVAL slot with anything to write. The handler writes them, and masks do not bind it (§4.3). Ownership verification would not notice `card.limit` writing them, so a line forbids it (`NC-GYM-CARD-ENGINE-OPS-100`).
-- **No operator can mark a charge that names another merchant.** `card.issuer` may read both merchants and may write no free byte of APPROVAL. `card.limit` may write one and may not read `12..16`, and it stands before the issuer, so no scratch byte reaches it. The handler never sees the record. Whoever wants the mark needs another cut of the masks, which would be a change of this leaf and of no engine code.
+- **A charge that names another merchant is not marked, for want of room.** `card.issuer` may read both merchants and may write `0..32`. A bit there would do, and on APPROVAL none is free: each is in use or held for a later area (`../rules/rules-design.md` §12). `card.limit` may write byte 42, which is free, and may not read `12..16`; it stands before the issuer, so no scratch byte reaches it. The handler never sees the record. Whoever wants the mark needs a byte outside the issuer's mask, so another cut of the masks, or another layout of bytes that another version fills. Either is a change of this leaf and of no engine code.
 
 ### 13.2 Settlement
 
@@ -1192,7 +1192,7 @@ impl<S: SlotRead> PartySlot<S> {
 
 ### 13.5 A process that applies another version
 
-No change of version to or from 19 is defined. Under a manifest that names 19 every other `apply_version` is refused, and 19 is refused under every other manifest (`NC-GYM-CARD-ENGINE-RUN-249`). `unchecked_change` switches off neither refusal. The table of version 19 has `I + Q + 1` slots more than that of version 9, so an image of one does not fit the other.
+No change of version to or from 19 is defined. Under a manifest that names 19 every other `apply_version` is refused, and 19 is refused under every other manifest (`NC-GYM-CARD-ENGINE-RUN-249`). `unchecked_change` switches off neither refusal. The table of version 19 has `I + Q + 1` slots more than that of version 9, so an image of one does not fit the other and no year can change into version 19. The refusals are about the version that a process applies; they do not speak of a later version that has the table of 19.
 
 ### 13.6 Decisions & Alternatives
 

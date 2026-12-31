@@ -949,7 +949,7 @@ Over a version-5 stream the full matrix has 6 cells for the partition `4` and 18
 
 ## 8. Invariants at every barrier (`attack invariants`)
 
-The rules leaf defines the invariants V1 to V30, VL1 to VL5, from version 7 on VP1 to VP8 (§17.4), from version 9 on VR1 to VR8 (§18.4) and, for version 19, VQ1 to VQ8 (§19.4) and the points at which each holds (`../rules/rules-design.md` §7, `../rules/approval-life-design.md` §6, `../rules/mid-year-rule-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, the rules version among them, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
+The rules leaf defines the invariants V1 to V30, VL1 to VL5, from version 7 on VP1 to VP8 (§17.4), from version 9 on VR1 to VR8 (§18.4) and, for version 19, VQ1 to VQ9 (§19.4) and the points at which each holds (`../rules/rules-design.md` §7, `../rules/approval-life-design.md` §6, `../rules/mid-year-rule-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, the rules version among them, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
 
 | Invariants | Need | Evaluated |
 |---|---|---|
@@ -2561,8 +2561,8 @@ What this document says of a version-9 stream or image holds for one of version 
 
 - `--rules-version 19` makes a stream of version 19 (`NC-GYM-CARD-PROOF-1430`). A set of a lower version gets three acquirers and the world leaf's defaults for what else it lacks (`NC-GYM-CARD-PROOF-1432`). `--acquirers` is a usage error at every other version (`NC-GYM-CARD-PROOF-1431`).
 - `run` prints a line for the banks after the line `refunds` (`NC-GYM-CARD-PROOF-1433`). Its unassigned amount and its number of refused charges are the ones to look at: in a generated stream both are 0.
-- Version 19 is a version for a whole run. `--apply-rules` with another version is refused over a version-19 stream, and 19 over any other (`NC-GYM-CARD-PROOF-1435`).
-- Below version 19 no text names a bank of this kind or one of the invariants VQ1 to VQ8 (`NC-GYM-CARD-PROOF-1434`).
+- Version 19 is a version for a whole run. `--apply-rules` with another version is refused over a version-19 stream, and 19 over any other (`NC-GYM-CARD-PROOF-1435`). No year that has begun can go on under it, since its table is longer.
+- Below version 19 no text names a bank of this kind or one of the invariants VQ1 to VQ9 (`NC-GYM-CARD-PROOF-1434`).
 - `report` prints what it prints at version 9. Positions concern no cardholder and stand on no statement.
 
 ```
@@ -2591,7 +2591,7 @@ What `acquirers` has to hold is required by the world leaf. In it every record c
 
 ### 19.3 Acquirer cases
 
-The worked examples of `../rules/acquirers-examples.md` are cases of `attack oracle`, at every scale. RQ37 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1457`), and RQ38 one of refusals, which is asked of the command (`NC-GYM-CARD-PROOF-1458`). The others are one stream each, so the suite has **36 acquirer streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1450`). RQ35 runs at rules version 9, all others at version 19.
+The worked examples of `../rules/acquirers-examples.md` are cases of `attack oracle`, at every scale. RQ37 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1457`), and RQ38 one of refusals, which is asked of the command (`NC-GYM-CARD-PROOF-1458`). The others are one stream each, so the suite has **43 acquirer streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1450`). RQ35 runs at rules version 9, all others at version 19.
 
 - **Streams.** The attack writes each stream itself, as for the refund cases of §18.3, with a manifest of kind `edited` that states the example's `refunds_per_account` and `acquirers`.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot (`NC-GYM-CARD-PROOF-1451`), and no invariant may be violated (`NC-GYM-CARD-PROOF-1452`).
@@ -2609,27 +2609,60 @@ The worked examples of `../rules/acquirers-examples.md` are cases of `attack ora
 |---|---|---|
 | VQ1 to VQ6 | one image | at every barrier of any version-19 stream, clean or not (`NC-GYM-CARD-PROOF-1462`) |
 | VQ7 | two images | wherever V18 is (`NC-GYM-CARD-PROOF-1463`) |
-| VQ8 | an image and the ingress | at every barrier, clean or not, for a run directory (`NC-GYM-CARD-PROOF-1464`) |
+| VQ8, VQ9 | an image and the ingress | at every barrier, clean or not, for a run directory (`NC-GYM-CARD-PROOF-1464`) |
 
-V13 has another form at version 19 (`NC-GYM-CARD-PROOF-1465`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1466`). Below version 19 the checker names none of the eight (`NC-GYM-CARD-PROOF-1467`), and `compare` calls the new bytes of APPROVAL and REFUND reserved (`NC-GYM-CARD-PROOF-1468`).
+V13 has another form at version 19 (`NC-GYM-CARD-PROOF-1465`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1466`). Below version 19 the checker names none of the nine (`NC-GYM-CARD-PROOF-1467`), and `compare` calls the new bytes of APPROVAL and REFUND reserved (`NC-GYM-CARD-PROOF-1468`).
 
-In each image below the values of one row are other ones than the example states, and every other byte is right. The checker must report the invariant of the row and nothing else (`NC-GYM-CARD-PROOF-1469`):
+In each image below the values of one row are other ones than the example states, and every other byte is right. The checker must report the invariants of the row and nothing else (`NC-GYM-CARD-PROOF-1469`):
 
 | Image | Judged with | Slot | Field | Right | Planted | Reported | The wrong rule behind it |
 |---|---|---|---|---|---|---|---|
 | RQ3, epoch 3 | — | 9 | `acquirer` | 0 | 3 | VQ1 | the bank is named before anything is posted |
+| RQ1, epoch 2 | — | 9 | `acquirer` | 3 | 0 | VQ1, VQ3 | money without a bank |
+| RQ1, epoch 2 | — | 9 | `acquirer` | 3 | 5 | VQ1, VQ3 | a number beyond the unassigned bank |
 | RQ2, epoch 2 | — | 9 and 11 | `acquirer` | 3 and 2 | 2 and 3 | VQ2 | one charge goes to the wrong bank and another of the same amount back |
+| RQ42, epoch 2 | — | 11; 29 and 729 | `acquirer`; `position` and `last_net` | 701; 0 and 2,000 | 1; 2,000 and 0 | VQ2 | without a record the merchant is taken for 0 |
+| RQ1, epoch 2 | — | 9; 31 and 32 | `acquirer`; `position` and `last_net` | 3; 10,000 and 0 | 4; 0 and 10,000 | VQ2 | the bank of the merchant is not looked up |
 | RQ2, epoch 2 | — | 29 and 30 | `position` and `last_net` | 11,000 and 10,000 | 4,000 and 17,000 | VQ3 | the 7,000 of slot 10 are booked to acquirer 2 |
+| RQ20, epoch 6 | — | 29 and 30 | `position` and `last_net` | 0 and −5,000 | −5,000 and 0 | VQ3 | the refund is booked to another bank |
+| RQ13, epoch 3 | — | 32 | `position` | 10,000 | 10,001 | VQ3, VQ5 | the unassigned bank is not added up |
 | RQ2, epoch 2 | — | 25 and 26 | `position` and `last_net` | −27,000 and −4,000 | −4,000 and −27,000 | VQ4 | the issuers are exchanged |
+| RQ20, epoch 6 | — | 25 and 26 | `position` and `last_net` | 5,000 and 0 | 0 and 5,000 | VQ4 | the refund is booked to another issuer |
+| RQ16, epoch 11 | — | 31 | `day_net` | 0 | 1 | VQ5 | the net of an open day is not what was booked |
 | RQ1, epoch 3 | — | 31 | `last_net` | 0 | 1 | VQ5 | the net of a quiet day is not what was booked |
 | RQ1, epoch 2 | — | 31 | `last_day` | 21,184 | 21,185 | VQ6 | the day of the TICK |
+| RQ28, epoch 2 | — | 31 | `last_day` | 0 | 21,183 | VQ6 | a day is given before one is closed |
+| RQ28, epoch 2 | — | 25 and 31 | `last_net` | 0 and 0 | −1 and 1 | VQ6 | a net is given before a day is closed |
+| RQ28, epoch 2 | — | 25 and 31 | `day_net` | −10,000 and 10,000 | 0 and 0 | VQ6 | the first day has no net |
+| RQ1, epoch 2 | — | 25 and 31 | `last_net` | −10,000 and 10,000 | 0 and 0 | VQ6 | the net of the day is lost at its close |
 | RQ1, epoch 2 | — | 25; 31 | `last_net` and `day_net`; the same | −10,000 and 0; 10,000 and 0 | 0 and −10,000; 0 and 10,000 | VQ6 | the day closes before the step posts |
 | RQ13, epoch 3 | epoch 2 | 9; 31; 32 | `acquirer`; `position` and `last_net`; the same | 4; 0 and 0; 10,000 and 4,000 | 3; 10,000 and 10,000; 0 and −6,000 | VQ7 | the money moves when the record comes later |
+| RQ16, epoch 12 | epoch 11 | 17 | `wrong_bank` | 1 | 0 | VQ7 | a repeat takes the mark away |
+| RQ16, epoch 11 | epoch 10 | 25 and 31 | `day_net` | 0 and 0 | −1 and 1 | VQ7 | a net moves without a position |
+| RQ16, epoch 11 | epoch 10 | 25 and 31 | `last_net` | 0 and 0 | −1 and 1 | VQ7 | the net of a closed day is changed later |
+| RQ16, epoch 12 | epoch 11 | 25 and 31 | `last_net` | 60,000 and −60,000 | 0 and 0 | VQ7 | the net of the day is lost at its close, seen from the barrier before |
 | RQ16, epoch 11 | its ingress | 17 | `wrong_bank` | 1 | 0 | VQ8 | the mark is forgotten |
-| RQ1, epoch 2 | — | 31 | reserved byte 28 | 0 | 1 | V13 | a field that no rule defines |
+| RQ17, epoch 11 | its ingress | 17 | `wrong_bank` | 0 | 1 | VQ8 | a repeat sets the mark |
+| RQ13, epoch 2 | its ingress | 9; 31 and 32 | `acquirer`; `position` and `last_net` | 4; 0 and 6,000 | 3; 6,000 and 0 | VQ8 | the record that came later names the bank |
+| RQ1, epoch 2 | — | 9 | reserved byte 42 | 0 | 1 | V13 | a field that no rule defines |
+| RQ1, epoch 2 | — | 31 | reserved byte 28 | 0 | 1 | V13 | the same |
+| RQ1, epoch 2 | — | 31 | reserved byte 63 | 0 | 1 | V13 | the same |
 | RQ16, epoch 11 | — | 17 | `wrong_bank` | 1 | 3 | V13 | the same |
+| RQ16, epoch 11 | — | 17 | reserved byte 1 | 0 | 1 | V13 | the same |
+| RQ16, epoch 11 | — | 17 | reserved byte 3 | 0 | 1 | V13 | the same |
+| RQ1, epoch 2 | — | 17 | `wrong_bank` | 0 | 1 | V13, VR1 | a mark where no refund is |
 
-**The sum of all positions is too weak alone.** In the second and third row it is 0, as it has to be. A test requires that VQ2 and VQ3 speak there and that VQ5 is silent (`NC-GYM-CARD-PROOF-1471`).
+Each clause of VQ1 to VQ8, and of V13 where version 19 changes it, has an image of its own, so a checker that forgets one is found. An `acquirer` that is 0 or above `Q + 1` beside a posting is missing in the sum of every bank, so VQ3 speaks with VQ1; an amount under one bank alone breaks VQ5 with VQ3; and a mark on a slot without a refund breaks VR1 as well.
+
+VQ9 compares the table with the ingress, and a table in which it alone is broken would need egress that belongs to it. It is therefore tried from the other side (`NC-GYM-CARD-PROOF-1479`): the image of RQ28 at epoch 2 stays as it is, and the ingress is given another `AUTH_DECIDE`. That image holds both places in which an answer stands: slot 9 has its `response`, and slot 10 an entry in the decision log.
+
+| Request for slot | Changed in its `AUTH_DECIDE` | Reported |
+|---|---|---|
+| 9 | `acquirer` 1 for 3 | VQ9 |
+| 10 | `acquirer` 1 for 3 | VQ9 |
+| 10 | `issuer` 2 for 1 | VQ9 |
+
+**The sum of all positions is too weak alone.** In the images of RQ2 it is 0, as it has to be. A test requires that VQ2 and VQ3 speak there and that VQ5 is silent (`NC-GYM-CARD-PROOF-1471`).
 
 `../rules/acquirers-design.md` §9 names two wrong tables that satisfy every invariant when neither the ingress nor an earlier image is at hand. The checker is run on them and expected to miss them (`NC-GYM-CARD-PROOF-1470`).
 
@@ -2637,19 +2670,19 @@ In each image below the values of one row are other ones than the example states
 
 | Id | Claim | Attacks |
 |---|---|---|
-| R5, in part | At rules version 19 what a bank is owed or owes is at every barrier the sum of what was posted for its merchants, or on its cards, less what was given back; every posted cent and every refunded one stands under one issuer and one other bank; and the net of a closed day is what its steps booked. This holds also when charges, refunds and reversals come from the wrong bank or are repeated, when one approval is charged through two banks, and when the run was killed in the middle of a day | the acquirer cases of §19.3, stopped and resumed as well; `acquirers` and `hostile-acquirers`; VQ1 to VQ8; `RQ28-aimed` and, from the scale `release` on, seeded kills over `acquirers` |
+| R5, in part | At rules version 19 what a bank is owed or owes is at every barrier the sum of what was posted for its merchants, or on its cards, less what was given back; every posted cent and every refunded one stands under one issuer and one other bank; and the net of a closed day is what its steps booked. This holds also when charges, refunds and reversals come from the wrong bank or are repeated, when one approval is charged through two banks, and when the run was killed in the middle of a day | the acquirer cases of §19.3, stopped and resumed as well; `acquirers` and `hostile-acquirers`; VQ1 to VQ9; `RQ28-aimed` and, from the scale `release` on, seeded kills over `acquirers` |
 
 Not attacked, or known to be false:
 
 | Id | Claim | Why not |
 |---|---|---|
-| — | A bank is owed only what it claimed | **False**. A charge that names another merchant is owed to the bank of the approved one (RQ9), and only the ingress shows it |
+| — | A bank is owed only what it claimed | **False**. A charge that names another merchant is owed to the bank of the approved one (RQ9), and only the ingress shows it. The error is as large as that charge, or as the true one that it pushes out (RQ39, RQ40) |
 | — | Every posted cent is owed to a known bank | **False**. Without a record of its request a charge is owed to the unassigned bank for good (RQ13). A generated stream has none, and a run counts them |
 | — | Every sale is paid for | **False**. A charge from the wrong bank that is never sent again stands in the dead letters. A run counts them |
 | — | Positions are what real banks would settle | Not claimed. No fee passes between banks and nothing is paid |
 | — | All positions sum to zero, and so they are right | **False**, shown by the test of §19.4 |
 | — | Banks under storage faults, lost writes, failed calls, exhaustive kills, the engine attacks and kills from outside | **Not attacked**. `sim`, `power`, `errors`, `barriers`, `engine` and `external` run no version-19 stream, and `matrix` and `determinism` run one from the scale `release` on |
-| — | A run that changes to version 19 | Not claimed. The rules refuse it |
+| — | A run that changes to version 19 | Not claimed. It is not possible: the table is longer |
 | — | Banks over a full-size year | **Not attacked**. `acquirers` is small, and `year` is a version-2 stream |
 
 ### 19.6 Kills around a posting: `RQ28-aimed`
@@ -2720,6 +2753,11 @@ The mutants of acquirers are made in `card.edge`, `card.network`, `card.issuer`,
 | `last_day` is the first of the days that a step closes | RQ25 |
 | A refund can be put on a bank's slot | RQ33 |
 | A late fee moves the issuer's position | RQ29 |
+| The number of a bank is read as one byte | RQ31 |
+| The bank of an approval is kept in one byte | RQ42 |
+| The number of a merchant is read as two bytes | RQ42 |
+| A refund is booked up to what its purchase has posted | RQ43 |
+| A request through the wrong bank is refused only while the account owes nothing | RQ44 |
 | Settlement writes `day_net` as it should and closes the day with a sum kept in its own memory | `RQ28-aimed` of the suite `kills`. RQ28 without a stop is run on it as well and has to pass (`NC-GYM-CARD-PROOF-1477`) |
 
 The allocation test of §11.4 also runs `acquirers`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1478`).

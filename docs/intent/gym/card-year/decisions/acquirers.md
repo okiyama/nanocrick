@@ -64,7 +64,7 @@ A statement of 60,000 with a minimum of 2,500. Everything is returned, and the r
 | Sent again by the right bank after the due day | owes the fee of 2,500 | owes 0; the second is a repeat of the same number |
 | Sent again before the due day | owes 0 | owes 0 |
 
-The cardholder has no part in the mistake, and the regulation that has the issuer credit a refund names no such exception. Refusing a refund costs the cardholder a fee on goods that went back. Refusing a charge costs the cardholder nothing, and the bank that wants the money can send it again.
+The cardholder has no part in the mistake, and the regulation that has the issuer credit a refund names no such exception. Nor do the network's rules, which have the issuer post a refund within a day of its clearing (Transaction Processing Rules, 9 June 2026, 2.13.2). Refusing a refund costs the cardholder a fee on goods that went back. Refusing a charge costs the cardholder nothing, and the bank that wants the money can send it again.
 
 ### 4. A reversal from the wrong bank
 
@@ -92,9 +92,13 @@ A charge can name merchant 78 and that merchant's bank, 1, for an approval of me
 | 78 by bank 1, then the true claim as the same part | charged 10,000; bank **1** is owed, the true claim is dropped | charged 10,000; bank 3 is owed | charged 10,000; bank 3 is owed |
 | 78 by bank 1 only | charged 10,000; bank 1 is owed | charged 10,000; bank 3 is owed what it never claimed | charged 0, and **no trace** outside the input |
 | 78 for 12,000, then the true 10,000 | charged 12,000; bank 1 is owed | charged 12,000, marked as above the approval; bank 3 is owed | charged 10,000; bank 3 is owed |
+| 78 for 1 cent, final, then the true 10,000 as the same part | charged 1 cent; bank 1 is owed it | charged 1 cent; bank 3 is owed it, and its claim of 10,000 is gone without a dead letter | charged 10,000; bank 3 is owed |
+| 78, then the true claim as the next part, 10,000 each | charged 20,000; each bank is owed 10,000 | charged 20,000; bank 3 is owed all of it | charged 10,000; bank 3 is owed |
 | A true claim whose request was never recorded | charged 10,000; bank 3 is owed | charged 10,000; no known bank is owed | as in the middle |
 
-The first option pays the wrong bank and drops the right bank's claim, which choice 2 exists to prevent. The third lets a claim vanish without a dead letter (C1), and its outcome depends on whether the record of the request came first. The second takes the approval as the one record of who was meant.
+The first option pays the wrong bank and drops the right bank's claim, which choice 2 exists to prevent. The third lets a claim vanish without a dead letter (C1), and its outcome depends on whether the record of the request came first. A dead letter in place of silence would have to come from the issuer's operator, since the first operator, the only one that refuses records today, sees no approval; the outcome would still depend on the order. The second takes the approval as the one record of who was meant.
+
+**What this means for a cardholder.** One shop can charge a purchase that was approved for another. The cardholder pays, and no savepoint ever shows it: neither the table nor a check of the table tells such a charge from a true one. The network's rules have a bank that an error has enriched pay back the one that bore the loss (Transaction Processing Rules, 9 June 2026, 2.20). Here nothing is moved afterwards.
 
 **When no record of the request has come,** the money is owed to a bank of its own, the *unassigned* one. In a well-formed stream its position is always 0, so a value there shows a lost message (C2).
 
@@ -102,8 +106,9 @@ The first option pays the wrong bank and drops the right bank's claim, which cho
 
 | Option | Judgement |
 |---|---|
-| **No mark** | The table does not show it; the input does |
-| A mark set at intake by the issuer's operator, which may read both merchants | It may write bytes `0..32` of a slot, and none of those is free on APPROVAL. Bytes `46..48` could pass to it from the operator that owns `40..48` and does not use them. A later area plans to use them for another field |
+| **No mark** | The charge is posted, and only the input shows it. No invariant notices it. Costs no byte |
+| A mark set at intake by the issuer's operator, which may read both merchants | Possible, and a question of room. It may write bytes `0..32` of a slot, and on APPROVAL each of them is in use or held: byte 1, the last one that version 9 leaves free, is held for how the card was used at the front of the path (7 bits) and for entry limits (1 bit). The mark would have to change the layout of one of these |
+| The same mark in a byte that the operator cannot write today | Bytes `46..48` could pass to it from the operator that owns `40..48` and does not use them. A later area plans to use them for another field |
 | A mark set by settlement | Settlement never sees the charge, and no slot keeps its merchant |
 | Compare the banks and not the merchants | The operator that owns the byte would have to read a field it does not own |
 
@@ -136,9 +141,18 @@ The first option pays the wrong bank and drops the right bank's claim, which cho
 
 **What is given up.** Banks that pay each other. Merchants with several banks. A bank can be owed money that another claimed, and a charge without a record of its request names no creditor: neither is closed. A refused charge is not reported to its sender.
 
+**Where another reading is open.** Four of the options chosen can be seen in another light. Both views stand here.
+
+| Question | This document | The other view |
+|---|---|---|
+| A charge from the wrong bank (2) | Refused until the right bank sends it | A network would reject such a message before an issuer sees it, so an issuer never has the case |
+| A refund from the wrong bank (3) | Credited and marked | An issuer credits what the network delivers and keeps no list of the banks of each shop, so it would have nothing to mark |
+| Who is owed a charge that names another merchant (6) | The bank of the approved merchant | In practice the bank that presents is paid, and errors are put right between the banks afterwards. In the case of one cent the reading here leaves the right bank with one cent for a claim of 10,000 |
+| Such a charge is not marked (7) | For want of room | An issuer sees the shop's name on the charge and prints it. A dispute that starts from the table cannot tell which shop charged |
+
 **What would reopen a question.**
 
 - The second and third: the network's clearing specifications, if they say what becomes of a claim by a bank that is not the merchant's.
-- The last: a byte on APPROVAL that the issuer's operator may write.
+- The last: a bit of APPROVAL becomes free among the bytes that the issuer's operator may write, or it is given more bytes. The mark would show the tables in which a purchase was charged by another shop.
 - The first: merchants with several banks are to be shown. The bank would then have to be stored for each merchant or approval at the request.
 - The seventh: fees between banks are asked for. Positions would then be what banks settle.

@@ -1,6 +1,6 @@
 # rules — Worked Examples of Acquirers
 
-Specs: `acquirers-specs.md`. Design: `acquirers-design.md`. RQ1 to RQ32 are runs with banks, RQ33 to RQ38 are refusals, bounds and neighbouring versions. Every value follows from the requirement lines; no example adds a rule.
+Specs: `acquirers-specs.md`. Design: `acquirers-design.md`. RQ1 to RQ32 and RQ39 to RQ45 are runs with banks, RQ33 to RQ38 are refusals, bounds and neighbouring versions. Every value follows from the requirement lines; no example adds a rule.
 
 **The run of every example**, unless its line "Run" says otherwise:
 
@@ -687,17 +687,20 @@ Run: `R = 19`.
 |---|---|---|
 | 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 10,000, bank 0 | code 4 |
 | 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 10, 10,000, bank 4 | code 4 |
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 12, 10,000, bank 259 | code 4 |
 | 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 11, 10,000 | approved, emitted |
 | 1 Jan 09:40 | `CLEARING`: slot 11, 10,000, `part` 0, `more` 0, bank 0 | dead letter, reason 11 |
 | 1 Jan 09:40 | `CLEARING`: slot 11, 10,000, `part` 0, `more` 0, bank 4 | dead letter, reason 11 |
 | 1 Jan 09:40 | `CLEARING`: slot 11, 10,000, `part` 0, `more` 0, bank 65,535 | dead letter, reason 11 |
+| 1 Jan 09:40 | `CLEARING`: slot 11, 10,000, `part` 0, `more` 0, bank 259 | dead letter, reason 11 |
 | 1 Jan 09:50 | `REFUND`: slot 17, 3,000 for no purchase, bank 0 | dropped |
 | 1 Jan 09:50 | `REFUND`: slot 18, 2,000 for no purchase, bank 4 | dropped |
+| 1 Jan 09:50 | `REFUND`: slot 19, 1,000 for no purchase, bank 259 | dropped |
 | 1 Jan 09:50 | `REVERSAL`: slot 11, 4,000, bank 0 | dropped |
 
 | After the TICK | Field | issuer 1 | acquirer 1 | acquirer 2 | acquirer 3 | unassigned |
 |---|---|---|---|---|---|---|
-| 1 Jan 10:00 | `position` | 5,000 | 0 | 0 | −5,000 | 0 |
+| 1 Jan 10:00 | `position` | 6,000 | 0 | 0 | −6,000 | 0 |
 
 After the TICK of 1 Jan 10:00, slot 11 has `state` 1, `hold` 6,000, `posted` 0.
 
@@ -705,7 +708,9 @@ After the TICK of 1 Jan 10:00, slot 17 has `wrong_bank` 1.
 
 After the TICK of 1 Jan 10:00, slot 18 has `wrong_bank` 1.
 
-Every number but the right one is wrong, and none has a meaning of its own. The refunds are booked to bank 3, that of merchant 77.
+After the TICK of 1 Jan 10:00, slot 19 has `wrong_bank` 1.
+
+Every number but the right one is wrong, and none has a meaning of its own. The number 259 is `256 + 3`: a program that reads one byte of it sees bank 3, the right one. The refunds are booked to bank 3, that of merchant 77.
 
 ## RQ32: the ends of the merchant numbers
 
@@ -836,3 +841,148 @@ The table has `I + Q + 1` slots more than that of any version before, so no imag
 | 19 | 5 | refused |
 | 9 | 19 | refused |
 | 4 | 19 | refused |
+
+## RQ39: a charge of one cent that names another merchant
+
+Run: `R = 19`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 10,000 | approved, emitted |
+| 2 Jan 10:20 | `CLEARING`: slot 9, 1, `part` 0, `more` 0, merchant 78 | dropped |
+| 2 Jan 12:20 | `CLEARING`: slot 9, 10,000, `part` 0, `more` 0 | dropped |
+
+| After the TICK | Field | issuer 1 | acquirer 1 | acquirer 2 | acquirer 3 | unassigned |
+|---|---|---|---|---|---|---|
+| 2 Jan 11:00 | `position` | −1 | 0 | 0 | 1 | 0 |
+| 2 Jan 13:00 | `position` | −1 | 0 | 0 | 1 | 0 |
+
+After the TICK of 2 Jan 11:00, slot 9 has `state` 2, `hold` 0, `posted` 1, `acquirer` 3.
+
+After the TICK of 2 Jan 13:00, slot 9 has `clearing_amount` 1, `posted` 1.
+
+After the TICK of 2 Jan 13:00, slot 3 has `posted_balance` 1, `confirmed_holds` 0.
+
+The first charge takes part 0 and says that no more follows. The true charge of 10,000 bears the same part number and is taken for a repeat: the cardholder pays one cent, bank 3 is owed one cent, and no dead letter tells it that its claim is gone.
+
+## RQ40: both charges under numbers of their own
+
+Run: `R = 19`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 10,000 | approved, emitted |
+| 2 Jan 10:20 | `CLEARING`: slot 9, 10,000, `part` 0, `more` 0, merchant 78 | dropped |
+| 2 Jan 12:20 | `CLEARING`: slot 9, 10,000, `part` 1, `more` 0 | dropped |
+
+| After the TICK | Field | issuer 1 | acquirer 1 | acquirer 2 | acquirer 3 | unassigned |
+|---|---|---|---|---|---|---|
+| 2 Jan 13:00 | `position` | −20,000 | 0 | 0 | 20,000 | 0 |
+
+After the TICK of 2 Jan 13:00, slot 9 has `state` 2, `flags` 6, `parts` 3, `posted` 20,000, `acquirer` 3.
+
+After the TICK of 2 Jan 13:00, slot 3 has `posted_balance` 20,000.
+
+The cardholder pays twice for one purchase, and bank 3 is owed both amounts, of which it claimed one. `flags` is `OVER_CLEARED` 2 plus `AFTER_END` 4, because the first charge had ended the approval. The approval shows that too much was charged, and not by whom.
+
+## RQ41: the two halves of a request name different merchants
+
+Run: `R = 19`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`: slot 9, 10,000 | approved, emitted |
+| 1 Jan 09:30 | `AUTH_RECORD`: slot 9, 10,000, merchant 78 | dropped |
+| 1 Jan 09:40 | `CLEARING`: slot 9, 10,000, `part` 0, `more` 0 | dropped |
+
+| After the TICK | Field | issuer 1 | acquirer 1 | acquirer 2 | acquirer 3 | unassigned |
+|---|---|---|---|---|---|---|
+| 1 Jan 10:00 | `position` | −10,000 | 10,000 | 0 | 0 | 0 |
+
+After the TICK of 1 Jan 10:00, slot 9 has `merchant` 78, `state` 2, `response` 1, `posted` 10,000, `acquirer` 1.
+
+Each half comes from the right bank for the merchant it names. The request was approved for merchant 77 through bank 3, and merchant 77 charged it. The approval names the merchant of the `AUTH_RECORD`, so bank 1 is owed. The table alone cannot show it, and with the ingress every invariant holds as well.
+
+## RQ42: a bank and a merchant with large numbers
+
+Run: `R = 19`, `Q = 700`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | purchase: slot 9, 10,000, merchant 1,000,000 | approved, emitted |
+| 1 Jan 09:40 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 10, 5,000, merchant 1,000,000, bank 145 | code 4 |
+| 1 Jan 09:50 | `CLEARING`: slot 11, 2,000, `part` 0, `more` 0, merchant 1,000,000 | dropped |
+| 5 Jan 10:20 | `REFUND`: slot 17, 4,000 for slot 9, merchant 1,000,000, bank 161 | dropped |
+
+| After the TICK | Field | issuer 1 | acquirer 145 | acquirer 161 | acquirer 401 | unassigned |
+|---|---|---|---|---|---|---|
+| 1 Jan 10:00 | `position` | −12,000 | 0 | 0 | 10,000 | 2,000 |
+| 5 Jan 11:00 | `position` | −8,000 | 0 | 0 | 6,000 | 2,000 |
+
+After the TICK of 1 Jan 10:00, slot 9 has `merchant` 1,000,000, `acquirer` 401.
+
+After the TICK of 1 Jan 10:00, slot 11 has `acquirer` 701.
+
+After the TICK of 5 Jan 11:00, slot 17 has `wrong_bank` 1.
+
+The bank of merchant 1,000,000 is `1 + (1,000,000 mod 700)`. `700 × 1,428 = 999,600` leaves 400, so it is bank 401, whose slot is `25 + 4 + 400 = 429`. A number kept in one byte would be `401 − 256 = 145`. A merchant kept in two bytes would be `1,000,000 − 15 × 65,536 = 16,960` and belong to bank 161, since `16,960 − 24 × 700 = 160`.
+
+## RQ43: a refund above its purchase
+
+Run: `R = 19`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | purchase: slot 9, 10,000 | approved, emitted |
+| 5 Jan 10:20 | `REFUND`: slot 17, 12,000 for slot 9 | dropped |
+
+| After the TICK | Field | issuer 1 | acquirer 1 | acquirer 2 | acquirer 3 | unassigned |
+|---|---|---|---|---|---|---|
+| 5 Jan 11:00 | `position` | 2,000 | 0 | 0 | −2,000 | 0 |
+
+After the TICK of 5 Jan 11:00, slot 17 has `marks` 1, `wrong_bank` 0.
+
+After the TICK of 5 Jan 11:00, slot 3 has `posted_balance` −2,000.
+
+The whole refund is booked, as the whole refund is credited: `10,000 − 12,000 = −2,000`.
+
+## RQ44: the wrong bank asks when the account has a balance
+
+Run: `R = 19`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | purchase: slot 9, 10,000 | approved, emitted |
+| 1 Jan 09:35 | `AUTH_DECIDE`: slot 9, 10,000, bank 1 | dropped, code 1 stands |
+| 1 Jan 12:20 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 10, 5,000, bank 1 | code 4 |
+
+After the TICK of 1 Jan 13:00, slot 9 has `response` 1, `posted` 10,000, `acquirer` 3.
+
+After the TICK of 1 Jan 13:00, slot 10 has `state` 3, `response` 4, `hold` 0.
+
+After the TICK of 1 Jan 13:00, slot 1 has `open_to_buy` 990,000.
+
+The request that decided slot 9 is the first with its number, and it came through the right bank. The repeat through bank 1 takes nothing away. What was posted before has no part in the next answer.
+
+## RQ45: a refund of a request that was taken back
+
+Run: `R = 19`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 10,000 | approved, emitted |
+| 1 Jan 12:20 | `REVERSAL`: slot 9, 10,000 | dropped |
+| 5 Jan 10:20 | `REFUND`: slot 17, 10,000 for slot 9 | dropped |
+
+| After the TICK | Field | issuer 1 | acquirer 1 | acquirer 2 | acquirer 3 | unassigned |
+|---|---|---|---|---|---|---|
+| 1 Jan 13:00 | `position` | 0 | 0 | 0 | 0 | 0 |
+| 5 Jan 11:00 | `position` | 10,000 | 0 | 0 | −10,000 | 0 |
+
+After the TICK of 5 Jan 11:00, slot 9 has `state` 5, `posted` 0, `acquirer` 0.
+
+After the TICK of 5 Jan 11:00, slot 17 has `state` 1, `marks` 2.
+
+After the TICK of 5 Jan 11:00, slot 3 has `posted_balance` −10,000.
+
+Nothing was ever posted for the request, so its approval names no bank. The refund names merchant 77, and bank 3 gives the money back.

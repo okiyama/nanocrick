@@ -8,6 +8,7 @@ import acquirers_b
 import acquirers_examples as ex
 import acquirers_invariants as inv
 import acquirers_streams
+from acquirers_a import u
 from acquirers_check import HERE, five, judged, life, new_a, new_b
 
 ex.refusals(acquirers_b)
@@ -141,6 +142,11 @@ W = [  # what is misread, then pairs of text of acquirers_b.py and text put in i
     ("last_day is the first of the days that a step closes", (CLOSE, CLOSE.replace("S // DAY_NS - 1", "self.p.start_day + closed"))),
     ("the position starts again each day", (CLOSE, CLOSE + "                self.s(h, 0, 8, 0)\n")),
     ("a refund can be put on a bank's slot", (CLAIM, "        if kind == 4 and astray:\n            twin[127] = 1\n")),
+    ("the number of a bank is read as one byte", (ASTRAY, "        astray = (bank ^ merchant % self.q + 1) & 255 != 0\n")),
+    ("the bank of an approval is kept in one byte", (PUT, "                        self.s(h, 40, 2, bank & 255)\n")),
+    ("the number of a merchant is read as two bytes", (ASTRAY, ASTRAY.replace("merchant", "merchant % 65_536")), (NAME, NAME.replace("self.g(h, 12, 4)", "self.g(h, 12, 2)")), (BACK_A, BACK_A.replace("16, 4", "16, 2"))),
+    ("a refund is booked up to what its purchase has posted", (BACK_I, "                    app = self.g(h, 4, 4)\n                    x = min(x, self.g(app, 56, 4)) if app else x\n" + BACK_I)),
+    ("a request through the wrong bank is refused only while the account owes nothing", (ROUTE, ROUTE.replace("astray:", "astray and not (0 < dom <= self.p.a and self.g(dom + self.p.a, 0, 8)):"))),
     ("the bytes behind the number are not read", (BARE, '        twin[100:104] = b"\\0\\0\\0\\0"\n')),
 ]
 
@@ -183,52 +189,128 @@ def misreadings(n=60, first=0, step=1):
 
 # -- planted images ------------------------------------------------------------------------------------------------
 # the table of planted images of the proof leaf: example, epoch, earlier epoch, with ingress, {(slot, offset, length): value}
+def both(slots, values, fields=((0, 8), (16, 8))):
+    """Of each slot one value, in every field: (offset, length)."""
+    return {(h, o, n): x % 2**(8 * n) for h, x in zip(slots, values) for o, n in fields}
+
+
+DAY, LAST = ((8, 8),), ((16, 8),)
 PLANTED = [
     ('RQ3', 3, None, False, {(9, 40, 2): 3}, 'VQ1'),
+    ('RQ1', 2, None, False, {(9, 40, 2): 0}, 'VQ1 VQ3'),
+    ('RQ1', 2, None, False, {(9, 40, 2): 5}, 'VQ1 VQ3'),
     ('RQ2', 2, None, False, {(9, 40, 2): 2, (11, 40, 2): 3}, 'VQ2'),
-    ('RQ2', 2, None, False, {(h, o, 8): x for h, x in ((29, 4_000), (30, 17_000)) for o in (0, 16)}, 'VQ3'),
-    ('RQ2', 2, None, False, {(h, o, 8): 2**64 - x for h, x in ((25, 4_000), (26, 27_000)) for o in (0, 16)}, 'VQ4'),
-    ('RQ1', 3, None, False, {(31, 16, 8): 1}, 'VQ5'),
+    ('RQ42', 2, None, False, {(11, 40, 2): 1, **both((29, 729), (2_000, 0))}, 'VQ2'),
+    ('RQ1', 2, None, False, {(9, 40, 2): 4, **both((31, 32), (0, 10_000))}, 'VQ2'),
+    ('RQ2', 2, None, False, both((29, 30), (4_000, 17_000)), 'VQ3'),
+    ('RQ20', 6, None, False, both((29, 30), (-5_000, 0)), 'VQ3'),
+    ('RQ13', 3, None, False, {(32, 0, 8): 10_001}, 'VQ3 VQ5'),
+    ('RQ2', 2, None, False, both((25, 26), (-4_000, -27_000)), 'VQ4'),
+    ('RQ20', 6, None, False, both((25, 26), (0, 5_000)), 'VQ4'),
+    ('RQ16', 11, None, False, both((31,), (1,), DAY), 'VQ5'),
+    ('RQ1', 3, None, False, both((31,), (1,), LAST), 'VQ5'),
     ('RQ1', 2, None, False, {(31, 24, 4): 21_185}, 'VQ6'),
-    ('RQ1', 2, None, False, {(25, 16, 8): 0, (25, 8, 8): 2**64 - 10_000, (31, 16, 8): 0, (31, 8, 8): 10_000}, 'VQ6'),
-    ('RQ13', 3, 2, False, {(9, 40, 2): 3, (31, 0, 8): 10_000, (31, 16, 8): 10_000, (32, 0, 8): 0, (32, 16, 8): 2**64 - 6_000}, 'VQ7'),
+    ('RQ28', 2, None, False, {(31, 24, 4): 21_183}, 'VQ6'),
+    ('RQ28', 2, None, False, both((25, 31), (-1, 1), LAST), 'VQ6'),
+    ('RQ28', 2, None, False, both((25, 31), (0, 0), DAY), 'VQ6'),
+    ('RQ1', 2, None, False, both((25, 31), (0, 0), LAST), 'VQ6'),
+    ('RQ1', 2, None, False, {**both((25, 31), (0, 0), LAST), **both((25, 31), (-10_000, 10_000), DAY)}, 'VQ6'),
+    ('RQ13', 3, 2, False, {(9, 40, 2): 3, **both((31,), (10_000,)), (32, 0, 8): 0, **both((32,), (-6_000,), LAST)}, 'VQ7'),
+    ('RQ16', 12, 11, False, {(17, 2, 1): 0}, 'VQ7'),
+    ('RQ16', 11, 10, False, both((25, 31), (-1, 1), DAY), 'VQ7'),
+    ('RQ16', 11, 10, False, both((25, 31), (-1, 1), LAST), 'VQ7'),
+    ('RQ16', 12, 11, False, both((25, 31), (0, 0), LAST), 'VQ7'),
     ('RQ16', 11, None, True, {(17, 2, 1): 0}, 'VQ8'),
+    ('RQ17', 11, None, True, {(17, 2, 1): 1}, 'VQ8'),
+    ('RQ13', 2, None, True, {(9, 40, 2): 3, **both((31, 32), (6_000, 0))}, 'VQ8'),
+    ('RQ1', 2, None, False, {(9, 42, 1): 1}, 'V13'),
     ('RQ1', 2, None, False, {(31, 28, 1): 1}, 'V13'),
-    ('RQ16', 11, None, False, {(17, 2, 1): 3}, 'V13')]
+    ('RQ1', 2, None, False, {(31, 63, 1): 1}, 'V13'),
+    ('RQ16', 11, None, False, {(17, 2, 1): 3}, 'V13'),
+    ('RQ16', 11, None, False, {(17, 1, 1): 1}, 'V13'),
+    ('RQ16', 11, None, False, {(17, 3, 1): 1}, 'V13'),
+    ('RQ1', 2, None, False, {(17, 2, 1): 1}, 'V13 VR1')]
 PASSES = [                                                 # wrong tables that every invariant accepts without the records
     ('RQ16', 11, {(17, 2, 1): 0}), ('RQ18', 6, {(25, 16, 8): 0, (31, 16, 8): 0})]
+ASKED = [                                                  # right images of RQ28 at epoch 2, judged with a request changed in the ingress
+    (9, 'acquirer', 3, 1), (10, 'acquirer', 3, 1), (10, 'issuer', 1, 2)]
+PLACE = {'issuer': 78, 'acquirer': 100}
 
 
-def image(name, epoch, before, ingress, edits):
-    """The names of the invariants that the example's table at the epoch violates -> (as it is, with the edits)."""
+def image(name, epoch, before, ingress, edits, asked=None, mod=inv):
+    """The names of the invariants that the example's table at the epoch violates -> (as it is, with the edits).
+
+    asked: (approval slot, field, right, value) of the AUTH_DECIDE that the ingress shows changed."""
     d, evs, _ = ex.records(next(s for s in ex.sections() if name_of(s) == name))
     m, old, n = new_a(d), [], 0
-    h = inv.History(m)
+    h, other = mod.History(m), mod.History(m)
     for r, *_ in evs:
-        h.feed(r, m.push(r))
+        did, told = m.push(r), bytes(r)
+        if asked and r[22] == 1 and u(r, 20, 2) == 2 and u(r, 68, 4) == asked[0]:
+            assert u(r, PLACE[asked[1]], 2) == asked[2]
+            told = bytearray(r)
+            told[PLACE[asked[1]]:PLACE[asked[1]] + 2] = asked[3].to_bytes(2, 'little')
+            told = acquirers_a.seal(told)
+        h.feed(r, did), other.feed(told, did)
         n += r[22] == 0xFF
         if r[22] == 0xFF and n == before:
-            old = [inv.snap(m)]
+            old = [mod.snap(m)]
         if n == epoch:
             break
-    right = inv.check(m, old, h)
+    assert n == epoch
+    right = mod.check(m, old, h)
     for (slot, off, size), v in edits.items():
         assert int.from_bytes(m.slot(slot).b[off:off + size], 'little') != v, (name, slot, off)
         m.slot(slot).b[off:off + size] = v.to_bytes(size, 'little')
-    return right, sorted({v.split()[0] for v in inv.check(m, old, h if ingress else None)})
+    return right, ' '.join(sorted({v.split()[0] for v in mod.check(m, old, other if ingress else None)}))
 
 
-def planted():
+def planted(mod=inv, out=print):
     ok = True
     for *row, want in PLANTED:
-        right, got = image(*row)
-        ok &= not right and got == [want]
-        print(*row[:2], row[-1], 'right:', right or 'silent', 'planted:', *got, '' if got == [want] else 'NOT AS EXPECTED')
+        right, got = image(*row, mod=mod)
+        ok &= not right and got == want
+        out(*row[:2], row[-1], 'right:', right or 'silent', 'planted:', got, '' if got == want else 'NOT AS EXPECTED')
+    for asked in ASKED:
+        right, got = image('RQ28', 2, None, True, {}, asked, mod)
+        ok &= not right and got == 'VQ9'
+        out('RQ28 2, request', *asked, 'right:', right or 'silent', 'planted:', got)
     for name, epoch, edits in PASSES:
-        got = image(name, epoch, None, False, edits)
-        ok &= got == ([], [])
-        print(name, epoch, edits, 'passes every invariant:', got == ([], []), got)
+        got = image(name, epoch, None, False, edits, mod=mod)
+        ok &= got == ([], '')
+        out(name, epoch, edits, 'passes every invariant:', got == ([], ''), got)
     return ok
+
+
+C = [  # one clause of acquirers_invariants.py taken out at a time: text of it and what is put in its place
+    ("(bank != 0) == (q.posted != 0) and ", ""), ("(bank != 0) == (q.posted != 0)", "(bank == 0 or q.posted != 0)"), ("(bank != 0) == (q.posted != 0)", "(bank != 0 or q.posted == 0)"),
+    (" and bank <= m.Q + 1, 'VQ1'", ", 'VQ1'"), ("q.legs & 1 and bank == m.bank_of", "bank == m.bank_of"), ("q.legs & 1 and bank == m.bank_of(q.merchant)", "q.legs & 1"),
+    ("need(q.flags & NO_APPROVAL, 'VQ2', h)", "pass"), ("range(1, m.Q + 2)", "range(1, m.Q + 1)"), ("owed[m.bank_of(r.merchant)] -= r.refund_amount", "pass"),
+    ("claims[i] += r.refund_amount", "pass"), ("claims[i] -= q.posted", "pass"), ("position == owed[q], 'VQ3'", "position is not None, 'VQ3'"), ("position == claims[i], 'VQ4'", "position is not None, 'VQ4'"),
+    ("'position', 'day_net', 'last_net':", "'day_net', 'last_net':"), ("'position', 'day_net', 'last_net':", "'position', 'last_net':"), ("'position', 'day_net', 'last_net':", "'position', 'day_net':"),
+    ("closed - 1 if closed else 0)", "closed - 1 if closed else p.last_day)"), ("(m.START_DAY + closed - 1 if closed else 0)", "(p.last_day if closed else 0)"), (" and (closed or not p.last_net)", ""),
+    ("need(closed or p.day_net == p.position, 'VQ6', h)", "pass"), ("need(closed != 1 or p.position == p.last_net + p.day_net, 'VQ6', h)", "pass"),
+    ("need(not closed or m.slot(0).last_settle_ns % (86_400 * 10**9) or not p.day_net, 'VQ6', h)", "pass"),
+    ("need(old[1][h] in (0, bank), 'VQ7', h)", "pass"), ("need(not old[1][h][0] or old[1][h][1] == r.wrong_bank, 'VQ7', h)", "pass"), ("p.position - pos == p.day_net - net and ", ""),
+    (" and p.last_net == last, 'VQ7'", ", 'VQ7'"), ("need(p.position - pos == p.last_net - net + p.day_net, 'VQ7', h)", "pass"), ("need(bank == history.bank(h), 'VQ8', h)", "pass"),
+    ("need(r.wrong_bank == history.mark.get(h, 0), 'VQ8', h)", "pass"), ("r.wrong_bank == history.mark", "r.wrong_bank >= history.mark"), ("r.wrong_bank == history.mark", "r.wrong_bank <= history.mark"),
+    ("need(h not in approved or history.route.get(h), 'VQ9', h)", "pass"), ("right = u(r, 78, 2) == 1 + (h - 1) % self.m.I and ", "right = "),
+    (" and u(r, AT, 2) == self.m.bank_of(u(r, 72, 4))\n            self.route", "\n            self.route"), ("auth.decision_log >> 4 * e & 15 == 1", "False"), ("if m.slot(first + n).response == 1", "if False"),
+    ("need(r.wrong_bank <= 1, 'V13', h)", "pass"), ("need(not any(p.b[28:]), 'V13', h)", "pass"), ("any(p.b[28:])", "any(p.b[29:])"), ("any(p.b[28:])", "any(p.b[28:63])"), ("wrong_bank *= not m.slots[h].legs", "wrong_bank = 0")]
+
+
+def clauses():
+    """Every clause of the new invariants is tested by an image: taken out of the checker, it changes what is reported."""
+    src, silent = open(inv.__file__, encoding='utf-8').read(), []
+    for old, put in C:
+        assert src.count(old) == 1, (old, src.count(old))
+        mod = type(sys)('clause')
+        mod.__file__ = inv.__file__
+        exec(compile(src.replace(old, put), 'clause', 'exec'), mod.__dict__)
+        if planted(mod, lambda *_: None):
+            silent.append((old, put))
+    print(len(C), 'clauses taken out;', len(silent), 'not noticed', *silent, sep='\n  ')
+    return not silent
 
 
 # -- vectors -------------------------------------------------------------------------------------------------------

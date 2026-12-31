@@ -13,7 +13,9 @@ python3 acquirers_check.py misreadings [N [FIRST STEP]]  wrong readings planted 
 python3 acquirers_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/acquirers-examples.md
 python3 acquirers_check.py raised    raises every number in the results of the examples by one, one at a time; each has to be noticed
 python3 acquirers_check.py dropped   leaves out every row of records and every row of results, one at a time; each has to be noticed
-python3 acquirers_check.py planted   one wrong value at a time in the table of an example; one invariant has to name it, and no other
+python3 acquirers_check.py planted   a wrong value, or a few that fit each other, in the table of an example: the invariants that the proof
+                                 leaf names have to report it, and no other
+python3 acquirers_check.py clauses   takes one clause at a time out of the checker of VQ1 to VQ9 and V13; the planted images have to show it
 python3 acquirers_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
 import collections

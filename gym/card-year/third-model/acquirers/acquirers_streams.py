@@ -6,7 +6,8 @@ make, by the last digit of the seed:
 1     every record through its merchant's own bank, over a hostile stream of version 9;
 2-9   besides, records astray: a wrong bank on any of the five kinds, alone or before, after and between the right ones; a charge
       that names another merchant, through that merchant's bank; an AUTH_RECORD that comes late or never; a refund that names
-      another merchant than its purchase did; the numbers 0, Q + 1 and 65,535.
+      another merchant than its purchase did; the numbers 0, Q + 1 and 65,535;
+8     with 700 banks, and as a wrong number also the right one with bit 8 turned over.
 regular: version 9's regular stream, every record through its merchant's own bank."""
 import os
 import random
@@ -28,7 +29,7 @@ def purchase(r):
     return u(r, 68, 4)
 
 
-def dress(rng, recs, Q, stray=0.0):
+def dress(rng, recs, Q, stray=0.0, far=False):
     shop, out, later = {}, [], []
     few = rng.random() < .5                                 # few merchants, so that banks repeat
     pick = lambda: rng.randrange(6) if few else rng.randrange(2**32)
@@ -49,7 +50,7 @@ def dress(rng, recs, Q, stray=0.0):
                 continue
             out.append(right)
             continue
-        wrong = via(r, bank=rng.choice([0, Q + 1, 65_535, 1 + (m + 1) % Q, 1 + (m + 1) % Q, 1 + (m + 2) % Q]), Q=Q, merchant=m)
+        wrong = via(r, bank=rng.choice([0, Q + 1, 65_535, 1 + (m + 1) % Q, 1 + (m + 1) % Q, (1 + m % Q) ^ 256 if far else 1 + (m + 2) % Q]), Q=Q, merchant=m)
         other = via(r, Q=Q, merchant=(m + rng.choice((1, 1, 2, Q))) % 2**32)
         k = rng.random()
         if k < .25:
@@ -80,7 +81,8 @@ def make(seed):
         if rng.random() < .5:
             par['Q'] = Q
         return par, dress(rng, recs, Q) if rng.random() < .7 else recs
-    return dict(par, R=19, Q=Q), dress(rng, recs, Q, 0.0 if k == 1 else rng.choice((.05, .15, .3)))
+    Q = 700 if k == 8 else Q
+    return dict(par, R=19, Q=Q), dress(rng, recs, Q, 0.0 if k == 1 else rng.choice((.05, .15, .3)), k == 8)
 
 
 def regular(seed):
