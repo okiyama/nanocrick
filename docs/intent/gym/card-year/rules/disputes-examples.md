@@ -13,6 +13,8 @@ Specs: `disputes-specs.md`. Design: `disputes-design.md`. Every value follows fr
 | E52 to E55 | a payment that nobody credited |
 | E56 | a restart in the middle of a dispute |
 | E57 to E61 | records, days and versions |
+| E62 to E69 | money that is claimed again after a denial or a withdrawal |
+| E70 to E77 | single numbers: how far back a repeat fee looks, a late cut, the due day, the day of the claim, the day of the cut |
 
 `disputes-refunds-examples.md` has the examples in which a merchant refund meets a dispute.
 
@@ -1552,3 +1554,448 @@ The last day of a claim that is not of unauthorized use is the 60th after the cu
 ## E61: a stream without disputes, beside version 8
 
 Of `interest-examples.md`, the stream of E25 is run at version 8 and at version 11 with `D = 8`. The table has 21 slots at version 8 and 37 at version 11. Those of version 8 are equal byte for byte at every barrier, the others are zero, and the outputs are equal.
+
+## E62: claimed again after the due day, for another error
+
+Run: rate 7,300, `DAYS = 46`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 100,000 |
+| 1 Jan 12:00 | purchase 1 of 50,000 |
+| 5 Jan 12:00 | claim 0: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 5 Feb 12:00 | verdict 0: denied 100,000 |
+| 10 Feb 12:00 | claim 1: purchase 0, 100,000, unauthorized, posted 1 Jan, statement 0 |
+| 15 Feb 12:00 | verdict 1: upheld 100,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 2,500 | 3,140 | 155,640 | 7,196 | 7 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
+| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+
+LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
+
+After the TICK at 15 Feb 00:00, LEDGER: `posted_balance` 155,640, `grace` 1, `interest_sum` 723,320.
+
+S0 asked for `150,000 − 100,000 = 50,000`, nothing was paid, and the fee is 2,500. S1 charged `50,000 × 23 + 52,500 × 8 = 1,570,000` cent-days, 3,140 cents. None of that is for the disputed purchase. Claim 1 was opened after the due day of S0, so it does not count for S0. Its credit takes the place of what S0 left out for claim 0: S0 still asks for 50,000, and not for `150,000 − 100,000 − 100,000`. On every day of cycle 1 from the due test on, claim 0 had set the 100,000 aside, so the credit takes no day off the sum. The 100,000 comes back and nothing else. The balance is `155,640 − 100,000 = 55,640`, and the 14 days from 2 to 15 February hold `55,640 × 14 = 778,960`, as in a year without the purchase.
+
+## E63: the same, the first claim withdrawn
+
+Run: rate 7,300, `DAYS = 46`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 100,000 |
+| 1 Jan 12:00 | purchase 1 of 50,000 |
+| 5 Jan 12:00 | claim 0: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 5 Feb 12:00 | verdict 0: withdrawn 100,000 |
+| 10 Feb 12:00 | claim 1: purchase 0, 100,000, unauthorized, posted 1 Jan, statement 0 |
+| 15 Feb 12:00 | verdict 1: upheld 100,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 2,500 | 3,140 | 155,640 | 7,196 | 7 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
+| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+
+LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
+
+After the TICK at 15 Feb 00:00, LEDGER: `posted_balance` 155,640, `grace` 1, `interest_sum` 1,723,320.
+
+Claim 0 kept the 100,000 out of the balance up to 4 February. From the day of the withdrawal on they cost interest: `55,640 × 3 + 155,640 × 10 = 1,723,320` cent-days by the end of 14 February. The credit takes off the days from 5 February on and leaves `55,640 × 14 = 778,960`. S0 and S1 stay as they were.
+
+## E64: a claim withdrawn and made again, then silence
+
+Run: rate 0, `DAYS = 122`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 100,000 |
+| 1 Jan 12:00 | purchase 1 of 50,000 |
+| 5 Jan 12:00 | claim 0: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 5 Feb 12:00 | verdict 0: withdrawn 100,000 |
+| 10 Feb 12:00 | claim 1: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 2,500 | 0 | 152,500 | 4,025 | 7 |
+| S2 (closes 1 Mar) | 0 | 0 | 2,500 | 0 | 155,000 | 4,050 | 7 |
+| S3 (closes 1 Apr) | 0 | 0 | 3,025 | 0 | 158,025 | 4,605 | 7 |
+| S4 (closes 1 May) | 0 | 0 | 3,555 | 0 | 61,580 | 4,170 | 3 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
+| 1 | 5 `LAPSED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 1 May | 4 | 4 |
+
+LEDGER at the end: `posted_balance` 61,580, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 0.
+
+S0 asks for 50,000: a fee of 2,500. S1, while claim 1 is open, asks for `152,500 − 100,000 − 2,500 = 50,000`, the fee for S0 being withheld as related: again 2,500. S2 asks for `155,000 − 100,000 − 2,500 = 52,500`, so for `525 + 2,500 = 3,025`, and that is the fee. S3 is `158,025`. It asks for no fee for S0, 2,500 for S1 and 3,000 for S2, `50,000 + 5,500 = 55,500`, so for `555 + 3,000 = 3,555`. Nobody decides claim 1, and it lapses on 1 May. S0 left the 100,000 out for claim 0 and S1 to S3 for claim 1. No statement asks for less than it did, so no fee comes back: `50,000 + 2,500 + 2,500 + 3,025 + 3,555 = 61,580`.
+
+## E65: a smaller claim denied, then the whole claimed
+
+Run: rate 7,300, `DAYS = 46`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 100,000 |
+| 1 Jan 12:00 | purchase 1 of 50,000 |
+| 5 Jan 12:00 | claim 0: purchase 0, 60,000, not as agreed, posted 1 Jan, statement 0 |
+| 5 Feb 12:00 | verdict 0: denied 60,000 |
+| 10 Feb 12:00 | claim 1: purchase 0, 100,000, unauthorized, posted 1 Jan, statement 0 |
+| 15 Feb 12:00 | verdict 1: upheld 100,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 2,500 | 5,620 | 158,120 | 9,701 | 7 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
+| 1 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 2,480 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+
+LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
+
+S0 asked for `150,000 − 60,000 = 90,000`, and S1 charged `90,000 × 23 + 92,500 × 8 = 2,810,000` cent-days, 5,620 cents. Of the 100,000 that is credited, 60,000 was set aside and never charged, and 40,000 was charged on 31 days: `2,810,000 − 40,000 × 31 = 1,570,000`, and `5,620 − 3,140 = 2,480` comes back. S0 asks for 50,000 now, and its minimum is 2,500 as before, so the fee stays. The end is that of E62.
+
+## E66: two claims on two parts, one claimed again
+
+Run: rate 7,300, `DAYS = 46`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 100,000 in parts, part 0 of 60,000 |
+| 1 Jan 13:00 | part 1 of purchase 0, 40,000, the last |
+| 1 Jan 12:00 | purchase 1 of 50,000 |
+| 5 Jan 12:00 | claim 0: purchase 0 part 0, 60,000, not as agreed, posted 1 Jan, statement 0 |
+| 5 Jan 12:00 | claim 1: purchase 0 part 1, 40,000, not as agreed, posted 1 Jan, statement 0 |
+| 5 Feb 12:00 | verdict 0: denied 60,000 |
+| 5 Feb 12:00 | verdict 1: denied 40,000 |
+| 10 Feb 12:00 | claim 2: purchase 0 part 0, 60,000, unauthorized, posted 1 Jan, statement 0 |
+| 15 Feb 12:00 | verdict 2: upheld 60,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 2,500 | 3,140 | 155,640 | 7,196 | 7 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 60,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
+| 1 | 4 `DENIED` | 40,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 1 |
+| 2 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+
+LEDGER at the end: `posted_balance` 95,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
+
+S0 asked for `150,000 − 60,000 − 40,000 = 50,000`. The parts are different money: claim 2 takes over from claim 0 alone, and S0 still leaves 40,000 out for claim 1. It asks for 50,000 as before. The balance is `155,640 − 60,000 = 95,640`. The 40,000 of claim 1 has until the due day of S2 to be paid without interest, so the running sum is `55,640 × 14 = 778,960`.
+
+## E67: three claims on the same money
+
+Run: rate 7,300, `DAYS = 46`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 100,000 |
+| 1 Jan 12:00 | purchase 1 of 50,000 |
+| 5 Jan 12:00 | claim 0: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 8 Jan 12:00 | verdict 0: withdrawn 100,000 |
+| 12 Jan 12:00 | claim 1: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 5 Feb 12:00 | verdict 1: denied 100,000 |
+| 10 Feb 12:00 | claim 2: purchase 0, 100,000, unauthorized, posted 1 Jan, statement 0 |
+| 15 Feb 12:00 | verdict 2: upheld 100,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 2,500 | 3,140 | 155,640 | 7,196 | 7 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 3 |
+| 1 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 12 Jan | 1 Apr | — | 2 | 7 |
+| 2 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+
+LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 778,960.
+
+Claims 0 and 1 both count for S0, and claim 2 does not. Claim 1 takes over from claim 0, and claim 2 from both. S0 leaves the 100,000 out once, before the credit for claim 1 and after it for claim 2. On the due day the 100,000 was set aside for claim 1. The end is that of E62.
+
+## E68: four claims, two of them both taken up and made again
+
+Run: rate 0, `DAYS = 46`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 100,000 |
+| 1 Jan 12:00 | purchase 1 of 1,500 |
+| 5 Jan 12:00 | claim 0: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 6 Jan 12:00 | verdict 0: withdrawn 100,000 |
+| 8 Jan 12:00 | claim 1: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 9 Jan 12:00 | verdict 1: withdrawn 100,000 |
+| 11 Jan 12:00 | claim 2: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 5 Feb 12:00 | verdict 2: denied 100,000 |
+| 10 Feb 12:00 | claim 3: purchase 0, 30,000, unauthorized, posted 1 Jan, statement 0 |
+| 10 Feb 12:00 | claim 4: purchase 1, 1,500, not as agreed, posted 1 Jan, statement 0 |
+| 15 Feb 12:00 | verdict 3: upheld 30,000 |
+| 15 Feb 12:00 | verdict 4: upheld 1,500 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 101,500 | 0 | 0 | 0 | 101,500 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 1,500 | 0 | 103,000 | 2,530 | 7 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 3 |
+| 1 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 8 Jan | 1 Apr | — | 1 | 7 |
+| 2 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 11 Jan | 1 Apr | — | 2 | 7 |
+| 3 | 2 `CREDITED` | 30,000 | 30,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+| 4 | 2 `CREDITED` | 1,500 | 1,500 | 1,500 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 0 |
+
+LEDGER at the end: `posted_balance` 70,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
+
+S0 asked for `101,500 − 100,000 = 1,500`, and the fee is 1,500. Claims 1 and 2 end up with both marks. The later one takes over from the earlier one, and never the other way round, so claim 2 holds what claim 3 leaves, 70,000: S0 still asks for `101,500 − 70,000 − 30,000 = 1,500`. The credit for claim 4 takes that off too, S0 asks for nothing, and the fee comes back. `101,500 + 1,500 − 30,000 − 1,500 − 1,500 = 70,000`.
+
+## E69: two claims after one that was withdrawn
+
+Run: rate 7,300, `DAYS = 50`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 160,000 |
+| 1 Jan 12:00 | purchase 1 of 50,000 |
+| 5 Jan 12:00 | claim 0: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 5 Feb 12:00 | verdict 0: withdrawn 100,000 |
+| 10 Feb 12:00 | claim 1: purchase 0, 60,000, unauthorized, posted 1 Jan, statement 0 |
+| 15 Feb 12:00 | verdict 1: upheld 60,000 |
+| 16 Feb 12:00 | claim 2: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 19 Feb 12:00 | verdict 2: upheld 100,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 210,000 | 0 | 0 | 0 | 210,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 2,500 | 6,860 | 219,360 | 11,553 | 7 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 `WITHDRAWN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 2 | 3 |
+| 1 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 10 Feb | 1 May | 15 Feb | 2 | 4 |
+| 2 | 2 `CREDITED` | 100,000 | 100,000 | 0 | 3,720 | 16 Feb | 1 May | 19 Feb | 2 | 4 |
+
+LEDGER at the end: `posted_balance` 55,640, `past_due` 0, `cycle_late_fee` 0, `grace` 1, `interest_sum` 1,001,520.
+
+S0 asked for `210,000 − 100,000 = 110,000`, and S1 charged `110,000 × 23 + 112,500 × 8 = 3,430,000` cent-days, 6,860 cents. The first credit, 60,000, was set aside all the time for claim 0, and nothing comes back with it. Of what claim 0 had set aside, `100,000 − 60,000 = 40,000` is left for claim 2. The other 60,000 of its 100,000 was charged: S1 keeps `3,430,000 − 60,000 × 31 = 1,570,000` cent-days, and `6,860 − 3,140 = 3,720` comes back. The balance is `219,360 − 160,000 − 3,720 = 55,640`, and the 18 days from 2 to 19 February hold `55,640 × 18 = 1,001,520`.
+
+## E70: a fee kept six statements back makes a repeat
+
+Run: rate 0, `DAYS = 206`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 300,000 |
+| 5 Feb 12:00 | payment of 303,000 |
+| 15 Jun 12:00 | purchase 1 of 600,000 |
+| 15 Jun 12:00 | purchase 2 of 100,000 |
+| 5 Jul 12:00 | claim 0: purchase 2, 100,000, not as agreed, posted 15 Jun, statement 6 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 300,000 | 0 | 0 | 0 | 300,000 | 3,000 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 3,000 | 0 | 303,000 | 6,030 | 3 |
+| S2 (closes 1 Mar) | 0 | 303,000 | 0 | 0 | 0 | 0 | 0 |
+| S3 (closes 1 Apr) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| S4 (closes 1 May) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| S5 (closes 1 Jun) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| S6 (closes 1 Jul) | 700,000 | 0 | 0 | 0 | 700,000 | 7,000 | 0 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Jul | 1 Oct | — | 0 | 1 |
+
+LEDGER at the end: `posted_balance` 704,100, `past_due` 1, `cycle_late_fee` 4,100, `grace` 2, `interest_sum` 13,800,000.
+
+S0 is missed, and the fee is 3,000. S6, cut on 2 July, asks for `700,000 − 100,000 = 600,000`, so for `600,000 / 100 = 6,000`, and is missed on 24 July. S0 is the sixth statement before it: the fee is the repeat amount, 4,100.
+
+## E71: a fee kept seven statements back does not
+
+Run: rate 0, `DAYS = 237`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 300,000 |
+| 5 Feb 12:00 | payment of 303,000 |
+| 15 Jul 12:00 | purchase 1 of 600,000 |
+| 15 Jul 12:00 | purchase 2 of 100,000 |
+| 5 Aug 12:00 | claim 0: purchase 2, 100,000, not as agreed, posted 15 Jul, statement 7 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 300,000 | 0 | 0 | 0 | 300,000 | 3,000 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 3,000 | 0 | 303,000 | 6,030 | 3 |
+| S2 (closes 1 Mar) | 0 | 303,000 | 0 | 0 | 0 | 0 | 0 |
+| S3 (closes 1 Apr) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| S4 (closes 1 May) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| S5 (closes 1 Jun) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| S6 (closes 1 Jul) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| S7 (closes 1 Aug) | 700,000 | 0 | 0 | 0 | 700,000 | 7,000 | 0 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Aug | 1 Nov | — | 0 | 1 |
+
+LEDGER at the end: `posted_balance` 703,000, `past_due` 1, `cycle_late_fee` 3,000, `grace` 2, `interest_sum` 13,800,000.
+
+The same a month later. S0 is the seventh statement before S7, so the fee is the first amount, 3,000.
+
+## E72: what comes off a sum when a statement was cut late
+
+Run: rate 7,300, `DAYS = 57`. No TICK after 1 Feb 00:00 and before 3 Feb 00:00.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 100,000 |
+| 1 Jan 12:00 | purchase 1 of 50,000 |
+| 10 Jan 12:00 | payment of 50,000 |
+| 31 Jan 12:00 | purchase 2 of 30,000 |
+| 25 Feb 12:00 | claim 0: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 26 Feb 12:00 | verdict 0: upheld 100,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 150,000 | 0 | 0 | 0 | 150,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 30,000 | 50,000 | 0 | 6,320 | 136,320 | 7,683 | 2 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 100,000 | 100,000 | 500 | 6,320 | 25 Feb | 1 May | 26 Feb | 2 | 0 |
+
+LEDGER at the end: `posted_balance` 32,500, `past_due` 1, `cycle_late_fee` 3,000, `grace` 2, `interest_sum` 725,000.
+
+After the TICK at 26 Feb 00:00, LEDGER: `posted_balance` 139,320, `grace` 3, `interest_sum` 3,274,680.
+
+S1 closes on 1 February and is cut on 3 February, a day late, and is due on 24 February. It charged `100,000 × 31 + 30,000 × 2 = 3,160,000` cent-days, 6,320 cents, and is `136,320`. Cycle 2 was charged from its start: `136,320 × 23 + 139,320 = 3,274,680` for 2 to 25 February. Without the purchase S0 was paid in full, so S1 charges nothing and is 30,000, its fee is 2,500 and not 3,000, and cycle 2 was free to begin with. For 2 to 25 February `100,000 × 24 + 6,320 × 24 + 500` comes off. The unpaid 30,000 costs nothing on 2 February either, the day before the cut, so `30,000 × 1` comes off as well: `30,000 × 22 + 32,500 = 692,500` is left, and 26 February adds 32,500.
+
+## E73: a payment after two credits
+
+Run: rate 0, `DAYS = 28`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 60,000 |
+| 1 Jan 12:00 | purchase 1 of 1,500 |
+| 1 Jan 12:00 | purchase 2 of 40,000 |
+| 26 Jan 12:00 | claim 0: purchase 0, 60,000, not as agreed, posted 1 Jan, statement 0 |
+| 26 Jan 12:00 | claim 1: purchase 2, 40,000, not as agreed, posted 1 Jan, statement 0 |
+| 27 Jan 12:00 | verdict 0: upheld 60,000 |
+| 27 Jan 12:00 | verdict 1: upheld 40,000 |
+| 28 Jan 12:00 | payment of 1,500 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 101,500 | 0 | 0 | 0 | 101,500 | 2,500 | 0 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 60,000 | 60,000 | 1,500 | 0 | 26 Jan | 1 Apr | 27 Jan | 1 | 0 |
+| 1 | 2 `CREDITED` | 40,000 | 40,000 | 1,000 | 0 | 26 Jan | 1 Apr | 27 Jan | 1 | 0 |
+
+LEDGER at the end: `posted_balance` 0, `past_due` 1, `cycle_late_fee` 2,500, `grace` 0, `interest_sum` 0.
+
+After the first credit S0 asks for 2,500 still, and after the second for 1,500: `2,500 − 1,500 = 1,000` comes back with claim 1. The payment meets the 1,500, and the rest of the fee comes back. It is written to the credited dispute with the lowest place, claim 0.
+
+## E74: a claim on the due day
+
+Run: rate 0, `DAYS = 24`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 100,000 |
+| 24 Jan 12:00 | claim 0: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 24 Jan | 1 Apr | — | 0 | 1 |
+
+LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
+
+The claim counts for S0, which asks for nothing. The due test of the same day finds nothing missing.
+
+## E75: the day of the claim costs nothing
+
+Run: rate 7,300, `DAYS = 12`.
+
+| Time | Record |
+|---|---|
+| 5 Jan 12:00 | purchase 0 of 100,000 |
+| 5 Jan 12:00 | purchase 1 of 50,000 |
+| 10 Jan 12:00 | claim 0: purchase 0, 100,000, not as agreed, posted 5 Jan, statement 1 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 10 Jan | 1 Apr | — | 0 | 1 |
+
+LEDGER at the end: `posted_balance` 150,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 900,000.
+
+The purchases of the cycle stand in its sum from 5 to 9 January in full and from 10 January on without the 100,000: `150,000 × 5 + 50,000 × 3 = 900,000`.
+
+## E76: a purchase posted on the day of the cut
+
+Run: rate 0, `DAYS = 24`. No TICK after 1 Jan 12:00 and before 3 Jan 00:00. A further TICK at 2 Jan 12:00.
+
+| Time | Record |
+|---|---|
+| 2 Jan 06:00 | purchase 0 of 100,000 |
+| 5 Jan 12:00 | claim 0: purchase 0, 100,000, not as agreed, posted 2 Jan, statement 0 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 0 | 1 |
+
+LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
+
+The TICK of 2 January at 12:00 posts the purchase on 2 January and cuts S0 on the same day, with the purchase on it. The claim names that day and S0, and it is opened. S0 asks for nothing on 24 January.
+
+## E77: a dispute that ended before the cut leaves no mark
+
+Run: rate 0, `DAYS = 32`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 100,000 |
+| 5 Jan 12:00 | claim 0: purchase 0, 100,000, not as agreed, posted 1 Jan, statement 0 |
+| 10 Jan 12:00 | verdict 0: denied 100,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `opened_on` | `resolve_on` | `credited_on` | `closed_cycle` | `marks` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `DENIED` | 100,000 | 0 | 0 | 0 | 5 Jan | 1 Apr | — | 1 | 1 |
+
+LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `cycle_late_fee` 0, `grace` 0, `interest_sum` 0.
+
+The claim was open on S0 and is not when S1 is cut, so S1 has no `IN_DISPUTE`. It still counts for S0: no fee is charged on 24 January.

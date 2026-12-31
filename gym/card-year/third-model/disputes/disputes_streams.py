@@ -274,13 +274,18 @@ def story(seed):
     return par, out
 
 
-def again(seed):
+def again(seed, chain=False):
     """One account, two or three purchases in the first days, and two to four claims one after another on the money of the first: denied,
     withdrawn or found right in part, for the same amount, a smaller or a larger one; the last is most often upheld or lapses. Sometimes
-    the second purchase, or the second part of the first, is disputed beside it. Mostly nothing is paid."""
-    rng = random.Random(43 * 10**9 + seed)
-    days = rng.choice((60, 100, 150))
-    par = dict(R=11, A=1, START_DAY=rng.choice((21_184, 21_184 + rng.randrange(366))), DAYS=days, N=4, I=1, D=8, RUN_TAG=1 + seed,
+    the second purchase, or the second part of the first, is disputed beside it. Mostly nothing is paid.
+    With `chain` one of four stories that chance hardly makes, by the rest of `seed` by 4: 0 three claims for the whole amount give way one
+    to the next, withdrawn, withdrawn and denied after the cut, and a fourth for a part is upheld after the due day, with one for all of a
+    small second purchase: two claims with both marks count for one statement; 1 two purchases are credited after the due day beside a small
+    one, which is paid in the same cycle; 2 a fee seven statements before one that is missed with a claim open; 3 a statement cut a day
+    late, and a credit after the cycle that it opened."""
+    rng = random.Random((44 if chain else 43) * 10**9 + seed)
+    days = 240 if chain and seed % 4 == 2 else rng.choice((60, 100, 150))
+    par = dict(R=11, A=1, START_DAY=21_184 if chain else rng.choice((21_184, 21_184 + rng.randrange(366))), DAYS=days, N=4, I=1, D=8, RUN_TAG=1 + seed,
                LATE_FEE_FIRST=rng.choice((3_000, 800)), LATE_FEE_REPEAT=rng.choice((4_100, 3_000, 9_000)), HOLD_DAYS=7)
     m, out = Model(**par), []
     start, P, Q = m.START_DAY, m.P0, m.Q0
@@ -293,7 +298,29 @@ def again(seed):
     for i in range(rng.choice((0, 0, 0, 1, 3))):
         plan.append((start + rng.randrange(days), 'pay', (i, rng.choice((2_500, 10_000, 50_000)))))
     day, k, barred = start + rng.choice((0, 2, 5, 5, 12, 26, 33)), 0, set()
-    for n in range(rng.choice((2, 2, 3, 4))):
+    if chain and seed % 4 == 2:
+        y = rng.choice((40_000, 100_000))
+        plan = [(start, 'part', (P, 300_000, 0, 0)), (start + 33 + rng.randrange(5), 'pay', (0, 400_000)),
+                (start + 185 + rng.randrange(20), 'part', (P + 1, 600_000, 0, 0)), (start + 185, 'part', (P + 2, y, 0, 0)),
+                (start + 215 + rng.randrange(15), 'claim', (0, P + 2, y, 3, 0))]
+    elif chain and seed % 4 == 3:
+        plan = [(start, 'part', (P, x, 0, 0)), (start, 'part', (P + 1, 50_000, 0, 0)), (start + rng.randrange(1, 20), 'pay', (0, 50_000)),
+                (start + rng.randrange(25, 31), 'part', (P + 2, 30_000, 0, 0)), (start + 55, 'claim', (0, P, x, 3, 0)),
+                (start + 56, 'found', (0, 1, x))]
+    elif chain and seed % 2:
+        small, at = rng.choice((900, 1_200, 1_500)), sorted(rng.sample(range(24, 31), 3))
+        plan = [(start, 'part', (P, x, 0, 0)), (start, 'part', (P + 1, small, 0, 0)), (start, 'part', (P + 2, 40_000, 0, 0)),
+                (start + at[0], 'claim', (0, P, x, 3, 0)), (start + at[0], 'claim', (1, P + 2, 40_000, rng.choice((1, 3)), 0)),
+                (start + at[1], 'found', (0, 1, x)), (start + at[1], 'found', (1, 1, 40_000)), (start + at[2], 'pay', (0, small))]
+    elif chain:
+        small, at = rng.choice((900, 1_200, 1_500)), sorted(rng.sample(range(2, 21), 5))
+        out_of, late_on = sorted(rng.sample(range(33, 40), 2)), sorted(rng.sample(range(41, 55), 2))
+        plan = [(start, 'part', (P, x, 0, 0)), (start, 'part', (P + 1, small, 0, 0)), (start + at[0], 'claim', (0, P, x, 3, 0)),
+                (start + at[1], 'found', (0, 3, x)), (start + at[2], 'claim', (1, P, x, 3, 0)), (start + at[3], 'found', (1, 3, x)),
+                (start + at[4], 'claim', (2, P, x, 3, 0)), (start + out_of[0], 'found', (2, 2, x)),
+                (start + out_of[1], 'claim', (3, P, x * rng.choice((1, 3, 6)) // 10, 1, 0)), (start + out_of[1], 'claim', (4, P + 1, small, 3, 0)),
+                (start + late_on[0], 'found', (3, 1, x)), (start + late_on[1], 'found', (4, 1, small))]
+    for n in range(0 if chain else rng.choice((2, 2, 3, 4))):
         free = [r for r in (1, 3) if r not in barred]
         if not free:
             break
@@ -312,12 +339,12 @@ def again(seed):
                 plan.append((day + 20 + rng.randrange(20), 'found', (k, rng.choice((1, 2, 3)), 1_500)))
             k += 1
         day = (end if what else day + 90) + rng.choice((0, 1, 5, 20))
-    out.append(OPENRATE(1, 99_999_999, rng.choice((1, 1, 6, 15, 28)), rng.choice((999, 2_499, 7_300)), m.START_NS))
+    out.append(OPENRATE(1, 99_999_999, 1 if chain else rng.choice((1, 1, 6, 15, 28)), rng.choice((999, 2_499, 7_300)), m.START_NS))
     m.push(out[0])
     late, d, posted = rng.random() < .3, start, {}
     plan.sort(key=lambda e: e[0])
     while d < start + days:
-        to = min(start + days, d + (rng.choice((2, 3, 7)) if late and rng.random() < .15 else 1))
+        to = min(start + days, d + (2 if chain and seed % 4 == 3 and d == start + 31 else rng.choice((2, 3, 7)) if late and not chain and rng.random() < .15 else 1))
         v = m.ledger(0).cycles_closed
         for q, what, e in [p for p in plan if d <= p[0] < to]:
             t = q * DAY_NS + rng.randrange(DAY_NS)

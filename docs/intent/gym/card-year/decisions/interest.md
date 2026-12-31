@@ -119,7 +119,7 @@ The divisor is 365 days in 2028 too (comment 14(a)-6). A divisor of 366 would ch
 
 **What it obliges.** The settlement step has to use the amount that it adds to `posted`, not `posted` itself, because an approval can be posted to in 32 steps. A recount from the stream, with no running sum and no tolerance, has to judge every sum at every barrier.
 
-**What is given up.** Payment allocation, cash advances and penalty rates; adjustments after a dispute or a returned payment, since neither exists; the repayment estimates of 1026.7(b)(12); a notice of a changed rate, since none changes. A purchase in a charged cycle costs interest up to the close even when everything else has been paid.
+**What is given up.** Payment allocation, cash advances and penalty rates; adjustments after a returned payment, since none exists, and after a dispute, which rules version 11 brings (`disputes.md`); the repayment estimates of 1026.7(b)(12); a notice of a changed rate, since none changes. A purchase in a charged cycle costs interest up to the close even when everything else has been paid.
 
 **What it forecloses.** STATEMENT has no free byte left and LEDGER no free field of eight. A second balance or another kind of fee takes a slot of its own.
 

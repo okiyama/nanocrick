@@ -4,12 +4,12 @@ Design: `disputes-design.md` §13. **These examples wait for merchant refunds (r
 
 **What the two need from each other.** A refund is the merchant's money, a credit after a dispute the issuer's. Both can concern one purchase.
 
-- **T1, the common bound.** What is left of an approval (`DISP-052`) is what was posted, less the credited refunds that name it, less the terms of its disputes.
-- **T2, once off a statement.** The old part of a refund comes off what a statement asks for, as version 9 says. Of the amounts in dispute on the same approval only so much comes off as well as was posted to it by that statement and not refunded.
-- **T3, the credit.** A dispute that ends credits at most what T1 leaves for it at that moment. State 2 or 5 then stands beside a `credited` below `disputed`, which `DISP-124` forbids while no refund exists.
+- **T1, one figure.** What is left of an approval (`DISP-142`) is what was posted, less the credited refunds that name it, less what its ended disputes credited. A claim is about at most that less its open disputes. The term for refunds is 0 on this tree.
+- **T2, once off a statement, the refund first.** The old part of a refund comes off what a statement asks for. For the disputes on the same approval (`DISP-139`) no more comes off beside it than the statement still charges for the purchase, that is, what was posted to it by that statement and not refunded.
+- **T3, the credit.** A dispute that ends, by a verdict or by silence, credits at most what T1 leaves at that moment (`DISP-143`). State 2, 3 or 5 can then stand beside a `credited` that is lower than the state alone would say, down to 0 (`DISP-124`).
 - **T4, the charges.** The kept book leaves out the whole amount that was found wrong, also the part that the merchant has returned meanwhile: 1026.13(e)(1) asks for the charges on the disputed amount, whoever returned it.
 - **T5, a purchase of the running cycle.** The sum of a free cycle takes a new purchase off once, for the refund first and for the dispute only as far as something remains.
-- **T6, a refund after the credit** is credited in full, as every refund is. The account then has the money twice. Comment 13(c)(2)-2 lets an issuer take its credit back when the merchant has credited the same error. `DISP-069` does not allow it yet; which of the two a year with both versions does is to be decided with them.
+- **T6, a refund after the credit** is credited in full, as every refund is. In the same step the issuer takes back what refunds and dispute credits together are above the posting, but at most the credit. Fees and interest that came back stay with the cardholder. Comment 13(c)(2)-2 lets an issuer take its credit back when the merchant has credited the same error. `DISP-069` does not allow it on this tree; the rules of refunds have to add it.
 
 **The run of every example** is that of `disputes-examples.md`. "S`c`" is `statement(0, c)`; S0 is cut on 2 January and due on 24 January. *Both off* is what a program finds that takes the refund and the dispute off without looking at each other.
 
@@ -32,7 +32,7 @@ As RD1, but 40,000 come back. S0 asks for `150,000 − 40,000 − 60,000 = 50,00
 
 ## RD3: refund and claim have room beside each other
 
-As RD1, but only 30,000 of the 100,000 are claimed, and 40,000 come back. `100,000 − 40,000 = 60,000` are still charged, more than the claim, so all of it comes off: S0 asks for `150,000 − 40,000 − 30,000 = 80,000`. The refund may have been meant for what is in dispute. No record says so, and the reading is the one in the cardholder's favour. Upheld for 30,000, the dispute credits 30,000.
+As RD1, but only 30,000 of the 100,000 are claimed, and 40,000 come back. `100,000 − 40,000 = 60,000` are still charged, more than the claim, so all of it comes off: S0 asks for `150,000 − 40,000 − 30,000 = 80,000`. The refund may have been meant for what is in dispute. No record says so. To let the refund count against the claimed amount first, and take off only the rest of it, would ask for `150,000 − 40,000 = 110,000`. That reading is not taken: a refund for another part of the purchase does not end a dispute, and what is in dispute need not be paid (1026.13(d)(1)). Upheld for 30,000, the dispute credits 30,000.
 
 ## RD4: the refund comes first
 
@@ -46,9 +46,9 @@ As RD1, but the dispute is upheld on 8 January and the refund comes on 10 Januar
 |---|---|
 | after the credit | `150,000 − 100,000 = 50,000` |
 | after the refund | `50,000 − 100,000 = −50,000` |
-| if the issuer takes its credit back | 50,000 |
+| after T6: `100,000 + 100,000 − 100,000 = 100,000` are above the posting and are taken back | `−50,000 + 100,000 = 50,000` |
 
-The purchase of 50,000 is owed, and the account is 50,000 in credit. T1 says that 200,000 came back for a posting of 100,000, so the case is visible in the table (T6).
+The purchase of 50,000 is owed, and without T6 the account would be 50,000 in credit.
 
 ## RD6: charges on an amount that the merchant has returned
 
@@ -70,3 +70,18 @@ A refund gives back no charge. Without T4 a cardholder would be worse off becaus
 100,000 and 50,000 are bought on 1 January. The merchant promises on 5 January to return the 100,000, and nothing comes. The cardholder claims a credit of that day that is missing: `reason` 4, 100,000, `shown_on` 1. S0 asks for 150,000, and 100,000 count as paid.
 
 If the refund does arrive on 20 January, S0 asks for `150,000 − 100,000 = 50,000`, and the claim still makes 100,000 count as paid, until a verdict of 2 or 3 ends it. A claim of `reason` 4 names no purchase, so no rule can match the two. The issuer's verdict has to do it.
+
+## RD9: a refund after a credit for a part
+
+60,000 are bought on 1 January, and a claim on 30,000 of them is upheld on 8 January. On 10 January the merchant returns a part.
+
+| Refund | Above the posting, taken back (T6) | The cardholder has | *The lesser of refund and credit, taken back* | *The cardholder has* |
+|---|---|---|---|---|
+| 30,000 | `30,000 + 30,000 − 60,000 = 0` | 60,000 | 30,000 | 30,000 |
+| 40,000 | `40,000 + 30,000 − 60,000 = 10,000` | 60,000 | 30,000 | 40,000 |
+
+The refund and the credit may be for two faults of one purchase. No record says, so in doubt the cardholder keeps both up to what was paid. The two forms agree in RD5, where the credit was for the whole purchase.
+
+## RD10: the refund comes between the claim and the silence
+
+As RD1, but nobody decides. The dispute lapses on 1 April with 100,000 in dispute and `100,000 − 100,000 = 0` left. It ends in state 5 with a `credited` of 0, the balance loses nothing by it, and by T4 the charges on the 100,000 come back.

@@ -72,6 +72,11 @@ def pool(n, first=0):
             yield f'regular {seed}', *streams.regular(seed)
 
 
+def chains(n, first=0):
+    for seed in range(first, first + n):
+        yield f'chain {seed}', *streams.again(seed, True)
+
+
 def census(m, seen):
     for a in range(m.A):
         for d in m.disputes(a):
@@ -92,7 +97,7 @@ def without(recs, also=lambda r: False):
 
 def compare(n, first=0):
     diffs, bad, seen, total = [], [], collections.Counter(), 0
-    for name, d, recs in pool(n, first):
+    for name, d, recs in itertools.chain(pool(n, first), chains(n // 5, first)):
         total += 1
         rng = random.Random(name)
         a, b = new_a(d), new_b(d)
@@ -366,20 +371,25 @@ def shows(make, d, recs):
 
 def misreadings(n, part=0, of=1):
     missed, silent = 0, []
-    cases = [c[1:] for c in pool(n) if c[1]['R'] == 11]
+    kept, more = [], (c[1:] for c in itertools.chain(pool(12 * n), chains(n)) if c[1]['R'] == 11)
+
+    def cases():                                            # the same streams for each misreading, made once
+        yield from kept
+        for c in more:
+            kept.append(c)
+            yield c
     for what, *pairs in W[part::of]:
         mod = plant(pairs)
         make = lambda d: new_b(d, mod)
-        hit = [c for c in cases if shows(make, *c)]
-        tried = len(cases)
-        if not hit:                                         # a rare one: further streams, up to the first that shows it
-            for _, d, recs in itertools.islice(pool(12 * n, n), None):
-                tried += 1
-                if d['R'] == 11 and shows(make, d, recs):
-                    hit.append((d, recs))
-                    break
+        hit, tried = [], 0
+        for c in cases():                                   # up to the sixth that shows it; a rare one gets more streams, up to the first
+            if len(hit) == 6 or hit and tried >= 3 * n:
+                break
+            tried += 1
+            if shows(make, *c):
+                hit.append(c)
         found = collections.Counter()
-        for c in sorted(hit, key=lambda c: len(c[1]))[:6]:
+        for c in hit:
             try:
                 found.update(judged(*c, onto=make))
             except (OverflowError, ValueError, IndexError, KeyError, struct.error):
@@ -396,7 +406,7 @@ def misreadings(n, part=0, of=1):
         missed += not hit or not shown
         if not found:
             silent.append(what)
-        print(f"{len(hit):5} of {tried}  {what}  (invariants, first {min(6, len(hit))}: "
+        print(f"{len(hit):5} of {tried}  {what}  (invariants, first {len(hit)}: "
               f"{', '.join(f'{k} {v}' for k, v in sorted(found.items())) or 'silent'}; examples: {len(shown)}, {' '.join(shown[:8]) or 'none'})", flush=True)
     print(len(W[part::of]) - missed, 'of', len(W[part::of]), 'misreadings shown by a stream and by an example;', len(silent), 'pass every invariant:')
     print(*silent, sep='\n')

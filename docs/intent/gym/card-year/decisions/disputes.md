@@ -90,7 +90,7 @@ It leaves open how a charge that belongs to an amount is found, which payments c
 | Option | Judgement |
 |---|---|
 | Those credited by the due day | STATEMENT has no byte left for a second total |
-| **All of the cycle** | The table has this total. The error is in the cardholder's favour (C4), and only on statements that a credit has lowered |
+| **All of the cycle** | The table has this total. The error is in the cardholder's favour (C4), and only on statements that a credit has lowered. The price: who pays late and has a dispute beside it can get back interest that the late payment alone would have cost (`../rules/disputes-design.md` §7.4) |
 
 ### 7. What does the disputed amount cost while the claim is open?
 
@@ -127,6 +127,8 @@ It leaves open how a charge that belongs to an amount is found, which payments c
 | What if the fee would have been charged anyway? | It stays |
 | Can a purchase be disputed twice? | Another part, or for another reason, yes; together never for more than was posted |
 | Can a claim be taken back? | Yes. It can then be made again |
+| What if the same money is claimed again after a denial or a withdrawal? | The later claim takes over from the earlier one. The money comes off a statement and out of the interest once |
+| What if something else has credited the purchase before a dispute ends? | The ending credits at most what is left |
 | Is a past-due mark cleared by a credit? | No. It says what the test of its day found |
 | How much of unauthorized use does the cardholder bear? | Nothing |
 
@@ -134,11 +136,12 @@ It leaves open how a charge that belongs to an amount is found, which payments c
 
 **What is given up.** Four kinds of billing error; claims and defences against the merchant under 1026.12(c), for good, since no record says where a purchase was made or what a merchant answered; letters, explanations and copies of evidence. The issuer gives back a little more than the exact amount in six cases, which `../rules/disputes-design.md` §7.4 lists and bounds.
 
-**What it forecloses.** A run cannot change into this version in mid-year, because the table has other slots. An ended dispute is final, so an issuer cannot take a credit back when the merchant credits the same purchase later.
+**What it forecloses.** A run cannot change into this version in mid-year, because the table has other slots. An ended dispute is final, so an issuer cannot take a credit back when the merchant credits the same purchase later; the rules for merchant refunds have to bring that.
 
 **What would reopen a question.**
 
 - The third: the table comes to hold the day and the amount of every part.
 - The sixth: STATEMENT gets room for the payments up to the due day.
 - The ninth: merchant refunds and the network's side exist, and a rule is needed for money that comes back twice.
-- The past-due mark: something reports a delinquency from it.
+- The past-due mark: something is to report a delinquency from it. The mark is then corrected first.
+- Two payments of one day and one amount, which a claim cannot tell apart: the claim record is changed for another reason. An ordinal has room in it.

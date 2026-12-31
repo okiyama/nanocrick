@@ -325,7 +325,7 @@ The regulation's own example of a cycle in which grace is lost (comment 54(a)(1)
 | 1026.7(b)(5), (9), (12), (13) | Left out of a shown statement (§7) |
 | 1026.7(b)(5): a balance in dollars | The sum of the daily balances is shown in cent-days |
 | 1026.53: order of rates | Not exercised (§3) |
-| 1026.54(b): adjustments after a dispute or a returned payment | No dispute and no returned payment exists, so nothing is adjusted |
+| 1026.54(b): adjustments after a dispute or a returned payment | In versions 8 to 10 no dispute exists, and in none a returned payment, so nothing is adjusted. What a dispute brings back from version 11 on is in `disputes-design.md` §7 |
 | 1026.55(b)(2) and (3): a rate may vary with an index, or rise for new purchases after a notice | A rate never changes |
 | 1026.11(a): a credit balance is refunded on request, and after six months | It stays on the account and earns nothing |
 
