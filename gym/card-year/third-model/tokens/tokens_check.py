@@ -420,6 +420,12 @@ def planted():
 
 
 # -- single steps: one record, one operator, one slot (proof-design.md section 18.3) ------------------------------------------
+def misrouted(rec):
+    r = bytearray(rec)
+    r[78:80] = (9).to_bytes(2, 'little')
+    return tokens_a.seal(bytes(r))
+
+
 def singles():
     m = new_a({**ex.BASE, 'R': 12})
     t, late = m.START_NS + 10 * streams.H, {'answer_ms': tokens_a.NEVER}
@@ -429,6 +435,9 @@ def singles():
     records = {**{'kind %d' % (1 + i): r for i, r in enumerate(plain)},
                **{'issue of class %d' % c: tokens_a.CREDENTIAL(1, c, t, 4 if c == 3 else 1, 3, 0, 10_000 if c == 3 else tokens_a.MOST) for c in (1, 2, 3)},
                **{'end of class %d' % c: tokens_a.CREDENTIAL(1, c, t) for c in (1, 2, 3)}, 'purchase': buy(), 'late purchase': buy(**late)}
+    # op_scratch left at zero: byte 1 makes the issuer do as for a wrong route, byte 2 as for a request above its limit
+    unnoted = {'purchase, note 1 zero': bytes(misrouted(buy())), 'purchase, note 2 zero': buy()}
+    records.update(unnoted)
     empty = struct.pack('<BBHIqQIII', 1, 15, 0, 0, 10**6, 0, 10**6, 0, 0).ljust(64, b'\0')
     contents = {'full': bytes(range(1, 65)), 'open without numbers': empty,
                 'open with numbers': empty[:48] + struct.pack('<4I', tokens_a.word(1, 1, 3), tokens_a.word(1, 1, 3), 10_000, tokens_a.word(4, 1, 3))}
@@ -437,6 +446,8 @@ def singles():
         kind = u(r, 20, 2)
         if kind in (2, 12):                                 # what the rules do to an AUTH slot, done to these 64 bytes whatever slot they are
             m.slot(1).b[:] = b
+            if what == 'purchase, note 2 zero':
+                m.slot(1).b[40:44] = struct.pack('<HH', 1, 1)
             m.egress.clear()
             (m.credential if kind == 12 else m.auth_decide)(r)
             for name, at in own.items():

@@ -103,6 +103,7 @@ A second fact limits every option. **The stream already names the account.** The
 
 - *Hiding the account.* The number contains it, and the record names it as well. The pipeline checks a number and exchanges none.
 - *The owner's limits as protection.* Whoever reads the account off a virtual card can ask without the number, and no limit applies. The limits bind a merchant that uses the number it was given.
+- *Silence towards a stranger.* A wrong value tells its sender nothing, and nothing tells him whether a device wallet token is good. But a virtual card may be typed in without proof, so one cent shows whether its number is good: approved, or refused as a bad number. To close this, every use of a number would have to prove itself, and a virtual card could no longer be used by telephone, in a merchant's file or at an unconfirmed checkout.
 - *The money of a cancelled purchase.* What a virtual card approved is gone for good, in every case.
 - *A second virtual card*, a third token, or a new number after an ended one.
 - *Suspending a number.* A word only moves forward. An account that is blocked is a matter of the account.

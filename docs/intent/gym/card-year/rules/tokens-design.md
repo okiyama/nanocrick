@@ -192,6 +192,16 @@ The request limit counts them because it reads nothing of a record but its reque
 
 **What the closed door gives a virtual card, and what it takes.** A forged confirmation at a checkout never reaches the issuer. It costs the cardholder no log entry, no request number and no place under the request limit, and nobody asks for the merchant or the amount (T14, T25). A genuine confirmation whose value was damaged on the way gets no answer at all, not even a decline. A virtual card that is typed in, on file or unconfirmed is claimed, and for it nothing changes.
 
+**What a sender without the key learns.** From a wrong value nothing: the leg is a dead letter, whether its number is good, ended or was never issued. About a device wallet token he learns nothing in any other way either, since every use of it that only claims gets 9. The other numbers may be claimed, and there the code tells him:
+
+| He claims with | Never issued, or ended | Good |
+|---|---|---|
+| a virtual card, issuer in time | 9 | 1, or 10 at another merchant or above `card_left` |
+| a virtual card, issuer late | 7 | 7 |
+| a token of a merchant's file at that merchant, or a checkout token without a confirmation | 9 | 1, late 6 |
+
+So one cent, typed in, shows whether a virtual card is good, and a 10 shows that an amount is above what is left. Each try takes a place under the request limit from the cardholder, and an approved one takes the money too. Another code would not hide it, because the approval itself is the answer. To close it, every request with a number would have to prove itself. That ends virtual cards by telephone, in a merchant's file and at an unconfirmed checkout, and gives a merchant's file a value that version 10 does not know.
+
 ### 5.4 The money of a virtual card
 
 Only code 1, written into the decision log, spends from it. In the same moment `card_left` falls by the amount, and a single-use card ends. So:
@@ -353,8 +363,8 @@ The main choices are in `../decisions/tokens-and-virtual-cards.md`. This table h
 | **The card's own number, class 0** | Malformed on a record | Accepted as another way to write 0 | One fact, one way. A later version can accept it; to withdraw it later would break streams |
 | **Late virtual card** | 7 | A code of its own | An observer of the codes cannot tell it from stand-in's other refusals. A code of its own would show, and the codes from 11 on belong to other areas |
 | **The number before the open account** | For all three | The virtual card after it | The network must test a token first. Two orders would have to be remembered |
-| **A number that is not good, with a wrong value** | Dead letter | An answer with 9, tested before the value | `card.edge` tests the value before anybody reads the account, and whether a number is good stands on the account. An answer would give a forger a log entry, a request number and a place under the request limit, which version 10 has just taken from him |
-| **The controls after the request limit, before the funds** | Yes | After the funds | A limit that the cardholder set is reported even when the credit would not suffice either. A forger learns nothing of `card_left` |
+| **A number that is not good, with a wrong value** | Dead letter | An answer with 9, tested before the value | `card.edge` tests the value before anybody reads the account, and whether a number is good stands on the account. An answer would give a forger a log entry, a request number and a place under the request limit, which version 10 has just taken from him. By claiming he can still learn whether a virtual card is good (§5.3) |
+| **The controls after the request limit, before the funds** | Yes | After the funds | A limit that the cardholder set is reported even when the credit would not suffice either. The price: whoever has the number learns whether an amount is above `card_left` (§5.3) |
 | **Entry modes of a virtual card** | 4, 5, 6 | All | A chip that proves itself for a card without a chip would be proven, and wrong |
 | **Merchant in the word** | 20 bits, compared as 32 | A hash of the merchant | Two merchants could share a hash, and one of them could spend the other's card |
 | **`card_left` at the end** | Kept | Set to 0 | The sum of what was approved can always be read off |
