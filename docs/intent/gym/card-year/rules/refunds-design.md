@@ -108,7 +108,7 @@ Everything else is accepted, and §6 and §7 say what it does: a refund above it
 | 56 | u32 | `new_part` | S | |
 | 60 | 4 × u8 | — | | zero |
 
-The fields of intake lie in the zone of bytes 0 to 31 that intake writes on every slot, those of settlement from byte 48 on (`rules-design.md` §4.1). Bytes 1 to 3, 20 to 47, 51 and 60 to 63 are free. A credited slot never changes again.
+The fields of intake lie in the zone of bytes 0 to 31 that intake writes on every slot, those of settlement from byte 48 on (`rules-design.md` §4.1). Bytes 1 to 3, 20 to 47, 51 and 60 to 63 are free in versions 9 and 10. From version 11 on bytes 28 to 31 are `debit` (u32, written by settlement), what the refund gives back of the credits of ended disputes (`disputes-design.md` §13.1). A credited slot never changes again.
 
 ### 5.2 APPROVAL
 
@@ -345,12 +345,12 @@ In such a stream no refund has `NOT_POSTED`, and none has `OVER_REFUNDED` but th
 
 **A run that ends in the middle of a cycle** goes on from its table alone, as in version 8 (`interest-design.md` §8.2). What a cycle carries has two more places here: the two fields on an approval (§5.2) and the REFUND slots (093).
 
-**Chargebacks** take money for a purchase back from the merchant's side, and a merchant can send a refund for the same purchase before or after (§12). They read what is left of the purchase after refunds (§7.7) and take their own amounts off it. A chargeback is no `REFUND` record. When one is taken in while a refund of the purchase waits, the refund is not in the figure yet: the step that credits it finds the chargeback made. Bytes `28..32` of the REFUND slot are held for that area (`rules-design.md` §12).
+**Chargebacks** take money for a purchase back from the merchant's side, and a merchant can send a refund for the same purchase before or after (§12). They read what is left of the purchase after refunds (§7.7) and take their own amounts off it. A chargeback is no `REFUND` record. When one is taken in while a refund of the purchase waits, the refund is not in the figure yet: the step that credits it finds the chargeback made. Bytes `28..32` of the REFUND slot, `debit` from version 11 on, are the place where that area adds what a refund gives back of its credits.
 
-**Disputes** need these:
+**Disputes** (version 11) join a refund of a disputed purchase with what they do themselves. The rules are in `disputes-design.md` §13.1 and stand on these:
 
 - A refund is no credit of a dispute. What an issuer credits by its own decision stands elsewhere and is no `REFUND` record.
-- The same money must come off what a statement requires once. When a disputed amount and a refund concern one purchase, the refund goes first, and only the rest of the disputed amount comes off as well.
+- The same money must come off what a statement requires once. When a disputed amount and a refund concern one purchase, the refund goes first, and no more comes off beside it than what the statement still charges for the purchase (`DISP-139`, `DISP-162`). Of 150,000 with a purchase of 100,000, of which 40,000 were returned and 30,000 are in dispute, 80,000 are asked for and not 110,000 (RD3).
 - `last_cycle` moves with each cycle that posts a part, so it does not name the first statement that shows a purchase.
 - What can still be disputed of a purchase is what is left of it after refunds (§7.7), less what disputes have credited. An unnamed refund is not in it and cannot be matched with a dispute.
 

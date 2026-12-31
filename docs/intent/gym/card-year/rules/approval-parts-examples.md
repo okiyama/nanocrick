@@ -889,7 +889,7 @@ Every parameter that a row does not name has the value above.
 | 7 | 4 | 3,661 | refused |
 | 5 | 2,048 | 7 | accepted |
 | 6 | 4 | 7 | accepted |
-| 11 | 4 | 7 | refused |
+| 25 | 4 | 7 | refused |
 
 ## X5: the greatest sums
 

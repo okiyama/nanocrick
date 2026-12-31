@@ -506,7 +506,7 @@ With the other parameters of this file:
 |---|---|
 | `R = 10` | accepted |
 | `R = 0` | refused |
-| `R = 11` | refused |
+| `R = 25` | refused |
 | `STANDIN_TIMER_MS = 4,294,967,295` | refused |
 | `STANDIN_DAY_COUNT = 256` | refused |
 | `HOLD_DAYS = 0` | refused |

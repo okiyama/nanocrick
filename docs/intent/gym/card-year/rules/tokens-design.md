@@ -6,7 +6,7 @@ prefix: NC-GYM-CARD-RULES-TOKEN
 # rules — Tokens and Virtual Card Numbers (rules version 12)
 
 Parent: `rules-design.md`, which this document extends and whose terms it uses
-Stands on: `front-of-path-design.md` (rules version 10), `refunds-design.md` (rules version 9), `interest-design.md` (rules version 8), `approval-parts-design.md` (rules version 7), `stand-in-design.md` (rules version 6), `mid-year-rule-design.md` (rules version 5)
+Stands on: `disputes-design.md` (rules version 11), `front-of-path-design.md` (rules version 10), `refunds-design.md` (rules version 9), `interest-design.md` (rules version 8), `approval-parts-design.md` (rules version 7), `stand-in-design.md` (rules version 6), `mid-year-rule-design.md` (rules version 5)
 Specs: `tokens-specs.md` (`NC-GYM-CARD-RULES-TOKEN`)
 Examples: `tokens-examples.md`
 Decision: `../decisions/tokens-and-virtual-cards.md`
@@ -262,11 +262,11 @@ Because category, issuer and time are not in the message (`FRONT-015`), a token 
 | 9, refunds | Nothing: a refund names its purchase by the approval slot and never by a number, and gives the virtual card nothing back (§5.4) |
 | 10, presentation | §6. A refused leg is a dead letter whatever its number is, and is not counted (T08, T09, T14). Of a request that arrives the result is stored, whatever the number did |
 
-**A stream without numbers** gives the same results at versions 10 and 12. With no record of category 12 and `secondary_value` 0 on every authorization leg, two runs with equal other parameters, `RUN_TAG` included, agree in every byte of the slot table, of egress and of the dead letters. The one exception is a run that needs a ninth digit (§2): version 10 accepts it, and version 12 refuses it at the start.
+**A stream without numbers** gives the same results at versions 11 and 12. With no record of category 12 and `secondary_value` 0 on every authorization leg, two runs with equal other parameters, `RUN_TAG` included, agree in every byte of the slot table, of egress and of the dead letters. The one exception is a run that needs a ninth digit (§2): version 10 accepts it, and version 12 refuses it at the start.
 
 ## 8. Invariants
 
-Beside those of version 10. "The ingress" means that the checker reads the stream as well.
+Beside those of version 11. "The ingress" means that the checker reads the stream as well.
 
 | | Holds | Needs |
 |---|---|---|
@@ -299,7 +299,7 @@ Beside what the earlier versions ask: both legs of a request carry the same numb
 
 ## 11. The Version of a Run
 
-A manifest names 12 like any other version, and a run with `R = 12` takes the parameters of version 10. A run with `R = 11`, which this tree does not have, is refused, and so is 13.
+A manifest names 12 like any other version, and a run with `R = 12` takes the parameters of version 11.
 
 **No year changes into version 12, or out of it.** In the words of `year-change-design.md` §3 the change from the version below is *possible and not offered*. Every image of that version has zeros in AUTH bytes `48..64`, and 0 says that no number was ever issued, which is true of every account at that barrier. No byte that the older version writes gets another meaning. It is not offered, because no stream, no comparison and no planted fault judges it, and a year that begins with version 12 can show everything that this version adds. So `--apply-rules` with 12 for the image of a run at another version is refused, and so is any other version for an image of version 12. A run that is resumed under its own version is no change.
 
@@ -382,7 +382,7 @@ The main choices are in `../decisions/tokens-and-virtual-cards.md`. This table h
 
 | Section | Lines of `TOKEN` |
 |---|---|
-| §2, §11, parameters and versions | 001 accepted parameters, 002 a ninth digit, 003 no part of a slot or a run beyond these, 004 versions 10 and 12 |
+| §2, §11, parameters and versions | 001 accepted parameters, 002 a ninth digit, 003 no part of a slot or a run beyond these, 004 versions 11 and 12 |
 | §2, the number | 005 the digits, 006 the check digit, 007 known numbers |
 | §3.1, the authorization legs | 008 a number that is none, 009 accepted, 010 every other kind, 011 the legs may disagree, 080 a refused leg |
 | §3.2, `CREDENTIAL` | 012 payload, 013 its slot and its number, 014 an unknown action, 015 a malformed issue, 016 a malformed end, 017 the amount, 018 zero bytes, 019 accepted, 020 no money of the account, 021 record kinds, 022 a known record |

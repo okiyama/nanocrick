@@ -309,12 +309,12 @@ A closed cycle is not opened again: a refund gives back no interest that was cha
 
 **A second rate** needs for each rate a balance, the new purchases of the cycle, a sum and, where its grace is its own, the two marks; on a statement a balance, a sum and a rate for each (1026.7(b)(4) to (6)); and a type on the request that says which rate a purchase has. D1 is then made once for each rate and statement, so less than a cent is dropped for each. The minimum payment contains the interest of all. 1026.53(a) orders the part of a payment above the minimum; that part is known when the payment is credited, from `minimum_due` of the last statement and `cycle_payments`. On an account that has a balance at another rate, balances that share a rate may be treated as one (comment 53-4). STATEMENT is full, so the further sums need a slot of their own. The place at which the order matters even with one rate is the cycle in which grace is lost: payments since the cut are applied to the old balance before new purchases (comment 54(a)(1)-5).
 
-**Disputes** need two things:
+**Disputes** are version 11 (`disputes-design.md`). They take two things from here:
 
-- *While one is open.* An amount in dispute may be withheld without loss of grace on what is undisputed (comment 13(d)(1)-3), so the full-balance test leaves it out, and the unpaid part with it. Whether it bears interest meanwhile is for that area to say; 1026.54(b)(1) allows interest on an amount that turns out to be owed.
+- *While one is open.* An amount in dispute may be withheld without loss of grace on what is undisputed (comment 13(d)(1)-3), so the full-balance test leaves it out, and the unpaid part with it. Whether it bears interest meanwhile is said there (§8); 1026.54(b)(1) allows interest on an amount that turns out to be owed.
 - *When one ends with a credit.* A corrected error gives back the interest and the late fees that it caused (1026.13(e)(1)). An amount that stood in the sum of a cycle on `n` days put in `amount × n` cent-days, so its interest is a difference of two results of D1, as for a returned payment. The credit therefore needs the days on which the amount was posted and credited. The difference is exact where the account owed at least the amount on each of these days. On a day in credit the sum has 0 and not less, and no slot tells which days those were. A test that is made again needs the payments up to the due day, which no slot has either.
 
-Bit 2 of `STATEMENT.flags` is the lowest free one.
+Bit 2 of `STATEMENT.flags` is `IN_DISPUTE`, theirs from that version on.
 
 ## 12. House Rules
 
@@ -358,7 +358,7 @@ The regulation's own example of a cycle in which grace is lost (comment 54(a)(1)
 | 1026.7(b)(5), (9), (12), (13) | Left out of a shown statement (§7) |
 | 1026.7(b)(5): a balance in dollars | The sum of the daily balances is shown in cent-days |
 | 1026.53: order of rates | Not exercised (§3) |
-| 1026.54(b): adjustments after a dispute or a returned payment | No dispute and no returned payment exists, so nothing is adjusted |
+| 1026.54(b): adjustments after a dispute or a returned payment | In versions 8 to 10 no dispute exists, and in none a returned payment, so nothing is adjusted. What a dispute brings back from version 11 on is in `disputes-design.md` §7 |
 | 1026.55(b)(2) and (3): a rate may vary with an index, or rise for new purchases after a notice | A rate never changes |
 | 1026.11(a): a credit balance is refunded within seven business days of a written request, and in good faith when it stands for more than six months | It stays on the account and earns nothing |
 

@@ -219,12 +219,14 @@ def requirements(m, r):
             says(i, r'— Where `R` is (\d+) to (\d+),', 10, 19 if i == 'ENGINE-OPS-173' else 16)
         elif re.match(r'Where the run parameter `R` is \d+ to', t):
             says(i, r'— Where the run parameter `R` is (\d+) to (\d+),', 10, 19)
+        elif re.match(r'Where (?:the run parameter )?`R` is 10,', t):
+            says(i, r'— Where (?:the run parameter )?`R` is (\d+),', 10)
         elif re.match(r'Where (?:the run parameter )?`R` is', t):
             says(i, r'— Where (?:the run parameter )?`R` is (\d+) or (\w+)', *((9, 'lower') if low else (10, '11') if '`R` is 10 or 11' in t else (10, 'higher')))
         elif re.match(r'Where the rules version (?:of the manifest )?is \d+ or (?:higher|11)', t):
             says(i, r'— Where the rules version (?:of the manifest )?is (\d+) or (\w+)', 10, '11' if ' is 10 or 11' in t else 'higher')
         elif re.match(r'Where the (?:manifest\'s )?rules version (?:of the manifest )?is', t):
-            says(i, r"— Where the (?:manifest's )?rules version (?:of the manifest )?is (not |none of |below |)(\d+)", 'none of ' if i == 'WORLD-895' else 'below ' if i.startswith('PROOF') else '', 10)
+            says(i, r"— Where the (?:manifest's )?rules version (?:of the manifest )?is (not |none of |below |)(\d+)", 'none of ' if i == 'WORLD-895' else 'below ' if i.startswith('PROOF') and ' is below ' in t else '', 10)
     # ---- every field that stands with its type and place
     build = front_a.DECIDE(0x01020304, 0x05060708, 0x1112, 0x2122232425262728, answer_ms=0x31323334, issuer=0x4142, merchant=0x51525354, mcc=0x6162)
     at = lambda v, n, first=64: build.index(v.to_bytes(n, 'little'), first)

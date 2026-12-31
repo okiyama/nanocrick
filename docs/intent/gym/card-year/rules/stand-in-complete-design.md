@@ -1,7 +1,7 @@
 # rules — Stand-In Completed (rules version 17)
 
 Extends: `stand-in-design.md`, `mid-year-rule-design.md`, `approval-life-design.md`, `rules-design.md`
-Stands on: `approval-parts-design.md` (rules version 7), `interest-design.md` (rules version 8), `refunds-design.md` (rules version 9), `front-of-path-design.md` (rules version 10), `tokens-design.md` (rules version 12)
+Stands on: `approval-parts-design.md` (rules version 7), `interest-design.md` (rules version 8), `refunds-design.md` (rules version 9), `front-of-path-design.md` (rules version 10), `disputes-design.md` (rules version 11), `tokens-design.md` (rules version 12)
 EARS: `stand-in-complete-specs.md` (`NC-GYM-CARD-RULES-STANDIN`, from 092 on)
 Worked examples: `stand-in-complete-examples.md`; cases with a reversal or a failed check, worked by hand: `stand-in-complete-examples-waiting.md`
 Decision: `../decisions/stand-in-complete.md`

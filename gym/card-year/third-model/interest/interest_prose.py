@@ -27,8 +27,8 @@ num = lambda s: int(s.replace(',', ''))
 EXAMPLES, DESIGN, DECISION = read('rules', 'interest-examples.md'), read('rules', 'interest-design.md'), read('decisions', 'interest.md')
 part = lambda text, head, end='\n## ': text[text.index(head):].split(end, 1)[0] if text[text.index(head) + 4:].find(end) >= 0 else text[text.index(head):]
 PROOF, WORLD, ENGINE = (read(d, d + '-design.md') for d in ('proof', 'world', 'engine'))
-PROOF8 = PROOF[PROOF.index('\n## 18. '):PROOF.index('\n## References')]
-WORLD8, ENGINE8 = WORLD[WORLD.index('\n## 16. '):], ENGINE[ENGINE.index('\n## 12. '):]
+PROOF8 = part(PROOF, '## 18. ')
+WORLD8, ENGINE8 = part(WORLD, '## 16. '), part(ENGINE, '## 12. ')
 SILENT = {'keeps the sum': 'the sum is kept beside the table', 'keeps the marks': 'the marks of grace are kept beside the table',
           'one division': 'the year to date is divided once', 'never starts again': 'the year to date never starts again',
           'by `cut_day`': 'the year to date goes by the cut day', 'with `NO_GRACE` too': 'the date to avoid interest is on every statement',

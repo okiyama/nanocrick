@@ -701,7 +701,7 @@ With the other parameters of this file:
 | Value | Run |
 |---|---|
 | `R = 12` | accepted |
-| `R = 11` | refused |
+| `R = 25` | refused |
 | `R = 13` | refused |
 | `A = 100,000,001`, `I = 1` | refused |
 | `A = 200,000,001`, `I = 2` | refused |

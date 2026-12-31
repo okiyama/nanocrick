@@ -1358,7 +1358,7 @@ A run with `A = 2`, `DAYS = 60` and the other parameters of the examples is acce
 | 8 | 4 | 65,536 | 2 | accepted |
 | 7 | 4 | 65,536 | 2 | accepted |
 | 6 | 4 | 4 | 2 | accepted |
-| 11 | 4 | 4 | 2 | refused |
+| 25 | 4 | 4 | 2 | refused |
 
 With two statements an account has `2 + 2 + 1 + 65,535 = 65,540` slots in the sixth and seventh row. `1 + 65,532 × 65,540 = 4,294,967,281` is below the bound `2^32 − 1 = 4,294,967,295`, and one account more goes beyond it. A version below 9 does not read `F`.
 

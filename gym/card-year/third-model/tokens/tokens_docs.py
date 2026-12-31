@@ -30,12 +30,12 @@ CLASH = (  # what an older line may not say and still hold at version 12: (leaf,
     ('rules', r'reserved bytes (?:[\d, to]*and )?(?:32|46|48) to 63 of an AUTH|bytes 32 to 63 of the AUTH', ()),
     ('rules', r'if a data record \(`status_flag = 0x01`\) passes every host check and has a `secondary_value`', ()))
 ENDS = r'`R` is ([689] to 11|10 or 11|11 or lower)'
-BELOW = r'`R` is (6 to 9|[689] to 11|10 or 11|11 or lower)'        # a line may have ended before version 12 already
+BELOW = r'`R` is (6 to 9|[689] to 1[01]|9 or 10|10,|10 or 11|11 or lower)'        # a line may have ended before version 12 already
 WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen'.split()
 D, S, E, P, W_, G, R = ('rules/tokens-design.md', 'rules/tokens-specs.md', 'rules/tokens-examples.md', 'proof/proof-design.md', 'world/world-design.md',
                         'engine/engine-design.md', 'rules/rules-design.md')
 PS, WS, GS = 'proof/proof-specs.md', 'world/world-specs.md', 'engine/engine-specs.md'
-BELOW_12 = max(w.fw.KINDS)                                  # the mutation kinds of version 10
+BELOW_12 = max(w.fw.KINDS) + 10                             # the mutation kinds of version 10 and the ten of version 11
 FIELDS = {48: 'token_1', 52: 'token_2', 56: 'card_left', 60: 'card_word'}
 comma = lambda v: format(v, ',')
 
@@ -157,7 +157,7 @@ def facts():
     says(G, r'also `56\.\.64` \| `0x0000_0000_FFFF_FFFF`; at `R >= 12` `(\w+)`', iss)
     says(GS, r'OPS-211\*\*[^\n]*owned_slot_bytes = (\w+)`', net)
     says(GS, r'OPS-212\*\*[^\n]*owned_slot_bytes = (\w+)`', iss)
-    says(G, r'RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, (\d+), 17, 20, 21\]', 14, 12)
+    says(G, r'RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, (\d+), 17, 20, 21\]', 15, 12)
     says(G, r'Credential = (\d+) \}', u(cred, 20, 2))
     rules = [int(x) for x in re.findall(r'^\| HR-T(\d+) \|', documents()[D], re.M)]
     says(R, r'HR-T1 to HR-T(\d+) in `tokens-design\.md`', max(rules) if rules == list(range(1, len(rules) + 1)) else 'a gap')
@@ -178,7 +178,7 @@ def facts():
     says(W_, r'The limit of a virtual card is `100 × \(1 \+ v\)`', )
     says(W_, r'`below\(M \+ 1\)`; `below\((\d+)\)`; `chance\(credential_ended_permille\)`', w.SPAN)
     added = sum(len(l) for _, l in w.additions(w.credentialed, n))
-    says(W_, r'the lines of version 10, and (\w+) more, so that a well-formed one of version 12 has 128 lines\. The (\w+) settings stand directly after `(\w+)`', WORDS[added], WORDS[len(w.LINES)], 'forged_claim_permille')
+    says(W_, r'the lines of version 11, and (\w+) more, so that a well-formed one of version 12 has 135 lines\. The (\w+) settings stand directly after `(\w+)`', WORDS[added], WORDS[len(w.LINES)], 'verdict_weights')
     says(W_, r'a version 12 manifest (\w+) more \(§20\.4\)', WORDS[added])
     says(W_, r'\*\*Version 12 additions\.\*\* (\w+) lines more', WORDS[added].capitalize())
     says(W_, r'(\w+) counts stand directly after `(\w+)` \([^)]*\): `(\w+)` and `(\w+)`, the `CREDENTIAL` records with action 1 and 2, and `(\w+)`', WORDS[len(w.COUNTS)].capitalize(), 'requests_forged_claimed', *w.COUNTS)
@@ -186,14 +186,14 @@ def facts():
         says(W_, r'\| `%s` \| (\d+) \|' % name, number_)
     says(W_, r'\b(\d+) and (\d+), of version 12 worlds only', w.HOLDS, w.SHOWS)
     says(W_, r'version 12 the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
-    says(W_, r'Version 12 has the (\d+) kinds of version 10 and (\w+) more', BELOW_12, WORDS[len(w.KINDS)])
+    says(W_, r'Version 12 has the (\d+) kinds of version 11 and (\w+) more', BELOW_12, WORDS[len(w.KINDS)])
     says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', BELOW_12 + len(w.KINDS) + 10 + 6 + 9)  # and the ten of version 17, the six of version 20, the nine of version 21
-    says(W_, r'The numbers (\d+) to (\d+), 125 to 163 and 174 to 187 name no kind', BELOW_12 + 1, min(w.KINDS) - 1)
+    says(W_, r'The numbers (\d+) to 163 and 174 to 187 name no kind', max(w.KINDS) + 1)
     for k, name in w.KINDS.items():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
     says(W_, r'\| 124 \| `\w+` \|[^\n]*`below\((\d+)\)`', w.OFFERS[124])
     says(PS, r'For each of the mutation kinds (\d+) to (\d+) of `world-design\.md` §20\.6', min(w.KINDS), max(w.KINDS))
-    says(P, r'with one of the (\w+) kinds that version 10 does not have', WORDS[len(w.KINDS)])
+    says(P, r'with one of the (\w+) kinds that version 11 does not have', WORDS[len(w.KINDS)])
     # ---- the proof
     streams = [n for n in titles if n not in ex.SPECIAL]
     ten = [n for n in streams if ex.stream(next(s for s in ex.sections() if s.startswith(n + '.')))[0]['R'] == 10]
