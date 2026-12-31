@@ -31,7 +31,7 @@ Three places in the requirement lines ask for things that cannot both hold, or f
 
 ## Not blocking
 
-**4. A credit that meets new debits of both balances has no example, and no stream reaches it.** `OFFER-051` orders it: outside the last two cycles the standard debit first, inside them the offer's first. The second half is the author's own departure from the draft and the third fork of the page. I planted both errors, one in each half, in model A. All 34 examples passed both times, and so did three streams of `compare`. None of 60 of my short payment streams reached the case either. T10 has a credit and an offer purchase, but no standard one beside it. The world leaf has no floor for it. The case decides money, here at 36.50%: 30,000 deferred bought on 10 January, 36,000 paid on 20 February, then a standard purchase of 5,000 and an offer part of 12,000 posted on 14 July, 6,000 paid on 29 July. By the text the offer ends with nothing left and no accrued interest. With the other order 1,415 of accrued interest are charged. Change: two examples; `model/credit2.py` has both as streams, and the three models agree on them.
+**4. A credit that meets new debits of both balances has no example, and in the last two cycles no stream has it either.** `OFFER-051` orders it: outside the last two cycles the standard debit first, inside them the offer's first. The second half is the author's own departure from the draft and the third fork of the page. I planted both errors, one in each half, in model A. All 34 examples passed both times. I then counted the case, with a credit too small for both debits: outside the last two cycles it occurs twice in the author's 125 streams with offers (seeds 300 to 389) and once in 500 of mine; inside them it occurs in none. So a wrong order there is seen by nothing that anybody has run. T10 has a credit and an offer purchase, but no standard one beside it. The world leaf has no floor for it. The case decides money, here at 36.50%: 30,000 deferred bought on 10 January, 36,000 paid on 20 February, then a standard purchase of 5,000 and an offer part of 12,000 posted on 14 July, 6,000 paid on 29 July. By the text the offer ends with nothing left and no accrued interest. With the other order 1,415 of accrued interest are charged. Change: two examples; `model/credit2.py` has both as streams, and the three models agree on them.
 
 **5. Design §10 leaves out two kinds of wrong allocation that no saved table shows.**
 
@@ -134,7 +134,7 @@ How often each hard event occurred in the 960 streams with offers, read from the
 | Payments above the minimum with both parts above 0 | 341, of which 157 in the last two cycles |
 | Only the standard part lost its grace, only the offer's | 36, 315 |
 | Statements cut late | 161 |
-| A credit that met new debits of both balances | **0** (finding 4) |
+| A credit too small for new debits of both balances, counted in 500 of the streams | 1, and **0** in the last two cycles (finding 4) |
 
 **The author's commands**, run again in a copy: `examples` 34 of 34 on both models with 2,416 values each; `raised` 2,377, 0 not noticed; `split` 5,910; `planted` 22 of 22 as wanted; `vectors` 60, 0 differences; `rate_world.py` 14,122 records, 24 offers, all 14 floors, with `w24` and `attacks` as on the page; `rate_prose.py` 115 equations and the other counts, 0 wrong, 419 raised and noticed; `interest_prose.py` 0 wrong. The numbers are the page's. `compare 20 300` gave 0 differences over 30 streams (17,447 records); I did not run the page's 45. I did not repeat `misreadings 40`.
 
@@ -146,7 +146,7 @@ Yes, for what this version adds. A keeps two balances and works out the division
 
 ## Places where the text was silent or double
 
-I had to guess nowhere in the rules of the money. The places that can be read twice are findings 1 to 3, 5 and the list under 7.
+I have noted no place in the rules of the money where I had to guess, and my model gave the stated values of all 34 examples. The places that can be read twice are findings 1 to 3, 5 and the list under 7.
 
 ## Outside sources
 
@@ -242,7 +242,7 @@ I planted 39 errors of my own, one at a time, in a copy: 19 in model A, 8 in mod
 
 What nothing noticed:
 
-- the two orders of a credit among new debits (finding 4);
+- the two orders of a credit among new debits (finding 4; for these two I ran 3 streams, and the author's full `compare` has two cases of the ordinary order);
 - the year's total of interest that starts anew by the day of the cut and not by the closing day. It differs only where a TICK is missing over New Year. No example shows a year's total across New Year at all;
 - a product that overflows 63 bits in the accrued interest. Python cannot show it; `ENGINE-TICK-057` is the line for it;
 - a sentence turned into its opposite, and a number of three digits in a sentence (T3, "would give 406"): the script reads numbers of four digits or more;
@@ -262,7 +262,7 @@ Places in Rust that the version will touch, beside the author's list:
 
 - `src/wire/consts.rs:6`: `RULES_VERSIONS` is a range, `1..=4`, and has to become a list; `src/run/inputs.rs:49-72` prints its first and last number and `src/wire/plan.rs:245` judges by it.
 - `src/world/params.rs:302` and `tests/world-params/pay.rs:167-177`: the test of `WORLD-304`. `src/world/mutate/tests/payments.rs:201` has the same list of unknown versions.
-- `tests/world-check.rs:216, 575, 1075, 1114` and `src/proof/probe/toy.rs:77, 128`: 9 as a kind of record that does not exist. 16 is used nowhere as one.
+- `tests/world-check.rs:216, 575, 1075, 1114` and `src/proof/probe/toy.rs:77, 128`: 9 as a kind of record that does not exist. I found no test that uses 16 as one.
 - `oracle/src/settle/tests.rs:1705`: the list of bytes that settlement leaves alone in a slot.
 - `tests/wire.rs:1786`: the bits of `APPROVAL.flags`.
 

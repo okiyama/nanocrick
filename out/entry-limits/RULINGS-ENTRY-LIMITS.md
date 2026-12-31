@@ -26,3 +26,12 @@
 - **Later and neighbouring areas, stated as needs and not written.** It needs stand-in, reversal and parts, the front of the path and tokens before it, and nothing of acquirers. Tokens: the amount left becomes signed and no longer only falls. Stand-in: AUTH `39` stays free of other uses. Kinds of authorization: an extending request is a decision of its own and has taken its amount. Disputes and chargebacks: an issuer's credit gives a virtual card nothing back.
 
 - **Reversal and clearing in parts (version 7) are not under this text.** Giving back after a lower charge and at the end of a hold is written on versions 1 to 5 as they are; giving back after a reversal, and anything about parts, is written as worked examples in a file of their own against `cc/v7-text`, marked as waiting for the merge.
+
+## After the text (30 December, 20:05; coordinator's working readings, Julian has not seen them)
+
+The author's page (`text/FOR-INSPECTOR.md`, "Differs from the rulings page") corrects this page in four places and adds three rules. All are taken as working readings, for the inspector to check from the text alone:
+
+- The stated price of giving back at a hold's end is 46 holds a year (4,600 dollars on a card of 100), not 52: from the second on each takes 8 days. With version 7's reversals it is not a bound at all.
+- A virtual card never capped charges, only approvals: one charge above its approval is posted in full in every version. The sentence above that calls the price "can be charged up to" was wrong.
+- With a silent issuer the bound for a thief is 25,499.90 dollars in a cycle (9,999.90 by points and 500 a day), and 19,999.80 within minutes across a close; "below 10,000" was wrong.
+- New rules: a charge before the record leg prevents the mark; an upper stop at 99,999,999; an account whose virtual card was never issued does not move.
