@@ -305,7 +305,7 @@ In a run with `R <= 12` a checker neither evaluates nor names VK1 to VK10.
 - **A repeated extension under a new number** (example W6). It is a new request, and both amounts are held until the claim.
 - **An extension that named the wrong purchase.** Its number was accepted.
 
-**Wrong programs that satisfy every invariant.** The comparison with the oracle finds these, and the examples named state the right values. The list has those among 54 planted errors that no invariant noticed; it is not complete:
+**Wrong programs that satisfy every invariant.** The comparison with the oracle finds these, and the examples named state the right values. The list has those among 56 planted errors that no invariant noticed; it is not complete:
 
 | Wrong rule | Example | Right | Wrong |
 |---|---|---|---|
@@ -322,15 +322,13 @@ In a run with `R <= 12` a checker neither evaluates nor names VK1 to VK10.
 | an extension that has waited does not join its first approval | W5 | `request_amount` 40,000 | 30,000 |
 | the greatest amount itself does not fit | E13 | `request_amount` 99,999,999 | 99,999,998 |
 | the full amount comes on top of what is posted | W18 | `confirmed_holds` 30,000 | 40,000 |
-| an ended estimate stands at what was asked | E3 | `request_amount` 0 | 30,000 |
-| a declined estimate stands at what was asked | E5 | `request_amount` 0 | 20,001 |
-| an ended final request never counts as an estimate | W15 | `legs` 65 | 1 |
+| what was reversed before the full amount takes it away again | W32 | `confirmed_holds` 30,000 | 0 |
+| a reversal after the end puts a claim made in time over | R6 | `flags` 0 | 2 |
 | a claim under an ended number is late although another is open | E12 | `flags` 2 | 6 |
 | a claim that another number covers is over | W1 | `flags` 0 | 2 |
 | an extension that found nothing carries no mark | E11 | `flags` 8 | 0 |
 | every extension for 0 is UNMATCHED | E3 | `flags` 0 | 8 |
 | an extension for 0 of a final request counts as joined | E11 | `flags` 8 | 0 |
-| an approval used up under another number is REVERSED | E12 | `state` 6 | 5 |
 | the step posts before it joins | W24 | `request_amount` 40,000 | 38,000 |
 
 ## 12. Well-Formed Streams

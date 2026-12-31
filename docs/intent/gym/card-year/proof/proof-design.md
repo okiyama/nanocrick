@@ -2398,7 +2398,7 @@ What `stays` has to hold is required by the world leaf. `hostile-stays` has a fl
 
 ### 18.3 Kinds cases
 
-The worked examples of `../rules/approval-kinds-examples.md` are cases of `attack oracle`, at every scale. X4 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1392`). The others are one stream each, so the suite has **74 kinds streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1393`). X2 runs at rules version 7 and X5 at version 5, all others at version 13.
+The worked examples of `../rules/approval-kinds-examples.md` are cases of `attack oracle`, at every scale. X4 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1392`). The others are one stream each, so the suite has **75 kinds streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1393`). X2 runs at rules version 7 and X5 at version 5, all others at version 13.
 
 - **Streams.** The attack writes each stream itself, with a manifest of kind `edited` that states the example's `hold_days`, `estimate_days` and `estimate_life_days`, an `uncleared_permille` of 0 and the default settings of the world leaf for everything else.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1394`).
@@ -2450,7 +2450,7 @@ In each image below one field is another one than the rules give, and every othe
 | E1, epoch 3 | its ingress | 9 | `legs` | 65 | 1 | VK9 | an estimate that is not marked as one |
 | E1, epoch 21 | its ingress | 10 | `request_amount` | 0 | 1 | VK10 | an amount that joined and stays |
 
-Twenty-three wrong programs satisfy every invariant. The table in `../rules/approval-kinds-design.md` §11 lists them, and the checker is run on them and expected to miss them (`NC-GYM-CARD-PROOF-1415`).
+Twenty-one wrong programs satisfy every invariant. The table in `../rules/approval-kinds-design.md` §11 lists them, and the checker is run on them and expected to miss them (`NC-GYM-CARD-PROOF-1415`).
 
 ### 18.5 Claims
 
@@ -2511,13 +2511,13 @@ The mutants of estimates and extending requests are made in `card.edge`, `card.l
 | An extension joins the approval it names, not that of the purchase | E6 |
 | An extension joins an approval that ends in this step | E12, N4. The invariant checker misses it |
 | An extension in the last window of the term finds it over | E3. The invariant checker misses it |
-| An extension that has waited does not join its first approval | W5. The invariant checker misses it |
-| The amounts together may pass the greatest one | E13 |
+| An extension that has waited does not join its first approval | W5, N7. The invariant checker misses it |
+| The amounts together may pass the greatest one | E13, W35 |
 | The greatest amount itself does not fit | E13. The invariant checker misses it |
 | No longest life | N1, N3 |
 | The longest life counts from the last extension | E1, E2 |
 | The longest life counts from the second of the confirmation | E1, E2 |
-| The longest life holds only for an extended estimate | N6 |
+| The longest life holds only for an extended estimate | N6, N7 |
 | An extension that stands holds nothing | E12, E13 |
 | The numbers of a purchase know nothing of each other | E12, W1 |
 | A claim takes nothing from another number until the final part | W3, W11 |
@@ -2526,19 +2526,21 @@ The mutants of estimates and extending requests are made in `card.edge`, `card.l
 | The moved amount is not kept, so the next step takes it again | E12, W1 |
 | A final part ends only the hold of its own number | W1, W3 |
 | A claim without a record leaves the purchase open | W23 |
-| The full amount comes on top of what is posted | W18. The invariant checker misses it |
-| Every extension that stands is for the full amount | W10, W19 |
-| An ended estimate stands at what was asked | E3, E5. The invariant checker misses it |
-| An ended estimate stands at 0, also when parts were claimed in time | W18, R4 |
-| A declined estimate stands at what was asked | E5, W7. The invariant checker misses it |
-| An ended final request never counts as an estimate | W15, W30. The invariant checker misses it |
+| The full amount comes on top of what is posted | W18, W32. The invariant checker misses it |
+| What was reversed before the full amount takes it away again | W32, W34. The invariant checker misses it |
+| A reversal after the end puts a claim made in time over | R6. The invariant checker misses it |
+| Every extension that stands is for the full amount | W10, W12 |
+| An ended estimate stands at what was asked | E3, E5 |
+| An ended estimate stands at 0, also when parts were claimed in time | W18, W35 |
+| A declined estimate stands at what was asked | E5, W7 |
+| An ended final request never counts as an estimate | W15, W30 |
 | A claim under an ended number is late although another is open | E12, W1. The invariant checker misses it |
-| A claim after the end is never late | W8, W9 |
+| A claim after the end is never late | E17, W8 |
 | A claim that another number covers is over | W1, W3. The invariant checker misses it |
 | An extension that found nothing carries no mark | E11, W8. The invariant checker misses it |
 | Every extension for 0 is UNMATCHED | E3, E6. The invariant checker misses it |
 | An extension for 0 of a final request counts as joined | E11. The invariant checker misses it |
-| An approval used up under another number is REVERSED | E12, W2. The invariant checker misses it |
+| An approval used up under another number is REVERSED | E12, W2 |
 | An approval closed by another number is CLEARED or REVERSED | E12, W1 |
 | A hold lowered by another number renews its term | W3, W15 |
 | The step posts before it joins | W24. The invariant checker misses it |

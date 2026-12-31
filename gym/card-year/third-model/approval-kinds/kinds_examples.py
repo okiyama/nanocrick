@@ -95,6 +95,10 @@ def field(m, h, f):
 REFUSED = [A.Refused]
 
 
+def answers_no(out):
+    return 'declined' if out.startswith('declined') else 'dropped'
+
+
 def example(sec, make):
     err, count = [], 0
 
@@ -136,6 +140,8 @@ def example(sec, make):
             emitted, dead = len(m.egress) > told[0], m.dlq[told[1]][45:48] if len(m.dlq) > told[1] else None
             asks = u(r, 20, 2) == 2
             cmp((i, 'outcome'), (emitted, dead), (out.startswith('approved') and asks, five.DEAD if out.startswith('dead') else None))
+            if u(r, 20, 2) != 3:                            # the record leg of a request stands in the row of the decision
+                cmp((i, 'word'), out.split(',')[0], 'approved' if emitted else 'dead-lettered' if dead else answers_no(out) if asks else 'dropped')
             if emitted:                                     # the egress record is the leg as it came, with status 0x02
                 cmp((i, 'egress'), m.egress[-1][:22] + m.egress[-1][23:40] + m.egress[-1][44:], r[:22] + r[23:40] + r[44:])
             if asks and out.startswith(('approved', 'declined')):

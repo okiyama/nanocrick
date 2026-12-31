@@ -209,7 +209,8 @@ line('LIFE-011', 'LIFE-013', 'LIFE-014', 'LIFE-015')(step(lambda e, a, n, b, d, 
 line('LIFE-016', 'LIFE-018', 'ENGINE-TICK-033')(step(lambda e, a, n, b, d, w: d.state != 4 or b.state == 4 if not e.closes or b.state != 1 else None))
 line('ENGINE-TICK-032')(step(lambda e, a, n, b, d, w: not (d.state == 1 and e.closes and e.now - d.settled_s >= (e.m.ESTIMATE if d.legs & 64 else e.m.HOLD) * 86_400)))
 line('LIFE-022', 'LIFE-024')(step(lambda e, a, n, b, d, w: (d.state, d.hold) == (4, 0) if b.state == 4 else None))
-line('LIFE-079')(step(lambda e, a, n, b, d, w: d.settled_s == b.settled_s and not d.flags if b.state == d.state == 1 and d.posted > b.posted and d.first_day == b.first_day else None))
+line('LIFE-079')(step(lambda e, a, n, b, d, w: not d.flags and (d.settled_s == b.settled_s or d.settled_s == e.now and d.first_day > 0 and d.legs & 64 > 0)
+                      if b.state == d.state == 1 and d.posted > b.posted else None))            # the join rule of the same step may have renewed it
 line('LIFE-083', 'LIFE-088')(step(lambda e, a, n, b, d, w: d.settled_s == e.now if d.posted > b.posted and w != 1 or w == 1 and d.state != 1 else None))
 line('LIFE-086')(step(lambda e, a, n, b, d, w: d.settled_s == b.settled_s if b.state == d.state == 1 and not (d.first_day and d.settled_s > b.settled_s and d.legs & 64) else None))
 line('LIFE-089')(step(lambda e, a, n, b, d, w: (d.state, d.legs >> 7) == (6, 1) if d.flags & 8 and not b.flags & 8 else None))

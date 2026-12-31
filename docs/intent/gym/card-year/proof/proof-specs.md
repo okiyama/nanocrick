@@ -1406,7 +1406,7 @@ Design: `proof-design.md` §18.
 ### The kinds cases
 
 - [ ] **NC-GYM-CARD-PROOF-1392** — For each row of the example X4 of `approval-kinds-examples.md`, a test shall require that `RunConstants::new` of the pipeline and `Model::new` of the oracle, each given the parameters of the row, accept or refuse them as the row states.
-- [ ] **NC-GYM-CARD-PROOF-1393** — When `card-year attack oracle` runs, at every scale, it shall run each of the examples of `approval-kinds-examples.md` but X4 as one stream with the run parameters of the example, and fail if it ran other than 74 kinds streams.
+- [ ] **NC-GYM-CARD-PROOF-1393** — When `card-year attack oracle` runs, at every scale, it shall run each of the examples of `approval-kinds-examples.md` but X4 as one stream with the run parameters of the example, and fail if it ran other than 75 kinds streams.
 - [ ] **NC-GYM-CARD-PROOF-1394** — When `card-year attack oracle` runs a kinds stream, it shall require of `card-year run` and the oracle equal sinks and, at every barrier, equal slots, and of the invariant checker no violation at any barrier.
 - [ ] **NC-GYM-CARD-PROOF-1395** — When `card-year attack oracle` runs a kinds stream, it shall require of the pipeline and of the oracle, each by itself, every slot value that the example states and that stands in an image at a barrier of the stream, and the example's numbers of egress records and dead letters.
 - [ ] **NC-GYM-CARD-PROOF-1396** — When the check of NC-GYM-CARD-PROOF-1395 is given values read in which one stated value is changed by one, a test shall require, for each stated value in turn and for the pipeline and the oracle each, that it fails.

@@ -8,7 +8,9 @@ python3 kinds_prose.py     1 every equation between backticks holds;
                            5 the table of planted images in proof-design.md section 18.4 is the one kinds_check.py tries;
                            6 every example that a document of version 13 names exists;
                            7 the table of version 7's cases in approval-kinds-design.md section 9 has the values of the models;
-                           then raises every number of 1 to 5 and 7 by one, one at a time: each has to be noticed.
+                           8 in approval-kinds-specs.md every value and bit has the name that the models give it, every field its
+                             place and size, every number of four digits or more is one of KNOWN, and the defaults and CRCs are right;
+                           then raises every number of 1 to 5, 7 and 8 by one, one at a time: each has to be noticed.
 """
 import os
 import re
@@ -21,7 +23,7 @@ NUM = r'\d{1,3}(?:,\d{3})+|\d+'
 read = lambda *p: open(os.path.join(LEAF, *p), encoding='utf-8').read()
 num = lambda s: int(s.replace(',', ''))
 EXAMPLES, DESIGN = read('rules', 'approval-kinds-examples.md'), read('rules', 'approval-kinds-design.md')
-PROOF = read('proof', 'proof-design.md')
+PROOF, SPECS = read('proof', 'proof-design.md'), read('rules', 'approval-kinds-specs.md')
 PROOF13 = PROOF[PROOF.index('## 18. Rules Version 13'):]
 NAME = r'(?:[EWRDNQ]\d{1,2}|X\d)'
 
@@ -132,6 +134,38 @@ def names(*texts):
     return [n for t in texts for n in re.findall(rf'\b(?<![-.§]){NAME}\b(?![.-])', t) if n not in have and n != 'R13']          # R13 is a gap of the proof design
 
 
+STATE = 'PENDING OPEN CLEARED DECLINED EXPIRED REVERSED SERVED'.split()
+BIT = {'NO_APPROVAL': 0, 'OVER_CLEARED': 1, 'AFTER_END': 2, 'UNMATCHED': 3, 'CRC_PRESENT': 0}
+KNOWN = {99_999_999, 86_400, 3_660, 2_047, 3_299_999_967, 30_000, 1_000_000_000}
+FIELD = {'kind': (97, 1), 'first': (98, 2), 'category_code': (20, 2), 'primary_value': (24, 8), 'account_slot': (64, 4), 'approval_slot': (68, 4),
+         'merchant': (72, 4), 'mcc': (76, 2), 'issuer': (78, 2)}
+
+
+def lines(specs):
+    """What a requirement line of version 13 says against the constants of the models."""
+    bad = []
+    for ident, text in re.findall(r'^- \[.\] \*\*NC-GYM-CARD-RULES-(LIFE-\d+)\*\* — (.*)$', specs, re.M):
+        for bit, n, name, other in re.findall(r'(bits? )?(\d+) \(`([A-Z_]+)`(?: and `([A-Z_]+)`)?', text):
+            right = STATE.index(name) if name in STATE else BIT.get(name) if bit else sum(1 << BIT[x] for x in (name, other) if x in BIT) or None
+            if right is not None and int(n) != right:
+                bad.append((ident, n, name))
+        for table in check.kinds_a.F:
+            for name, size, at in re.findall(rf'`{table}\.(\w+)` \(`[ui](\d+)` at byte (\d+)\)', text):
+                if check.kinds_a.F[table].get(name, (int(at), int(size) // 8))[:2] != (int(at), int(size) // 8):
+                    bad.append((ident, name, at))
+        for name, size, at in re.findall(r'`(\w+)` \(`[ui](\d+)` at record byte (\d+)\)', text):
+            if FIELD.get(name) != (int(at), int(size) // 8):
+                bad.append((ident, name, at))
+        bad += [(ident, n) for n in re.findall(r'(?<![\d,A-Fx])\d{1,3}(?:,\d{3})+(?!,?\d)', text) if num(n) not in KNOWN]
+        for name, n in re.findall(r'`(ESTIMATE_\w+)`, the card year shall state the value (\d+)', text):
+            if check.new_a(dict(R=13)).__dict__[{'ESTIMATE_DAYS': 'ESTIMATE', 'ESTIMATE_LIFE_DAYS': 'LIFE'}[name]] != int(n):
+                bad.append((ident, name, n))
+        for crc, body in re.findall(r'`record_crc32 = 0x([0-9A-F]{8})` for the 128-byte record `([0-9a-f ]+)`', text):
+            if check.kinds_b.crc_of(bytes.fromhex(body) + bytes(16)) != int(crc, 16):
+                bad.append((ident, 'CRC'))
+    return bad
+
+
 def noticed(text, judge, spots):
     """Numbers at the spots that can be raised by one without the judge seeing it."""
     out = []
@@ -148,7 +182,7 @@ def main():
     found = {'equations': equations(EXAMPLES) + equations(DESIGN), 'numbers in sentences': [(s[3:8], loose(s)) for s in secs if loose(s)],
              'dates': dates(EXAMPLES), 'wrong programs': wrong_programs(DESIGN), 'planted images': images(PROOF13),
              'names': names(DESIGN[:DESIGN.index('## 9. ')], design11, EXAMPLES, read('rules', 'approval-kinds-specs.md'), PROOF13),
-             'cases of version 7': sevens(DESIGN)}
+             'cases of version 7': sevens(DESIGN), 'requirement lines': lines(SPECS)}
     for k, v in found.items():
         print(f'{k}:', v or 'right')
     n, silent = 0, []
@@ -174,6 +208,12 @@ def main():
     rows = [k.span() for m in re.finditer(r'^\| [PB][^|:]*: [^|]+ \|(.*)\|$', DESIGN, re.M) for k in re.finditer(NUM, DESIGN[:m.end()]) if k.start() >= m.start(1)]
     n += len(rows)
     silent += noticed(DESIGN, sevens, rows)
+    for m in re.finditer(r'^- .*$', SPECS, re.M):
+        spots = [k.span(1) for k in re.finditer(r'(\d+) \(`(?:%s)`' % '|'.join([*STATE, *BIT]), m.group())]
+        spots += [k.span(1) for k in re.finditer(r'\(`[ui]\d+` at (?:record )?byte (\d+)\)', m.group())]
+        spots += [k.span() for k in re.finditer(r'(?<![\d,A-Fx])\d{1,3}(?:,\d{3})+(?!,?\d)', m.group())] + [k.span(1) for k in re.finditer(r'state the value (\d+)', m.group())]
+        n += len(spots)
+        silent += noticed(m.group(), lines, spots)
     print(n, 'numbers raised by one;', len(silent), 'not noticed', *silent[:20], sep='\n  ')
     return not silent and not any(found.values())
 

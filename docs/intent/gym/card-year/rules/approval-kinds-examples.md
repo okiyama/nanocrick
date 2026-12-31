@@ -8,7 +8,7 @@ Specs: `approval-kinds-specs.md`. Design: `approval-kinds-design.md`. Every valu
 | W1 to W35 | claims and reversals under the numbers of one purchase |
 | R1 to R6 | reversals and parts together with extensions |
 | D1 to D4 | the days of a term |
-| N1 to N6 | the longest life of an estimate |
+| N1 to N7 | the longest life of an estimate |
 | Q1, Q2 | the request limit |
 | X1 to X5 | refusals, bounds and neighbouring versions |
 
@@ -1347,6 +1347,29 @@ Run: `R = 13`, `ESTIMATE_LIFE_DAYS = 10`.
 | 12 Jan 00:00 | 10 | 65 | 0 | 0 | 0 | 0 | 2 | 4 `EXPIRED` | 0 | 0 | 0 | 1,036,800 | 0 | 0 | 50,000 |
 
 The longest life holds for every estimate, extended or not: `(2 + 10) × 86,400 = 1,036,800`, which is 12 Jan 00:00. So an extension never makes a hold shorter.
+
+## N7: two requests that wait until the first approval ends
+
+Run: `R = 13`, `ESTIMATE_LIFE_DAYS = 5`, limit 99,999,999.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:10 | `PAYMENT`: number 0, 50,000,000 | dropped |
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 99,999,990, estimate | approved, emitted |
+| 3 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 10, 100, extending number 0 | approved, emitted |
+| 4 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 11, 100, extending number 0 | approved, emitted |
+
+| After the TICK | Slot | `legs` | `request_amount` | `clearing_amount` | `reversed_amount` | `first_number` | `first_day` | `state` | `hold` | `posted` | `flags` | `settled_s` | `posted_balance` | `confirmed_holds` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4 Jan 10:00 | 9 | 65 | 99,999,990 | 0 | 0 | 0 | 0 | 1 `OPEN` | 99,999,990 | 0 | 0 | 122,400 | −50,000,000 | 100,000,190 | 49,999,809 |
+| 4 Jan 10:00 | 10 | 193 | 100 | 0 | 0 | 1 | 0 | 1 `OPEN` | 100 | 0 | 0 | 295,200 | −50,000,000 | 100,000,190 | 49,999,809 |
+| 4 Jan 10:00 | 11 | 193 | 100 | 0 | 0 | 1 | 0 | 1 `OPEN` | 100 | 0 | 0 | 381,600 | −50,000,000 | 100,000,190 | 49,999,809 |
+| 7 Jan 00:00 | 9 | 65 | 0 | 0 | 0 | 0 | 0 | 4 `EXPIRED` | 0 | 0 | 0 | 604,800 | −50,000,000 | 200 | 149,999,799 |
+| 7 Jan 00:00 | 10 | 193 | 200 | 0 | 0 | 1 | 4 | 1 `OPEN` | 200 | 0 | 0 | 381,600 | −50,000,000 | 200 | 149,999,799 |
+| 7 Jan 00:00 | 11 | 193 | 0 | 0 | 0 | 1 | 0 | 6 `SERVED` | 0 | 0 | 0 | 604,800 | −50,000,000 | 200 | 149,999,799 |
+| 9 Jan 00:00 | 10 | 193 | 0 | 0 | 0 | 1 | 4 | 4 `EXPIRED` | 0 | 0 | 0 | 777,600 | −50,000,000 | 0 | 149,999,999 |
+
+Neither extending request fits, `99,999,990 + 100 = 100,000,090`, so each stands by itself. The longest life of slot 9 ends on day `2 + 5 = 7`, and nothing could have kept it. So it bears no join in that step, and slot 11 joins slot 10, `100 + 100 = 200`, although no record of the purchase came for three days. The life of slot 10 runs from its own first day and ends on day `4 + 5 = 9`.
 
 ## Q1: an extension is refused by the limit
 
