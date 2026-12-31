@@ -2621,9 +2621,16 @@ The worked examples of `../rules/tokens-examples.md` are cases of `attack oracle
 | Records | Slot before | What may differ after |
 |---|---|---|
 | every record of the credential cases and of `hostile-credentialed`, to each operator in the state the stream has reached | as the run has it | what the lines of the operator name for that kind (`NC-GYM-CARD-PROOF-1461`) |
-| one record of each kind 1 to 7 and 12, with the slot of each kind that it may address and each that it may not | filled with a pattern in which no byte is zero | the same; bytes `48..64` in an AUTH slot alone (`NC-GYM-CARD-PROOF-1462`) |
+| the single records below, to each operator, with the slot of each kind that they may address and each that they may not | each of the three contents below | the same; bytes `48..64` in an AUTH slot alone (`NC-GYM-CARD-PROOF-1462`) |
 
-The second line calls the operator without `card.edge` in front, since a mask is a promise about every record. For each of the two operators a defective one, which writes one byte of `48..64` on an APPROVAL slot, has to fail the test and to pass ownership verification (`NC-GYM-CARD-PROOF-1463`).
+The second line calls the operator without `card.edge` in front, since a mask is a promise about every record. Its records and contents are chosen so that an operator which forgets to ask for the kind of its slot is seen:
+
+- **Records.** One of each kind 1 to 7; the issue and the end of a first token, of a second token and of a reusable virtual card of 10,000 cents; and an `AUTH_DECIDE` over 100 cents, request 0, checkout with the correct value, with the number of the virtual card, once in time and once late.
+- **Contents.** *Full*: 64 bytes of which none is zero. *Open with numbers*: the AUTH slot of an open account with an `open_to_buy` of 1,000,000 and nothing logged, with both tokens and that virtual card active through month 3. *Open without numbers*: the same with `48..64` zero.
+
+The first content alone would show little. An issue does nothing where the state is not 0, and a purchase by a virtual card seldom passes all its tests over bytes without meaning. The third shows an issue that lands in a wrong slot, the second an end and a purchase.
+
+**Four defective operators** have to be found, and ownership verification finds none of them (`NC-GYM-CARD-PROOF-1463`). A `card.network` that also sets byte 48, and a `card.issuer` that also sets byte 56, of the APPROVAL slot that an `AUTH_RECORD` addresses fail the first line of the table. A `card.network` and a `card.issuer` that apply the rules for `48..64` to whatever slot they are handed fail the second.
 
 **A kill around the money: `T19-aimed`.** At every scale `attack kills` makes a run of explicit plans over the stream of T19, with these lives killed in this order (`NC-GYM-CARD-PROOF-1464`):
 
@@ -2690,7 +2697,7 @@ Not attacked, or known to be false:
 | No request with a number is refused for it, or none that would have been approved without it | the floor of `credentialed`, and the count of §18.2 |
 | Every number is refused, for a check digit that is wrong everywhere, and all programs agree | the known bytes of T40, and approvals with each of the seven kinds in the floor |
 | The generator and the pipeline share the function that makes numbers | the oracle has its own, and T36 and T40 hold both to numbers worked by hand |
-| Ownership verification passes because the masks allow the wrong write | the single steps, with a defective operator for each of the two masks |
+| Ownership verification passes because the masks allow the wrong write | the single steps, with two defective operators for each of the two masks |
 
 ### 18.6 Mutants and allocations
 
@@ -2785,7 +2792,7 @@ The oracle accepts `R = 12` with the parameters of version 10 and refuses accoun
 
 | Decision | Chosen | Alternatives | Reason |
 |---|---|---|---|
-| **What holds the wider masks** | A test of single steps, with a defective operator for each mask | A mask for each slot kind in the engine; nothing beyond the comparison with the oracle | The engine knows no slot kinds. The comparison sees a wrong byte at the next barrier, and only when a stream leads there; the test names the operator and the record, for every kind |
+| **What holds the wider masks** | A test of single steps, with two defective operators for each mask | A mask for each slot kind in the engine; nothing beyond the comparison with the oracle | The engine knows no slot kinds. The comparison sees a wrong byte at the next barrier, and only when a stream leads there; the test names the operator and the record, for every kind |
 | **The kill inside `card.issuer`** | Aimed at the approval of T19 | Seeded kills alone | Between the approval and the commit lie few storage calls, and a drawn kill seldom lands there |
 | **No text about numbers of approvals** | Left out | `report` reads the ingress for it | A report is made from an image. A second source would need the input at hand |
 | **No measurement** | None | A P8 beside P7 | The check is a few instructions beside four blocks of SHA-256, and P7 carries the whole of an authorization |

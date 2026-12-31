@@ -691,6 +691,9 @@ Design: `world-design.md` §16. The *credential settings* are the seven paramete
 | `NC-GYM-CARD-WORLD-576` | `NC-GYM-CARD-WORLD-622` |
 | `NC-GYM-CARD-WORLD-508` | `NC-GYM-CARD-WORLD-639` |
 | `NC-GYM-CARD-WORLD-510`, `NC-GYM-CARD-WORLD-535` | `NC-GYM-CARD-WORLD-638` |
+| `NC-GYM-CARD-WORLD-509` | `NC-GYM-CARD-WORLD-640` |
+| `NC-GYM-CARD-WORLD-511` | `NC-GYM-CARD-WORLD-645` |
+| `NC-GYM-CARD-WORLD-555` | `NC-GYM-CARD-WORLD-616` |
 | `NC-GYM-CARD-WORLD-581` | `NC-GYM-CARD-WORLD-632` |
 
 ### Parameters
@@ -730,6 +733,7 @@ Design: `world-design.md` §16. The *credential settings* are the seven paramete
 - [ ] **NC-GYM-CARD-WORLD-622** — Where the manifest's rules version is 12, `world::check` shall report property W3 for a data record exactly when it would at rules version 10 for the same record with `secondary_value` 0 where the kind is `AUTH_DECIDE` or `AUTH_RECORD`, and for a `CREDENTIAL` exactly when it has a status other than `0x01`, a layout other than `0xA0`, or a non-zero payload byte 3 or `8..64`.
 - [ ] **NC-GYM-CARD-WORLD-639** — Where the manifest's rules version is 12, if a message of a stream is neither one that keeps property W9 at rules version 10 nor exactly one `CREDENTIAL`, or the two legs of a request differ in `secondary_value`, then `world::check` shall report property W9.
 - [ ] **NC-GYM-CARD-WORLD-640** — Where the manifest's rules version is 12, `world::check` shall judge property W15 with the `CREDENTIAL` records behind every other rank of `world-design.md` §5.1 but the END_OF_STREAM, in the order of account, class and action.
+- [ ] **NC-GYM-CARD-WORLD-645** — Where the manifest's rules version is 12, `world::check` shall judge the properties W11, W13, W14, W20 and W21 as at rules version 10, pass over a `CREDENTIAL` for W13, W14, W20 and W21, and report property W11 for a `CREDENTIAL` exactly when its `domain_id` is not an AUTH slot (`1 ..= accounts`).
 - [ ] **NC-GYM-CARD-WORLD-623** — Where the manifest's rules version is 12, `world::check` shall report property W23 exactly when one of the statements of `world-design.md` §16.5 about it is false for the stream and the manifest, and where it is not 12 never.
 
 ### The set `credentialed`

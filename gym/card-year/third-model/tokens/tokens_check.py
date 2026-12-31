@@ -14,6 +14,8 @@ python3 tokens_check.py examples  both models against ../../../../docs/intent/gy
 python3 tokens_check.py raised    raises every number of the examples' results by one and deletes every row, one at a time
 python3 tokens_check.py mutants   the rows of the table of mutants (proof-design.md section 18)
 python3 tokens_check.py planted   images with one field another, and what a checker reports (proof-design.md section 18)
+python3 tokens_check.py singles   the single steps (proof-design.md section 18): an operator that does not ask for the kind of its slot
+                                 is seen on every kind of slot that is not AUTH, and by which record over which content
 python3 tokens_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
 import collections
@@ -409,6 +411,37 @@ def planted():
     return not bad
 
 
+# -- single steps: one record, one operator, one slot (proof-design.md section 18.3) ------------------------------------------
+def singles():
+    m = new_a({**ex.BASE, 'R': 12})
+    t, late = m.START_NS + 10 * streams.H, {'answer_ms': tokens_a.NEVER}
+    buy = lambda **kw: tokens_a.shown(tokens_a.carrying(tokens_a.DECIDE(1, m.P0, 100, t, issuer=1, **kw), 3), 6, 2)
+    plain = [tokens_a.OPENACC(1, 5_000, 15, t), tokens_a.DECIDE(1, m.P0, 100, t, issuer=1), tokens_a.RECORD(1, m.P0, 100, t, issuer=1),
+             tokens_a.CLEAR(1, m.P0, 100, t, issuer=1), tokens_a.PAY(1, m.A, 0, 700, t), tokens_a.LIMIT(1, 3, t), tokens_a.ADVICE(1, m.P0, 100, t, issuer=1)]
+    records = {**{'kind %d' % (1 + i): r for i, r in enumerate(plain)},
+               **{'issue of class %d' % c: tokens_a.CREDENTIAL(1, c, t, 4 if c == 3 else 1, 3, 0, 10_000 if c == 3 else tokens_a.MOST) for c in (1, 2, 3)},
+               **{'end of class %d' % c: tokens_a.CREDENTIAL(1, c, t) for c in (1, 2, 3)}, 'purchase': buy(), 'late purchase': buy(**late)}
+    empty = struct.pack('<BBHIqQIII', 1, 15, 0, 0, 10**6, 0, 10**6, 0, 0).ljust(64, b'\0')
+    contents = {'full': bytes(range(1, 65)), 'open without numbers': empty,
+                'open with numbers': empty[:48] + struct.pack('<4I', tokens_a.word(1, 1, 3), tokens_a.word(1, 1, 3), 10_000, tokens_a.word(4, 1, 3))}
+    own, seen = {'card.network': range(48, 56), 'card.issuer': range(56, 64)}, collections.defaultdict(list)
+    for (what, r), (how, b) in ((x, y) for x in records.items() for y in contents.items()):
+        kind = u(r, 20, 2)
+        if kind in (2, 12):                                 # what the rules do to an AUTH slot, done to these 64 bytes whatever slot they are
+            m.slot(1).b[:] = b
+            m.egress.clear()
+            (m.credential if kind == 12 else m.auth_decide)(r)
+            for name, at in own.items():
+                if any(m.slot(1).b[i] != b[i] for i in at):
+                    seen[name].append((what, how))
+    for name in own:
+        print(name, 'without the question is seen by:', *('%s over "%s"' % x for x in seen[name]), sep='\n    ')
+    first = {n: {w for w, h in seen[n] if h == 'full'} for n in own}
+    print('over the first content alone:', {n: sorted(v) for n, v in first.items()})
+    return {n: {w for w, _ in v} for n, v in seen.items()} == {'card.network': {'issue of class 1', 'issue of class 2', 'end of class 1', 'end of class 2'},
+                                                               'card.issuer': {'issue of class 3', 'end of class 3', 'purchase'}}
+
+
 # -- vectors -------------------------------------------------------------------------------------------------------------
 def pool():
     """The streams of the vectors: every played example, then seeded ones."""
@@ -466,7 +499,7 @@ def vectors():
 if __name__ == '__main__':
     cmd, arg = (sys.argv[1:2] or ['compare'])[0], [int(x) for x in sys.argv[2:]]
     ok = {'compare': lambda: compare(*(arg or [1000])), 'misreadings': lambda: misreadings(*(arg or [200])), 'examples': examples,
-          'raised': raised, 'planted': planted,
+          'raised': raised, 'planted': planted, 'singles': singles,
           'mutants': lambda: [print('| %s | %s |' % (ten.titled(w), n + '. The invariant checker misses it' * m)) for w, n, m in mutants()] and True,
           'write': lambda: write(*(arg or [100])), 'vectors': vectors}[cmd]()
     sys.exit(not ok)

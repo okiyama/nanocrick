@@ -19,7 +19,14 @@ import tokens_world as w
 from tokens_a import Model, number, u
 ROOT = os.path.normpath(os.path.join(c.HERE, '../../../../docs/intent/gym/card-year'))
 NEW = {'RULES-TOKEN': (1, 79), 'ENGINE-OPS': (123, 139), 'ENGINE-TICK': (47, 48), 'ENGINE-SETTLE': (94, 94), 'ENGINE-RUN': (240, 244),
-       'WORLD': (602, 644), 'PROOF': (1434, 1479)}
+       'WORLD': (602, 645), 'PROOF': (1434, 1479)}
+CLASH = (  # what an older line may not say and still hold at version 12: (leaf, words, the lines that may)
+    ('engine', r'shall set `op_scratch\[1\]`', ('ENGINE-OPS-011',)),
+    ('engine', r'owned_slot_bytes = 0x0000_(?:00FF_0000_0000|0000_FFFF_FFFF)', ()),
+    ('world', r'\b1 to 7\b', ('WORLD-507',)),               # which has ended at version 10 already
+    ('world', r'shall write for parameters of rules version 10 the `ingress\.bin`', ()),
+    ('rules', r'reserved bytes (?:[\d, to]*and )?(?:32|46|48) to 63 of an AUTH|bytes 32 to 63 of the AUTH', ()),
+    ('rules', r'if a data record \(`status_flag = 0x01`\) passes every host check and has a `secondary_value`', ()))
 ENDS = r'`R` is (6 to 11|10 or 11|11 or lower)'
 WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen'.split()
 D, S, E, P, W_, G, R = ('rules/tokens-design.md', 'rules/tokens-specs.md', 'rules/tokens-examples.md', 'proof/proof-design.md', 'world/world-design.md',
@@ -66,7 +73,14 @@ def lines(docs):
             err += [('no counterpart', row)] * (not right) + [('counterpart not of version 12', i) for i in right if i not in new]
     bounded = {i for i, t in text.items() if i not in new and re.search(ENDS, t)}
     err += [('bounded and in no table', i) for i in bounded ^ ended]
-    print(len(all_), 'lines,', len(new), 'of version 12,', len(ended), 'end at version 11')
+    table = docs[WS][docs[WS].index('## Rules version 12'):]    # the world's lines name versions one by one; the table lists its exceptions
+    table = re.search(r'\|---\|---\|\n((?:\|.*\n)+)', table)[1]
+    left, right = (set(re.findall(r'WORLD-\d+', ' '.join(row.split('|')[k] for row in table.strip().split('\n')))) for k in (1, 2))
+    err += [('no counterpart', i) for i in right - new] + [('no such older line', i) for i in left - (set(text) - new)]
+    older = {i: t for i, t in text.items() if i not in new | ended | left and not re.search(r'`R` (?:is|=) (?:[1-9]\b(?! or higher| to)|10 or 11|\d+ or lower|\d to \d\b)', t)}
+    for leaf, words, may in CLASH:
+        err += [('holds at version 12 and says otherwise', i) for f, _, i, t in all_ if f.startswith(leaf + '/') and i in older and i not in may and re.search(words, t)]
+    print(len(all_), 'lines,', len(new), 'of version 12,', len(ended), 'end at version 11,', len(left), 'exceptions of the world leaf,', len(older), 'older ones hold at 12')
     return err
 
 

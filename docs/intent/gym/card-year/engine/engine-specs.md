@@ -105,7 +105,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 ## Operators: what version 6 changes
 
 - [ ] **NC-GYM-CARD-ENGINE-OPS-079** — Where `R` is 6 to 9, the intake chain shall have the operators, names, order, slot masks and scratch bytes that it has at `R` = 5.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-080** — Where `R` is 6 or higher, when an `AUTH_DECIDE` leg carries the issuer that holds the account it names and is in time, `card.network` shall set `op_scratch[1]` to 1.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-080** — Where `R` is 6 to 11, when an `AUTH_DECIDE` leg carries the issuer that holds the account it names and is in time, `card.network` shall set `op_scratch[1]` to 1.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-081** — Where `R` is 6 to 9, when an `AUTH_DECIDE` leg carries the issuer that holds the account it names and is late, `card.network` shall set `op_scratch[1]` to 3 where the network approves it by `../rules/stand-in-design.md` §5.1 and to 4 where the network declines it.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-082** — Where `R` is 6 to 9, when `card.network` receives an `AUTH_DECIDE` leg, it shall change bytes `32..40` of the addressed AUTH slot exactly as `../rules/stand-in-design.md` §5.1 prescribes.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-083** — Where `R` is 6 to 11, when a data record is neither an `AUTH_DECIDE` leg nor a `PAYMENT`, `card.network` shall leave every byte of the addressed slot unchanged.
@@ -545,7 +545,7 @@ Design: `engine-design.md` §12. *Number*, *class*, *token*, *virtual card* and 
 | `NC-GYM-CARD-ENGINE-OPS-083`, `NC-GYM-CARD-ENGINE-OPS-084` | `NC-GYM-CARD-ENGINE-OPS-135` |
 | `NC-GYM-CARD-ENGINE-OPS-088` | `NC-GYM-CARD-ENGINE-OPS-127`, `NC-GYM-CARD-ENGINE-OPS-135` |
 | `NC-GYM-CARD-ENGINE-OPS-085` | `NC-GYM-CARD-ENGINE-OPS-137` |
-| `NC-GYM-CARD-ENGINE-OPS-107` | `NC-GYM-CARD-ENGINE-OPS-129` |
+| `NC-GYM-CARD-ENGINE-OPS-080`, `NC-GYM-CARD-ENGINE-OPS-107` | `NC-GYM-CARD-ENGINE-OPS-129` |
 | `NC-GYM-CARD-ENGINE-OPS-108` | `NC-GYM-CARD-ENGINE-OPS-130` |
 | `NC-GYM-CARD-ENGINE-OPS-110` | `NC-GYM-CARD-ENGINE-OPS-131` |
 | `NC-GYM-CARD-ENGINE-OPS-025`, `NC-GYM-CARD-ENGINE-OPS-026` | `NC-GYM-CARD-ENGINE-OPS-138` |

@@ -1095,7 +1095,16 @@ Tokens and virtual card numbers are the matter of `../rules/tokens-design.md`. A
 
 A chain of a lower version declares what it declared, so nothing changes for it. The four masks stay disjoint, and at version 12 they cover all 64 bytes.
 
-**What the engine no longer guards.** A mask holds for every slot of the table. Bytes `48..64` are held for numbers on AUTH alone. On an APPROVAL slot they are `state`, `response`, `flags`, `hold` and `posted`, and on a LEDGER slot what the cycle has gathered. Up to version 11 ownership verification reports an operator that writes there. At version 12 it cannot, so lines forbid it (`NC-GYM-CARD-ENGINE-OPS-135`, `NC-GYM-CARD-ENGINE-OPS-136`), and a test hands every record kind to each operator alone and compares the whole slot (`../proof/proof-design.md` §18.3).
+**What the engine no longer guards.** A mask holds for every slot of the table. Bytes `48..64` are held for numbers on AUTH alone. On every other slot they are settlement's, or reserved:
+
+| Slot | `48..56`, open to `card.network` | `56..64`, open to `card.issuer` |
+|---|---|---|
+| APPROVAL | `state`, `response`, `flags`, reserved byte 51, `hold` | `posted`, `settled_s` |
+| LEDGER | `cycle_payments` | `past_due`, reserved byte 57, `cycle_late_fee`, reserved `60..64` |
+| STATEMENT | `payments` | reserved |
+| WORLD | reserved | reserved |
+
+Up to version 11 ownership verification reports an operator that writes there. At version 12 it cannot, so lines forbid it (`NC-GYM-CARD-ENGINE-OPS-135`, `NC-GYM-CARD-ENGINE-OPS-136`), and a test hands single records to each operator alone and compares the whole slot (`../proof/proof-design.md` §18.3).
 
 **What each operator reads.** `card.network` answers for a token from its own two words and cannot see whether the account is open, whether the virtual card has ended or what is left on it (`NC-GYM-CARD-ENGINE-OPS-137`). `card.issuer` cannot see the tokens (`NC-GYM-CARD-ENGINE-OPS-138`). No rule asks either for a byte of the other: `../rules/tokens-design.md` §5.2 has the network test a token before anybody asks for the account, and decline a virtual card for a late issuer.
 

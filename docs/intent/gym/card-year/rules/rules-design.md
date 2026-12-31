@@ -188,6 +188,7 @@ The two right-hand columns of the table are what a producer writes. §3.3 and §
 | 5 | `PAYMENT` (version 2) | LEDGER | amount paid | the issuer's own event |
 | 6 | `LIMIT_SET` (version 5) | AUTH | the request limit, a number of requests | the issuer's own event |
 | 7 | `ADVICE` (version 6) | APPROVAL | the advised amount, not used after the check | the network's message about an approval it gave for the issuer; no published message was read for it |
+| 12 | `CREDENTIAL` (version 12) | AUTH | the limit of a virtual card, else 99,999,999 | the issuer's own event |
 
 An authorization request is one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg, in that order. The message names are correspondences, not claims of conformance (§13).
 
@@ -196,6 +197,8 @@ An authorization request is one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg, in 
 **Payload of `LIMIT_SET`** (version 5). 64 zero bytes.
 
 **Payload of `ADVICE`** (version 6). That of a `CLEARING`, below.
+
+**Payload of `CREDENTIAL`** (version 12). Action, kind, last good month and merchant (`tokens-design.md` §3.2).
 
 **Payload of `AUTH_DECIDE`, `AUTH_RECORD` and `CLEARING`.**
 
@@ -239,7 +242,7 @@ A data record that passes §3.3 is dead-lettered with reason 11 and `dlq_op_inde
 
 1. `CRC_PRESENT` is set.
 2. `OPEN_NS <= timestamp_ns < END_NS`.
-3. `category_code` is 1, 2, 3 or 4, or, in version 2, 5, or, in version 5, 6, or, in version 6, 7.
+3. `category_code` is 1, 2, 3 or 4, or, in version 2, 5, or, in version 5, 6, or, in version 6, 7, or, in version 12, 12.
 4. `domain_id` is a slot of the kind §3.2 names for that record kind.
 5. `1 <= primary_value <= MAX_AMOUNT`, for a `LIMIT_SET` `1 <= primary_value <= 65,535`, and `secondary_value = 0`. In version 12 an authorization leg may carry one of the numbers of its account there, and a `CREDENTIAL` has to (`tokens-design.md` §3).
 6. For `ACCOUNT_OPEN`: `1 <= cycle_day <= 28`.
