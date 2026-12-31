@@ -3,7 +3,7 @@
 python3 openings_check.py compare [N [FIRST]]  N mixed and N // 4 regular streams: the addressed slot after every data record, the
                                  table after every control record, the outputs at the end; the invariants at every CHECKPOINT;
                                  a restart after every barrier (sampled above 12), from the bytes of the table alone; version 7
-                                 beside version 18: equal but for the opening day exactly where the premise of OPEN-015 holds;
+                                 beside version 18: equal but for the opening day where the premise of OPEN-015 holds, and not elsewhere;
                                  the streams counted by what is hard in them
 python3 openings_check.py pairs  every opening day of 2028 and the day before it against every cycle day, 10,276 accounts, both
                                  models against a formula: first cycle, first statement, first due day
@@ -13,6 +13,8 @@ python3 openings_check.py misreadings [N]  wrong readings planted in openings_b.
                                  fails when one shows on no stream or breaks no example
 python3 openings_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/account-openings-examples.md
 python3 openings_check.py raised    raises every number in the results of the examples by one, one at a time; each has to be noticed
+python3 openings_check.py price [N [FIRST]]  what the choice of the opening day costs: first statements left out on the streams under
+                                 three readings, and the share of openings for which some missing TICKs leave one out
 python3 openings_check.py planted   one wrong value at a time in the table of an example; one invariant has to name it, and no other
 python3 openings_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
@@ -79,6 +81,17 @@ def findings(d, recs):
     return out
 
 
+def premise(m, found):
+    """The condition of OPEN-015, word for word: in the run m, at version 18, no account has a cycle day that is the day of the
+    month of a closed day of the step that finds it, or of its opening day where a step of the run closes that day."""
+    for _, lo, D, cycle, S in found:
+        closed_by_the_finding_step = range(lo, S // DAY_NS)
+        opening_day_is_closed = m.START_DAY <= D < m.START_DAY + m.slot(0).days_closed
+        if cycle in [dom(x) for x in closed_by_the_finding_step] or opening_day_is_closed and dom(D) == cycle:
+            return False
+    return True
+
+
 def like_seven(t, d):
     """The table t of a version 18 run without `opening_day`."""
     t, A = bytearray(t), d['A']
@@ -130,8 +143,10 @@ def compare(n, first=0):
                     bad.append((name, 'restart', i))
             if lives(make, d, recs, at) != whole:           # a restart after every barrier
                 bad.append((name, 'restart after every barrier'))
-        within = not any(dom(x) == c for _, lo, D, c, _ in found for x in range(lo, D + 1))
+        within = premise(a, found)
         seen['pairs of version 7 and version 18, premise ' + ('holds' if within else 'fails')] += 1
+        seen['premise fails by the opening day of a step that closes no day alone'] += not within and not any(dom(x) == c for _, lo, D, c, S in found for x in range(lo, S // DAY_NS))
+        seen['premise holds with a cycle day that is an opening day no step closes'] += within and any(dom(D) == c for _, lo, D, c, _ in found)
         for make in (new_a, new_b):
             old, new, same = make({**d, 'R': 7}), make(d), True
             for i, r in enumerate(recs):
@@ -234,6 +249,9 @@ STAMP = ("    def push(self, rec):\n        h = int.from_bytes(rec[16:20], 'litt
          "        super().push(rec)\n        if not was and self.g(h, 0, 1):\n"
          "            self.said[h - 1] = int.from_bytes(rec[8:16], 'little') // DAY_NS - self.p.start_day + 2\n\n")
 SAID = ("self.p, self.R = p, v\n", "self.p, self.R, self.said = p, v, {}\n")
+unfound = lambda act: (CLOSE, ("    def decide(self, rec, a, n, x, issuer):\n        h = self.auth(a)\n        left = self.g(h, 8, 8, True)\n"
+                                "        if self.R >= 18 and self.g(h, 0, 1) and not self.g(self.ledger(a), 30, 2):\n            %s\n"
+                                "        super().decide(rec, a, n, x, issuer)\n        self.s(h, 8, 8, left)\n\n" % act) + CLOSE)
 W = [  # what is misread, then pairs of text of openings_b.py and text put in its place
     ("the day is written again by every step", (FIND, "if self.g(self.auth(a), 0, 1):")),
     ("the day the message states is the opening day", (CLOSE, STAMP + CLOSE), SAID, (SET, "self.s(led, 30, 2, self.said.get(a, 1))")),
@@ -267,6 +285,11 @@ W = [  # what is misread, then pairs of text of openings_b.py and text put in it
     ("the opening sets the open-to-buy to the limit", opening(OPENS + "; self.s(h, 8, 8, val)")),
     ("a request declined before the opening is decided again", (CLOSE, "    def decide(self, rec, a, n, x, issuer):\n        h, i = self.auth(a), n - self.g(self.auth(a), 2, 2)\n        if self.R >= 18 and self.g(h, 0, 1) and 0 <= i < 16 and self.g(h, 16, 8) >> 4 * i & 15 == 3:\n            self.add(h, 16, 8, -(3 << 4 * i))\n        super().decide(rec, a, n, x, issuer)\n\n" + CLOSE)),
     ("no purchase before the account is found", (CLOSE, "    def decide(self, rec, a, n, x, issuer):\n        h = self.auth(a)\n        open_ = self.g(h, 0, 1)\n        if self.R >= 18 and not self.g(self.ledger(a), 30, 2):\n            self.s(h, 0, 1, 0)\n        super().decide(rec, a, n, x, issuer)\n        self.s(h, 0, 1, open_)\n\n" + CLOSE)),
+    ("a request to the wrong issuer is answered before the account is found", unfound("issuer = 1 + a % self.p.issuers")),
+    ("a request before the account is found may pass the limit", unfound("self.s(h, 8, 8, 1 << 40)")),
+    ("a request before the account is found is judged by the full limit", unfound("self.s(h, 8, 8, self.g(h, 24, 4))")),
+    ("a repeated opening adds its limit until the next step", opening(OPENS, "self.add(h, 8, 8, val)")),
+    ("a repeated opening forgets the holds of the window until the next step", opening(OPENS, "self.add(h, 8, 8, self.g(h, 28, 4))")),
     ("a limit from before the opening is lost", opening(OPENS + "; self.s(h, 40, 6, 0)")),
     ("the opening sets the count of requests back", opening(OPENS + "; self.s(h, 42, 2, 0)")),
     ("the finding step sets the count of requests back", (SET, SET + "\n                self.s(self.auth(a), 42, 2, 0)")),
@@ -312,6 +335,72 @@ def misreadings(n):
     print(len(W) - missed, 'of', len(W), 'misreadings shown by a stream and by an example;', len(silent), 'pass every invariant:')
     print(*silent, sep='\n')
     return not missed
+
+
+MESSAGE = "the day the message states is the opening day"
+
+
+def closes_after(d, cycle):
+    """The first cycle day after the day d."""
+    return next(x for x in range(d + 1, d + 32) if dom(x) == cycle)
+
+
+def shares(hours):
+    """One opening at each minute of 2028, every cycle day, the next `hours` hourly TICKs missing: the share of the pairs in
+    which a cycle day lies after the day of the opening and not after the stored day."""
+    first, n, lost = 21_184, 0, 0
+    for minute in range(366 * 1_440):
+        S = (minute // 60 + 1 + hours) * 60                 # the first TICK that comes, in minutes of the year
+        for d in range(minute // 1_440 + 1, (S - 1) // 1_440 + 1):
+            lost += dom(first + d) <= 28
+        n += 28
+    return lost, n
+
+
+def price(n, first=0):
+    """What the choice of the opening day costs on the streams at version 18: the stored day (the text), the day of the message,
+    and that day held inside the window of the opening. A first statement is left out when a cycle day lies after the day of the
+    message and not after the day of the reading; it is owed when the account has more than one dollar, either way, on it."""
+    planted, seen, latest = plant(next(w[1:] for w in W if w[0] == MESSAGE)), collections.Counter(), {}
+    for name, d, recs in pool(n, first):
+        if d['R'] < 18:
+            continue
+        a, b, stamps, read = new_a(d), new_b(d, planted), {}, {}
+        ticks, last = [], 0
+        for r in recs:
+            before = [a.auth(k).status for k in range(a.A)] if r[22] == 1 and u(r, 20, 2) == 1 else None
+            did = a.push(r)
+            b.push(r)
+            if did == 'tick':
+                last = u(r, 8, 8)
+                ticks.append(last)
+            if before and 1 <= u(r, 16, 4) <= a.A and not before[u(r, 16, 4) - 1] and a.auth(u(r, 16, 4) - 1).status:
+                stamps[u(r, 16, 4)], read[u(r, 16, 4)] = u(r, 8, 8) // DAY_NS, last
+        ticks = set(ticks)
+        for acc, lo, D, cycle, S in findings(d, recs):
+            M = stamps[acc]
+            text, message, held = (closes_after(x, cycle) for x in (D, M, min(D, max(M, lo))))
+            seen['accounts'] += 1
+            late = text > message
+            z = b.stmt(acc - 1, 0)
+            owed = late and b.g(z, 24, 4) == message and abs(b.g(z, 16, 8, True)) > 100
+            whole = all(x in ticks for x in range(max(a.START_NS, (read[acc] // DAY_NS) * DAY_NS), S, DAY_NS) if x > read[acc])
+            seen['stored day: first statement left out'] += late
+            seen['accounts whose message is read before the day it states'] += M > D
+            seen['day of the message: first statement later than by the stored day'] += message > text
+            seen['stored day: more than one statement left out'] += late and sum(dom(x) == cycle for x in range(M + 1, D + 1)) > 1
+            seen['stored day: left out, and owed for a balance'] += owed
+            seen['stored day: left out with no TICK of a midnight missing'] += late and whole
+            seen['day of the message: a statement for a day that was over when the message was read'] += (message + 1) * DAY_NS <= read[acc]
+            seen['day of the message held in the window: first statement left out'] += held > message
+            if late:
+                latest[text - M] = name, acc
+    print(*(f'{v:6} {k}' for k, v in sorted(seen.items())), sep='\n')
+    print('latest first closing day:', max(latest), 'days after the day of the message', latest[max(latest)], '; the least of those left out:', min(latest))
+    for hours in (0, 1, 24, 72):
+        lost, pairs_ = shares(hours)
+        print(f'{hours:3} hourly TICKs missing after the opening: {100 * lost / pairs_:.2f} % of the pairs of opening minute and cycle day')
+    return True
 
 
 # -- planted images --------------------------------------------------------------------------------------------------
@@ -390,5 +479,5 @@ def vectors():
 if __name__ == '__main__':
     cmd, arg = (sys.argv[1:2] or ['compare'])[0], [int(x) for x in sys.argv[2:]]
     ok = {'compare': lambda: compare(*(arg or [1000])), 'pairs': pairs, 'fault': fault, 'misreadings': lambda: misreadings(*(arg or [200])), 'examples': examples,
-          'raised': raised, 'planted': planted, 'write': lambda: write(*(arg or [160])), 'vectors': vectors}[cmd]()
+          'raised': raised, 'price': lambda: price(*(arg or [1000])), 'planted': planted, 'write': lambda: write(*(arg or [160])), 'vectors': vectors}[cmd]()
     sys.exit(not ok)

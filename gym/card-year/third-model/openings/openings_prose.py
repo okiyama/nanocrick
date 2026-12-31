@@ -9,6 +9,9 @@ python3 openings_prose.py  1 every equation between backticks holds;
                            5 the table of planted images in proof-design.md section 18.4 is the one openings_check.py tries;
                            6 the openings of the default settings in world-design.md section 16.1 are those of openings_world.py;
                            7 every example that a document of version 18 names exists;
+                           8 the formulas of the requirement lines on the opening day, the number of openings streams, the survivors of
+                             R5-aimed, the dates and shares that design and decision state for a statement that is left out, and the
+                             sixth statement of a short first cycle are those of the calendar, the examples and openings_check.py;
                            then raises every number of 1 to 6 by one, one at a time: each has to be noticed.
 """
 import collections
@@ -25,13 +28,17 @@ from parts_prose import NUM, equations, num, read, ticked
 EXAMPLES, DESIGN = read('rules', 'account-openings-examples.md'), read('rules', 'account-openings-design.md')
 SPECS, DECISION = read('rules', 'account-openings-specs.md'), read('decisions', 'account-openings.md')
 PROOF, WORLD = read('proof', 'proof-design.md'), read('world', 'world-design.md')
+PROOF_SPECS = read('proof', 'proof-specs.md')
 part = lambda text, a, b=None: text[text.index(a):text.index(b, text.index(a)) if b else None]
 PROOF18 = part(PROOF, '## 18. ', '\n## References')
 S53, S11, W161 = part(DESIGN, '### 5.3 ', '### 5.4 '), part(DESIGN, '## 11. ', '## 12. '), part(WORLD, '### 16.1 ', '### 16.2 ')
 EPOCH = datetime.date(1970, 1, 1)
 MON = {m: i + 1 for i, m in enumerate('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split())}
 WRONG = {'sets the credit limit anew': 'a repeated opening sets the limit', 'instead of adding': 'the opening sets the open-to-buy to the limit',
-         'decided again': 'a request declined before the opening is decided again', 'until a step has found': 'no purchase before the account is found'}                                                  # words of a row of section 11: the misreading of openings_check.py
+         'decided again': 'a request declined before the opening is decided again', 'No request is approved until': 'no purchase before the account is found',
+         'to the wrong issuer': 'a request to the wrong issuer is answered before the account is found', 'may pass the credit limit': 'a request before the account is found may pass the limit',
+         'judged by the full limit': 'a request before the account is found is judged by the full limit', 'adds its limit': 'a repeated opening adds its limit until the next step',
+         'gives back the holds': 'a repeated opening forgets the holds of the window until the next step'}   # words of a row of section 11: the misreading of openings_check.py
 
 
 def spoken(sec):
@@ -170,6 +177,67 @@ def default_world(text):
     return [] if m and [int(x) for x in m.groups()] == [sum(QUARTERS), *QUARTERS] else [QUARTERS]
 
 
+def formula(line, pattern):
+    """The expression between backticks that the pattern finds in a requirement line, as a function of its names."""
+    text = re.search(pattern, re.search(r'OPEN-%s\*\* — (.*)' % line, SPECS)[1])[1]
+    code = compile(text.replace('−', '-').replace('/', '//'), line, 'eval')
+    return lambda **v: eval(code, {}, v)
+
+
+def lines():
+    """The formulas of OPEN-003, -005, -011, -012 and -017, each at both sides of its bounds."""
+    day, first, bad = check.DAY_NS, 21_184, set()
+    f = formula('005', r'set `opening_day` to `([^`]+)`')
+    late, early = formula('011', r'satisfies `([^`]+)`'), formula('012', r'closed day `d` with `([^`]+)` for')
+    counted = formula('017', r'the days `d` with `([^`]+)`')
+    top = formula('003', r'within `0 \.\.= ([^`]+)`')
+    for i in (0, 1, 2, 59, 60):
+        for S, D in ((first + i) * day, first + i - 1), ((first + i) * day + 1, first + i), ((first + i + 1) * day - 1, first + i):
+            v = f(S=S, DAY_NS=day, START_DAY=first)
+            bad |= {'005'} if v != D - first + 2 else set()
+            for d in (D - 1, D, D + 1):
+                bad |= {'011'} if late(d=d, START_DAY=first, opening_day=v) != (d > D) else set()
+                bad |= {'012'} if early(d=d, START_DAY=first, opening_day=v) != (d <= D) else set()
+                for closed in (D - first, D - first + 1, D - first + 2):
+                    bad |= {'017'} if counted(d=d, START_DAY=first, opening_day=v, days_closed=closed) != (D < d < first + closed) else set()
+    return sorted(bad) + ([] if top(DAYS=60) == 61 else ['003'])
+
+
+def survivors(text):
+    """What R5-aimed says beside the CHECKPOINTs of the example R5."""
+    said = [int(x) for x in re.findall(r'^\| (?:right after|when the handler)[^|]* \| (\d+) \|', text, re.M)]
+    _, evs, _ = ex.records(next(s for s in ex.sections() if s.startswith('R5')))
+    at = [t for _, t, what in evs if what == 'checkpoint']
+    before = lambda t: sum(x < t for x in at)
+    noon, close = ex.when('10 Jan 15:00'), ex.when('11 Feb 00:00')
+    first = before(noon)
+    return [] if said == [first, first, first + 1, before(close)] else [said, first, before(close)]
+
+
+def stated():
+    """Sentences that carry a number, a date or a share."""
+    streams = str(len(ex.sections()) - 2)
+    share = ['%.2f' % (100 * a / b) for a, b in map(check.shares, (1, 24, 72))]
+    opened, day = datetime.date(2028, 1, 9), datetime.date(2028, 1, 10)
+    sixth = datetime.date(2028, 6, 10)
+    say = lambda d: f'{d.day} {d:%B}'
+    z, _, w = first_cycle(day, 10)
+    y, _, v = first_cycle(opened, 10)
+    assert first_cycle(opened, 10)[0] == day and sixth.day == 10
+    six = opened
+    for _ in range(6):
+        six = first_cycle(six, 10)[0]
+    want = [(PROOF18, r'\*\*(\d+) openings streams\*\*', (streams,)), (PROOF_SPECS, r'one of the (\d+) streams of `proof-design.md` §18.3', (streams,)),
+            (PROOF_SPECS, r'other than (\d+) openings streams', (streams,)),
+            (DESIGN, r'with 1 of them ([\d.]+) %.*with 24 of them ([\d.]+) %, with 72 of them ([\d.]+) %', tuple(share)),
+            (DECISION, r'missing ([\d.]+) % lose a statement, with the next 24 missing ([\d.]+) %, and with the next 72 missing ([\d.]+) %', tuple(share)),
+            (DESIGN, r'the sixth statement of an account opened on 9 January is cut for (\d+ \w+)', (say(six),)),
+            (DESIGN, r'its first statement is that of (\d+ \w+), not that of (\d+ \w+) \(C16\)', (say(z), say(y))),
+            (DECISION, r'First statement for \| (\d+ \w+) \| (\d+ \w+) \|', (say(z), say(y))),
+            (DECISION, r'\$25, due on (\d+ \w+) \| \$25, due on (\d+ \w+) \|', (say(w), say(v)))]
+    return [(pattern[:40], m and m.groups(), right) for text, pattern, right in want for m in [re.search(pattern, text)] if not m or m.groups() != right]
+
+
 def names(*texts):
     have = {s.split(':')[0] for s in ex.sections()}
     return [n for t in texts for n in re.findall(r'\b([FCRPX]\d{1,2})\b', t) if n not in have]
@@ -188,7 +256,7 @@ def main():
     found = {'equations': [e for t in (EXAMPLES, DESIGN, DECISION, PROOF18) for e in equations(t)],
              'numbers in sentences': [(s[3:8], loose(s)) for s in secs if loose(s)], 'day numbers': day_numbers(EXAMPLES + DESIGN),
              'ten pairs': ten(S53), 'all pairs': counts(S53), 'wrong programs': wrong_programs(S11), 'planted images': images(PROOF18),
-             'default openings': default_world(W161), 'names': names(DESIGN, SPECS, EXAMPLES, DECISION, PROOF18)}
+             'default openings': default_world(W161), 'requirement lines': lines(), 'survivors of R5-aimed': survivors(PROOF18), 'stated facts': stated(), 'names': names(DESIGN, SPECS, EXAMPLES, DECISION, PROOF18)}
     for k, v in found.items():
         print(f'{k}:', v or 'right')
     n, silent = 0, []

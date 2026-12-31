@@ -45,9 +45,11 @@ def record(cell, t):
     if cell.startswith('`REVERSAL`'):
         return [A.REVERSE(1, slot, x, t)]
     part = re.search(r'`part` (\d+), `more` (\d+)', cell)
+    to = re.search(r', issuer (\d+): ', cell)
+    to = {'issuer': int(to.group(1))} if to else {}
     kinds, out = re.findall(r'`([A-Z_]+)`', cell.split(':')[0]), []
     for k in kinds:
-        out.append(A.DECIDE(1, slot, x, t) if k == 'AUTH_DECIDE' else A.RECORD(1, slot, x, t) if k == 'AUTH_RECORD'
+        out.append(A.DECIDE(1, slot, x, t, **to) if k == 'AUTH_DECIDE' else A.RECORD(1, slot, x, t, **to) if k == 'AUTH_RECORD'
                    else A.PART(1, slot, x, t, *(map(int, part.groups()) if part else (0, 0))))
     return out
 

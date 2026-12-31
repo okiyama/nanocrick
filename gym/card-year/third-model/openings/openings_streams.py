@@ -1,11 +1,11 @@
 """Seeded random record streams for rules version 18.  make(seed) -> (params, records), regular(seed) -> (params, records)
 
-make: a version 7 stream (../approval-parts/parts_streams.py) whose openings are moved: to the account's cycle day, the day before
-or after it, the first and the last day, the last window of a day and the first of the next, before or after a purchase in the
-same window; repeated with another limit and cycle day; with an ignored TICK behind them; TICKs around them missing, at times for
-more than a month. Every tenth
-stream has a version below 18. Every tenth plus one keeps its openings before the first TICK, and that TICK stands at START_NS.
-Every 25th plus seven is a leap year.
+make: a version 7 stream (../approval-parts/parts_streams.py) whose openings are moved: to the account's cycle day, the day
+before or after it, the first and the last day, the last window of a day and the first of the next, before or after a purchase
+in the same window; after a clearing, with a request for one cent more than is left; repeated with another limit and cycle day;
+with an ignored TICK or a request to the wrong issuer behind them; TICKs around them missing, at times for more than a month.
+Every tenth stream has a version below 18. Every tenth plus one keeps its openings before the first TICK, and that TICK stands
+at START_NS. Every 25th plus seven is a leap year.
 regular: every property of a well-formed stream (account-openings-design.md 10)."""
 import os
 import random
@@ -70,8 +70,15 @@ def make(seed):
             t = hard_day(rng, m, cycle) * DAY_NS + rng.choice((0, 1, 10 * 60 * NS, 23 * HOUR + 30 * 60 * NS, DAY_NS - 1, rng.randrange(DAY_NS)))
         again = [(t, DECIDE(a, m.P0 + (a - 1) * m.N + rng.randrange(m.N), 1_234, max(m.START_NS, t), issuer=1 + (a - 1) % m.I))] if rng.random() < .2 else []
         put += again                                        # one request before the opening and after it
+        spent = rng.random() < .3 and m.N > 1 and limit > 100     # a clearing before the opening, and a request for one cent more than it leaves
+        n1, n2 = rng.randrange(max(1, m.N - 1)), m.N - 1       # the last number: no earlier request has closed its window
+        early = max(m.START_NS, t - 30 * HOUR)             # a step has to post it first
+        put += [(early, PART(a, m.P0 + (a - 1) * m.N + n1, 700, early))] if spent else []
         put.append((t, OPENACC(a, limit, cycle, max(m.OPEN_NS, min(m.END_NS - 1, t if rng.random() < .8 else t - 3 * HOUR)))))
         put += again + ([(t, TICK(m.OPEN_NS))] if rng.random() < .3 else [])    # and a TICK that is ignored
+        if m.I > 1 and rng.random() < .3:                   # and a request to the wrong issuer
+            put.append((t, DECIDE(a, m.P0 + (a - 1) * m.N + rng.randrange(m.N), 1_234, max(m.START_NS, t), issuer=1 + a % m.I)))
+        put += [(t, DECIDE(a, m.P0 + (a - 1) * m.N + n2, limit - 699, max(m.START_NS, t), issuer=1 + (a - 1) % m.I))] if spent else []
         for _ in range(rng.choice((0, 0, 1, 2))):           # once more: in the same window, days or a month later
             put.append((min(m.END_NS - 1, t + rng.choice((0, HOUR, 3 * DAY_NS, 35 * DAY_NS))), OPENACC(a, rng.choice((100, 2_000_000)), rng.randint(1, 28), min(m.END_NS - 1, t + 1))))
         for _ in range(rng.choice((0, 1, 2, 3))):           # purchases, reversals and payments around the opening
