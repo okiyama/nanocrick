@@ -354,7 +354,16 @@ In a run with `R <= 13` a checker neither evaluates nor names VC1 to VC12.
 
 **Wrong programs that satisfy every invariant.** The comparison with the oracle finds these, and the examples named state the right values:
 
-@SILENT@
+| Wrong rule | Example | Right | Wrong |
+|---|---|---|---|
+| The pay day is one day too early | CB46 | `day` 21,191 | 21,190 |
+| The amount is the credit of the day of the request | CB22 | `amount` 30,000 | 0 |
+| Every open purchase keeps its amount back | CB10 | `amount` 100,000 | 0 |
+| A request is paid in full or not at all | CB10 | `amount` 100,000 | 0 |
+| A payout below 100 cents is not made | CB49 | `amount` 1 | 0 |
+| An account that is not open is paid | CB48 | `amount` 0 | 30,000 |
+| A take-back may not end on the limit exactly | CB27 | `posted_balance` 100,000 | 70,000 |
+| A refund that was taken back still uses up its purchase | CB38 | `new_part` 18,000 | 6,000 |
 
 ## 12. House Rules and Sources
 
