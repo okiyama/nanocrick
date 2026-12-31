@@ -227,3 +227,54 @@ The author's list of places that will need a change is right as far as it goes. 
 - L2, L5 to L8, L11 and L14 were not run on `standin-days`, and six of its ten mutations not on any of my plants.
 - The other fifteen text branches: ids by script alone. I read `cc/v7-text`, `cc/fop-text` and `cc/year-change-text` only where this text touches them, as they stood this evening.
 - Whether anything the text calls silent is answered in a document that is not here, such as the network's authorization manual. A specialist or that manual would settle forks 1 to 6.
+
+---
+
+# Second look
+
+Head `b51bf9ff`, one commit after `f0e62f16`. Written on 31 December 2026 from runs that ended before the laptop was suspended (30 December, 21:43) and one Rust run made after it woke.
+
+**Verdict: DO NOT MERGE as it stands, for one phrase that the fix round left behind (B3). With that phrase changed: MERGE, and no third look is needed.** B1 and B2 are closed. The rules did not change, and my model agrees with the text and with both of the author's models at the new head.
+
+## Blocking
+
+**B3. The number of day cases and their definition no longer fit.** `proof/proof-specs.md`, the paragraph under "Stand-in completed (rules version 17)", still defines the *day cases* as "the examples S73 to S118". That is 46 examples. `PROOF-1399` now says that `card-year attack oracle` fails if it ran a number of day cases other than 52. By the two together the suite can never pass, or a builder drops S122 to S127, which are the only examples that catch seven of the planted errors. `proof-design.md` §17.3 has it right. I know it by reading and counting; the author's `complete_docs.py lines` passes over it. *Smallest change:* "the examples S73 to S118 and S122 to S127".
+
+## The points asked
+
+1. **B1 is closed.** `STANDIN-027` now takes for 17 only a report to which `STANDIN-135` applies. `ENGINE-SETTLE-091` and the paragraph "What no record says" are right as reworded. I went again through the lines of the rules, engine, world and proof leaves that speak of an advice, a late request, the counters or byte 38 and do not end at 16. I found no further contradiction. The lines that put `standin_count` at "byte 38" are covered by the paragraph "How older lines read here", and the world lines that say "is not 6" by the head of their part.
+2. **B2 is closed.** With "as they stood when that step was applied" my stream and S127 give one break, and the line wants one. I see no second reading that reports a correct program: the report is bounded by "before the step", the amount by the step, and a `response` of 12 is written at the window close and not later. On 300 random streams, 8,818 barriers and 1,157 breaks, VS11 reported nothing on my model.
+3. **N1 is closed, and the 13 are real.** I planted five of the thirteen in my own model: no trace at all, exactly what is left, the request limit, the mark that overwrites, the report that takes the mark back. Over 64 streams no invariant reported any of them, and examples break for each. As a control, "reserves nothing" is reported by VS12 and `INV-023`. The three that move the most money in ordinary streams:
+
+   | Misreading | What it costs | Example that catches it |
+   |---|---|---|
+   | A late yes leaves no trace | the whole amount of each late yes stays free to spend again until the report comes; for good if the report is lost | S73, and 17 others |
+   | The hold of a late yes waits for the report | the same from the next hourly step on | S73, and eleven others (counted in the first look) |
+   | A late answer does not look at the request limit | the whole amount is reserved for a purchase that the issuer would not have allowed | **S112 alone**; it must not be thinned out |
+
+4. **N2 and N3 are closed.**
+   - *VS12: the author is right and I was wrong.* A request in time whose decision names 10,000 and whose record leg names 10,001, with a CHECKPOINT before the step, has 10,000 reserved and 10,001 recorded. My first form reports that correct program; `STANDIN-175` does not. On my 300 streams my form would have reported a correct program at 81 barriers.
+   - *VS12 to VS15 hold.* I wrote the four from their lines and judged my model at the 8,818 barriers, of which 1,358 had something reserved and 751 an entry 12. Nothing was reported. `INV-023` was judged at only 131 of them, because most of my streams are damaged on purpose.
+   - *My seven errors* now each break an example, and two are also seen by an invariant:
+
+   | Error | Example | Invariant |
+   |---|---|---|
+   | L1, credit read unsigned | S122 | VS13 |
+   | L3, sixteenth entry out of reach | S123 | none |
+   | L4, place modulo 16 | S123 | VS12, VS15, VS5 and `INV-023`, on S123 with CHECKPOINTs inside the window; none on the two of 64 streams that showed it |
+   | L9, `answer_ms` in time | S124 | none |
+   | L10, stamped before the last step | S125 | none |
+   | L12, more than the request | S126 | none |
+   | L13, more than the network may approve | S126 | none |
+
+   Each of S122 to S126 is needed: every one is the only example for its errors. S127 is the only one for the timing of VS11.
+5. **N4 and the final version 10** (`cc/fop-text` at `7d730d73`): a leg that fails the check is a dead letter before any state of the account is touched. **No line and no example of this text assumes otherwise.** Its lines speak of *accepted* records, and such a leg is not one. Four places describe the rule and already say it as it is now final: design §7, the row "never saw it" with the sentence under the table; design §17, the row "The front of the path"; U1 in the waiting examples; and the sentence after U1. No line uses response code 8. For the joining step two things are left: the sentence of design §19 that a failed check "is not in this version" ends when version 10 stands under this text, and U1 can then be played and moved to the file that owns it. No round by the author is needed for that.
+6. **N6: the two texts agree on the facts and not on one word.** Both say that byte 38 is 0 after a step that closed a day, that an outage which spans the change starts again on day 1, and that older approvals belong to no block. But `cc/year-change-text` at `79daa218` uses *possible* for "all conditions hold", and its table of later areas gives this version as "only with a rule for an outage that spans the change; not offered". This text says in §11 and §16 "possible" and "nothing has to be levelled". Not blocking, since neither offers the change. *Smallest change, at the join:* in §16, "possible only with a rule that says how an outage that spans the change goes on".
+7. **The refusal in part is accepted.** A script that holds the wording of a requirement line repeats the sentence and proves nothing; the examples and the models do that work. But B3 is a relation between two numbers, and the script should hold it: the count of the examples in the definition against the 52.
+8. **My model at the new head:** 54 examples, S73 to S120 and S122 to S127, 1,988 values, 0 differ (S121 is a manifest and was read). The 68 examples of version 6 change in the same 15. 200 streams, 102,838 records, 5,777 restarts, against both of the author's models: 0 differences, 0 invariants broken, versions 6 and 17 equal without anything late on all 200.
+
+**Rust.** No Rust file changed between the heads, and the two passages that a test reads are the same bytes in both. The three targets ran at `b51bf9ff` on 31 December from 12:08 to 12:11, with no suspend inside: 826 passed and 2 ignored in the library, 234 passed in `proof-core`, 74 passed and 2 ignored in `proof-errors`, 0 failed. They test the program as it is, which does not know version 17.
+
+**N5, N7 and N8 are closed.** One small thing is left over: the facet table of `rules/rules-design.md` still says "VS7 to VS11" where it is VS7 to VS15.
+
+**Not verified in this look.** I did not run the author's scripts again but for `complete_docs.py lines` (3,002 lines, ok). Eight of the thirteen silent misreadings I did not plant in my model as his; five of those are my L3, L9, L10, L12 and L13. His count of 13 over 240 streams is his. Whether the Rust checker can evaluate VS12 and VS15 from the files it has was read, not tried. The scripts of this look are `second.py`, `plants2.py` and `s123.py` under `model/`.

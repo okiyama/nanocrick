@@ -7,7 +7,7 @@ X2  per account at any barrier: AUTH[28..32] = 0 or AUTH[28..32] <= AUTH[8..16] 
 X3  per account at any barrier: AUTH[0] = 0 implies AUTH[28..32] = 0 and no log entry 1 or 12
 X4  with ingress: each log entry 12 and each response 12 has an accepted late answer of the account's issuer before the barrier"""
 import sys, os, collections
-AUTH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../tree/gym/card-year/third-model/stand-in-complete')
+AUTH = os.environ.get('AUTH_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '../tree/gym/card-year/third-model/stand-in-complete')
 sys.path[:0] = [AUTH, os.path.join(AUTH, '../stand-in'), os.path.join(AUTH, '../mid-year-rule'), os.path.join(AUTH, '../approval-life')]
 import complete_check as c, complete_streams as st, complete_examples as ex, complete_a
 from standin_check import life

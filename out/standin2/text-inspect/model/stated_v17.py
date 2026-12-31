@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Works S73 to S120 of stand-in-complete-examples.md with the model, value by value, and the 68 streams of version 6 at R = 17.  stated_v17.py [RULESDIR]"""
+"""Works S73 to S127 of stand-in-complete-examples.md with the model, value by value, and the 68 streams of version 6 at R = 17.  stated_v17.py [RULESDIR]"""
 import sys, re, struct
 import stated_v6 as v6
 from stated_v6 import *
@@ -9,8 +9,9 @@ old_recs = v6.recs
 def recs(p, t, w):
     c = w.replace('`', ''); iss = re.search(r'issuer (\d+)$', c); iss = int(iss[1]) if iss else None
     m = re.match(r'LATE_ANSWER account (\d), request (\d+), (\d[\d,]*\d|\d)', c)
-    if m: return [late_answer(p, int(m[1]), int(m[2]), t, num(m[3]), merchant=77, mcc=5411, issuer=iss, answer=9000)]
+    if m: k = re.search(r'answer_ms ([\d,]+)', c); return [late_answer(p, int(m[1]), int(m[2]), t, num(m[3]), merchant=77, mcc=5411, issuer=iss, answer=num(k[1]) if k else 9000)]
     if c.startswith('sixteen requests, 0 to 15: account 0, 100 each'): return old_recs(p, t, w)
+    if c.startswith('fourteen requests, 1 to 14: account 0, 100 each'): return [f(p, 0, n, t, 100, answer=0, merchant=77, mcc=5411) for n in range(1, 15) for f in (auth_decide, auth_record)]
     return old_recs(p, t, w)
 def s117(p, t, w):
     b = bytearray(late_answer(p, 0, 0, t, 100)); w = w.replace('`', ''); u = lambda i, v: b.__setitem__(slice(i, i + 4), struct.pack('<I', v))

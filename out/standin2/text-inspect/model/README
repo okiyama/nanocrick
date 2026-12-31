@@ -25,3 +25,8 @@ allot.py                   the bytes, codes and kinds that new and changed lines
 
 Files of the versions before, imported or kept to rerun: stated.py, stated_v4.py, stated_v5.py, stated_v6.py, random_v4.py, random_v5.py, random_v6.py, streams.py, vectors_v4.py,
 mutants_v4.py, world_v6.py, world2_v6.py, planted_v6.py, plants_v6.py
+
+Second look, head b51bf9ff (TREE is a copy of that head):
+second.py N SEED           VS12 to VS15 and INV-023 written from their lines, judged on my model; the case that separates STANDIN-175 from my first form of it
+plants2.py TREE NMINE NAIMED   five of the author's thirteen silent misreadings and my seven, planted in my model
+s123.py TREE               my plants on S122 to S127 with a CHECKPOINT behind each late answer

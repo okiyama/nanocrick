@@ -317,3 +317,7 @@ He would have chosen none of the twelve differently. For five he names what a sp
 - No Rust was written or run.
 - `INSPECT.md` still had open places (what the inspector ran, his table of the sixteen and of his fourteen). I took those results from the logs beside his model.
 - VS12 to VS15 were tried on my streams and models. That the Rust checker can evaluate VS12 and VS15 from the files it has is read from proof §17.4, not tried.
+
+## After the second look (coordinator, 31 December, 12:53)
+
+The second look said: do not merge for one phrase, and with it changed MERGE with no third look. The phrase is changed by the coordinator, not the author, to save a round: the head of the version 17 part of `proof-specs.md` now reads "the examples S73 to S118 and S122 to S127", the 52 day cases that `PROOF-1399` counts. `complete_docs.py lines` passes after the change (3,002 lines, 225 of version 17). No test or source file names the phrase. The text is final at the commit that carries this change. For the join: one word on the change from 6 to 17 is left to that step (the inspector's page, "Second look"); nothing in this text assumes the old rule of version 10.
