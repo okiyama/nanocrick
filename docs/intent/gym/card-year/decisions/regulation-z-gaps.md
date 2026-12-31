@@ -10,7 +10,7 @@ The card year takes its statement dates and the crediting of payments from Regul
 
 If a gap is left without a word, a reader takes the card year for more than it is. If one is repaired without need, an outcome changes, and the few free bytes of a slot are gone before interest arrives.
 
-Rules versions 1 and 2 are built. Version 3, which adds the late fee, is specified in `../rules/rules-design.md` and not built. Gaps 3, 5 and 6 concern that fee, and gap 1 is repaired together with it: the rules of version 3 hold the repairs of gaps 1 and 3.
+Rules versions 1, 2 and 3 are built. Version 3 adds the late fee (`../rules/rules-design.md` §6.6). Gaps 3, 5 and 6 concern that fee, and gap 1 is repaired together with it: the rules of version 3 hold the repairs of gaps 1 and 3.
 
 All clauses are those of the eCFR issue of 2026-12-22, with the official comments of Supplement I (`../card-year-design.md` §8).
 
@@ -110,17 +110,17 @@ A payment is received when it stands in the stream, not when its stamp says. One
 
 | # | Gap | Decision | Takes effect |
 |---|---|---|---|
-| 1 | An overtaken payment | **C.** It is credited, with five bits in LEDGER `32..38` | with version 3; specified, not built |
+| 1 | An overtaken payment | **C.** It is credited, with five bits in LEDGER `32..38` | in version 3 |
 | 2 | Refund of a credit balance | **A, for now.** It is not refunded, and the rules say so | version 2, as it is |
-| 3 | The possible late fee on a statement | **B.** The text form names the higher parameter, as the most the fee can be | with version 3; specified, not built |
+| 3 | The possible late fee on a statement | **B.** The text form names the higher parameter, as the most the fee can be | in version 3 |
 | 4 | The place where payments are received | **A.** A place that keeps UTC | version 2; no outcome changes |
 | 5 | A payment stamped in time that stands late | **A.** Position in the stream is the moment of receipt; no fee is credited back | version 2, as it is; for the fee, with version 3 |
-| 6 | The default late fees | **A.** 3,000 and 4,100 cents | with version 3; specified, not built |
+| 6 | The default late fees | **A.** 3,000 and 4,100 cents | in version 3 |
 | 7 | Seller names, single payments, the address for billing errors, the repayment warning | **A.** They are left out, and the rules list each | every version, as it is |
 
 The decision turns on C1. An overtaken payment is the one gap in which money disappears, so a sentence in the rules is not an answer to it. In every other gap nothing is lost, and stating it is honest and costs nothing, except where the repair costs as little as the statement: the place of receipt is one house rule, and the possible fee is one line of output.
 
-Gap 1 joins version 3 and gets no version of its own, because version 3 is not built and every version has to be kept for good. Versions 1 and 2 stay as they are, and in version 2 an overtaken payment is lost.
+Gap 1 joins version 3 and gets no version of its own, because every version has to be kept for good. Versions 1 and 2 stay as they are, and in version 2 an overtaken payment is lost.
 
 **What it obliges**
 

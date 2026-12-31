@@ -220,6 +220,53 @@ fn a_wrong_fee_is_found_at_an_unclean_barrier_too() {
     }
 }
 
+/// 26 February has a payment between its TICK and its CHECKPOINT; 27 February has none.
+// @spec NC-GYM-CARD-RULES-INV-019, NC-GYM-CARD-RULES-INV-020, NC-GYM-CARD-RULES-INV-032
+#[test]
+fn v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean() {
+    let mut case = fee_case("F0");
+    (case.before_checkpoint, case.payments) = (true, vec![(0, (2028, 2, 26, 0, 0, 0), 0, 1_000)]);
+    let run = case.run();
+    let c = &run.constants;
+    let (a, l, bought) = (c.auth(0), c.ledger(0), c.approval(0, 0));
+    let (unclean, clean) = (run.at(2028, 2, 26), run.at(2028, 2, 27));
+    for (n, slot, f, value) in [
+        (14, a, auth::OTB, 1),
+        // `delta_log`.
+        (15, a, F(16, 8), 1),
+        // `legs` without the clearing, though it is posted.
+        (16, bought, F(0, 1), 1),
+        (21, l, F(32, 1), 1),
+    ] {
+        let judged = |barrier, change: &[(u32, F, i64)]| run.judge(&run.with(barrier, change), None);
+        assert_eq!(of(&judged(clean, &[]), n), [], "V{n}");
+        assert_ne!(of(&judged(clean, &[(slot, f, value)]), n), [], "V{n}: a clean barrier");
+        for report in [judged(unclean, &[(slot, f, value)]), run.alone(&run.with(clean, &[(slot, f, value)]))] {
+            assert_eq!(of(&report, n), [], "V{n}");
+            assert_eq!((names(&report).0.contains(&v(n)), names(&report).1.contains(&v(n))), (false, true), "V{n}");
+        }
+    }
+}
+
+/// F0 misses the minimum of S0, S1 and S2, so the statement after each has the mark and after S2 the ledger; S0 has none.
+// @spec NC-GYM-CARD-RULES-INV-031, NC-GYM-CARD-PROOF-201
+#[test]
+fn v20_judges_the_mark_of_every_statement_and_of_the_ledger_at_version_3() {
+    let run = fee_case("F0").run();
+    let (c, last) = (&run.constants, run.last());
+    let rows = [
+        (c.statement(0, 0), stmt::FLAGS, 0, "flags"),
+        (c.statement(0, 1), stmt::FLAGS, 1, "flags"),
+        (c.statement(0, 2), stmt::FLAGS, 1, "flags"),
+        (c.ledger(0), ledger::PAST_DUE, 1, "past_due"),
+    ];
+    for (slot, f, right, field) in rows {
+        assert_eq!(run.get(&run.images[last], slot, f), right, "slot {slot}");
+        let report = run.alone(&run.with(last, &[(slot, f, 1 - right)]));
+        assert!(of(&report, 20).contains(&(slot, field)), "slot {slot}: {:?}", broken(&report));
+    }
+}
+
 /// `cycles_closed` one above the number of statements is a break of V3; the ledger's fee is still held to the statements there are.
 // @spec NC-GYM-CARD-RULES-INV-037, NC-GYM-CARD-PROOF-201
 #[test]

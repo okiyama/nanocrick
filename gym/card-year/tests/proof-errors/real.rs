@@ -71,7 +71,14 @@ fn a_command_without_the_limit_that_fails_or_prints_another_digest_fails_by_name
         failed(&result)
     };
     assert!(judged(&good).is_empty());
-    for seen in [LimitSeen { exit: Some(1), ..good.clone() }, LimitSeen { stdout: line(8), digest_file: Some(line(8)), ..good.clone() }, LimitSeen { stdout: String::new(), digest_file: None, ..good }] {
+    let failing = [
+        LimitSeen { exit: Some(1), ..good.clone() },
+        LimitSeen { stdout: line(8), ..good.clone() },
+        LimitSeen { stdout: String::new(), ..good.clone() },
+        LimitSeen { digest_file: Some(line(8)), ..good.clone() },
+        LimitSeen { digest_file: None, ..good },
+    ];
+    for seen in failing {
         assert_eq!(judged(&seen), [LIMIT_RECOVERS], "{seen:?}");
     }
 }

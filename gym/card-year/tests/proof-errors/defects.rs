@@ -234,6 +234,9 @@ fn success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_th
     assert!(!report(failure("NC-E-IO", "/sim/sp.a: injected at call 7"), Some("injected at call 7")));
     assert!(report(failure("NC-E-IO", "/sim/sp.a: injected at call 71"), Some("injected at call 7")));
     assert!(report(failure("NC-E-SAVEPOINT-INVALID", "injected at call 7"), Some("injected at call 7")));
+    let mut another_exit = NcError::new("NC-E-IO", "/sim/sp.a: injected at call 7");
+    another_exit.exit_code = 70;
+    assert!(report(Ending::Failed(another_exit), Some("injected at call 7")));
     assert!(report(failure("NC-E-IO", "/sim/sp.a: injected at call 7"), None));
     assert!(report(Ending::Returned(RunReport { records_in: 9, records_out: 1, records_dlq: 0, records_dropped: 0, records_control: 1, epochs_committed: 1, last_epoch: 9, stop: StopReason::EndOfStream }), Some("injected at call 7")));
     assert!(report(Ending::Panicked("injected at call 7".into()), Some("injected at call 7")));
@@ -283,10 +286,10 @@ fn a_program_that_goes_on_with_its_commit_after_a_failed_write_fails_by_name() {
 fn only_a_call_of_the_storage_seam_after_the_failed_one_breaks_the_requirement() {
     let call = |kind| CallMade { kind, path: "/sim/x".into(), offset: 0, len: 0 };
     let calls = [Kind::Exists, Kind::EgressSync, Kind::DlqSync, Kind::Exists].map(call);
-    for (end, holds) in [(2, true), (3, true), (4, false)] {
+    for (fails, end, holds) in [(1, 2, true), (1, 3, true), (1, 4, false), (2, 4, false)] {
         let mut result = CaseResult::new("c", &[]);
-        judge_calls(&calls[..end], 1, &mut result);
-        assert_eq!(failed(&result).is_empty(), holds, "{end} calls");
+        judge_calls(&calls[..end], fails, &mut result);
+        assert_eq!(failed(&result).is_empty(), holds, "call {fails} of {end}");
         assert_eq!(result.checks[0].name, NO_CALL_AFTER);
     }
 }

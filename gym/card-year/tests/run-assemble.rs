@@ -756,7 +756,7 @@ fn an_image_of_the_one_is_foreign_to_the_other(ran: &Manifest, other: &Manifest)
 
 // @spec NC-GYM-CARD-ENGINE-RUN-147
 #[test]
-fn an_image_of_the_same_stream_under_the_other_rules_version_is_foreign() {
+fn an_image_of_the_same_stream_under_another_rules_version_is_foreign() {
     let known = known();
     for (i, lower) in known.iter().enumerate() {
         for (j, higher) in known.iter().enumerate().skip(i + 1) {

@@ -41,7 +41,7 @@ fn version_3(late_fee_first: u32, late_fee_repeat: u32) -> Rules {
 
 // ---- the flags ----
 
-// @spec NC-GYM-CARD-PROOF-575, NC-GYM-CARD-PROOF-1051
+// @spec NC-GYM-CARD-PROOF-575, NC-GYM-CARD-PROOF-1051, NC-GYM-CARD-RULES-WIRE-013, NC-GYM-CARD-RULES-WIRE-143
 #[test]
 fn generate_and_run_make_a_stream_of_version_3_with_the_default_amounts() {
     let parent = scratch("version-3-stream");
@@ -69,7 +69,7 @@ fn generate_and_run_make_a_stream_of_version_3_with_the_default_amounts() {
     assert_eq!((manifest.rules_version(), manifest.params.accounts), (2, 48));
 }
 
-// @spec NC-GYM-CARD-PROOF-575, NC-GYM-CARD-PROOF-576, NC-GYM-CARD-PROOF-1051
+// @spec NC-GYM-CARD-PROOF-575, NC-GYM-CARD-PROOF-576, NC-GYM-CARD-PROOF-1051, NC-GYM-CARD-RULES-WIRE-143
 #[test]
 fn the_set_and_the_flags_give_the_version_and_the_amounts_wherever_they_stand() {
     for command in ["generate", "run"] {
