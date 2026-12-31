@@ -1,0 +1,11 @@
+old 3111 new 3118
+gone 0
+new  7
+   tests/proof-core.rs expiry::a_finished_run_of_version_4_prints_what_its_files_say_and_the_digest_of_version_1
+   tests/proof-core.rs expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand
+   tests/proof-core.rs expiry::a_statement_of_version_4_has_the_line_of_version_3
+   tests/proof-core.rs expiry::below_version_4_no_line_names_the_expiry_or_a_clearing_after_the_end
+   tests/proof-core.rs expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end
+   tests/proof-core.rs expiry::the_fees_of_a_year_start_again_at_version_4_with_the_first_statement_that_closes_in_the_next
+   tests/proof-core.rs expiry::the_payment_and_fee_counts_of_version_4_are_sums_without_the_owed_numbers
+other result []

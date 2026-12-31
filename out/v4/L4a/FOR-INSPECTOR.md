@@ -174,7 +174,14 @@ Account 1: S0 empty. Request 0, 5,000, cleared in time; request 1, 1,000,000, de
 
 ## The leg of part 2
 
-LEG2
+At `7cd0ed91`, clean tree, under the machine lock, built before it was taken.
+
+| Run, 31 December | Result | Load, start and end | Suspend lines |
+|---|---|---|---|
+| `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast`, 15:04 to 15:20 | 3100 passed, 0 failed, 18 ignored | 3.95 and 4.73 | 18 and 18 |
+| `cargo test --release -p nc-gym-card --test settle`, 15:22 to 15:22 | 203 passed, 0 failed, 0 ignored | 16.51 and 16.95 | 18 and 18 |
+
+Names against part 1's leg: `logs/names-part2.txt`; none is gone, the seven of `expiry.rs` are new, no other result.
 
 ## Decided by the author, part 2
 
