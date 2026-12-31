@@ -1,0 +1,35 @@
+fixture files 15 20 changed [] new ['gym/card-year/fixtures/payments/check.txt', 'gym/card-year/fixtures/payments/compare.txt', 'gym/card-year/fixtures/payments/statements.txt', 'gym/card-year/fixtures/payments/stdout.txt', 'gym/card-year/fixtures/payments/texts-from.txt']
+hex constants of 16 digits or more 211 228
+lost []
+fewer in some file 0
+README.md lines of the line missing on the branch 6
+    | `2381b558f7d5` | the laptop of the next row | all but `mutants` | all but `mutants` | none |
+    The rows of `2381b558f7d5` are runs of the engine here, which replaces a savepoint image file at the first commit after a restart (B-072). The engine of the two older rev
+    - **B-101**: no test would notice if `errors` built its pipeline in another way than `card-year run` does. It does not.
+    - **Rules that do not exist yet:** stand-in, reversals, partial clearing, expiry, interest, fees, disputes, tokens.
+    Statement dates follow Regulation Z (12 CFR Part 1026), which was read at the publisher. The contents of a statement are a part of what it asks for; [the rules](../../doc
+    A stream is made for one version of the rules. Version 1 is everything above. Version 2 adds payments by the cardholder, a minimum payment on each statement and a past-du
+RESULTS.md lines of the line missing on the branch 23
+    A row names no machine. The rows of `92e99d80f76d` were made on the reference machine of the measurements above, under WSL2. The rows of `e95ce4820f36` and `2381b558f7d5`
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack kills --scale fast` | 184 | 184 | 991 | 12 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack barriers --scale fast` | 787 | 787 | 3510 | 395 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack sim --scale fast` | 323 | 323 | 1868 | 323 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack power --scale fast` | 5681 | 5681 | 22687 | 5681 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack errors --scale fast` | 5152 | 5152 | 25786 | 2591 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack matrix --scale fast` | - | - | 294 | 96 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack invariants --scale fast` | 25 | 25 | 4941 | 5 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack oracle --scale fast` | - | - | 155 | 48 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack determinism --scale fast` | - | - | 7 | 7 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack engine --scale fast` | 43 | 43 | 160 | 32 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack external --scale fast` | 40 | 40 | 93 | 4 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack kills --scale release` | 2265 | 2265 | 12221 | 98 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack barriers --scale release` | 5415 | 5415 | 24225 | 2709 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack sim --scale release` | 1465 | 1465 | 8702 | 1465 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack power --scale release` | 11221 | 11221 | 45092 | 11221 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack errors --scale release` | 20064 | 20064 | 100348 | 10049 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack matrix --scale release` | - | - | 1142 | 378 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack invariants --scale release` | 25 | 25 | 46185 | 51 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack oracle --scale release` | - | - | 208 | 101 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack determinism --scale release` | - | - | 8 | 8 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack engine --scale release` | 43 | 43 | 160 | 32 | 0 | pass |
+    | 2026-12-29 | 2381b558f7d5 | release | `card-year attack external --scale release` | 40 | 40 | 96 | 4 | 0 | pass |

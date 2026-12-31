@@ -1007,3 +1007,21 @@ test crash_has_no_runtime_filter_and_rejects_the_flag_before_running_anything ..
 test fault_pairs_cover_every_named_point_at_epochs_1_2_3_and_10 ... ok
 test a_build_without_fault_points_is_reported_as_not_exposing_them ... ok
 test a_failed_fault_inject_build_of_nc_rust_fails_the_harness ... ok
+test nc_rust_recovers_from_every_fault_point_and_the_random_kill_loop ... ok
+test a_crash_run_past_the_time_limit_fails_with_a_timeout_reason ... ok
+test the_random_kill_window_is_twice_the_fault_builds_own_k1_wall_time has been running for over 60 seconds
+test the_random_kill_window_is_twice_the_fault_builds_own_k1_wall_time ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 70.94s
+
+     Running tests/matrix.rs (target/debug/build/nc-conformance/ab94fa8e9ece7e78/out/matrix-ab94fa8e9ece7e78)
+
+running 8 tests
+test the_matrix_has_216_catalogue_cells_and_48_application_cells_over_the_named_axes ... ok
+test a_failed_nc_rust_build_fails_the_matrix_with_a_one_line_reason ... ok
+test a_filter_combination_that_selects_no_cell_is_a_usage_error ... ok
+test a_time_limit_that_is_not_a_positive_whole_number_is_a_usage_error ... ok
+test a_filter_value_off_its_axis_is_a_usage_error_naming_the_accepted_values ... ok
+test a_digest_differing_from_the_golden_value_fails_the_matrix ... ok
+test a_run_past_the_time_limit_fails_its_cell_and_its_whole_process_group_is_killed ... ok
+test every_nc_rust_cell_matches_the_committed_golden_digests has been running for over 60 seconds

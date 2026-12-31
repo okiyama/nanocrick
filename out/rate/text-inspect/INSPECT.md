@@ -256,7 +256,7 @@ I read the figures of the prose against the tables myself and they are right.
 
 Two Rust tests read a file of `docs/intent/gym/card-year/`, and I found no other: `tests/proof-core/versions.rs:606` (`world/world-specs.md`) and `tests/proof-errors.rs:164` (`proof/proof-design.md`). By reading, neither is touched: no line with "scale `release`" was added or changed, and the table after "The suite must be able to fail." is as it was.
 
-<!-- RUN -->The run of `cargo test -p nc-gym-card --lib --test proof-core --test proof-errors` at the head was built without an error at 17:04 and stands in the queue at the machine lock. Its result is not in yet; the verdict does not depend on it.<!-- /RUN -->
+`cargo test -p nc-gym-card --lib --test proof-core --test proof-errors` ran under the machine lock on 30 December from 21:00 to 21:06, with the documents of the new head `5b8305a6` in place (no Rust file differs between the two heads): 1,134 passed, 0 failed, 4 ignored. No suspend fell into the run.
 
 Places in Rust that the version will touch, beside the author's list:
 
@@ -274,3 +274,95 @@ Places in Rust that the version will touch, beside the author's list:
 - Whether each mutant of proof §19.7 can be made in one place in Rust.
 - The unchanged prose of the engine, world and proof designs: I searched it for sentences that this version makes untrue and read the new sections in full, not every old paragraph.
 - Whether later heads of the other branches take `ENGINE-TICK-059` or more: the list is of the heads named.
+
+## Second look
+
+At `5b8305a6`, two commits after `57f830b2`, read on 30 December 2026. The number of the version is now 16 everywhere. Every number below is from my own run unless it says otherwise.
+
+### Verdict: MERGE
+
+The three blocking findings are closed. No rule of the money changed. What is left below blocks nothing. The most useful of it is one sentence for the decision page (point 5).
+
+### 1. The marks of grace beside the table: closed
+
+I ran the planted misreading over T27 with the two stops of its line "Run" (epochs 20 and 57). It is seen. Stopped once, it is seen at each of the epochs 56 to 62 and at no other. Without a stop T27 passes, as `PROOF-1479` wants. The first epoch with an offer balance (`PROOF-1463`) still does not show it, so `PROOF-1478` is needed. The lost accrued sum is seen over T28 with its own stops, and over T28 at each single stop from 11 to 33. The author's ranges for T2 (56 to 62) and T8 (56 to 93) are right.
+
+`rate_prose.py` passes over no row any more:
+
+- I played the misreading of each of the 66 rows of proof §19.7 and the 7 of design §10 over all 38 examples. Every example that a row names finds its misreading.
+- I then gave each row a finder that does not find it, and no finder at all. The script objected each time.
+- I raised each of the 462 numbers of three digits or more in the sentences of the examples that have a stream, one at a time. All 462 were noticed.
+
+It still looks at these places less closely, and no error stands in them that I know of:
+
+- the sentences of T30, T31, T32 and T34;
+- a sentence of the design that names no example itself, although its neighbour does. The paragraph on the next minimum of 5,015 is one;
+- numbers below 100;
+- a number that happens to equal another one in the example that the sentence names.
+
+### 2. `PROOF-1477`: closed
+
+Design §10 has five rows whose finder is a statement as text, each with T33. The line now selects these five and not the two that a restart finds. Each of the five misreadings breaks T33 and no other example. T33 has the two rows that the new misreadings need, S6 of T36 and S3 of T37.
+
+### 3. Old lines against `IN_OFFER`: closed
+
+The five lines and the five siblings are right as they now read, and `TICK-060`, `TICK-061` and `PROOF-1480` say what the bounded lines no longer say. I searched all specs files again for whole values of `APPROVAL.flags`, "unchanged", one posted amount, one full-balance test and the last name of the line `flags`, and I read the lines "8 or higher" that do not mention `OFFERS`. No contradiction is left. `SETTLE-040`, which leaves `flags` "at 0", ends at version 6. `INTEREST-045` to `-047` and `-054` speak of "the interest of the cycle", which `OFFER-071` defines for an offer.
+
+### 4. A credit between new debits of both balances: closed, with one remark on the floor
+
+- My model gives every value of T35 and T36.
+- I planted both of my earlier errors again in model A. "Offer first" in an ordinary cycle breaks T35 alone (4,000 left on the offer, not 9,000). "Standard first" in the last two cycles breaks T36 alone (5,000 left on 29 July, not 0).
+- The count of 84 streams is right by my model: 43 in an ordinary cycle, 41 in the last two.
+
+**The floor `WORLD-663` rests on one case, and that case is in an ordinary cycle:** account 21, a promotional offer, a credit of 12,402 against 2,491 standard and 11,652 of the offer. With the ordinary order wrong, 251 of the 306 tables of the set `offers` differ. With the order of the last two cycles wrong, **none** does. One case is enough for what a floor does. The set is fixed by its seed, so the case cannot vanish without the test failing. It is not enough as cover for the second order, and that is the order that decides 1,415 of accrued interest. T36 covers it, in `attack oracle` at every scale. So nothing has to change before the merge. The world design should say that the floor stands for the ordinary order only, or get a second floor for the last two cycles.
+
+### 5. For the specialist: an offer purchase that posts in the last two cycles
+
+**Rebuilt.** Rate 24.00%, a TICK at every midnight. 60,000 deferred bought on 10 January; 15,000 more bought on 20 January and cleared on 14 July; 20,000 standard on 5 June. 5,000 a month are paid from February to June, and 50,000 on 20 July. The offer ends on 1 August.
+
+| Balances used | Where the 50,000 go | Left of the offer | Accrued interest charged |
+|---|---|---|---|
+| Of the last statement (the text) | 35,000 to the offer, 15,000 to the standard part | 15,000 | **6,266** |
+| Of the day of crediting | 35,000 and 15,000, all to the offer | 0 | **0** |
+
+By the text the payments of that cycle reach the 15,000 only after the whole statement of 55,000 is paid. The cardholder needs 70,000, and 50,000 by the other method.
+
+**What the regulation says** (eCFR, text of 22 December 2026):
+
+- 1026.53(b)(1)(i): "during the two billing cycles immediately preceding expiration of the specified period, the excess amount must be allocated first to the balance subject to the deferred interest or similar program and any remaining portion allocated to any other balances consistent with paragraph (a) of this section".
+- Comment 53-2: "Section 1026.53 permits a card issuer to allocate an amount paid by the consumer in excess of the required minimum periodic payment based on the annual percentage rates and balances on the day the preceding billing cycle ends, on the day the payment is credited to the account, or on any day in between those two dates." The day "generally must be consistent from billing cycle to billing cycle". In its example ii an issuer that uses the last day of the prior cycle pays both old balances in full and only then "allocate[s] the remaining $50 to the $100 purchase made on April 5". That is the rule of the text.
+- Comment 53(b)-2 speaks of which cycles count: a cycle does not "if the expiration date for the program precedes the payment due date in that billing cycle". Here the offer ends after the due date, so the last two cycles are the right two.
+- 1026.16(h)(2): deferred interest is what a consumer is not obligated to pay "if those balances or transactions are paid in full by a specified date". It says nothing about the order of payments.
+- 1026.55: comment 55(b)(1)-3 applies the ban on increases to "the imposition of accrued interest upon the expiration of a deferred interest or similar promotional program" and lets it through "provided that the specified period is six months or longer" and was disclosed before. It says nothing about the order either.
+- 1026.7(b)(14) wants "the date by which that outstanding balance must be paid in full" on each statement. It does not ask for a warning that a later purchase adds to the balance.
+
+So the text's method is among those that comment 53-2 permits. No comment that I found treats a deferred purchase that posts inside the last two cycles. Whether 53-2 is meant to reach that case is the question for the specialist.
+
+**Is it stated where the person who decides reads it? No.** Design §14.1 has the row: "It can cost the accrued interest", at the cardholder's expense, "within the regulation". It gives no amount. The decision page, element 4, weighs the same choice and says of the day of crediting only that it is "often better for the cardholder". It does not say that the chosen method can cost the interest of the whole time in an ordinary stream. Change: one sentence there, for example "With deferred interest it can cost the accrued interest: a purchase of the offer that posts in the last two cycles is reached only after the whole statement (6,266 against 0 in one account)." This does not block, because the choice itself is lawful and one method for all cycles is what 53-2 asks for.
+
+### 6. The number of the version
+
+No `RV` is left in any document. In the Python it is the name of a constant with the value 16. The title, the engine's constant and the lists of versions agree. I found no wrong neighbour in a requirement line. Two sentences of the world design still speak as if no version with the interest settings followed 8, and the lines that they cite are right:
+
+- §16.3: "`to_bytes` writes them at version 8 alone". `WORLD-589` says 8 or 16.
+- §16.1: "Version 8 parameters have these three settings ..., and no other parameters have one". `WORLD-558` allows 8 and 16.
+
+A builder who follows the requirement lines gets it right.
+
+### 7. My model at the new head
+
+| Run | Result |
+|---|---|
+| The 38 examples, as they are and with a restart at every barrier | 3,105 stated values, 0 differences (I count dates and status too; the author counts 2,744) |
+| The author's 66 vectors | 25,036 records, 0 differences |
+| 200 new random streams against both of the author's models, each also restarted at six barriers | 87,544 records, 41,746 barriers, 2,664,456 values recounted with exact fractions, 0 differences, 0 violations |
+| 60 streams of the author's new family `credit` (seeds 0 to 59) against both models, with my judge | 0 differences, 0 violations |
+| The set `offers` | 22,744 records; my table equals model A's after each of the 306 TICKs. The sha256 and the 15 floors are the author's |
+| `rate_prose.py`, `lines_check.py`, and my own script on the lines | The author's numbers: 3,230 lines, 260 new and all `[ ]`, 179 reworded and all listed, no id lost or doubled, no marker changed |
+
+**Rust.** No Rust file differs between the two heads, and the two passages that tests read are the same bytes. The run had its turn at the new head: 1,134 passed, 0 failed, 4 ignored (see "The tree").
+
+### Not verified in this look
+
+- `misreadings 40`, `raised`, `split`, `planted`, `compare` and the family `late` at the new head: I did not run these commands of the author again.
+- The merge collisions of the first look: the new ids (`OFFER-121`, `TICK-060`, `TICK-061`, `WORLD-663`, `PROOF-1478` to `-1480`) were not compared with the present heads of the other branches.

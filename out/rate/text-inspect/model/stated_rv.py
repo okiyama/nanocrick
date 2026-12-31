@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Works T1 to T34 of second-rate-examples.md with my model.  stated_rv.py [FILE] [-q] [--mutate NAME]"""
+"""Works T1 to T38 of second-rate-examples.md with my model.  stated_rv.py [FILE] [-q] [--mutate NAME]"""
 import sys, re, struct, collections
 sys.dont_write_bytecode = True
 from cardrules import *
@@ -7,9 +7,10 @@ from cardrules.records import *
 FILE = '/home/julian/Projects/nanocrick-rate-text/docs/intent/gym/card-year/rules/second-rate-examples.md'
 SEC = 10 ** 9; MON = dict(Jan=1, Feb=2, Mar=3, Apr=4, May=5, Jun=6, Jul=7, Aug=8, Sep=9, Oct=10, Nov=11, Dec=12)
 num = lambda s: int(s.replace(',', '').replace('−', '-'))
+BASE = [2028, 1]
 def when(s):
     m = re.match(r'(\d+) (\w{3})(?: (\d\d):(\d\d)(?::(\d\d))?)?$', s.strip()); d, mo, h, mi, se = m.groups()
-    y = 2027 if mo == 'Dec' and int(d) == 31 else 2028
+    y = 2027 if BASE[1] == 1 and mo == 'Dec' and int(d) == 31 else BASE[0] + (MON[mo] < BASE[1])
     return (epoch_day(y, MON[mo], int(d)) * 86400 + int(h or 0) * 3600 + int(mi or 0) * 60 + int(se or 0)) * SEC
 def tables(body):
     cur = []
@@ -38,9 +39,11 @@ def purchases(s, p):
                 else: parts = [(x0, when(g.replace('cleared ', '')))]
         for k, (y, t) in enumerate(parts): out.append((t, part(p, 0, n, t, y, k, int(k < len(parts) - 1))))
     return out
+def start(run):
+    g = re.search(r'`START_DAY = ([\d,]+)`', run); sd = num(g[1]) if g else 21184; BASE[:] = civil(sd)[:2]; return sd
 def setup(run, body):
-    days = num(re.search(r'`DAYS = ([\d,]+)`', run)[1]); N = re.search(r'`N = (\d+)`', run); fee = re.search(r'late fees ([\d,]+) and ([\d,]+)', run)
-    p = Params(2, 21184, days, int(N[1]) if N else 4, 4, 77, num(fee[1]) if fee else 0, num(fee[2]) if fee else 0, 7, 1); C = re.search(r'`C = (\d+)`', run)
+    sd = start(run); days = num(re.search(r'`DAYS = ([\d,]+)`', run)[1]); N = re.search(r'`N = (\d+)`', run); fee = re.search(r'late fees ([\d,]+) and ([\d,]+)', run)
+    p = Params(2, sd, days, int(N[1]) if N else 4, 4, 77, num(fee[1]) if fee else 0, num(fee[2]) if fee else 0, 7, 1); C = re.search(r'`C = (\d+)`', run)
     assert int(C[1]) == p.C, run
     ev = [(p.START_DAY * DAY_NS - 3600 * SEC, 0, account_open(p, 0, p.START_DAY * DAY_NS - 3600 * SEC, 1_000_000, 1, rate=num(re.search(r'rate ([\d,]+),', run)[1])))]
     g = re.search(r'No TICK after (.*?) and before (.*?)(, and one then)?\.', run + ' ' + body); lo, hi = (when(g[1]), when(g[2])) if g else (1, 0)
@@ -164,10 +167,10 @@ def show(m, c):
     else: r.append('yes' if near and w.offer_balance > 0 else 'no')
     return r + [iso(o.end_day)]
 def everything(text, mutate=(), quiet=True, every=False, check=None):
-    ex = {n: b for n, _, b in examples(text)}; tot = 0; bad = []; ms = {}
-    for name, body in ex.items():
+    ex = {n: b for n, _, b in examples(text)}; tot = 0; bad = []; ms = {}; BASE[:] = [2028, 1]
+    for name, body in sorted(ex.items(), key=lambda x: x[0] in ('T33',)):
         k = int(name[1:])
-        if k <= 29: n, b, m, at = compare(name, body, mutate, every, check); ms[name] = m
+        if k <= 29 or k >= 35: n, b, m, at = compare(name, body, mutate, every, check); ms[name] = m; BASE[:] = [2028, 1]
         elif k == 30: n, b = t30(body, mutate)
         elif k == 31: n, b = t31(body)
         elif k == 32: n, b = t32(body)

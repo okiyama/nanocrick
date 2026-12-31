@@ -196,7 +196,7 @@ The mutants are made in `card.network`, `card.issuer` and settlement (`NC-GYM-CA
 | An account without a virtual card is charged as well | E30 |
 | The card gets its amount back at midnight only | E25 |
 
-The rows marked as missed are run on the checker with the ingress at hand, and it is expected to stay silent (`NC-GYM-CARD-PROOF-1523`). Nearly all share a trait: they refuse too much, use points for other requests than the rules do, or test in another order, and so stay inside every limit. Only the comparison with a second program, or a worked example, tells the two apart. E13 is a table of answers and no stream, so its rows have no mark.
+The rows marked as missed are run on the checker with the ingress at hand, and it is expected to stay silent (`NC-GYM-CARD-PROOF-1523`). Nearly all share a trait: they refuse too much, use points for other requests than the rules do, or test in another order, and so stay inside every limit. VE7, VE8 and VE9 find each of them in single steps, but for the amount that wraps at the lowest value (`NC-GYM-CARD-PROOF-1527`); that one needs a second program or the worked example. E13 is a table of answers and no stream, so its rows have no mark.
 
 The allocation test of §11.4 also runs `limited`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1524`). One defective subject is added to its table (`NC-GYM-CARD-PROOF-1525`):
 

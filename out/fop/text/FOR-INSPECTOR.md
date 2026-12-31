@@ -1,6 +1,6 @@
 # Rules version 10, how a card was presented: for the inspector
 
-Branch `cc/fop-text`, base `cc/v6-text` at `11759274`, head @@H@@, not pushed by me (`8834ce61` was the head of the first round; three texts stand on it). Worktree `/home/julian/Projects/nanocrick-fop-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/front-of-path/`, with two lines of `third-model/stand-in/standin_docs.py`. Source: `origin/claude/sk-front-of-path` at `463002be`, a decision draft; no rules text existed.
+Branch `cc/fop-text`, base `cc/v6-text` at `11759274`, head `7d730d73`, not pushed by me (`8834ce61` was the head of the first round; three texts stand on it). Worktree `/home/julian/Projects/nanocrick-fop-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/front-of-path/`, with two lines of `third-model/stand-in/standin_docs.py`. Source: `origin/claude/sk-front-of-path` at `463002be`, a decision draft; no rules text existed.
 
 Read in this order: `rules/front-of-path-design.md`, `rules/front-of-path-examples.md` (F01 to F05, F11, F13, F15, F17 to F19, F22, F23, F27, F30, F32 to F35), `rules/front-of-path-specs.md`, `decisions/front-of-path.md`; then engine §11, world §15, proof §17.
 
@@ -16,7 +16,7 @@ Python 3, in the worktree, `nice -n 15`, at most three processes, 30 December. A
 |---|---|
 | `front_check.py hash` | 7 vectors of RFC 4231, 300 messages, 2,000 records: 0 differences between `hashlib` and the hand-written hash; 2 blocks for a value, 4 with the key |
 | `front_check.py examples` | both models equal the hand-worked values on 35 of 35 examples, 1,105 values each |
-| `front_check.py raised` | 391 numbers and words of the results changed and 233 rows deleted, one at a time: 0 not noticed |
+| `front_check.py raised` | 393 numbers and words of the results changed and 234 rows deleted, one at a time: 0 not noticed |
 | `front_check.py misreadings 100`, in two halves | all 52 misreadings shown by a stream **and** by an example, on 100 streams each (the first round had 200; the machine was full). The rarest shows on 3 streams. 23 pass every invariant that reads one table alone; the three that also pass those with the ingress at hand are named below |
 | `front_check.py compare 250 N`, N = 0, 250, 500, 750 | 1,000 streams, 271,363 records, 30,184 barriers, a restart at every barrier in both models: 0 differences, 0 violations. Refused in time 8,606 (1,335 would have been approved), late 11,581 (773). Requests approved that the first round's rule would have declined or ignored: 841 in time, 579 late. All 950 streams of version 10 give the same at 6 and 10, and at 5 and 10, as the text says |
 | `front_check.py planted` | 11 images: 9 give exactly the invariants wanted, 2 rightly nothing |
@@ -168,7 +168,7 @@ The rules and both models were right each time.
 
 ## The changed lines, before and after
 
-110 lines, no marker changed, none lost. "..." separates the places of one line; a word of context is given on each side.
+105 lines, no marker changed, none lost. "..." separates the places of one line; a word of context is given on each side.
 
 ### rules/rules-specs.md
 
@@ -187,6 +187,7 @@ The rules and both models were right each time.
 | RULES-STANDIN-011 | [ ] | 6 or higher, the | 6 to 9, the |
 | RULES-STANDIN-012 | [ ] | 6 or higher, if | 6 to 9, if |
 | RULES-STANDIN-057 | [ ] | 6 or higher, when | 6 to 9, when |
+| RULES-STANDIN-078 | [ ] | when a late | when an accepted late |
 | RULES-STANDIN-086 | [ ] | 6 or higher, when | 6 to 9, when |
 
 ### engine/engine-specs.md

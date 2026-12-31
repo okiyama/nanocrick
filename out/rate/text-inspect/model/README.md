@@ -8,3 +8,11 @@ Model, judge and streams of the inspection of the second rate. Python 3, standar
 - `forks.py`, `departures.py`: the accounts of the page.
 - `ids.py`, `collide.py`: ids and the changed lines; ids that other branches have too. They read git.
 - `plants.py`: my planted errors. It expects a copy of the tree in `au/` beside it.
+
+Second look, at `5b8305a6`:
+
+- `stated_rv.py` reads T35 to T38 as well. `ids.py` compares with the new head.
+- `stops.py DIR`: at which single stop each of the two misreadings beside the table is seen, over T27, T2, T8 and T28.
+- `rows.py DIR`: every row of the two tables of wrong programs, played over all examples; then each row with a wrong finder.
+- `raised_numbers.py DIR`: every number of three digits in the sentences raised by one, and whether `rate_prose.py` notices.
+- `credit84.py DIR`: in how many of the author's streams a credit meets new debits of both balances. `floor.py DIR`: the same in the set `offers`, and whether either wrong order shows there.

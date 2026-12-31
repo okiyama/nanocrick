@@ -145,3 +145,21 @@ Places are counted with those that a branch inherited from the one below it.
 | 24 | `changes-text` | 69–79 → **216–226** | 16 → **48** | 23 → **42** | 8 → **15** | — | — | — | 12 → **28** | 16 → **32** | 18 → **34** | 11 → **29** |
 
 A dash in a dense column of a branch that is still being written means "nothing committed yet", not "none planned". When such a branch adds a kind or a concern, everything behind them that has not landed moves up; in the twenty minutes between two runs of `plan` this evening four branches got their first ones.
+
+## Gaps that version 10 leaves
+
+The fix round of `cc/fop-text` (`6f4a22e4`) took 24 lines out and gives their numbers to no other line:
+
+- `ENGINE-OPS-107` to `-111` and `-114`, on the line `-168` to `-172` and `-175`;
+- `RULES-FRONT-023`, `-024`, `-026` to `-029`, `-031` to `-037`, `-044`, `-045`, `-050`, `-052`, `-053`, on the line with the same numbers.
+
+They stay empty. Measured at the heads that this folder's clone had at 21:14:
+
+| Step | Branch | Head | What it has |
+|---|---|---|---|
+| 12 | `v12-text` | `ace46660` | all 24 as lines of version 10, some changed ("10 or 11"), and it cites them |
+| 20 | `entry-text` | `b757be3c` | the same |
+| 21 | `numbers-text` | `5bcffde6` | the same |
+| 17 | `standin2-text` | `f0e62f16` | six lines **of its own** at `ENGINE-OPS-107` to `-111` and `-114`; they have nothing to do with version 10 and move with its own block |
+
+For 12, 20 and 21 the merge offers these lines as "deleted there, changed here". The deletion is right each time. Every citation of one of them then has to be read: the rule behind it is now `FRONT-025` with `-030` and `-038`, and `ENGINE-OPS-162` with `-167`. `joined_check.py` finds a citation that leads nowhere.
