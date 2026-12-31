@@ -53,16 +53,24 @@ def lines(docs):
     named = docs['rules/stand-in-design.md'].split('## 16. Specification Map')[1].split('## 17')[0]
     cited |= {'RULES-STANDIN-' + n for n in re.findall(r'\b(\d{3}) ', named)}
     err += [('not cited by a design', i) for i in sorted(new - cited)]
+    table = docs['rules/stand-in-specs.md'].split('\n## Lines that end at version 6\n')[1].split('\n## ')[0]
+    ended = {'RULES-' + a: re.findall(r'`([A-Z]+-\d+)`', b) for a, b in re.findall(r'^\| `(STANDIN-\d+)` \| (.*) \|$', table, re.M)}
+    if not ended or not all(ended.values()):
+        err.append(('counterpart', 'none'))
     for f, mark, i, text in all_:
         if i in new:
             if len(re.findall(r'\bshall\b', text)) != 1 or re.search(r'\b(should|may|might)\b', text) or mark != ' ':
                 err.append(('form', i))
             if i.startswith('RULES-STANDIN'):
-                if not ((OTHER[i] or '') in text if i in OTHER else text.startswith('Where the run parameter `R` is 6 or higher')):
+                begin = 'Where the run parameter `R` is 6' + (',' if i in ended else ' or higher')
+                if not ((OTHER[i] or '') in text if i in OTHER else text.startswith(begin)):
                     err.append(('version', i))
-    # version 6 goes on above it: one line alone is about 6 and no other
+    # version 6 goes on above it, but for the lines that the table at the end of its specs gives a counterpart for 7 or higher
+    err += [('counterpart', i, o) for i, others in ended.items() for o in others
+            if not any(k == 'RULES-' + o and re.search(r'`R` is 7(?! or lower)', t) for _, _, k, t in all_)]
     for f in ('rules/stand-in-specs.md', 'rules/stand-in-design.md'):
-        err += [('version', f, m) for m in re.findall(r'`R` is 6(?! or higher)[^.;]{0,30}', docs[f]) if not m.startswith('`R` is ' + OTHER['RULES-STANDIN-005'][3:])]
+        err += [('version', f, m) for m in re.findall(r'`R` is 6(?! or higher)[^.;]{0,30}', docs[f]) if f.endswith('-design.md')
+                and not m.startswith('`R` is ' + OTHER['RULES-STANDIN-005'][3:])]
     err += [('a network is named', f, m) for f, t in specs.items() for m in re.findall(r'(?i)mastercard|\bvisa\b|discover card|american express', t)]
     print(len(all_), 'lines,', len(new), 'of version 6')
     return err
@@ -344,13 +352,15 @@ def world():
     cut = min(i for r, q_ in pairs for i in range(64) if r[64 + i] != q_[64 + i])
     assert not any(any(r[64 + cut:]) for r, _ in pairs)
     lower, higher = versions()
-    for n, start in (('059', 'Where the rules version is'), ('127', "Where the manifest's rules version is"), ('171', 'Where the base stream has rules version')):
+    for n, start in (('059', 'Where the rules version is'), ('171', 'Where the base stream has rules version')):
         out.append((S, r'WORLD-%s\*\* — %s ([\d, or]+), ' % (n, start), (lower,)))
+    top = re.search(r'RULES_VERSIONS: RangeInclusive<u32> = 1\.\.=(\d+);', open(os.path.join(ROOT, 'engine/engine-design.md'), encoding='utf-8').read())[1]
+    out.append((S, r"WORLD-127\*\* — Where the manifest's rules version is neither (\d+) nor (\d+), ", (higher, top)))
     for n, start in (('536', 'Where the rules version is'), ('537', "Where the manifest's rules version is"), ('538', 'Where the base stream has rules version')):
-        out.append((S, r'WORLD-%s\*\* — %s ([\d, or]+), [^\n]*?payload bytes `(\d+)\.\.(\d+)`' % (n, start), (higher, '0', str(cut))))
+        out.append((S, r'WORLD-%s\*\* — %s ([\d, or]+), [^\n]*?payload bytes `(\d+)\.\.(\d+)`' % (n, start), (higher if n != '538' else '%s or %s' % (higher, top), '0', str(cut))))
     for n in ('536', '538'):
         out.append((S, r'WORLD-%s\*\*[^\n]*?zero in its payload bytes `(\d+)\.\.(\d+)`' % n, (str(cut), '64')))
-    for start in (r"3\. \*\*Clearing\.\*\*[^\n]*?with the request's amount and its", r'\| W14 \|[^\n]*? in a version 6 stream', r'\| 20 \| `orphan_clearing` \|[^\n]*? amount and'):
+    for start in (r"3\. \*\*Clearing\.\*\*[^\n]*?with the request's amount and its", r'\| W14 \|[^\n]*? at version 6', r'\| 20 \| `orphan_clearing` \|[^\n]*? amount and'):
         out.append((W_, start + r' payload bytes `(\d+)\.\.(\d+)`', ('0', str(cut))))
     # each row of the stand-in floor cites the line that asks for it
     specs = open(os.path.join(ROOT, S), encoding='utf-8').read()
@@ -430,12 +440,12 @@ def facts():
     says(D, r'says nothing about these (\w+) bytes', WORDS[4 + 1])
     # the world design
     says(W_, r'version 6 (\w+) more, after those', WORDS[len(w.KINDS)])
-    says(W_, r'and a version 6 manifest (\w+) more\. A mutated', WORDS[added])
+    says(W_, r'a version 6 manifest (\w+) more, and a version 7 manifest', WORDS[added])
     says(W_, r'and (\w+) more\. (\w+) are parameter lines, directly after `request_limit_spread_days`', WORDS[added], WORDS[len(w.LINES)].capitalize())
     says(W_, r'Version 6 adds the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
     for k, name in w.KINDS.items():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
-    says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', max(w.KINDS))
+    says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', max(int(k) for k in re.findall(r"^\| (\d+) \| `\w+` \|", documents()[W_], re.M)))
     # the proof design
     streams = [n for n in (s.split('.')[0] for s in ex.sections()) if n not in ex.SPECIAL]
     says(P, r'S44, S45 and S66 are about parameters[^\n]*?The other \*\*(\d+)\*\* are one stream each, (S\d+) at rules version 5', len(streams), *[n for n in streams if played[n][0]['R'] == 5])
@@ -446,7 +456,7 @@ def facts():
     parts = 2**3
     says(P, r'and 18 for each of the seven others, (\d+) in all', 6 + (parts - 1) * 18)
     says(P, r'\| `matrix` \| `standin`, (\d+) cells', parts + 1 + 16)
-    says('proof/proof-specs.md', r'its \*cases\* are the (\d+) of `proof-design\.md` §11\.4, of which (\d+) run below', 7 * 2 * 2 + 2 * 4, 7 * 2 * 2)
+    says('proof/proof-specs.md', r'its \*cases\* are the (\d+) of `proof-design\.md` §11\.4, of which (\d+) run below', 7 * 2 * 2 + 2 * 4 + 2 * 2, 7 * 2 * 2)
     d, recs = ex.stream(ex.named('S41'))
     x = Model(**d)
     for r in recs:
@@ -472,7 +482,7 @@ def facts():
     name, = [k for k in ('NO_APPROVAL', 'OVER_CLEARED', 'AFTER_END') if getattr(ex.A, k) == flag]
     PS = 'proof/proof-specs.md'
     says(PS, r'PROOF-186\*\*[^\n]*? or, where the rules version of the manifest is ([\d, or]+), when an approval has a flag set\.', lower)
-    says(PS, r'PROOF-1376\*\* — Where the rules version of the manifest is (\d) or higher and[^\n]*? `response` is not (\d) has a flag set, or one whose `response` is (\d) has another flag set than `(\w+)`\.',
+    says(PS, r'PROOF-1376\*\* — Where the rules version of the manifest is (\d) and[^\n]*? `response` is not (\d) has a flag set, or one whose `response` is (\d) has another flag set than `(\w+)`\.',
          higher, code, code, name)
     says(P, r'at version (\d) `(\w+)` is allowed on an approval with `response` (\d), and nothing else', higher, name, code)
     # P6 runs with as many operators as the engine leaf gives that version

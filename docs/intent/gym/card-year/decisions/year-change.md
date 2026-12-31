@@ -77,7 +77,7 @@ A version cannot be changed into when it adds a kind of slot, when a value that 
 
 | Area | A year may change into it | Reason |
 |---|---|---|
-| Reversal, and clearing in parts | no | A purchase charged before the change has no note of which parts were charged, so a repeated clearing would be charged again. Its request numbers have a lower limit |
+| Reversal, and clearing in parts (rules version 7) | no | A purchase charged before the change has no note of which parts were charged, so a repeated clearing would be charged again. Its request numbers have a lower limit |
 | Interest | no | Accounts, statements and sums of days before the change lack what the first charge is computed from |
 | How the card was read | no | Approvals of the first part say nothing of it, and "nothing" has no meaning there |
 | Accounts opened during the year | no | No kind of slot is planned. A 0 for the day of opening says "not yet known" on an account that has been open for weeks, and the first step after the change would take its own day for it |

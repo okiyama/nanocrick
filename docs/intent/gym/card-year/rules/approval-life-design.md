@@ -9,12 +9,13 @@ Parent: `rules-design.md`, which this document extends and whose terms it uses
 Specs: `approval-life-specs.md` (`NC-GYM-CARD-RULES-LIFE`)
 Examples: `approval-life-examples.md`
 Decision: `../decisions/approval-life.md`
+Extended by: `approval-parts-design.md` (rules version 7, reversal and clearing in parts)
 
 ## 1. Context
 
 In rules versions 1 to 3 a hold ends in one way, by its clearing. A purchase that is never submitted keeps its hold for the rest of the run. Version 4 is version 3 and **expiry**: a hold ends when its term has run out, and a clearing that comes later is posted in full and flagged.
 
-Version 4 is all settlement. It has one run parameter more than version 3, one more value of `APPROVAL.state` and one more bit of `APPROVAL.flags`. It adds no record kind, no record byte, no slot byte, no response code and no rule at intake. "Version 4" as a mark means every run with `R >= 4`, as `rules-design.md` §1 says for the other versions. Below it the value and the bit named here never occur, and every output is what `rules-design.md` gives.
+Version 4 is all settlement. It has one run parameter more than version 3, one more value of `APPROVAL.state` and one more bit of `APPROVAL.flags`. It adds no record kind, no record byte, no slot byte, no response code and no rule at intake. "Version 4" as a mark means every run with `R >= 4`, as `rules-design.md` §1 says for the other versions; in version 7 the post rule, V11, V18 and V27 have the form of `approval-parts-design.md` §7 and §8. Below it the value and the bit named here never occur, and every output is what `rules-design.md` gives.
 
 A run with `R = 3` and one with `R = 4` over the same stream, with the same `RUN_TAG` and the same other parameters, do not differ at all when no approval expires in the second.
 
@@ -118,7 +119,7 @@ A checker needs `HOLD_DAYS` beside the other run parameters. In a run with `R <=
 | A late clearing above the approval has no `OVER_CLEARED`. V11 says what the flag implies, not when it has to be set | L7, L27 |
 | A late clearing is left out of `cycle_purchase_count`, or an expiry is counted there. No invariant reads the counts of purchases, at any version | L5, L1 |
 
-For a stream of version 4 or 5 in which every clearing stands after both legs of the approved request it names, for no more than its amount, and before any TICK that expires its approval, no approval has a flag set at any barrier. A well-formed stream (`rules-design.md` §9) is such a stream. In version 6 an approval by stand-in may have `NO_APPROVAL` there (`stand-in-design.md` §9).
+For a stream of version 4 or 5 in which every clearing stands after both legs of the approved request it names, for no more than its amount, and before any TICK that expires its approval, no approval has a flag set at any barrier. A well-formed stream (`rules-design.md` §9) is such a stream. From version 6 on an approval by stand-in may have `NO_APPROVAL` there (`stand-in-design.md` §9), and in version 7 `AFTER_END` beside it (`approval-parts-design.md` §8).
 
 ## 7. How the Area Meets the Others
 
@@ -139,12 +140,12 @@ For a stream of version 4 or 5 in which every clearing stands after both legs of
 
 | Used for | Source | Grade |
 |---|---|---|
-| A final authorization is reported to have a period of 7 days, a preauthorization one of 30 | Transaction Processing Rules 2.7 and 2.8 | read as a summary |
-| The period is reported to run from the approval, and the issuer to release the hold when it ends | Transaction Processing Rules 2.8 | read as a summary |
+| The protection of a final authorization lasts seven calendar days, that of a preauthorization 30 | Transaction Processing Rules 2.7 and 2.8 | read as text |
+| It is counted from the day of the approval, and the issuer releases the hold at the latest when it has ended | Transaction Processing Rules 2.8 | read as text |
 | The amount charged may exceed the amount held | comments 55(b)(3)-4.iii and 56(b)(2)-1.ii, Supplement I to 12 CFR Part 1026 | opened and verified |
 | An issuer may pay a transaction above the credit limit without the cardholder's consent if it charges no fee for it | comment 56(b)(2)-1, the same | opened and verified |
 
-The grades and the edition of the manual are those of `../card-year-design.md` §8. Every value above is the card year's own. The card year claims no conformance to the manual, and departs from what is reported of it in three ways: it has one term instead of one for each kind of authorization, and no message that extends it; a hold can outlast its term by up to a day, because it ends at a day boundary; and an approval recorded a window late has a term that starts late.
+The grades and the edition of the manual are those of `../card-year-design.md` §8. Every value above is the card year's own. The card year claims no conformance to the manual. Where it departs from it, for the term as for the rest of the life of an approval, is in one place: `approval-parts-design.md` §12.1.
 
 ## 9. Decisions & Alternatives
 
@@ -162,7 +163,7 @@ What was decided about the area as a whole is in `../decisions/approval-life.md`
 
 ## 10. Requirement Lines
 
-The lines are in `approval-life-specs.md`; the numbers stand for `NC-GYM-CARD-RULES-LIFE-…`.
+The lines are in `approval-life-specs.md`, those of version 7 (038 and up) in `approval-parts-specs.md`; the numbers stand for `NC-GYM-CARD-RULES-LIFE-…`.
 
 | Section | Lines |
 |---|---|

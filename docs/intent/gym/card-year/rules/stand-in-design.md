@@ -10,6 +10,7 @@ Stands on: `mid-year-rule-design.md` (rules version 5), `approval-life-design.md
 Specs: `stand-in-specs.md` (`NC-GYM-CARD-RULES-STANDIN`)
 Examples: `stand-in-examples.md`
 Decision: `../decisions/stand-in.md`
+Extended by: `approval-parts-design.md` (rules version 7, reversal and clearing in parts)
 Models, streams and test vectors: `gym/card-year/third-model/stand-in/`
 
 ## 1. Context
@@ -54,9 +55,9 @@ The stream states how long the issuer takes, never that it was too late. Whether
 |---|---|---|---|
 | 7 | `ADVICE` (version 6) | APPROVAL | the advised amount, in cents |
 
-Its payload is that of a `CLEARING`: `account_slot`, `approval_slot`, `merchant`, `mcc`, `issuer`, then zeros. Its amount lies in `1 ..= MAX_AMOUNT`, as on the other legs of an approval, and is not used after that check: the amount of record is that of the `AUTH_RECORD` leg. An advice with a wrong slot, a bad amount or a non-zero byte that must be zero is dead-lettered with reason 11 and changes nothing, like any malformed leg.
+Its payload is `account_slot`, `approval_slot`, `merchant`, `mcc`, `issuer`, then zeros. Its amount lies in `1 ..= MAX_AMOUNT`, as on the other legs of an approval, and is not used after that check: the amount of record is that of the `AUTH_RECORD` leg. An advice with a wrong slot, a bad amount or a non-zero byte that must be zero is dead-lettered with reason 11 and changes nothing, like any malformed leg.
 
-Every kind above 7 is unknown. Below version 6 kind 7 is unknown as well, and a non-zero `answer_ms` is a non-zero reserved byte: both are dead letters with reason 11.
+At `R = 6` every kind above 7 is unknown; in version 7 kind 8 is the `REVERSAL` (`approval-parts-design.md` §4). Below version 6 kind 7 is unknown as well, and a non-zero `answer_ms` is a non-zero reserved byte: both are dead letters with reason 11.
 
 ## 4. Slots and Codes
 
@@ -71,7 +72,7 @@ Every kind above 7 is unknown. Below version 6 kind 7 is unknown as well, and a 
 
 Of APPROVAL version 6 uses bit 2 of `legs` and no other new byte: `32..40` and `51` stay reserved and zero, and are not held for stand-in. Bytes `32..40` of LEDGER stay the payments' (`rules-design.md` §4.4). The three fields of AUTH and those of LEDGER have the same offsets and nothing else in common.
 
-**APPROVAL**: bit 2 of `legs`, an advice was received.
+**APPROVAL**: bit 2 of `legs`, an advice was received. Bits 3 to 7 stay 0 at `R = 6`; version 7 uses three of them (`approval-parts-design.md` §5).
 
 **Response codes**: 6 is `STANDIN_APPROVED`, 7 is `STANDIN_DECLINED`, in the decision log and in `response`. Codes 8 to 14 are reserved.
 
@@ -126,7 +127,7 @@ Bit 2 of `legs` is set. Nothing else changes, whatever the slot holds, and the l
 
 `settled_s` becomes the stored second of the step that confirms, so the term of an advised hold begins with that step.
 
-**Post.** Unchanged. A stand-in approval that is cleared before it is advised is `PENDING` when the post rule reaches it. The clearing is posted in full, the state becomes `CLEARED` and `NO_APPROVAL` is set. The issuer owes what the network approved. An advice that comes later sets its bit and has no further effect.
+**Post.** Unchanged. A stand-in approval that is cleared before it is advised is `PENDING` when the post rule reaches it. The clearing is posted in full, the state becomes `CLEARED` and `NO_APPROVAL` is set. The issuer owes what the network approved. An advice that comes later sets its bit and has no further effect. In version 7 the same holds for the first part of a purchase that is cleared in parts, and a reversal that comes before the advice waits for it (`approval-parts-design.md` §7).
 
 **Expire.** Unchanged (`approval-life-design.md` §5). An advised hold is a hold like any other.
 
@@ -177,7 +178,7 @@ Neither is an error the pipeline could see: no rule compares the times of two re
 
 ## 9. Invariants
 
-The invariants of the versions before hold with these changes at version 6: V8, V11 and V28 accept `response` 6 beside 1 when the approval is advised; V10 excludes 6 from `DECLINED`; V13 releases AUTH `32..39`; V16 allows `PENDING` for an approval with `response` 6 that is not advised; V17 counts code 6 beside 1. Six are added:
+The invariants of the versions before hold with these changes at version 6: V8, V11 and V28 accept `response` 6 beside 1 when the approval is advised; V10 excludes 6 from `DECLINED`; V13 releases AUTH `32..39`; V16 allows `PENDING` for an approval with `response` 6 that is not advised; V17 counts code 6 beside 1. For V8 and V11 version 7 has a form of its own (`approval-parts-design.md` §8); the rest holds there as well. Six are added:
 
 | Id | Invariant | Holds at |
 |---|---|---|
@@ -190,7 +191,7 @@ The invariants of the versions before hold with these changes at version 6: V8, 
 
 VS1 holds because the network and the account count the same legs, each in bytes of its own. In a year that changed from version 5 to 6 it holds from the first TICK after the change on, and VS6 has a bound until the counters next start again (`year-change-design.md` §9).
 
-**Flags of a well-formed stream.** Up to version 5 no approval of such a stream has a flag. At version 6 an approval with `response` 6 may have `NO_APPROVAL`, when its clearing was posted before its advice came. No other flag stands there, and none on an approval with another response.
+**Flags of a well-formed stream.** Up to version 5 no approval of such a stream has a flag. At `R = 6` an approval with `response` 6 may have `NO_APPROVAL`, when its clearing was posted before its advice came. No other flag stands there, and none on an approval with another response. For version 7 see `approval-parts-design.md` §8.
 
 ## 10. What No Check Can See
 
@@ -222,7 +223,7 @@ A version 6 stream is well formed when it has the properties of `rules-design.md
 - An `ADVICE` stands after both legs of the stand-in approval it names, at most once for each, with its amount, and before the end of the range. A stand-in approval may be without one, or have it after its clearing, or after the day on which its hold would have ended.
 - A clearing names a request whose `AUTH_DECIDE` leg the run writes to egress, by code 1 or by code 6. One that the network approved beyond the decision log is not among them.
 
-So `NO_APPROVAL` may be set in a well-formed stream, on approvals with `response` 6 only. An advice that is lost, repeated or late is an edit of the input file, and each edit has an outcome (§8). What a generator draws, and which edits a suite makes, is `../world/world-design.md`.
+So `NO_APPROVAL` may be set in a well-formed stream, on approvals with `response` 6 only. What version 7 asks of parts and reversals is in `approval-parts-design.md` §10. An advice that is lost, repeated or late is an edit of the input file, and each edit has an outcome (§8). What a generator draws, and which edits a suite makes, is `../world/world-design.md`.
 
 ## 12. The Version of a Run
 
@@ -301,6 +302,8 @@ The options for how an issuer can be late, what the network decides from, what a
 | **VS6** | Judged from ingress and egress | Left to the oracle alone | It is the one invariant that sees a counter that is within its limits and wrong |
 
 ## 16. Specification Map
+
+The lines are in `stand-in-specs.md`. 005, 018, 027, 057, 065, 079, 081, 085 and 086, and what 016 and 017 say of a clearing, end at version 6; the last table of that file names their counterparts for version 7.
 
 | Section | Lines of `STANDIN` |
 |---|---|

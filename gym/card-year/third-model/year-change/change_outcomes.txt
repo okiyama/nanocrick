@@ -58,7 +58,7 @@ PROOF-1403 | run --fresh shall_exit 64 no succeed
 PROOF-1404 | CARD-E-PREDECESSOR run shall_exit 65 unchanged succeed
 PROOF-1405 | report check compare change_epoch change_state_root shall_accept predecessor_rules_version
 PROOF-1406 | change_epoch predecessor_rules_version shall_evaluate
-PROOF-1407 | compare shall_build change_epoch change_egress_records change_dlq_records
+PROOF-1407 | run compare shall_build compare change_epoch change_egress_records change_dlq_records
 PROOF-1408 | shall_treat
 PROOF-1409 | shall_have succeed
 PROOF-1410 | shall_have succeed
