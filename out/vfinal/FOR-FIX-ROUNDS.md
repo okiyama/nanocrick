@@ -72,3 +72,5 @@ The first of these also went to the disputes inspector's third look.
 ## For the joined line, from the acquirers fix round (16:09, 31 December)
 
 The acquirers author says `WORLD-007`, `WORLD-100` and `ENGINE-TICK-031` are still wrong on `cc/line` (lines that name no version and are false from version 9 or later), and found `WORLD-287` false as well. To check and repair on the line at the next joining turn, before the second family.
+
+Confirmed by the acquirers inspector's second look (16:19, 31 December): on `cc/line` `WORLD-007`, `WORLD-100` and `ENGINE-TICK-031` are still wrong; `TICK-031` must say 4 or 5, not 4 to 6. Also for the line: `RULES-SETTLE-051` to `-054` never say which bank the request uses (false from version 19; the acquirers text repairs them, the join carries it).

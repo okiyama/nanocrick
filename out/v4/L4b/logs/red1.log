@@ -1,0 +1,359 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running unittests src/lib.rs (target/debug/build/nc-gym-card/438c01df985d21a3/out/nc_gym_card-438c01df985d21a3)
+
+running 8 tests
+test proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_late_fees ... ok
+test proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_payments ... FAILED
+test proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_expiries_and_release_and_long_those_of_the_late_clearings ... FAILED
+test proof::compare::tests::the_long_scale_adds_ten_streams_with_the_parameters_of_golden_and_ten_different_seeds ... ok
+test proof::compare::tests::the_long_scale_adds_ten_streams_with_the_parameters_of_payments_and_ten_different_seeds ... ok
+test proof::compare::tests::the_release_and_long_scales_add_every_hostile_kind_and_dense_hostile ... ok
+test proof::compare::tests::the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_2_alone ... FAILED
+test proof::compare::worlds::tests::the_release_and_long_scales_compare_every_barrier_of_slice_under_three_further_seeds ... ok
+
+failures:
+
+---- proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_payments stdout ----
+
+thread 'proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_payments' (3636168) panicked at gym/card-year/src/proof/compare/tests.rs:1075:5:
+assertion `left == right` failed
+  left: 4
+ right: 6
+
+---- proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_expiries_and_release_and_long_those_of_the_late_clearings stdout ----
+
+thread 'proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_expiries_and_release_and_long_those_of_the_late_clearings' (3636166) panicked at gym/card-year/src/proof/compare/tests.rs:1093:13:
+assertion `left == right` failed: fast expiry
+  left: []
+ right: [All]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- proof::compare::tests::the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_2_alone stdout ----
+
+thread 'proof::compare::tests::the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_2_alone' (3636172) panicked at gym/card-year/src/proof/compare/tests.rs:1108:5:
+assertion `left == right` failed
+  left: 6
+ right: 9
+
+
+failures:
+    proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_expiries_and_release_and_long_those_of_the_late_clearings
+    proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_payments
+    proof::compare::tests::the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_2_alone
+
+test result: FAILED. 5 passed; 3 failed; 0 ignored; 0 measured; 859 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p nc-gym-card --lib`
+error: 1 target failed:
+    `-p nc-gym-card --lib`
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/proof-matrix.rs (target/debug/build/nc-gym-card/616acbff81319c9b/out/proof_matrix-616acbff81319c9b)
+
+running 9 tests
+test expiry::hostile_expiry_applies_every_kind_of_version_four_once_in_one_request_under_seed_one ... FAILED
+test expiry::expiry_is_the_set_of_the_world_leaf_with_nothing_changed ... FAILED
+test expiry::no_fixture_of_rules_version_four_has_goldens_or_texts ... FAILED
+test expiry::no_other_name_is_a_fixture_over_the_set_expiry ... ok
+test expiry::hostile_expiry_has_an_expired_approval_that_was_cleared_after_its_end_and_expiry_has_none ... FAILED
+test every_stream_a_suite_names_is_a_fixture ... ok
+test expiry::the_fixture_of_the_clearings_after_an_expiry_has_an_expired_approval_that_was_cleared_after_its_end ... FAILED
+test expiry::the_kind_that_only_version_four_has_gets_a_fixture_with_three_applications_over_expiry_under_seed_one ... FAILED
+test the_fixtures_are_built_over_the_slice_of_the_world_leaf_and_their_parameters_are_accepted ... ok
+
+failures:
+
+---- expiry::hostile_expiry_applies_every_kind_of_version_four_once_in_one_request_under_seed_one stdout ----
+
+thread 'expiry::hostile_expiry_applies_every_kind_of_version_four_once_in_one_request_under_seed_one' (3636188) panicked at gym/card-year/tests/proof-matrix/expiry.rs:12:45:
+hostile-expiry is no name of the program
+
+---- expiry::expiry_is_the_set_of_the_world_leaf_with_nothing_changed stdout ----
+
+thread 'expiry::expiry_is_the_set_of_the_world_leaf_with_nothing_changed' (3636187) panicked at gym/card-year/tests/proof-matrix/expiry.rs:12:45:
+expiry is no name of the program
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- expiry::no_fixture_of_rules_version_four_has_goldens_or_texts stdout ----
+
+thread 'expiry::no_fixture_of_rules_version_four_has_goldens_or_texts' (3636190) panicked at gym/card-year/tests/proof-matrix/expiry.rs:12:45:
+expiry is no name of the program
+
+---- expiry::hostile_expiry_has_an_expired_approval_that_was_cleared_after_its_end_and_expiry_has_none stdout ----
+
+thread 'expiry::hostile_expiry_has_an_expired_approval_that_was_cleared_after_its_end_and_expiry_has_none' (3636189) panicked at gym/card-year/tests/proof-matrix.rs:410:69:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "no fixture is named \"hostile-expiry\"" }
+
+---- expiry::the_fixture_of_the_clearings_after_an_expiry_has_an_expired_approval_that_was_cleared_after_its_end stdout ----
+
+thread 'expiry::the_fixture_of_the_clearings_after_an_expiry_has_an_expired_approval_that_was_cleared_after_its_end' (3636192) panicked at gym/card-year/tests/proof-matrix.rs:410:69:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "no fixture is named \"hostile-expiry-clearing_after_expiry\"" }
+
+---- expiry::the_kind_that_only_version_four_has_gets_a_fixture_with_three_applications_over_expiry_under_seed_one stdout ----
+
+thread 'expiry::the_kind_that_only_version_four_has_gets_a_fixture_with_three_applications_over_expiry_under_seed_one' (3636193) panicked at gym/card-year/tests/proof-matrix/expiry.rs:12:45:
+hostile-expiry-clearing_after_expiry is no name of the program
+
+
+failures:
+    expiry::expiry_is_the_set_of_the_world_leaf_with_nothing_changed
+    expiry::hostile_expiry_applies_every_kind_of_version_four_once_in_one_request_under_seed_one
+    expiry::hostile_expiry_has_an_expired_approval_that_was_cleared_after_its_end_and_expiry_has_none
+    expiry::no_fixture_of_rules_version_four_has_goldens_or_texts
+    expiry::the_fixture_of_the_clearings_after_an_expiry_has_an_expired_approval_that_was_cleared_after_its_end
+    expiry::the_kind_that_only_version_four_has_gets_a_fixture_with_three_applications_over_expiry_under_seed_one
+
+test result: FAILED. 3 passed; 6 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-matrix`
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/proof-compare.rs (target/debug/build/nc-gym-card/0e883a1a402410c7/out/proof_compare-0e883a1a402410c7)
+
+running 1 test
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_expiries ... FAILED
+
+failures:
+
+---- the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_expiries stdout ----
+
+thread 'the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_expiries' (3636206) panicked at gym/card-year/tests/proof-compare.rs:483:98:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case expiry at the scale fast" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_expiries
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 132 filtered out; finished in 0.46s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-compare`

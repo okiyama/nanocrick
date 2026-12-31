@@ -1,5 +1,7 @@
 # Rules version 19, acquirers: inspection of the design text
 
+*This verdict is for `1b5f84ab`. The repaired text at `00c684b7` has a verdict of its own under "Second look" at the end.*
+
 **DO NOT MERGE.** Code lanes should not start from this text as it stands. The money rules are right as far as I could test them: my own model agrees with every example, every vector and both models of the author. What stops it is a small number of requirement lines about the manifest, the stream checker and the invariant checker which say the opposite of each other for version 19. They are quick to repair.
 
 Inspected: branch `cc/acq-text`, commits `c9e66137..1b5f84ab`, on 30 December 2026. Base: `cc/v9-text` at `c9e66137`. Paths below are inside `docs/intent/gym/card-year/` unless they start with `/`. Amounts are in cents. The examples use three acquirers; merchant 77 belongs to bank 3 and merchant 78 to bank 1.
@@ -77,13 +79,13 @@ My model is the version 9 inspector's model, extended from the documents before 
 | The author's `examples`, `raised`, `dropped`, `planted`, `vectors` | the numbers of his page |
 | `acquirers_world.py` | the numbers of his page: no dead letter, no broken W25, the scarcest situation 88 times, positions add up to 0 |
 | `acquirers_world.py attacks` | kinds 80 to 89, 3 targets each: all act as world design §17.4 says, kind 83 with the changed rule included |
-@@JUDGED@@
+| `acquirers_world.py judged` | version 19 equals version 9 but for the allowed bytes, no invariant violated |
 | `acquirers_prose.py` | everything right, 154 numbers raised by one, 0 not noticed |
 | The author's 49 misreadings, each on 40 streams (he ran 10) | 49 of 49 show on a stream and break an example; 4 pass every invariant (place 7) |
 | 30 errors of mine in the author's model A | 2 turned out to change nothing. Of the other 28, 20 broke an example, 6 were seen by streams and vectors only, 2 by nothing |
 | 23 errors of mine in the pages | 3 noticed (an outcome at intake, the invariant of a planted image, the case of a mutant), 20 not (N10) |
 | 23 clauses taken out of the author's invariants | 5 noticed by the planted images, 18 not (N5) |
-| Rust: `cargo test -p nc-gym-card --lib --test proof-core --test proof-errors` | built at the head; **pending**, no result (place 11) |
+| Rust: `cargo test -p nc-gym-card --lib --test proof-core --test proof-errors` | at `1b5f84ab`: 826, 234 and 74 passed, 0 failed, 4 ignored (place 11) |
 
 The two planted errors that nothing noticed: a bank's number read as one byte (N9), and an issuer computed from the account in blocks in place of `account mod issuers`. The second is hidden because every example and vector has 2 accounts and at least 2 issuers. The issuer rule is as old as version 1 and the generated set `acquirers` has 48 accounts, so the comparison with the oracle over that set should catch it; I did not run it.
 
@@ -162,7 +164,7 @@ The first two are what VQ9 would notice (place 2). The third leaves the right ta
 
 **10. Written side by side.** Disputes need nothing from here ("move no position"). Chargebacks need the bank of every posted purchase, writable `position` and `day_net`, the banks' day as the last item of a step, an unassigned bank that can be booked, and refunds booked to their own merchant's bank. All five are in the text (design §11), and the pair file on `cc/cb-text` describes them the same way. Collisions are in section 8.
 
-**11. Rust.** The build at the head succeeded. The run has waited for the machine lock since 19:36 on 30 December and had not started when I handed back: more than 25 other jobs were waiting too. **This is pending, not passed.** The log will be `/tmp/claude-1000/s/932045526554/scratchpad/acq-inspect-i80e/run.log`, with start, end and load in `rust.out` beside it. If the waiting job did not outlive my session, the run has to be made again. What I expect from reading: the two tests that read a design document do so in places this lane did not touch. More targets are not needed, since no Rust file differs from the base.
+**11. Rust.** The run started on 31 December at 11:45:47, after the laptop had woken at 11:15:08, and ended at 11:49:40 with exit code 0. The kernel log shows no suspension in between. Library: 826 passed, 0 failed, 2 ignored. `proof-core`: 234 passed, 0 failed. `proof-errors`: 74 passed, 0 failed, 2 ignored. The load was 12 at the start. More targets are not needed, since no Rust file differs from the base.
 
 ## 5. Where the text was silent or double
 
@@ -215,6 +217,128 @@ Rust places that read or list versions, slot kinds or the end of the table: `src
 - The pairs with versions 6, 8 and 10 to 18 cannot be run on this tree.
 - The Settlement Manual, the clearing specifications and the Chargeback Guide were not opened.
 - No pipeline or oracle exists for version 19; all agreement is between Python models.
-- The Rust tests have not run (place 11).
+- Of the Rust tests only the three targets of place 11 were run.
 
 I changed nothing outside my scratch directory and this folder, with one exception: a trial `git merge-tree --write-tree` in `/home/julian/Projects/nanocrick` wrote unreferenced objects into its object store. No ref, index or worktree changed.
+
+## Second look
+
+**MERGE, with four things to do before the join.** Both blocking findings are closed. The code lanes may start from `cc/acq-text` at `00c684b7`. I found no wrong amount, byte or outcome in the text of version 19 itself.
+
+Before the join:
+
+1. Repair `RULES-SETTLE-051` to `054`, which are false at version 19 as they are worded (point 1).
+2. Read the rest of the lines that name no version. The four lines above are among them.
+3. Name bits 6 and 7 of `legs` where the text says that an approval has no room for a mark (point 2).
+4. Decide what the lines that say "19" alone mean at versions 20 and 21, which already stand on `cc/line` (point 7).
+
+Inspected on 31 December 2026: `1b5f84ab..00c684b7`, that is `ca2070f9` and `00c684b7`.
+
+### 1. B1 and B2
+
+**Closed.** I read each changed line. `WORLD-506`, `WORLD-521`, world design §6 and `PROOF-1417` no longer contradict version 19. `WORLD-007`, `WORLD-100`, `WORLD-304`, `PROOF-1196` and `PROOF-1242` are bounded. The two further lines that the author found, `WORLD-287` and `ENGINE-TICK-031`, are right now. His script reports nothing left to read in its other four classes.
+
+**The sample.** The script gives 1,741 entries that name no version and are not marked as read: 1,705 requirement lines (247 of the rules, 210 of the engine, 249 of the world, 999 of the proof) and 36 paragraphs of the leaves. I drew 15 lines from each of the four leaves with a fixed seed (19). The list is `model/tools/sample60.txt`.
+
+None of the 60 is false at version 19. **One of them led me to four that are.** `RULES-STMT-034` is one of seven lines that state the worked example of rules design §10.1. They name the issuer of each request, because the answer depends on it, and say nothing of the bank, on which the answer depends too since version 19. I ran the example at version 19 with the two requests sent through the right bank, through bank 1 and through no bank (`model/old19.py`):
+
+| Line | States | Right bank | Bank 1, or none |
+|---|---|---|---|
+| `SETTLE-051` | approval 7 is open with a hold of 30,000 and answer 1 | the same | declined, answer 4, hold 0 |
+| `SETTLE-052` | `decision_log` `0x21`, `holds_window` 30,000 | the same | `0x44`, 0 |
+| `SETTLE-053` | `confirmed_holds` 30,000, `open_to_buy` 20,000 | the same | 0, 50,000 |
+| `SETTLE-054` | approval 7 is cleared, answer 1, `flags` 0 | the same | declined, answer 4, `flags` 1 |
+
+`SETTLE-055`, `STMT-033` and `STMT-034` hold either way. All records are accepted in every column, as the lines require. A program that writes the old records, with 0 for the bank, gets the last column. The repair is a few words: where `R` is 19 or higher, every record comes from the right bank.
+
+These four are in the unread part, so the rest has to be read before the join. I did not read it. The 247 lines of the rules and those of the engine on operators and settlement are the ones where such a fault can sit; most lines of the proof are about commands and files.
+
+### 2. N1, the missing mark
+
+**The fork is honest now, with one gap in its proof.** Rules design §9, engine design §13.1 and choice 7 of the decision say that a mark is possible and that room is the reason. They state the price: another cut of the bytes that an operator may write, or another layout of a byte that version 10 or 20 fills. The plain sentence that one shop can charge what was approved for another stands in the design and in the decision.
+
+The gap: all three say that every bit which the issuer's operator may write on an approval is in use or held, and speak only of byte 1. Bits 6 and 7 of `legs` (byte 0) are also zero in version 19 (`ACQUIRER-022`), and no table of this branch says who holds them. Rules design §12, which the engine design cites, does not list them. They are in fact taken: the text of version 13 uses both, for estimates and for extending requests. A reader of this branch finds two free bits and has reason to doubt the argument. One clause in each of the three places closes it.
+
+### 3. VQ9 and RQ39 to RQ45
+
+**The seven examples** agree with my model in every value, table and outcome. I worked them from the text; no value of my model was changed for them.
+
+**VQ9** was already in my model from the first look, in the same sense. It is true of right programs. I tested the case that could have broken it: the first request with a number lies beyond the 16 entries of the log, comes through the wrong bank and gets no answer, and the right bank asks later. The number is below the window from the next step on, so it is never approved, and VQ9 holds (`model/vq9far.py`, both models of the author as well).
+
+**It closes the weak spot for an approval that should not have been given, when the checker has the ingress.** On 40 streams of mine it finds "answered as any other" on 19 of the 19 that differ. "Leaves the number free" it finds on 13 of 19. In the author's own run it is 13 and 11 of 20.
+
+What it still misses:
+
+- A wrong-bank request that would have been declined anyway and is refused with another code.
+- A wrong-bank request that leaves its number free, when nobody asks again with that number or the later one is declined.
+- A request whose two halves name different merchants, each through that merchant's own bank (RQ41, stated in design §9).
+- **Without the ingress, all of it.** A check of one savepoint never sees that an approval came through the wrong bank. Design §9 says so.
+
+One small silence: `ACQUIRER-058` does not say what holds for an approval with answer 1 and no accepted `AUTH_DECIDE` at all. My checker and the author's both report it. The line should say so.
+
+### 4. The eight forks
+
+**I accept all eight, and my view is stated fairly in each.** To fork 1 belongs the clause on bits 6 and 7. The page `decisions/acquirers.md` itself shows both views for four of the eight; the page for the specialist should be made from the fork section of `FOR-INSPECTOR.md`, which has all.
+
+For a specialist:
+
+- **Refused charge:** when a shop's charge arrives through a bank that is not the shop's, does the issuer refuse it until the right bank sends it, or post it and settle the matter between the banks?
+- **Credited refund:** when a refund arrives through the wrong bank, does the cardholder get the money at once, with a mark for the banks to sort out, or only when the right bank sends it?
+
+### 5. My model at the new head
+
+| What | Result |
+|---|---|
+| 45 examples, run through and with a restart at every barrier | 2,804 values (I also check that banks left out of a table are 0): 0 differ |
+| `vectors.json`, 100 vectors, some with 700 banks | 84,841 records: 0 differ |
+| 150 new streams of mine beside both models of the author, his invariants and mine | 35,897 records: 0 differ, 0 violated |
+| The 21 orders of two banks on one purchase | 42 comparisons: 0 differ |
+| The author's `examples`, `planted`, `clauses` | as he says: 45 of 45; 41 clauses taken out, 0 not noticed |
+| Nine of his 54 misreadings, 40 streams each: the five new ones, two on requests and two of the silent ones | all nine show on a stream and break an example |
+
+The other 45 misreadings I did not repeat at this head. The three that pass every invariant are caught by these examples:
+
+| Misreading | Examples | Source |
+|---|---|---|
+| A wrong-bank charge vanishes without a dead letter | RQ6, RQ7, RQ11, RQ30, RQ31 | run at this head |
+| A bank's number is read as one byte | RQ31, RQ42 | run at this head |
+| The bytes behind the bank's number are not read | RQ34 | my first run, at `1b5f84ab` |
+
+**Rust.** No new run. No file outside the documents and the author's Python folder changed. The two passages that Rust tests read, proof design §6.6 and the lines of `world-specs.md` that name scale `release`, are the same byte for byte. The run at `1b5f84ab` counts: 826, 234 and 74 passed, 0 failed.
+
+### 6. Edge audit
+
+I took 30 of the 177 new lines at random with a fixed seed: 12 of the rules, 5 of the engine, 7 of the world, 6 of the proof (`model/tools/newlines.py` prints them). I read each with only the lines and sections it names.
+
+**No real fork in the 30.** I found no two faithful builds that differ in a value, a byte or an outcome.
+
+One line leaves a printed name open: `ACQUIRER-057` has the checker name for VQ7 "the slot whose bytes differ". Bytes differ between any two barriers; meant is the slot whose change is wrong.
+
+Lines that state more than one behaviour:
+
+- `ACQUIRER-051`: a named bank stays; the mark of a refund stays; the nets explain the change of a position. Three tests, and I would split it.
+- `ACQUIRER-054`: which invariants are evaluated, and which are named as skipped.
+- `ACQUIRER-057`: what is named for each of nine invariants.
+- `PROOF-1435`: another version on a run of version 19, and 19 on a run of another version.
+- `PROOF-1448`: a refused number of banks, and a refused table size.
+- `PROOF-1475`: counts are printed, and no kill is counted elsewhere.
+
+All but the first follow the form of earlier lines and can stay.
+
+### 7. For the join
+
+I read the three lines on `cc/line` at `30b58cd5`. **All three are still wrong there.**
+
+- `WORLD-007` and `WORLD-100` give the length of the table without refund slots and name no version. `WORLD-798` on the same line gives it with refund slots at 9, 10, 12, 17, 20 and 21, so `WORLD-100` and `WORLD-798` contradict each other.
+- `ENGINE-TICK-031` says "4 or higher" for the step of version 4 alone. `ENGINE-TICK-039`, `071` and `091` state other steps for 6 and 7, for 8, and for 9 to 11. The author's bound "4 to 6" is right on this branch, which has no version 6. **On `cc/line` it must be 4 or 5,** since `TICK-039` begins at 6.
+
+**One more thing for the join, not on the author's list.** 38 of the 177 new lines speak of version 19 alone. On `cc/line` versions 20 and 21 exist, and each version contains the ones before it. Joined as they stand, `WORLD-645` forbids the manifest line `acquirers` at 20 and 21, `WORLD-648` forbids the checker to report W25 there, `WORLD-647` does not ask for it, and `ENGINE-RUN-244` leaves a number of 0 banks unrefused. Each of the 38 has to be read for 20 and 21. The author's list says only that 19 must enter the older lists.
+
+### What I did not verify in the second look
+
+- The 1,681 other entries that name no version.
+- 147 of the 177 new lines were not audited alone; I read them in the first look or in the difference between the two heads.
+- The author's `raised`, `dropped`, `compare`, `beside`, `acquirers_world.py` and `acquirers_prose.py` at the new head. I ran them at `1b5f84ab`.
+- No pipeline or oracle exists for version 19.
+
+I changed nothing outside my scratch directory and this folder.

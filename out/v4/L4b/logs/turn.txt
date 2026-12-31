@@ -1,0 +1,6 @@
+start red1 2026-12-31T16:13:47-05:00 head feaac24e dirty 4 suspends 18 load 6.40
+red1 exit 101 1 s: 8 passed, 10 failed, 0 ignored
+end red1 2026-12-31T16:13:50-05:00 head feaac24e dirty 4 suspends 18 load 6.29
+start green1 2026-12-31T16:14:21-05:00 head bda0a307 dirty 2 suspends 18 load 8.57
+green1 exit 0 71 s: 30 passed, 0 failed, 0 ignored
+end green1 2026-12-31T16:15:35-05:00 head bda0a307 dirty 2 suspends 18 load 12.40
