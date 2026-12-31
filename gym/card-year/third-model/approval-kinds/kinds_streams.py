@@ -1,4 +1,4 @@
-"""Seeded random record streams for rules version 13.  make(seed) -> (params, records), regular(seed) -> (params, records)
+"""Seeded random record streams for rules version 13.  make(seed), regular(seed), greatest(seed) and ending(seed) give (params, records)
 
 make: purchases of an account, each a first request and requests that extend it, with parts and reversals under any of their
 numbers. Records of a request come late, before their first one or never, extensions fall close to the end of a term and of the
@@ -6,7 +6,8 @@ longest life, name each other, a finished one, another purchase or nothing, and 
 stream has a version below 13, where the mark is unknown. Every tenth plus one is a version 7 stream
 (../approval-parts/parts_streams.py) without a mark.
 regular: every property of a well-formed stream (approval-kinds-design.md).
-greatest: estimates a few cents below the greatest amount, raised to it, up to it and past it."""
+greatest: estimates a few cents below the greatest amount, raised to it, up to it and past it.
+ending: final requests that are used up in the step that ends their term, in which a request that extends them begins to stand."""
 import os
 import random
 import sys
@@ -224,3 +225,37 @@ def greatest(seed):
         y = min(MAX, asked)
         ev.append((t, REVERSE(a, app, y, t, I=2) if rng.random() < .5 else PART(a, app, y, t, 0, int(rng.random() < .5), I=2)))
     return par, life.weave(rng, ev, [m.START_NS + i * 6 * HOUR for i in range(4 * m.DAYS + 1)])
+
+
+def ending(seed):
+    rng = random.Random(29 * 10**9 + seed)
+    par = dict(params(rng), DAYS=15, N=8, ESTIMATE_DAYS=5, ESTIMATE_LIFE_DAYS=rng.choice((4, 9, 90)))
+    m = Model(**par)
+    ev, six = [], 6 * HOUR
+    for a in (1, 2):
+        app = m.P0 + (a - 1) * par['N']
+        ev.append((m.OPEN_NS + 1, OPENACC(a, MAX, 28, m.OPEN_NS + 1)))
+        t, x = m.START_NS + rng.randrange(DAY_NS), rng.choice((1_000, 30_000))
+        ev += [(t, leg(c, a, app, x, t, I=2)) for c in (2, 3)]
+        step = (t // six + 1) * six                         # the step that confirms it, and the one that ends its term
+        end = -(-(step + par['HOLD_DAYS'] * DAY_NS) // DAY_NS) * DAY_NS
+        n = 1
+        if rng.random() < .3:                               # raised before
+            q, y = rng.randrange(step, end - six), rng.choice((1, x))
+            ev += [(q, EXT(c, a, app + n, y, q, 0, I=2)) for c in (2, 3)]
+            x, n = x + y, n + 1
+        back, over = rng.choice((0, 0, x // 3, x)), rng.choice((0, 0, 7))
+        at = lambda: end - six + rng.randrange(six)
+        if back:
+            q = at()
+            ev.append((q, REVERSE(a, app, back, q, I=2)))
+        if x > back:
+            q = at()
+            ev.append((q, PART(a, app, x - back + over, q, 0, 1, I=2)))
+        q, y = at(), rng.choice((8, 500, x))
+        ev += [(q, EXT(c, a, app + n, y, q, 0, I=2)) for c in (2, 3)]
+        for k in range(1, rng.randrange(1, 4)):             # what the merchant does next, under the first number or the other
+            q = q + rng.randrange(1, 2 * DAY_NS)
+            to = app if rng.random() < .7 else app + n
+            ev.append((q, rng.choice((PART(a, to, max(1, y // 2), q, k, int(rng.random() < .5), I=2), REVERSE(a, to, max(1, y), q, I=2)))))
+    return par, life.weave(rng, ev, [m.START_NS + i * six for i in range(4 * m.DAYS + 1)])

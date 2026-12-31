@@ -1,6 +1,6 @@
 """Compares kinds_a and kinds_b on seeded streams, on the worked examples and on vectors.json. Standard library only.
 
-python3 kinds_check.py compare [N [FIRST]]  N mixed and N // 4 regular streams: the addressed slot after every data record, the
+python3 kinds_check.py compare [N [FIRST]]  N mixed streams and N // 4 each of the kinds regular, greatest and ending: the addressed slot after every data record, the
                                  table after every control record, the outputs at the end; the invariants at every CHECKPOINT;
                                  a restart after every barrier (sampled above 2), from the bytes of the table alone; version 7
                                  beside version 13 on the streams without a mark; no flag but UNMATCHED on the regular ones
@@ -11,6 +11,8 @@ python3 kinds_check.py examples  both models against ../../../../docs/intent/gym
 python3 kinds_check.py raised [PART OF]  raises every number in the results of the examples by one, one at a time
 python3 kinds_check.py planted   one wrong value at a time in the table of an example; one invariant has to name it, and no other
 python3 kinds_check.py seven     the worked examples of version 7 with every request marked as an estimate
+python3 kinds_check.py due [N]   which rule would change an approval once more after a step; fails for another one than Join and
+                                 Convert, and when a stream "ending" leaves nothing for Convert
 python3 kinds_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
 import collections
@@ -68,6 +70,67 @@ def pool(n, first=0):
         yield f'regular {seed}', *kinds_streams.regular(seed)
     for seed in range(first, first + n // 4):
         yield f'greatest {seed}', *kinds_streams.greatest(seed)
+    for seed in range(first, first + n // 4):
+        yield f'ending {seed}', *kinds_streams.ending(seed)
+
+
+def due_again(m, a):
+    """After a step: the first of the seven rules that would change an approval of the account once more, by name; None without one."""
+    keep = {h: bytes(s.b) for h, s in m.slots.items()}
+    look, (now, _) = lambda: {h: bytes(m.slots[h].b) for h in keep}, m.step
+    groups, led, given = list(m.purchases(a).values()), m.ledger(a), set()
+
+    def convert_only(old, new):
+        return all(old[h] == new[h] or old[h][48] not in (0, 1) and old[h][0] ^ new[h][0] == 64 for h in keep)
+
+    def post():
+        for g in groups:
+            for s in g:
+                m.post_one(s, led, now, any(q.state == 1 for q in g))
+
+    def release():
+        for g in groups:
+            for s in g:
+                m.release_one(s, led, now, any(q.legs & 8 or q.state == 2 and q.flags & 1 for q in g), False)
+    found = None
+    for name, rule in (('Confirm', lambda: [m.confirm(s, led, now) for g in groups for s in g]),
+                       ('Join', lambda: [m.join(g, led, now, False, set(), set()) for g in groups]), ('Post', post),
+                       ('Settle', lambda: [m.settle_numbers(g, set(), set(), given) for g in groups]), ('Release', release)):
+        rule()
+        new = look()
+        if new != keep:
+            found = 'Convert' if name == 'Join' and convert_only(keep, new) else name
+            break
+    for h in list(m.slots):
+        if h in keep:
+            m.slots[h].b[:] = keep[h]
+        else:
+            del m.slots[h]
+    return found
+
+
+def due(n, first=0):
+    """ENGINE-SETTLE-098: only Join and Convert can be left due by a right step."""
+    seen, streams = collections.Counter(), collections.defaultdict(set)
+    cases = [(s.split(':')[0], ex.records(s)) for s in ex.sections()]
+    cases = [(k, c[0], [e[0] for e in c[1]]) for k, c in cases if c and c[0]['R'] == 13 and len(c[2]) == 1]
+    for name, d, recs in [*cases, *pool(n, first)]:
+        if d['R'] < 13:
+            continue
+        m = new_a(d)
+        for r in recs:
+            m.push(r)
+            if r[22] == 0xFC and m.slot(0).last_settle_ns == u(r, 8, 8):
+                for a in range(m.A):
+                    rule = due_again(m, a)
+                    seen['steps of an account'] += 1
+                    if rule:
+                        seen[rule] += 1
+                        streams[rule].add(name)
+    print(dict(seen), *(f'{k}: {len(v)} streams, first {" ".join(sorted(v)[:4])}' for k, v in streams.items()), sep='\n')
+    endings = sum(x.startswith('ending') for x in streams['Convert'])
+    print('Convert left due in', endings, 'of', n // 4, 'streams "ending", and in the example W36:', 'W36' in streams['Convert'])
+    return set(streams) <= {'Join', 'Convert'} and endings == n // 4 and 'W36' in streams['Convert']
 
 
 def compare(n, first=0):
@@ -210,6 +273,7 @@ W = [  # what is misread, then pairs of text of kinds_b.py and text put in its p
     ("an ended estimate stands at what was asked", (ASKED, "")),
     ("an ended estimate stands at 0, also when parts were claimed in time", (ASKED, ASKED.replace("q.claimed + q.back", "0"))),
     ("a declined estimate stands at what was asked", ("                if q.state == DECLINED and q.legs & 64:\n                    q.asked = 0\n", "")),
+    ("an approval that ends in the step of its extension is never converted", (FIRST, FIRST.replace("if stand and", "if any(q.new for q in stand) and"))),
     ("an ended final request never counts as an estimate", (FIRST, FIRST.replace("if stand and", "if False and"))),
     ("a claim under an ended number is late although another is open", (LIVE, LIVE.replace("0 if live else 4", "4"))),
     ("a claim after the end is never late", (LIVE, LIVE.replace("0 if live else 4", "0"))),
@@ -420,6 +484,6 @@ def vectors():
 
 if __name__ == '__main__':
     cmd, arg = (sys.argv[1:2] or ['compare'])[0], [int(x) for x in sys.argv[2:]]
-    ok = {'compare': lambda: compare(*(arg or [1000])), 'examples': examples, 'seven': version_seven, 'raised': lambda: raised(*arg),
+    ok = {'compare': lambda: compare(*(arg or [1000])), 'due': lambda: due(*(arg or [40])), 'examples': examples, 'seven': version_seven, 'raised': lambda: raised(*arg),
           'misreadings': lambda: misreadings(*(arg or [60])), 'planted': planted, 'write': lambda: write(*(arg or [160])), 'vectors': vectors}[cmd]()
     sys.exit(not ok)

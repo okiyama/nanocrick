@@ -151,6 +151,8 @@ Everything claimed is posted, as in version 7. Whether a claim is late is a ques
 Two things are done for each purchase. Only `request_amount` changes, and in the sum over the purchase nothing is lost.
 
 1. **The full amount after the end.** An approval that has expired counts for nothing, and the network asks the merchant to request the full amount again (rule 2.9). When an extending request begins to stand in this step, an approval of the purchase has expired and none was open before the step, its amount is read as the whole purchase. What was claimed before under the ended numbers is taken out of it. A merchant that has claimed 10,000 and asks for 40,000 anew has 30,000 held (example W18). What was reversed before is not: a reversal that comes after the end takes back an approval that counts for nothing any more, and takes nothing from the one that the merchant is given afterwards (examples W32 to W34).
+
+   This holds for a number that has *expired*, and for no other. A number that ended as `REVERSED` or `CLEARED` was used up, and a request that comes after it is for more and not for the full amount. What such a number has beyond its approval is then taken from the new request by the second rule, also when a reversal that came before the request is the cause (example W37). The slot has the sums of what was claimed and what was reversed and not their order, so it cannot say which of the two went beyond the approval. The same slot also comes from a claim above what was left, which the new request is to cover (example W38). To spare the hold in the one case would be to hold an amount beside its claim in the other, and the requests of the purchase would no longer add up to what was approved (VK10).
 2. **Excess against holds.** For each number with an excess, in ascending order, the excess is taken from what is left of the open approvals of the other numbers, the lowest first. The amount moves from the one `request_amount` to the other.
 
 An approval that is `PENDING` or was claimed without an approval has no excess. Its record is still to come and would overwrite what was moved.
@@ -195,6 +197,8 @@ The `request_amount` of an estimate that ends becomes what was claimed and rever
 | **A first request whose record never comes, while its extension stands** | A cancellation under the first number waits with it and does not reach the extension's hold | the end of the extension's own term |
 | **A reversal under an ended number that comes in a later window than the new request for the full amount** | It is taken from the new hold, also when the merchant meant the old one (example W11). The two cannot be told apart: rule 2.11 has a merchant cancel under the first number. The hold can fall to 0, and the claim then carries `AFTER_END` and `OVER_CLEARED` | for good. The claim is posted in full |
 | **The same in one window with the new request** | The table does not say which of the two came first. The reversal is read as one of the old approval, and the new hold stays whole (example W34) | the claim, a reversal to a higher total or under the new number, or the end of the term |
+| **More taken back than was approved, or a claimed part taken back, under a number that ended as `REVERSED` or `CLEARED`, and then a further request** | The excess is taken from the new hold, 15,000 held of 25,000 in example W37 | for good. The claim is posted in full, and can carry `OVER_CLEARED` |
+| **The same messages, one window apart**: a final request that expired, a late reversal that takes back a claimed part too, and a request for the full amount | In one window the first number counts as an estimate before *Over-clearing* asks, and its claim gets no flag. When the request comes one window later, the claim got `OVER_CLEARED` in the step of the reversal, and the request that covers it does not clear the flag. 30,000 final, 10,000 claimed in time, 25,000 taken back on 12 January at 09:10: with a request at 09:30 `flags` is 0, with one at 10:30 it is 2 | for good. The amounts are the same in both |
 | **More taken back after the end than was left**, so that also a claimed part is reversed | The claim keeps its flags as they are. A final request would show `OVER_CLEARED` | for good |
 
 The first is the only case in which a hold and a posting stand for one purchase. It needs a record leg that arrives more than one settlement step after the claim.
@@ -305,7 +309,7 @@ In a run with `R <= 12` a checker neither evaluates nor names VK1 to VK10.
 - **A repeated extension under a new number** (example W6). It is a new request, and both amounts are held until the claim.
 - **An extension that named the wrong purchase.** Its number was accepted.
 
-**Wrong programs that satisfy every invariant.** The comparison with the oracle finds these, and the examples named state the right values. The list has those among 56 planted errors that no invariant noticed; it is not complete:
+**Wrong programs that satisfy every invariant.** The comparison with the oracle finds these, and the examples named state the right values. The list has those among 57 planted errors that no invariant noticed; it is not complete:
 
 | Wrong rule | Example | Right | Wrong |
 |---|---|---|---|
@@ -428,7 +432,8 @@ The questions about the area as a whole are in `../decisions/authorization-kinds
 | **Whom an extension joins** | The lowest open approval of the purchase | The first approval alone | A merchant that asked anew after the end could otherwise never extend its new approval (W20) |
 | **An approval that ends in this step** | Bears no join | Bears it and ends | The credit would be gone in the step that confirms the request |
 | **What was claimed before the end** | Inside the full amount | Beside it | 10,000 posted and 40,000 held for a purchase of 40,000 (W18). The same claim one day later would be taken out of the hold |
-| **What was reversed after the end, before the new request** | Takes nothing from the new hold | Is an excess like a claim | A merchant that cancels an expired estimate late and asks for 30,000 anew would be told "approved" and have nothing held (W32) |
+| **What was reversed after an approval expired, before the new request** | Takes nothing from the new hold | Is an excess like a claim | A merchant that cancels an expired estimate late and asks for 30,000 anew would be told "approved" and have nothing held (W32) |
+| **What was reversed under a number that ended as `REVERSED` or `CLEARED`, before the new request** | Is an excess like a claim | Takes nothing from the new hold | The slot of a late reversal (W37) is that of a claim above what was left (W38). There 5,000 would stay held beside a claim that is posted in full, and VK10 could not be required |
 | **What was reversed after the new request** | Is taken from the new hold | Takes nothing from it, as it names an ended number | A cancellation under the first number, as rule 2.11 asks for it, would leave the hold for 30 days (W11) |
 | **A further request for a final one** | Raises it and leaves the term | Stands by itself with a term of its own | One cent would make seven days into thirty (E17) |
 | **Late** | A question about the purchase | About the number | Rule 3.15.1 counts from the latest approval (W2) |
@@ -454,7 +459,7 @@ The lines are in `approval-kinds-specs.md`; the numbers stand for `NC-GYM-CARD-R
 | §7.2, *Convert* | 160 and 161 |
 | §7.3, *Post* | 162 and 163 |
 | §7.4, *Settle* | 164 to 166 |
-| §7.5, *Release*, *Over-clearing*, *Expire* | 167 to 174, 201 |
+| §7.5, *Release*, *Over-clearing*, *Expire* | 167 to 174, 201 and 202 |
 | §7, what a step leaves alone | 175 and 176 |
 | §10, V11, V18, V26, V27, V29, V30, VP2 and VP6 | 177 to 184 |
 | §10, VK1 to VK10 | 185 to 194 |

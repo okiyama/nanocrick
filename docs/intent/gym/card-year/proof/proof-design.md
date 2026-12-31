@@ -2398,7 +2398,7 @@ What `stays` has to hold is required by the world leaf. `hostile-stays` has a fl
 
 ### 18.3 Kinds cases
 
-The worked examples of `../rules/approval-kinds-examples.md` are cases of `attack oracle`, at every scale. X4 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1392`). The others are one stream each, so the suite has **75 kinds streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1393`). X2 runs at rules version 7 and X5 at version 5, all others at version 13.
+The worked examples of `../rules/approval-kinds-examples.md` are cases of `attack oracle`, at every scale. X4 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1392`). The others are one stream each, so the suite has **81 kinds streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1393`). X2 runs at rules version 7 and X5 at version 5, all others at version 13.
 
 - **Streams.** The attack writes each stream itself, with a manifest of kind `edited` that states the example's `hold_days`, `estimate_days` and `estimate_life_days`, an `uncleared_permille` of 0 and the default settings of the world leaf for everything else.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1394`).
@@ -2422,7 +2422,7 @@ The worked examples of `../rules/approval-kinds-examples.md` are cases of `attac
 | VK8 | two images | wherever V18 is (`NC-GYM-CARD-PROOF-1407`) |
 | VK9, VK10 | an image and the ingress | at every barrier, clean or not, for a run directory (`NC-GYM-CARD-PROOF-1408`) |
 
-V11, V18, V26, V27, V29, V30, VP2 and VP6 have another form at version 13 (`NC-GYM-CARD-PROOF-1409`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1410`). A report names the slot and a field (`NC-GYM-CARD-PROOF-1411`). Below version 13 the checker names none of the ten (`NC-GYM-CARD-PROOF-1412`), and the bytes 44 to 47 of an APPROVAL slot are reserved bytes, for `check` (`NC-GYM-CARD-PROOF-1413`) and for `compare` (`NC-GYM-CARD-PROOF-1424`).
+V11, V18, V26, V27, V29, V30, VP2 and VP6 have another form at version 13 (`NC-GYM-CARD-PROOF-1409`). What cannot be judged is named as skipped: VK8 without an earlier image (`NC-GYM-CARD-PROOF-1410`), and VK9 and VK10 without the ingress, each whatever else is given (`NC-GYM-CARD-PROOF-1426`). A report names the slot and a field (`NC-GYM-CARD-PROOF-1411`). Below version 13 the checker names none of the ten (`NC-GYM-CARD-PROOF-1412`), and the bytes 44 to 47 of an APPROVAL slot are reserved bytes, for `check` (`NC-GYM-CARD-PROOF-1413`) and for `compare` (`NC-GYM-CARD-PROOF-1424`).
 
 For VK9 and VK10 the checker notes for each approval its accepted `AUTH_RECORD` records with kind, number and amount. Which of them is the first follows from the ingress alone, never from `legs` in the image.
 

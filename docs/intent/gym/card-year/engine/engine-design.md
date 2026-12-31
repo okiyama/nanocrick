@@ -1056,7 +1056,8 @@ Up to version 12 an approval becomes due by its own records alone. At version 13
 
 - **Due** is an approval that one of the first seven rules would change (`NC-GYM-CARD-ENGINE-SETTLE-096`).
 - **An expiry can make one due.** Two extending requests stand behind a first approval that is too large to bear them. When the first one ends, the second extending request can join the other. If no join could have kept the first one from ending, it is no bearer in the step that ends it, and the two join in that same step, in which no record of theirs came (example N7 of `../rules/approval-kinds-examples.md`). That is why the end of a term leads to a visit of the whole account. If only its term of 30 days is over, it is still the bearer when *Join* runs, and the two join in the next step. That one makes a full scan, because an approval is still due (`NC-GYM-CARD-ENGINE-SETTLE-075`).
-- **Two checks in a build with debug assertions.** Before a step writes, an approval that is due and that the step would not visit is a panic (`NC-GYM-CARD-ENGINE-SETTLE-101`). At the end of the step one that is still due is a panic, except when only *Join* would change it (`NC-GYM-CARD-ENGINE-SETTLE-098`).
+- **A release can make one due.** *Convert* asks whether the first approval has ended, and it asks before *Post* and *Release*. When a final first request ends in the very step in which an extending request begins to stand, *Convert* finds it open and passes over it. At the end of the step it is `CLEARED` beside an open extension and is due for conversion (example W36). The next step makes a full scan and converts it. No amount depends on that step: *Settle* reads `request_amount`, which *Convert* changes only after a decline or an expiry, and an approval that expires beside an open request is marked by *Expire* itself.
+- **Two checks in a build with debug assertions.** Before a step writes, an approval that is due and that the step would not visit is a panic (`NC-GYM-CARD-ENGINE-SETTLE-101`). At the end of the step one that is still due is a panic, except when it is *Join* or *Convert* that would change it, the two that a right step can leave due (`NC-GYM-CARD-ENGINE-SETTLE-098`).
 - **The look for holds at their end** reads the kind, `settled_s` and `first_day` of every open approval at a step that closes a day. It passes over an approval to which one of the first seven rules applies, as at version 7 (`NC-GYM-CARD-ENGINE-SETTLE-097`).
 - **What the index may not change.** A process that visits everything and one that uses the index leave the same table at every barrier (`NC-GYM-CARD-ENGINE-SETTLE-099`).
 
@@ -1086,7 +1087,7 @@ impl<S: SlotRead> ApprovalSlot<S> { // at rules version 13
 ```
 
 - **Kinds of record.** Version 13 has those of version 7 (`NC-GYM-CARD-ENGINE-RUN-241`).
-- **Slots.** At version 13 `fields`, `field`, `reserved` and `byte_name` know the two new fields of APPROVAL (`NC-GYM-CARD-ENGINE-RUN-242`).
+- **Slots.** At version 13 `fields`, `field`, `reserved` and `byte_name` know the two new fields of APPROVAL (`NC-GYM-CARD-ENGINE-RUN-242` to `NC-GYM-CARD-ENGINE-RUN-244`) and give for every other kind the answers of version 7 (`NC-GYM-CARD-ENGINE-RUN-245`).
 - **Parameters.** `RunConstants` has `estimate_days` and `estimate_life_days`, which `run_constants` takes from the manifest at version 13. Both are refused outside `1 ..= 3,660`, after `HOLD_DAYS` in the order of refusals (`NC-GYM-CARD-ENGINE-RUN-237`, `NC-GYM-CARD-ENGINE-RUN-238`). The bound of version 7 on `N` holds (`NC-GYM-CARD-ENGINE-RUN-239`).
 
 ### 12.5 A process that applies another version
@@ -1099,5 +1100,5 @@ Under a manifest that names 13 every other `apply_version` is refused, and 13 un
 |---|---|---|---|
 | **Who writes `first_number`** | `card.limit` | The mask of `card.issuer` widened by two bytes | The bytes lie in the zone of the limit. A mask that depends on the version would make the ownership check of a topology depend on it too. |
 | **Which approvals a step visits** | All of an account that has an extending request | The numbers of the purchase alone | To find these a step has to read `first_number` of the whole account anyway, or keep an index of purchases that a restart would have to build again. |
-| **An approval left for *Join* by an expiry** | Joined by the next step, after a full scan | A second pass of *Join* after *Expire* | The rules have one order for every program. A second pass would give another table at the barrier between the two steps. |
+| **An approval left for *Join* by an expiry, or for *Convert* by a release** | Joined or converted by the next step, after a full scan | A second pass of the two rules after *Expire* | The rules have one order for every program. A second pass would give another table at the barrier between the two steps. |
 | **A build of an extending request** | Two constructors that return both legs | A setter for the mark of a sealed record | The CRC covers the mark. |

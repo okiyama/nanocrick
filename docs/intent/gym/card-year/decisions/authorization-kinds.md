@@ -136,7 +136,8 @@ This document decides whether a request says what its amount is, how long each k
 
 | Option | Judgement |
 |---|---|
-| **It takes nothing from a request that comes later, and is taken from one that stands** | A merchant that cancels an expired approval late and then asks anew has its hold (C1, example W32). A merchant that cancels under the first number, as 2.11 asks, frees the hold of its new request (example W11). When both come in one window the hold stays, and the merchant has to name the total of both to cancel (example W34) |
+| **Under a number that has expired it takes nothing from a request that comes later, and is taken from one that stands. Under one that was used up it is an excess like a claim** | A merchant that cancels an expired approval late and then asks anew has its hold (C1, example W32). A merchant that cancels under the first number, as 2.11 asks, frees the hold of its new request (example W11). When both come in one window the hold stays, and the merchant has to name the total of both to cancel (example W34) |
+| It takes nothing from a later request under any number that has ended | A merchant that takes back a claimed part and asks for more has the whole new amount held (C1, 25,000 and not 15,000 in example W37). But the slot is the same as after a claim above what was left, and there the new hold would stand beside the claim that it covers (C2, example W38), and no invariant could compare the sum of the requests with what was approved (C3) |
 | It never touches the hold of another request | The cancellation of W11 would leave credit held for up to 30 days (C2) |
 | It is an excess like a claim, whenever it came | The merchant is told "approved" and has nothing held, and its claim is marked late and above the approval (C1) |
 
