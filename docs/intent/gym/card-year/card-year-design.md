@@ -101,17 +101,17 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 7, 8 or 9 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 7, 8, 9 or 10 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
-| Card or wallet | absent (tokens) | an account is its number |
-| Terminal or online checkout | absent (front of the path) | a purchase is an event of the generator |
+| Card or wallet | simplified (version 10) | an account is its number; a chip, a contactless card or a confirmed checkout proves itself by a keyed value made in this house, and a swiped, typed or stored number is only claimed; no wallet and no token (tokens) |
+| Terminal or online checkout | simplified (version 10) | the generator plays what came of a presentation: how the card was read, whether an online authentication succeeded, and what a forger sends; no terminal, page or protocol exists |
 | Merchant | simplified | a number and a category, carried through |
 | Acquirer | absent (clearing positions) | the stream enters as if from one acquirer |
 | Network: routing | simplified | an issuer number, checked against the account's issuer |
 | Network: stand-in | simplified (version 6) | the network answers when the issuer is later than a timer, within an amount, a daily sum and a daily number, and tells the issuer by an advice; timer, limits and advice are house rules; below version 6 the issuer always answers |
-| Issuer: decision | built | open account, correct route, amount within open-to-buy; in version 5 also, for an account that has one, a limit on its requests in a statement cycle |
+| Issuer: decision | built | open account, correct route, amount within open-to-buy; in version 10 a request that ought to prove itself and does not is rejected before the issuer or the network sees it; in version 5 also, for an account that has one, a limit on its requests in a statement cycle |
 | Life of the approval | simplified | open, cleared or declined; in version 4 a hold expires when its term has run out, and a later clearing is posted and flagged; in version 7 a reversal takes back all or part of an approval; one term for all, and no message that extends it |
 | Clearing | built | one final presentment per approval, in version 7 up to 32 parts, posted at the next settlement step |
 | Settlement between parties | absent (clearing positions) | — |
@@ -136,9 +136,9 @@ An area is done when its rules, its events in the generator, its invariants, its
 | 7 | A rule added mid-year | An operator that claims the slack bytes of a running year; its rule is a limit on an account's requests in a cycle | Savepoint of the old chain resumed under the new, at every barrier it is offered at and with kills on both sides; compared byte for byte with a year run under the new chain throughout, and that one with the oracle. That the old chain ran is attested by the record each life leaves |
 | 8 | Disputes | Billing-error claims and chargebacks | Deadlines across month and year ends; disputes of unknown or already disputed items |
 | 9 | Tokens and virtual card numbers | Card numbers, tokens, controls | Tokens outside their domain or expired; bad check digits; a mapping created just before a kill |
-| 10 | Front of the path | How the card was read, checkout, acquirers | Malformed and contradictory entry data |
+| 10 | Front of the path | How the card was read, checkout, and a request that can be forged | Forged, contradictory and malformed presentations, to an issuer in time and to one that is late, which must leave the account as if they had not come; two legs that tell two stories; a kill between them |
 
-Acquirers, and with them clearing and settlement positions, land with the first area that needs a second party, at the latest with area 10. Their attack is that positions sum to zero at every barrier. Stand-in does not need them: it adds only the issuer's latency and silence.
+Acquirers are no part of area 10. They land with clearing and settlement positions, in an area of their own, whose attack is that positions sum to zero at every barrier. Neither stand-in nor the front of the path needs them: the first adds the issuer's latency and silence, the second what a request proves, and no rule of either asks who sent the request to the network.
 
 Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 and stand on version 6 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own and rules version 9 (`rules/refunds-design.md`, `decisions/refunds.md`). It lands before area 8.
 
@@ -147,6 +147,8 @@ Area 6 lands in parts as well: the late fee is rules version 3, interest at one 
 Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record. In its second a year has two manifests, each naming its own version, and may change from 4 to 5 or from 5 to 6 (`rules/year-change-design.md`, `decisions/year-change.md`); from 5 to 6 the bytes at the change show that the older version ran, in a year with an accepted `AUTH_DECIDE` before it.
 
 Area 4 is rules version 6 and stands on version 5 (`rules/stand-in-design.md`, `decisions/stand-in.md`). It is the first area in which two parties hold different books, those of the network and those of the issuer. A year is run under version 6 as a whole, or under version 5 first and version 6 from a savepoint on (`rules/year-change-design.md`). That an issuer and the network both answer one request cannot occur in it, so no attack of the card year says anything about that defect.
+
+Area 10 is rules version 10 and stands on version 9 (`rules/front-of-path-design.md`, `decisions/front-of-path.md`). In it a request can be forged for the first time, and be refused for that. A refused request is a dead letter and costs the account nothing, so whoever has no key cannot lock the cardholder out with it. The keyed value it checks is made in this house and protects nothing. A forger who only claims, by a swiped or typed number, is believed. No attack can find him, and he can lock an account out. A year is run under version 10 as a whole.
 
 An area that has not landed is described in no result as working.
 
@@ -181,6 +183,10 @@ Third-party documents are not copied into the repository.
 | 1 | EMV Integrated Circuit Card Specifications, Books 1 to 4 (EMVCo) | 4.4 | https://www.emvco.com/document-search/ (search page; no page of its own found) | reported, not opened | area 10 |
 | 1 | EMV 3-D Secure Protocol and Core Functions Specification (EMVCo) | 2.3.1.1 | https://www.emvco.com/?p=90401 (article on the version) | reported, not opened | area 10 |
 | 1 | Payment Request API (W3C) | Candidate Recommendation Draft, 17 November 2026 | https://www.w3.org/TR/2026/CRD-payment-request-20261117/ | reported, not opened | area 10 |
+| 1 | HMAC: Keyed-Hashing for Message Authentication (IETF) | RFC 2104, February 1997 | https://www.rfc-editor.org/rfc/rfc2104 | opened and verified | area 10, the evidence value |
+| 1 | Identifiers and Test Vectors for HMAC-SHA-256 and others (IETF) | RFC 4231, December 2005 | https://www.rfc-editor.org/rfc/rfc4231 | opened and verified | area 10, the check of both programs' keyed hash |
+| 1 | US Secure Hash Algorithms (IETF) | RFC 6234, May 2011, which restates FIPS 180-4 | https://www.rfc-editor.org/rfc/rfc6234 | opened and verified, for SHA-256; FIPS 180-4 itself not opened | area 10, the oracle's own hash |
+| 1 | Secure Payment Confirmation (W3C) | Candidate Recommendation Draft, 30 November 2026 | https://www.w3.org/TR/2026/CRD-secure-payment-confirmation-20261130/ | opened and verified, for its §9.1 | area 10, what an online confirmation binds |
 | 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | rules 2.2.2 and 2.3 and the definition of stand-in read as text, for the global text and that of the United States Region; rules 2.7 to 2.11.2, 2.13 to 2.13.2, 3.3.1 and 3.14 to 3.15.1 read as text | areas 4 and 5, and merchant refunds; the reported time limit named in `decisions/intake-and-settlement.md` |
 | 2 | Mastercard Switch Rules | 16 December 2025 | the publisher's rules page; PDF, SHA-256 begins `e05cec910a337c84` | read as text for section 5.4.14 | merchant refunds |
 | 2 | Chargebacks Made Simple (Mastercard), an overview | July 2025 | the publisher's rules page; PDF, SHA-256 begins `6a759e5677b7681a` | read as text for section 6.1 | merchant refunds |
@@ -190,7 +196,7 @@ Third-party documents are not copied into the repository.
 | 3 | Opinion and order refusing to lift the stay, same case | 6 December 2024 | document 128: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.128.0.pdf | opened and verified; SHA-256 `8f74668932a837bb7f47a30b5190175f6588c3105c196d7d876d79ae66d226c8` | the note under §8.2; area 6 |
 | 3 | Order vacating the 2024 credit card penalty fee rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 15 April 2025 | docket 4:24-cv-00213-P, document 150: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.150.0.pdf, linked from the CFPB's page on the rule, https://www.consumerfinance.gov/compliance/compliance-resources/consumer-cards-resources/credit-card-penalty-fees/ | opened and verified; SHA-256 `fb568908603e730ee56ad84ca6fb640e29d533bc17e8d15ee4c5de88e2dc9ca8` | the note under §8.2; area 6 |
 
-Retrieval date of tier 3: 2026-12-23; of the 2024 rule, the two orders of 2024, 1026.14, 1026.60 and Supplement I as of 2024-05-01: 2026-12-25. Tiers 0 to 2: listings read on 2026-12-25; no document retrieved and no SHA-256 obtained, but for the Mastercard rules. The rules named above were read as text on 2026-12-30, in the document of 9 June 2026 with SHA-256 `bba82793625e3e41747beca388ff5e7260c55571000c685f98ea9faa15e910fa`.
+Retrieval date of tier 3: 2026-12-23; of the 2024 rule, the two orders of 2024, 1026.14, 1026.60 and Supplement I as of 2024-05-01: 2026-12-25. Tiers 0 to 2: listings read on 2026-12-25; no document retrieved and no SHA-256 obtained, but for the three RFCs and the W3C draft on payment confirmation, opened on 2026-12-30, and for the Mastercard rules. The rules named above were read as text on 2026-12-30, in the document of 9 June 2026 with SHA-256 `bba82793625e3e41747beca388ff5e7260c55571000c685f98ea9faa15e910fa`.
 
 ### 8.2 Regulation Z files
 
@@ -241,7 +247,7 @@ Three choices strain the project design (`docs/high-level-design.md`). Each is t
 | **One table for all entities** | Slot kinds by id range, one profile | A pipeline per entity kind | A pipeline has one table. Several pipelines would have several savepoints and no common commit. |
 | **What the command accepts** | Less than the rules define: it refuses a stream with an uncovered end and an untagged image | Running every stream the rules define | A digest is worth something only when export and egress describe the same point of one stream. The rules stay total, so the oracle and the attacks still cover the refused cases. |
 | **Who owns the oracle's interface** | The proof leaf; its behaviour is the rules leaf's | The rules leaf for both | The comparison and the generator are the interface's users, and neither the rules nor their author needs to know it. |
-| **When acquirers arrive** | With the first area that needs a second party | With stand-in | Stand-in is between network and issuer. An acquirer there would be a label without a rule. |
+| **When acquirers arrive** | With clearing and settlement positions, in an area of their own | With stand-in; with the front of the path | Stand-in is between network and issuer, and the front of the path between card and issuer. An acquirer in either would be a label without a rule. |
 | **When attacks are written** | Each area lands with its attack | All features, then all attacks | A break in the base is cheapest to find while little stands on it. |
 | **What follows the slice** | Payments and the minimum payment, then the full year; stand-in and the life of an approval after that | Stand-in and the life of an approval first, payments with the rest of the account | Without payments every account reaches its limit within months, and in a year of traffic four requests in five are declined. Such a year proves little: it tests declines, and hardly any clearings, postings or changing balances. |
 | **Where the card year does less than Regulation Z** | Stated in the rules; version 3, with the late fee, credits an overtaken payment whose number is at most five below the highest and names the possible late fee on a statement (`decisions/regulation-z-gaps.md`) | Repairing all of these gaps at once; leaving them unstated | Of these gaps only the overtaken payment loses money, and the possible late fee costs one phrase of text. The rest is stated at no cost, and a repair would change outcomes, take bytes that interest needs, or be an area of its own. |

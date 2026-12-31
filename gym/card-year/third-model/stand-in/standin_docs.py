@@ -24,7 +24,7 @@ NEW = {'RULES-STANDIN': (1, 91), 'ENGINE-OPS': (79, 99), 'ENGINE-TICK': (39, 45)
 # the numbers up to here are kept for version 6: one that is used and not in NEW was added without this file; what lies above belongs to others
 KEPT = {'ENGINE-OPS': 104, 'ENGINE-TICK': 50, 'ENGINE-SETTLE': 97, 'ENGINE-RUN': 239, 'WORLD': 553, 'PROOF': 1392}
 # lines of version 6 that do not begin with the condition "6 or higher": two versions, a lower one, or one record
-OTHER = {'RULES-STANDIN-005': 'is 6, every', 'RULES-STANDIN-008': 'is 5 or lower', 'RULES-STANDIN-009': 'is 5 in one and 6 in',
+OTHER = {'RULES-STANDIN-011': 'is 6 to 9, the', 'RULES-STANDIN-012': 'is 6 to 9, if', 'RULES-STANDIN-005': 'is 6, every', 'RULES-STANDIN-008': 'is 5 or lower', 'RULES-STANDIN-009': 'is 5 in one and 6 in',
          'RULES-STANDIN-010': 'with `R` 6 or higher', 'RULES-STANDIN-025': 'and `R = 6`', 'RULES-STANDIN-090': None, 'RULES-STANDIN-091': None}
 WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen'.split()
 
@@ -457,7 +457,7 @@ def facts():
     parts = 2**3
     says(P, r'and 18 for each of the seven others, (\d+) in all', 6 + (parts - 1) * 18)
     says(P, r'\| `matrix` \| `standin`, (\d+) cells', parts + 1 + 16)
-    says('proof/proof-specs.md', r'its \*cases\* are the (\d+) of `proof-design\.md` §11\.4, of which (\d+) run below', 7 * 2 * 2 + 5 * 4, 7 * 2 * 2)
+    says('proof/proof-specs.md', r'its \*cases\* are the (\d+) of `proof-design\.md` §11\.4, of which (\d+) run below', 7 * 2 * 2 + 6 * 4, 7 * 2 * 2)
     d, recs = ex.stream(ex.named('S41'))
     x = Model(**d)
     for r in recs:
