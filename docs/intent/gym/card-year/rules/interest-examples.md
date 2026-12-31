@@ -15,7 +15,7 @@ Specs: `interest-specs.md`. Design: `interest-design.md`. Every value follows fr
 | E48 to E53 | the day of a payment, days around an opening or a close, a statement without a date, the checker |
 | E54 to E60 | a purchase cleared in parts, a reversal |
 | E61 to E66 | a hold, a request limit, payments out of turn, the cap of the late fee |
-| E67, E68 | the year to date across a year's end, a restart in the middle of a cycle |
+| E67 to E69 | the year to date across a year's end, a restart in the middle of a cycle, a late fee left unpaid |
 
 **The run of every example**, unless its line "Run" says otherwise:
 
@@ -615,7 +615,7 @@ After the TICK at 3 Jan 00:00, LEDGER: `posted_balance` 1,000, `cycle_purchases`
 
 After the TICK at 6 Jan 00:00, LEDGER: `posted_balance` 1,000, `cycle_purchases` 1,000, `cycle_payments` 0, `past_due` 0, `cycle_late_fee` 0, `interest_sum` 3,000, `grace` 0, `cycles_closed` 0.
 
-On 1 and 2 January the account is not open and nothing is added. The TICK at 6 January closes 3, 4 and 5 January with the account open, and all three count, `1,000 × 3 = 3,000`, though the opening is stamped on the 5th. The first cycle is free, so the sum is dropped.
+On 1 and 2 January the account is not open and nothing is added. The TICK at 6 January closes 3, 4 and 5 January with the account open, and all three count, `1,000 × 3 = 3,000`, though the opening is stamped on the 5th. In a version that stores the opening day `D` the account is open on `d >= D`, here on the 5th alone, and `1,000 × 1 = 1,000` is added. The first cycle is free, so the sum is dropped.
 
 ## E50: a step after midnight closes a cycle and further days
 
@@ -872,3 +872,16 @@ Run: rate 3,650, `DAYS = 60` (`C = 2`). Purchases: 30,000 cleared 1 Jan 15:15; r
 After the TICK at 28 Jan 00:00, LEDGER: `posted_balance` 40,000, `cycle_purchases` 10,000, `interest_sum` 922,000, `grace` 2, `cycles_closed` 1.
 
 The records of E54, and its values. Each life begins with the bytes of the table that the one before committed. The first brings back a sum of `4,000 × 8 + 6,000 × 5 = 62,000` in a free cycle, the second 922,000 and the mark. A program that keeps the sum beside the table and starts again at 0 on 28 January has `40,000 × 5 = 200,000` on S1. One that loses the mark as well takes the cycle for free, and S1 has a sum of 0.
+
+## E69: the late fee left out of the payment
+
+Run: rate 3,650, `DAYS = 121` (`C = 4`), late fees 3,000 and 4,100. Purchases: 30,000 cleared 1 Jan 15:15. Payments: 30,950 at 20 Feb 12:00; 3,129 at 10 Mar 12:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 | 21,207 (24 Jan) |
+| S1 (closes 1 Feb) | 0 | 0 | 2,500 | 950,000 | 950 | 33,450 | 3,784 | 3 | 21,238 (24 Feb) |
+| S2 (closes 1 Mar) | 0 | 30,950 | 0 | 629,600 | 629 | 3,129 | 2,500 | 2 | 21,267 (24 Mar) |
+| S3 (closes 1 Apr) | 0 | 3,129 | 0 | 25,032 | 25 | 25 | 25 | 0 | 21,298 (24 Apr) |
+
+E24 with a payment that leaves out the late fee, `33,450 − 2,500 = 30,950`. It is above the minimum, so no further fee is charged. `33,450 × 18 + 2,500 × 11 = 629,600`: the fee bears interest until the close. S1 was not paid in full, so S2 has `NO_GRACE` and the cycle of S3 is charged from its first day, `3,129 × 8 = 25,032`, until S2 is paid. In E24 that cycle is free.

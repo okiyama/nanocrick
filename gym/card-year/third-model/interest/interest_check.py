@@ -11,6 +11,7 @@ python3 interest_check.py misreadings [N [K M]]  wrong readings planted in inter
 python3 interest_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/interest-examples.md
 python3 interest_check.py raised    raises every number in the results of the examples by one, one at a time; each has to be noticed
 python3 interest_check.py planted   wrong values in the table of an example; one invariant has to name them, and no other
+python3 interest_check.py conditions  leaves out one condition of the invariants at a time: a row of `planted` has to notice it
 python3 interest_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
 import collections
@@ -255,6 +256,7 @@ W = [  # what is misread, then pairs of text of interest_b.py and text put in it
     ("nothing is charged for the days before grace ended", (BACK, "                pass\n")),
     ("the unpaid part is added in a charged cycle too", (EVEN, "            if True:\n")),
     ("a balance paid to the cent loses grace", (FAIL, "        if unpaid >= 0:\n")),
+    ("an unpaid late fee does not cost grace", (FAIL, "        if unpaid > self.g(z, 42, 2):\n")),
     ("the minimum in time keeps grace", (FAIL, "        if self.g(z, 44, 4) > self.g(led, 48, 8, True):\n")),
     ("grace lasts to the end of the cycle in which it is lost", (EVEN, "            if False:\n"), (OWED, OWED.replace("if self.g(led, 57, 1) else", "if self.g(led, 57, 1) & 1 else"))),
     ("a payment after the due day gives grace back", method(
@@ -358,11 +360,65 @@ PLANTED = [                                                 # the table of plant
     ('E1', '26 Jan', None, False, {(1, 'rate'): 10_001}, 'VI4'),
     ('E53', '27 Jan', '26 Jan', False, {(3, 'grace'): 0}, 'VI6'),
     ('E53', '27 Jan', None, False, {(3, 'grace'): 0}, None),
-    ('E24', '3 Feb', None, False, {(6, 'minimum_due'): 3_783}, 'INV-030')]
+    ('E24', '3 Feb', None, False, {(6, 'minimum_due'): 3_783}, 'INV-030'),
+    ('E1', '26 Jan', None, False, {(3, 'grace'): 6}, 'VI2'),                # one row for each condition that no row above decides alone
+    ('E1', '3 Feb', None, False, {(5, 'flags'): 4}, 'VI2'),
+    ('E1', '1 Jan', None, False, {(3, 'grace'): 2}, 'VI2'),
+    ('E1', '3 Feb', None, False, {(5, 'flags'): 2}, 'VI2'),
+    ('E2', '20 Jan', None, False, {(3, 'grace'): 2}, 'VI2'),
+    ('E9', '26 Jan', None, False, {(3, 'grace'): 2}, 'VI2'),
+    ('E32', '3 Feb', None, False, {(6, 'flags'): 2, (3, 'grace'): 1}, 'VI2'),
+    ('E9', '3 Feb', None, False, {(6, 'flags'): 2, (3, 'grace'): 1}, 'VI2'),
+    ('E5', '3 Feb', None, False, {(6, 'flags'): 0, (6, 'interest_sum'): 0, (6, 'new_balance'): 20_000, (3, 'posted_balance'): 20_000,
+                                  (3, 'grace'): 0, (1, 'open_to_buy'): 980_000}, 'VI2'),
+    ('E2', '3 Feb', None, False, {(6, 'flags'): 1}, 'VI3'),
+    ('E48', '2 Feb', None, False, {(6, 'interest_sum'): -1, (6, 'new_balance'): 29_000, (3, 'posted_balance'): 29_000,
+                                   (1, 'open_to_buy'): 971_000}, 'VI1')]
+CONDITIONS = [                                              # each condition of VI1 to VI6 and V19 in interest_invariants.py, and the text without it
+    ("need(led.interest_sum >= 0, 'VI1', a)", ""),
+    ("need(led.grace < 4 and", "need("),
+    ("and (k or not led.grace) and", "and"),
+    ("and (not k or (led.grace & 1) == st[-1].flags >> 1)", ""),
+    ("need(not led.past_due or led.grace & 2, 'VI3', a)", ""),
+    ("need(s.rate <= 10_000 and (s.status or not s.rate)", "need((s.status or not s.rate)"),
+    ("need(s.rate <= 10_000 and (s.status or not s.rate)", "need(s.rate <= 10_000"),
+    ("need(not led.grace & 2 or over and z.new_balance > 0", "need(not led.grace & 2 or z.new_balance > 0"),
+    ("need(not led.grace & 2 or over and z.new_balance > 0", "need(not led.grace & 2 or over"),
+    ("need(led.grace & 2 or not (over and less), 'VI2', a)", ""),
+    ("need(bool(led.grace & 2) == less, 'VI2', a)", "pass"),
+    ("need(t.interest_sum >= 0 and not (free and t.interest_sum)", "need(not (free and t.interest_sum)"),
+    ("need(t.interest_sum >= 0 and not (free and t.interest_sum)", "need(t.interest_sum >= 0"),
+    ("need(t.flags < 4 and (c or not t.flags & 2)", "need((c or not t.flags & 2)"),
+    ("need(t.flags < 4 and (c or not t.flags & 2)", "need(t.flags < 4"),
+    ("need(not t.flags & 1 or t.flags & 2, 'VI3', (a, c))", ""),
+    ("need(t.minimum_due == minimum8(t.new_balance, t.late_fee, i[c]), 'INV-030', (a, c))", ""),
+    ("need(not t.flags & 2 or over and z.new_balance > 0", "need(not t.flags & 2 or z.new_balance > 0"),
+    ("need(not t.flags & 2 or over and z.new_balance > 0", "need(not t.flags & 2 or over"),
+    ("need(t.flags & 2 or not (over and t.payments < z.new_balance), 'VI2', (a, c))", ""),
+    ("need(led.interest_sum == want[-1], 'VI5', a)", ""),
+    ("need(t.interest_sum == want[c], 'VI5', (a, c))", "pass"),
+    ("need(closed != led.cycles_closed or not grace & 2 or led.grace & 2, 'VI6', a)", "pass")]
 
 
-def planted():
-    ok = True
+def conditions():
+    """Leaves out one condition of the invariants at a time: a row of the table of planted images has to notice each."""
+    global inv
+    whole, src, missed = inv, open(inv.__file__, encoding='utf-8').read(), []
+    for old, put in CONDITIONS:
+        assert src.count(old) == 1, old
+        inv = type(sys)('weaker')
+        inv.__file__ = whole.__file__
+        exec(compile(src.replace(old, put), 'weaker', 'exec'), inv.__dict__)
+        seen = [f'{row[0]}, {row[1]}' for row, wrong in zip(PLANTED, planted(False)) if wrong]
+        missed += [] if seen else [old]
+        print(f'{old}  ->  {put or "nothing"}:', '; '.join(seen) or 'NOT NOTICED', flush=True)
+    inv = whole
+    print(len(CONDITIONS), 'conditions left out one at a time;', len(missed), 'not noticed')
+    return not missed
+
+
+def planted(tell=True):
+    out = []
     for name, day, before, ingress, edits, want in PLANTED:
         d, recs, _ = ex.records(re.search(r'^Run: (.*)$', ex.named(name[1:]), re.M)[1])
         m, old = new_a(d), []
@@ -378,9 +434,10 @@ def planted():
         for (slot, f), v in edits.items():
             setattr(m.slot(slot), f, v)
         got = sorted({v.split()[0] for v in inv.check(m, old, h if ingress else None)})
-        ok &= not right and got == [want] * bool(want)
-        print(name, day, edits, 'with' if ingress else 'without', 'ingress; right:', right or 'silent', 'planted:', *(got or ['silent']))
-    return ok
+        out.append(bool(right) or got != [want] * bool(want))
+        if tell:
+            print(name, day, edits, 'with' if ingress else 'without', 'ingress; right:', right or 'silent', 'planted:', *(got or ['silent']))
+    return not any(out) if tell else out
 
 
 # -- vectors -------------------------------------------------------------------------------------------------------
@@ -441,5 +498,5 @@ def vectors():
 if __name__ == '__main__':
     cmd, arg = (sys.argv[1:2] or ['compare'])[0], [int(x) for x in sys.argv[2:]]
     ok = {'compare': lambda: compare(*(arg or [400])), 'misreadings': lambda: misreadings(*(arg or [120])), 'examples': examples,
-          'raised': raised, 'planted': lambda: planted(), 'write': lambda: write(*(arg or [110])), 'vectors': lambda: vectors()}[cmd]()
+          'raised': raised, 'planted': lambda: planted(), 'conditions': conditions, 'write': lambda: write(*(arg or [110])), 'vectors': lambda: vectors()}[cmd]()
     sys.exit(not ok)

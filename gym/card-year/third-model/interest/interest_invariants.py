@@ -100,7 +100,7 @@ def without_interest(m):
             so_far += interest(t.interest_sum, rate)
             t.new_balance -= so_far
             t.interest_sum = 0
-            t.flags &= ~2
+            t.flags &= 1
         s.open_to_buy += so_far
         led.posted_balance -= so_far
         led.interest_sum = led.grace = 0

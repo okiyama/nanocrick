@@ -56,7 +56,7 @@ The sections are those of 12 CFR Part 1026 (§13).
 
 The regulation prescribes no method of computing interest, and it does not require a grace period (comment 54(a)(1)-1). The method is a house rule inside these limits.
 
-**1026.53 is not exercised.** It orders the part of a payment above the minimum by annual percentage rate. Purchases, late fees and unpaid interest of an account all bear the one rate, so there is nothing to order, and a payment lowers one balance. No requirement line states an order of rates, no run of version 8 can show that 1026.53 is kept or broken, and nothing may claim that it is met. Balances with one rate may be treated as one (comment 53-4), and the minimum part is outside the section (comment 53-1).
+**1026.53 is not exercised.** It orders the part of a payment above the minimum by annual percentage rate. Purchases, late fees and unpaid interest of an account all bear the one rate, so there is nothing to order, and a payment lowers one balance. No requirement line states an order of rates, no run of version 8 can show that 1026.53 is kept or broken, and nothing may claim that it is met. The minimum part of a payment is outside the section in any case (comment 53-1).
 
 ## 4. Records and Bytes
 
@@ -89,7 +89,7 @@ There is no other division of money:
 - no daily rate and no average is formed: neither `rate / 365` nor `interest_sum / 365` appears, and the sum is not divided by the days of the cycle;
 - the days up to the due day of the cycle in which grace is lost enter by a multiplication (§6.3).
 
-So `interest_sum` is exact: it equals a sum of whole cents over whole days, and a recount has no tolerance. The interest is the exact fraction `interest_sum × rate / 3,650,000` rounded down, less than one cent below it.
+So `interest_sum` is exact: it equals a sum of whole cents over whole days, and a recount has no tolerance. The interest is the exact fraction `interest_sum × rate / 3,650,000` rounded down, less than one cent below it. In a calendar year at most 12 cycles of an account close, so less than 12 cents are dropped.
 
 `3,650,000` is 365 days times 10,000 hundredths of a percent. It is the same in a leap year: a variance in a rate that comes only from 29 February may be disregarded (comment 14(a)-6). Every operand of D1 is 0 or more, so truncation is rounding down, and no cardholder is charged more than the exact amount.
 
@@ -124,7 +124,7 @@ Let `u` be 0 when `S = (d + 1) × DAY_NS`, and what is fresh for the account in 
 - **An approval in parts costs what each part costs from its own posting day** (E54). When a cycle closes between two parts, each is in the sum of its own cycle, as it is in the `purchases` of its own statement (E55).
 - **The life of the approval has no say.** A part that is posted after the hold has expired, after the final part or without an approval costs what any other does (E56, E35). A reversal returns no money and changes no sum, also when it names more than is left to claim (E57). A hold is no balance and costs nothing (E61). A request above the limit posts nothing (E62).
 - **Payments** that the step credits count on every day it closes, in the cardholder's favour. A payment credited out of turn counts from the step that credits it, and one that is lost does not count (E63 to E65).
-- **An account opened in a window whose step closes several days** is open on all of them, as it is for the cycle close (E49).
+- **An account opened in a window whose step closes several days** is open on all of them, as it is for the cycle close (E49): the table does not say on which day the account was opened. A version that stores that day, `D`, counts an account as open on a closed day `d` when `d >= D`.
 - **A day in credit adds 0.** A credit balance earns nothing (E12).
 - **In a free cycle the sum holds the new purchases only.** They are charged if grace is lost, and dropped if it is kept.
 
@@ -139,6 +139,8 @@ When it fails:
 
 If bit 0 is 1 the days of the cycle are in the sum already, and only bit 1 is set. When the test passes nothing is written: a cycle that began charged stays charged to its close.
 
+**Interest after payment in full.** So an account without grace that pays its statement in full and in time still has interest on the next one. In E24 a balance of 33,450 is paid to the cent four days before its due day, and the next statement has 602 cents for the days before the payment. A new purchase of that cycle would bear interest from its posting day to the close. Comment 54(a)(1)-2.ii.A describes such an account: without grace for want of an earlier payment in full, paid in full on the due day, and on the next statement interest on the old balance until the payment and on a new purchase until the end of the cycle. The limits of 1026.54(a) are for charges that follow from losing grace, and this account had none to lose (comment 54(a)(1)-1.i.B). The statement says so in advance (§7). A later area relies on this rule: when a payment comes back and an earlier statement turns out unpaid, the next statement bears interest although it was itself paid in time.
+
 | Cycle of statement `c` | When | Pays interest on |
 |---|---|---|
 | free throughout | statements `c − 1` and `c − 2` passed or were not tested | nothing |
@@ -147,7 +149,7 @@ If bit 0 is 1 the days of the cycle are in the sum already, and only bit 1 is se
 
 So one missed balance costs grace, and the cycle after one whose statement was paid in full is free again (E10).
 
-- The amount that keeps grace is the whole `new_balance`, with late fee and interest in it. One cent short loses it (E4, E11).
+- The amount that keeps grace is the whole `new_balance`, with late fee and interest in it. One cent short loses it (E4), and so does the interest (E11) or the late fee (E69) alone. An example of the regulation has an account on the same condition, the balance at the end of a cycle paid in full by the next due day (comment 5(b)(2)(ii)-3.iii).
 - The minimum in time keeps the account from being past due. It does not keep grace (E5).
 - A payment after the due day does not take the mark away, also when it completes the balance (E53).
 - An ordinary cut falls on the first day of the cycle. After a late cut the days between the closing day and the cut are free, unless the cycle began charged (E33).
@@ -196,7 +198,7 @@ A program that shows a cut statement adds these to what `rules-design.md` §6 an
 
 In the cycle in which grace is lost, the sum shown is that of the balances charged. The part of the old balance that was repaid in time is in none of them.
 
-**What a shown statement still leaves out of 1026.7(b).** The explanation of how the balance was determined, or the name of its method with a telephone number (1026.7(b)(5)); the estimates of how long repayment takes at the minimum payment, with their warning (1026.7(b)(12)); the itemizing of interest by type of transaction, which has one type here (1026.7(b)(6)(ii)); the address for notices (1026.7(b)(9)); and the layout of 1026.7(b)(13). The name of the method would be "average daily balance (including new purchases)" (1026.60(g)(1)(i)): the length or loss of a grace period, the start of interest at posting, and late fees and unpaid interest in the balance make no separate method, and the sum of the daily balances is one of the forms that comment 7(b)(5)-4 lists. `../decisions/regulation-z-gaps.md` has the whole list.
+**What a shown statement still leaves out of 1026.7(b).** The explanation of how the balance was determined, or the name of its method with a telephone number (1026.7(b)(5)); the estimates of how long repayment takes at the minimum payment, with their warning (1026.7(b)(12)); the itemizing of interest by type of transaction, which has one type here (1026.7(b)(6)(ii)); the address for notices (1026.7(b)(9)); and the layout of 1026.7(b)(13). The name of the method would be "daily balance" (1026.60(g)(4)): the balance of each day with new purchases added and payments and credits taken off. No average is formed, so it is not the "average daily balance" of (g)(1)(i), although both give the same exact interest. The length or loss of a grace period, the start of interest at posting, and late fees and unpaid interest in the balance make no separate method (1026.60(g)). The sum of the daily balances is one of the forms that comment 7(b)(5)-4 lists. `../decisions/regulation-z-gaps.md` has the whole list.
 
 ## 8. Invariants
 
@@ -249,7 +251,7 @@ A wrong sum lives until the next close, up to 31 days and as many barriers. All 
 - **Whether the cardholder read the sentence** on a statement that shows no date. A statement is text; no record says that it was delivered.
 - **The year to date.** It is on no slot, so no invariant judges it. Examples E25 and E67 do.
 
-These wrong programs leave tables that satisfy every invariant:
+These wrong programs, among others, leave tables that satisfy every invariant:
 
 | Wrong program | What finds it |
 |---|---|
@@ -261,7 +263,7 @@ These wrong programs leave tables that satisfy every invariant:
 | The date by which to pay is on a statement with `NO_GRACE` too | a statement as text (E47, E51) |
 | A statement at a rate of 0 shows a date | a statement as text (E51) |
 
-The recount finds nothing in the first two until a process has ended. A test of version 8 therefore has to stop a run between two days of a charged cycle and go on from the bytes. The other five are in no slot, so only a comparison of texts finds them.
+The recount finds nothing in the first two until a process has ended. A test of version 8 therefore has to stop a run between two days of a charged cycle and go on from the bytes. The other five stand for a class: no slot holds a text, so every misreading of what a statement shows satisfies the invariants, and only a comparison of texts finds it.
 
 One more misreading is rare in a stream and has an example for that reason: a program that forms the product of the sum and the rate in 64 bits is right for every balance below about 10^13 cents. The last row of E45 finds it.
 
@@ -280,12 +282,39 @@ A version 8 stream is well formed when it has the properties of `approval-parts-
 | A change of version inside a run | None is defined to or from version 8 (§1). The operator of the request limit owns bytes 40 to 45 of a slot, which on LEDGER are part of `interest_sum`. It writes no LEDGER slot |
 | Stand-in | An approval costs nothing before it is posted, whoever approved it. Stand-in takes AUTH `32..40` and no byte that interest takes |
 
-**What later areas need.** Nothing of it is written here.
+**What later areas need.** Nothing of it is written here. The rules of §5 and §6 stay as they are; each area says to which amounts they are applied.
 
-- **Merchant refunds** lower a balance and are no payment. Three places have to know them: *the day's addition*, in a free cycle too, where a refund of a purchase of the cycle takes it out of the purchases and never below 0; *the full-balance test*, which compares with the balance of the statement less what refunds have taken from it; and *the unpaid part*, which is charged when grace is lost, less the same refunds. A refund gives back no interest that was charged earlier. The cent-day sum and D1 stay.
-- **A second rate** needs a balance and a sum for each rate, a type on the request, and the order of 1026.53(a) for the part of a payment above the minimum. Balances with one rate count as one. STATEMENT is full, so the further sums need a slot of their own. The place at which the order matters even with one rate is the cycle in which grace is lost: payments since the cut are applied to the old balance before new purchases (comment 54(a)(1)-5).
-- **Disputes.** An amount in dispute may be withheld without loss of grace on what is undisputed (comment 13(d)(1)-3), so the full-balance test has to leave it out. A corrected error gives back the interest and the late fees that it caused (1026.13(e)(1)), and 1026.54(b)(1) allows interest on an amount that turns out to be owed. A credit needs the day from which it counts, because a sum of days can only be corrected for days that are known. Bit 2 of `STATEMENT.flags` is the lowest free one.
-- **Returned payments** need the adjustment of 1026.54(b)(2): a payment that comes back was in the full-balance test.
+**Merchant refunds** lower a balance and are no payment. A refund counts on every day that the step crediting it closes, as a payment does. Three places have to know it, and no cent of it may enter two of them:
+
+1. *The day's addition.* In a charged cycle `posted_balance` has the refund in it. In a free cycle the refunds of purchases of this cycle come off `cycle_purchases`, never below 0.
+2. *The full-balance test.* It compares `cycle_payments` with `z.new_balance − r`, `r` being what refunds since the cut have taken from the statement: all of a refund that is not for a purchase of the running cycle. What exceeds the rest of the statement does not pass over to the first place.
+3. *The unpaid part*, `(z.new_balance − r − cycle_payments) × (z.due_day + 1 − z.cut_day)`.
+
+A closed cycle is not opened again: a refund gives back no interest that was charged earlier. The recount needs the refunds from the ingress, as it needs the payments.
+
+**Returned payments.** That area treats a payment that comes back as one that has repaid nothing, from its credit on, and applies the rules of this version unchanged to the amounts that then result. The table of version 8 is not enough for it: a running sum has no days in it, and `STATEMENT.payments` is the total of a whole cycle. To judge and sum a closed cycle again, a version has to keep, or be able to work out:
+
+| For each | Figures | Read by |
+|---|---|---|
+| closed day | the two amounts of §6.2, `posted_balance − u` and `cycle_purchases − u`, before the greater of 0 is taken: a day that was in credit through the payment may owe without it | the day's addition |
+| cut statement | what was missing when its due day was closed, `new_balance` less the payments credited by then; whether the test was made at all; whether the next cycle began charged | the full-balance test and the unpaid part |
+| closed cycle | the interest that it has been charged so far | the difference that is still owed |
+
+- **How far back.** To the first day of the cycle in which the payment was credited, because losing grace charges the purchases of that cycle from their own days. That is at most 30 days before the credit, and the days from the credit to the return come on top; how many those may be is for that area to say. The statements are those whose due tests lie in the cycles since, and the one before them, whose test says whether the first of these cycles began charged.
+- **In which order.** Cycle after cycle, the oldest first. Interest that is added for one is owed on the days after its close and is missing on every statement cut since, so it is in the amounts of the next.
+- **One division for each cycle.** What is still owed for a cycle is D1 of its new sum less what it was charged. D1 of the added cent-days is another number: at 36.5% a sum of 999 costs 0 and one of 1,000 costs 1 (E14, E15), while the one cent-day between them costs 0 by itself.
+- **What stays of a cut statement.** Its bytes, so also its sum and `NO_GRACE`: they say what was charged. V2 and V3 then need a term for the interest that was added. Bit 0 of `grace` need no longer be `NO_GRACE` of the last statement (VI2). The recount has to take the payment as credited for what was charged before the return, and as never credited for what comes after it (VI5).
+
+1026.54(b)(2) takes an adjustment after a returned payment out of both limits of 1026.54(a). It permits the adjustment and does not demand it.
+
+**A second rate** needs for each rate a balance, the new purchases of the cycle, a sum and, where its grace is its own, the two marks; on a statement a balance, a sum and a rate for each (1026.7(b)(4) to (6)); and a type on the request that says which rate a purchase has. D1 is then made once for each rate and statement, so less than a cent is dropped for each. The minimum payment contains the interest of all. 1026.53(a) orders the part of a payment above the minimum; that part is known when the payment is credited, from `minimum_due` of the last statement and `cycle_payments`. On an account that has a balance at another rate, balances that share a rate may be treated as one (comment 53-4). STATEMENT is full, so the further sums need a slot of their own. The place at which the order matters even with one rate is the cycle in which grace is lost: payments since the cut are applied to the old balance before new purchases (comment 54(a)(1)-5).
+
+**Disputes** need two things:
+
+- *While one is open.* An amount in dispute may be withheld without loss of grace on what is undisputed (comment 13(d)(1)-3), so the full-balance test leaves it out, and the unpaid part with it. Whether it bears interest meanwhile is for that area to say; 1026.54(b)(1) allows interest on an amount that turns out to be owed.
+- *When one ends with a credit.* A corrected error gives back the interest and the late fees that it caused (1026.13(e)(1)). An amount that stood in the sum of a cycle on `n` days put in `amount × n` cent-days, so its interest is a difference of two results of D1, as for a returned payment. The credit therefore needs the days on which the amount was posted and credited. The difference is exact where the account owed at least the amount on each of these days. On a day in credit the sum has 0 and not less, and no slot tells which days those were. A test that is made again needs the payments up to the due day, which no slot has either.
+
+Bit 2 of `STATEMENT.flags` is the lowest free one.
 
 ## 12. House Rules
 
@@ -306,10 +335,14 @@ Regulation Z was opened at the eCFR's versioner service in the issue of 2026-12-
 
 | Used for | Source | Grade |
 |---|---|---|
-| Grace of at least 21 days, and what a grace period is | 1026.5(b)(2)(ii)(B)(1), (3) | opened and verified |
+| Grace of at least 21 days, and what a grace period is | 1026.5(b)(2)(ii)(B)(1), (3); comment 5(b)(2)(ii)-3 | opened and verified |
 | What an account-opening table shows: rate, minimum interest charge, grace period and its conditions, balance method | 1026.6(b)(2)(i), (iii), (v), (vi) | opened and verified |
 | The statement's rate, balance, totals of interest and date | 1026.7(b)(4), (5), (6)(ii), (8); comments 7(b)(5)-4 and -5, 7(b)(6)-3 | opened and verified |
 | Annual percentage rate from a periodic rate; leap year; interest on unpaid interest | 1026.14(a), (b); comments 14(a)-4, -6 | opened and verified |
+| Day of a payment | 1026.10(a) | opened and verified |
+| Withholding in a dispute, correction of an error | 1026.13(d)(1), (e)(1); comment 13(d)(1)-3 | opened and verified |
+| Cap of a late fee | 1026.52(b)(2)(i)(A); comment 52(b)(2)(i)-1 | opened and verified |
+| Refund of a credit balance | 1026.11(a) | opened and verified |
 | Order of rates in a payment | 1026.53(a); comments 53-1, -4 | opened and verified |
 | Limits when grace is lost | 1026.54(a), (b); comments 54(a)(1)-1 to -6 | opened and verified |
 | No increase of a rate | 1026.55(a), (b) | opened and verified |
@@ -327,7 +360,7 @@ The regulation's own example of a cycle in which grace is lost (comment 54(a)(1)
 | 1026.53: order of rates | Not exercised (§3) |
 | 1026.54(b): adjustments after a dispute or a returned payment | No dispute and no returned payment exists, so nothing is adjusted |
 | 1026.55(b)(2) and (3): a rate may vary with an index, or rise for new purchases after a notice | A rate never changes |
-| 1026.11(a): a credit balance is refunded on request, and after six months | It stays on the account and earns nothing |
+| 1026.11(a): a credit balance is refunded within seven business days of a written request, and in good faith when it stands for more than six months | It stays on the account and earns nothing |
 
 ## 14. Decisions & Alternatives
 
@@ -346,7 +379,7 @@ What was decided about the area as a whole is in `../decisions/interest.md`.
 | **Sum on a free statement** | 0 | The dropped sum | The statement shows the balance to which the rate was applied, and it was applied to none |
 | **Amount that keeps grace** | The whole `new_balance` | The purchases on the statement, without fee and interest | One amount is on the statement and one test reads it. Comment 54(a)(1)-1 leaves such conditions to the issuer |
 | **A statement that is never tested** | Has not failed | Tested at the next close | It leaves no past-due mark either, and it arises only when a statement is cut late |
-| **A purchase in a cycle that began charged, after the old balance is paid** | Charged from its posting day to the close | Free from the day on which the test passes | The issuer in comment 54(a)(1)-2.ii.A does the same. Sparing it needs a second sum |
+| **A purchase in a cycle that began charged, after the old balance is paid** | Charged from its posting day to the close | Free from the day on which the test passes | The issuer in comment 54(a)(1)-2.ii.A does the same (§6.3). Sparing it needs a second sum |
 | **A rate of 0** | An ordinary rate: sums and marks are kept | No sums at a rate of 0 | One rule for all accounts, and a run with rates of 0 can be compared with version 7 |
 | **A change into version 8 inside a run** | None | From a cycle close on, with rates given by a record | It needs a record that sets the rate of an open account, and a rule for the statement that is open at the change. Nothing asks for it yet, and it can be added without a change to this version |
 | **Files** | A design, a specs and an examples file of its own | Sections in those of version 3 | The version reads as one piece |
@@ -374,5 +407,5 @@ Lines of the other files that end at version 7, or name 8 as well, because of ve
 
 ## 16. Open Questions
 
-1. Whether a rate can change, and what notice of a change looks like in a stream (1026.55(b)(3)).
+1. Whether a rate can change, and what the notice of a change looks like in a stream (1026.55(b)(3), which refers to the notices of 1026.9).
 2. Whether the terms of 1026.6(b) should be shown as text when an account is opened.

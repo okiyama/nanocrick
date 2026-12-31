@@ -151,7 +151,7 @@ Two more of its refusals have names of the engine leaf: `CARD-E-FILE-KIND` (65) 
 **Commands that read a run without running it.** `report`, `check` and `compare` must not describe one run by the parameters of another.
 
 - Given a run directory, each calls `check_inputs` of the engine leaf with default options before it reads anything else there, and ends with its error if it returns one. A directory that does not exist is `NC-E-INPUT-MISSING` (66) and is not created.
-- The manifest reader accepts a rules version other than 1, 2, 3, 4, 5, 7 and 8 (`../world/world-design.md` §6.1), but there are no rules to run or judge such a stream by. `run`, `compare`, `report` and `check` refuse it with the engine leaf's `CARD-E-MANIFEST` (65) before they print anything, whether the manifest lies in a run directory or is given beside an image, and name the version. They do so too when the reader refuses the manifest for another reason first, such as payment lines, which it knows from version 2 on, the lines of the fee amounts, which it knows from version 3 on, those of a term and of purchases never cleared, which it knows from version 4 on, those of the request limits, which it knows from version 5 on, or those of parts and reversals, which it knows for version 7 only. A manifest whose last line does not state the hash of the rest is damaged, and every command says that and nothing of a version, whatever its line `rules_version` reads. `run` refuses before it compares its flags with the manifest. `generate` and `mutate` refuse it as the world leaf says (`../world/world-design.md` §5.4, §8.1).
+- The manifest reader accepts a rules version other than 1, 2, 3, 4, 5, 7 and 8 (`../world/world-design.md` §6.1), but there are no rules to run or judge such a stream by. `run`, `compare`, `report` and `check` refuse it with the engine leaf's `CARD-E-MANIFEST` (65) before they print anything, whether the manifest lies in a run directory or is given beside an image, and name the version. They do so too when the reader refuses the manifest for another reason first, such as payment lines, which it knows from version 2 on, the lines of the fee amounts, which it knows from version 3 on, those of a term and of purchases never cleared, which it knows from version 4 on, those of the request limits, which it knows from version 5 on, those of parts and reversals, which it knows from version 7 on, or those of interest, which it knows from version 8 on. A manifest whose last line does not state the hash of the rest is damaged, and every command says that and nothing of a version, whatever its line `rules_version` reads. `run` refuses before it compares its flags with the manifest. `generate` and `mutate` refuse it as the world leaf says (`../world/world-design.md` §5.4, §8.1).
 - Given an image and a manifest file, `report` and `check` read no ingress; no command reads an ingress file beside a separate manifest. The function of this leaf that checks an ingress file against a manifest refuses one whose length or SHA-256 is not the manifest's, with `CARD-E-INGRESS-MISMATCH` (65).
 - Every image one of them reads, that of `--previous` included, must have the slot count and profile derived from the manifest and a `WORLD.run_tag` that is the manifest's `RUN_TAG` or 0. Any other is refused with the engine leaf's name for it, `CARD-E-IMAGE-FOREIGN` (65), except that `check DIR` counts a kept image of another slot count or profile, which it only compares with, as a failed check (§8). A tag of 0 is that of an image committed before settlement handled any TICK. It is accepted, and the output says that the image carries no run tag, so that nobody takes the match for proven.
 
@@ -949,7 +949,7 @@ Over a version-5 stream the full matrix has 6 cells for the partition `4` and 18
 
 ## 8. Invariants at every barrier (`attack invariants`)
 
-The rules leaf defines the invariants V1 to V30, VL1 to VL5 for version 7 VP1 to VP8 (§17.4) and, for version 8, VI1 to VI6 (§18.4) and the points at which each holds (`../rules/rules-design.md` §7, `../rules/approval-life-design.md` §6, `../rules/mid-year-rule-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, the rules version among them, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
+The rules leaf defines the invariants V1 to V30, VL1 to VL5, for version 7 VP1 to VP8 (§17.4) and, for version 8, VI1 to VI6 (§18.4) and the points at which each holds (`../rules/rules-design.md` §7, `../rules/approval-life-design.md` §6, `../rules/mid-year-rule-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, the rules version among them, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
 
 | Invariants | Need | Evaluated |
 |---|---|---|
@@ -2409,7 +2409,7 @@ What `interest` has to hold is required by the world leaf. `hostile-interest` ha
 
 ### 18.3 Interest cases
 
-The worked examples of `../rules/interest-examples.md` are cases of `attack oracle`, at every scale. Those with a line "Run" are one stream each, so the suite has **57 interest streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1407`). The others are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1414`), or statements as text (`NC-GYM-CARD-PROOF-1415`).
+The worked examples of `../rules/interest-examples.md` are cases of `attack oracle`, at every scale. Those with a line "Run" are one stream each, so the suite has **58 interest streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1407`). The others are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1414`), or statements as text (`NC-GYM-CARD-PROOF-1415`).
 
 - **Streams.** The attack writes each stream itself, as for the expiry cases of §9.5, with a manifest of kind `edited` that states the example's late fees and the default settings of the world leaf for limits, parts and interest.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot (`NC-GYM-CARD-PROOF-1408`), and no invariant may be violated (`NC-GYM-CARD-PROOF-1409`).
@@ -2460,6 +2460,19 @@ In each image below the named fields are other ones than the example has, and ev
 | E53, 27 Jan | 26 Jan | slot 3 `grace` 0 for 2 | VI6 |
 | E53, 27 Jan | — | the same | none |
 | E24, 3 Feb | — | slot 6 `minimum_due` one cent too low, 3,783 | V19 |
+| E1, 26 Jan | — | slot 3 `grace` 6 for 2 | VI2 |
+| E1, 3 Feb | — | slot 5 `flags` 4 for 0 | VI2 |
+| E1, 1 Jan | — | slot 3 `grace` 2 for 0, with no statement cut | VI2 |
+| E1, 3 Feb | — | slot 5 `flags` 2 for 0, on the first statement | VI2 |
+| E2, 20 Jan | — | slot 3 `grace` 2 for 0, before the due day | VI2 |
+| E9, 26 Jan | — | slot 3 `grace` 2 for 0, after a statement in credit | VI2 |
+| E32, 3 Feb | — | slot 6 `flags` 2 for 0 and slot 3 `grace` 1 for 0, after a statement that was not tested | VI2 |
+| E9, 3 Feb | — | slot 6 `flags` 2 for 0 and slot 3 `grace` 1 for 0, after a statement in credit | VI2 |
+| E5, 3 Feb | — | slot 6 `flags` 0 for 2, as after a free cycle: its `interest_sum` 0, with `new_balance` 20,000 and with `posted_balance`, `open_to_buy` and `grace` that agree with it | VI2 |
+| E2, 3 Feb | — | slot 6 `flags` 1 for 0 | VI3 |
+| E48, 2 Feb | — | slot 6 `interest_sum` −1, with `new_balance` 29,000 and with `posted_balance` and `open_to_buy` that agree with it | VI1 |
+
+Each condition of VI1 to VI6, and that of V19, is one that some row needs: a checker without it misses the row (`interest_check.py conditions` in `gym/card-year/third-model/interest/`).
 
 The wrong programs that satisfy every invariant are in `../rules/interest-design.md` §9. The checker is run on those that show in a text and expected to miss them (`NC-GYM-CARD-PROOF-1405`).
 
@@ -2529,6 +2542,7 @@ The mutants of interest are made in `card.edge`, in `card.issuer`, in settlement
 | Nothing is charged for the days before grace ended | E1 |
 | The unpaid part is added in a charged cycle too | E11 |
 | A balance paid to the cent loses grace | E2 |
+| An unpaid late fee does not cost grace | E69 |
 | The minimum in time keeps grace | E4 |
 | Grace lasts to the end of the cycle in which it is lost | E1 |
 | A payment after the due day gives grace back | E3 |

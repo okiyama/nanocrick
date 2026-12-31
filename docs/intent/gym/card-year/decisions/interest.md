@@ -60,7 +60,7 @@ A settlement step at 00:00 UTC posts and credits everything received that day be
 | Option | Judgement |
 |---|---|
 | None | Lawful and thinnest. The limits of 1026.54 would have nothing to limit (C4), and who pays in full would pay interest |
-| **Lost at the due day, regained with the next cycle** | Two bits on LEDGER and one on a statement. A cycle is charged from its first day when the statement before the last was not paid in full by its due day |
+| **Lost at the due day, regained with the next cycle** | Two bits on LEDGER and one on a statement. A cycle is charged from its first day when the statement before the last was not paid in full by its due day, and to its close even when the last one is. Comment 54(a)(1)-2.ii.A describes an account that is charged so |
 | As before, but regained within the cycle, on the day the old balance is paid | Kinder to the cardholder. It needs a second sum of eight bytes, and LEDGER has no place for one |
 
 ### 4. The rate, the division and the rounding
@@ -93,7 +93,7 @@ The divisor is 365 days in 2028 too (comment 14(a)-6). A divisor of 366 would ch
 
 | Option | Judgement |
 |---|---|
-| **Yes: 1% of the balance, plus the late fee and the interest** | An account that pays every minimum owes less each month |
+| **Yes: 1% of the balance, plus the late fee and the interest** | An account that pays every minimum owes less each month once its statements carry the interest. The statement of a free cycle has none to ask for, so the debt can rise once: 200,000 cents at 24%, with every minimum paid on the 20th, go to 201,525, then 199,284 and 197,505 |
 | No | A balance of 200,000 cents at 24% costs 3,945 cents in 30 days and asks for 2,500. It grows although every minimum is paid |
 
 ### 8. Do unpaid interest and late fees bear interest?
@@ -119,7 +119,7 @@ The divisor is 365 days in 2028 too (comment 14(a)-6). A divisor of 366 would ch
 
 **What it obliges.** The settlement step has to use the amount that it adds to `posted`, not `posted` itself, because an approval can be posted to in 32 steps. A recount from the stream, with no running sum and no tolerance, has to judge every sum at every barrier.
 
-**What is given up.** Payment allocation, cash advances and penalty rates; adjustments after a dispute or a returned payment, since neither exists; the repayment estimates of 1026.7(b)(12); a notice of a changed rate, since none changes. A purchase in a charged cycle costs interest up to the close even when everything else has been paid.
+**What is given up.** Payment allocation, cash advances and penalty rates; adjustments after a dispute or a returned payment, since neither exists; the repayment estimates of 1026.7(b)(12); a notice of a changed rate, since none changes. A purchase in a charged cycle costs interest up to the close even when everything else has been paid, and the old balance until it is paid, as for the account of comment 54(a)(1)-2.ii.A. A later area relies on this: when a payment comes back and an earlier statement turns out unpaid, the next one bears interest although it was paid in time.
 
 **What it forecloses.** STATEMENT has no free byte left and LEDGER no free field of eight. A second balance or another kind of fee takes a slot of its own.
 

@@ -16,7 +16,7 @@ DENOMINATOR = 365 * 10_000
 
 
 def interest(q, rate):
-    return q * rate // DENOMINATOR                          # q >= 0: rounding down is truncating
+    return abs(q) * rate // DENOMINATOR * (1 if q > 0 else -1)   # truncated; the rules have no negative sum, a wrong table can
 
 
 def minimum8(b, f, i):

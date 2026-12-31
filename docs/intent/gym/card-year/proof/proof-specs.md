@@ -1376,7 +1376,7 @@ A *parts stream* is one of the 46 streams of `proof-design.md` §17.3, which are
 
 ## 11. Interest (rules version 8)
 
-Design: `proof-design.md` §18. An *interest stream* is one of the 57 streams of §18.3 there, which are examples of `../rules/interest-examples.md`. A line of this file about rules version 7 or higher holds for the streams of rules version 8 too.
+Design: `proof-design.md` §18. An *interest stream* is one of the 58 streams of §18.3 there, which are examples of `../rules/interest-examples.md`. A line of this file about rules version 7 or higher holds for the streams of rules version 8 too.
 
 ### Commands and texts
 
@@ -1422,7 +1422,7 @@ Design: `proof-design.md` §18. An *interest stream* is one of the 57 streams of
 ### The interest cases
 
 - [ ] **NC-GYM-CARD-PROOF-1406** — When `Model::new` of `nc-gym-card-oracle` is given `R = 8`, an `N` of at most 2,047 and values that it accepts for `R = 7`, it shall return a model that applies rules version 8.
-- [ ] **NC-GYM-CARD-PROOF-1407** — When `card-year attack oracle` runs, at every scale, it shall run each example of `interest-examples.md` that has a line "Run" as one stream with the run parameters of the example, and fail if it ran other than 57 interest streams.
+- [ ] **NC-GYM-CARD-PROOF-1407** — When `card-year attack oracle` runs, at every scale, it shall run each example of `interest-examples.md` that has a line "Run" as one stream with the run parameters of the example, and fail if it ran other than 58 interest streams.
 - [ ] **NC-GYM-CARD-PROOF-1408** — When `card-year attack oracle` runs an interest stream, it shall require of `card-year run` and the oracle equal sinks and, at every barrier, equal slots.
 - [ ] **NC-GYM-CARD-PROOF-1409** — When `card-year attack oracle` runs an interest stream, it shall require that the invariant checker reports no violation at any barrier of the run.
 - [ ] **NC-GYM-CARD-PROOF-1410** — When `card-year attack oracle` runs an interest stream, it shall require of the pipeline, by itself, every slot value that the example states and that stands in an image at a barrier of the stream, and the *interest* of each statement that the example states.
