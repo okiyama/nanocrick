@@ -315,6 +315,30 @@ fn v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifes
     assert_eq!((first(0), first(1)), (late.to_vec(), vec![]));
 }
 
+/// As `run --check-invariants` asks it at every barrier but the first of a life.
+// @spec NC-GYM-CARD-PROOF-1197, NC-GYM-CARD-RULES-LIFE-029
+#[test]
+fn v26_is_judged_beside_an_earlier_image_and_in_a_well_formed_stream() {
+    let run = l1().run();
+    let (at, a, l) = (run.at(2028, 1, 9), run.constants.auth(0), run.constants.ledger(0));
+    let open = [(7, appr::STATE, 1), (7, appr::HOLD, 30_000), (7, appr::SETTLED, 122_400), (l, L_HOLDS, 30_000), (a, OTB, 20_000)];
+    let image = run.with(at, &open);
+    let expected = one(26, 7, "settled_s", "more than 172800", 122_400);
+    assert_eq!(broken(&run.judge(&image, Some(&run.images[at - 1]))), expected);
+    let report = check_image(&CheckInput { constants: &run.constants, well_formed: true, header: &image.header, slots: &image.slots, clean: None, egress: None, previous: None, payments: None });
+    assert_eq!(broken(&report), expected);
+}
+
+/// The last step stands a day before the barrier, so a hold whose term ends between the two is still open.
+// @spec NC-GYM-CARD-RULES-LIFE-029
+#[test]
+fn v26_reads_the_last_step_and_not_the_barrier() {
+    let run = l1().run();
+    let at = run.at(2028, 1, 8);
+    let image = run.with(at, &[(0, F(8, 8), run.get(&run.images[at], 0, F(8, 8)) - 86_400_000_000_000), (7, appr::SETTLED, 86_400)]);
+    assert_eq!(of(&run.alone(&image), 26), []);
+}
+
 /// The mark goes with the state and the posting and with nothing else.
 // @spec NC-GYM-CARD-RULES-LIFE-030, NC-GYM-CARD-PROOF-1197, NC-GYM-CARD-PROOF-1201
 #[test]
