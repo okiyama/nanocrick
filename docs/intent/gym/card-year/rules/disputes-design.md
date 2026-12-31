@@ -26,7 +26,7 @@ Version 11 adds two record kinds, one slot kind with a run parameter, and one bi
 
 **Beside version 8.** A stream without a claim and a verdict gives the same egress, dead letters and slots under both versions, except that the table of version 11 has further slots at its end, all zero (`DISP-007`; E61).
 
-**A version for a whole run.** `slot_count` depends on the version, and a savepoint of one count cannot be resumed with another. So no run changes into version 11 or out of it: `SWITCH-037` refuses the attempt in both directions, and what an operator sees is in `../engine/engine-design.md` §13 (`DISP-008`).
+**A version for a whole run.** `slot_count` depends on the version, and a savepoint of one count cannot be resumed with another. So no run changes into version 11 or out of it: `SWITCH-037` refuses the attempt in both directions, and what an operator sees is in `../engine/engine-design.md` §15 (`DISP-008`).
 
 ## 2. Terms
 
