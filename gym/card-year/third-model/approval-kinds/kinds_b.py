@@ -25,7 +25,7 @@ class Params(parts.Params):
 
 class Req:
     """One approval as the step sees it."""
-    __slots__ = 'h n legs asked claimed back link day0 state answer flags hold posted since was new got lost joined'.split()
+    __slots__ = 'h n legs asked claimed back link day0 state answer flags hold posted since was new now got lost joined'.split()
 
 
 def overlaps(rows, cols):
@@ -141,7 +141,7 @@ class Card(parts.Card):
         some_open_before = any(q.state == OPEN for q in g)
         expired_before = any(q.state == EXPIRED for q in g)
         for q in g:
-            q.was = q.state
+            q.was, q.now = q.state, False
             if q.state == PENDING and q.legs & 1 and q.answer:
                 q.state, q.since, q.new = OPEN if q.answer == 1 else DECLINED, now, True
                 if q.state == DECLINED and q.legs & 64:
@@ -170,7 +170,7 @@ class Card(parts.Card):
         for q in g:                                         # what is claimed is posted, whatever else holds
             if q.claimed > q.posted:
                 self.post_amount(led, q.claimed - q.posted)
-                q.posted = q.claimed
+                q.posted, q.now = q.claimed, True
                 if q.state != OPEN:
                     q.since = now
                     q.flags |= 1 if q.state in (PENDING, DECLINED) else 0 if live else 4
@@ -184,8 +184,10 @@ class Card(parts.Card):
         if full and expired_before and not some_open_before:
             q, done = full[0], sum(m.claimed for m in g if m.state != OPEN)
             cut = min(spare(q), done)
-            for m, _, x in list(overlaps([(m, m.claimed) for m in g if m.state != OPEN], [(q, cut)])):
-                m.asked += min(x, beyond(m))
+            used = {m.n: x for m, _, x in overlaps([(m, m.claimed) for m in g if m.state != OPEN], [(q, cut)])}
+            for m in g:                                     # the new amount pays for claims, not for what was taken back before
+                if m.state != OPEN:
+                    m.asked += min(used.get(m.n, 0) + m.back, beyond(m))
             q.asked, q.lost = q.asked - cut, cut
         for m, o, x in list(overlaps([(q, beyond(q)) for q in g], [(q, spare(q)) for q in g if q.state == OPEN])):
             m.asked, o.asked, o.lost = m.asked + x, o.asked - x, o.lost + x
@@ -203,7 +205,8 @@ class Card(parts.Card):
                 q.hold = 0
             if q.state == SERVED and q.legs & 128 and q.new and not q.joined:
                 q.flags |= 8
-            if q.state not in (PENDING, OPEN, DECLINED) and not q.flags & 1 and q.posted > max(0, q.asked - q.back):
+            if q.state not in (PENDING, OPEN, DECLINED) and not q.flags & 1 and q.posted > max(0, q.asked - q.back) \
+                    and (q.now or q.state != EXPIRED or not q.legs & 64):
                 q.flags |= 2
         left = [q for q in g if q.state == OPEN]
         for q in left if closes else ():

@@ -122,8 +122,23 @@ This document decides whether a request says what its amount is, how long each k
 
 | Option | Judgement |
 |---|---|
-| Yes, at a barrier | No slot kind is added, and up to the first mark the two versions agree byte for byte. But records with a mark that came before the change were rejected, and an estimate would have two outcomes in one year |
-| **No: a version for a whole run** | As version 7. The one change inside a run stays that from 4 to 5 (`mid-year-rule.md`) |
+| Yes, at a barrier | Possible: no slot kind is added, a 0 in the new places is true of every older approval, and up to the first mark the two versions agree byte for byte. A request with a mark that came before the change was rejected and stays so. It would need streams, a comparison and planted faults of its own |
+| **Possible, and not offered**: a version for a whole run | Nothing that this area is to show needs the change |
+
+### 14. What does a further request for a final one do?
+
+| Option | Judgement |
+|---|---|
+| **It raises the amount and leaves the term** | One hold for one purchase (C2), and seven days stay seven days. An amount that is added on the sixth day is held for one day only, although the network protects a further preauthorization for 30 and counts a claim from the latest approval (3.15.1) |
+| It stands by itself, with a term of its own | Nearer to the source, which knows a further request for a preauthorization alone. But one cent makes seven days into thirty: the claim is late only when no request of the purchase is open (example E17). The same cent sent after the end of the hold does that today, and then the merchant has asked for a new approval |
+
+### 15. A reversal under a number that has ended
+
+| Option | Judgement |
+|---|---|
+| **It takes nothing from a request that comes later, and is taken from one that stands** | A merchant that cancels an expired approval late and then asks anew has its hold (C1, example W32). A merchant that cancels under the first number, as 2.11 asks, frees the hold of its new request (example W11). When both come in one window the hold stays, and the merchant has to name the total of both to cancel (example W34) |
+| It never touches the hold of another request | The cancellation of W11 would leave credit held for up to 30 days (C2) |
+| It is an excess like a claim, whenever it came | The merchant is told "approved" and has nothing held, and its claim is marked late and above the approval (C1) |
 
 ## Selection
 
@@ -135,7 +150,7 @@ This document decides whether a request says what its amount is, how long each k
 | How long is a final request held? | `HOLD_DAYS`, 7 by default |
 | How long is an estimate held? | `ESTIMATE_DAYS`, 30 by default, from the last request that joined |
 | How long in all? | `ESTIMATE_LIFE_DAYS`, 90 by default, from the end of the day in which it was confirmed |
-| Can a final request be extended? | Its amount can be raised. Its term stays |
+| Can a final request be extended? | No. A further request raises its amount and leaves its term |
 | Which leg decides about the kind? | The record leg, as for the amount |
 | When is a claim late? | When no request of its purchase is open |
 

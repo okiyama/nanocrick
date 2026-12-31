@@ -1490,7 +1490,7 @@ What the oracle shows for this stream is the *stays floor*. It stays when the va
 
 An extending request in time has the amount 0 with `extend_zero_permille`, and otherwise 1 cent up to the first amount. One after the end has the whole amount approved so far and, by the same draws, 0 or more on top (`NC-GYM-CARD-WORLD-566`). When the total would exceed `MAX_AMOUNT` nothing is added.
 
-**When a request is refused,** the merchant sends no other one. If the hold still stands it sends its last message one millisecond later, for what was approved before. If the hold had ended it sends nothing (`NC-GYM-CARD-WORLD-567`). The merchant learns of a refusal from the reference model, as for every request (§4.5).
+**When a request is refused,** the merchant sends no other one. If the hold still stands it sends its last message one millisecond later, for what was approved before. If the hold had ended it sends nothing (`NC-GYM-CARD-WORLD-567`). The merchant learns of a refusal from the reference model, as for every request (§4.5), which is given both run parameters of the version (`NC-GYM-CARD-WORLD-606`).
 
 Every claim and every reversal names the first request (`NC-GYM-CARD-WORLD-568`). Each is in time for a hold of the purchase and for no more than was approved, so no approval of the stream has a flag (`NC-GYM-CARD-WORLD-569`).
 
@@ -1501,7 +1501,7 @@ Every claim and every reversal names the first request (`NC-GYM-CARD-WORLD-568`)
 | `EXTEND` | 17 | account, key day, candidate, 1 | for each extending request that is sent `chance(extend_zero_permille)` and, when it misses, `below(x)`, with `x` the first amount |
 | `CLAIM` | 18 | account, key day, candidate | `chance(reversal_permille)`; `chance(split_permille)`; one value for the time and one for the amount of the part; `chance(estimate_less_permille)`; `below(left)` |
 
-They are drawn from in version 13 worlds only. With `estimate_permille` at 0 the ingress has the bytes of the version 7 world (`NC-GYM-CARD-WORLD-570`). Extending requests take request numbers as they come, so with estimates the numbers of later requests differ from version 7, and so does what is approved. The digests of the set `stays`, and of the set mutated with every kind once, are pinned (`NC-GYM-CARD-WORLD-571`).
+They are drawn from in version 13 worlds only. With `estimate_permille` at 0 the ingress has the bytes of the version 7 world (`NC-GYM-CARD-WORLD-570`). Extending requests take request numbers as they come, so with estimates the numbers of later requests differ from version 7, and so does what is approved. For the same reason a world with another settlement period or other settings of §2.4 to §2.7, §15.1 or §16.1 keeps the account, time, merchant and amount of every attempt, but not its request number (`NC-GYM-CARD-WORLD-605`). The digests of the set `stays`, and of the set mutated with every kind once, are pinned (`NC-GYM-CARD-WORLD-571`).
 
 In the total order (§5.1) an extending request has the rank of a request. Among requests of one account and time it stands after the one that is an attempt, by key day, candidate and its place among the extending requests of the purchase (`NC-GYM-CARD-WORLD-572`).
 
@@ -1509,7 +1509,7 @@ In the total order (§5.1) an extending request has the rank of a request. Among
 
 A version 13 manifest has `rules_version = 13`, the lines of version 7 and eleven more. Eight are parameter lines, directly after `reversal_permille`, in the order and with the names of §16.1 (`NC-GYM-CARD-WORLD-573`). Three are counts: directly after `approvals_split` stand `requests_estimate` and `requests_extending`, the numbers of `AUTH_DECIDE` legs with `kind` 1 and 2, and `extensions_beyond_range`, the extending requests that fall at or after `end` and are not written (`NC-GYM-CARD-WORLD-574`).
 
-The reader refuses the eleven at another version (`NC-GYM-CARD-WORLD-575`), their absence at version 13 (`NC-GYM-CARD-WORLD-576`) and values outside §16.1 (`NC-GYM-CARD-WORLD-577`). `to_bytes` writes them at version 13 alone (`NC-GYM-CARD-WORLD-578`).
+The reader refuses the eleven at another version (`NC-GYM-CARD-WORLD-575`), their absence at version 13 (`NC-GYM-CARD-WORLD-576`) and values outside §16.1 (`NC-GYM-CARD-WORLD-577`). `to_bytes` writes them at version 13 alone (`NC-GYM-CARD-WORLD-578`), and `lines` goes on to `estimate_less_permille` (`NC-GYM-CARD-WORLD-607`).
 
 ### 16.4 Well-formed streams
 
@@ -1554,7 +1554,7 @@ Their edits are `NC-GYM-CARD-WORLD-588` to `NC-GYM-CARD-WORLD-598`, and what the
 - **A claim under an extension's number (78)** is posted in full, and the hold of the purchase is lowered by it.
 - **A late record leg (79)** joins one step later.
 
-For the kinds 1 to 68 an extending request is one more request, except that `amount_out_of_range` does not aim at one, because 0 is an amount it can have (`NC-GYM-CARD-WORLD-602`). `clearing_above_approval` and `reversal_above_request` compare with the sum of W21 (`NC-GYM-CARD-WORLD-603`). `clearing_after_expiry` and `reversal_after_expiry` take the TICK of W19 in the form of §16.4. `unknown_kind` offers 9, as at version 7.
+For the kinds 1 to 68 an extending request is one more request, except that `amount_out_of_range` does not aim at one, because 0 is an amount it can have (`NC-GYM-CARD-WORLD-602`). `clearing_above_approval` and `reversal_above_request` compare with the sum of W21 (`NC-GYM-CARD-WORLD-603`). `clearing_after_expiry` and `reversal_after_expiry` take the TICK of W19 in the form of §16.4 (`NC-GYM-CARD-WORLD-608`). `unknown_kind` offers 9, as at version 7.
 
 ### 16.6 Scale and interface
 

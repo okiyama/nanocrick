@@ -29,7 +29,7 @@ Version 13 adds three payload bytes to the two legs of a request, two fields of 
 
 **A stream without a mark has the outcome it had.** A run with `R = 7` and one with `R = 13` over the same stream, with the same `RUN_TAG` and the same other parameters, are equal in every byte of the table and of both outputs when no authorization leg has a byte other than 0 in the three new places, whatever the two new parameters are (example X3).
 
-**Version 13 is a version for a whole run.** Because of that equality a change of version inside a run would be possible up to the first marked record, and nothing in the layout stands against it. It is not defined all the same. Below version 13 a marked request is dead-lettered, so the change would have to come before the first estimate, which in an ordinary stream stands on the first days. A program that is asked to apply another version to a stream whose manifest names 13, or 13 to any other stream, refuses (`NC-GYM-CARD-RULES-SWITCH-037`). In a run that changes from version 4 to 5 a mark is dead-lettered on both sides of the change, so no estimate can be open across it (example X5).
+**A change into version 13 inside a run is possible and not offered.** It is possible because the version adds no kind of slot, because every value that stands in a table of version 7 means the same in version 13, and because a 0 in the new places says something true: no approval of the first part is an estimate, and none was extended. A marked request that came before the change was dead-lettered and stays so. It is not offered because no stream, no comparison and no planted fault looks at such a change. So version 13 is a version for a whole run. A program that is asked to apply another version to a stream whose manifest names 13, or 13 to any other stream, refuses (`NC-GYM-CARD-RULES-SWITCH-037`). In a run that changes from version 4 to 5 a mark is dead-lettered on both sides of the change, so no estimate can be open across it (example X5).
 
 ## 2. Terms
 
@@ -132,7 +132,7 @@ Every other open extending request `x` of the purchase, in ascending number, joi
 - `x` becomes `SERVED` with 0 in both fields and `settled_s = now`;
 - a bearer that counts as an estimate gets its `first_day`, if it has none yet, and a new start of its term: `settled_s` becomes the greater of its own and that of `x`, which for an `x` confirmed in this step is `now`.
 
-A final bearer is raised and keeps its term (example E10). An extension for 0 of a final request, or one for 0 where the purchase has no bearer, is finished and marked `UNMATCHED` (examples E11, W17).
+**Only an estimate can be extended; a final request can be raised.** The amount of an extending request also joins a final bearer, whose hold rises and whose term stays as it was (example E10). The network knows a further request for a preauthorization alone, and the other rule would let one that names a final request stand by itself with 30 days of its own. Then one cent, asked for on the third day, would keep the purchase open for a month: a claim on day 20 would not be late, although the merchant had said that the amount was final and has seven days to claim it (example E17). An extension for 0 of a final request, or one for 0 where the purchase has no bearer, is finished and marked `UNMATCHED` (examples E11, W17).
 
 An extending request for more than 0 that cannot join stands by itself, with a hold for its own amount and a term of an estimate. It is tried again in every later step, so one that came before the record of its first approval joins in the step that confirms that one, and the term counts from the later of the two (example W5). It can also be the bearer: a merchant that asked anew after the end of its first approval extends that new approval, whichever number of the purchase it names (example W20).
 
@@ -150,7 +150,7 @@ Everything claimed is posted, as in version 7. Whether a claim is late is a ques
 
 Two things are done for each purchase. Only `request_amount` changes, and in the sum over the purchase nothing is lost.
 
-1. **The full amount after the end.** An approval that has expired counts for nothing, and the network asks the merchant to request the full amount again (rule 2.9). When an extending request begins to stand in this step, an approval of the purchase has expired and none was open before the step, its amount is read as the whole purchase. What was claimed before under the ended numbers is taken out of it. A merchant that has claimed 10,000 and asks for 40,000 anew has 30,000 held (example W18).
+1. **The full amount after the end.** An approval that has expired counts for nothing, and the network asks the merchant to request the full amount again (rule 2.9). When an extending request begins to stand in this step, an approval of the purchase has expired and none was open before the step, its amount is read as the whole purchase. What was claimed before under the ended numbers is taken out of it. A merchant that has claimed 10,000 and asks for 40,000 anew has 30,000 held (example W18). What was reversed before is not: a reversal that comes after the end takes back an approval that counts for nothing any more, and takes nothing from the one that the merchant is given afterwards (examples W32 to W34).
 2. **Excess against holds.** For each number with an excess, in ascending order, the excess is taken from what is left of the open approvals of the other numbers, the lowest first. The amount moves from the one `request_amount` to the other.
 
 An approval that is `PENDING` or was claimed without an approval has no excess. Its record is still to come and would overwrite what was moved.
@@ -168,7 +168,7 @@ An approval that is `PENDING` or was claimed without an approval has no excess. 
 
 An extending request that this step confirmed and that is `SERVED` without having joined gets `UNMATCHED`. One that came after the final part is the usual case (example W10). One whose whole amount is used or freed in the very step that confirms it is marked as well, although it covered a claim (example W31).
 
-**Over-clearing** compares `posted` with what the number stands at after the settling, so a claim that another number covers carries no `OVER_CLEARED`.
+**Over-clearing** compares `posted` with what the number stands at after the settling, so a claim that another number covers carries no `OVER_CLEARED`. On an estimate that has expired it asks only in a step that posts something to it. Its `request_amount` has come down to what was used in time, so a reversal of the rest that comes after the end would otherwise put a claim over that was covered when it was made (example R6).
 
 **Expire.** At a step that closes at least one day an open approval ends
 
@@ -193,9 +193,11 @@ The `request_amount` of an estimate that ends becomes what was claimed and rever
 |---|---|---|
 | **A claim under an extension's own number that comes before the record of that extension** (example W22) | Nothing in the table says yet whose extension it is. The claim is posted, and the hold of the first approval stands beside it | the step that receives the record. If it never comes, the end of the first approval's term |
 | **A first request whose record never comes, while its extension stands** | A cancellation under the first number waits with it and does not reach the extension's hold | the end of the extension's own term |
-| **A reversal of an estimate that has expired, sent before the merchant asks for the full amount anew** | It is an excess under the ended number and is taken from the new hold, which is then lower than the merchant expects. Its claim can carry `OVER_CLEARED` | for good. The hold errs in the cardholder's favour and the claim is posted in full |
+| **A reversal under an ended number that comes in a later window than the new request for the full amount** | It is taken from the new hold, also when the merchant meant the old one (example W11). The two cannot be told apart: rule 2.11 has a merchant cancel under the first number. The hold can fall to 0, and the claim then carries `AFTER_END` and `OVER_CLEARED` | for good. The claim is posted in full |
+| **The same in one window with the new request** | The table does not say which of the two came first. The reversal is read as one of the old approval, and the new hold stays whole (example W34) | the claim, a reversal to a higher total or under the new number, or the end of the term |
+| **More taken back after the end than was left**, so that also a claimed part is reversed | The claim keeps its flags as they are. A final request would show `OVER_CLEARED` | for good |
 
-The first is the only case in which two holds, or a hold and a posting, stand for one purchase. It needs a record leg that arrives more than one settlement step after the claim.
+The first is the only case in which a hold and a posting stand for one purchase. It needs a record leg that arrives more than one settlement step after the claim.
 
 ## 8. Days
 
@@ -239,7 +241,7 @@ A standing request for more than 0 has asked for credit, so a life of its own is
 
 ## 9. What a Longer Term Does to Version 7's Cases
 
-Marked as estimates, the requests of the 44 worked runs of `approval-parts-examples.md` that follow version 7 give the same posted cents in every one. In 26 nothing else changes either. In seven (P20, B3, B5, B8, B14, B17, X1) a hold ends later than the last table of the example shows. In the other 11 the example itself comes out differently. All have a limit of 50,000 and a request of 30,000 of 1 January, whose hold ends on 1 February instead of 9 January:
+Marked as estimates, the requests of the 44 worked runs of `approval-parts-examples.md` that follow version 7 give the same posted cents in every one. In 24 nothing else changes either, and in two more (P17, B13) a declined request shows `request_amount` 0 and not what was asked. In seven (P20, B3, B5, B8, B14, B17, X1) a hold ends later than the last table of the example shows. In the other 11 the example itself comes out differently. All have a limit of 50,000 and a request of 30,000 of 1 January, whose hold ends on 1 February instead of 9 January:
 
 | Example | As a final request | As an estimate | Free on 9 January, 12:00 |
 |---|---|---|---|
@@ -270,8 +272,8 @@ All requests of a purchase share nothing but the money: each number has its own 
 | V27 | `AFTER_END` implies `CLEARED`, `EXPIRED`, `REVERSED` or `SERVED`, and `posted` not 0 |
 | V29 | An approval that is open at one barrier and `EXPIRED` at a later one ended no earlier than §7.5 allows from what the first shows |
 | V30 | An approval that is open at two barriers has the same `settled_s` at both, or a greater one, bit 6 and a `first_day`, and then more approvals of its purchase are `SERVED` at the later one |
-| VP2 | `REVERSED` implies `response = APPROVED`, `reversed_amount + posted >= request_amount`, and `flags` 0 when `posted = 0`; with something posted `AFTER_END` and `OVER_CLEARED` together, unless bit 6 is set |
-| VP6 | as in version 7, for `SERVED` too |
+| VP2 | `REVERSED` implies `response = APPROVED`, a `reversed_amount` other than 0, `reversed_amount + posted >= request_amount`, and `flags` 0 when `posted = 0`. With bit 6 clear `reversed_amount` alone reaches `request_amount`, and with something posted `AFTER_END` and `OVER_CLEARED` stand together |
+| VP6 | as in version 7, for `SERVED` too. An estimate that has expired is flagged when `posted` is above its `request_amount` |
 
 V13 leaves out bytes 44 to 47 of APPROVAL as well. Ten are new:
 
@@ -281,7 +283,7 @@ V13 leaves out bytes 44 to 47 of APPROVAL as well. Ten are new:
 | VK2 | one table | every barrier | `SERVED` implies `response = APPROVED`, no hold, `NO_APPROVAL` clear, and a purchase of two approvals or more |
 | VK3 | one table | every barrier | `UNMATCHED` implies `SERVED` and bit 7 |
 | VK4 | one table | every barrier | A `first_day` other than 0 implies bit 6, an approved request, a day not after `settled_s`, and another approval of the purchase that is `SERVED` with bit 7 |
-| VK5 | one table | every barrier | `request_amount` is at most the greater of 99,999,999 and `clearing_amount + reversed_amount` |
+| VK5 | one table | every barrier | `request_amount` is at most the greater of 99,999,999 and `clearing_amount + reversed_amount`, and at most the sum when an approval with bit 6 is `EXPIRED` or `DECLINED` |
 | VK6 | one table | clean | No approval of a closed purchase is open |
 | VK7 | one table | clean | While an approval of a purchase is open, no confirmed number of it has an excess |
 | VK8 | two tables | every barrier | `first_day` and `first_number`, once written, stay |
@@ -352,8 +354,8 @@ A merchant that takes more, claims late, sends an extension twice or claims unde
 | Merchant refunds | A refund is credited with or without an authorization. The announcement that a merchant can send before a refund is not modelled (§14.1) |
 | Tokens and virtual card numbers | **Need:** a number for a single use must not block the extension of a hotel stay. An extending request for 0 spends nothing and has to pass; one with an amount would let a stolen number be used twice, since at intake a true extension cannot be told from a false one |
 | Acquirers | A mark for a charge under another merchant than the approved one has to be judged by the number it names. An extension is not compared |
-| Disputes and chargebacks | The kind, `OVER_CLEARED` and `AFTER_END` say whether a claim was covered and in time, which is what a chargeback for want of an authorization asks. **Need:** a claim of an estimate can be flagged `AFTER_END` or `OVER_CLEARED` although the network calls it in time or covered, when the record of the extension came after the end of the hold (examples D4, W8), when the advice of it did, or when the longest life cut the term short. Such a claim must not be charged back for these flags alone |
-| A change of version inside a run | None is defined to or from version 13 |
+| Disputes and chargebacks | The kind, `OVER_CLEARED` and `AFTER_END` say whether a claim was covered and in time, which is what a chargeback for want of an authorization asks. **Need:** a claim of an estimate can be flagged `AFTER_END` or `OVER_CLEARED` although the network calls it in time or covered, in four cases: when the record of the extension came after the end of the hold (examples D4, W8), when the advice of it did, when the longest life cut the term short, and when a reversal meant for the old approval took the new hold (§7.7). The slot does not tell these claims from others. That area therefore has to read the records of the purchase, or to treat no claim of an estimate with an extending request as contestable for these flags alone |
+| A change of version inside a run | Possible from version 7, and not offered (§1) |
 
 The bytes 32 to 43 and 51 of APPROVAL, its byte 1, bit 2 of `legs` and bits 4 to 7 of `flags` are not used here.
 
@@ -365,10 +367,10 @@ The bytes 32 to 43 and 51 of APPROVAL, its byte 1, bit 2 of `legs` and bits 4 to
 | HR-K2 | Term by kind | `HOLD_DAYS` for a final request, `ESTIMATE_DAYS` for an estimate and for an extension that stands by itself |
 | HR-K3 | Longest life of an estimate | `ESTIMATE_LIFE_DAYS`, by default 90 days from the end of the day in which it was confirmed. The rule and the number are the card year's own |
 | HR-K4 | Extension for 0 | approved without a look at the credit |
-| HR-K5 | Extension of a final request | adds its amount and renews nothing |
+| HR-K5 | Further request for a final one | adds its amount and renews nothing |
 | HR-K6 | Extension that cannot join | stands by itself for its own amount; for 0, or after a final part, holds nothing and is marked |
 | HR-K7 | Order of settling between numbers | the lowest number first, on both sides |
-| HR-K8 | Full amount after an expiry | contains what was claimed before |
+| HR-K8 | Full amount after an expiry | contains what was claimed before, and owes nothing to what was reversed before |
 | HR-K9 | Merchant of an extension | not compared |
 | HR-K10 | Late | only when no request of the purchase is open |
 
@@ -387,8 +389,9 @@ The bytes 32 to 43 and 51 of APPROVAL, its byte 1, bit 2 of `legs` and bits 4 to
 | 3.3.1 | For hotels, cruise lines and car hire the issuer holds no more than the total authorized, and the claim may not be above it. In the United States a tip of up to 30% may be added after some authorizations |
 | 3.14, 3.14.1 | Refunds go to the card of the purchase. A table there lets the refund of some card-present purchases do without an authorization, against 2.13.1 |
 | 3.15.1 | Presentment is counted from the latest approval date. A late claim is accepted when the account is in good standing or the purchase can otherwise be honored |
+| Switch Rules, 16 December 2025, 5.4.6 | Every additional authorization, and the clearing, carry the identifiers of the first approved one. So the number decides what belongs together, and not the merchant |
 
-Day zero is the day of the approval in one worked date only, in the additions for the United States to 2.9, which are for one kind of debit transaction: approved on 1 June with seven days, to be completed by 8 June. The same additions say that a declined further request leaves the last approval valid. Rule 2.13 counts the correction of a refund from a day zero too. For credit cards no sentence says either. The Mastercard Rules, edition of 1 December 2026, speak of these requests in passages for domestic transactions in China only and add nothing here.
+Day zero is the day of the approval in one worked example only: approved on 1 June with seven days, to be completed by 8 June. It stands twice, in the additions to 2.9 for the United States and in those for Latin America (Brazil), both about debit transactions. Both say that a declined further request leaves the last approval valid, and that after the end of the period a new first request is needed, not a further one. Rule 2.13 counts the correction of a refund from a day zero too. For credit cards no sentence says either. The Mastercard Rules, edition of 1 December 2026, speak of these requests in passages for domestic transactions in China only and add nothing here.
 
 No sentence of the rules names a greatest number of extensions or a longest total time. None says how an issuer answers an extension whose first approval it cannot find, whether one for zero may be declined for lack of credit, or whose calendar counts.
 
@@ -407,7 +410,7 @@ Regulation Z sets no length for a hold and knows no kinds of request.
 | 2.5.1, 2.7: when a request is marked as which kind | Takes the mark as it comes and checks nothing |
 | 2.7: a final authorization is claimed for its amount | Any amount is posted. More is flagged, less is not. The kind, the amount and what is posted are on the slot, so the difference can be read at any time |
 | 2.8: calendar days from the approval date | Seconds from the confirming step, to the first step after them that closes a day (§8.1) |
-| 2.9: a further request is a preauthorization, for the purchase of a preauthorization | Also a final request can be raised, and keeps its term |
+| 2.9: a further request is a preauthorization, for the purchase of a preauthorization | A final request can be raised too, and cannot be extended (§7.1) |
 | 2.9, 3.15.1: each extension brings a whole period from its approval | At most 90 days in all. After that a claim is flagged `AFTER_END` which 3.15.1 calls in time |
 | 2.9: the claim carries the identifiers of the first request | A claim under any number of the purchase is taken |
 | 2.9: after the period the request is for the full amount | Not checked. The amount is read as the full one, less what was claimed |
@@ -427,6 +430,9 @@ The questions about the area as a whole are in `../decisions/authorization-kinds
 | **Whom an extension joins** | The lowest open approval of the purchase | The first approval alone | A merchant that asked anew after the end could otherwise never extend its new approval (W20) |
 | **An approval that ends in this step** | Bears no join | Bears it and ends | The credit would be gone in the step that confirms the request |
 | **What was claimed before the end** | Inside the full amount | Beside it | 10,000 posted and 40,000 held for a purchase of 40,000 (W18). The same claim one day later would be taken out of the hold |
+| **What was reversed after the end, before the new request** | Takes nothing from the new hold | Is an excess like a claim | A merchant that cancels an expired estimate late and asks for 30,000 anew would be told "approved" and have nothing held (W32) |
+| **What was reversed after the new request** | Is taken from the new hold | Takes nothing from it, as it names an ended number | A cancellation under the first number, as rule 2.11 asks for it, would leave the hold for 30 days (W11) |
+| **A further request for a final one** | Raises it and leaves the term | Stands by itself with a term of its own | One cent would make seven days into thirty (E17) |
 | **Late** | A question about the purchase | About the number | Rule 3.15.1 counts from the latest approval (W2) |
 | **Longest life** | Of every estimate | Of an extended one only | With a longest life below the term an extension would shorten the hold (N6) |
 | **Where the moved amounts stand** | In `request_amount` of both numbers | In a field of its own for "covered elsewhere" | No byte is free, and "claimed more than approved" stays one comparison |
@@ -450,7 +456,7 @@ The lines are in `approval-kinds-specs.md`; the numbers stand for `NC-GYM-CARD-R
 | §7.2, *Convert* | 160 and 161 |
 | §7.3, *Post* | 162 and 163 |
 | §7.4, *Settle* | 164 to 166 |
-| §7.5, *Release*, *Over-clearing*, *Expire* | 167 to 174 |
+| §7.5, *Release*, *Over-clearing*, *Expire* | 167 to 174, 201 |
 | §7, what a step leaves alone | 175 and 176 |
 | §10, V11, V18, V26, V27, V29, V30, VP2 and VP6 | 177 to 184 |
 | §10, VK1 to VK10 | 185 to 194 |

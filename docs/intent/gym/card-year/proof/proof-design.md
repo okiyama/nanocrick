@@ -2372,7 +2372,7 @@ What this document says of a version-7 stream or image holds for one of version 
 ### 18.1 Commands
 
 - `--rules-version 13` makes a stream of version 13 (`NC-GYM-CARD-PROOF-1374`). A set of a lower version gets the world leaf's defaults for what it lacks (`NC-GYM-CARD-PROOF-1375`). The eight settings of `../world/world-design.md` §16.1 have flags from `--estimate-days` to `--estimate-less-permille`, which are usage errors at every other version (`NC-GYM-CARD-PROOF-1376`). The bound on `--approvals-per-account` is that of version 7 (`NC-GYM-CARD-PROOF-1377`).
-- `run` prints `SERVED` as the last name on the line `states`, after `REVERSED` (`NC-GYM-CARD-PROOF-1378`). Below version 13 no text names it, `UNMATCHED` or one of VK1 to VK10 (`NC-GYM-CARD-PROOF-1379`).
+- `run` prints `SERVED` as the last name on the line `states`, after `REVERSED` (`NC-GYM-CARD-PROOF-1378`), and `UNMATCHED` as the last one on the line `flags` (`NC-GYM-CARD-PROOF-1425`). Below version 13 no text names it, `UNMATCHED` or one of VK1 to VK10 (`NC-GYM-CARD-PROOF-1379`).
 - A statement line is that of version 7 (`NC-GYM-CARD-PROOF-1380`).
 - Version 13 is a version for a whole run. `--apply-rules` with another version is refused over a version-13 stream, and 13 over any other (`NC-GYM-CARD-PROOF-1381`).
 
@@ -2398,7 +2398,7 @@ What `stays` has to hold is required by the world leaf. `hostile-stays` has a fl
 
 ### 18.3 Kinds cases
 
-The worked examples of `../rules/approval-kinds-examples.md` are cases of `attack oracle`, at every scale. X4 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1392`). The others are one stream each, so the suite has **68 kinds streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1393`). X2 runs at rules version 7 and X5 at version 5, all others at version 13.
+The worked examples of `../rules/approval-kinds-examples.md` are cases of `attack oracle`, at every scale. X4 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1392`). The others are one stream each, so the suite has **74 kinds streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1393`). X2 runs at rules version 7 and X5 at version 5, all others at version 13.
 
 - **Streams.** The attack writes each stream itself, with a manifest of kind `edited` that states the example's `hold_days`, `estimate_days` and `estimate_life_days`, an `uncleared_permille` of 0 and the default settings of the world leaf for everything else.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1394`).
@@ -2432,7 +2432,7 @@ In each image below one field is another one than the rules give, and every othe
 |---|---|---|---|---|---|---|---|
 | X3, epoch 9 | — | 9 | `flags` | 0 | 2 | V11 | a flag on an approval on which nothing is over |
 | E1, epoch 21 | — | 9 | reserved byte 40 | 0 | 1 | V13 | a field that no rule defines |
-| N5, epoch 93 | epoch 92 | 16 | `state` | 6 | 5 | V18 | an approval that is finished changes its state |
+| E12, epoch 10 | epoch 9 | 9 | `state` | 4 | 6 | V18 | an approval that is finished changes its state |
 | D1, epoch 31 | — | 11 | `settled_s` | 172,800 | 86,400 | V26 | a hold is open although its term is over |
 | N5, epoch 93 | — | 13 | `flags` | 0 | 4 | V27 | a late mark without a late claim |
 | D1, epoch 32 | epoch 31 | 11 | `settled_s` | 2,764,800 | 2,678,400 | V29 | an estimate that ends a day early |

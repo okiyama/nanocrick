@@ -158,7 +158,8 @@ ASKED = "                if q.legs & 64 or len(left) > 1:\n                    q
 FIRST = "        if stand and f.legs & 65 == 1 and f.state not in (PENDING, OPEN):\n"
 LIVE = "q.flags |= 1 if q.state in (PENDING, DECLINED) else 0 if live else 4"
 MARK = "            if q.state == SERVED and q.legs & 128 and q.new and not q.joined:\n"
-OVER = "if q.state not in (PENDING, OPEN, DECLINED) and not q.flags & 1 and q.posted > max(0, q.asked - q.back):"
+OVER = "q.posted > max(0, q.asked - q.back)"
+LATE = " \\\n                    and (q.now or q.state != EXPIRED or not q.legs & 64):"
 TWIN = "if what < 2 and first == 0 or what == 2 and first < own:"
 NIL = "        if 0 <= i < 16 and log != before and log >> 4 * i & 15 == 2:    # 0 asks for no credit\n"
 FITS = "b.asked + q.asked <= TOP:"
@@ -203,6 +204,8 @@ W = [  # what is misread, then pairs of text of kinds_b.py and text put in its p
     ("a final part ends only the hold of its own number", (SHUT, "shut = any(q.state == CLEARED and q.flags & 1 for q in g)")),
     ("a claim without a record leaves the purchase open", (SHUT, "shut = any(q.legs & 8 for q in g)")),
     ("the full amount comes on top of what is posted", (FULL, "if False:")),
+    ("what was reversed before the full amount takes it away again", ("used.get(m.n, 0) + m.back, beyond(m))", "used.get(m.n, 0), beyond(m))")),
+    ("a reversal after the end puts a claim made in time over", (LATE, ":")),
     ("every extension that stands is for the full amount", (FULL, "if full and not some_open_before:")),
     ("an ended estimate stands at what was asked", (ASKED, "")),
     ("an ended estimate stands at 0, also when parts were claimed in time", (ASKED, ASKED.replace("q.claimed + q.back", "0"))),
@@ -210,7 +213,7 @@ W = [  # what is misread, then pairs of text of kinds_b.py and text put in its p
     ("an ended final request never counts as an estimate", (FIRST, FIRST.replace("if stand and", "if False and"))),
     ("a claim under an ended number is late although another is open", (LIVE, LIVE.replace("0 if live else 4", "4"))),
     ("a claim after the end is never late", (LIVE, LIVE.replace("0 if live else 4", "0"))),
-    ("a claim that another number covers is over", (OVER, OVER.replace("q.asked - q.back)", "q.asked - q.back - q.got)")), ("m.asked, o.asked, o.lost = m.asked + x, o.asked - x, o.lost + x", "m.asked, o.asked, o.lost, m.got = m.asked + x, o.asked - x, o.lost + x, m.got + x")),
+    ("a claim that another number covers is over", (OVER, OVER.replace("q.back)", "q.back - q.got)")), ("m.asked, o.asked, o.lost = m.asked + x, o.asked - x, o.lost + x", "m.asked, o.asked, o.lost, m.got = m.asked + x, o.asked - x, o.lost + x, m.got + x")),
     ("an extension that found nothing carries no mark", (MARK, MARK.replace("q.new and", "False and"))),
     ("every extension for 0 is UNMATCHED", (MARK, "            if q.state == SERVED and q.legs & 128 and q.new and (not q.joined or self.g(q.h, 4, 4) == 0):\n")),
     ("an extension for 0 of a final request counts as joined", ("q.joined = q.asked > 0 or b.legs & 64 > 0", "q.joined = True")),
@@ -323,7 +326,7 @@ def version_seven():
 PLANTED = [                                                # the table of planted images of the proof leaf (proof-design.md 18.4):
     ('X3', 9, None, False, {(9, 50, 1): 2}, 'V11'),       # example, epoch, earlier epoch, with ingress, (slot, offset, length): value
     ('E1', 21, None, False, {(9, 40, 1): 1}, 'INV-013'),
-    ('N5', 93, 92, False, {(16, 48, 1): 5}, 'V18'),
+    ('E12', 10, 9, False, {(9, 48, 1): 6}, 'V18'),
     ('D1', 31, None, False, {(11, 60, 4): 86_400}, 'V26'),
     ('N5', 93, None, False, {(13, 50, 1): 4}, 'V27'),
     ('D1', 32, 31, False, {(11, 60, 4): 2_678_400}, 'V29'),

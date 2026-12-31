@@ -107,6 +107,7 @@ class Model(parts.Model):
         for g in groups:
             self.join(g, led, now, closes, fresh, joined)
             live = any(s.state == OPEN for s in g)
+            quiet = {id(s) for s in g if s.state == EXPIRED and s.legs & ESTIMATE and s.posted == s.clearing_amount}
             for s in g:
                 self.post_one(s, led, now, live)
             self.settle_numbers(g, fresh, before, given)
@@ -115,7 +116,7 @@ class Model(parts.Model):
                 self.release_one(s, led, now, shut, id(s) in given)
                 if id(s) in fresh - joined and s.state == SERVED and s.legs & EXTENDING:
                     s.flags |= UNMATCHED
-                if s.state in ENDED and not s.flags & NO_APPROVAL and s.posted > self.stands(s):
+                if s.state in ENDED and not s.flags & NO_APPROVAL and s.posted > self.stands(s) and id(s) not in quiet:
                     s.flags |= OVER_CLEARED
             if closes:
                 open_now = [s for s in g if s.state == OPEN]
@@ -198,7 +199,7 @@ class Model(parts.Model):
                 if m.state != OPEN:
                     k = min(left(n), m.clearing_amount)
                     n.request_amount -= k
-                    m.request_amount += min(k, beyond(m))
+                    m.request_amount += min(k + m.reversed_amount, beyond(m))   # what was reversed before takes nothing from n
                     if k:
                         given.add(id(n))
         for m in g:

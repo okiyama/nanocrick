@@ -1040,22 +1040,24 @@ Every other record has at version 13 the slot bytes, scratch bytes, egress and d
 
 ### 12.2 Settlement
 
-`Settlement` applies *Confirm*, *Join*, *Convert*, *Post*, *Settle*, *Release*, *Over-clearing* and *Expire*, each to all approvals of an account before the next (`NC-GYM-CARD-ENGINE-TICK-044`). Up to version 12 the five or fewer rules are applied to one approval after the other.
+`Settlement` applies *Confirm*, *Join*, *Convert*, *Post*, *Settle*, *Release*, *Over-clearing* and *Expire*, each to all approvals of an account before the next (`NC-GYM-CARD-ENGINE-TICK-044`). It writes no byte outside those of version 5 and the three fields below (`NC-GYM-CARD-ENGINE-TICK-048`). Up to version 12 the five or fewer rules are applied to one approval after the other.
 
 - **Bytes of the issuer's zone.** A step writes bit 6 of `legs`, `request_amount` and `first_day` of an approval, in bytes that intake owns in part (`NC-GYM-CARD-ENGINE-TICK-045`). It can, because the runtime has drained the chain before it calls the handler, no mask applies to the handler, and the whole table counts as changed after a handled TICK.
 - **One account at a time.** The working set is one account's approvals. A buffer of `N` entries, allocated when the run starts, holds the purchase of each number, so a step allocates nothing (`NC-GYM-CARD-ENGINE-TICK-046`).
 - **The number that a request names** is below its own, so one pass in ascending order finds the first approval of every purchase.
+- **A `settled_s` above the step's second,** which no stream produces, ends no term. The longest life of an estimate that was extended runs from `first_day` and can be over all the same (`NC-GYM-CARD-ENGINE-TICK-049`).
 - **Exact sums.** `request_amount` can reach 3,299,999,967 and `clearing_amount + reversed_amount` as much. Every sum and difference is formed in 64 bits (`NC-GYM-CARD-ENGINE-TICK-047`).
 
 ### 12.3 Which approvals can be due
 
 Up to version 12 an approval becomes due by its own records alone. At version 13 a record of one number can change another number of the same purchase, and a purchase can have as many numbers as an account has approvals.
 
-`Settlement` therefore knows for each account whether one of its approvals has bit 7 of `legs` set. It learns this from the full scan that a process makes at its first TICK, and from the slots that the wrapper notes. When a step visits an approval of an account that has one, it visits every approval of the account (`NC-GYM-CARD-ENGINE-SETTLE-095`). An account without one is visited as at version 7.
+`Settlement` therefore knows for each account whether one of its approvals has bit 7 of `legs` set. It learns this from the full scan that a process makes at its first TICK, and from the slots that the wrapper notes. An account that has one is visited whole in two cases: when one of its approvals lies in the window or was noted, and when at the close of a day the term or the longest life of one of its open approvals is over (`NC-GYM-CARD-ENGINE-SETTLE-095`). An account without one is visited as at version 7.
 
 - **Due** is an approval that one of the first seven rules would change (`NC-GYM-CARD-ENGINE-SETTLE-096`).
-- **An expiry can make one due.** Two extending requests stand behind a first approval that is too large to bear them. When the first one ends, the next step lets the second extending request join the other. The step that ended the first leaves this to the next, as the rules say, and the next one makes a full scan because an approval is still due (`NC-GYM-CARD-ENGINE-SETTLE-075`). The check in a build with debug assertions leaves out an approval that only *Join* would change (`NC-GYM-CARD-ENGINE-SETTLE-098`).
-- **The look for holds at their end** reads the kind, `settled_s` and `first_day` of every open approval at a step that closes a day. It passes over an approval to which one of the first seven rules applies, as at version 7 (`NC-GYM-CARD-ENGINE-SETTLE-097`). When it ends one of an account with an extending request, the account is visited whole.
+- **An expiry can make one due.** Two extending requests stand behind a first approval that is too large to bear them. When the first one ends, the second extending request can join the other. If no join could have kept the first one from ending, it is no bearer in the step that ends it, and the two join in that same step, in which no record of theirs came. That is why the end of a term leads to a visit of the whole account. If only its term of 30 days is over, it is still the bearer when *Join* runs, and the two join in the next step. That one makes a full scan, because an approval is still due (`NC-GYM-CARD-ENGINE-SETTLE-075`).
+- **Two checks in a build with debug assertions.** Before a step writes, an approval that is due and that the step would not visit is a panic (`NC-GYM-CARD-ENGINE-SETTLE-101`). At the end of the step one that is still due is a panic, except when only *Join* would change it (`NC-GYM-CARD-ENGINE-SETTLE-098`).
+- **The look for holds at their end** reads the kind, `settled_s` and `first_day` of every open approval at a step that closes a day. It passes over an approval to which one of the first seven rules applies, as at version 7 (`NC-GYM-CARD-ENGINE-SETTLE-097`).
 - **What the index may not change.** A process that visits everything and one that uses the index leave the same table at every barrier (`NC-GYM-CARD-ENGINE-SETTLE-099`).
 
 ### 12.4 Interface

@@ -87,16 +87,17 @@ def check(m, earlier=(), history=None):
         need(q.state != OPEN or midnight < ends(q.legs, q.settled_s, q.first_day), 'V26')
         need(not flagged & 4 or q.state in ENDED and q.posted, 'V27')
         need(q.state != REVERSED or q.legs & 1 and q.response == 1 and q.posted + q.reversed_amount >= q.request_amount
+             and q.reversed_amount and (q.legs & 64 or q.reversed_amount >= q.request_amount)
              and (flagged == 0 if not q.posted else q.legs & 64 or flagged == 6), 'VP2')
         need(q.state != CLEARED or flagged & 1 or q.legs & 8 or q.posted >= stands, 'VP3')
         if m.clean:
-            need(q.state not in ENDED or flagged & 1 or q.posted <= stands or flagged & 2, 'VP6')
+            need(q.state not in ENDED or flagged & 3 or q.posted <= (q.request_amount if q.state == EXPIRED and q.legs & 64 else stands), 'VP6')
         need((not q.legs & 128 or q.legs & 65 == 65 and q.first_number) and (not q.legs & 64 or q.legs & 1) and q.first_number <= n, 'VK1')
         need(q.state != SERVED or q.legs & 1 and q.response == 1 and not flagged & 1 and len(of[h]) > 1, 'VK2')
         need(not flagged & 8 or q.state == SERVED and q.legs & 128, 'VK3')
         need(not q.first_day or q.legs & 64 and q.state in (OPEN, *ENDED) and q.first_day <= -(-q.settled_s // DAY)
              and any(k != h and s.state == SERVED and s.legs & 128 for k, s in of[h]), 'VK4')
-        need(q.request_amount <= max(MAX, q.clearing_amount + q.reversed_amount), 'VK5')
+        need(q.request_amount <= max(0 if q.state in (DECLINED, EXPIRED) and q.legs & 64 else MAX, q.clearing_amount + q.reversed_amount), 'VK5')
         for _, old in earlier:
             state, settled, legs, day, first, flags, served = old[h]
             need(q.state in LATER.get(state, (state,)), 'V18')

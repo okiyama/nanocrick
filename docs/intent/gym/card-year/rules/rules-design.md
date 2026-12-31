@@ -462,7 +462,7 @@ The first test that fails gives the code:
 | 4 | `x <= open_to_buy − holds_window`, computed exactly (§2.3) | 2 `DECLINED_FUNDS` |
 | — | all pass | 1 `APPROVED` |
 
-`open_to_buy` may be negative. An amount equal to what is left is approved. There is no over-limit tolerance and no partial approval.
+`open_to_buy` may be negative. An amount equal to what is left is approved. There is no over-limit tolerance and no partial approval. In version 13 a request for 0 passes the fourth test whatever is open to buy (`approval-kinds-design.md` §6).
 
 Code 15, `UNLOGGED`, is never written to the log. Settlement gives it to a request that its window passed over without a log entry (§6.2): the request was beyond the log's sixteen entries, or its `AUTH_DECIDE` leg had not arrived. It counts as declined. Codes 6 to 14 are reserved, and below version 5 code 5 is too.
 
@@ -470,8 +470,8 @@ Code 15, `UNLOGGED`, is never written to the log. Settlement gives it to a reque
 
 | Slot | Written | Outcome |
 |---|---|---|
-| `legs` bit 0 clear, whatever `state`, `response` and bit 1 | `legs` bit 0 set, `mcc`, `request_amount`, `request_s`, `merchant` | dropped |
-| `legs` bit 0 set | nothing | dropped |
+| `legs` bit 0 clear, whatever `state`, `response` and bit 1 | `legs` bit 0 set, `mcc`, `request_amount`, `request_s`, `merchant`; in version 13 also bits 6 and 7 of `legs` and `first_number` (`approval-kinds-design.md` §6) | dropped |
+| `legs` bit 0 set | nothing; in version 13 `first_number` while it is 0 | dropped |
 
 ### 5.5 `CLEARING` on APPROVAL slot
 
@@ -547,7 +547,7 @@ For each approval of the account, in ascending request number, two rules in this
 
 and in every case `posted = k`, `LEDGER.posted_balance += k`, `LEDGER.cycle_purchases += k`, `LEDGER.cycle_purchase_count += 1`.
 
-`settled_s` becomes the stored second of `S` whenever a rule applied. `flags` is written once, by the step that posts, and no later step changes it. A settlement step changes only bytes that §6 names, and those that `approval-life-design.md` §5 names in version 4 `mid-year-rule-design.md` §6 in version 5, `approval-parts-design.md` §7 in version 7 and `approval-kinds-design.md` §7 in version 13. A leg changes only bytes that §5 names, those that `mid-year-rule-design.md` §4 and §5.2 name in version 5, those that `approval-parts-design.md` §6 names in version 7, and those that `approval-kinds-design.md` §6 names in version 13.
+`settled_s` becomes the stored second of `S` whenever a rule applied. Up to version 5 `flags` is written once, by the step that posts, and no later step changes it. From version 7 on a later step can add a flag, and none is ever cleared. A settlement step changes only bytes that §6 names, and those that `approval-life-design.md` §5 names in version 4, `mid-year-rule-design.md` §6 in version 5, `approval-parts-design.md` §7 in version 7 and `approval-kinds-design.md` §7 in version 13. A leg changes only bytes that §5 names, those that `mid-year-rule-design.md` §4 and §5.2 name in version 5, those that `approval-parts-design.md` §6 names in version 7, and those that `approval-kinds-design.md` §6 names in version 13.
 
 Consequences:
 

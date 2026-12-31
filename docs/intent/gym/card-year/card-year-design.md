@@ -111,7 +111,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Network: routing | simplified | an issuer number, checked against the account's issuer |
 | Network: stand-in | absent (stand-in) | the issuer always answers |
 | Issuer: decision | built | open account, correct route, amount within open-to-buy; in version 5 also, for an account that has one, a limit on its requests in a statement cycle |
-| Life of the approval | simplified | open, cleared or declined; in version 4 a hold expires when its term has run out, and a later clearing is posted and flagged; in version 7 a reversal takes back all or part of an approval; one term for all and no message that extends it, up to version 13, in which an estimate has a term of its own and a later request extends it |
+| Life of the approval | simplified | open, cleared or declined; in version 4 a hold expires when its term has run out, and a later clearing is posted and flagged; in version 7 a reversal takes back all or part of an approval; one term for all and no message that extends it, up to version 12. From version 13 on an estimate has a term of its own and a later request extends it |
 | Clearing | built | one final presentment per approval, in version 7 up to 32 parts, posted at the next settlement step |
 | Settlement between parties | absent (clearing positions) | — |
 | Posting and holds | built | per account, at each settlement step |

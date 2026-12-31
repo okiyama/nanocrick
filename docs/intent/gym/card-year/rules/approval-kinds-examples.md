@@ -4,9 +4,9 @@ Specs: `approval-kinds-specs.md`. Design: `approval-kinds-design.md`. Every valu
 
 | Examples | About |
 |---|---|
-| E1 to E16 | extensions that join |
-| W1 to W31 | claims and reversals under the numbers of one purchase |
-| R1 to R5 | reversals and parts together with extensions |
+| E1 to E17 | extensions that join |
+| W1 to W35 | claims and reversals under the numbers of one purchase |
+| R1 to R6 | reversals and parts together with extensions |
 | D1 to D4 | the days of a term |
 | N1 to N6 | the longest life of an estimate |
 | Q1, Q2 | the request limit |
@@ -329,6 +329,25 @@ Run: `R = 13`.
 | 20 Jan 10:00 | 11 | 193 | 0 | 0 | 0 | 1 | 0 | 6 `SERVED` | 0 | 0 | 0 | 1,764,000 | 0 | 45,000 | 5,000 |
 
 The first record that names a first approval decides. `first_number` of slot 11 stays `0 + 1 = 1`, and the 10,000 join slot 9. Slot 10 is another purchase and keeps its 5,000.
+
+## E17: one cent for a final request
+
+Run: `R = 13`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 10,000 | approved, emitted |
+| 3 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 10, 1, extending number 0 | approved, emitted |
+| 20 Jan 12:20 | `CLEARING`, `part` 0, `more` 0: slot 9, 10,001 | dropped |
+
+| After the TICK | Slot | `legs` | `request_amount` | `clearing_amount` | `reversed_amount` | `first_number` | `first_day` | `state` | `hold` | `posted` | `flags` | `settled_s` | `posted_balance` | `confirmed_holds` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 3 Jan 10:00 | 9 | 1 | 10,001 | 0 | 0 | 0 | 0 | 1 `OPEN` | 10,001 | 0 | 0 | 122,400 | 0 | 10,001 | 39,999 |
+| 3 Jan 10:00 | 10 | 193 | 0 | 0 | 0 | 1 | 0 | 6 `SERVED` | 0 | 0 | 0 | 295,200 | 0 | 10,001 | 39,999 |
+| 9 Jan 00:00 | 9 | 1 | 10,001 | 0 | 0 | 0 | 0 | 4 `EXPIRED` | 0 | 0 | 0 | 777,600 | 0 | 0 | 50,000 |
+| 20 Jan 13:00 | 9 | 11 | 10,001 | 10,001 | 0 | 0 | 0 | 4 `EXPIRED` | 0 | 10,001 | 4 | 1,774,800 | 10,001 | 0 | 39,999 |
+
+The cent joins, `10,000 + 1 = 10,001`, and the hold ends after the seven days of the final request. The claim is late, `AFTER_END`, 4. If the extension stood by itself, the purchase would have an open request until 2 February, and the claim would not be late.
 
 ## W1: the full amount after the end, claimed under the first number
 
@@ -936,6 +955,89 @@ Run: `R = 13`.
 
 As W1, but the claim comes before the next step. The step confirms slot 10, posts the claim, moves 38,000 of what slot 10 is approved for to slot 9 and closes the purchase. The claim is covered and in time and has no flag. Slot 10 is marked `UNMATCHED`, because no hold ever stood for it at the end of a step. The mark says that nothing was held. It does not say that the request was of no use.
 
+## W32: taken back after the end, then asked for anew
+
+Run: `R = 13`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 30,000, estimate | approved, emitted |
+| 1 Feb 09:30 | `REVERSAL`: slot 9, 30,000 | dropped |
+| 2 Feb 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 10, 30,000, extending number 0 | approved, emitted |
+| 3 Feb 12:20 | `CLEARING`, `part` 0, `more` 0: slot 9, 30,000 | dropped |
+
+| After the TICK | Slot | `legs` | `request_amount` | `clearing_amount` | `reversed_amount` | `first_number` | `first_day` | `state` | `hold` | `posted` | `flags` | `settled_s` | `posted_balance` | `confirmed_holds` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 Feb 10:00 | 9 | 97 | 0 | 0 | 30,000 | 0 | 0 | 4 `EXPIRED` | 0 | 0 | 0 | 2,764,800 | 0 | 0 | 50,000 |
+| 2 Feb 10:00 | 9 | 97 | 30,000 | 0 | 30,000 | 0 | 0 | 4 `EXPIRED` | 0 | 0 | 0 | 2,764,800 | 0 | 30,000 | 20,000 |
+| 2 Feb 10:00 | 10 | 193 | 30,000 | 0 | 0 | 1 | 0 | 1 `OPEN` | 30,000 | 0 | 0 | 2,887,200 | 0 | 30,000 | 20,000 |
+| 3 Feb 13:00 | 9 | 107 | 60,000 | 30,000 | 30,000 | 0 | 0 | 4 `EXPIRED` | 0 | 30,000 | 0 | 2,984,400 | 30,000 | 0 | 20,000 |
+| 3 Feb 13:00 | 10 | 193 | 0 | 0 | 0 | 1 | 0 | 6 `SERVED` | 0 | 0 | 0 | 2,984,400 | 30,000 | 0 | 20,000 |
+
+The reversal comes ten hours after the hold ended and has nothing to release. When the merchant asks for the full amount anew, slot 9 takes its own reversal into `request_amount`, 30,000, and slot 10 keeps its hold whole. The claim is then covered: slot 9 stands at `60,000 − 30,000 = 30,000`. Were the reversal taken from slot 10, the merchant would have been told "approved" with nothing held, and its claim would be marked late and above the approval.
+
+## W33: the same with a final request
+
+Run: `R = 13`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 30,000 | approved, emitted |
+| 10 Jan 09:30 | `REVERSAL`: slot 9, 30,000 | dropped |
+| 11 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 10, 30,000, extending number 0 | approved, emitted |
+| 12 Jan 12:20 | `CLEARING`, `part` 0, `more` 0: slot 9, 30,000 | dropped |
+
+| After the TICK | Slot | `legs` | `request_amount` | `clearing_amount` | `reversed_amount` | `first_number` | `first_day` | `state` | `hold` | `posted` | `flags` | `settled_s` | `posted_balance` | `confirmed_holds` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10 Jan 10:00 | 9 | 33 | 30,000 | 0 | 30,000 | 0 | 0 | 4 `EXPIRED` | 0 | 0 | 0 | 777,600 | 0 | 0 | 50,000 |
+| 11 Jan 10:00 | 9 | 97 | 30,000 | 0 | 30,000 | 0 | 0 | 4 `EXPIRED` | 0 | 0 | 0 | 777,600 | 0 | 30,000 | 20,000 |
+| 11 Jan 10:00 | 10 | 193 | 30,000 | 0 | 0 | 1 | 0 | 1 `OPEN` | 30,000 | 0 | 0 | 986,400 | 0 | 30,000 | 20,000 |
+| 12 Jan 13:00 | 9 | 107 | 60,000 | 30,000 | 30,000 | 0 | 0 | 4 `EXPIRED` | 0 | 30,000 | 0 | 1,083,600 | 30,000 | 0 | 20,000 |
+| 12 Jan 13:00 | 10 | 193 | 0 | 0 | 0 | 1 | 0 | 6 `SERVED` | 0 | 0 | 0 | 1,083,600 | 30,000 | 0 | 20,000 |
+
+Slot 9 counts as an estimate from 11 January on, `1 + 32 + 64 = 97`, and stands at `30,000 − 30,000 = 0`. The rest is as in W32.
+
+## W34: taken back and asked for anew in one window
+
+Run: `R = 13`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 30,000, estimate | approved, emitted |
+| 2 Feb 09:10 | `REVERSAL`: slot 9, 30,000 | dropped |
+| 2 Feb 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 10, 30,000, extending number 0 | approved, emitted |
+| 3 Feb 12:20 | `REVERSAL`: slot 9, 60,000 | dropped |
+
+| After the TICK | Slot | `legs` | `request_amount` | `clearing_amount` | `reversed_amount` | `first_number` | `first_day` | `state` | `hold` | `posted` | `flags` | `settled_s` | `posted_balance` | `confirmed_holds` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 Feb 10:00 | 9 | 97 | 30,000 | 0 | 30,000 | 0 | 0 | 4 `EXPIRED` | 0 | 0 | 0 | 2,764,800 | 0 | 30,000 | 20,000 |
+| 2 Feb 10:00 | 10 | 193 | 30,000 | 0 | 0 | 1 | 0 | 1 `OPEN` | 30,000 | 0 | 0 | 2,887,200 | 0 | 30,000 | 20,000 |
+| 3 Feb 13:00 | 9 | 97 | 60,000 | 0 | 60,000 | 0 | 0 | 4 `EXPIRED` | 0 | 0 | 0 | 2,764,800 | 0 | 0 | 50,000 |
+| 3 Feb 13:00 | 10 | 193 | 0 | 0 | 0 | 1 | 0 | 6 `SERVED` | 0 | 0 | 0 | 2,984,400 | 0 | 0 | 50,000 |
+
+The table does not say which of the two records of 2 February came first, so the reversal is read as one of the old approval. To cancel the new one the merchant names the total of both, `30,000 + 30,000 = 60,000`, or sends 30,000 under slot 10.
+
+## W35: a request beside the full amount
+
+Run: `R = 13`, limit 99,999,999.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:10 | `PAYMENT`: number 0, 50,000,000 | dropped |
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 30,000, estimate | approved, emitted |
+| 4 Jan 12:20 | `CLEARING`, `part` 0, `more` 1: slot 9, 10,000 | dropped |
+| 2 Feb 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 10, 99,999,999, extending number 0 | approved, emitted |
+| 3 Feb 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 11, 40,000, extending number 0 | approved, emitted |
+
+| After the TICK | Slot | `legs` | `request_amount` | `clearing_amount` | `reversed_amount` | `first_number` | `first_day` | `state` | `hold` | `posted` | `flags` | `settled_s` | `posted_balance` | `confirmed_holds` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 Feb 00:00 | 9 | 67 | 10,000 | 10,000 | 0 | 0 | 0 | 4 `EXPIRED` | 0 | 10,000 | 0 | 2,764,800 | −49,990,000 | 0 | 149,989,999 |
+| 2 Feb 10:00 | 10 | 193 | 99,989,999 | 0 | 0 | 1 | 0 | 1 `OPEN` | 99,989,999 | 0 | 0 | 2,887,200 | −49,990,000 | 99,989,999 | 50,000,000 |
+| 3 Feb 10:00 | 10 | 193 | 99,989,999 | 0 | 0 | 1 | 0 | 1 `OPEN` | 99,989,999 | 0 | 0 | 2,887,200 | −49,990,000 | 100,029,999 | 49,960,000 |
+| 3 Feb 10:00 | 11 | 193 | 40,000 | 0 | 0 | 1 | 0 | 1 `OPEN` | 40,000 | 0 | 0 | 2,973,600 | −49,990,000 | 100,029,999 | 49,960,000 |
+
+The first request after the end is for the full amount, so what was claimed is taken out of it: `99,999,999 − 10,000 = 99,989,999`. The second is not, because a request of the purchase was open before the step. It does not fit, `99,989,999 + 40,000 = 100,029,999`, and stands by itself with all of its 40,000.
+
 ## R1: the total after the amount was raised
 
 Run: `R = 13`.
@@ -1022,6 +1124,28 @@ Run: `R = 13`.
 | 1 Feb 01:00 | 9 | 75 | 12,000 | 30,000 | 0 | 0 | 0 | 4 `EXPIRED` | 0 | 30,000 | 6 | 2,768,400 | 30,000 | 0 | 20,000 |
 
 One hour later nothing is approved any more. The part is posted in full, `12,000 + 18,000 = 30,000`, late and above the 12,000 at which the approval stands. On a final request only `AFTER_END` would stand there.
+
+## R6: the rest taken back after the end of an estimate
+
+Run: `R = 13`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 30,000, estimate | approved, emitted |
+| 4 Jan 09:30 | `CLEARING`, `part` 0, `more` 1: slot 9, 10,000 | dropped |
+| 2 Feb 09:30 | `REVERSAL`: slot 9, 20,000 | dropped |
+| 3 Feb 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 10, 40,000, extending number 0 | approved, emitted |
+| 4 Feb 12:20 | `CLEARING`, `part` 1, `more` 0: slot 9, 28,000 | dropped |
+
+| After the TICK | Slot | `legs` | `request_amount` | `clearing_amount` | `reversed_amount` | `first_number` | `first_day` | `state` | `hold` | `posted` | `flags` | `settled_s` | `posted_balance` | `confirmed_holds` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 Feb 10:00 | 9 | 99 | 10,000 | 10,000 | 20,000 | 0 | 0 | 4 `EXPIRED` | 0 | 10,000 | 0 | 2,764,800 | 10,000 | 0 | 40,000 |
+| 3 Feb 10:00 | 9 | 99 | 30,000 | 10,000 | 20,000 | 0 | 0 | 4 `EXPIRED` | 0 | 10,000 | 0 | 2,764,800 | 10,000 | 30,000 | 10,000 |
+| 3 Feb 10:00 | 10 | 193 | 30,000 | 0 | 0 | 1 | 0 | 1 `OPEN` | 30,000 | 0 | 0 | 2,973,600 | 10,000 | 30,000 | 10,000 |
+| 4 Feb 13:00 | 9 | 107 | 58,000 | 38,000 | 20,000 | 0 | 0 | 4 `EXPIRED` | 0 | 38,000 | 0 | 3,070,800 | 38,000 | 0 | 12,000 |
+| 4 Feb 13:00 | 10 | 193 | 2,000 | 0 | 0 | 1 | 0 | 6 `SERVED` | 0 | 0 | 0 | 3,070,800 | 38,000 | 0 | 12,000 |
+
+The part was claimed in time, and the reversal of the rest does not put it over: no flag. The full amount of 40,000 contains the 10,000 that are claimed and owes nothing to the 20,000 that were taken back, so `40,000 − 10,000 = 30,000` are held. The last claim moves 28,000 of them to slot 9, which then stands at `58,000 − 20,000 = 38,000`, and `30,000 − 28,000 = 2,000` are left under slot 10.
 
 ## D1: the end of the last day, for both kinds
 
