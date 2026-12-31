@@ -2,20 +2,20 @@ def bound(f, prefix, n, lo):                                # "R is lo or higher
     rep(f, '`R` is %d or higher' % lo, '`R` is %d to 19' % lo, '%s-%s**' % (prefix, n))
 # ---- rules-design
 rep('rd', '`tokens-design.md` (rules version 12, tokens and virtual card numbers)', '`tokens-design.md` (rules version 12, tokens and virtual card numbers), `entry-limits-design.md` (rules version 20, limits by entry method, and giving back to a virtual card)')
-after('rd', 'two more response codes, and their end when their last month is over |\n', '| 20 | version 12 and `entry-limits-design.md` §2 to §5: a ceiling and points for requests that prove nothing, one more response code, one byte more of an account and one bit more of an approval, and an amount left on a virtual card that follows the use of its approvals |\n')
+after('rd', 'two more response codes, and their end when their last month is over |\n', '| 20 | version 12 and `entry-limits-design.md` §2 to §5: a ceiling and points for requests that prove nothing, one more response code, one byte more of an account and one bit more of an approval, a bound on the numbers that a request without a proof may carry, and an amount left on a virtual card that follows the use of its approvals |\n')
 rep('rd', 'and "version 12" every run with `R >= 12`. A number', '"version 12" every run with `R >= 12`, and "version 20" every run with `R >= 20`. A number')
-after('rd', 'it never takes the account\'s place. All of its rules are in `tokens-design.md`.\n', '\nVersion 20 bounds what a request that proves nothing can take, by its entry method and by points for each cycle, and gives a virtual card back what an approval did not use. All of its rules are in `entry-limits-design.md`.\n')
+after('rd', 'it never takes the account\'s place. All of its rules are in `tokens-design.md`.\n', '\nVersion 20 bounds what a request that proves nothing can take, by its entry method and by points for each cycle, and gives a virtual card back what an approval did not use. A request without a proof that leaps over sixteen numbers changes nothing, so §5.2 and §5.3 hold for the others. All of its rules are in `entry-limits-design.md`.\n')
 rep('rd', '| 39 | u8 | reserved (network) | — | |', '| 39 | u8 | `entry_points` | I, S | version 20: points that requests without proof have used since the last cycle close (`entry-limits-design.md` §2.2) |')
 after('rd', 'and a refusal is code 10, `DECLINED_CONTROL` (`tokens-design.md` §5.2).\n', '\nIn version 20 the network tests a request in time that is only claimed against a ceiling and against the points of the cycle. The refusal is code 11, `DECLINED_ENTRY`, and stands behind the request limit and before the controls of a virtual card (`entry-limits-design.md` §4).\n')
 rep('rd', 'Codes 11 to 14 are reserved, below version 12', 'Codes 12 to 14 are reserved, below version 20 code 11 is too, below version 12')
 rep('rd', 'below version 12 codes 9 and 10 are too, below version 10 code 8,', 'below version 12 codes 9 and 10, below version 10 code 8,')
 rep('rd', 'and no stream produces 11 to 14.', 'and no stream produces 11 to 14. In version 20 code 11 is a decline as well, and no stream produces 12 to 14.')
 rep('rd', 'also ends numbers (`tokens-design.md` §4.3).\n', 'also ends numbers (`tokens-design.md` §4.3), and one of version 20 sets `entry_points` and `card_left` (`entry-limits-design.md` §2.3 and §5.2).\n')
-after('rd', 'with what version 12 changes in V13, VS5, VF2 and VF4. In a run with `R <= 11` they are neither evaluated nor named.\n', '- **VE1 to VE6** belong to version 20 and are stated in `entry-limits-design.md` §8, with what version 20 changes in V13, VF1, VF3, VT1, VT3 and VT6. In a run with `R <= 19` they are neither evaluated nor named.\n')
+after('rd', 'with what version 12 changes in V13, VS5, VF2 and VF4. In a run with `R <= 11` they are neither evaluated nor named.\n', '- **VE1 to VE9** belong to version 20 and are stated in `entry-limits-design.md` §8, with what version 20 changes in V13, VF1, VF3, VT1, VT3 and VT6. In a run with `R <= 19` they are neither evaluated nor named.\n')
 rep('rd', 'those of version 12 in `tokens-examples.md`.', 'those of version 12 in `tokens-examples.md`, those of version 20 in `entry-limits-examples.md`.')
-rep('rd', 'HR-T1 to HR-T15 in `tokens-design.md` §13.', 'HR-T1 to HR-T15 in `tokens-design.md` §13, those of the limits by entry method HR-E1 to HR-E11 in `entry-limits-design.md` §13.')
+rep('rd', 'HR-T1 to HR-T15 in `tokens-design.md` §13.', 'HR-T1 to HR-T15 in `tokens-design.md` §13, those of the limits by entry method HR-E1 to HR-E12 in `entry-limits-design.md` §13.')
 rep('rd', '12, with these and tokens and virtual card numbers |', '12, with these and tokens and virtual card numbers; 20, with these and limits by entry method |')
-after('rd', 'Its lines are in `tokens-specs.md` |\n', '| `ENTRY` | `entry-limits-design.md`: the ceilings and the points, the entry test and its place, code 11, `AUTH.entry_points`, the mark on an approval, the amount that a virtual card gets back, VE1 to VE6 and the version 20 forms of V13, VF1, VF3, VT1, VT3 and VT6. Its lines are in `entry-limits-specs.md` |\n')
+after('rd', 'Its lines are in `tokens-specs.md` |\n', '| `ENTRY` | `entry-limits-design.md`: the ceilings and the points, the entry test and its place, code 11, `AUTH.entry_points`, the mark on an approval, the amount that a virtual card gets back, numbers out of reach, VE1 to VE9 and the version 20 forms of V13, VF1, VF3, VT1, VT3 and VT6. Its lines are in `entry-limits-specs.md` |\n')
 after('rd', '- `tokens-design.md`: tokens and virtual card numbers, and the refusal of a number where it is not good\n', '- `entry-limits-design.md`: limits by entry method, and what a virtual card gets back\n')
 rep('rd', 'the four of stand-in as in `stand-in-design.md` §2 |', 'the four of stand-in as in `stand-in-design.md` §2; the five of the entry limits as in `entry-limits-design.md` §2.1 |')
 
@@ -34,6 +34,11 @@ after('rs', 'every other line that holds at version 10 holds at version 12 as we
 rep('rs', 'its bytes 32 to 38 where it is 6 or higher and its bytes 48 to 63 where it is 12 or higher;', 'its bytes 32 to 38 where it is 6 or higher, its byte 39 where it is 20 or higher and its bytes 48 to 63 where it is 12 or higher;', 'INV-013**')
 rep('ss', 'and one that says "is 6 to 11" that for version 12 in `tokens-specs.md`.', 'one that says "is 6 to 11" that for version 12 in `tokens-specs.md`, and one that says "is 6 to 19" that for version 20 in `entry-limits-specs.md`.')
 bound('ss', 'STANDIN', '052', 6)
+# a request out of reach (ENTRY-058) is what these four lines speak of too, as worded
+rep('rs', 'finds `n − window_base >= 16` (`AUTH.window_base` (`u16` at byte 2) of the slot it addresses), the card year', 'finds `n − window_base >= 16` (`AUTH.window_base` (`u16` at byte 2) of the slot it addresses), and `ENTRY-058` does not apply to it, the card year', 'AUTH-010**')
+rep('ms', 'on every accepted `AUTH_DECIDE` record, with', 'on every accepted `AUTH_DECIDE` record to which `ENTRY-058` does not apply, with', 'LIMIT-020**')
+rep('ms', 'with the accepted `AUTH_DECIDE` records of the account that stand', 'with the accepted `AUTH_DECIDE` records of the account to which `ENTRY-058` does not apply that stand', 'LIMIT-047**')
+rep('ss', 'to which `STANDIN-051` does not apply is accepted', 'to which neither `STANDIN-051` nor `ENTRY-058` applies is accepted', 'STANDIN-042**')
 rep('fs', 'A line here that says "is 10 or 11" has its counterpart for version 12 in `tokens-specs.md`.', 'A line here that says "is 10 or 11" has its counterpart for version 12 in `tokens-specs.md`, and one that says "is 10 to 19" that for version 20 in `entry-limits-specs.md`.')
 for n in ('040', '046', '048'):
     bound('fs', 'FRONT', n, 10)
@@ -44,6 +49,10 @@ for n in ('011', '023', '037', '038', '047', '053', '057', '059', '060', '061', 
 # ---- engine
 rep('es', 'A line that names no value of `R` holds for all eight.', 'A line that names no value of `R` holds for all nine.')
 bound('es', 'TICK', '042', 6)
+rep('es', '`card.network` shall return `PASS` for every record it receives.', 'Where `R` is 19 or lower, `card.network` shall return `PASS` for every record it receives.', 'OPS-013**')
+rep('es', 'for request number 65,535 that is not below `network_next`, it shall', 'for request number 65,535 that is not below `network_next` and that `NC-GYM-CARD-ENGINE-OPS-149` does not drop, it shall', 'OPS-087**')
+rep('ed', '`0x0000_00FF_0000_0000`; at `R >= 12` `0x00FF_00FF_0000_0000` | byte 1 | `PASS` |', '`0x0000_00FF_0000_0000`; at `R >= 12` `0x00FF_00FF_0000_0000` | byte 1 | `PASS`; at `R >= 20` also `DROP` (§13.1) |')
+rep('ed', 'it ends here because `card.network` always passes a record on.', 'it ends here because `card.network` always passes a `PAYMENT` on.')
 for n in ('109', '112'):
     bound('es', 'OPS', n, 10)
 for n in ('129', '130', '131'):

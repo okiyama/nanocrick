@@ -15,3 +15,10 @@ checks/               as run in a scratch directory; paths may need changing: li
                       aplants.py (errors in the author's model A), aj2.py + author_judge.py (the mended check `misrouted`), five_mine.py (the five misreadings),
                       random_v10.out (the 500 streams)
 The other files belong to the versions before and are imported or kept to rerun.
+
+second-look/          the same model under the changed rule of 6f4a22e4 (a refused leg is a dead letter), changed from the text alone. The files above keep the rule
+                      of 8834ce61. New or changed there: cardrules/model.py, cardrules/invariants.py (VF1 to VF4), stated_v10.py (F01 to F35), random_v10.py (with
+                      FRONT-038 on every stream), attacks.py (the lock-outs, forged and claimed), plants_v10b.py (twelve errors), vs6.py.
+second-look/checks/   run as "python3 X.py DIR" in a scratch directory DIR that holds my2 (= second-look), my (= the files above) and t2 (= an archive of 6f4a22e4):
+                      plants20.py (twenty false requirement lines; takes DIR/t2), silenced_try.py DIR SEED N, marks.py DIR (the rows of proof 17.7 marked as missed),
+                      honest.py MODELDIR (one genuine card with a damaged bit), gaps.py (who cites the 24 numbers), lines2.py (the numbering), and two outputs

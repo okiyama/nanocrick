@@ -10,7 +10,7 @@ CY = 'docs/intent/gym/card-year/'
 PARTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'parts')
 part = lambda n: open(os.path.join(PARTS, n), encoding='utf-8').read()
 FILES = {k: CY + v for k, v in {
-    'rd': 'rules/rules-design.md', 'rs': 'rules/rules-specs.md', 'ss': 'rules/stand-in-specs.md', 'fs': 'rules/front-of-path-specs.md',
+    'rd': 'rules/rules-design.md', 'rs': 'rules/rules-specs.md', 'ss': 'rules/stand-in-specs.md', 'ms': 'rules/mid-year-rule-specs.md', 'fs': 'rules/front-of-path-specs.md',
     'fd': 'rules/front-of-path-design.md', 'ed': 'engine/engine-design.md', 'es': 'engine/engine-specs.md', 'wd': 'world/world-design.md',
     'ts': 'rules/tokens-specs.md', 'td': 'rules/tokens-design.md', 'ws': 'world/world-specs.md', 'pd': 'proof/proof-design.md', 'ps': 'proof/proof-specs.md', 'cy': 'card-year-design.md'}.items()}
 old = {k: subprocess.run(['git', '-C', W, 'show', BASE + ':' + p], capture_output=True, check=True).stdout.decode() for k, p in FILES.items()}

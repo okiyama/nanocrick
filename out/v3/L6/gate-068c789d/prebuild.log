@@ -659,3 +659,205 @@ warning: `nanocrick-abi` (manifest) generated 1 warning
    Compiling parquet v60.1.0
    Compiling nanocrick-ingress v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-ingress)
    Compiling nanocrick-dst v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-dst)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.21s
+  Executable unittests src/lib.rs (target/debug/build/nanocrick-dst/15866c1827b6d77e/out/nc_dst-15866c1827b6d77e)
+  Executable tests/sim.rs (target/debug/build/nanocrick-dst/f45222e6af8259c5/out/sim-f45222e6af8259c5)
+  Executable tests/ub.rs (target/debug/build/nanocrick-dst/3ee1960550a7f902/out/ub-3ee1960550a7f902)
+  Executable unittests src/lib.rs (target/debug/build/nc-ants/aa67fcee619d5e47/out/nc_ants-aa67fcee619d5e47)
+  Executable unittests src/main.rs (target/debug/build/nc-ants/b3397f40b93f2d47/out/nc_ants-b3397f40b93f2d47)
+  Executable tests/alloc.rs (target/debug/build/nc-ants/11a3bc7204d58708/out/alloc-11a3bc7204d58708)
+  Executable tests/cli.rs (target/debug/build/nc-ants/53733a78a7addca9/out/cli-53733a78a7addca9)
+  Executable tests/command.rs (target/debug/build/nc-ants/a12d5fde96a1272b/out/command-a12d5fde96a1272b)
+  Executable tests/controls.rs (target/debug/build/nc-ants/cd275de76abbf3a6/out/controls-cd275de76abbf3a6)
+  Executable tests/determinism.rs (target/debug/build/nc-ants/9b5e00749099060f/out/determinism-9b5e00749099060f)
+  Executable tests/dvr.rs (target/debug/build/nc-ants/49d191b572a37147/out/dvr-49d191b572a37147)
+  Executable tests/render.rs (target/debug/build/nc-ants/0cd61093a64218cb/out/render-0cd61093a64218cb)
+  Executable tests/rules.rs (target/debug/build/nc-ants/dcb5de224b65a7af/out/rules-dcb5de224b65a7af)
+  Executable tests/source.rs (target/debug/build/nc-ants/01a8cf155b2d29ec/out/source-01a8cf155b2d29ec)
+  Executable tests/swap.rs (target/debug/build/nc-ants/01df53df280f4f9c/out/swap-01df53df280f4f9c)
+  Executable tests/window.rs (target/debug/build/nc-ants/581a6c25aea0fe90/out/window-581a6c25aea0fe90)
+  Executable unittests src/lib.rs (target/debug/build/nc-conformance/aebd2706f254f5b5/out/nc_conformance-aebd2706f254f5b5)
+  Executable unittests src/main.rs (target/debug/build/nc-conformance/6fe9311dfd6b653e/out/nc_conformance-6fe9311dfd6b653e)
+  Executable tests/chain_index.rs (target/debug/build/nc-conformance/31914025a8f926f4/out/chain_index-31914025a8f926f4)
+  Executable tests/common.rs (target/debug/build/nc-conformance/a3ee003f6014e205/out/common-a3ee003f6014e205)
+  Executable tests/crash.rs (target/debug/build/nc-conformance/ba9acf819b92e73f/out/crash-ba9acf819b92e73f)
+  Executable tests/matrix.rs (target/debug/build/nc-conformance/ab94fa8e9ece7e78/out/matrix-ab94fa8e9ece7e78)
+  Executable tests/rss.rs (target/debug/build/nc-conformance/283f3d0808602bc2/out/rss-283f3d0808602bc2)
+  Executable tests/syscall.rs (target/debug/build/nc-conformance/f5abe38d8d0ff5c9/out/syscall-f5abe38d8d0ff5c9)
+  Executable unittests src/lib.rs (target/debug/build/nc-gym-card/164a4498e7d04722/out/nc_gym_card-164a4498e7d04722)
+  Executable unittests src/main.rs (target/debug/build/nc-gym-card/c3bcee44565f7f08/out/card_year-c3bcee44565f7f08)
+  Executable tests/alloc.rs (target/debug/build/nc-gym-card/8fbd857e7d001386/out/alloc-8fbd857e7d001386)
+  Executable tests/limits.rs (target/debug/build/nc-gym-card/648b3ef04be8ffdb/out/limits-648b3ef04be8ffdb)
+  Executable tests/ops.rs (target/debug/build/nc-gym-card/b205489a02ad9fb3/out/ops-b205489a02ad9fb3)
+  Executable tests/proof-attacks.rs (target/debug/build/nc-gym-card/4af7f1bc17dce8c3/out/proof_attacks-4af7f1bc17dce8c3)
+  Executable tests/proof-barriers.rs (target/debug/build/nc-gym-card/b5666e01af3a06b4/out/proof_barriers-b5666e01af3a06b4)
+  Executable tests/proof-check.rs (target/debug/build/nc-gym-card/b4680b637af50590/out/proof_check-b4680b637af50590)
+  Executable tests/proof-compare.rs (target/debug/build/nc-gym-card/2565f206fe2ea897/out/proof_compare-2565f206fe2ea897)
+  Executable tests/proof-core.rs (target/debug/build/nc-gym-card/e901c5995f48e975/out/proof_core-e901c5995f48e975)
+  Executable tests/proof-errors.rs (target/debug/build/nc-gym-card/fe3885a2f53ecd1b/out/proof_errors-fe3885a2f53ecd1b)
+  Executable tests/proof-evidence.rs (target/debug/build/nc-gym-card/4f56f340a71e4ffa/out/proof_evidence-4f56f340a71e4ffa)
+  Executable tests/proof-kill.rs (target/debug/build/nc-gym-card/4af57d277df34811/out/proof_kill-4af57d277df34811)
+  Executable tests/proof-matrix.rs (target/debug/build/nc-gym-card/ad4c8f4fc4f2547f/out/proof_matrix-ad4c8f4fc4f2547f)
+  Executable tests/proof-measure.rs (target/debug/build/nc-gym-card/3b30b2df719bc34a/out/proof_measure-3b30b2df719bc34a)
+  Executable tests/proof-schedule.rs (target/debug/build/nc-gym-card/b5a48cf7d5260a15/out/proof_schedule-b5a48cf7d5260a15)
+  Executable tests/proof-sim.rs (target/debug/build/nc-gym-card/c0b10523a499c181/out/proof_sim-c0b10523a499c181)
+  Executable tests/run-assemble.rs (target/debug/build/nc-gym-card/4b3cc6875d8ae9a0/out/run_assemble-4b3cc6875d8ae9a0)
+  Executable tests/run-start.rs (target/debug/build/nc-gym-card/3006d30ea0504b52/out/run_start-3006d30ea0504b52)
+  Executable tests/settle.rs (target/debug/build/nc-gym-card/d0e7463e9fec05b2/out/settle-d0e7463e9fec05b2)
+  Executable tests/sync-calls.rs (target/debug/build/nc-gym-card/e93cfeefdd6d723b/out/sync_calls-e93cfeefdd6d723b)
+  Executable tests/wire.rs (target/debug/build/nc-gym-card/6d2b6c0f696bdc29/out/wire-6d2b6c0f696bdc29)
+  Executable tests/world-check.rs (target/debug/build/nc-gym-card/c8cfd7a235148e77/out/world_check-c8cfd7a235148e77)
+  Executable tests/world-gen.rs (target/debug/build/nc-gym-card/0c53ac5899e3b6ca/out/world_gen-0c53ac5899e3b6ca)
+  Executable tests/world-mutate.rs (target/debug/build/nc-gym-card/ae03523f3a6acbb0/out/world_mutate-ae03523f3a6acbb0)
+  Executable tests/world-params.rs (target/debug/build/nc-gym-card/42cd54b3e21d6203/out/world_params-42cd54b3e21d6203)
+  Executable unittests src/lib.rs (target/debug/build/nc-gym-card-oracle/a2b9cc1024f6666c/out/nc_gym_card_oracle-a2b9cc1024f6666c)
+  Executable tests/intake.rs (target/debug/build/nc-gym-card-oracle/ac2c501102f9aff1/out/intake-ac2c501102f9aff1)
+  Executable tests/intake_legs.rs (target/debug/build/nc-gym-card-oracle/633a7d637611281b/out/intake_legs-633a7d637611281b)
+  Executable tests/intake_with_settlement.rs (target/debug/build/nc-gym-card-oracle/3c56657d1f39e1a3/out/intake_with_settlement-3c56657d1f39e1a3)
+  Executable tests/invariants.rs (target/debug/build/nc-gym-card-oracle/4b81e5ce645805c0/out/invariants-4b81e5ce645805c0)
+  Executable tests/late_fee.rs (target/debug/build/nc-gym-card-oracle/e41b6e2a96cb1815/out/late_fee-e41b6e2a96cb1815)
+  Executable tests/overtaken.rs (target/debug/build/nc-gym-card-oracle/91edd8fe1eecdbc7/out/overtaken-91edd8fe1eecdbc7)
+  Executable tests/payments.rs (target/debug/build/nc-gym-card-oracle/4769b39d2b385126/out/payments-4769b39d2b385126)
+  Executable tests/payments_with_settlement.rs (target/debug/build/nc-gym-card-oracle/5da460021ce40ba7/out/payments_with_settlement-5da460021ce40ba7)
+  Executable tests/settle.rs (target/debug/build/nc-gym-card-oracle/6e5c68f9292fb126/out/settle-6e5c68f9292fb126)
+  Executable unittests src/lib.rs (target/debug/build/nc-gym-fraud/c175f6a030db9ee8/out/nc_gym_fraud-c175f6a030db9ee8)
+  Executable unittests src/main.rs (target/debug/build/nc-gym-fraud/fc39437718b9bac5/out/fraud_bench-fc39437718b9bac5)
+  Executable tests/bench.rs (target/debug/build/nc-gym-fraud/d8016af2c7c6b173/out/bench-d8016af2c7c6b173)
+  Executable tests/upgrade.rs (target/debug/build/nc-gym-fraud/3cf2965753fa671b/out/upgrade-3cf2965753fa671b)
+  Executable unittests src/lib.rs (target/debug/build/nc-layout/01258da229b3a767/out/nc_layout-01258da229b3a767)
+  Executable unittests src/main.rs (target/debug/build/nc-layout/031f3c4463f41086/out/nc_layout-031f3c4463f41086)
+  Executable tests/driver.rs (target/debug/build/nc-layout/8277cb7d72094ce2/out/driver-8277cb7d72094ce2)
+  Executable unittests src/lib.rs (target/debug/build/nc-petri/2ce1650a6bac0657/out/nc_petri-2ce1650a6bac0657)
+  Executable unittests src/main.rs (target/debug/build/nc-petri/06e4334e3ee1933b/out/nc_petri-06e4334e3ee1933b)
+  Executable tests/alloc.rs (target/debug/build/nc-petri/94a8a34338f71bf8/out/alloc-94a8a34338f71bf8)
+  Executable tests/bitmap.rs (target/debug/build/nc-petri/2b088325be7b3b88/out/bitmap-2b088325be7b3b88)
+  Executable tests/cli.rs (target/debug/build/nc-petri/a75477aeb68d1ca2/out/cli-a75477aeb68d1ca2)
+  Executable tests/command.rs (target/debug/build/nc-petri/0e340ab5f7f314b9/out/command-0e340ab5f7f314b9)
+  Executable tests/determinism.rs (target/debug/build/nc-petri/15bccf18b4a8c5f8/out/determinism-15bccf18b4a8c5f8)
+  Executable tests/frames.rs (target/debug/build/nc-petri/3e01347c328d8755/out/frames-3e01347c328d8755)
+  Executable tests/observe.rs (target/debug/build/nc-petri/a0f6f630ebe0d233/out/observe-a0f6f630ebe0d233)
+  Executable tests/oracle.rs (target/debug/build/nc-petri/5a293819bf636887/out/oracle-5a293819bf636887)
+  Executable tests/png.rs (target/debug/build/nc-petri/b29ca8974295e3e4/out/png-b29ca8974295e3e4)
+  Executable tests/render.rs (target/debug/build/nc-petri/bf570c8851d8b8a4/out/render-bf570c8851d8b8a4)
+  Executable tests/rules.rs (target/debug/build/nc-petri/15d97448957e701a/out/rules-15d97448957e701a)
+  Executable tests/slots.rs (target/debug/build/nc-petri/37f21a22f74e3b5f/out/slots-37f21a22f74e3b5f)
+  Executable tests/source.rs (target/debug/build/nc-petri/0c311e5f6b7d55fd/out/source-0c311e5f6b7d55fd)
+  Executable tests/window.rs (target/debug/build/nc-petri/7cedbb4fac2fb2ee/out/window-7cedbb4fac2fb2ee)
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling cpufeatures v0.3.1
+   Compiling const-oid v0.10.2
+   Compiling libc v0.2.191
+   Compiling rand_core v0.10.1
+   Compiling autocfg v1.5.1
+   Compiling getrandom v0.4.3
+   Compiling syn v3.0.9
+   Compiling crc32fast v1.5.4
+   Compiling num-traits v0.2.19
+   Compiling hybrid-array v0.4.15
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling chacha20 v0.10.2
+   Compiling rand v0.10.3
+   Compiling rand_xorshift v0.5.0
+   Compiling regex-syntax v0.8.11
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling bytemuck_derive v1.12.1
+   Compiling core_detect v1.0.0
+   Compiling bitflags v2.13.2
+   Compiling unarray v0.1.4
+   Compiling nc-gym-card-oracle v0.1.0 (/home/julian/Projects/nanocrick-v3/gym/card-year/oracle)
+   Compiling bytemuck v1.25.2
+   Compiling nanocrick-abi v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-abi)
+   Compiling proptest v1.12.0
+   Compiling nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-core)
+   Compiling nanocrick-datagen v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-datagen)
+   Compiling nc-conformance v0.1.0 (/home/julian/Projects/nanocrick-v3/conformance/runner)
+   Compiling nanocrick-dst v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-dst)
+   Compiling nanocrick v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick)
+   Compiling nc-gym-card v0.1.0 (/home/julian/Projects/nanocrick-v3/gym/card-year)
+    Finished `release` profile [optimized] target(s) in 3m 19s
+  Executable tests/settle.rs (target/release/build/nc-gym-card/1f86d971fe0ce2a9/out/settle-1f86d971fe0ce2a9)
+2026-12-30T21:06:30-05:00
+queued for the lock at 2026-12-30T21:06:30-05:00

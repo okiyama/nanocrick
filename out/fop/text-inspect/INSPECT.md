@@ -202,3 +202,158 @@ Version 9 (`2c7aedc8`) has only lines of its own rules leaf so far and collides 
 - Whether the renumbering holds depends on versions 7, 8 and 9 not adding lines before they land. Version 9 was still being written.
 - Nothing about speed, since no program exists.
 - `git merge-tree` was run once in the canonical clone to find the conflicts. It wrote unreferenced objects there and changed no branch and no file; everything after that was done in a clone in scratch.
+
+---
+
+# Second look
+
+Looked at: `cc/fop-text` at `6f4a22e4`, that is the one commit after `8834ce61` (24 files, documents and third-model Python only), on 30 December 2026. I changed my own model from the text and ran it before I read the author's two models.
+
+## Verdict: MERGE
+
+The changed rule holds. The engine allows it as it stands, the text gives one behaviour, and my model, the author's two models, the 35 examples and the 40 vectors agree on it. Whoever has no key can no longer lock a cardholder out with a wrong value. He still can with a request that only claims, and the text says so, though not in full (S2).
+
+Nothing blocks. Five small findings stand for a last round, S1 to S5 below. **S1 should be mended before Julian decides the fork**, because it is about the price that he is asked to pay. **S3 should be mended before anybody builds the proof leaf**, because a test built from one of its lines would fail on the runs that another line asks for.
+
+The condition of order from the first look still holds: five ids collide with version 6's tip.
+
+## Findings that stand
+
+**S1. The price of the change is told by half.** Places: fork 1 in `FOR-INSPECTOR.md`, and "What is given up" in `decisions/front-of-path.md`. Both say that a refused request gets no answer: the decision page under "An answer to a refused request", the author's page in the last sentence of fork 5. Fork 1, where the choice is made, does not list it under *Given up*. Nowhere is it said that the request may be **genuine**. A chip whose value arrives wrong because a terminal has a fault is refused like a forged one. Played with a genuine purchase of 5,000, one bit of the value damaged, then cleared:
+
+| | Before (`8834ce61`) | Now (`6f4a22e4`) |
+|---|---|---|
+| what the merchant can learn | a decline with code 8 | nothing. It looks like a message that was lost |
+| what the table keeps | response 8, amount 5,000, merchant, `presentation` 97 | response 15, `legs` 2 (the clearing alone), amount 0, `presentation` 0 |
+| dead letters | 0 | 2, with the reason of a malformed leg |
+| the clearing | posted in full, flagged | the same |
+
+The cardholder gains something as well: the number stays free, so a second try with the same number is answered. Smallest change: one sentence in both places, for example "A genuine card whose value arrives wrong gets no answer either; its shop cannot tell this from a lost message, where before it got a decline."
+
+**S2. `front-of-path-design.md` §5.4 still understates what a claim can do.** This is what is left of my first finding 1.
+- "Version 6 has three places" where a declined request costs something. There are five: `network_next` and `limit_next` are missing. One typed request of 100,001 with the number 19 makes the cardholder's lower numbers fail **at once**, before any settlement step: late ones get 7, and with a request limit of 20, far from used up, those in time get 5.
+- "One request with the last number of the run" is the worst case and not the only one. After the next step every number below the stranger's is dead. In a run of twenty numbers a claim with number 5 kills five of them, and one with number 10 kills ten.
+- "Each request asks for more than the credit and is declined with 2" is untrue for the second row. Example F35 says so itself: number 19 is beyond the log and ends as 15.
+
+Smallest change: two more rows or one more sentence, "any high number does this to all lower ones", and "is declined" without "with 2".
+
+**S3. `PROOF-1430` does not fit `PROOF-1398` on two rows of `proof-design.md` §17.7.** `PROOF-1430` requires that the invariant checker reports nothing on the rows marked "The invariant checker misses it", over the example named. `PROOF-1398` runs each example with a CHECKPOINT at **each row of state**. The author's program that worked the marks out (`mutants()` in `front_check.py`) sets a CHECKPOINT only after each TICK and after the last record. I gave his own planted models to his own invariants with the barriers of `PROOF-1398`:
+
+| Row | Example | His barriers | The barriers of `PROOF-1398` |
+|---|---|---|---|
+| A refused request is counted by the request limit | F19 | silent | **VF4, VL2, VL5** |
+| Beyond the log a refused late request is counted by the network | F23 | silent | **VS6** |
+| Version 6 reads the presentation; a refused leg is dropped without a trace; a refused request is held in the window | F29, F24, F05 | silent | silent |
+
+So the checker is better than the text says, and a test built from `PROOF-1430` over those runs would fail. The sentence "five pass every invariant" on the author's page is true for his barriers only. Smallest change: take the mark off the two rows, or say in `PROOF-1430` which barriers it means.
+
+**S4. One error is seen by no example and no vector.** If the request limit counts a refused request on an account that is **not open**, every example and vector still passes. The comparison without the refused legs sees it on random streams. Smallest change: one `LIMIT_SET` before the requests of example F17, and `cycle_requests` 0 in its row of state.
+
+**S5. The word "accepted" is missing in `STANDIN-078` (VS6).** The line lets the counters be higher "when a late `AUTH_DECIDE` record of the account with `i >= 16`" stands there. *Late* is defined by the answer time alone, and only the `i` in the line hints at an accepted record, so a builder may let a refused request open that exception. Then VS6 no longer finds the error of row F23. With "accepted" it does; I tried both readings. The author's program reads it as accepted. Smallest change: the one word.
+
+## 1. The changed rule
+
+**(a) The engine allows it as it stands.** I read the code at `6f4a22e4`.
+- `gym/card-year/src/ops/edge.rs:13` and `:15`: `card.edge` owns no slot byte and no scratch byte today. `:94` to `:100`: it gets the slot, does not look at it, and returns `PASS` or `REJECT`. A malformed leg takes this way already.
+- `crates/nanocrick-core/src/pipeline/mod.rs:33`: `REJECT` is valid at operator index 0 and nowhere else (`:34`). `:335`: a later operator skips a record whose verdict is not `PASS`.
+- `crates/nanocrick-core/src/pipeline/exec.rs:289` to `:291`: the dead letter is made from the record as it came in, with operator index 0 and reason 11. `:184`: a later stage takes up live records only. `:267`: the ownership check reports a write before a `REJECT`.
+
+So a refused leg can be rejected before a slot byte is read or written. Nothing under `crates/` has to change. `card.edge` must write its new scratch byte only when it passes the leg; `OPS-103` says so.
+
+**(b) My model under the new rule.**
+
+| What | Result |
+|---|---|
+| 35 examples | 1,066 comparisons, 0 differ |
+| 40 vectors | 2,676 records, 0 differ, no invariant violated |
+| 60 evidence values, own SHA-256 | 0 differ |
+| 300 own streams against both author models, with and without restarts | 75,876 records, 11,961 barriers, 0 differences |
+| `FRONT-038` on each of the 300 (the stream again without its refused legs) | 5,639 refused legs in 225 streams, 0 differences in tables, egress and other dead letters |
+| What the refused `AUTH_DECIDE` legs met | 3,499 in all: 1,949 late, 120 of these beyond the log, 715 overtaken, 432 over the request limit, 350 on accounts not open, 220 without a route |
+| Version 6 against 10 and 5 against 10 on honest streams | equal in all 300 |
+
+I put eleven errors that change an outcome into the new rule in my model. Ten are noticed by an example or a vector; the eleventh is S4.
+
+**(c) The two attacks.** Credit 100,000, twenty numbers, the cardholder buys for 100.
+
+| Attack | Wrong value, no key | Typed, 100,001, no key |
+|---|---|---|
+| sixteen requests in one window, then genuine 16 | log empty; genuine 0 is approved at once (see the note on 16) | log full; genuine 0 and genuine 16 get no answer. After the next step number 17 is approved |
+| one request with number 19, a step, then genuine 0 to 18 | sixteen are approved in the first window; the last three lie beyond the sixteen entries, as they would without any stranger | **0 approved, all twenty end as 15** |
+| one with number 5, a step, then genuine 0 to 7 | 8 of 8 approved | 2 of 8 approved |
+| one late with number 5, then genuine late 0 to 7 | 6 for the first five (`STANDIN_DAY_COUNT` is 5) | 7 for 0 to 5, 6 for the two after |
+| request limit 5, one with number 5, then genuine 0 to 7 | 1 for the first five | 5 for 0 to 4, no answer for 5, 1 for 6 and 7 |
+| request limit 2, two of them, then a genuine one | approved | 5 |
+
+Note on the first row: a genuine request with the number **16**, while the window begins at 0, is beyond the log and gets no answer, stranger or not. After a refused flood the cardholder's next number is still 0, and that one is approved.
+
+So both attacks are closed for a forger without the key who sends wrong values. For one who only claims, both work exactly as before, at no cost to him. The text says this in design §5.4, in the decision page, in fork 1 and in `card-year-design.md`; S2 has what it leaves out.
+
+**(d) The price** is S1.
+
+**(e) Old sentences.** I searched all documents for code 8, its name, the numbers in use, and every sentence that joins a refusal with an answer, a log entry or a count. None of the old rule is left. Code 8 is named only as reserved, as "none" on the line `responses` (`PROOF-1379`), and as a wrong value planted on purpose. None of the 24 numbers is cited any more. By script: 2,957 requirement lines, ids unique, exactly the 24 gone, 67 changed, none added, no marker changed, one "shall" in each of the 185 new ones.
+
+## 2. The refusals
+
+The coordinator's message can be read as "14 refused and 12 in part". The author's page means finding **number** 14 and finding **number** 12; the other thirteen he took.
+
+- **14, refused: accepted.** `STANDIN-072` speaks of bytes that a TICK changes, and no FRONT line changes one. I was wrong. On VS6 his reason is not the right one, since an invariant is there for wrong programs, but his program already finds the error. What is left of it is S5 and the second row of S3.
+- **12, in part refused: accepted.** `RESULTS.md` has 0.300 µs as the 99th percentile for `slice` and 1.300 µs for `year`. Only the median of 0.200 µs holds for both.
+
+**The list for a last small round: S1 to S5.** Each is a sentence, a word or a row.
+
+## 3. My first findings
+
+| No. | State |
+|---|---|
+| 1 | closed for wrong values by the new rule; the rest is S2 |
+| 2, 3 | closed, design §13 and the decision page |
+| 4 | closed |
+| 5 | closed, `stand-in-design.md` at its head, §3, §5.1 and §14 |
+| 6 | closed. "No program can take it wrongly" goes too far: a program that lets a refused request through when its answer time is exactly the timer passes all examples. Four vectors find it, and that is enough |
+| 7 | closed |
+| 8 | closed, `FRONT-050` is gone |
+| 9, 10, 11 | closed |
+| 12, 14 | closed, see above |
+| 13 | closed. Design §4 still names FIPS 180-4, as the standard that defines the hash, which is right |
+| 15 | closed as far as it can be by such a check; see part 4 |
+| the refused record leg after the settlement step | closed, F15 has it, and F15 notices the error that nothing noticed before |
+
+**The mended check for late forged requests beyond the log** works. I planted errors in the author's model A and ran `silenced` on 200 of my own streams, whole and not cut. The error in question moved a counter in 6 streams and was reported in all 6; before, on whole streams, it was 0 of 14. Four other errors (the window moved beyond the log, the highest number moved when late, the request limit counted beyond the log, a refused repeat of a record leg changes the category) moved a byte in 33, 125, 8 and 3 streams, and each was reported every time. The right model was never reported.
+
+## 4. Requirement lines against the models
+
+I repeated the author's run: 737 false sentences, 519 noticed, as he says. Then I planted twenty of my own, one at a time, nineteen of them in lines that changed in this round. **Two of twenty are noticed**: `FRONT-030` without `network_next`, and `WORLD-557` with "twice" struck out.
+
+Not noticed: `FRONT-025` (two), `-038`, `-040`, `-047`, `-048`, `-049`, `-055`, `OPS-101`, `-104`, `-106`, `-113`, `TICK-046`, `WORLD-053`, `-566`, `PROOF-050`, `-1388`, `-1395`. Examples: `FRONT-025` refuses only where the account is open; `FRONT-048` takes the last accepted record leg and not the first; `PROOF-050` expects one dead letter for a refused request and not two.
+
+The difference to his 519 is the kind of error. His are mostly numbers raised by one, and those he finds in three of four cases. Mine are conditions in words, which is what a careless edit changes, and his page says plainly that only reading guards them. I read all 67 changed lines and found no error in them beyond S3. This is no finding against the text, but nobody should take "519 of 737" as cover for the conditions.
+
+## 5. Who cites the 24 numbers that are gone
+
+The numbers: `FRONT-023, 024, 026 to 029, 031 to 037, 044, 045, 050, 052, 053` and `ENGINE-OPS-107 to 111, 114`.
+
+| Branch | In its own lines | In its copy of this branch's first text |
+|---|---|---|
+| `cc/v12-text` `ace46660` | `tokens-specs.md`: `TOKEN-060` cites `FRONT-044`; ten rows of "Lines that end at version 11": `FRONT-024, 026, 027, 028, 029, 033, 034, 044, 045, 050`. `engine-specs.md`: the rows `OPS-107` to `129`, `108` to `130`, `110` to `131` | `front-of-path-specs.md` 26 lines, `engine-specs.md` 9, `engine-design.md` §11.2 5 |
+| `cc/entry-text` `b757be3c` | the same, and `engine-specs.md`, the row `OPS-109` and `129` to `141` | the same |
+| `cc/numbers-text` `35c0a5a0` | the same as `cc/v12-text`; its own card-number pages cite none | the same |
+| `cc/standin2-text` `f0e62f16` | cites none of them. **But it has lines of its own with the numbers `ENGINE-OPS-107` to `111` and `114`** (`engine-specs.md` 492 to 499, `engine-design.md` §11), about late answers | it has no copy |
+
+- The three stacked branches changed many of the lines that are gone (to "10 or 11", "10 to 19"). A merge will offer these as "deleted here, changed there". The deletion is right each time.
+- Lines that kept their number and changed their meaning are the greater danger, because no search for missing numbers finds them: `FRONT-025`, `-047`, `-049`, `-051` (cited by `TOKEN-036`, `-074`, `-075`, `-077`) and `OPS-101`, `-106`, `-113`. `FRONT-025` and `OPS-106` now say nearly the opposite. The author's table of later sentences has them.
+- `cc/standin2-text` shares 127 ids with this branch (66 WORLD, 43 PROOF, 11 OPS, 5 RUN, 1 SETTLE, 1 TICK) and has to be renumbered as a whole. When it is, its lines must not land on the six free OPS numbers, which this branch says are not given again.
+
+I compared this with the author's own list ("Sentences in later texts that this change touches"). It has every citation in the left column. It does not mention the six numbers in `cc/standin2-text`.
+
+## 6. Rust
+
+No run was queued. `git diff 8834ce61 6f4a22e4` has no `.rs` file, no manifest and no `BREAKS.md`. The two passages that tests read are the same byte for byte: the 16 rows after "The suite must be able to fail" in `proof-design.md`, and the lines of `world-specs.md` with "scale `release`".
+
+## Not verified in the second look
+
+- The generator, the mutation kinds and the floors of `presented` (4,236 records, 336 dead letters) I read and did not run again.
+- I did not repeat `front_check.py compare`, `raised` and `misreadings`. I repeated `hash`, `examples`, `vectors` and `planted`, and `front_docs.py lines`, `facts` and `false`; all are clean and give the author's numbers.
+- The author's table of sentences in later texts I checked for the 24 numbers. I did not play the examples of versions 12 and later that he says change (T08, T09, T14, T25, T29, E07, E13, N09, N18).
+- For a few minutes some short scripts of mine ran beside the three workers of the 300 streams, so I was over the limit of three processes.
+- No Rust program of version 10 exists, so nothing here is evidence about one.

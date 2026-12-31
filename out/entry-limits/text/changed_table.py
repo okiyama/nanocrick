@@ -3,7 +3,7 @@ import difflib, re, sys
 t = open(sys.argv[1]).read()
 last = None
 for i, mark, a, b in re.findall(r'^NC-GYM-CARD-(\S+) \[(.)\]\n  - (.*)\n  \+ (.*)$', t, re.M):
-    leaf = {'RULES-STANDIN': 'rules/stand-in-specs.md', 'RULES-FRONT': 'rules/front-of-path-specs.md', 'RULES': 'rules/rules-specs.md', 'ENGINE': 'engine/engine-specs.md', 'WORLD': 'world/world-specs.md', 'PROOF': 'proof/proof-specs.md'}
+    leaf = {'RULES-TOKEN': 'rules/tokens-specs.md', 'RULES-LIMIT': 'rules/mid-year-rule-specs.md', 'RULES-STANDIN': 'rules/stand-in-specs.md', 'RULES-FRONT': 'rules/front-of-path-specs.md', 'RULES': 'rules/rules-specs.md', 'ENGINE': 'engine/engine-specs.md', 'WORLD': 'world/world-specs.md', 'PROOF': 'proof/proof-specs.md'}
     f = leaf.get('-'.join(i.split('-')[:2])) or leaf[i.split('-')[0]]
     if f != last:
         print('\n### %s\n\n| Line | Marker | Before | After |\n|---|---|---|---|' % f)

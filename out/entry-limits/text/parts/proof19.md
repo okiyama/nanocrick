@@ -7,7 +7,7 @@ Three questions are new. Is a claimed request refused by a limit that nothing el
 ### 19.1 Commands
 
 - `--rules-version 20` makes a stream of version 20 (`NC-GYM-CARD-PROOF-1480`), and a set of a lower version gets the world leaf's defaults for what it lacks (`NC-GYM-CARD-PROOF-1482`). The ten parameters of `../world/world-design.md` §17.1 have flags from `--entry-max-swiped` to `--reusable-limit-factor`, which are usage errors at every other version (`NC-GYM-CARD-PROOF-1481`).
-- `run` prints `DECLINED_ENTRY` on the line `responses`, between `DECLINED_CONTROL` and `UNLOGGED` (`NC-GYM-CARD-PROOF-1483`), and after the line `credentials` one line `entry` with the sum of `entry_points` and the number of marked approvals (`NC-GYM-CARD-PROOF-1484`). The sum `left` of the line `credentials` can be negative. `report decisions` prints code 11 by its name (`NC-GYM-CARD-PROOF-1485`). Below version 20 no text names any of these or one of the invariants VE1 to VE6 (`NC-GYM-CARD-PROOF-1486`).
+- `run` prints `DECLINED_ENTRY` on the line `responses`, between `DECLINED_CONTROL` and `UNLOGGED` (`NC-GYM-CARD-PROOF-1483`), and after the line `credentials` one line `entry` with the sum of `entry_points` and the number of marked approvals (`NC-GYM-CARD-PROOF-1484`). The sum `left` of the line `credentials` can be negative. `report decisions` prints code 11 by its name (`NC-GYM-CARD-PROOF-1485`). Below version 20 no text names any of these or one of the invariants VE1 to VE9 (`NC-GYM-CARD-PROOF-1486`).
 - No text says which of the three causes a code 11 has. The table does not hold it (`../rules/entry-limits-design.md` §4).
 - A statement line is that of version 12.
 - Version 20 is a version for a whole run. `--apply-rules` with another version is refused over a version-20 stream, and 20 over any other (`NC-GYM-CARD-PROOF-1487`).
@@ -36,7 +36,7 @@ What `limited` has to hold is required by the world leaf (`../world/world-design
 
 ### 19.3 Entry cases
 
-The worked examples of `../rules/entry-limits-examples.md` are cases of `attack oracle`, at every scale. E13 and E35 are tables of pairs and of parameters and are asked of the two programs directly (`NC-GYM-CARD-PROOF-1503`). The others are one stream each, E34 at rules version 12 and all others at 20, so the suite has **33 entry cases** and fails when it ran another number (`NC-GYM-CARD-PROOF-1499`). `../rules/entry-limits-waiting-examples.md` has no case.
+The worked examples of `../rules/entry-limits-examples.md` are cases of `attack oracle`, at every scale. E13 and E35 are tables of pairs and of parameters and are asked of the two programs directly (`NC-GYM-CARD-PROOF-1503`). The others are one stream each, E34 at rules version 12 and all others at 20, so the suite has **42 entry cases** and fails when it ran another number (`NC-GYM-CARD-PROOF-1499`). `../rules/entry-limits-waiting-examples.md` has no case.
 
 - **Streams.** The attack writes each stream itself, as for the credential cases of §18.3. At a row that says the process is killed and resumed, the life ends there and the next begins from the last image.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1500`).
@@ -48,12 +48,12 @@ The worked examples of `../rules/entry-limits-examples.md` are cases of `attack 
 
 | Stream | Run parameters at 20 | Line |
 |---|---|---|
-| `presented` and `hostile-presented` | the five of the limits at 0 | `NC-GYM-CARD-PROOF-1505` |
+| `presented` and `hostile-presented`, without the requests that are out of reach | the five of the limits at 0 | `NC-GYM-CARD-PROOF-1505` |
 | `presented` without claims: `swipe_permille`, `keyed_permille`, `on_file_permille`, `authentication_no_result_permille` and `forged_claim_permille` 0, `authentication_permille` 1000 | the defaults | `NC-GYM-CARD-PROOF-1506` |
 
 The first shows that a run without the limits is a run of version 12, the second that a year in which every purchase proves itself, or is refused, does not notice them. Both checks are shown able to fail with `presented` as it is and the defaults (`NC-GYM-CARD-PROOF-1507`).
 
-**Single steps.** The two tests of §18.3 also run over the entry cases and `hostile-limited`, with what the lines of version 20 let each operator change (`NC-GYM-CARD-PROOF-1508`). `card.network` may now change byte 39, and `card.issuer` bit 7 of byte 1 of an approval.
+**Single steps.** The two tests of §18.3 also run over the entry cases and `hostile-limited`, with what the lines of version 20 let each operator change (`NC-GYM-CARD-PROOF-1508`). They have the slots of an account before and after each record, and so they also evaluate VE7, VE8 and VE9 (`NC-GYM-CARD-PROOF-1526`). `card.network` may now change byte 39, and `card.issuer` bit 7 of byte 1 of an approval.
 
 **Kills around the points and around what comes back.** At every scale `attack kills` makes two runs of explicit plans, with these lives killed in this order (`NC-GYM-CARD-PROOF-1509`):
 
@@ -76,8 +76,11 @@ Sinks and every barrier are compared with the oracle. The images that the lives 
 | VE6 | two images | wherever V18 is (`NC-GYM-CARD-PROOF-1513`) |
 | VE2, VE3, VE4 | an image, the ingress and the egress | at every barrier, for a run directory (`NC-GYM-CARD-PROOF-1514`) |
 | VE5 | an image and the ingress | the same, where the manifest is of kind `well-formed` and the barrier is clean (`NC-GYM-CARD-PROOF-1515`) |
+| VE7, VE8, VE9 | the slots of an account before and after a record | in the single steps of §19.3 (`NC-GYM-CARD-PROOF-1526`) |
 
-V13, VF1, VF3, VT1, VT3 and VT6 have another form at version 20 (`NC-GYM-CARD-PROOF-1516`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1517`), and below version 20 none of the six is named (`NC-GYM-CARD-PROOF-1518`). Byte 39 of an AUTH slot is reserved there, for `check` and for `compare` (`NC-GYM-CARD-PROOF-1519`).
+**The Python checker asks VE5 of more.** `entry_invariants.py` evaluates it at every barrier, clean or not, and on any stream, of each account whose legs agree. A checker written from these lines is the weaker of the two.
+
+V13, VF1, VF3, VT1, VT3 and VT6 have another form at version 20 (`NC-GYM-CARD-PROOF-1516`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1517`), and below version 20 none of the nine is named (`NC-GYM-CARD-PROOF-1518`). Byte 39 of an AUTH slot is reserved there, for `check` and for `compare` (`NC-GYM-CARD-PROOF-1519`).
 
 In each image below one field is another one than the example gives, and every other byte is right. The image is the last of the example, whose ingress counts as well formed here. The checker must report the invariant of the row and nothing else (`NC-GYM-CARD-PROOF-1520`):
 
@@ -99,7 +102,7 @@ The rows marked "its ingress" are given to the checker without it as well, and i
 
 | Id | Claim | Attacks |
 |---|---|---|
-| E1 | At rules version 20 no claimed request in time is approved above the ceiling of its entry method, those approved in a cycle cost no more than the points, a proven request meets neither, a virtual card has left what its limit leaves after the use of its approvals, and all of this holds across a kill; a stream without a virtual card gives what version 12 gives when the limits are off or nothing is only claimed | the entry cases, those with a kill stopped and resumed; `limited` and `hostile-limited` with their floors; the refusals counted against a run without the one limit; the pairs of E13; VE1 to VE6; both comparisons with version 12; the single steps; `E18-aimed`, `E33-aimed` and, from the scale `release` on, seeded kills over `limited` |
+| E1 | At rules version 20 no claimed request in time is approved above the ceiling of its entry method, those approved in a cycle cost no more than the points, a proven request meets neither, a request without a proof whose number leaps over sixteen numbers changes nothing, a virtual card has left what its limit leaves after the use of its approvals, and all of this holds across a kill; a stream without a virtual card gives what version 12 gives when the limits are off or nothing is only claimed | the entry cases, those with a kill stopped and resumed; `limited` with its floor, `hostile-limited` and its variants for one kind; the refusals counted against a run without the one limit; the pairs of E13; VE1 to VE9; both comparisons with version 12; the single steps; `E18-aimed`, `E33-aimed` and, from the scale `release` on, seeded kills over `limited` |
 
 Not attacked, or known to be false:
 
@@ -107,6 +110,8 @@ Not attacked, or known to be false:
 |---|---|---|
 | — | A thief with a stolen number cannot get more than the points are worth | **False** across a close and while an issuer is silent. `../rules/entry-limits-design.md` §3 has the figures |
 | — | The limits do not hinder the cardholder | **False**: a hundred requests of one cent lock out every claimed purchase of the cycle (E04) |
+| — | A stranger without the key cannot take an account out of service | **False**: one request for every sixteen numbers that are left does it for the rest of the run, one an hour for as long as he goes on (E38) |
+| — | A request that was dropped as out of reach can be seen | **False** in every image. The stream shows it, and a single step |
 | — | A virtual card is a cap on what a merchant can charge | **False** by rule: E21, and one charge above an approval at any version |
 | — | A copied chip is detected | **False**. No use of a card is counted |
 | — | The amount left is right when the legs of a request contradict each other | **False** (E27). The outcome is defined and compared |
@@ -118,13 +123,14 @@ Not attacked, or known to be false:
 | — | A year that changes into version 20 or out of it | Not claimed: a program refuses it |
 | — | What the limits cost | **Not measured**. A comparison and a division for each claimed request |
 
-**How a pass could mean nothing.** Four ways are new:
+**How a pass could mean nothing.** Five ways are new:
 
 | The empty pass | Prevention |
 |---|---|
 | Every code 11 stands where another test would have refused as well | the floor of `limited`, and the count of §19.2 |
 | The points are lost at a restart, and nothing after it needs them | `E18-aimed`: request 1 is refused by the points alone |
-| The amount left is right because no approval ever got anything back, or took more | the floor of `limited`; E19, E20, E21 and E31 |
+| The amount left is right because no approval ever got anything back, or took more | the floor of `limited` for what comes back, 15 purchases that needed it; for what is taken `hostile-limited-clearing_after_expiry` and E19, E20, E21 and E31 |
+| No request was ever out of reach | `hostile-limited-request_number_beyond_log`, and E36 to E39. No well-formed stream has one |
 | Both programs give an approval's amount back twice, or a confirmation takes it twice | VE5, which adds up the approvals and does not follow the amount |
 
 ### 19.6 Mutants and allocations
@@ -207,6 +213,7 @@ The oracle accepts `R = 20` with the parameters of version 12 and the five of th
 | Decision | Chosen | Alternatives | Reason |
 |---|---|---|---|
 | **What VE5 compares** | The limit less the amount left, with the use of the marked approvals | Follow every change of the amount | A checker that follows the changes repeats the rule and its mistakes. A sum over the approvals at one barrier does not |
-| **VE3 asks for enough points, not for exactly enough** | Yes | Compute the points of every request | A request that used points and was then declined is no egress record. To compute it the checker would need the oracle |
+| **VE3 asks for enough points, not for exactly enough** | Yes | Compute the points of every request | A request that used points and was then declined is no egress record. VE7 asks for exactly enough, one record at a time |
 | **The second comparison with version 12** | A stream made without claims | Take the claims out of `presented` | A stream that a generator can write is one that a year can be |
+| **VE7 to VE9 in single steps alone** | Yes | At every barrier, from the ingress | Between two barriers only their sum could be judged, and the checker would have to play the stream |
 | **No cause of code 11 in a text** | Left out | `run` counts the causes as it goes | A count that the table does not hold ends with the process |

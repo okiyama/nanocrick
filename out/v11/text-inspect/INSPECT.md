@@ -204,3 +204,104 @@ The code on this branch knows versions 1 to 4 only.
 - Run times of the new suites and how many kills they reach.
 - Whether a real issuer would take each fork.
 @NV@
+
+# Second look: `d68ac8cf`
+
+**DO NOT MERGE.** The author's repair of B1 is right for claims that follow each other, and my own fix was wrong. It still fails when two earlier claims on one part were open at the same time. That is B1 again, for a narrower case. A second blocking point is one phrase in the new line `DISP-144`, which the statement text is about to copy. Both close with a change to one line each.
+
+I put the new rule into my model from the text alone (`model/second/`). Everything below was run with it.
+
+## 1. Money claimed again
+
+### Who was right about my fix
+
+The author. My fix left out whole days, and the right thing to leave out is an amount on each day. With 60,000 denied first and the whole 100,000 upheld afterwards (E65), 40,000 did bear interest in January. My fix gave nothing of it back and left 58,120. The year without the purchase owes 55,640, and the new rule gives that.
+
+### What still fails
+
+**Place.** `DISP-141`, through `DISP-076`. `Y` is the *greatest* value over the earlier disputes, and it takes off the `disputed` of a parallel claim whatever became of that claim. Both are wrong when two claims for different errors of one part were open together, which `DISP-112` allows as long as they fit into the part.
+
+**Case one.** 73%, fees 3,000 and 4,100. Purchases of 160,000 and 50,000 on 1 January, nothing paid.
+
+| Date | Event |
+|---|---|
+| 5 January | claims 0 and 1, 60,000 each on the 160,000: not as agreed, and unauthorized |
+| 5 February | claim 0 withdrawn, claim 1 denied |
+| 10 February | claim 2 on the whole 160,000, not as agreed |
+| 19 February | claim 2 upheld |
+
+| At the end | Text | Without the purchase |
+|---|---|---|
+| Balance | 52,500 | 55,640 |
+| `interest_sum` | 765,000 | 1,001,520 |
+| Interest given back | 5,620 | 2,480 would be right |
+
+120,000 were set aside in January, 60,000 for each claim. `Y` finds 60,000, so the credit takes 100,000 a day out of a sum that held only 40,000 of that money. All the interest on the undisputed 50,000 comes back.
+
+**Case two.** Claim 0 on 100,000 of the 160,000 is made on 5 January and withdrawn on 5 February. On 10 February claim 1 (60,000, unauthorized) and claim 2 (100,000, not as agreed) are opened. Claim 1 is denied and claim 2 upheld. The balance is 115,640. If claim 1 had never been made it is 119,360. A denied claim is worth 3,720 to the cardholder.
+
+**How it is known.** My model and both of the author's give the same numbers, and the author's invariants are silent on both cases. The author's twins and stories have no such pair of claims. The design's sentence that what the first had set aside "is divided between them in the order of their places" describes the fault of case two.
+
+**Smallest closing change, tested.** Replace `DISP-141` by: "`Y(e, q)` is the greater of 0 and the following: the sum, over the disputes `d` that `e` takes over from and that were set aside on `q`, of the greater of 0 and `disputed − credited` of `d` less the `disputed` of every other of these disputes that takes over from `d`; less what has been credited, before `e` in the order of `closed_cycle`, `credited_on` and `k`, of every other dispute that takes over from one of them." A sum in place of the greatest, and what was credited in place of what was claimed. With it case one gives 55,640 and 1,001,520, case two gives 119,360, all 72 stream examples keep their values, and the order in which two claims end no longer matters (`model/second/fix2.py`, `both.py`, `par.py`). Both cases should become examples, and the author's story generator should open two claims at once.
+
+### What holds
+
+- E62 to E69: I worked balance, grace, running sum and credits by hand from the records before reading the values. All eight agree with the text.
+- @SERIES@
+
+## 2. The four lines without an upper bound
+
+Closed. `WIRE-016`, `WIRE-017`, `INTEREST-012` and `INTEREST-055` are bounded or extended, and `rules-specs.md` has its paragraph. I made my own split of the rules lines with the author's word list (200 lines fall outside it by my count of bounds) and read 50 of them, drawn at random, against version 11. I found no contradiction.
+
+**One of the counterparts is wrong.** `DISP-148` says that another timestamp in a claim or a verdict leaves "equal egress". It does not. A claim on 2 March is opened, and the same claim on 3 March is a day late and is refused. The credit of the first raises open-to-buy, and an authorization on 8 March is approved in one stream and declined in the other (`model/second/second.py`). Say "equal egress and dead letters up to the next effective TICK". Not blocking.
+
+## 3. The new lines
+
+| Line | One rule | Complete | Stated differently elsewhere |
+|---|---|---|---|
+| `DISP-142` | yes | yes for version 11 | no. `DISP-052`, 053 and 143 read it, and `DISP-126` agrees with it |
+| `DISP-144` | yes | **no, blocking** | yes, by `DISP-090` |
+| `DISP-145` | yes | no | no |
+
+**`DISP-144` (blocking).** It starts judging "from the first that shows the amount". For a payment that was not credited, the claim names the statement *after* the one the payment was for (`DISP-070`, `DISP-085`). So the statement whose fee has to come back is left out. 50,000 are bought on 1 January and paid on 20 January, and the payment is lost. The claim names S1 and is upheld on 3 February. The fee of 2,500 for missing S0 and the interest of 3,140 come back by `DISP-090`, which goes over all cut statements. By `DISP-144` S0 is not judged at all. "Without the amount" is also wrong there, since the amount then counts as paid. The statement text will use this line for payments found late, which is this case. Smallest change: "from the first whose requirement the amount changes, which for a payment is the one before the statement that shows it" and "without the amount, or with it counted as paid". The same words stand in design §7.1.
+
+**`DISP-145`.** The list of places is short. `DISP-102` also reads the `credited` of a missing payment. `DISP-127` and `DISP-128` compare the credits of disputes with everything the kept book gave back, so they report a violation as soon as another correction gives something back. `DISP-122` counts credits too. Add these four. Not blocking here, but it has to be done before the statement text cites the line.
+
+**`DISP-143` and T4 of the refund examples** do not fit yet. When a refund has left nothing, `credited` is 0. `DISP-090` then does not run, and the kept book, which reads `credited`, gives no charges back. T4 and RD6 want the charges back. The merge of 9 and 11 needs the amount found wrong beside the amount credited. In version 11 alone nothing changes.
+
+## 4. The surplus rule
+
+**I agree with it, and I withdraw the lesser of the two.** My rule can break the comment it rests on. 60,000 are posted, a dispute over 30,000 is upheld, and the merchant then returns 30,000 for another fault of the same purchase. The lesser rule takes the 30,000 credit back, so the credit for the error is gone. Comment 13(c)(2)-2 allows a reversal only while the remaining credits cover the error. No record says what a refund was for, so the issuer cannot know that. The surplus rule never takes back more than what exceeds the purchase price, and it gives the same total in both orders.
+
+Its price, for the specialist: when the merchant's 30,000 were for the *same* fault, the cardholder keeps 60,000 for an error of 30,000. The regulation would let the issuer take 30,000 back there. In the order "refund first" the issuer can still deny the claim because it sees the refund. In the other order nobody decides again. Both rules agree when the whole purchase was disputed.
+
+## 5. RD3
+
+**80,000 is right, and the surplus rule settles it.** Posted 100,000, claimed 30,000, refunded 40,000. After the refund 60,000 are left, so an upheld claim credits its full 30,000. In the other order refund and credit are 70,000 together, below the posting, and nothing is taken back. The balance is `150,000 − 40,000 − 30,000 = 80,000` both ways, so S0 must not ask for more than 80,000 while the claim is open. 110,000 is what the lesser rule would leave, and it falls with it. Section 11 of the refunds text has to change its sentence "only the rest of the disputed amount comes off as well" to "of the disputed amount no more comes off than what the statement still charges for the purchase".
+
+## 6. The non-blocking findings
+
+| Id | State |
+|---|---|
+| N2 | **Accepted.** The stream is not well formed, the design now states the case with its numbers, and a bound would cost every due test a sum the table does not have |
+| N1, N3 to N11 | Closed |
+| Wrong programs that no example shows | Closed by E70 to E77 |
+| N12 | Closed in the stream generator, half closed in the text. `DISP-112` counts open and ended disputes, not a claim that waits in the same step. Add "or waiting" |
+
+## 7. The three reworded `[x]` lines
+
+All three still say what their tests check.
+
+- `WIRE-016`: the tests compute stored seconds at versions 1 to 4. The added words speak of version 11 only.
+- `WIRE-017`: the tests run below version 11, inside the new bound.
+- `ENGINE-TICK-031`: the tests settle at version 4. The line now also names the documents of later versions, which no test covers yet; `ENGINE-TICK-039` and 044 already said the same for 7 and 8.
+
+## 8. What I ran
+
+| Check | Result |
+|---|---|
+| The 77 examples | 72 streams with 2,979 values, each also restarted at every barrier; E57 to E60 with 87 values; E61 after each of its 250 records. 0 differences |
+| Streams without claims against version 8 | @FREE@ |
+| Rust | not run. My run waits for the machine lock, and its clone now stands at `d68ac8cf`. No `.rs` or `.toml` file changed since `78a76198`. The part of `proof-design.md` that `proof-errors` reads and the whole of `world-specs.md`, which `proof-core` reads, are unchanged |
+
+**Not verified:** the author's 1,397 twins and 76 misreadings were not run again; the other 150 lines outside the word list; any program that joins versions 9 and 11.

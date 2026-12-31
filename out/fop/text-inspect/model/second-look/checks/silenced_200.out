@@ -1,0 +1,17 @@
+6 beyond: moved a byte
+6 beyond: moved a byte and reported
+125 highest: moved a byte
+125 highest: moved a byte and reported
+8 limit: moved a byte
+8 limit: moved a byte and reported
+3 recleg: moved a byte
+3 recleg: moved a byte and reported
+200 streams
+33 window: moved a byte
+33 window: moved a byte and reported
+beyond 6 moved, 6 reported
+behind 0 moved, 0 reported
+window 33 moved, 33 reported
+highest 125 moved, 125 reported
+limit 8 moved, 8 reported
+recleg 3 moved, 3 reported

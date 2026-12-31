@@ -10,7 +10,7 @@ Design: `world-design.md` §17. The *theft settings* are the last five parameter
 - [ ] **NC-GYM-CARD-WORLD-648** — If `WorldParams::set` is called with the name of one of the ten parameters of `world-design.md` §17.1 on parameters of another rules version than 20, an unknown one included, then it shall fail with exit code 64, change nothing and use a message that contains that name.
 - [ ] **NC-GYM-CARD-WORLD-649** — If parameters of rules version 20 have one of the ten parameters of `world-design.md` §17.1 outside its accepted values, then `world::generate` and `WorldParams::validate` shall each fail with exit code 64 and a message that contains its name, where a value at a bound is not outside.
 - [ ] **NC-GYM-CARD-WORLD-650** — `Rules::of` shall return for 20 a `V20` with the settings that its `V12` for 12 has and the ten default values of `world-design.md` §17.1.
-- [ ] **NC-GYM-CARD-WORLD-651** — The named parameter set `limited` shall equal the set `credentialed` except for rules version 20, `hold_days = 2`, `uncleared_permille = 300`, `credential_ended_permille = 100`, `number_use_permille = 900`, `number_misuse_permille = 100`, `entry_max_swiped = 8000`, `entry_max_keyed = 4000`, `entry_max_on_file = 7000`, `entry_max_online = 9000`, `entry_points = 9`, `stolen_permille = 500`, `stolen_large_permille = 500`, `stolen_requests_max = 40`, `stolen_gap_max_s = 300` and `reusable_limit_factor = 1`.
+- [ ] **NC-GYM-CARD-WORLD-651** — The named parameter set `limited` shall equal the set `credentialed` except for rules version 20, `hold_days = 5`, `uncleared_permille = 300`, `credential_ended_permille = 100`, `number_use_permille = 900`, `number_misuse_permille = 100`, `entry_max_swiped = 8000`, `entry_max_keyed = 4000`, `entry_max_on_file = 7000`, `entry_max_online = 9000`, `entry_points = 9`, `stolen_permille = 500`, `stolen_large_permille = 500`, `stolen_requests_max = 40`, `stolen_gap_max_s = 300` and `reusable_limit_factor = 1`.
 
 ### Thieves
 
@@ -40,7 +40,7 @@ Design: `world-design.md` §17. The *theft settings* are the last five parameter
 - [ ] **NC-GYM-CARD-WORLD-666** — In the oracle for the set there shall be a claimed request with the response 6 whose amount is above its ceiling, and one with the response 6 whose cost does not fit into the points that are left.
 - [ ] **NC-GYM-CARD-WORLD-667** — In the oracle for the set there shall be for each of the responses 2, 5, 9 and 10 a request with that response whose `AUTH_DECIDE` leg has raised `entry_points`.
 - [ ] **NC-GYM-CARD-WORLD-668** — In the oracle for the set there shall be a request by a virtual card with the response 1 whose amount is above the limit of the card less the amounts of all earlier requests that it was approved for.
-- [ ] **NC-GYM-CARD-WORLD-669** — In the oracle for the set there shall be at the end of the stream a marked approval that is `CLEARED`, one that is `EXPIRED` and one with the flag `AFTER_END`, and a TICK that lowers the `card_left` of an account.
+- [ ] **NC-GYM-CARD-WORLD-669** — In the oracle for the set there shall be at the end of the stream a marked approval that is `CLEARED` and one that is `EXPIRED`.
 
 ### Mutation
 

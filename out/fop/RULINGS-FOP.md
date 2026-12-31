@@ -16,3 +16,9 @@ Source of the rulings: `out/rulings/RULINGS-LIST.md` items 4.1 (F1 to F6) and 5,
 - The acquirers are an area of their own, planned with limits by entry method and a card counter as a later version (`out/vfinal/PLAN.md`, 17). This text says what that version will need and writes none of it.
 - The source is the decision draft `decisions/front-of-path.md` on `origin/claude/sk-front-of-path` (`463002be`); no rules text exists. The text author writes design, requirement lines, examples and models from the draft and the rulings.
 - The costs the ruling names are stated in the design: two HMACs per authorization in the pipeline, a change to `NC-GYM-CARD-ENGINE-OPS-003` (`card.edge` declares no scratch), a hand-written SHA-256 in the dependency-free oracle. The keyed value does not cover `mcc`, issuer or timestamp; the design says what a forger can therefore change.
+
+## After the fix round and its second look (30 December, 21:10; MERGE at `cc/fop-text` `6f4a22e4`)
+
+Coordinator's working reading, which Julian has not seen: **a leg that fails the keyed check is a dead letter, in time or late.** The first operator rejects it before any account state is touched; it makes no log entry, moves no request number and uses none of the request limit; the response code the issuer used for it is free again. This replaces the decline order above wherever that order had such a request refused with a code and logged; the old reading is the other side of the text's fork 1. The inspector confirmed from the code that operator 0 can reject before any slot access, with no engine change.
+
+The price: a genuine card whose value is faulty gets no answer at all. What stays open without a key: a typed or swiped request with a high request number kills all lower numbers (sixteen typed requests block the account until the next settlement step; one with a number far ahead leaves every lower one unapproved). The entry-limits text (version 20) is asked whether it can close that.
