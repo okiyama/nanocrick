@@ -11,6 +11,7 @@ T = lambda f: (C, "tests/%s.rs" % f)
 LIB = (C, "src/lib.rs")
 PLANTS = [
  ("SETTLE-069", T("settle"), ["the_repeat_amount_applies_exactly_when"]),
+ ("SETTLE-069b", T("settle"), ["fees::"]),
  ("SETTLE-072", T("settle"), ["f6_one_cent_short_costs", "a_partial_payment_lowers_no_fee"]),
  ("SETTLE-073", T("settle"), ["f8_a_payment_one_second_before", "f13_a_payment_of_the_minimum", "a_partial_payment_lowers_no_fee"]),
  ("SETTLE-074", T("settle"), ["one_statement_brings_one_fee"]),

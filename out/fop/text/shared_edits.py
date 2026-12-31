@@ -84,6 +84,8 @@ rep('ss', 'and a line that cites such a line means the counterpart where `R` is 
 for n in ('011', '012', '057', '086'):
     rep('ss', '`R` is 6 or higher', '`R` is 6 to 9', 'STANDIN-%s**' % n)
 
+rep('ss', 'when a late `AUTH_DECIDE` record of the account with', 'when an accepted late `AUTH_DECIDE` record of the account with', 'STANDIN-078**')
+
 # ---- engine
 rep('es', '`card.edge` shall declare', 'Where `R` is 9 or lower, `card.edge` shall declare', 'OPS-003**')
 rep('es', '`card.edge` shall leave every byte', 'Where `R` is 9 or lower, `card.edge` shall leave every byte', 'OPS-008**')

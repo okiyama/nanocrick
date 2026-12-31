@@ -594,3 +594,369 @@ test image_bit_flip_sweep ... ok
 test slow_sink_cases ... ok
 test a_stall_ends_after_k_records_at_exhaustion_or_after_10000_idle_polls ... ok
 test property_suite_matches_the_baseline_and_the_oracle ... ok
+test torn_header_sweep has been running for over 60 seconds
+test torn_header_sweep ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 107.36s
+
+     Running tests/ub.rs (target/debug/build/nanocrick-dst/228481801d5cba62/out/ub-228481801d5cba62)
+
+running 4 tests
+test the_target_reaches_no_file_system_environment_or_clock ... ok
+test pod_casts_to_and_from_bytes_aligned_and_unaligned ... ok
+test a_single_stage_pipeline_over_the_sim_seam_uses_every_slot_accessor ... ok
+test a_three_stage_pipeline_with_rings_of_one_and_two ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.19s
+
+     Running unittests src/lib.rs (target/debug/build/nanocrick-ingress/5724892da6c69f75/out/nc_ingress-5724892da6c69f75)
+
+running 12 tests
+test eval::tests::integer_coercion_accepts_literals_and_digit_strings ... ok
+test eval::tests::integer_coercion_out_of_range ... ok
+test eval::tests::rfc3339_valid_forms ... ok
+test eval::tests::epoch_units ... ok
+test eval::tests::timestamps_out_of_range ... ok
+test eval::tests::xxh64_known_answers ... ok
+test eval::tests::hash_inputs ... ok
+test eval::tests::integer_coercion_not_an_integer ... ok
+test eval::tests::rfc3339_bad_forms ... ok
+test parquet::tests::decimal_texts ... ok
+test parquet::tests::float_spelling_known_answers ... ok
+test eval::tests::blob_longer_than_u32_is_rejected_last ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/main.rs (target/debug/build/nanocrick-ingress/241a3062508acc19/out/nc_ingest-241a3062508acc19)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/debug/build/nanocrick-ingress/fd96e35d5096c0b7/out/cli-fd96e35d5096c0b7)
+
+running 19 tests
+test a_failed_command_removes_its_tmp_files_and_keeps_existing_outputs ... ok
+test emit_of_a_truncated_egress_exits_65 ... ok
+test outputs_are_written_as_tmp_and_renamed ... ok
+test rejects_and_unclaimed_records_are_not_errors ... ok
+test transcode_stop_line_on_failure ... ok
+test an_invalid_mapping_exits_64_mapping ... ok
+test sidecar_flags_must_match_the_mapping ... ok
+test emit_stop_line ... ok
+test missing_inputs_exit_66 ... ok
+test a_missing_output_parent_exits_74 ... ok
+test a_savepoint_without_risk_flags_exits_78 ... ok
+test a_savepoint_with_no_valid_image_exits_65 ... ok
+test emit_with_a_savepoint_adds_epoch_and_risk_flags ... ok
+test the_first_failing_check_decides_the_exit ... ok
+test usage_errors_come_before_the_mapping_is_read ... ok
+test transcode_writes_the_adapter_stream_and_a_stop_line ... ok
+test a_domain_beyond_the_savepoint_slots_is_unclaimed ... ok
+test zero_etl_round_trip ... ok
+test outputs_are_identical_across_runs ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.17s
+
+     Running tests/egress.rs (target/debug/build/nanocrick-ingress/2f54adb86154d74b/out/egress-2f54adb86154d74b)
+
+running 5 tests
+test alert_lines_splice_the_enrichment_before_the_final_brace ... ok
+test a_truncated_egress_file_is_input_truncated ... ok
+test one_line_per_record_in_egress_order ... ok
+test one_exact_positional_read_per_ticket ... ok
+test unclaimed_reasons_in_order ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/jsonl.rs (target/debug/build/nanocrick-ingress/795367d559cc0f5f/out/jsonl-795367d559cc0f5f)
+
+running 23 tests
+test coat_ticket_is_a_16_byte_pod ... ok
+test a_pull_ends_at_its_checkpoint ... ok
+test len_records_is_unknown ... ok
+test invalid_json_and_invalid_utf8_are_invalid_json ... ok
+test a_repeated_key_takes_its_last_occurrence ... ok
+test json_that_is_not_an_object_is_not_an_object ... ok
+test edge_hashing_through_the_adapter ... ok
+test coat_check_appends_lines_and_writes_tickets ... ok
+test integer_coercion_classifies_raw_number_text ... ok
+test blank_units_yield_nothing_but_occupy_their_index ... ok
+test paths_walk_objects_and_reject_missing_fields ... ok
+test a_rejected_unit_consumes_nothing ... ok
+test reject_lines_and_no_record ... ok
+test record_form ... ok
+test sidecar_offset_covers_the_records_returned ... ok
+test the_first_failure_in_evaluation_order_decides ... ok
+test sequence_auto_counts_data_records_from_the_source_start ... ok
+test dense_interner_and_its_file ... ok
+test timestamps_through_the_adapter ... ok
+test byte_budget_barriers ... ok
+test record_count_barriers_and_end_of_stream ... ok
+test units_are_lines_with_terminators_and_bom_removed ... ok
+test batch_size_does_not_change_the_stream ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/mapping.rs (target/debug/build/nanocrick-ingress/2c7611cd35544153/out/mapping-2c7611cd35544153)
+
+running 4 tests
+test each_validity_rule_is_named ... ok
+test the_first_offending_node_in_document_order_decides ... ok
+test every_allowed_expression_loads ... ok
+test every_other_expression_is_rejected ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/parquet.rs (target/debug/build/nanocrick-ingress/fcfb310c18543c35/out/parquet-fcfb310c18543c35)
+
+running 8 tests
+test parquet_byte_budget_counts_canonical_json ... ok
+test floats_are_shortest_round_trip_text ... ok
+test invalid_utf8_in_any_string_column_rejects_the_row ... ok
+test decimals_on_every_physical_type ... ok
+test row_groups_are_read_in_order_one_at_a_time ... ok
+test unsupported_schemas_fail_at_open ... ok
+test parquet_seek_and_len_records ... ok
+test rows_become_canonical_json ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/restore.rs (target/debug/build/nanocrick-ingress/8609abc764c06a9a/out/restore-8609abc764c06a9a)
+
+running 14 tests
+test a_second_restore_is_an_invariant_failure_and_changes_no_file ... ok
+test standard_input_supports_position_zero_only ... ok
+test seek_after_restore_is_an_invariant_failure ... ok
+test a_differing_interner_prefix_is_an_input_mismatch_and_nothing_past_it_is_read ... ok
+test seek_past_the_end_is_an_input_mismatch ... ok
+test seek_and_pull_before_restore_write_no_file ... ok
+test seek_reproduces_the_uninterrupted_stream ... ok
+test the_rejects_length_counts_only_units_before_the_last_data_record ... ok
+test every_sidecar_is_synced_before_a_checkpoint_is_returned ... ok
+test slab_and_interner_operations_go_through_storage ... ok
+test a_wrong_committed_slab_offset_is_an_input_mismatch ... ok
+test a_pipeline_restored_from_a_savepoint_ends_with_the_uninterrupted_files ... ok
+test short_sidecars_are_an_input_mismatch ... ok
+test restore_truncates_the_sidecars_and_the_run_continues_identically ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/source_contract.rs (target/debug/build/nanocrick-ingress/03cef25c784d2783/out/source_contract-03cef25c784d2783)
+
+running 1 test
+test adapters_return_no_record_after_a_checkpoint_in_one_pull ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.92s
+
+     Running unittests src/lib.rs (target/debug/build/nc-ants/aa67fcee619d5e47/out/nc_ants-aa67fcee619d5e47)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/nc-ants/b3397f40b93f2d47/out/nc_ants-b3397f40b93f2d47)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/alloc.rs (target/debug/build/nc-ants/11a3bc7204d58708/out/alloc-11a3bc7204d58708)
+
+running 1 test
+test on_tick_allocates_nothing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/cli.rs (target/debug/build/nc-ants/53733a78a7addca9/out/cli-53733a78a7addca9)
+
+running 8 tests
+test a_fresh_start_writes_the_manifest ... ok
+test fresh_deletes_exactly_the_six_run_files ... ok
+test ticks_below_the_last_logged_tick_exit_64 ... ok
+test headless_prints_one_json_line_with_absolute_ticks ... ok
+test run_files_without_a_manifest_or_conflicting_flags_exit_64 ... ok
+test swap_at_checks_exit_64 ... ok
+test usage_errors_exit_64_before_touching_any_file ... ok
+test a_window_adapter_lacking_capabilities_exits_69_before_any_file ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+     Running tests/command.rs (target/debug/build/nc-ants/a12d5fde96a1272b/out/command-a12d5fde96a1272b)
+
+running 5 tests
+test the_operator_declares_the_zoo_layout_profile_and_whole_slot_ownership ... ok
+test set_rules_writes_the_world_slot_with_version_one ... ok
+test spawn_fills_an_empty_or_dead_slot_and_leaves_an_alive_one ... ok
+test the_zoo_pipeline_commits_profile_0x8010_slots_and_writes_the_run_files ... ok
+test malformed_commands_are_rejected_before_any_write ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+
+     Running tests/controls.rs (target/debug/build/nc-ants/cd275de76abbf3a6/out/controls-cd275de76abbf3a6)
+
+running 5 tests
+test a_viewer_spawn_fills_the_lowest_free_slots_of_the_newest_frame ... ok
+test quit_ends_input_at_the_next_pull_and_the_run_returns ... ok
+test the_handler_publishes_each_tick_into_the_triple_buffer_newest_wins ... ok
+test pause_finishes_the_frame_then_blocks_until_resume_or_quit ... ok
+test windowed_frames_are_paced_and_replayed_records_are_not ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/determinism.rs (target/debug/build/nc-ants/9b5e00749099060f/out/determinism-9b5e00749099060f)
+
+running 4 tests
+test a_run_ended_between_barriers_restarts_to_the_same_frame ... ok
+test a_run_resumed_after_stop_at_epoch_agrees_with_the_uninterrupted_run ... ok
+test cut_logs_resume_to_the_uninterrupted_exports ... ok
+test two_fresh_runs_agree_at_every_epoch ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.91s
+
+     Running tests/dvr.rs (target/debug/build/nc-ants/49d191b572a37147/out/dvr-49d191b572a37147)
+
+running 5 tests
+test the_first_frame_after_a_fork_carries_no_command ... ok
+test the_cursor_moves_only_while_paused_and_quiescent_and_stops_at_the_ends ... ok
+test resuming_from_an_older_entry_forks_the_timeline_from_it ... ok
+test the_ring_holds_the_committed_slot_regions_and_drops_the_oldest ... ok
+test pausing_and_scrubbing_back_to_the_newest_entry_changes_nothing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+     Running tests/render.rs (target/debug/build/nc-ants/0cd61093a64218cb/out/render-0cd61093a64218cb)
+
+running 5 tests
+test an_adapter_without_vertex_storage_or_binding_size_is_refused ... ok
+test ants_are_interpolated_between_the_two_newest_frames ... ok
+test colours_follow_colony_and_state ... ok
+test a_dvr_still_goes_into_both_storage_buffers_so_every_alpha_draws_it_alone ... ok
+test an_offscreen_frame_draws_each_alive_ant_as_a_small_square ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+     Running tests/rules.rs (target/debug/build/nc-ants/dcb5de224b65a7af/out/rules-dcb5de224b65a7af)
+
+running 15 tests
+test move_clamps_integrates_and_reflects_at_walls ... ok
+test pheromone_timer_is_set_by_fighting_and_counts_down ... ok
+test combat_sums_bites_and_floors_health_at_zero ... ok
+test combat_grows_rage_while_fighting_and_clears_it_otherwise ... ok
+test an_alive_ant_without_health_dies_in_place ... ok
+test move_draws_exactly_two_values_per_alive_ant_with_health ... ok
+test move_targets_the_nearest_alive_enemy_in_sense_range ... ok
+test pheromone_steers_foragers_toward_the_nearest_alarmed_nest_mate ... ok
+test move_runs_the_state_machine_without_an_enemy ... ok
+test slot_views_are_64_byte_pod_structs_with_the_designed_offsets ... ok
+test rule_sets_run_their_stages_in_order ... ok
+test the_tick_start_copy_is_taken_after_a_pending_dvr_load ... ok
+test each_stage_writes_only_its_own_bytes_and_never_slot_zero_or_empty_slots ... ok
+test every_stage_order_gives_the_same_table_because_stages_read_the_tick_start_copy ... ok
+test grid_queries_equal_a_brute_force_scan ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.09s
+
+     Running tests/source.rs (target/debug/build/nc-ants/01a8cf155b2d29ec/out/source-01a8cf155b2d29ec)
+
+running 7 tests
+test a_fresh_log_starts_with_set_rules_and_one_spawn_per_ant ... ok
+test opening_truncates_a_partial_trailing_record ... ok
+test command_records_have_the_zoo_layout_index_sequence_ids_and_zero_reserved_fields ... ok
+test frames_carry_queued_commands_then_tick_then_due_checkpoint ... ok
+test seek_replays_continues_or_refuses ... ok
+test every_record_is_in_the_log_before_pull_returns_it ... ok
+test generation_continues_a_cut_log ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/swap.rs (target/debug/build/nc-ants/01df53df280f4f9c/out/swap-01df53df280f4f9c)
+
+running 5 tests
+test headless_swap_at_reports_berserker_and_the_resume_time ... ok
+test commands_queued_across_the_swap_open_the_new_pipelines_first_frame ... ok
+test the_swap_rewrites_the_manifest_restores_epoch_e_untouched_and_sees_zero_slack ... ok
+test a_hot_swap_request_ends_input_after_the_next_checkpoint ... ok
+test a_swapped_run_agrees_with_basic_up_to_the_swap_epoch ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.40s
+
+     Running tests/window.rs (target/debug/build/nc-ants/581a6c25aea0fe90/out/window-581a6c25aea0fe90)
+
+running 3 tests
+test esc_or_closing_the_window_ends_input_and_nc_ants_exits_0 ... ok
+test a_mouse_button_queues_spawns_of_its_colony_at_the_pointer_into_the_lowest_free_slots ... ok
+test moving_the_dvr_cursor_shows_the_entry_under_it_in_the_window ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.50s
+
+     Running unittests src/lib.rs (target/debug/build/nc-cli/7115c064a7dbc1d1/out/nc_cli-7115c064a7dbc1d1)
+
+running 4 tests
+test cli::tests::topology_stages_is_an_alias_for_the_three_partitions ... ok
+test cli::tests::batch_defaults_to_4096_and_ring_to_1024 ... ok
+test cli::tests::profile_and_layout_accept_symbolic_names_and_numeric_ids ... ok
+test cli::tests::operator_impl_defaults_to_native_and_accepts_c_ffi ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/nc-cli/84eed72b525620bb/out/nc_rust-84eed72b525620bb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/debug/build/nc-cli/967405791dd09872/out/cli-967405791dd09872)
+
+running 20 tests
+test a_non_utf8_argument_is_a_usage_error ... ok
+test a_sink_path_ending_in_a_separator_passes_the_parent_check_and_fails_at_creation ... ok
+test peak_rss_does_not_grow_with_input_length ... ignored, slow: writes a 1.28 GB ingress file; run with --ignored
+test a_partition_that_overflows_or_exceeds_the_chain_is_a_partition_error ... ok
+test an_input_that_is_a_directory_or_unreadable_is_an_io_error_before_build_checks ... ok
+test savepoint_export_with_neither_image_present_fails_66_and_writes_nothing ... ok
+test c_reference_library_exports_the_prefixed_tier1_entry_points ... ok
+test a_run_that_fails_before_restore_creates_no_sink_file ... ok
+test last_epoch_is_the_restored_epoch_on_error_exits_after_restore ... ok
+test a_failed_stdout_write_in_savepoint_verify_or_inspect_is_an_io_error ... ok
+test ring_and_batch_beyond_2_pow_20_are_usage_errors ... ok
+test the_first_error_in_precedence_order_decides_the_exit_code ... ok
+test savepoint_inspect_prints_slab_write_offset ... ok
+test stop_at_epoch_is_checked_after_the_restore ... ok
+test numeric_ids_and_the_topology_alias_are_equivalent ... ok
+test a_timed_run_writes_the_phases_line_on_every_exit_after_its_restore ... ok
+test a_timed_run_ending_before_or_during_restore_writes_no_phases_line ... ok
+test golden_fixture_digests_match_the_committed_values ... ok
+test phase_timers_report_every_phase_before_the_stop_line_and_change_no_output ... ok
+test c_ffi_reference_operators_are_byte_identical_to_native ... ok
+
+test result: ok. 19 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.01s
+
+     Running tests/crash.rs (target/debug/build/nc-cli/22fdcea6dd830c04/out/crash-22fdcea6dd830c04)
+
+running 2 tests
+test every_named_fault_point_recovers_to_the_baseline ... ignored, requires --features fault-inject
+test random_kill_loop_recovers_to_the_baseline ... ignored, requires --features fault-inject
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fraud_ops.rs (target/debug/build/nc-cli/c9d0b5f86068b859/out/fraud_ops-c9d0b5f86068b859)
+
+running 7 tests
+test velocity_counts_wrapping_and_flags_strictly_above_25 ... ok
+test reference_chain_descriptors ... ok
+test geo_flags_a_jump_within_60_seconds_then_updates ... ok
+test spend_rejects_zero_timestamp_before_writing ... ok
+test geo_emits_when_any_flag_is_set ... ok
+test spend_accumulates_wrapping_and_flags_strictly_above_500000 ... ok
+test geo_ignores_late_records ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/milestone.rs (target/debug/build/nc-cli/5258332d5c233ee2/out/milestone-5258332d5c233ee2)
+
+running 4 tests
+test g3_dead_letters_every_bad_record_with_its_reason ... ok
+test g1_run_reports_the_json_stop_line ... ok
+test milestone_g1_is_byte_identical_across_partitions ... ok
+test native_matrix_is_byte_identical_for_g1_g2_g3 has been running for over 60 seconds

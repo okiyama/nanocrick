@@ -1,6 +1,6 @@
 # Inspection of the text of rules version 17, stand-in completed
 
-**Verdict: DO NOT MERGE.** Two requirement lines have to change first, by a few words each. The rules themselves held: my own model, built from the text, agrees with every worked example, with the author's 100 vectors and with both of the author's models.
+**Verdict for `f0e62f16`: DO NOT MERGE.** (The verdict for the later head `b51bf9ff` is in the section "Second look" at the end.) Two requirement lines have to change first, by a few words each. The rules themselves held: my own model, built from the text, agrees with every worked example, with the author's 100 vectors and with both of the author's models.
 
 Inspected: `cc/standin2-text`, commits `792f11d5..f0e62f16`, on 30 December 2026. The paths below are under `docs/intent/gym/card-year/` where nothing else is said. "The issuer" is the bank that issued the card, "the network" is the card network that answers when the bank does not.
 
@@ -214,7 +214,7 @@ No `RULES-STANDIN` id is taken by any other text branch. The ids in the shared p
 
 ## Rust
 
-Only two tests read a document of the design tree: `gym/card-year/tests/proof-errors.rs:164` (a table of the proof design) and `gym/card-year/tests/proof-core/versions.rs:606` (the lines of `world-specs.md` with "scale `release`"). So the named targets are enough. @@RUST@@
+Only two tests read a document of the design tree: `gym/card-year/tests/proof-errors.rs:164` (a table of the proof design) and `gym/card-year/tests/proof-core/versions.rs:606` (the lines of `world-specs.md` with "scale `release`"). So the named targets are enough. My run of the three named targets was built without an error and had not had its turn at the machine lock when the second look was asked for; what became of it is there.
 
 The author's list of places that will need a change is right as far as it goes. To add for version 17: `gym/card-year/tests/wire.rs:344`, `gym/card-year/oracle/tests/late_fee.rs:1165` and `gym/card-year/oracle/tests/approval_life.rs:1599` also list numbers that must be refused. None of them, and no other test I found, uses 17 as an unknown version or kind, so nothing breaks because of 17 itself; each list needs a neighbour such as 16 and 18. The tests that hold LEDGER `28..32` to zero (`oracle/tests/late_fee.rs:1508`, `oracle/tests/payments_with_settlement.rs:360`, `src/proof/check/tests/payments.rs:237`) run at versions below 17 and stay true.
 

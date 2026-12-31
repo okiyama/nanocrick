@@ -17,7 +17,7 @@ pub fn plant(id: &str) -> bool {
 pub mod limits;''')
 
 S = "settle/settlement.rs"
-sub(S, "current.saturating_sub(u32::from(LATE_FEE_CYCLES))..current;", f"current.saturating_sub(if {pl('SETTLE-069')} {{ 5 }} else {{ u32::from(LATE_FEE_CYCLES) }})..current;")
+sub(S, "current.saturating_sub(u32::from(LATE_FEE_CYCLES))..current;", f"current.saturating_sub(if {pl('SETTLE-069')} || {pl('SETTLE-069b')} && current >= 13 {{ 5 }} else {{ u32::from(LATE_FEE_CYCLES) }})..current;")
 sub(S, "self.statement(account, cycle).late_fee() != 0));", f"if {pl('SETTLE-091')} {{ self.statement(account, cycle).flags() & statement_flags::PAST_DUE != 0 }} else {{ self.statement(account, cycle).late_fee() != 0 }}));")
 sub(S, "let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16;",
     f"let unpaid = if {pl('SETTLE-072')} {{ ledger.cycle_payments().max(0) as u32 }} else {{ 0 }};\n        let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due() - unpaid) as u16;")

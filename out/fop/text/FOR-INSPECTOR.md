@@ -1,6 +1,6 @@
 # Rules version 10, how a card was presented: for the inspector
 
-Branch `cc/fop-text`, base `cc/v6-text` at `11759274`, head `6f4a22e4`, not pushed by me (`8834ce61` was the head of the first round; three texts stand on it). Worktree `/home/julian/Projects/nanocrick-fop-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/front-of-path/`, with two lines of `third-model/stand-in/standin_docs.py`. Source: `origin/claude/sk-front-of-path` at `463002be`, a decision draft; no rules text existed.
+Branch `cc/fop-text`, base `cc/v6-text` at `11759274`, head @@H@@, not pushed by me (`8834ce61` was the head of the first round; three texts stand on it). Worktree `/home/julian/Projects/nanocrick-fop-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/front-of-path/`, with two lines of `third-model/stand-in/standin_docs.py`. Source: `origin/claude/sk-front-of-path` at `463002be`, a decision draft; no rules text existed.
 
 Read in this order: `rules/front-of-path-design.md`, `rules/front-of-path-examples.md` (F01 to F05, F11, F13, F15, F17 to F19, F22, F23, F27, F30, F32 to F35), `rules/front-of-path-specs.md`, `decisions/front-of-path.md`; then engine §11, world §15, proof §17.
 
@@ -15,9 +15,9 @@ Python 3, in the worktree, `nice -n 15`, at most three processes, 30 December. A
 | Command (in `gym/card-year/third-model/front-of-path/`) | Result |
 |---|---|
 | `front_check.py hash` | 7 vectors of RFC 4231, 300 messages, 2,000 records: 0 differences between `hashlib` and the hand-written hash; 2 blocks for a value, 4 with the key |
-| `front_check.py examples` | both models equal the hand-worked values on 35 of 35 examples, 1,100 values each |
+| `front_check.py examples` | both models equal the hand-worked values on 35 of 35 examples, 1,105 values each |
 | `front_check.py raised` | 391 numbers and words of the results changed and 233 rows deleted, one at a time: 0 not noticed |
-| `front_check.py misreadings 100`, in two halves | all 52 misreadings shown by a stream **and** by an example, on 100 streams each (the first round had 200; the machine was full). The rarest shows on 3 streams. 23 pass every invariant that reads one table alone; the five that also pass those with the ingress at hand are named below |
+| `front_check.py misreadings 100`, in two halves | all 52 misreadings shown by a stream **and** by an example, on 100 streams each (the first round had 200; the machine was full). The rarest shows on 3 streams. 23 pass every invariant that reads one table alone; the three that also pass those with the ingress at hand are named below |
 | `front_check.py compare 250 N`, N = 0, 250, 500, 750 | 1,000 streams, 271,363 records, 30,184 barriers, a restart at every barrier in both models: 0 differences, 0 violations. Refused in time 8,606 (1,335 would have been approved), late 11,581 (773). Requests approved that the first round's rule would have declined or ignored: 841 in time, 579 late. All 950 streams of version 10 give the same at 6 and 10, and at 5 and 10, as the text says |
 | `front_check.py planted` | 11 images: 9 give exactly the invariants wanted, 2 rightly nothing |
 | `front_check.py write 40`, `vectors` | 60 values and 40 vectors with 2,676 records, 0 differences; 28 vectors have a refused leg |
@@ -58,7 +58,7 @@ Python 3, in the worktree, `nice -n 15`, at most three processes, 30 December. A
 
 Stated in design §8 and proof §17.5: a forged request that only claims; a program that never compares, on a stream with nothing forged; one layout misread by everybody; how often somebody guesses; whether the settings are plausible.
 
-Of the planted misreadings, five pass every invariant over the example that names them, with its ingress at hand, and are found by the comparison alone: version 6 reads the presentation; a refused leg is dropped without a trace; a refused request is counted by the request limit; beyond the log a refused late request is counted by the network; a refused request is held in the window. Proof §17.7 marks them.
+Of the planted misreadings, three pass every invariant over the example that names them, with its ingress at hand and the CHECKPOINTs of `PROOF-1398`, and are found by the comparison alone: version 6 reads the presentation; a refused leg is dropped without a trace; a refused request is held in the window. Proof §17.7 marks them.
 
 ## Changed against the source, and why
 
@@ -124,11 +124,12 @@ Each has a small case, worked by hand from the rules. All values are the card ye
    | Case | As written | If it were answered and counted |
    |---|---|---|
    | sixteen forged requests in one window, then the cardholder | approved (F32) | **no answer**; ends as 15. The account works again after the next settlement step |
-   | one forged request with the number 19, the last of the run; settlement; then the cardholder with 0 to 18 | approved, each in turn (F33) | **all nineteen end as 15**. The account is dead for the rest of the run |
+   | one forged request with the number 19, the last of the run; settlement; then the cardholder with 0 to 18 | approved, sixteen in the first window and the others after it (F33) | **all nineteen end as 15**. The account is dead for the rest of the run |
    | a limit of 2 requests in a cycle, two forged, then the cardholder | approved (F19) | declined with 5 until the cycle closes |
+   | **a genuine card whose value arrives damaged**: a chip purchase of 5,000, cleared the next day | **no answer**, which the shop cannot tell from a lost message. Two dead letters; the approval has `legs` 2, code 15 and `NO_APPROVAL`; 5,000 posted. A second try with the same number is answered | declined with 8, and the approval keeps the amount, the merchant and the presentation; 5,000 posted |
    | sixteen forged, late, on a day's stand-in of 50,000 | nothing used up (F02 to F04) | nothing used up either |
 
-   **What remains for a forger without a key:** the same three attacks with a request that says "typed" or "swiped" and asks for more than the credit, 100,001. It is believed, declined with 2, and counted (F20, F34, F35). This version does not close them. *Given up:* the table does not show that somebody tried, only the dead letters do; nothing bounds the number of guesses, each right once in 2^64; reason 11 is shared with malformed legs, and only recomputing tells them apart. *To ask a specialist:* a real issuer counts failed cryptograms apart from the cardholder's own limits and blocks the card. *To reverse:* `card.edge` marks instead of rejecting, and the first round's text at `8834ce61` has every line of the other side.
+   **What remains for a forger without a key:** the same three attacks with a request that says "typed" or "swiped" and asks for more than the credit, 100,001. It is believed, declined with 2, and counted (F20, F34, F35). This version does not close them. Any high number does it to all lower ones, not only the last of the run: after one typed request of 100,001 with number 5 the numbers 0 to 5 are lost, after one with 19 and a step 0 of 19 genuine requests are approved, and sixteen of them block the account until the next step. Late requests with lower numbers fail at once (7), and so do all at an account with a request limit (5). *Given up:* **a genuine card with a damaged value gets no answer, where it got a decline**; the table does not show that somebody tried, only the dead letters do; nothing bounds the number of guesses, each right once in 2^64; reason 11 is shared with malformed legs, and only recomputing tells them apart. *To ask a specialist:* a real issuer counts failed cryptograms apart from the cardholder's own limits and blocks the card. *To reverse:* `card.edge` marks instead of rejecting, and the first round's text at `8834ce61` has every line of the other side.
 2. **A swipe or a typed number is believed.** A forger tries a chip for 5,000 and is refused, swipes for 5,000 and is approved (F11). *Rests on* ruling F3; the United States rules allow an issuer to approve it. Declining every swipe is what the manual orders for some other regions. *To reverse:* one row of the table in design §3. It would also close the right column of fork 1.
 3. **A forged request is refused even when the issuer is silent.** The day's stand-in is 50,000. A forger sends 20,000, 20,000 and 10,000 with wrong values; then the cardholder buys for 5,000 and is approved. If the issuer's part corrected the network afterwards, the day would be used up and the cardholder declined. *Rests on* the ruling and rule 2.2.2.
 4. **A request that says nothing about its presentation is malformed.** So a stream of version 6 cannot run at 10, and no running year can change into 10. Reading it as "claimed" would allow the change and would let a program forget the field unnoticed. *To reverse:* costly once streams exist; it changes `FRONT-006`, VF1 and the generator.
@@ -167,7 +168,7 @@ The rules and both models were right each time.
 
 ## The changed lines, before and after
 
-109 lines, no marker changed, none lost. "..." separates the places of one line; a word of context is given on each side.
+110 lines, no marker changed, none lost. "..." separates the places of one line; a word of context is given on each side.
 
 ### rules/rules-specs.md
 
@@ -347,7 +348,7 @@ Two of his planted errors led to more: F15 has the record leg that is refused af
 - 165 numbers and 53 words in requirement lines, most of them in lines of which another place is checked.
 
 - Every sentence of the design and decision pages that holds no number, name or code: the reasons, what is given up, the statements about sources.
-- In requirement lines: conditions in words ("in both legs alike", "whatever the count"), the names of commands and functions, message texts, and the lists of fields that a command prints.
+- **In requirement lines, every condition in words.** The inspector planted twenty errors in new and changed lines and the check noticed two. "519 of 737" is mostly numbers raised by one and is no cover for the conditions ("in both legs alike", "whatever the count"), the names of commands and functions, message texts, and the lists of fields that a command prints.
 - What a Rust program does with a wrong manifest or flag. No Python model has a command line.
 
 ### Sentences in later texts that this change touches
@@ -421,3 +422,19 @@ Read at `cc/v12-text` `ace46660`, `cc/entry-text` `b757be3c`, `cc/numbers-text` 
 | `stand-in-complete-examples-waiting.md`, U1 | "the network refuses with version 10's code 8 … The late answer finds entry 8, which is not 6: no effect. After the step `DECLINED`, `response` 8, no hold" | the request is a dead letter; the late answer finds **entry 0**. What an answer to a request that was never taken does is a case of that page, not of mine |
 | `stand-in-complete-design.md` §7, "forged, from another issuer", "in the issuer's name"; S83 | forged **answers**, not requests | untouched |
 | `card-year-design.md`, row of the terminal | "absent (front of the path)" | a merge, no contradiction |
+
+## Last small round
+
+Base `6f4a22e4`; the five findings of the inspector's second look, each checked on the models first.
+
+| No. | Done |
+|---|---|
+| S1 | the price for a genuine card with a damaged value stands in design §5.1, on the decision page under "What is given up" and in fork 1, with one case |
+| S2 | design §5.4: five places and not three, a row for any high number, the figures for 19 and 5, "is declined" without the code |
+| S3 | `mutants()` in `front_check.py` uses the CHECKPOINTs of `PROOF-1398`. The marks on F19 and F23 are gone, three rows keep theirs, and `PROOF-1430` names those CHECKPOINTs |
+| S4 | F17 has a request limit of 5 on the account that is not open. The planted error now breaks F17 and no other example |
+| S5 | `STANDIN-078` says "an accepted late `AUTH_DECIDE` record" |
+
+`cc/standin2-text` has lines of its own with the six free numbers `ENGINE-OPS-107` to `-111` and `-114`. When it is renumbered it must not land on them. `STANDIN-078` is a line of version 6: whoever joins has one changed word there.
+
+The random comparison and the misreadings were not run again: no model and no invariant changed. Examples, vectors, raised values, planted images and all document checks were.

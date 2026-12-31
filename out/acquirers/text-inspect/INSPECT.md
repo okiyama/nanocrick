@@ -75,12 +75,15 @@ My model is the version 9 inspector's model, extended from the documents before 
 | 300 own streams with wrong banks, foreign merchants and missing records, my model beside both models of the author, his invariants and mine | 72,086 records, 24,550 barriers, 1,421 dead letters, 198 requests with code 4, 196 approvals owed to the unassigned bank, 134 marked refunds: 0 differ, 0 violated |
 | The author's `lines_check.py` and `sections_check.py` | 2,998 lines before, 3,172 after, 174 new, none lost, 214 references: as he says |
 | The author's `examples`, `raised`, `dropped`, `planted`, `vectors` | the numbers of his page |
-@@WORLDROWS@@
-@@MISROW@@
+| `acquirers_world.py` | the numbers of his page: no dead letter, no broken W25, the scarcest situation 88 times, positions add up to 0 |
+| `acquirers_world.py attacks` | kinds 80 to 89, 3 targets each: all act as world design §17.4 says, kind 83 with the changed rule included |
+@@JUDGED@@
+| `acquirers_prose.py` | everything right, 154 numbers raised by one, 0 not noticed |
+| The author's 49 misreadings, each on 40 streams (he ran 10) | 49 of 49 show on a stream and break an example; 4 pass every invariant (place 7) |
 | 30 errors of mine in the author's model A | 2 turned out to change nothing. Of the other 28, 20 broke an example, 6 were seen by streams and vectors only, 2 by nothing |
 | 23 errors of mine in the pages | 3 noticed (an outcome at intake, the invariant of a planted image, the case of a mutant), 20 not (N10) |
 | 23 clauses taken out of the author's invariants | 5 noticed by the planted images, 18 not (N5) |
-| Rust: `cargo test -p nc-gym-card --lib --test proof-core --test proof-errors` | @@RUST@@ |
+| Rust: `cargo test -p nc-gym-card --lib --test proof-core --test proof-errors` | built at the head; **pending**, no result (place 11) |
 
 The two planted errors that nothing noticed: a bank's number read as one byte (N9), and an issuer computed from the account in blocks in place of `account mod issuers`. The second is hidden because every example and vector has 2 accounts and at least 2 issuers. The issuer rule is as old as version 1 and the generated set `acquirers` has 48 accounts, so the comparison with the oracle over that set should catch it; I did not run it.
 
@@ -142,7 +145,16 @@ Both choices follow the cardholder's money. What the published rules say is in s
 
 Silent in the text: the row with two merchants in one request (N4), and the refund after a full reversal, which version 9 decides and no example of this area repeats. A merchant that changes its bank during the year does not exist here. The text says so (design §12.1, HR-Q1).
 
-**7. The misreadings on 40 streams.** @@MISTEXT@@
+**7. The misreadings on 40 streams.** I ran all 49 at the head: each shows on at least one stream and breaks at least one example. Four pass every invariant on the streams judged (the first 20 that show them):
+
+| Misreading | Shows on | Caught by examples |
+|---|---|---|
+| A request through the wrong bank is answered as any other | 20 of 40 | RQ3, RQ4, RQ31, RQ36 |
+| A request through the wrong bank leaves its number free | 20 of 40 | RQ3, RQ4, RQ31, RQ36 |
+| A charge from the wrong bank vanishes without a dead letter | 20 of 40 | RQ6, RQ7, RQ11, RQ30, RQ31 |
+| The bytes behind the bank's number are not read | 1 of 40 | RQ34 |
+
+The first two are what VQ9 would notice (place 2). The third leaves the right table; only the comparison of the outputs can see it. The rarest are the fourth, on 1 stream of 40, and two others on 4 each: a wrong-bank charge that releases the hold, and a wrong-bank refund booked to its sender.
 
 **8. The 163 reworded lines.** I compared them by script and read each one that is not a plain list. 121 only gain 19 in a list. 15 turn "or higher" into "to 18". 27 are bounds, exceptions "where `R` is 19 or higher" and lists of kinds. `REFUND-012` replaces the end of a range by a formula that gives the same number at versions 9 to 18. None changes what a version with code has to do. Each line that now ends at 18 has a counterpart at 19. The fault is in lines that were *not* reworded (B1).
 
@@ -150,7 +162,7 @@ Silent in the text: the row with two merchants in one request (N4), and the refu
 
 **10. Written side by side.** Disputes need nothing from here ("move no position"). Chargebacks need the bank of every posted purchase, writable `position` and `day_net`, the banks' day as the last item of a step, an unassigned bank that can be booked, and refunds booked to their own merchant's bank. All five are in the text (design §11), and the pair file on `cc/cb-text` describes them the same way. Collisions are in section 8.
 
-**11. Rust.** @@RUSTTEXT@@
+**11. Rust.** The build at the head succeeded. The run has waited for the machine lock since 19:36 on 30 December and had not started when I handed back: more than 25 other jobs were waiting too. **This is pending, not passed.** The log will be `/tmp/claude-1000/s/932045526554/scratchpad/acq-inspect-i80e/run.log`, with start, end and load in `rust.out` beside it. If the waiting job did not outlive my session, the run has to be made again. What I expect from reading: the two tests that read a design document do so in places this lane did not touch. More targets are not needed, since no Rust file differs from the base.
 
 ## 5. Where the text was silent or double
 
@@ -203,6 +215,6 @@ Rust places that read or list versions, slot kinds or the end of the table: `src
 - The pairs with versions 6, 8 and 10 to 18 cannot be run on this tree.
 - The Settlement Manual, the clearing specifications and the Chargeback Guide were not opened.
 - No pipeline or oracle exists for version 19; all agreement is between Python models.
-@@UNVER@@
+- The Rust tests have not run (place 11).
 
 I changed nothing outside my scratch directory and this folder, with one exception: a trial `git merge-tree --write-tree` in `/home/julian/Projects/nanocrick` wrote unreferenced objects into its object store. No ref, index or worktree changed.

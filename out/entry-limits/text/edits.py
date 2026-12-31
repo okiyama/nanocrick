@@ -35,10 +35,10 @@ rep('rs', 'its bytes 32 to 38 where it is 6 or higher and its bytes 48 to 63 whe
 rep('ss', 'and one that says "is 6 to 11" that for version 12 in `tokens-specs.md`.', 'one that says "is 6 to 11" that for version 12 in `tokens-specs.md`, and one that says "is 6 to 19" that for version 20 in `entry-limits-specs.md`.')
 bound('ss', 'STANDIN', '052', 6)
 # a request out of reach (ENTRY-058) is what these four lines speak of too, as worded
-rep('rs', 'finds `n − window_base >= 16` (`AUTH.window_base` (`u16` at byte 2) of the slot it addresses), the card year', 'finds `n − window_base >= 16` (`AUTH.window_base` (`u16` at byte 2) of the slot it addresses), and `ENTRY-058` does not apply to it, the card year', 'AUTH-010**')
-rep('ms', 'on every accepted `AUTH_DECIDE` record, with', 'on every accepted `AUTH_DECIDE` record to which `ENTRY-058` does not apply, with', 'LIMIT-020**')
-rep('ms', 'with the accepted `AUTH_DECIDE` records of the account that stand', 'with the accepted `AUTH_DECIDE` records of the account to which `ENTRY-058` does not apply that stand', 'LIMIT-047**')
-rep('ss', 'to which `STANDIN-051` does not apply is accepted', 'to which neither `STANDIN-051` nor `ENTRY-058` applies is accepted', 'STANDIN-042**')
+rep('rs', 'finds `n − window_base >= 16` (`AUTH.window_base` (`u16` at byte 2) of the slot it addresses), the card year', 'finds `n − window_base >= 16` (`AUTH.window_base` (`u16` at byte 2) of the slot it addresses), and `NC-GYM-CARD-RULES-ENTRY-058` does not apply to it, the card year', 'AUTH-010**')
+rep('ms', 'on every accepted `AUTH_DECIDE` record, with', 'on every accepted `AUTH_DECIDE` record to which `NC-GYM-CARD-RULES-ENTRY-058` does not apply, with', 'LIMIT-020**')
+rep('ms', 'with the accepted `AUTH_DECIDE` records of the account that stand', 'with the accepted `AUTH_DECIDE` records of the account to which `NC-GYM-CARD-RULES-ENTRY-058` does not apply that stand', 'LIMIT-047**')
+rep('ss', 'to which `STANDIN-051` does not apply is accepted', 'to which neither `STANDIN-051` nor `NC-GYM-CARD-RULES-ENTRY-058` applies is accepted', 'STANDIN-042**')
 rep('fs', 'A line here that says "is 10 or 11" has its counterpart for version 12 in `tokens-specs.md`.', 'A line here that says "is 10 or 11" has its counterpart for version 12 in `tokens-specs.md`, and one that says "is 10 to 19" that for version 20 in `entry-limits-specs.md`.')
 for n in ('040', '046', '048'):
     bound('fs', 'FRONT', n, 10)
