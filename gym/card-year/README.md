@@ -256,7 +256,7 @@ statement account 0 cycle 8 closed 2029-02-06 due 2029-03-01 previous 95804 purc
 
 `late fee` is the fee charged in the cycle of the statement. `fees this year` adds up the late fees on the account's statements that close in the same calendar year, up to this one. `late fee up to` is the most that a late payment can cost in this run, the greater of the two amounts. It stands on every statement, also on one that asks for no payment, and does not say what this account would be charged. `PAST_DUE` marks a statement whose predecessor's minimum payment was missed. The second fee here was charged at the repeat amount, 2,900 cents, and cut to the 2,500 that were missed.
 
-This is not a complete statement under Regulation Z. It lacks the names of the sellers, the single payments with their dates, an address for billing errors and the repayment warnings.
+This is not a complete statement under Regulation Z. It lacks the names of the sellers, the single payments with their dates, an address for billing errors, the heading and the list that belong to the fees, and the repayment warnings.
 
 **Payments that arrive out of turn.** Payments are numbered by account. Version 2 never credits a payment that arrives after one with a higher number. Version 3 credits it when its number is at most five below the highest that arrived, and only once. One further behind is lost without a dead letter, as in version 2, and can leave a minimum payment missed and a fee charged. No ordinary stream holds such payments; the fixture `hostile-fees` does:
 
