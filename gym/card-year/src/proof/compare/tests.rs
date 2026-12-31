@@ -962,12 +962,22 @@ fn the_six_bytes_of_the_open_window_are_one_field_at_version_2() {
 // @spec NC-GYM-CARD-PROOF-1177
 #[test]
 fn the_six_bytes_of_the_open_window_are_two_fields_at_version_3_named_by_the_bit_that_differs() {
+    two_fields_named_by_the_bit_that_differs(&PlanOfVersion3);
+}
+
+// @spec NC-GYM-CARD-PROOF-1177
+#[test]
+fn the_six_bytes_of_the_open_window_are_the_same_two_fields_at_version_4() {
+    two_fields_named_by_the_bit_that_differs(&PlanOfVersion4);
+}
+
+fn two_fields_named_by_the_bit_that_differs(plan: &dyn SlotPlan) {
     // The field, the engine's value and the oracle's, with these bits of the engine's six bytes turned over; the fake
     // model's table has zeroes there.
     let differs = |bits: &[usize]| {
         let mut run = FakeRun::of(&stream());
         bits.iter().for_each(|bit| run.slot(3, 4)[32 + bit / 8] ^= 1 << (bit % 8));
-        match compare_core(&mut FakeModel::new(), &PlanOfVersion3, &mut run, &All).unwrap().difference {
+        match compare_core(&mut FakeModel::new(), plan, &mut run, &All).unwrap().difference {
             Some(Difference::Slot { field, bytes, engine, oracle, .. }) => (field, bytes, engine, oracle),
             other => panic!("{other:?}"),
         }
@@ -983,11 +993,11 @@ fn the_six_bytes_of_the_open_window_are_two_fields_at_version_3_named_by_the_bit
     for bit in [0, 39, 40, 42] {
         assert_eq!(differs(&[bit, 43, 47]), ("payments_window", (32, 38), 1 << bit, 0), "bit {bit} and two of the owed ones");
     }
-    // The fields of version 3 in the other bytes.
+    // The other fields that version 3 brought, in the other bytes.
     let of = |slot, byte: usize| {
         let mut run = FakeRun::of(&stream());
         run.slot(3, slot)[byte] ^= 1;
-        match compare_core(&mut FakeModel::new(), &PlanOfVersion3, &mut run, &All).unwrap().difference {
+        match compare_core(&mut FakeModel::new(), plan, &mut run, &All).unwrap().difference {
             Some(Difference::Slot { field, bytes, .. }) => (field, bytes),
             other => panic!("{other:?}"),
         }

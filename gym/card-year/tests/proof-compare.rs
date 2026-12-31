@@ -895,7 +895,17 @@ fn a_late_fee_changed_in_the_ledger_of_a_kept_image_of_f0_is_reported_at_its_slo
 // @spec NC-GYM-CARD-PROOF-1177, NC-GYM-CARD-PROOF-1178
 #[test]
 fn an_owed_bit_turned_over_in_a_kept_image_is_reported_as_payments_owed_and_with_bit_0_as_payments_window() {
-    let dir = finished_run("t8-bits", &worked_case("T8"));
+    owed_bits_of_t8("t8-bits", &worked_case("T8"));
+}
+
+// @spec NC-GYM-CARD-PROOF-1177
+#[test]
+fn an_owed_bit_turned_over_in_a_kept_image_of_version_4_is_reported_under_the_same_two_names() {
+    owed_bits_of_t8("t8-bits-at-4", &worked_case("T8").with_hold_days(7));
+}
+
+fn owed_bits_of_t8(name: &str, t8: &EdgeStream) {
+    let dir = finished_run(name, t8);
     // Epoch 11 has 1,000 in the window and number 0 owed. Bit 43 is bit 3 of byte 37.
     let turn = |byte: usize, bit: u8| alter(&kept(&dir, 11), |file| file[4096 + 3 * 64 + byte] ^= 1 << bit);
     turn(37, 3);
@@ -916,7 +926,17 @@ fn an_owed_bit_turned_over_in_a_kept_image_is_reported_as_payments_owed_and_with
 // @spec NC-GYM-CARD-PROOF-1068
 #[test]
 fn a_run_with_fee_amounts_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest() {
-    let dir = finished_run("own-amounts", &worked_case("F0").with_late_fees([2_000, 2_900]));
+    own_amounts_reach_the_model("own-amounts", &worked_case("F0").with_late_fees([2_000, 2_900]));
+}
+
+// @spec NC-GYM-CARD-PROOF-1068
+#[test]
+fn a_run_of_version_4_with_fee_amounts_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest() {
+    own_amounts_reach_the_model("own-amounts-at-4", &worked_case("F0").with_late_fees([2_000, 2_900]).with_hold_days(7));
+}
+
+fn own_amounts_reach_the_model(name: &str, f0: &EdgeStream) {
+    let dir = finished_run(name, f0);
     let e = compare_epochs(&dir, "all");
     assert!(e.code == 0 && e.text.contains("epochs compared: 92 "), "{}", e.text);
     let ledger = |epoch: u64| {
@@ -924,6 +944,36 @@ fn a_run_with_fee_amounts_of_its_own_agrees_with_the_model_compare_makes_from_th
         u16::from_le_bytes(file[4096 + 3 * 64 + 58..][..2].try_into().unwrap())
     };
     assert_eq!((ledger(25), ledger(56)), (2_000, 2_900));
+}
+
+// F0 without its clearing and with a term of nine days, which no default has. The hold is confirmed on 1 January at 10:00,
+// so it ends with the first midnight after 10 January 10:00, that of epoch 11; seven days would end it at epoch 9.
+// @spec NC-GYM-CARD-PROOF-1234
+#[test]
+fn a_run_with_a_term_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest() {
+    let mut f0 = worked_case("F0").with_hold_days(9);
+    let legs = f0.records.len();
+    f0.records.retain(|r| r.category_code != 4);
+    assert_eq!(f0.records.len(), legs - 1, "F0 has one purchase");
+    let dir = finished_run("own-term", &f0);
+    let e = compare_epochs(&dir, "all");
+    assert!(e.code == 0 && e.text.contains("epochs compared: 92 "), "{}", e.text);
+    // Two accounts and three statements each: the first approval is slot 11.
+    let state = |epoch: u64| std::fs::read(kept(&dir, epoch)).unwrap()[4096 + 11 * 64 + 48];
+    assert_eq!((state(10), state(11)), (1, 4), "OPEN, then EXPIRED");
+}
+
+// @spec NC-GYM-CARD-PROOF-1208
+#[test]
+fn a_case_of_version_4_has_its_images_checked_and_its_statements_printed_by_the_program_a_user_runs() {
+    let dir = scratch("commands-of-version-4");
+    let program = CardYear { binary: logging(&dir, "", ""), scratch: dir.join("runs") };
+    let ran = program.pipeline("F0-at-4", &worked_case("F0").with_hold_days(7)).unwrap();
+    assert!(ran.comparison.passed(), "{:?}", ran.comparison);
+    assert_eq!((ran.checked, ran.outputs.tables.len(), ran.violations.len()), (92, 92, 0));
+    assert!(ran.statements.starts_with("statement account 0 cycle 0 ") && ran.statements.contains(", late fee up to 4100"), "{:?}", ran.statements);
+    let log = logged(&dir);
+    assert!(log.len() == 2 && log[0].iter().any(|w| w == "--check-invariants") && log[1][..3] == ["0", "report", "statements"], "{log:?}");
 }
 
 // @spec NC-GYM-CARD-PROOF-1082

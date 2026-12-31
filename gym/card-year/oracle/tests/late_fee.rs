@@ -1029,9 +1029,19 @@ fn f22_the_repeat_amount_may_be_the_smaller_one_and_both_may_be_0() {
 // @spec NC-GYM-CARD-PROOF-1067, NC-GYM-CARD-PROOF-598
 #[test]
 fn at_version_3_the_last_statement_asks_for_the_late_fee_as_well() {
+    the_last_statement_asks_for_the_late_fee_as_well(3);
+}
+
+// @spec NC-GYM-CARD-PROOF-1067, NC-GYM-CARD-PROOF-598
+#[test]
+fn at_version_4_the_last_statement_asks_for_the_late_fee_as_well() {
+    the_last_statement_asks_for_the_late_fee_as_well(4);
+}
+
+fn the_last_statement_asks_for_the_late_fee_as_well(rules_version: u32) {
     // F0 on 2 February: 1% of 603,000 is 6,030, and the fee is 3,000.
     let run = run(TWO_MONTHS, 600_000);
-    let mut f0 = model(&TWO_MONTHS, 3, FEES);
+    let mut f0 = model(&TWO_MONTHS, rules_version, FEES);
     for record in run.records() {
         f0.push(&record);
         if record == control(TICK, 769, TWO_MONTHS.at(second_of(&TWO_MONTHS, 21_216))) {
@@ -1049,7 +1059,7 @@ fn at_version_3_the_last_statement_asks_for_the_late_fee_as_well() {
 
     // On pseudo-random years: the field of the slot, whatever the fee does to it.
     let world = year(12, YEARS[0]);
-    let mut random = model(&world, 3, FEES);
+    let mut random = model(&world, rules_version, FEES);
     let mut raised = 0;
     random_year(&world, 11, false, |record| {
         random.push(record);

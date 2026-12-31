@@ -82,6 +82,21 @@ impl SlotPlan for PlanOfVersion3 {
     }
 }
 
+/// [`Plan`] at rules version 4.
+pub struct PlanOfVersion4;
+
+impl SlotPlan for PlanOfVersion4 {
+    fn slot_count(&self) -> u64 {
+        Plan.slot_count()
+    }
+    fn rules_version(&self) -> u32 {
+        4
+    }
+    fn locate(&self, slot: u32) -> Option<SlotId> {
+        Plan.locate(slot)
+    }
+}
+
 fn record(status: u8, sequence: u64, time: u64) -> [u8; 128] {
     let mut r = [0; 128];
     r[0..8].copy_from_slice(&sequence.to_le_bytes());

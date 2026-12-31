@@ -67,15 +67,15 @@ fn put(outputs: &mut Outputs, epoch: u64, slot: u32, field: &str, value: i64) {
 }
 
 fn model(stream: &EdgeStream) -> Model {
-    let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, late_fees: [late_fee_first, late_fee_repeat], .. } = *stream;
-    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag: 1, late_fee_first, late_fee_repeat, hold_days: 0 }).unwrap()
+    let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, late_fees: [late_fee_first, late_fee_repeat], hold_days, .. } = *stream;
+    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag: 1, late_fee_first, late_fee_repeat, hold_days }).unwrap()
 }
 
 /// The oracle's outputs. The tests of the attack ask for the same streams many times, so each stream is run once.
 fn oracle(stream: &EdgeStream) -> Outputs {
     static MADE: Mutex<BTreeMap<[u8; 32], Outputs>> = Mutex::new(BTreeMap::new());
-    let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, late_fees: [first, repeat], .. } = *stream;
-    let parameters = [accounts, start_day, days, approvals, issuers, rules_version, first, repeat];
+    let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, late_fees: [first, repeat], hold_days, .. } = *stream;
+    let parameters = [accounts, start_day, days, approvals, issuers, rules_version, first, repeat, hold_days];
     let mut bytes: Vec<u8> = parameters.iter().flat_map(|p| p.to_le_bytes()).collect();
     stream.records.iter().for_each(|r| bytes.extend(to_bytes(r)));
     let key = sha256(&bytes);
@@ -1033,6 +1033,76 @@ fn a_stream_with_payments_is_written_with_a_manifest_of_rules_version_2() {
     written("version-2", &case("P1").stream);
 }
 
+/// F0 with fee amounts and a term that no default has.
+fn at_version_4() -> EdgeStream {
+    EdgeStream { late_fees: [2_000, 2_900], ..stream_of_f0() }.with_hold_days(9)
+}
+
+fn stream_of_f0() -> EdgeStream {
+    super::worked::fee_cases().into_iter().find(|c| c.id == "F0").expect("a fee case").stream
+}
+
+// @spec NC-GYM-CARD-PROOF-1208
+#[test]
+fn a_stream_of_version_4_is_written_with_its_amounts_and_its_term_and_no_share_of_uncleared_purchases() {
+    let stream = at_version_4();
+    let dir = scratch("version-4");
+    let manifest = stream.write(&dir, "version-4").unwrap();
+    assert_eq!((manifest.kind(), manifest.rules_version()), (Kind::Edited, 4));
+    let text = std::fs::read_to_string(dir.join(files::MANIFEST)).unwrap();
+    for (name, value) in [("late_fee_first", "2000"), ("late_fee_repeat", "2900"), ("hold_days", "9"), ("uncleared_permille", "0")] {
+        let line = text.lines().find(|line| line.split_whitespace().next() == Some(name)).unwrap_or_else(|| panic!("no line {name}: {text}"));
+        assert_eq!(line.split_whitespace().last(), Some(value), "{line}");
+    }
+    assert_eq!(crate::run::check_inputs(&dir, &crate::run::Options::default()).unwrap(), manifest);
+}
+
+// @spec NC-GYM-CARD-PROOF-1208
+#[test]
+fn the_run_constants_of_a_stream_of_version_4_have_its_amounts_and_its_term() {
+    let constants = at_version_4().constants(1).unwrap();
+    let p = constants.params();
+    assert_eq!((p.rules_version, p.late_fee_first, p.late_fee_repeat, p.hold_days), (4, 2_000, 2_900, 9));
+}
+
+// @spec NC-GYM-CARD-PROOF-1208
+#[test]
+fn a_stream_with_other_amounts_of_the_late_fee_stays_at_version_4_and_rises_to_3_from_below() {
+    for (stream, version) in [(calendar(), 3), (stream_of_f0(), 3), (at_version_4(), 4)] {
+        assert_eq!(stream.with_late_fees([1, 2]), EdgeStream { rules_version: version, late_fees: [1, 2], ..stream.clone() });
+    }
+}
+
+/// Two tables that differ in one bit, and the name the difference has. The bytes 37, 58 and 42 are reserved or part of
+/// another field at version 2.
+fn a_difference_has_the_name_of_version_3(stream: &EdgeStream) {
+    let constants = stream.constants(1).unwrap();
+    let sound = oracle(stream);
+    let epoch = *sound.tables.keys().next_back().unwrap();
+    for (slot, byte, bit, name) in [(LEDGER, 37, 3, "payments_owed"), (LEDGER, 58, 0, "cycle_late_fee"), (STATEMENT_0, 42, 0, "late_fee")] {
+        let mut other = sound.clone();
+        other.tables.get_mut(&epoch).unwrap()[slot as usize * 64 + byte] ^= 1 << bit;
+        let found = difference_but_for(&constants, &sound, &other, 0, &[]).expect("a difference");
+        assert!(found.starts_with(&format!("epoch {epoch}, slot {slot}, ")) && found.contains(&format!("byte {byte} ({name}): ")), "{found}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-1081, NC-GYM-CARD-PROOF-1184
+#[test]
+fn a_difference_between_two_runs_of_version_3_is_named_by_the_fields_of_version_3() {
+    a_difference_has_the_name_of_version_3(&stream_of_f0());
+    // As the failure of a case of `attack oracle` prints it.
+    let damaged = Twin { resumed: |_, resumed| resumed.outputs.tables.values_mut().last().unwrap()[LEDGER as usize * 64 + 58] ^= 1, ..SOUND };
+    let report = attacked("named-by-version", Some("T8"), &damaged);
+    assert!(!report.passed() && report.failures.iter().any(|f| f.contains("byte 58 (cycle_late_fee): ")), "{:?}", report.failures);
+}
+
+// @spec NC-GYM-CARD-PROOF-1208
+#[test]
+fn a_difference_between_two_runs_of_version_4_is_named_by_the_fields_of_version_4() {
+    a_difference_has_the_name_of_version_3(&at_version_4());
+}
+
 // ---- the attack over all cases ----
 
 /// The oracle in the place of both programs, each damaged on demand.
@@ -1045,10 +1115,10 @@ struct Twin {
     model: Option<usize>,
 }
 
-/// The text of `report statements` over the last table of a run at rules version 3.
+/// The text of `report statements` over the last table of a run at rules version 3 or higher.
 fn printed(stream: &EdgeStream, outputs: &Outputs) -> String {
     let mut text = String::new();
-    if stream.rules_version == 3 {
+    if stream.rules_version >= 3 {
         let slots = outputs.tables.last_key_value().expect("a barrier").1.clone();
         let image = Image { header: nanocrick::abi::bytemuck::Zeroable::zeroed(), slots };
         let constants = stream.constants(1).unwrap();
