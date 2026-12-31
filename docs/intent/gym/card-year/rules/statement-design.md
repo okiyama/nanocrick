@@ -260,11 +260,12 @@ J25 and J12, J29 and J30 set the two side by side.
 
 ### 7.4 How exact it is
 
-**The account ends where it would be without the mistake, to the cent, as long as no balance is below 0 on any day; otherwise the cardholder owes less than without the mistake, never more.**
+**The account ends where it would be without the mistake, to the cent, as long as no balance is below 0 on any day; otherwise the cardholder owes less than without the mistake. He never owes more, but for the ceiling of `interest_back`.**
 
 - **Below 0.** Version 8 counts a day in credit as 0, so a sum of such days does not say what they would have been with a moved payment. The cardholder then owes less, or the same (J37).
 - **Kindness.** Two rules above leave the cardholder better off than without the mistake, also where no balance was below 0: a late payment counts for a statement that asked for too much, and nothing is charged afterwards (J71, J72).
 - **A record that does not tell the truth.** An amount that no payment had is worked with as if one had had it (J73). The error is the issuer's, and so is the loss. A forged record is no worse than a forged waiver: it can give back what was charged and no more.
+- **The ceiling.** A place gives back at most 4,294,967,295 cents of interest (`PAGE-034`). What a delay cost beyond these 42.9 million dollars stays with the cardholder.
 - **A result below 0** does not arise. Every fee, every sum and every loss of grace is at most what it was before, so no part of what goes back is negative.
 
 ### 7.5 Counts as missed
@@ -436,7 +437,7 @@ Eleven are new:
 | The records are kept beside the table | J1, J10, J23 |
 | What counted at a test is kept beside the table | J2, J6, J8 |
 | The sums are kept beside the table | J10, J18, J41 |
-| The sum after the due day is kept beside the table | J10, J18 |
+| The sum after the due day is kept beside the table | J57 |
 | A time in years is rounded down | J1, J52, J55 |
 | A time is printed in years from 12 months on | J52, J55 |
 | A saving below 0 is shown | J50, J68, J70 |

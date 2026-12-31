@@ -80,7 +80,7 @@ def records(line):
     for t in ticks:
         ev += [(t, 0, A.TICK(t))] + ([(t, 1, A.CHECKPOINT(1 + t // DAY_NS - par['START_DAY'], t))] if t not in more else [])
     ev.sort(key=lambda e: e[:2])
-    ends = re.search(r'process ends after the CHECKPOINTs of ([^.]*)\.', rest)
+    ends = re.search(r'process ends after the CHECKPOINTs? of ([^.]*)\.', rest)
     lives = [(par['R'], 1 + when(s, par) // DAY_NS - par['START_DAY']) for s in re.findall(ON, ends[1])] if ends else []
     return par, [e[2] for e in ev], lives + [(par['R'], None)]
 
@@ -182,7 +182,7 @@ def example(sec, make):
                 cmp((c, 'counted'), r.get(h, 'counted'), num(counted))
                 cmp((c, 'judged'), r.judged[c], (num(required), num(holds)))
                 tested = r.get(g.S0 + c, 'due_day') < par['START_DAY'] + r.get(0, 'days_closed') and (c + 1 == n or r.get(g.S0 + c, 'due_day') <= r.get(g.S0 + c + 1, 'closing_day'))
-                cmp((c, 'counts as'), 'missed' if r.pages[c][7] else 'corrected' if r.get(h, 'corrected_day') else 'met' if tested else 'not tested', counts)
+                cmp((c, 'counts as'), 'missed' if r.pages[c][7] else 'not tested' if not tested else 'corrected' if r.get(h, 'corrected_day') else 'met', counts)
             named_ = re.search(f'correction with {NUM} from {ON} to {ON}', asked)
             want = 'waiver' in asked, *((num(named_[1]), day_of(named_[2], par), day_of(named_[3], par)) if named_ else (0, 0, 0))
             assert named_ or asked in ('—', 'waiver'), asked

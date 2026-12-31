@@ -159,7 +159,7 @@ A waiver undoes nothing but its fee: that fee was right, and so is what followed
 
 **What the page leaves out for good in generated streams**, each a departure from its paragraph: sellers' names and places ((b)(2)); an address for billing errors ((b)(9)); a telephone number for credit counselling ((b)(12)(i)(E), (iv)); headings in bold, type, and likeness to the samples of Appendix G ((b)(6), (12)(iii), (13)); the statement of billing rights (1026.9(a)). Single payments are missing until a slot holds them; until then the page has their sum.
 
-**What stays with the cardholder.** After a correction, nothing: he owes what he would owe without the mistake, or less.
+**What stays with the cardholder.** After a correction, nothing: he owes what he would owe without the mistake, or less. The one exception is a correction that would give back more than 42.9 million dollars of interest, the most that a place holds.
 
 | Case | Given back |
 |---|---|

@@ -2664,7 +2664,7 @@ The wrong programs that satisfy every invariant are in `../rules/statement-desig
 
 | Id | Claim | Attacks |
 |---|---|---|
-| R12, in part | At rules version 22 every waiver and every correction is applied once and to the cent: the fee, and for a correction every later fee, all interest and the grace that the delay of the named payment cost. The account then owes what it would owe without the mistake, or less. This holds when records repeat, overtake each other or wait, when TICKs are missing, and when the run was killed between the mistake and its correction | the statement cases, stopped and resumed as well; the mistake that never was; `statement` and `hostile-statement`; VM1 to VM11; `J10-aimed`, `J18-aimed` and, from the scale `release` on, seeded kills over `statement` |
+| R12, in part | At rules version 22 every waiver and every correction is applied once and to the cent: the fee, and for a correction every later fee, all interest and the grace that the delay of the named payment cost. The account then owes what it would owe without the mistake, or less, but for the ceiling of `../rules/statement-design.md` §7.4. This holds when records repeat, overtake each other or wait, when TICKs are missing, and when the run was killed between the mistake and its correction | the statement cases, stopped and resumed as well; the mistake that never was; `statement` and `hostile-statement`; VM1 to VM11; `J10-aimed`, `J18-aimed` and, from the scale `release` on, seeded kills over `statement` |
 
 Not attacked, or known to be false:
 

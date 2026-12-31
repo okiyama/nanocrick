@@ -1045,7 +1045,7 @@ Run: rate 0, `DAYS = 150` (`C = 5`). Purchases: 400,000 on 20 Jan. Payments: non
 | Place | `counted` | *required* | *fee that holds* | *counts as* | asked | `waived` | `fees_back` | `interest_back` |
 |---|---|---|---|---|---|---|---|---|
 | P1 | 0 | 4,000 | 3,000 | missed | waiver | 3,000 on 10 Apr | — | — |
-| P2 | 0 | 4,000 | 0 | corrected | correction with 4,000 from 24 Mar to 26 Mar | — | 0 on 25 May | 0 on 25 May |
+| P2 | 0 | 4,000 | 0 | not tested | correction with 4,000 from 24 Mar to 26 Mar | — | 0 on 25 May | 0 on 25 May |
 | P3 | 0 | 4,000 | 0 | not tested | — | — | — | — |
 | P4 | 0 | 4,000 | 4,000 | missed | — | — | — | — |
 
@@ -1242,7 +1242,7 @@ In the second case nothing is owed and nothing is asked for. In the sixth, takin
 
 ## J57: an account that carries its balance
 
-Run: rate 2,400, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan. Payments: 10,000 on 26 Feb; 3,000 on 20 Mar. Credits: correction for S1 with 10,000 from 20 Feb to 26 Feb on 5 Apr.
+Run: rate 2,400, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan. Payments: 10,000 on 26 Feb; 3,000 on 20 Mar. Credits: correction for S1 with 10,000 from 20 Feb to 26 Feb on 5 Apr. The process ends after the CHECKPOINT of 5 Mar 00:00.
 
 | Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
 |---|---|---|---|---|---|---|---|---|
@@ -1261,6 +1261,8 @@ Run: rate 2,400, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan. Payments:
 At the end: `posted_balance` 95,106.
 
 February: `100,000 × 23 + 102,500 + 92,500 × 5 = 2,865,000`, 1,883 cents. March: `94,383 × 18 + 91,383 × 5 + 95,483 × 8 = 2,919,673`, 1,919. With the 10,000 in time S1 is met, and grace is lost all the same. By the right book February has the days after the due day, `102,500 + 92,500 × 5 = 565,000`, less `12,500 + 2,500 × 5 = 25,000`, and the unpaid rest, `90,000 × 23 = 2,070,000`: `540,000 + 2,070,000 = 2,610,000`, and its interest is `1,883 − 167 = 1,716`. The right balance of S2 is `94,383 − 2,500 − 167 = 91,716`. It requires 2,633, and 3,000 meet it. March was charged from its first day and stays so. It loses 2,667 on 23 days and `2,500 + 4,100 + 167 = 6,767` on 8: `2,919,673 − 2,667 × 23 − 6,767 × 8 = 2,804,196`, and its interest is `1,919 − 76 = 1,843`. `167 + 76 = 243` of interest go back beside both fees. April: `90,559 × 23 + 93,307 × 7 = 2,736,006`, 1,799.
+
+The 565,000 have to be in the table when the process starts again on 5 March. A program that had lost them would find `2,070,000 − 25,000 = 2,045,000` for February, give back `1,883 − 1,344 = 539` and `1,919 − 1,836 = 83` of interest in the place of 167 and 76, and charge `901 + 1,836 = 2,737` for missing S3 in the place of 2,748.
 
 ## J58: which records are taken
 
