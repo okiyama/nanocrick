@@ -27,7 +27,7 @@ ENTRY_OFF = dict(ENTRY_MAX_SWIPED=0, ENTRY_MAX_KEYED=0, ENTRY_MAX_ON_FILE=0, ENT
 
 def ns(text):
     """'1 Jan 09:30' of 2028, or '31 Dec 23:00' of the day before the range."""
-    t = datetime.datetime.strptime(('2027 ' if 'Dec' in text else '2028 ') + text, '%Y %d %b %H:%M')
+    t = datetime.datetime.strptime(('2027 ' if 'Dec' in text else '2028 ') + text, '%Y %d %b %H:%M:%S' if text.count(':') == 2 else '%Y %d %b %H:%M')
     return int(t.replace(tzinfo=datetime.timezone.utc).timestamp()) * 10**9
 
 

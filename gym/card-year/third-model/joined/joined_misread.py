@@ -154,6 +154,10 @@ def mark(m):
     return zlib.crc32(m.t), len(m.egress), len(m.dlq), zlib.crc32((m.egress or [b''])[-1] + (m.dlq or [b''])[-1] + m.disk)
 
 
+SLOW = ['%s-examples.md' % p for p in ('front-of-path', 'card-numbers', 'stand-in-complete', 'tokens', 'year-change', 'entry-limits', 'stand-in',
+                                       'refunds-interest', 'approval-parts', 'approval-life', 'refunds', 'interest', 'mid-year-rule')]
+
+
 class Streams:
     """The streams with what the unplanted model says after each record, made once."""
 
@@ -192,12 +196,21 @@ class Streams:
 
 
 def examples(make, version):
-    for page, (at, *_) in ex.PAGES.items():
-        if isinstance(at, str) and version > 6 or not isinstance(at, str) and at < version:
-            continue
-        for g in ex.play(page, make):
-            if g[2]:
-                return '%s %s' % (page.replace('-examples.md', ''), g[0])
+    """The first example that fails, page by page from the fastest page."""
+    pages = [page for page, (at, *_) in ex.PAGES.items() if (version <= 6 if isinstance(at, str) else at >= version)]
+    for page in sorted(pages, key=SLOW.index):
+        _, sections, example = ex.PAGES[page]
+        named, short = ex.named_by_the_page(page, make), page.replace('-examples.md', '')
+        for sec in sections():
+            try:
+                if example(sec, named)[1]:
+                    return '%s %s' % (short, ex.name(sec))
+            except Exception:                               # a model that stops is a model that differs
+                return '%s %s' % (short, ex.name(sec))
+        if page.startswith(('mid-year', 'stand-in-complete')):  # what a page checks beside its sections
+            for g in ex.play(page, make):
+                if g[2]:
+                    return '%s %s' % (short, g[0])
     return '-'
 
 
