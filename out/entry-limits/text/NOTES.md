@@ -65,3 +65,7 @@ A purchase of x costs c = 1 + x div 10,000, so x <= 10,000 c - 1. k purchases wi
 - The reach by hand: a claimed request may have `network_next + 15` at most, so with N = 256 a walk to 255 takes numbers 15, 31, ..., 255: 16 requests; N = 2,048: 128.
 - A silent issuer across a close: 999,990 + 50,000 on each side: 2 x 1,049,990 = 2,099,980 cents, 13 approvals a side.
 - The run of 30 December, 21:17 to 21:31, ended before the suspend of 21:43 and is not used; everything was run again on 31 December.
+
+## Last round, 31 December
+
+By hand before the models: E24 account 1: 100 - 40 = 60; the step takes 10 for the charge and gives 40 back: 90, `presentation` 6 + 64 + 128 = 198. E44: 100 - 80 = 20; + 80 - 95: 5. E46: no mark, 20 and 20, `presentation` 70.

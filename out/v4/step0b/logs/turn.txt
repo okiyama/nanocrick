@@ -1,0 +1,4 @@
+start plants 2026-12-31T14:01:57-05:00 head 7e39528e dirty 0 suspends 18 load 2.71
+plants exit 0 5 s:  passed,  failed,  ignored
+end plants 2026-12-31T14:02:03-05:00 head 7e39528e dirty 0 suspends 18 load 2.65
+start leg 2026-12-31T14:02:04-05:00 head 7e39528e dirty 0 suspends 18 load 2.60

@@ -2,7 +2,6 @@
 
 Made by `changed_table.py` from the two trees. No marker changed.
 
-
 ### rules/rules-specs.md
 
 | Line | Marker | Before | After |
@@ -38,6 +37,7 @@ Made by `changed_table.py` from the two trees. No marker changed.
 
 | Line | Marker | Before | After |
 |---|---|---|---|
+| ENGINE-OPS-011 | [x] | §2.4), then | §2.4), and `NC-GYM-CARD-ENGINE-OPS-149` does not drop it, then |
 | ENGINE-OPS-013 | [x] | `card.network` | Where `R` is 19 or lower, `card.network` |
 | ENGINE-OPS-087 | [ ] | below `network_next`, it | below `network_next` and that `NC-GYM-CARD-ENGINE-OPS-149` does not drop, it |
 | ENGINE-TICK-042 | [ ] | 6 or higher, `Settlement` | 6 to 19, `Settlement` |
