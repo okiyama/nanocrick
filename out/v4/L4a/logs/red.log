@@ -1,0 +1,392 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running tests/proof-core.rs (target/debug/build/nc-gym-card/7ba7d02a42014a79/out/proof_core-7ba7d02a42014a79)
+
+running 16 tests
+test expiry::a_hold_flag_below_version_4_is_refused_as_such_before_anything_exists ... FAILED
+test expiry::the_default_directory_name_of_a_mutated_stream_of_version_4_hashes_the_version_before_the_mutations ... ok
+test expiry::the_set_and_the_flags_give_version_4_and_its_settings_wherever_they_stand ... FAILED
+test expiry::the_usage_text_names_version_4_the_set_expiry_and_both_settings_of_a_hold ... FAILED
+test fees::the_refusal_of_a_rules_version_names_the_four_that_exist ... FAILED
+test fees::the_usage_text_names_the_versions_the_sets_and_both_amounts_of_a_late_fee ... FAILED
+test expiry::a_hold_flag_below_version_4_is_refused_whatever_stream_the_directory_holds ... FAILED
+test versions::a_fixture_excludes_the_flag_rules_version_in_either_order ... FAILED
+test expiry::generate_and_run_make_a_stream_of_version_4_that_states_its_defaults ... FAILED
+test expiry::the_default_directory_name_of_version_4_hashes_its_settings_and_its_own_version_line ... FAILED
+test versions::the_usage_text_names_the_version_flag_the_five_sets_and_every_payment_flag ... FAILED
+test expiry::the_world_expiry_is_the_stream_of_the_set ... FAILED
+test args::the_usage_text_names_every_command_and_neither_life_nor_pause_at ... ok
+test versions::a_rules_version_that_is_none_of_1_to_4_is_a_usage_error_about_that_flag ... ok
+test expiry::a_manifest_and_the_output_of_a_run_record_the_version_that_the_run_follows ... FAILED
+test expiry::run_with_another_rules_version_than_that_of_the_directory_is_refused_at_version_4_too ... FAILED
+
+failures:
+
+---- expiry::a_hold_flag_below_version_4_is_refused_as_such_before_anything_exists stdout ----
+
+thread 'expiry::a_hold_flag_below_version_4_is_refused_as_such_before_anything_exists' (2713356) panicked at gym/card-year/tests/proof-core/expiry.rs:134:21:
+generate --hold-days 9: 64 generate: unexpected flag "--hold-days"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- expiry::the_set_and_the_flags_give_version_4_and_its_settings_wherever_they_stand stdout ----
+
+thread 'expiry::the_set_and_the_flags_give_version_4_and_its_settings_wherever_they_stand' (2713364) panicked at gym/card-year/tests/proof-core/expiry.rs:29:37:
+`generate --rules-version 4`: (64, "--rules-version: \"4\" is none of 1, 2 and 3")
+
+---- expiry::the_usage_text_names_version_4_the_set_expiry_and_both_settings_of_a_hold stdout ----
+
+thread 'expiry::the_usage_text_names_version_4_the_set_expiry_and_both_settings_of_a_hold' (2713366) panicked at gym/card-year/tests/proof-core/expiry.rs:170:9:
+slice|year|payments|fees|expiry is missing from:
+usage:
+  card-year generate [WORLD] [--dir DIR]
+  card-year mutate --from DIR --dir DIR --mutation KIND:COUNT ... --mutation-seed SEED
+  card-year check-stream DIR
+  card-year run [WORLD] [--dir DIR] [TOPOLOGY] [--check-invariants] [--keep-images all|LIST] [--fresh]
+  card-year run [WORLD] [--dir DIR] [--check-invariants] --kill-seed K [--kills M]
+  card-year run [WORLD] [--dir DIR] [--check-invariants] --kill-at PLAN ...
+  card-year export DIR [--epoch ID] [--out FILE]
+  card-year report statements|decisions (DIR | IMAGE --manifest FILE) [--account A]
+  card-year report summary (DIR | IMAGE --manifest FILE)
+  card-year check (DIR [--epoch ID] | IMAGE --manifest FILE) [--previous IMAGE]
+  card-year compare DIR [--epochs last|all|LIST]
+  card-year attack SUITE ... [--scale fast|release|long] [--record] [--case ID]
+  card-year attack matrix --write-golden
+  card-year measure --results FILE [--world slice|year] [--lock FILE] [--max-load L] [--wait S] [--runs R]
+
+  DIR       a run directory; generate and run default to target/card-year/<name>-<digits>
+  WORLD     --world slice|year|payments|fees, --rules-version 1|2|3 and any parameter below, or --fixture NAME;
+            default slice, at the rules version of the set
+  TOPOLOGY  --partition A,B,...  --batch N  --ring N  --verify-ownership
+  ID        an epoch id; without it export and check take the last state the run recorded, or refuse
+  LIST      epoch ids separated by commas
+  SEED      16 lowercase hexadecimal digits without a prefix, as a manifest writes them
+  K, M      decimal numbers; M is 25 when it is not given
+  SUITE     kills, barriers, sim, power, errors, matrix, invariants, oracle, determinism, engine,
+            external, mutants, or all, which is every suite but external and mutants
+
+  --fresh   removes the results of earlier runs of the directory, once every check has passed
+
+world parameters, each with a value as a manifest writes it (--seed takes a SEED); the last nine are
+seven payment settings, which need rules version 2 or 3, and two late fee amounts, which need version 3:
+  --seed
+  --accounts
+  --start-date
+  --end-date
+  --settlement-period-s
+  --approvals-per-account
+  --issuers
+  --merchants
+  --limit-bands
+  --limit-step
+  --cycle-day-min
+  --cycle-day-max
+  --activity-classes
+  --candidates-per-day
+  --hour-weights
+  --burst-permille
+  --burst-size-min
+  --burst-size-max
+  --burst-gap-max-s
+  --categories
+  --submission-step-s
+  --clearing-lag-weights
+  --prompt-permille
+  --prompt-max-s
+  --payer-classes
+  --payment-lead-weights
+  --payment-late-max-days
+  --payment-stop-max
+  --payment-over-max
+  --payment-split-permille
+  --payment-edge-permille
+  --late-fee-first
+  --late-fee-repeat
+
+
+---- fees::the_refusal_of_a_rules_version_names_the_four_that_exist stdout ----
+
+thread 'fees::the_refusal_of_a_rules_version_names_the_four_that_exist' (2713373) panicked at gym/card-year/tests/proof-core/fees.rs:99:13:
+generate 0: 64 --rules-version: "0" is none of 1, 2 and 3
+
+---- fees::the_usage_text_names_the_versions_the_sets_and_both_amounts_of_a_late_fee stdout ----
+
+thread 'fees::the_usage_text_names_the_versions_the_sets_and_both_amounts_of_a_late_fee' (2713380) panicked at gym/card-year/tests/proof-core/fees.rs:146:9:
+slice|year|payments|fees|expiry is missing from:
+usage:
+  card-year generate [WORLD] [--dir DIR]
+  card-year mutate --from DIR --dir DIR --mutation KIND:COUNT ... --mutation-seed SEED
+  card-year check-stream DIR
+  card-year run [WORLD] [--dir DIR] [TOPOLOGY] [--check-invariants] [--keep-images all|LIST] [--fresh]
+  card-year run [WORLD] [--dir DIR] [--check-invariants] --kill-seed K [--kills M]
+  card-year run [WORLD] [--dir DIR] [--check-invariants] --kill-at PLAN ...
+  card-year export DIR [--epoch ID] [--out FILE]
+  card-year report statements|decisions (DIR | IMAGE --manifest FILE) [--account A]
+  card-year report summary (DIR | IMAGE --manifest FILE)
+  card-year check (DIR [--epoch ID] | IMAGE --manifest FILE) [--previous IMAGE]
+  card-year compare DIR [--epochs last|all|LIST]
+  card-year attack SUITE ... [--scale fast|release|long] [--record] [--case ID]
+  card-year attack matrix --write-golden
+  card-year measure --results FILE [--world slice|year] [--lock FILE] [--max-load L] [--wait S] [--runs R]
+
+  DIR       a run directory; generate and run default to target/card-year/<name>-<digits>
+  WORLD     --world slice|year|payments|fees, --rules-version 1|2|3 and any parameter below, or --fixture NAME;
+            default slice, at the rules version of the set
+  TOPOLOGY  --partition A,B,...  --batch N  --ring N  --verify-ownership
+  ID        an epoch id; without it export and check take the last state the run recorded, or refuse
+  LIST      epoch ids separated by commas
+  SEED      16 lowercase hexadecimal digits without a prefix, as a manifest writes them
+  K, M      decimal numbers; M is 25 when it is not given
+  SUITE     kills, barriers, sim, power, errors, matrix, invariants, oracle, determinism, engine,
+            external, mutants, or all, which is every suite but external and mutants
+
+  --fresh   removes the results of earlier runs of the directory, once every check has passed
+
+world parameters, each with a value as a manifest writes it (--seed takes a SEED); the last nine are
+seven payment settings, which need rules version 2 or 3, and two late fee amounts, which need version 3:
+  --seed
+  --accounts
+  --start-date
+  --end-date
+  --settlement-period-s
+  --approvals-per-account
+  --issuers
+  --merchants
+  --limit-bands
+  --limit-step
+  --cycle-day-min
+  --cycle-day-max
+  --activity-classes
+  --candidates-per-day
+  --hour-weights
+  --burst-permille
+  --burst-size-min
+  --burst-size-max
+  --burst-gap-max-s
+  --categories
+  --submission-step-s
+  --clearing-lag-weights
+  --prompt-permille
+  --prompt-max-s
+  --payer-classes
+  --payment-lead-weights
+  --payment-late-max-days
+  --payment-stop-max
+  --payment-over-max
+  --payment-split-permille
+  --payment-edge-permille
+  --late-fee-first
+  --late-fee-repeat
+
+
+---- expiry::a_hold_flag_below_version_4_is_refused_whatever_stream_the_directory_holds stdout ----
+
+thread 'expiry::a_hold_flag_below_version_4_is_refused_whatever_stream_the_directory_holds' (2713357) panicked at gym/card-year/tests/proof-core/expiry.rs:150:5:
+assertion `left == right` failed: Ended { code: Some(64), out: "", err: "card-year: --rules-version: \"4\" is none of 1, 2 and 3\n" }
+  left: Some(64)
+ right: Some(0)
+
+---- versions::a_fixture_excludes_the_flag_rules_version_in_either_order stdout ----
+
+thread 'versions::a_fixture_excludes_the_flag_rules_version_in_either_order' (2713381) panicked at gym/card-year/tests/proof-core/versions.rs:127:13:
+generate --rules-version 4 --fixture short: 64 --rules-version: "4" is none of 1, 2 and 3
+
+---- expiry::generate_and_run_make_a_stream_of_version_4_that_states_its_defaults stdout ----
+
+thread 'expiry::generate_and_run_make_a_stream_of_version_4_that_states_its_defaults' (2713359) panicked at gym/card-year/tests/proof-core/expiry.rs:58:9:
+assertion `left == right` failed: generate --rules-version 4 --accounts 3 --end-date 2028-01-02: Ended { code: Some(64), out: "", err: "card-year: --rules-version: \"4\" is none of 1, 2 and 3\n" }
+  left: Some(64)
+ right: Some(0)
+
+---- expiry::the_default_directory_name_of_version_4_hashes_its_settings_and_its_own_version_line stdout ----
+
+thread 'expiry::the_default_directory_name_of_version_4_hashes_its_settings_and_its_own_version_line' (2713362) panicked at gym/card-year/tests/proof-core/expiry.rs:187:9:
+assertion `left == right` failed: Ended { code: Some(64), out: "", err: "card-year: --rules-version: \"4\" is none of 1, 2 and 3\n" }
+  left: Some(64)
+ right: Some(0)
+
+---- versions::the_usage_text_names_the_version_flag_the_five_sets_and_every_payment_flag stdout ----
+
+thread 'versions::the_usage_text_names_the_version_flag_the_five_sets_and_every_payment_flag' (2713389) panicked at gym/card-year/tests/proof-core/versions.rs:209:9:
+slice|year|payments|fees|expiry is missing from:
+usage:
+  card-year generate [WORLD] [--dir DIR]
+  card-year mutate --from DIR --dir DIR --mutation KIND:COUNT ... --mutation-seed SEED
+  card-year check-stream DIR
+  card-year run [WORLD] [--dir DIR] [TOPOLOGY] [--check-invariants] [--keep-images all|LIST] [--fresh]
+  card-year run [WORLD] [--dir DIR] [--check-invariants] --kill-seed K [--kills M]
+  card-year run [WORLD] [--dir DIR] [--check-invariants] --kill-at PLAN ...
+  card-year export DIR [--epoch ID] [--out FILE]
+  card-year report statements|decisions (DIR | IMAGE --manifest FILE) [--account A]
+  card-year report summary (DIR | IMAGE --manifest FILE)
+  card-year check (DIR [--epoch ID] | IMAGE --manifest FILE) [--previous IMAGE]
+  card-year compare DIR [--epochs last|all|LIST]
+  card-year attack SUITE ... [--scale fast|release|long] [--record] [--case ID]
+  card-year attack matrix --write-golden
+  card-year measure --results FILE [--world slice|year] [--lock FILE] [--max-load L] [--wait S] [--runs R]
+
+  DIR       a run directory; generate and run default to target/card-year/<name>-<digits>
+  WORLD     --world slice|year|payments|fees, --rules-version 1|2|3 and any parameter below, or --fixture NAME;
+            default slice, at the rules version of the set
+  TOPOLOGY  --partition A,B,...  --batch N  --ring N  --verify-ownership
+  ID        an epoch id; without it export and check take the last state the run recorded, or refuse
+  LIST      epoch ids separated by commas
+  SEED      16 lowercase hexadecimal digits without a prefix, as a manifest writes them
+  K, M      decimal numbers; M is 25 when it is not given
+  SUITE     kills, barriers, sim, power, errors, matrix, invariants, oracle, determinism, engine,
+            external, mutants, or all, which is every suite but external and mutants
+
+  --fresh   removes the results of earlier runs of the directory, once every check has passed
+
+world parameters, each with a value as a manifest writes it (--seed takes a SEED); the last nine are
+seven payment settings, which need rules version 2 or 3, and two late fee amounts, which need version 3:
+  --seed
+  --accounts
+  --start-date
+  --end-date
+  --settlement-period-s
+  --approvals-per-account
+  --issuers
+  --merchants
+  --limit-bands
+  --limit-step
+  --cycle-day-min
+  --cycle-day-max
+  --activity-classes
+  --candidates-per-day
+  --hour-weights
+  --burst-permille
+  --burst-size-min
+  --burst-size-max
+  --burst-gap-max-s
+  --categories
+  --submission-step-s
+  --clearing-lag-weights
+  --prompt-permille
+  --prompt-max-s
+  --payer-classes
+  --payment-lead-weights
+  --payment-late-max-days
+  --payment-stop-max
+  --payment-over-max
+  --payment-split-permille
+  --payment-edge-permille
+  --late-fee-first
+  --late-fee-repeat
+
+
+---- expiry::the_world_expiry_is_the_stream_of_the_set stdout ----
+
+thread 'expiry::the_world_expiry_is_the_stream_of_the_set' (2713368) panicked at gym/card-year/tests/proof-core/expiry.rs:253:5:
+assertion `left == right` failed: Ended { code: Some(64), out: "", err: "card-year: --world: \"expiry\" is not slice, year, payments or fees\n" }
+  left: Some(64)
+ right: Some(0)
+
+---- expiry::a_manifest_and_the_output_of_a_run_record_the_version_that_the_run_follows stdout ----
+
+thread 'expiry::a_manifest_and_the_output_of_a_run_record_the_version_that_the_run_follows' (2713358) panicked at gym/card-year/tests/proof-core/expiry.rs:82:13:
+assertion `left == right` failed: mutate --from g1 --dir m1 --mutation drop_tick:1 --mutation-seed 0000000000000001: Ended { code: Some(64), out: "", err: "card-year: unknown mutation kind \"drop_tick\"\n" }
+  left: Some(64)
+ right: Some(0)
+
+---- expiry::run_with_another_rules_version_than_that_of_the_directory_is_refused_at_version_4_too stdout ----
+
+thread 'expiry::run_with_another_rules_version_than_that_of_the_directory_is_refused_at_version_4_too' (2713360) panicked at gym/card-year/tests/proof-core/pipeline.rs:825:9:
+assertion `left == right` failed: row 0: Ended { code: Some(64), out: "", err: "card-year: --rules-version: \"4\" is none of 1, 2 and 3\n" }
+  left: Some(64)
+ right: Some(65)
+
+
+failures:
+    expiry::a_hold_flag_below_version_4_is_refused_as_such_before_anything_exists
+    expiry::a_hold_flag_below_version_4_is_refused_whatever_stream_the_directory_holds
+    expiry::a_manifest_and_the_output_of_a_run_record_the_version_that_the_run_follows
+    expiry::generate_and_run_make_a_stream_of_version_4_that_states_its_defaults
+    expiry::run_with_another_rules_version_than_that_of_the_directory_is_refused_at_version_4_too
+    expiry::the_default_directory_name_of_version_4_hashes_its_settings_and_its_own_version_line
+    expiry::the_set_and_the_flags_give_version_4_and_its_settings_wherever_they_stand
+    expiry::the_usage_text_names_version_4_the_set_expiry_and_both_settings_of_a_hold
+    expiry::the_world_expiry_is_the_stream_of_the_set
+    fees::the_refusal_of_a_rules_version_names_the_four_that_exist
+    fees::the_usage_text_names_the_versions_the_sets_and_both_amounts_of_a_late_fee
+    versions::a_fixture_excludes_the_flag_rules_version_in_either_order
+    versions::the_usage_text_names_the_version_flag_the_five_sets_and_every_payment_flag
+
+test result: FAILED. 3 passed; 13 failed; 0 ignored; 0 measured; 249 filtered out; finished in 0.21s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-core`

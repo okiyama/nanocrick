@@ -1,0 +1,22 @@
+old 3101 new 3111
+gone 4
+   tests/proof-core.rs fees::the_refusal_of_a_rules_version_names_the_three_that_exist
+   tests/proof-core.rs fees::the_usage_text_names_version_3_the_set_fees_and_both_amounts
+   tests/proof-core.rs versions::a_rules_version_that_is_none_of_1_2_and_3_is_a_usage_error_about_that_flag
+   tests/proof-core.rs versions::the_usage_text_names_the_version_flag_the_four_sets_and_every_payment_flag
+new  14
+   tests/proof-core.rs expiry::a_hold_flag_below_version_4_is_refused_as_such_before_anything_exists
+   tests/proof-core.rs expiry::a_hold_flag_below_version_4_is_refused_whatever_stream_the_directory_holds
+   tests/proof-core.rs expiry::a_manifest_and_the_output_of_a_run_record_the_version_that_the_run_follows
+   tests/proof-core.rs expiry::generate_and_run_make_a_stream_of_version_4_that_states_its_defaults
+   tests/proof-core.rs expiry::run_with_another_rules_version_than_that_of_the_directory_is_refused_at_version_4_too
+   tests/proof-core.rs expiry::the_default_directory_name_of_a_mutated_stream_of_version_4_hashes_the_version_before_the_mutations
+   tests/proof-core.rs expiry::the_default_directory_name_of_version_4_hashes_its_settings_and_its_own_version_line
+   tests/proof-core.rs expiry::the_set_and_the_flags_give_version_4_and_its_settings_wherever_they_stand
+   tests/proof-core.rs expiry::the_usage_text_names_version_4_the_set_expiry_and_both_settings_of_a_hold
+   tests/proof-core.rs expiry::the_world_expiry_is_the_stream_of_the_set
+   tests/proof-core.rs fees::the_refusal_of_a_rules_version_names_the_four_that_exist
+   tests/proof-core.rs fees::the_usage_text_names_the_versions_the_sets_and_both_amounts_of_a_late_fee
+   tests/proof-core.rs versions::a_rules_version_that_is_none_of_1_to_4_is_a_usage_error_about_that_flag
+   tests/proof-core.rs versions::the_usage_text_names_the_version_flag_the_five_sets_and_every_payment_flag
+other result []

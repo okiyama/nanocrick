@@ -1,0 +1,21 @@
+start red 2026-12-31T14:29:43-05:00 head 7e39528e dirty 4 suspends 18 load 3.99
+red exit 101 1 s: 3 passed, 13 failed, 0 ignored
+end red 2026-12-31T14:29:46-05:00 head 7e39528e dirty 4 suspends 18 load 3.99
+start green1 2026-12-31T14:30:07-05:00 head 7e39528e dirty 5 suspends 18 load 4.22
+green1 exit 0 55 s: 265 passed, 0 failed, 0 ignored
+end green1 2026-12-31T14:31:04-05:00 head 7e39528e dirty 5 suspends 18 load 6.51
+start expiry 2026-12-31T14:31:58-05:00 head cbe140a9 dirty 0 suspends 18 load 5.66
+expiry exit 0 1 s:  passed,  failed,  ignored
+end expiry 2026-12-31T14:32:01-05:00 head cbe140a9 dirty 0 suspends 18 load 5.53
+start plants 2026-12-31T14:33:24-05:00 head 53ecd062 dirty 0 suspends 18 load 5.18
+plants exit 0 29 s:  passed,  failed,  ignored
+end plants 2026-12-31T14:33:55-05:00 head 53ecd062 dirty 0 suspends 18 load 5.48
+start leg 2026-12-31T14:34:33-05:00 head baa681d8 dirty 0 suspends 18 load 6.61
+leg exit 0 1122 s: 3093 passed, 0 failed, 18 ignored
+end leg 2026-12-31T14:53:16-05:00 head baa681d8 dirty 0 suspends 18 load 6.48
+start red-wire-013 2026-12-31T14:53:17-05:00 head 53ecd062 dirty 8 suspends 18 load 6.48
+red-wire-013 exit 101 1 s: 0 passed, 1 failed, 0 ignored
+end red-wire-013 2026-12-31T14:53:20-05:00 head 53ecd062 dirty 8 suspends 18 load 6.28
+start settle-release 2026-12-31T14:56:18-05:00 head baa681d8 dirty 0 suspends 18 load 14.26
+settle-release exit 0 2 s: 203 passed, 0 failed, 0 ignored
+end settle-release 2026-12-31T14:56:22-05:00 head baa681d8 dirty 0 suspends 18 load 14.64
