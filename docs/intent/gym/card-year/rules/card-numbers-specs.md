@@ -95,7 +95,7 @@ Design: `card-numbers-design.md`. Worked examples: `card-numbers-examples.md`. M
 
 ## Lines that end at version 20
 
-A line of another file that ends at `R` = 20 is replaced by the lines named beside it. Every other line that holds at version 20 holds at version 21 as well, with the words above.
+A line of another file that ends at `R` = 20 is replaced by the lines named beside it. Every other line that holds at version 20 holds at version 21 as well, with the words above. Where such a line cites a line of this table, as `TOKEN-019` cites `TOKEN-013` and `TOKEN-080` cites `TOKEN-009`, it means the counterpart at version 21.
 
 | Line | Its counterpart where `R` is 21 or higher |
 |---|---|
@@ -105,6 +105,7 @@ A line of another file that ends at `R` = 20 is replaced by the lines named besi
 | `TOKEN-010` | `NUMBER-007`, `NUMBER-011` |
 | `TOKEN-013` | `NUMBER-010` |
 | `TOKEN-045` | `NUMBER-028` |
+| `ENTRY-003` | `NUMBER-003`, `NUMBER-004` |
 | `NC-GYM-CARD-ENGINE-OPS-222`, `-352` | `NC-GYM-CARD-ENGINE-OPS-453`, `-451` |
 | `NC-GYM-CARD-ENGINE-SETTLE-078` | `NC-GYM-CARD-ENGINE-SETTLE-321`, `-322` |
 | `NC-GYM-CARD-ENGINE-RUN-069`, `-129` | `NC-GYM-CARD-ENGINE-RUN-523` |

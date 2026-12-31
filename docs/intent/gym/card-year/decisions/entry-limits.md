@@ -64,6 +64,10 @@ A request whose number was passed already is refused and uses none. The network 
 | **No, stand-in's own limits decide** | A thief who meets a slow issuer has stand-in's 500 dollars a day beside the points: up to 25,499.90 in a cycle, and 20,999.80 within minutes around the close of one |
 | Yes | The network would be stricter than its own limits for the issuer's sake. The rules that were read bound how strict it may be for a US credit programme, by defaults that were not read (C5) |
 
+**What the first option costs.** With a slow issuer a thief who only types the number gets up to 25,499.90 dollars in a cycle, and the same purchase is refused when the issuer is quick and approved when it is slow.
+
+**Open: does the issuer's late yes use points?** The selection says no. The other reading is that late approvals count towards the points once the issuer knows of them, and it is what a specialist would more likely expect. It needs a way for the network to know the entry method of the request when the late answer comes, on the answer or in a byte of its own, and a rule for points that are used up by then. Nothing in the first option decides it: that the limits do not bind the network says nothing of what a later yes of the issuer uses.
+
 ### 4. When does a virtual card get an amount back?
 
 A card limited to 100 dollars:

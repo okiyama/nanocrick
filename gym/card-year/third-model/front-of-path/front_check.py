@@ -541,7 +541,10 @@ def write(n):
         out.append(got[0])
     head = ('Hex, trailing zero bytes left out: a record or egress record has 128 bytes, a slot 64. Slots not named are zero. The '
             'state is the one after the last record. dead_letters: [dlq_op_index, dlq_reason] in order; the hashes are over whole records. '
-            'values: [message of 40 bytes, HMAC-SHA-256 under EVIDENCE_KEY]; the evidence value is the first 8 bytes. Synthetic data.')
+            'values: [message of 40 bytes, HMAC-SHA-256 under EVIDENCE_KEY]; the evidence value is the first 8 bytes. '
+            'Made before the versions were joined, by models that have nothing of versions 7 to 9. The tables, egress records and '
+            'dead letters are not true of a program that holds every version up to 10, and no test takes them as expected values '
+            'before the file is made again with a model of all of them. The values under "values" hold as they are. Synthetic data.')
     g, vals = random.Random(10), []
     for k in range(60):
         r = bytearray(front_a.DECIDE(1 + g.randrange(50), g.randrange(1, 2**32), g.choice((1, 99_999_999, g.randrange(1, 10**8))), 0, merchant=g.randrange(2**32)))

@@ -25,7 +25,7 @@ twelve = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(twelve)                             # its helpers alone are used: documents, told, planted, WORDS
 documents, told, WORDS, comma = twelve.documents, twelve.told, twelve.WORDS, twelve.comma
 NEW = {'RULES-ENTRY': (1, 64), 'ENGINE-OPS': (421, 431), 'ENGINE-TICK': (271, 271), 'ENGINE-SETTLE': (301, 304), 'ENGINE-RUN': (491, 495),
-       'WORLD': (1671, 1705), 'PROOF': (2391, 2438)}
+       'WORLD': (1671, 1705), 'PROOF': (2391, 2439)}
 NEXT = {'ENGINE-OPS': 451, 'ENGINE-SETTLE': 321, 'ENGINE-RUN': 511, 'WORLD': 1771, 'PROOF': 2471}    # where the block of the next version begins
 ENDS = r'`R` is (6|10|12|17) to 19|`R` is 19 or lower|manifest is 1[27] to 19'
 D, S, E, X = 'rules/entry-limits-design.md', 'rules/entry-limits-specs.md', 'rules/entry-limits-examples.md', 'rules/entry-limits-waiting-examples.md'

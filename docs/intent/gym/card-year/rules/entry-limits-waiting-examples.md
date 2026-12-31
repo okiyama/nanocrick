@@ -1,6 +1,6 @@
 # entry limits — Worked Examples That Wait for a Model of Reversals, Parts and Limits Together
 
-Rules: `entry-limits-design.md` §5, `approval-parts-design.md`. These examples stand on reversal and clearing in parts (rules version 7) and on what version 20 gives back. Each is to be played on models that have both, and then becomes an example of `entry-limits-examples.md`. Until then no requirement line cites one, and none is a case of a suite.
+Rules: `entry-limits-design.md` §5, `approval-parts-design.md`. These examples stand on reversal and clearing in parts (rules version 7) and on what version 20 gives back. Each is to be played on models that have both, and then becomes an example of `entry-limits-examples.md`. They are cases of the suite `oracle` (`NC-GYM-CARD-PROOF-2439`), and version 20 is not built before they run there; their streams wait for such a model.
 
 They need no new rule. A part and a reversal change the use of an approval, and `ENTRY-029` moves the amount left by the opposite of that change, as one sum for each approval and step. What version 7 says of the hold is taken as it stands: the step confirms with the whole amount, posts what is not posted, lowers the hold to the rest, and ends what has no rest.
 

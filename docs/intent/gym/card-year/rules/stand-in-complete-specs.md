@@ -2,7 +2,7 @@
 
 Design: `stand-in-complete-design.md`. Worked examples: `stand-in-complete-examples.md`. Markers and the paragraphs *Who is bound*, *Words*, *Notation* and *Tables outside the rules* are those of `rules-specs.md`, the words of `stand-in-specs.md` hold here too, and ids are abbreviated as there. These are the lines of rules version 17. Every line of the other specs files of this folder that does not end at a version below 17 holds beside them. A line there that ends at version 16 has its counterpart here (the table at the end), and a line that cites such a line, or one that ended earlier and leads to it, means the counterpart where `R` is 17 or higher. A line here that says "is 17 to 19" has its counterpart for version 20 in `entry-limits-specs.md`, and a line that cites it means that one where `R` is 20 or higher.
 
-**Who is bound.** The pipeline and the oracle satisfy these lines, except `STANDIN-097` and `STANDIN-098`, which bind the program that makes and reads the manifest, `STANDIN-112`, which binds the encoder, and `STANDIN-158` to `STANDIN-178`, which bind the invariant checker.
+**Who is bound.** The pipeline and the oracle satisfy these lines, except `STANDIN-097` and `STANDIN-098`, which bind the program that makes and reads the manifest, `STANDIN-112`, which binds the encoder, and `STANDIN-158` to `STANDIN-179`, which bind the invariant checker.
 
 **How older lines read here.** Where `R` is 17 or higher:
 

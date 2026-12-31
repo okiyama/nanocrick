@@ -194,6 +194,9 @@ Third-party documents are not copied into the repository.
 | 1 | US Secure Hash Algorithms (IETF) | RFC 6234, May 2011, which restates FIPS 180-4 | https://www.rfc-editor.org/rfc/rfc6234 | opened and verified, for SHA-256; FIPS 180-4 itself not opened | area 10, the oracle's own hash |
 | 1 | Secure Payment Confirmation (W3C) | Candidate Recommendation Draft, 30 November 2026 | https://www.w3.org/TR/2026/CRD-secure-payment-confirmation-20261130/ | opened and verified, for its §9.1 | area 10, what an online confirmation binds |
 | 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | rules 2.2.2 and 2.3 and the definition of stand-in read as text, for the global text and that of the United States Region; rules 2.7 to 2.11.2, 2.13 to 2.13.2, 3.3.1 and 3.14 to 3.15.1 read as text | areas 4 and 5, and merchant refunds; the reported time limit named in `decisions/intake-and-settlement.md` |
+| 2 | Mastercard Rules | 1 December 2026 | the publisher's rules page; PDF, SHA-256 begins `34a1fc09281a74ca` | read as text for rule 6.1.4 | area 9, who keeps the numbers and checks a token's value |
+| 2 | Security Rules and Procedures, Merchant Edition (Mastercard) | 4 August 2026 | the publisher's rules page; PDF, SHA-256 begins `ebfd7a202b9008b2` | read as text in part, and searched | the limits by entry method; nothing is taken from it |
+| 2 | Fact sheet on smallest and largest transaction amounts (Mastercard) | February 2015 | the publisher's rules page; PDF, SHA-256 begins `fa05c16b035bdf25` | read as text, whole | the limits by entry method; nothing is taken from it |
 | 2 | Mastercard Switch Rules | 16 December 2025 | the publisher's rules page; PDF, SHA-256 begins `e05cec910a337c84` | read as text for section 5.4.14 | merchant refunds |
 | 2 | Chargebacks Made Simple (Mastercard), an overview | July 2025 | the publisher's rules page; PDF, SHA-256 begins `6a759e5677b7681a` | read as text for section 6.1 | merchant refunds |
 | 3 | Regulation Z, 12 CFR Part 1026, with Supplement I and Appendix M1 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1026 | opened and verified, for the sections of §8.2 | the slice's statement; areas 2, 6 and 8 |
@@ -234,12 +237,14 @@ The text of 1026.52(b) in this issue still carries the amendments of a 2024 rule
 
 ## 9. Tensions with the Project's Tenets and Goals
 
-Three choices strain the project design (`docs/high-level-design.md`). Each is taken knowingly.
+Five choices strain the project design (`docs/high-level-design.md`). Each is taken knowingly.
 
 | Choice | Tenet or goal it strains | What the card year does about it |
 |---|---|---|
 | Every commit after a handled TICK writes and hashes the whole table | *Bounded memory and atomic crash safety over in-place convenience*, which leans toward incremental Merkle commits | Accepts it and measures it in `gym/card-year/RESULTS.md`. Marking only the pages a handler wrote is a request to `NC-CORE-RT` (`engine/engine-design.md` §8). |
 | One approval slot is allocated in advance for every request an account may make | The same tenet, for bounded memory | State is bounded by the run parameters and never grows during a run. It does grow with the plan: accounts times approvals per account, whether used or not. A directory of block sizes can replace the uniform block (`rules/rules-design.md` §16). |
+| A request number names a place in a table whose size is fixed before the run, and the window of an account only moves forward | The same tenet, from its other side: what is bounded can be used up. No tenet promises an application that it stays reachable, but the purpose of §1, an error that costs money, asks for it | From version 20 on a request without a proof leaps over fifteen numbers at most, so one request no longer ends an account. A stranger who knows the bare number still can: with one request of a cent for every sixteen numbers that are left no purchase is answered for the rest of the run, by chip and phone either. A hundred requests of a cent use up the points, and unproven purchases are declined until the cycle closes. Accepted and stated (`rules/entry-limits-design.md` §3.1, `decisions/entry-limits.md`): the rules have no way to put numbers back. |
+| From rules version 21 on a list of card numbers stands beside the slot table, in memory and in a file `numbers.bin` | *State identity*, state indexed by the entity: until then everything that a run knows is in the slots, and one image is all that a restart needs beside the input. And *Bounded memory*: the file grows during the run | The list cannot be a slot, since the number is what leads to the account. It takes the way that the engine has for a slab: entries are only appended, they are synced before the barrier they belong to, the image holds the length that counts, and a restart cuts the file there. It has at most four entries for each account. The image and the file belong together: an image whose entries are not all in the file is refused (`rules/card-numbers-design.md` §6, `engine/engine-design.md` §25). |
 | The attack suite has a long tier that runs for more than minutes | *Proof on a laptop*: every reliability claim is a `cargo test` that runs in minutes | The fast tier runs under `cargo test`, attacks every claim the card year makes at reduced scale, and is the proof the goal asks for. The release and long tiers are additional evidence, on the same laptop (`proof/proof-design.md` §15). |
 
 ## 10. Decisions & Alternatives
@@ -268,6 +273,7 @@ Three choices strain the project design (`docs/high-level-design.md`). Each is t
 1. Whether the approval blocks keep one size at full-year scale (`rules/rules-design.md` §16).
 2. Whether a second rate, with a balance for each, takes a slot kind of its own (`rules/rules-design.md` §16).
 3. Whether clearing positions need more than the WORLD slot when there are several acquirers.
+4. Whether an approval that the issuer confirms late uses points of the entry limits (`decisions/entry-limits.md`, element 3). Version 20 says no.
 
 ## 12. References
 

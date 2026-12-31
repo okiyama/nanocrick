@@ -21,7 +21,7 @@ import numbers_world as w
 from numbers_a import u
 ROOT = os.path.normpath(os.path.join(c.HERE, '../../../../docs/intent/gym/card-year'))
 NEW = {'RULES-NUMBER': (1, 50), 'ENGINE-OPS': (451, 454), 'ENGINE-SETTLE': (321, 335), 'ENGINE-RUN': (511, 526), 'WORLD': (1771, 1805), 'PROOF': (2471, 2529)}
-ENDS = r'`?R`? is (12 to 20|17 to 20|20 or lower)|rules version of the manifest is 20 or lower'
+ENDS = r'`?R`? is (12 to 20|17 to 20|20 or lower|20 and no higher)|rules version of the manifest is 20 or lower'
 WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen'.split()
 D, S, E, P, W_, G, R, C = ('rules/card-numbers-design.md', 'rules/card-numbers-specs.md', 'rules/card-numbers-examples.md', 'proof/proof-design.md',
                            'world/world-design.md', 'engine/engine-design.md', 'rules/rules-design.md', 'decisions/card-numbers.md')

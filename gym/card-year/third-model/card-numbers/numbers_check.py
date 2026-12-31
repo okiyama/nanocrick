@@ -553,8 +553,11 @@ def write(n):
     head = ('Hex, trailing zero bytes left out but in numbers_bin: a record or egress record has 128 bytes, a slot 64. Slots not named are zero. The '
             'state is the one after the last record. dead_letters: [dlq_op_index, dlq_reason] in order; the hashes are over whole records. '
             'numbers_bin: the file at the last accepted CHECKPOINT; committed: [index of an accepted CHECKPOINT, length of the file that it commits]. '
-            'numbers: [class, issuer, drawn digits, number]. The models stand on version 12: nothing of the versions 7 to 9, 17 and 20 is in the '
-            'tables or the parameters, so a program that holds these versions gives other bytes for some streams. Synthetic data.')
+            'numbers: [class, issuer, drawn digits, number]. '
+            'Made before the versions were joined, by models that have nothing of versions 7 to 9, 17 and 20. The tables, egress '
+            'records and dead letters are not true of a program that holds every version up to 21, and no test takes them as '
+            'expected values before the file is made again with a model of all of them. The numbers under "numbers" hold as they '
+            'are. Synthetic data.')
     g, nums = random.Random(21), []
     for k in range(40):
         c, i, x = k % 4, g.choice((1, 2, 97, 65_535)), streams.digits(g)

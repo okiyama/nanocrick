@@ -139,7 +139,7 @@ A leg that fails one of the engine's checks passes as it is, and the engine dead
 |---|---|
 | nobody's: never created, created later in the stream, a wrong check digit, 0 | dead letter without an account, no answer |
 | bound, and the leg is malformed or refused for its presentation | dead letter with its account, no answer |
-| bound, ended or used in the wrong place | is answered with 9 |
+| bound, ended or used in the wrong place | is answered with 9; a virtual card whose issuer is late with 7, good or not (`TOKEN-040`) |
 | bound, of an account that is not open | is answered with 3 in time. Only a token or a virtual card can be such a number: the card's own comes with the opening (N03) |
 | bound, and good on its account | is decided as at version 20, and dropped where it is out of reach (`entry-limits-design.md` §2.4) |
 
@@ -147,7 +147,7 @@ The rows stand in the order in which they are asked. **The number comes first, t
 
 **A number that nobody has gets no answer.** There is no account, so there is no approval slot in which an answer could stand, and no request limit that the attempt could use up. It spends no request number either: the number `n` is still free, and `network_next` stays where it is. A request that is refused for its presentation leaves as little on the account that it found. A real issuer answers "invalid card number", and a merchant is then forbidden to send the same purchase with that number again (§13). The card year leaves that out.
 
-**A token that was never issued** is answered with 9 at the versions 12 to 20, and counted. At version 21 it is one of the numbers that nobody has. 9 now means: ended, or in the wrong place. So a sender without the key learns more by claiming than before: for a device wallet token that was issued he gets 9, and for one that nobody has he gets silence. He sees that the token exists. He still cannot use it.
+**A token or a virtual card that was never issued** is answered at the versions 12 to 20 with 9, a virtual card whose issuer is late with 7, and counted. At version 21 it is one of the numbers that nobody has. 9 now means: ended, or in the wrong place. So a sender without the key learns more by claiming than before: for a device wallet token that was issued he gets 9, and for one that nobody has he gets silence. He sees that the token exists. He still cannot use it. It is the same with every other number: any answer shows that it was issued, for a virtual card also the 7 of a late issuer. What the code shows beyond that is as in `tokens-design.md` §5.3.
 
 **Sixteen in a row.** A request that finds no account, and one that is refused for its presentation, take a number of the stream and never reach `network_next`. When sixteen or more of them stand between two requests that the network sees, a later request without a proof is out of reach and is dropped, until one with a proof comes (`entry-limits-design.md` §2.4). It is the price that sixteen lost requests have there, and here they need not be lost on the way: sixteen tries with a number that is not issued yet do the same. The dead letters of the resolver and of `card.edge` count for nothing in it.
 

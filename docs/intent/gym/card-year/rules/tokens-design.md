@@ -188,19 +188,21 @@ Code 9 is `DECLINED_CREDENTIAL`: this number is not good here. Code 10 is `DECLI
 
 A request that is answered with 9 or 10, and a virtual card that the network declines, leave what a request without a route leaves (but that from version 17 on the issuer's answer to a virtual card marks an open block, `stand-in-complete-design.md` §5.2): a log entry, `window_next` and `network_next`, a place in the count of the request limit. They leave no hold and no egress, and nothing in `standin_sum` and `standin_count`. They use nothing of the virtual card.
 
-The request limit counts them because it reads nothing of a record but its request number. The price is that of a claimed request in version 10: whoever sends numbers that are not good can use a cardholder's limit up (T28), fill the log and move the window. He needs no key for it, since he can type the number.
+The request limit counts them because it reads nothing of a record but its request number. The price is that of a claimed request in version 10: whoever sends numbers that are not good can use a cardholder's limit up (T28), fill the log and move the window. He needs no key for it, since he can type the number. From version 21 on this holds of numbers that were issued: a request with one that nobody has finds no account and costs none anything (`card-numbers-design.md` §5.3).
 
 **What the closed door gives a virtual card, and what it takes.** A forged confirmation at a checkout never reaches the issuer. It costs the cardholder no log entry, no request number and no place under the request limit, and nobody asks for the merchant or the amount (T14, T25). A genuine confirmation whose value was damaged on the way gets no answer at all, not even a decline. A virtual card that is typed in, on file or unconfirmed is claimed, and for it nothing changes.
 
-**What a sender without the key learns.** From a wrong value nothing: the leg is a dead letter, whether its number is good, ended or was never issued. About a device wallet token he learns nothing in any other way either up to version 20, since every use of it that only claims gets 9. From version 21 on a claim with one that nobody has gets no answer, so the 9 tells him that the token was issued (`card-numbers-design.md` §5.3). The other numbers may be claimed, and there the code tells him:
+**What a sender without the key learns.** From a wrong value nothing: the leg is a dead letter, whether its number is good, ended or was never issued. About a device wallet token he learns nothing in any other way either up to version 20, since every use of it that only claims gets 9. The other numbers may be claimed, and there the code tells him:
 
-| He claims with | Never issued, or ended | Good |
+| He claims with | Ended, or up to version 20 never issued | Good |
 |---|---|---|
 | a virtual card, issuer in time | 9 | 1, or 10 at another merchant or above `card_left` |
 | a virtual card, issuer late | 7 | 7 |
 | a token of a merchant's file at that merchant, or a checkout token without a confirmation | 9 | 1, late 6 |
 
-So one cent, typed in, shows whether a virtual card is good, and a 10 shows that an amount is above what is left. Each try takes a place under the request limit from the cardholder, and an approved one takes the money too. Another code would not hide it, because the approval itself is the answer. To close it, every request with a number would have to prove itself. That ends virtual cards by telephone, in a merchant's file and at an unconfirmed checkout, and gives a merchant's file a value that version 10 does not know.
+**From version 21 on a number that was never issued gets no answer, whatever its class** (`card-numbers-design.md` §5.3). So an answer, whichever code it has, tells him that the number was issued, also the 9 for a device wallet token and the 7 for a virtual card whose issuer is late. He can use the wallet token no more than before.
+
+So one cent, typed in, shows whether a virtual card is good, and a 10 shows that an amount is above what is left. Each try that finds an account takes a place under the request limit from the cardholder, and an approved one takes the money too. Another code would not hide it, because the approval itself is the answer. To close it, every request with a number would have to prove itself. That ends virtual cards by telephone, in a merchant's file and at an unconfirmed checkout, and gives a merchant's file a value that version 10 does not know.
 
 ### 5.4 The money of a virtual card
 
