@@ -1,6 +1,6 @@
 # Where two card-year texts can take the same number
 
-Read from the heads that `id-plan.json` names (30 December 2026, evening). "Own" means added by a branch against the commit it was written on. `renumber.py` changes digits and nothing else; what it cannot judge it leaves and prints with file and line.
+Read from the heads that `id-plan.json` names (30 December 2026, 18:46). "Own" means added by a branch against the commit it was written on. `renumber.py` changes digits and nothing else; what it cannot judge it leaves and prints with file and line.
 
 ## A. Moved by the script
 
@@ -24,7 +24,7 @@ Read from the heads that `id-plan.json` names (30 December 2026, evening). "Own"
 | **House rules** HR-… | **HR-Y1 to HR-Y5 are defined twice**: in the year change (`cc/year-change-text`) and in payments completed (HR-Y1 to HR-Y10). The allocation page says that the year change takes no series. **HR-M10 to HR-M23** are statement completeness', to become HR-W1 to HR-W14 (ruled at 18:00, not yet done) | The coordinator rules on HR-Y; both are a rename in one lane's fix round, before its merge |
 | **Invariants** V, VS, VP, VI, VR, VF, DV, VT, VK, VC, VY, VA, VO, VQ, VE, VN, VM | Each series has one owner. But several texts give *another form of the same* invariant: V2 (8, 9, 11, 14, 15, 16, 22), V13 (8, 9, 11, 14, 15, 16), V20 (8, 9, 14, 15, 22), VI2, VI5, VI6 (11, 16, 22), VS5 (17) | No number moves. Each later form has to be written on the form before it: MERGE-ORDER, class 3 |
 | **Names used for a version number** | `RV` (rate, 16), `PV` (payments, 15), `R_STATEMENT` (22), in the documents and as constants in the models. Every list "5, 7, 8 or `RV`" then conflicts as words, not as a list | The lane's fix round writes the number in the documents, before `renumber.py`. The constants in Python can stay |
-| **Numbers planned but not written** | `card-numbers-specs.md` already cites `ENGINE-OPS-140` and `ENGINE-SETTLE-095`, the next free ones on its base, for lines that are not there yet | The lane writes them; then the script moves both. `joined_check.py` shows them as undefined until then |
+| **Numbers planned but not written** | `entry_docs.py` of version 20 cites `PROOF-1516`, a line of its proof leaf that is not committed yet. (Version 21 did the same with `ENGINE-OPS-140` half an hour earlier; the line has come since.) | The lane writes it; then the script moves both. `joined_check.py` shows it as undefined until then |
 | **Slot order and `slot_count`** | Versions 9 (`A × F`), 11 (`A × D`), 14 (`A × Y`), 15 (`A × (PLACES + 25)`), 16 (`A × (1 + C)` with one offer), 19 (`I + Q + 1`) and 22 (`2C` for `C`) each add to the formula of *their base* and put their slots behind it. Every address after the first added kind changes | By hand at each merge: the formula, `INV`/`WIRE` lines with it, the hand-worked slot numbers in examples, the models' `slot_count` |
 | **One-letter names** | `Y` is a count in version 14 and a start address in 15; `Q` a parameter in 19; `Q0`, `Y0`, `H0`, `Z0` are start addresses in the models | By hand where 14 and 15, or 15 and 19, meet in one formula |
 | **Bytes, flag bits, record kinds, response codes, run parameters** | Given out once in `ALLOCATION.md`; I found no second use by search of the names, and did not check byte ranges again | `ALLOCATION.md` |

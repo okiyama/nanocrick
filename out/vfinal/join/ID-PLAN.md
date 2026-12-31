@@ -1,0 +1,147 @@
+# The one plan of numbers for the joined line
+
+`id-plan.json` is the plan that `renumber.py` reads; this page explains it and shows its tables. Made from the heads in the first table, 30 December 2026, 18:46. Script and plan were used together for the trial in `MERGE-ORDER.md`.
+
+## Rules of the plan
+
+1. **Own numbers by difference.** A number belongs to a branch when the branch defines it and the commit it was written on does not. A number that a branch did not add is never touched; the script checks this after every rewrite and refuses otherwise.
+2. **What is on the line first keeps its numbers.** Version 6 keeps all. The year change was written on version 6 and moves only by what version 6 is left as headroom. Everything else is given out in version order: 7, 8, 9 … 24.
+3. **One offset for each branch and facet.** `WORLD-549` to `-623` of version 9 become `WORLD-761` to `-835`, each by 212. So ranges stay ranges, and a reader can work out an old number in the head.
+4. **Headroom.** After each block stay free: 5 ids in the four `ENGINE` facets, 15 in `WORLD` and `PROOF`, 10 in a rules facet; the block then ends at the next full ten. The fix rounds seen so far added 1 to 3 ids to a facet (version 6: `WORLD-536` to `-538`, `PROOF-1376`, `-1377`; version 7 is about to add one `LIFE`), so this carries several rounds. The price is holes in the numbering: requirement ids need no closed sequence, and no script asks for one.
+5. **A branch still being written** has a block for at least 20 `OPS`, 10 `TICK`, 10 `SETTLE`, 15 `RUN`, 85 `WORLD` and 65 `PROOF`, about the size of the finished ones (standin2 has 17 `OPS`, version 14 has 73 `WORLD`). If it has ids already, they are planned from what is committed.
+6. **Dense numbers have no headroom**: mutation kinds, draw concerns, world properties, ranks, D, X, P. `MUTATION_KINDS` is an array without holes, `unknown_kind` takes "the highest kind plus one", and concerns are listed as a closed table. They follow each other in version order. **So when one branch gets a new kind, every branch behind it moves.** Those that have landed are all in front of it and stay.
+7. **Rules facets** stay where they are, since each has one owner, but `RULES-LIFE` of version 13 (117–200 → 131–214): version 7 gets `LIFE-117` in its fix round and room to 130.
+
+## Sections: by the script, with a formula
+
+Version `v` has the top section `v + 4` in the engine design, `v + 8` in the world design, `v + 10` in the proof design and `v + 5` in `proof-specs.md` (there version 6 is §10 and the year change §11).
+
+I chose renumbering with the ids, in the same run, over "append at the merge, then renumber" for four reasons. Every text adds exactly one top section, at the end of the same four documents, so the final number is known before any merge. A citation is most easily judged on the branch itself, where `§16.3` can only be one thing; after an append two sections have that number and every bare `§16.3` is open. The merge then only puts blocks one behind the other. And it can be repeated on a moved branch, where a second script over the joined tree could not tell old from new. The price: section numbers of a version that lands out of order would show a gap until the others come. Versions 10, 12, 17 and 22 (`fop`, `v12`, `standin2`, `statement`) have only an unnumbered part in `proof-specs.md`; it stays unnumbered, and 15, 17, 27 stay unused there.
+
+## Using it
+
+```
+git clone /home/julian/Projects/nanocrick /somewhere/join && cd /somewhere/join
+python3 renumber.py plan   --repo .                     # refreshes id-plan.json; prints the tables below, then notes
+python3 renumber.py apply  --repo . --branch v7-text --report v7.md
+python3 renumber.py verify --repo . --branch v7-text
+```
+
+`apply` never writes in place. It makes one commit `refs/heads/join/<branch>` **on top of** the branch head whose second parent is the renumbered fork; the branch itself does not move. The second parent is what lets git find the right merge base when the version below has already landed under its new numbers. The same input gives the same commit hash. It refuses: a repository with linked worktrees (the original has 67), a branch that has outgrown its block, a rewrite that would double, lose or touch a foreign id, and a parent `join/…` that was made with another plan or another version of the script.
+
+`plan` needs the original branch names: in a clone it reads `origin/cc/…`. Run `git fetch` first.
+
+A fix round on a branch on which others were written (version 7 now, 9 soon) needs nothing special: apply the parent again, then its children. `renumber.py` makes the older commit, renumbered, an ancestor of the new `join/…`, so the merge base is still found. Tried with an invented `LIFE-117` on version 7 and version 8 merged on top: clean, and the line there once.
+
+**Refreshing.** Run `plan` again when a branch has new commits. Starts of blocks never move once given; the ends (`reserved_to`) hold. It stops if the first own id of a branch has changed or a block is full; then give that branch a new and larger block behind the last one, by changing `start` and `reserved_to` in `id-plan.json` (only while it has not landed; a line that is added after the landing takes the next free id of its block, on the line itself). Its last lines name each dense number that moved: every not yet landed branch from there on has to be applied again, **parents before children**. After changing `renumber.py` itself, delete all `join/*` in the clone and apply everything again.
+
+## What the script cannot do
+
+- Counts in words and array sizes, places of loose numbers near "kind": printed under "To read by hand", up to 20 for each branch (`/tmp/claude-1000/s/932045526554/scratchpad/join/reports/<branch>.md`).
+- Sections cited without a document in a file that belongs to several: printed.
+- Short citations in the lanes' checkers with exactly three digits (`\d{3}`): they do not see `WORLD-1000` and above.
+- Anything that is no number: names, meanings, versions.
+
+## How much moves
+
+Places are counted with those that a branch inherited from the one below it.
+
+| Version | Branch | Own ids | Ids that move | Kinds, concerns, W, ranks that move | Places changed | To read |
+|---|---|---|---|---|---|---|
+| 6 | `v6-text` | 264 | 0 | 0 | 0 | 0 |
+| year change | `year-change-text` | 122 | 83 | 0 | 198 | 0 |
+| 7 | `v7-text` | 249 | 170 | 20 | 440 | 3 |
+| 8 | `v8-text` | 208 | 126 | 7 | 756 | 6 |
+| 9 | `v9-text` | 236 | 154 | 15 | 918 | 8 |
+| 10 | `fop-text` | 209 | 154 | 15 | 587 | 3 |
+| 11 | `v11-text` | 218 | 81 | 15 | 1068 | 16 |
+| 12 | `v12-text` | 193 | 114 | 13 | 1084 | 7 |
+| 13 | `v13-text` | 214 | 214 | 15 | 1059 | 15 |
+| 14 | `v14-text` | 249 | 153 | 19 | 1430 | 15 |
+| 15 | `pay-text` | 250 | 143 | 12 | 1183 | 14 |
+| 16 | `rate-text` | 253 | 133 | 8 | 1178 | 10 |
+| 17 | `standin2-text` | 221 | 138 | 13 | 417 | 4 |
+| 18 | `openings-text` | 135 | 110 | 6 | 794 | 9 |
+| 19 | `acq-text` | 174 | 117 | 11 | 1313 | 12 |
+| 20 | `entry-text` | 109 | 52 | 8 | 1355 | 16 |
+| 21 | `numbers-text` | 161 | 114 | 12 | 1594 | 17 |
+| 22 | `statement-text` | 226 | 97 | 19 | 1085 | 9 |
+| 23 | `cb-text` | 0 | 0 | 0 | 1068 | 16 |
+| 24 | `changes-text` | 196 | 136 | 14 | 851 | 11 |
+| | **all** | **3887** | **2289** | **222** | | |
+
+## Shared facets: own ids → final ids (end of the block)
+
+| Version | Branch | Head | ENGINE-OPS | ENGINE-TICK | ENGINE-SETTLE | ENGINE-RUN | WORLD | PROOF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 6 | `v6-text` | `0228d4dd` | 79–99 → **79–99** (to 104) | 39–45 → **39–45** (to 50) | 89–92 → **89–92** (to 97) | 228–234 → **228–234** (to 239) | 465–538 → **465–538** (to 553) | 1318–1377 → **1318–1377** (to 1392) |
+| year change | `year-change-text` | `a4af7ff3` | — (105–110) | 46–50 → **51–55** (to 60) | — (98–110) | 235–252 → **240–257** (to 270) | 539–555 → **554–570** (to 590) | 1378–1420 → **1393–1435** (to 1450) |
+| 7 | `v7-text` | `8836746e` | 79–89 → **111–121** (to 130) | 39–43 → **61–65** (to 70) | 89–94 → **111–116** (to 130) | 228–235 → **271–278** (to 290) | 465–548 → **591–674** (to 690) | 1318–1373 → **1451–1506** (to 1530) |
+| 8 | `v8-text` | `0b46ff5a` | 90–96 → **131–137** (to 150) | 44–52 → **71–79** (to 90) | 95–97 → **131–133** (to 140) | 236–239 → **291–294** (to 300) | 554–603 → **691–740** (to 760) | 1374–1426 → **1531–1583** (to 1600) |
+| 9 | `v9-text` | `c9e66137` | 90–94 → **151–155** (to 160) | 44–47 → **91–94** (to 100) | 95–100 → **141–146** (to 160) | 236–243 → **301–308** (to 320) | 549–623 → **761–835** (to 850) | 1374–1429 → **1601–1656** (to 1680) |
+| 10 | `fop-text` | `8834ce61` | 100–122 → **161–183** (to 190) | 46 → **101** (to 110) | 93 → **161** (to 170) | 235–239 → **321–325** (to 330) | 536–601 → **851–916** (to 940) | 1376–1433 → **1681–1738** (to 1760) |
+| 11 | `v11-text` | `78a76198` | 97–103 → **191–197** (to 210) | 53–58 → **111–116** (to 130) | 98–99 → **171–172** (to 180) | 240–246 → **331–337** (to 350) | 604–628 → **941–965** (to 980) | 1427–1460 → **1761–1794** (to 1810) |
+| 12 | `v12-text` | `ace46660` | 123–139 → **211–227** (to 240) | 47–48 → **131–132** (to 140) | 94 → **181** (to 190) | 240–244 → **351–355** (to 360) | 602–644 → **981–1023** (to 1040) | 1434–1479 → **1811–1856** (to 1880) |
+| 13 | `v13-text` (being written) | `c73777bb` | 90–95 → **241–246** (to 270) | 44–47 → **141–144** (to 160) | 95–100 → **191–196** (to 210) | 236–242 → **361–367** (to 380) | 549–604 → **1041–1096** (to 1140) | 1374–1424 → **1881–1931** (to 1960) |
+| 14 | `v14-text` (being written) | `b065b5b5` | 95–99 → **271–275** (to 300) | 48–52 → **161–165** (to 180) | 101–106 → **211–216** (to 230) | 244–251 → **381–388** (to 400) | 624–696 → **1141–1213** (to 1240) | 1430–1485 → **1961–2016** (to 2040) |
+| 15 | `pay-text` (being written) | `f4a19a7f` | 97–102 → **301–306** (to 330) | 53–58 → **181–186** (to 200) | 98–100 → **231–233** (to 250) | 240–246 → **401–407** (to 420) | 604–671 → **1241–1308** (to 1340) | 1427–1479 → **2041–2093** (to 2120) |
+| 16 | `rate-text` | `57f830b2` | 97–102 → **331–336** (to 350) | 53–59 → **201–207** (to 220) | 98–100 → **251–253** (to 260) | 240–246 → **421–427** (to 440) | 604–662 → **1341–1399** (to 1420) | 1427–1477 → **2121–2171** (to 2190) |
+| 17 | `standin2-text` | `f0e62f16` | 100–116 → **351–367** (to 380) | 46–49 → **221–224** (to 230) | 93–97 → **261–265** (to 270) | 235–240 → **441–446** (to 460) | 539–603 → **1421–1485** (to 1500) | 1378–1418 → **2191–2231** (to 2250) |
+| 18 | `openings-text` | `752a3bb9` | 90–91 → **381–382** (to 390) | 44–49 → **231–236** (to 250) | 95–96 → **271–272** (to 280) | 236–238 → **461–463** (to 470) | 549–601 → **1501–1553** (to 1570) | 1374–1417 → **2251–2294** (to 2310) |
+| 19 | `acq-text` (being written) | `0feb48ec` | 95–100 → **391–396** (to 420) | 48–52 → **251–255** (to 270) | 101 → **281** (to 300) | 244–250 → **471–477** (to 490) | 624–672 → **1571–1619** (to 1670) | 1430–1478 → **2311–2359** (to 2390) |
+| 20 | `entry-text` (being written) | `0759ca1e` | 140–148 → **421–429** (to 450) | 49 → **271** (to 290) | 95–98 → **301–304** (to 320) | 245–249 → **491–495** (to 510) | 645–677 → **1671–1703** (to 1770) | — (2391–2470) |
+| 21 | `numbers-text` (being written) | `35c0a5a0` | 140–143 → **451–454** (to 480) | — (291–310) | 95–107 → **321–333** (to 340) | 245–255 → **511–521** (to 530) | 645–675 → **1771–1801** (to 1870) | 1480–1534 → **2471–2525** (to 2550) |
+| 22 | `statement-text` | `5d0c1a30` | 97–102 → **481–486** (to 500) | 53–56 → **311–314** (to 320) | 98–100 → **341–343** (to 350) | 240–245 → **531–536** (to 550) | 604–640 → **1871–1907** (to 1930) | 1427–1467 → **2551–2591** (to 2610) |
+| 23 | `cb-text` (being written) | `78a76198` | — (501–530) | — (321–340) | — (351–370) | — (551–570) | — (1931–2030) | — (2611–2690) |
+| 24 | `changes-text` (being written) | `191a93b4` | 90–97 → **531–538** (to 560) | 44–48 → **341–345** (to 360) | 95–96 → **371–372** (to 390) | 236–243 → **571–578** (to 590) | 549–614 → **2031–2096** (to 2130) | 1374–1420 → **2691–2737** (to 2770) |
+
+## Rules facets
+
+| Version | Branch | Rules facet | Own ids | Final |
+| --- | --- | --- | --- | --- |
+| 6 | `v6-text` | `RULES-STANDIN` | 1–91 | 1–91 |
+| 6.5 | `year-change-text` | `RULES-SWITCH` | 54–92 | 54–92 |
+| 7 | `v7-text` | `RULES-LIFE` | 38–116 | 38–116 |
+| 8 | `v8-text` | `RULES-INTEREST` | 1–82 | 1–82 |
+| 9 | `v9-text` | `RULES-REFUND` | 1–82 | 1–82 |
+| 10 | `fop-text` | `RULES-FRONT` | 1–55 | 1–55 |
+| 11 | `v11-text` | `RULES-DISP` | 1–137 | 1–137 |
+| 12 | `v12-text` | `RULES-TOKEN` | 1–79 | 1–79 |
+| 13 | `v13-text` | `RULES-LIFE` | 117–200 | 131–214 (moves) |
+| 14 | `v14-text` | `RULES-PAYOUT` | 1–96 | 1–96 |
+| 15 | `pay-text` | `RULES-PAY` | 1–107 | 1–107 |
+| 16 | `rate-text` | `RULES-OFFER` | 1–120 | 1–120 |
+| 17 | `standin2-text` | `RULES-STANDIN` | 92–174 | 92–174 |
+| 18 | `openings-text` | `RULES-OPEN` | 1–25 | 1–25 |
+| 19 | `acq-text` | `RULES-ACQUIRER` | 1–57 | 1–57 |
+| 20 | `entry-text` | `RULES-ENTRY` | 1–57 | 1–57 |
+| 21 | `numbers-text` | `RULES-NUMBER` | 1–47 | 1–47 |
+| 22 | `statement-text` | `RULES-PAGE` | 1–129 | 1–129 |
+| 24 | `changes-text` | `RULES-CHANGE` | 1–60 | 1–60 |
+
+## Dense numbers and sections
+
+| Version | Branch | Mutation kinds | Draw concerns | World properties | Ranks | D | X | P | engine § | world § | proof § | proof-specs § |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 6 | `v6-text` | 54–64 | 14–16 | 21 | 7 | 37 | 19 | — | — | — | — | 10 |
+| 6.5 | `year-change-text` | — | — | 22 | — | — | 20 | — | — | — | — | 11 |
+| 7 | `v7-text` | 54–68 → **65–79** | 14–15 → **17–18** | 21–22 → **23–24** | 7 → **8** | — | — | — | 11 | 15 | 17 | 10 → **12** |
+| 8 | `v8-text` | 69–72 → **80–83** | 17–18 → **19–20** | 23 → **25** | — | — | — | — | 12 | 16 | 18 | 11 → **13** |
+| 9 | `v9-text` | 69–79 → **84–94** | 16 → **21** | 23–24 → **26–27** | 8 → **9** | — | — | — | 12 → **13** | 16 → **17** | 18 → **19** | 11 → **14** |
+| 10 | `fop-text` | 65–75 → **95–105** | 17–19 → **22–24** | 22 → **28** | — | 38 | — | 7 | 11 → **14** | 15 → **18** | 17 → **20** | — |
+| 11 | `v11-text` | 73–82 → **106–115** | 19–21 → **25–27** | 24–25 → **29–30** | — | — | — | — | 13 → **15** | 17 → **19** | 19 → **21** | 12 → **16** |
+| 12 | `v12-text` | 76–84 → **116–124** | 20–21 → **28–29** | 23 → **31** | 8 → **10** | 39 | — | — | 12 → **16** | 16 → **20** | 18 → **22** | — |
+| 13 | `v13-text` | 69–79 → **125–135** | 16–18 → **30–32** | 23 → **32** | — | — | — | — | 12 → **17** | 16 → **21** | 18 → **23** | 11 → **18** |
+| 14 | `v14-text` | 80–92 → **136–148** | 17–18 → **33–34** | 25–26 → **33–34** | 9–10 → **11–12** | — | — | — | 13 → **18** | 17 → **22** | 19 → **24** | 12 → **19** |
+| 15 | `pay-text` | 73–82 → **149–158** | 19 → **35** | 24 → **35** | — | — | — | — | 13 → **19** | 17 → **23** | 19 → **25** | 12 → **20** |
+| 16 | `rate-text` | 73–77 → **159–163** | 19–20 → **36–37** | 24 → **36** | — | — | — | — | 13 → **20** | 17 → **24** | 19 → **26** | 12 → **21** |
+| 17 | `standin2-text` | 65–74 → **164–173** | 17 → **38** | 22 → **37** | 8 → **13** | — | — | — | 11 → **21** | 15 → **25** | 17 → **27** | — |
+| 18 | `openings-text` | 69–72 → **174–177** | 16 → **39** | 23 → **38** | — | — | — | — | 12 → **22** | 16 → **26** | 18 → **28** | 11 → **23** |
+| 19 | `acq-text` | 80–89 → **178–187** | — | 25 → **39** | — | — | — | — | 13 → **23** | 17 → **27** | 19 → **29** | 12 → **24** |
+| 20 | `entry-text` | 85–90 → **188–193** | 22–23 → **40–41** | — | — | — | — | — | 13 → **24** | 17 → **28** | 30 (planned) | 25 (planned) |
+| 21 | `numbers-text` | 85–93 → **194–202** | 22–23 → **42–43** | 24 → **40** | — | 40 | — | — | 13 → **25** | 17 → **29** | 19 → **31** | 26 (planned) |
+| 22 | `statement-text` | 73–85 → **203–215** | 19–22 → **44–47** | 24 → **41** | 8 → **14** | — | — | — | 13 → **26** | 17 → **30** | 19 → **32** | — |
+| 23 | `cb-text` | — | — | — | — | — | — | — | 27 (planned) | 31 (planned) | 33 (planned) | 28 (planned) |
+| 24 | `changes-text` | 69–79 → **216–226** | 16 → **48** | 23 → **42** | 8 → **15** | — | — | — | 12 → **28** | 16 → **32** | 18 → **34** | 11 → **29** |
+
+A dash in a dense column of a branch that is still being written means "nothing committed yet", not "none planned". When such a branch adds a kind or a concern, everything behind them that has not landed moves up; in the twenty minutes between two runs of `plan` this evening four branches got their first ones.

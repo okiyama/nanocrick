@@ -148,7 +148,7 @@ def plan(git, path):
                 if size and old['old'][0] is not None and old['old'][0] != lo:
                     sys.exit('%s %s: the first own id moved from %s to %s; look at the branch before refreshing' % (b, f, old['old'][0], lo))
                 if start + size - 1 > end:
-                    sys.exit('%s %s: %d ids do not fit the block %d to %d. Give the branch a second block by hand' % (b, f, size, start, end))
+                    sys.exit('%s %s: %d ids do not fit the block %d to %d. Give the branch a new, larger block behind the last one: change start and reserved_to in the plan by hand' % (b, f, size, start, end))
             elif v == 6 or f not in SHARED and f not in after:   # version 6 keeps its numbers, and so does a facet of the branch's own
                 start = lo or after.get(f, 0) + 1
                 end = start + size - 1 + HEAD.get(f, 0)
@@ -429,6 +429,12 @@ class Rewriter:
                 continue
             ref = m[2] + ('.' + m[4] if m[4] else '')
             has = [k for k in DOCS if x in s.m['section'][k] and ref in s.tree.heads[k]]
+            if doc == 'other' and not py and here and home in DOCS and ref in s.tree.heads[home] and not sure:
+                q = next((q for q in s.tree.files if q.endswith('/%s.md' % (here[-1][1] or '').split('/')[-1])), None)
+                if q and ref not in s.ownheads(q.replace('-specs.md', '-design.md')):
+                    doc = home                                   # "(`payments-design.md`), has `PLACES`, which travels as §13.4 says" in the engine design
+                else:
+                    s.note(p, n, 'section %s, left: of the file named before it, or of this one?' % ref, line, m.start())
             mine = s.ownheads(p) if doc == 'own' else None
             if doc in ('own', 'other'):
                 if doc == 'own' and mine is not None and ref not in mine and has:
@@ -588,6 +594,8 @@ class Rewriter:
             l = s.ids(p, n, l)
             l = s.sections(p, n, l, prev)
             l = s.dense(p, n, l, in_kinds, own_kinds)
+            if p.endswith('.py') and s.m['concern'] and (q := re.search(r"\| `(\w+)` \\\| \(\\d\+\) \\\|', (\d+)\)", l)) and q[1] == s.tree.dense['concern'].get(int(q[2])):
+                l = l[:q.start(2)] + s.numbers(q[2], 'concern') + l[q.end(2):]
             if p.endswith('.py') and 'OFFERS[' in l:             # says(W_, r'\| 84 \| ...', w.OFFERS[84])
                 l = re.sub(r'(?<=OFFERS\[)\d+(?=\])|(?<=\\\| )\d+(?= \\\|)', lambda q: s.numbers(q[0], 'kind'), l)
             out.append(l)

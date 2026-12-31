@@ -50,7 +50,7 @@ def main():
     twice('draw concern name defined twice', [x for x, _ in dict.fromkeys(re.findall(r'^\| `([A-Z_]+)` \| (\d+) \|', w, re.M))])
     rows = re.findall(r'^\| (W\d+) \| ([A-Z].*)$', w, re.M)    # a row of §7 that only points to the version's own section is no second one
     rows = [r for i, r in enumerate(rows) if int(r[0][1:]) > 20 or i < 20 or r[0] not in [q[0] for q in rows[:i]]]   # W1 to W20 said again for one version
-    twice('world property defined twice', [k for k, x in rows if not re.search(r'are those of §|(?:is|as) (?:that of|in) §', x) or len(x) > 200])
+    twice('world property defined twice', [k for k, x in rows if not re.search(r'are those of §|(?:is|as) (?:that of|in) §|\(§[\d.]+\) \|$', x) or len(x) > 200])
     twice('rank defined twice', re.findall(r'^\| (\d+|last) \| [A-Z]', w.split('### 5.1 ')[1].split('\n### ')[0], re.M))
     twice('defective subject defined twice', re.findall(r'^\| (D\d+) \| .*\|.*\|$', pr, re.M))
     twice('"how a pass could mean nothing" row defined twice', re.findall(r'^\| (X\d+) \| ', pr.split('\n## 14. ')[1].split('\n## ')[0], re.M))
