@@ -1,0 +1,251 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+   Compiling wayland-backend v0.3.17
+   Compiling num-traits v0.2.19
+   Compiling indexmap v2.14.2
+   Compiling nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick-v5/crates/nanocrick-core)
+   Compiling naga-types v30.0.1
+   Compiling half v2.7.1
+   Compiling ordered-float v5.5.1
+   Compiling wgpu-types v30.0.1
+   Compiling naga v30.0.1
+   Compiling wayland-client v0.31.15
+   Compiling wayland-csd-frame v0.3.0
+   Compiling nanocrick v0.1.0 (/home/julian/Projects/nanocrick-v5/crates/nanocrick)
+   Compiling wayland-protocols v0.32.13
+   Compiling calloop-wayland-source v0.3.0
+   Compiling wayland-cursor v0.31.14
+   Compiling wayland-protocols-wlr v0.3.12
+   Compiling wayland-protocols-plasma v0.3.12
+   Compiling smithay-client-toolkit v0.19.2
+   Compiling wgpu-naga-bridge v30.0.1
+   Compiling wgpu-hal v30.0.1
+   Compiling sctk-adwaita v0.10.1
+   Compiling winit v0.30.13
+   Compiling wgpu-core-deps-windows-linux-android v30.0.1
+   Compiling wgpu-core v30.0.1
+   Compiling wgpu v30.0.1
+   Compiling nc-ants v0.1.0 (/home/julian/Projects/nanocrick-v5/zoo/ants)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.29s
+     Running unittests src/lib.rs (target/debug/build/nc-ants/fb5b5768b4f0164c/out/nc_ants-fb5b5768b4f0164c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/nc-ants/4e188aaa7ad9cf7f/out/nc_ants-4e188aaa7ad9cf7f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/alloc.rs (target/debug/build/nc-ants/a1bf9e24b637ee53/out/alloc-a1bf9e24b637ee53)
+
+running 1 test
+test on_tick_allocates_nothing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/cli.rs (target/debug/build/nc-ants/302d72c88855f30a/out/cli-302d72c88855f30a)
+
+running 8 tests
+test a_fresh_start_writes_the_manifest ... ok
+test ticks_below_the_last_logged_tick_exit_64 ... ok
+test headless_prints_one_json_line_with_absolute_ticks ... ok
+test fresh_deletes_exactly_the_six_run_files ... ok
+test a_window_adapter_lacking_capabilities_exits_69_before_any_file ... ok
+test run_files_without_a_manifest_or_conflicting_flags_exit_64 ... ok
+test swap_at_checks_exit_64 ... ok
+test usage_errors_exit_64_before_touching_any_file ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/command.rs (target/debug/build/nc-ants/931867f2004c9046/out/command-931867f2004c9046)
+
+running 5 tests
+test the_operator_declares_the_zoo_layout_profile_and_whole_slot_ownership ... ok
+test set_rules_writes_the_world_slot_with_version_one ... ok
+test spawn_fills_an_empty_or_dead_slot_and_leaves_an_alive_one ... ok
+test the_zoo_pipeline_commits_profile_0x8010_slots_and_writes_the_run_files ... ok
+test malformed_commands_are_rejected_before_any_write ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+     Running tests/controls.rs (target/debug/build/nc-ants/a93294a810541ba2/out/controls-a93294a810541ba2)
+
+running 5 tests
+test a_viewer_spawn_fills_the_lowest_free_slots_of_the_newest_frame ... ok
+test quit_ends_input_at_the_next_pull_and_the_run_returns ... ok
+test the_handler_publishes_each_tick_into_the_triple_buffer_newest_wins ... ok
+test pause_finishes_the_frame_then_blocks_until_resume_or_quit ... ok
+test windowed_frames_are_paced_and_replayed_records_are_not ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/determinism.rs (target/debug/build/nc-ants/a783ad5786c17444/out/determinism-a783ad5786c17444)
+
+running 4 tests
+test a_run_ended_between_barriers_restarts_to_the_same_frame ... ok
+test a_run_resumed_after_stop_at_epoch_agrees_with_the_uninterrupted_run ... ok
+test cut_logs_resume_to_the_uninterrupted_exports ... ok
+test two_fresh_runs_agree_at_every_epoch ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.40s
+
+     Running tests/dvr.rs (target/debug/build/nc-ants/0149555d3041c44d/out/dvr-0149555d3041c44d)
+
+running 5 tests
+test the_first_frame_after_a_fork_carries_no_command ... ok
+test resuming_from_an_older_entry_forks_the_timeline_from_it ... ok
+test the_cursor_moves_only_while_paused_and_quiescent_and_stops_at_the_ends ... ok
+test the_ring_holds_the_committed_slot_regions_and_drops_the_oldest ... ok
+test pausing_and_scrubbing_back_to_the_newest_entry_changes_nothing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+     Running tests/render.rs (target/debug/build/nc-ants/6dffb44925087459/out/render-6dffb44925087459)
+
+running 5 tests
+test an_adapter_without_vertex_storage_or_binding_size_is_refused ... ok
+test ants_are_interpolated_between_the_two_newest_frames ... ok
+test colours_follow_colony_and_state ... ok
+test a_dvr_still_goes_into_both_storage_buffers_so_every_alpha_draws_it_alone ... ok
+test an_offscreen_frame_draws_each_alive_ant_as_a_small_square ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/rules.rs (target/debug/build/nc-ants/ed3f7539dfbccfce/out/rules-ed3f7539dfbccfce)
+
+running 15 tests
+test combat_grows_rage_while_fighting_and_clears_it_otherwise ... ok
+test move_draws_exactly_two_values_per_alive_ant_with_health ... ok
+test slot_views_are_64_byte_pod_structs_with_the_designed_offsets ... ok
+test pheromone_timer_is_set_by_fighting_and_counts_down ... ok
+test the_tick_start_copy_is_taken_after_a_pending_dvr_load ... ok
+test combat_sums_bites_and_floors_health_at_zero ... ok
+test move_targets_the_nearest_alive_enemy_in_sense_range ... ok
+test move_clamps_integrates_and_reflects_at_walls ... ok
+test an_alive_ant_without_health_dies_in_place ... ok
+test move_runs_the_state_machine_without_an_enemy ... ok
+test pheromone_steers_foragers_toward_the_nearest_alarmed_nest_mate ... ok
+test rule_sets_run_their_stages_in_order ... ok
+test each_stage_writes_only_its_own_bytes_and_never_slot_zero_or_empty_slots ... ok
+test every_stage_order_gives_the_same_table_because_stages_read_the_tick_start_copy ... ok
+test grid_queries_equal_a_brute_force_scan ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+     Running tests/source.rs (target/debug/build/nc-ants/5571e99a9ce73778/out/source-5571e99a9ce73778)
+
+running 7 tests
+test a_fresh_log_starts_with_set_rules_and_one_spawn_per_ant ... ok
+test command_records_have_the_zoo_layout_index_sequence_ids_and_zero_reserved_fields ... ok
+test opening_truncates_a_partial_trailing_record ... ok
+test frames_carry_queued_commands_then_tick_then_due_checkpoint ... ok
+test every_record_is_in_the_log_before_pull_returns_it ... ok
+test seek_replays_continues_or_refuses ... ok
+test generation_continues_a_cut_log ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/swap.rs (target/debug/build/nc-ants/1f11f3b24114d3d3/out/swap-1f11f3b24114d3d3)
+
+running 5 tests
+test the_swap_rewrites_the_manifest_restores_epoch_e_untouched_and_sees_zero_slack ... ok
+test commands_queued_across_the_swap_open_the_new_pipelines_first_frame ... ok
+test headless_swap_at_reports_berserker_and_the_resume_time ... ok
+test a_hot_swap_request_ends_input_after_the_next_checkpoint ... ok
+test a_swapped_run_agrees_with_basic_up_to_the_swap_epoch ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+     Running tests/window.rs (target/debug/build/nc-ants/15ee7cf4fad7e70e/out/window-15ee7cf4fad7e70e)
+
+running 3 tests
+test esc_or_closing_the_window_ends_input_and_nc_ants_exits_0 ... ok
+test a_mouse_button_queues_spawns_of_its_colony_at_the_pointer_into_the_lowest_free_slots ... ok
+test moving_the_dvr_cursor_shows_the_entry_under_it_in_the_window ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.06s
+
+   Doc-tests nc_ants
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

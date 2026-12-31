@@ -1,0 +1,10 @@
+Rust run of the inspection of cc/entry-text at b757be3c (cargo test -p nc-gym-card --lib --test proof-core --test proof-errors --no-fail-fast)
+built 2026-12-30T19:25:32-05:00
+start 2026-12-31T11:49:40-05:00 10.81 11.99 13.11 2/1784 798778
+end 0 2026-12-31T11:53:34-05:00 10.51 11.73 12.72 1/1775 868909
+test result: ok. 826 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 43.78s
+test result: ok. 234 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 51.88s
+test result: ok. 74 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 138.46s
+suspends since the start of the run (0 = the run counts):
+0
+A failure under a load average above 12 (first of the three numbers after the time) has to be run again before it is a finding.
