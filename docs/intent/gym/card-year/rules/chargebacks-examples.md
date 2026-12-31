@@ -15,7 +15,7 @@ Specs: `chargebacks-specs.md`. Design: `chargebacks-design.md`. Every value foll
 | RB43 to RB46 | the new part of a credit, and a later claim that looks back |
 | RB47 to RB51 | records, one place, bytes, the comparison with version 11, run parameters |
 | RB52 to RB56 | an answer above its order beside another exchange; a denied claim after a partial answer; a claim after a part has come back; two amounts held on one due day; a chargeback for a dispute on a due day |
-| RB57 to RB60 | a withdrawn claim made again; a late part on a due day after a missed one; two parts of one cycle in one credit; a purchase reversed in full and claimed |
+| RB57 to RB61 | a withdrawn claim made again; a late part on a due day after a missed one; two parts of one cycle in one credit; a purchase reversed in full and claimed; an order one cent above each bound |
 
 `chargebacks-refunds-examples.md` and `chargebacks-acquirers-examples.md` have the examples in which a merchant refund or a bank's position is part of the case.
 
@@ -1736,3 +1736,43 @@ Run: rate 0, `DAYS = 10`.
 LEDGER at the end: `posted_balance` 60,000, `grace` 0, `interest_sum` 420,000.
 
 Nothing of the approval is left after the reversal, so all of the posting is above it and can be taken back. It is not late: the approval ended two days before. `flags` is `AFTER_END` + `OVER_CLEARED`, as on every reversed approval with a posting, and `FINAL_COMPLETE`: `4 + 2 + 64 = 70`. The sum of the free days is `60,000 × 7` for 4 to 10 January.
+
+## RB61: each bound by itself
+
+Run: rate 0, `DAYS = 20`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | part 0 of purchase 0, 60,000, the last |
+| 1 Jan 12:00 | request 1 of 60,000 |
+| 1 Jan 13:00 | part 0 of purchase 1, 100,000, the last |
+| 5 Jan 12:00 | chargeback 0: purchase 0, 40,000, no approval |
+| 5 Jan 12:00 | chargeback 1: purchase 1, 20,000, no approval |
+| 6 Jan 12:00 | chargeback 2: purchase 1, 20,001, no approval |
+| 7 Jan 12:00 | chargeback 3: purchase 1, 20,000, no approval |
+| 8 Jan 12:00 | answer 0: purchase 0, 40,000 |
+| 10 Jan 12:00 | claim 0: purchase 0, 60,000, unauthorized, posted 1 Jan, statement 0 |
+| 12 Jan 12:00 | verdict 0: upheld 60,000 |
+| 14 Jan 12:00 | chargeback 4: purchase 0, 20,001, dispute 0 |
+| 15 Jan 12:00 | chargeback 5: purchase 0, 20,000, dispute 0 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 160,000 | 0 | 0 | 0 | 160,000 | 2,500 | 0 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `credited_on` | `closed_cycle` |
+|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 60,000 | 60,000 | 0 | 0 | 12 Jan | 1 |
+
+| Chargeback | `state` | `amount` | `credited` | `new_part` | `answer_by` | `ended_day` | `ended_cycle` | `marks` | *left out* |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 3 `ANSWERED` | 40,000 | 0 | 0 | 4 Feb | 8 Jan | 1 | 0 | 0 |
+| 1 | 1 `OPEN` | 20,000 | 0 | 0 | 4 Feb | — | 0 | 0 | 0 |
+| 2 | 7 `REFUSED_TOO_MUCH` | 20,001 | 0 | 0 | — | — | 0 | 0 | 0 |
+| 3 | 1 `OPEN` | 20,000 | 0 | 0 | 6 Feb | — | 0 | 0 | 0 |
+| 4 | 7 `REFUSED_TOO_MUCH` | 20,001 | 0 | 0 | — | — | 0 | 0 | 0 |
+| 5 | 1 `OPEN` | 20,000 | 0 | 0 | 14 Feb | — | 0 | 0 | 0 |
+
+LEDGER at the end: `posted_balance` 100,000, `past_due` 0, `grace` 0, `interest_sum` 0.
+
+Of purchase 1 the excess can be contested, `100,000 − 60,000 = 40,000`. The first order holds 20,000 of it, so 20,000 are left, although `100,000 − 20,000 = 80,000` of the purchase are in no exchange. Of purchase 0 the bank has taken 40,000 back for good. The dispute credits 60,000 and nothing is held for it, but all orders for a purchase are together at most what was posted: `60,000 − 40,000 = 20,000`. The other 40,000 stay with the issuer.

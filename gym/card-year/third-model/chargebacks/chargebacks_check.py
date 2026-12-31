@@ -374,6 +374,10 @@ PLANTED = [                                                 # example, barrier, 
     ('RB1', '6 Feb', '5 Feb', False, {(X, 'sent_s'): 1}, 'VB8'),
     ('RB1', '6 Feb', None, False, {(X, 'sent_s'): 1}, None),
     ('RB1', '6 Jan', None, False, {(X, 'state'): 0, (X, 'answer_by'): 0}, 'VB9'),
+    ('RB4', '6 Jan', '5 Jan', False, {(X, 'state'): 5, (X, 'answer_by'): 0}, 'VB10'),
+    ('RB60', '5 Jan', '4 Jan', False, {(P0, 'not_covered'): 60_000}, 'VB11'),
+    ('RB4', '25 Jan', '24 Jan', False, {(X, 'left_out_0'): 59_999}, 'INV-031 VB12 VI2'),
+    ('RB59', '13 Jan', '12 Jan', False, {(X, 'new_part'): 30_000}, 'VB13'),
     ('RB38', '11 Feb', None, False, {('d0', 'credited'): 0, ('d0', 'state'): 4, (L, 'posted_balance'): 60_000, (U, 'open_to_buy'): 99_939_999}, 'DV1 VB4'),
 ]
 

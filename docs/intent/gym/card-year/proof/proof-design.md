@@ -2796,7 +2796,7 @@ What this document says of a version-11 stream or image holds for one of version
 
 ### 20.3 Chargeback cases
 
-The worked examples of `../rules/chargebacks-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **55 chargeback streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1475`). In RB22 the report of a stand-in approval has no record at this version, so its harness sets the bit of `legs` that the report would set. The other examples are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1476`). The examples with a merchant refund and those in the positions of the banks are no cases: they wait for rules that are not on this tree.
+The worked examples of `../rules/chargebacks-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **56 chargeback streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1475`). In RB22 the report of a stand-in approval has no record at this version, so its harness sets the bit of `legs` that the report would set. The other examples are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1476`). The examples with a merchant refund and those in the positions of the banks are no cases: they wait for rules that are not on this tree.
 
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1477`).
 - **The stated values.** Each program is held by itself to the values of the example, and the check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1478`, `NC-GYM-CARD-PROOF-1479`).
@@ -2814,8 +2814,9 @@ The worked examples of `../rules/chargebacks-examples.md` are cases of `attack o
 | VB7 | an image and the ingress | at every barrier, for a run directory |
 | VB8 | two images | wherever V18 is |
 | VB9 | an image at a clean barrier | where V8 is |
+| VB10 to VB13 | the images on the two sides of one step | wherever V18 is given two barriers with one effective TICK between them |
 
-V2, V3, V4, V13, V20, V24, V25, VI2, VI3, VI5 and DV1 have another form at version 23 (`NC-GYM-CARD-PROOF-1484`). In a well-formed stream `FINAL_COMPLETE` is an ordinary flag. The check `approval_flags` asks that no other stands where the generator made no irregular purchase and no tip, and is skipped where it did (`NC-GYM-CARD-PROOF-1493` to `NC-GYM-CARD-PROOF-1495`). What cannot be judged is named as skipped, a report names the slot, and below version 23 the checker names none of the nine (`NC-GYM-CARD-PROOF-1485`). The checker adds up what is given up, standing and left of a purchase with a program of its own (`NC-GYM-CARD-PROOF-1486`).
+V2, V3, V4, V13, V20, V24, V25, VI2, VI3, VI5, VP2, DV1 and DV3 have another form at version 23 (`NC-GYM-CARD-PROOF-1484`). In a well-formed stream `FINAL_COMPLETE` is an ordinary flag. The check `approval_flags` asks that no other stands where the generator made no irregular purchase and no tip, and is skipped where it did (`NC-GYM-CARD-PROOF-1493` to `NC-GYM-CARD-PROOF-1495`). What cannot be judged is named as skipped, a report names the slot, and below version 23 the checker names none of the thirteen (`NC-GYM-CARD-PROOF-1485`). The checker adds up what is given up, standing and left of a purchase with a program of its own (`NC-GYM-CARD-PROOF-1486`).
 
 In each image below the named fields are other ones than the example has, and every other byte is right. The checker must report what the row says and nothing else (`NC-GYM-CARD-PROOF-1487`). "None" marks what one table cannot show. Slot 1 is AUTH, 3 LEDGER, 11 purchase 0, 27 dispute 0 and 43 chargeback 0 of account 0 in RB4, which has three statements; in the other examples, with two, they are 1, 3, 9, 25 and 41:
 
@@ -2840,6 +2841,10 @@ In each image below the named fields are other ones than the example has, and ev
 | RB1, 6 Feb | 5 Feb | slot 41 `sent_s` 1 | VB8 |
 | RB1, 6 Feb | — | slot 41 `sent_s` 1 | none |
 | RB1, 6 Jan | — | slot 41 `state` 0, `answer_by` 0 | VB9 |
+| RB4, 6 Jan | 5 Jan | slot 43 `state` 5, `answer_by` 0 | VB10 |
+| RB60, 5 Jan | 4 Jan | slot 9 `not_covered` 60,000 | VB11 |
+| RB4, 25 Jan | 24 Jan | slot 43 `left_out_0` 59,999 | V20, VB12, VI2 |
+| RB59, 13 Jan | 12 Jan | slot 41 `new_part` 30,000 | VB13 |
 | RB38, 11 Feb | — | slot 25 `credited` 0, `state` 4; slot 3 `posted_balance` 60,000; slot 1 `open_to_buy` 99,939,999 | DV1, VB4 |
 
 ### 20.5 Claims
@@ -2882,11 +2887,11 @@ The mutants of chargebacks are made in `card.edge`, in `card.issuer` and in sett
 |---|---|
 | The money comes back from the dispute and from the chargeback | RB40 |
 | Silence pays what an open dispute still holds | RB37 |
-| Silence is an answer | RB7 |
-| A part taken again is the whole | RB6 |
+| Silence is an answer | RB11 |
+| A part taken again is the whole | RB16 |
 | An answer above the chargeback takes what it says | RB52 |
 | The cardholder is credited when the order goes out | RB5 |
-| A denied claim leaves the issuer with the money | RB53 |
+| A denied claim leaves the issuer with the money | RB38 |
 | A denied claim credits the whole claim once anything was given up | RB53 |
 | What silence credited can be claimed again | RB54 |
 | An open chargeback bars a claim | RB40 |
@@ -2901,8 +2906,8 @@ The mutants of chargebacks are made in `card.edge`, in `card.issuer` and in sett
 | The days to answer run from the time on the order | RB2 |
 | Silence ends on the last day of its step | RB17 |
 | A tip of exactly the percentage is too much | RB21 |
-| Only what lies above the tip can be contested | RB21 |
-| A reversal does not lower what was approved | RB32 |
+| Only what lies above the tip can be contested | RB32 |
+| A reversal does not lower what was approved | RB60 |
 | The mark for want of approval decides | RB22 |
 | A reported stand-in approval does not count | RB22 |
 | A stand-in approval without its record is for nothing | RB22 |
@@ -2916,7 +2921,7 @@ The mutants of chargebacks are made in `card.edge`, in `card.issuer` and in sett
 | The term has to be over by a second | RB30 |
 | A part after the final one is no ground | RB29 |
 | Every part posted after the final one is a ground | RB31 |
-| The final part itself is a ground | RB50 |
+| The final part itself is a ground | RB26 |
 | An order does not wait for its dispute | RB18 |
 | An order whose dispute lapsed is judged by the next step | RB18 |
 | An order for a dispute may ask for more than it credited | RB34 |
@@ -2927,22 +2932,27 @@ The mutants of chargebacks are made in `card.edge`, in `card.issuer` and in sett
 | A refused order uses up its amount | RB27 |
 | A second order replaces the first | RB48 |
 | A second answer replaces the first | RB48 |
-| An answer before its order is dropped | RB47 |
+| An answer before its order is dropped | RB48 |
 | An answer for another purchase counts | RB33 |
 | An answer after the last day still takes the money | RB3 |
 | The contested amount is asked for on the due day | RB16 |
-| All that is contested is left out, on the statement or not | RB42 |
+| All that is contested is left out, on the statement or not | RB45 |
 | Contested and disputed money is withheld twice | RB55 |
 | A chargeback for a dispute is withheld as well | RB56 |
 | A later dispute credit comes off beside what was left out | RB46 |
-| A credit after the due day counts for it | RB10 |
-| The credit in silence is a payment | RB6 |
-| All of the credit is old | RB44 |
+| A credit after the due day counts for it | RB12 |
+| The credit in silence is a payment | RB19 |
+| All of the credit is old | RB43 |
 | The newest part comes back first | RB44 |
 | A contested amount bears no interest | RB25 |
 | An order for want of approval may name a dispute | RB47 |
 | A place beyond the last of the account is the next account's | RB47 |
-| 50 days to answer are not allowed | RB51 |
+| 50 days to answer are not allowed | RB20 |
+| A withdrawn claim that credited a part bars the same claim | RB57 |
+| What a withdrawn claim did not credit goes on being set aside | RB57 |
+| Good standing on the due day is that of the ledger | RB58 |
+| Only the last posting of a cycle is kept | RB59 |
+| An answer at the end of the range is taken | RB47 |
 | Which exchanges are open is kept beside the table | the aimed kills of §20.6. The same stream without a stop is run on it as well and is expected to pass |
 
 The allocation test of §11.4 also runs `chargebacks`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1492`).

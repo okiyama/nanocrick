@@ -50,7 +50,7 @@ The guide in which the network keeps its rules for chargebacks is open to member
 
 | What | Published | Here |
 |---|---|---|
-| Only an issuer starts an exchange; each message moves the money, first to the issuer and then back | yes | the same |
+| Only an issuer starts an exchange; each message moves the money, first to the issuer and then back | yes (Overview 3.1, 5.1) | the same |
 | An issuer may accept an answer and bear the loss | yes | it always does (HR-B8) |
 | A time to send a chargeback and a time to answer | that each kind has its own; no figure for these kinds | 60 and 30 days (HR-B2, HR-B3) |
 | Silence loses | of a later stage only | also here (HR-B7) |
@@ -155,7 +155,7 @@ The card year posts every purchase that a merchant claims, also one that was dec
 | late, after the term of the approval | the account could honour it |
 | after the final part | the final part can have overtaken this one |
 
-Without an approval everything posted is contestable. Otherwise it is the greater of the excess and `not_covered` (`CHARGEBACK-047`). Late and too much is one amount and not two (RB28).
+Without an approval everything posted is contestable. Otherwise it is the greater of the excess and `not_covered` (`CHARGEBACK-047`; Manual 3.3.1 for the 30%, and that it is let pass for every kind of purchase is HR-B4). Late and too much is one amount and not two (RB28).
 
 | Case | Approved | Posted | Account when posted | Contestable | Example |
 |---|---|---|---|---|---|
@@ -172,21 +172,21 @@ Without an approval everything posted is contestable. Otherwise it is the greate
 
 ### 5.1 No approval
 
-What counts is what the table knows when the order is judged. A reported approval of the network sets bit 2 of `legs`, and the issuer answers for it. The record of an ordinary approval may come after the posting. The mark `NO_APPROVAL` stays on the slot in both cases, so it is no sign of a right. If the report itself was lost, the issuer is wrong and cannot know it; the merchant's bank answers, and that puts it right (RB22). A report that came without the record of the request does not say for how much the approval was, so no excess is found on it.
+What counts is what the table knows when the order is judged. A reported approval of the network sets bit 2 of `legs`, and the issuer answers for it (`CHARGEBACK-048`; Manual 2.2.2). The record of an ordinary approval may come after the posting. The mark `NO_APPROVAL` stays on the slot in both cases, so it is no sign of a right (HR-B15). If the report itself was lost, the issuer is wrong and cannot know it; the merchant's bank answers, and that puts it right (RB22). A report that came without the record of the request does not say for how much the approval was, so no excess is found on it.
 
 ### 5.2 Late
 
-**The term, and not the hold, decides.** A hold also ends when the final part is posted or the parts have used it up, and the approval goes on protecting the merchant. A posting is late when the approval has expired, or has ended otherwise and `HOLD_DAYS` have passed since the last step that changed it (RB30, RB31). That step is never before the approval. So no protected claim is taken for late, and a late one can escape when another part was posted in between.
+**The term, and not the hold, decides** (`CHARGEBACK-042`; Manual 2.8, 3.15.1). A hold also ends when the final part is posted or the parts have used it up, and the approval goes on protecting the merchant. A posting is late when the approval has expired, or has ended otherwise and `HOLD_DAYS` have passed since the last step that changed it, which is a house reading in the merchant's favour (RB30, RB31). That step is never before the approval. So no protected claim is taken for late, and a late one can escape when another part was posted in between.
 
-**The account could honour it** when it is in good standing *or* the amount fits into its open-to-buy, both as the step found them. Only when both fail is the amount contestable. Two late amounts of one step are each held against the same open-to-buy, although only one of them may fit; that favours the merchant.
+**The account could honour it** when it is in good standing *or* the amount fits into its open-to-buy, both as the step found them. Only when both fail is the amount contestable (`CHARGEBACK-044`; Manual 3.15.1). Two late amounts of one step are each held against the same open-to-buy, although only one of them may fit; that favours the merchant.
 
-**In good standing** has one reading: the last due test before the step was not missed. Until the next cut the ledger has that mark, and after it the statement has it. A program that reads the ledger alone takes an account for clean in the weeks between the cut and the due day (RB23, RB25).
+**In good standing** has one reading: the last due test before the step was not missed (`CHARGEBACK-043`; Manual 3.15.1 names the condition, HR-B5 defines it). Until the next cut the ledger has that mark, and after it the statement has it. A program that reads the ledger alone takes an account for clean in the weeks between the cut and the due day (RB23, RB25).
 
 **A large purchase after a credit balance was paid out.** An account with a limit of 100,000 has paid in 5,000,000 and is approved for a purchase of 5,000,000. The hold runs out, the credit balance is paid back to the cardholder, and then the purchase is claimed. It is posted, 4,900,000 over the limit. The account has missed no payment, so it is in good standing, and an order to contest the claim finds no right: the published rule has the issuer accept it. The cardholder bought for 5,000,000 and owes them. Had the account been past due, the whole 5,000,000 could be contested, since they do not fit into 100,000. What stays open is that the issuer paid out money while a purchase was on its way. That is for the rules of credit balances to prevent.
 
 ### 5.3 After the final part
 
-The parts of a purchase are numbered in the order of sending. When the final part is there and no lower number is missing, nothing was on its way, and `FINAL_COMPLETE` is set. What a later step posts was sent later, and is contestable whatever the account looks like. While a number is missing, the part that fills it is let pass (RB29).
+The parts of a purchase are numbered in the order of sending (Manual 2.10.1.1; `CHARGEBACK-045`). When the final part is there and no lower number is missing, nothing was on its way, and `FINAL_COMPLETE` is set. What a later step posts was sent later, and is contestable whatever the account looks like (`CHARGEBACK-045`; Manual 2.10.1.1 forbids a further clearing, and that it is a ground is HR-B6). While a number is missing, the part that fills it is let pass (RB29).
 
 ## 6. Orders
 
@@ -195,7 +195,7 @@ An order waits while its dispute is open. The step that ends the dispute judges 
 | Finding | For a dispute | For want of approval |
 |---|---|---|
 | no right, state 5 | the dispute credited nothing, or is about another purchase | nothing is contestable, or nothing is posted yet |
-| late, state 6 | more than `SEND_DAYS` after the day of the credit | the same after the last posting or change of the approval |
+| late, state 6 | more than `SEND_DAYS` after the day of the credit | the same after the last posting or change of the approval (both HR-B2) |
 | too much, state 7 | above any of three limits | above either of two |
 
 **The limits** (`CHARGEBACK-058`, `CHARGEBACK-059`):
@@ -204,17 +204,17 @@ An order waits while its dispute is open. The step that ends the dispute judges 
 - *For a dispute:* at most what it credited, less what was taken back for it before; and at most what the issuer is out of pocket, the standing credit less what is held (RB36).
 - *For want of approval:* at most the contestable amount, less what was taken back on this ground before.
 
-An order that asks for too much is refused as a whole and not cut down. The desk either gets what it ordered or sends another order. A refused order moves nothing, counts in no limit, and uses up its place. An order for a purchase that has not been posted is refused and does not wait, because the claim may never come.
+An order that asks for too much is refused as a whole and not cut down (HR-B14). The desk either gets what it ordered or sends another order. A refused order moves nothing, counts in no limit, and uses up its place. An order for a purchase that has not been posted is refused and does not wait, because the claim may never come.
 
 When an order is applied, `amount` moves from the merchant's bank to the issuer (§10) and `answer_by` is set. Nothing else in the table changes.
 
 ## 7. Answers, Silence and Days
 
-- **An answer** ends the exchange. It takes its amount again, at most that of the order. What it leaves is given up (RB6).
-- **Silence** ends it with the day `answer_by`, and the whole amount is given up (RB1).
+- **An answer** ends the exchange (`CHARGEBACK-062`; Overview 5.1; that the issuer accepts it is HR-B8). It takes its amount again, at most that of the order. What it leaves is given up (RB6; HR-B9).
+- **Silence** ends it with the day `answer_by`, and the whole amount is given up (`CHARGEBACK-067`, RB1; Overview 5.2 says it of a later stage, HR-B7 says it here).
 - **An answer after the end** gets a mark and moves nothing. One that names another purchase gets a mark and decides nothing; since a place holds one answer, the right one after it is lost (RB33).
 
-**One rule for the days of both messages,** that of payments: a message is in time for a last day when the step that closes that day takes it in, or an earlier step. What a step does happens on the last day that it closes.
+**One rule for the days of both messages,** that of payments (HR-B16): a message is in time for a last day when the step that closes that day takes it in, or an earlier step. What a step does happens on the last day that it closes.
 
 | Case | Outcome | Example |
 |---|---|---|
@@ -235,7 +235,7 @@ A step after missing TICKs favours whoever sent the message. A claim and a verdi
 A purchase can be disputed, contested, answered and refunded, in any order. Every rule reads one figure, what is *left* of it: posted, less the standing credit (`CHARGEBACK-040`), and with merchant refunds on the tree also less those. Three rules keep the sums right:
 
 1. **An exchange that ends** credits what the merchant's side has given up and nobody has been credited, at most what is left and not in an open dispute (`CHARGEBACK-069`).
-2. **A dispute that ends**, with whatever verdict, credits at least what has been given up for its purchase and credited to nobody, up to its disputed amount (`CHARGEBACK-075`).
+2. **A dispute that ends**, with whatever verdict, credits at least what has been given up for its purchase and credited to nobody, up to its disputed amount (`CHARGEBACK-075`, HR-B17).
 3. **An order** takes at most what §6 allows.
 
 **Money that is in an open dispute is credited by the dispute.** If the merchant's silence credited it first, the open dispute would go on withholding the same amount beside the credit, on every due day and on every day of interest. And the cardholder who complained would lose the late fees and the interest that 1026.13(e)(1) gives back with the purchase, because the merchant was silent before the issuer had decided.
@@ -308,11 +308,11 @@ The 40 that nobody questions are asked for in every row. The issuer has lost onl
 
 An order for a dispute, its answer and its silence change no byte of AUTH, LEDGER, STATEMENT and DISPUTE, except where a purchase is also contested for want of approval. RB1, RB2 and RB3 have the same statement and the same ledger, whether the merchant's side was silent or won. The dispute has given back the purchase, its late fees and its interest; the exchange recovers the purchase alone, because the fees were the issuer's own charges.
 
-**When the merchant's side wins, the cardholder keeps the credit** (`CHARGEBACK-076`). After two billing cycles and at most 90 days an issuer may not take it back (comment 13(c)(2)-2). Before that a correction is allowed (comment 13(c)-1), and nothing obliges the issuer to make one.
+**When the merchant's side wins, the cardholder keeps the credit** (`CHARGEBACK-076`). After two billing cycles and at most 90 days an issuer may not take it back (comment 13(c)(2)-2). Before that a correction is allowed (comment 13(c)-1), and nothing obliges the issuer to make one (HR-B11).
 
 ### 9.2 Contested without a complaint
 
-The cardholder goes on owing the purchase while the exchange is open, and it bears interest like any other (`CHARGEBACK-083`). When the exchange ends, what was given up is credited. The credit is no payment and returns neither a late fee nor interest (`CHARGEBACK-072`). It is no correction of what a cut statement asked for either: no earlier statement is judged again for it, as after the credit of a dispute, and what a due test left out is kept on the exchange instead.
+The cardholder goes on owing the purchase while the exchange is open, and it bears interest like any other (`CHARGEBACK-083`). When the exchange ends, what was given up is credited (HR-B12). The credit is no payment and returns neither a late fee nor interest (`CHARGEBACK-072`, HR-B13). It is no correction of what a cut statement asked for either: no earlier statement is judged again for it, as after the credit of a dispute, and what a due test left out is kept on the exchange instead.
 
 **A due day in between does not ask for it.** The minimum and the full-balance test leave out what is contested, as far as it stood on the statement (`CHARGEBACK-078`):
 
@@ -332,7 +332,7 @@ Without it a day of the merchant's silence would decide about grace: RB11 and RB
 
 **Old and new.** A credit gives back what was posted before the running cycle first. Only that part lowers what the last statement asks for. The rest gives back a purchase of the running cycle and leaves the sum of its free days (RB43, RB44).
 
-**A late fee that this purchase alone has caused stays,** when the order comes after the due day (RB10). The regulation asks for related charges after a cardholder's notice, and here there was none. So this cardholder is worse off than one who complains. An issuer's desk can return the fee and the interest with the record that the rules of complete statements bring (§13).
+**A late fee that this purchase alone has caused stays,** when the order comes after the due day (RB10). The regulation asks for related charges after a cardholder's notice (1026.13(e)(1); `CHARGEBACK-072`), and here there was none. So this cardholder is worse off than one who complains. An issuer's desk can return the fee and the interest with the record that the rules of complete statements bring (§13).
 
 **The cardholder is not told** that less is asked for. The statement shows the credit when it comes, with its day, and nothing of the exchange (`CHARGEBACK-087`). Whoever pays the contested amount loses nothing: the credit then leaves the account in credit.
 
@@ -351,7 +351,7 @@ and with merchant refunds less those as well (`CHARGEBACK-114`). Each step that 
 | silence | 0 | 0 |
 | an ending, or a refund after a credit, leaves the issuer with more than it may keep | `−surplus` | `+surplus` |
 
-- **The issuer keeps no more than it has credited.** What it holds beyond the standing credit goes back in the step that ends the last exchange, or in the step of a later refund. The published rule is a general one, on a bank that is enriched by an error; that this is such a case is a house reading (HR-B10). While an exchange or a dispute is open nothing goes back.
+- **The issuer keeps no more than it has credited.** What it holds beyond the standing credit goes back in the step that ends the last exchange, or in the step of a later refund. The published rule is a general one, on a bank that is enriched by an error (`CHARGEBACK-114`; Manual 2.20); that this is such a case is a house reading (HR-B10). While an exchange or a dispute is open nothing goes back.
 - **The unassigned bank.** A purchase that nobody requested has no known merchant, and its money stands under the bank with the number `Q + 1`. An order for want of approval, the usual one for such a purchase, takes it from there.
 - **The net of a day** is closed after the exchanges of that day have ended.
 - **The sum still adds up.** The position of each bank is the sum over its purchases of the figure above, and all positions add up to 0 (`CHARGEBACK-116`).
@@ -421,41 +421,15 @@ VB10 to VB13 work the step out again from the tables on its two sides. They pass
 - **Why a time ran out.** A lost message and one never sent look alike.
 - **The sum of interest in the cycle of a credit,** as in version 11.
 
-These wrong programs leave tables that satisfy every invariant, on every stream on which that was checked (at most six for each):
+These wrong programs leave tables that satisfy every invariant, on the examples and on every stream on which that was checked (at most six for each):
 
 | Wrong program | Shown by |
 |---|---|
-| A chargeback for a dispute needs the last day before the one allowed | RB13 |
-| The days to charge back run from the claim | RB13 |
-| An order is as late as the last day of its step | RB15 |
-| A tip of exactly the percentage is too much | RB21 |
-| A reversal does not lower what was approved | RB32 |
-| Every late claim can be contested | RB26 |
-| A late claim to an account past due can be contested | RB24 |
-| Good standing is the ledger's mark | RB23 |
-| Only an expired approval can be late | RB30 |
-| A part after the final one is no ground | RB29 |
-| The final part itself is a ground | RB50 |
-| Money that the issuer holds can be charged back again | RB36 |
-| The contested amount is asked for on the due day | RB16 |
-| Contested and disputed money is withheld twice | RB55 |
-| The newest part comes back first | RB44 |
 | An open chargeback bars a claim | RB40 |
-| A day more to charge back | RB13 |
-| The days to charge back run from the second of the step | RB14 |
-| Only what lies above the tip can be contested | RB21 |
-| The mark for want of approval decides | RB22 |
-| A late claim that does not fit can be contested | RB26 |
-| A late claim has to leave a cent free | RB24 |
-| An ended approval is late at once | RB31 |
-| The term has to be over by a second | RB30 |
-| An order does not wait for its dispute | RB18 |
-| All that is contested is left out, on the statement or not | RB42 |
-| A chargeback for a dispute is withheld as well | RB56 |
-| A credit after the due day counts for it | RB10 |
-| All of the credit is old | RB44 |
+| A withdrawn claim that credited a part bars the same claim | RB57 |
+| An answer at the end of the range is taken | RB47 |
 
-Each is shown by an example, and by a comparison with a program that was written independently.
+Each is shown by an example, and by a comparison with a program that was written independently. The first two would need a check that finds a claim again from the tables on the two sides of its step. The two wrong programs about stand-in approvals (RB22) were judged on no table, because no record of this version can set the bit.
 
 ## 13. How the Area Meets the Others
 
@@ -484,7 +458,7 @@ Bytes 32 to 39 of the DISPUTE slot are not needed here. They are free for anothe
 
 - **Merchant refunds** (version 9). A refund is credited in full. If refunds and standing credit are then more than was posted, the same step takes the surplus off the standing credit, as a `debit` in bytes 28 to 31 of the REFUND slot (`CHARGEBACK-110` to `CHARGEBACK-113`). A refund lowers a statement by its amount less its debit.
 - **Stand-in** (version 6). Bit 2 of `legs` for a reported approval, also when the report comes after the posting. No record of this version can set the bit. That a real report sets it is open until both areas stand on one tree; RB22 shows only what a set bit does.
-- **Kinds of authorization** (version 13). Three kinds of claim would be taken for late and are not: one within the term of an extension whose record came late, one whose approval the network reported late, and one within the 90 days of an estimate (`CHARGEBACK-118`, `CHARGEBACK-119`).
+- **Kinds of authorization** (version 13). Three kinds of claim would be taken for late and are not: one within the term of an extension whose record came late, one whose approval the network reported late, and one within `ESTIMATE_LIFE_DAYS` of an estimate (`CHARGEBACK-118`, `CHARGEBACK-119`).
 - **Credit balances** (version 14). A refund and its debit are booked before a payout. A refund with a debit, or one for a purchase with an ended exchange, is not taken back (`CHARGEBACK-117`).
 - **Acquirers** (version 19). §10. The bank of every posted purchase stands in `APPROVAL.acquirer`. Of the PARTY slot this area moves `position` and `day_net`, in the steps that §10 names, and no other field.
 - **Payments completed.** A payment can come back unpaid after the due day that counted it. Good standing on the day of a posting, and what a due test left out, were then judged on money that never came. Both stay as they were judged: `not_covered` is a finding of its day, and the due test is made again by the rules of that area, with the stored amount left out again.

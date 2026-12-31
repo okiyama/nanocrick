@@ -223,7 +223,7 @@ Three choices strain the project design (`docs/high-level-design.md`). Each is t
 | Choice | Tenet or goal it strains | What the card year does about it |
 |---|---|---|
 | Every commit after a handled TICK writes and hashes the whole table | *Bounded memory and atomic crash safety over in-place convenience*, which leans toward incremental Merkle commits | Accepts it and measures it in `gym/card-year/RESULTS.md`. Marking only the pages a handler wrote is a request to `NC-CORE-RT` (`engine/engine-design.md` §8). |
-| One approval slot is allocated in advance for every request an account may make | The same tenet, for bounded memory | State is bounded by the run parameters and never grows during a run. It does grow with the plan: accounts times approvals per account, whether used or not. A directory of block sizes can replace the uniform block (`rules/rules-design.md` §16). |
+| One slot is allocated in advance for every request that an account may make, and from versions 11 and 23 on for every claim and every order to take money back | The same tenet, for bounded memory | State is bounded by the run parameters and never grows during a run. It does grow with the plan: accounts times the places of each kind per account, whether used or not. A directory of block sizes can replace the uniform block (`rules/rules-design.md` §16). |
 | The attack suite has a long tier that runs for more than minutes | *Proof on a laptop*: every reliability claim is a `cargo test` that runs in minutes | The fast tier runs under `cargo test`, attacks every claim the card year makes at reduced scale, and is the proof the goal asks for. The release and long tiers are additional evidence, on the same laptop (`proof/proof-design.md` §15). |
 
 ## 10. Decisions & Alternatives
