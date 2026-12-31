@@ -1023,6 +1023,8 @@ fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report:
             previous: previous.map(|p| &p.slots[..]),
             payments: Some(&payments),
         });
+        // A single case has no floors, so without this an image that every invariant skipped would pass.
+        report.assert(&name("image judged"), !checked.evaluated.is_empty(), || format!("{}: no invariant was evaluated at {position}", name("image judged")));
         for &invariant in &checked.evaluated {
             let first = checked.violations.iter().find(|v| v.invariant == invariant);
             report.assert(&name(&invariant.name()), first.is_none(), || {
@@ -1036,6 +1038,7 @@ fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report:
         let all = barriers.len() as u64;
         let clean = barriers.values().filter(|barrier| barrier.clean).count() as u64;
         report.floor(&name("image kept"), all.max(1));
+        report.floor(&name("image judged"), all.max(1));
         let version_2 = |n: u8| (constants.rules_version() >= 2).then_some(n);
         let version_3 = |n: u8| (constants.rules_version() >= 3).then_some(n);
         for n in (1..=13).chain([17]).chain([19, 20, 22].into_iter().filter_map(version_2)).chain([24, 25].into_iter().filter_map(version_3)) {
