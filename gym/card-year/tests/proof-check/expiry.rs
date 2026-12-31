@@ -106,17 +106,19 @@ fn v11_allows_an_over_cleared_approval_to_be_cleared_or_expired() {
 // @spec NC-GYM-CARD-RULES-INV-011
 #[test]
 fn below_version_4_v11_allows_the_state_cleared_alone() {
-    let run = two_months().at_version(3).run();
-    let image = run.with(run.last(), &[(11, appr::STATE, 4)]);
-    let of_11: Vec<_> = broken(&run.alone(&image)).into_iter().filter(|x| x.0 == "V11").collect();
-    assert_eq!(of_11, [("V11".to_owned(), 11, "state", "2".to_owned(), "4".to_owned())]);
+    for version in [2, 3] {
+        let run = two_months().at_version(version).run();
+        let image = run.with(run.last(), &[(11, appr::STATE, 4)]);
+        let of_11: Vec<_> = broken(&run.alone(&image)).into_iter().filter(|x| x.0 == "V11").collect();
+        assert_eq!(of_11, [("V11".to_owned(), 11, "state", "2".to_owned(), "4".to_owned())], "version {version}");
+    }
 }
 
 /// Each step from one state to another, in slot 9 of two images one day apart.
 // @spec NC-GYM-CARD-RULES-LIFE-028, NC-GYM-CARD-RULES-INV-018, NC-GYM-CARD-PROOF-201
 #[test]
 fn v18_allows_a_hold_to_end_by_time_at_version_4_only() {
-    for version in [3, 4] {
+    for version in [2, 3, 4] {
         let run = two_months().at_version(version).run();
         let last = run.last();
         for from in 0..=5 {

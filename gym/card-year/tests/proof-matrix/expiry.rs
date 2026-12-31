@@ -100,3 +100,22 @@ fn hostile_expiry_has_an_expired_approval_that_was_cleared_after_its_end_and_exp
 fn the_fixture_of_the_clearings_after_an_expiry_has_an_expired_approval_that_was_cleared_after_its_end() {
     assert!(!cleared_after_the_end("hostile-expiry-clearing_after_expiry").is_empty(), "the parameters of the fixture change, never the floor");
 }
+
+/// The digest hashes the dead letters too, which `expiry` has none of.
+// @spec NC-GYM-CARD-PROOF-585
+#[test]
+fn a_run_of_hostile_expiry_prints_the_digest_of_its_three_files_the_dead_letters_among_them() {
+    let dir = scratch("digest-of-four").join("run");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_card-year")).args(["run", "--fixture", "hostile-expiry", "--dir"]).arg(&dir).output().unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let mut bytes = b"nanocrick card-year digest 1\n".to_vec();
+    for file in ["egress.bin", "dlq.bin", "export.bin"] {
+        let content = std::fs::read(dir.join(file)).unwrap();
+        assert!(!content.is_empty(), "{file}");
+        bytes.extend((content.len() as u64).to_le_bytes());
+        bytes.extend(content);
+    }
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    let printed = stdout.lines().rev().find_map(|line| line.strip_prefix("digest")).map(str::trim);
+    assert_eq!(printed, Some(hex(digest::sha256(&bytes)).as_str()));
+}
