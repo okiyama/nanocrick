@@ -17,7 +17,7 @@ I checked each finding in the text before changing it. All thirteen are right; n
 | 2 | fixed | `WORLD-1436`, `WORLD-1442`: at 21 only a late request that finds its account |
 | 3 | fixed | two rows in the version 21 table of the world leaf: `WORLD-885`, for what the two lines count → `-1793`; `WORLD-1680` → `-1784` |
 | 4 | fixed | Both §5.3 say: from 21 on a number that was never issued gets no answer, whatever its class, and costs no account anything; so any answer shows that the number was issued, also the 9 for a wallet token and the late 7 for a virtual card. The table in the tokens design is headed "Ended, or up to version 20 never issued". The inspector's sentence stays in the card-numbers design |
-| 5 | fixed | `PROOF-1349`: versions 6 to 19. Proof design §9.8 says that byte 39 holds points from 20 on |
+| 5 | fixed | `PROOF-1349`: versions 6 to 19. Proof design §8 says that byte 39 holds points from 20 on |
 | 6 | fixed | `PROOF-1454` lists 20 and 21 |
 | 7 | fixed as marks | All five `vectors.json` say in their header that they were made before the versions were joined, which versions their models lack, that they are not true of the line and are to be made again. Nothing but the header changed. The three places of the proof design that present the files of 12, 20 and 21 say it too, and `PROOF-1835`, `-2415`, `-2497` ask for files "made by models of all rules versions up to" 12, 20, 21. The counts of `limited` and `resolved` have the same mark (world design §28.2 and §29.2, for §28.6 and §29.6 as well) |
 | 8 | fixed | The claim is now "after any number of failed requests of his own"; still False. A stranger's part is named beside it |
@@ -73,7 +73,7 @@ Not changed here.
 | `vectors` of the five | 0 differences against their own models, which shows only that file and model agree |
 | `entry_waiting.py` | 11 examples, 149 values, 0 differ |
 | Proof §6.6; `crates/`, `conformance/`, `src`, `tests`, `oracle`, `BREAKS.md` | unchanged |
-| Rust, `proof-core` and `proof-errors` | @@RUST@@ |
+| Rust, `proof-core` and `proof-errors` | exit 0: 234 passed; 74 passed, 2 ignored; under the lock 15:44:53 to 15:48:08 at `30b58cd56d1a`, 0 changed files, no suspend (`target/line-v21fix.txt`) |
 
 Scripts changed: the header text in the five `*_check.py`; `numbers_docs.py` knows "20 and no higher"; `entry_docs.py` knows `PROOF-2439`.
 
@@ -84,4 +84,4 @@ Scripts changed: the header text in the five `*_check.py`; `numbers_docs.py` kno
 - The vectors and counts are marked, not made again.
 - `front_check.py write` and `tokens_check.py write` no longer give the old files: one stream of 40 and three of 40 come out with other records. I kept the old streams and changed the header alone. The cause was not looked for.
 
-Clock: 15:29 to 15:47. No helper.
+Clock: 15:29 to 15:49. No helper.

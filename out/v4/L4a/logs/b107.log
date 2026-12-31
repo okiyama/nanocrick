@@ -1,0 +1,192 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+   Compiling nc-gym-card v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/l4a-p3.qHYZ/clone/gym/card-year)
+warning: unnecessary parentheses around `if` condition
+   --> gym/card-year/src/proof/check.rs:178:18
+    |
+178 |     i64::from(if (constants.rules_version() == 4 && crate::plant("TERM-7")) { 7 } else { constants.params().hold_days }) * (DAY_NS ...
+    |                  ^                                                        ^
+    |
+    = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+    |
+178 -     i64::from(if (constants.rules_version() == 4 && crate::plant("TERM-7")) { 7 } else { constants.params().hold_days }) * (DAY_NS / SECOND_NS) as i64
+178 +     i64::from(if constants.rules_version() == 4 && crate::plant("TERM-7") { 7 } else { constants.params().hold_days }) * (DAY_NS / SECOND_NS) as i64
+    |
+
+warning: unnecessary parentheses around `if` condition
+   --> gym/card-year/src/proof/check.rs:260:16
+    |
+260 |             if (input.constants.rules_version() == 4 && crate::plant("29-ALONE")) {
+    |                ^                                                                ^
+    |
+help: remove these parentheses
+    |
+260 -             if (input.constants.rules_version() == 4 && crate::plant("29-ALONE")) {
+260 +             if input.constants.rules_version() == 4 && crate::plant("29-ALONE") {
+    |
+
+warning: unnecessary parentheses around `if` condition
+   --> gym/card-year/src/proof/check.rs:330:98
+    |
+330 | ..._window", 0, ledger.payments_window(if (c.rules_version() == 4 && crate::plant("V21-48")) { 2 } else { c.rules_version() }).into...
+    |                                           ^                                                ^
+    |
+help: remove these parentheses
+    |
+330 -             f.equal(Invariant::V(21), ledger_id, "payments_window", 0, ledger.payments_window(if (c.rules_version() == 4 && crate::plant("V21-48")) { 2 } else { c.rules_version() }).into());
+330 +             f.equal(Invariant::V(21), ledger_id, "payments_window", 0, ledger.payments_window(if c.rules_version() == 4 && crate::plant("V21-48") { 2 } else { c.rules_version() }).into());
+    |
+
+warning: unnecessary parentheses around `if` condition
+   --> gym/card-year/src/proof/check.rs:562:31
+    |
+562 | ...   let expected = if (c.rules_version() == 4 && crate::plant("OWED-IMAGE")) { LedgerSlot(slot(input.slots, id)).payments_owed() ...
+    |                         ^                                                    ^
+    |
+help: remove these parentheses
+    |
+562 -             let expected = if (c.rules_version() == 4 && crate::plant("OWED-IMAGE")) { LedgerSlot(slot(input.slots, id)).payments_owed() } else { expected };
+562 +             let expected = if c.rules_version() == 4 && crate::plant("OWED-IMAGE") { LedgerSlot(slot(input.slots, id)).payments_owed() } else { expected };
+    |
+
+warning: unnecessary parentheses around `if` condition
+   --> gym/card-year/src/proof/check.rs:563:33
+    |
+563 | ...   f.equal(v22, id, if (c.rules_version() == 4 && crate::plant("OWED-NAME")) { "payments_window" } else { "payments_owed" }, exp...
+    |                           ^                                                   ^
+    |
+help: remove these parentheses
+    |
+563 -             f.equal(v22, id, if (c.rules_version() == 4 && crate::plant("OWED-NAME")) { "payments_window" } else { "payments_owed" }, expected.into(), LedgerSlot(slot(input.slots, id)).payments_owed().into());
+563 +             f.equal(v22, id, if c.rules_version() == 4 && crate::plant("OWED-NAME") { "payments_window" } else { "payments_owed" }, expected.into(), LedgerSlot(slot(input.slots, id)).payments_owed().into());
+    |
+
+warning: unnecessary parentheses around method argument
+   --> gym/card-year/src/proof/check.rs:661:19
+    |
+661 | ...re(((a.flags() & flags::AFTER_END != 0) == late || crate::plant("V27-SET") && !late || crate::plant("V27-CLEAR") && late || crate::plant("V27-STATE") && expired), I...
+    |       ^                                                                                                                                                            ^
+    |
+help: remove these parentheses
+    |
+661 -         f.require(((a.flags() & flags::AFTER_END != 0) == late || crate::plant("V27-SET") && !late || crate::plant("V27-CLEAR") && late || crate::plant("V27-STATE") && expired), Invariant::V(27), id, "flags", expected, a.flags());
+661 +         f.require((a.flags() & flags::AFTER_END != 0) == late || crate::plant("V27-SET") && !late || crate::plant("V27-CLEAR") && late || crate::plant("V27-STATE") && expired, Invariant::V(27), id, "flags", expected, a.flags());
+    |
+
+warning: unnecessary parentheses around function argument
+   --> gym/card-year/src/proof/check.rs:847:295
+    |
+847 | ...number <= NUMBERS_OWED - u16::from((constants.rules_version() == 4 && crate::plant("OWED-4"))) && (record.primary_value <= 32_00...
+    |                                       ^                                                        ^
+    |
+help: remove these parentheses
+    |
+847 -                     let out_of_turn = |highest: u16| constants.rules_version() >= 3 && !(constants.rules_version() == 4 && crate::plant("OWED-NOT")) && (!before.contains(&number) || (constants.rules_version() == 4 && crate::plant("OWED-TWICE"))) && highest - number <= NUMBERS_OWED - u16::from((constants.rules_version() == 4 && crate::plant("OWED-4"))) && (record.primary_value <= 32_000 || !(constants.rules_version() == 4 && crate::plant("A19")));
+847 +                     let out_of_turn = |highest: u16| constants.rules_version() >= 3 && !(constants.rules_version() == 4 && crate::plant("OWED-NOT")) && (!before.contains(&number) || (constants.rules_version() == 4 && crate::plant("OWED-TWICE"))) && highest - number <= NUMBERS_OWED - u16::from(constants.rules_version() == 4 && crate::plant("OWED-4")) && (record.primary_value <= 32_000 || !(constants.rules_version() == 4 && crate::plant("A19")));
+    |
+
+warning: unnecessary parentheses around `if` condition
+   --> gym/card-year/src/proof/report_cmd.rs:117:50
+    |
+117 | ...   let this_year = of_year.entry(if (constants.rules_version() == 4 && crate::plant("C01")) { civil(s.cut_day()).year } else { c...
+    |                                        ^                                                     ^
+    |
+help: remove these parentheses
+    |
+117 -                 let this_year = of_year.entry(if (constants.rules_version() == 4 && crate::plant("C01")) { civil(s.cut_day()).year } else { civil(s.closing_day()).year }).or_default();
+117 +                 let this_year = of_year.entry(if constants.rules_version() == 4 && crate::plant("C01") { civil(s.cut_day()).year } else { civil(s.closing_day()).year }).or_default();
+    |
+
+warning: unused import: `run_constants`
+ --> gym/card-year/src/run/inputs.rs:7:19
+  |
+7 | use super::{kind, run_constants, Options};
+  |                   ^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nc-gym-card` (lib) generated 9 warnings (run `cargo fix --lib -p nc-gym-card` to apply 9 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.06s
+     Running tests/proof-core.rs (target/debug/build/nc-gym-card/7ba7d02a42014a79/out/proof_core-7ba7d02a42014a79)
+
+running 1 test
+test versions::a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 271 filtered out; finished in 1.02s
+
