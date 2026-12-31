@@ -1,0 +1,200 @@
+# Rules version 19, acquirers: inspection of the design text
+
+**DO NOT MERGE.** Code lanes should not start from this text as it stands. The money rules are right as far as I could test them: my own model agrees with every example, every vector and both models of the author. What stops it is a small number of requirement lines and design sentences about the manifest and the stream checker which say the opposite of each other for version 19. They are quick to repair.
+
+Inspected: branch `cc/acq-text`, commits `c9e66137..1b5f84ab`, on 30 December 2026. Base: `cc/v9-text` at `c9e66137`. Paths below are inside `docs/intent/gym/card-year/` unless they start with `/`. Amounts are in cents. The examples use three acquirers; merchant 77 belongs to bank 3 and merchant 78 to bank 1.
+
+"Bank" means the merchant's bank (acquirer). The "unassigned bank" is the slot that is owed what no request record explains.
+
+## 1. Blocking findings
+
+### B1. Two requirement lines of the world leaf forbid what version 19 needs (this lane's fault)
+
+**Place.** `world/world-specs.md`, `NC-GYM-CARD-WORLD-506` and `NC-GYM-CARD-WORLD-521`; `world/world-design.md` §6, the list of what the manifest reader refuses, the item on the version 7 additions (line 578).
+
+**What is wrong.**
+
+- WORLD-506 says that a manifest whose version "is neither 7 nor 9" and which has a line of a part setting is refused. Every version 19 manifest has these lines: WORLD-507 (changed by this lane) refuses a version 19 manifest that lacks them. By the two lines together the reader refuses every manifest of version 19.
+- WORLD-521 says that where the version "is neither 7 nor 9" the checker reports neither property W21 nor W22. World design §17.3 says that W15 to W24 hold for a version 19 stream, and WORLD-519 and WORLD-520 (both changed by this lane) report W21 and W22 there. The new mutation kinds 83 and 84 are listed as breaking W21.
+- The item in §6 repeats the first fault in the design.
+
+**How I know.** By reading, then by a script that lists every line that excludes versions and does not name 19. Neither line is among the 163 that the lane reworded. Their sister lines for version 9 (588 and 599) were changed. Both lines were right on the base. The author's `lines_check.py` cannot see this: it checks that the lines that were changed are listed, not that a line was forgotten.
+
+**Smallest change.** "none of 7, 9 and 19" in the three places.
+
+### B2. Places that already leave out version 9, and now leave out 19 as well (the base's fault, to be extended here)
+
+**Place and fault.**
+
+- `world/world-design.md` §6, the item on the version 5 additions (line 577): refused when the version "is neither 5 nor 7". Version 9 and version 19 manifests have these lines (WORLD-425 and WORLD-426 say so).
+- `world/world-specs.md`, `NC-GYM-CARD-WORLD-304`: `Rules::of` returns `Unknown` for "any number above 7". WORLD-558 returns a `V9` for 9, and the new WORLD-630 a `V19` for 19.
+- `world/world-specs.md`, `NC-GYM-CARD-WORLD-100`: the manifest carries `slot_count` as `1 + accounts × (2 + statements + approvals)`. The line names no version, and the preamble says that such a line covers every version. WORLD-586 gives another number for 9 and the new WORLD-643 another for 19. `NC-GYM-CARD-WORLD-007` has the same formula for the refusal by `world::generate`. The rules leaf bounded its own line (`WIRE-030`, "8 or lower"); the world leaf did not.
+- The third paragraph of `engine/engine-specs.md` ("1, 2, 3, 4, 5 or 7", "all six") and the preamble of `world/world-specs.md` ("rules versions 2 to 5 and 7") define terms for a list of versions without 9 and 19.
+
+**Whose.** All are the base's. The repair of version 9 has not reached `cc/v9-text`, which still stands at `c9e66137`. When it comes it will say 9; this lane has to add 19 at the same places. WORLD-007 and WORLD-100 may not be on version 9's list of three places: whoever repairs it should be told.
+
+**Smallest change.** Bound WORLD-007, WORLD-100 and WORLD-304, and name 9 and 19 in the other places.
+
+Version 7's missing line on when the term of an approval starts is written on `cc/v7-text` (`de7851bc`) and is not under this branch. It arrives by a merge and needs nothing from this text.
+
+## 2. Other findings
+
+**N1. "No free byte on the approval that the issuer's operator may write" is not true on this tree.** Places: `rules/acquirers-design.md` §9, `engine/engine-design.md` §13.1, `decisions/acquirers.md` §7 ("none of those is free on APPROVAL"). The operator may write bytes 0 to 31 (`src/ops/issuer.rs:15`). Byte 1 of APPROVAL lies there and is reserved: rules design §12 lists it as free and the new line ENGINE-RUN-248 lists `1..2` as reserved at version 19. It is promised to two later areas, seven bits to one and one to the other. So the mark is not impossible. It is a choice about room. The decision lists "a byte on APPROVAL that the issuer's operator may write" as what would reopen the choice; by its own words that condition is met now. *Change:* "the one free byte there, byte 1, is planned for later areas", in the three places. The rest of claim 1 is right (section 4, place 1).
+
+**N2. One invariant is missing and can be had for nothing.** See place 2 in section 4. Text §9 says that a table with a request approved through the wrong bank satisfies every invariant "with the ingress at hand as well". That is true of VQ1 to VQ8, and false of what a checker with the ingress could see. *Change:* add a ninth, or say that it was left out and that only the comparison with the oracle covers it.
+
+**N3. The sentence on money owed to a bank that did not claim it does not tell the size.** See place 3. The smallest and the worst case are missing, and the worst runs the other way: a foreign charge of 1 cent makes the true charge of 10,000 disappear, and no dead letter tells of it. *Change:* one sentence and one example.
+
+**N4. A request whose two halves name different merchants is not in the text.** The deciding half names merchant 77 through bank 3 and is approved; the recording half names 78 through bank 1; merchant 77 charges through bank 3. The posting goes to bank 1, 10,000. This follows from the rules (the record is what counts), and every invariant holds. The same kind of stream is in the suites already ("legs that differ"). *Change:* one row or example.
+
+**N5. The planted images of proof design §19 (PROOF-1469) test one clause in four of the new invariants.** I took 23 clauses out of the author's checker, one at a time, and judged the planted images again. Five removals were noticed and 18 were not. Not covered: VQ1's bound and its "money without a bank"; both halves of VQ2 but the plain one; the refunds and the unassigned bank in VQ3; the refunds in VQ4; all of VQ5; three of the four clauses of VQ6; three of the four of VQ7, among them that a mark stays; in VQ8 the bank of an approval; bytes 1 and 3 of a refund in V13. A checker in Rust that forgets any of them passes the tests that this text asks for. *Change:* an image for each clause, at least for VQ5, VQ7's nets and VQ8's bank.
+
+**N6. WORLD-625 forgets settings.** Making a version 19 parameter set from a version below 7 needs the settings of world design §2.4 to §2.7 too. The line gives defaults for §15.1 and §16.1 only. The design and PROOF-1432 have all of them. *Change:* name §2.4 to §2.7.
+
+**N7. The nearest published rule is not cited.** Transaction Processing Rules, 9 June 2026, rule 2.20 "Correction of Errors": who is enriched by an error reimburses the one who bore the loss. The author's page lists it as read; no document names it. Design §12 says "No source covers a wrong bank". That is true of the exact case, but this rule speaks to the money in place 3, against leaving it where it is. *Change:* one row in §12 and one clause in the decision.
+
+**N8. World design §1 still says "Six rules versions" and ends its list with version 7.** The base has it too. "Everything here holds for all unless it names a version" then does not reach 9 or 19. Likewise §15: the part settings are "drawn from in version 7 worlds only", the reader refuses them "at another version", and `to_bytes` writes them "at version 7 alone", while the lines cited there now say 7, 9 or 19. *Change:* the same words that §16 was given.
+
+**N9. Two consequences are not put in words the decider can use.** The decision says "neither is closed" and does not say in a plain sentence: a shop can collect money for another shop's bank and the savepoint will never show it.
+
+## 3. What I ran
+
+My model is the version 9 inspector's model, extended from the documents before I opened the author's models. It is in `model/` with a README. Load on the machine was 35 to 60 throughout, so no times are given.
+
+| Check | My result |
+|---|---|
+| My model on the 38 examples, every stated value, again with a restart at every barrier | 1,228 values, 0 differ |
+| My model on the author's 100 vectors (76,664 records): table, egress, dead letters, every named slot | 0 differ |
+| 300 own streams, right banks only, version 19 beside version 9 | 73,610 records, 25,917 barriers, 1,815 approvals posted, 1,596 refunds credited: 0 differ but for the allowed bytes |
+| 300 own streams with wrong banks, foreign merchants and missing records, my model beside both models of the author, his invariants and mine | 72,086 records, 24,550 barriers, 1,421 dead letters, 198 requests with code 4, 196 approvals owed to the unassigned bank, 134 marked refunds: 0 differ, 0 violated |
+| The author's `lines_check.py` and `sections_check.py` | 2,998 lines before, 3,172 after, 174 new, none lost, 214 references: as he says |
+| The author's `examples`, `raised`, `dropped`, `planted`, `vectors` | the numbers of his page |
+@@WORLDROWS@@
+@@MISROW@@
+| 30 errors of mine in the author's model A | @@PLANT@@ |
+| 23 errors of mine in the pages | @@TEXT@@ |
+| 23 clauses taken out of the author's invariants | 5 noticed by the planted images, 18 not (N5) |
+| Rust: `cargo test -p nc-gym-card --lib --test proof-core --test proof-errors` | @@RUST@@ |
+
+@@PLANTTEXT@@
+
+## 4. The eleven hard places
+
+**1. No operator can write the mark.** The masks in the code are: `card.edge` none, `card.network` bytes 32 to 39, `card.issuer` bytes 0 to 31. The mask of `card.limit`, 40 to 47, is so far only in the text. A mask is one constant for all kinds of slot. So byte 42 cannot be written by the issuer's operator; the limit's operator may write it but may not read the approved merchant, and it runs before the issuer, so nothing can be passed to it. The settlement step could write the byte and never sees the charge. That much of the claim holds. "No free byte" does not (N1). For the decider: the design states the consequence in rules terms ("only the input tells the two apart"); the plain sentence is missing (N9).
+
+**2. No invariant notices a request approved through the wrong bank.** One exists, and it needs what VQ8 needs, the table and the input at a barrier: *where `response` or `decision_log` says that a request was approved, the first accepted `AUTH_DECIDE` with its number named the right issuer and the right bank.* I call it VQ9. It holds on all examples and on the 600 streams of section 3. I then changed my model in two ways and ran 40 streams each:
+
+| Wrong program | Table differs on | The text's invariants | VQ9 |
+|---|---|---|---|
+| A request through the wrong bank is answered like any other | 19 of 40 | silent | all 19 |
+| It is thrown away and its number stays free | 19 of 40 | one stream, by VL2 | 13 |
+
+Without VQ9 only the comparison with the oracle finds the first. A kill cannot show it: the wrong answer is the same before and after a restart. A planted image shows it only if the checker has VQ9. What VQ9 still leaves open: a request through the wrong bank that is refused under another code.
+
+**3. A bank can be owed money that another bank claimed.** Smallest stream: one approval of 10,000 for merchant 77, one charge that names 78 and comes through 78's bank.
+
+| Stream | Account | Bank 1 shown / claimed | Bank 3 shown / claimed |
+|---|---|---|---|
+| Charge of 10,000 by 78 | 10,000 | 0 / 10,000 | 10,000 / 0 |
+| 6,000 by 77, then 4,000 by 78 | 10,000 | 0 / 4,000 | 10,000 / 6,000 |
+| 10,000 by 78, then 10,000 by 77 as the same part | 10,000 | 0 / 10,000 | 10,000 / 10,000 |
+| **1 by 78, final, then 10,000 by 77 as the same part** | **1** | 0 / 1 | **1** / 10,000 |
+| 10,000 by 78, then 10,000 by 77 as the next part | 20,000 | 0 / 10,000 | 20,000 / 10,000 |
+
+The error is as large as the foreign charge, or as large as the true charge that it pushes out. In the fourth row the cardholder pays 1 cent, the shop's claim is gone and nothing in the dead letters says so. The text states that a repeated part is dropped, and gives only cases of equal or higher amounts. Closing this needs two things: the merchant or the bank of the charge stored on the approval at intake, which means byte 1 or another cut of the masks, and a rule on who is owed. The decision (§6) also considers ignoring such a charge and rejects it, because the claim would leave no trace and because the outcome would depend on whether the record of the request came first. It does not say whether the issuer's operator, which may read both merchants, could write a dead letter instead. Today only `card.edge` rejects; I did not test whether another operator may. The first objection would fall if it can, the second would stay.
+
+**4. The two items for a specialist.** One account, one statement.
+
+| | As the text has it | The other way |
+|---|---|---|
+| Charge of 10,000 from the wrong bank, never sent again | cardholder pays 0; shop not paid; the hold ends by its term | cardholder pays 10,000 at once |
+| The same, sent again by the right bank within the term | pays 10,000 once; bank 3 owed | pays 10,000 once; the right claim is dropped as a repeat |
+| Refund of 60,000 from the wrong bank, whole statement returned, never sent again | credited: owes 0 | refused: owes 60,000 for returned goods and a late fee of 2,500 |
+
+Both choices follow the cardholder's money. What the published rules say is in section 6. The author's statement that no text covers a wrong bank stands after my own search of every text in `/home/julian/Projects/mc-docs/` and of the Transaction Processing Rules, with the addition of rule 2.20 (N7).
+
+**5. Cardholders' money equals version 9's where every record uses the right bank.** Confirmed on 300 own streams, byte for byte on every slot of version 9 but APPROVAL 40 and 41 (row 3 of the table above).
+
+**6. Orders with two banks on one approval.** I ran 21. My model gives the author's result wherever the text has the case, and the invariants hold in all.
+
+| Order | Account | Bank 1 | Bank 3 | Unassigned |
+|---|---|---|---|---|
+| Charge of 77 through bank 1 only | 0 | 0 | 0 | 0 |
+| Then through bank 3 | 10,000 | 0 | 10,000 | 0 |
+| Parts 6,000 and 4,000 by 77 and 78, either order | 10,000 | 0 | 10,000 | 0 |
+| Reversal by bank 1, or by 78, of the open approval | 0 | 0 | 0 | 0 |
+| Reversal by bank 1, then the charge | 10,000 | 0 | 10,000 | 0 |
+| Purchase through 77, refund by 78 | 0 | −10,000 | 10,000 | 0 |
+| Purchase through 77, refund of 77 through bank 1 | 0, marked | 0 | 0 | 0 |
+| Reversal in full, then a refund through bank 3, nothing posted | −10,000 | 0 | −10,000 | 0 |
+| Request through bank 0 or bank 4, then the charge through bank 3 | 10,000, code 4 | 0 | 10,000 | 0 |
+| Request halves name 77 and 78, charge by 77 | 10,000 | 10,000 | 0 | 0 |
+| No record of the request, charge by 77 | 10,000 | 0 | 0 | 10,000 |
+| The same, then a refund by 77 | 0 | 0 | −10,000 | 10,000 |
+
+Silent in the text: the row with two merchants in one request (N4), and the refund after a full reversal, which version 9 decides and no example of this area repeats. A merchant that changes its bank during the year does not exist here. The text says so (design §12.1, HR-Q1).
+
+**7. The misreadings on 40 streams.** @@MISTEXT@@
+
+**8. The 163 reworded lines.** I compared them by script and read each one that is not a plain list. 121 only gain 19 in a list. 15 turn "or higher" into "to 18". 27 are bounds, exceptions "where `R` is 19 or higher" and lists of kinds. `REFUND-012` replaces the end of a range by a formula that gives the same number at versions 9 to 18. None changes what a version with code has to do. Each line that now ends at 18 has a counterpart at 19. The fault is in lines that were *not* reworded (B1).
+
+**9. Mid-year.** The text and the year-change text (`14d2f2ed`) agree: no run changes into or out of 19. By the year-change text's first condition, the same number of slots, the change into 19 is *impossible*, not merely *not offered*. The acquirers text gives that reason and does not use either word. One word would help: the refusal is about `--apply-rules`; a later change from 19 to a higher version with an equal table is not ruled out by it.
+
+**10. Written side by side.** Disputes need nothing from here ("move no position"). Chargebacks need the bank of every posted purchase, writable `position` and `day_net`, the banks' day as the last item of a step, an unassigned bank that can be booked, and refunds booked to their own merchant's bank. All five are in the text (design §11), and the pair file on `cc/cb-text` describes them the same way. Collisions are in section 8.
+
+**11. Rust.** @@RUSTTEXT@@
+
+## 5. Where the text was silent or double
+
+Double: B1, B2, N8. Silent: the two halves of a request that name different merchants (N4); the size of a lost true charge (N3); a refund after a full reversal. My model needed no guess for any example.
+
+**Two models written two ways.** True for what is new. Model A books each posting as it happens; model B adds the positions up again from the table. Both stand on the author's version 9 models and are by one author; the world's `judged` check uses A's bookkeeping for both sides. My own model is the independent one and agrees.
+
+**The other conditions.** No card network is named in a specs file. Nothing allotted to another area is claimed; byte 42 is given back. The decision document reads cold, without narration. The changes to shared files are listed and I found none that is not needed. New lines are one sentence with one "shall" each, all marked open.
+
+## 6. Outside sources
+
+| Source | What the text makes of it | My reading |
+|---|---|---|
+| Transaction Processing Rules, 9 June 2026: 1.2, 2.11.2, 2.13.1, 3.15, 3.15.1 | acquirer obtains authorizations; a reversal is matched without the bank; time limits | confirmed |
+| Same, 2.1 | the acquirer passes the answer on | the rule says it in so many words only for refund authorizations; for others it is implied |
+| Same, 2.13.2 | the issuer posts a refund within a day | confirmed, and the strongest basis for crediting the refund |
+| Same, 2.18.1 | rejected clearing is corrected and sent again | confirmed, "as appropriate": a duty to look, not a promise that it comes |
+| Same, 2.20 | not cited | see N7 |
+| Mastercard Rules, 1 December 2026: 5.4.1, 5.13, 8.1 to 8.3 | net settlement, the merchant is paid by its acquirer | confirmed |
+| 12 CFR 1026.12(e)(2) | credit within 3 business days, no exception for a wrong bank | confirmed from the eCFR text |
+| Settlement Manual, clearing specifications, Chargeback Guide | named as not opened | I did not open them either |
+
+## 7. The forks
+
+1. **A charge that names another shop leaves no trace on the approval.** Acceptable for now, on the true ground: the last free byte is promised elsewhere. Objection to expect: a real issuer sees the shop's name on the charge and the cardholder disputes it. Without a stored trace the later dispute area cannot tell this case.
+2. **The approved shop's bank is owed.** Right for a model in which only the approval says who was meant. Objection to expect: in practice the bank that presented the charge is paid and errors are put right between the banks afterwards. A specialist should see row 4 of place 3.
+3. **A charge from the wrong bank is refused.** I agree. It is the cheaper one to reverse and never charges the cardholder by mistake. Objection to expect: the network would normally reject such a message before the issuer sees it, so this is the network's edit, played by the card year.
+4. **A refund from the wrong bank is credited and marked.** I agree. Objection to expect: an issuer credits what the network delivers; it has no list of which bank serves which shop.
+5. **A request through the wrong bank uses up one of the month's requests.** Consistent with a wrong issuer today. Objection to expect: a cardholder loses a request by someone else's mistake. The amount at stake is one declined purchase.
+6. **A charge without a request record is owed to nobody by name, for good.** Acceptable. Objection to expect: the charge itself names the shop, so the creditor is known in reality.
+7. **A net belongs to the day of the step that booked it.** This is how a cut-off works. No objection expected.
+8. **Three banks, equal shares.** Invented and said to be so.
+
+## 8. What will collide at the merges
+
+- **Numbers.** Engine, world and proof lines were counted on this base. The same ids are taken on `cc/v11-text` (50), `cc/cb-text` (98), `cc/openings-text` (2: ENGINE-TICK-048 and 049) and `cc/v13-text` (1: ENGINE-OPS-095). Mutation kinds 80 to 89 and property W25 are taken on several branches. The facet `ACQUIRER`, the invariants VQ and the house rules HR-Q collide with nobody.
+- **Bytes.** No other `cc/*-text` branch uses payload bytes 36 and 37 or REFUND byte 2. `cc/v13-text` has a layout row that calls byte 36 zero and an example that dead-letters a value there (`approval-kinds-examples.md`, line 1287): both change at the merge.
+- **Text.** Trial merges stop in 91 to 125 places a branch (openings 91, v13 109, v11 124, chargebacks 125), mostly in the world leaf, `rules-design.md` and `proof-design.md`.
+- **Statements.** `cc/v11-text` still calls acquirers absent in `card-year-design.md`.
+- **Meaning.** Chargebacks add a term to VQ3 and VQ4. Each version between 9 and 19 has to go into the lists that say "7, 9 or 19", and B1 shows how easily one is missed: a script that looks for lines which exclude versions should be part of each merge.
+
+## 9. For the builders, beyond the author's list
+
+Rust places that read or list versions, slot kinds or the end of the table: `src/wire/record.rs:33,49`; `src/wire/plan.rs:210`; `src/wire/layout.rs:527,625,659`; `src/wire/consts.rs`; `src/run/inputs.rs`; `src/proof/check.rs:169,265,276,314,588,650,878`; `src/proof/digest.rs:133,332`; `src/proof/kills.rs:304`; `src/proof/rundir.rs:79`; `src/proof/barriers.rs:914`; `src/proof/report_cmd.rs:108`; `src/proof/cli.rs:35`; `src/world/request.rs:63`; `oracle/src/plan.rs:47` to `105`; `oracle/src/settle.rs:561` to `567`; `oracle/src/record.rs:189`. Two tests read a design document, as the author says: `tests/proof-errors.rs:164` and `tests/proof-core/versions.rs:606`.
+
+## 10. What I did not verify
+
+- The unchanged lines of the four leaves were searched by script for versions, table size and reserved bytes, and the hits read. I did not read all of them in full, as the brief asks. B1 and B2 came from that search; a contradiction that names neither a version nor a slot count could remain.
+- `docs/lid/workflow.md` and the inspection of version 7 were not read, and the disputes text (`cc/v11-text`) only where it touches this area.
+- The pairs with versions 6, 8 and 10 to 18 cannot be run on this tree.
+- The Settlement Manual, the clearing specifications and the Chargeback Guide were not opened.
+- No pipeline or oracle exists for version 19; all agreement is between Python models.
+@@UNVER@@
+
+I changed nothing outside my scratch directory and this folder, with one exception: a trial `git merge-tree --write-tree` in `/home/julian/Projects/nanocrick` wrote unreferenced objects into its object store. No ref, index or worktree changed.

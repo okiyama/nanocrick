@@ -24,7 +24,7 @@ Python 3, `nice -n 15`, load above 50, no run spans a suspend (the last ended at
 | `changes_check.py misreadings 200` | 55 of 55 misreadings show on a stream and break an example (each run stops after 8 streams that show it; the rarest showed on 5 and 7 of 250). Two pass every invariant, and design §11 names both: the holds stored are those before the step, and the holds are stored for a cut only. 10 others are seen only by VG7, which needs the ingress |
 | `changes_check.py planted` | 11 of 11 planted images: silent before, and exactly the wanted invariant after |
 | `changes_check.py order 150` | the changes of a stream dealt out again: 614 orders compared, 370 of them with an overtaken change, 0 with other limits; 416 orders left out because a change was refused |
-| `changes_check.py raised` | @@RAISED@@ |
+| `changes_check.py raised` | 1,356 numbers in the results of the examples raised by one, all noticed |
 | `changes_prose.py` | nine groups of numbers in the design, the decision and the proof text are right; 124 numbers raised by one, all noticed |
 | `changes_check.py write 160`, `vectors` | 160 vectors with 77,402 records, 9.2 MB; both models give each of them |
 | `changes_world.py` | the set `changes`: 10,808 records, 176 changes, no dead letter, no break of W23. The eight floors: 522, 163, 59, 36, 7, 7, 19, 6. With both shares at 0 the bytes are those of `parts` at version 7 |

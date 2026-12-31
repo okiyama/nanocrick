@@ -1,0 +1,193 @@
+# Inspection of the text of rules version 20 (limits by entry method, and giving back a virtual card's amount)
+
+Branch `cc/entry-text`, commits `ace46660..b757be3c`, read in `/home/julian/Projects/nanocrick-entry-text`, 30 December 2026. "Design" is `rules/entry-limits-design.md`, "decision page" is `decisions/entry-limits.md`. Ids are given without `NC-GYM-CARD-`. Paths are under `docs/intent/gym/card-year/` unless they say otherwise. A finding marked **(base)** stands in `cc/v12-text` already.
+
+## Verdict: DO NOT MERGE
+
+Code lanes should not start from this text as it is. The named stream on which the proof of this version rests cannot be generated: its settings are refused by requirement lines that have code. And the design tells the decider a price of the limits that is much too low. A third fault comes with the base. All three are closed in the documents alone.
+
+The payment rules themselves are sound. My own model, written from the text, agrees with every worked example, every vector and both of the author's models. No rule has to change for the blocking findings.
+
+## Blocking findings
+
+**B1. The world set `limited` is refused by the program that has to generate it.**
+- *Place:* `world/world-specs.md` `WORLD-651`, `WORLD-669`; `world/world-design.md` §17.2 (values, counts, the row "Both directions") and §17.5.
+- *What is wrong:* `WORLD-651` gives `limited` `hold_days = 2` and keeps the five `clearing_lag_weights` of `credentialed` (55, 30, 10, 3, 2). `WORLD-376`, `-377` and `-385` are marked `[x]`, and this branch reworded them to name version 20. They refuse a `hold_days` below the number of weights: `generate` and `validate` with exit code 64, the manifest reader with 65. The code does so in `gym/card-year/src/world/params.rs:690-693`. So no line that runs `limited` or a mutation of it can be met: the floor `WORLD-662` to `-669`, the mutation kinds 85 to 90, and `PROOF-1488` to `-1497` with what builds on them.
+- *It is more than a wrong number.* `WORLD-669` asks the stream for a marked approval with the flag `AFTER_END` and for a settlement step that lowers a `card_left`. Both need a charge after the end of a hold. A well-formed stream has none (property W19), and `PROOF-186` `[x]` makes the invariant checker report any flag on one. Design §17.5 of the world says the same two sentences later ("late ones come from mutation"), so the text contradicts itself.
+- *How I know:* the author's generator lacks the check, so I ran it and judged its stream by W19 (`model/w19.py`). With `hold_days` 2, 64 of 344 clearings break W19, 4 marked approvals carry `AFTER_END` and 4 steps take more. With 5 or 7 all three counts are 0.
+- *Smallest change:* `hold_days = 5` in `WORLD-651` and §17.2, and the counts again. At 5 the stream has 4,127 records, 1,682 requests and 191 with code 11, and **every other line of the floor still holds** (each ceiling alone, the points alone for thief and cardholder, 15 purchases that needed an amount that came back). Take `AFTER_END` and the lowering step out of `WORLD-669` and require them of a mutated stream: kind 46 `clearing_after_expiry` makes both, if it is applied often enough to meet a marked approval. `hostile-limited` applies each kind once, and that need not suffice. Take "and pays more only for a charge in the window in which the hold ends" out of §17.5: it is not true either. Give `entry_world.py` the check of `WORLD-376`.
+
+**B2. The price of a stranger's requests is stated far too low, in the place where the decider reads it.**
+- *Place:* design §3.1, second paragraph; the decision page, "What is given up", first item; the rulings page repeats it.
+- *What is wrong:* §3.1 says of one request with a very high number that it "does nearly as much" as a hundred: lower numbers are overtaken, and honest *claimed* requests fail. The decision page says that the lock-out lasts "until the cycle closes" and that "chip, phone and confirmed purchases go on". For that one request none of this is true. It also moves `window_next` (`ENTRY-022`, and `window_next` since version 1). After the next settlement step every lower number lies behind the window, and **every purchase of the account, chip included, gets no answer for the rest of the run.** The request need not be approved: one above its ceiling, answered with 11, does the same and uses no point.
+- Sixteen requests of one cent in one hour do less, and it is unsaid as well: the log of that window is full, and a chip purchase in the same hour gets no answer.
+- *How I know:* played in my model (`model/lockout.py`):
+
+| The stranger sends, on file | Chip, same hour | Chip, next hour | Chip, 30 days later |
+|---|---|---|---|
+| one request of 1 cent with the last number of the run | approved | no answer | no answer |
+| one of 1,000.01 dollars with that number: code 11 | approved | no answer | no answer |
+| sixteen of 1 cent, the next free numbers | no answer | approved | approved |
+| a hundred of 1 cent, the next free numbers | no answer | approved, on file 11 | approved, on file again |
+
+- The weakness is the base's. `cc/fop-text` states it since `6f4a22e4` (its §5.4, F34 and F35), and adds what matters here: a limit on claimed requests could shorten this only where it is tested before the log, the window and the count are touched. Version 20 tests it after them.
+- *Smallest change:* rewrite the paragraph in §3.1 with these three rows, point to the front of the path's §5.4, and correct the first item on the decision page. No rule changes. Whether version 20 should also close it is a new fork; see "The forks".
+
+**B3 (base). `ENGINE-OPS-080` contradicts `ENGINE-OPS-141`.**
+- *Place:* `engine/engine-specs.md`. `OPS-080` says "Where `R` is 6 or higher" that `card.network` sets `op_scratch[1]` to 1 for a leg with the right issuer that is in time. `OPS-141` says 7 when that leg fails the entry test. A builder who follows `OPS-080` never sends the refusal, and no limit works.
+- *How I know:* by reading. The same line contradicts `OPS-129` already, which is finding B1 of the version 12 inspection.
+- *Smallest change:* the one of that inspection, `OPS-080` bounded to "6 to 11". Nothing is needed here if it lands first.
+
+The other three blocking findings of the version 12 inspection (`WORLD-509`; property W11 for a `CREDENTIAL`; the slot filling of `PROOF-1462`, which `PROOF-1508` uses) also reach version 20 streams and tests, and are not repeated.
+
+## The four corrected figures
+
+| Claim | What I found by my own play | Is it said where the decider reads it? |
+|---|---|---|
+| **46 approvals a year, 4,600 dollars on a card of 100** | Right for a merchant who charges **no more than was approved**: 46 with holds of 7 days, 12 with 30, 184 with 1. The first is made on the day before the year, the last on day 359. | The figure is on the decision page. The condition is not in the same sentence: "A merchant who charges everything late takes 46 times its limit in a year" is false as it stands |
+| **The virtual card never capped charges** | Right. Sixteen approvals of 1 cent in one hour, each charged 100 dollars: 1,600 dollars in an hour on a card of 100, at version 12 and at 20 alike. Version 20 then approves nothing more (the amount left is −1,500 dollars); version 12 still has 99.84 left. So version 20 is the *stricter* one here, and the text does not say so | As one half-sentence ("a single charge above its approval was never capped") without a figure. There is **no yearly bound at all** on this branch |
+| **Version 7's reversals** | By reading and by W07: approve, reverse, approve again gives any number of approvals, bounded by credit, and by points only when the purchase is not confirmed | Design §5.3 says it, the decision page does not. It should say in one sentence that 46 is a figure of this branch alone |
+| **A silent issuer: 25,499.90 in a cycle; 19,999.80 across a close** | Both right. **There is a higher one across a close: 20,999.80 dollars within minutes in 26 approvals**, the 19,999.80 by points and stand-in's 500 dollars on each side of midnight | The two facts stand in separate rows of design §3 and are never added. The decision page has neither figure; it says "9,000" and "no division of the points brings 10,000", which a reader will take for the bound |
+
+**What a cardholder who set 100 dollars may be promised**, in plain words: *the card approves nothing beyond what is left of the 100. It does not limit what a merchant bills.* A bill above the approval, or after the approval has lapsed, is posted in full. It then counts against the card, so the card approves less or nothing afterwards. I recommend this sentence on the decision page in place of the first half of the item "The virtual card as a hard cap".
+
+The arithmetic of 46 is right: `1 + (365 − 7) div 8 + 1`.
+
+## The three rules added without a draft
+
+**1. A charge before the record leg prevents the mark.** The case that needs it is real (E24, first account). I played all 1,092 orders of one approval of 80 dollars with up to two charges, before, in and after its window, against the amount really used (`model/orders.py`):
+
+| | Exact | Too little left | Too much left |
+|---|---|---|---|
+| Charge after the record leg, or none: 414 streams | 414 | 0 | 0 |
+| Charge before the record leg: 678 streams, **the rule of the text** | 30 | 324 | 324 |
+| the same, "mark unless the approval's `posted` is not 0" | 348 | 165 | 165 |
+| the same, "always mark" | 341 | 85 | 252, by up to 95 dollars |
+
+- The text states only the price "what was not charged stays used up". **The other half is missing:** 80 approved, 95 charged before the record leg, and 20 is left instead of 5.
+- **There is a more exact rule at no cost.** Bit 1 of `legs` says that a charge has *arrived*. `posted` (APPROVAL byte 56) says that one was *posted*, which is what matters: only then has a settlement step already passed over the unmarked approval. Since version 12 that byte lies in `card.issuer`'s own zone (`OPS-124`), so it may read it. `OPS-136` and `-138` forbid writing there, not reading. With it E24's second account has 90 left, which is right, instead of 60. It needs `ENTRY-027`, `ENTRY-043`, `OPS-146`, E24 and VE2 changed. I recommend it, and it is a fork for the author.
+- The Decisions table says that marking all the same is exact "when decision, charge and record leg meet in one window in that order". It is exact in more cases than that; the sentence should not claim the list is complete.
+
+**2. The upper stop at 99,999,999.** Needed only by legs that contradict each other: a decision for little, a record leg for much, several times (E28). It gets nothing wrong that is not wrong already. It does not stop the amount from passing the *card's own* limit (150 or 189 on a card of 100, stated in §5.4). A stop at the card's own limit would be better and has no byte to stand in. Keep it.
+
+**3. A card never issued does not move.** Needed by E30: a record leg names the number of a card that was not issued yet, a charge follows, and a card issued later would start below its limit. I found no case that it gets wrong and no simpler rule.
+
+## Giving back
+
+- In all 1,092 orders the amount left was never above the card's limit, never wrapped, and my model and both of the author's gave the same bytes. By hand first: the seven rows of design §5.2 and the two of §5.4 are right.
+- With legs that agree the lower stop cannot turn a debt into money: the argument in §5.2 holds.
+- **Do the author's special streams reach the cases?** @REACH@
+
+## Points
+
+- **Boundaries**, each played: an amount at the ceiling passes; one cent more fails and costs nothing; 99.99 dollars costs 1 and 100.00 costs 2; 100 points used up exactly passes; one point too many fails and leaves room for a cheaper request; a cost above 255 does not wrap; 0 switches a ceiling or the points off; a proven, late, unrouted or repeated request and one with a bad token cost nothing. All as the text says.
+- **The step after a close.** Points come back with the settlement step, not at midnight. §9 says so.
+- **The lock-out** is B2. The price of the hundred requests is right: 100 requests, 16 approvals of 1 cent.
+
+**What depends on the front of the path.** That fix round has decided while I worked. `6f4a22e4` on `cc/fop-text` makes a leg that fails the keyed check a dead letter: no log entry, no request number moved, no limit used, and response code 8 is free again. This does not close B2, because a typed or on-file claim needs no key. These places of this branch then say something that no longer exists:
+
+| Place | What changes |
+|---|---|
+| Design §2.3, row "refused for its presentation" | goes |
+| Design §4, row 5 (code 8, issuer), and "used behind five of the issuer's tests" | goes; four |
+| Design §7, second equality ("proven or refused"); `ENTRY-005`, whose premise becomes the plainer "no claimed request in time" | "proven" |
+| `ENTRY-013` ("because it is proven or refused"); the words paragraph at the head of the specs; the decision page, "Words" | "refused" becomes a dead letter |
+| `ENTRY-018` by `TOKEN-034`; `ENTRY-037` (code 8); `ENTRY-055` and the counterparts of `FRONT-040`, `-046`, `-048`, whose result field has two values, not three | reword |
+| E13, row and column "presentation" in both tables | go, 21 cells in each |
+| Engine §13.1 ("every `AUTH_DECIDE` raises `network_next`, routed or not"): true of accepted ones only | one word |
+| Engine §13.2 ("the first four of these tests"), `OPS-131`, `-144` | three |
+| `OPS-109`, `-112`, `-129` name an `op_scratch[0]` that is neither 1 nor 2 | goes with the base |
+| `rules/rules-design.md`, the two paragraphs on response codes | code 8 reserved again |
+| `PROOF-1506` sets `forged_claim_permille` 0 so that the stream has no claimed request; dead letters appear in it instead of code 8 | still true, reread |
+| World kind 88, §17.3 and `WORLD-653`: a thief's request only claims | unchanged |
+
+`FRONT-*` lines are renumbered or removed there, so the counterpart table of `rules/entry-limits-specs.md` has to be made again.
+
+## The 56 misreadings
+
+@MISREAD@
+
+## The requirement lines
+
+- Counted by my own script (`model/lines.py`): 3,174 lines at the base, 3,329 at the head. No id twice, none lost, no marker changed. 155 new lines, all `[ ]`: `ENTRY-001` to `-057`, 98 in the other leaves. 147 old lines reworded, 61 of them `[x]`. The list `changed-lines.md` names exactly these 147, but heads the seventeen `TOKEN` lines with `rules/rules-specs.md`; they stand in `rules/tokens-specs.md`.
+- **The 147 only bound or correct.** Every difference is a version added to a list, "or higher" made "to 19", a section range, or the exception for byte 39 in `INV-013`. The 61 `[x]` lines say nothing new of a version that has code: they add 20 to a list, and the header of the specs says that a version without code is not counted. The Rust of today refuses 20, so those 61 are true of 20 only when it lands; the header allows that. For three of them (`WORLD-376`, `-377`, `-385`) the addition is what makes B1.
+- 29 old lines end at 19, each with a counterpart. Beyond `OPS-080` I found no old line saying "or higher" that contradicts version 20.
+- **Allotment.** AUTH byte 39, code 11, VE, HR-E: as `vfinal/ALLOCATION.md` gives them. Bit 7 of APPROVAL byte 1 is given on the rulings page only; `ALLOCATION.md` has no entry for it and should get one. Nothing allotted to another area is newly used. AUTH `46..48` and payload `22..24` are untouched. No card network is named in a specs file.
+
+**The two changed search patterns.** Neither checker is safe on its own branch's text with the change:
+- `tokens_docs.py` on `cc/v12-text`: `lines` ok, `facts` **FAILS**. The new pattern looks for "the first 84 those of 12", which that text does not have; it gives 84 as the size of the array.
+- `front_docs.py` on `cc/v12-text`: `lines` and `facts` ok. On `cc/fop-text` it fails: the pattern is not in that text, and since `6f4a22e4` the file there is another one, so this change will conflict.
+- Both patterns are right for a text with version 20. Whoever merges must take the changed pattern and the text together.
+
+## Findings that do not block
+
+1. **`vectors.json` leaves run parameters out.** 45 of the 100 vectors do not give all that `ENTRY-001` needs (27 lack the late fees and stand-in's limits, 18 the four ceilings), and nothing in the file says what they are then. They are the defaults of the author's constructor. A reader in Rust (`PROOF-1504`) has to guess. Version 12's file gives all. Write them out.
+2. **The mark rule** and its unsaid price: above.
+3. Decision page: add 25,499.90, 20,999.80 and the condition on 46: above.
+4. Design §11: "whose only pairs are 4 under 5" is stale against `cc/year-change-text`; see "Mid-year".
+5. `ENTRY-003`, `-037`, `-039`, `-040` and `-041` say of "20 or higher" that slot kinds, codes and changed bytes are those of version 12. Versions 13 to 19 stand under 20 once merged, and bring codes 12 and 13, slot kinds and record kinds. They are true on this branch and false at the join. Say "where only the versions of this tree stand below it", or give them to the join.
+6. `ENTRY-014` lets the entry test read byte 38, which it never needs. Harmless.
+7. The Python check of VE5 is wider than `ENTRY-046`: it is made at every barrier and on streams that are not well formed, for accounts whose legs agree. Say so in the proof leaf, or the Rust checker will be the weaker of the two.
+8. (base) `INV-013` lost a comma ("5 or higher its bytes 32 to 38"). The sentence on draw concerns in `world-design.md` §3 now reads "..., and 20 and 21 those of version 12, and 22 and 23 those of version 20": the first "and" is the base's.
+
+## Mid-year
+
+The text refuses every change into or out of 20 and gives three reasons, which are right. Two remarks against `cc/year-change-text` (`79daa218`):
+- That branch now offers 4 to 5 and 5 to 6, so "only pairs are 4 under 5" is out of date.
+- Its page on later areas answers "no" for this area, because approvals of the first part have no mark. This text says that the step "could be defined". They agree on what a run does and differ on why. The other text's condition is the stricter one, and I would take its word: a hold that is open at the change would be taken from the card and never come back, and points would start in mid-cycle.
+
+## Reversals and parts
+
+This branch has no version 7, and says so. W01 to W11 stand in a file of their own that calls itself waiting. I worked W07 and W09 by hand against `cc/v7-text` at `de7851bc` and found no contradiction; the commit there of 18:46 (`LIFE-117`, the start of the term) changes none of the eleven by reading. Leaving them to the joined line is right. **They have been checked by one program only**, the author's `entry_waiting.py`. The join needs a second one before they count as examples, and `PROOF` has no line that says so.
+
+## What was run
+
+@RUNS@
+
+## Plants of my own
+
+@PLANTS@
+
+## Outside sources
+
+| What the text says | The source, in its own words where short | Judgement |
+|---|---|---|
+| A cardholder owes at most 50 dollars, and nothing when only the number was used | 12 CFR 1026.12(b), comments 12(b)(2)(iii)-1 to -3, eCFR issue of 2026-12-22 | **Confirmed.** "Whole" is honest |
+| Typed numbers: no sufficient proof that the card was there | Transaction Processing Rules, 9 June 2026, 3.1.1: does "not provide sufficient proof of Card presence in a fraud-related dispute" | Confirmed |
+| Debit brand, typed purchase that proves fraudulent | 3.1.2: "An Issuer is not responsible" when the number was typed. It also permits typing for refunds only | Confirmed; the second half would strengthen the row |
+| No card is shown in a purchase without the card | 3.2 | Confirmed |
+| Purchases go online, but for some devices and chip purchases up to 200 dollars | 3.3.1. There are **four** exceptions: also certain refunds, and transit first-ride claims, and the offline limit for contactless may be another published amount | Confirmed in substance. **"Every limit here can be tested with the request; no purchase passes unseen below a floor" does not follow**: a chip purchase approved offline is such a purchase. It is proven, so no limit here misses it. Reword |
+| A chip card is read by its chip where the terminal can; on a fall back to the stripe several regions' issuers must decline, others may | The first half is 7.6 ("Complete the Transaction using the EMV chip if present"). The second, which is the one that matters here, stands in the issuer's authorization rules, **2.2** ("may decline a Transaction authorization request when technical fallback ... occurs") | Confirmed, but the **second half is cited at the wrong place**: 2.2 is not in the table |
+| US stand-in limits at or above the defaults; only debit lower | 2.2.2, US part: "except Debit Mastercard Card Programs ... at or above the Corporation's default limits"; debit may be lower "for all Card-not-present Transactions", and card-present down to 50 dollars and more | Confirmed |
+| An approval counts as zero after its term, and the issuer releases the hold; 7 and 30 days | 2.8: "deemed to be zero"; the hold is released "at the latest" then | Confirmed. The release has an "at the latest": an issuer may release earlier, so 7 days is no minimum |
+| Floor limits mentioned once in the Security Rules; a high share of typed numbers | Security Rules, Merchant Edition, 4 August 2026: one mention, in merchant registration; "PAN key entry ratio that is above the threshold set by the Acquirer" | Confirmed |
+| No text gives an issuer's figure | I found none in the texts on this machine | Silent, as the text says |
+
+"In part" is an honest grade for all rows of the network's rules. The regional tables of 2.8 that change the 7 and 30 days, and the network's Chargeback Guide, were read by neither of us. Whether a charge after the end of an approval can be sent back is open, and it decides who bears the late charges.
+
+## The forks, for a payments specialist
+
+1. **Points instead of a sum of money.** Follows the ruling. *A specialist will say:* real issuers count money and number of purchases, for hours or days and not for a statement cycle. The text says it is the house's own. Cheap to change later: one byte, one test.
+2. **Points are used by requests that are then declined.** *Will say:* odd, but it is what a velocity counter in front of the decision does. Fine.
+3. **The limits do not bind stand-in.** Right in kind: the network's limits are the network's. The number that matters is the sum, 25,499.90 in a cycle.
+4. **The amount comes back when a hold ends.** This is the one to put first. *Will say:* a single-use or fixed-amount card is sold as a hard cap, and this version gives that up between approvals. The reply is that it never capped what is billed. An issuer who wants a cap needs the other column of the table on the decision page. Costly to change later: it is in every example of §5.
+5. **A request number that was passed is refused.** *Will say:* no issuer declines a purchase for the order of its message numbers. In the card year the number stands for time, and the text says so. This is the house rule with the greatest distance from practice.
+6. **New, from B2: should a request that fails the entry test move the window?** If code 11 left `window_next` and `network_next` alone, a stranger could not kill an account with a request above its ceiling. He could still do it with one of a cent, so this closes little. The full remedy is in the numbers themselves, as the front of the path says. My view: state it and leave it.
+
+## What collides at merges
+
+| Branch | New ids taken by both, with different text | Also |
+|---|---|---|
+| `cc/numbers-text` `35c0a5a0`, same base | 90: `WORLD-645` to `-675`, `PROOF-1480` to `-1525`, `ENGINE-RUN-245` to `-249`, `-SETTLE-095` to `-098`, `-OPS-140` to `-143` | draw concerns 22 and 23, mutation kinds 85 to 90, defective subject D40, proof §19, and the same search pattern in `tokens_docs.py` |
+| `cc/pay-text` `2c95f5f4` | 34: `WORLD-645` to `-671`, `RUN-245`, `-246`, `SETTLE-095` to `-098`, `TICK-049` | world property W24, proof §19 |
+| `cc/year-change-text` `79daa218` | 6: `RUN-245` to `-249`, `TICK-049` | |
+| `cc/v13-text` `c73777bb` | 4: `SETTLE-095` to `-098` | |
+| `cc/standin2-text` `f0e62f16` | 4: `SETTLE-095` to `-097`, `TICK-049` | `AUTH` byte 38, codes 12 and 13 against `ENTRY-037` |
+| `cc/changes-text` `e416ff03` | 2: `SETTLE-095`, `-096` | |
+| `cc/fop-text` `6f4a22e4`, `cc/v7-text` `de7851bc` | none | the first ends code 8, see above |
+
+Between 93 and 121 old lines are reworded by this branch and by each of these, nearly all in their lists of versions. They need a script at the join and not a hand.
+
+## What I did not verify
+
+@NOTDONE@

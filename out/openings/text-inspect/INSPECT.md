@@ -66,7 +66,7 @@ The vectors show every one of the 25. Change: add the rows, or begin the table w
 
 ## The seven hard places
 
-1. **The old fault.** From the text of versions 1 to 5 and 7 alone my model cuts a statement for a day before the opening. My stream: cycle day 17, opened 19 March 09:30, no TICK from 16 March 12:00 to 20 March 06:00, one purchase of 20,000. Versions 1 to 7 cut 17 March, from version 2 on with a minimum of 2,500, and from version 3 on charge 2,500 for missing it. Version 18 stores 19 March and cuts 17 April first. My second stream (two months without a TICK) gives two such statements. PLACEHOLDER-PROGRAM Versions 1 to 7 keep their bytes: my model at 18 leaves their code untouched, and on 3,000 runs at versions 1 to 7 it equals both of the author's models.
+1. **The old fault.** From the text of versions 1 to 5 and 7 alone my model cuts a statement for a day before the opening. My stream: cycle day 17, opened 19 March 09:30, no TICK from 16 March 12:00 to 20 March 06:00, one purchase of 20,000. Versions 1 to 7 cut 17 March, from version 2 on with a minimum of 2,500, and from version 3 on charge 2,500 for missing it. Version 18 stores 19 March and cuts 17 April first. My second stream (two months without a TICK) gives two such statements. [PENDING-PROGRAM: the built program at versions 3 and 4 over these two streams waits for the machine lock.] Versions 1 to 7 keep their bytes: my model at 18 leaves their code untouched, and on 3,000 runs at versions 1 to 7 it equals both of the author's models.
 2. **What 0 means, and the refused change.** The first departure is forced by what this version may use, and not beyond that.
    - *0 as "before the year", nothing else changed:* a step meets status 1 and 0 for an old account and for one opened a minute ago. My stream (opened 16 May 10:00, cycle day 15, no TICK from 14 to 17 May) then cuts 15 May: the fault stays.
    - *0 as "before the year or before the change", with a mark:* intake sets one bit on the AUTH slot of a new account and the finding step clears it. Then the change from 7 to 18 works: with a change at the CHECKPOINT of 15 May the statement of 15 May is kept, which the text's encoding loses. The costs are a byte that is not allotted, an intake that is no longer version 7's, VO2 and VO3 without force for old accounts, and one gap: an account opened under version 7 and not yet found at the change can still get the old fault once.
@@ -91,7 +91,7 @@ The vectors show every one of the 25. Change: add the rows, or begin the table w
 | The author's commands, in a scratch copy | `examples` 37 of 37 in both models, 1,576 values each; `vectors` 160, 0 differences; `compare 300 1000` 375 streams, 116,661 records, 0 differences, 0 violations; `pairs` 10,276, 0 wrong; `planted` 8 as stated; `raised` 1,356 numbers, 0 not noticed; `openings_prose.py` 328 raised, 0 not noticed; `openings_world.py` 9,237 records, W18 and W23 hold, floors met; `attacks` 12 targets for each of the kinds 69 to 72, as stated; `misreadings 48` 37 of 37 shown by a stream and by an example, the same four silent |
 | The older checks at this head | versions 1 to 4: 34 examples; versions 4 and 5: 49; version 7: 47, and its prose check 268 raised, 0 not noticed |
 | Errors of my own, 53 in all | 25 wrong programs planted in model B: each shown by the author's vectors, 9 by no example, 9 by no invariant. 28 wrong facts in the documents: none noticed (finding 13). 5 controls in checked tables: 4 of 4 tried were noticed, the fifth did not finish |
-| PLACEHOLDER-RUST | |
+| [PENDING-RUST] The Rust tests that read documents | built, waiting for the machine lock since 16:58 |
 
 **How independent are the author's two models?** Less than two models would be. Each is version 7's model A or B with about ten lines on top. Those lines do differ: A stores the day before the closed days from the timestamp, B after the step from the count of closed days. Both come from one author and one reading of the text, so they cannot show a misreading. My model rests on that of the version 7 inspector and shares no code with them.
 
@@ -145,7 +145,7 @@ The author's list of Rust places is right. To add: `src/wire/layout.rs:475` (LED
 
 ## Not verified
 
-- PLACEHOLDER-NOTVERIFIED
+- [PENDING-NV] The two runs under the machine lock.
 - The Rust pipeline and oracle at version 18 do not exist; everything said of them is text.
 - The world `openings` on `world::generate`: only the author's Python generator made it.
 - The merges were compared by id and by search, not tried.

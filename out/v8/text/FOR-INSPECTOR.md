@@ -1,6 +1,6 @@
 # Rules version 8, interest: for the inspector
 
-Branch `cc/v8-text`, base `cc/v7-text` at `8836746e`, head `0b46ff5a`, not pushed. Worktree `/home/julian/Projects/nanocrick-v8-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/interest/`. Source: `origin/claude/sk-interest` at `28933484`. Version 6 (stand-in) is not under this text, and version 7 was not inspected when it was written.
+Branch `cc/v8-text`, base `cc/v7-text` at `8836746e`, head `0b46ff5a`, then a fix round to `01e71e5e` (last section), not pushed. Worktree `/home/julian/Projects/nanocrick-v8-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/interest/`. Source: `origin/claude/sk-interest` at `28933484`. Version 6 (stand-in) is not under this text, and version 7 was not inspected when it was written.
 
 Read in this order: `rules/interest-design.md`, `rules/interest-examples.md` (E1, E4, E7, E10, E24, E25, E32, E48, E53 to E68), `rules/interest-specs.md`, `decisions/interest.md`; then engine §12, world §16, proof §18; then the shared text (below).
 
@@ -299,3 +299,50 @@ No marker changed and no line was lost. A word of context stands on each side; `
 | WORLD-526 |   | "version 7 base" -> "version 7 or 8 base" |
 | WORLD-527 |   | "rules version 7, `world::mutate`" -> "rules version 7 or 8, `world::mutate`" |
 | WORLD-548 |   | "is 7 and" -> "is 7 or 8 and" |
+
+## Fix round
+
+Base `0b46ff5a`, head `01e71e5e`, not pushed. The sections above describe `0b46ff5a`, with its counts. No requirement line was added and none renumbered; no marker changed. All 11 findings of `text-inspect/INSPECT.md` were checked and taken; none was refused, two were taken in another form (2 and 6).
+
+| Finding | What was done |
+|---|---|
+| 1 Who may state parts, and interest | `proof-design.md` line 154: "from version 7 on", and the settings of interest "from version 8 on" |
+| 2 Returned payments | Design §11, rewritten with a table: per closed day the two amounts of §6.2 before the greater of 0 is taken; per cut statement what was missing at the due day, whether it was tested, whether the next cycle began charged; per closed cycle the interest charged so far. Then how far back (30 days before the credit, plus the days to the return), the order of cycles, one D1 per cycle, and the invariants that need another form (V2, V3, VI2, VI5). The rules of §5 and §6 stay unchanged. The way of adding what is owed is left to that area. Refunds, a second rate and disputes are made precise in the same section |
+| 3 Name of the method | Design §7 names "daily balance", 1026.60(g)(4), and says why not (g)(1)(i) |
+| 4 Comment 53-4 | Gone from §3; §11 has it with its condition, a balance at another rate |
+| 5 Sources | Design §13 has rows for 1026.10(a), 1026.11(a), 1026.13(d)(1) and (e)(1), 1026.52(b)(2)(i)(A). I have now opened 1026.11 (eCFR, issue of 2026-12-22); the sentence on it is exact now |
+| 6 Planted images | 27 rows instead of 16. Your two rows are in. For `NO_GRACE` missing on a charged statement I planted an image in which the sum and the balance agree with the wrong flag, so that VI2 reports alone and `PROOF-1404` keeps "and no other". The new command `interest_check.py conditions` leaves out one condition at a time, 23 of them, V19 and VI5 included |
+| 7 Rules design | The two rows of §14 and the paragraph of §6.4 |
+| 8 A year | Design §5: less than 12 cents |
+| 9 "Owes less each month" | `decisions/interest.md`, with the case of 200,000 at 24%. Worked by hand: 200,000, 201,525, 199,284, 197,505; the prose check recomputes it |
+| 10 The late fee left unpaid | E69, worked by hand before the models ran: 33,450 × 18 + 2,500 × 11 = 629,600, 629 cents. Misreading 56 "an unpaid late fee does not cost grace", and its row in proof §18.7 |
+| 11 Wording | `proof-design.md` line 952; `engine-design.md`, "Views", now answers for 8 |
+
+**From `FOR-FIX-ROUND.md`.** Design §6.2 and E49: the table of version 8 does not hold the opening day, so its rule stays; both now say that a version that stores the day `D` counts an account as open when `d >= D`, with the value E49 would then have (1,000 for 3,000). `WORLD-304` (`[x]`): "any number above 7" is now "above 8", as `WORLD-562` has it. The marker stands, because the line is not about version 8.
+
+**The fork of E24 (602 cents).** Design §6.3 and options 3 and "What is given up" of the decision page cite comment 54(a)(1)-2.ii.A. The comment *describes* an issuer that charges in this way; its subject is another, that waiving such interest makes no grace period. So it is evidence that the practice is known to the regulation, not a rule that asks for it. Both places say that a later area relies on the rule when a payment comes back.
+
+**One correction in a model.** `interest_a.interest` rounded a negative sum down; it now truncates. No rule gives a negative sum, so no result changed; the invariants met one in the image for VI1.
+
+**The errors that you planted in the pages** (`plant_docs_v8.py`, on a scratch copy). `interest_prose.py` has an eighth check: values that lines and sentences repeat are made from the two divisions, the settings and the run of E54, and have to stand in the text. Of your 24 errors the scripts now notice 20 instead of 1 (the page checks alone, without the slow runs of misreadings).  Only reading guards: days and dates told in a sentence without an equation ("four days before its due day"), the examples that a sentence names for a claim, and words ("whole days").
+
+**Run again**, on 30 December, no suspend during the runs (`journalctl -k`):
+
+| Command | Result |
+|---|---|
+| `examples` | 69 of 69 in both models, 2,391 values each |
+| `raised` | 1,897 numbers raised by one, 0 not noticed |
+| `compare 400 1000` | 500 streams, 38,008 barriers, 0 differences, 0 violated invariants |
+| `misreadings 48` (three processes) | 56 of 56 shown by a stream and by an example; 7 pass every invariant, the same as before. "An unpaid late fee does not cost grace" shows on 3 of 60 streams (VI2, VI3, VI5) and breaks E69 alone |
+| `planted` | 27 of 27 |
+| `conditions` | 23 left out one at a time, 0 not noticed |
+| `vectors` | 110, 0 differences; the file is unchanged and has no vector of E69 |
+| `interest_world.py`, `attacks` | exit 0; 336 statements, 230 with interest; kinds 69 to 72 as before |
+| `interest_prose.py` | 109 equations, 69 examples, 27 planted images, 56 mutant rows, 48 settings, 6 bounds, 31 repeated values; 441 numbers raised, 0 not noticed |
+| `lines_check.py`, `sections_check.py` | 2,970 lines, 208 new, nothing lost or doubled, no marker changed; 274 references, 0 bad |
+
+**Files that a Rust test reads.** `proof-design.md` (`tests/proof-errors.rs:164`): the table under "The suite must be able to fail" is byte for byte the same. `world-specs.md` (`tests/proof-core/versions.rs:606`): still two lines with "scale `release`". Rust was not run.
+
+**More places for the builder**, from your report: `oracle/tests/payments_with_settlement.rs:326`, `oracle/src/plan.rs:49`, `oracle/src/state_tests.rs:850` and `:859`.
+
+**Not verified.** The needs of design §11 were written from the documents of those areas and tried on no program. 1026.9 was not opened; open question 1 names it because 1026.55(b)(3) does.

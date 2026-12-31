@@ -1,0 +1,13 @@
+The inspector's model of rules version 19 (acquirers), on top of the inspector's model of versions 1 to 5, 7 and 9 (README-v9). The rules of version 19 were written from the documents alone, before the author's models were read.
+Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1. Several scripts hold absolute paths of the worktree or of the scratch directory they ran in: change them first.
+
+cardrules/           model.py, invariants.py (VQ1 to VQ8 of the text, and VQ9 of mine), records.py
+patch19.py           how the model of version 9 became this one (already applied)
+stated_v19.py        the 38 examples, value by value, again with a restart at every barrier; crcs.py: the three stated CRCs
+random_v19.py        own streams: right banks only against version 9, or mixed banks against the author's two models
+vectors19.py FILE    my model on the author's vectors.json
+orders19.py          21 orders of messages from two banks on one approval, with every bank's position (hard places 3 and 6)
+vq9.py N, vq9.plants two wrong programs that every invariant of the text accepts, and what VQ9 says of them
+tools/plant.py       30 errors of mine in the author's model A; tools/textplant.py with prosefast.py: 23 errors of mine in the pages
+tools/weak.py        23 clauses taken out of the author's invariants one at a time, against the planted images of the proof design
+tools/reword.py, bound.py   the 163 reworded lines; tools/collide.py, bytes.py   ids and bytes on the sister branches
