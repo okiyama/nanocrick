@@ -33,7 +33,7 @@ Design: `approval-life-design.md`. Worked examples: `approval-life-examples.md`.
 - [x] **NC-GYM-CARD-RULES-LIFE-017** — Where the run parameter `R` is 4 to 6, when a settlement step reaches an approval with `APPROVAL.state` (`u8` at byte 48) 1 (`OPEN`) for which `now − settled_s < HOLD_DAYS × 86,400`, the card year shall leave its `state` and its `APPROVAL.hold` (`u32` at byte 52) as the confirm rule and the post rule left them.
 - [x] **NC-GYM-CARD-RULES-LIFE-018** — Where the run parameter `R` is 4 or higher, when a settlement step confirms an approval, the card year shall not expire that approval in the same step, however old the request is and however many days the step closes.
 - [x] **NC-GYM-CARD-RULES-LIFE-019** — Where the run parameter `R` is 4 or higher, the card year shall expire no approval whose `APPROVAL.state` (`u8` at byte 48) is other than 1 (`OPEN`) when the expiry rule begins, so that an approval without its `AUTH_RECORD` record stays in the state in which the rule finds it.
-- [x] **NC-GYM-CARD-RULES-LIFE-020** — Where the run parameter `R` is 4 or higher, when a settlement step expires approvals of an account, the card year shall include the released amounts in the `AUTH.open_to_buy` (`i64` at byte 8) that `SETTLE-050` sets in the same step.
+- [x] **NC-GYM-CARD-RULES-LIFE-020** — Where the run parameter `R` is 4 or higher, when a settlement step expires approvals of an account, the card year shall include the released amounts in the `AUTH.open_to_buy` (`i64` at byte 8) that `SETTLE-050`, at version 15 `PAY-077`, sets in the same step.
 
 ## LIFE: a clearing after the expiry
 

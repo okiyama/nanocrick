@@ -192,6 +192,10 @@ A refused payment is no dead letter. Only the first operator of the chain reject
 | 43 payments of the greatest amount behind one | credited; later payments whose numbers they took are lost | credited; the later ones are counted as refused |
 | the number 65,535 | a dead letter | counted as refused |
 
+### 5.4 What a time stamp decides
+
+The time stamp of a request, a clearing, a return and every other record but a payment is stored or passed on at most, as `rules-design.md` says (`NC-GYM-CARD-RULES-PAY-108`). That of a payment is a part of its name: a return that states it one nanosecond wrong fits nothing. It decides nothing else. The day that counts is the one of the TICK that credits the payment, so the same new time in the payment and in all that names it changes `paid_ns` alone (`NC-GYM-CARD-RULES-PAY-109`).
+
 ## 6. Settlement
 
 ### 6.1 Order
@@ -574,6 +578,7 @@ What was decided about the area as a whole is in `../decisions/payments.md`.
 | `NC-GYM-CARD-RULES-PAY-085` | Restart | 11 |
 | `NC-GYM-CARD-RULES-PAY-086` to `NC-GYM-CARD-RULES-PAY-105` | Invariants, and who can evaluate which | 12 |
 | `NC-GYM-CARD-RULES-PAY-106` to `NC-GYM-CARD-RULES-PAY-107` | The worked examples | `payments-examples.md` |
+| `NC-GYM-CARD-RULES-PAY-108` to `NC-GYM-CARD-RULES-PAY-109` | What a time stamp decides | 5.4 |
 
 ## 19. Open Questions
 
