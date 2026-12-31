@@ -1150,3 +1150,21 @@ fn the_larger_scales_add_dense_every_mutation_kind_and_the_slice() {
     assert!(long.starts_with(&release));
     assert!(long.contains(&case("slice", false)));
 }
+
+// ---- the suite `invariants` ----
+
+// @spec NC-GYM-CARD-PROOF-1237
+#[test]
+fn an_image_that_no_invariant_judged_fails_the_suite() {
+    let name = |what: &str| format!("a stream: {what}");
+    let skipped = CheckReport { skipped: vec![(Invariant::V(1), "a reason")], ..CheckReport::default() };
+    let judged = CheckReport { evaluated: vec![Invariant::V(1)], ..CheckReport::default() };
+    for (checked, passes) in [(&judged, true), (&skipped, false), (&CheckReport::default(), false)] {
+        let mut report = SuiteReport::new(Suite::Invariants, crate::proof::scale::Scale::Fast);
+        report.cases_passed = 1;
+        image_judged(&mut report, &name, 7, checked);
+        report.floor(&name("image judged"), 1);
+        assert_eq!(report.passed_with(&[]), passes, "{}", report.render());
+        assert_eq!(report.assertions["a stream: image judged"].evaluated, 1);
+    }
+}

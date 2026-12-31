@@ -987,6 +987,13 @@ pub(crate) fn stream_notes_of(dir: &Path, constants: &RunConstants) -> Result<St
     stream_notes(&mut std::fs::File::open(&path).map_err(|e| io_error(&path, &e))?, constants)
 }
 
+/// Requires that the checker evaluated something on the image of a barrier. A single case has no floors, so without this an
+/// image that every invariant skipped would pass.
+// @spec NC-GYM-CARD-PROOF-1237
+fn image_judged(report: &mut SuiteReport, name: &dyn Fn(&str) -> String, position: u64, checked: &CheckReport) {
+    report.assert(&name("image judged"), !checked.evaluated.is_empty(), || format!("{}: no invariant was evaluated at {position}", name("image judged")));
+}
+
 /// Checks the kept image of every barrier, in order, each against the one before it.
 fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report: &mut SuiteReport) -> Result<(), ProofError> {
     let (manifest, StreamNotes { barriers, payments }) = stream(dir)?;
@@ -1023,8 +1030,7 @@ fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report:
             previous: previous.map(|p| &p.slots[..]),
             payments: Some(&payments),
         });
-        // A single case has no floors, so without this an image that every invariant skipped would pass.
-        report.assert(&name("image judged"), !checked.evaluated.is_empty(), || format!("{}: no invariant was evaluated at {position}", name("image judged")));
+        image_judged(report, name, *position, &checked);
         for &invariant in &checked.evaluated {
             let first = checked.violations.iter().find(|v| v.invariant == invariant);
             report.assert(&name(&invariant.name()), first.is_none(), || {
