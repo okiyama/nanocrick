@@ -15,6 +15,7 @@ F['AUTH'].update(entry_points=(39, 1, 0), card_left=(56, 4, 1))
 DECLINED_ENTRY = 11
 MARK = 128                                                  # bit 7 of APPROVAL.presentation: made with the virtual card
 LOWEST = -2**31
+WINDOW = 16                                                 # the numbers that a log holds
 POINT = 10_000                                              # cents: a request costs 1 point, and 1 more for each full 100 dollars
 
 
@@ -54,6 +55,8 @@ class Model(tokens.Model):
             return super().auth_decide(r)
         a, n = divmod(u(r, 68, 4) - self.P0, self.N)
         x, s, c, proof = u(r, 24, 8), self.auth(a), self.cls(r), result(r)
+        if proof != PROVEN and n >= s.network_next + WINDOW:
+            return 'dropped'                                # it leaves nothing at all
         within = self.limit_test(s, n)
         i = n - s.window_base
         if i < 0 or i <= 15 and s.decision_log >> 4 * i & 15:

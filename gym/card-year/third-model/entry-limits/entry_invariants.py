@@ -1,14 +1,17 @@
-"""VE1 to VE6 and the invariants of version 12 at version 20, as predicates over a table of model A at a barrier.
+"""VE1 to VE9 and the invariants of version 12 at version 20, as predicates over a table of model A at a barrier.
 
 The invariants of version 12 judge a view of the table without limits by entry method: a request refused by them (11) shows as one that
 was not routed (4), bit 7 of every presentation and byte 39 of every AUTH slot are 0, and the amount left is what version 12 would have
 left.  What the view hides is judged here.  VE2 to VE5 are computed from the records and the egress.
+
+VE7 to VE9 speak of one record: `step` is given the account's slot from before it and from after it.
 
 VE5 is a line for well-formed streams.  Here it is asked of every account whose legs agree, at every barrier, clean or not."""
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tokens'))
 import tokens_invariants as twelve
+import entry_a
 from entry_a import CARD, LOWEST, MARK, MOST, cost, parts, result, CLAIMED, u
 from tokens_invariants import bare, cls
 
@@ -22,6 +25,8 @@ class History(twelve.History):
         self.cycle, self.leg, self.told, self.cleared, self.charged, self.early = {}, {}, {}, set(), {}, set()
 
     def feed(self, r, did):
+        if did == 'dropped':                                # no slot has a byte of it
+            return
         super().feed(r, did)
         m = self.m
         if m.R < 20 or did == 'after-end' or did.startswith('dead') or r[22] != 1 or u(r, 20, 2) not in (2, 3, 4):
@@ -73,6 +78,41 @@ def view(m, history):
 
 
 back = twelve.back
+
+
+def asked(m, r):
+    """(account, number, whether the request is routed, in time and unproven by a claim with no token that is not good, whether it is
+    proven), before the record is applied; None for a record that is no decision leg."""
+    if r[22] != 1 or u(r, 20, 2) != 2:
+        return None
+    a, n = divmod(u(r, 68, 4) - m.P0, m.N)
+    asks = result(r) == CLAIMED and u(r, 80, 4) <= m.TIMER and u(r, 78, 2) == 1 + a % m.I and not (cls(r) in (1, 2) and not m.token_good(m.auth(a), r))
+    return a, n, asks, result(r) == entry_a.PROVEN
+
+
+def step(m, r, asked_, old, new, closed):
+    """VE7 to VE9. old, new: the AUTH slot before and after the record, or for a TICK, with asked_ None, of one account, of which a
+    cycle was closed or not."""
+    at = lambda s, off, size: int.from_bytes(s[off:off + size], 'little')
+    if asked_ is None:
+        return [] if new[39] == (0 if closed else old[39]) else ['VE7']
+    a, n, asks, proven = asked_
+    i, x, bad = n - at(old, 2, 2), u(r, 24, 8), []
+    leap = not proven and n - at(old, 36, 2) >= entry_a.WINDOW
+    fresh = not leap and (i > 15 or i >= 0 and not at(old, 16, 8) >> 4 * i & 15)
+    top = m.CEILING.get(r[84], 0)
+    passes = not (top and x > top) and (not m.POINTS or n >= at(old, 36, 2) and old[39] + cost(x) <= m.POINTS)
+    if new[39] != old[39] + (cost(x) if fresh and asks and passes and m.POINTS else 0):
+        bad.append('VE7')
+    if fresh and i < 16:
+        code, limit = at(new, 16, 8) >> 4 * i & 15, at(old, 40, 2)
+        if code in (1, 2, 10) and asks and not passes or code == 11 and not (
+                asks and not passes and old[0] == 1 and (cls(r) != CARD or old[60] >> 3 & 3 == 1 and r[84] > 3)
+                and (not limit or n >= at(old, 44, 2) and at(old, 42, 2) < limit)):
+            bad.append('VE8')
+    if leap and old != new:
+        bad.append('VE9')
+    return bad
 
 
 def facts(m):

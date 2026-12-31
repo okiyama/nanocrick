@@ -2,9 +2,13 @@
 
 Design: `entry-limits-design.md`. Worked examples: `entry-limits-examples.md`. Markers and the paragraphs *Who is bound*, *Words*, *Notation* and *Tables outside the rules* are those of `rules-specs.md`, and `WIRE-…`, `AUTH-…`, `SETTLE-…`, `STMT-…`, `INV-…`, `LIFE-…`, `LIMIT-…`, `SWITCH-…`, `STANDIN-…`, `FRONT-…`, `TOKEN-…` and `ENTRY-…` abbreviate ids of `NC-GYM-CARD-RULES`. These are the lines of rules version 20.
 
-**Who is bound.** The pipeline and the oracle satisfy these lines, except `ENTRY-054` to `ENTRY-057`, which bind the invariant checker.
+**Who is bound.** The pipeline and the oracle satisfy these lines, except `ENTRY-054` to `ENTRY-057` and `ENTRY-064`, which bind the invariant checker.
 
 **A type.** A line of `tokens-specs.md` that holds here and calls `AUTH.card_left` a `u32` means the signed number of `ENTRY-026`. Wherever such a line reads or writes the field, its value is not negative.
+
+**A request out of reach.** Where `R` is 20 or higher, `ENTRY-058` says all that an accepted `AUTH_DECIDE` record does that is out of reach. A line here or in another specs file that says what an accepted `AUTH_DECIDE` record does, or that counts such records, says it of the others.
+
+**The version below.** What a line here takes from `R = 12`, it takes from the highest rules version below 20 that this tree has.
 
 **What no record says.** Whether the entry mode that a terminal names is the true one, and whether whoever sent a claimed request may use the account.
 
@@ -12,7 +16,8 @@ Design: `entry-limits-design.md`. Worked examples: `entry-limits-examples.md`. M
 
 | Word | Meaning |
 |---|---|
-| *fresh* | of an accepted `AUTH_DECIDE` record: `i >= 16`, or `0 <= i <= 15` and log entry `i` is 0 before the record |
+| *out of reach* | of an accepted `AUTH_DECIDE` record: it is not proven, and `n >= network_next + 16` with `AUTH.network_next` (`u16` at byte 36) before the record, on integers that hold the sum |
+| *fresh* | of an accepted `AUTH_DECIDE` record that is not out of reach: `i >= 16`, or `0 <= i <= 15` and log entry `i` is 0 before the record |
 | *limited* | of an accepted `AUTH_DECIDE` record: it is fresh, routed, in time and claimed, and carries no number, a token that is good, or a virtual card, good or not |
 | *ceiling* | of a limited request: `ENTRY_MAX_SWIPED`, `ENTRY_MAX_KEYED`, `ENTRY_MAX_ON_FILE` or `ENTRY_MAX_ONLINE`, for `entry_mode` (`u8` at record byte 84) 3, 4, 5 and 6 |
 | *cost* | of a limited request: `ENTRY-006` |
@@ -25,8 +30,8 @@ Design: `entry-limits-design.md`. Worked examples: `entry-limits-examples.md`. M
 - [ ] **NC-GYM-CARD-RULES-ENTRY-001** — When the run parameter `R` is 20, every run parameter that exists at `R = 12` is in the range that `TOKEN-001` gives, each of `ENTRY_MAX_SWIPED`, `ENTRY_MAX_KEYED`, `ENTRY_MAX_ON_FILE` and `ENTRY_MAX_ONLINE` is in `0 ..= 99,999,999` and `ENTRY_POINTS` is in `0 ..= 255`, the card year shall accept the run parameters.
 - [ ] **NC-GYM-CARD-RULES-ENTRY-002** — If the run parameter `R` is 20 and one of `ENTRY_MAX_SWIPED`, `ENTRY_MAX_KEYED`, `ENTRY_MAX_ON_FILE` and `ENTRY_MAX_ONLINE` is above 99,999,999 or `ENTRY_POINTS` is above 255, then the card year shall refuse the run parameters under the name of that parameter before it reads a record.
 - [ ] **NC-GYM-CARD-RULES-ENTRY-003** — Where the run parameter `R` is 20 or higher, the card year shall have the slot kinds, the slot addresses, the `slot_count` and the record kinds that it has at `R = 12` for equal other run parameters, and dead-letter exactly the records that it dead-letters there, with the same `dlq_reason` and `dlq_op_index`.
-- [ ] **NC-GYM-CARD-RULES-ENTRY-004** — When a stream has no `CREDENTIAL`, `AUTH_DECIDE` or `AUTH_RECORD` record whose `secondary_value` (`u64` at record byte 32) is a number of class 3, and is run with `R = 12` and with `R = 20` and equal other run parameters, `RUN_TAG` included, and the four ceilings and `ENTRY_POINTS` are 0, the card year shall produce the same egress bytes, the same dead letters and, at every barrier, the same bytes in every slot.
-- [ ] **NC-GYM-CARD-RULES-ENTRY-005** — When a stream has no record of the kinds that `ENTRY-004` excludes and no accepted `AUTH_DECIDE` record that is claimed and in time, and is run with `R = 12` and with `R = 20` and equal other run parameters, `RUN_TAG` included, the card year shall produce the same egress bytes, the same dead letters and, at every barrier, the same bytes in every slot, whatever the four ceilings and `ENTRY_POINTS` are.
+- [ ] **NC-GYM-CARD-RULES-ENTRY-004** — When a stream has no `CREDENTIAL`, `AUTH_DECIDE` or `AUTH_RECORD` record whose `secondary_value` (`u64` at record byte 32) is a number of class 3, and is run with `R = 12` and with `R = 20` and equal other run parameters, `RUN_TAG` included, and the four ceilings and `ENTRY_POINTS` are 0 and no record is out of reach, the card year shall produce the same egress bytes, the same dead letters and, at every barrier, the same bytes in every slot.
+- [ ] **NC-GYM-CARD-RULES-ENTRY-005** — When a stream has no record of the kinds that `ENTRY-004` excludes and no accepted `AUTH_DECIDE` record that is claimed and in time or, with `R = 20`, out of reach, and is run with `R = 12` and with `R = 20` and equal other run parameters, `RUN_TAG` included, the card year shall produce the same egress bytes, the same dead letters and, at every barrier, the same bytes in every slot, whatever the four ceilings and `ENTRY_POINTS` are.
 
 ## ENTRY: the entry test
 
@@ -38,7 +43,7 @@ Design: `entry-limits-design.md`. Worked examples: `entry-limits-examples.md`. M
 - [ ] **NC-GYM-CARD-RULES-ENTRY-011** — Where the run parameter `R` is 20 or higher, when a limited request passes the entry test and `ENTRY_POINTS` is not 0, the card year shall add its cost to `AUTH.entry_points` (`u8` at byte 39) with that record, also when `i >= 16`.
 - [ ] **NC-GYM-CARD-RULES-ENTRY-012** — Where the run parameter `R` is 20 or higher, when a limited request that passed the entry test is then given response code 2, 3, 5, 9 or 10, or no code because `i >= 16`, the card year shall leave the addition of `ENTRY-011` standing.
 - [ ] **NC-GYM-CARD-RULES-ENTRY-013** — Where the run parameter `R` is 20 or higher, when a limited request fails the entry test, or `ENTRY_POINTS` is 0, or an accepted `AUTH_DECIDE` record is not limited, because it is proven or refused, late, not routed or not fresh or carries a token that is not good, the card year shall leave `AUTH.entry_points` (`u8` at byte 39) unchanged with that record.
-- [ ] **NC-GYM-CARD-RULES-ENTRY-014** — Where the run parameter `R` is 20 or higher, the card year shall take the result of the entry test from the record, the run parameters and bytes 36 to 39 and 48 to 55 of the AUTH slot alone, so that no other byte of the slot ever changes it, among them those of `status`, `open_to_buy`, `cycle_requests`, `card_left` and `card_word`.
+- [ ] **NC-GYM-CARD-RULES-ENTRY-014** — Where the run parameter `R` is 20 or higher, the card year shall take the result of the entry test from the record, the run parameters and bytes 36 to 37, 39 and 48 to 55 of the AUTH slot alone, so that no other byte of the slot ever changes it, among them those of `status`, `open_to_buy`, `standin_count`, `cycle_requests`, `card_left` and `card_word`.
 - [ ] **NC-GYM-CARD-RULES-ENTRY-015** — Where the run parameter `R` is 20 or higher, when an accepted `AUTH_DECIDE` record is routed and late, the card year shall give it the response code that `TOKEN-033` and `TOKEN-039` to `TOKEN-042` name, whatever the four ceilings, `ENTRY_POINTS` and `AUTH.entry_points` (`u8` at byte 39) are.
 
 ## ENTRY: the answer
@@ -99,10 +104,23 @@ Design: `entry-limits-design.md`. Worked examples: `entry-limits-examples.md`. M
 
 ## ENTRY: the checker
 
-- [ ] **NC-GYM-CARD-RULES-ENTRY-054** — Where the run parameter `R` is 20 or higher, when a checker of the card year's invariants is given the bytes of one table and the run parameters, and nothing else, it shall evaluate VE1 beside the invariants that `TOKEN-077` names for `R = 12`, with V13, VT1 and VF1 as `ENTRY-051`, `ENTRY-048` and `ENTRY-052` state them, and name VE2, VE3, VE4 and VE5, which need the ingress, and VE6, which needs an earlier image, as skipped.
-- [ ] **NC-GYM-CARD-RULES-ENTRY-055** — Where the run parameter `R` is 19 or lower, a checker of the card year's invariants shall evaluate none of VE1 to VE6 and name none of them, neither as evaluated nor as skipped, so that a byte 39 of an AUTH slot other than 0 is reported as a violation of V13 (`INV-013`) alone, and a set bit 7 in byte 1 of an APPROVAL slot as one of VF1 (`FRONT-046`) where `R` is 10 to 19 and of V13 where it is lower.
-- [ ] **NC-GYM-CARD-RULES-ENTRY-056** — When a checker of the card year's invariants finds one of VE1 to VE6 violated, it shall report the APPROVAL slot where the mark or the code of one approval is wrong, and the AUTH slot of the account otherwise.
+- [ ] **NC-GYM-CARD-RULES-ENTRY-054** — Where the run parameter `R` is 20 or higher, when a checker of the card year's invariants is given the bytes of one table and the run parameters, and nothing else, it shall evaluate VE1 beside the invariants that `TOKEN-077` names for `R = 12`, with V13, VT1 and VF1 as `ENTRY-051`, `ENTRY-048` and `ENTRY-052` state them, and name VE2, VE3, VE4 and VE5, which need the ingress, VE6, which needs an earlier image, and VE7, VE8 and VE9, which need the slot before and after a record, as skipped.
+- [ ] **NC-GYM-CARD-RULES-ENTRY-055** — Where the run parameter `R` is 19 or lower, a checker of the card year's invariants shall evaluate none of VE1 to VE9 and name none of them, neither as evaluated nor as skipped, so that a byte 39 of an AUTH slot other than 0 is reported as a violation of V13 (`INV-013`) alone, and a set bit 7 in byte 1 of an APPROVAL slot as one of VF1 (`FRONT-046`) where `R` is 10 to 19 and of V13 where it is lower.
+- [ ] **NC-GYM-CARD-RULES-ENTRY-056** — When a checker of the card year's invariants finds one of VE1 to VE9 violated, it shall report the APPROVAL slot where the mark or the code of one approval is wrong, and the AUTH slot of the account otherwise.
 - [ ] **NC-GYM-CARD-RULES-ENTRY-057** — Where the run parameter `R` is 20 or higher, if a stream is not well formed, then a checker of the card year's invariants shall not report VE5 as violated.
+
+## ENTRY: numbers out of reach
+
+- [ ] **NC-GYM-CARD-RULES-ENTRY-058** — Where the run parameter `R` is 20 or higher, when an accepted `AUTH_DECIDE` record is out of reach, the card year shall change no byte of any slot with it and write nothing to egress and no dead letter for it, whether it is claimed or refused, in time or late, routed or not, and whatever the four ceilings and `ENTRY_POINTS` are.
+- [ ] **NC-GYM-CARD-RULES-ENTRY-059** — Where the run parameter `R` is 20 or higher, when an accepted `AUTH_DECIDE` record is proven, or has `n <= network_next + 15` (`AUTH.network_next` (`u16` at byte 36) before the record), the card year shall apply it as the other lines state, a proven one however far its `n` is above `network_next`.
+- [ ] **NC-GYM-CARD-RULES-ENTRY-060** — Where the run parameter `R` is 20 or higher, when a checker of the card year's invariants evaluates an invariant from the ingress, it shall take an accepted `AUTH_DECIDE` record that is out of reach for a record that the stream does not have.
+
+## ENTRY: invariants over one record
+
+- [ ] **NC-GYM-CARD-RULES-ENTRY-061** — Where the run parameter `R` is 20 or higher, when a data record or a TICK has been applied, `AUTH.entry_points` (`u8` at byte 39) of an account shall be what it was before, plus the cost where the record is a limited request of the account that passes the entry test and `ENTRY_POINTS` is not 0, and 0 where the record is a TICK that closes a cycle of the account (VE7).
+- [ ] **NC-GYM-CARD-RULES-ENTRY-062** — Where the run parameter `R` is 20 or higher, when an accepted `AUTH_DECIDE` record with `0 <= i <= 15` and an empty log entry `i` has been applied, log entry `i` shall be 1, 2 or 10 on a limited request only when it passes the entry test, and 11 only on a limited request that fails it, whose `AUTH.status` (`u8` at byte 0) is 1, that carries no virtual card or a good one, and that the limit test takes as within the limit, all by the bytes of the slot before the record (VE8).
+- [ ] **NC-GYM-CARD-RULES-ENTRY-063** — Where the run parameter `R` is 20 or higher, when an accepted `AUTH_DECIDE` record that is out of reach has been applied, the AUTH slot that it addresses shall have the bytes that it had before (VE9).
+- [ ] **NC-GYM-CARD-RULES-ENTRY-064** — Where the run parameter `R` is 20 or higher, when a checker of the card year's invariants is given the slots that a record addresses from before and from after the record, it shall evaluate VE7, VE8 and VE9 for that record.
 
 ## Lines that end at version 19
 

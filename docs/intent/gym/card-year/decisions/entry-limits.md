@@ -44,7 +44,7 @@ A proven purchase is touched by no option. Ceilings in the examples: typed 200 d
 | Nothing but credit and the request limit | 60 purchases on file of 1,000 dollars take 60,000 |
 | A ceiling for one purchase, by entry method | No state. The same 60 purchases still take 60,000 |
 | A ceiling, and a count of 40 in a cycle | They take 40,000, which is as much as the highest credit limit of the year, so the count bounds little. An active cardholder with 60 small purchases is stopped at 40 |
-| **A ceiling, and points: 1 for each purchase and 1 more for each full 100 dollars, 100 in a cycle** | They take 9,000, and no division of the points brings 10,000. The 60 small purchases pass. One byte holds it (G3) |
+| **A ceiling, and points: 1 for each purchase and 1 more for each full 100 dollars, 100 in a cycle** | They take 9,000, and no division of the points brings 10,000 between two closes. The 60 small purchases pass. One byte holds it (G3) |
 
 Points are this house's invention; an issuer would keep a sum, for which there is no room.
 
@@ -61,7 +61,7 @@ A request whose number was passed already is refused and uses none. The network 
 
 | Option | Judgement |
 |---|---|
-| **No, stand-in's own limits decide** | A thief who meets a silent issuer has stand-in's 500 dollars a day beside the points |
+| **No, stand-in's own limits decide** | A thief who meets a silent issuer has stand-in's 500 dollars a day beside the points: up to 25,499.90 in a cycle, and 20,999.80 within minutes around the close of one |
 | Yes | The network would be stricter than its own limits for the issuer's sake. The rules that were read bound how strict it may be for a US credit programme, by defaults that were not read (C5) |
 
 ### 4. When does a virtual card get an amount back?
@@ -74,11 +74,23 @@ A card limited to 100 dollars:
 | 80 approved, charged 60; then 30 | declined | approved, 10 left | approved, 10 left |
 | 80 approved, never charged; then 50 | declined | declined | approved, 50 left |
 | 80 approved, charged 95; then 10 | charged 105 | charged 105 | declined, 5 left |
-| 100 approved again whenever a hold ends, all charged late, in a year of 366 days with holds of 7 days | 100 charged | 100 charged | **4,600 charged** |
+| 100 approved again whenever a hold ends, all charged late, in a year of 366 days with holds of 7 days, no charge above its approval | 100 charged | 100 charged | **4,600 charged** |
 
 The last column makes the amount left follow the use of the approvals in both directions. The middle one keeps a cap on the sum of the approvals, and an order that never ships then uses the card up for good, on an account that gets no second one in a run. When the hold ends the approved amount counts as zero, and a card that stayed blocked for it would contradict its own account (C1, C5).
 
-### 5. Is the chip's own counter kept?
+### 5. What may a request without a proof do to the numbers?
+
+Every request moves the account's window past its number, and whatever is below the window gets no answer. A run has 256 numbers for an account, a year 2,048.
+
+| Option | One request of a cent with the last number | What a stranger needs to end the account |
+|---|---|---|
+| It may carry any number | No later purchase is answered, chip and phone included, for the rest of the run | one request |
+| **It may leap over fifteen numbers at most, and is dropped beyond that** | Nothing happens | one request for every sixteen numbers that are left: 16, or 128 in a year. One an hour silences the account as long as it goes on |
+| It pays a point for each number it leaps over, and is dropped when it cannot pay | Nothing happens | cannot be done while the issuer answers: 100 numbers in a cycle. But a purchase that is above its ceiling or finds no points gets no answer at all, and a run without points is not protected |
+
+The second takes no answer from anybody. A cardholder feels it when sixteen of his own requests in a row are lost: then purchases without a proof get no answer until the card is used once with a chip, a phone or a confirmed checkout. The dropped request leaves no trace in the state, because the engine lets only the first operator reject a record with one, and that one does not know the numbers.
+
+### 6. Is the chip's own counter kept?
 
 | Option | Judgement |
 |---|---|
@@ -96,6 +108,7 @@ The last column makes the amount left follow the use of the approvals in both di
 | Ceiling, on file | 1,000 dollars |
 | Ceiling, online without a confirmed authentication | 500 dollars |
 | Points of an account in a cycle | 100 |
+| Numbers that a request without a proof may leap over | 15 |
 
 **Why these belong together.** Both controls bound what a number can do in hands that prove nothing, and both rest on a record of use that a restart must not lose. The points stand with the network's other bytes of the account, and the mark that ties an approval to the virtual card stands on the approval, so one image brings both back.
 
@@ -103,17 +116,19 @@ The last column makes the amount left follow the use of the approvals in both di
 
 **What is given up**
 
-- *The cardholder's unproven purchases, when a stranger wants it so.* A hundred requests of one cent use up the points, and subscriptions are declined until the cycle closes. No money is lost, and chip, phone and confirmed purchases go on.
-- *The virtual card as a hard cap.* A merchant who charges everything late takes 46 times its limit in a year. A single charge above its approval was never capped.
-- *A bound on a thief who holds the key*, or whose requests an issuer does not answer.
+- *The account itself, when a stranger wants it so.* He needs the bare number and requests of one cent, and gains nothing. **One request for every sixteen numbers that are left ends the account**: no purchase is answered for the rest of the run, by chip or phone either. That is 16 requests with the 256 numbers of a run by default, and 128 in a year. One request an hour does the same for as long as he goes on, and sixteen in an hour with the next numbers silence the hour itself. Before this version one single request was enough.
+- *The cardholder's unproven purchases.* A hundred requests of one cent use up the points, and subscriptions are declined until the cycle closes. Chip, phone and confirmed purchases go on.
+- *The virtual card as a hard cap.* The card approves nothing beyond what is left of its 100 dollars. It does not limit what a merchant bills. One who lets each hold end, charges late and never more than was approved, takes 46 times the limit in a year without reversals. One who charges more than was approved has no bound: 1,600 dollars in an hour on a card of 100, as at version 12.
+- *A bound on a thief who holds the key.*
 - *The truth of the entry method.* The limits rest on what the terminal said.
 - *The reason.* One code stands for a purchase that is too large, a number that was passed and points that are used up.
 - *Exact sums when the two legs of a request contradict each other.* A card of 100 dollars can then have 150 or 189 left. The outcomes are defined, and the credit of the account still bounds each approval.
-- *A change of version during a year.* Points would start in the middle of a cycle, and open approvals would have no mark.
+- *A change of version during a year.* Approvals of the first part have no mark, so their amounts would never come back, and points would start in the middle of a cycle.
 
 **What would reopen the selection**
 
 - *A byte of the issuer on the account.* Points could then be counted for approved purchases alone.
 - *A figure from an issuer* for any of the limits, or the network's own defaults for stand-in.
 - *The network's guide on chargebacks.* It would say whether a charge after the end of an approval can be sent back, which decides who bears the 4,600 dollars.
+- *An engine in which an operator behind the first can reject a record with a trace.* A request out of reach would then be a dead letter.
 - *Room for a sum in cents.* It would take the place of the points.

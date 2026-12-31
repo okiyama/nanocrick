@@ -1767,10 +1767,10 @@ The factor is a constant 10 below version 20. It is a setting here because a reu
 
 It is `credentialed` (§16.2) with `rules_version = 20` and these values (`NC-GYM-CARD-WORLD-651`):
 
-- run parameters: `hold_days = 2`, `entry_max_swiped = 8000`, `entry_max_keyed = 4000`, `entry_max_on_file = 7000`, `entry_max_online = 9000`, `entry_points = 9`;
+- run parameters: `hold_days = 5`, `entry_max_swiped = 8000`, `entry_max_keyed = 4000`, `entry_max_on_file = 7000`, `entry_max_online = 9000`, `entry_points = 9`;
 - settings: `stolen_permille = 500`, `stolen_large_permille = 500`, `stolen_requests_max = 40`, `stolen_gap_max_s = 300`, `reusable_limit_factor = 1`, `uncleared_permille = 300`, `number_misuse_permille = 100`, `credential_ended_permille = 100`, `number_use_permille = 900`.
 
-No issuer has limits that low, and no year has a thief on every second account. The set is there so that each limit refuses requests that every other test would let through, and so that a virtual card is used again after something came back. It has 4,125 records with 1,682 requests, 198 of them by thieves; 192 requests get code 11.
+No issuer has limits that low, and no year has a thief on every second account. The set is there so that each limit refuses requests that every other test would let through, and so that a virtual card is used again after something came back. It has 4,127 records with 1,682 requests, 198 of them by thieves; 191 requests get code 11.
 
 What the oracle shows for this stream is the *entry floor*. It stays when the values of the set change:
 
@@ -1783,7 +1783,7 @@ What the oracle shows for this stream is the *entry floor*. It stays when the va
 | The network lends all the same (`NC-GYM-CARD-WORLD-666`) | late claimed requests with response 6 above the ceiling, and with the points used up |
 | Used for nothing (`NC-GYM-CARD-WORLD-667`) | requests that used points and got response 2, 5, 9 and 10 |
 | It comes back (`NC-GYM-CARD-WORLD-668`) | a request by a virtual card that is approved and is above the limit of the card less all that was approved before |
-| Both directions (`NC-GYM-CARD-WORLD-669`) | a marked approval that ends `CLEARED`, one that ends `EXPIRED`, one that carries `AFTER_END`, and a settlement step that lowers a `card_left` |
+| Both ends (`NC-GYM-CARD-WORLD-669`) | a marked approval that ends `CLEARED`, and one that ends `EXPIRED` |
 
 ### 17.3 Thieves
 
@@ -1814,7 +1814,7 @@ W1 to W23 hold for a version 20 stream as for one of version 12, and none is add
 
 **What `check` does not see.** `requests_stolen` is compared with nothing. A thief's request looks like the cardholder's, which is the point of it.
 
-**What a well-formed stream does not reach.** A clearing has the amount of its request (W14) and stands before the end of the term (W19). So a virtual card gets something back only when a hold ends, and pays more only for a charge in the window in which the hold ends. Lower charges, higher ones and late ones come from mutation, and from the worked examples of the rules.
+**What a well-formed stream does not reach.** A clearing has the amount of its request (W14) and stands before the end of the term (W19). So a virtual card gets something back only when a hold ends, and is never charged more than the approval took. The numbers of an account follow each other (W10), so no request is out of reach. All of this comes from mutation: lower charges from kind 89, higher ones from kind 32, charges after the end of a hold from kind 46 (`NC-GYM-CARD-WORLD-678`), and numbers far ahead from kind 18 (`NC-GYM-CARD-WORLD-679`).
 
 ### 17.6 Mutation kinds
 
@@ -1836,6 +1836,8 @@ What each breaks is `NC-GYM-CARD-WORLD-676`. None makes a dead letter, and each 
 - **Exchanged (88).** The second to arrive was overtaken. It gets 11 when it is claimed, in time and points are limited.
 - **Charged for less (89).** The one way in which a generated stream gives a virtual card a part back.
 - **Marked without a decision (90).** The case of legs that contradict each other (`../rules/entry-limits-design.md` §5.4). On an account without a virtual card the mark is all that differs.
+
+**Two older kinds that the set needs.** Kind 46 `clearing_after_expiry` moves a charge behind the end of its hold. Of its 318 targets in `limited`, 20 are clearings of marked approvals. Applied 150 times it is all but sure to meet one (`NC-GYM-CARD-WORLD-678`), and each brings the flag `AFTER_END` and a step that lowers a `card_left`. Kind 18 `request_number_beyond_log` gives a request a number that is 16 to 31 above its own. Of its 1,682 targets 1,037 have no proof, and are out of reach then (`NC-GYM-CARD-WORLD-679`).
 
 ### 17.7 Interface
 

@@ -3,7 +3,8 @@
 Of every five seeds three take the streams of version 12 (../tokens/tokens_streams.py: `numbered`, `busy`, `well_formed`), made anew
 with the limits of version 20 in force.  The other two are `spent`: one or two accounts whose claimed requests lie around the ceilings
 and use the points up, and whose virtual card is charged less, more, late, first or never, with legs that are missing, repeated,
-overtaken or contradict each other.  One in four of these is `stops` instead: cards with the greatest limit there is, charged below
+overtaken or contradict each other, and some of whose numbers lie close to or beyond the reach of a request without a proof.
+One in four of these is `stops` instead: cards with the greatest limit there is, charged below
 the lowest value of the amount left, or given back what they never gave, and decisions that come a step after their own charge.  Now and then a seed runs under a version below 20."""
 import importlib.util
 import os
@@ -36,6 +37,7 @@ def spent(seed):
     d = dict(A=g.choice((1, 2)), START_DAY=g.choice((21_184, 21_242)), DAYS=g.choice((31, 45)), N=60, I=g.choice((1, 4)), HOLD_DAYS=g.choice((1, 1, 2, 7)),
              R=20, RUN_TAG=1 + seed, ENTRY_POINTS=points, ENTRY_MAX_SWIPED=g.choice((0, 30_000, 50_000)), ENTRY_MAX_KEYED=20_000,
              ENTRY_MAX_ON_FILE=g.choice((0, 100_000)), ENTRY_MAX_ONLINE=50_000)
+    far = random.Random(54 * 10**9 + seed)                  # the leaps have draws of their own
     m = entry_a.Model(**d)
     out, nxt, limit, held = [], [0] * m.A, {}, []
     t = m.OPEN_NS + H
@@ -62,6 +64,12 @@ def spent(seed):
             if n >= m.N:
                 continue
             nxt[acc - 1] += 1 if g.random() < .93 else g.choice((2, 3))
+            if far.random() < .05:                          # a stranger's number, or some of the cardholder's own were lost
+                k = n + far.choice((1, 14, 15, 16, 17, 30))
+                if k < m.N:
+                    if far.random() < .4:
+                        nxt[acc - 1] = k + 1
+                    n = k
             app = m.P0 + (acc - 1) * m.N + n
             mode, online = g.choice(((1, 0), (3, 0), (4, 0), (4, 0), (5, 0), (5, 0), (5, 0), (6, 0), (6, 1), (6, 2)))
             card = mode > 3 and g.random() < .6 or g.random() < .04

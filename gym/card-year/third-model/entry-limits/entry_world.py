@@ -2,7 +2,7 @@
 and check the values of the named set `limited` before any code is written.
 
     python3 entry_world.py           the floor of `limited` (section 17.2), the manifest lines (17.4), the mutation kinds 85 to 90 on
-                                     it (17.5), and what stays put when the settings change (17.3)
+                                     it (17.6), the two older kinds that reach what a well-formed stream does not (17.5), and what stays put when the settings change (17.3)
 
 The generator is that of ../tokens/tokens_world.py, loaded a second time under a name of its own.  Three things are exchanged: the list
 of attempts gains those of a thief, the forgery of such an attempt is always a claim, and it carries no number."""
@@ -27,7 +27,7 @@ FIRST_TRY = 1_000                                           # the candidate numb
 ENTRY = dict(swiped=50_000, keyed_top=20_000, on_file_top=100_000, online_top=50_000, points=100, stolen=5, stolen_large=300, stolen_max=40, stolen_gap=300, factor=10)
 RUN = dict(entry_max_swiped='swiped', entry_max_keyed='keyed_top', entry_max_on_file='on_file_top', entry_max_online='online_top', entry_points='points')
 LINES = dict(stolen_permille='stolen', stolen_large_permille='stolen_large', stolen_requests_max='stolen_max', stolen_gap_max_s='stolen_gap', reusable_limit_factor='factor')
-limited = {**tw.credentialed, **ENTRY, **dict(R=20, hold=2, swiped=8_000, keyed_top=4_000, on_file_top=7_000, online_top=9_000, points=9, stolen=500, stolen_large=500, factor=1,
+limited = {**tw.credentialed, **ENTRY, **dict(R=20, hold=5, swiped=8_000, keyed_top=4_000, on_file_top=7_000, online_top=9_000, points=9, stolen=500, stolen_large=500, factor=1,
                                        uncleared=300, misuse=100, ended=100, use=900)}
 plain = dict(attempts=w.attempts, forgery=fw.forgery, parameters=w.parameters, holdings=tw.holdings)
 
@@ -47,6 +47,8 @@ def theft(p, a):
 
 
 def generate(p):
+    if p['hold'] < len(p['lag']):                           # as world::generate refuses it
+        raise ValueError('hold_days = %d is below the number of clearing_lag_weights, %d' % (p['hold'], len(p['lag'])))
     tries, stolen = set(), p['R'] >= 20
 
     class Thief(Draw):
@@ -185,9 +187,47 @@ def floor(p):
         if got == 'code 1' and c == CARD:
             found['approved by a virtual card only because something came back'] += x > never.get(a, 0)
             never[a] = never.get(a, 0) - x
+    found['clearings behind the end of their hold'] = len(recs) and sum(1 for i, end, _ in terms(p, recs) if end is not None and i > end)
+    found['requests out of reach'] = codes['dropped']
     ends = collections.Counter((q.state, q.flags) for a in range(m.A) for i in range(m.N) for q in (m.approval(a, i),) if q.presentation & MARK)
     return {'records': len(recs), 'ingress sha256': hashlib.sha256(b''.join(recs)).hexdigest(), **dict(sorted(n.items())), 'codes': dict(sorted(codes.items())),
             **dict(sorted(found.items())), **dict(sorted(given.items())), 'marked approvals at the end, state and flags': dict(sorted(ends.items()))}
+
+
+def terms(p, recs):
+    """By clearing: its place, that of the TICK at which its hold ends (W19), and whether that is the last one."""
+    ticks, asked = [(i, u(r, 8, 8)) for i, r in enumerate(recs) if r[22] == 0xFC], {}
+    for i, r in enumerate(recs):
+        if r[22] == 1 and u(r, 20, 2) == 2:
+            asked.setdefault(u(r, 68, 4), i)
+        if r[22] == 1 and u(r, 20, 2) == 4:
+            later = [(z, t) for z, t in ticks if z > asked[u(r, 68, 4)]]
+            end = next((z for z, t in later if t % (DAY * 10**6) == 0 and t >= later[0][1] + p['hold'] * DAY * 10**6), None)
+            yield i, end, end == ticks[-1][0]
+
+
+def reach(p, tries=12):
+    """What kind 46 and kind 18 bring: a charge after the end of a hold, and a number out of reach. Each target is tried alone."""
+    recs, par, _ = generate(p)
+    m = A.Model(**par)
+    for r in recs:
+        m.push(r)
+    marked = {m.P0 + a * m.N + n for a in range(m.A) for n in range(m.N) if m.approval(a, n).presentation & MARK}
+    late = [(i, end) for i, end, last in terms(p, recs) if end is not None and not last]
+    hits = [(i, end) for i, end in late if u(recs[i], 68, 4) in marked]
+    lower = []
+    for i, end in hits[:tries]:
+        x, got = A.Model(**par), 0
+        for r in recs[:i] + recs[i + 1:end + 1] + [recs[i]] + recs[end + 1:]:
+            was = x.auth(u(recs[i], 64, 4) - 1).card_left if r[22] == 0xFC else 0
+            x.push(r)
+            got |= r[22] == 0xFC and x.auth(u(recs[i], 64, 4) - 1).card_left < was
+        lower.append((bool(x.slot(u(recs[i], 68, 4)).flags & 4), got))
+    print('kind 46 clearing_after_expiry: targets', len(late), 'of them marked', len(hits), '; tried', len(lower), '- flag AFTER_END and a step that lowers the amount left', sum(map(all, lower)))
+    asks = [r for r in recs if r[22] == 1 and u(r, 20, 2) == 2 and (u(r, 68, 4) - m.P0) % m.N + 31 < m.N]
+    print('kind 18 request_number_beyond_log: targets', len(asks), 'of them without a proof', sum(result(r) != PROVEN for r in asks))
+    assert hits and all(map(all, lower))
+    return len(late), len(hits), len(asks), sum(result(r) != PROVEN for r in asks)
 
 
 # -- the mutation kinds 85 to 90: section 17.5 ------------------------------------------------------------------------------
@@ -292,7 +332,7 @@ def main():
     calm = {**p, 'stolen': 0}
     held = mine(recs, thieves(p, recs)) == mine(generate(calm)[0], set())
     print('without the thieves every other request is where it was, with its merchant, amount, entry and answer time', held)
-    return same and first and held and attacks(p)
+    return same and first and held and reach(p) and attacks(p)
 
 
 if __name__ == '__main__':

@@ -67,6 +67,8 @@ class Card(tokens.Card):
             return super().decide(rec, a, n, x, issuer)
         h, sent = self.auth(a), len(self.egress)
         place, known = n - self.g(h, 2, 2), self.g(h, 36, 2)
+        if self.byte >> 5 > 1 and n - known > 15:           # without a proof nobody leaps over a whole window
+            return
         fresh = place > 15 or place >= 0 and not self.g(h, 16, 8) >> 4 * place & 15
         late = int.from_bytes(rec[80:84], "little") > self.p.standin_timer_ms
         asked = fresh and not late and self.byte >> 5 == 2 and issuer == 1 + a % self.p.issuers and not self.token_out_of_place(h, rec)

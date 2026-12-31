@@ -29,7 +29,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-OPS-010** — Where `R` is 5 or lower, when an `AUTH_DECIDE` leg carries the issuer that holds the account it names (`rules-design.md` §2.4), `card.network` shall set `op_scratch[1]` to 1.
 - [x] **NC-GYM-CARD-ENGINE-OPS-011** — If an `AUTH_DECIDE` leg carries an issuer other than the one that holds the account it names (`rules-design.md` §2.4), then `card.network` shall set `op_scratch[1]` to 2.
 - [x] **NC-GYM-CARD-ENGINE-OPS-012** — When a record is not an `AUTH_DECIDE` leg, also when its `category_code` names no record kind, `card.network` shall leave `op_scratch[1]` unchanged.
-- [x] **NC-GYM-CARD-ENGINE-OPS-013** — `card.network` shall return `PASS` for every record it receives.
+- [x] **NC-GYM-CARD-ENGINE-OPS-013** — Where `R` is 19 or lower, `card.network` shall return `PASS` for every record it receives.
 - [x] **NC-GYM-CARD-ENGINE-OPS-014** — Where `R` is 5 or lower, when a data record has a `category_code` other than 5, `card.network` shall leave every byte of the addressed slot unchanged.
 - [x] **NC-GYM-CARD-ENGINE-OPS-040** — Where `R` is 1, when a data record has `category_code` 5, `card.network` shall leave every byte of the addressed slot unchanged, also when the operator is called directly and not behind `card.edge`.
 - [x] **NC-GYM-CARD-ENGINE-OPS-039** — Where `R` is 2 or higher, when `card.network` receives a `PAYMENT` that passes every application check of `rules-design.md` §3.4, it shall change the addressed LEDGER slot exactly as `rules-design.md` §5.6 prescribes.
@@ -112,7 +112,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-OPS-084** — Where `R` is 6 to 11, when the `domain_id` of an `AUTH_DECIDE` leg is not an AUTH slot (`1 ..= A`), `card.network` shall leave every byte of the addressed slot unchanged, also when the operator is called directly and not behind `card.edge`.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-085** — Where `R` is 6 to 11, the slot bytes and the scratch byte that `card.network` writes for an `AUTH_DECIDE` leg shall be the same for any content of bytes `0..32` and `40..64` of the addressed slot.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-086** — Where `R` is 6 or higher, when `card.network` receives an `AUTH_DECIDE` leg for a slot whose `standin_sum` or `standin_count` is above its limit, which no stream brings about, it shall return without a panic, in a build with overflow checks as well, and not approve the request.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-087** — Where `R` is 6 or higher, when `card.network` is called directly with an `AUTH_DECIDE` leg for request number 65,535 that is not below `network_next`, it shall return without a panic, in a build with overflow checks as well, with `network_next` 0.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-087** — Where `R` is 6 or higher, when `card.network` is called directly with an `AUTH_DECIDE` leg for request number 65,535 that is not below `network_next` and that `NC-GYM-CARD-ENGINE-OPS-149` does not drop, it shall return without a panic, in a build with overflow checks as well, with `network_next` 0.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-088** — Where `R` is 6 to 11, `card.network` shall write for every record that is not an `AUTH_DECIDE` leg the slot bytes that it writes at `R` = 5 for the same record and the same slot.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-089** — Where `R` is 6 to 9, when `card.issuer` receives an `AUTH_DECIDE` leg, it shall change bytes `0..32` of the addressed AUTH slot exactly as `rules-design.md` §5.2 and `../rules/stand-in-design.md` §5.3 prescribe, with who answered decided by `op_scratch[1]` as `NC-GYM-CARD-ENGINE-OPS-090` states and the limit by `op_scratch[2]` as `NC-GYM-CARD-ENGINE-OPS-070` states.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-090** — Where `R` is 6 to 9, when `card.issuer` receives an `AUTH_DECIDE` leg that it logs, it shall log its own credit decision where `op_scratch[1]` is 1, code 6 where it is 3, code 7 where it is 4, and code 4 for any other value of that byte.
@@ -587,10 +587,11 @@ Design: `engine-design.md` §12. *Number*, *class*, *token*, *virtual card* and 
 
 ## Rules version 20: limits by entry method, and giving back to a virtual card
 
-Design: `engine-design.md` §13. *Limited*, *entry test*, *cost*, *marked* and *use* are the words of `../rules/entry-limits-design.md` §1; `entry_points` is byte 39 of an AUTH slot, `card_left` bytes `56..60` of it as an `i32`, `presentation` byte 1 of an APPROVAL slot. These lines end at `R` = 19:
+Design: `engine-design.md` §13. *Limited*, *out of reach*, *entry test*, *cost*, *marked* and *use* are the words of `../rules/entry-limits-design.md` §1; `entry_points` is byte 39 of an AUTH slot, `card_left` bytes `56..60` of it as an `i32`, `presentation` byte 1 of an APPROVAL slot. These lines end at `R` = 19:
 
 | Line | Its counterpart where `R` is 20 or higher |
 |---|---|
+| `NC-GYM-CARD-ENGINE-OPS-013` | `NC-GYM-CARD-ENGINE-OPS-149` |
 | `NC-GYM-CARD-ENGINE-OPS-109`, `NC-GYM-CARD-ENGINE-OPS-129` | `NC-GYM-CARD-ENGINE-OPS-141` |
 | `NC-GYM-CARD-ENGINE-OPS-130` | `NC-GYM-CARD-ENGINE-OPS-142` |
 | `NC-GYM-CARD-ENGINE-OPS-131` | `NC-GYM-CARD-ENGINE-OPS-144` |
@@ -600,14 +601,16 @@ Design: `engine-design.md` §13. *Limited*, *entry test*, *cost*, *marked* and *
 ### Operators
 
 - [ ] **NC-GYM-CARD-ENGINE-OPS-140** — Where `R` is 20 or higher, the intake chain shall have the operators, names, order, slot masks and scratch bytes that it has at `R` = 12.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-141** — Where `R` is 20 or higher, when `card.network` receives an `AUTH_DECIDE` leg, it shall set `op_scratch[1]` to 7 where the leg carries the issuer that holds the account it names, is in time, has `op_scratch[0]` 2, carries no token that is not good, and fails the entry test of `../rules/entry-limits-design.md` §2.2, and otherwise to the value that it sets at `R` = 12.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-142** — Where `R` is 20 or higher, when `card.network` receives an `AUTH_DECIDE` leg, it shall change the addressed AUTH slot as at `R` = 12, except that it adds the cost to `entry_points` where the run parameter `ENTRY_POINTS` is not 0, the leg carries the issuer that holds the account it names, is in time, has `op_scratch[0]` 2, carries no token that is not good, and passes the entry test.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-141** — Where `R` is 20 or higher, when `card.network` receives an `AUTH_DECIDE` leg that it passes on, it shall set `op_scratch[1]` to 7 where the leg carries the issuer that holds the account it names, is in time, has `op_scratch[0]` 2, carries no token that is not good, and fails the entry test of `../rules/entry-limits-design.md` §2.2, and otherwise to the value that it sets at `R` = 12.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-142** — Where `R` is 20 or higher, when `card.network` receives an `AUTH_DECIDE` leg that it passes on, it shall change the addressed AUTH slot as at `R` = 12, except that it adds the cost to `entry_points` where the run parameter `ENTRY_POINTS` is not 0, the leg carries the issuer that holds the account it names, is in time, has `op_scratch[0]` 2, carries no token that is not good, and passes the entry test.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-143** — Where `R` is 20 or higher, `card.network` shall take the entry test for every `primary_value` of `1 ..= 99,999,999` and every content of `entry_points`, a value above `ENTRY_POINTS` included, without a wrap of the cost or of its sum with `entry_points`.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-144** — Where `R` is 20 or higher, when `card.issuer` receives an `AUTH_DECIDE` leg that it logs, it shall log, where `op_scratch[1]` is 7, code 9 for a virtual card that is not good, otherwise code 3 for an account that is not open, otherwise code 5 where `op_scratch[2]` says that the limit refuses, and otherwise code 11; and for every other value of that byte the code that it logs at `R` = 12.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-145** — Where `R` is 20 or higher, when `card.issuer` logs code 11 for an `AUTH_DECIDE` leg, it shall leave `holds_window`, `card_left` and `card_word` unchanged and return `DROP`.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-146** — Where `R` is 20 or higher, when `card.issuer` receives an `AUTH_RECORD` leg for an APPROVAL slot whose `legs` has bit 0 clear, it shall write into `presentation` in bits 0 to 6 what it writes at `R` = 12 and in bit 7 a 1 exactly where the leg carries a number of class 3 and bit 1 of `legs` is clear.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-147** — Where `R` is 20 or higher, `card.issuer` shall compare the amount of an `AUTH_DECIDE` leg that carries a virtual card with `card_left` as signed numbers, so that no amount is approved where `card_left` is 0 or below.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-148** — Where `R` is 20 or higher, when a run is resumed from a savepoint image committed between two limited requests of one account, or between an approval by a virtual card and a clearing or the end of its hold, the slots, the egress and the dead letters after it shall be those of an uninterrupted run.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-149** — Where `R` is 20 or higher, `card.network` shall return `DROP` for an `AUTH_DECIDE` leg whose `op_scratch[0]` is not 1 and whose request number is `network_next + 16` or more, with no byte of the slot and of `op_scratch` changed, and `PASS` for every other record it receives.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-150** — Where `R` is 20 or higher, `card.network` shall compare the request number of an `AUTH_DECIDE` leg with `network_next + 16` for every content of `network_next`, 65,535 included, without a wrap of the sum.
 
 ### Settlement
 
