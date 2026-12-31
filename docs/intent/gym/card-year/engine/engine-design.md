@@ -562,7 +562,7 @@ A start and a resume are the same call. `start` performs these steps in order, a
 | | The locks on the file `lock` and on the directory itself are obtained | `CARD-E-LOCKED` |
 | 2 | The options are in range, in this order: a partition of the three operators, a batch size in `1 ..= 2^20`, a ring capacity that is a power of two in `1 ..= 2^20`, a `stop_at_epoch` other than 0 | `NC-E-USAGE` |
 | 3 | `ingress.manifest`, then `ingress.bin`, is a regular file and can be opened | `NC-E-INPUT-MISSING` when not found, `CARD-E-FILE-KIND` when no regular file |
-| 4 | The world leaf's reader accepts the manifest; its rules version is 1, 2, 3 or 4; its lines `statements_per_account` and `slot_count` equal the values derived from its parameters | `CARD-E-MANIFEST` |
+| 4 | The world leaf's reader accepts the manifest; its rules version is 1, 2, 3 or 4; its lines `statements_per_account` and `slot_count` equal the values derived from its parameters; and `run_constants` accepts those parameters, so that every run constant can be derived before anything is written or removed | `CARD-E-MANIFEST` |
 | 5 | The length and SHA-256 of `ingress.bin` equal the manifest's | `CARD-E-INGRESS-MISMATCH` |
 | 6 | `ingress.bin` is a whole number of records, at least two, and the `status_flag`s of the last two are CHECKPOINT and END_OF_STREAM | `CARD-E-STREAM-END` |
 | 7 | Each of `sp.a`, `sp.b`, `sp.a.tmp`, `sp.b.tmp`, `egress.bin` and `dlq.bin` that exists is a plain file (below) | `CARD-E-FILE-KIND` |

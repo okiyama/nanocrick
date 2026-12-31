@@ -2302,7 +2302,8 @@ that command and a line it printed; where none does, the reproduction says so.
 - Fix: `7401018c`: `check_inputs` derives the run constants and returns their refusal, whatever the parameter. Every
   command that removes something calls it first
 - Guard: `gym/card-year/tests/proof-core/versions.rs`:
-  `a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants`
+  `a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants`. At versions 1 to 4 it stays green
+  with the fix removed, because `run_constants` refuses no manifest that the reader accepts there
 
 ## Surviving mutants
 
