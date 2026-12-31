@@ -19,3 +19,13 @@ end plants4 2026-12-31T16:34:42-05:00 head 5427dd62 dirty 0 suspends 18 load 7.5
 start v26 2026-12-31T16:34:54-05:00 head 5427dd62 dirty 1 suspends 18 load 7.36
 v26 exit 0 0 s: 4 passed, 0 failed, 0 ignored
 end v26 2026-12-31T16:34:55-05:00 head 5427dd62 dirty 1 suspends 18 load 7.33
+start plants4b 2026-12-31T16:35:29-05:00 head 80f9446d dirty 2 suspends 18 load 7.20
+plants4b exit 0 11 s:  passed,  failed,  ignored
+end plants4b 2026-12-31T16:35:42-05:00 head 80f9446d dirty 2 suspends 18 load 7.16
+start more 2026-12-31T16:35:45-05:00 head 80f9446d dirty 2 suspends 18 load 8.10
+more exit 0 5 s: 27 passed, 0 failed, 0 ignored
+end more 2026-12-31T16:35:52-05:00 head 80f9446d dirty 2 suspends 18 load 8.10
+start first-run 2026-12-31T16:36:11-05:00 head dc6b9454 dirty 0 suspends 18 load 7.95
+first-run exit 0 6 s:  passed,  failed,  ignored
+end first-run 2026-12-31T16:36:20-05:00 head dc6b9454 dirty 0 suspends 18 load 8.61
+start leg 2026-12-31T16:36:22-05:00 head dc6b9454 dirty 0 suspends 18 load 8.61

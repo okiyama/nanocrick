@@ -1,0 +1,9 @@
+without a plant: 5 {'ok'}
+ok   PROOF-1197, LIFE-029 | V26-WITH-PREV | proof-check expiry::v26_is_judged_beside_an_earlier_image_and_in_a_well_formed_stream | assertion `left == right` failed
+ok   PROOF-1197 | WF-MUTE | proof-check expiry::v26_is_judged_beside_an_earlier_image_and_in_a_well_formed_stream | assertion `left == right` failed
+ok   LIFE-029 | V26-HEADER | proof-check expiry::v26_reads_the_last_step_and_not_the_barrier | assertion `left == right` failed
+ok   INV-018 | V18-AT-2 | proof-check expiry::v18_allows_a_hold_to_end_by_time_at_version_4_only | assertion `left == right` failed: version 2, 1 to 4
+ok   INV-011 | V11-AT-2 | proof-check expiry::below_version_4_v11_allows_the_state_cleared_alone | assertion `left == right` failed: version 2
+ok   PROOF-585 | DIGEST-DLQ | proof-matrix expiry::a_run_of_hostile_expiry_prints_the_digest_of_its_three_files_the_dead_letters_among_them | assertion `left == right` failed
+without a plant, after: 5 {'ok'}
+bad 0

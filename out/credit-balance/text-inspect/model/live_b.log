@@ -1,0 +1,37 @@
+account not open                           63
+aged payouts                               60
+aged, put off                              5
+barriers                                   27218
+charge after the reversal                  499
+clearing after the hold                    861
+clearing later                             859
+damaged                                    1318
+dead                                       1064
+flagged charge                             566
+held back                                  165
+late fees                                  15
+midnight TICK missing                      1665
+paid in full                               2557
+payment                                    12162
+purchase                                   6624
+recon breaks                               4
+records                                    127193
+refund                                     3216
+repeated                                   1305
+request                                    11468
+request ended, credit but no room or not open 440
+request ended, nothing in credit           2444
+reversal                                   814
+second take-back                           646
+streams                                    400
+take-back accepted                         1154
+take-back amount                           486
+take-back late                             402
+take-back no refund                        1
+take-back paid                             96
+take-back reason                           273
+take-back room                             373
+take-back sent                             2427
+two parts                                  797
+unaligned CHECKPOINT                       2381
+0 faults

@@ -1,6 +1,6 @@
 # Rules version 11, disputes (the issuer's side): for the inspector
 
-Branch `cc/v11-text`, base `cc/v8-text` at `0b46ff5a`, head `@HEAD@`, not pushed (first inspected at `78a76198`, see *Fix round*; then at `d68ac8cf`, see *Second fix round*; then at `da318e69`, see *Third fix round*, the last section of this page, which holds where an earlier one differs). Worktree `/home/julian/Projects/nanocrick-v11-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/disputes/`. Source text: `origin/claude/sk-disputes` at `e54ee8ec`. Rulings: `out/v11/RULINGS-V11.md`. The idea and the cases worked out before any model ran: `NOTES.md` beside this page.
+Branch `cc/v11-text`, base `cc/v8-text` at `0b46ff5a`, head `df5829d6`, not pushed (first inspected at `78a76198`, see *Fix round*; then at `d68ac8cf`, see *Second fix round*; then at `da318e69`, see *Third fix round*, the last section of this page, which holds where an earlier one differs). Worktree `/home/julian/Projects/nanocrick-v11-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/disputes/`. Source text: `origin/claude/sk-disputes` at `e54ee8ec`. Rulings: `out/v11/RULINGS-V11.md`. The idea and the cases worked out before any model ran: `NOTES.md` beside this page.
 
 Read in this order: `rules/disputes-design.md` (§5 to §8 carry the weight), `rules/disputes-examples.md` (E1 to E16 the fee, E20 to E33 interest, E34 to E40 the days, E41 to E61 the rest, E62 to E69 money that is claimed again, E70 to E77 one example for each wrong program that none showed), `rules/disputes-specs.md`, `decisions/disputes.md`, `rules/disputes-refunds-examples.md`; then engine §13, world §17, proof §19. Versions 6, 9 and 10 are not under this branch.
 
@@ -478,7 +478,7 @@ Rust: not run. The passages that Rust tests read are unchanged.
 
 ## Third fix round
 
-Answers *Third look* in `out/v11/text-inspect/INSPECT.md`. Head `@HEAD@`, one commit after `da318e69`. New lines `DISP-153` and `-154`, new examples E92 to E94, no number moved.
+Answers *Third look* in `out/v11/text-inspect/INSPECT.md`. Head `df5829d6`, one commit after `da318e69`. New lines `DISP-153` and `-154`, new examples E92 to E94, no number moved.
 
 ### 1. The blocker: accepted, and fixed by two numbers in the slot, not by one more mark
 
@@ -539,6 +539,22 @@ It ends as you proposed, and lists `DISP-119`. Design §7.1 says "a payment that
 
 Python 3, 31 December, `nice -n 15`, at most two processes at a time.
 
-@TABLE@
+| Command | Result |
+|---|---|
+| `disputes_check.py examples` | 94 of 94 in both models, 4,670 values each |
+| `disputes_check.py raised` | 4,001 numbers raised by one: 0 not noticed |
+| `disputes_check.py compare 100 4000` | 440 streams, 123,958 records, 44,176 barriers: 0 differences, 0 violated invariants. A restart after every barrier (87,298) and 2,604 alone change nothing. 385 claims on money claimed before, 145 opened beside another. 87 streams without their claims are version 8's |
+| `disputes_check.py twins 900 6000` | 840 purchases: 0 owe more, 0 owe less without a reason; 590 the same, 243 less, 7 with a smaller running sum |
+| `disputes_check.py idle 280` | 328 claims taken out: 0 change another slot |
+| `disputes_check.py misreadings 40`, only the 15 on the order of claims | each shown by a stream and by an example, none passes every invariant. Three are new: who ended by the day of a claim had ended before it (E92), the order of the times (E93, on 1 stream of 120), the day that the record of a withdrawal names (E94) |
+| `disputes_check.py planted` | 30 of 30, four of them new |
+| `disputes_check.py write 40`, `vectors` | 129 vectors, 89 of them examples; 0 differences |
+| `disputes_prose.py`, and `mutants` | 0 wrong; 823 facts changed, 0 not noticed; each of the 82 misreadings has its row |
+| Drawn streams with any order of numbers and times, two TICKs a day or none (`third/exact.py`, `wild.py`, `wildtw.py` beside this page) | 800 streams, half of them calm: models equal, invariants silent. Twins on 4,000 more, 2,589 purchases: 0 owe more, 0 owe less without a reason |
+| Your model with its fix, and with the two numbers (`third/ins.py`) | the table in 1, and equal on 440 streams |
+| `disputes_world.py` | output as before, digest and floors included |
+| `lines_check.py`, `sections_check.py` | 3,205 lines, 235 new, none lost, no marker changed, each new line cited; all section references exist |
 
 Not run: `attacks` of `disputes_world.py`, since no record changes; the other 67 misreadings, which stand on `da318e69` (their planted text still fits, checked). Rust: not run, no `.rs` differs.
+
+The scripts in `third/` hold paths of my scratch copy of `da318e69` and of your model.

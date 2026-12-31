@@ -1,0 +1,224 @@
+dc6b9454a19ec893d09241a09d25bacebeabf403
+
+$ /home/julian/Projects/nanocrick-v4b/target/release/card-year run --fixture expiry --dir /tmp/claude-1000/s/932045526554/scratchpad/v4b.83ie/first/expiry --keep-images all --check-invariants
+identity   4b403aa9c9f91e95e1e6901919f69fbc60685b363de27ca0fa1c9e88a3f60f4d
+rules      4
+stream     6924 records, 71 epochs, 421 ticks
+start      fresh
+responses  NONE:0 APPROVED:1044 DECLINED_FUNDS:1711 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 EXPIRED:174
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 72 cut
+balances   2004078 posted, 128046 held
+payments   2000881 credited, 0 waiting
+minimums   202541 due, 15 missed
+fees       44910 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     1044 records  76547c8b9a2fc2c278e5f414ab6c45e49752ae5345c859fa95edbb3bba3bfd02
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 71, 409600 bytes  554be9fada92095ae4bf07cf3b10b868f7bc59540f96371283d0861d85f20c58
+checked    71 of 71 epochs
+skipped    V18 (evaluated at 70), V23 (evaluated at 70), V29 (evaluated at 70), V30 (evaluated at 70)
+kept       71 of 71 images
+digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+exit 0
+c7bbd2d91f97245376b2799404496aa1afbaa3d3458c4454ce4ae0d5216c7697  /tmp/claude-1000/s/932045526554/scratchpad/v4b.83ie/first/expiry/ingress.bin
+
+$ /home/julian/Projects/nanocrick-v4b/target/release/card-year compare /tmp/claude-1000/s/932045526554/scratchpad/v4b.83ie/first/expiry --epochs all
+epochs compared: 71   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ /home/julian/Projects/nanocrick-v4b/target/release/card-year run --fixture hostile-expiry --dir /tmp/claude-1000/s/932045526554/scratchpad/v4b.83ie/first/hostile-expiry --keep-images all --check-invariants
+identity   f6e15a4b24dcf6a28255ae4922347010b78b8b40a8e6afa720a85fccf60dcaec
+rules      4
+stream     6969 records, 70 epochs, 421 ticks
+start      fresh
+responses  NONE:0 APPROVED:961 DECLINED_FUNDS:1559 DECLINED_NOT_OPEN:210 DECLINED_NO_ROUTE:1 UNLOGGED:38
+states     PENDING:19 OPEN:27 CLEARED:712 DECLINED:1788 EXPIRED:223
+flags      NO_APPROVAL:132 OVER_CLEARED:1 AFTER_END:1
+statements 66 cut
+balances   -4297850179 posted, 153333 held
+payments   4301855975 credited, 0 waiting
+minimums   180252 due, 16 missed
+fees       44996 charged, 0 not on a statement
+world      recon_breaks:5 ticks_ignored:0
+egress     961 records  6bd731fe366b3ed9714505711e37ce39977c044a1dd861fe7b59c606493922bf
+dlq        26 records  9928d4ae8063dd39b3b26263418178460a7f0fe11c96e4b91129363ed526629d  1:1 2:1 3:1 4:3 5:1 6:1 7:1 8:1 9:1 10:1 11:14
+export     epoch 71, 409600 bytes  db5508d8f677c62fe2f246951cf21f12f9e5f488641027e54cae591d66c00506
+checked    70 of 70 epochs
+skipped    V14 (evaluated at 67), V15 (evaluated at 67), V16 (evaluated at 67), V18 (evaluated at 69), V21 (evaluated at 67), V23 (evaluated at 69), V29 (evaluated at 69), V30 (evaluated at 69), approval_flags (evaluated at 0), recon_breaks (evaluated at 0), ticks_ignored (evaluated at 0)
+kept       70 of 70 images
+digest     a83e48a471598377e3c40d68a0b2abbcee05a77274aa7d0c09f254ce0dafd774
+exit 0
+b4f4161514d74eab569c204356ef72eb973f0961517b74c3896f25d0a1ca5200  /tmp/claude-1000/s/932045526554/scratchpad/v4b.83ie/first/hostile-expiry/ingress.bin
+
+$ /home/julian/Projects/nanocrick-v4b/target/release/card-year compare /tmp/claude-1000/s/932045526554/scratchpad/v4b.83ie/first/hostile-expiry --epochs all
+epochs compared: 70   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 70, 71)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ /home/julian/Projects/nanocrick-v4b/target/release/card-year run --fixture hostile-expiry-clearing_after_expiry --dir /tmp/claude-1000/s/932045526554/scratchpad/v4b.83ie/first/hostile-expiry-clearing_after_expiry --keep-images all --check-invariants
+identity   bd96e0edd69fd4b0275a8e2f2181425e3a634116d9ec3c49ee22bf62a881fa83
+rules      4
+stream     6924 records, 71 epochs, 421 ticks
+start      fresh
+responses  NONE:0 APPROVED:1044 DECLINED_FUNDS:1711 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:28 CLEARED:839 DECLINED:1711 EXPIRED:177
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:3
+statements 72 cut
+balances   2004078 posted, 128046 held
+payments   2000881 credited, 0 waiting
+minimums   202541 due, 15 missed
+fees       44910 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     1044 records  76547c8b9a2fc2c278e5f414ab6c45e49752ae5345c859fa95edbb3bba3bfd02
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 71, 409600 bytes  577f7637c9389aaea5c7af6bb1005e51e861d965149e96c086a528323c0b74c7
+checked    71 of 71 epochs
+skipped    V14 (evaluated at 68), V15 (evaluated at 68), V16 (evaluated at 68), V18 (evaluated at 70), V21 (evaluated at 68), V23 (evaluated at 70), V29 (evaluated at 70), V30 (evaluated at 70), approval_flags (evaluated at 0), recon_breaks (evaluated at 0), ticks_ignored (evaluated at 0)
+kept       71 of 71 images
+digest     4f4c0a5d87d378e924f5cdc5b5b8d775b4f9375eb6184a0c595feb5657adc8a4
+exit 0
+3f637b08f4509ad0c87ef3c3b0ccfa635f6736a4b0c1e79c54cbfb57d6961f06  /tmp/claude-1000/s/932045526554/scratchpad/v4b.83ie/first/hostile-expiry-clearing_after_expiry/ingress.bin
+
+$ /home/julian/Projects/nanocrick-v4b/target/release/card-year compare /tmp/claude-1000/s/932045526554/scratchpad/v4b.83ie/first/hostile-expiry-clearing_after_expiry --epochs all
+epochs compared: 71   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ /home/julian/Projects/nanocrick-v4b/target/release/card-year attack oracle --scale fast
+suite oracle, scale fast: passed
+  cases: 100 passed, 0 failed
+  assertion 17 streams of overtaken payments ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 28 fee streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion a rejected payment ends in the dead letters and changes no slot: evaluated in 15 cases, floor 15, failed in 0
+  assertion a run stopped among the overtaken payments goes on as the uninterrupted one: evaluated in 17 cases, floor 17, failed in 0
+  assertion a run stopped at the epoch of the due test ends as the uninterrupted one: evaluated in 22 cases, floor 22, failed in 0
+  assertion a stream with nothing to charge runs alike under the rules versions 2 and 3: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream without payments runs alike under the rules versions 1 and 2: evaluated in 2 cases, floor 2, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 100 cases, floor 100, failed in 0
+  assertion the accounts of the calendar are charged exactly for the due days they miss: evaluated in 1 cases, floor 1, failed in 0
+  assertion the accounts of the calendar are marked past due exactly for the due days they miss: evaluated in 1 cases, floor 1, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the oracle gives the values stated for the case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the oracle gives the values stated for the fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the oracle gives the values stated for the payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the pipeline gives the values stated for the case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the pipeline gives the values stated for the fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the pipeline gives the values stated for the payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the report prints the lines written out for the fee case: evaluated in 3 cases, floor 3, failed in 0
+  assertion the report prints the year-to-date totals of late fees stated for the fee case: evaluated in 7 cases, floor 7, failed in 0
+  assertion the savepoint between the payments of T8 holds the sum and the owed number: evaluated in 1 cases, floor 1, failed in 0
+  assertion the side of the TICK a payment stands on changes nothing but the mark: evaluated in 1 cases, floor 1, failed in 0
+  short: 9 epochs compared
+  hostile-short: 8 epochs compared
+  golden: 32 epochs compared
+  hostile: 30 epochs compared
+  dense: 4 epochs compared
+  payments: 67 epochs compared
+  hostile-payments: 65 epochs compared
+  fees: 366 epochs compared
+  hostile-fees: 364 epochs compared
+  expiry: 71 epochs compared
+  hostile-expiry: 70 epochs compared
+  P0: 61 epochs compared
+  P1: 61 epochs compared
+  P2: 61 epochs compared
+  P3: 61 epochs compared
+  P4: 61 epochs compared
+  P5: 61 epochs compared
+  P6: 61 epochs compared
+  P7: 61 epochs compared
+  P8: 61 epochs compared
+  P9: 61 epochs compared
+  P10: 61 epochs compared
+  P11: 61 epochs compared
+  P12: 61 epochs compared
+  P13: 61 epochs compared
+  P14: 61 epochs compared
+  P15: 61 epochs compared
+  P16: 61 epochs compared
+  P17: 61 epochs compared
+  P18: 61 epochs compared
+  P19: 61 epochs compared
+  P20: 61 epochs compared
+  P21: 61 epochs compared
+  P1-number-65535: 61 epochs compared
+  P1-account-slot-2: 61 epochs compared
+  P1-domain-1: 61 epochs compared
+  P1-statement-slot: 61 epochs compared
+  P1-auth-slot: 61 epochs compared
+  P1-byte-70: 61 epochs compared
+  P1-byte-127: 61 epochs compared
+  P1-amount-0: 61 epochs compared
+  P1-amount-minus-1: 61 epochs compared
+  P1-amount-100000000: 61 epochs compared
+  P1-secondary-1: 61 epochs compared
+  P1-before-the-opening-day: 61 epochs compared
+  P1-at-the-end: 61 epochs compared
+  P1-without-crc: 61 epochs compared
+  P1-at-version-1: 61 epochs compared
+  calendar: 123 epochs compared
+  golden-versions: 2 x 32 epochs compared
+  P0-versions: 2 x 61 epochs compared
+  P1-and-P2: 2 x 61 epochs compared
+  F0: 92 epochs compared
+  F2: 275 epochs compared
+  F3: 275 epochs compared
+  F4: 61 epochs compared
+  F5: 61 epochs compared
+  F6: 61 epochs compared
+  F7: 61 epochs compared
+  F7-without-payment: 61 epochs compared
+  F8: 61 epochs compared
+  F9: 61 epochs compared
+  F9-at-midnight: 61 epochs compared
+  F10-2027: 60 epochs compared
+  F10-2028: 61 epochs compared
+  F11: 124 epochs compared
+  F12: 53 epochs compared
+  F13: 53 epochs compared
+  F14: 61 epochs compared
+  F15: 61 epochs compared
+  F16: 61 epochs compared
+  F17: 25 epochs compared
+  F18: 23 epochs compared
+  F19: 124 epochs compared
+  F20: 275 epochs compared
+  F21: 124 epochs compared
+  F22: 61 epochs compared
+  F22-without-fees: 61 epochs compared
+  wide-minimum: 61 epochs compared
+  wide-amount: 61 epochs compared
+  calendar-fees: 123 epochs compared
+  F8-versions-2-3: 2 x 61 epochs compared
+  P0-versions-2-3: 2 x 61 epochs compared
+  T1: 61 epochs compared
+  T2: 61 epochs compared
+  T3a: 61 epochs compared
+  T3b: 61 epochs compared
+  T4: 61 epochs compared
+  T5: 61 epochs compared
+  T6a: 61 epochs compared
+  T6b: 61 epochs compared
+  T7: 61 epochs compared
+  T8: 61 epochs compared
+  T9a: 61 epochs compared
+  T9b: 61 epochs compared
+  T10: 61 epochs compared
+  T11: 61 epochs compared
+  T12: 61 epochs compared
+  T13: 61 epochs compared
+  T14: 61 epochs compared
+exit 0
+
+$ /home/julian/Projects/nanocrick-v4b/target/release/card-year attack oracle --scale release --case hostile-expiry-clearing_after_expiry
+suite oracle, scale release: passed
+  cases: 1 passed, 0 failed
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 0
+  hostile-expiry-clearing_after_expiry: 71 epochs compared
+exit 0
+bad 0

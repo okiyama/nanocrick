@@ -1,0 +1,73 @@
+The inspector's model of rules version 14 (payout of a credit balance, take-back of a refund), on top of the inspector's model of version 9 from out/v9/text-inspect. The rules were written from the documents alone, before the author's models were read.
+Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1. Documents are read from the worktree of cc/v14-text at 8e963b2b. Several scripts hold the absolute path of the scratch directory they ran in: change it first.
+
+cardrules/           the model, the invariants (VC1 to VC12 and the changed ones), records and CRC
+patch14.py           how the model of version 9 became this one
+stated_v14.py        the 74 examples, value by value, again with a restart at every barrier, and the books on each
+live14.py N SEED [--author x] [--procs N]   own streams against the invariants, the books and a restart at every barrier; with --author also against both models of the author, at every TICK and CHECKPOINT (PYTHONPATH has to hold the author's directory credit-balance)
+adapter14.py         runs the author's two models; vectors14.py: my model on the author's 120 vectors
+asif14.py N SEED     each stream again without its taken-back refunds: what differs at the end
+cx4.py               the 59 examples of version 9 at version 14
+hard14.py, max14.py, orders14.py, six.py    the small accounts of INSPECT.md; six.py is the calendar of six statements
+lines14.py FILE      the requirement lines against the base and the other branches (writes FILE); version_words.py: sentences that end at version 9
+edge14.py FILE sample | multi    the sample of the edge audit; the lines that may say several things
+unbounded14.py FILE  the older [x] lines without an upper bound; unbounded_check.py holds four of them against the model
+plants14.py, plants14_examples.py, *_texts.log, *_models.log   the errors I planted and what noticed them
+live_a.log, live_b.log, asif.log    the runs quoted in INSPECT.md
+
+What follows is the README of the model underneath, for version 9.
+
+The inspector's model of rules version 9 (merchant refunds), on top of the inspector's model of versions 1 to 5 and 7. The rules were written from the documents alone, before the author's models were read.
+Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. Documents are read from the worktree of cc/v9-text unless a path is given. Several scripts hold the absolute path of the scratch directory they ran in: change it first.
+
+cardrules/           the model, the invariants (VR1 to VR8 and the changed ones), records and CRC
+stated_v9.py         the 62 examples, value by value, again with a restart at every barrier; the two known records
+random_v9.py STREAMS SEED [--author DIR]
+                     own streams against my invariants, versions 7 and 9 beside each other, and with DIR (the directory refunds) both models of the author
+rand9log.py FIRST STEP SECONDS DIR   the same, one line a stream, so that a run can be stopped
+vectors9.py FILE     my model on the author's vectors.json
+hard9.py, hard9b.py  the small accounts of INSPECT.md under the text's reading and the others
+base_examples.py DIR the examples of versions 4, 5 and 7 through the author's new models
+pair89.py W9 W8      the ten pair examples over version 8's model A joined with version 9's
+adapter9.py          runs the author's two models
+plant9.py            34 errors of mine in refunds_a.py, against examples, streams and invariants; vec9.py: against the vectors
+text9.py, text9b.py  errors of mine in the pages, against the author's scripts (text9.py holds the list, text9b.py runs it)
+rare9.py SECONDS     the two rare misreadings on my own streams (REF and MY name the author's directory and this one)
+lines.py             the line counts and the ids that two branches both took; both_v8.json, both_v6.json: old lines reworded on both branches
+patch.py             how the model of version 7 became this one; dbg.py: a small aid
+
+What follows is the README of the model underneath.
+
+The inspector's model of rules version 7, on top of the inspector's model of versions 1 to 5. The rules were written from the documents alone, before the author's models were read.
+Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. Documents are read from /home/julian/Projects/nanocrick-v7-text.
+
+cardrules/           the model (model.py), the invariants (invariants.py), records and CRC (records.py)
+stated_v7.py [FILE] [-q]
+                     the 47 examples: every value, state name, reason and outcome; again with a restart at every barrier; the two known records
+random_v7.py STREAMS SEED [--author DIR] [--plain]
+                     own streams (23 stories aimed at the hard places, damage, restarts, a change from 4 to 5) against my invariants and,
+                     with DIR (the directory approval-parts), against parts_a and parts_b; --plain leaves out reversals and parts
+world_v7.py DIR [FIRST END]
+                     the author's generated set `parts` and each mutation kind 54 to 68 through my model, with my own W21 and W22
+planted_v7.py        the 11 planted images of proof-design section 17.4, judged by my invariants
+tools/plant.py       28 errors of mine in parts_a.py: what notices them; tools/silent.py: which of them pass every invariant
+tools/plant_docs.py  23 errors of mine in the pages: which of the author's scripts notices them
+tools/coll.py        what versions 6 and 7 both took; tools/untrue.py: lines of version 7 that speak of versions; tools/lines.py: the line counts
+(The tools hold absolute paths of the scratch directory they ran in.)
+
+The rest is the older part, for versions 4 and 5:
+
+The inspector's model of rules version 5 and of a run that changes from version 4 to 5. Written from the documents alone, before the author's models were read.
+Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. Documents are read from /home/julian/Projects/nanocrick-v5-text.
+
+cardrules/          the model (model.py), the invariants (invariants.py), records and CRC (records.py)
+stated.py [DOCS]    the values the older rules documents state
+stated_v4.py        the examples of version 4 (one row of X2 differs, see INSPECT.md, finding 1)
+stated_v5.py [-q]   the examples K1 to K31 and Y1 to Y16
+vectors_v4.py FILE  a vectors.json, of version 4 or of version 5
+random_v5.py N SEED [--author DIR] [--all] [--edges]
+                    random streams against my own invariants and changed runs, and against limit_a and limit_b in DIR (the directory mid-year-rule);
+                    --all changes at every early barrier; --edges adds what no example, vector or stream of the author has
+mutants_v5.py       35 mutants of proof-design section 11.2, each against the example the table names
+planted_v5.py [DIR] the planted images of proof-design section 9.6; with DIR also the stream of `limits`
+streams.py, random_v4.py, mutants_v4.py   what the files above import

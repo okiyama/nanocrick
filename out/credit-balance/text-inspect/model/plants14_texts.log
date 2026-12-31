@@ -1,0 +1,18 @@
+base {'equations': [], 'loose': [], 'wrong': [], 'mutants': [], 'images': [], 'names': []}
+NOT NOTICED | rules/credit-balance-design.md | 46 × 5,100,000 − 5,000,000 = 229,600,000 -> 46 × 5,100,000 − 5,000,000 = 239,600,000
+NOT NOTICED | rules/credit-balance-design.md | 5,217,400,000 -> 5,271,400,000
+NOT NOTICED | rules/credit-balance-design.md | | 48 | -> | 47 |
+NOT NOTICED | rules/credit-balance-design.md | bit 4 `PAID_SINCE` -> bit 5 `PAID_SINCE`
+NOT NOTICED | rules/credit-balance-design.md | 5 calendar days after the day received; a run parameter -> 7 calendar days after the day received; a run parameter
+NOT NOTICED | rules/credit-balance-design.md | 2,400,000 cent-days and 1,578 cents -> 2,400,000 cent-days and 1,758 cents
+NOT NOTICED | rules/credit-balance-design.md | condition 5 of §7.2 (CB22) -> condition 5 of §7.2 (CB21)
+NOT NOTICED | rules/credit-balance-specs.md | lies outside `0 ..= 6` -> lies outside `0 ..= 7`
+NOT NOTICED | rules/credit-balance-specs.md | (`u32` at byte 52) plus 1; -> (`u32` at byte 52) plus 2;
+NOT NOTICED | rules/credit-balance-specs.md | `REFUND.taken_back_day` (`u32` at byte 60). -> `REFUND.taken_back_day` (`u32` at byte 56).
+NOT NOTICED | decisions/credit-balance.md | the merchant is out 30,000 -> the merchant is out 20,000
+NOT NOTICED | decisions/credit-balance.md | **Five calendar days** -> **Six calendar days**
+NOT NOTICED | proof/proof-design.md | **71 credit streams** -> **70 credit streams**
+['mutants'] | proof/proof-design.md | | A refusal is final | CB20 | -> | A refusal is final | CB1 |
+NOT NOTICED | proof/proof-specs.md | slot 17 holds there `legs` 1, `state` 1 and `marks` 24 -> slot 17 holds there `legs` 1, `state` 1 and `marks` 16
+NOT NOTICED | world/world-specs.md | draws shall be 0, 16 and 65,535 -> draws shall be 0, 15 and 65,535
+NOT THERE rules/credit-balance-examples.md Two purchases

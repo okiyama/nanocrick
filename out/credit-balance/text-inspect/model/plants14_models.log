@@ -1,0 +1,17 @@
+examples: CB2 | the day received is that of the TICK itself
+examples: CB33 | take-backs before refunds
+examples silent; streams: None | the payout before the due test
+examples: CB48 | the request of an account that is not open never ends
+examples: CB63 | HELD_BACK on a payout nobody asked for
+examples: CB58 | a payout stands in the cycle after
+examples: CB35 | taken_back_cycle capped at the last statement
+examples: CB42 | a repeated request renews its second
+examples: CB33 | a refund that comes after its take-back clears it
+examples: CX1 | PAYOUT_CYCLES 255 is refused
+examples: CB57 | PAYOUT_DAYS 6 is refused
+examples: CX2 | a take-back for a slot outside the refunds gets reason 8
+examples silent; streams: 4 | the oldest day counts for the mark
+examples silent; streams: 6 | the room is what the last step wrote
+examples: CB62 | the aged payout looks at an account that is closing its last cycle too late
+examples silent; streams: None | a take-back is refused on an account in credit afterwards
+examples silent; streams: None | a payout above the limit of one record is cut

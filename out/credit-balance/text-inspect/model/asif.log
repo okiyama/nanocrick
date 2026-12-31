@@ -1,0 +1,15 @@
+   differs by approvals, payouts or another take-back         2
+   differs by late fees alone                                 1
+balance at the end differs                                    3
+balance at the end equal                                      1374
+differs: a printed minimum                                    7
+differs: a purchase was approved or declined otherwise        23
+differs: another take-back judged otherwise                   5
+differs: late fees                                            1
+differs: past-due marks                                       1
+differs: payouts                                              11
+differs: split or marks of another refund                     34
+late fees lower                                               1
+nothing at all differs on the account                         1315
+taken back                                                    1377
+{'split or marks of another refund': (9006, 1, 1), 'a purchase was approved or declined otherwise': (9014, 0, 2), 'another take-back judged otherwise': (9054, 0, 2), 'payouts': (9054, 0, 2), 'a printed minimum': (9072, 0, 0), 'past-due marks': (9395, 0, 0), 'late fees': (9395, 0, 0), 'only fee': (9395, 0, 0)}
