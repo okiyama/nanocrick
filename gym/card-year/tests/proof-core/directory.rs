@@ -516,7 +516,7 @@ fn compare_removes_every_file_that_a_killed_comparison_can_leave() {
 type Change = Box<dyn FnMut(&Path)>;
 
 /// Notes the calls that write results and lets a test change files at the two moments between them.
-struct Interfering {
+pub struct Interfering {
     calls: Vec<String>,
     after_the_run: Change,
     after_the_reading: Change,
@@ -524,7 +524,7 @@ struct Interfering {
 }
 
 impl Interfering {
-    fn new(after_the_run: impl FnMut(&Path) + 'static, after_the_reading: impl FnMut(&Path) + 'static) -> Interfering {
+    pub fn new(after_the_run: impl FnMut(&Path) + 'static, after_the_reading: impl FnMut(&Path) + 'static) -> Interfering {
         Interfering { calls: vec![], after_the_run: Box::new(after_the_run), after_the_reading: Box::new(after_the_reading), fail_rename: false }
     }
 }
@@ -670,7 +670,7 @@ fn an_export_of_another_state_than_the_last_commit_costs_the_digest() {
     assert_eq!((end.unwrap_err().code, out.as_str()), (Some("CARD-E-CHANGED"), ""));
 }
 
-fn newest_image(dir: &Path) -> PathBuf {
+pub fn newest_image(dir: &Path) -> PathBuf {
     ["sp.a", "sp.b"].map(|f| dir.join(f)).into_iter().max_by_key(|p| nanocrick::savepoint::verify(p).unwrap().epoch_id).unwrap()
 }
 

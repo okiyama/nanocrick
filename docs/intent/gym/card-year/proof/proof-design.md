@@ -116,6 +116,7 @@ What can be read only from a stream or from a base cannot be judged so early. Th
 - What may be asked is decided by the engine leaf. Its refusals, `CARD-E-VERSION` (64) and for a barrier that the run has passed `NC-E-USAGE` (64), end the command as any error of `start` does, with every file unchanged (`NC-GYM-CARD-PROOF-1247`).
 - Before it calls `start`, the command asks `stands_at_stop`. When the run stands at the barrier already, it applies nothing and ends as below (`NC-GYM-CARD-PROOF-1248`).
 - A part has no result. The command prints the lines `identity`, `rules`, `start` and, as the last one, `stopped    at epoch <ID>, rules <V> applied`, exits 0, and writes neither `export.bin` nor `digest.txt` (`NC-GYM-CARD-PROOF-1249`). In the case before, the line `start` is left out. `card-year life` at a stop already reached does the same: it applies nothing, exits 0 and writes no life record. The suite of §9.7 plans no such life.
+- Before it prints, the command compares the files with what the part wrote, as at the end of a whole run (§2.2, step 5) but with the newest valid image in the place of the export, and a difference ends it in the same way (`NC-GYM-CARD-PROOF-1318`).
 - `--unchecked-change` passes `unchecked_change`. It is accepted with and without the other two and is there for comparisons, whose lives must have equal arguments (`NC-GYM-CARD-PROOF-1250`).
 
 **Exit codes.** The first row that applies decides.

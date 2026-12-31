@@ -3,7 +3,8 @@
 //! (`proof-design.md` §2, *The first part of a changed run*). The stream has ten accounts, forty days with four
 //! settlements each, and request limits from the seventeenth day on.
 use crate::args::{refused_before_anything_exists, split};
-use crate::pipeline::{copy, read, text, tsv};
+use crate::directory::{append, newest_image, Interfering};
+use crate::pipeline::{copy, flip, lose, read, text, tsv};
 use crate::support::*;
 use nanocrick::abi::status;
 use nc_gym_card::proof::args::Command;
@@ -546,6 +547,39 @@ fn unchecked_change_lets_version_4_pass_the_first_limit_and_changes_no_other_run
     let e = run_life(&LifeArgs { unchecked_change: true, ..life(&dir, Some(4), Some(after)) });
     assert_eq!(e.code, Some(0), "{e:?}");
     assert_eq!(run_life(&life(&copy(stream(5), "checked-life"), Some(4), Some(after))).code, Some(64));
+}
+
+/// The files change after the part has run and before the command compares them with what it wrote.
+// @spec NC-GYM-CARD-PROOF-1318
+#[test]
+fn a_first_part_whose_files_changed_under_it_ends_with_65_and_marks_the_directory() {
+    let (last, _) = around_the_first_limit();
+    let part = |name: &str, change: fn(&Path)| {
+        let dir = copy(stream(5), name);
+        let line = split(&format!("run --dir {} --apply-rules 4 --stop-at-epoch {last}", dir.display()));
+        let Ok(Command::Run(args)) = cli::parse(&line) else { panic!("{line:?}") };
+        let mut out = Vec::new();
+        let end = nc_gym_card::proof::run_cmd::run_with(&args, &mut out, &mut Interfering::new(change, |_| ()));
+        (dir, end.map(|end| end.exit_code()), String::from_utf8(out).unwrap())
+    };
+    let (dir, end, out) = part("part-left-alone", |_| ());
+    assert_eq!((end.unwrap(), tsv(&dir, "changed").len()), (0, 0));
+    assert!(out.ends_with(&format!("stopped    at epoch {last}, rules 4 applied\n")), "{out}");
+    let changes: [(&str, fn(&Path)); 4] = [
+        ("part-egress-longer", |d| append(d.join("egress.bin"), &[7; 10])),
+        ("part-dead-letter", |d| append(d.join("dlq.bin"), &[7; 128])),
+        ("part-egress-gone", |d| lose(d, &["egress.bin"])),
+        ("part-newest-image", |d| flip(newest_image(d), 5_000)),
+    ];
+    for (name, change) in changes {
+        let (dir, end, out) = part(name, change);
+        let e = end.expect_err(name);
+        assert_eq!((e.exit, e.code, out.as_str()), (65, Some("CARD-E-CHANGED"), ""), "{name}: {e}");
+        assert!(text(dir.join("epochs.tsv")).ends_with("\nchanged\n"), "{name}");
+        let next = on_dir(&dir, "run --dir {}");
+        assert_eq!((next.code, next.out.as_str()), (Some(65), ""), "{name}: {next:?}");
+        assert!(next.last_error_line().contains("CARD-E-CHANGED"), "{name}: {next:?}");
+    }
 }
 
 /// The partition is judged by the version the process applies to the stream that is there, not by that of the flags.
