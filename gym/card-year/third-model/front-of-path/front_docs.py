@@ -158,15 +158,15 @@ def facts():
     says(W_, r'It has ([\d,]+) records with ([\d,]+) requests, (\d+) of them forged and (\d+) of these refused, so (\d+) dead letters', comma(len(recs)), comma(len(asks)), n['requests_forged'], *(k * sum(result(r) == 3 for r in asks) for k in (1, 2)))
     says(W_, r'One request in (\w+) is forged', WORDS[round(len(asks) / n['requests_forged'])])
     added = sum(len(l) for _, l in w.additions(w.presented, n))
-    says(W_, r'the 57 lines of versions 2 to 9, and (\w+) more, so that a well-formed one has (\d+) lines\. The (\w+) settings stand directly after `(\w+)`', WORDS[added], 104 + added, WORDS[len(w.LINES)], w.AFTER[0])
-    says(W_, r'and a version 10 manifest (\w+) more \(§18\.4\)', WORDS[added])
+    says(W_, r'the 57 lines of versions 2 to 9, and (\w+) more, so that a well-formed one of version 10 has (\d+) lines\. The (\w+) settings stand directly after `(\w+)`', WORDS[added], 104 + added, WORDS[len(w.LINES)], w.AFTER[0])
+    says(W_, r'a version 10 manifest (\w+) more \(§18\.4\)', WORDS[added])
     says(W_, r'(\w+) counts stand directly after `(\w+)` \([^)]*\): `(\w+)`, `(\w+)`, the forged requests that were written, and `(\w+)`', WORDS[len(w.COUNTS)].capitalize(), w.AFTER[1], *w.COUNTS)
     for name, number in (('SELLS_ONLINE', w.SITE), ('PRESENTATION', w.PRESENTATION), ('FORGERY', w.FORGERY)):
         says(W_, r'\| `%s` \| (\d+) \|' % name, number)
     says(W_, r'in §17\.2, and (\d+) to (\d+), of version 10 worlds only', w.SITE, w.FORGERY)
     says(W_, r'and version 10 the kinds (\d+) to (\d+), in §18\.6', min(w.KINDS), max(w.KINDS))
     says(W_, r'Version 10 has the (\d+) kinds of version 9 and (\w+) more, (\d+) in all', min(w.KINDS) - 1, WORDS[len(w.KINDS)], max(w.KINDS))
-    says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', max(w.KINDS))
+    says(W_, r'the first (\d+) those of 10\.', max(w.KINDS))
     for k, name in w.KINDS.items():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
         if k in w.OFFERS:
@@ -216,11 +216,11 @@ def requirements(m, r):
     for i in new:
         t, low = text[i][1], i in ('RULES-FRONT-054', 'ENGINE-OPS-176')
         if re.match(r'Where (?:the run parameter )?`R` is', t):
-            says(i, r'— Where (?:the run parameter )?`R` is (\d+) or (\w+)', *((9, 'lower') if low else (10, 'higher')))
-        elif re.match(r'Where the rules version (?:of the manifest )?is \d+ or higher', t):
-            says(i, r'— Where the rules version (?:of the manifest )?is (\d+) or (\w+)', 10, 'higher')
+            says(i, r'— Where (?:the run parameter )?`R` is (\d+) or (\w+)', *((9, 'lower') if low else (10, '11') if '`R` is 10 or 11' in t else (10, 'higher')))
+        elif re.match(r'Where the rules version (?:of the manifest )?is \d+ or (?:higher|11)', t):
+            says(i, r'— Where the rules version (?:of the manifest )?is (\d+) or (\w+)', 10, '11' if ' is 10 or 11' in t else 'higher')
         elif re.match(r'Where the (?:manifest\'s )?rules version (?:of the manifest )?is', t):
-            says(i, r"— Where the (?:manifest's )?rules version (?:of the manifest )?is (not |below |)(\d+)", 'not ' if i == 'WORLD-895' else 'below ' if i.startswith('PROOF') else '', 10)
+            says(i, r"— Where the (?:manifest's )?rules version (?:of the manifest )?is (not |neither |below |)(\d+)", ('neither ' if ' neither 10' in t else 'not ') if i == 'WORLD-895' else 'below ' if i.startswith('PROOF') else '', 10)
     # ---- every field that stands with its type and place
     build = front_a.DECIDE(0x01020304, 0x05060708, 0x1112, 0x2122232425262728, answer_ms=0x31323334, issuer=0x4142, merchant=0x51525354, mcc=0x6162)
     at = lambda v, n, first=64: build.index(v.to_bytes(n, 'little'), first)

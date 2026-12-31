@@ -168,7 +168,7 @@ APPROVAL byte `1` is `presentation`. The first accepted `AUTH_RECORD` of the app
 
 A chip that is proven is 33, a contactless card 34, a claimed swipe 67 and a confirmed online checkout 54. The byte is 0 exactly while no `AUTH_RECORD` has been accepted. A result of 3 is never stored.
 
-Bit 7 is the one bit that is left. It is kept for one fact of a later version: that the request used a virtual card number in place of the card's own.
+Bit 7 is the one bit that is left. It is kept for one fact of a later version. A number of version 12 does not use it: the approval does not say under which number it was given (`tokens-design.md` §9).
 
 ### 5.4 Locking a cardholder out
 
@@ -262,7 +262,8 @@ What later areas need, and what they find:
 |---|---|---|
 | Limits by entry method | the mode on each request; `op_scratch[0]`, 1 proven or 2 claimed, for the operators. The mode is under the key only where a value is present: for chip, contactless and a confirmed checkout. Whoever swipes, types or uses a card on file chooses the mode freely, and with it the limit that counts the request | its limits, the bytes that count against them, a place among the tests of the network and the issuer, and an answer to the right column of §5.4 |
 | A counter kept by the card, should one come | record bytes 86 and 87, free and already in the message | two bytes in the issuer's zone of AUTH, a rule for requests that overtake each other, and the end of the rule that these bytes are zero |
-| Tokens and virtual card numbers | `secondary_value`, already in the message; bit 7 of `presentation` | the end of the rule that `secondary_value` is zero, and its own slots |
+| Tokens and virtual card numbers | `secondary_value`, already in the message | the end of the rule that `secondary_value` is zero, and AUTH `48..64` (`tokens-design.md`) |
+| Limits by the way a card was presented | bit 7 of `presentation` | its own rule |
 | Disputes | how each purchase was presented and what it proved, for the life of the approval | the rule for who bears a purchase that was only claimed |
 | Acquirers | nothing beyond `merchant` | everything of their own |
 

@@ -44,7 +44,7 @@ Design: `interest-design.md`. Worked examples: `interest-examples.md`. Markers a
 
 ## INTEREST: slots
 
-- [ ] **NC-GYM-CARD-RULES-INTEREST-013** — Where the run parameter `R` is 8 or higher, the card year shall hold the account's rate in `AUTH.rate` (`u16` at byte 6), and lay out every other byte of an AUTH slot as `STANDIN-026` does, so that bytes 39 and 46 to 63 stay reserved.
+- [ ] **NC-GYM-CARD-RULES-INTEREST-013** — Where the run parameter `R` is 8 to 11, the card year shall hold the account's rate in `AUTH.rate` (`u16` at byte 6), and lay out every other byte of an AUTH slot as `STANDIN-026` does, so that bytes 39 and 46 to 63 stay reserved.
 - [ ] **NC-GYM-CARD-RULES-INTEREST-014** — Where the run parameter `R` is 8 or higher, the card year shall hold `LEDGER.interest_sum` (`i64` at byte 40) and `LEDGER.grace` (`u8` at byte 57) in a LEDGER slot, and lay out every other byte of it as `WIRE-104` does, so that bytes 28 to 31 and 60 to 63 stay reserved.
 - [ ] **NC-GYM-CARD-RULES-INTEREST-015** — Where the run parameter `R` is 8 or higher, the card year shall hold `STATEMENT.interest_sum` (`i64` at byte 56) in a STATEMENT slot, and lay out every other byte of it as `WIRE-105` does.
 - [ ] **NC-GYM-CARD-RULES-INTEREST-016** — Where the run parameter `R` is 8 or higher, the card year shall use bit 0 of `LEDGER.grace` (`u8` at byte 57) for `CHARGED_FROM_START` (the current cycle has been charged from its first day) and bit 1 for `NOT_PAID_IN_FULL` (the last statement failed its full-balance test), and keep bits 2 to 7 zero.

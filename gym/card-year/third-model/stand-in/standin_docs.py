@@ -57,12 +57,13 @@ def lines(docs):
     ended = {'RULES-' + a: re.findall(r'`([A-Z]+-\d+)`', b) for a, b in re.findall(r'^\| `(STANDIN-\d+)` \| (.*) \|$', table, re.M)}
     if not ended or not all(ended.values()):
         err.append(('counterpart', 'none'))
+    replaced = {'RULES-' + i for row in re.findall(r'^\| (`.*?) \| `TOKEN-', docs['rules/tokens-specs.md'], re.M) for i in re.findall(r'STANDIN-\d+', row)}   # they end below version 12
     for f, mark, i, text in all_:
         if i in new:
             if len(re.findall(r'\bshall\b', text)) != 1 or re.search(r'\b(should|may|might)\b', text) or mark != ' ':
                 err.append(('form', i))
             if i.startswith('RULES-STANDIN'):
-                begin = 'Where the run parameter `R` is 6' + (',' if i in ended else ' or higher')
+                begin = 'Where the run parameter `R` is 6' + (',' if i in ended else ' to 11' if i in replaced else ' or higher')
                 if not ((OTHER[i] or '') in text if i in OTHER else text.startswith(begin)):
                     err.append(('version', i))
     # version 6 goes on above it, but for the lines that the table at the end of its specs gives a counterpart for 7 or higher
@@ -354,8 +355,9 @@ def world():
     lower, higher = versions()
     for n, start in (('059', 'Where the rules version is'), ('171', 'Where the base stream has rules version')):
         out.append((S, r'WORLD-%s\*\* — %s ([\d, or]+), ' % (n, start), (lower,)))
-    top = re.search(r'RULES_VERSIONS: RangeInclusive<u32> = 1\.\.=(\d+);', open(os.path.join(ROOT, 'engine/engine-design.md'), encoding='utf-8').read())[1]
-    from_six = [str(v) for v in range(int(higher), int(top) + 1)]
+    top = re.search(r'RULES_VERSIONS: \[u32; \d+\] = \[([\d, ]+)\];', open(os.path.join(ROOT, 'engine/engine-design.md'), encoding='utf-8').read())[1]
+    from_six = [v for v in top.split(', ') if int(v) >= int(higher)]
+    top = from_six[-1]
     out.append((S, r"WORLD-127\*\* — Where the manifest's rules version is none of ([\d, and]+), if", (', '.join(from_six[:-1]) + ' and ' + top,)))
     for n, start in (('536', 'Where the rules version is'), ('537', "Where the manifest's rules version is"), ('538', 'Where the base stream has rules version')):
         out.append((S, r'WORLD-%s\*\* — %s ([\d, or]+), [^\n]*?payload bytes `(\d+)\.\.(\d+)`' % (n, start), (higher if n != '538' else ', '.join(from_six[:-1]) + ' or ' + top, '0', str(cut))))
@@ -446,7 +448,7 @@ def facts():
     says(W_, r'Version 6 adds the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
     for k, name in w.KINDS.items():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
-    says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', max(int(k) for k in re.findall(r"^\| (\d+) \| `\w+` \|", documents()[W_], re.M)))
+    says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', len(re.findall(r"^\| \d+ \| `\w+` \|", documents()[W_], re.M)))
     # the proof design
     streams = [n for n in (s.split('.')[0] for s in ex.sections()) if n not in ex.SPECIAL]
     says(P, r'S44, S45 and S66 are about parameters[^\n]*?The other \*\*(\d+)\*\* are one stream each, (S\d+) at rules version 5', len(streams), *[n for n in streams if played[n][0]['R'] == 5])
@@ -457,7 +459,7 @@ def facts():
     parts = 2**3
     says(P, r'and 18 for each of the seven others, (\d+) in all', 6 + (parts - 1) * 18)
     says(P, r'\| `matrix` \| `standin`, (\d+) cells', parts + 1 + 16)
-    says('proof/proof-specs.md', r'its \*cases\* are the (\d+) of `proof-design\.md` §11\.4, of which (\d+) run below', 7 * 2 * 2 + 6 * 4, 7 * 2 * 2)
+    says('proof/proof-specs.md', r'its \*cases\* are the (\d+) of `proof-design\.md` §11\.4, of which (\d+) run below', 7 * 2 * 2 + 7 * 4, 7 * 2 * 2)
     d, recs = ex.stream(ex.named('S41'))
     x = Model(**d)
     for r in recs:
