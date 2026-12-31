@@ -8,3 +8,9 @@ start plants 2026-12-31T12:22:57-05:00 head 5b469583 dirty 0 suspends 18 load 6.
 plants exit 0 227 s:  passed,  failed,  ignored
 end plants 2026-12-31T12:26:45-05:00 head 5b469583 dirty 0 suspends 18 load 4.40
 start leg 2026-12-31T12:26:45-05:00 head 5b469583 dirty 0 suspends 18 load 4.40
+leg exit 0 983 s: 3079 passed, 0 failed, 18 ignored
+end leg 2026-12-31T12:43:09-05:00 head 5b469583 dirty 0 suspends 18 load 3.38
+start settle-release 2026-12-31T12:43:10-05:00 head 5b469583 dirty 0 suspends 18 load 3.38
+settle-release exit 0 1 s: 203 passed, 0 failed, 0 ignored
+end settle-release 2026-12-31T12:43:12-05:00 head 5b469583 dirty 0 suspends 18 load 3.38
+done
