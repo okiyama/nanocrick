@@ -194,3 +194,207 @@ Names against part 1's leg: `logs/names-part2.txt`; none is gone, the seven of `
 - PROOF-1195 for `check`, `compare` and `report decisions` rests on asserting that the words are absent from whole runs at versions 1 to 3. My plants touch `run` and `report summary` alone.
 - No attack suite, no `attack mutants`, none of the ignored tests, no other leg of the gate.
 - `check` was not touched: at version 4 it still evaluates nothing and ends with 2.
+
+# Part 3: the checker and the INV lines
+
+From `7cd0ed91` to `feaac24e` on `cc/v4-check`, twelve commits, not pushed. No file under `crates/` or `conformance/` changed.
+
+**From `47c06157` on**, the failing tests of a group are committed alone and the code that turns them green comes in the next commit. Decision 4 of part 1 holds for the commits before it.
+
+| Group | Failing tests | Code | Red run | Green run |
+|---|---|---|---|---|
+| `FOLLOWED` 4, the refusal | `47c06157` | `787ecb55` | `red3-1.log`: 24 failed | `green3-1.log` |
+| V11, V18 | `92da240e` | `c6d08139` | `red3-2.log`: 3 failed, 2 green at once | `green3-2.log` |
+| V26 to V30, the commands | `0bbe4e62` | `356dabb4` | `red3-3.log`: 12 failed; `red3-3b.log` | `green3-3.log` |
+| V1 to V25 and INV-029, each alone | `872af7f9`, green at once | — | the plants | `inv3.log` |
+| an image that nothing judged | `77b4dd99` | `cc671ba0` | `red3-4.log` | `green3-4.log` |
+| two survivors in the reports | `47cbf28f`, green at once | — | the plants | `green3-5.log` |
+
+- In `red3-3.log` the test of `--previous` failed for a wrong reason: its stream had no approval open at the last three barriers. I gave it another stream, and `red3-3b.log` is its red run for the stated reason.
+- `red3-4.log` also shows a red row of the V1 to V25 table that was my error: a reserved byte of an uncut statement breaks V5 and V13, each by its own words. The row is left out.
+- I amended the message of `77b4dd99` once, before anything was pushed: it named PROOF-200 for PROOF-197.
+
+## The correct runs
+
+Release build of `feaac24e`, `logs/expiry-part3.log`.
+
+| | `expiry` | `hostile-expiry` |
+|---|---|---|
+| `check` | 0 violations, exit 0 | 0 violations, exit 0 |
+| `run --check-invariants` | 71 of 71 epochs, exit 0 | 70 of 70 epochs, exit 0 |
+| `compare --epochs all` | no difference | no difference |
+| digest | `1ee4b27c60f50b1c…`, unmoved | `a83e48a471598377…`, unmoved |
+
+**The 174 reports of V18 are gone for the right reason.** With the checker at `787ecb55`, which follows version 4 and has the old V18, `run --world expiry --check-invariants` gives exactly 174 reports, all V18 (`logs/v18-before.log`). The first is `V18: epoch 5, slot 122, field state: expected 1 or a state that may follow it, found 4`. In that slot:
+
+| Epoch | `state` | `hold` | `settled_s` |
+|---|---|---|---|
+| 4 | 1 `OPEN` | 4,664 | 172,800 |
+| 5 | 4 `EXPIRED` | 0 | 432,000 = 172,800 + 3 × 86,400 |
+
+The term of `expiry` is three days, so the hold ended exactly at its term. V18 now allows the step and V29 judges it; `logs/v18-after.log` has no report.
+
+## Survivors of version 3, at version 4
+
+| Plant | At version 4 | Test that is red |
+|---|---|---|
+| A10 look back past cycle 12 | caught | `the_look_back_reaches_six_statements_behind_the_twelfth_too` |
+| A15 V25 with more closed cycles than there are | caught | `v25_judges_an_account_that_claims_more_closed_cycles_than_there_are` |
+| A19 a payment above 32,000 out of turn | caught | `a_large_payment_out_of_turn_is_taken_like_a_small_one` |
+| A27 a wrong fee at an unclean barrier | caught | `a_wrong_fee_is_found_at_an_unclean_barrier_too` |
+| A04 V3 counts a fee only beside its mark | caught | `v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle` |
+| C01 the year of the cut | caught | `a_statement_that_is_cut_in_the_year_after_its_closing_day_…` |
+| C03 a total after twelve statements | caught | `the_total_of_a_year_runs_on_past_the_twelfth_statement_…` |
+| D02 the version line behind the mutations | caught | `the_default_directory_name_of_a_mutated_stream_of_version_4_…` |
+| D06 `--rules-version 4` beside `--fixture` | caught | `a_fixture_excludes_the_flag_rules_version_in_either_order` |
+| A26 no floor for V24 and V25 | **not tried at version 4**: `cases()` has no stream of version 4. Caught at version 3 by `the_suite_invariants_holds_at_every_barrier_of_its_streams` | step 2 must add floors for V26 to V30 with the fixtures |
+
+None is a break of the program, so there is no B-108.
+
+## Plants
+
+`plants3.py`, one build, `logs/plants3.log`: 109 rows, all red; the 40 named tests green before and after. A plant ran its named tests only, not the whole target. `SILENT-x` drops what invariant x finds at version 4. `BELOW-…` errs below version 4.
+
+PROOF-1195, the loose end of part 2: `check`, `compare` and `report decisions` each print a word of version 4 at a lower version under `BELOW-CHECK`, `BELOW-COMPARE` and `BELOW-DECISIONS`, and `below_version_4_no_line_names_…` is red for each.
+
+## Every line of this lane
+
+69 lines: 10 closed in part 1, 16 in part 2, 43 in part 3. **None is left open.** The rows marked "was `[x]`" are lines that were marked before and now have the checker's evidence at version 4 (INV-011 and INV-018: below it).
+
+| Line | Part | Tests | Plants |
+|---|---|---|---|
+| PROOF-575 | 1 | `expiry::generate_and_run_make_a_stream_of_version_4_that_states_its_defaults`; `expiry::a_manifest_and_the_output_of_a_run_record_the_version_that_the_run_follows` | REFUSE-4, 4-AS-3 |
+| PROOF-577 | 1 | `versions::a_rules_version_that_is_none_of_1_to_4_is_a_usage_error_about_that_flag`; `fees::the_refusal_of_a_rules_version_names_the_four_that_exist` | 5-AS-4 |
+| PROOF-1191 | 1 | `expiry::generate_and_run_make_a_stream_of_version_4_that_states_its_defaults`; `expiry::the_world_expiry_is_the_stream_of_the_set` | 4-AS-3, SET-DEFAULTS |
+| PROOF-1192 | 1 | `expiry::a_hold_flag_below_version_4_is_refused_as_such_before_anything_exists`; `expiry::a_hold_flag_below_version_4_is_refused_whatever_stream_the_directory_holds` | DROP, LATE, RAISE |
+| PROOF-1193 | 1 | `expiry::generate_and_run_make_a_stream_of_version_4_that_states_its_defaults`; `expiry::the_set_and_the_flags_give_version_4_and_its_settings_wherever_they_stand` | TERM-8, SHARE-0 |
+| LIFE-003 | 1 | `expiry::generate_and_run_make_a_stream_of_version_4_that_states_its_defaults`; `expiry::the_set_and_the_flags_give_version_4_and_its_settings_wherever_they_stand` | TERM-8 |
+| WIRE-143 | 1 | `expiry::generate_and_run_make_a_stream_of_version_4_that_states_its_defaults` | FIRST, REPEAT |
+| PROOF-646 | 1 | `expiry::run_with_another_rules_version_than_that_of_the_directory_is_refused_at_version_4_too` | SAME-3-4, TERM-UNSEEN |
+| PROOF-004 | 1 | `expiry::the_default_directory_name_of_version_4_hashes_its_settings_and_its_own_version_line` | NAME-AS-3, NAME-NO-LINE |
+| WIRE-013 | 1 | `expiry::a_manifest_and_the_output_of_a_run_record_the_version_that_the_run_follows` | RULES-LINE, MANIFEST |
+| PROOF-1192 | 2 | `expiry::a_hold_flag_below_version_4_is_refused_whatever_stream_the_directory_holds` | DIR-FIRST |
+| PROOF-1194 | 2 | `expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end`; `expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand` | STATE-GONE, STATE-ORDER, FLAG-GONE, NO-ZERO |
+| PROOF-1195 | 2 | `expiry::below_version_4_no_line_names_the_expiry_or_a_clearing_after_the_end` | STATE-BELOW, FLAG-BELOW, FLAG-AT-3 |
+| PROOF-582 | 2 | `expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand`; `expiry::a_finished_run_of_version_4_prints_what_its_files_say_and_the_digest_of_version_1` | NO-RULES |
+| PROOF-583 | 2 | `expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand`; `expiry::the_payment_and_fee_counts_of_version_4_are_sums_without_the_owed_numbers` | CREDITED-ST, CREDITED-LE, WAITING |
+| PROOF-584 | 2 | `expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand` | MISSED-LE, DUE |
+| PROOF-1055 | 2 | `expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand` | FEES-OPEN, NO-FEES |
+| PROOF-585 | 2 | `expiry::a_finished_run_of_version_4_prints_what_its_files_say_and_the_digest_of_version_1` | DIGEST |
+| PROOF-579 | 2 | `expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand` | ST-PAY |
+| PROOF-580 | 2 | `expiry::a_statement_of_version_4_has_the_line_of_version_3`; `expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand` | MARK, NO-MARK |
+| PROOF-1052 | 2 | `expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand` | FEE-0 |
+| STMT-063 | 2 | `expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand` | FEE-0 |
+| PROOF-1053 | 2 | `expiry::the_fees_of_a_year_start_again_at_version_4_with_the_first_statement_that_closes_in_the_next`; `expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand` | YEAR-ONE, YEAR-DUE, YEAR-PLUS |
+| STMT-064 | 2 | `expiry::the_fees_of_a_year_start_again_at_version_4_with_the_first_statement_that_closes_in_the_next`; `expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand` | YEAR-ONE, YEAR-DUE, YEAR-PLUS |
+| PROOF-1170 | 2 | `expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand` | UP-TO-FIRST, UP-TO-GONE |
+| STMT-103 | 2 | `expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand` | UP-TO-FIRST, UP-TO-GONE |
+| PROOF-1196 | 2 | `expiry::a_statement_of_version_4_has_the_line_of_version_3` | TERM-SHOWN |
+| PROOF-1195 (closed in 2) | 3 | `expiry::below_version_4_no_line_names_the_expiry_or_a_clearing_after_the_end` | BELOW-CHECK, BELOW-COMPARE, BELOW-DECISIONS |
+| PROOF-188 (was `[x]`) | 3 | `proof::check::tests::the_checker_follows_versions_1_to_4_and_says_why_it_judges_nothing_at_the_next` | FOLLOW-5 |
+| PROOF-174 | 3 | `version_4::check_and_run_judge_a_run_of_version_4`; `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | FOLLOW-3 to SILENT-V25 (23) |
+| PROOF-175 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V1 to SILENT-V25 (22) |
+| INV-001 (was `[x]`) | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V1 |
+| INV-002 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V2 |
+| INV-003 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V3 |
+| INV-004 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V4 |
+| INV-005 (was `[x]`) | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V5 |
+| INV-006 (was `[x]`) | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V6 |
+| INV-007 (was `[x]`) | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V7 |
+| INV-008 (was `[x]`) | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V8 |
+| INV-009 (was `[x]`) | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V9 |
+| INV-010 (was `[x]`) | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V10 |
+| LIFE-027 (was `[x]`) | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4`; `expiry::v11_allows_an_over_cleared_approval_to_be_cleared_or_expired` | SILENT-V11, V11-OLD, V11-ANY |
+| INV-012 (was `[x]`) | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V12 |
+| INV-013 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V13 |
+| INV-014 (was `[x]`) | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V14 |
+| INV-015 (was `[x]`) | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V15 |
+| INV-016 (was `[x]`) | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V16 |
+| INV-030 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V19 |
+| PROOF-586 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V19, SILENT-V20 |
+| INV-031 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V20 |
+| INV-032 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4`; `overtaken::v21_reads_the_43_bits_of_the_sum_and_not_the_owed_numbers` | SILENT-V21, V21-48 |
+| PROOF-587 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V21 |
+| INV-033 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V22 |
+| PROOF-589 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V22 |
+| INV-036 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V24 |
+| PROOF-1056 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V24, SILENT-V25 |
+| INV-037 | 3 | `expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4` | SILENT-V25 |
+| PROOF-184 | 3 | `expiry::v17_v18_v23_and_inv_029_are_broken_alone_at_version_4`; `version_4::check_judges_the_outputs_that_an_image_of_version_4_counts` | SILENT-V17, V17-WF |
+| INV-017 (was `[x]`) | 3 | `expiry::v17_v18_v23_and_inv_029_are_broken_alone_at_version_4` | SILENT-V17 |
+| LIFE-028 (was `[x]`) | 3 | `expiry::v17_v18_v23_and_inv_029_are_broken_alone_at_version_4`; `expiry::v18_allows_a_hold_to_end_by_time_at_version_4_only` | SILENT-V18, V18-0-4, V18-OLD, V18-DECLINE |
+| PROOF-644 | 3 | `expiry::v17_v18_v23_and_inv_029_are_broken_alone_at_version_4` | SILENT-V23 |
+| INV-034 | 3 | `expiry::v17_v18_v23_and_inv_029_are_broken_alone_at_version_4` | SILENT-V23 |
+| PROOF-545 | 3 | `expiry::v17_v18_v23_and_inv_029_are_broken_alone_at_version_4` | SILENT-INV-029 |
+| INV-029 (was `[x]`) | 3 | `expiry::v17_v18_v23_and_inv_029_are_broken_alone_at_version_4` | SILENT-INV-029 |
+| PROOF-1202 | 3 | `expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other` | SILENT-V26, SILENT-V27, SILENT-V28, SILENT-V29, SILENT-V30 |
+| LIFE-029 (was `[x]`) | 3 | `expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other`; `expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest` | SILENT-V26, P-0, V26-SECOND, V26-LATE, V26-GE, V26-ABS, V26-ANY |
+| LIFE-030 (was `[x]`) | 3 | `expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other`; `expiry::v27_requires_the_mark_exactly_on_an_expired_approval_with_a_posting` | SILENT-V27, V27-SET, V27-CLEAR, V27-STATE |
+| LIFE-031 (was `[x]`) | 3 | `expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other`; `expiry::v28_names_the_first_wrong_field_of_an_expired_approval` | SILENT-V28, V28-LEGS, V28-RESPONSE, V28-HOLD, V28-FLAGS |
+| LIFE-032 (was `[x]`) | 3 | `expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other`; `expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open` | SILENT-V29, V29-LATE, V29-GT, V29-ANY |
+| LIFE-033 (was `[x]`) | 3 | `expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other`; `expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open` | SILENT-V30, V30-MORE, V30-LESS |
+| PROOF-186 | 3 | `version_4::a_well_formed_stream_of_version_4_allows_no_flag_no_break_and_no_ignored_tick`; `version_4::check_and_run_judge_a_run_of_version_4` | SILENT-recon_breaks, SILENT-ticks_ignored, SILENT-approval_flags, NOT-WELL |
+| PROOF-588 | 3 | `late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean`; `expiry::v26_to_v28_are_evaluated_at_an_unclean_barrier_too` | UNCLEAN |
+| INV-019 | 3 | `late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean`; `expiry::v26_to_v28_are_evaluated_at_an_unclean_barrier_too` | UNCLEAN |
+| PROOF-591 | 3 | `expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given` | UNKNOWN, NO-INGRESS |
+| INV-020 | 3 | `expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given` | UNKNOWN |
+| PROOF-1197 | 3 | `expiry::v26_to_v28_are_evaluated_at_an_unclean_barrier_too`; `expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given`; `version_4::check_and_run_judge_a_run_of_version_4`; `expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest` | V26-CLEAN, V26-DIR, TERM-7 |
+| LIFE-034 | 3 | `expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given` | V26-DIR |
+| PROOF-1199 | 3 | `expiry::below_version_4_none_of_v26_to_v30_is_evaluated_or_skipped` | BELOW-NAMED |
+| LIFE-035 | 3 | `expiry::below_version_4_none_of_v26_to_v30_is_evaluated_or_skipped` | BELOW-NAMED |
+| PROOF-1200 | 3 | `expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given`; `version_4::check_and_run_judge_a_run_of_version_4` | 29-UNNAMED |
+| LIFE-036 | 3 | `expiry::without_an_earlier_table_neither_v29_nor_v30_is_reported` | 29-ALONE |
+| PROOF-197 (was `[x]`) | 3 | `late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures` | BELOW-EMPTY |
+| INV-011 (was `[x]`) | 3 | `expiry::below_version_4_v11_allows_the_state_cleared_alone` | BELOW-V11 |
+| INV-018 (was `[x]`) | 3 | `expiry::v18_allows_a_hold_to_end_by_time_at_version_4_only` | BELOW-V18 |
+| PROOF-1198 | 3 | `expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open`; `version_4::a_run_of_version_4_checks_the_epoch_it_restored` | TERM-7, RUN-ALONE |
+| PROOF-1201 | 3 | `expiry::v28_names_the_first_wrong_field_of_an_expired_approval`; `expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other` | V28-LEGS, V28-RESPONSE, V28-HOLD, V28-FLAGS, V28-NAME |
+| PROOF-590 | 3 | `proof::check::tests::payments::a_payment_that_fails_any_check_of_the_host_or_the_application_is_not_accepted`; `proof::check::tests::payments::a_payment_counts_until_the_first_accepted_end_of_stream` | PAY-RESERVED, PAY-HOST, PAY-END |
+| PROOF-1171 | 3 | `overtaken::every_invariant_holds_at_every_barrier_of_the_cases_of_overtaken_payments`; `overtaken::the_payments_taken_are_those_the_page_names`; `overtaken::a_number_is_taken_once_and_within_five_of_the_highest`; `overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier` | OWED-NOT, OWED-TWICE, OWED-4, OWED-ALL |
+| PROOF-1172 (was `[x]`) | 3 | `overtaken::what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds` | OWED-IMAGE |
+| PROOF-1173 (was `[x]`) | 3 | `overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier` | OWED-NAME |
+| PROOF-1174 | 3 | `overtaken::v21_reads_the_43_bits_of_the_sum_and_not_the_owed_numbers` | V21-48 |
+| PROOF-183 | 3 | `version_4::check_compares_a_run_of_version_4_with_the_latest_earlier_image_and_with_the_named_one` | NAMED-NOT |
+| PROOF-185 | 3 | `version_4::check_compares_a_run_of_version_4_with_the_latest_earlier_image_and_with_the_named_one` | LATEST-NOT, LATEST-ONE |
+| PROOF-1013 | 3 | `version_4::check_judges_the_outputs_that_an_image_of_version_4_counts` | SHORT, SHORT-V17 |
+| PROOF-190 | 3 | `version_4::check_and_run_judge_a_run_of_version_4` | COMMIT-NOT |
+| PROOF-191 | 3 | `version_4::a_run_of_version_4_checks_the_epoch_it_restored` | RESTORED-NOT, RUN-ALONE |
+| INV-021 | 3 | `expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given`; `late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25` | none of its own; the second test was red in `red3-1.log`, while the checker did not follow version 4 |
+
+The `[x]` lines to read again: 187, 189, 192, 193, 466, 559, 702, 1057, 1060, 1172 and 1173 are still true, each now asked of a version 4 run or image (1057: below version 3). 188 holds with the new text. 1054 is about versions 1 and 2 alone; its test in `fees.rs` is unchanged and passes, and I planted nothing against it.
+
+## Items of the plan
+
+| Item | Done |
+|---|---|
+| `BREAKS.md` B-107 | the sentence is there; I removed the fix in a clone and the guard stayed green (`logs/b107.log`) |
+| `world-design.md` §8.3 | already says step 5; nothing to change |
+| `engine-design.md` §5.4, step 4 | names the run constants |
+| README | versions 1 to 4; `check` and `run --check-invariants` judge V26 to V30 |
+| `attack invariants --case` | each image must have been judged by at least one invariant (`image judged`), with and without `--case`; `cases()` is unchanged |
+
+## The leg of part 3
+
+At `feaac24e`, clean tree, under the machine lock, built before it was taken.
+
+| Run, 31 December | Result | Load, start and end | Suspend lines |
+|---|---|---|---|
+| `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast`, 15:48 to 16:08 | 3122 passed, 0 failed, 18 ignored | 13.92 and 9.55 | 18 and 18 |
+| `cargo test --release -p nc-gym-card --test settle`, 16:08 | 203 passed, 0 failed, 0 ignored | 9.34 and 10.36 | 18 and 18 |
+
+Names against part 2's leg (`logs/names-part3.txt`): 24 new, 2 gone, no other result. The two gone are the old tests of `version_4.rs`, which required that nothing be evaluated.
+
+## Decided by the author, part 3
+
+8. **V18 allows `PENDING` to `EXPIRED` at version 4**, as LIFE-028 says ("from 0 to another state"): two barriers may stand further apart than the term.
+9. **V28 reports one violation per approval**, the first wrong field, as PROOF-1201 says.
+10. **The streams of the late fee and of overtaken payments run at versions 3 and 4** in the same tests (`late_fees.rs`, `overtaken.rs`). Their names still say version 3.
+11. **The branch for a version above 4 stays in `check_image`, `transitions` and `check`.** No accepted manifest reaches it; only `not_followed(5)` is tested.
+
+## Not verified, part 3
+
+- PROOF-190 says the image is "read back from disk". The test counts the epochs checked; no plant judges the live table in its place.
+- INV-021 has no plant of its own.
+- A26 at version 4, as above.
+- The refusal inside `check_image` and `check` at version 5 (decision 11).
+- No attack suite as a command, no `attack mutants`, none of the 18 ignored tests, no other leg of the gate.
