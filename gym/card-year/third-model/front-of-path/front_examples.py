@@ -17,12 +17,18 @@ spec = importlib.util.spec_from_file_location('examples_of_version_10', os.path.
 old = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(old)
 BASE = {**old.BASE, 'R': 10}
-num, when, rows, given, H = old.num, old.when, old.rows, old.given, old.H
+num, when, given, H, plain_rows = old.num, old.when, old.given, old.H, old.rows
 WORDS = {'chip': (1, 0), 'contactless': (2, 0), 'swipe': (3, 0), 'keyed': (4, 0), 'on file': (5, 0), 'online without a result': (6, 1),
          'online confirmed': (6, 2), 'online': (6, 0)}
-COUNTS = {'F01': 42, 'F02': 45, 'F03': 32, 'F04': 32, 'F05': 36, 'F06': 42, 'F07': 20, 'F08': 20, 'F09': 25, 'F10': 10, 'F11': 21,
-          'F12': 16, 'F13': 148, 'F14': 32, 'F15': 22, 'F16': 26, 'F17': 37, 'F18': 15, 'F19': 21, 'F20': 15, 'F21': 16, 'F22': 21,
-          'F23': 68, 'F24': 18, 'F25': 24, 'F26': 21, 'F27': 26, 'F28': 12, 'F29': 16, 'F30': 21, 'F31': 6}
+COUNTS = {'F01': 51, 'F02': 43, 'F03': 30, 'F04': 32, 'F05': 38, 'F06': 42, 'F07': 22, 'F08': 20, 'F09': 25, 'F10': 12, 'F11': 19,
+          'F12': 18, 'F13': 148, 'F14': 32, 'F15': 49, 'F16': 26, 'F17': 40, 'F18': 15, 'F19': 23, 'F20': 15, 'F21': 16, 'F22': 25,
+          'F23': 66, 'F24': 18, 'F25': 22, 'F26': 21, 'F27': 45, 'F28': 12, 'F29': 16, 'F30': 21, 'F31': 6, 'F32': 42, 'F33': 17,
+          'F34': 48, 'F35': 30}
+
+
+def rows(sec):
+    """The rows of the first table of an example; "refused" is the outcome of a leg that becomes a dead letter."""
+    return [r[:2] + ['dead letter, reason 11'] if len(r) == 3 and r[2] == 'refused' else r for r in plain_rows(sec)]
 
 
 def text():
@@ -80,10 +86,12 @@ def records(cell, t, m, last):
     if m.R < 10 and 'presentation' in cell or not re.match(r'request:|sixteen|`AUTH_', cell):
         return plain(cell, t, m, last)
     got = []
-    category = re.search(r', category (\d+)', cell)
+    category, each = re.search(r', category (\d+)', cell), re.match(r'sixteen requests.* ([\d,]+) each', cell)
     for kind, r in plain(cell, t, m, last):
         if category:
             r = A.seal(r[:76] + int(category[1]).to_bytes(2, 'little') + r[78:])
+        if each:
+            r = A.seal(r[:24] + num(each[1]).to_bytes(8, 'little') + r[32:])
         got.append((kind, presented(cell, r)))
     return got
 
@@ -106,11 +114,11 @@ def f_table(sec, make):
                     r[88] ^= wrong
                 m.push(A.seal(r))
                 got = old.raw(m, app)[1]
-                word = {1: 'proven', 2: 'claimed', 3: 'refused'}[got >> 5]
-                want = tables[0][mode + 1][ev + 1], int(tables[1][mode][ev + 1])
-                want = ('refused', want[1] | 96) if wrong and want[0] == 'proven' else want
+                word = 'refused' if m.dlq and m.dlq[-1][68:72] == r[68:72] else {1: 'proven', 2: 'claimed'}[got >> 5]
+                want = tables[0][mode + 1][ev + 1], tables[1][mode][ev + 1]
+                want = ('refused', '—') if wrong and want[0] == 'proven' else want
                 n += 2
-                if (word, got) != want:
+                if (word, str(got or '—')) != want:
                     err.append((mode, ev, wrong, word, got, want))
     heads = [[int(re.sub(r'\D', '', c)) for c in row[1:]] for row in (tables[0][1], tables[1][0])] + [[int(r[0].split()[0]) for r in tab] for tab in (tables[0][2:], tables[1][1:])]
     n += 4
@@ -131,8 +139,7 @@ def f_malformed(sec, make):
             for off, v in re.findall(r'(\d+) is (\d+)', cell):
                 r[int(off)] = int(v)
             m.push(A.seal(r))
-            code = old.raw(m, 1)[16] & 15
-            got = ('dead letter, reason %d' % u(m.dlq[0], 46, 2) if m.dlq else 'emitted' if m.egress else 'dropped, code %d' % code if sent else 'stored')
+            got = ('dead letter, reason %d' % u(m.dlq[0], 46, 2) if m.dlq else 'emitted' if m.egress else 'stored')
             want = out if sent or out.startswith('dead') else 'stored'
             if got != want or m.dlq and m.dlq[0][45]:
                 err.append((cell, build.__name__, got, want))
@@ -161,7 +168,7 @@ def f_bytes(sec, make):
 
 
 SPECIAL = {'F13': f_table, 'F14': f_malformed, 'F30': f_bytes, 'F31': old.s_params}
-old.A, old.BASE, old.records, old.sections, old.SPECIAL = A, BASE, records, sections, SPECIAL
+old.A, old.BASE, old.rows, old.records, old.sections, old.SPECIAL = A, BASE, rows, records, sections, SPECIAL
 events, field, raw, stream = old.events, old.field, old.raw, old.stream
 
 
@@ -199,7 +206,7 @@ def raised(make):
                 lo, pattern = 0, None
             for g in re.finditer(pattern, line[0][lo:]) if pattern else ():
                 v = g[0]
-                new = ({'proven': 'claimed', 'claimed': 'refused', 'refused': 'claimed' if name == 'F13' else 'accepted', 'emitted': 'dropped, code 1',
+                new = ({'proven': 'claimed', 'claimed': 'refused', 'refused': 'claimed' if name == 'F13' else 'accepted', 'emitted': 'dropped',
                         'accepted': 'refused'}[v] if v.isalpha() else hex(num(v) + 1) if v.startswith('0x') else str(num(v) + 1))
                 at = line.start() + lo + g.start()
                 n += 1

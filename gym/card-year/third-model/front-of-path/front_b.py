@@ -1,9 +1,8 @@
 """Model B of rules version 10: version 6's model B (../stand-in/standin_b.py) behind a door that looks at the card.
 
-Version 6 never hears of a presentation. A leg is cut down to one of version 6 before that version sees it, and a request whose
-presentation is refused is not shown to its decision at all: the door gives the answer, and it does the bookkeeping that every
-request brings, whoever answers. What a presentation has to carry is one table, and the value is checked with the hash that is
-written out by hand (evidence_b.py)."""
+Version 6 never hears of a presentation. A leg is cut down to one of version 6 before that version sees it, and one whose
+presentation is refused does not get past the door. What a presentation has to carry is one table, and the value is checked with
+the hash that is written out by hand (evidence_b.py)."""
 import os
 import sys
 from dataclasses import dataclass, replace
@@ -12,10 +11,8 @@ import evidence_b
 import standin_b as standin
 from standin_b import DAY_NS, NS, Refused, crc_of, envelope  # noqa: F401
 
-NEXT = 1 << 32
 VALUE, BARE = 1, 2                                          # what an honest leg brings: a value, or none; also the result it gets
 HONEST = {(1, 0): VALUE, (2, 0): VALUE, (3, 0): BARE, (4, 0): BARE, (5, 0): BARE, (6, 0): BARE, (6, 1): BARE, (6, 2): VALUE}
-NO = 8
 
 
 @dataclass
@@ -44,22 +41,10 @@ class Card(standin.Card):
                 return False
             self.byte = self.seen(rec)
             rec = rec[:84] + bytes(12) + rec[96:]
+            if not super().app_ok(rec, ts, dom_id, cat, val, sec, flags):
+                return False
+            return self.byte < 96                           # the door
         return super().app_ok(rec, ts, dom_id, cat, val, sec, flags)
-
-    def decide(self, rec, a, n, x, issuer):
-        if self.R < 10 or self.byte < 96:
-            return super().decide(rec, a, n, x, issuer)
-        h = self.auth(a)
-        place, late = n - self.g(h, 2, 2), int.from_bytes(rec[80:84], "little") > self.p.standin_timer_ms
-        if issuer != 1 + a % self.p.issuers or not late and not self.g(h, 0, 1):
-            return super().decide(rec, a, n, x, issuer)     # answered before anybody looks at the card
-        self.refused(h, n)                                  # a request all the same
-        if place < 0 or place < 16 and self.g(h, 16, 8) >> 4 * place & 15:
-            return
-        for off, size in ((4, 2), (36, 2)):                 # window_next, network_next
-            self.s(h, off, size, max(self.g(h, off, size), n + 1))
-        if place < 16:
-            self.add(h, 16, 8, NO << 4 * place)
 
     def record(self, h, ts, val, merchant, mcc):
         if self.R == 10 and not self.g(h, 0, 1) & 1:

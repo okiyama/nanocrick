@@ -13,6 +13,7 @@ import importlib.util
 import os
 import sys
 import front_a as A
+import front_check as check
 import evidence_a
 from front_a import CLAIMED, NEVER, PROVEN, REFUSED, Model, natural, result, seal, u
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -65,6 +66,16 @@ def merchant_of(p, a, k, j, bm):
 
 
 claims = set()                                              # the approval slots of the forged claims of the stream made last
+
+
+class Taker(Model):
+    """The model that the generator asks. The dead letters of refused legs are taken away, so that the generator's own test, that a
+    well-formed stream has no dead letter, stays in force for every other one."""
+    def push(self, r):
+        k, got = len(self.dlq), super().push(r)
+        if len(self.dlq) > k and u(r, 20, 2) in (2, 3) and A.formed(r) and result(r) == REFUSED:
+            del self.dlq[k:]
+        return got
 
 
 def generate(p):
@@ -124,7 +135,7 @@ def generate(p):
                 value = ((r + 1) % 2**64).to_bytes(8, 'little')
             return dressed(rec, mode, auth, value)
         return make
-    w.attempts, w.answer, w.DECIDE, w.RECORD, w.Model = attempts, answer, leg(A.DECIDE), leg(A.RECORD), Model
+    w.attempts, w.answer, w.DECIDE, w.RECORD, w.Model = attempts, answer, leg(A.DECIDE), leg(A.RECORD), Taker
     recs, par, n = w.generate(p)
     n.update({**dict.fromkeys(COUNTS, 0), **count})
     return recs, par, n
@@ -192,11 +203,14 @@ def w22(p, recs, n):
 
 # -- the floor of the set: section 15.2 --------------------------------------------------------------------------------------
 def floor(p):
+    """What the oracle shows for the set. `other` plays the same stream and answers and counts every request, whatever it proves."""
     recs, par, n = generate(p)
-    m = Model(**par)
+    m, other = Model(**par), check.new_b(par, check.planted_module(check.NO_CHECK))
+    old = check.new_b(par, check.planted_module(check.ANSWERED))
     out, found = {'records': len(recs), **dict(sorted(n.items()))}, collections.Counter()
     seen = {name: collections.Counter() for name in ('modes', 'authentications', 'results', 'codes', 'approved, by mode and authentication')}
-    N, refused_since = p['N'], collections.Counter()
+    N, refused, since = p['N'], collections.Counter(), collections.Counter()   # refused: in all, and since the account's last cycle close
+    closed = [0] * m.A
     for r in recs:
         kind = u(r, 20, 2) if r[22] == 1 else 0
         if kind == 2:
@@ -204,38 +218,41 @@ def floor(p):
             s, x, late, res = m.auth(a), u(r, 24, 8), u(r, 80, 4) > p['timer'], result(r)
             left, was, used = s.open_to_buy - s.holds_window, (s.standin_sum, s.standin_count), s.cycle_requests
             free = s.request_limit == 0 or used < s.request_limit
+        k, j = len(old.egress), len(other.egress)
         got = m.push(r)
-        if kind == 6:
-            refused_since[u(r, 16, 4) - 1] = 0
-        if r[22] == 0xFC:
-            for a in range(m.A):
-                if m.auth(a).cycle_requests == 0:
-                    refused_since[a] = 0
+        old.push(r)
+        other.push(r)
         if kind != 2:
+            for a in range(m.A) if r[22] == 0xFC else ():
+                if m.ledger(a).cycles_closed != closed[a]:
+                    closed[a], since[a] = m.ledger(a).cycles_closed, 0
             continue
         seen['modes'][r[84]] += 1
         seen['authentications'][r[85] >> 1] += 1
         seen['results'][res] += 1
         seen['codes'][got] += 1
         limits = x <= p['max_amount'] and was[0] + x <= p['day_sum'] and was[1] < p['day_count']
-        if got == 'code 8':
+        when = 'late' if late else 'in time'
+        if got == 'dead 11':
+            refused[a] += 1
+            since[a] += 1
+            found['refused late, and above a limit of the network'] += late and not limits
+            found['refused in time, at a request limit that is used up'] += not late and not free
             found['refused in time, and the credit was there'] += not late and x <= left and free
             found['refused late, and within the limits of the network'] += late and limits
-            found['refused late, and above a limit of the network'] += late and not limits
-            found['refused at a request limit that is used up'] += not free
-            refused_since[a] += m.auth(a).cycle_requests > used
-        if got == 'code 5':
-            found['declined at the request limit, with a refused request among those counted'] += refused_since[a] > 0
+            found['refused, and approved by an oracle without the check, ' + when] += len(other.egress) > j
+        found['approved in time, and not if the refused since the cycle close counted'] += got == 'code 1' and s.request_limit > 0 and used + since[a] >= s.request_limit
         if got in ('code 1', 'code 6'):
             seen['approved, by mode and authentication'][r[84], r[85] >> 1] += 1
-            found['approved and claimed, %s' % ('late' if late else 'in time')] += res == CLAIMED
-            found['approved and proven, %s' % ('late' if late else 'in time')] += res == PROVEN
-            found['approved, claimed and forged, %s' % ('late' if late else 'in time')] += u(r, 68, 4) in claims
+            found['approved and claimed, ' + when] += res == CLAIMED
+            found['approved and proven, ' + when] += res == PROVEN
+            found['approved, claimed and forged, ' + when] += u(r, 68, 4) in claims
+            found['approved, and not if refused requests were answered and counted, ' + when] += len(old.egress) == k
     end = [m.approval(a, q) for a in range(m.A) for q in range(N)]
+    out['dead letters'] = len(m.dlq)
     out.update({k: dict(sorted(v.items())) for k, v in seen.items()})
     out['states of approvals by result'] = dict(sorted(collections.Counter((q.presentation >> 5, q.state) for q in end if q.legs & 1).items()))
-    out['a late fee on an account with a refused request'] = sum(
-        any(m.statement(a, c).late_fee for c in range(m.C)) and any(m.approval(a, q).response == 8 for q in range(N)) for a in range(m.A))
+    out['a late fee on an account with a refused request'] = sum(any(m.statement(a, c).late_fee for c in range(m.C)) and refused[a] > 0 for a in range(m.A))
     out.update(sorted(found.items()))
     return out
 
@@ -297,12 +314,12 @@ def mutated(p, recs, k, v=0, pick=0):
 
 
 def tables(par, recs):
-    m, out, codes = Model(**par), [], collections.Counter()
+    m, out = Model(**par), []
     for r in recs:
-        codes[m.push(r)] += r[22] == 1 and u(r, 20, 2) == 2
+        m.push(r)
         if r[22] == 0xFF:
             out.append(m.table())
-    return m, out, codes
+    return m, out
 
 
 def hide(t, P0):
@@ -314,26 +331,26 @@ def hide(t, P0):
 
 def attacks(p):
     recs, par, n = generate(p)
-    m0, t0, c0 = tables(par, recs)
+    m0, t0 = tables(par, recs)
     ok, got = len(CONTRADICTIONS) == 25, {}
     for k in KINDS:
-        same = but = dead = total = 0
+        same = but = 0
         more, breaks = collections.Counter(), collections.Counter()
         for pick in range(OFFERS.get(k, 8)):
             new, total = mutated(p, recs, k, pick if k in OFFERS else 0, pick * 7)
-            m, t, c = tables(par, new)
+            m, t = tables(par, new)
             same += t == t0
             but += [hide(x, m.P0) for x in t] == [hide(x, m.P0) for x in t0]
-            dead += len(m.dlq)
-            more['more code 8'] += c['code 8'] > c0['code 8']
+            more['dead letters more'] += len(m.dlq) - len(m0.dlq)
+            more['streams with an egress of their own'] += [e[:40] for e in m.egress] != [e[:40] for e in m0.egress]
             breaks.update(w22(p, new, n))
         tries = OFFERS.get(k, 8)
-        got[k] = same, but, dead, more['more code 8'], dict(breaks), tries
-        print('kind', k, KINDS[k], 'targets', total, 'of', tries, '- tables as the base', same, 'but for presentation', but, 'dead letters', dead,
-              'more requests with code 8', more['more code 8'], 'breaks W22', dict(breaks))
-    ok &= got[75][0] == 8 and got[74][:2] == (0, 8) and got[73][2] == 2 * 9 and all(got[k][2] == 0 for k in KINDS if k != 73)
-    ok &= got[68][:2] == (0, 8) and not got[68][4] and not got[71][3] and all(got[k][3] == got[k][5] for k in (65, 66, 67, 69, 70, 72))
-    ok &= all(got[k][4]['number'] == got[k][5] for k in (65, 66, 67, 69, 70, 72)) and got[73][4]['form'] == 6 and got[73][4]['W3'] == 3
+        got[k] = same, but, more['dead letters more'], more['streams with an egress of their own'], dict(breaks), tries
+        print('kind', k, KINDS[k], 'targets', total, 'of', tries, '- tables as the base', same, 'but for presentation', but, *(f'{a} {b}' for a, b in more.items()), 'breaks W22', dict(breaks))
+    refusing = 65, 66, 67, 69, 70, 72
+    ok &= all(got[k][2] == 2 * got[k][5] and got[k][4]['number'] == got[k][5] for k in refusing)
+    ok &= got[68][:3] == (0, 8, 0) and not got[68][4] and not got[71][2] and got[73][2] == 2 * (9 - got[73][4].get('number', 0)) and got[74][2] == 8 and got[74][3] == 0
+    ok &= got[75][2] == 0 and got[75][3] > 0 and got[73][4]['form'] == 6 and got[73][4]['W3'] == 3
     return ok
 
 

@@ -12,6 +12,8 @@ Examples: `stand-in-examples.md`
 Decision: `../decisions/stand-in.md`
 Models, streams and test vectors: `gym/card-year/third-model/stand-in/`
 
+Extended by: `front-of-path-design.md` (rules version 10, how a card was presented). At version 10 everything here holds for the requests that reach the network and the issuer, and one that is refused for its presentation reaches neither. Where a sentence differs at version 10, it says so.
+
 ## 1. Context
 
 An authorization request goes from the network to the issuer. When the issuer's answer is late, the network answers in its place, within limits of its own. The acquirer has its answer. The issuer does not know of it: it learns of an approval from a message that follows, the *advice*.
@@ -44,7 +46,7 @@ They reach a run as `HOLD_DAYS` does: the manifest always states them, a missing
 
 ## 3. Records
 
-**The answer time.** Payload `16..20` of `AUTH_DECIDE` and `AUTH_RECORD` (record bytes 80 to 83) holds `answer_ms`, a `u32`: how many milliseconds the issuer takes to answer this request. 4,294,967,295 means that it never answers, and is always late, because no timer reaches it. Both legs carry the field so that their payloads stay equal. Only the one on `AUTH_DECIDE` is read. Payload `20..64` is zero.
+**The answer time.** Payload `16..20` of `AUTH_DECIDE` and `AUTH_RECORD` (record bytes 80 to 83) holds `answer_ms`, a `u32`: how many milliseconds the issuer takes to answer this request. 4,294,967,295 means that it never answers, and is always late, because no timer reaches it. Both legs carry the field so that their payloads stay equal. Only the one on `AUTH_DECIDE` is read. Payload `20..64` is zero below version 10, which has the presentation of the card in `20..32` (`front-of-path-design.md` §2).
 
 The stream states how long the issuer takes, never that it was too late. Whether it was is decided by the rules, from the timer.
 
@@ -81,7 +83,7 @@ The network's part of the rules reads and writes AUTH `32..39` and reads the rec
 
 ### 5.1 Who answers
 
-Let `n` be the request number and `x` the amount of an `AUTH_DECIDE`. The first row that applies gives the response code:
+Let `n` be the request number and `x` the amount of an `AUTH_DECIDE`. The first row that applies gives the response code. At version 10 a request that ought to prove itself and does not is a dead letter before any of these rows, whoever would have answered (`front-of-path-design.md` §5.1):
 
 | Order | Case | Code | `standin_sum`, `standin_count` |
 |---|---|---|---|
@@ -272,7 +274,7 @@ Two public rule books cover stand-in. No requirement line takes a value from eit
 
 - *The limits' days.* The printed lower bounds of the debit programmes run over one to four days: for the standard programme in the United States 4 approvals and 50 dollars on day 1, 6 approvals and 200 dollars by day 4. Here every day starts at 0, and there is one limit for one approval instead of one for each transaction category.
 - *One cause.* An issuer that is down, a request that cannot be delivered and an answer that is late are one case here.
-- *Checks.* Rule 2.2.2 requires card verification, the authentication value of electronic commerce and the chip cryptogram to be checked in stand-in as well. The card year has none of these data and checks none.
+- *Checks.* Rule 2.2.2 requires card verification, the authentication value of electronic commerce and the chip cryptogram to be checked in stand-in as well. Below version 10 the card year has none of these data and checks none. From version 10 on it checks one value of its own in their place, for a late request as for one in time (`front-of-path-design.md` §13).
 - *Not modelled:* the network's right to decline where it sees fraud on a range of cards, the issuer's option to block stand-in for card ranges it does not use, PIN validation, and another provider in the network's place.
 
 ## 15. Decisions & Alternatives
