@@ -1,6 +1,6 @@
 # Rules version 19, acquirers: for the inspector
 
-Branch `cc/acq-text`, base `cc/v9-text` at `c9e66137`, head `00c684b7` after the fix round (section "Fix round" at the end; the inspected head was `1b5f84ab`), not pushed. Worktree `/home/julian/Projects/nanocrick-acq-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/acquirers/`. Source: `decisions/acquirers.md` on `cc/sk-entry-limits` at `05fed9db`.
+Branch `cc/acq-text`, base `cc/v9-text` at `c9e66137`, head `aabfb6c0` after the last short round (section "Leftovers" at the end; `00c684b7` closed the fix round, the first inspected head was `1b5f84ab`), not pushed. Worktree `/home/julian/Projects/nanocrick-acq-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/acquirers/`. Source: `decisions/acquirers.md` on `cc/sk-entry-limits` at `05fed9db`.
 
 ## First: who may write what
 
@@ -80,13 +80,13 @@ Not opened: the Settlement Manual, the clearing specifications, the Chargeback G
 
 ## Numbers taken
 
-Rules version 19. `ACQUIRER-001` to `058`; `ENGINE-OPS-095` to `100`, `ENGINE-TICK-048` to `052`, `ENGINE-SETTLE-101`, `ENGINE-RUN-244` to `250`; `WORLD-624` to `673`; `PROOF-1430` to `1479`. Mutation kinds 80 to 89, property W25. No draw concern, no stream rank, no record kind, no response code. All counted on this base: versions 6, 8 and 10 to 18 will want the same numbers, and the merge has to renumber.
+Rules version 19. `ACQUIRER-001` to `060`; `ENGINE-OPS-095` to `100`, `ENGINE-TICK-048` to `052`, `ENGINE-SETTLE-101`, `ENGINE-RUN-244` to `250`; `WORLD-624` to `673`; `PROOF-1430` to `1479`. Mutation kinds 80 to 89, property W25. No draw concern, no stream rank, no record kind, no response code. All counted on this base: versions 6, 8 and 10 to 18 will want the same numbers, and the merge has to renumber.
 
 ## Forks taken, for Julian
 
 Written for a specialist who has not seen the project. Each has the reading I took, which is also my recommendation, and the inspector's view beside it.
 
-1. **A charge names another shop than the approved one. Does the approval say so?** Taken: no. *Case:* 100.00 approved at shop 77, charged by shop 78 through shop 78's own bank. The cardholder pays 100.00, the bank of shop 77 is owed it, and the table looks as if shop 77 had charged. Only the incoming file shows it, and no invariant notices it. *The reason is room:* the operator that sees both shops may write bytes 0 to 31 of an approval, and the last free one, byte 1, is taken by versions 10 and 20. *The other branch:* a mark. It needs a byte that this operator cannot write today (bytes 46 and 47, which kinds of authorization hold), or a change of the layout of version 10 or 20. *Reversing:* cheap before those texts are final, dear after. **Inspector:** acceptable on that ground. Objection to expect: a real issuer sees the shop's name, the cardholder disputes the charge, and a later area for disputes cannot tell this case from the table.
+1. **A charge names another shop than the approved one. Does the approval say so?** Taken: no. *Case:* 100.00 approved at shop 77, charged by shop 78 through shop 78's own bank. The cardholder pays 100.00, the bank of shop 77 is owed it, and the table looks as if shop 77 had charged. Only the incoming file shows it, and no invariant notices it. *The reason is room:* the operator that sees both shops may write bytes 0 to 31 of an approval, and the last free one, byte 1, is taken by versions 10 and 20; of byte 0, `legs`, bit 2 is held for stand-in and bits 6 and 7 for kinds of authorization (version 13). *The other branch:* a mark. It needs a byte that this operator cannot write today (bytes 46 and 47, which kinds of authorization hold), or a change of the layout of version 10 or 20. *Reversing:* cheap before those texts are final, dear after. **Inspector:** acceptable on that ground. Objection to expect: a real issuer sees the shop's name, the cardholder disputes the charge, and a later area for disputes cannot tell this case from the table.
 2. **Who is owed that charge?** Taken: the bank of the approved shop. *Cases* (100.00 approved for 77):
 
    | Charges | Cardholder pays | Shop 77's bank is owed | If the sender were owed |
@@ -108,7 +108,7 @@ Written for a specialist who has not seen the project. Each has the reading I to
 
 ## Existing lines changed
 
-178 lines, all in `bound.json` with id, before and after (73 of them `[x]`; no marker moved). Four sorts; the 15 of the fix round are lists of versions and bounds, named there:
+186 lines, all in `bound.json` with id, before and after (81 of them `[x]`; no marker moved). Four sorts; the 15 of the fix round are lists of versions and bounds, named there:
 
 - **Lists of versions,** "7 or 9" to "7, 9 or 19" and the like: 1 of the rules leaf, most of the 109 of the world leaf, those of `ENGINE-RUN`. No meaning changes for an older version.
 - **Ended at 18** because version 19 has another rule, each with a counterpart: `AUTH-026`, `LIMIT-028` to `031`, `REFUND-008`, `028`, `054`, `055`, `065`, `078`, `OPS-010`, `OPS-090` to `092`, `TICK-044`, `TICK-045`, `WORLD-541`, `WORLD-614`.
@@ -147,7 +147,7 @@ After `../text-inspect/INSPECT.md`. **No rule changed:** no outcome of any recor
 
 | Finding | What was done |
 |---|---|
-| **B1** | Taken, all four places (`WORLD-506`, `WORLD-521`, world design §6, `PROOF-1417`). The cause was mine: my script compared only the lines I had listed as changed. `versions_check.py` in this folder now lists every requirement line, and every sentence of a design, that speaks of versions and does not name 19; what I have read stands in `versions_read.json`. I read all that exclude versions (215), list them (48) or say "or higher" (368), and 275 design sentences. **It found two more false lines:** `WORLD-287` ("none for any other value but 5", false at 7, 9 and 19) and `ENGINE-TICK-031` ("4 or higher" for a step that version 7 changes, now 4 to 6); and sentences in proof design §17.1 and §18.1 and world design (`WORLD-383`, `521`, `599`). Of the 1,975 or so lines that name no version I read 234, those on slots, payload, merchants and kinds; the others were not read one by one. Decisions and examples are outside the script |
+| **B1** | Taken, all four places (`WORLD-506`, `WORLD-521`, world design §6, `PROOF-1417`). The cause was mine: my script compared only the lines I had listed as changed. `versions_check.py` in this folder now lists every requirement line, and every sentence of a design, that speaks of versions and does not name 19; what I have read stands in `versions_read.json`. I read all that exclude versions (215), list them (48) or say "or higher" (368), and 275 design sentences. **It found two more false lines:** `WORLD-287` ("none for any other value but 5", false at 7, 9 and 19) and `ENGINE-TICK-031` ("4 or higher" for a step that version 7 changes, now 4 to 6); and sentences in proof design §17.1 and §18.1 and world design (`WORLD-383`, `521`, `599`). Of the 1,975 or so lines that name no version I read 234, those on slots, payload, merchants and kinds; the others were not read one by one then; "Leftovers" has the reading since. Decisions and examples are outside the script |
 | **B2** | Taken in the form of version 9's final text, with 19 added, at the same places. `WORLD-007`, `WORLD-100`, `PROOF-1196`, `PROOF-1242` are bounded for 19 here |
 | **N1** | Taken. Rules design §9 and §13, engine design §13.1 and decision choice 7 now give room as the reason and state the price of a mark. Fork 1 above |
 | **N2** | Taken as VQ9 (`ACQUIRER-058`): of each approved request the first accepted `AUTH_DECIDE` named the right issuer and came from the right bank. It needs the ingress, like VQ8. It names "answered as any other" on 13 of the 20 streams judged and "leaves its number free" on 11. It misses a wrong-bank request that would have been declined anyway |
@@ -206,3 +206,95 @@ Read at version 9's final head `0a0e6de1` and on `cc/line` at `19c16cfe`.
 ### Still not verified
 
 No pipeline or oracle for version 19. Both models, the examples and the checker have one author; the inspector's third model agrees with them on the 38 first examples, and has not seen RQ39 to RQ45, VQ9 or the new images. Three misreadings pass every invariant; the examples and the comparison of the outputs catch them: a wrong-bank charge that vanishes without a dead letter, the bytes behind the bank's number (1 stream of 40), and a bank's number read as one byte (1 of 40).
+
+## Leftovers
+
+After "Second look" of `../text-inspect/INSPECT.md`. One commit, `aabfb6c0`. No rule, model or marker changed.
+
+### Lines that name no version
+
+The 1,741 are 1,705 requirement lines and 36 paragraphs of the specs files.
+
+| Leaf | Read whole | Not read |
+|---|---|---|
+| rules, engine, world | 706 of 706 | 0 |
+| paragraphs | 36 of 36 | 0 |
+| proof | 376 of 999 | **623** |
+
+None is left read in part. The 376 were picked by words (parameter, approval, account, statement, refund, slot, merchant, issuer, operator, dead letter, oracle, exit 64 and the like). The 623 name none of these and are about files, kills and locks; nothing is claimed for them. `versions_check.py none` lists them.
+
+| False or incomplete at 19 | Repair |
+|---|---|
+| `RULES-SETTLE-051` to `054`, **and `055`**, which the second look took for true | "every `AUTH_DECIDE` from the right bank" where `R` is 19 or higher. Run in model A: with the right bank all five hold; with bank 0 or 1 the request gets code 4 and each fails. In `055` the approval is then `DECLINED` with `response` 4 and flags 1. `STMT-033` and `034`, on the same stream, hold either way |
+| `RULES-WIRE-084`: a `CLEARING` is not rejected for any value of `merchant` | excepts the comparison of `ACQUIRER-011` |
+| `WORLD-005`, `WORLD-216` and three places of world design: the lists of sections with accepted values end at §16.1 | §17.1 added, where `acquirers` stands |
+| `RULES-WIRE-017` | version 9's fault, already listed; 19 adds nothing |
+
+**The miss was mine:** I had marked `WIRE-084`, `WORLD-005` and `WORLD-216` as read in the fix round.
+
+**Design sentences that name no version were not read:** 5,823 lines. I searched them for "merchant" and "no route" only, and found four false places, now repaired: "carried, not interpreted" for `merchant` in rules design §3.2; the first test of the credit decision in rules design §5.3 and in `mid-year-rule-design.md` §5.3; and HR-24, whose list of versions lacked 19.
+
+### The other points
+
+- **Bits 6 and 7 of `legs`** are held for kinds of authorization, bit 2 for stand-in. Said in rules design §9, engine design §13.1, decision choice 7 and fork 1.
+- **`ACQUIRER-051` is three behaviours, not two:** the bank stays (`051`), the mark of a refund stays (`059`), the nets explain the positions (`060`). All are VQ7.
+- **Two small notes taken:** `ACQUIRER-057` says which slot is named for VQ7 and VQ8; `ACQUIRER-058` says that an approval without an accepted `AUTH_DECIDE` violates VQ9, as both checkers already report.
+
+### Version 19 under 20 and 21, for the joining agent
+
+Read against `cc/line` at `30b58cd5`, where each version contains the lower ones. By reading only; no stream was run at 20 or 21. My count is 43 lines, since I also list the ones that belong to version 19 by name.
+
+**Changed here to "19 or higher"** (or "lower than 19"): they hold at 20 and at 21 as they now stand.
+
+| Line | At 20 and 21 |
+|---|---|
+| `ENGINE-RUN-244`, `245`, `247` | hold; PARTY slots stand after the REFUND slots at every later version |
+| `WORLD-627`, `628`, `629`, `643`, `644`, `653` | hold; in the world leaf `cc/line` writes such bounds as lists, "19, 20 or 21" |
+| `WORLD-633` | holds, as long as no draw of 20 or 21 looks at `acquirers`; the evidence value does not cover bytes 100 and 101 |
+| `WORLD-647`, `648` | hold; **W25 is taken on `cc/line`** and needs another number |
+| `PROOF-1431`, `1448` | hold |
+
+**Left at 19, not true or not enough at 20 and 21**
+
+| Line | At 20 | At 21 | What to write |
+|---|---|---|---|
+| `ACQUIRER-003` | needs `Q` in the acceptance | as at 20 | `ENTRY-001` and the line for 21 gain `Q` and the longer table |
+| `ACQUIRER-015` | false: 7, 12 and 17 are known | false | drop it; `STANDIN-105` ("17 or higher") says it. **Already false at 19 once 17 is below it** |
+| `ACQUIRER-022` | false for bit 2 | false | drop it; `REFUND-023` keeps bits 6 and 7 zero. Also false at 19 on the line |
+| `ENGINE-RUN-246` | by `RUN-491` as at 17 | as at 20 | at 19 "what it gives at version 17" |
+| `ENGINE-RUN-248` | byte 1, AUTH and LEDGER differ | as at 20 | at 19 "as at version 17" with `acquirer` and `wrong_bank`; 20 adds to 19 |
+| `WORLD-642` | the line is written, not at that place | as at 20 | the lines of version 10 already follow `refund_days_max`; give `acquirers` a place behind those of 17 |
+| `WORLD-645` | the line has to be written | the same | "19, 20 or 21, and not at any other number"; "19 or higher" would write it for unknown numbers |
+| `WORLD-646`, `673` | false: more kinds, more payload bytes | false, also `secondary_value` | the forms of 20 and 21 gain payload bytes 36 and 37; at 19 the form of 17 with these two bytes |
+| `WORLD-630` | `Rules::acquirers` has to give a number | the same | `V20` and `V21` carry it; at 19 "its `V17` for 17" |
+| `WORLD-649` | the kinds of 19 have to be in the list | the same | the chain 17, 19, 20, 21; **kinds 80 to 89 are taken on `cc/line`** |
+| `PROOF-1432` | `acquirers = 3` is also needed there | the same | "19 or higher", for a set below 19 |
+| `PROOF-1447` | the oracle has to take `acquirers` | the same | a line of 20 and of 21, like `ACQUIRER-003` |
+
+**Left at 19 because they are about version 19 itself;** 20 and 21 have or need lines of their own and change nothing in these: `ACQUIRER-005`, `ENGINE-RUN-249`, `PROOF-1435` (another version is refused), `WORLD-624`, `625`, `626`, `636`, `PROOF-1430`, `1437`, `1456`, `1461`, `1475` (set, fixture, flag, streams and counts).
+
+**Comparisons of 19 with 9:** `ACQUIRER-006`, `WORLD-632`, `WORLD-651`, `PROOF-1459`. Nothing to do for 20 and 21, but on the line 19 contains 10, 12 and 17, so the other side has to be 17. The same holds for `WORLD-625` and `626`, and for `ACQUIRER-020`, `021`, `025`, `029`, `042` and `044`, which are bounded "19 or higher" and take the rest from a line "for `R = 9`"; `ACQUIRER-009` and `054` point to lines of version 9 in the same way.
+
+**Lines on `cc/line` that 19 makes false**
+
+| Line | Why |
+|---|---|
+| `FRONT-005`, `FRONT-010` | record bytes 96 to 127 of the two authorization legs have to be zero; from 19 on 100 and 101 are the bank |
+| `ENTRY-003`, `ENTRY-004`, `ENTRY-005`, `ENGINE-RUN-493` | compare 20 with 17; with 19 between them it has to be 19 |
+| `WORLD-798` | the length of the table without PARTY slots, also for 20 and 21 |
+| `SETTLE-051` to `055`, `WIRE-084`, `WORLD-005`, `WORLD-216` | as above; the sections have other numbers there |
+
+This list comes from the lines I met while judging mine, not from a full reading of `cc/line`.
+
+**The three wrong lines of `cc/line`** go to the joining agent: `WORLD-007` and `WORLD-100` have no bound for refund slots, and `ENGINE-TICK-031` has to say **"4 or 5"** there, not "4 to 6" as here, since version 6 is on the line.
+
+### Checks at `aabfb6c0`
+
+| Check | Result |
+|---|---|
+| `lines_check.py` | 2,998 lines before, 3,177 now, 179 new, 186 of the base reworded (81 of them `[x]`), all in `bound.json`; nothing else reported |
+| `sections_check.py`, `versions_check.py` | 297 references, 0 empty; 0 to read in `exclude`, `list`, `higher`, `design`; 623 in `none` |
+| `examples` | 45 of 45 in both models, 1,094 values each |
+| `planted`, `clauses`, `acquirers_prose.py` | as at `00c684b7`; 0 not noticed |
+
+The streams were not run again, since no model changed. No Rust was run. Of the lines of `world-specs.md` changed here none names scale `release`, and proof design §6.6 is untouched.

@@ -1,6 +1,6 @@
 # Rules version 18, accounts opened during the year: for the inspector
 
-Branch `cc/openings-text`, base `cc/v7-text` at `8836746e`, head `26567cd3` (first round `752a3bb9`), not pushed. Worktree `/home/julian/Projects/nanocrick-openings-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/openings/`. Source: `decisions/account-openings.md` on `cc/sk-account-changes` at `d54a2d63`.
+Branch `cc/openings-text`, base `cc/v7-text` at `8836746e`, head `@HEAD@` (first round `752a3bb9`, fix round `26567cd3`, price figure `92cec72b`), not pushed. **Read "Second round" first:** it changes the working reading of the main choice, and where an older section says otherwise, "Second round" holds. Worktree `/home/julian/Projects/nanocrick-openings-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/openings/`. Source: `decisions/account-openings.md` on `cc/sk-account-changes` at `d54a2d63`.
 
 Read in this order: `rules/account-openings-design.md`, `rules/account-openings-examples.md` (F1 and F2, C3, C4, C8, C14 and C15, R1 to R6, X2 and X3), `rules/account-openings-specs.md`, `decisions/account-openings.md`; then engine §12, world §16, proof §18.
 
@@ -10,7 +10,7 @@ Read in this order: `rules/account-openings-design.md`, `rules/account-openings-
 2. **A change into the version in mid-year is refused.** The table has the right size, but an earlier table holds 0 for accounts that have been open for months. The first step would call its own day their opening day, and a statement that is owed would be lost (X2 against X3; design §9).
 3. **The old fault costs more than a wrong statement.** The draft says of its case O3 that the wrong statement is never tested. With other days it is: in F1 the account pays a late fee of 2,500 on a statement for the day before it opened. F3 cuts two such statements at once. F5 sets the count of a request limit back, so a request is approved that the limit forbids.
 4. **When versions 7 and 18 agree** is stated exactly (`OPEN-015`). The draft's condition (all accounts open before the first TICK, no TICK missing) is sufficient but not necessary.
-5. **Two departures from Regulation Z that the draft does not name.** Where TICKs are missing around an opening, a cycle that ends with a balance can go without its statement (1026.5(b)(2)(i)), and the time from the real opening to the first statement can pass a quarter of a year (1026.2(a)(4)). Design §13.2.
+5. **Two departures from Regulation Z that the draft does not name.** Where the message is read after a midnight TICK that it was stamped before, or is dated ahead in a gap, a cycle that ends with a balance can go without its statement (1026.5(b)(2)(i)), and the time from the real opening to the first statement can pass a quarter of a year (1026.2(a)(4)). Design §13.2.
 6. **The generator does not promise an opening on each hard day** in every world, as the draft does. A setting sends a share of the late openings to hard days, and the set `openings` has a floor that requires each of them (world §16.1). A promise would make one account's opening depend on the others.
 7. **Due days.** The draft gives 23 to 26 days from the closing day to the due day. The text gives 22 to 25 from the cut; it is the same count, and the regulation counts from the sending of the statement.
 
@@ -40,12 +40,12 @@ Line checks by script (`lines_check.py`, `sections_check.py` beside this page): 
 
 ## Claims to check
 
-1. **A step never closes a cycle of an account that it finds** (`OPEN-013`), because every day it closes is the opening day or an earlier one. The test `d > D` is needed only for the steps after it (C3).
+1. **The step that finds an account closes its cycles on the days after the opening day** (`OPEN-013`), one or several (C14, C20), and on no earlier day.
 2. **Equality of versions 7 and 18** (`OPEN-015`), and that the two differ whenever the premise fails. The second half was seen in the streams and is not a requirement line.
 3. **The first cycle**: 1 to 31 days, first due day 22 to 25 days after the cut with a TICK at every midnight; the counts over 10,276 pairs in design §5.3.
 4. **VO2 is exact**: it fixes how many statements an account has and their closing days. Design §8 says that no invariant of version 7 rejects a table from which a close and all later ones are missing. I planted that at `R = 7`: 36 of 48 streams ended with another table, and none of 2,843 barriers had a violation.
-5. **Intake is that of version 7 to the byte** (`OPEN-004`, `OPS-090`). A request from before the opening stays declined, a clearing and a payment are booked.
-6. **What no check can see** (design §11): with TICKs missing, that a statement was left out for a day on which the account existed.
+5. **Intake is that of version 7 but for the two bytes of the stated day** (`OPEN-004`, `OPEN-027`, `OPS-090`, `OPS-092`). A request from before the opening stays declined, a clearing and a payment are booked.
+6. **What no check can see** (design §11): whether the date of the message is right, and so whether a statement is missing or too early because of it.
 7. **The epochs of `R5-aimed`**, survivors 11, 11, 12, 42: read from the CHECKPOINTs of the example.
 
 ## Needs of versions that are not under this text (design §12)
@@ -62,7 +62,7 @@ Line checks by script (`lines_check.py`, `sections_check.py` beside this page): 
 
 ## Numbers taken
 
-`RULES-OPEN` 001 to 025; `ENGINE-OPS` 090, 091; `ENGINE-TICK` 044 to 049; `ENGINE-SETTLE` 095, 096; `ENGINE-RUN` 236 to 238; `WORLD` 549 to 601; `PROOF` 1374 to 1417. LEDGER bytes 30 and 31; VO1 to VO5; HR-O1 to HR-O7; world property W23, draw concern 16, mutation kinds 69 to 72; engine §12, world §16, proof §18. No record kind, slot kind, response code, flag, run parameter or stream rank. The ids outside `RULES-OPEN` are the next free on this base and collide with every other text written on it; `ALLOCATION.md` says who moves.
+`RULES-OPEN` 001 to 032; `ENGINE-OPS` 090 to 094; `ENGINE-TICK` 044 to 050; `ENGINE-SETTLE` 095, 096; `ENGINE-RUN` 236 to 238; `WORLD` 549 to 601; `PROOF` 1374 to 1418. LEDGER bytes 30 and 31, AUTH bytes 46 and 47 (**not granted yet**, see "Second round"); VO1 to VO7; HR-O1 to HR-O7; world property W23, draw concern 16, mutation kinds 69 to 72; engine §12, world §16, proof §18. No record kind, slot kind, response code, flag, run parameter or stream rank. The ids outside `RULES-OPEN` are the next free on this base and collide with every other text written on it; `ALLOCATION.md` says who moves.
 
 LEDGER `30..32` belongs to openings alone, as `ALLOCATION.md` was settled after the first round.
 
@@ -70,12 +70,19 @@ LEDGER `30..32` belongs to openings alone, as `ALLOCATION.md` was settled after 
 
 Each is written for a specialist who does not know the project. A *settlement step* is the hourly job that posts purchases; at midnight it also cuts statements. The *cycle day* is the day of the month on which an account's statement is cut.
 
-1. **From which day does a new account count as open?** The working reading is the day on which the hourly job after its opening finds it, whatever date the message carries.
-   - *When it matters.* One missing midnight run is enough, not an outage of a day. *Case:* opened 9 January at 23:20, cycle day 10, buys for $100 at 23:30; only the run of midnight is missing. As taken, the first statement is that of 10 February, $25 due on 5 March. By the date of the message it is that of 10 January, $25 due on 5 February. With every run in place the same happens when the message is stamped 23:59 and read at 00:01 (examples C16, C17). In a well-formed year the two readings never differ.
-   - *How often.* If the next hourly run after an opening is missing, 0.14 % of such accounts lose a statement; with the next 24 missing 3.28 %; with the next 72 missing 9.84 %. On my hostile streams see "Fix round", item 2.
-   - *Readings.* (a) The day the job finds the account: never bills too early, needs no further room, can be checked from the table; leaves out a statement that 12 CFR 1026.5(b)(2)(i) wants when the balance is above $1. (b) The date of the message: leaves out none when dates are right; a date that is days too early bills a day before the account existed, and nobody notices. (c) The date of the message, held inside the hour or gap in which it was read: as (b), and a wrong date does harm inside that gap only. (b) and (c) need the last two free bytes of the AUTH slot, AUTH `46..48`, and a change at intake.
-   - *The regulation.* For first-year fees and rates it counts an account as open no earlier than the day it can first be used (1026.52(a)(1), comments 52(a)(1)-4 and 55(b)(3)-7). That is the day on which the message is read: nearer to (c) than to (a) after an outage, and against (b) in the case of 23:59.
-   - *My view:* (a) can be defended, because it errs for the cardholder and only after a fault of the job or a late message. (c) is closer to the regulation, and is what I would take if a statement lost after an outage is not acceptable. *The inspector's view:* a specialist would expect the date in the issuer's books and a statement for every cycle that ends with a balance; he names (c) as the reading that was missing from the decision. It is there now. *To reverse:* moderate.
+1. **From which day does a new account count as open?** The working reading is the day that the opening message states, held inside the hour, or the gap between two runs of the hourly job, in which the message was read. The coordinator chose it; the owner has not seen it.
+   - *When it matters.* Only when a run of the job is missing or a message comes late or with a wrong date. In a well-formed year the three readings never differ. *Case:* opened 9 January at 23:20, cycle day 10, buys for $100 at 23:30; only the run of midnight is missing. As taken, the first statement is that of 10 January, $25 due on 5 February (example C16). By the second reading it is that of 10 February, $25 due on 5 March.
+
+   | Reading, in this order | First statement lost, of 2,219 accounts in hostile streams | Of these owed (more than $1) | Latest first statement after the message | What speaks against it |
+   |---|---|---|---|---|
+   | **1. The message's day, held inside its window** (taken) | 5 | 5 | 32 days | A date too early by mistake, in a gap, bills a day before the account could be used, and nobody notices (C19) |
+   | 2. The last day of that window (taken until now) | 154 | 150 | 63 days | One missing midnight run loses an owed statement. It never bills too early |
+   | 3. The message's day, wherever the window lies | none by definition; 256 accounts dated ahead get it later than by reading 1 | not counted | not counted | A wrong date does harm over months, also with every run in place |
+
+   - *How often.* If the next hourly run after an opening is missing, reading 2 loses a statement for 0.14 % of such accounts; with the next 24 missing 3.28 %; with the next 72 missing 9.84 %. Readings 1 and 3 lose none.
+   - *With dates made wrong on purpose* (479 accounts, two openings of three misdated, gaps of 45 days): a statement that the right date would not give: 32, 0, 65 accounts for readings 1, 2, 3; a statement left out that it would give: 6, 69, 30.
+   - *The regulation.* It wants a statement for each cycle that ends with more than $1 (1026.5(b)(2)(i)). For first-year fees and rates an account counts as open no earlier than the day it can first be used (1026.52(a)(1), comments 52(a)(1)-4 and 55(b)(3)-7), here the day on which the message is read. Reading 1 goes below that only with a wrong or late date in a gap.
+   - *Question for a specialist.* After an outage, is it worse to leave out a statement that is owed, or to believe a date that nobody can check? *To reverse:* moderate; reading 2 drops the two AUTH bytes again.
 2. **Can the first statement be cut on the day of the opening?** Taken: no. *Case:* opened 10 January at 14:00 with cycle day 10, buys for $100. As taken: statement of 10 February after 31 days, $25 due on 5 March. Otherwise: statement of 10 January for ten hours, $25 due on 5 February. *Rests on:* the regulation leaves the length of the first cycle open. *To reverse:* cheap, one comparison.
 3. **Is there a least length of the first cycle?** Taken: no; one day is enough. *Case:* opened 9 January with cycle day 10, buys for $100: statement on the 10th, $25 due on 5 February, 25 days after it was cut. With a least length of seven days the first statement would be that of 10 February. *Rests on:* no source names a length. *To reverse:* cheap. A specialist may say that real issuers avoid such statements.
 4. **Does a short first cycle lower the first minimum payment or the first late fee?** Taken: no. The due day is as far away as after any statement. *To reverse:* cheap, but a second formula.
@@ -167,6 +174,92 @@ The streams are made to be hostile, so these are no rates of a real year. The sh
 | `lines_check.py`, `sections_check.py` | 135 new lines, all `[ ]`, none added, lost or renumbered; 198 references, 0 to check |
 
 Not run again: the mutation kinds of the world (`attacks`), since neither the models nor the generator changed. In one intermediate run a misreading (a request judged by the full limit) showed on no stream; the streams were extended and everything that reads them was run after that.
+
+## Second round
+
+Head `@HEAD@`; the figure alone is commit `92cec72b`. The counts here replace those of the older sections.
+
+**1. The wrong figure.** Of the 154 accounts that lose their first statement by the last day of the window, **150 were owed it, not 25**. My script took the balance from a model that finds the account after it has closed the days of the finding step, and so saw no balance on 128 statements that the step itself leaves out. It now takes it from a model that knows the day before the step. That gives your 154, 150 and 137. Corrected above, in design §5.4 and on the decision page.
+
+**2. The third reading is the rule.** `D = min(last, max(stated day, first))` (design §5.1, HR-O2). A new field `AUTH.stated_day` (bytes 46 and 47) keeps the day of the message; `card.limit` owns the bytes and writes them, so no mask changes. The step that finds an account can now close its first cycle.
+
+| Of 2,219 accounts | Held day (taken) | Last day of the window |
+|---|---|---|
+| First statement left out | 5 | 154 |
+| ... owed | 5 | 150 |
+| ... with no midnight TICK missing | 4 | 4 |
+| Latest first closing day after the day of the message | 32 days | 63 days |
+
+- All 5 are of messages stamped before a midnight and read after its TICK. The held day keeps **145 of the 150**. You counted 137 kept and 13 lost: your first window begins on `START_DAY`. Mine has no lower bound, since no TICK stands before it; otherwise an account opened on the day before the range loses a statement when the first TICKs are missing (C14). That is the difference of 8.
+- **An honest account** (dated right, read in its window) loses no statement and gets none too early, whatever TICKs are missing. Checked in the streams: 0 of each.
+- **Did I look for a case where it is worse than the stored day?** Yes. The held day is never later than the last day, so it never loses a statement that the last day keeps. It is worse in one way, which was known: it can bill for a day before the account could be used, with a wrong or late date in a gap. So I did not stop. Three effects neither page had named:
+  - *A date only hours early is enough.* Of 148 statements in the mixed streams that the held day adds, compared with the place of the opening in the stream, 132 are right and 16 are for the very day of the real opening (message stamped up to three hours early, across a midnight, in a gap). None is for an earlier day. In the dated streams 32 of 479 accounts get a statement that the right date does not give.
+  - *More late fees.* 12 of the 2,219 accounts pay more late fees than by the last day, none fewer: the extra statement asks for a minimum that nobody paid.
+  - *Purchases of the gap* stand on the first statement also when they are from after its closing day, and the count of a request limit begins again in the finding step (C16, R13). Both are as for every older account.
+
+**Bytes that need a grant.** `ALLOCATION.md` calls AUTH `46..48` free and held. I took the two bytes on the coordinator's order for this reading, as a placeholder: **the grant has to be written there or refused.** I found no other text branch that uses them. LEDGER `30..32` stays. Lines elsewhere that count AUTH 46 and 47 as reserved need a bound at the join: `ENTRY-051` (`cc/entry-text`) and `TOKEN-073` (`cc/v12-text`).
+
+**Examples.** 46 now. Changed: C14, C16 and R8 (values), and the stated days of C8, C12, C14, C17, C18, R3, R5, R7, R12, X2. New: C18 (dated ahead), C19 (date too early in a gap), C20 (two statements in the finding step), R12 (second opening with an earlier day), R13 (request limit across the finding step). All were worked by hand before the models were changed, and both models agreed at the first run. **Not blind:** C14 (I knew the values of C15, its twin) and C16 (I had both outcomes from the decision table); C20 resembles F3. Later I moved C18 from 14:00 to 23:20 and its step to 00:00, because no example noticed a window that ends at midnight being given to the new day; no stated value of it changed. The stated day in C12 was added then too.
+
+**Needs of others that change.** Interest: `d >= D` stays the right sentence, and `D` is now the held day, so an account opened in a gap is charged for the days since its opening. For E49 the stated day of its message now decides; the figures under "Needs" are for the last day of the window and have to be worked again.
+
+**3. Minor.** World §7.1 and §15.5 name 7 and 18 now.
+- **P2 rests on `LIFE-117`** (the term of an approval), which is not on this branch and is not repaired here. Without it `open_to_buy` on 13 January would be 38,000 and not 20,000. P1, R2 and P4 rest on it as well.
+- **A merge of `cc/v7-text` conflicts in two files**: `approval-parts-specs.md` (`LIFE-095`, `-096`; both sides are needed) and `world-design.md` (two paragraphs with version lists).
+- **Correction** to "Fix round", item 6: `SWITCH-037` has the same words on `cc/year-change-text`; what is new there is `SWITCH-057` and `-082`. A change into 18 stays impossible: `stated_day` tells old accounts apart, but not since when they are open (design §9).
+
+**Project tenets** (`card-year-design.md` §9): **no change.** The version adds no slot, no commit and no growth with the plan, and its streams run in the fast tier, so none of the three rows moves. The one thing that looks like a strain, a timestamp that decides, is none of the project's tenets: the timestamp is a field of the record, so a replay gives the same bytes, and the two new writes keep byte ownership disjoint. It strains a house rule of the card year, and stands in design §5.1 and §14.
+
+**For the coordinator, on the project-level pages** (not changed here): `docs/high-level-design.md`, row P7, and `docs/intent/gym/hld-gym.md`, row Card Year, say nothing of accounts that open during the year. When this version is joined, both should say that they are designed as rules version 18, part of area 3, and not built. I read the sentences there that name the card year and the tenets; none of those becomes untrue.
+
+**New lines, one behaviour each:** `OPEN-026` to `-032`, `OPS-092` to `-094`, `TICK-050`, `PROOF-1418`. All `[ ]`.
+
+**Changed lines, against `26567cd3`** (all `[ ]` before and after):
+
+- ENGINE-OPS-063: "a `LIMIT_SET`, `card.limit`" -> "a `LIMIT_SET` nor, where `R` is 18 or higher, an `ACCOUNT_OPEN`, `card.limit`"
+- ENGINE-TICK-037: "bytes `40..48` of" -> "bytes `40..46` of"; "AUTH slots, at" -> "AUTH slots at"; "every `R`." -> "every `R`, and where `R` is 17 or lower for any content of bytes `46..48` of them as well."
+- ENGINE-OPS-090: "slot bytes, scratch" -> "slot bytes other than `46..48` of an AUTH slot, the scratch"; "bytes, egress" -> "bytes, the egress"; "and dead" -> "and the dead"; "30) of" -> "30) and `AUTH.stated_day` (`u16` at byte 46) of"; "slot is." -> "slot are."
+- ENGINE-TICK-049: "LEDGER slots," -> "LEDGER slots and of bytes `46..48` of the AUTH slots,"
+- ENGINE-RUN-236: "width 2, with" -> "width 2 and `28..30` among the reserved ranges, for AUTH with"; "with `28..30` among" -> "with the field `stated_day` at offset 46 of width 2 and `48..64` among"; "byte of LEDGER and" -> "byte and"
+- PROOF-1377: "contain `opening_day` or" -> "contain `opening_day`, `stated_day` or"; "to VO5." -> "to VO7."
+- PROOF-1382: "whose `opening_day` names a day that" -> "whose first statement was cut by the step that"; "that is later than the" -> "that found the"; "the UTC day of its `ACCOUNT_OPEN` record." -> "the account."
+- PROOF-1391: "than 39 openings" -> "than 44 openings"
+- PROOF-1398: "pipeline's `WORLD.run_tag` and" -> "pipeline's `WORLD.run_tag`, `AUTH.stated_day` and"
+- PROOF-1400: "evaluate VO1 and" -> "evaluate VO1, VO2 and"; "and VO2 of" -> "and VO6 of"
+- PROOF-1403: "VO5 from" -> "VO5 and VO7 from"
+- PROOF-1404: "slots left" -> "slots and 46 to 47 of AUTH slots left"
+- PROOF-1405: "VO5 where" -> "VO5 and VO7 where"
+- PROOF-1407: "LEDGER slot" -> "LEDGER slot or byte 46 or 47 of an AUTH slot"
+- PROOF-1408: "LEDGER slot," -> "LEDGER slot or in byte 46 or 47 of an AUTH slot,"
+- RULES-OPEN-005: "to `(S" -> "to `D − START_DAY + 2`, where `D` is the smaller of `(S"; "/ DAY_NS −" -> "/ DAY_NS` and the greater of `START_DAY + stated_day −"; "− START_DAY + 2`, also" -> "− 2` and `last_settle_ns / DAY_NS`, with the `AUTH.stated_day` (`u16` at byte 46) of the account and the `last_settle_ns` before the TICK, also"; "no day." -> "no day (HR-O2)."
+- RULES-OPEN-010: "30) whatever the" -> "30) for every time of day of the"
+- RULES-OPEN-013: "an account, the" -> "an account and processes a closed day after its opening day whose day of the month equals its `AUTH.cycle_day` (`u8` at byte 1), the"; "close no cycle" -> "close a cycle"; "account in" -> "account on that day in"; "in that step, however many days the" -> "in the"; "the step closes." -> "the same step."
+- RULES-OPEN-015: "a closed day" -> "a day"; "day of" -> "day `d` which a step of the run closes and for which `p / DAY_NS <= d <= START_DAY + opening_day − 2`, with the `LEDGER.opening_day` (`u16` at byte 30) of the account and the `p` of"; "it, or of its opening day where a step of the run closes that day, the" -> "it, the"; "that `LEDGER.opening_day` (`u16`" -> "that `opening_day` and `AUTH.stated_day` (`u16`"; "byte 30) is 0" -> "byte 46) are 0"
+- RULES-OPEN-020: "be `(S − 1) / DAY_NS − START_DAY + 2` for" -> "be the value that `OPEN-005` gives for"; "the timestamp `S` of" -> "the `timestamp_ns` (`u64` at record byte 8) of"; "of the" -> "of the first accepted `ACCOUNT_OPEN` record of the account, for the"; "after the first accepted `ACCOUNT_OPEN` record" -> "after this record"; "record of the account and" -> "record and"; "barrier, or" -> "barrier, and for the last effective TICK before that one, or"
+- RULES-OPEN-021: "evaluate VO1 and" -> "evaluate VO1, VO2 and"; "and VO2 beside" -> "and VO6 beside"; "and VO5, which" -> "and VO5 and VO7, which"; "which needs the" -> "which need the"
+- RULES-OPEN-024: "to VO5 and" -> "to VO7 and"; "slot is" -> "slot or in bytes 46 to 47 of an AUTH slot is"
+- RULES-LIFE-070: "to 27; for" -> "to 27, and where `R` is 18 or higher 46 to 47; for"; "a LIMIT or a" -> "a LIMIT, a"; "LIFE line" -> "LIFE or an OPEN line"
+- RULES-LIMIT-012: "to 63." -> "to 63 (where the run parameter `R` is 18 or higher, 46 to 47 are `AUTH.stated_day`, `OPEN-026`)."
+- RULES-LIMIT-014: "AUTH slot." -> "AUTH slot and, where `R` is 18 or higher, bytes 46 to 47 of one."
+- RULES-INV-013: "5 or" -> "5 or higher and its bytes 46 to 47 where `R` is 18 or"
+- WORLD-599: "opening a `cycles_closed`" -> "opening the `opening_day` and the `cycles_closed`"; "`cycles_closed` one lower than the" -> "`cycles_closed` that the"; "model that has" -> "model which has"; "base stream." -> "base stream holds."
+
+**What was run**
+
+| Command | Result |
+|---|---|
+| `examples` | 46 of 46 on both models, 1,915 values each |
+| `compare 300 1000` | 450 streams (300 mixed, 75 regular, 75 dated; 420 at version 18), 141,994 records, 25,838 barriers, 10,052 restarts: 0 differences, 0 violations. `OPEN-015` holds on 303, which agree with version 7, and fails on 117, which do not. The finding step closes one cycle 52 times and two 5 times |
+| `price 1000` | the tables above and design §5.4. A row was added to the script afterwards and only its dated part (479 accounts) was run again |
+| `misreadings 48` | 57 of 57 shown by a stream and by an example, on 72 streams; the same 9 pass every invariant. The old text's rule is among them: 23 streams, VO5, examples C14, C16, C19, C20, R8, R13 |
+| `pairs`, `fault`, `planted` | 10,276 pairs, 0 wrong; F1 as before; 12 of 12 |
+| `raised` | @RAISED@ |
+| `write 160`, `vectors` | written again, now with dated streams: 160 vectors, 90,918 records, 0 differences |
+| `openings_prose.py` | @PROSE@ |
+| `openings_world.py`, `attacks` | same stream and digest as before. Kind 69 as before; 70: 5 of 12 a later opening day; 71 and 72: opening day and number of statements as the base on @K72@ (`WORLD-599` changed for that) |
+| `lines_check.py`, `sections_check.py` | 147 new lines, all `[ ]`, one "shall" each, each cited; no id lost or twice; @SECT@ |
+
+The older checks (`check.py`, `limit_check.py`, `parts_check.py`, `parts_prose.py`) were not run again: no file they read as code changed, but `approval-life-design.md`, `mid-year-rule-specs.md`, `approval-parts-specs.md`, `rules-specs.md` and `rules-design.md` have reworded text. No Rust was built or run. For the builders: 44 openings streams, more mutants in proof §18.7, and `card.limit` writes on an `ACCOUNT_OPEN`.
 
 ## Not verified
 
