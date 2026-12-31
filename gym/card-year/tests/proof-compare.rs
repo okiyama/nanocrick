@@ -450,8 +450,8 @@ fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier() {
     std::fs::create_dir_all(&scratch).unwrap();
     let report = compare::oracle(&SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch, case: None }).unwrap();
     assert!(report.passed(), "{}", report.render());
-    assert_eq!((report.cases_passed, report.cases_failed), (48 + 2 + 28 + 3 + 17, 0));
-    for name in ["short", "hostile-short", "golden", "hostile", "dense"] {
+    assert_eq!((report.cases_passed, report.cases_failed), (50 + 2 + 28 + 3 + 17, 0));
+    for name in ["short", "hostile-short", "golden", "hostile", "dense", "expiry", "hostile-expiry"] {
         assert!(report.notes.iter().any(|n| n.starts_with(&format!("{name}: "))), "{name}: {:?}", report.notes);
     }
     // Every barrier, not only the last: `short` has 9.
