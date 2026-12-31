@@ -5,6 +5,7 @@
 use nanocrick::savepoint::{chunk_count, file_size, header_crc32, image, merkle_leaves, merkle_root, validate_bytes, CommitHeader};
 use nanocrick::{SavepointHeader, StateTable};
 use nc_gym_card::proof::compare::payments::worked::{fee_cases, overtaken_cases, savepoint_failures, value_failures};
+use nc_gym_card::proof::compare::payments::expiry::expiry_stream;
 use nc_gym_card::proof::compare::payments::{assertion, payment_cases, neighbouring_versions, CardYear, EdgeStream, Programs};
 use nc_gym_card::proof::{compare, Scale, SuiteContext};
 use std::collections::BTreeMap;
@@ -450,7 +451,7 @@ fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier() {
     std::fs::create_dir_all(&scratch).unwrap();
     let report = compare::oracle(&SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch, case: None }).unwrap();
     assert!(report.passed(), "{}", report.render());
-    assert_eq!((report.cases_passed, report.cases_failed), (50 + 2 + 28 + 3 + 17, 0));
+    assert_eq!((report.cases_passed, report.cases_failed), (50 + 2 + 28 + 3 + 17 + 33 + 2, 0));
     for name in ["short", "hostile-short", "golden", "hostile", "dense", "expiry", "hostile-expiry"] {
         assert!(report.notes.iter().any(|n| n.starts_with(&format!("{name}: "))), "{name}: {:?}", report.notes);
     }
@@ -654,6 +655,49 @@ edge_cases! {
     overtaken_case_t12_holds_of_the_program_a_user_runs: "T12";
     overtaken_case_t13_holds_of_the_program_a_user_runs: "T13";
     overtaken_case_t14_holds_of_the_program_a_user_runs: "T14";
+}
+
+// @spec NC-GYM-CARD-PROOF-1204, NC-GYM-CARD-PROOF-1207, NC-GYM-CARD-PROOF-1208, NC-GYM-CARD-PROOF-1209, NC-GYM-CARD-PROOF-1210, NC-GYM-CARD-PROOF-1213, NC-GYM-CARD-PROOF-1236
+edge_cases! {
+    expiry_case_l1_holds_of_the_program_a_user_runs: "L1";
+    expiry_case_l2_holds_of_the_program_a_user_runs: "L2";
+    expiry_case_l3_holds_of_the_program_a_user_runs: "L3";
+    expiry_case_l4_holds_of_the_program_a_user_runs: "L4";
+    expiry_case_l5_holds_of_the_program_a_user_runs: "L5";
+    expiry_case_l6_holds_of_the_program_a_user_runs: "L6";
+    expiry_case_l7_holds_of_the_program_a_user_runs: "L7";
+    expiry_case_l8_holds_of_the_program_a_user_runs: "L8";
+    expiry_case_l9_holds_of_the_program_a_user_runs: "L9";
+    expiry_case_l10_holds_of_the_program_a_user_runs: "L10";
+    expiry_case_l11_holds_of_the_program_a_user_runs: "L11";
+    expiry_case_l12_holds_of_the_program_a_user_runs: "L12";
+    expiry_case_l13_holds_of_the_program_a_user_runs: "L13";
+    expiry_case_l14_holds_of_the_program_a_user_runs: "L14";
+    expiry_case_l15_holds_of_the_program_a_user_runs: "L15";
+    expiry_case_l16_holds_of_the_program_a_user_runs: "L16";
+    expiry_case_l17_holds_of_the_program_a_user_runs: "L17";
+    expiry_case_l18_holds_of_the_program_a_user_runs: "L18";
+    expiry_case_l19_holds_of_the_program_a_user_runs: "L19";
+    expiry_case_l20_holds_of_the_program_a_user_runs: "L20";
+    expiry_case_l21_holds_of_the_program_a_user_runs: "L21";
+    expiry_case_l22_holds_of_the_program_a_user_runs: "L22";
+    expiry_case_l23_holds_of_the_program_a_user_runs: "L23";
+    expiry_case_l24_holds_of_the_program_a_user_runs: "L24";
+    expiry_case_l25_holds_of_the_program_a_user_runs: "L25";
+    expiry_case_l26_holds_of_the_program_a_user_runs: "L26";
+    expiry_case_l27_holds_of_the_program_a_user_runs: "L27";
+    expiry_case_l28_holds_of_the_program_a_user_runs: "L28";
+    expiry_case_l29_holds_of_the_program_a_user_runs: "L29";
+    expiry_case_l30_holds_of_the_program_a_user_runs: "L30";
+    expiry_case_l31_holds_of_the_program_a_user_runs: "L31";
+    expiry_case_l32_holds_of_the_program_a_user_runs: "L32";
+    expiry_case_x1_holds_of_the_program_a_user_runs: "X1";
+}
+
+// @spec NC-GYM-CARD-PROOF-1214
+edge_cases! {
+    l1_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it: "L1-versions-3-4";
+    f0_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it: "F0-versions-3-4";
 }
 
 // @spec NC-GYM-CARD-PROOF-603
@@ -989,6 +1033,21 @@ fn the_program_a_user_runs_charges_p0_at_version_3_and_so_fails_the_comparison_o
     let [two, three] = [&p0, &charged].map(|stream| program.oracle(stream).unwrap());
     let found = neighbouring_versions("oracle", &charged, &two, &three).unwrap().expect("a difference");
     assert!(found.starts_with("oracle") && found.contains("epoch 25"), "{found}");
+}
+
+// @spec NC-GYM-CARD-PROOF-1215
+#[test]
+fn the_program_a_user_runs_ends_the_hold_of_l1_at_version_4_and_so_fails_the_comparison_of_the_versions() {
+    let program = CardYear { binary: EXE.into(), scratch: scratch("ended") };
+    let four = expiry_stream("L1").expect("a worked example");
+    let three = four.at_version(3);
+    let ran = [("l1-3", &three), ("l1-4", &four)].map(|(name, stream)| program.pipeline(name, stream).unwrap());
+    assert!(ran.iter().all(|ran| ran.comparison.passed()));
+    let found = neighbouring_versions("pipeline", &four, &ran[0].outputs, &ran[1].outputs).unwrap().expect("a difference");
+    assert!(found.starts_with("pipeline: rules version 3 against 4: epoch 9, slot 1, AUTH, "), "{found}");
+    let [three, of_4] = [&three, &four].map(|stream| program.oracle(stream).unwrap());
+    let found = neighbouring_versions("oracle", &four, &three, &of_4).unwrap().expect("a difference");
+    assert!(found.starts_with("oracle: rules version 3 against 4: epoch 9, slot 1, AUTH, "), "{found}");
 }
 
 // @spec NC-GYM-CARD-PROOF-1184

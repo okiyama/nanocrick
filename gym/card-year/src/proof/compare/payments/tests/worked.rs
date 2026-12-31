@@ -66,7 +66,7 @@ fn reaches_outside(source: &str) -> Vec<String> {
         let word = &code[at..end];
         let behind = code[end..].trim_start();
         let begins = !code[..at].trim_end().ends_with("::");
-        let own = ["Example", "i64", "u32", "u16"].contains(&word);
+        let own = ["Example", "Ticks", "What", "i64", "u32", "u16"].contains(&word);
         if ["use", "mod", "extern", "crate", "super", "nc_gym_card_oracle", "ops", "settle"].contains(&word)
             || behind.starts_with('!') && !behind.starts_with("!=") && word != "vec"
             || behind.starts_with("::") && begins && !own
@@ -78,12 +78,15 @@ fn reaches_outside(source: &str) -> Vec<String> {
     found
 }
 
-// @spec NC-GYM-CARD-PROOF-1071
+// @spec NC-GYM-CARD-PROOF-1071, NC-GYM-CARD-PROOF-1209, NC-GYM-CARD-PROOF-1210
 #[test]
 fn the_module_of_the_stated_values_names_nothing_of_the_oracle_the_operators_or_the_settlement() {
     let source = include_str!("../stated.rs");
     assert!(source.contains("611_200") && source.contains("T8_SAVEPOINT"), "the module that holds the values");
     assert_eq!(reaches_outside(source), Vec::<String>::new());
+    let expiries = include_str!("../expiries.rs");
+    assert!(expiries.contains("316_310_400") && expiries.contains("820_800"), "the module that holds the values of the expiry cases");
+    assert_eq!(reaches_outside(expiries), Vec::<String>::new());
     for named in [
         "use nc_gym_card_oracle::Model;",
         "fn f() { nc_gym_card_oracle::record_crc(&[0; 128]); }",
@@ -1119,7 +1122,7 @@ fn a_run_of_version_3_that_differs_from_the_oracle_fails_its_case() {
 }
 
 /// Programs that cannot run one stream.
-struct Without(&'static str);
+pub(super) struct Without(pub(super) &'static str);
 
 impl Programs for Without {
     fn pipeline(&self, name: &str, stream: &EdgeStream) -> Result<Ran, ProofError> {

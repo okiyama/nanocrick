@@ -12,6 +12,7 @@ use crate::world::{Derivation, Kind};
 use nc_gym_card_oracle::{Model, Outcome, Params};
 use std::sync::Mutex;
 
+mod expiry;
 mod worked;
 
 const TICK: u8 = 0xFC;
@@ -1150,7 +1151,8 @@ impl Programs for Twin {
         Ok(outputs)
     }
     fn resumed(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Resumed, ProofError> {
-        assert_eq!(epoch_id, 11, "{name}");
+        let required = if name == "L30" { 2 } else if expiry::EXPIRY_IDS.contains(&name) { 5 } else { 11 };
+        assert_eq!(epoch_id, required, "{name}");
         let mut outputs = oracle(stream);
         outputs.tables.retain(|epoch, _| *epoch >= epoch_id);
         let mut resumed = Resumed { outputs, digest: SAME.to_owned() };
@@ -1186,14 +1188,16 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
         .chain(worked::FEE_IDS)
         .chain(["calendar-fees", "F8-versions-2-3", "P0-versions-2-3"])
         .chain(worked::OVERTAKEN_IDS)
+        .chain(expiry::EXPIRY_IDS)
+        .chain(["L1-versions-3-4", "F0-versions-3-4"])
         .collect();
     assert_eq!(ids, required);
     let report = attacked("all", None, &SOUND);
     assert!(report.passed(), "{}", report.render());
-    assert_eq!((report.cases_passed, report.cases_failed), (41 + 28 + 3 + 17, 0));
+    assert_eq!((report.cases_passed, report.cases_failed), (41 + 28 + 3 + 17 + 33 + 2, 0));
     // Every case is compared barrier by barrier.
     for (name, times) in [
-        (super::super::AGREES, 22 + 15 + 1 + 3 + 28 + 3 + 17),
+        (super::super::AGREES, 22 + 15 + 1 + 3 + 28 + 3 + 17 + 33 + 2),
         (assertion::PIPELINE, 22),
         (assertion::ORACLE, 22),
         (assertion::STOPPED, 22),
@@ -1216,6 +1220,12 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
         (assertion::OVERTAKEN_STREAMS, 1),
         (assertion::RESUMED, 17),
         (assertion::SAVEPOINT, 1),
+        (assertion::EXPIRY_PIPELINE, 33),
+        (assertion::EXPIRY_ORACLE, 33),
+        (assertion::EXPIRY_INVARIANTS, 33),
+        (assertion::EXPIRY_RESUMED, 33),
+        (assertion::EXPIRY_STREAMS, 1),
+        (assertion::VERSIONS_3_AND_4, 2),
     ] {
         let count = report.assertions.get(name).unwrap_or_else(|| panic!("no assertion {name:?}"));
         assert_eq!((count.evaluated, count.floor, count.failed), (times, times, 0), "{name}");
@@ -1233,9 +1243,11 @@ fn every_case_prints_how_many_savepoints_it_compared() {
         // only the run with the rejected record is held to the oracle.
         let required = match id.as_str() {
             "P0-versions" | "P1-and-P2" | "F8-versions-2-3" | "P0-versions-2-3" => "2 x 61".to_owned(),
+            "F0-versions-3-4" => "2 x 92".to_owned(),
+            "L1-versions-3-4" => "2 x 32".to_owned(),
             "golden-versions" => "2 x 32".to_owned(),
             "calendar" | "calendar-fees" => calendar().records.iter().filter(|r| r.status_flag == CHECKPOINT).count().to_string(),
-            id => worked::savepoints(id).unwrap_or(61).to_string(),
+            id => worked::savepoints(id).or_else(|| expiry::savepoints(id)).unwrap_or(61).to_string(),
         };
         assert_eq!(line, required, "{id}");
     }
@@ -1443,7 +1455,7 @@ impl Programs for Failing {
 fn a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run() {
     let report = attacked("error", None, &Failing);
     assert!(!report.passed());
-    assert_eq!((report.cases_passed, report.cases_failed), (88, 1));
+    assert_eq!((report.cases_passed, report.cases_failed), (123, 1));
     assert!(report.failures.len() == 1 && report.failures[0].contains("case P5") && report.failures[0].contains("a disk is full"), "{:?}", report.failures);
     let count = &report.assertions[assertion::PIPELINE];
     assert_eq!((count.evaluated, count.floor), (21, 22));
@@ -1476,7 +1488,7 @@ impl Programs for Panicking {
 fn a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run() {
     let report = attacked("panic", None, &Panicking);
     assert!(!report.passed());
-    assert_eq!((report.cases_passed, report.cases_failed), (88, 1));
+    assert_eq!((report.cases_passed, report.cases_failed), (123, 1));
     let [failure] = report.failures.as_slice() else { panic!("{:?}", report.failures) };
     assert!(failure.contains("case P5") && failure.contains("panicked") && failure.contains("an offset out of range"), "{failure}");
 }
