@@ -291,3 +291,7 @@ Of the tests of the card year, only two read one of the pages of the tree: the R
 January: `run` exit 0 with `110d6ff5…`; `compare --epochs all` exit 0, 32 savepoints and both output files equal; `check` exit 0, 0 violations (`logs/merge/jan3-*.txt`).
 The sentence was committed after the merge as **`84593f62`**, now the head of `cc/card-year-v3`; the difference from `068c789d` is still the two pages only.
 The four test programs at `84593f62`, first try: `proof-core` 253 passed, `proof-evidence` 118 passed and 4 ignored, `proof-matrix` 99 passed, `proof-measure` 6 passed; 476 in all, 0 failed, 209 s (`logs/merge/tests-1.log`).
+
+## After the final inspection (coordinator, 31 December, 12:50)
+
+The inspector's final verdict is MERGE of `cc/card-year-v3` at `84593f62` once the gate on `068c789d` has passed (37 of 37 own plants red). Two findings that do not block are carried to the next commit on the card-year line that touches these files, which is version 4's proof work: name `RULES-STMT-103` at the test around line 364 of `gym/card-year/tests/proof-core/fees.rs` (the test it is named at now stays green under its plant; two others catch it); and say in the rules text that the "Fees" heading and the itemizing of 12 CFR 1026.7(b)(6)(iii) are left out.
