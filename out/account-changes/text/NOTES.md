@@ -20,3 +20,10 @@ Base `cc/v7-text` 8836746e, branch `cc/changes-text`. Regulation text: eCFR issu
 - The set `changes` of the generator: with the first values (24 accounts, six steps a day, eight changes) the floors "cut in credit with holds", "request limit below the count", "a removal decides" and "overtaken" were 0. `changes_world.py` measures them; with one step a day, 32 accounts, twelve places and payers that overpay all eight are above 0.
 - `misreadings` was slow because the reference model was played again for each misreading; its trace is now kept.
 - Two misreadings passed all 62 examples (N21 and N22 catch them now), and a third, the rest of the payload not read, needed a row in R14. The page for the inspector is FOR-INSPECTOR.md; head `e416ff03`.
+
+## Fix round
+
+- `changes_values.py` (in the repository) tries the stated values on model A; `payout_fork.py`, `old_lines_v24.py` and `replay_plants.py` (here) made the figures of the page.
+- "Refuse while over the limit" does not close the smallest payout case: the account is exactly at its limit before the payout.
+- Examples that rest on the term of an approval (`LIFE-117`): L5, L17, R1, R13, found by moving the start of the term in model A.
+- eCFR 1026.9(g)(4) is the sister of (c)(2)(vi) for a penalty rate on credit beyond a lowered limit.

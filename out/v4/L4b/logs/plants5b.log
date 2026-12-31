@@ -1,0 +1,4 @@
+without a plant: 25 {'ok'}
+ok   PROOF-1237 | JUDGED-NO-FLOOR | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | suite invariants, scale fast: FAILED
+ok   PROOF-1237 | JUDGED-ALWAYS | lib proof::check::tests::an_image_that_no_invariant_judged_fails_the_suite | assertion `left == right` failed: suite invariants, scale fast: passed
+ok   PROOF-1207 | STREAM-GONE | lib proof::compare::payments::tests::expiry::the_expiry_cases_are_those_of_the_page_and_x2_has_no_stream | assertion `left == right` failed

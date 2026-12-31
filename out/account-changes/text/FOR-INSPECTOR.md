@@ -1,6 +1,6 @@
 # Rules version 24, an account that changes during the year: for the inspector
 
-Branch `cc/changes-text`, base `cc/v7-text` at `8836746e`, head `e416ff03`, not pushed. Worktree `/home/julian/Projects/nanocrick-changes-text`. Documents and Python only. Source: the decision draft on `cc/sk-account-changes` at `d54a2d63`.
+Branch `cc/changes-text`, base `cc/v7-text` at `8836746e`, head `68cf9246`, not pushed. The first round ended at `e416ff03`; what changed since is under *Fix round* at the end, and its numbers replace those above it. Worktree `/home/julian/Projects/nanocrick-changes-text`. Documents and Python only. Source: the decision draft on `cc/sk-account-changes` at `d54a2d63`.
 
 Read in this order: `rules/account-changes-design.md`, `rules/account-changes-examples.md` (N2, N9, N10, N13, N15, N20 to N22, L3, L9, L21, L22, R1, R3, R7 to R11), `rules/account-changes-specs.md`, `decisions/account-changes.md`; then engine §12, world §16, proof §18.
 
@@ -68,12 +68,12 @@ Record kind 21; slot kind CHANGE; run setting `changes_per_account` (`Q`); `CHAN
 
 ## Forks taken, for Julian
 
-1. **How far a change may run ahead: two missing numbers.** The issuer numbers its changes. If one arrives while more than two before it are missing, it is refused for good. *Rests on* no source; it is a guess. A greater number believes a wrong message sooner; a smaller one loses more good changes when messages are lost. *Case:* limit 90,000 by change 0; changes 1 to 3 lost; change 4 (80,000) is refused and the limit stays 90,000 until the issuer repeats one of 1 to 3. *To reverse:* one constant, but under a new version number, since the version says which messages are believed.
-2. **Eight changes for an account in a run.** Also a guess. It is a setting; another number costs 64 bytes for each account and place.
+1. **How far a change may run ahead: two missing numbers.** The issuer numbers its changes. If one arrives while more than two before it are missing, it is refused for good. *Rests on* no source; it is a guess. A greater number believes a wrong message sooner; a smaller one loses more good changes when messages are lost. *Case:* limit 90,000 by change 0; changes 1 to 3 lost; change 4 (80,000) is refused and stays refused. The limit stays 90,000. When the issuer repeats 1 to 3, those hold, but the 80,000 of change 4 do not: the issuer sends that value again under a new number. *To reverse:* one constant, but under a new version number, since the version says which messages are believed.
+2. **Eight changes for an account in a run.** Also a guess. It is a setting; another number costs 64 bytes for each account and place. An issuer that moves both limits every quarter uses all eight in a year.
 3. **A refused change stays refused** when the gap fills later. Letting it wait would apply it months later. *To reverse:* a rule of one line, and the examples N9, N11, N14, N20.
 4. **A limit lowered below what is owed.** The account owes 60,000 and holds 20,000 under a limit of 100,000; the limit becomes 70,000. *Taken:* the approval stands, 80,000 are owed after clearing, nothing can be spent until the debt is below 70,000, no fee. *Else:* the cut waits until debt and holds fit (a cardholder avoids it by spending), or the approval is taken back. The merchant collects the 20,000 all the same, and the cardholder can spend another 10,000 meanwhile, so 90,000 can be owed. *Rests on* 12 CFR 1026.56(b)(2) for paying without a fee. No past-due mark depends on it: the minimum payment follows from the balance alone.
 5. **A cut takes effect at the next settlement step**, up to an hour later. A purchase in between is approved under the old limit (L9). At once would need the change in the account's own slot, where two bytes are left.
-6. **Payout of a credit balance after a cut.** Limit 100,000, 5,000 in credit, 20,000 held, cut to 10,000: by the limit in force the cardholder gets 0; *taken:* 5,000, because the holds from before the cut are measured by the old limit. *The price:* with 5,000,000 in credit, 5,000,000 held and a cut to 0, 100,000 are paid and later owed. It is written as a need of the credit-balance area. This and fork 3 are the ones I am least sure of.
+6. **Payout of a credit balance after a cut.** *Open; the fork is worked out under Fix round.* Limit 100,000, 5,000 in credit, 20,000 held, cut to 10,000: by the limit in force the cardholder gets 0; *taken:* 5,000, because the holds from before the cut are measured by the old limit. *The price:* with 5,000,000 in credit, 5,000,000 held and a cut to 0, 100,000 are paid and later owed. It is written as a need of the credit-balance area. This and fork 3 are the ones I am least sure of.
 7. **A removed request limit** means that no request is declined for its number any more, also one that a later request overtook. That holds for the stored value 65,535 whoever wrote it, so an account whose old record set 65,535 behaves otherwise at 24 than at 7 (R7, R8).
 8. **No letter after a cut.** Regulation B asks for a notice within 30 days (12 CFR 1002.9(a)). The card year records none and says so.
 
@@ -237,3 +237,133 @@ Record kind 21; slot kind CHANGE; run setting `changes_per_account` (`Q`); `CHAN
 - WORLD-524 [ ]: "rules version 7, `world::mutate`" -> "rules version 7 or 24, `world::mutate`"
 - WORLD-526 [ ]: "version 7 base" -> "version 7 or 24 base"
 - WORLD-527 [ ]: "rules version 7, `world::mutate`" -> "rules version 7 or 24, `world::mutate`"
+
+## Fix round
+
+**No rule and no stated value of version 24 changed.** Commits `d55b535b` and `68cf9246` on `e416ff03`. Models, examples and vectors are as they were; one script is new (`changes_values.py`).
+
+### The findings
+
+| Finding | What was done |
+|---|---|
+| 1, blocking: "no count exceeds its limit" | Taken. `mid-year-rule-specs.md` bounds the paragraph to `R` 23 or lower and gives the form for 24. The same thought stood in `mid-year-rule-design.md` §5.2, §7 and a decision row, in `ENGINE-OPS-060` and in `PROOF-1270`; each now points to version 24 |
+| 2, blocking: `PROOF-1384`, last part | **Dropped, not repaired.** The generated stream has 6,986 pairs of requests that an exchange could turn round. In 8 of them the exchange changes the answer, so six draws meet one with a chance of 0.7%. Example R9 holds the case at every scale. The rest of the line is one floor in a line (`PROOF-1384`, `-1421`, `-1422`) |
+| 3, `LIFE-117` | Not merged. **L5, L17, R1 and R13** rest on it: in a program that never sets the start of the term L5, L17 and R13 fail, in one that sets it late L5 and R1. The other examples give the same values either way |
+| 4, 5, the payout | The fork below. Design §12 and element 5 of the decision now say that the rule is open and that no line states it |
+| 6, three lines of other versions | §12 has the late answer of stand-in (at or above the limit, not equal), the bound on returned payments, and a row for late charges |
+| 7, an invariant for `held_before` | **Not added.** I ran it: it sees the two wrong programs in 4 and 3 of 69 streams and in none of the examples, and could judge 37 of 151 changes. The comparison with the oracle sees both in every stream where they differ. §11 no longer says that only a second program can show it, and states the check |
+| 8, the place of `held_before` | Engine §12.6 has the right reason: no mask guards it, `ENGINE-OPS-064` and `-095` do |
+| 9, `change_number_ahead` | World §16.5 names the changes that help: the next one or the one after it, in the same step |
+| 10, `CHANGE-038` against `-041` | `CHANGE-038` lists bytes 8 to 15 "through `CHANGE-041`". The examples settle it (N1: `open_to_buy` follows in the same step) |
+| 11, `SETTLE-011` | "Visible not before the next effective TICK" |
+| 12, stated numbers | `changes_values.py`, below |
+| Sources | 1026.52(a)(1) says "the limit in effect when it is opened"; 1026.9(g)(4) is named |
+
+Refused: nothing as wrong. Not taken: the invariant (reason above), and the five further examples that the inspector suggested as optional (more than 8 places, the two ends of the range, a contradiction of a refused change).
+
+### Requirement lines read alone
+
+A second 30, drawn with seed 2412 from lines outside the inspector's sample. **One contradiction:** `PROOF-1409` named the CHANGE slot for a wrong limit where `CHANGE-060` names the account; both now name the account for VG6 and for the part of VG3 that concerns the limit. **Four could be read in two ways:** `CHANGE-033`, `ENGINE-OPS-095`, `PROOF-1402`, `PROOF-1408`. All are closed.
+
+**Eight lines held more than one behaviour and are split:** `CHANGE-027`, `-036`, `-037`, `-046`, `-056`, `WORLD-560`, `-562`, `PROOF-1419`. I did not search all 196 lines for more such cases by script; I read them.
+
+Left whole, on purpose: `CHANGE-042` and `-043`, which have the form of `LIMIT-021` and `-024` beside them; `CHANGE-048` and `-053`, each one chain of comparisons; tables and formulas (`CHANGE-020`, `WORLD-549`, `-564`, `-565`, `-572`, `-605`, `PROOF-1379`); and `PROOF-1396`, `-1401`, `-1414`, each one run with one judgement.
+
+New numbers: `CHANGE-061` to `-067`, `WORLD-615`, `-616`, `PROOF-1421` to `-1423`. Nothing was renumbered.
+
+### Planted errors in documents
+
+`changes_values.py` reads bounds, formulas, offsets, codes, both known CRCs, the house rules, the set `changes`, the engine's constants and the table of mutants, and tries them on model A and the examples. It also holds figures of the regulation, section numbers, ids and markers.
+
+- **Of the 18 that nothing noticed, 17 are noticed now**, so 22 of 23. `replay_plants.py` in this folder plants them again on a copy. It counts 20 for the new script alone; e01 is seen by `examples` and d07 by `changes_prose.py`.
+- **e02 is not noticed**: a clearing at 10:40 instead of 10:30 in the same window. No value that L3 states depends on it.
+- I knew the 23 when I wrote the script, so that count flatters it. A fairer one: each of the 409 numbers in the `CHANGE` lines raised by one is noticed. Some of these are caught only because the sentence no longer has the expected form.
+- Not covered: numbers in the engine, world and proof *lines* other than offsets, and words, apart from the few that the script reads.
+
+### Older lines
+
+1,785 `[x]` lines have no upper bound on the version by my count (the inspector counts 1,756; I did not trace the difference).
+
+- **Judged by script: 259.** `old_lines_v24.py` holds each against the right tables of 63 examples and of generated streams, 8.4 million tests, and none is broken. It can see faults: `SETTLE-011` in its old words breaks in O1 to O3, `WIRE-073` without its bound in L12, L13, L20 and L22. R7 and X2 are not judged, since they do not run at 24.
+- **Read by me: all 1,785, whole**, the 826 of the proof leaf quickly.
+- **Loose: two**, both `[x]` and both reworded: `SETTLE-011`, and `WORLD-304`, which gave `Unknown` for every number above 7 and so for 24. Among open lines `ENGINE-OPS-060`, `PROOF-1270` and my own `WORLD-566`, which did not say that a change has a message number of its own.
+
+Bounded lines are now 139, of which 71 are `[x]`. New beside the list above: `SETTLE-011`, `WORLD-304`, `PROOF-1270`, and a second change in `ENGINE-OPS-060`. In designs: `mid-year-rule-design.md` §5.2, §7 and a decision row, `rules-design.md` §6.1.
+
+### Fork, to settle before versions 14 and 24 are joined: a payout after the limit was cut
+
+A cardholder in credit can ask for the money (12 CFR 1026.11(a)(2): within seven business days). The issuer pays as long as it lends nothing by it: purchases that are approved but not yet charged ("open holds") may use the unused limit, and only what goes beyond that is kept back. When the issuer has lowered the limit in the meantime, those holds no longer fit, although they were fine when they were approved.
+
+**What the text does today:** it also pays an *allowance*, the least of three amounts: the holds now, the holds at the cut, and the old limit less the new one.
+
+**The smallest case where that goes wrong.** Limit 100,000.
+
+1. A purchase of 60,000 is approved. The limit is cut to 10,000. The change stores: held 60,000, old limit 100,000.
+2. The merchant takes the purchase back. Held 0, owed 0.
+3. A payment of 50,000 more than is owed arrives. Credit 50,000. Left to spend: 10,000 + 50,000 = 60,000.
+4. A new purchase of 60,000 is approved. Left: 0.
+5. The cardholder asks for the 50,000. The allowance is the least of 60,000, 60,000 and 90,000, so 60,000. Paid: the lesser of 50,000 and 0 + 60,000, so **50,000**.
+6. The purchase is charged: **60,000 owed under a limit of 10,000.** The new hold passed for the old one, because a sum does not say whose holds it counted.
+
+And the case the allowance is for (L21): limit 100,000, 20,000 held, 5,000 in credit, cut to 10,000. Left: 10,000 + 5,000 − 20,000 = −5,000.
+
+| Reading | L21 pays | The case above pays | then owed, limit 10,000 |
+|---|---|---|---|
+| **1. As today** | 5,000 | 50,000 | 60,000 |
+| **2. Nothing while the account is over its new limit** | 0 | 50,000 | 60,000 |
+| **3. Only what leaves it at or under the limit** | 0 | 0 | 10,000 |
+| **4. As today, but only holds approved before the cut count** | 5,000 | 0 | 10,000 |
+
+Reading 2 does not close the case: before the payout the account is exactly at its limit, not over it. Read more strictly, as "nothing while the holds alone exceed the limit", it closes the case and is row 2b below. Reading 4 is not one of the three asked for; the inspector named it.
+
+**What each costs.** At every settlement step of 1,000 generated streams, each account in credit, with open holds and a cut within the last seven days (the life of a hold) was asked what a request for the whole credit would get: 1,454 questions, 863.7 million cents. The streams are hostile and the amounts are not typical. Each question stands alone; nothing is really paid (`payout_fork.py`).
+
+| Reading | Paid | Questions in which it leaves the account over the limit in force | Most lent that way | Questions in which it pays less than another reading |
+|---|---|---|---|---|
+| 1 | 831,980,830 | 448 | 114,744 | 0 |
+| 2 | 828,484,289 | 320 | 49,999 | 128 |
+| 2b | 486,730,941 | 0 | 0 | 681 |
+| 3 | 824,314,694 | 0 | 0 | 448 |
+| 4 | 831,838,969 | 440 | 114,744 | 21 |
+
+- Reading 1 against 4: 141,861 cents in 21 questions. That is the whole size of the fault in these streams.
+- Reading 1 against 3: 7,666,136 cents that cardholders would wait for.
+- The 440 questions in which reading 4 goes over the limit are its price, not a fault: they are holds from before the cut. The largest known case is L22: 5,000,000 in credit, 5,000,000 held, cut to 0. Readings 1, 2 and 4 pay 100,000, which is owed later; readings 2b and 3 pay nothing.
+- Under reading 1 the debt never goes above the old limit, and only while a hold from before the cut could still have been alive.
+
+**I would put reading 4 first.** The issuer's own cut then never keeps back money that was free before it, and no new purchase uses an old limit. It needs to know which holds are older than the cut. The step knows it: the number of the account's next request at that moment, two bytes, for which the change's slot has room. That is a change of the slot, so it is not designed here. **If nothing is to be stored, reading 1**, with the case above written into the rule as its price. Reading 3 is the simplest and lends nothing, but in L21 it keeps 5,000 of the cardholder's own money because the issuer lowered a limit.
+
+**A question for a specialist first:** may an open hold delay a refund at all? Comment 11(a)-2 speaks of debits, and a hold is not one yet. Version 14 already answers yes. If the answer is no, all readings fall, and the credit is paid in full.
+
+**Two checks of `cc/v14-text` have to change at the join, whatever is chosen:** `PAYOUT-089` (VC9) is broken by any cut below debt and holds, without a payout (L3: 80,000 under 70,000). `PAYOUT-085` (VC5) is broken by the 5,000 of L21 under readings 1 and 4. `PAYOUT-037` measures the room by the limit in force, which is reading 3.
+
+### What moved under this text: for the join
+
+- **Openings (18), `10ed4274`:** `AUTH 46..48` holds `stated_day`. Version 24 writes neither byte (`CHANGE-038`, `-042`). The AUTH layout and V13 at version 24 have to leave them out of the reserved bytes. `CHANGE.day` is never before the opening day.
+- **Card numbers and tokens, `cc/line` `f0302cba`:** `card.network` owns `48..56` and `card.issuer` `56..64` there, so every byte of a CHANGE slot lies in some operator's mask. `ENGINE-OPS-095` guards them, by a test that calls each operator directly. A limit belongs to the account, whatever number or token asks.
+- **Older lines on `cc/line`:** `SETTLE-011`, `ENGINE-OPS-060`, `PROOF-1270`, `LIMIT-023`, `-024`, `-044` and the paragraph of finding 1 stand there without the bounds of this branch. `WORLD-304` lists the versions, so it conflicts with every branch that adds one.
+- **Statement (22), `eeabad44`:** record kind 22 is taken, and `unknown_kind` offers 22 here. The number moves, and with it `WORLD-598`, `-614` and `LIFE-051`. `PAGE-048` takes the limit in force, which is right.
+- **Kinds of authorization (13), `e26ff640`:** `LIFE-140` names the ways to be within the request limit; `CHANGE-042` is one more. A card check of amount 0 is still approved with a negative `open_to_buy`.
+- **Disputes (11), `d7646ce1`:** no line there reads a limit, as the inspector found at `df5829d6`; I did not read the newer commit for it.
+- **Stand-in (17), payments (15), chargebacks (23):** `STANDIN-129` has to compare with "at or above"; `PAY-078` needs the greatest limit the account had; `CHARGEBACK-044` needs a word on an account that is over its limit because of a cut.
+- **Numbers taken twice:** all of these branches use the next numbers of the engine, world and proof leaves. `CHANGE`, VG and HR-G are free.
+- **A version list written as a range**, beside the places above: `src/world/params.rs:547`, `:613`; `oracle/src/plan.rs:47`; tests `world-check.rs:216`, `world-params/pay.rs:522`, `:525`, `:762`, `world-check/payments.rs:121`. Comparisons with `== 2` in `src/proof/check.rs`, `digest.rs`, `report_cmd.rs`, `rundir.rs`. These are the inspector's; I did not open them.
+
+### Regulation and house choices; section 9 of `card-year-design.md`
+
+Where the rules design makes a house choice it now carries its `HR-G` number, and the sentence that a cut needs no notice carries its clauses (1026.9(c)(2)(v) and (vi), comment 9(c)(2)(v)-1.i).
+
+**Section 9 changed in one row.** Version 24 adds to the second tension, slots allocated in advance: one for every change that an account may have, all read at every settlement step. That is 8 slots beside 1,038 by default. The other two rows: no change. The whole table is committed as before, and the attacks of version 24 stand in the tiers that exist.
+
+### Runs at the head
+
+| Command | Result |
+|---|---|
+| `changes_check.py examples`, `vectors` | 64 of 64 on both models, 2,012 values; 160 vectors, 0 differences |
+| `changes_prose.py` | right; 124 raised numbers all noticed |
+| `changes_values.py raise` | right in nine groups; 409 raised, all noticed |
+| `lines_check.py` | 2,762 lines before, 2,970 now, 208 new, all `[ ]`; no id twice or lost; no marker changed; each new line one "shall" and cited |
+| `sections_check.py` | 267 references, none to check |
+| `old_lines_v24.py` | no line broken; both controls broken as they should be |
+
+Streams, misreadings, planted images and orders were not run again, since no model changed. No Rust was run. The passage of the proof design that `tests/proof-errors.rs` reads is unchanged. No run spans the suspend of 30 December. No break was found, and no command was refused.
