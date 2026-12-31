@@ -47,7 +47,7 @@ A note on times: headings the coordinator wrote between 18:50 and 19:45 on 30 De
 
 ## Open figures between texts (30 December, 21:05)
 
-- **Example RD3** (a refund and a dispute on one purchase): the refunds text (version 9, §11) says 110,000, `disputes-refunds-examples.md` (version 11) says 80,000. To be worked under the surplus rule by the disputes inspector's second look and the chargebacks inspector; settled at join step 11.
+- **Example RD3** (a refund and a dispute on one purchase): the refunds text (version 9, §11) says 110,000, `disputes-refunds-examples.md` (version 11) says 80,000. **Settled: 80,000** (the disputes inspector's second look, under the surplus rule; that inspector withdrew the lesser rule and agrees with the surplus rule). The refunds text's §11 changes at join step 11, or in its own second look if its inspector reaches it first.
 - **Openings (`cc/openings-text`):** up to 108 of its 110 new ids collide with a sibling branch (they move by script); its fix round's first commit is `26567cd3`; the inherited start-of-term line comes through the line (`LIFE-117` of version 7).
 
 ## Sent (30 December, 21:23)

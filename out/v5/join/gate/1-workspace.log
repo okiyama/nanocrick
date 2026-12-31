@@ -2657,3 +2657,9 @@ test versions::rules_version_1_names_the_stream_that_the_set_slice_has_without_t
 test versions::every_line_of_the_world_leaf_at_scale_release_has_an_ignored_test_that_the_release_filter_finds ... ok
 test checks::a_mistyped_case_removes_nothing_of_any_suite ... ok
 test versions::run_without_a_directory_and_without_a_stream_flag_works_in_the_directory_of_slice ... ok
+test versions::a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants ... ok
+test pipeline::export_check_and_report_make_the_first_refusal_of_one_order ... ok
+test versions::a_finished_run_of_version_2_prints_what_its_files_say_and_the_digest_of_version_1 ... ok
+test versions::generate_and_run_make_a_stream_of_the_version_asked_for_or_else_of_the_set ... ok
+test change::a_directory_of_version_5_is_not_the_stream_of_a_command_line_that_names_a_lower_version ... ok
+test order::of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says ... ok
