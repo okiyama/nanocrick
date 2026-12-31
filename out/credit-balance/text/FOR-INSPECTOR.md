@@ -1,6 +1,6 @@
 # Rules version 14, payout of a credit balance and take-back of a refund: for the inspector
 
-Branch `cc/v14-text`, base `cc/v9-text` at `c9e66137`, head `8e963b2b`, not pushed. Worktree `/home/julian/Projects/nanocrick-v14-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/credit-balance/`. Source: `decisions/credit-balance.md` on `cc/sk-credit-balance` at `09e3536f`, with its review and revision. Amounts in cents.
+Branch `cc/v14-text`, base `cc/v9-text` at `c9e66137`, head `14b43681`, not pushed. Worktree `/home/julian/Projects/nanocrick-v14-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/credit-balance/`. Source: `decisions/credit-balance.md` on `cc/sk-credit-balance` at `09e3536f`, with its review and revision. Amounts in cents.
 
 ## First: where my reading differs from the rulings or from the source
 
@@ -64,7 +64,7 @@ Outside the sample: `WORLD-688` says that `x` is the day of the refund; `WORLD-6
 
 The working reading is unchanged: refused after any payout. The other: refused only when the account would end over its limit. The case table is in design §17, question 3, and the decision document now gives the reason for the choice.
 
-Counted on 300 hostile streams, only take-backs that are whole, in time and with a reason:
+Counted on 300 hostile streams (`fork1_prices.py` in this folder), only take-backs that are whole, in time and with a reason:
 
 | After a payout | Take-backs | Amount |
 |---|---|---|
@@ -127,7 +127,7 @@ From the inspector, in `gym/card-year/`: `src/wire/consts.rs:6`, `src/run/inputs
 | `planted`, `cash` | 18 of 18; every row as stated, with the three new ones |
 | `misreadings`, the new one alone | shows on 23 of 32 streams and breaks CB71; VC8 reports it |
 | `write 123`, `vectors` | 123 vectors, 145,790 records, 0 differences. The three new examples are added |
-| `credit_world.py`, `attacks` | @WORLD@ |
+| `credit_world.py`, `attacks` | `refunds` at version 14 as at version 9, 8,966 records. `credits` with seed 2: 16,239 records, no invariant violated, both models equal, SHA-256 `1984f7d1…4d94`. All 13 mutation kinds, with every invariant holding on two accounts |
 | `credit_prose.py` | right; 307 numbers raised, 0 not noticed |
 | `lines_check.py`, `sections_check.py` | 3,306 lines, 308 new, none lost, none uncited, one "shall" in each; 339 references, 0 empty |
 
@@ -157,7 +157,7 @@ At `8e963b2b`, on 30 December 2026 (what was run since is in "Fix round"), Pytho
 | `credit_prose.py` | the equations, the numbers in the sentences, the wrong programs, the mutants, the planted images and the names agree with the models; 286 numbers raised by one: 0 not noticed |
 | examples of versions 4, 5, 7 and 9 with their own scripts | 34 of 34, 49 of 49, 47 of 47, 62 of 62, unchanged |
 
-Scripts in this folder: `lines_check.py` (2,998 lines before, 3,247 now, 249 new; ids unique, none lost, every new line cited by a design, every cited id exists, all new lines `[ ]`, no marker changed, no network named, the 146 reworded lines are exactly those of `bound.json`) and `sections_check.py` (284 references between sections, none empty).
+Scripts in this folder: `lines_check.py` (at `8e963b2b`: 2,998 lines before, 3,247 now, 249 new; ids unique, none lost, every new line cited by a design, every cited id exists, all new lines `[ ]`, no marker changed, no network named, the 146 reworded lines are exactly those of `bound.json`) and `sections_check.py` (284 references between sections, none empty).
 
 **The floor.** With `seed = 2` the smallest row, "grown before the pay day" (`WORLD-650`), holds by 6 payouts.
 

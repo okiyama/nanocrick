@@ -103,3 +103,7 @@ On `cc/v4` (`feaac24e`): B-105 "five suites could be left out of cargo test", B-
 ## Credit balance (14) and account changes (24): a payout after a cut of the limit
 
 From the account changes inspection: the payout rule after a cut can still pay 50,000 and leave 60,000 owed on a limit of 10,000; neither text has a requirement line for it. The account changes author writes the fork with readings and prices; to settle at the last join.
+
+## A claimed fault in the final disputes text's checker (17:51, 31 December)
+
+From the chargebacks author (`out/chargebacks/text/NEED-OF-DISPUTES.md`, last section): DV11 (`DISP-152`) raises a false alarm when an account is opened, or the claimed part arrives, between the TICK that refused a claim and the CHECKPOINT. Four looks at the disputes text did not see it. Sent to the joining agent (to check, and if real to repair on the line within step 11, under its own heading in `steps/11.md`) and to the chargebacks inspector (to confirm independently). `cc/v11-text` `d7646ce1` is not changed.

@@ -1,6 +1,6 @@
 # Rules version 23, chargebacks (the network's side of a dispute): for the inspector
 
-Branch `cc/cb-text`, base `cc/v11-text` at `78a76198`, head `%HEAD%` after the last round (`ad75ea3f` after the fix round, `77cde989` before it), not pushed by me. Worktree `/home/julian/Projects/nanocrick-cb-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/chargebacks/`. Source text: `decisions/chargebacks.md` on `cc/sk-chargebacks` at `ef5c5167`. Rulings: `out/chargebacks/RULINGS-CHARGEBACKS.md`. Beside this page: `NOTES.md` (what was worked by hand before any model ran), `NEED-OF-DISPUTES.md` (for the author of version 11).
+Branch `cc/cb-text`, base `cc/v11-text` at `78a76198`, head `89e4048e` after the last round (`ad75ea3f` after the fix round, `77cde989` before it), not pushed by me. Worktree `/home/julian/Projects/nanocrick-cb-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/chargebacks/`. Source text: `decisions/chargebacks.md` on `cc/sk-chargebacks` at `ef5c5167`. Rulings: `out/chargebacks/RULINGS-CHARGEBACKS.md`. Beside this page: `NOTES.md` (what was worked by hand before any model ran), `NEED-OF-DISPUTES.md` (for the author of version 11).
 
 **What the later rounds changed stands in the last two sections, "Fix round" and "Last round". The later one holds.**
 
@@ -338,7 +338,7 @@ From `77cde989` on, `"before" -> "after"`. Markers unchanged.
 
 ## Last round (31 December)
 
-Branch `ad75ea3f..%HEAD%`. The disputes text was read at `df5829d6` and at `d7646ce1`, which changes wording only. It is not merged. Everything called "over the final layout" ran in a scratch copy with an adapter for model A; model B, the invariants, the streams and the set's digest were not run there.
+Branch `ad75ea3f..89e4048e`. The disputes text was read at `df5829d6` and at `d7646ce1`, which changes wording only. It is not merged. Everything called "over the final layout" ran in a scratch copy with an adapter for model A; model B, the invariants, the streams and the set's digest were not run there.
 
 ### 1. `CHARGEBACK-129`
 
@@ -414,7 +414,7 @@ VB14 (`CHARGEBACK-146`) judges every claim that a step took in again on the tabl
 | Command | Result |
 |---|---|
 | `examples` | 67 of 67 on both models, 2,856 values each; over the final layout model A the same |
-| `compare 40 1200` | %CMP% |
+| `compare 40 1200` | 210 streams, 57,047 records, 20,278 barriers: 0 differences, 0 violations. The first run had one, the false alarm of VB14 (see 4) |
 | misreadings that touch claims, disputes or the due test, 25 of 70, `6` seeds | 22 shown by a stream and an example, 3 by an example alone (RB47, RB57, RB65). The other 45 were not run again |
 | `raised` | 2,346 numbers, 0 not noticed |
 | `planted` | 26 of 26 |

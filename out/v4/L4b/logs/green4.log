@@ -330,3 +330,7 @@ test the_program_a_user_runs_charges_p0_at_version_3_and_so_fails_the_comparison
 test f0_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it ... ok
 test p0_runs_alike_under_the_rules_versions_2_and_3_without_fees ... ok
 test p0_runs_alike_under_both_rules_versions ... ok
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 132 filtered out; finished in 38.76s
+
