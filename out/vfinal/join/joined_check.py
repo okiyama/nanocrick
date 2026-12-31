@@ -4,11 +4,12 @@
 python3 joined_check.py CLONE [--at COMMIT] [--landed 5,6,7] [--read]
 
 Errors (exit 1): conflict marks; an id, mutation kind, draw concern, world property, rank, defective subject or section number that is
-defined twice; two model scripts of one name; a full citation of an id that no line defines.
+defined twice; two model scripts of one name; a full citation of an id that no line defines; with --landed an id that lies neither in the
+base nor in a block that id-plan.json keeps for a landed text (6 stands for the year change too).
 To be read (never an error; --read prints them): lists of versions that skip a landed version, sentences that say that a landed version
 does not exist, short citations and section references that lead nowhere, ranges of ids with holes.
 """
-import argparse, collections, os, re, subprocess, sys
+import argparse, collections, json, os, re, subprocess, sys
 
 D, T = 'docs/intent/gym/card-year/', 'gym/card-year/'
 SHARED = {'world': 'world/world-design', 'engine': 'engine/engine-design', 'proof': 'proof/proof-design'}
@@ -62,6 +63,12 @@ def main():
     twice('two scripts of one name', [os.path.basename(p) for p in doc if p.endswith('.py') and '/third-model/' in p])
     landed = sorted(int(x) for x in a.landed.split(',') if x)
     if landed:
+        plan = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'id-plan.json')))
+        base = set(re.findall(r'\*\*NC-GYM-CARD-([A-Z-]+-\d+)\*\*', git('grep', '-hE', r'^- \[.\] \*\*NC-GYM-CARD-', plan['root'], '--', D)))
+        kept = [(k, v['start'], v['reserved_to']) for x in plan['branches'].values() if int(x['version']) in landed for k, v in x['ids'].items()]
+        for i in sorted(set(seen) - base):
+            k, n = i.rsplit('-', 1)
+            if not any(k == q and lo <= int(n) <= hi for q, lo, hi in kept): bad['id outside the base and every landed block'].append(i)
         for p, t in md.items():
             for n, l in enumerate(t.split('\n'), 1):
                 for m in re.finditer(r'(?<![\d.,§-])\d{1,2}(?:(?:, and |, or |, | and | or | to )\d{1,2})+(?![\d,.]*\d|%)', l):

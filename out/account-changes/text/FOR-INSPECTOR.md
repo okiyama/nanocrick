@@ -1,6 +1,6 @@
 # Rules version 24, an account that changes during the year: for the inspector
 
-Branch `cc/changes-text`, base `cc/v7-text` at `8836746e`, head `@@HEAD@@`, not pushed. Worktree `/home/julian/Projects/nanocrick-changes-text`. Documents and Python only. Source: the decision draft on `cc/sk-account-changes` at `d54a2d63`.
+Branch `cc/changes-text`, base `cc/v7-text` at `8836746e`, head `e416ff03`, not pushed. Worktree `/home/julian/Projects/nanocrick-changes-text`. Documents and Python only. Source: the decision draft on `cc/sk-account-changes` at `d54a2d63`.
 
 Read in this order: `rules/account-changes-design.md`, `rules/account-changes-examples.md` (N2, N9, N10, N13, N15, N20 to N22, L3, L9, L21, L22, R1, R3, R7 to R11), `rules/account-changes-specs.md`, `decisions/account-changes.md`; then engine §12, world §16, proof §18.
 
@@ -20,7 +20,7 @@ Python 3, `nice -n 15`, load above 50, no run spans a suspend (the last ended at
 | Command | Result |
 |---|---|
 | `changes_check.py examples` | 64 of 64 examples equal on both models, 2,012 values. 61 were worked by hand and committed before any model; N21, N22 and one row of R14 came later, for misreadings that no example caught, and were also written before they were played |
-| `changes_check.py compare 400`, then `compare 400 400` | @@COMPARE@@ |
+| `changes_check.py compare 400`, then `compare 400 400` | 1,000 streams with 348,404 records, 61,436 barriers and 7,360 restarts: 0 differences between the models, 0 violated invariants. Every counter of the situations wanted is above 0 in both halves; the rarest is a request declined with the count above the limit (36 and 34). Versions 7 and 24 give one table on all 124 pairs that meet the premise of `CHANGE-044`; of those that do not, 784 differ and 12 are equal |
 | `changes_check.py misreadings 200` | 55 of 55 misreadings show on a stream and break an example (each run stops after 8 streams that show it; the rarest showed on 5 and 7 of 250). Two pass every invariant, and design §11 names both: the holds stored are those before the step, and the holds are stored for a cut only. 10 others are seen only by VG7, which needs the ingress |
 | `changes_check.py planted` | 11 of 11 planted images: silent before, and exactly the wanted invariant after |
 | `changes_check.py order 150` | the changes of a stream dealt out again: 614 orders compared, 370 of them with an overtaken change, 0 with other limits; 416 orders left out because a change was refused |

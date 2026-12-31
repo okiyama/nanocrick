@@ -1,6 +1,6 @@
 # Rules version 19, acquirers: inspection of the design text
 
-**DO NOT MERGE.** Code lanes should not start from this text as it stands. The money rules are right as far as I could test them: my own model agrees with every example, every vector and both models of the author. What stops it is a small number of requirement lines and design sentences about the manifest and the stream checker which say the opposite of each other for version 19. They are quick to repair.
+**DO NOT MERGE.** Code lanes should not start from this text as it stands. The money rules are right as far as I could test them: my own model agrees with every example, every vector and both models of the author. What stops it is a small number of requirement lines about the manifest, the stream checker and the invariant checker which say the opposite of each other for version 19. They are quick to repair.
 
 Inspected: branch `cc/acq-text`, commits `c9e66137..1b5f84ab`, on 30 December 2026. Base: `cc/v9-text` at `c9e66137`. Paths below are inside `docs/intent/gym/card-year/` unless they start with `/`. Amounts are in cents. The examples use three acquirers; merchant 77 belongs to bank 3 and merchant 78 to bank 1.
 
@@ -8,19 +8,20 @@ Inspected: branch `cc/acq-text`, commits `c9e66137..1b5f84ab`, on 30 December 20
 
 ## 1. Blocking findings
 
-### B1. Two requirement lines of the world leaf forbid what version 19 needs (this lane's fault)
+### B1. Three requirement lines forbid what version 19 needs (this lane's fault)
 
-**Place.** `world/world-specs.md`, `NC-GYM-CARD-WORLD-506` and `NC-GYM-CARD-WORLD-521`; `world/world-design.md` §6, the list of what the manifest reader refuses, the item on the version 7 additions (line 578).
+**Place.** `world/world-specs.md`, `NC-GYM-CARD-WORLD-506` and `NC-GYM-CARD-WORLD-521`; `world/world-design.md` §6, the list of what the manifest reader refuses, the item on the version 7 additions (line 578); `proof/proof-specs.md`, `NC-GYM-CARD-PROOF-1417`.
 
 **What is wrong.**
 
 - WORLD-506 says that a manifest whose version "is neither 7 nor 9" and which has a line of a part setting is refused. Every version 19 manifest has these lines: WORLD-507 (changed by this lane) refuses a version 19 manifest that lacks them. By the two lines together the reader refuses every manifest of version 19.
 - WORLD-521 says that where the version "is neither 7 nor 9" the checker reports neither property W21 nor W22. World design §17.3 says that W15 to W24 hold for a version 19 stream, and WORLD-519 and WORLD-520 (both changed by this lane) report W21 and W22 there. The new mutation kinds 83 and 84 are listed as breaking W21.
 - The item in §6 repeats the first fault in the design.
+- PROOF-1417 says that from version 9 upward the invariant checker judges V13, the rule on bytes that must be zero, in the form of refunds design §8. In that form APPROVAL bytes 40 and 41 and REFUND byte 2 must be zero. The new PROOF-1465 gives V13 another form from 19 upward. A checker that follows PROOF-1417 reports a violation for every posted purchase. The rules leaf has the same pair and got it right: REFUND-065 now ends at 18.
 
-**How I know.** By reading, then by a script that lists every line that excludes versions and does not name 19. Neither line is among the 163 that the lane reworded. Their sister lines for version 9 (588 and 599) were changed. Both lines were right on the base. The author's `lines_check.py` cannot see this: it checks that the lines that were changed are listed, not that a line was forgotten.
+**How I know.** By reading, then by a script that lists every line that excludes versions and does not name 19. None of the three is among the 163 lines that the lane reworded. The sister lines of the first two for version 9 (588 and 599) were changed. All three were right on the base. The author's `lines_check.py` cannot see this: it checks that the lines that were changed are listed, not that a line was forgotten.
 
-**Smallest change.** "none of 7, 9 and 19" in the three places.
+**Smallest change.** "none of 7, 9 and 19" in the three world places. In PROOF-1417, "9 or higher" for V2, V3, V4, V20, V24 and V25, and "9 to 18" for V13.
 
 ### B2. Places that already leave out version 9, and now leave out 19 as well (the base's fault, to be extended here)
 
@@ -29,11 +30,12 @@ Inspected: branch `cc/acq-text`, commits `c9e66137..1b5f84ab`, on 30 December 20
 - `world/world-design.md` §6, the item on the version 5 additions (line 577): refused when the version "is neither 5 nor 7". Version 9 and version 19 manifests have these lines (WORLD-425 and WORLD-426 say so).
 - `world/world-specs.md`, `NC-GYM-CARD-WORLD-304`: `Rules::of` returns `Unknown` for "any number above 7". WORLD-558 returns a `V9` for 9, and the new WORLD-630 a `V19` for 19.
 - `world/world-specs.md`, `NC-GYM-CARD-WORLD-100`: the manifest carries `slot_count` as `1 + accounts × (2 + statements + approvals)`. The line names no version, and the preamble says that such a line covers every version. WORLD-586 gives another number for 9 and the new WORLD-643 another for 19. `NC-GYM-CARD-WORLD-007` has the same formula for the refusal by `world::generate`. The rules leaf bounded its own line (`WIRE-030`, "8 or lower"); the world leaf did not.
+- `proof/proof-specs.md`, `NC-GYM-CARD-PROOF-1242` ("5 or higher") and `NC-GYM-CARD-PROOF-1196` ("4 or higher"): `report statements` prints the line that it prints at the version before. PROOF-1380 adds the text `, refunds` to that line from version 9 upward. PROOF-1324 was ended at 8 for this reason; these two were not.
 - The third paragraph of `engine/engine-specs.md` ("1, 2, 3, 4, 5 or 7", "all six") and the preamble of `world/world-specs.md` ("rules versions 2 to 5 and 7") define terms for a list of versions without 9 and 19.
 
-**Whose.** All are the base's. The repair of version 9 has not reached `cc/v9-text`, which still stands at `c9e66137`. When it comes it will say 9; this lane has to add 19 at the same places. WORLD-007 and WORLD-100 may not be on version 9's list of three places: whoever repairs it should be told.
+**Whose.** All are the base's. The repair of version 9 has not reached `cc/v9-text`, which still stands at `c9e66137`. When it comes it will say 9; this lane has to add 19 at the same places. WORLD-007, WORLD-100, PROOF-1196 and PROOF-1242 may not be on version 9's list of three places: whoever repairs it should be told.
 
-**Smallest change.** Bound WORLD-007, WORLD-100 and WORLD-304, and name 9 and 19 in the other places.
+**Smallest change.** Bound WORLD-007, WORLD-100, WORLD-304, PROOF-1196 and PROOF-1242, and name 9 and 19 in the other places.
 
 Version 7's missing line on when the term of an approval starts is written on `cc/v7-text` (`de7851bc`) and is not under this branch. It arrives by a merge and needs nothing from this text.
 
@@ -190,7 +192,7 @@ Rust places that read or list versions, slot kinds or the end of the table: `src
 
 ## 10. What I did not verify
 
-- The unchanged lines of the four leaves were searched by script for versions, table size and reserved bytes, and the hits read. I did not read all of them in full, as the brief asks. B1 and B2 came from that search; a contradiction that names neither a version nor a slot count could remain.
+- The unchanged lines of the four leaves were not all read in full, as the brief asks. Read in full: those of the refunds page. Read at least in their first 200 to 560 characters: the lines on bytes of the parts page, the engine lines that name a version from 7 on, the proof lines from 1311 to 1429, the world lines from 405 to 515, and the proof and engine-run lines that say "or higher". The rest was searched by script for versions, table size and reserved bytes. B1 and B2 came from this. A contradiction in a line that names no version could remain.
 - `docs/lid/workflow.md` and the inspection of version 7 were not read, and the disputes text (`cc/v11-text`) only where it touches this area.
 - The pairs with versions 6, 8 and 10 to 18 cannot be run on this tree.
 - The Settlement Manual, the clearing specifications and the Chargeback Guide were not opened.
