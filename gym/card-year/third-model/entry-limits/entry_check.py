@@ -690,7 +690,9 @@ def write(n):
         assert got[0] == got[1], name
         out.append(got[0])
     head = ('Hex, trailing zero bytes left out: a record or egress record has 128 bytes, a slot 64. Slots not named are zero. The '
-            'state is the one after the last record. dead_letters: [dlq_op_index, dlq_reason] in order; the hashes are over whole records. Synthetic data.')
+            'state is the one after the last record. dead_letters: [dlq_op_index, dlq_reason] in order; the hashes are over whole records. The models '
+            'stand on version 12: nothing of the versions 7 to 9 and 17 is in the tables or the parameters, so a program that holds these versions '
+            'gives other bytes for some streams. Synthetic data.')
     with open(os.path.join(HERE, 'vectors.json'), 'w', encoding='utf-8') as f:
         f.write('{"about": ' + json.dumps(head) + ',\n"vectors": [\n' + ',\n'.join(json.dumps(v, separators=(',', ':')) for v in out) + '\n]}\n')
     print(len(out), 'vectors,', sum(len(v['records']) for v in out), 'records')

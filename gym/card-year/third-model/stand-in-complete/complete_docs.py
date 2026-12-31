@@ -126,7 +126,7 @@ def facts():
     says(S_, r'with `record_crc32 = (0x[0-9A-F]{8})`', '0x%08X' % u(record, 40, 4))
     says(S_, r'bit 2 for `AFTER_END` and bit (\d) for `UNREPORTED`', c.complete_a.UNREPORTED.bit_length() - 1)
     says('world/world-design.md', r'`outage_max_s` may be up to ([\d,]+), which is five days', comma(5 * 86_400))
-    says('world/world-specs.md', r'rules version 17 or 20, when applying mutation kind `unknown_kind`[^\n]*of 0, (\d+) and 65,535', V + 1)
+    says('world/world-specs.md', r'rules version 17, 20 or 21, when applying mutation kind `unknown_kind`[^\n]*of 0, (\d+) and 65,535', V + 1)
     runs = r'`standin-answers` and `standin-days`(?: under|:) (\d) seeds with (\d+) kills each'
     says('proof/proof-specs.md', runs, *re.search(runs, documents()['proof/proof-design.md']).groups())
     # bytes

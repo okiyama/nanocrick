@@ -101,11 +101,11 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 17 or 20 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 17, 20 or 21 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
-| Card or wallet | simplified (versions 10 and 12) | an account is its slot; a chip, a contactless card or a confirmed checkout proves itself by a keyed value made in this house, and a swiped, typed or stored number is only claimed; in version 12 an account can have two tokens and a virtual card, whose numbers are checked against the account that the record names and never replaced by it; no wallet program and no token service exists |
+| Card or wallet | simplified (versions 10, 12 and 21) | an account is its slot; a chip, a contactless card or a confirmed checkout proves itself by a keyed value made in this house, and a swiped, typed or stored number is only claimed; in version 12 an account can have two tokens and a virtual card, whose numbers are checked against the account that the record names; in version 21 a request names a number and no account, and the card year finds the account by it; no wallet program and no token service exists |
 | Terminal or online checkout | simplified (version 10) | the generator plays what came of a presentation: how the card was read, whether an online authentication succeeded, and what a forger sends; no terminal, page or protocol exists |
 | Merchant | simplified | a number and a category, carried through |
 | Acquirer | absent (clearing positions) | the stream enters as if from one acquirer |
@@ -150,9 +150,11 @@ Area 4 is rules version 6 and stands on version 5 (`rules/stand-in-design.md`, `
 
 Area 10 is rules version 10 and stands on version 9 (`rules/front-of-path-design.md`, `decisions/front-of-path.md`). In it a request can be forged for the first time, and be refused for that. A refused request is a dead letter and costs the account nothing, so whoever has no key cannot lock the cardholder out with it. The keyed value it checks is made in this house and protects nothing. A forger who only claims, by a swiped or typed number, is believed. No attack can find him, and he can lock an account out. A year is run under version 10 as a whole.
 
-Area 9 is rules version 12 and stands on version 10 (`rules/tokens-design.md`, `decisions/tokens-and-virtual-cards.md`). Its numbers hide nothing: every record names the account, and a number beside it is right or wrong for that account. What is tested is who refuses a number, and that an approval takes its amount from a virtual card once. Resolving a number to an account in front of the engine is a later matter. A year is run under version 12 as a whole.
+Area 9 is rules version 12 and stands on version 10 (`rules/tokens-design.md`, `decisions/tokens-and-virtual-cards.md`). Its numbers hide nothing: every record of a version 12 year names the account, and a number beside it is right or wrong for that account. What is tested is who refuses a number, and that an approval takes its amount from a virtual card once. A year is run under version 12 as a whole.
 
 Rules version 20 completes areas 9 and 10 and stands on version 17 (`rules/entry-limits-design.md`, `decisions/entry-limits.md`). It bounds what a stolen number can take in a cycle, at the price that a stranger can lock the cardholder out of every purchase that proves nothing, it bounds the numbers that such a purchase may carry, since one with the last number took the account out of service (a stranger still can, with one for every sixteen numbers), and it gives a virtual card back what an approval did not use. Every amount in it is this house's own. Its attack is that each limit refuses what nothing else would have refused, that points survive a kill and are paid once, and that an amount comes back once. A year is run under version 20 as a whole.
+
+Rules version 21 stands on version 20 and takes the account out of the request (`rules/card-numbers-design.md`, `decisions/card-numbers.md`). The numbers are drawn, the stream says once whose each one is, and a wrapper around the source finds the account before the engine takes a slot. The list it keeps is the first state beside the slot table. What is tested is that a kill leaves the two in step: a number that was given after the last commit is unknown again, and one that was given before it is not.
 
 An area that has not landed is described in no result as working.
 

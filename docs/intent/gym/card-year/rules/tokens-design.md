@@ -18,7 +18,7 @@ A cardholder rarely shows the card's own number any more. A phone, a shop that k
 
 In version 12 an account has, beside its card, up to two tokens and one virtual card. A record issues one or ends it. An authorization request may say which of these numbers was used. The network checks a token and refuses it where it is not good, whoever answers for the credit. The issuer checks a virtual card and keeps its money.
 
-**What a number is here.** Every request names its account by slot, as in every version, and that decides which account is asked. The number beside it is *checked against that account*. The pipeline does not look a card up by its token, puts no number in the place of another, and hides nothing: a number contains its account in plain digits, and the record that carries it names the account as well. What the version models is where a number is good, until when, for how much, and who says no. It does not model that a merchant is kept from knowing the card.
+**What a number is here.** Below version 21 every request names its account by slot, as in every version, and that decides which account is asked. The number beside it is *checked against that account*. The pipeline does not look a card up by its token, puts no number in the place of another, and hides nothing: a number contains its account in plain digits, and the record that carries it names the account as well. What the version models is where a number is good, until when, for how much, and who says no. It does not model that a merchant is kept from knowing the card. In version 21 a request names a number alone and the number says nothing of its account; `card-numbers-design.md` has what then changes in §2, §3.1 and §9 here.
 
 Version 12 contains the versions 1 to 10. It adds one record kind, sixteen bytes to an account and two response codes, and gives `secondary_value` a meaning on three record kinds. It adds no slot, no operator, no state, no run parameter and no byte to an approval, a ledger or a statement. "Version 12" as a mark means every run with `R >= 12`. Below it none of this exists. Version 20 changes three things of it: one test more in the order of §5.2, the amounts of §5.4 that come back, and VT1, VT3 and VT6 of §8 (`entry-limits-design.md`).
 
@@ -51,7 +51,7 @@ Account 41 with `I = 4` belongs to issuer 2 as its account 10. Its first token i
 
 An account has one number of each class for the whole year. An ended number is not replaced by another: its place stays taken (§4).
 
-The number is computed from the account and never stored. Whoever sees one can compute the others.
+The number is computed from the account and never stored. Whoever sees one can compute the others. In version 21 the eight digits `A…` are drawn, and neither is true any more (`card-numbers-design.md` §3).
 
 **Eight digits must be enough.** A run whose last account would need a ninth, `(A − 1) div I > 99,999,999`, is refused at the start under the name of `I`. With one issuer that happens above 100,000,000 accounts; a run with eleven issuers or more never reaches it.
 
@@ -192,7 +192,7 @@ The request limit counts them because it reads nothing of a record but its reque
 
 **What the closed door gives a virtual card, and what it takes.** A forged confirmation at a checkout never reaches the issuer. It costs the cardholder no log entry, no request number and no place under the request limit, and nobody asks for the merchant or the amount (T14, T25). A genuine confirmation whose value was damaged on the way gets no answer at all, not even a decline. A virtual card that is typed in, on file or unconfirmed is claimed, and for it nothing changes.
 
-**What a sender without the key learns.** From a wrong value nothing: the leg is a dead letter, whether its number is good, ended or was never issued. About a device wallet token he learns nothing in any other way either, since every use of it that only claims gets 9. The other numbers may be claimed, and there the code tells him:
+**What a sender without the key learns.** From a wrong value nothing: the leg is a dead letter, whether its number is good, ended or was never issued. About a device wallet token he learns nothing in any other way either up to version 20, since every use of it that only claims gets 9. From version 21 on a claim with one that nobody has gets no answer, so the 9 tells him that the token was issued (`card-numbers-design.md` §5.3). The other numbers may be claimed, and there the code tells him:
 
 | He claims with | Never issued, or ended | Good |
 |---|---|---|
@@ -282,7 +282,7 @@ Two earlier ones have another form here. V13 no longer calls AUTH bytes `48..64`
 
 ## 9. What No Check Can See
 
-- **A number that is left out.** The account can be read off a virtual card's number. Whoever does so can ask by the card itself, typed in, and no limit, lock or single use applies (T34). *The controls protect against a merchant who uses the number as it is, and against nobody else.* In life the account cannot be read off the number, and this hole does not exist. Here it closes when numbers are resolved in front of the engine (§12).
+- **A number that is left out.** The account can be read off a virtual card's number. Whoever does so can ask by the card itself, typed in, and no limit, lock or single use applies (T34). *The controls protect against a merchant who uses the number as it is, and against nobody else.* In life the account cannot be read off the number, and this hole does not exist. In version 21 it does not exist here either: the card's own number has digits of its own (`card-numbers-design.md` §7).
 - **Which number an approval came under.** The approval keeps the entry mode and what it proved. With the ingress at hand the decision leg says it.
 - **Two legs that disagree.** The record leg's number is tested for its form alone. When it is another than the decision leg's, nothing shows it (T35).
 - **A `CREDENTIAL` that is missing or late.** A lost end leaves a number good; a lost issue looks like a number never asked for; of two issues that differ, the first is believed. The record carries no counter that would show a gap.
@@ -307,7 +307,7 @@ A manifest names 12 like any other version, and a run with `R = 12` takes the pa
 |---|---|
 | Giving an amount back to a virtual card | An approval does not say which number it came under, and a clearing, a reversal and a refund carry none. A reversal and a refund give a virtual card nothing back (§5.4) below version 20, whose approvals say that they are the virtual card's |
 | Limits by entry method | Bit 7 of `APPROVAL.presentation` is kept for it, to say that an approval was made with a virtual card. The bit has to come from one of the two legs, and they may disagree (T35), so that area says which one counts. `card_left` becomes a signed number, since a charge can come after a later approval, and the rule that it only falls ends (`entry-limits-design.md` §5) |
-| Card numbers resolved in front of the engine | There a number no longer has to contain its account, `FRONT-012` covers whatever `secondary_value` holds then, and the first point of §9 goes away. The form test of §3.1 compares with the account and would need another ground |
+| Card numbers resolved in front of the engine | Version 21 (`card-numbers-design.md`). A number no longer contains its account, `FRONT-012` covers it as it is, and the first point of §9 goes away. The form test of §3.1 compares with the issuer and the class alone, and the list decides the rest |
 | An account that changes | A blocked card needs its numbers to stop as well, which is a test on the account and not on the word. A state "suspended" is not planned here or there: a word only moves forward |
 | Kinds of authorization | A single-use card ends at the first approval. A hotel that asks for more later is refused with 9, and a card locked by amount with 10 |
 | Disputes | A credit goes to the account. `card_left` does not rise, and a credit names no number |

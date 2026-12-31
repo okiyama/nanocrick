@@ -26,6 +26,7 @@ spec.loader.exec_module(twelve)                             # its helpers alone 
 documents, told, WORDS, comma = twelve.documents, twelve.told, twelve.WORDS, twelve.comma
 NEW = {'RULES-ENTRY': (1, 64), 'ENGINE-OPS': (421, 431), 'ENGINE-TICK': (271, 271), 'ENGINE-SETTLE': (301, 304), 'ENGINE-RUN': (491, 495),
        'WORLD': (1671, 1705), 'PROOF': (2391, 2438)}
+NEXT = {'ENGINE-OPS': 451, 'ENGINE-SETTLE': 321, 'ENGINE-RUN': 511, 'WORLD': 1771, 'PROOF': 2471}    # where the block of the next version begins
 ENDS = r'`R` is (6|10|12|17) to 19|`R` is 19 or lower|manifest is 1[27] to 19'
 D, S, E, X = 'rules/entry-limits-design.md', 'rules/entry-limits-specs.md', 'rules/entry-limits-examples.md', 'rules/entry-limits-waiting-examples.md'
 G, W_, P, R = 'engine/engine-design.md', 'world/world-design.md', 'proof/proof-design.md', 'rules/rules-design.md'
@@ -42,7 +43,7 @@ def lines(docs):
     err = [('twice', i) for i, n in collections.Counter(i for _, _, i, _ in all_).items() if n > 1]
     new = {'%s-%03d' % (k, n) for k, (a, b) in NEW.items() for n in range(a, b + 1)}
     err += [('missing', i) for i in new - set(text)]
-    err += [('not in the ranges above', i) for i in text if any(i.startswith(k + '-') and int(i.rsplit('-', 1)[1]) > b for k, (_, b) in NEW.items())]
+    err += [('not in the ranges above', i) for i in text if any(i.startswith(k + '-') and b < int(i.rsplit('-', 1)[1]) < NEXT.get(k, 9999) for k, (_, b) in NEW.items())]
     names = '|'.join(sorted({i.split('-')[1] for i in text if i.startswith('RULES')}))
     for f, t in docs.items():
         err += [('cited and not there', f, m) for m in re.findall(r'NC-GYM-CARD-((?:RULES|ENGINE)-[A-Z]+-\d+|(?:WORLD|PROOF)-\d+)', t) if m not in text]
@@ -202,7 +203,7 @@ def facts():
                           (r'by rule: (E\d+), and one charge above', 'A hold that ends'), (r'for as long as he goes on \((E\d+)\)', 'What a stranger still')):
         says(P, pattern, *named(word))
     # ---- lists
-    says(G, r'(?s)### 24\.4.*?RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 17, (\d+)\]', 13, 20)
+    says(G, r'(?s)### 24\.4.*?RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 17, (\d+), 21\]', 14, 20)
     says(G, r'PRESENTATION_VIRTUAL_CARD: u8 = (\w+);', '0x%x' % A.MARK)
     says(G, r'pub fn entry_points\(&self\) -> u8;\s+// (\d+)', 39)
     house = [int(x) for x in re.findall(r'^\| HR-E(\d+) \|', documents()[D], re.M)]
@@ -226,15 +227,15 @@ def facts():
     says(W_, r'the lines of version 17, and (\w+) more, so that[^\n]*? The five run parameters stand directly after `(\w+)`[^\n]*?, the five settings directly after `(\w+)`',
          WORDS[added], *[a for a, _ in w.additions(w.limited, n)][:2])
     says(W_, r'\*\*Version 20 additions\.\*\* (\w+) lines more', WORDS[added].capitalize())
-    says(W_, r'and a version 20 manifest (\w+) more', WORDS[added])
+    says(W_, r'a version 20 manifest (\w+) more', WORDS[added])
     for name, number_ in (('THEFT', w.THEFT), ('TRIES', w.TRIES)):
         says(W_, r'\| `%s` \| (\d+) \|' % name, number_)
         says(WS, r'`%s`, number (\d+)' % name, number_)
-    says(W_, r'and (\d+) and (\d+), of version 20 worlds only', w.THEFT, w.TRIES)
-    says(W_, r'and version 20 the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
+    says(W_, r'(\d+) and (\d+), of version 20 worlds and higher', w.THEFT, w.TRIES)
+    says(W_, r'version 20 the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
     rows = len(re.findall(r'^\| \d+ \| `\w+` \|', documents()[W_], re.M))
     says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', rows)
-    says(W_, r'the first (\d+) for 17, (all) for 20', rows - len(w.KINDS), 'all')
+    says(W_, r'the first (\d+) for 17, the first (\d+) for 20', rows - 9 - len(w.KINDS), rows - 9)    # nine are of version 21
     for k, name in w.KINDS.items():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
     says(W_, r'\| 190 \|[^\n]*?\| (\d+) copies of both legs', w.FLOOD)

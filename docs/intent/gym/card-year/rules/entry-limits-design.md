@@ -98,7 +98,7 @@ Every request moves the account's window past its number, and at the next settle
 
 **Why it is dropped and not refused.** An answer is an entry in the log, and the log has no place for the number. A dead letter would be the better trace. The engine lets only the first operator of the chain make one, and that operator owns no byte of the account and cannot know the highest number. The rule can therefore not be told from the slots: the stream shows it, and a checker that sees the account before and after the record (VE9).
 
-**The price for an honest cardholder** is sixteen requests of his own that are lost in a row, with no chip, phone or confirmed purchase among those that arrive after them (E39). Then every later request without a proof is out of reach. The first one with a proof ends this. It gets no answer itself when it is that far ahead, and after the next step all goes on as before. Without the rule the first request after the gap would do the same, proven or not. With fifteen lost nobody notices anything.
+**The price for an honest cardholder** is sixteen requests of his own that are lost in a row, with no chip, phone or confirmed purchase among those that arrive after them (E39). From version 21 on a request that finds no account, or is refused for its presentation, counts among the sixteen, though it was not lost (`card-numbers-design.md` §5.3). Then every later request without a proof is out of reach. The first one with a proof ends this. It gets no answer itself when it is that far ahead, and after the next step all goes on as before. Without the rule the first request after the gap would do the same, proven or not. With fifteen lost nobody notices anything.
 
 Requests that are lost one by one never come to this: with three in ten lost, sixteen in a row are all but impossible. It takes an outage. At 2,048 requests a year sixteen fall in 2.9 days. Of 400 accounts with 61 of 100 requests proven, an outage of 24 hours brings none to the drop, one of 48 hours 17, and one of 96 hours 162, with 243 purchases dropped among them.
 
@@ -260,7 +260,7 @@ No slot kind, no record kind, no payload field and no slot mask is new. Byte `39
 - one without a virtual card number, when all five parameters are 0;
 - one without a virtual card number in which every request in time is proven, whatever the five parameters are. A year in which everybody pays with chip, phone and confirmed checkouts is such a stream.
 
-A virtual card number ends the equality even without any limit, because the mark is written. So does a request out of reach. No well-formed stream has one.
+A virtual card number ends the equality even without any limit, because the mark is written. So does a request out of reach. No well-formed stream of version 20 has one.
 
 ## 8. Invariants
 
@@ -298,7 +298,7 @@ VE7 to VE9 speak of one record. They are asked where the slots stand open before
 
 ## 10. Well-Formed Streams
 
-Nothing is added to `stand-in-complete-design.md` §15. A request that gets 11 has neither a clearing nor an advice nor a late answer, like every request that is declined. No request is out of reach, since the numbers of an account follow each other. No example, line or invariant but VE5 depends on any of this.
+Nothing is added to `stand-in-complete-design.md` §15. A request that gets 11 has neither a clearing nor an advice nor a late answer, like every request that is declined. No request is out of reach, since the numbers of an account follow each other; at version 21 one can be (`card-numbers-design.md` §10). No example, line or invariant but VE5 depends on any of this.
 
 ## 11. The Version of a Run
 

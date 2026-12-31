@@ -157,7 +157,7 @@ def facts():
     says(G, r'also `56\.\.64` \| `0x0000_0000_FFFF_FFFF`; at `R >= 12` `(\w+)`', iss)
     says(GS, r'OPS-211\*\*[^\n]*owned_slot_bytes = (\w+)`', net)
     says(GS, r'OPS-212\*\*[^\n]*owned_slot_bytes = (\w+)`', iss)
-    says(G, r'RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, (\d+), 17, 20\]', 13, 12)
+    says(G, r'RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, (\d+), 17, 20, 21\]', 14, 12)
     says(G, r'Credential = (\d+) \}', u(cred, 20, 2))
     rules = [int(x) for x in re.findall(r'^\| HR-T(\d+) \|', documents()[D], re.M)]
     says(R, r'HR-T1 to HR-T(\d+) in `tokens-design\.md`', max(rules) if rules == list(range(1, len(rules) + 1)) else 'a gap')
@@ -187,7 +187,7 @@ def facts():
     says(W_, r'\b(\d+) and (\d+), of version 12 worlds only', w.HOLDS, w.SHOWS)
     says(W_, r'version 12 the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
     says(W_, r'Version 12 has the (\d+) kinds of version 10 and (\w+) more', BELOW_12, WORDS[len(w.KINDS)])
-    says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', BELOW_12 + len(w.KINDS) + 10 + 6)      # and the ten of version 17, the six of version 20
+    says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', BELOW_12 + len(w.KINDS) + 10 + 6 + 9)  # and the ten of version 17, the six of version 20, the nine of version 21
     says(W_, r'The numbers (\d+) to (\d+), 125 to 163 and 174 to 187 name no kind', BELOW_12 + 1, min(w.KINDS) - 1)
     for k, name in w.KINDS.items():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
