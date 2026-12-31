@@ -507,7 +507,7 @@ fn a_kill_run_over_fees_checks_every_epoch_and_exits_0() {
 
 // ---- the fixtures ----
 
-// @spec NC-GYM-CARD-PROOF-1063, NC-GYM-CARD-PROOF-1056, NC-GYM-CARD-PROOF-586, NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-644, NC-GYM-CARD-PROOF-1237
+// @spec NC-GYM-CARD-PROOF-1063, NC-GYM-CARD-PROOF-1056, NC-GYM-CARD-PROOF-586, NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-644, NC-GYM-CARD-PROOF-676
 #[test]
 fn the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures() {
     for (id, barriers) in [("fees", 366), ("hostile-fees", 364)] {

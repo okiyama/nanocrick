@@ -496,7 +496,7 @@ A line that promises a result of `card-year export`, `card-year check` or `card-
 - [x] **NC-GYM-CARD-PROOF-596** — Where the scale is `release` or `long`, `card-year attack invariants` shall evaluate the invariants at every barrier of every fixture `hostile-payments-<kind>`.
 - [x] **NC-GYM-CARD-PROOF-199** — Where the scale is `long`, `card-year attack invariants` shall evaluate the invariants at every barrier of the world parameter set `slice`.
 - [x] **NC-GYM-CARD-PROOF-200** — When `card-year attack invariants` runs, it shall evaluate the invariants at every barrier of one kill run over `hostile-short`.
-- [x] **NC-GYM-CARD-PROOF-1237** — If the invariant checker evaluated no invariant on an image that `card-year attack invariants` gave it, then the suite shall fail.
+- [x] **NC-GYM-CARD-PROOF-676** — If the invariant checker evaluated no invariant on an image that `card-year attack invariants` gave it, then the suite shall fail.
 - [x] **NC-GYM-CARD-PROOF-201** — For each of the invariants V1 to V25 and `INV-029`, a test shall change one field the invariant reads in images on which it holds, and require the invariant checker to report that invariant.
 - [x] **NC-GYM-CARD-PROOF-202** — When the stored response of a declined approval is changed from `DECLINED_FUNDS` to `DECLINED_NOT_OPEN` in an image, a test shall require that the invariant checker reports no violation.
 - [x] **NC-GYM-CARD-PROOF-203** — When the stored response of a declined approval is changed from `DECLINED_FUNDS` to `DECLINED_NOT_OPEN` in an image, a test shall require that `card-year compare` reports that approval's slot.

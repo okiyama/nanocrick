@@ -989,7 +989,7 @@ pub(crate) fn stream_notes_of(dir: &Path, constants: &RunConstants) -> Result<St
 
 /// Requires that the checker evaluated something on the image of a barrier. A single case has no floors, so without this an
 /// image that every invariant skipped would pass.
-// @spec NC-GYM-CARD-PROOF-1237
+// @spec NC-GYM-CARD-PROOF-676
 fn image_judged(report: &mut SuiteReport, name: &dyn Fn(&str) -> String, position: u64, checked: &CheckReport) {
     report.assert(&name("image judged"), !checked.evaluated.is_empty(), || format!("{}: no invariant was evaluated at {position}", name("image judged")));
 }

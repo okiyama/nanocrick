@@ -1153,7 +1153,7 @@ fn the_larger_scales_add_dense_every_mutation_kind_and_the_slice() {
 
 // ---- the suite `invariants` ----
 
-// @spec NC-GYM-CARD-PROOF-1237
+// @spec NC-GYM-CARD-PROOF-676
 #[test]
 fn an_image_that_no_invariant_judged_fails_the_suite() {
     let name = |what: &str| format!("a stream: {what}");
