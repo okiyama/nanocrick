@@ -83,12 +83,12 @@ A version cannot be changed into when it adds a kind of slot, when a value that 
 | Accounts opened during the year | no | No kind of slot is planned. A 0 for the day of opening says "not yet known" on an account that has been open for weeks, and the first step after the change would take its own day for it |
 | Tokens and virtual card numbers | possible, not offered | No kind of slot is planned, and 0 says that no token was ever issued, which is true of every account at the change |
 | Kinds of authorization | possible, not offered | No kind of slot is planned, and only requests that carry a mark are treated differently. One that came before the change was rejected and stays so |
-| Stand-in, completed | possible, not offered | A byte in use, the network's count of a day, gets another layout. Its value 0 means the same in both, and it is 0 on every account at a barrier directly after a step that closed a day. Only there do the conditions hold |
+| Stand-in, completed | only with a rule for an outage that spans the change; not offered | A byte in use, the network's count of a day, gets another layout. It is 0 on every account at a barrier directly after a step that closed a day, and as a count 0 means the same in both. The newer version also reads from it that no block of silent days is running, and in an outage that spans the change that is false. A rule would have to say that such an outage starts again on day 1, and that approvals from before the change belong to no block |
 | Limits on how a card is entered | no | Approvals of the first part lack the mark that the count of a cycle is judged by, so what they take back later would not be given back. A rule could accept that; none is planned |
 | Card numbers | no | Accounts opened before the change have none |
 | Refunds; disputes; a credit balance that is paid out; payments that come back; a second rate; changes to an account; acquirers; statements with every line; chargebacks | no | Each adds a kind of slot, so the table has another size |
 
-So two pairs are offered, and three later areas could be. The machinery is worth having once and not worth making more general.
+So two pairs are offered, two later areas could be as they are planned, and a third with a rule of its own. The machinery is worth having once and not worth making more general.
 
 ## Selection
 
