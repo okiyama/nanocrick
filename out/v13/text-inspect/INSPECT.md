@@ -71,7 +71,7 @@ All numbers are mine. My model is version 7's inspection model (`out/v7/text-ins
 | Column "Breaks" of world §16.5, judged by my own script for W3 to W6, W9, W10, W12 on 60 targets of each kind | each named property is broken on every target |
 | Line script | 3,351 lines before, 3,565 now; 214 new, all `[ ]`; 147 changed, no marker changed; no id lost or double on this branch |
 
-**The author's commands, run again in a copy.** Every number that I compared came out the same, but for one.
+**The author's commands, run again in a copy.** Every result came out the same. Two counts on the page are not those of the final scripts.
 
 | Command | Mine | Page |
 |---|---|---|
@@ -82,7 +82,7 @@ All numbers are mine. My model is version 7's inspection model (`out/v7/text-ins
 | `kinds_prose.py` | all right; 462 numbers raised, 0 not noticed | same |
 | `raised`, in four parts | 3,285 numbers, 0 not noticed | 6,570: each half prints the count of all numbers, and the page added the two |
 | `compare 60 5000` | 90 streams, 0 differences | same |
-| `compare 700 1000` | running | 875 streams, 0 differences |
+| `compare 700 1000` | 1,050 streams, 195,708 records, 47,193 barriers, 3,920 restarts: 0 differences, 0 violations | 875 streams, 175,117 records: the page's run is older than the streams at the greatest amount, which the same command now adds |
 | `kinds_world.py` | 8,983 records, SHA-256 `f50c0a78…`, no wrong record, no flag | same |
 | `attacks 12` | 71, 72, 73 and 75 always break W23, 78 always W21; dead letters 2, 2, 2 and 1 for 72, 76, 77 and 74 | same |
 | `year` | 859 requests | same |
@@ -116,7 +116,7 @@ All numbers are mine. My model is version 7's inspection model (`out/v7/text-ins
 
 **4. The 90 days.** Confirmed on 1 January, the longest life ends at 00:00 on 1 April 2028. A claim in the last window before is in time, one window later it is late and over. An approval confirmed exactly at 00:00 counts that day. The end is counted from the end of the day of the first confirmation, extended or not, so an extension can no longer shorten a hold (the eighth changed rule; in my case with a short life, the draft ended an extended hold on day 5 and the same hold without an extension on day 11, and the text ends both on day 5). A life shorter than the term is honoured: the life wins.
 
-**5. The planted misreadings that no invariant names.** I find 21, the author 23. The two of difference: a kind above 2 read as final is named by VK9, and "an ended final request never counts as an estimate" by V11 and VP2, each on a stream of mine. Every one of the 21 breaks at least one worked example. **Six cheap checks name 14 of the 21,** and two longer ones name two more. They gave no false alarm on the right tables of 200 random streams.
+**5. The planted misreadings that no invariant names.** I find 21, the author 23. The two of difference: a kind above 2 read as final is named by VK9, and "an ended final request never counts as an estimate" by V11 and VP2, each on a stream of mine. Every one of the 21 breaks at least one worked example. **Six cheap checks name 14 of the 21,** and two longer ones name two more. They gave no false alarm on the right tables of 200 random streams of mine, the author's 148 vectors at 13 and the 66 worked examples at 13.
 
 | Check | Says | Names |
 |---|---|---|
@@ -199,4 +199,3 @@ The author's list is right: the version lists and refusals, the manifest, `card.
 - The Chargeback Guide was not available, so whether a contested claim is judged as §13 assumes is open.
 - The PDFs behind the text copies of the manuals were not opened.
 - That one misreading of `RULES-LIFE-164` cannot be reached is an argument, not a proof.
-- The false-alarm test of my proposed checks covers 200 streams of my generator, not the author's streams.

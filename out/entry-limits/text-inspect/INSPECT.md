@@ -243,7 +243,7 @@ The lines are right as they stand; I read all 155 and built from them. But the f
 | Floor limits mentioned once in the Security Rules; a high share of typed numbers | Security Rules, Merchant Edition, 4 August 2026: one mention, in merchant registration; "PAN key entry ratio that is above the threshold set by the Acquirer" | Confirmed |
 | No text gives an issuer's figure | I found none in the texts on this machine | Silent, as the text says |
 
-"In part" is an honest grade for all rows of the network's rules. The regional tables of 2.8 that change the 7 and 30 days, and the network's Chargeback Guide, were read by neither of us. Whether a charge after the end of an approval can be sent back is open, and it decides who bears the late charges.
+"In part" is an honest grade for all rows of the network's rules. I did not read the regional tables of 2.8 that change the 7 and 30 days, and the network's Chargeback Guide is not on this machine. Whether a charge after the end of an approval can be sent back is open, and it decides who bears the late charges.
 
 ## The forks, for a payments specialist
 
