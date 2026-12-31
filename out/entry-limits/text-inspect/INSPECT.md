@@ -204,7 +204,7 @@ All on the head `b757be3c`, in a copy; the worktree was not touched.
 
 **How far the author's two models are independent.** A is a rewritten decision on top of version 12's model A. B lets version 12's model B decide and overrules it afterwards, and it reads what comes back off two pictures of the approvals. For the rules of this version they share no code and little thought. They share their reader (one author) and the streams, which are steered by model A alone. My model is a third reading and found no difference.
 
-**The Rust targets.** **Pending.** Built in a clone at the head at 19:25; the run has waited for the machine lock since. When it ends, its counts, load and suspends are written to `rust-run.txt` beside this page. Two places in the crate read documents, as the author's page says: `tests/proof-errors.rs:164` (the proof design) and `tests/proof-core/versions.rs:606` (every line of the world leaf at scale `release` has an ignored test). I found no third. By reading, neither is touched: no line of this branch adds "scale `release`" to the world leaf.
+**The Rust targets.** Run at `b757be3c` on 31 December, 11:49:40 to 11:53:34, no suspend, none failed: 826 passed and 2 ignored (`--lib`), 234 passed (`proof-core`), 74 passed and 2 ignored (`proof-errors`); the log is `rust-run.txt`. Two places in the crate read documents, as the author's page says: `tests/proof-errors.rs:164` (the proof design) and `tests/proof-core/versions.rs:606` (every line of the world leaf at scale `release` has an ignored test). I found no third. By reading, neither is touched: no line of this branch adds "scale `release`" to the world leaf.
 
 ## Plants of my own
 
@@ -270,9 +270,134 @@ Between 93 and 121 old lines are reworded by this branch and by each of these, n
 
 ## What I did not verify
 
-- **The Rust run of `--lib`, `proof-core` and `proof-errors` has not started.** The verdict does not rest on it.
 - The Rust of this version does not exist, so nothing here says whether it fits into the operators' masks in practice. I read `OPS-124` to `-148` against each other and not against `src/`, except where a finding names a file.
 - The stand-in, reversal and later branches were compared by ids, by search and by the sentences named above. They were not read whole.
 - `PROOF-1491` to `-1525` were read, and where they run `limited` they cannot be tried before B1 is fixed. I tried them neither on `hostile-limited` nor on the six new mutation kinds, beyond the author's own play in `entry_world.py`.
 - C1 and C2 were run on the misreadings of the table only, not on all 56.
 - The network's Chargeback Guide, the Quick Reference Booklet's limit for contactless, and the regional tables of rule 2.8.
+
+---
+
+## Second look
+
+Head `3282300a`, the three commits after `b757be3c`, 31 December 2026.
+
+### Verdict: MERGE
+
+Code lanes may start from this text once it is joined with the final tokens text, `cc/v12-text` `e80b6235`. From this tree alone they should not, because B3 is closed only there. B1 and B2 are closed. The new rule on request numbers is stated the same way in design, lines, engine and examples, and it needs no change to the engine. My model, changed from the text alone, agrees with everything the author gives.
+
+**The owner has not seen the new rule on request numbers.** It is a working reading and belongs on the list of decisions.
+
+### 1. The rule on numbers out of reach
+
+**(a) What a stranger with the bare number can still do.** The author's three figures are confirmed (`model/lock2.py`, `lock3.py`, `who.py`):
+
+- One request with the last number does nothing.
+- One request for every sixteen numbers left ends the account, chip included: 16 for 256 numbers, 128 for 2,048. All of them fit in one hour.
+- Sixteen in an hour with the next numbers silence that hour.
+
+Four things make it cheaper or worse than the text says:
+
+- **He need not know where the account stands.** Sending 15, 31, 47 and so on always works, because each lies within reach or below it. 16 and 128 requests ended accounts that had used 0, 10 or 14 numbers.
+- **It need not cost a point.** Requests above their ceiling, chip requests without a value and requests with the wrong issuer walk the numbers just as well, with 0 points used. The text says so of the first kind only.
+- **"One an hour" is more than he needs.** One request, sixteen ahead, silences the cardholder's next fifteen purchases. One for each sixteen purchases is enough to keep that up: 16 requests left 112 of 128 chip purchases without an answer.
+- **The table in design §3.1 mixes two assumptions** (finding N1 below).
+
+The money figures of the first look do not move, since a thief follows the numbers: 9,999.90 dollars in a cycle by points, 19,999.80 across a close, 20,999.80 in 26 approvals with a silent issuer, 25,499.90 in a cycle with stand-in.
+
+**(b) The price for an honest cardholder** (`model/loss.py`; 2,048 requests a year, about 5.6 a day; 61 per cent proven, as in `presented`).
+
+| Loss | Accounts shut out | Purchases dropped as out of reach | Purchases with no answer in all, new rule / old rule |
+|---|---|---|---|
+| Each request lost by itself, 0.1 to 30 per cent, 200 accounts for each of four rates | 0 | 0 | 0 / 0 |
+| One outage of 24 hours, 400 accounts | 0 | 0 | 0 / 0 |
+| 48 hours | 13 | 20 | 63 / 45 |
+| 96 hours | 139 | 237, at most 7 for one account | 659 / 424 |
+| 96 hours, only 10 per cent proven | 348 | 3,250, at most 55 | 3,664 / 424 |
+| 96 hours, nothing ever proven | 379 | all later ones | 457,156 / 424 |
+
+- Ordinary loss never reaches the rule. It takes an outage of about three days on one account. A well-formed stream of the card year has no such request at all (W10).
+- The cardholder sees neither an approval nor a decline. The first chip purchase is unanswered as well, and after the next settlement step all is normal.
+- **The one hard case is an account that never proves anything**, such as a number used only for subscriptions. After one long outage it is dead for the rest of the run. Under the old rule it recovered at the next step. Design §2.4 says "the first one with a proof ends this" and does not say what happens when none comes.
+
+**(c) "No answer, no dead letter" is consistent.** I searched the runtime, engine and proof leaves and found no line that requires every accepted record to end as an egress record or a dead letter.
+
+- The runtime has a fate of its own for this: `NC-CORE-RT-017` `[x]` gives a record on which any operator returns `DROP` the fate `DONE_DROP` and counts it in `records_dropped`. `card.issuer` already does this for every declined, repeated or late request (`OPS-023` `[x]`).
+- `REJECT` is open to the first operator only, so the author's reason for not using a dead letter is right.
+- **A checker of images cannot tell a dropped request from a lost one**, and `records_dropped` mixes it with every decline. Only a replay of the ingress, or VE9 with the slots before and after the record, can. The text says so in design §2.4 and proof §19.
+
+**(d) A rule that closes more**, as a fork: *an unproven request pays one point for each number it leaps over, and one that is refused moves no number.* A stranger then moves the numbers by at most 100 in a cycle, at the price that honest refused purchases lose their place in the order of numbers and that nothing is protected when points are off.
+
+The author has nearly the same as option 3 of the decision page and question 1 of §17. I would keep the rule as it stands: 100 points still buy six leaps, which silence up to 90 purchases in a cycle. The decision page says of option 3 that ending the account "cannot be done". That is too strong. By the text's own 1,300 numbers a year, a cardholder who needs most of the 2,048 runs out before the year ends.
+
+### 2. The three blocking findings
+
+- **B1 is closed.** `WORLD-651` has `hold_days = 5`. The author's generator gives 4,127 records, 1,682 requests, 198 by thieves and 191 with code 11. My check of W19 finds 0 of 346 clearings late. The other floor counts are as the author lists them. Kind 46 has 318 targets, 20 of them marked, and kind 18 has 1,682, of which 1,037 are unproven. With 150 and 12 applications the chance that `WORLD-678` or `-679` meets none is a few in a million and about one in 100,000.
+- **B2 is closed.** Design §3.1 and the decision page now say that the account itself can be ended, with the figures. N1 is what remains.
+- **B3 is closed at the join.** `OPS-080` at `e80b6235` reads "Where `R` is 6 to 11". In this tree it still reads "6 or higher" and contradicts `OPS-141`.
+
+### 3. The mark rule
+
+The author's count is right. On my 1,092 orders the text's rule is exact on 444 and wrong on 648; the rule that reads `posted` is exact on 762 and wrong on 330. Order by order (`model/pairs.py`), the `posted` rule is nearer in 318, equal in 774 and farther in none. It leaves too much on the card in 165 orders instead of 324, and never by more than the text's rule does (15 dollars).
+
+**I recommend `posted` as the working reading.** The author's reason against it is that it needs the settlement steps between the two records; a checker with the ingress has them. The change is one condition: `ENTRY-027`, `ENTRY-043`, `OPS-146`, E24, E44 and the vectors. The joining step computes examples again anyway, and after the code lands it would change stored bytes. The text's rule is complete and can be built, so this does not block.
+
+### 4. VE7 to VE9 and the corrected figures
+
+- I wrote the three from design §8 and judged them over 5,938 decision legs, and VE7 over the TICKs, of the 260 streams below: 0 violations. On wrong programs VE9 fires: with no reach at all in 6 of 25 streams, with a reach one too wide in 2 of 25. My versions do not notice a reach one too narrow; E36 does.
+- 46, 12 and 184 approvals; 1,600 dollars in an hour; 20,999.80; 25,499.90: all come out of my model and of the author's `year` and `bound`. The condition on the 46 now stands in the same sentence on the decision page.
+
+### 5. Thirty of the 92 lines that rest on reading
+
+Chosen as every third of the author's list, from the second on: `ENTRY-005`, `-043`, `-054`, `-057`, `-064`; `OPS-146`; `TICK-049`; `RUN-246`; `WORLD-645`, `-648`, `-654`, `-657`, `-660`, `-664`, `-668`, `-672`, `-675`; `PROOF-1480`, `-1484`, `-1488`, `-1492`, `-1496`, `-1500`, `-1503`, `-1507`, `-1511`, `-1514`, `-1517`, `-1520`, `-1523`. I found 29 right and one with a gap, `ENTRY-064` (N3).
+
+I also read the six old lines that got more than a version number. All six are right, and the two `[x]` ones say nothing new of versions that have code.
+
+### 6. What was run
+
+Python only, at most two processes, all on 31 December after the suspend.
+
+| Run | Result |
+|---|---|
+| My model on E01 to E45 | 45 examples, 1,629 comparisons, 0 differ; no invariant violated after any record |
+| My model on `vectors.json` | 100 of 100, 12,043 records |
+| My model against both author models, with restarts | 260 streams, 82,380 records, 364 requests dropped as out of reach: 0 differences, 0 violations. 60 of the streams were made for long leaps |
+| `ENTRY-004`, `-005` (12 against 20) | equal on all 260, once requests out of reach are taken out |
+| Author's `lockout`, `year`, `bound`, `entry_world.py` | as his page says |
+| Count of lines | 3,342; 168 new; 153 old ones reworded, 63 of them `[x]`; none lost, no marker changed |
+
+`ENTRY-004` and `-005` first failed on some streams. The fault was in my test, which took requests out of the stream and did not look again at what was then out of reach.
+
+**No new Rust run.** No `.rs` file changed. The defect table that `tests/proof-errors.rs` reads is untouched, and no changed world line names the scale `release`. The run at `b757be3c` passed (above).
+
+### Findings that do not block
+
+**N1. The table in design §3.1 answers two different questions.** Its head says that the cardholder goes on "with numbers of his own". Rows 2 and 3 follow that. Rows 4 and 5 (sixteen, and a hundred, with the next numbers) follow E04, where his next number comes after the stranger's. With numbers of his own, chip purchases stay unanswered after that hour as well: the next 15 after sixteen requests, the next 99 after a hundred (`model/who.py`). At 5.6 purchases a day 99 are about 18 days. "Chip, phone and confirmed purchases go on", also on the decision page, is then false for that time. My own table under B2 made the same mistake.
+*Smallest change:* say in the head of the table whose numbers they are, correct the two rows, and add half a sentence on the decision page.
+
+**N2. `OPS-011` `[x]` contradicts `OPS-149`.** The first sets `op_scratch[1]` to 2 for every leg with the wrong issuer. The second leaves `op_scratch` unchanged for one out of reach, routed or not. No slot and no answer depends on it.
+*Smallest change:* the exception that `AUTH-010` got.
+
+**N3. The TICK half of VE7 is never asked for.** `ENTRY-061` speaks of a data record or a TICK. `ENTRY-064` evaluates it from the slots that a record addresses, and `PROOF-1526` hands over data records only. Yet `PROOF-1527` requires VE7 to VE9 to find "The points never come back", which only a TICK shows.
+*Smallest change:* add "and of every account for a TICK" to `ENTRY-064` and `PROOF-1526`.
+
+**N4.** Design §2.4 should name the account that never proves anything (1b), and §3.1 the free and blind walks (1a).
+
+### What the joining step must know
+
+The author's table of places that change with the end of code 8 is right where I checked it. In addition:
+
+1. **Two more ids collide.** The final tokens text uses `WORLD-645` and `WORLD-646` for other lines. This branch has to renumber, as with the branches in "What collides at merges".
+2. `TOKEN-036`, `-039`, `-074` and `-075` no longer exist there. Of the new lines here only `ENTRY-015` and `ENTRY-020` name one of them.
+3. **After the join a request that fails the keyed check is a dead letter before the network**, so it raises no number. For the reach it counts as a lost one: sixteen such in a row shut an account out just as an outage does. A chip request without a value can then no longer walk the numbers.
+4. `WORLD-509` and W11 for a `CREDENTIAL` are fixed at `e80b6235` (`WORLD-509` is bounded to version 6, `WORLD-645` there covers W11). The rule for W11 is given for version 12 only and has to be carried to 20.
+5. If `posted` is taken as the mark rule, change it in the same step.
+6. The eleven waiting examples with reversals still have one program and no owner.
+
+### What I did not verify
+
+- No Rust of version 20 exists. That `DROP` from `card.network` behaves as described was read from the runtime's lines, not tried.
+- I did not rerun the author's 70 misreadings, his 400 streams or his document checks. Those numbers are his.
+- 62 of the 92 lines were not read again in this round.
+- Nothing was run against `7d730d73` or `e80b6235`. I compared ids and the lines named here, and did not read those texts whole.
+- The loss figures rest on my assumption that purchases fall evenly over the year and are proven independently of each other.

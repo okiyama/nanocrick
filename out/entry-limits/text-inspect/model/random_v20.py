@@ -16,7 +16,7 @@ def wide(seed):
     d = dict(zip(NAMES, [pick() if z.random() < .6 else 0 for _ in range(4)] + [z.choice((0, 1, 2, 5, 20, 100, 254, 255))]))
     return dataclasses.replace(p, **d), recs, tags
 def giving(seed):
-    z = random.Random(f'giving {seed}'); A = z.choice((1, 1, 2)); I = z.choice((1, 3)); N = z.choice((20, 40)); hold = z.choice((1, 1, 2, 7)); off = z.random() < .5
+    z = random.Random(f'giving {seed}'); A = z.choice((1, 1, 2)); I = z.choice((1, 3)); N = z.choice((20, 40)) if seed % 4 == 1 else z.choice((20, 40)) * 5; hold = z.choice((1, 1, 2, 7)); off = z.random() < .5
     d = dict(zip(NAMES, (0, 0, 0, 0, 0) if off else (50000, 20000, 100000, 50000, z.choice((20, 100, 255)))))
     size = {}; p = Params(A, 21184, z.choice((20, 31, 60)), N, I, seed + 1, 3000, 4100, hold, 2000, 20000, 50000, 5, **d); T0 = p.START_DAY * DAY_NS
     big = z.random() < .2; out = []; ev = []
@@ -61,7 +61,44 @@ def giving(seed):
             if z.random() < .98 or (h + 1) % 24 == 0: out.append(tick(S))
             if i and (len(out) and U(out[-2], 20, 2) or z.random() < .1): out.append(checkpoint(S, e)); e += 1
     out.append(checkpoint(T0 + (h + 1) * H, e)); return p, out, collections.Counter(giving=1)
-def make(seed): return giving(seed) if seed % 2 else wide(seed)
+def within(p, recs):
+    """The stream without the requests that are out of reach in it: ENTRY-004 and -005 speak of no other."""
+    m = Model(20, p); out = []
+    for r in recs:
+        k = getattr(m, 'dropped', 0); m.apply(r); out += [r] if getattr(m, 'dropped', 0) == k else []
+    return out
+def leaps(seed, p, recs):
+    """Moves some requests of a stream to other numbers near or beyond the reach, all legs of one request alike."""
+    z = random.Random(f'leaps {seed}'); m = Model(20, p); to = {}; out = []
+    for r in recs:
+        if r[22] == 1 and U(r, 20, 2) in (2, 3, 4, 7) and p.approval(0, 0) <= U(r, 68, 4) < p.slot_count:
+            a, n = divmod(U(r, 68, 4) - p.approval(0, 0), p.N)
+            if (a, n) not in to: to[a, n] = min(p.N - 1, max(n, m.auth(a).network_next + z.choice((15, 15, 16, 16, 17, 18)))) if z.random() < .3 else n
+            k = p.approval(a, to[a, n]); b = bytearray(r); own = U(r, 16, 4) == U(r, 68, 4); b[68:72] = struct.pack('<I', k)
+            if own: b[16:20] = struct.pack('<I', k)
+            if to[a, n] != n: seal(b) if r[45] & 1 else None; r = bytes(b)
+        out.append(r); m.apply(r)
+    return out
+def make(seed):
+    p, recs, tags = giving(seed) if seed % 2 else wide(seed)
+    return p, leaps(seed, p, recs) if seed % 4 > 1 else recs, tags
+def before(m, r):
+    """For VE7 to VE9: the account, the number and the slot before a decision leg."""
+    if r[22] != 1 or U(r, 20, 2) != 2: return None
+    a, n = divmod(U(r, 68, 4) - m.p.approval(0, 0), m.p.N); return a, n, bytes(m.table)
+def steps(m, r, w, old_table):
+    """VE7 to VE9 from design section 8, over one accepted record."""
+    out = []; sl = lambda t, a: t[64 * (1 + a):64 * (2 + a)]
+    if w is None: return [] if r[22] == TICK else ['VE7' for a in range(m.p.A) if sl(old_table, a)[39] != sl(bytes(m.table), a)[39]]
+    a, n, old = w; o, w_ = sl(old, a), sl(bytes(m.table), a); res = front.result(r); x = U(r, 24, 8); far = res != 1 and n >= U(o, 36, 2) + 16
+    if far: return ['VE9'] if bytes(m.table) != old else []
+    used = w_[39] - o[39]; cost = 1 + x // 10000; top = m.p.__dict__[NAMES[r[84] - 3]] if 3 <= r[84] <= 6 else 0; P = m.p.ENTRY_POINTS; i = n - U(o, 2, 2)
+    if used and (used != cost or not P or res != 2 or n < U(o, 36, 2) or top and x > top or w_[39] > P or U(r, 80, 4) > m.p.STANDIN_TIMER_MS): out.append('VE7')
+    if 0 <= i < 16 and U(o, 16, 8) >> 4 * i & 15 == 0:
+        k = U(w_, 16, 8) >> 4 * i & 15; hit = top and x > top or P and (n < U(o, 36, 2) or o[39] + cost > P)
+        if k == 11 and (res != 2 or not hit) or res == 2 and hit and k in (1, 2, 10) and U(r, 80, 4) <= m.p.STANDIN_TIMER_MS: out.append('VE8')
+        if res == 2 and k in (1, 2, 10) and P and U(r, 80, 4) <= m.p.STANDIN_TIMER_MS and used != cost: out.append('VE7')
+    return out
 def theirs(p, d):
     list(v12.theirs(p, os.path.join(d, '..', 'tokens')))
     if d not in sys.path: sys.path.insert(0, d)
@@ -89,7 +126,9 @@ def one(job):
     seed, d = job; p, recs, tags = make(seed); c = collections.Counter(tags); msg = []
     m = Watch(20, p); m.c = c; ck = Checker(); ctl = []; bad = set(); top = 0; reg = seed % 2 and False
     for r in recs:
-        o = m.apply(r)
+        w = before(m, r); was = bytes(m.table); k0 = getattr(m, 'dropped', 0); nd = len(m.dead); o = m.apply(r)
+        if len(m.dead) == nd: bad |= set(steps(m, r, w, was)); c['steps judged by VE7 to VE9'] += w is not None
+        c['dropped, out of reach'] += getattr(m, 'dropped', 0) - k0; c['approvals beyond the reach, proven'] += w is not None and len(m.dead) == nd and front.result(r) == 1 and w[1] >= U(w[2], 64 * (1 + w[0]) + 36, 2) + 16
         if o == 'checkpoint': bad |= {x[0] for x in ck.check(m)}
         if r[22] in (TICK, CHECKPOINT): ctl.append(bytes(m.table))
     for a in range(p.A):
@@ -112,15 +151,15 @@ def one(job):
             if diff is not None or (v6.whole(x), b''.join(eg + x.egress), b''.join(dl + x.dlq)) != o: msg.append((seed, 'differs from entry_' + name, restart, diff))
             c['runs held against the author'] += 1
     off = dataclasses.replace(p, **{k: 0 for k in NAMES}); nocard = [r for r in recs if not (r[22] == 1 and U(r, 20, 2) in (2, 3, 12) and U(r, 32, 8) // 10 ** 14 % 10 == 3)]
-    x, y = v6.play(off, nocard, 20), v6.play(off, nocard, 12); c['ENTRY-004'] += 1
+    nocard = within(p, nocard); x, y = v6.play(off, nocard, 20), v6.play(off, nocard, 12); c['ENTRY-004'] += 1
     if x[1] != y[1] or v6.out(x[0]) != v6.out(y[0]): msg.append((seed, 'ENTRY-004'))
     calm = [r for r in nocard if not (r[22] == 1 and U(r, 20, 2) == 2 and not front.malformed(r) and front.result(r) == 2 and U(r, 80, 4) <= p.STANDIN_TIMER_MS)]
-    x, y = v6.play(p, calm, 20), v6.play(p, calm, 12); c['ENTRY-005'] += 1
+    calm = within(p, calm); x, y = v6.play(p, calm, 20), v6.play(p, calm, 12); c['ENTRY-005'] += 1
     if x[1] != y[1] or v6.out(x[0]) != v6.out(y[0]): msg.append((seed, 'ENTRY-005'))
     return c, msg
 if __name__ == '__main__':
-    q = argparse.ArgumentParser(); q.add_argument('n', type=int); q.add_argument('seed', type=int); q.add_argument('--author'); a = q.parse_args(); tot = collections.Counter(); bad = []
-    for s in range(a.seed, a.seed + a.n):
+    q = argparse.ArgumentParser(); q.add_argument('n', type=int); q.add_argument('seed', type=int); q.add_argument('--author'); q.add_argument('--every', type=int, default=1); a = q.parse_args(); tot = collections.Counter(); bad = []
+    for s in range(a.seed, a.seed + a.n * a.every, a.every):
         c, m = one((s, a.author)); tot += c; bad += m
         if m: print(m, flush=True)
         if (s - a.seed) % 20 == 19: print(s, len(bad), flush=True)

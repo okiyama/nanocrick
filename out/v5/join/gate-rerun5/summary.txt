@@ -1,0 +1,20 @@
+gate in /home/julian/Projects/nanocrick-v5 at cad1084995f333040804a66f9d96189bc93b437f (0 tracked files changed), from leg 5
+2026-12-31T13:30:36-05:00 Linux 7.0.0-56-generic x86_64 12 cores; rustc 1.101.0 (4fe83d837 2026-12-22); cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+cobc: /usr/bin/cobc  strace: /usr/bin/strace  load: 12.76 11.67 12.09
+5-conformance          exit 0      52 s  passed 49 failed 0 ignored 1 (13 targets)
+      1 test a_trace_attempt_refused_with_eperm_or_eacces_makes_that_form_unavailable ... ok
+      1 test every_unavailable_dumper_is_named_and_the_verdict_is_never_a_pass ... ok
+      1 test without_strace_each_of_the_two_traced_forms_is_reported_unavailable ... ok
+6-gym-fraud            exit 0       6 s  passed 25 failed 0 ignored 0 (6 targets)
+      1 test an_unavailable_nc_rust_lists_every_cell_with_a_one_line_markdown_safe_reason ... ok
+      1 test an_unavailable_nc_rust_lists_the_upgrade_rows_unavailable_and_exits_2 ... ok
+7-card-year            exit 0     972 s  passed 3209 failed 0 ignored 17 (45 targets)
+      1 test checks::a_failed_check_exits_1_before_an_unavailable_part_exits_2 ... ok
+      1 test proof::compare_cmd::tests::an_epoch_that_was_not_committed_is_unavailable_and_no_failure ... ok
+      1 test proof::measure::tests::a_busy_machine_ends_the_command_as_unavailable_after_600_seconds_and_nothing_is_written ... ok
+      1 test proof::measure::tests::a_lock_held_elsewhere_ends_the_command_as_unavailable_and_nothing_is_timed_or_written ... ok
+7-card-settle-rel      exit 0       2 s  passed 208 failed 0 ignored 0 (1 targets)
+8-zoo-ants             exit 0      10 s  passed 63 failed 0 ignored 0 (14 targets)
+9-zoo-petri            exit 0      14 s  passed 103 failed 0 ignored 0 (17 targets)
+2026-12-31T13:48:12-05:00 load: 3.91 9.18 11.53
+GATE legs 5-9 GREEN

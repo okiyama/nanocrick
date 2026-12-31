@@ -15,3 +15,6 @@ reach.py AUTHOR N                 how often the author's streams reach the two s
 versions12_20.py AUTHOR           PROOF-1505, -1506 and -1507 on the set `presented`
 lines.py                          requirement lines of base and head; w19.py  the set `limited` against property W19 for four lengths of hold
 lines.py and w19.py hold paths of the scratch directory in which they ran.
+
+Second look (head 3282300a): `cardrules/model.py` drops what is out of reach (ENTRY-058). `stated_v20.py` takes E01 to E45. `random_v20.py` moves requests near and beyond the reach and checks VE7 to VE9 over every decision leg and TICK (`--every 4` for the long accounts).
+`lock2.py`, `lock3.py`, `who.py`: what a stranger does to an account (blind walk, refused requests, whose numbers they are). `loss.py`: lost requests of an honest account. `pairs.py`: both mark rules over the 1,092 orders. `fires.py`: VE7 to VE9 on wrong programs.

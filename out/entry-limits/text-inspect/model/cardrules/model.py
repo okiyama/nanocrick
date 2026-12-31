@@ -182,6 +182,8 @@ class Model:
         else:
             merchant, mcc, issuer, answer = struct.unpack_from('<IHHI', pl, 8)
             res = front.result(b) if m.R >= 10 and cat in (2, 3) else 2
+            if m.R >= 20 and cat == 2 and res != 1 and n >= m.auth(a).network_next + 16 and 'any number' not in m.mutate:    # ENTRY-058: out of reach, nothing happens
+                m.ing.pop(); m.dropped = getattr(m, 'dropped', 0) + 1; return 'accepted'
             if m.R >= 10 and cat == 2: m.front_decides.setdefault((a, n), []).append((issuer == 1 + a % m.p.I, res == 3, answer > m.p.STANDIN_TIMER_MS))
             if m.R >= 10 and cat == 3: m.front_records.setdefault((a, n), b[84] + 8 * (b[85] >> 1) + 32 * res); m.front_legs.setdefault((a, n), []).append((3, bytes(b[24:40] + b[64:76] + b[84:96])))
             if m.R >= 10 and cat == 2: m.front_legs.setdefault((a, n), []).append((2, bytes(b[24:40] + b[64:76] + b[84:96])))
@@ -303,7 +305,7 @@ class Model:
         m.note = (r, limited, cost, taken, i)
         s.network_next = max(s.network_next, n + 1)
         if i < 0: return
-        s.window_next = max(s.window_next, n + 1)
+        if not ('window only from the log' in m.mutate and res != 1 and i >= 16): s.window_next = max(s.window_next, n + 1)      # the variant is the inspector's fork, not the text
         if i >= 16 or taken: return
         s.decision_log |= r << 4 * i
         if r == 1:

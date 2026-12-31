@@ -86,7 +86,7 @@ Places are counted with those that a branch inherited from the one below it.
 | 14 | `v14-text` (being written) | `b065b5b5` | 95–99 → **271–275** (to 300) | 48–52 → **161–165** (to 180) | 101–106 → **211–216** (to 230) | 244–251 → **381–388** (to 400) | 624–696 → **1141–1213** (to 1240) | 1430–1485 → **1961–2016** (to 2040) |
 | 15 | `pay-text` (being written) | `f4a19a7f` | 97–102 → **301–306** (to 330) | 53–58 → **181–186** (to 200) | 98–100 → **231–233** (to 250) | 240–246 → **401–407** (to 420) | 604–671 → **1241–1308** (to 1340) | 1427–1479 → **2041–2093** (to 2120) |
 | 16 | `rate-text` | `57f830b2` | 97–102 → **331–336** (to 350) | 53–59 → **201–207** (to 220) | 98–100 → **251–253** (to 260) | 240–246 → **421–427** (to 440) | 604–662 → **1341–1399** (to 1420) | 1427–1477 → **2121–2171** (to 2190) |
-| 17 | `standin2-text` | `f0e62f16` | 100–116 → **351–367** (to 380) | 46–49 → **221–224** (to 230) | 93–97 → **261–265** (to 270) | 235–240 → **441–446** (to 460) | 539–603 → **1421–1485** (to 1500) | 1378–1418 → **2191–2231** (to 2250) |
+| 17 | `standin2-text` | `16ac06d9`, landed as `77f79990` | 100–116 → **351–367** (to 380) | 46–49 → **221–224** (to 230) | 93–97 → **261–265** and 266 new (to 270) | 235–240 → **441–446** and 447–449 new (to 460) | 539–603 → **1421–1485** (to 1500) | 1378–1418 → **2191–2231** and 2232–2233 new (to 2250) |
 | 18 | `openings-text` | `752a3bb9` | 90–91 → **381–382** (to 390) | 44–49 → **231–236** (to 250) | 95–96 → **271–272** (to 280) | 236–238 → **461–463** (to 470) | 549–601 → **1501–1553** (to 1570) | 1374–1417 → **2251–2294** (to 2310) |
 | 19 | `acq-text` (being written) | `0feb48ec` | 95–100 → **391–396** (to 420) | 48–52 → **251–255** (to 270) | 101 → **281** (to 300) | 244–250 → **471–477** (to 490) | 624–672 → **1571–1619** (to 1670) | 1430–1478 → **2311–2359** (to 2390) |
 | 20 | `entry-text` (being written) | `0759ca1e` | 140–148 → **421–429** (to 450) | 49 → **271** (to 290) | 95–98 → **301–304** (to 320) | 245–249 → **491–495** (to 510) | 645–677 → **1671–1703** (to 1770) | — (2391–2470) |
@@ -111,7 +111,7 @@ Places are counted with those that a branch inherited from the one below it.
 | 14 | `v14-text` | `RULES-PAYOUT` | 1–96 | 1–96 |
 | 15 | `pay-text` | `RULES-PAY` | 1–107 | 1–107 |
 | 16 | `rate-text` | `RULES-OFFER` | 1–120 | 1–120 |
-| 17 | `standin2-text` | `RULES-STANDIN` | 92–174 | 92–174 |
+| 17 | `standin2-text` | `RULES-STANDIN` | 92–178 | 92–178 and 179 new (to 190) |
 | 18 | `openings-text` | `RULES-OPEN` | 1–25 | 1–25 |
 | 19 | `acq-text` | `RULES-ACQUIRER` | 1–57 | 1–57 |
 | 20 | `entry-text` | `RULES-ENTRY` | 1–57 | 1–57 |
@@ -160,6 +160,6 @@ They stay empty. Measured at the heads that this folder's clone had at 21:14:
 | 12 | `v12-text` | `e80b6235` | none of them, and it cites none (its earlier head `ace46660` had all 24) |
 | 20 | `entry-text` | `b757be3c` | the same |
 | 21 | `numbers-text` | `5bcffde6` | the same |
-| 17 | `standin2-text` | `f0e62f16` | six lines **of its own** at `ENGINE-OPS-107` to `-111` and `-114`; they have nothing to do with version 10 and move with its own block |
+| 17 | `standin2-text` | `16ac06d9` | six lines **of its own** at `ENGINE-OPS-107` to `-111` and `-114`; they have nothing to do with version 10 and move with its own block |
 
 For 20 and 21 the merge offers these lines as "deleted there, changed here". The deletion is right each time. Every citation of one of them then has to be read: the rule behind it is now `FRONT-025` with `-030` and `-038`, and `ENGINE-OPS-162` with `-167`. `joined_check.py` finds a citation that leads nowhere.

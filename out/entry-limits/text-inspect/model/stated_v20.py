@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E01 to E35 of entry-limits-examples.md, value by value, with the inspector's model.  stated_v20.py FILE"""
+"""E01 to E45 of entry-limits-examples.md, value by value, with the inspector's model.  stated_v20.py FILE"""
 import sys, re, struct
 import stated_v6 as v6, stated_v12 as v12, stated_v10 as v10
 from cardrules import *
