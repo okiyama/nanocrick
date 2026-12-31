@@ -2,3 +2,23 @@ without a plant: 25 {'ok'}
 ok   PROOF-1237 | JUDGED-NO-FLOOR | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | suite invariants, scale fast: FAILED
 ok   PROOF-1237 | JUDGED-ALWAYS | lib proof::check::tests::an_image_that_no_invariant_judged_fails_the_suite | assertion `left == right` failed: suite invariants, scale fast: passed
 ok   PROOF-1207 | STREAM-GONE | lib proof::compare::payments::tests::expiry::the_expiry_cases_are_those_of_the_page_and_x2_has_no_stream | assertion `left == right` failed
+ok   PROOF-1207 | COUNT-NOT-ASKED | lib proof::compare::payments::tests::expiry::a_suite_that_ran_another_number_of_expiry_streams_fails | assertion `left == right` failed
+ok   PROOF-1207 | L21-AT-4 | lib proof::compare::payments::tests::expiry::every_expiry_case_is_the_stream_the_page_describes | assertion `left == right` failed: L21
+ok   PROOF-1208 | AGREE-MUTE | lib proof::compare::payments::tests::expiry::a_run_that_differs_from_the_oracle_fails_its_expiry_case | L1: suite oracle, scale fast: passed
+ok   PROOF-1208 | NO-MARK | proof-compare expiry_case_l5_holds_of_the_program_a_user_runs | suite oracle, scale fast: FAILED
+ok   PROOF-1208 | L31-MIDNIGHT | lib proof::compare::payments::tests::expiry::every_expiry_case_is_the_stream_the_page_describes | assertion `left == right` failed: L31
+ok   PROOF-1209 | PIPE-MUTE | lib proof::compare::payments::tests::expiry::each_program_is_held_to_the_expiry_cases_by_itself | L1: suite oracle, scale fast: passed
+ok   PROOF-1209 | VALUE-GONE | lib proof::compare::payments::tests::expiry::the_expiry_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other | assertion `left == right` failed: L1
+ok   PROOF-1209 | ONE-VALUE-GONE | lib proof::compare::payments::tests::expiry::the_expiry_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other | assertion `left == right` failed: L28
+ok   PROOF-1209 | ONE-VALUE-GONE | lib proof::compare::payments::tests::expiry::each_example_has_as_many_stated_values_as_the_page | assertion `left == right` failed
+ok   PROOF-1209 | FIRST-ROW | lib proof::compare::payments::tests::expiry::the_expiry_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other | assertion `left == right` failed: L2
+ok   PROOF-1209 | CUT-ONLY | lib proof::compare::payments::tests::expiry::the_expiry_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other | assertion `left == right` failed: L16
+ok   PROOF-1210 | ORACLE-MUTE | lib proof::compare::payments::tests::expiry::each_program_is_held_to_the_expiry_cases_by_itself | L1: suite oracle, scale fast: passed
+ok   PROOF-1210 | ORACLE-MIDNIGHT | lib proof::compare::payments::tests::expiry::the_oracle_gives_every_value_stated_for_every_expiry_case | assertion `left == right` failed: L10, epoch 8, slot 7, settled_s
+ok   PROOF-1211 | HOLD-FREE | lib proof::compare::payments::tests::expiry::each_stated_value_changed_by_one_in_either_program_is_a_failure_that_names_it | assertion `left == right` failed
+ok   PROOF-1211 | NO-REQUIRED | lib proof::compare::payments::tests::expiry::each_stated_value_changed_by_one_in_either_program_is_a_failure_that_names_it | assertion `left == right` failed
+ok   PROOF-1212 | PIPE-ANY-TERM | lib proof::compare::payments::tests::expiry::both_programs_accept_and_refuse_the_run_parameters_of_x2 | assertion `left == right` failed: R 4, HOLD_DAYS 0
+ok   PROOF-1212 | PIPE-TERM-AT-3 | lib proof::compare::payments::tests::expiry::both_programs_accept_and_refuse_the_run_parameters_of_x2 | assertion `left == right` failed: R 3, HOLD_DAYS 0
+ok   PROOF-1212 | ORACLE-ANY-TERM | lib proof::compare::payments::tests::expiry::both_programs_accept_and_refuse_the_run_parameters_of_x2 | assertion `left == right` failed: R 4, HOLD_DAYS 0
+ok   PROOF-1212 | ORACLE-TERM-AT-3 | lib proof::compare::payments::tests::expiry::both_programs_accept_and_refuse_the_run_parameters_of_x2 | assertion `left == right` failed: R 3, HOLD_DAYS 0
+ok   PROOF-1213 | STOP-4 | lib proof::compare::payments::tests::expiry::an_expiry_case_is_stopped_at_its_fifth_barrier_or_l30_at_its_second_and_must_go_on_as_the_uninterrupted_run | assertion failed: !failed.is_empty()

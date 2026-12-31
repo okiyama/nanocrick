@@ -316,7 +316,7 @@ And the case the allowance is for (L21): limit 100,000, 20,000 held, 5,000 in cr
 
 Reading 2 does not close the case: before the payout the account is exactly at its limit, not over it. Read more strictly, as "nothing while the holds alone exceed the limit", it closes the case and is row 2b below. Reading 4 is not one of the three asked for; the inspector named it.
 
-**What each costs.** At every settlement step of 1,000 generated streams, each account in credit, with open holds and a cut within the last seven days (the life of a hold) was asked what a request for the whole credit would get: 1,454 questions, 863.7 million cents. The streams are hostile and the amounts are not typical. Each question stands alone; nothing is really paid (`payout_fork.py`).
+**What each costs.** At every settlement step of 1,000 generated streams, each account in credit, with open holds and a cut no older than the life of a hold in that stream was asked what a request for the whole credit would get: 1,454 questions, 863.7 million cents. The streams are hostile and the amounts are not typical. Each question stands alone; nothing is really paid (`payout_fork.py`).
 
 | Reading | Paid | Questions in which it leaves the account over the limit in force | Most lent that way | Questions in which it pays less than another reading |
 |---|---|---|---|---|
@@ -344,7 +344,7 @@ Reading 2 does not close the case: before the payout the account is exactly at i
 - **Older lines on `cc/line`:** `SETTLE-011`, `ENGINE-OPS-060`, `PROOF-1270`, `LIMIT-023`, `-024`, `-044` and the paragraph of finding 1 stand there without the bounds of this branch. `WORLD-304` lists the versions, so it conflicts with every branch that adds one.
 - **Statement (22), `eeabad44`:** record kind 22 is taken, and `unknown_kind` offers 22 here. The number moves, and with it `WORLD-598`, `-614` and `LIFE-051`. `PAGE-048` takes the limit in force, which is right.
 - **Kinds of authorization (13), `e26ff640`:** `LIFE-140` names the ways to be within the request limit; `CHANGE-042` is one more. A card check of amount 0 is still approved with a negative `open_to_buy`.
-- **Disputes (11), `d7646ce1`:** no line there reads a limit, as the inspector found at `df5829d6`; I did not read the newer commit for it.
+- **Disputes (11), `d7646ce1`:** no line of its specs file names the credit limit or the request limit.
 - **Stand-in (17), payments (15), chargebacks (23):** `STANDIN-129` has to compare with "at or above"; `PAY-078` needs the greatest limit the account had; `CHARGEBACK-044` needs a word on an account that is over its limit because of a cut.
 - **Numbers taken twice:** all of these branches use the next numbers of the engine, world and proof leaves. `CHANGE`, VG and HR-G are free.
 - **A version list written as a range**, beside the places above: `src/world/params.rs:547`, `:613`; `oracle/src/plan.rs:47`; tests `world-check.rs:216`, `world-params/pay.rs:522`, `:525`, `:762`, `world-check/payments.rs:121`. Comparisons with `== 2` in `src/proof/check.rs`, `digest.rs`, `report_cmd.rs`, `rundir.rs`. These are the inspector's; I did not open them.
