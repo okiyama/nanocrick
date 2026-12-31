@@ -519,6 +519,7 @@ fn the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures
             assert_eq!(count(&name), barriers, "{id}: {name}");
         }
         assert_eq!((count("V18"), count("V23")), (barriers - 1, barriers - 1), "{id}");
+        assert_eq!(count("image judged"), barriers, "{id}: an image that no invariant judged");
         let clean = count("V14");
         assert!(if id == "fees" { clean == barriers } else { clean > 300 && clean < barriers }, "{id}: {clean}");
         assert_eq!([count("V15"), count("V16"), count("V21")], [clean; 3], "{id}");
