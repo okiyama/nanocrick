@@ -49,7 +49,7 @@ flowchart LR
 
 1. **Legs.** A record reaches one 64-byte slot. A payment message is therefore split into *legs*, one record for each slot it concerns.
 2. **Intake.** A chain of three operators handles each leg as it is read. The edge rejects malformed legs, the network checks routing and takes in cardholder payments, and the issuer records the other legs. For an authorization the issuer takes the credit decision there and then, from fields in the account's slot.
-3. **Settlement.** TICK records in the stream mark settlement steps, one per virtual hour by default. At each step the engine has drained, and one handler does all work that joins slots: it confirms approvals, releases holds, posts clearings, credits payments, closes cycles, cuts statements and tests on each due day whether the minimum payment was made. Between two steps lies a *window*.
+3. **Settlement.** TICK records in the stream mark settlement steps, one per virtual hour by default. At each step the engine has drained, and one handler does all work that joins slots: it confirms approvals, releases holds, posts clearings, credits payments, closes cycles, cuts statements and tests on each due day whether the minimum payment was made and, in version 3, charges the late fee when it was not. Between two steps lies a *window*.
 4. **Provisional and authoritative figures.** During a window the account's slot carries provisional figures so that the next decision is right. Settlement replaces them with figures derived from the approvals.
 5. **A static stream.** The generator writes the whole ingress file before the run. Clearings follow approvals, so it runs a model of the rules in its loop. The engine's run is then a function of one file.
 6. **An independent oracle.** A second program is written from the rules leaf alone, shares no code with the engine side, and predicts egress, dead letters and every slot at every barrier.
@@ -100,7 +100,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2 or 3 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -116,7 +116,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Settlement between parties | absent (clearing positions) | — |
 | Posting and holds | built | per account, at each settlement step |
 | Payment by the cardholder | simplified (version 2) | one leg to the account's books, credited at the next settlement step; received until the end of the UTC day; more than is owed becomes a credit balance |
-| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark; no interest and no fees |
+| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, and in version 3 the late fee and the most a late fee can be; no interest and no other fees |
 | Disputes | absent (disputes) | irregular clearings are posted and flagged |
 
 ## 6. Landing Order
@@ -205,7 +205,7 @@ SHA-256 of the XML served by the eCFR, for the issue of 2026-12-22 unless the ro
 | Supplement I | `77948e53bd3a024f2290a1b852e3f8c249f29e0ca4d742f8835970f8ce7e0038` |
 | Supplement I, as of 2024-05-01 | `9d37404c2d261d51080bdfcac0efeafb166fa30d6f2646b8bb2e86bbdc839162` |
 
-The text of 1026.52(b) in this issue still carries the amendments of a 2024 rule that a federal court vacated on 15 April 2025 (§8.1): its late-fee amounts and its exemption of smaller issuers. That rule had been stayed before its effective date. None of the sources in §8.1 says which amounts have been in force since the vacatur. `decisions/regulation-z-gaps.md` decides the default amounts of the late fee, which comes with area 6.
+The text of 1026.52(b) in this issue still carries the amendments of a 2024 rule that a federal court vacated on 15 April 2025 (§8.1): its late-fee amounts and its exemption of smaller issuers. That rule had been stayed before its effective date. None of the sources in §8.1 says which amounts have been in force since the vacatur. `decisions/regulation-z-gaps.md` decides the default amounts of the late fee, which is rules version 3 and the first part of area 6, and `rules/rules-design.md` §13 sets out what is printed, what is established and what is not.
 
 ## 9. Tensions with the Project's Tenets and Goals
 
@@ -231,7 +231,7 @@ Three choices strain the project design (`docs/high-level-design.md`). Each is t
 | **When acquirers arrive** | With the first area that needs a second party | With stand-in | Stand-in is between network and issuer. An acquirer there would be a label without a rule. |
 | **When attacks are written** | Each area lands with its attack | All features, then all attacks | A break in the base is cheapest to find while little stands on it. |
 | **What follows the slice** | Payments and the minimum payment, then the full year; stand-in and the life of an approval after that | Stand-in and the life of an approval first, payments with the rest of the account | Without payments every account reaches its limit within months, and in a year of traffic four requests in five are declined. Such a year proves little: it tests declines, and hardly any clearings, postings or changing balances. |
-| **Where the card year does less than Regulation Z** | Stated in the rules; an overtaken payment is to be credited and the possible late fee named when the late fee lands (`decisions/regulation-z-gaps.md`) | Repairing all of these gaps at once; leaving them unstated | Only the overtaken payment loses money. The rest is stated at no cost, and a repair would change outcomes, take bytes that interest needs, or be an area of its own. |
+| **Where the card year does less than Regulation Z** | Stated in the rules; version 3, with the late fee, credits an overtaken payment whose number is at most five below the highest and names the possible late fee on a statement (`decisions/regulation-z-gaps.md`) | Repairing all of these gaps at once; leaving them unstated | Of these gaps only the overtaken payment loses money, and the possible late fee costs one phrase of text. The rest is stated at no cost, and a repair would change outcomes, take bytes that interest needs, or be an area of its own. |
 | **Use of sources that could not be opened** | Cited for names and structure, or for substance where a summary was read, and graded so; a figure only as "reported" | Leaving them out; citing them as read; banning figures altogether | The reader learns where a rule's shape comes from and how far to trust it. |
 
 ## 11. Open Questions & Future Decisions

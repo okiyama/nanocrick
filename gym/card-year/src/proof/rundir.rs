@@ -76,8 +76,9 @@ fn first_16_digits(text: &str) -> String {
 pub fn default_name(name: &str, params: &WorldParams, mutations: Option<&MutationRequest>) -> Result<String, ProofError> {
     let mut text = params.lines();
     text += &format!("generator_version = {GENERATOR_VERSION}\n");
-    if params.rules.version() == 2 {
-        text += "rules_version = 2\n";
+    let version = params.rules.version();
+    if version >= 2 {
+        text += &format!("rules_version = {version}\n");
     }
     if let Some(request) = mutations {
         text += &request.lines()?;

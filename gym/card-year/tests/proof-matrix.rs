@@ -20,6 +20,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "proof-matrix/payments.rs"]
 mod payments;
+#[path = "proof-matrix/fees.rs"]
+mod fees;
 
 const SCALES: [Scale; 3] = [Scale::Fast, Scale::Release, Scale::Long];
 
@@ -124,12 +126,12 @@ fn a_stream_with_one_cell_too_few_or_too_many_fails_the_suite() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619
+// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619, NC-GYM-CARD-PROOF-1090
 #[test]
 fn each_scale_of_the_matrix_adds_streams_to_the_one_before() {
     assert_eq!(matrix::streams(Scale::Fast), ["golden", "hostile", "dense", "hostile-payments"]);
-    assert_eq!(matrix::streams(Scale::Release), ["golden", "hostile", "dense", "dense-hostile", "payments", "hostile-payments"]);
-    assert_eq!(matrix::streams(Scale::Long), ["golden", "hostile", "dense", "dense-hostile", "payments", "hostile-payments", "slice"]);
+    assert_eq!(matrix::streams(Scale::Release), ["golden", "hostile", "dense", "dense-hostile", "payments", "fees", "hostile-payments"]);
+    assert_eq!(matrix::streams(Scale::Long), ["golden", "hostile", "dense", "dense-hostile", "payments", "fees", "hostile-payments", "slice"]);
 }
 
 fn outputs(n: u8) -> Golden {
@@ -352,14 +354,15 @@ fn the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here()
 }
 
 /// The arguments of `card-year run` for a set, and the digest the README shows for it.
-const README_DIGESTS: [(&str, &[&str], &str); 2] = [
+const README_DIGESTS: [(&str, &[&str], &str); 3] = [
     ("slice", &[], "fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c"),
     ("payments", &["--world", "payments"], "9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962"),
+    ("fees", &["--world", "fees"], "07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041"),
 ];
 
 // @spec NC-GYM-CARD-PROOF-757
 #[test]
-fn a_run_of_slice_and_of_payments_prints_the_digests_the_readme_shows() {
+fn a_run_of_slice_of_payments_and_of_fees_prints_the_digests_the_readme_shows() {
     let readme = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md")).unwrap();
     for (name, world, held) in README_DIGESTS {
         let around = scratch(&format!("readme-{name}"));
@@ -383,7 +386,8 @@ fn a_name_that_is_no_fixture_has_none() {
 // @spec NC-GYM-CARD-PROOF-247, NC-GYM-CARD-PROOF-248, NC-GYM-CARD-PROOF-249
 #[test]
 fn the_fixtures_are_built_over_the_slice_of_the_world_leaf_and_their_parameters_are_accepted() {
-    for name in NAMES.iter().filter(|n| !payments::OF_VERSION_TWO.contains(n)).map(|n| n.to_string()).chain(hostile_kinds()) {
+    let of_later_versions = [payments::OF_VERSION_TWO, fees::OF_VERSION_THREE].concat();
+    for name in NAMES.iter().filter(|n| !of_later_versions.contains(n)).map(|n| n.to_string()).chain(hostile_kinds()) {
         let f = fixture(&name).unwrap();
         assert_eq!(Some(&f), fixture_over(&WorldParams::slice(), &name).as_ref());
         assert_eq!(f.params.validate(), Ok(()), "{name}");
@@ -867,12 +871,12 @@ fn two_kill_lists_agree_byte_for_byte_and_empty_ones_do_not_count() {
     assert!(same_kill_list(b"", b"").is_err());
 }
 
-// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-617
+// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-617, NC-GYM-CARD-PROOF-1092
 #[test]
 fn each_scale_of_determinism_adds_a_stream_to_the_one_before() {
     assert_eq!(determinism::streams(Scale::Fast), ["short", "hostile-short", "payments"]);
-    assert_eq!(determinism::streams(Scale::Release), ["short", "hostile-short", "payments", "golden"]);
-    assert_eq!(determinism::streams(Scale::Long), ["short", "hostile-short", "payments", "golden", "slice"]);
+    assert_eq!(determinism::streams(Scale::Release), ["short", "hostile-short", "payments", "golden", "fees"]);
+    assert_eq!(determinism::streams(Scale::Long), ["short", "hostile-short", "payments", "golden", "fees", "slice"]);
 }
 
 // @spec NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241
@@ -883,6 +887,8 @@ fn every_stream_a_suite_names_is_a_fixture() {
             assert!(NAMES.contains(&name), "{name}");
             if payments::OF_VERSION_TWO.contains(&name) {
                 payments::over_payments(name);
+            } else if fees::OF_VERSION_THREE.contains(&name) {
+                assert_eq!(fixture(name).expect(name).params.rules.version(), 3, "{name}");
             } else {
                 named(name);
             }
@@ -905,15 +911,36 @@ fn the_generator_repeats_itself_for_one_seed_and_not_for_two() {
     assert_eq!(different_ingress(&first, &generated("seed-other", &other)), Ok(()));
 }
 
+/// The two run directories `<prefix>-<name>-1` and `-2` that a case of `determinism` left hold the stream of the fixture `name`,
+/// made here once more. Two runs of any other stream would agree as well.
+fn assert_both_ran(suite: &SuiteContext, prefix: &str, name: &str) {
+    let own = scratch(&format!("own-{}-{prefix}-{name}", suite.scale.name()));
+    make(&fixture(name).unwrap(), &own).unwrap();
+    for n in 1..=2 {
+        let ran = suite.scratch.join(format!("{prefix}-{name}-{n}"));
+        for file in [files::INGRESS, files::MANIFEST] {
+            assert!(std::fs::read(ran.join(file)).unwrap() == std::fs::read(own.join(file)).unwrap(), "{}: {file} is not that of {name}", ran.display());
+        }
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-478, NC-GYM-CARD-RULES-INV-025, NC-GYM-CARD-PROOF-861
+// @spec NC-GYM-CARD-PROOF-617
 #[test]
 fn determinism_passes_at_the_fast_scale() {
-    let report = determinism::determinism(&context("determinism", Scale::Fast)).unwrap();
+    let context = context("determinism", Scale::Fast);
+    let report = determinism::determinism(&context).unwrap();
     assert!(report.passed(), "{}", report.render());
     assert_clean(&report, "stream-repeats", 1);
     assert_clean(&report, "seeds-differ", 1);
     assert_clean(&report, "runs-agree", 4);
     assert_clean(&report, "kill-lists-agree", 1);
+    for name in determinism::streams(Scale::Fast) {
+        assert_both_ran(&context, "runs", name);
+    }
+    for prefix in ["staged-runs", "kills"] {
+        assert_both_ran(&context, prefix, "hostile-short");
+    }
 }
 
 /// `card-year` with another digest in every process whose pipeline has three stages.
@@ -1029,16 +1056,14 @@ fn a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others
     }
 }
 
-// ---- The texts of version 1 -----------------------------------------------------------------------
+// ---- The texts of versions 1 and 2 -----------------------------------------------------------------
 
-/// The golden test of the four texts that a program which knows rules version 1 alone printed.
-// @spec NC-GYM-CARD-PROOF-637, NC-GYM-CARD-PROOF-638
-#[test]
-fn a_run_of_golden_and_the_reports_over_it_print_the_committed_texts() {
-    let dir = scratch("golden-texts").join("run");
+/// The four commands over a fresh run of `fixture` print its committed texts, that of `check` followed by `judged`.
+fn prints_the_committed_texts(fixture: &str, judged: &str) {
+    let dir = scratch(&format!("{fixture}-texts")).join("run");
     let dir = dir.to_str().unwrap();
     let commands: [(&str, &[&str]); 4] = [
-        ("stdout.txt", &["run", "--fixture", "golden", "--dir", dir]),
+        ("stdout.txt", &["run", "--fixture", fixture, "--dir", dir]),
         ("statements.txt", &["report", "statements", dir]),
         ("check.txt", &["check", dir]),
         ("compare.txt", &["compare", "--epochs", "all", dir]),
@@ -1046,16 +1071,31 @@ fn a_run_of_golden_and_the_reports_over_it_print_the_committed_texts() {
     for (file, args) in commands {
         let output = std::process::Command::new(env!("CARGO_BIN_EXE_card-year")).args(args).output().unwrap();
         assert!(output.status.success(), "{args:?}: {}", String::from_utf8_lossy(&output.stderr));
-        let mut wanted = std::fs::read(committed("golden").join(file)).unwrap();
+        let mut wanted = std::fs::read(committed(fixture).join(file)).unwrap();
         assert!(!wanted.is_empty(), "{file} is empty");
         if file == "check.txt" {
-            // The one line that the program of the committed text does not print.
-            wanted.extend(b"judged     the state at epoch 32, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge\n");
+            wanted.extend(judged.as_bytes());
         }
         // As text where a difference shows; the bytes decide.
-        assert_eq!(String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&wanted), "{file}");
-        assert_eq!(output.stdout, wanted, "{file}");
+        assert_eq!(String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&wanted), "{fixture}: {file}");
+        assert_eq!(output.stdout, wanted, "{fixture}: {file}");
     }
-    let revision = std::fs::read_to_string(committed("golden").join("texts-from.txt")).unwrap();
-    assert!(revision.strip_suffix('\n').is_some_and(|r| r.len() == 40 && r.bytes().all(|b| b.is_ascii_hexdigit())), "{revision:?}");
+    let revision = std::fs::read_to_string(committed(fixture).join("texts-from.txt")).unwrap();
+    assert!(revision.strip_suffix('\n').is_some_and(|r| r.len() == 40 && r.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))), "{revision:?}");
+}
+
+/// The golden test of the four texts that a program which knows rules version 1 alone printed.
+// @spec NC-GYM-CARD-PROOF-637, NC-GYM-CARD-PROOF-638
+#[test]
+fn a_run_of_golden_and_the_reports_over_it_print_the_committed_texts() {
+    // The one line that the program of the committed text does not print.
+    let judged = "judged     the state at epoch 32, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge\n";
+    prints_the_committed_texts("golden", judged);
+}
+
+/// The golden test of the four texts that a program which knows the rules versions 1 and 2 alone printed.
+// @spec NC-GYM-CARD-PROOF-1097, NC-GYM-CARD-PROOF-638
+#[test]
+fn a_run_of_payments_and_the_reports_over_it_print_the_committed_texts() {
+    prints_the_committed_texts("payments", "");
 }

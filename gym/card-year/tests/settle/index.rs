@@ -422,15 +422,15 @@ fn wild_stream(r: &Run, seed: u64) -> (Vec<WireRecord>, Vec<u64>) {
 }
 
 /// What a run shows: the table after each TICK, both sinks, and the visits of each step.
-struct Seen {
-    tables: Vec<(u64, Vec<u8>)>,
-    sinks: [Vec<Vec<u8>>; 2],
+pub(super) struct Seen {
+    pub(super) tables: Vec<(u64, Vec<u8>)>,
+    pub(super) sinks: [Vec<Vec<u8>>; 2],
     visited: Vec<u64>,
-    stop: StopReason,
+    pub(super) stop: StopReason,
 }
 
 /// Runs records with the handler that has the source, or with the one that scans.
-fn run_with(r: &Run, sim: &SimWorld, records: &[WireRecord], epochs: Vec<u64>, noting: bool, shape: (&[usize], usize, usize), stop: Option<u64>) -> Seen {
+pub(super) fn run_with(r: &Run, sim: &SimWorld, records: &[WireRecord], epochs: Vec<u64>, noting: bool, shape: (&[usize], usize, usize), stop: Option<u64>) -> Seen {
     sim.begin_run(epochs, r.table.slot_count());
     let source = SimSource::new(sim, records.to_vec().into());
     let (noted, plain, mut settlement) = if noting {
@@ -474,13 +474,13 @@ fn run_with(r: &Run, sim: &SimWorld, records: &[WireRecord], epochs: Vec<u64>, n
     Seen { tables, sinks: [bytes(&w.egress), bytes(&w.dlq)], visited, stop: report.stop }
 }
 
-const SHAPES: [(&[usize], usize, usize); 7] =
+pub(super) const SHAPES: [(&[usize], usize, usize); 7] =
     [(&[3], 4_096, 1_024), (&[3], 1, 1), (&[2, 1], 7, 1), (&[2, 1], 4_096, 1_024), (&[1, 1, 1], 1, 1), (&[1, 1, 1], 7, 1_024), (&[1, 1, 1], 4_096, 1)];
 
 // @spec NC-GYM-CARD-ENGINE-SETTLE-071, NC-GYM-CARD-ENGINE-SETTLE-077, NC-GYM-CARD-ENGINE-TICK-005, NC-GYM-CARD-ENGINE-TICK-007
 #[test]
 fn over_wild_streams_every_partition_batch_and_ring_leaves_the_tables_and_sinks_of_the_scan() {
-    for version in [1, 2] {
+    for version in [1, 2, 3] {
         for seed in 0..6 {
             let r = Run::new(3, JAN_1, 31, 12).at_version(version);
             let (records, epochs) = wild_stream(&r, seed);
@@ -501,6 +501,29 @@ fn over_wild_streams_every_partition_batch_and_ring_leaves_the_tables_and_sinks_
     }
 }
 
+/// With payments and missed minimums in the stream: the late fee and the owed numbers list no approval.
+// @spec NC-GYM-CARD-ENGINE-SETTLE-086
+#[test]
+fn a_step_visits_the_same_approvals_at_versions_2_and_3() {
+    for seed in 0..6 {
+        let r = Run::new(3, JAN_1, 60, 12).at_version(2);
+        let (mut records, epochs) = wild_stream(&r, seed);
+        let end = records.pop().expect("the END_OF_STREAM");
+        for (k, day) in (JAN_1 + 3..=JAN_1 + 60).enumerate() {
+            let paid = |number, a| wire::record::payment(k as u64, at(day - 1, 12), r.ledger(a), r.auth(a), number, 40);
+            // Every third number is overtaken by the next.
+            records.extend((0..2).flat_map(|a| [paid(2 * k as u16 + 1, a), paid(2 * k as u16, a)].into_iter().skip(k % 3 / 2)));
+            records.push(tick(100 + k as u64, at(day, 0)));
+        }
+        records.push(end);
+        let [second, third] = [r.copy(), r.copy().with_fees(3_000, 4_100)].map(|r| run_with(&r, &SimWorld::new(), &records, epochs.clone(), true, SHAPES[1], None));
+        assert_eq!(second.visited, third.visited, "seed {seed}");
+        assert!(second.visited.iter().max() > second.visited.iter().min(), "seed {seed}: the steps differ");
+        let fee = |a| read(&third.tables.last().unwrap().1[r.statement(a, 1) as usize * 64..][..64], field_of(SlotKind::Statement, "late_fee", 3));
+        assert!((0..3).any(|a| fee(a) > 0), "seed {seed}: a fee was charged");
+    }
+}
+
 /// A damaged copy of a TICK, or a damaged TICK alone, between the legs and the TICK that settles them.
 // @spec NC-GYM-CARD-ENGINE-SETTLE-071
 #[test]
@@ -518,7 +541,7 @@ fn a_dead_lettered_tick_between_a_leg_and_the_next_tick_loses_no_slot() {
     for shape in SHAPES {
         let got = run_with(&r, &SimWorld::new(), &records, vec![], true, shape, None);
         assert_eq!(got.sinks[1].len(), 3);
-        let posted = |i: usize| (0..4).filter(|&n| read(&got.tables[i].1[r.approval(1, n) as usize * 64..][..64], field_of(SlotKind::Approval, "posted")) == 70).count();
+        let posted = |i: usize| (0..4).filter(|&n| read(&got.tables[i].1[r.approval(1, n) as usize * 64..][..64], field_of(SlotKind::Approval, "posted", 1)) == 70).count();
         assert_eq!([posted(0), posted(1), posted(2)], [0, 2, 4], "{shape:?}");
     }
 }

@@ -52,12 +52,15 @@ pub struct World {
 
 impl World {
     pub fn new(a: u32, start_day: u32, days: u32, n: u32, i: u32, c: u32) -> World {
-        let params = RunParams { accounts: a, start_day, days, approvals: n, issuers: i, rules_version: 1, run_tag: 0xCA4D };
+        let params = RunParams { accounts: a, start_day, days, approvals: n, issuers: i, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: 0xCA4D };
         let constants = RunConstants::new(&params).expect("the parameters are in range");
         World { a, c, n, i, start_day, days, r: 1, constants }
     }
-    /// The same world under rules version `r`.
+    /// The same world under rules version `r`, with late fees of 0.
     pub fn at(self, r: u32) -> World {
+        self.with_fees(r, 0, 0)
+    }
+    pub fn with_fees(self, r: u32, late_fee_first: u32, late_fee_repeat: u32) -> World {
         let params = RunParams {
             accounts: self.a,
             start_day: self.start_day,
@@ -65,6 +68,8 @@ impl World {
             approvals: self.n,
             issuers: self.i,
             rules_version: r,
+            late_fee_first,
+            late_fee_repeat,
             run_tag: 0xCA4D,
         };
         World { r, constants: RunConstants::new(&params).expect("the parameters are in range"), ..self }
@@ -161,7 +166,7 @@ impl World {
     pub fn any_record(&self, rng: &mut SplitMix64) -> WireRecord {
         let a = below(rng, self.a);
         let n = below(rng, self.n);
-        let kinds: &[u16] = if self.r == 2 { &KINDS_2 } else { &KINDS };
+        let kinds: &[u16] = if self.r >= 2 { &KINDS_2 } else { &KINDS };
         let mut r = self.record(pick(rng, kinds), a, n, 1 + (rng.next() % 99_999_999) as i64);
         let edits = rng.next() % 4;
         for _ in 0..edits {

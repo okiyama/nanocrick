@@ -1018,7 +1018,7 @@ fn a_manifest_changed_before_the_first_run_is_refused_as_damaged_whichever_line_
         ("seed = 0000000000000007\n", "seed = 0000000000000006\n"),
         ("generator_version = 1\n", "generator_version = 3\n"),
         // Not a version this program does not know: nobody wrote that line.
-        ("rules_version = 1\n", "rules_version = 3\n"),
+        ("rules_version = 1\n", "rules_version = 4\n"),
         ("format = 1\n", "format = 3\n"),
     ] {
         assert_eq!(good.matches(from).count(), 1, "{from}");
@@ -1036,7 +1036,7 @@ fn a_manifest_changed_before_the_first_run_is_refused_as_damaged_whichever_line_
 fn a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused() {
     let edits = [
         ("rules_version = 1\n", "rules_version = 0\n"),
-        ("rules_version = 1\n", "rules_version = 3\n"),
+        ("rules_version = 1\n", "rules_version = 4\n"),
         ("statements_per_account = 1\n", "statements_per_account = 2\n"),
         ("slot_count = 15\n", "slot_count = 16\n"),
     ];
@@ -1046,6 +1046,20 @@ fn a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused()
         let e = refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
         // The reader accepts each of these texts, so it is this leaf that names the line.
         assert!(e.detail.contains(from.split(" = ").next().unwrap()), "{e}");
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-037, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn a_manifest_of_version_3_with_a_late_fee_out_of_range_is_refused_and_one_at_the_limit_runs() {
+    for (line, amount) in [("late_fee_first = 3000\n", "late_fee_first"), ("late_fee_repeat = 4100\n", "late_fee_repeat")] {
+        let dir = good_dir("bad-late-fee");
+        to_version_2(&dir);
+        from_version_2_to_3(&dir);
+        edit_manifest(&dir, line, &format!("{amount} = 65536\n"));
+        refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+        edit_manifest(&dir, &format!("{amount} = 65536\n"), &format!("{amount} = 65535\n"));
+        assert_eq!(start(&dir, &Options::default(), &NONE, &mut NoWrappers).unwrap().verdict, Verdict::Pass, "{amount}");
     }
 }
 
@@ -1080,6 +1094,12 @@ fn to_version_2(dir: &Path) {
     }
 }
 
+/// Turns the version 2 manifest of a directory into that of the same stream under version 3.
+fn from_version_2_to_3(dir: &Path) {
+    edit_manifest(dir, "rules_version = 2\n", "rules_version = 3\n");
+    edit_manifest(dir, "payment_edge_permille = 100\n", "payment_edge_permille = 100\nlate_fee_first = 3000\nlate_fee_repeat = 4100\n");
+}
+
 /// Runs `dir` to its end; returns the number of dead letters and bytes `32..40` of account 1's LEDGER slot in the
 /// image of epoch 3, after checking that slot 0 there carries the tag of the manifest's text.
 fn dead_letters_and_payment_bytes(dir: &Path) -> (u64, [u8; 8]) {
@@ -1110,11 +1130,31 @@ fn a_manifest_of_rules_version_2_runs_the_same_stream_under_version_2() {
     assert_eq!(dead_letters_and_payment_bytes(&dir), (0, (700 | 7u64 << 48).to_le_bytes()), "the payment is taken");
 }
 
+// @spec NC-GYM-CARD-ENGINE-RUN-144
+#[test]
+fn a_manifest_of_rules_version_3_runs_the_same_stream_under_version_3() {
+    let dir = scratch("runs-version-3");
+    write_records(&dir, &stream_with_a_payment());
+    to_version_2(&dir);
+    from_version_2_to_3(&dir);
+    // Payment 6 is taken before payments 1 to 5, and version 3 alone keeps note of the five it still accepts.
+    let want = 700 | 31u64 << 43 | 7u64 << 48;
+    assert_eq!(dead_letters_and_payment_bytes(&dir), (0, want.to_le_bytes()), "the payment is taken and five are owed");
+}
+
 // @spec NC-GYM-CARD-ENGINE-RUN-147
 #[test]
-fn a_stopped_run_is_not_resumed_under_the_other_rules_version() {
+fn a_stopped_run_is_not_resumed_under_another_rules_version() {
     let dir = stopped_dir("other-version", 2);
     to_version_2(&dir);
+    refused(&dir, &Options::default(), "CARD-E-IMAGE-FOREIGN", 65);
+    from_version_2_to_3(&dir);
+    refused(&dir, &Options::default(), "CARD-E-IMAGE-FOREIGN", 65);
+
+    let dir = good_dir("other-version-2");
+    to_version_2(&dir);
+    assert_eq!(start(&dir, &stop_at(2), &NONE, &mut NoWrappers).unwrap().verdict, Verdict::Pass);
+    from_version_2_to_3(&dir);
     refused(&dir, &Options::default(), "CARD-E-IMAGE-FOREIGN", 65);
 }
 
@@ -1122,7 +1162,7 @@ fn a_stopped_run_is_not_resumed_under_the_other_rules_version() {
 #[test]
 fn a_bad_manifest_is_reported_before_a_stream_of_the_wrong_length() {
     // The reader refuses the first; the second passes the reader and is refused by the check of its lines.
-    for (from, to) in [("format = 1\n", "format = 2\n"), ("rules_version = 1\n", "rules_version = 3\n")] {
+    for (from, to) in [("format = 1\n", "format = 2\n"), ("rules_version = 1\n", "rules_version = 4\n")] {
         let dir = good_dir("manifest-before-length");
         edit_manifest(&dir, from, to);
         write(&dir, "ingress.bin", b"short");
@@ -1424,6 +1464,22 @@ fn on_the_real_file_system_create_sinks_adds_the_missing_file_and_nothing_else()
     write(&dir, "dlq.bin", b"kept");
     create_sinks(&mut FsStorage, &dir, Images::Valid).unwrap();
     assert_eq!(snapshot(&dir), BTreeMap::from([("dlq.bin".to_owned(), Some(b"kept".to_vec())), ("egress.bin".to_owned(), Some(Vec::new()))]));
+}
+
+// The link points nowhere: a check that followed it would find no sink and make one.
+// @spec NC-GYM-CARD-ENGINE-RUN-113
+#[test]
+fn beside_an_image_file_a_dangling_link_in_the_place_of_a_sink_is_left_as_it_is() {
+    for images in [Images::Valid, Images::Invalid] {
+        for sink in ["egress.bin", "dlq.bin"] {
+            let dir = scratch("sinks-dangling");
+            let nowhere = dir.join("nowhere");
+            std::os::unix::fs::symlink(&nowhere, dir.join(sink)).unwrap();
+            create_sinks(&mut FsStorage, &dir, images).unwrap();
+            assert_eq!(std::fs::read_link(dir.join(sink)).unwrap(), nowhere, "{images:?}, {sink}");
+            assert!(!nowhere.exists(), "{images:?}, {sink}: what the link names was made");
+        }
+    }
 }
 
 // A sync of the directory after a failed one may write nothing, so the names are changed again before it.

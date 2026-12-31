@@ -5,7 +5,7 @@
 //! and `tests/world-gen.rs` both include this file; the includer names `WorldParams` and its rows.
 #![allow(dead_code)]
 
-use super::{ActivityClass, Behaviour, Category, LimitBand, PayerClass, PaymentParams, Rules, WorldParams};
+use super::{ActivityClass, Behaviour, Category, LateFeeParams, LimitBand, PayerClass, PaymentParams, Rules, WorldParams};
 use nc_datagen::{splitmix64_once, SplitMix64};
 
 pub const DAY_MS: u64 = 86_400_000;
@@ -100,6 +100,39 @@ pub fn payments() -> WorldParams {
         cycle_day_max: 8,
         activity_classes: [300, 600, 1_200].map(|rate| ActivityClass { weight: 1, rate }).to_vec(),
         burst_permille: 10,
+        ..slice()
+    }
+}
+
+/// `p`, a world of version 2, at version 3 with these late fee amounts.
+pub fn at_3(p: &WorldParams, late_fee_first: u32, late_fee_repeat: u32) -> WorldParams {
+    let Rules::V2(set) = &p.rules else { panic!("a world of version 2") };
+    WorldParams { rules: Rules::V3(set.clone(), LateFeeParams { late_fee_first, late_fee_repeat }), ..p.clone() }
+}
+
+/// The set `fees`, typed from §2.5.
+pub fn fees() -> WorldParams {
+    let payer = |behaviour, weight| PayerClass { behaviour, weight };
+    let payer_classes = vec![
+        payer(Behaviour::Full, 4),
+        payer(Behaviour::Minimum, 4),
+        payer(Behaviour::Part, 1),
+        payer(Behaviour::Short, 1),
+        payer(Behaviour::Late, 1),
+        payer(Behaviour::Stop, 2),
+        payer(Behaviour::Over, 1),
+    ];
+    let set = PaymentParams { payer_classes, payment_stop_max: 2, payment_edge_permille: 250, ..settings(&BEHAVIOURS) };
+    WorldParams {
+        rules: Rules::V3(set, LateFeeParams { late_fee_first: 2_000, late_fee_repeat: 2_900 }),
+        accounts: 48,
+        start_date: JAN_1 + 152, // 2028-06-01
+        end_date: JAN_1 + 516,   // 2029-05-31
+        settlement_period_s: 86_400,
+        approvals_per_account: 128,
+        limit_bands: vec![LimitBand { weight: 1, low: 2_000_000, high: 4_000_000 }],
+        activity_classes: [50, 200].map(|rate| ActivityClass { weight: 1, rate }).to_vec(),
+        burst_permille: 0,
         ..slice()
     }
 }
@@ -279,7 +312,7 @@ pub fn closings(p: &WorldParams, a: u32) -> Vec<(u32, u32)> {
 
 /// Behaviour of an account and the number of statements it pays if it is one that stops (§3.1, §2.4).
 pub fn payer(p: &WorldParams, a: u32) -> (Behaviour, u64) {
-    let Rules::V2(set) = &p.rules else { panic!("a world with payments") };
+    let (Rules::V2(set) | Rules::V3(set, _)) = &p.rules else { panic!("a world with payments") };
     let mut s = stream(p.seed, &[10, u64::from(a)]);
     let class = row(&set.payer_classes.iter().map(|c| c.weight).collect::<Vec<_>>(), s.next());
     (set.payer_classes[class].behaviour, s.next() % (u64::from(set.payment_stop_max) + 1))
@@ -288,7 +321,7 @@ pub fn payer(p: &WorldParams, a: u32) -> (Behaviour, u64) {
 /// Time in milliseconds and amount of each payment for a statement, also beyond the range (§4.6). `nth`
 /// statements of the account precede it; `next` is the account's next closing day.
 pub fn paid(p: &WorldParams, a: u32, nth: u64, next: u32, bill: &Bill) -> Vec<(u64, i64)> {
-    let Rules::V2(set) = &p.rules else { panic!("a world with payments") };
+    let (Rules::V2(set) | Rules::V3(set, _)) = &p.rules else { panic!("a world with payments") };
     let (behaviour, pays) = payer(p, a);
     let mut s = stream(p.seed, &[11, u64::from(a), u64::from(bill.closing)]);
     let balance = i128::from(bill.balance);
@@ -367,7 +400,7 @@ pub fn events(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool) -> (Vec<Want>
     (all, clearings)
 }
 
-/// As [`events`], for a world of either version whose model gives `bill(account, closing day)` for each
+/// As [`events`], for a world of version 1, 2 or 3 whose model gives `bill(account, closing day)` for each
 /// closing day. The second value counts the clearings and the payments beyond the range.
 pub fn events_with(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool, bill: &dyn Fn(u32, u32) -> Bill) -> (Vec<Want>, [u64; 2]) {
     let start_ns = u64::from(p.start_date) * DAY_MS * MS_NS;
@@ -411,7 +444,7 @@ pub fn events_with(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool, bill: &d
         }
     }
     let mut payments_beyond = 0;
-    if let Rules::V2(_) = p.rules {
+    if let Rules::V2(_) | Rules::V3(..) = p.rules {
         for a in 0..p.accounts {
             for (nth, (closing, next)) in closings(p, a).into_iter().enumerate() {
                 for (half, (at_ms, value)) in paid(p, a, nth as u64, next, &bill(a, closing)).into_iter().enumerate() {

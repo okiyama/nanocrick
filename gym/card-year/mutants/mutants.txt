@@ -462,7 +462,7 @@ covers rules-6.5
 file gym/card-year/src/settle/settlement.rs
 test nc-gym-card proof-compare payment_case_p10_holds_of_the_program_a_user_runs
 find
-|        ledger.set_payments_window(0);
+|        ledger.set_payments_window(0, self.k.rules_version());
 replace
 
 # The payments of a window are summed in 32 bits.
@@ -471,9 +471,9 @@ covers rules-5.6
 file gym/card-year/src/ops/network.rs
 test nc-gym-card proof-compare payment_case_p14_holds_of_the_program_a_user_runs
 find
-|ledger.set_payments_window(ledger.payments_window().wrapping_add(rec.primary_value as u64));
+|ledger.set_payments_window(ledger.payments_window(rules_version).wrapping_add(rec.primary_value as u64), rules_version);
 replace
-|ledger.set_payments_window(u64::from((ledger.payments_window() as u32).wrapping_add(rec.primary_value as u32)));
+|ledger.set_payments_window(u64::from((ledger.payments_window(rules_version) as u32).wrapping_add(rec.primary_value as u32)), rules_version);
 
 # Payments are credited after the cycle closes of the step. No invariant sees it.
 mutant M-PAY-CREDIT-AFTER-CLOSE
@@ -588,9 +588,9 @@ covers rules-6.5
 file gym/card-year/src/settle/settlement.rs
 test nc-gym-card proof-compare payment_case_p2_holds_of_the_program_a_user_runs
 find
-|        ledger.set_payments_window(0);
+|        ledger.set_payments_window(0, self.k.rules_version());
 replace
-|        ledger.set_payments_window(0);
+|        ledger.set_payments_window(0, self.k.rules_version());
 |        ledger.set_past_due(0);
 
 # The mark is neither copied to the next statement nor cleared.
@@ -650,7 +650,7 @@ covers rules-6.5
 file gym/card-year/src/settle/settlement.rs
 test nc-gym-card proof-compare payment_case_p15_holds_of_the_program_a_user_runs
 find
-|(balance / MINIMUM_PAYMENT_DIVISOR).max(MINIMUM_PAYMENT_FLOOR)
+|(balance / MINIMUM_PAYMENT_DIVISOR + i64::from(late_fee)).max(MINIMUM_PAYMENT_FLOOR)
 replace
 |MINIMUM_PAYMENT_FLOOR
 
@@ -706,3 +706,504 @@ find
 |payment.payment_number() <= MAX_PAYMENT_NUMBER && payment.reserved_is_zero()
 replace
 |payment.payment_number() <= MAX_PAYMENT_NUMBER
+
+# The look back of the late fee covers five cycles.
+mutant M-FEE-FIVE-CYCLES
+covers rules-6.6
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_f2_holds_of_the_program_a_user_runs
+find
+|current.saturating_sub(u32::from(LATE_FEE_CYCLES))..current
+replace
+|current.saturating_sub(u32::from(LATE_FEE_CYCLES) - 1)..current
+
+# The look back of the late fee covers seven cycles.
+mutant M-FEE-SEVEN-CYCLES
+covers rules-6.6
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_f3_holds_of_the_program_a_user_runs
+find
+|current.saturating_sub(u32::from(LATE_FEE_CYCLES))..current
+replace
+|current.saturating_sub(u32::from(LATE_FEE_CYCLES) + 1)..current
+
+# The look back does not end at statement 0 and goes on in the statements of the account before.
+mutant M-FEE-ACCOUNT-BEFORE
+covers rules-6.6
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_f16_holds_of_the_program_a_user_runs
+find
+|        let mut before = current.saturating_sub(u32::from(LATE_FEE_CYCLES))..current;
+|        let amount = amounts.amount(before.any(|cycle| self.statement(account, cycle).late_fee() != 0));
+replace
+|        let all = i64::from(self.k.statements());
+|        let mut before = i64::from(current) - i64::from(LATE_FEE_CYCLES)..i64::from(current);
+|        let amount = amounts.amount(before.any(|cycle| match u32::try_from(cycle) {
+|            Ok(cycle) => self.statement(account, cycle).late_fee() != 0,
+|            Err(_) => account > 0 && all + cycle >= 0 && self.statement(account - 1, (all + cycle) as u32).late_fee() != 0,
+|        }));
+
+# A late fee may be higher than the minimum payment that was missed.
+mutant M-FEE-NO-CAP
+covers rules-6.6
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_f4_holds_of_the_program_a_user_runs
+find
+|        let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16;
+replace
+|        let fee = amount;
+
+# A late fee is at most the part of the minimum payment that is still unpaid.
+mutant M-FEE-CAP-IS-UNPAID-PART
+covers rules-6.6
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_f6_holds_of_the_program_a_user_runs
+find
+|        let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16;
+replace
+|        let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due() - ledger.cycle_payments() as u32) as u16;
+
+# The two amounts are exchanged.
+mutant M-FEE-AMOUNTS-EXCHANGED
+covers rules-6.6
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_f0_holds_of_the_program_a_user_runs
+find
+|amounts.amount(before.any(
+replace
+|amounts.amount(!before.any(
+
+# A past-due mark makes a repeat, not a fee.
+mutant M-FEE-FROM-THE-MARKS
+covers rules-6.6
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_f14_holds_of_the_program_a_user_runs
+find
+|self.statement(account, cycle).late_fee() != 0
+replace
+|self.statement(account, cycle).flags() & statement_flags::PAST_DUE != 0
+
+# Only a fee equal to the first amount makes a repeat.
+mutant M-FEE-ONLY-FIRST-COUNTS
+covers rules-6.6
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_f2_holds_of_the_program_a_user_runs
+find
+|self.statement(account, cycle).late_fee() != 0
+replace
+|self.statement(account, cycle).late_fee() == amounts.first
+
+# A fee that was capped makes no repeat.
+mutant M-FEE-CAPPED-NOT-COUNTED
+covers rules-6.6
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_f15_holds_of_the_program_a_user_runs
+find
+|self.statement(account, cycle).late_fee() != 0
+replace
+|[amounts.first, amounts.repeat].contains(&self.statement(account, cycle).late_fee())
+
+# The late fee is charged after the cycle closes of its step.
+mutant M-FEE-AFTER-CLOSE
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_f12_holds_of_the_program_a_user_runs
+find
+|        for day in closed.start..closed.end {
+|            if self.has_payments() {
+|                self.test_due_day(day);
+|            }
+|            self.close_day(day);
+|        }
+replace
+|        let mut postponed = Vec::new();
+|        for day in closed.start..closed.end {
+|            if self.has_payments() {
+|                let had: Vec<u16> = (0..self.k.accounts()).map(|account| self.ledger(account).cycle_late_fee()).collect();
+|                self.test_due_day(day);
+|                for account in (0..self.k.accounts()).filter(|_| self.k.late_fees().is_some()) {
+|                    let mut ledger = self.ledger(account);
+|                    let fee = ledger.cycle_late_fee();
+|                    if had[account as usize] == 0 && fee != 0 {
+|                        ledger.set_cycle_late_fee(0);
+|                        ledger.set_posted_balance(ledger.posted_balance().wrapping_sub(i64::from(fee)));
+|                        postponed.push((account, fee));
+|                    }
+|                }
+|            }
+|            self.close_day(day);
+|        }
+|        for (account, fee) in postponed {
+|            let mut ledger = self.ledger(account);
+|            ledger.set_cycle_late_fee(fee);
+|            ledger.set_posted_balance(ledger.posted_balance().wrapping_add(i64::from(fee)));
+|        }
+
+# The late fee is counted among the purchases of the cycle as well.
+mutant M-FEE-IS-A-PURCHASE
+covers rules-6.6
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_f0_holds_of_the_program_a_user_runs
+find
+|        ledger.set_cycle_late_fee(fee);
+replace
+|        ledger.set_cycle_late_fee(fee);
+|        ledger.set_cycle_purchases(ledger.cycle_purchases().wrapping_add(i64::from(fee)));
+
+# A step that closes two cycles puts the late fee of the first on both statements: it is cleared once, at the end.
+mutant M-FEE-CLEARED-AFTER-THE-STEP
+covers rules-6.4
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_f17_holds_of_the_program_a_user_runs
+find
+|        for day in closed.start..closed.end {
+|            if self.has_payments() {
+|                self.test_due_day(day);
+|            }
+|            self.close_day(day);
+|        }
+replace
+|        let mut cut = Vec::new();
+|        for day in closed.start..closed.end {
+|            if self.has_payments() {
+|                self.test_due_day(day);
+|            }
+|            let had: Vec<(u16, u16)> = (0..self.k.accounts()).map(|a| (self.ledger(a).cycles_closed(), self.ledger(a).cycle_late_fee())).collect();
+|            self.close_day(day);
+|            for account in (0..self.k.accounts()).filter(|_| self.k.late_fees().is_some()) {
+|                let ((closed, fee), mut ledger) = (had[account as usize], self.ledger(account));
+|                if ledger.cycles_closed() != closed {
+|                    ledger.set_cycle_late_fee(fee);
+|                    cut.push(account);
+|                }
+|            }
+|        }
+|        for account in cut {
+|            self.ledger(account).set_cycle_late_fee(0);
+|        }
+
+# All due tests of a step are made before its first cycle close.
+mutant M-FEE-DUE-TESTS-FIRST
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_f18_holds_of_the_program_a_user_runs
+find
+|        for day in closed.start..closed.end {
+|            if self.has_payments() {
+|                self.test_due_day(day);
+|            }
+|            self.close_day(day);
+|        }
+replace
+|        for day in closed.start..closed.end {
+|            if self.has_payments() {
+|                self.test_due_day(day);
+|            }
+|        }
+|        for day in closed.start..closed.end {
+|            self.close_day(day);
+|        }
+
+# The late fee is left out of the minimum payment.
+mutant M-FEE-NOT-IN-MINIMUM
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_f0_holds_of_the_program_a_user_runs
+find
+|(balance / MINIMUM_PAYMENT_DIVISOR + i64::from(late_fee))
+replace
+|(balance / MINIMUM_PAYMENT_DIVISOR)
+
+# A run of rules version 2 charges late fees.
+mutant M-FEE-AT-VERSION-2
+covers rules-6.6
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p0_holds_of_the_program_a_user_runs
+find
+|                if let Some(amounts) = self.k.late_fees() {
+replace
+|                {
+|                    let amounts = self.k.late_fees().unwrap_or(LateFees { first: 3_000, repeat: 4_100 });
+
+# The settlement decides between the two amounts from what it remembers of its own charges. Only a restart shows it.
+mutant M-FEE-MEMORY
+covers rules-6.6
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-kill a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle
+silent nc-gym-card proof-compare fee_case_f0_holds_of_the_program_a_user_runs
+find
+|        let mut before = current.saturating_sub(u32::from(LATE_FEE_CYCLES))..current;
+|        let amount = amounts.amount(before.any(|cycle| self.statement(account, cycle).late_fee() != 0));
+|        // The lesser of the two is at most the amount, so the cast keeps the value.
+|        let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16;
+|        ledger.set_cycle_late_fee(fee);
+replace
+|        static CHARGED: std::sync::Mutex<Vec<(u32, u32)>> = std::sync::Mutex::new(Vec::new());
+|        let mut charged = CHARGED.lock().unwrap();
+|        let before = current.saturating_sub(u32::from(LATE_FEE_CYCLES))..current;
+|        let amount = amounts.amount(charged.iter().any(|(of, cycle)| *of == account && before.contains(cycle)));
+|        let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16;
+|        if fee > 0 {
+|            charged.push((account, current));
+|        }
+|        ledger.set_cycle_late_fee(fee);
+
+# The report counts a late fee in the year in which its statement is due.
+mutant M-FEE-YEAR-OF-DUE-DAY
+covers report-late-fee
+file gym/card-year/src/proof/report_cmd.rs
+test nc-gym-card proof-compare fee_case_f19_holds_of_the_program_a_user_runs
+find
+|of_year.entry(civil(s.closing_day()).year)
+replace
+|of_year.entry(civil(s.due_day()).year)
+
+# The report adds up the late fees of all years.
+mutant M-FEE-ALL-YEARS
+covers report-late-fee
+file gym/card-year/src/proof/report_cmd.rs
+test nc-gym-card proof-compare fee_case_f11_holds_of_the_program_a_user_runs
+find
+|of_year.entry(civil(s.closing_day()).year)
+replace
+|of_year.entry(0)
+
+# The report adds up the late fees of all accounts.
+mutant M-FEE-ALL-ACCOUNTS
+covers report-late-fee
+file gym/card-year/src/proof/report_cmd.rs
+test nc-gym-card proof-compare fee_case_f16_holds_of_the_program_a_user_runs
+find
+|                *this_year += u64::from(s.late_fee());
+replace
+|                for other in 0..constants.accounts() {
+|                    *this_year += u64::from(StatementSlot(image.slot(constants.statement(other, cycle))).late_fee());
+|                }
+
+# The cap of the late fee is the low 16 bits of the minimum payment.
+mutant M-FEE-CAP-16-BITS
+covers rules-6.6
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_wide_minimum_holds_of_the_program_a_user_runs
+find
+|        let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16;
+replace
+|        let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due() as u16 as u32) as u16;
+
+# An amount of the late fee is read as a number with a sign.
+mutant M-FEE-SIGNED
+covers rules-6.6
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare fee_case_wide_amount_holds_of_the_program_a_user_runs
+find
+|        let fee = u32::from(amount).min(self.statement(account, current - 1).minimum_due()) as u16;
+|        ledger.set_cycle_late_fee(fee);
+|        ledger.set_posted_balance(ledger.posted_balance().wrapping_add(i64::from(fee)));
+replace
+|        let fee = i64::from(amount as i16).min(i64::from(self.statement(account, current - 1).minimum_due()));
+|        ledger.set_cycle_late_fee(fee as u16);
+|        ledger.set_posted_balance(ledger.posted_balance().wrapping_add(fee));
+
+# The step credits all 48 bits of the window, so an owed number becomes money.
+mutant M-OWED-IS-MONEY
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare overtaken_case_t7_holds_of_the_program_a_user_runs
+find
+|ledger.payments_window(self.k.rules_version()) as i64
+replace
+|ledger.payments_window(2) as i64
+
+# The step clears the owed numbers with the window.
+mutant M-OWED-CLEARED-BY-STEP
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare overtaken_case_t7_holds_of_the_program_a_user_runs
+find
+|        ledger.set_payments_window(0, self.k.rules_version());
+replace
+|        ledger.set_payments_window(0, 2);
+
+# Four numbers below the highest can still be taken.
+mutant M-OWED-REACH-OF-FOUR
+covers rules-5.6
+file gym/card-year/src/ops/network.rs
+test nc-gym-card proof-compare overtaken_case_t2_holds_of_the_program_a_user_runs
+find
+|below > OWED_NUMBERS + 1 {
+replace
+|below > OWED_NUMBERS {
+
+# The number just out of reach is taken as well.
+mutant M-OWED-SIXTH-TAKEN
+covers rules-5.6
+file gym/card-year/src/ops/network.rs
+test nc-gym-card proof-compare overtaken_case_t2_holds_of_the_program_a_user_runs
+find
+|    if below < 2 || below > OWED_NUMBERS + 1 {
+|        return false;
+replace
+|    if below < 2 || below > OWED_NUMBERS + 1 {
+|        return below == OWED_NUMBERS + 2;
+
+# A number taken out of turn stays owed, so a repeat is credited again.
+mutant M-OWED-BIT-KEPT
+covers rules-5.6
+file gym/card-year/src/ops/network.rs
+test nc-gym-card proof-compare overtaken_case_t10_holds_of_the_program_a_user_runs
+find
+|    ledger.set_payments_owed(owed & !bit);
+|    true
+replace
+|    true
+
+# A number taken out of turn becomes the next one.
+mutant M-OWED-LOWERS-NEXT
+covers rules-5.6
+file gym/card-year/src/ops/network.rs
+test nc-gym-card proof-compare overtaken_case_t1_holds_of_the_program_a_user_runs
+find
+|    ledger.set_payments_owed(owed & !bit);
+replace
+|    ledger.set_payments_owed(owed & !bit);
+|    ledger.set_payment_next(number);
+
+# The owed numbers stay in their places when the highest number rises.
+mutant M-OWED-DO-NOT-MOVE
+covers rules-5.6
+file gym/card-year/src/ops/network.rs
+test nc-gym-card proof-compare overtaken_case_t4_holds_of_the_program_a_user_runs
+find
+|(u32::from(owed) << (n + 1) | ((1 << n) - 1))
+replace
+|(u32::from(owed) | ((1 << n) - 1))
+
+# A payment in turn forgets the numbers owed before it.
+mutant M-OWED-FORGOTTEN
+covers rules-5.6
+file gym/card-year/src/ops/network.rs
+test nc-gym-card proof-compare overtaken_case_t5_holds_of_the_program_a_user_runs
+find
+|(u32::from(owed) << (n + 1) | ((1 << n) - 1))
+replace
+|((1 << n) - 1)
+
+# The numbers just passed over are not owed.
+mutant M-OWED-NOT-MARKED
+covers rules-5.6
+file gym/card-year/src/ops/network.rs
+test nc-gym-card proof-compare overtaken_case_t1_holds_of_the_program_a_user_runs
+find
+|(u32::from(owed) << (n + 1) | ((1 << n) - 1))
+replace
+|(u32::from(owed) << (n + 1))
+
+# The number that was the highest is owed although it has come.
+mutant M-OWED-HIGHEST-MARKED
+covers rules-5.6
+file gym/card-year/src/ops/network.rs
+test nc-gym-card proof-compare overtaken_case_t5_holds_of_the_program_a_user_runs
+find
+|(u32::from(owed) << (n + 1) | ((1 << n) - 1))
+replace
+|(u32::from(owed) << (n + 1) | ((1 << (n + 1)) - 1))
+
+# The operator writes the owed numbers to the slot and decides from a copy in its own memory. Only a restart shows it.
+mutant M-OWED-MEMORY
+covers card.network
+file gym/card-year/src/ops/network.rs
+test nc-gym-card proof-compare overtaken_case_t8_holds_of_the_program_a_user_runs
+silent nc-gym-card proof-compare the_overtaken_case_t8_without_a_stop_holds_of_the_program_a_user_runs
+find
+|    if number >= ledger.payment_next() {
+|        if rules_version >= 3 {
+|            ledger.set_payments_owed(owed_after(ledger.payments_owed(), number - ledger.payment_next()));
+|        }
+|        ledger.set_payment_next(number.wrapping_add(1));
+|    } else if rules_version < 3 || !take_owed(&mut ledger, number) {
+|        return;
+|    }
+replace
+|    static OWED: std::sync::Mutex<Vec<(u32, u8)>> = std::sync::Mutex::new(Vec::new());
+|    let (mut copies, of_version_3, written) = (OWED.lock().unwrap(), rules_version >= 3, ledger.payments_owed());
+|    let at = copies.iter().position(|(slot, _)| *slot == rec.domain_id).unwrap_or(copies.len());
+|    if at == copies.len() {
+|        copies.push((rec.domain_id, 0));
+|    }
+|    if of_version_3 {
+|        ledger.set_payments_owed(copies[at].1);
+|    }
+|    if number >= ledger.payment_next() {
+|        if of_version_3 {
+|            ledger.set_payments_owed(owed_after(ledger.payments_owed(), number - ledger.payment_next()));
+|        }
+|        ledger.set_payment_next(number.wrapping_add(1));
+|    } else if !of_version_3 || !take_owed(&mut ledger, number) {
+|        if of_version_3 {
+|            ledger.set_payments_owed(written);
+|        }
+|        return;
+|    }
+|    if of_version_3 {
+|        copies[at].1 = ledger.payments_owed();
+|    }
+
+# A run of rules version 2 takes a payment out of turn.
+mutant M-OWED-AT-VERSION-2
+covers rules-5.6
+file gym/card-year/src/ops/network.rs
+test nc-gym-card proof-compare payment_case_p11_holds_of_the_program_a_user_runs
+find
+|rules_version < 3 || !take_owed(&mut ledger, number)
+replace
+|rules_version >= 3 && !take_owed(&mut ledger, number)
+
+# The report names the first amount as the most a late payment can cost.
+mutant M-OWED-REPORT-FIRST
+covers report-late-fee
+file gym/card-year/src/proof/report_cmd.rs
+test nc-gym-card proof-compare fee_case_f0_holds_of_the_program_a_user_runs
+find
+|amounts.first.max(amounts.repeat)
+replace
+|amounts.first
+
+# The report names the repeat amount as the most a late payment can cost.
+mutant M-OWED-REPORT-REPEAT
+covers report-late-fee
+file gym/card-year/src/proof/report_cmd.rs
+test nc-gym-card proof-compare fee_case_f22_holds_of_the_program_a_user_runs
+find
+|amounts.first.max(amounts.repeat)
+replace
+|amounts.repeat
+
+# A stream is generated before the memory and the threads of the run are known to be there.
+mutant M-RUN-LIMITS
+covers run-memory-and-threads
+file gym/card-year/src/proof/run_cmd.rs
+test nc-gym-card limits a_run_whose_memory_or_threads_cannot_be_had_is_refused_before_a_stream_is_generated
+find
+|        super::cli::check_before_generating(args)?;
+replace
+
+# A run prints its digest over files that something changed under it.
+mutant M-RUN-FILES-CHANGED
+covers run-files-changed
+file gym/card-year/src/proof/run_cmd/vouch.rs
+test nc-gym-card proof-core directory::a_file_changed_after_the_digest_was_made_and_before_it_is_printed_costs_the_digest
+find
+|    let compared = begun.check(options, &finished.outcome.written).map_err(ProofError::from);
+replace
+|    let _ = (options, &finished.outcome.written);
+|    let compared = Ok::<(), ProofError>(());
+
+# A run prints its digest over an export of another state than its last commit.
+mutant M-RUN-EXPORT-STATE
+covers run-export-is-the-last-commit
+file gym/card-year/src/proof/run_cmd/vouch.rs
+test nc-gym-card proof-core directory::an_export_of_another_state_than_the_last_commit_costs_the_digest
+find
+|    if (found.epoch_id, found.state_root) == (last.epoch_id, last.state_root) {
+replace
+|    if true {

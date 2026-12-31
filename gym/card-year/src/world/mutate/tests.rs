@@ -221,7 +221,7 @@ fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
         }
         13 => {
             let leg = t + d.below(x.legs(t) as u64) as usize;
-            let above = if x.of.manifest.rules_version() == 2 { 6 } else { 5 };
+            let above = if [2, 3].contains(&x.of.manifest.rules_version()) { 6 } else { 5 };
             let v = [0, above, 65_535][d.below(3) as usize];
             x.change(leg, |r| r.category_code = v);
         }
@@ -358,9 +358,22 @@ fn all_kinds() -> Vec<(usize, u32)> {
     (1..=33).map(|k| (k, 1)).collect()
 }
 
+/// `mutate_records` on the base. A base of version 2 is mutated at version 3 as well, with the same outcome, so what a
+/// test says of version 2 holds at both.
+// @spec NC-GYM-CARD-WORLD-363
+#[track_caller]
+fn mutated(base: &Base, request: &MutationRequest) -> Result<MutatedStream, WorldError> {
+    let params = &base.manifest.params;
+    let found = mutate_records(&base.records, params, request);
+    if params.rules.version() == 2 {
+        assert!(mutate_records(&base.records, &at_3(params), request) == found, "version 3 is mutated otherwise: {request:?}");
+    }
+    found
+}
+
 #[track_caller]
 fn apply(base: &Base, request: &MutationRequest) -> MutatedStream {
-    mutate_records(&base.records, &base.manifest.params, request).expect("the request can be met")
+    mutated(base, request).expect("the request can be met")
 }
 
 #[track_caller]
@@ -375,7 +388,7 @@ fn assert_same_records(found: &[WireRecord], expected: &[WireRecord], what: &str
 #[track_caller]
 fn agrees(base: &Base, seed: u64, kinds: &[(usize, u32)]) -> bool {
     let what = format!("seed {seed}, kinds {kinds:?}");
-    let found = mutate_records(&base.records, &base.manifest.params, &request(seed, kinds));
+    let found = mutated(base, &request(seed, kinds));
     let Some((x, applied)) = predict(base, seed, kinds) else {
         assert_eq!(found.expect_err(&what).exit, 64, "{what}");
         return false;
@@ -962,7 +975,7 @@ fn a_manifest_is_the_requested_one_by_kind_base_versions_parameters_seed_kinds_a
         requested(&m)
     };
     assert!(!change(&|m| m.generator_version = 2));
-    assert!(!change(&|m| m.params.rules = Rules::of(3)));
+    assert!(!change(&|m| m.params.rules = Rules::of(4)));
     assert!(!change(&|m| m.params.prompt_max_s += 1));
     let derived = |edit: &dyn Fn(&mut [u8; 32], &mut MutationRequest)| {
         change(&|m| match &mut m.derivation {
@@ -1123,7 +1136,14 @@ fn a_target_that_holds_another_manifest_is_refused_with_64() {
 // @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-134
 #[test]
 fn a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65() {
-    let (dir, base) = with_base("bad-base");
+    for base in [small(), paid(), at_version_3(paid())] {
+        refuses_what_is_not_this_base(&base);
+    }
+}
+
+fn refuses_what_is_not_this_base(base: &Base) {
+    let dir = scratch(&format!("bad-base-{}", base.manifest.rules_version()));
+    write_stream(&dir.join("base"), &file_bytes(&base.records), &base.manifest);
     let asked = request(3, &[(4, 1)]);
     let bytes = file_bytes(&base.records);
     let with = |edit: &dyn Fn(&mut Manifest)| {
@@ -1140,7 +1160,7 @@ fn a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_wi
     };
     let bases = [
         ("generator", bytes.clone(), with(&|m| m.generator_version = 2)),
-        ("rules", bytes.clone(), with(&|m| m.params.rules = Rules::of(3))),
+        ("rules", bytes.clone(), with(&|m| m.params.rules = Rules::of(4))),
         ("edited", bytes.clone(), with(&|m| m.derivation = edited.clone())),
         ("flipped", flipped, base.manifest.clone()),
         ("cut", bytes[..bytes.len() - 128].to_vec(), base.manifest.clone()),
@@ -1236,6 +1256,8 @@ fn a_stream_with_every_kind_applied_holds_a_dead_letter_of_each_reason_from_1_to
             issuers: p.issuers,
             rules_version: 1,
             run_tag: 1,
+            late_fee_first: 0,
+            late_fee_repeat: 0,
         })
         .expect("accepted parameters");
         let mut reasons = BTreeSet::new();

@@ -10,6 +10,7 @@ use nc_dst::scenario::{bytes_of, export, BASE};
 use nc_dst::{SimSink, SimSource, SimStorage, SimWorld, SinkKind};
 use nc_gym_card::ops::chain;
 use nc_gym_card::proof::compare::payments::calendar::calendar;
+use nc_gym_card::proof::compare::payments::worked::{fee_cases, overtaken_cases};
 use nc_gym_card::proof::digest::sha256;
 use nc_gym_card::proof::fixtures::{self, Golden};
 use nc_gym_card::proof::image::{export_bytes, Image};
@@ -747,7 +748,7 @@ fn run_cases(streams: &[Stream], cases: &[Case], defect: Defect) -> Report {
     report
 }
 
-/// The seven streams of §11.4, made once for all tests.
+/// The streams of §11.4 and those of rules version 3, made once for all tests.
 static STREAMS: LazyLock<Vec<Stream>> = LazyLock::new(|| {
     // A debug and a release run may go on at the same time.
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(if cfg!(debug_assertions) { "alloc-debug" } else { "alloc-release" });
@@ -776,6 +777,14 @@ fn streams(dir: &Path) -> Vec<Stream> {
     let edge = calendar();
     let manifest = edge.write(&dir.join("calendar"), "calendar").unwrap();
     streams.push(Stream { name: "calendar", manifest, records: edge.records.into(), required: &[Way::Everything] });
+    streams.extend(["fees", "hostile-fees"].map(|name| fixture(name, dir)));
+    // Every cycle day charged, a payment that comes for each of the five owed numbers, and a step over many days that charges.
+    let overtaken = |id: &str| overtaken_cases().into_iter().find(|c| c.id == id).unwrap().stream;
+    let silent = fee_cases().into_iter().find(|c| c.id == "F17").unwrap().stream;
+    for (name, stream) in [("calendar-fees", calendar().with_late_fees([3_000, 4_100])), ("T5", overtaken("T5")), ("F17", silent)] {
+        let manifest = stream.write(&dir.join(name), &name.to_ascii_lowercase()).unwrap();
+        streams.push(Stream { name, manifest, records: stream.records.into(), required: &[Way::Everything] });
+    }
     streams
 }
 
@@ -787,9 +796,10 @@ fn nothing_allocates() {
     let streams = &*STREAMS;
     let versions: Vec<(&str, u32)> = streams.iter().map(|s| (s.name, s.manifest.params.rules.version())).collect();
     let expected = [("short", 1), ("golden", 1), ("hostile", 1), ("payments", 2), ("hostile-payments", 2), ("ignored-ticks", 1), ("calendar", 2)];
-    assert_eq!(versions, expected);
+    assert_eq!(versions[..7], expected);
+    assert_eq!(versions[7..], [("fees", 3), ("hostile-fees", 3), ("calendar-fees", 3), ("T5", 3), ("F17", 3)]);
     let cases = every_case(streams);
-    assert_eq!(cases.len(), 28);
+    assert_eq!(cases.len(), 48);
     let report = run_cases(streams, &cases, Defect::None);
     let name = |f: &Finding| f.case.map_or("run of cases".to_owned(), |(s, shape)| format!("{} {shape:?}", streams[s].name));
     for ((stream, shape), measured) in &report.measured {

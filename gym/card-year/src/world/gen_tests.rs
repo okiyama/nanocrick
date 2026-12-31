@@ -7,7 +7,7 @@ use super::super::population::{account, merchant};
 use super::super::files::{Files, OutFile};
 use super::super::purchases::largest_count;
 use super::super::{
-    ActivityClass, Behaviour, Category, LimitBand, ModelAnswer, PayerClass, PaymentParams, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError,
+    ActivityClass, Behaviour, Category, LateFeeParams, LimitBand, ModelAnswer, PayerClass, PaymentParams, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError,
     WorldParams,
 };
 use super::{generate_through, generate_with_files, play, Event, Listener, GENERATOR_VERSION};

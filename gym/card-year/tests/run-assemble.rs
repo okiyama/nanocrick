@@ -10,7 +10,7 @@ use nc_gym_card::run::{assemble, check_images, run_constants, run_tag, start, Ex
 use nc_gym_card::settle::Settlement;
 use nc_gym_card::wire::record::{account_open, checkpoint, end_of_stream, seal, tick};
 use nc_gym_card::wire::{Leg, RunConstants, RunParams, DAY_NS};
-use nc_gym_card::world::{ActivityClass, Behaviour, Category, Derivation, LimitBand, Manifest, PayerClass, PaymentParams, RecordCounts, Rules, WorldCounts, WorldParams};
+use nc_gym_card::world::{ActivityClass, Behaviour, Category, Derivation, LateFeeParams, LimitBand, Manifest, PayerClass, PaymentParams, RecordCounts, Rules, WorldCounts, WorldParams};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
@@ -79,7 +79,7 @@ fn manifest_2() -> Manifest {
 }
 
 /// The rules versions this program has no rules for: both neighbours of the known ones, and far away.
-const UNKNOWN: [u32; 4] = [0, 3, 99, u32::MAX];
+const UNKNOWN: [u32; 4] = [0, 4, 99, u32::MAX];
 
 fn manifest_of(rules_version: u32) -> Manifest {
     let mut m = manifest();
@@ -159,7 +159,7 @@ fn the_run_tag_of_a_manifest_comes_from_the_hash_of_its_lines_before_the_last() 
 fn the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines() {
     let mut m = manifest();
     let c = run_constants(&m).unwrap();
-    let want = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version: 1, run_tag: run_tag(&m) };
+    let want = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: run_tag(&m) };
     assert_eq!(*c.params(), want);
     assert_eq!((c.statements(), c.slot_count()), (1, 16));
     // 2028-01-31 to 2028-03-01: 31 days that touch three months.
@@ -209,7 +209,7 @@ fn parameters_the_rules_refuse_give_the_manifest_error() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-146
 #[test]
-fn a_rules_version_that_is_neither_1_nor_2_gives_the_manifest_error() {
+fn a_rules_version_that_is_none_of_1_2_and_3_gives_the_manifest_error() {
     for version in UNKNOWN {
         let e = run_constants(&manifest_of(version)).unwrap_err();
         assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65), "{version}: {e}");
@@ -455,7 +455,7 @@ fn the_tick_function_is_called_once_with_a_settlement_under_version_2() {
 }
 
 fn settlement_is_wrapped_once(m: &Manifest, rules_version: u32) {
-    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version, run_tag: run_tag(m) };
+    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version, late_fee_first: 0, late_fee_repeat: 0, run_tag: run_tag(m) };
     let want = Settlement::new(RunConstants::new(&days).unwrap());
     let (calls, ticks) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
     let (counted, seen) = (calls.clone(), ticks.clone());
@@ -593,8 +593,8 @@ fn an_unknown_rules_version_is_refused_before_any_image_file_is_looked_for() {
     }
 }
 
-/// The lines of a manifest that rules version 2 adds (`world-design.md` §6.1).
-const DIFFERENT: [&str; 11] = [
+/// The lines of a manifest that rules versions 2 and 3 add (`world-design.md` §6.1), and the hash.
+const DIFFERENT: [&str; 13] = [
     "payer_classes",
     "payment_lead_weights",
     "payment_late_max_days",
@@ -602,6 +602,8 @@ const DIFFERENT: [&str; 11] = [
     "payment_over_max",
     "payment_split_permille",
     "payment_edge_permille",
+    "late_fee_first",
+    "late_fee_repeat",
     "records_payment",
     "payments",
     "payments_beyond_range",
@@ -610,21 +612,49 @@ const DIFFERENT: [&str; 11] = [
 
 // @spec NC-GYM-CARD-ENGINE-RUN-147
 #[test]
-fn an_image_of_the_same_stream_under_the_other_rules_version_is_foreign() {
-    let (one, two) = (manifest(), manifest_2());
-    // The two manifests differ as the requirement says, and in nothing else.
+fn an_image_of_the_same_stream_under_another_rules_version_is_foreign() {
+    let (one, two, mut three) = (manifest(), manifest_2(), manifest_2());
+    let Rules::V2(payments) = three.params.rules else { panic!("a manifest of version 2") };
+    three.params.rules = Rules::V3(payments, LateFeeParams { late_fee_first: 3_000, late_fee_repeat: 4_100 });
+    // Any two of the manifests differ as the requirement says, and in nothing else.
     let lines = |m: &Manifest| -> Vec<String> {
         let text = String::from_utf8(m.to_bytes()).unwrap();
         let common = text.lines().filter(|l| !DIFFERENT.contains(&l.split(" = ").next().unwrap()));
         common.map(|l| if l.starts_with("rules_version = ") { "rules_version" } else { l }.to_string()).collect()
     };
     assert_eq!(lines(&one), lines(&two));
-    for (ran, other) in [(&one, &two), (&two, &one)] {
+    assert_eq!(lines(&one), lines(&three));
+    for (ran, other) in [(&one, &two), (&two, &one), (&one, &three), (&three, &one), (&two, &three), (&three, &two)] {
         let world = SimWorld::new();
         run_in(&world, ran, shortest_stream());
         assert_eq!(check_for(ran, &world, Path::new(BASE)), Ok(Images::Valid));
         let (code, exit_code, _) = check_for(other, &world, Path::new(BASE)).unwrap_err();
-        assert_eq!((code, exit_code), ("CARD-E-IMAGE-FOREIGN", 65), "ran under {}", ran.rules_version());
+        assert_eq!((code, exit_code), ("CARD-E-IMAGE-FOREIGN", 65), "ran under {}, judged under {}", ran.rules_version(), other.rules_version());
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-201
+#[test]
+fn an_image_of_the_same_stream_under_another_late_fee_is_foreign() {
+    let of = |late_fee_first, late_fee_repeat| {
+        let mut m = manifest_2();
+        let Rules::V2(payments) = m.params.rules else { panic!("a manifest of version 2") };
+        m.params.rules = Rules::V3(payments, LateFeeParams { late_fee_first, late_fee_repeat });
+        m
+    };
+    let ran = of(3_000, 4_100);
+    let lines = |m: &Manifest| String::from_utf8(m.to_bytes()).unwrap().lines().map(str::to_owned).collect::<Vec<_>>();
+    for (line, other) in [("late_fee_first", of(3_001, 4_100)), ("late_fee_repeat", of(3_000, 4_101)), ("late_fee_first", of(0, 4_100)), ("late_fee_repeat", of(3_000, 0))] {
+        // The two manifests differ as the requirement says, and in nothing else.
+        let differ: Vec<String> = lines(&ran).iter().zip(lines(&other)).filter(|(a, b)| *a != b).map(|(_, b)| b.split(" = ").next().unwrap().to_owned()).collect();
+        assert_eq!(differ, [line, "identity"]);
+        for (ran, other) in [(&ran, &other), (&other, &ran)] {
+            let world = SimWorld::new();
+            run_in(&world, ran, shortest_stream());
+            assert_eq!(check_for(ran, &world, Path::new(BASE)), Ok(Images::Valid));
+            let (code, exit_code, _) = check_for(other, &world, Path::new(BASE)).unwrap_err();
+            assert_eq!((code, exit_code), ("CARD-E-IMAGE-FOREIGN", 65), "{line}");
+        }
     }
 }
 

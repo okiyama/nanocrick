@@ -5,7 +5,7 @@ use super::draw::{Concern, Draws};
 use super::files::{inspect_target, write_manifest, Files, Nowhere, OsFiles, StreamWriter, Target};
 use super::population::{account, merchant, Account, Merchant};
 use super::purchases::{each_attempt, end_ms, largest_count, midnight_ms, Attempt, DAY_MS};
-use super::{Derivation, Kind, Manifest, OracleModel, PaymentParams, RecordCounts, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError, WorldParams};
+use super::{Derivation, Kind, Manifest, OracleModel, PaymentParams, RecordCounts, ReferenceModel, StatementAsked, WorldCounts, WorldError, WorldParams};
 use crate::wire::date::dom;
 use crate::wire::record::{account_open, checkpoint, classify, end_of_stream, payment, tick, to_bytes};
 use crate::wire::{Leg, RunConstants, RunParams};
@@ -92,7 +92,8 @@ fn missing_directories(dir: &Path) -> Vec<PathBuf> {
 
 /// Steps 1 to 3 of §5.4 for accepted parameters and a directory without a manifest.
 fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files: &mut dyn Files) -> Result<Manifest, WorldError> {
-    // The tag influences no record; the real one needs the finished manifest.
+    // Neither the tag nor a late fee amount influences a record that is encoded here; the real tag needs the finished manifest.
+    let (late_fee_first, late_fee_repeat) = params.rules.late_fees().map_or((0, 0), |fees| (fees.late_fee_first, fees.late_fee_repeat));
     let run = RunParams {
         accounts: params.accounts,
         start_day: params.start_date,
@@ -100,6 +101,8 @@ fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files
         approvals: params.approvals_per_account,
         issuers: params.issuers,
         rules_version: params.rules.version(),
+        late_fee_first,
+        late_fee_repeat,
         run_tag: 1,
     };
     let ids = RunConstants::new(&run).map_err(|e| WorldError::new(70, format!("the rules refuse accepted parameters: {e}")))?;
@@ -223,7 +226,7 @@ pub(crate) trait Listener {
     /// Takes the next event. For a request the answer is whether the model put its `AUTH_DECIDE` leg in
     /// egress; the answer to any other event is not looked at.
     fn tell(&mut self, event: &Event) -> Result<bool, WorldError>;
-    /// The statement the account cut last, as of the last event. Asked at rules version 2 only.
+    /// The statement the account cut last, as of the last event. Asked at rules versions 2 and 3 only.
     fn statement(&mut self, account: u32) -> Option<StatementAsked>;
 }
 
@@ -291,10 +294,7 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
         listener.tell(&Event::Open { message, at_ns: opened_ns, account: a, holder: *holder })?;
     }
 
-    let mut cardholders = match &params.rules {
-        Rules::V2(settings) => Some(Cardholders::new(params, settings, &accounts)),
-        _ => None,
-    };
+    let mut cardholders = params.rules.payments().map(|settings| Cardholders::new(params, settings, &accounts));
     let mut next_number = vec![0u32; accounts.len()];
     let mut next_payment = vec![0u16; accounts.len()];
     let mut waiting: BinaryHeap<Reverse<Waiting>> = BinaryHeap::new();
@@ -375,7 +375,7 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
     }
 }
 
-/// The cardholders of a version 2 world: how each pays, and how many statements each has had (§4.6).
+/// The cardholders of a world with payments: how each pays, and how many statements each has had (§4.6).
 struct Cardholders<'a> {
     params: &'a WorldParams,
     settings: &'a PaymentParams,

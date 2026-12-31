@@ -1,6 +1,6 @@
 // lane: proof-matrix
 //! The fixtures of rules version 2 with their coverage floor, and what the suites `matrix` and `determinism` run
-//! over them (`proof-design.md` §3, §7, §11.1). The committed texts of version 1 are tested in `proof-matrix.rs`.
+//! over them (`proof-design.md` §3, §7, §11.1). The committed texts are tested in `proof-matrix.rs`.
 
 use super::*;
 use nanocrick::{SavepointHeader, WireRecord};
@@ -132,7 +132,7 @@ fn the_matrix_runs_over_hostile_payments_at_every_scale_and_over_payments_from_r
 // @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241
 #[test]
 fn the_streams_of_version_one_stay_in_both_suites_as_they_were() {
-    let of_version_one = |streams: Vec<&'static str>| streams.into_iter().filter(|s| !OF_VERSION_TWO.contains(s)).collect::<Vec<_>>();
+    let of_version_one = |streams: Vec<&'static str>| streams.into_iter().filter(|s| !OF_VERSION_TWO.contains(s) && !super::fees::OF_VERSION_THREE.contains(s)).collect::<Vec<_>>();
     assert_eq!(of_version_one(matrix::streams(Scale::Fast)), ["golden", "hostile", "dense"]);
     assert_eq!(of_version_one(matrix::streams(Scale::Release)), ["golden", "hostile", "dense", "dense-hostile"]);
     assert_eq!(of_version_one(matrix::streams(Scale::Long)), ["golden", "hostile", "dense", "dense-hostile", "slice"]);
@@ -182,8 +182,9 @@ const TEXTS: [&str; 5] = ["stdout.txt", "statements.txt", "check.txt", "compare.
 
 // @spec NC-GYM-CARD-PROOF-639
 #[test]
-fn no_fixture_of_version_two_has_anything_committed() {
-    assert_eq!(entries(&Golden::root()), BTreeSet::from(["golden".to_owned(), "hostile".to_owned()]));
+fn only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts() {
+    assert_eq!(entries(&Golden::root()), BTreeSet::from(["golden", "hostile", "payments"].map(str::to_owned)));
+    assert_eq!(entries(&Golden::root().join("payments")), TEXTS.iter().map(|f| f.to_string()).collect());
     for name in OF_VERSION_TWO {
         assert_eq!(expectation(name), Expectation::SeparateRun, "{name}");
     }
@@ -378,7 +379,7 @@ const DUE: u32 = 21_212;
 const NEXT: u32 = 21_221;
 
 fn small() -> RunConstants {
-    RunConstants::new(&RunParams { accounts: 2, start_day: 21_184, days: 66, approvals: 1, issuers: 1, rules_version: 2, run_tag: 1 }).unwrap()
+    RunConstants::new(&RunParams { accounts: 2, start_day: 21_184, days: 66, approvals: 1, issuers: 1, rules_version: 2, late_fee_first: 0, late_fee_repeat: 0, run_tag: 1 }).unwrap()
 }
 
 fn payment_to(ledger: u32, number: u16) -> WireRecord {

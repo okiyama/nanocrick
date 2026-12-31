@@ -1,6 +1,6 @@
 // lane: run-start
 use super::*;
-use crate::world::{ActivityClass, Behaviour, Category, Derivation, LimitBand, PayerClass, PaymentParams, RecordCounts, Rules, WorldCounts, WorldParams};
+use crate::world::{ActivityClass, Behaviour, Category, Derivation, LateFeeParams, LimitBand, PayerClass, PaymentParams, RecordCounts, Rules, WorldCounts, WorldParams};
 use nanocrick::abi::status;
 use sha2::{Digest, Sha256};
 use std::io::{Cursor, SeekFrom};
@@ -197,7 +197,7 @@ fn a_stream_that_cannot_be_read_is_an_io_error() {
 // @spec NC-GYM-CARD-ENGINE-RUN-036
 #[test]
 fn a_manifest_of_another_rules_version_is_refused() {
-    for rules_version in [0, 3] {
+    for rules_version in [0, 4] {
         let mut m = manifest(&[]);
         m.params.rules = Rules::of(rules_version);
         let e = check_lines(&m, 1, 15).unwrap_err();
@@ -207,7 +207,7 @@ fn a_manifest_of_another_rules_version_is_refused() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-036, NC-GYM-CARD-ENGINE-RUN-144
 #[test]
-fn a_manifest_of_rules_version_1_or_2_passes_the_check_of_its_lines() {
+fn a_manifest_of_rules_version_1_2_or_3_passes_the_check_of_its_lines() {
     let payments = PaymentParams {
         payer_classes: vec![PayerClass { behaviour: Behaviour::Full, weight: 1 }],
         payment_lead_weights: vec![1],
@@ -217,7 +217,8 @@ fn a_manifest_of_rules_version_1_or_2_passes_the_check_of_its_lines() {
         payment_split_permille: 100,
         payment_edge_permille: 100,
     };
-    for rules in [Rules::V1, Rules::V2(payments)] {
+    let fees = LateFeeParams { late_fee_first: 3_000, late_fee_repeat: 4_100 };
+    for rules in [Rules::V1, Rules::V2(payments.clone()), Rules::V3(payments, fees)] {
         let mut m = manifest(&[]);
         m.params.rules = rules;
         check_lines(&m, 1, 15).unwrap();

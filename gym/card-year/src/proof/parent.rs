@@ -190,10 +190,12 @@ pub mod assertion {
     pub const EPOCHS: &str = "epochs equal the reference";
     /// The reference agrees with the oracle, in the runs that ask (PROOF-700).
     pub const ORACLE: &str = "reference equals the oracle";
-    /// The killed run agrees with the oracle, for the schedule over `year` (PROOF-623).
+    /// The killed run agrees with the oracle, for the schedule over `year` and the aimed ones (PROOF-623, PROOF-725, PROOF-1087).
     pub const KILLED_ORACLE: &str = "killed run equals the oracle";
-    /// The kill aimed right after a commit landed before the life went on (PROOF-725).
+    /// A kill aimed right after a commit landed before the life went on (PROOF-725, PROOF-1086).
     pub const AT_REST: &str = "the aimed kill landed before the next record";
+    /// The killed run of F0 ends with the fee of its third charge and with its three charges in the balance, each made once (PROOF-1088).
+    pub const FEES: &str = "the killed run ends with the last fee and the balance of F0";
 
     /// Those that have a condition, and so need a row in `scale::FLOORS` (PROOF-143).
     pub const CONDITIONAL: [&str; 6] = [SURVIVOR_INGRESS, SURVIVOR_HEADER, NO_IMAGE, RESUMED_AT, FIRST_EPOCH, RESUMED_ABOVE_0];

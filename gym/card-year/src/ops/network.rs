@@ -18,8 +18,14 @@ pub const ROUTE_AGREES: u8 = 1;
 /// Route result: it carries another (§3.2; OPS-011).
 pub const ROUTE_DIFFERS: u8 = 2;
 
+/// How many numbers below the highest one taken can still be taken from version 3 on (`rules-design.md` §5.6).
+const OWED_NUMBERS: u16 = 5;
+/// `payments_owed` with every number owed.
+const ALL_OWED: u8 = (1 << OWED_NUMBERS) - 1;
+
 /// Compares the issuer on an `AUTH_DECIDE` leg with the account's and tells `card.issuer` through its scratch byte.
-/// At rules version 2 it also takes payments in (§3.2; OPS-010 to OPS-015, OPS-039 to OPS-041, OPS-045, OPS-047).
+/// From rules version 2 on it also takes payments in (§3.2; OPS-010 to OPS-015, OPS-039 to OPS-041, OPS-045, OPS-047,
+/// OPS-050 to OPS-054).
 #[derive(Clone, Debug)]
 pub struct CardNetwork {
     constants: RunConstants,
@@ -33,16 +39,44 @@ impl CardNetwork {
 }
 
 /// `PAYMENT` (`rules-design.md` §5.6), decided by the operator's own eight bytes. The sum is formed in 64
-/// bits and stored modulo `2^48`. A record that `card.edge` rejects is not told apart here: it gets the same
+/// bits and stored modulo `2^48`, from version 3 on modulo `2^43`. A record that `card.edge` rejects is not told apart here: it gets the same
 /// wrapping arithmetic, inside the same bytes.
-// @spec NC-GYM-CARD-ENGINE-OPS-039, NC-GYM-CARD-ENGINE-OPS-041, NC-GYM-CARD-ENGINE-OPS-045, NC-GYM-CARD-ENGINE-OPS-047, NC-GYM-CARD-RULES-AUTH-049, NC-GYM-CARD-RULES-AUTH-050, NC-GYM-CARD-RULES-AUTH-051, NC-GYM-CARD-RULES-AUTH-053, NC-GYM-CARD-RULES-AUTH-054, NC-GYM-CARD-RULES-WIRE-126, NC-GYM-CARD-RULES-SETTLE-065
-fn take_in(rec: &WireRecord, slot: SlotRef<'_>) {
+// @spec NC-GYM-CARD-ENGINE-OPS-039, NC-GYM-CARD-ENGINE-OPS-041, NC-GYM-CARD-ENGINE-OPS-045, NC-GYM-CARD-ENGINE-OPS-047, NC-GYM-CARD-ENGINE-OPS-050, NC-GYM-CARD-ENGINE-OPS-051, NC-GYM-CARD-ENGINE-OPS-052, NC-GYM-CARD-ENGINE-OPS-053, NC-GYM-CARD-ENGINE-OPS-054, NC-GYM-CARD-RULES-AUTH-049, NC-GYM-CARD-RULES-AUTH-050, NC-GYM-CARD-RULES-AUTH-051, NC-GYM-CARD-RULES-AUTH-053, NC-GYM-CARD-RULES-AUTH-054, NC-GYM-CARD-RULES-AUTH-055, NC-GYM-CARD-RULES-AUTH-056, NC-GYM-CARD-RULES-AUTH-057, NC-GYM-CARD-RULES-AUTH-073, NC-GYM-CARD-RULES-AUTH-074, NC-GYM-CARD-RULES-WIRE-149, NC-GYM-CARD-RULES-WIRE-126, NC-GYM-CARD-RULES-SETTLE-065
+fn take_in(rec: &WireRecord, slot: SlotRef<'_>, rules_version: u32) {
     let number = PaymentPayload(&rec.payload).payment_number();
     let mut ledger = LedgerSlot(slot);
     if number >= ledger.payment_next() {
-        ledger.set_payments_window(ledger.payments_window().wrapping_add(rec.primary_value as u64));
+        if rules_version >= 3 {
+            ledger.set_payments_owed(owed_after(ledger.payments_owed(), number - ledger.payment_next()));
+        }
         ledger.set_payment_next(number.wrapping_add(1));
+    } else if rules_version < 3 || !take_owed(&mut ledger, number) {
+        return;
     }
+    ledger.set_payments_window(ledger.payments_window(rules_version).wrapping_add(rec.primary_value as u64), rules_version);
+}
+
+/// `payments_owed` after a payment in turn that passes over this many numbers. The highest number until now moves to the
+/// place above them and has come; the numbers passed over are owed. All five are once five or more are passed over.
+fn owed_after(owed: u8, passed_over: u16) -> u8 {
+    let n = if passed_over < OWED_NUMBERS { u32::from(passed_over) } else { u32::from(OWED_NUMBERS) };
+    (u32::from(owed) << (n + 1) | ((1 << n) - 1)) as u8 & ALL_OWED
+}
+
+/// Takes a number below `payment_next` off the owed ones. Returns whether it was one: the highest number and one out of
+/// reach have no place there.
+fn take_owed(ledger: &mut LedgerSlot<SlotRef<'_>>, number: u16) -> bool {
+    // 1 for the highest number taken, 2 for the one at place 0.
+    let below = ledger.payment_next() - number;
+    if below < 2 || below > OWED_NUMBERS + 1 {
+        return false;
+    }
+    let (owed, bit) = (ledger.payments_owed(), 1 << (below - 2));
+    if owed & bit == 0 {
+        return false;
+    }
+    ledger.set_payments_owed(owed & !bit);
+    true
 }
 
 /// `apply` only: `apply_batch` is not overridden (§3.4; OPS-029).
@@ -67,7 +101,7 @@ impl Operator for CardNetwork {
             let agrees = self.constants.account_of_auth(leg.account_slot()).is_some_and(|a| self.constants.issuer_of(a) == leg.issuer());
             rec.op_scratch[ROUTE_SCRATCH] = if agrees { ROUTE_AGREES } else { ROUTE_DIFFERS };
         } else if RecordKind::from_code(rec.category_code, self.constants.rules_version()) == Some(RecordKind::Payment) {
-            take_in(rec, slot);
+            take_in(rec, slot, self.constants.rules_version());
         }
         PASS
     }

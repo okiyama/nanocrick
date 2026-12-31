@@ -91,7 +91,7 @@ pub(crate) fn apply(table: &mut [u8], plan: &Plan, leg: &Leg) -> bool {
             false
         }
         Kind::Payment { number } => {
-            payment(&mut slot, leg.amount, number);
+            payment(&mut slot, leg.amount, number, plan.owed_numbers);
             false
         }
     }
@@ -196,20 +196,84 @@ fn clearing(slot: &mut Slot, amount: u32, second: u32) {
     slot.write(20, second.to_le_bytes());
 }
 
-/// `PAYMENT` (§5.6), version 2.
+/// `PAYMENT` (§5.6), version 2. With `owed_numbers`, version 3, a number that others have overtaken is
+/// taken too while it is owed.
 // @spec NC-GYM-CARD-RULES-AUTH-049, NC-GYM-CARD-RULES-AUTH-050, NC-GYM-CARD-RULES-AUTH-051
-// @spec NC-GYM-CARD-RULES-AUTH-053, NC-GYM-CARD-RULES-AUTH-054
+// @spec NC-GYM-CARD-RULES-AUTH-053, NC-GYM-CARD-RULES-AUTH-054, NC-GYM-CARD-RULES-AUTH-055
+// @spec NC-GYM-CARD-RULES-AUTH-056, NC-GYM-CARD-RULES-AUTH-057, NC-GYM-CARD-RULES-AUTH-073
+// @spec NC-GYM-CARD-RULES-AUTH-074
 // @spec NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-126, NC-GYM-CARD-RULES-WIRE-138
-fn payment(slot: &mut Slot, amount: u32, number: u16) {
-    if number < u16::from_le_bytes(slot.read(38)) {
+// @spec NC-GYM-CARD-RULES-WIRE-148, NC-GYM-CARD-RULES-WIRE-149
+fn payment(slot: &mut Slot, amount: u32, number: u16, owed_numbers: bool) {
+    let next = u16::from_le_bytes(slot.read(38));
+    let [a, b, c, d, e, f] = slot.read(32);
+    let stored = u64::from_le_bytes([a, b, c, d, e, f, 0, 0]);
+    // The sum of the window has all 48 bits at version 2, and the owed numbers the highest five of
+    // them at version 3.
+    let sum_bits = if owed_numbers { OWED_SHIFT } else { 48 };
+    let window = stored & ((1 << sum_bits) - 1);
+    let owed = Owed {
+        next,
+        bits: stored >> sum_bits,
+    };
+
+    let owed_after = if number >= next {
+        // `number` is at most 65,534, so its successor fits the field.
+        slot.write(38, number.wrapping_add(1).to_le_bytes());
+        if owed_numbers {
+            owed.after_passing_to(number)
+        } else {
+            0
+        }
+    } else if owed.contains(number) {
+        owed.without(number)
+    } else {
         return;
-    }
-    // A six-byte integer: read and written without the two bytes above it, so a sum wraps at 2^48.
-    let mut window = [0; 8];
-    window[..6].copy_from_slice(&slot.read::<6>(32));
-    let sum = u64::from_le_bytes(window).wrapping_add(u64::from(amount));
-    let [a, b, c, d, e, f, _, _] = sum.to_le_bytes();
+    };
+    // The sum wraps at its own width and never reaches what stands above it.
+    let sum = window.wrapping_add(u64::from(amount)) & ((1 << sum_bits) - 1);
+    let [a, b, c, d, e, f, _, _] = (sum | owed_after << sum_bits).to_le_bytes();
     slot.write(32, [a, b, c, d, e, f]);
-    // `number` is at most 65,534, so its successor fits the field.
-    slot.write(38, number.wrapping_add(1).to_le_bytes());
+}
+
+/// `payments_owed` starts at this bit of the six bytes at 32 of a LEDGER slot (§4.4).
+const OWED_SHIFT: u32 = 43;
+/// How many numbers below the highest one can be owed.
+const REACH: u32 = 5;
+
+/// `payments_owed` beside the `payment_next` it is read with: bit `k` stands for the number
+/// `next - 2 - k` (§4.4).
+struct Owed {
+    next: u16,
+    bits: u64,
+}
+
+impl Owed {
+    /// The bit of `number`, for the five numbers that have one.
+    fn bit(&self, number: u16) -> Option<u64> {
+        let k = u32::from(self.next).checked_sub(2 + u32::from(number))?;
+        (k < REACH).then(|| 1 << k)
+    }
+
+    fn contains(&self, number: u16) -> bool {
+        self.bit(number).is_some_and(|bit| self.bits & bit != 0)
+    }
+
+    fn without(&self, number: u16) -> u64 {
+        self.bits & !self.bit(number).unwrap_or(0)
+    }
+
+    /// The bits once `highest`, not below `next`, has been taken: of the numbers directly below it,
+    /// those it passes over and those that are owed already.
+    fn after_passing_to(&self, highest: u16) -> u64 {
+        let after = Owed {
+            next: highest.wrapping_add(1),
+            bits: 0,
+        };
+        (1..=REACH as u16)
+            .filter_map(|below| highest.checked_sub(below))
+            .filter(|&number| number >= self.next || self.contains(number))
+            .filter_map(|number| after.bit(number))
+            .sum()
+    }
 }

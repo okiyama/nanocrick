@@ -39,7 +39,7 @@ impl PaymentModel for nc_gym_card_oracle::Model {
 }
 
 /// A model with the parameters of the manifest and the run tag of its identity (§9.2; PROOF-216).
-// @spec NC-GYM-CARD-PROOF-216
+// @spec NC-GYM-CARD-PROOF-216, NC-GYM-CARD-PROOF-1068
 pub fn model(manifest: &Manifest) -> Result<nc_gym_card_oracle::Model, ProofError> {
     let constants = run_constants(manifest)?;
     debug_assert_eq!(constants.run_tag(), run_tag(manifest));
@@ -57,6 +57,8 @@ pub(super) fn oracle_params(params: &RunParams) -> Params {
         issuers: params.issuers,
         rules_version: params.rules_version,
         run_tag: params.run_tag,
+        late_fee_first: params.late_fee_first,
+        late_fee_repeat: params.late_fee_repeat,
     }
 }
 

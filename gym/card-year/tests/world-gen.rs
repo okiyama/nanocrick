@@ -6,7 +6,7 @@
 
 use expected::*;
 use nc_gym_card::world::{
-    check, generate, generate_with, mutate, mutation_kinds, ActivityClass, Behaviour, Category, LimitBand, Manifest, ModelAnswer, MutationRequest,
+    check, generate, generate_with, mutate, mutation_kinds, ActivityClass, Behaviour, Category, LateFeeParams, LimitBand, Manifest, ModelAnswer, MutationRequest,
     OracleModel, PayerClass, PaymentParams, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldParams, GENERATOR_VERSION,
 };
 use std::cell::RefCell;
@@ -15,6 +15,9 @@ use std::path::{Path, PathBuf};
 
 #[path = "../src/world/gen_expected.rs"]
 mod expected;
+/// Rules version 3: the late fee amounts and the set `fees`.
+#[path = "world-gen/fees.rs"]
+mod fees;
 
 /// A directory that does not exist yet.
 fn fresh(name: &str) -> PathBuf {
@@ -471,14 +474,19 @@ fn a_version_one_stream_holds_no_payment_and_its_model_is_asked_for_no_statement
 
 // @spec NC-GYM-CARD-WORLD-253, NC-GYM-CARD-WORLD-270, NC-GYM-CARD-WORLD-271, NC-GYM-CARD-WORLD-277
 #[test]
-fn a_version_two_file_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick() {
-    let p = paying();
-    let dir = fresh("version-two");
+fn a_version_two_or_three_file_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick() {
+    for p in [paying(), at_3(&paying(), 3_000, 4_100)] {
+        is_the_expected_stream(&p);
+    }
+}
+
+fn is_the_expected_stream(p: &WorldParams) {
+    let dir = fresh(&format!("version-{}", p.rules.version()));
     let bill = |a, closing| Some(billed(a, closing));
-    let mut model = Stub { bill: Some(&bill), ..Stub::new(&p, &mixed) };
-    let manifest = generate_with(&p, &dir, &mut model).unwrap();
-    let (events, [_, beyond]) = events_with(&p, &mixed, &billed);
-    let (got, want) = (read(&dir), records(&p, &events));
+    let mut model = Stub { bill: Some(&bill), ..Stub::new(p, &mixed) };
+    let manifest = generate_with(p, &dir, &mut model).unwrap();
+    let (events, [_, beyond]) = events_with(p, &mixed, &billed);
+    let (got, want) = (read(&dir), records(p, &events));
     for (i, (got, want)) in got.iter().zip(&want).enumerate() {
         assert_eq!(got, &Rec(*want), "record {i}");
     }
@@ -491,7 +499,7 @@ fn a_version_two_file_is_the_expected_stream_byte_for_byte_and_its_statements_ar
     let mut questions = Vec::new();
     for (i, r) in got.iter().enumerate().filter(|(_, r)| r.kind().0 == TICK && r.at_ns() % 86_400_000_000_000 == 0) {
         let ended = (r.at_ns() / 86_400_000_000_000) as u32 - 1;
-        questions.extend((0..9).filter(|a| closings(&p, *a).iter().any(|(closing, _)| *closing == ended)).map(|a| (i + 1, a)));
+        questions.extend((0..9).filter(|a| closings(p, *a).iter().any(|(closing, _)| *closing == ended)).map(|a| (i + 1, a)));
     }
     assert_eq!(model.statements.take(), questions);
 }

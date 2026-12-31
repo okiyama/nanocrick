@@ -23,14 +23,14 @@ pub enum RecordKind {
     AuthRecord = 3,
     /// The one final presentment.
     Clearing = 4,
-    /// Money a cardholder pays; a kind of rules version 2 only.
+    /// Money a cardholder pays; a kind of rules version 2 and higher.
     Payment = 5,
 }
 
 impl RecordKind {
-    /// The kinds of a rules version in code order: five for 2, the first four for any other number.
+    /// The kinds of a rules version in code order: five for 2 and 3, the first four for any other number.
     pub const fn all(rules_version: u32) -> &'static [RecordKind] {
-        if rules_version == 2 {
+        if matches!(rules_version, 2 | 3) {
             &[RecordKind::AccountOpen, RecordKind::AuthDecide, RecordKind::AuthRecord, RecordKind::Clearing, RecordKind::Payment]
         } else {
             &[RecordKind::AccountOpen, RecordKind::AuthDecide, RecordKind::AuthRecord, RecordKind::Clearing]
@@ -46,7 +46,7 @@ impl RecordKind {
             2 => Some(RecordKind::AuthDecide),
             3 => Some(RecordKind::AuthRecord),
             4 => Some(RecordKind::Clearing),
-            5 if rules_version == 2 => Some(RecordKind::Payment),
+            5 if matches!(rules_version, 2 | 3) => Some(RecordKind::Payment),
             _ => None,
         }
     }

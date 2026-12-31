@@ -71,16 +71,20 @@ fn attack_runs_at_the_scale_release_unless_told_otherwise() {
     }
 }
 
-/// Each `#[test]` of a source text: its name, whether it is ignored, and its body.
+/// Each `#[test]` of a source text: its name, whether an attribute before or after `#[test]` can keep it from running, and
+/// its body.
 pub fn tests_of(source: &str) -> Vec<(String, bool, String)> {
     let code: String = source.lines().filter(|l| !l.trim_start().starts_with("//")).map(|l| format!("{l}\n")).collect();
-    code.split("#[test]")
-        .skip(1)
-        .filter_map(|rest| {
-            let (attributes, rest) = rest.split_once("fn ")?;
+    let parts: Vec<&str> = code.split("#[test]").collect();
+    let kept_back = |line: &str| line.contains("ignore") || line.contains("cfg");
+    parts
+        .windows(2)
+        .filter_map(|pair| {
+            let mut above = pair[0].lines().rev().take_while(|l| l.trim_start().starts_with("#[") || l.trim().is_empty());
+            let (attributes, rest) = pair[1].split_once("fn ")?;
             let (name, rest) = rest.split_once('(')?;
             let body = rest.split("\n}").next().unwrap_or(rest);
-            Some((name.to_owned(), attributes.contains("#[ignore"), body.to_owned()))
+            Some((name.to_owned(), above.any(kept_back) || attributes.lines().any(kept_back), body.to_owned()))
         })
         .collect()
 }
@@ -126,24 +130,71 @@ fn calls(text: &str, name: &str) -> bool {
     text.match_indices(&format!("{name}(")).any(|(at, _)| !text[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_' || c == '.'))
 }
 
-/// The suites of the fast tier that no running test of these sources requires to pass at the scale `fast`. The test
-/// says `.passed()` itself. The call of the suite and the scale stand in its body, or in a function of its file that it
-/// calls and that is no test, one level deep; the scale may also stand in the function `context` that either calls.
-fn suites_nobody_requires(sources: &[String]) -> Vec<&'static str> {
-    let mut bodies: Vec<String> = Vec::new();
-    for source in sources {
-        let helpers = helpers_of(source);
-        let context = helpers.iter().find(|(name, _)| name == "context").map_or("", |(_, body)| body);
-        for (_, _, test) in tests_of(source).into_iter().filter(|(_, ignored, body)| !ignored && body.contains(".passed()")) {
-            let called = helpers.iter().filter(|(name, _)| calls(&test, name)).map(|(_, body)| body.as_str());
-            let mut body: String = [test.as_str()].into_iter().chain(called).collect::<Vec<_>>().join("\n");
-            if calls(&body, "context") {
-                body.push_str(context);
-            }
-            bodies.push(body);
-        }
-    }
-    let required = |suite: &str| bodies.iter().any(|b| b.contains(&format!("{suite}(&")) && b.contains("Scale::Fast"));
+/// The text up to the bracket that closes the one opened just before it.
+fn enclosed(text: &str) -> &str {
+    let mut open = 0;
+    let end = text.find(|c: char| {
+        open += i32::from("([{".contains(c)) - i32::from(")]}".contains(c));
+        open < 0
+    });
+    &text[..end.unwrap_or(text.len())]
+}
+
+/// Whether a text calls the suite over all of its cases at the scale `fast`. The context has to say both in one of three
+/// forms: `SuiteContext { .. }` in full; a call of the function `context`, whose body is given; a variable bound to one of the
+/// two in the same text. Any other form counts as something else, so that a new spelling of one case is not taken for the suite.
+fn runs_the_whole_suite(text: &str, suite: &str, context: &str) -> bool {
+    let whole = |value: &str| {
+        let fields = |text: &str| text.rsplit_once("SuiteContext {").map_or(String::new(), |(_, rest)| format!("{},", enclosed(rest).trim()));
+        let (fields, arguments) = match value.strip_prefix("context(") {
+            Some(rest) => (fields(context), enclosed(rest)),
+            None if value.starts_with("SuiteContext {") => (fields(value), ""),
+            None => return false,
+        };
+        let fast = fields.contains("scale: Scale::Fast,") || fields.starts_with("scale,") && arguments.ends_with(", Scale::Fast");
+        let every_case = fields.contains("case: None,") || fields.contains("case: case.map(") && arguments.ends_with(", None");
+        fast && every_case && !fields.contains("..")
+    };
+    text.match_indices(&format!("{suite}(&")).any(|(at, call)| {
+        let argument = enclosed(&text[at + call.len()..]);
+        let bound = text[..at].rsplit_once(&format!("let {argument} = ")).and_then(|(_, rest)| rest.split_once(';'));
+        // Nothing may change the variable between the two.
+        let value = bound.map_or(argument, |(value, between)| if between.contains(&format!("{argument}.case")) { "" } else { value });
+        !text[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_' || c == '.') && whole(value)
+    })
+}
+
+/// The suites of the fast tier that no running test of these sources, each with its path, requires to pass at the scale
+/// `fast`. The test says `assert!(<report>.passed()` as a statement of its own that nothing before it can skip, and binds that
+/// report to the whole suite: called there, or in a function of its file that is no test, one level deep. `context` may
+/// also stand in the file that has this one as a module.
+// @spec NC-GYM-CARD-PROOF-412
+fn suites_nobody_requires(sources: &[(PathBuf, String)]) -> Vec<&'static str> {
+    let context_in = |path: &Path| {
+        let (_, source) = sources.iter().find(|(p, _)| p == path)?;
+        helpers_of(source).into_iter().find(|(name, _)| name == "context").map(|(_, body)| body)
+    };
+    let required = |suite: &str| {
+        sources.iter().any(|(path, source)| {
+            let helpers = helpers_of(source);
+            let parent = path.parent().map(|dir| dir.with_extension("rs")).unwrap_or_default();
+            let context = context_in(path).or_else(|| context_in(&parent)).unwrap_or_default();
+            let whole = |text: &str| runs_the_whole_suite(text, suite, &context);
+            tests_of(source).iter().filter(|(_, ignored, _)| !ignored).any(|(_, _, body)| {
+                body.match_indices("\n    assert!(").any(|(at, assert)| {
+                    let (before, rest) = (&body[..at], &body[at + assert.len()..]);
+                    let Some((report, after)) = rest.split_once(".passed()") else { return false };
+                    let Some((_, bound)) = before.rsplit_once(&format!("\n    let {report} = ")) else { return false };
+                    // The whole of `before` holds what the variables of the call are bound to.
+                    let end = before.len() - bound.len() + bound.find(';').unwrap_or(bound.len());
+                    let statement = &before[before.len() - bound.len()..end];
+                    let made_here = statement.contains(&format!("{suite}(&")) && whole(&before[..end]);
+                    let made_by_a_helper = helpers.iter().any(|(name, text)| calls(statement, name) && whole(text));
+                    after.starts_with([',', ')']) && !before.contains("return") && (made_here || made_by_a_helper)
+                })
+            })
+        })
+    };
     FAST_TIER.iter().map(|(_, suite)| *suite).filter(|suite| !required(suite)).collect()
 }
 
@@ -155,28 +206,54 @@ fn cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast() {
     let mut files = Vec::new();
     rust_files(&package.join("src"), &mut files);
     rust_files(&package.join("tests"), &mut files);
-    let sources: Vec<String> = files.iter().map(|f| read(f)).collect();
+    let sources: Vec<(PathBuf, String)> = files.iter().map(|f| (f.clone(), read(f))).collect();
     assert_eq!(suites_nobody_requires(&sources), Vec::<&str>::new(), "no test that runs requires these suites to pass, at Scale::Fast");
 }
 
 // @spec NC-GYM-CARD-PROOF-412
 #[test]
-fn a_suite_required_only_by_an_ignored_test_or_two_calls_away_is_reported_as_not_run() {
-    let missing = |source: &str| suites_nobody_requires(&[source.to_owned()]).contains(&"sim");
+fn a_suite_is_reported_as_not_run_unless_a_running_test_requires_the_whole_of_it_to_pass_at_the_scale_fast() {
+    let missing = |source: &str| suites_nobody_requires(&[("tests/a.rs".into(), source.to_owned())]).contains(&"sim");
     let report = "\nfn fast_report() -> &'static SuiteReport {\n    REPORT.get_or_init(|| sim(&context(\"suite\", Scale::Fast)).unwrap())\n}\n";
-    let test = "\n#[test]\nfn it_passes() {\n    let report = fast_report();\n    assert!(report.passed());\n}\n";
-    assert!(!missing(&format!("{report}{test}")));
-    // The scale from `context`, which the helper calls.
-    let context = "\nfn context(name: &str) -> SuiteContext {\n    SuiteContext { scale: Scale::Fast }\n}\n";
-    assert!(!missing(&format!("{context}{}{test}", report.replace(", Scale::Fast", ""))));
+    let with_scale = "\nfn context(name: &str, scale: Scale) -> SuiteContext {\n    SuiteContext { scale, scratch: scratch(name), case: None }\n}\n";
+    let with_case = "\nfn context(name: &str, case: Option<&str>) -> SuiteContext {\n    SuiteContext { scale: Scale::Fast, scratch: scratch(name), case: case.map(str::to_owned) }\n}\n";
+    let helped = "\n#[test]\nfn it_passes() {\n    let report = fast_report();\n    assert!(report.passed());\n}\n";
+    let direct = |context: &str| format!("\n#[test]\nfn it_passes() {{\n    let context = {context};\n    let report = sim(&context).unwrap();\n    assert!(report.passed(), \"{{}}\", report.render());\n}}\n");
+    let in_full = "SuiteContext { scale: Scale::Fast, scratch: scratch(\"suite\"), case: None }";
+    let (by_helper, by_scale, by_case) = (format!("{with_scale}{report}{helped}"), with_scale.to_owned() + &direct("context(\"suite\", Scale::Fast)"), with_case.to_owned() + &direct("context(\"suite\", None)"));
+    // The forms the tests of the ten suites have.
+    for source in [&by_helper, &by_scale, &by_case, &direct(in_full), &by_scale.replace("sim(&context)", "sim(&context(\"suite\", Scale::Fast))")] {
+        assert!(!missing(source), "{source}");
+    }
+    // `context` in the file above.
+    let module = [("tests/a.rs".into(), with_scale.to_owned()), ("tests/a/b.rs".into(), format!("{report}{helped}"))];
+    assert!(!suites_nobody_requires(&module).contains(&"sim"));
+
     for (what, source) in [
-        ("ignored", format!("{report}{}", test.replace("#[test]", "#[test]\n#[ignore = \"slow\"]"))),
-        ("not required to pass", format!("{report}{}", test.replace("assert!(report.passed())", "drop(report)"))),
-        ("another scale", format!("{}{test}", report.replace("Fast", "Release"))),
-        ("not called", format!("{report}{}", test.replace("fast_report", "other"))),
-        ("a name that ends alike", format!("{report}{}", test.replace("fast_report", "not_fast_report"))),
-        ("two calls away", format!("{report}\nfn middle() -> &'static SuiteReport {{\n    fast_report()\n}}\n{}", test.replace("fast_report", "middle"))),
-        ("in another test", format!("{}{test}", report.replace("\nfn", "\n#[test]\nfn"))),
+        ("ignored", by_helper.replace("#[test]", "#[test]\n#[ignore = \"slow\"]")),
+        ("ignored before it is a test", by_helper.replace("#[test]", "#[ignore]\n#[test]")),
+        ("ignored on a condition", by_helper.replace("#[test]", "#[test]\n#[cfg_attr(debug_assertions, ignore)]")),
+        ("not required to pass", by_helper.replace("assert!(report.passed())", "drop(report)")),
+        ("required to fail", by_helper.replace("report.passed()", "!report.passed()")),
+        ("required to fail, called in the test", by_scale.replace("report.passed()", "!report.passed()")),
+        ("required to pass or something else", by_scale.replace("report.passed(),", "report.passed() || report.cases_failed == 1,")),
+        ("required under a condition", by_helper.replace("    assert!(report.passed());", "    if slow() {\n        assert!(report.passed());\n    }")),
+        ("left before", by_helper.replace("    let report", "    if slow() {\n        return;\n    }\n    let report")),
+        ("another report required to pass", by_scale.replace("    assert!(", "    let report = other();\n    assert!(")),
+        ("another scale", by_helper.replace("Fast", "Release")),
+        ("another scale in full", direct(in_full).replace("Fast", "Release")),
+        ("one case in full", direct(&in_full.replace("None", "Some(\"c\".to_owned())"))),
+        ("one case in a variable", direct(&in_full.replace("case: None", "case"))),
+        ("one case through the function", by_case.replace("None)", "Some(\"c\"))")),
+        ("one case through the function, in a variable", by_case.replace("None)", "wanted)")),
+        ("one case through the function, in the call", by_case.replace("sim(&context)", "sim(&context(\"one\", Some(\"c\")))")),
+        ("one case over the function", by_scale.replace("sim(&context)", "sim(&SuiteContext { case: Some(\"c\".to_owned()), ..context })")),
+        ("one case set afterwards", by_scale.replace("    let report", "    context.case = wanted();\n    let report")),
+        ("one case from another function", by_scale.replace("= context(", "= one_case(")),
+        ("not called", by_helper.replace("= fast_report", "= other")),
+        ("a name that ends alike", by_helper.replace("= fast_report", "= not_fast_report")),
+        ("two calls away", by_helper.replace("= fast_report", "= middle") + "\nfn middle() -> &'static SuiteReport {\n    fast_report()\n}\n"),
+        ("in another test", by_helper.replace("\nfn fast_report", "\n#[test]\nfn fast_report")),
     ] {
         assert!(missing(&source), "{what}");
     }

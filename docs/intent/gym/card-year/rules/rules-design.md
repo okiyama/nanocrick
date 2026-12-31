@@ -19,18 +19,25 @@ This leaf says what the card year computes: which records exist, what every byte
 - **Provisional at intake, authoritative at settlement.** Intake keeps per-window figures so that a decision can be made at once. Settlement replaces them with figures derived from the approvals themselves.
 - **Published source first, house rule otherwise.** A number that no published source fixes is a named value of §11, the card year's own.
 
-The scope is authorization, one final presentment per approval, a statement per cycle, and cardholder payments with a minimum payment. There is no interest, no fee, no refund of a credit balance and no dispute. §12 lists the areas that follow and the bytes held for them.
+The scope is authorization, one final presentment per approval, a statement per cycle, cardholder payments with a minimum payment, and a late fee. There is no interest, no other fee, no refund of a credit balance and no dispute. §12 lists the areas that follow and the bytes held for them.
 
 **Rules versions.** A run follows one version of these rules, given to it as the run parameter `R` (§2.1).
 
 | `R` | Contains |
 |---|---|
-| 1 | everything here that is not marked "version 2" |
+| 1 | everything here that is marked neither "version 2" nor "version 3" |
 | 2 | version 1 and what is marked "version 2": the `PAYMENT` record, the fields it needs, the minimum payment and the past-due mark |
+| 3 | version 2 and what is marked "version 3": two fee amounts as run parameters, the late fee, the fields it needs, and its place in the minimum payment; and the credit of an overtaken payment whose number is at most five below the highest |
 
-In a version 1 run a `PAYMENT` record is an unknown kind and is rejected, and every field marked "version 2" is a reserved byte: zero at all times. The outcome of a stream under a given version never changes. A layout, constant or rule that would change it takes a new version, and a program that follows several versions gives each its own outcome.
+Each version contains the ones before it. "Version 2" as a mark, or "in version 2" in a rule, therefore means every run with `R >= 2`, and "version 3" every run with `R >= 3`. Where one version alone is meant, the text says `R = 1` or `R = 2`.
 
-For a stream without `PAYMENT` records, with the same `RUN_TAG`, the two versions differ only in three fields: `STATEMENT.minimum_due`, `STATEMENT.flags` and `LEDGER.past_due` (§4.4, §4.5).
+In version 3, a statement whose minimum payment is missed costs the account a late fee. The fee keeps to two rules of 12 CFR 1026.52(b)(2): it is never more than the minimum payment that was missed, and there is one for each missed minimum. Its two amounts are the card year's own, by default $30 and $41. The amounts printed today in 1026.52(b)(1)(ii) belong to a rule that a court has vacated, and none of the sources read says which amounts have been in force since (§13). The fee is added to the posted balance by the settlement step that closes the due day, and stands on the statement of the cycle in which it is charged. The first or the repeat amount applies, depending on the six cycles before (§6.6).
+
+Version 3 also credits a payment that arrives after one with a higher payment number, as long as its number is at most five below the highest (§5.6). In a run with `R = 2` such a payment is lost.
+
+In a version 1 run a `PAYMENT` record is an unknown kind and is rejected. In a run whose `R` is below the version of a field's mark, the bytes of that field are reserved: zero at all times. The outcome of a stream under a given version never changes. A layout, constant or rule that would change it takes a new version, and a program that follows several versions gives each its own outcome.
+
+For a stream without `PAYMENT` records, with the same `RUN_TAG`, a run with `R = 1` and one with `R = 2` differ only in three fields: `STATEMENT.minimum_due`, `STATEMENT.flags` and `LEDGER.past_due` (§4.4, §4.5). For any stream, with the same `RUN_TAG`, a run with `R = 2` and one with `R = 3` do not differ at all when two things hold. No statement fails its due test, or both fee amounts are 0. And no accepted `PAYMENT` has, when it is applied, a `payment_number` above the `payment_next` of its account: each account's payment numbers come in ascending order from 0 with none left out, repeats allowed, as in a well-formed stream (§9).
 
 ### 1.1 Terms
 
@@ -47,8 +54,15 @@ For a stream without `PAYMENT` records, with the same `RUN_TAG`, the two version
 | Hold | The amount an open approval reserves on its account |
 | Open-to-buy | Credit limit minus posted balance minus holds. Above the credit limit while the posted balance is negative |
 | Payment | Money the cardholder sends to reduce what the account owes (version 2) |
+| Overtaken | Of a payment: an accepted `PAYMENT` of the account with a higher number stands before it in the stream, and none with its own number (version 2) |
+| Taken | Of a payment: added to the sum of its window, at intake (§5.6) |
+| Taken out of turn | Taken although it was overtaken (version 3, §5.6) |
+| Owed number | Of an account: one of the five payment numbers from `payment_next − 2` down to `payment_next − 6`, at least 0, with which the account has had no accepted `PAYMENT` (version 3, §4.4) |
 | Credited | Of a payment: subtracted from the posted balance, by the settlement step that ends its window |
-| Due test | The check, on a statement's due day, that its minimum payment has been credited (§6.5) |
+| Due test | The check, on a statement's due day, that its minimum payment has been credited (§6.5). It *fails* when less has been credited |
+| Current cycle | Of an account: the cycle whose statement is cut next. Its index is `cycles_closed` |
+| Late fee | The charge for a failed due test (version 3, §6.6) |
+| Year-to-date total of fees | Of a cut statement: the late fees of the account's statements up to it that close in the same calendar year (version 3, §6.6) |
 | Decision log | Sixteen 4-bit entries on the account: the response codes given in the current window |
 
 "Slot `x`.`field`" names a field of §4. All integers are little-endian. `i64`, `u32` and so on give width and signedness. Bit 0 is the least significant. The range `a ..= b` includes `b`; the byte range `a..b` of a slot or payload excludes `b`.
@@ -66,14 +80,20 @@ A run has these parameters. They are fixed for its life, and both programs recei
 | `DAYS` | days in the range | `1 ..= 3,660` | 31 |
 | `N` | approvals per account: how many authorization requests an account can make in the run | `1 ..= 65,535` | 256 |
 | `I` | number of issuers, numbered `1 ..= I` | `1 ..= 65,535` | 4 |
-| `R` | rules version the run follows (§1) | 1 or 2 | 1 |
+| `R` | rules version the run follows (§1) | 1, 2 or 3 | 1 |
 | `RUN_TAG` | identifies the run; derived from its manifest (`../engine/engine-design.md` §5.2) | any `u64` but 0 | — |
+| `LATE_FEE_FIRST` | version 3: cents charged for a failed due test when no late fee was charged in the six cycles before (§6.6) | `0 ..= 65,535` | none; 3,000 for a version 3 run |
+| `LATE_FEE_REPEAT` | version 3: cents charged when one was | `0 ..= 65,535` | none; 4,100 for a version 3 run |
 
 `C`, the statement slots per account, is derived: the number of calendar months that contain at least one day of the range (1 for the slice, 12 for a calendar year).
 
 `RUN_TAG` has no default: it is given for every run, and a run without one is refused. It is copied into the WORLD slot (§6.1) and influences nothing else.
 
-`R` is the line `rules_version` of the stream's manifest; it has no line of its own. The manifest of a version 1 stream says nothing about payments, so its text, the `RUN_TAG` derived from it and the digest of its run are the same whether or not the program also follows version 2. The oracle receives `R` as the field `rules_version: u32` of its `Params`.
+`R` is the line `rules_version` of the stream's manifest; it has no line of its own. The manifest of a version 1 stream says nothing about payments, and that of a version 1 or 2 stream nothing about fees, so its text, the `RUN_TAG` derived from it and the digest of its run are the same whether or not the program also follows a later version. The oracle receives `R` as the field `rules_version: u32` of its `Params`.
+
+The two fee amounts belong to a run with `R = 3`. They reach it through the manifest of its stream, which always states both. The defaults belong to whoever makes the manifest: when flags or a named set give no value for an amount, the manifest states its default, 3,000 or 4,100. A version 3 manifest without one of the two lines is refused like one that lacks any other line. The oracle always receives both, as the fields `late_fee_first: u32` and `late_fee_repeat: u32` of its `Params`. The rules set no order between them: the repeat amount may be the smaller. In a run with `R <= 2` they are not parameters. A program that is handed values for them all the same, other than by a manifest, reads neither, refuses no run because of them, and gives the outcome it would give without them; the oracle's `Params` is such a case. What the reader of a version 1 or 2 manifest does with a line that states a fee amount is the world leaf's to say, as it is for a payment line in a version 1 manifest.
+
+The defaults are the card year's own (HR-33). They are no statement of what the regulation allows today (§13).
 
 ### 2.2 Time
 
@@ -88,7 +108,7 @@ A run has these parameters. They are fixed for its life, and both programs recei
 
 - Money is a whole number of cents of one currency, the US dollar.
 - `MAX_AMOUNT = 99,999,999` cents. Every amount and credit limit on a data record lies in `1 ..= MAX_AMOUNT`, or the leg is rejected before it changes anything (§3.4).
-- Arithmetic wraps in two's complement and division truncates toward zero, as everywhere in the repository, but no sum of money and no count kept for an account can reach a wrap. An account posts at most `N` clearings, so its holds and the clearings it owes for stay below `65,535 × 10^8 < 2^43`. It is credited with at most 65,535 payments, one per payment number (§5.6), so their sum stays below `2^43` as well, in every field that holds a part of it, and the posted balance lies between `−65,535 × MAX_AMOUNT` and `N × MAX_AMOUNT`. At most 16 requests are approved per account and window, so a window's holds stay below `1.6 × 10^9 < 2^32`. The two counts of TICKs in the WORLD slot are the exception: a stream has no greatest number of TICKs, so they count modulo `2^32` (§4.2). Wrapping applies to what is stored in a field. Comparisons and range bounds are exact, with every sum and difference in them, such as `window_base + 16` and `open_to_buy − holds_window`: they are computed in a width that cannot overflow.
+- Arithmetic wraps in two's complement and division truncates toward zero, as everywhere in the repository, but no sum of money and no count kept for an account can reach a wrap. An account posts at most `N` clearings, so its holds and the clearings it owes for stay below `65,535 × 10^8 < 2^43`. It is credited with at most 65,535 payments, one per payment number (§5.6), so their sum is at most `65,535 × MAX_AMOUNT` = 6,553,499,934,465 and stays below `2^43` = 8,796,093,022,208 as well, in every field that holds a part of it, and the posted balance lies between `−65,535 × MAX_AMOUNT` and `N × MAX_AMOUNT`. In version 3 the upper bound is `N × MAX_AMOUNT + C × 65,535`: an account is charged at most one late fee for each of its at most 121 statements, and none above 65,535 cents. At most 16 requests are approved per account and window, so a window's holds stay below `1.6 × 10^9 < 2^32`. The two counts of TICKs in the WORLD slot are the exception: a stream has no greatest number of TICKs, so they count modulo `2^32` (§4.2). Wrapping applies to what is stored in a field. Comparisons and range bounds are exact, with every sum and difference in them, such as `window_base + 16` and `open_to_buy − holds_window`: they are computed in a width that cannot overflow.
 
 ### 2.4 Identifiers and the id plan
 
@@ -239,7 +259,7 @@ f00300000000000000f0191813a56619
 
 ## 4. Slots
 
-Every slot is 64 bytes and starts as zeros. **Reserved bytes are zero at all times.** The column "By" says when a field is written: *I* at intake, *S* at settlement. No other bit of `legs` and `flags` than those named is ever set. In a version 1 run a field marked "version 2" is reserved.
+Every slot is 64 bytes and starts as zeros. **Reserved bytes are zero at all times.** The column "By" says when a field is written: *I* at intake, *S* at settlement. No other bit of `legs` and `flags` than those named is ever set. In a run whose `R` is below the version of a field's mark, the field is reserved.
 
 ### 4.1 Zones
 
@@ -249,10 +269,10 @@ AUTH, APPROVAL and, in version 2, LEDGER are the kinds a record can address. The
 |---|---|---|
 | `0..32` | issuer | the issuer's decision and record keeping, on AUTH and APPROVAL |
 | `32..40` | network | the intake of payments, on LEDGER (version 2); nothing on AUTH and APPROVAL, where it is held for stand-in |
-| `40..48` | slack | nothing; held for a rule added to a running year |
+| `40..48` | slack | nothing; on AUTH and APPROVAL held for a rule added to a running year; on LEDGER claimed for that and for interest, which is open (§16) |
 | `48..64` | settlement | nothing |
 
-WORLD and STATEMENT are written at settlement only, in any byte. LEDGER is written at settlement in any byte but `38..40`, and at intake in `32..40` only.
+WORLD and STATEMENT are written at settlement only, in any byte. LEDGER is written at settlement in any byte but `38..40`, and at intake in `32..40` only. In version 3 settlement also leaves the five highest bits of byte 37 as they are (§4.4).
 
 ### 4.2 WORLD
 
@@ -293,12 +313,23 @@ WORLD and STATEMENT are written at settlement only, in any byte. LEDGER is writt
 | 24 | u16 | `cycles_closed` | S | statements cut so far; index of the current cycle |
 | 26 | u16 | `cycle_purchase_count` | S | number of postings in `cycle_purchases` |
 | 28 | 4 × u8 | reserved | — | |
-| 32 | u48 | `payments_window` | I, S | version 2: sum of the payments taken in this window; six bytes, little-endian, unsigned |
+| 32 | u48 | `payments_window` | I, S | version 2: sum of the payments taken in this window; six bytes, little-endian, unsigned. In version 3 it is bits 0 to 42 of these six bytes |
+| 32 | 5 bits | `payments_owed` | I | version 3: bits 43 to 47 of the same six bytes; which of the five numbers from `payment_next − 2` down are owed |
 | 38 | u16 | `payment_next` | I | version 2: one more than the highest payment number taken; 0 before the first |
 | 40 | 8 × u8 | reserved | — | |
 | 48 | i64 | `cycle_payments` | S | version 2: payments credited since the last cycle close |
 | 56 | u8 | `past_due` | S | version 2: 1 when the last statement failed its due test |
-| 57 | 7 × u8 | reserved | — | |
+| 57 | u8 | reserved | — | |
+| 58 | u16 | `cycle_late_fee` | S | version 3: late fee charged since the last cycle close, in cents; 0 when none |
+| 60 | 4 × u8 | reserved | — | |
+
+**The six bytes at 32 in version 3.** They are one little-endian unsigned integer of 48 bits, `payments_window + payments_owed × 2^43`. Byte 37 holds a part of both: its bits 0 to 2 are the three highest of `payments_window`, its bits 3 to 7 are the bits 0 to 4 of `payments_owed`.
+
+Bit `k` of `payments_owed`, for `k` from 0 to 4, stands for the payment number `payment_next − 2 − k`. It is 1 exactly when that number is at least 0 and the account has had no accepted `PAYMENT` with it. So bit 0 stands for the number directly below the highest one taken, and bit 4 for the number five below it. The highest number taken, `payment_next − 1`, is never owed and has no bit. Before the first payment, and while `payment_next` is 1, all five bits are 0.
+
+With `R = 2` the same five bits are the highest of `payments_window`, and 0 because no sum reaches them (§2.3). They are then no reserved field, and there is no `payments_owed`.
+
+A LEDGER slot of version 3 in which a bit stands for a number below 0 is damaged and outside these rules: no stream leaves one, and §5.6 defines no outcome for a payment that meets it. The invariants do judge it (V22).
 
 ### 4.5 STATEMENT
 
@@ -316,7 +347,7 @@ Written once, when the cycle closes, and never changed.
 | 38 | u16 | `cycle_index` | S | `c` |
 | 40 | u8 | `status` | S | 1 once cut |
 | 41 | u8 | `flags` | S | version 2: bit 0 `PAST_DUE`: the statement before this one failed its due test |
-| 42 | 2 × u8 | reserved | — | |
+| 42 | u16 | `late_fee` | S | version 3: late fee charged in the cycle, in cents; 0 when none |
 | 44 | u32 | `minimum_due` | S | version 2: the least amount to be credited after the cut and by `due_day` |
 | 48 | i64 | `payments` | S | version 2: payments credited in the cycle |
 | 56 | 8 × u8 | reserved | — | |
@@ -418,10 +449,16 @@ Let `m` be the `payment_number` and `x` the amount.
 
 | Slot | Written | Outcome |
 |---|---|---|
-| `m >= payment_next`: *taken* | `payments_window += x`, `payment_next = m + 1` | dropped |
-| `m < payment_next`: repeated, or overtaken by a later number | nothing | dropped |
+| `m >= payment_next`: *taken* | `payments_window += x`, `payment_next = m + 1`; in version 3 also `payments_owed` | dropped |
+| version 3, `m < payment_next` and `m` is an owed number: *taken out of turn* | `payments_window += x`; the bit of `m` in `payments_owed` is set to 0. `payment_next` stays | dropped |
+| `m < payment_next` otherwise: repeated, or overtaken and lost | nothing | dropped |
 
-- A payment that is taken counts in full. Any number of payments may be taken in one window, also with equal timestamps, and numbers may be left out. Of the numbers 5, 3, 4 in one window only 5 is taken.
+- A payment that is taken counts in full, in turn or out of turn. Any number of payments may be taken in one window, also with equal timestamps, and numbers may be left out. Of the numbers 5, 3, 4 in one window only 5 is taken with `R = 2`, and all three in version 3.
+- **What a taken payment does to `payments_owed`** (version 3) follows from the meaning of the bits (§4.4) and the new `payment_next`. Among the five numbers below `m`, those that `m` has just passed over are owed. Those that were owed before stay owed. Those that the account has had are not owed, the one that was the highest until now included, and neither is a number below 0. A number that was owed and is now more than five below the highest has no bit any more, and is never owed again. The LEDGER slot before the payment and the payment itself decide all of this.
+- **Five is a count of numbers**, not of payments. Payment 10 is lost once payment 16 has been taken, even if no payment 11 to 15 ever comes. Once payment 15 has been taken and none with a higher number, payment 10 is still owed.
+- **A lost payment** changes no slot. It is accepted, so it is not dead-lettered either: only the stream shows that it was there.
+- **One credit per number.** A payment with a number that the account has had is a repeat, whatever its amount, also when that number was taken out of turn. The number `payment_next − 1` is always one.
+- A payment that was taken out of turn belongs to the window in which its own record stands. Settlement credits it like any other payment of that window (§6.5).
 - A payment is never judged at intake: the LEDGER slot does not say whether the account is open, nor what a statement asks for.
 
 ## 6. Settlement
@@ -434,7 +471,7 @@ At an accepted TICK with timestamp `S`:
 2. The TICK is **effective** when `START_NS <= S <= END_NS` and `S > WORLD.last_settle_ns`. Otherwise `WORLD.ticks_ignored += 1` and nothing else happens: the window stays open.
 3. An effective TICK performs, in this order and over the whole table:
    1. for every account in ascending order, the window close (§6.2), then the approvals (§6.3), then, in version 2, the payments (§6.5);
-   2. for every closed day in ascending order, in version 2 the day's due tests (§6.5), then its cycle closes (§6.4);
+   2. for every closed day in ascending order, in version 2 the day's due tests (§6.5), in version 3 each with the late fee it brings (§6.6), then its cycle closes (§6.4);
    3. for every account, `AUTH.open_to_buy = credit_limit − posted_balance − confirmed_holds`;
    4. on WORLD, `last_settle_ns = S` and `windows_settled += 1`.
 
@@ -495,72 +532,107 @@ Consequences:
 | `due_day` | below |
 | `cycle_index`, `status` | `c`, 1 |
 | `payments` (version 2) | `LEDGER.cycle_payments` |
-| `minimum_due` (version 2) | the minimum payment for `new_balance` (§6.5) |
+| `minimum_due` (version 2) | the minimum payment for `new_balance` and, in version 3, `late_fee` (§6.5) |
 | `flags` (version 2) | `PAST_DUE` when `LEDGER.past_due = 1`, else 0 |
+| `late_fee` (version 3) | `LEDGER.cycle_late_fee` |
 
-then `LEDGER.cycle_purchases = 0`, `LEDGER.cycle_purchase_count = 0`, `LEDGER.cycles_closed = c + 1`, and in version 2 `LEDGER.cycle_payments = 0` and `LEDGER.past_due = 0`.
+then `LEDGER.cycle_purchases = 0`, `LEDGER.cycle_purchase_count = 0`, `LEDGER.cycles_closed = c + 1`, in version 2 `LEDGER.cycle_payments = 0` and `LEDGER.past_due = 0`, and in version 3 `LEDGER.cycle_late_fee = 0`.
 
 - No stream brings an account past `C` closes: it closes at most once per calendar month, and `C` counts the months of the range. In a table whose `cycles_closed` already equals `C`, a closed day that is the account's cycle day closes nothing: the step skips the close and writes no statement. A table in which `cycles_closed` of any account exceeds `C` is damaged and outside these rules: §6 defines no outcome for a TICK that finds it, and a program may stop there. The invariants do judge it (V3).
 - In version 2 a `LEDGER.past_due` other than 0 and 1 at a cycle close is outside these rules too: no stream leaves one, and §6 defines no `flags` for the statement that is cut from it. The invariants do judge it (V20).
-- Everything in the window that ends at midnight is posted before the day closes, so it is on that day's statement. When one step closes several cycles of an account, all its postings are among the purchases of the first and of no other, and all the payments it credits among the payments of the first and of no other; `new_balance` includes them on each.
+- Everything in the window that ends at midnight is posted before the day closes, so it is on that day's statement. When one step closes several cycles of an account, all its postings are among the purchases of the first and of no other, and all the payments it credits among the payments of the first and of no other; `new_balance` includes them on each. A late fee that the step charges before its first close of the account is on the first of these statements in the same way.
 - A statement is cut for every open account in every cycle, also with a zero balance.
 - The first cycle runs from the opening to the first cycle day, and may be short. An account opened in a window that closes several days takes part in all of them, also in those before its opening: `status` is read at the step, and no slot stores when an account was opened.
-- Purchases posted and payments credited after an account's last cycle close of the range stay in `cycle_purchases` and `cycle_payments` and are on no statement of the run.
+- Purchases posted, payments credited and a late fee charged after an account's last cycle close of the range stay in `cycle_purchases`, `cycle_payments` and `cycle_late_fee` and are on no statement of the run.
 
 **Due date.** Let `e` be the account's due day of the month: `cycle_day + 23` when `cycle_day <= 5`, else `cycle_day − 5`. `due_day` is the earliest epoch day that is at least `cut_day + 21` and whose `dom` is `e`.
 
 `e` lies between 1 and 28, so it exists in every month and is the same for every cycle of the account, as 12 CFR 1026.7(b)(11)(i)(A) requires. The bound of 21 days after delivery is that of 12 CFR 1026.5(b)(2)(ii)(A)(1), with the statement delivered on `cut_day`. When the statement is cut on the day after `closing_day`, the due date is 23 to 26 days after closing.
 
-**Content.** The statement carries a part of what 12 CFR 1026.7(b) asks for: the previous balance ((b)(1)), the closing date and new balance ((b)(10)), the due date ((b)(11)(i)(A)) and, in version 2, the minimum payment ((b)(13)). In version 2 it also carries the payments of the cycle as one sum. The new balance is that of the closing date when the day is closed by the step at its end; a later step includes everything it has posted itself. The purchases that belong to it are the account's approvals posted by the settlement steps after the one that cut the previous statement, up to and including the one that cut this statement; for the first statement, all approvals posted so far; for a statement cut by the same step as the one before it, none. Interest and fees have no counterpart until the rest of the account is specified (§12).
+**Content.** The statement carries a part of what 12 CFR 1026.7(b) asks for: the previous balance ((b)(1)), the closing date and new balance ((b)(10)), the due date ((b)(11)(i)(A)) and, in version 2, the minimum payment ((b)(13)). In version 2 it also carries the payments of the cycle as one sum. The new balance is that of the closing date when the day is closed by the step at its end; a later step includes everything it has posted itself. The purchases that belong to it are the account's approvals posted by the settlement steps after the one that cut the previous statement, up to and including the one that cut this statement; for the first statement, all approvals posted so far; for a statement cut by the same step as the one before it, none. In version 3 it carries the late fee of the cycle, which is also the total of fees for the statement period because there is no other fee; the total for the calendar year to date follows from the account's statements (§6.6) ((b)(6)(iii)). Interest and other fees have no counterpart until the rest of the account is specified (§12).
 
 **What it leaves out.** The card year does not claim a complete Regulation Z statement. Four things that 12 CFR 1026.7(b) asks for are left out on purpose (`../decisions/regulation-z-gaps.md`):
 
 - *The seller's name and the place of each purchase*, (b)(2) with 12 CFR 1026.8(a)(1)(ii). The place may be omitted for some purchases, such as an internet or telephone order; the name may not. An approval gives the amount and the time of a purchase and the merchant's number.
-- *Each single payment* of version 2, (b)(3). The clause wants the amount of each credit, and comment 7(b)(3)-3 says that a total is not required; the statement has only the total. The single payments are in the stream and not in the table. The clause also wants the date of each credit, unless a delay in crediting causes no charge. Nothing is ever charged here, so the dates may be left out.
+- *Each single payment* of version 2, (b)(3). The clause wants the amount of each credit, and comment 7(b)(3)-3 says that a total is not required; the statement has only the total. The single payments are in the stream and not in the table. The clause also wants the date of each credit, unless a delay in crediting causes no charge. With `R = 2` nothing is ever charged, so the dates may be left out. With `R = 3` a payment credited one step later, across the end of the due day, can cost a late fee, so the clause asks for the dates and the statement lacks them.
 - *An address for notices of billing errors*, (b)(9). The clause also allows it on a billing rights statement, which the card year does not have either.
-- *The repayment warnings and estimates*, (b)(12), at both versions. The clause does not make them depend on interest being charged; it exempts, among others, a cycle whose minimum payment pays the whole balance.
+- *The repayment warnings and estimates*, (b)(12), at every version. The clause does not make them depend on interest being charged; it exempts, among others, a cycle whose minimum payment pays the whole balance.
+
+**The late fee that may be imposed (version 3).** 12 CFR 1026.7(b)(11)(i)(B) asks each statement for the amount of the late fee that a late payment may bring, and lets an issuer whose fee varies state the highest one with an indication that it could be lower. In version 3 a program that shows a cut statement as text names the greater of `LATE_FEE_FIRST` and `LATE_FEE_REPEAT`, in words that say it is the most the fee can be, on every cut statement: also on one that asks for no minimum payment, and also when both amounts are 0. In the card year's own text form these words are `late fee up to` with the amount in cents behind them (`../proof/proof-design.md` §2).
+
+The figure is that of the run, not of the account: which of the two amounts would apply, and whether the minimum caps it, depends on the account's statements (§6.6), and the text does not say it. It follows from the run parameters alone, so it stands in no slot, and no digest and no comparison of tables depends on it. The place beside the due date that (b)(13) asks for is not claimed. Versions 1 and 2 have no late fee and name none.
 
 ### 6.5 Payments and the minimum payment (version 2)
 
-**Credit.** For each account, with `k = LEDGER.payments_window`: `posted_balance −= k`, `cycle_payments += k`, `payments_window = 0`. This happens whether or not the account is open, whatever it owes, and whether or not a statement has been cut.
+**Credit.** For each account, with `k = LEDGER.payments_window`: `posted_balance −= k`, `cycle_payments += k`, `payments_window = 0`. In version 3 `k` is the value of bits 0 to 42 alone, and `payments_owed` stays as it is: a number that is owed before the step is owed after it. This happens whether or not the account is open, whatever it owes, and whether or not a statement has been cut.
 
-**Minimum payment.** For a balance `b`, with division truncating:
+**Minimum payment.** For a balance `b` and a late fee `f`, with division truncating:
 
 - 0 when `b <= 0`;
-- else the least of `b`, `MAX_AMOUNT` and the greater of 2,500 cents and `b / 100`.
+- else the least of `b`, `MAX_AMOUNT` and the greater of 2,500 cents and `b / 100 + f`.
 
-So a balance up to $25.00 is due in full, $300.00 asks for $25.00, and 250,100 cents ask for 2,501. The bound `MAX_AMOUNT` is reached from a balance of 9,999,999,900 cents, a hundred times the greatest credit limit; with it, one payment can always pay the minimum.
+Here `f` is the `late_fee` of the same statement in version 3, and 0 in a run with `R = 2`. The fee is also part of `b`, since it was posted to the balance.
 
-**Due test.** For each closed day `d` in ascending order, and each account with `cycles_closed >= 1`, let `z` be the account's last statement, `statement(a, cycles_closed − 1)`, with `cycles_closed` as it stands when the day is processed. When `z.due_day = d` and `LEDGER.cycle_payments < z.minimum_due`, `LEDGER.past_due = 1`. Otherwise nothing is written.
+So without a fee a balance up to $25.00 is due in full, $300.00 asks for $25.00, and 250,100 cents ask for 2,501. A balance of 603,000 cents that contains a late fee of 3,000 asks for 6,030 + 3,000 = 9,030. Without a fee the bound `MAX_AMOUNT` is reached from a balance of 9,999,999,900 cents, a hundred times the greatest credit limit; with it, one payment can always pay the minimum.
+
+**Due test.** For each closed day `d` in ascending order, and each account with `cycles_closed >= 1`, let `z` be the account's last statement, `statement(a, cycles_closed − 1)`, with `cycles_closed` as it stands when the day is processed. When `z.due_day = d` and `LEDGER.cycle_payments < z.minimum_due`, the test fails: `LEDGER.past_due = 1`, and in version 3 the late fee is charged (§6.6). Otherwise nothing is written.
 
 The due test of a day comes before that day's cycle close, so it reads the payments of the cycle in which the statement was due, and the close finds the mark it copies. No stream shows the order, because an account's due day of the month is never its cycle day; a table that no stream produces can.
 
 - **What counts.** `cycle_payments` holds exactly the payments credited after the step that cut `z`. A payment credited by that step or an earlier one is on `z` and has already lowered the balance its minimum is computed from; it does not count again.
-- **Day of receipt.** A payment is received on the day in which its window ends, or, when the window ends at 00:00 UTC, on the day that this ends. It counts for due day `d` when it is credited by the step that closes `d` or by an earlier one. In a well-formed stream these are the payments stamped before 00:00 UTC of the day after `d`: the cut-off is the end of the UTC day. The payment's own timestamp decides nothing (§2.2): a payment that stands after the TICK ending a day reached the issuer after that day, whatever its stamp says. No payment that is credited is therefore credited late. In a stream with missing TICKs everything the late step credits is in time, which never harms the cardholder.
+- **Day of receipt.** A payment is received on the day in which its window ends, or, when the window ends at 00:00 UTC, on the day that this ends. It counts for due day `d` when it is credited by the step that closes `d` or by an earlier one. In a well-formed stream these are the payments stamped before 00:00 UTC of the day after `d`: the cut-off is the end of the UTC day. The payment's own timestamp decides nothing (§2.2): a payment that stands after the TICK ending a day reached the issuer after that day, whatever its stamp says. No payment that is credited is therefore credited late. The same holds for a payment taken out of turn: it is received when its own record stands in the stream, not when the payment that overtook it did, and it counts for the due days from its own window on. In a stream with missing TICKs everything the late step credits is in time, which never harms the cardholder.
 - **One test per statement.** A statement whose due day comes after the next cycle close, or after the range, is never tested. The first happens only when a statement is cut late. The next statement then asks for a minimum on the whole balance.
-- **What the mark does.** `past_due` stays 1 until the next cycle close, also when a payment follows, and moves onto that statement as `PAST_DUE`. It changes no decision, no balance and no later minimum. The amount missed is not added to the next minimum; it is part of the balance that minimum is computed from.
+- **What the mark does.** `past_due` stays 1 until the next cycle close, also when a payment follows, and moves onto that statement as `PAST_DUE`. The mark itself changes no decision, no balance and no later minimum; in version 3 the late fee that comes with it does (§6.6). The amount missed is not added to the next minimum; it is part of the balance that minimum is computed from.
 - **Credit balance.** A payment above what is owed is credited in full. 12 CFR 1026.11(a)(1) requires that for a credit balance above $1; here it holds for every amount. The refunds that (a)(2) and (a)(3) ask for, on the cardholder's written request and after more than six months, do not exist: the balance is carried until purchases use it up. An ordinary stream reaches the second case. In the named set `year` with its default seed, 225 of the 1,000 accounts are in credit by more than $1 at some time, and account 75 stays so for 186 days from 19 April 2028. Nothing is lost by it, since the balance stands on the ledger and on every statement cut meanwhile. `posted_balance` turns negative, later purchases use it up, `open_to_buy` exceeds the credit limit by it, and a statement that shows it asks for no payment.
 - **An account that is not open** keeps the credit, as it keeps a posted clearing. No request is approved from it before the opening, because the decision tests `status` first.
 
-A payment credited at the step that ends its window is credited as of the day it is received whenever a step stands at the end of each day. A later step credits it without a charge to the cardholder, which 12 CFR 1026.10(a) permits. The clause is not kept for a payment that a higher payment number has overtaken (§5.6): it is never credited, so the account keeps owing the amount and can be marked past due for it, even when the payment came within the 21 days of 12 CFR 1026.5(b)(2)(ii)(A)(2). A well-formed stream has no such payment (§9). A later rules version is to credit it when at most five numbers have overtaken it (`../decisions/regulation-z-gaps.md`).
+A payment credited at the step that ends its window is credited as of the day it is received whenever a step stands at the end of each day. A later step credits it without a charge to the cardholder, which 12 CFR 1026.10(a) permits. The clause is not kept for a payment that is lost because it was overtaken (§5.6): with `R = 2` that is every overtaken payment, in version 3 one whose number is more than five below the highest. It is never credited, so the account keeps owing the amount, can be marked past due for it and, in version 3, can be charged a late fee, even when the payment came within the 21 days of 12 CFR 1026.5(b)(2)(ii)(A)(2). A well-formed stream has no such payment (§9).
+
+### 6.6 Late fee (version 3)
+
+**When.** A late fee is charged when a due test fails, by the same step and directly after the mark is set, so before any cycle close of that day. Nothing else charges one. In a well-formed stream this is the TICK at 00:00 UTC of the day after the due day, the first day on which the payment is late.
+
+**How much.** Let `v = cycles_closed`, the index of the current cycle, and let `z = statement(a, v − 1)` be the statement that failed.
+
+- The *amount* is `LATE_FEE_REPEAT` when `statement(a, j).late_fee` is not 0 for at least one `j` with `max(0, v − 6) <= j <= v − 1`, else `LATE_FEE_FIRST`.
+- The *late fee* is the lesser of the amount and `z.minimum_due`.
+
+**What it changes.** `LEDGER.cycle_late_fee` is set to the late fee, and `LEDGER.posted_balance` rises by it. No other field of LEDGER changes on its behalf. In particular a fee is no purchase: `cycle_purchases` and `cycle_purchase_count` stay as they are, no approval slot stands for it, and it writes nothing to egress.
+
+**What follows from it.**
+
+- **The balance.** The fee is owed like a purchase. `open_to_buy`, which the step computes at its end from `posted_balance`, is lower by it, also when that takes it below 0. Decisions of the next window see that figure.
+- **The statement.** The next cycle close copies `cycle_late_fee` to that statement's `late_fee`, includes it in `new_balance` and in the minimum payment (§6.5), and sets `cycle_late_fee` to 0.
+- **Which cycles count.** A late payment belongs to the billing cycle in which it may first be treated as late. That is the day after the due day, which always lies in the current cycle `v`: an account's next cycle day comes at least five days after its due day. A fee charged in cycle `w` stands on `statement(a, w)`, so the range of `j` holds the six cycles before `v`, and the repeat amount applies in the cycles `w + 1` to `w + 6`. It does not matter whether the earlier fee was itself a first or a repeat one, or was capped. In cycle `w + 7`, with no fee between, the first amount applies again. The same cycle cannot hold two fees, because a cycle contains at most one due test.
+- **The cap** is the whole minimum payment that was missed, not the part of it still unpaid. It is the minimum of `z`, never that of the next statement.
+- **One fee per failed statement.** `z` is tested once. However long its minimum stays unpaid, it brings no second fee. The next statement asks for a minimum of its own; missing that one is another event with its own fee.
+- **No fee without a minimum.** A statement with a balance of 0 or less asks for 0, and a test against 0 cannot fail. An account that is charged owes something before the fee: its purchases since the cut only add to the balance of `z`, and it was credited with less than the minimum, which is at most that balance. A fee therefore never uses up a credit balance.
+- **A late payment does not undo the fee.** A payment credited after the failed test lowers the balance and leaves `cycle_late_fee` alone. There is no waiver and no reversal. That holds for a payment taken out of turn as well: the fee and the mark stand even when the payment would have met the minimum had its record come before the one that overtook it. 12 CFR 1026.10(c) asks for a reversal where an issuer credits a payment too late to avoid a charge. By the day of receipt of §6.5 that happens to no payment that is credited at all, so only a payment that is lost (§5.6) leaves the clause unmet.
+- **An amount of 0.** When the amount that applies is 0, the late fee is 0: the mark is set, nothing is charged, and the cycle does not count as one in which a fee was charged. With `LATE_FEE_FIRST = 0` no fee is ever charged, whatever the repeat amount.
+
+**Statements tested late or not at all.** The rules of §6.5 decide this alone. A step after missing TICKs credits its payments before it tests, so they avoid the fee. A statement that is never tested brings none. One step never makes two due tests of one account: a statement that the step cuts is due at least 21 days after it.
+
+**Year-to-date total of fees.** For a cut `statement(a, c)` it is the sum of `late_fee` over `statement(a, j)` for all `j <= c` whose `closing_day` lies in the same calendar year as the `closing_day` of `statement(a, c)`. The statement on which a fee stands decides its year, not the day on which it was charged: a fee for a due day in late December stands on a statement that closes in January and counts for the new year. A full calendar year then holds the 12 cycles that begin in December to November, one of the three ways comment 7(b)(6)-3.i names; the others are the cycles that begin in January to December and the calendar year to the day. The total is derived, not stored: it stands in no slot, and a program that shows a statement computes it from the account's STATEMENT slots.
 
 ## 7. Invariants
 
 A *barrier* is an accepted CHECKPOINT of any stream, and the table as it stands there. A barrier is *clean* when no accepted data record stands between it and the last effective TICK before it, or between it and the start of the stream when there is no effective TICK before it. An accepted leg that changed nothing counts as well.
 
-- **V1 to V13, V19 and V20** need one table and the run parameters, nothing else. They hold at every barrier of every stream.
+- **V1 to V13, V19, V20, V24 and V25** need one table and the run parameters, nothing else. They hold at every barrier of every stream.
 - **V14 to V16 and V21** are read from the same bytes but are claimed only at clean barriers. Whether a barrier is clean is a fact about the stream that the table does not record, so whoever checks a table alone must be told. At any other barrier they may be false without an error. A checker may evaluate them at fewer barriers than the clean ones, never at more.
 - **V17** needs one table and the egress records written before the barrier. **V18** and **V23** need the tables of two barriers. **V22** needs one table and the accepted `PAYMENT` records of the ingress before the barrier. All four hold at every barrier of every stream.
-- **V19 to V23** belong to version 2. In a version 1 run they are neither evaluated nor named, and V2 to V4 take `payments` and `cycle_payments` as 0 without reading them. A byte other than 0 in a version 2 field of a LEDGER slot or of a cut statement then violates V13 alone, as long as no earlier image is judged with the table. In a statement that is not cut it violates V5 as well, and against an earlier image in which the statement was cut and the byte was another it violates V18 as well.
+- **V21 and V22** read `payments_window`, which in version 3 is 43 bits wide. The five bits of `payments_owed` beside it are judged by V22 alone: a table does not show which numbers an account has had, so without the stream nothing can be said about them.
+- **V19 to V23** belong to version 2. In a run with `R = 1` they are neither evaluated nor named, and V2 to V4 take `payments` and `cycle_payments` as 0 without reading them. A byte other than 0 in a version 2 field of a LEDGER slot or of a cut statement then violates V13 alone, as long as no earlier image is judged with the table. In a statement that is not cut it violates V5 as well, and against an earlier image in which the statement was cut and the byte was another it violates V18 as well.
+- **V24 and V25** belong to version 3. In a run with `R <= 2` they are neither evaluated nor named, and V2 to V4 and V19 take `late_fee` and `cycle_late_fee` as 0 without reading them. A byte other than 0 in one of these two fields then violates V13 alone, with the same two exceptions, V5 and V18, as above.
 
-The invariants do not cover the choice among the decline codes 2, 3, 4 and 15: a table with the wrong one satisfies them all, and only a replay of the stream can check it. Nor do they show a payment that was credited after the cycle close of its own step: it stands on the next statement, every sum is right, and again only a replay tells.
+The invariants do not cover the choice among the decline codes 2, 3, 4 and 15: a table with the wrong one satisfies them all, and only a replay of the stream can check it. Nor do they show a payment that was credited after the cycle close of its own step: it stands on the next statement, every sum is right, and again only a replay tells. The same holds for a wrong mark where V20 is silent (below): V24 and V25 tie the late fee to the mark, so a wrong mark and the fee that belongs to it pass together.
 
 | Id | Invariant | Holds at |
 |---|---|---|
 | V1 | For each account, `confirmed_holds` = sum of `hold` over its approvals | every barrier |
-| V2 | For each account, `posted_balance` = sum of `posted` over its approvals − sum of `payments` over its statements with `c` below both `cycles_closed` and `C` − `cycle_payments` | every barrier |
-| V3 | For each account, `cycles_closed <= C`; a greater value violates V3, and no other invariant, at the LEDGER slot. For each `c` below both `cycles_closed` and `C`: `statement(a, c)` has `status = 1` and `cycle_index = c`; its `previous_balance` is the `new_balance` of `c − 1`, or 0; `new_balance = previous_balance + purchases − payments` | every barrier |
-| V4 | For each account, `posted_balance = L + cycle_purchases − cycle_payments`, with `L` the `new_balance` of its last statement, that of the greatest `c` below both `cycles_closed` and `C`, or 0 | every barrier |
+| V2 | For each account, `posted_balance` = sum of `posted` over its approvals − `cycle_payments` + `cycle_late_fee` (version 3) − sum of `payments` + sum of `late_fee` (version 3), the last two sums over its statements with `c` below both `cycles_closed` and `C` | every barrier |
+| V3 | For each account, `cycles_closed <= C`; a greater value violates V3, and no other invariant, at the LEDGER slot. For each `c` below both `cycles_closed` and `C`: `statement(a, c)` has `status = 1` and `cycle_index = c`; its `previous_balance` is the `new_balance` of `c − 1`, or 0; `new_balance = previous_balance + purchases − payments + late_fee`, the last term in version 3 | every barrier |
+| V4 | For each account, `posted_balance = L + cycle_purchases − cycle_payments + cycle_late_fee`, the last term in version 3, with `L` the `new_balance` of its last statement, that of the greatest `c` below both `cycles_closed` and `C`, or 0 | every barrier |
 | V5 | A statement slot with `c >= cycles_closed` is all zero | every barrier |
 | V6 | On each statement with `c` below both `cycles_closed` and `C`: `dom(closing_day) = cycle_day`, `closing_day < cut_day`, `due_day >= cut_day + 21`, `dom(due_day) = e` | every barrier |
 | V7 | `approval(a, n).response` is not 0 exactly when `n < window_base` | every barrier |
@@ -569,15 +641,17 @@ The invariants do not cover the choice among the decline codes 2, 3, 4 and 15: a
 | V10 | `state = DECLINED` implies `legs` bit 0 set and `response` neither 0 nor `APPROVED`; there `posted` is not 0 exactly when `NO_APPROVAL` is set | every barrier |
 | V11 | `OVER_CLEARED` implies `CLEARED`, `response = APPROVED`, `posted > request_amount` and `NO_APPROVAL` clear | every barrier |
 | V12 | `days_closed = p / DAY_NS − START_DAY`, with `p` as in §6.4 | every barrier |
-| V13 | Every reserved byte is zero, in a version 1 run also every byte of a field marked "version 2" | every barrier |
+| V13 | Every reserved byte is zero, and so is every byte of a field whose mark names a version above `R` | every barrier |
 | V14 | `open_to_buy = credit_limit − posted_balance − confirmed_holds` | clean |
 | V15 | `decision_log = 0`, `holds_window = 0`, `window_base = window_next` | clean |
 | V16 | `posted` is not 0 exactly when `legs` bit 1 is set; no approval is `PENDING` with `legs` bit 0 set and `response` not 0 | clean |
-| V19 | Each statement with `c` below both `cycles_closed` and `C` has the `minimum_due` that §6.5 gives for its `new_balance` | every barrier |
+| V19 | Each statement with `c` below both `cycles_closed` and `C` has the `minimum_due` that §6.5 gives for its `new_balance` and, in version 3, its `late_fee` | every barrier |
 | V20 | `past_due` is 0 or 1 and no bit of a statement's `flags` but `PAST_DUE` is set. For each statement `z = statement(a, c)` with `c` below both `cycles_closed` and `C`, let the mark be `PAST_DUE` of `statement(a, c + 1)`, the credits its `payments`, and *tested* mean `z.due_day < closing_day` of it, when `c + 1` is also below both; else let the mark be `past_due`, the credits `cycle_payments`, and *tested* mean `z.due_day < START_DAY + days_closed`. The mark is 1 only when `z` is tested and `z.minimum_due > 0`; it is 1 whenever `z` is tested and the credits are less than `z.minimum_due`. `PAST_DUE` of `statement(a, 0)` is 0, and so is `past_due` while `cycles_closed = 0`. For the last of these statements `z`, when `last_settle_ns = (z.due_day + 1) × DAY_NS`, `past_due` is 1 exactly when `cycle_payments < z.minimum_due` | every barrier |
 | V21 | `payments_window = 0` | clean |
+| V24 | For each statement with `c` below both `cycles_closed` and `C`: `late_fee` is 0 when its `PAST_DUE` is 0 or `c = 0`; else it is the lesser of `statement(a, c − 1).minimum_due` and the amount, which is `LATE_FEE_REPEAT` when `statement(a, j).late_fee` is not 0 for some `j` with `max(0, c − 6) <= j <= c − 1`, else `LATE_FEE_FIRST` | every barrier |
+| V25 | For each account: `cycle_late_fee` is 0 when `past_due` is not 1 or `cycles_closed` is 0; else, with `c` the lesser of `cycles_closed` and `C`, it is what V24 gives for the `late_fee` of a statement `c` whose `PAST_DUE` is 1 | every barrier |
 
-With V2, V3 and V4, money is conserved per account: what it owes is what was posted minus what was credited, on the statements and since. V20 decides the mark in full at the barriers that follow the step at the end of a due day; a well-formed stream has one after every due day in the range. At later barriers it is silent on one case, a tested statement whose credits reached the minimum: whether they did so in time is no longer in the table.
+With V2, V3 and V4, money is conserved per account: what it owes is what was posted and charged minus what was credited, on the statements and since. V24 and V25 contain that a late fee never exceeds the minimum it was charged for, and that there is at most one for each statement that failed its due test. V20 decides the mark in full at the barriers that follow the step at the end of a due day; a well-formed stream has one after every due day in the range. At later barriers it is silent on one case, a tested statement whose credits reached the minimum: whether they did so in time is no longer in the table.
 
 Four relations need more than one table and the run parameters:
 
@@ -585,7 +659,7 @@ Four relations need more than one table and the run parameters:
 |---|---|
 | V17 | At every barrier, the number of egress records written equals the number of approvals with `response = APPROVED` plus the number of `APPROVED` entries in all decision logs, and each approval so counted has exactly one egress record. An `APPROVED` entry `i` with `window_base + i >= N` violates V17 at the AUTH slot; it never stands for another account's approval |
 | V18 | From any barrier to any later one, `state` moves only along the transitions of §4.6, and a cut statement does not change |
-| V22 | At every barrier, for each account: call an accepted `PAYMENT` record *taken* when its `payment_number` is greater than that of every accepted `PAYMENT` of the account before it. `payment_next` is 1 more than the number of the last one taken, or 0; and `payments_window` + `cycle_payments` + the sum of `payments` over the account's statements with `c` below both `cycles_closed` and `C` is the sum of the amounts of those taken |
+| V22 | At every barrier, for each account: call an accepted `PAYMENT` record *taken* when its `payment_number` is greater than that of every accepted `PAYMENT` of the account before it; in version 3 also when no accepted `PAYMENT` of the account before it has its number and the highest number among them is at most 5 above it. `payment_next` is 1 more than the highest number taken, or 0; `payments_window` + `cycle_payments` + the sum of `payments` over the account's statements with `c` below both `cycles_closed` and `C` is the sum of the amounts of those taken; and in version 3 bit `k` of `payments_owed`, for `k` from 0 to 4, is 1 exactly when `payment_next − 2 − k` is at least 0 and no accepted `PAYMENT` of the account before the barrier has that number |
 | V23 | From any barrier to any later one at which an account has the same `cycles_closed`, its `past_due` does not go from 1 to 0 |
 
 For a well-formed stream (§9), `recon_breaks` and `ticks_ignored` are also 0 and no approval has a flag set, at every barrier.
@@ -604,7 +678,7 @@ The generator (`../world/world-design.md`) produces streams with these propertie
 - **End.** The stream ends with the TICK at `END_NS`, its CHECKPOINT, and END_OF_STREAM. The end of input commits nothing, so records after the last CHECKPOINT would reach egress and no savepoint.
 - **Requests.** An account's requests take the numbers 0, 1, 2, … in stream order. The two legs of a request are adjacent, `AUTH_DECIDE` first, and agree in timestamp, amount and payload.
 - **Clearings.** Each stands after both legs of the approved request it names, once, for its amount.
-- **Payments.** A version 1 stream has none. In a version 2 stream an account's payments take the numbers 0, 1, 2, … in stream order, and each stands after the account's opening.
+- **Payments.** A version 1 stream has none. From version 2 on an account's payments take the numbers 0, 1, 2, … in stream order, and each stands after the account's opening. So no payment of a well-formed stream is overtaken, and in version 3 `payments_owed` is 0 in every table of one.
 - **CRC.** Every record, control records included, has `CRC_PRESENT` set and a valid CRC.
 
 ## 10. Worked Example
@@ -642,6 +716,316 @@ The same records in a run with `R = 2` and `DAYS = 60`, January and February 202
 | TICK 2 Feb 00:00 | closes day 21,215 (1 February). STATEMENT 6: `previous_balance` 30,000, `purchases` 0, `payments` 10,000, `new_balance` 20,000, `minimum_due` 2,500, `closing_day` 21,215, `cut_day` 21,216, `due_day` 21,238 (24 February), `purchase_count` 0, `cycle_index` 1, `status` 1, `flags` 0. LEDGER 3: `cycle_payments` 0, `cycles_closed` 2 |
 | TICK 25 Feb 00:00 | closes day 21,238, the due day of STATEMENT 6: 0 < 2,500, so `past_due` 1. Nothing else changes for the account |
 
+### 10.3 Late fees
+
+Every case below is a run of its own with `R = 3`, `A = 2`, `N = 4`, `I = 4`, `LATE_FEE_FIRST = 3,000` and `LATE_FEE_REPEAT = 4,100`. Unless a case says otherwise:
+
+- `START_DAY = 21,184` (1 January 2028). TICKs are hourly from `START_NS` to `END_NS`, with a CHECKPOINT after each one at 00:00.
+- `ACCOUNT_OPEN` for account 0, limit 1,000,000, stands at 23:00 on the day before the range. The cycle day is 1, so the due day of the month is 24.
+- On the first day of the range account 0 makes one request at 09:30 (`AUTH_DECIDE`, `AUTH_RECORD`, issuer 1, request number 0) and its `CLEARING` follows at 15:15, both for the *purchase* the case names.
+- Payments go to account 0 and take the numbers 0, 1, 2, … in stream order.
+- S0 closes on 21,184 (1 January) and is due on 21,207 (24 January); S1 closes on 21,215 (1 February) and is due on 21,238 (24 February). `cut_day` is `closing_day + 1`. The runs of F10, F11, F17, F18, F19 and F21 have other days, which the table below gives as `closing_day` / `cut_day` / `due_day`.
+- On S0 `purchases` is the purchase and `purchase_count` 1, but in F7 both are 0; on every later statement both are 0, except S1 of F15 with `purchases` 600,000 and `purchase_count` 1. `previous_balance` is the `new_balance` of the statement before, 0 on S0. S0 has `late_fee` 0 and `flags` 0, and `payments` 0 except in F7, where it is 10,000.
+
+| Case | S0 | S1 | Why |
+|---|---|---|---|
+| F10 from 1 February 2027 | 20,854 / 20,855 / 20,877 | 20,882 / 20,883 / 20,905 | cycle day 5 |
+| F10 from 1 February 2028 | 21,219 / 21,220 / 21,242 | 21,248 / 21,249 / 21,271 | cycle day 5 |
+| F11, F21 | 21,458 / 21,459 / 21,481 | 21,489 / 21,490 / 21,512 | the range begins on 1 October 2028 |
+| F17 | 21,184 / 21,185 / 21,207 | 21,215 / 21,245 / 21,267 | S1 is cut in a step that comes late |
+| F18 | 21,184 / 21,198 / 21,238 | 21,215 / 21,240 / 21,267 | both are cut in steps that come late |
+| F19 | 21,485 / 21,486 / 21,511 | 21,516 / 21,517 / 21,541 | cycle day 28 |
+
+Where a run has more statements than two, the later ones follow the same rule: `cut_day` is `closing_day + 1`, and `due_day` is that of §6.4. For F17 it gives S2 the days 21,244 / 21,245 / 21,267.
+
+A run of the pipeline needs an END_OF_STREAM record behind the last CHECKPOINT (§3.3). It changes no slot and commits nothing, so every value below holds with it and without it.
+
+Account 0 has LEDGER slot 3 and `statement(0, c)` in slot `5 + c`; its first approval slot is `5 + 2C`. Account 1 is opened in F16 only. "S`c`" is `statement(0, c)`; amounts are cents. `open_to_buy` is 1,000,000 − `posted_balance` after every step from the TICK at 16:00 on the first day on, except in F15 from the TICK at 10:00 to that at 15:00 on 3 January. In the steps from 10:00 to 15:00 on the day of a request it is lower by the hold, which is not posted yet.
+
+**F0, first fee.** `DAYS = 91` (`C = 3`), purchase 600,000, no payment.
+
+| Record | Effect |
+|---|---|
+| TICK 2 Jan 00:00 | S0: `new_balance` 600,000, `late_fee` 0, `minimum_due` 6,000, `due_day` 21,207 (24 January), `flags` 0 |
+| TICK 25 Jan 00:00 | closes the due day of S0: 0 < 6,000. No earlier statement has a fee: the lesser of 3,000 and 6,000. LEDGER 3: `past_due` 1, `cycle_late_fee` 3,000, `posted_balance` 603,000, `cycle_purchases` 0. AUTH 1: `open_to_buy` 397,000 |
+| TICK 2 Feb 00:00 | S1: `previous_balance` 600,000, `purchases` 0, `payments` 0, `late_fee` 3,000, `new_balance` 603,000, `minimum_due` 9,030, `closing_day` 21,215 (1 February), `due_day` 21,238 (24 February), `purchase_count` 0, `flags` 1. LEDGER 3: `past_due` 0, `cycle_late_fee` 0. Year-to-date total of S1: 3,000 |
+
+**F1, repeat fee in the next cycle.** The run of F0, continued.
+
+| Record | Effect |
+|---|---|
+| TICK 25 Feb 00:00 | closes the due day of S1: 0 < 9,030. S1 has a fee: the lesser of 4,100 and 9,030. LEDGER 3: `past_due` 1, `cycle_late_fee` 4,100, `posted_balance` 607,100 |
+| TICK 2 Mar 00:00 | S2: `previous_balance` 603,000, `purchases` 0, `payments` 0, `late_fee` 4,100, `new_balance` 607,100, `minimum_due` 10,171, `closing_day` 21,244 (1 March), `due_day` 21,267 (24 March), `flags` 1. Year-to-date total of S2: 7,100 |
+| TICK 25 Mar 00:00 | closes the due day of S2: `cycle_late_fee` 4,100, `posted_balance` 611,200. The range ends before the next close, so this fee stands on no statement |
+
+**F2, repeat fee six cycles later, and again after it.** `DAYS = 274` (`C = 9`), purchase 600,000, payments of 10,000 at 12:00 on 20 February, 20 March, 20 April, 20 May and 20 June. The fee for S0 is that of F0 and stands on S1.
+
+| Statement | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|
+| S1 (closes 1 Feb) | 0 | 3,000 | 603,000 | 9,030 | 1 |
+| S2 (1 Mar) | 10,000 | 0 | 593,000 | 5,930 | 0 |
+| S3 (1 Apr) | 10,000 | 0 | 583,000 | 5,830 | 0 |
+| S4 (1 May) | 10,000 | 0 | 573,000 | 5,730 | 0 |
+| S5 (1 Jun) | 10,000 | 0 | 563,000 | 5,630 | 0 |
+| S6 (1 Jul) | 10,000 | 0 | 553,000 | 5,530 | 0 |
+| S7 (1 Aug) | 0 | 4,100 | 557,100 | 9,671 | 1 |
+
+The TICK at 25 Jul 00:00 closes the due day of S6: 0 < 5,530. The current cycle is 7 and `j` runs from 1 to 6. S1 is in the range: 4,100. The year-to-date total of S7 is 7,100.
+
+**F3, first fee again in the seventh cycle.** As F2, with a sixth payment of 10,000 at 12:00 on 20 July. S1 to S6 are those of F2. S7 has `payments` 10,000, `late_fee` 0, `new_balance` 543,000, `minimum_due` 5,430, `flags` 0. The TICK at 25 Aug 00:00 closes the due day of S7: 0 < 5,430. The current cycle is 8 and `j` runs from 2 to 7. S1 is out of the range: 3,000. S8 has `late_fee` 3,000, `new_balance` 546,000, `minimum_due` 8,460, `flags` 1, and a year-to-date total of 6,000.
+
+**The cases of two cycles.** `DAYS = 60` (`C = 2`). The due day of S0 is 24 January; "after the test" means after the TICK at 25 Jan 00:00.
+
+| Case | Purchase, payments | S0: `new_balance`, `minimum_due` | After the test: `past_due`, `cycle_late_fee`, `posted_balance` | S1: `payments`, `late_fee`, `new_balance`, `minimum_due`, `flags` |
+|---|---|---|---|---|
+| **F4**, capped by the minimum | 30,000; none | 30,000, 2,500 | 1, 2,500, 32,500 | 0, 2,500, 32,500, 2,825, 1 |
+| **F5**, capped by a small balance | 1,500; none | 1,500, 1,500 | 1, 1,500, 3,000 | 0, 1,500, 3,000, 2,500, 1 |
+| **F6**, one cent short | 30,000; 2,499 on 20 Jan 12:00 | 30,000, 2,500 | 1, 2,500, 30,001 | 2,499, 2,500, 30,001, 2,800, 1 |
+| **F7**, no minimum | no request and no clearing; 10,000 on 1 Jan 15:15 | −10,000, 0 | 0, 0, −10,000 | 0, 0, −10,000, 0, 0 |
+| **F8**, one second before the cut-off | 30,000; 30,000 on 24 Jan 23:59:59 | 30,000, 2,500 | 0, 0, 0 | 30,000, 0, 0, 0, 0 |
+| **F9**, one second after it | 30,000; 30,000 on 25 Jan 00:00:01 | 30,000, 2,500 | 1, 2,500, 32,500 | 30,000, 2,500, 2,500, 2,500, 1 |
+
+- F4 and F5 continue to the due day of S1, 24 February. The repeat amount is capped too: after the TICK at 25 Feb 00:00 `cycle_late_fee` is 2,825 in F4 and 2,500 in F5, and `posted_balance` 35,325 and 5,500.
+- F6: the cap is the whole minimum of 2,500, not the missing cent.
+- F7: the same run without the payment has `new_balance` 0 and `minimum_due` 0 on both statements, and no fee either.
+- F9: the payment stands after the TICK at 00:00 and is credited by the one at 01:00, which leaves `past_due` 1, `cycle_late_fee` 2,500 and `posted_balance` 2,500. A payment stamped 25 Jan 00:00:00 also stands after that TICK and has the same result.
+
+**F10, due day at the end of a month.** Cycle day 5, so the due day of the month is 28. Purchase 600,000, no payment. S0 closes on 5 February with `new_balance` 600,000, `minimum_due` 6,000 and a due day of 28 February. S1 closes on 5 March with `late_fee` 3,000, `new_balance` 603,000, `minimum_due` 9,030 and `flags` 1. The fee is charged at 00:00 on the next day of the calendar:
+
+| Range | `due_day` of S0 | The step that charges 3,000 | `closing_day` of S1 |
+|---|---|---|---|
+| `START_DAY = 20,850` (1 February 2027), `DAYS = 59` | 20,877 | TICK 1 Mar 2027 00:00 | 20,882 |
+| `START_DAY = 21,215` (1 February 2028), `DAYS = 60` | 21,242 | TICK 29 Feb 2028 00:00 | 21,248 |
+
+No due day is later than the 28th, so 29, 30 and 31 are never due days.
+
+**F11, the end of the year.** `START_DAY = 21,458` (1 October 2028), `DAYS = 123` (`C = 4`), purchase 600,000, no payment.
+
+| Statement | `closing_day` | Fee charged at TICK | `late_fee` | `new_balance` | `minimum_due` | Year-to-date total |
+|---|---|---|---|---|---|---|
+| S0 | 21,458 (1 Oct 2028) | — | 0 | 600,000 | 6,000 | 0 |
+| S1 | 21,489 (1 Nov 2028) | 25 Oct 00:00 | 3,000 | 603,000 | 9,030 | 3,000 |
+| S2 | 21,519 (1 Dec 2028) | 25 Nov 00:00 | 4,100 | 607,100 | 10,171 | 7,100 |
+| S3 | 21,550 (1 Jan 2029) | 25 Dec 00:00 | 4,100 | 611,200 | 10,212 | 4,100 |
+
+The fee charged on 25 December 2028 counts for 2029, because S3 closes in 2029. That S1 and S2 closed in the year before changes the total of S3 and not the amount of its fee: the look back over six cycles does not stop at a year's end. The TICK at 25 Jan 2029 00:00 charges 4,100 for S3, which stands on no statement of the run.
+
+**F12, due day and cycle close in one step.** `DAYS = 60`, purchase 600,000, no payment, and no TICK or CHECKPOINT after the TICK at 24 Jan 23:00 and before the TICK at 2 Feb 00:00. That TICK closes the days 21,207 to 21,215. It tests S0 on day 21,207, charges 3,000, and cuts S1 on day 21,215 with the same bytes as in F0. LEDGER 3 holds `past_due` 0 and `cycle_late_fee` 0 after it, `posted_balance` 603,000.
+
+**F13, a payment in a window that spans the due day.** As F12, with a payment of 6,000 on 26 Jan 12:00. The same TICK credits it before it tests S0: 6,000 >= 6,000, so there is no fee. S1 has `payments` 6,000, `late_fee` 0, `new_balance` 594,000, `minimum_due` 5,940 and `flags` 0.
+
+**F14, no fee when the first amount is 0.** `DAYS = 60`, `LATE_FEE_FIRST = 0`, `LATE_FEE_REPEAT = 4,100`, purchase 600,000, no payment. The TICK at 25 Jan 00:00 sets `past_due` 1 and charges 0. S1 has `flags` 1, `late_fee` 0, `new_balance` 600,000 and `minimum_due` 6,000. The TICK at 25 Feb 00:00 finds a mark on S1 and no fee, so the first amount applies again: `past_due` 1, `cycle_late_fee` 0, `posted_balance` 600,000. A program that decides the repeat amount from the marks charges 4,100.
+
+**F15, a capped fee counts.** `DAYS = 60`, purchase 30,000, no payment, and a second request (request number 1) at 09:30 on 3 January with its `CLEARING` at 15:15, both for 600,000. The fee for S0 is capped at 2,500. S1 has `purchases` 600,000, `purchase_count` 1, `late_fee` 2,500, `new_balance` 632,500 and `minimum_due` 8,825. The TICK at 25 Feb 00:00 charges the whole repeat amount: `cycle_late_fee` 4,100, `posted_balance` 636,600. A program that counts only an uncapped fee, or only one equal to the first amount, charges 3,000.
+
+**F16, two accounts.** `DAYS = 60`, purchase 600,000, no payment to account 0. Account 1 (AUTH slot 2, LEDGER slot 4, statements in slots 7 and 8, approval slot 13, issuer 2) is opened with the same limit, cycle day and time, and makes the same request with its `CLEARING` at the same times. It pays 10,000 at 12:00 on 20 January. Account 0 is charged 3,000 on 25 January and 4,100 on 25 February. Account 1 is charged nothing on 25 January; its second statement has `payments` 10,000, `late_fee` 0, `new_balance` 590,000 and `minimum_due` 5,900. At 25 Feb 00:00 its current cycle is 2 and `j` runs from 0 to 1: LEDGER 4 gets `cycle_late_fee` 3,000 and `posted_balance` 593,000. A program that looks back six slots without the bound at 0 reads the fee of account 0 and charges 4,100.
+
+**F17, two cycle closes in one step.** `DAYS = 61` (`C = 3`), purchase 600,000, no payment, and no TICK or CHECKPOINT after the TICK at 24 Jan 23:00 and before the TICK at 2 Mar 00:00, the last of the run. That TICK charges 3,000 for S0 and cuts two statements, both with `cut_day` 21,245 and `due_day` 21,267. S1 has `late_fee` 3,000, `new_balance` 603,000, `minimum_due` 9,030 and `flags` 1; S2 has `late_fee` 0, `new_balance` 603,000, `minimum_due` 6,030 and `flags` 0. A program that clears `cycle_late_fee` at the end of the step and not at each close shows the fee on both.
+
+**F18, a close before a due day in one step.** `DAYS = 60`, purchase 600,000, no payment, and no TICK or CHECKPOINT after the TICK at 1 Jan 23:00 and before that at 15 Jan 00:00, nor after the TICK at 31 Jan 23:00 and before that at 26 Feb 00:00. S0 is cut on 21,198 (15 January) and so is due on 21,238 (24 February). The TICK at 26 Feb 00:00 closes 1 February first and cuts S1 (`cut_day` 21,240, `due_day` 21,267). On 24 February the last statement is S1, so S0 is never tested: no mark, no fee, `posted_balance` 600,000. A program that makes all due tests of a step before its closes charges 3,000.
+
+**F19, the year of a fee is that of the closing day.** As F11 with cycle day 28, so the due day of the month is 23. The statements close on 21,485 (28 October), 21,516 (28 November), 21,546 (28 December 2028) and 21,577 (28 January 2029), with the fees 0, 3,000, 4,100 and 4,100 and the year-to-date totals 0, 3,000, 7,100 and 4,100. S2 closes in 2028 and is due in 2029. A program that takes the year of the due day shows 0, 3,000, 4,100 and 8,200.
+
+**F20, a repeat amount of 0.** `DAYS = 274` (`C = 9`), `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 0`, purchase 600,000, no payment. Every due test fails. S1 has `late_fee` 3,000 and `new_balance` 603,000. S2 to S7 have `late_fee` 0, `new_balance` 603,000, `minimum_due` 6,030 and `flags` 1. At 25 Aug 00:00 the current cycle is 8 and no statement from S2 to S7 has a fee, so the first amount applies: S8 has `late_fee` 3,000, `new_balance` 606,000, `minimum_due` 9,060 and `flags` 1.
+
+**F21, a repeat fee for a fee of the year before.** As F11, with payments of 10,000 on 20 November and on 20 December 2028 at 12:00, numbers 0 and 1. The fee of 25 October stands on S1, and no other due test of 2028 fails:
+
+| Statement | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | Year-to-date total |
+|---|---|---|---|---|---|---|
+| S1 (1 Nov 2028) | 0 | 3,000 | 603,000 | 9,030 | 1 | 3,000 |
+| S2 (1 Dec 2028) | 10,000 | 0 | 593,000 | 5,930 | 0 | 3,000 |
+| S3 (1 Jan 2029) | 10,000 | 0 | 583,000 | 5,830 | 0 | 0 |
+
+S3 is due on 21,573 (24 January 2029). The TICK at 25 Jan 2029 00:00 tests it with the current cycle 4: S1 is one of the statements 0 to 3 and has a fee, so the repeat amount applies: `cycle_late_fee` 4,100, `posted_balance` 587,100. A program that looks back only over statements that close in the same calendar year finds no fee and charges 3,000.
+
+**F22, the late fee that a statement names.** `DAYS = 60`, `LATE_FEE_FIRST = 4,100`, `LATE_FEE_REPEAT = 3,000`, purchase 600,000, no payment. The TICK at 25 Jan 00:00 charges 4,100. S1 has `late_fee` 4,100, `new_balance` 604,100 and `minimum_due` 10,141. The TICK at 25 Feb 00:00 charges the repeat amount: `cycle_late_fee` 3,000, `posted_balance` 607,100. In the card year's text form (`../proof/proof-design.md` §2) the two statements are these lines, whose last amount is the greater of the two amounts and not the one that comes next:
+
+```
+statement account 0 cycle 0 closed 2028-01-01 due 2028-01-24 previous 0 purchases 600000 in 1 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, fees this year 0, late fee up to 4100
+statement account 0 cycle 1 closed 2028-02-01 due 2028-02-24 previous 600000 purchases 0 in 0 postings, new balance 604100, payments 0, minimum due 10141, late fee 4100, fees this year 4100, late fee up to 4100 PAST_DUE
+```
+
+With both amounts 0 and everything else the same, no fee is charged, S1 has `late_fee` 0, `new_balance` 600,000, `minimum_due` 6,000 and `flags` 1, and the lines are:
+
+```
+statement account 0 cycle 0 closed 2028-01-01 due 2028-01-24 previous 0 purchases 600000 in 1 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, fees this year 0, late fee up to 0
+statement account 0 cycle 1 closed 2028-02-01 due 2028-02-24 previous 600000 purchases 0 in 0 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, fees this year 0, late fee up to 0 PAST_DUE
+```
+
+In F0, where the repeat amount is the greater, the line of S0 ends with `late fee 0, fees this year 0, late fee up to 4100`, and that of S1 with `late fee 3000, fees this year 3000, late fee up to 4100 PAST_DUE`.
+
+**The end of each run.** Every case but F7, F8, F17, F18 and F19 ends after a failed due test of its last statement. LEDGER of the account after the TICK at `END_NS`, with `cycle_purchases`, `cycle_payments` and `payments_window` 0 in every case:
+
+| Case | `past_due` | `cycle_late_fee` | `posted_balance` |
+|---|---|---|---|
+| F0, F1 | 1 | 4,100 | 611,200 |
+| F2 | 1 | 4,100 | 565,300 |
+| F3 | 1 | 4,100 | 550,100 |
+| F4 | 1 | 2,825 | 35,325 |
+| F5 | 1 | 2,500 | 5,500 |
+| F6 | 1 | 2,800 | 32,801 |
+| F7 | 0 | 0 | −10,000 |
+| F8 | 0 | 0 | 0 |
+| F9 | 1 | 2,500 | 5,000 |
+| F10, both ranges | 1 | 4,100 | 607,100 |
+| F11 | 1 | 4,100 | 615,300 |
+| F12 | 1 | 4,100 | 607,100 |
+| F13 | 1 | 3,000 | 597,000 |
+| F14 | 1 | 0 | 600,000 |
+| F15 | 1 | 4,100 | 636,600 |
+| F16, account 0 | 1 | 4,100 | 607,100 |
+| F16, account 1 | 1 | 3,000 | 593,000 |
+| F17 | 0 | 0 | 603,000 |
+| F18 | 0 | 0 | 600,000 |
+| F19 | 0 | 0 | 611,200 |
+| F20 | 1 | 0 | 606,000 |
+| F21 | 1 | 4,100 | 587,100 |
+| F22 | 1 | 3,000 | 607,100 |
+| F22, both amounts 0 | 1 | 0 | 600,000 |
+
+In F2 the due test of S7 fails too. The fee of S1 is out of the range, but that of S7, itself a repeat fee, is in it, so S8 has `late_fee` 4,100, `new_balance` 561,200, `minimum_due` 9,712 and `flags` 1. A program that counts only fees at the first amount charges 3,000 here.
+
+### 10.4 Overtaken payments
+
+Every case below is a run of its own at version 3, with the parameters and records of §10.3 and `DAYS = 60`: the default fee amounts, a purchase of 600,000 (30,000 in T12), and payments to account 0 as listed. S0 is cut on 2 January with `minimum_due` 6,000 (2,500 in T12), due on 24 January. A payment stands in the stream after every TICK and CHECKPOINT with a timestamp at or before its own, unless the case says otherwise. LEDGER slot 3 directly after each payment, all in January 2028; the column `payments_owed` gives the value and in parentheses the numbers whose bits are 1:
+
+| Case | Time | Number | Amount | Outcome | `payments_window` | `payments_owed` | `payment_next` |
+|---|---|---|---|---|---|---|---|
+| T1 | 10 Jan 12:10 | 1 | 1,000 | taken | 1,000 | 1 (0) | 2 |
+|  | 10 Jan 12:20 | 0 | 6,000 | taken out of turn | 7,000 | 0 | 2 |
+| T2 | 10 Jan 12:10 | 6 | 1,000 | taken | 1,000 | 31 (5, 4, 3, 2, 1) | 7 |
+|  | 10 Jan 12:20 | 5 | 2,000 | taken out of turn | 3,000 | 30 (4, 3, 2, 1) | 7 |
+|  | 10 Jan 12:30 | 1 | 4,000 | taken out of turn | 7,000 | 14 (4, 3, 2) | 7 |
+|  | 10 Jan 12:40 | 0 | 8,000 | lost | 7,000 | 14 (4, 3, 2) | 7 |
+| T3a | 10 Jan 12:10 | 9 | 1,000 | taken | 1,000 | 31 (8, 7, 6, 5, 4) | 10 |
+|  | 10 Jan 12:20 | 15 | 2,000 | taken | 3,000 | 31 (14, 13, 12, 11, 10) | 16 |
+|  | 10 Jan 12:30 | 10 | 4,000 | taken out of turn | 7,000 | 15 (14, 13, 12, 11) | 16 |
+| T3b | 10 Jan 12:10 | 9 | 1,000 | taken | 1,000 | 31 (8, 7, 6, 5, 4) | 10 |
+|  | 10 Jan 12:20 | 16 | 2,000 | taken | 3,000 | 31 (15, 14, 13, 12, 11) | 17 |
+|  | 10 Jan 12:30 | 10 | 4,000 | lost | 3,000 | 31 (15, 14, 13, 12, 11) | 17 |
+| T4 | 10 Jan 12:10 | 0 | 1,000 | taken | 1,000 | 0 | 1 |
+|  | 11 Jan 12:10 | 2 | 1,000 | taken | 1,000 | 1 (1) | 3 |
+|  | 12 Jan 12:10 | 3 | 1,000 | taken | 1,000 | 2 (1) | 4 |
+|  | 13 Jan 12:10 | 4 | 1,000 | taken | 1,000 | 4 (1) | 5 |
+|  | 14 Jan 12:10 | 5 | 1,000 | taken | 1,000 | 8 (1) | 6 |
+|  | 15 Jan 12:10 | 6 | 1,000 | taken | 1,000 | 16 (1) | 7 |
+|  | 16 Jan 12:10 | 7 | 1,000 | taken | 1,000 | 0 | 8 |
+| T5 | 10 Jan 12:10 | 0 | 1,000 | taken | 1,000 | 0 | 1 |
+|  | 10 Jan 12:11 | 2 | 2,000 | taken | 3,000 | 1 (1) | 3 |
+|  | 10 Jan 12:12 | 5 | 4,000 | taken | 7,000 | 11 (4, 3, 1) | 6 |
+|  | 10 Jan 12:13 | 1 | 8,000 | taken out of turn | 15,000 | 3 (4, 3) | 6 |
+|  | 10 Jan 12:14 | 4 | 16,000 | taken out of turn | 31,000 | 2 (3) | 6 |
+|  | 10 Jan 12:15 | 3 | 32,000 | taken out of turn | 63,000 | 0 | 6 |
+| T6a | 10 Jan 12:10 | 1 | 1,000 | taken | 1,000 | 1 (0) | 2 |
+|  | 24 Jan 23:59:59 | 0 | 6,000 | taken out of turn | 6,000 | 0 | 2 |
+| T6b | 10 Jan 12:10 | 1 | 1,000 | taken | 1,000 | 1 (0) | 2 |
+|  | 25 Jan 00:00:01 | 0 | 6,000 | taken out of turn | 6,000 | 0 | 2 |
+| T7 | 10 Jan 12:10 | 1 | 1,000 | taken | 1,000 | 1 (0) | 2 |
+|  | 11 Jan 09:10 | 0 | 6,000 | taken out of turn | 6,000 | 0 | 2 |
+| T8 | 11 Jan 00:00 | 1 | 1,000 | taken | 1,000 | 1 (0) | 2 |
+|  | 11 Jan 00:30 | 0 | 6,000 | taken out of turn | 7,000 | 0 | 2 |
+| T9a | 10 Jan 12:10 | 2 | 1,000 | taken | 1,000 | 3 (1, 0) | 3 |
+|  | 10 Jan 12:20 | 0 | 2,000 | taken out of turn | 3,000 | 1 (1) | 3 |
+|  | 10 Jan 12:30 | 1 | 3,000 | taken out of turn | 6,000 | 0 | 3 |
+| T9b | 10 Jan 12:10 | 2 | 1,000 | taken | 1,000 | 3 (1, 0) | 3 |
+|  | 10 Jan 12:20 | 1 | 3,000 | taken out of turn | 4,000 | 2 (0) | 3 |
+|  | 10 Jan 12:30 | 0 | 2,000 | taken out of turn | 6,000 | 0 | 3 |
+| T10 | 10 Jan 12:10 | 1 | 1,000 | taken | 1,000 | 1 (0) | 2 |
+|  | 10 Jan 12:20 | 0 | 6,000 | taken out of turn | 7,000 | 0 | 2 |
+|  | 10 Jan 12:30 | 0 | 6,000 | repeat, nothing | 7,000 | 0 | 2 |
+|  | 10 Jan 12:40 | 0 | 9,000 | repeat, nothing | 7,000 | 0 | 2 |
+|  | 10 Jan 12:50 | 1 | 1,000 | repeat, nothing | 7,000 | 0 | 2 |
+| T11 | 10 Jan 12:10 | 65,534 | 1,000 | taken | 1,000 | 31 (65,533, 65,532, 65,531, 65,530, 65,529) | 65,535 |
+|  | 10 Jan 12:20 | 65,533 | 2,000 | taken out of turn | 3,000 | 30 (65,532, 65,531, 65,530, 65,529) | 65,535 |
+|  | 10 Jan 12:30 | 65,529 | 4,000 | taken out of turn | 7,000 | 14 (65,532, 65,531, 65,530) | 65,535 |
+|  | 10 Jan 12:40 | 65,528 | 8,000 | lost | 7,000 | 14 (65,532, 65,531, 65,530) | 65,535 |
+| T12 | 10 Jan 12:10 | 5 | 2,500 | taken | 2,500 | 31 (4, 3, 2, 1, 0) | 6 |
+|  | 10 Jan 12:20 | 3 | 1,000 | taken out of turn | 3,500 | 29 (4, 2, 1, 0) | 6 |
+|  | 10 Jan 12:30 | 4 | 1,000 | taken out of turn | 4,500 | 28 (2, 1, 0) | 6 |
+| T13 | 10 Jan 12:10 | 9 | 1,000 | taken | 1,000 | 31 (8, 7, 6, 5, 4) | 10 |
+|  | 10 Jan 12:20 | 2 | 2,000 | lost | 1,000 | 31 (8, 7, 6, 5, 4) | 10 |
+|  | 10 Jan 12:30 | 0 | 4,000 | lost | 1,000 | 31 (8, 7, 6, 5, 4) | 10 |
+| T14 | 10 Jan 12:10 | 3 | 1,000 | taken | 1,000 | 7 (2, 1, 0) | 4 |
+|  | 10 Jan 12:20 | 0 | 6,000 | taken out of turn | 7,000 | 3 (2, 1) | 4 |
+
+**T1, one place behind.** Both payments are credited, and the minimum of 6,000 is met. In a run with `R = 2` payment 0 has no effect: 1,000 is credited, and the due test of 24 January fails.
+
+**T2, the reach of five numbers.** After payment 6 the numbers 5 to 1 are owed. 5 is the nearest and 1 the farthest that can still be taken. 0 is six below 6 and is lost.
+
+**T3a and T3b, numbers and not payments.** No payment 11 to 14 comes, nor 15 in T3b. After 15 payment 10 is still taken; after 16 it is lost. In T3b this leaves the minimum missed.
+
+**T4, a number that never comes.** Number 1 is left out. It is owed until payment 7 is taken, one place further with each payment, and then has no bit any more.
+
+**T5, gaps of different age.** Payment 5 passes over 3 and 4 while 1 is still owed from before. The three then come in the order 1, 4, 3.
+
+**T6a and T6b, on both sides of the due day.** In T6a payment 0 is credited by the step that closes the due day: 7,000 >= 6,000, no fee. In T6b it stands one second after that step, which has found 1,000, set the mark and charged 3,000. The payment is credited in full by the next step, and the mark and the fee stay. They would not have come about had payment 0 stood before payment 1.
+
+**T7, across settlement steps.** Payment 1 is credited at 13:00 on 10 January. Number 0 stays owed through that step, through every later one up to that of 11 January 09:00, and through the CHECKPOINT between them.
+
+**T8, a restart between the two.** Payment 1 stands directly after the TICK at 11 Jan 00:00 and before its CHECKPOINT. The savepoint of that CHECKPOINT therefore holds `payments_window` 1,000 and `payments_owed` 1 together. As one integer of 48 bits the six bytes from 32 on are 2^43 + 1,000 = 8,796,093,023,208, that is `e8 03 00 00 00 08`; the bytes 38 and 39 are `02 00`. A run that is stopped there and resumed takes payment 0 at 00:30 as the uninterrupted one does.
+
+**T9a and T9b, two owed numbers in either order.** The end is the same.
+
+**T10, repeats.** Neither the number that was taken out of turn nor the highest one is taken again, with whatever amount.
+
+**T11, the last numbers.** 65,534 is the greatest payment number, so `payment_next` ends at 65,535. The five below it are owed; 65,528 is six below.
+
+**T12, the numbers 5, 3 and 4** in one window: all three are taken, 4,500 in total, and 2, 1 and 0 stay owed. With `R = 2` only 5 is taken, 2,500.
+
+**T13, far out of reach.** 2 is seven below 9 and 0 is nine below. Both are lost, as a number six below is. This leaves the minimum missed; with the two it would be met.
+
+**T14, three places behind.** 0 is three below 3, in the middle of the reach. It is taken, and 2 and 1 stay owed.
+
+LEDGER slot 3 after the TICKs that credit these payments, and after those that close a due day in T6, with `payments_window` 0 each time:
+
+| Case | TICK | `cycle_payments` | `posted_balance` | `payments_owed` | `past_due` | `cycle_late_fee` |
+|---|---|---|---|---|---|---|
+| T1 | 10 Jan 13:00 | 7,000 | 593,000 | 0 | 0 | 0 |
+| T2 | 10 Jan 13:00 | 7,000 | 593,000 | 14 | 0 | 0 |
+| T3a | 10 Jan 13:00 | 7,000 | 593,000 | 15 | 0 | 0 |
+| T3b | 10 Jan 13:00 | 3,000 | 597,000 | 31 | 0 | 0 |
+| T4 | 16 Jan 13:00 | 7,000 | 593,000 | 0 | 0 | 0 |
+| T5 | 10 Jan 13:00 | 63,000 | 537,000 | 0 | 0 | 0 |
+| T6a | 10 Jan 13:00 | 1,000 | 599,000 | 1 | 0 | 0 |
+| T6a | 25 Jan 00:00 | 7,000 | 593,000 | 0 | 0 | 0 |
+| T6b | 10 Jan 13:00 | 1,000 | 599,000 | 1 | 0 | 0 |
+| T6b | 25 Jan 00:00 | 1,000 | 602,000 | 1 | 1 | 3,000 |
+| T6b | 25 Jan 01:00 | 7,000 | 596,000 | 0 | 1 | 3,000 |
+| T7 | 10 Jan 13:00 | 1,000 | 599,000 | 1 | 0 | 0 |
+| T7 | 11 Jan 10:00 | 7,000 | 593,000 | 0 | 0 | 0 |
+| T8 | 11 Jan 01:00 | 7,000 | 593,000 | 0 | 0 | 0 |
+| T9a | 10 Jan 13:00 | 6,000 | 594,000 | 0 | 0 | 0 |
+| T9b | 10 Jan 13:00 | 6,000 | 594,000 | 0 | 0 | 0 |
+| T10 | 10 Jan 13:00 | 7,000 | 593,000 | 0 | 0 | 0 |
+| T11 | 10 Jan 13:00 | 7,000 | 593,000 | 14 | 0 | 0 |
+| T12 | 10 Jan 13:00 | 4,500 | 25,500 | 28 | 0 | 0 |
+| T13 | 10 Jan 13:00 | 1,000 | 599,000 | 31 | 0 | 0 |
+| T14 | 10 Jan 13:00 | 7,000 | 593,000 | 3 | 0 | 0 |
+
+In T4 the table gives the last of seven such steps; each credits 1,000. S1 as it is cut on 2 February, and LEDGER slot 3 after the TICK at `END_NS`, with `payments_window` and `cycle_payments` 0:
+
+| Case | S1 `payments` | S1 `late_fee` | S1 `new_balance` | S1 `minimum_due` | S1 `flags` | `payments_owed` | `payment_next` | `past_due` | `cycle_late_fee` | `posted_balance` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| T1 | 7,000 | 0 | 593,000 | 5,930 | 0 | 0 | 2 | 1 | 3,000 | 596,000 |
+| T2 | 7,000 | 0 | 593,000 | 5,930 | 0 | 14 | 7 | 1 | 3,000 | 596,000 |
+| T3a | 7,000 | 0 | 593,000 | 5,930 | 0 | 15 | 16 | 1 | 3,000 | 596,000 |
+| T3b | 3,000 | 3,000 | 600,000 | 9,000 | 1 | 31 | 17 | 1 | 4,100 | 604,100 |
+| T4 | 7,000 | 0 | 593,000 | 5,930 | 0 | 0 | 8 | 1 | 3,000 | 596,000 |
+| T5 | 63,000 | 0 | 537,000 | 5,370 | 0 | 0 | 6 | 1 | 3,000 | 540,000 |
+| T6a | 7,000 | 0 | 593,000 | 5,930 | 0 | 0 | 2 | 1 | 3,000 | 596,000 |
+| T6b | 7,000 | 3,000 | 596,000 | 8,960 | 1 | 0 | 2 | 1 | 4,100 | 600,100 |
+| T7 | 7,000 | 0 | 593,000 | 5,930 | 0 | 0 | 2 | 1 | 3,000 | 596,000 |
+| T8 | 7,000 | 0 | 593,000 | 5,930 | 0 | 0 | 2 | 1 | 3,000 | 596,000 |
+| T9a | 6,000 | 0 | 594,000 | 5,940 | 0 | 0 | 3 | 1 | 3,000 | 597,000 |
+| T9b | 6,000 | 0 | 594,000 | 5,940 | 0 | 0 | 3 | 1 | 3,000 | 597,000 |
+| T10 | 7,000 | 0 | 593,000 | 5,930 | 0 | 0 | 2 | 1 | 3,000 | 596,000 |
+| T11 | 7,000 | 0 | 593,000 | 5,930 | 0 | 14 | 65,535 | 1 | 3,000 | 596,000 |
+| T12 | 4,500 | 0 | 25,500 | 2,500 | 0 | 28 | 6 | 1 | 2,500 | 28,000 |
+| T13 | 1,000 | 3,000 | 602,000 | 9,020 | 1 | 31 | 10 | 1 | 4,100 | 606,100 |
+| T14 | 7,000 | 0 | 593,000 | 5,930 | 0 | 3 | 4 | 1 | 3,000 | 596,000 |
+
+The fee at the end of each run is that for S1, which nobody pays. Only T3b, T6b and T13 have an earlier fee on S1, so only they are charged the repeat amount.
+
 ## 11. House Rules
 
 Values and choices the card year makes itself. Most of them no published source settles. Where one speaks to the same matter, the rule names it, and says so when the card year departs from it. What was decided about each departure from Regulation Z is in `../decisions/regulation-z-gaps.md`. The network of the card year is fictional and bound by no real network's rules. Each value that the slice uses is a named constant or parameter in code.
@@ -665,21 +1049,26 @@ Values and choices the card year makes itself. Most of them no published source 
 | HR-15 | Statement delivery | electronic, on the UTC day of the step that cuts it |
 | HR-16 | Hold release and posting | at the settlement step that ends the window of the clearing |
 | HR-17 | Accounts, and approvals per account, in the slice | `A = 1,000`, `N = 256` |
-| HR-18 | Accepted run parameters | `START_DAY` 1 to 60,000; `DAYS` 1 to 3,660; `N` and `I` 1 to 65,535; `A` from 1, bounded by `slot_count <= 2^32 − 1`; `R` 1 or 2; `RUN_TAG` not 0 |
+| HR-18 | Accepted run parameters | `START_DAY` 1 to 60,000; `DAYS` 1 to 3,660; `N` and `I` 1 to 65,535; `A` from 1, bounded by `slot_count <= 2^32 − 1`; `R` 1, 2 or 3; `RUN_TAG` not 0; `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` 0 to 65,535 |
 | HR-19 | Record kinds | 1 `ACCOUNT_OPEN`, 2 `AUTH_DECIDE`, 3 `AUTH_RECORD`, 4 `CLEARING`, 5 `PAYMENT` |
 | HR-20 | Application layout | `0xA0` |
 | HR-21 | Codes in slots | approval states 0 to 3 and the bits of `legs` and `flags` (§4.6); `status` 1 for an open account and for a cut statement; `past_due` 1 and bit 0 of a statement's `flags` for a missed minimum payment |
 | HR-22 | Resolution of stored times | whole seconds from `OPEN_NS` |
 | HR-23 | First digit of card numbers, when the area of tokens and virtual card numbers brings them | 9 |
-| HR-24 | Rules versions | 1, without payments, for the slice; 2, with payments, for the full run |
+| HR-24 | Rules versions | 1, without payments, for the slice; 2, with payments, for the full run; 3, with payments and the late fee |
 | HR-25 | Settlement period | 3,600 virtual seconds by default. It is a parameter of the generator (`settlement_period_s` in `../world/world-design.md` §2.1, 60 to 86,400 and a divisor of 86,400). The rules never read it; they see only the TICKs |
 | HR-26 | Day of receipt of a payment, and its cut-off | the day in which its window ends, a window that ends at 00:00 UTC ending the day before; so the cut-off is the end of the UTC day; every day of the year is a payment day. 12 CFR 1026.10(b)(2)(ii) allows a cut-off no earlier than 17:00 on the due date at the place the issuer specifies for receiving payments. The issuers of the card year receive payments at a place that keeps UTC, so the cut-off is seven hours later than the earliest one allowed. The place is an invention, like the issuers. The rule of 1026.10(d)(1) for days without mail does not arise, because the simulation has no mail |
-| HR-27 | Minimum payment | the greater of 2,500 cents and 1% of the statement balance, truncated; never above the balance or `MAX_AMOUNT`; 0 for a balance of 0 or less. Comment 53-1 says that 1026.53 does not limit how an issuer sets it |
+| HR-27 | Minimum payment | the greater of 2,500 cents and 1% of the statement balance, truncated, plus in version 3 the late fee on the statement; never above the balance or `MAX_AMOUNT`; 0 for a balance of 0 or less. Comment 53-1 says that 1026.53 does not limit how an issuer sets it |
 | HR-28 | Payment above what is owed | credited in full, whatever its size, carried as a negative balance, raises open-to-buy above the credit limit, not refunded. Departs from 12 CFR 1026.11(a)(2) and (3), which ask for refunds |
 | HR-29 | When a payment frees open-to-buy | at the settlement step that ends its window, with no hold on the funds |
-| HR-30 | Repeated payments | recognised by the account's ascending payment number, 0 to 65,534; a number not above the highest one taken has no effect. For a payment that was overtaken and never taken this departs from 12 CFR 1026.10(a), which asks that it be credited |
-| HR-31 | Payment below the minimum by the due day | marks the account until the next statement, and that statement; no other consequence |
+| HR-30 | Repeated payments | recognised by the account's ascending payment number, 0 to 65,534; a number that the account has had has no effect. With `R = 2` nor has any other below the highest one taken; in version 3 one that is at most five below it is taken (HR-37). For a payment that is never taken because it was overtaken this departs from 12 CFR 1026.10(a), which asks that it be credited |
+| HR-31 | Payment below the minimum by the due day | marks the account until the next statement, and that statement; in version 3 it also costs the late fee; no other consequence |
 | HR-32 | Payment to an account that is not open, or before any statement | credited like any other |
+| HR-33 | Late fee amounts | run parameters; by default 3,000 cents for a first and 4,100 for a repeat late payment; chosen for the card year, not presented as the regulation's current figures (§13). No rule here holds them to a limit of 12 CFR 1026.52(b)(1) |
+| HR-34 | When the late fee is charged | at the settlement step that closes the due day, with no days of courtesy, on every failed due test, without waiver or reversal. Days of courtesy and waivers are the issuer's to give; for the reversal of 12 CFR 1026.10(c) see §6.6 |
+| HR-35 | Rounding of the late fee | none; a capped fee is the missed minimum to the cent. Comment 52(b)-2 allows rounding to the nearest dollar and does not ask for it |
+| HR-36 | Calendar year of a fee | that of the closing day of the statement on which it stands; one of the forms comment 7(b)(6)-3.i allows |
+| HR-37 | Reach of an overtaken payment | in version 3 five payment numbers below the highest one taken, whether or not the numbers between have come; a payment further below is lost and not dead-lettered |
 
 ## 12. Planned Areas
 
@@ -689,11 +1078,20 @@ These areas are not designed here. The bytes listed are held for them and stay z
 |---|---|
 | Stand-in processing | AUTH and APPROVAL `32..40`; payload `16..32` of the authorization legs |
 | Life of an approval (reversal, partial clearing, expiry) | APPROVAL `1`, `24..32`, `51`; response, state and flag values not used here; new record kinds from 6 |
-| The rest of the account under Regulation Z (interest, fees, late fee, refund of a credit balance) | LEDGER `28..32`, `40..48`, `57..64`, and in `32..38` the five highest bits of `payments_window`, which no sum reaches (§2.3); STATEMENT `42..44`, `56..64` and the other bits of `flags`; AUTH `6..8` |
+| The rest of the account under Regulation Z (interest, other fees, refund of a credit balance) | LEDGER `28..32`, `40..48`, `57`, `60..64`; STATEMENT `56..64` and the other bits of `flags`; AUTH `6..8` |
 | Clearing and settlement positions | WORLD `32..64` |
-| A rule added to a running year | AUTH and APPROVAL `40..48` |
+| A rule added to a running year | AUTH and APPROVAL `40..48`; LEDGER `40..48`, claimed by the rest of the account as well (§16) |
 | Disputes | none held; the area sizes its own slots |
 | Tokens and virtual card numbers | AUTH `48..64`; `secondary_value` and payload `32..64` of the authorization legs. Card numbers begin with 9 (HR-23) |
+
+**Interest** is planned as a later rules version. The free bytes are 17 on LEDGER (`28..32`, `40..48`, `57`, `60..64`) and 8 on STATEMENT (`56..64`). They do not hold everything that interest and other fees may ask for:
+
+- *Interest accrued in the cycle*, in a unit finer than a cent, takes an `i64` on LEDGER. `40..48` is the only place for one, and the same bytes are the slack for a rule added to a running year.
+- *A balance on which interest is not yet due* also takes an `i64`: a posted balance can reach about 6.5 × 10^12 cents, and a `u32` ends near 4.3 × 10^9. There is no second place for one on LEDGER.
+- *The last day accrued* and *the state of the grace period* fit: a `u32` at `28..32` or `60..64`, and the byte `57`.
+- *The interest of a cycle* on its statement takes an `i64` at `56..64`, the last free bytes of STATEMENT. The balance on which it was computed (12 CFR 1026.7(b)(5)) then has no room, and neither has any fee of another kind. A minimum charge in place of interest would be such a fee (comment 7(b)(6)-4). It cannot share `late_fee`, because the repeat amount is decided from that field.
+
+Where these values go is open (§16). Two things are settled: interest joins the minimum payment beside the late fee (§6.5), and a total of interest for the year to date is derived like that of fees (§6.6). The version that brings interest also decides whether an unpaid late fee bears interest.
 
 A new record kind or a new use of held bytes makes a new rules version (§1), which contains the ones before it. A new slot kind changes `slot_count`, and so belongs to a new run.
 
@@ -708,16 +1106,36 @@ Grades and full references are in the registry of `card-year-design.md` §8. Unl
 | Statement contents, met: previous balance; closing date and new balance | 12 CFR 1026.7(b)(1), (10) | opened and verified |
 | Statement contents, met in part: each purchase with its amount, date, seller's name and, unless it may be omitted, place; each credit with its amount and, where a delay in crediting can cause a charge, its date; the minimum payment, which version 2 has without the grouping the clause asks for | 12 CFR 1026.7(b)(2) with 1026.8(a)(1)(ii); 1026.7(b)(3) and comment 7(b)(3)-3; 1026.7(b)(13) | opened and verified |
 | Statement contents, missing: an address for notices of billing errors; repayment warnings and estimates | 12 CFR 1026.7(b)(9), (12) | opened and verified |
-| A payment is credited as of the date of receipt, unless a delay causes no charge. Not kept for an overtaken payment (§6.5) | 12 CFR 1026.10(a) and comments 10(a)-1 and -2 | opened and verified |
-| A charge caused by crediting a payment too late is credited back in the next billing cycle. Nothing is ever charged here, so there is nothing to credit back | 12 CFR 1026.10(c) | opened and verified |
+| A payment is credited as of the date of receipt, unless a delay causes no charge. Not kept for a payment lost because it was overtaken (§6.5) | 12 CFR 1026.10(a) and comments 10(a)-1 and -2 | opened and verified |
+| A charge caused by crediting a payment too late is credited back in the next billing cycle. Not modelled (§6.6) | 12 CFR 1026.10(c) | opened and verified |
 | A cut-off time no earlier than 5 p.m. on the due date, at the location the creditor specifies for receiving payments. The card year's keeps UTC, by a house rule (HR-26) | 12 CFR 1026.10(b)(2)(ii) | opened and verified |
-| A minimum payment received within 21 days after delivery of the statement is not treated as late. Not kept for an overtaken payment (§6.5) | 12 CFR 1026.5(b)(2)(ii)(A)(2) | opened and verified |
+| A minimum payment received within 21 days after delivery of the statement is not treated as late. Not kept for a payment lost because it was overtaken (§6.5) | 12 CFR 1026.5(b)(2)(ii)(A)(2) | opened and verified |
 | An overpayment of more than $1 is credited to the account. The refund duties of (a)(2) and (a)(3) are not modelled | 12 CFR 1026.11(a)(1) | opened and verified |
 | A statement is required for a cycle that ends with "a debit or credit balance of more than $1 or on which a finance charge has been imposed"; here one is cut regardless | 12 CFR 1026.5(b)(2)(i) | opened and verified |
 | Monthly cycles on a fixed date count as equal; the first cycle is exempt | 12 CFR 1026.2(a)(4) and comment 2(a)(4)-3 | opened and verified |
+| A late fee has one limit for a first violation and a higher one after a fee for a violation of the same type in the same or one of the six billing cycles before | 12 CFR 1026.52(b)(1)(ii)(A) and (B), in the text of 2024-05-01, before the amendment of 89 FR 19128 | opened and verified |
+| A late payment occurs in the billing cycle in which it may first be treated as late | comment 52(b)(1)(ii)-1.i.A | opened and verified |
+| The higher limit applies until six consecutive complete billing cycles have passed without that type of violation. The issue of 2026-12-22 says so of penalty fees other than late fees, and by way of (b)(1)(ii)(E) of the late fees of smaller issuers; that of 2024-05-01 says it of every penalty fee. The card year applies it to its late fee | comments 52(b)(1)(ii)-1.i and -4 | opened and verified |
+| A late fee is at most the required minimum payment due immediately before it is assessed, in full even when part of it was paid, and not the next minimum | 12 CFR 1026.52(b)(2)(i)(A) and comment 52(b)(2)(i)-1.i to iii | opened and verified |
+| One fee for one missed minimum, however long unpaid; a new fee when the next minimum is missed | 12 CFR 1026.52(b)(2)(ii) and comment 52(b)(2)(ii)-1.i | opened and verified |
+| Late fees do not count toward the limit on fees in the first year | 12 CFR 1026.52(a)(2)(i) | opened and verified |
+| Totals of fees for the statement period and the calendar year to date | 12 CFR 1026.7(b)(6)(iii) | opened and verified |
+| The calendar year may be the 12 monthly cycles that begin in December to November | comment 7(b)(6)-3.i.B | opened and verified |
+| The statement names the late fee that may be imposed; where it can vary, the highest with an indication that it could be lower will do, such as "up to". The text form of version 3 does this (§6.4) | 12 CFR 1026.7(b)(11)(i)(B) and comment 7(b)(11)-4 | opened and verified |
 | Names of the authorization and financial messages | ISO 20022 ATICA, cain.001 and cain.003 | reported, not opened |
 
-None of these fixes how large a minimum payment is. 1026.7(b)(13) only says where the statement shows it, and comment 53-1 says that 1026.53 does not limit the issuer's ability to determine it, consistent with other law and guidance.
+None of these fixes how large a minimum payment is. 1026.7(b)(13) only says where the statement shows it, and comment 53-1 says that 1026.53 does not limit the issuer's ability to determine it, consistent with other law and guidance. Comment 52(b)(2)(ii)-1.i takes both cases as lawful, a next minimum that includes the missed one and the fee, and one that includes neither.
+
+**The late fee amounts.** 1026.52(b)(1) allows a late fee on either of two grounds. Under (b)(1)(i) the issuer determines that the fee is a reasonable proportion of its costs from late payments; no amount is named. Under (b)(1)(ii), the safe harbors, the fee stays within a printed amount and no determination is needed. The printed amounts are therefore limits of the safe harbor and not of every late fee. Either way the two rules of (b)(2) hold.
+
+| Text | Safe harbor for a late fee |
+|---|---|
+| eCFR, issue of 2026-12-22 | $8, with no higher amount for a repeat. For a smaller issuer $32, and $43 for a repeat within the same billing cycle or the next six ((b)(1)(ii)(E)). An issuer is smaller when it and its affiliates had fewer than one million open credit card accounts for the entire preceding calendar year ((b)(3)) |
+| eCFR, 2024-05-01 | $30, and $41 for a repeat within the same billing cycle or the next six, for every issuer |
+
+- *Established.* The figures of $8, $32 and $43 and the exemption of smaller issuers were written into the section by the rule published at 89 FR 19128, with an effective date of 14 May 2024. A federal court stayed that rule on 10 May 2024, refused on 6 December 2024 to lift the stay, and vacated the rule, without excepting any part, on 15 April 2025. The three orders say so, and for the vacatur the CFPB's page on the rule as well (`card-year-design.md` §8). By these orders the rule's amounts never applied. The eCFR still prints the rule's amendments.
+- *Not established.* Which amounts are in force since the vacatur. The order that vacated the rule and the CFPB's page name none. That $30 and $41 apply is an inference, though a strong one: they are the text that the rule would have replaced, and the opinion of 6 December 2024 calls them "the current safe harbor". That was said in passing, while the rule was stayed and before it was vacated. Comment 52(b)(1)(ii)-2.i.J, which gives $30 and $41 as the limits through 13 May 2024, does not settle it: it speaks of the time before, and the vacated rule itself added it.
+- *What the card year does.* Its defaults equal the older pair, and its two amounts and six cycles follow the structure of the older text, which the issue of 2026-12-22 keeps for smaller issuers. They are above the printed $8 and below the printed $32 and $43. How many accounts its issuers hold beyond the simulated ones is not said, so neither printed limit is claimed as theirs. With both parameters at 800 a run charges at most what the printed safe harbor allows any issuer; 3,200 and 4,300 are its amounts for a smaller one.
 
 No element path, field length or code value of ISO 20022 is used or claimed.
 
@@ -727,9 +1145,9 @@ No element path, field length or code value of ISO 20022 is used or claimed.
 |---|---|
 | `WIRE` | §2 to §4: parameters, time, money, id plan, records, acceptance, output forms, slot layouts |
 | `AUTH` | §5: intake |
-| `SETTLE` | §6.1 to §6.3 and the credit of payments in §6.5: effective TICK, window close, approvals, payments, open-to-buy, WORLD |
-| `STMT` | §6.4 and the rest of §6.5: day boundary, cycle close, statement, minimum payment, due test |
-| `INV` | §7, §8: invariants, determinism. `INV-001` to `INV-018` are V1 to V18, `INV-030` to `INV-034` are V19 to V23 |
+| `SETTLE` | §6.1 to §6.3, the credit of payments in §6.5 and the charge of the late fee in §6.6: effective TICK, window close, approvals, payments, late fee, open-to-buy, WORLD |
+| `STMT` | §6.4 and the rest of §6.5 and §6.6: day boundary, cycle close, statement, minimum payment, due test, year-to-date total |
+| `INV` | §7, §8: invariants, determinism. `INV-001` to `INV-018` are V1 to V18, `INV-030` to `INV-034` are V19 to V23, `INV-036` and `INV-037` are V24 and V25 |
 
 The properties of §9 are requirements on the generator and belong to `../world/`. The state after the worked example of §10 is specified in `SETTLE` and `STMT`.
 
@@ -766,22 +1184,38 @@ The properties of §9 are requirements on the generator and belong to `../world/
 | **Stored times** | Whole seconds in a `u32` | Nanoseconds in a `u64` | Two times per approval leave room for the reversal fields. |
 | **Switching payments on** | A rules version per run, given as `R` | A yes-or-no parameter beside one version; one version for all runs, with a minimum on every statement | A run is already bound to a version by its manifest, and versions stay a single line where switches would multiply. With one version, every statement of a run without payments would carry a minimum nobody could pay. Given up: a program keeps the older rules. |
 | **Where a run says its version** | The manifest line `rules_version` | A line of its own for payments | The line exists and binds every run already. Another line before the last would change the stream identity, and with it the `RUN_TAG`, of runs without payments. |
-| **Invariants of a version 1 run** | V1 to V18, with the version 2 fields read by V13 alone | All invariants at both versions | The fields are reserved there. One wrong byte in them is one finding, a reserved byte that is not zero. |
+| **Invariants of a version 1 run** | V1 to V18, with the fields of later versions read by V13 alone | All invariants at every version | The fields are reserved there. One wrong byte in them is one finding, a reserved byte that is not zero. |
 | **A payment byte in a statement not yet cut, at version 1** | A violation of V5 and of V13 | Of V13 alone, as in a cut statement | V5 asks for 64 zero bytes in such a slot, whatever the field. An exception for some bytes would make it weaker at version 1 than at version 2. |
 | **A `past_due` other than 0 and 1** | Outside the rules at a cycle close; V20 judges it | Defining it as past due, or as not | No stream leaves such a byte. A definition would be a rule for damage that no stream can test, and a damaged mark would pass as an ordinary one. |
 | **Address of a payment** | The LEDGER slot | The AUTH slot; the STATEMENT slot it pays; a slot kind of its own | The eight bytes of AUTH that an operator could use are held for stand-in. A statement never changes once cut, and there is none before the first close. A new kind would store every payment and enlarge every table. |
 | **Bytes a payment writes** | `32..40` of LEDGER, the network zone | `28..32`, in the issuer zone; a fourth zone | Four bytes hold a sum of at most 42 greatest payments and no payment number. A new zone would take the bytes held for a rule added later, or those where only settlement writes. |
-| **Width of the window's sum** | `u48` | `u32` with a greatest number of payments per window | The sum of all payments an account can make fits, so no payment is refused for want of room. |
-| **Telling payments apart** | An ascending number per account | No identity, every accepted record counts; a bit per recent number | Without identity a repeated record pays twice. Given up: of two payments whose order is reversed, the lower number has no effect, and only the stream shows it. The sum leaves five bits of the eight bytes free, enough to remember five numbers; they are to be used with the late fee (`../decisions/regulation-z-gaps.md`), because a changed outcome takes a new version. |
+| **Width of the window's sum** | `u48` | `u32` with a greatest number of payments per window | The sum of all payments an account can make fits in 43 bits, so no payment is refused for want of room, and version 3 has the other five for the numbers owed. |
+| **Telling payments apart** | An ascending number per account | No identity, every accepted record counts; a bit per recent number | Without identity a repeated record pays twice. Given up with `R = 2`: of two payments whose order is reversed, the lower number has no effect, and only the stream shows it. |
+| **A payment that was overtaken** | In version 3 credited when its number is at most five below the highest; one bit for each of the five beside the sum of the window | Losing every one of them, as with `R = 2`; a wider memory in LEDGER `40..48`; a payment refused as a dead letter | The cardholder is not to owe, and pay a fee on, money that reached the issuer. Five bits are what the eight bytes of payments leave free, and interest claims the other field. A dead letter would show the loss and not repair it. Given up: a payment overtaken by more than five numbers is lost in silence. |
+| **What the five are counted in** | Payment numbers | Payments that have come | The slot knows the numbers it has passed, not how many records will still come. A number left out for good uses one of the five until it is out of reach. |
+| **A fee charged before a payment taken out of turn** | Stands, and so does the mark | Taking the fee back when the payment would have met the minimum | The payment is received when its record stands in the stream, so it was late. The rule is that of every payment after the due day, and it needs no memory of when the overtaking payment came. |
 | **Greatest payment number** | 65,534; 65,535 is rejected | Taking it and letting `payment_next` wrap to 0 | After the wrap every old payment would count again. |
-| **When a payment counts** | Credited at the step that ends its window; position decides | Its own timestamp | As for every leg: a slot cannot tell a late stamp from a wrong one, so the mark would depend on a stamp that nothing can check. A well-formed stream gives the same day either way. |
+| **When a payment counts** | Credited at the step that ends its window; position decides | Its own timestamp | As for every leg: a slot cannot tell a late stamp from a wrong one, so the mark, and in version 3 the late fee, would depend on a stamp that nothing can check. A well-formed stream gives the same day either way. |
 | **Cut-off** | End of the UTC day | 17:00 | It is a day boundary that settlement already has. It lies after the regulation's bound of 17:00, because the place where payments are received keeps UTC (HR-26). |
-| **Minimum payment formula** | 2,500 cents or 1%, whichever is greater, up to the balance | A percentage alone; a fixed amount alone; adding the amount missed before | Small balances are paid off and large ones fall. Interest and fees join the formula with their area. The missed amount is still in the balance. |
+| **Minimum payment formula** | 2,500 cents or 1%, whichever is greater, up to the balance | A percentage alone; a fixed amount alone; adding the amount missed before | Small balances are paid off and large ones fall. The missed amount is still in the balance. Adding it would let the minimum of an account that stops paying grow toward its whole balance, and with it the cap on the next late fee. |
 | **Bound on the minimum** | `MAX_AMOUNT` | None, in an `i64` | One payment can always pay it, and four bytes hold it. Only balances built from unapproved clearings come near. |
 | **Payment above the balance** | Credited in full; open-to-buy exceeds the limit | Rejecting it; capping open-to-buy at the limit | 12 CFR 1026.11(a)(1) asks for the credit when it exceeds $1. The cap would be a second formula for one figure, and purchases use the credit up either way. |
 | **Past-due mark** | On LEDGER from the due test to the next cut, then on the next statement | On the statement that was missed; none | A cut statement never changes (V18). Without a mark the table would not show who missed. |
 | **A payment after the due day** | Leaves the mark | Clears it | The mark states what was true on the due day; a late payment is not a timely one. |
 | **Payments counted for a minimum** | Those credited after the cut | Those of the whole cycle month; those stamped after the closing day | They are the ones not yet in the balance the minimum was computed from, and `cycle_payments` is exactly their sum. |
+| **Late fee in the minimum payment** | Added to the 1% part, `b / 100 + f` | Left in the balance only; added on top of the greater of the two parts | A fee is paid with the next minimum instead of over years at 1%. On a small balance the 2,500 cents already cover it. Interest can join in the same place. |
+| **Late fee amounts** | Two run parameters with defaults of the card year's own, 3,000 and 4,100 | The $8, or $32 and $43 for a smaller issuer, printed in the current eCFR; constants in the rules; amounts based on an issuer's costs | The printed figures belong to a vacated rule, and none of the sources read says which amounts have been in force since the vacatur. As parameters either reading can be run. The card year has no costs to base an amount on. |
+| **Range of the amounts** | `0 ..= 65,535` cents | Up to `MAX_AMOUNT` in four bytes; at least 1 cent | Two bytes in each slot leave whole eight-byte fields for interest. The range holds every amount the sources name more than ten times over. An amount of 0 switches the fee off, and with payment numbers in order and none left out a run of version 3 then equals one of version 2 (§1). |
+| **What makes a fee a repeat** | A `late_fee` that is not 0 on one of the six statements before the current cycle | `PAST_DUE` marks; a counter or a cycle index on LEDGER | The higher amount needs an earlier fee that was imposed (comment 52(b)(1)(ii)-1.i), and a mark without a fee is none. The same comment ends the span after six cycles without a late payment, not without a fee; the two differ only when the repeat amount is 0, and there the first amount returns while the comment would still permit the higher one. It permits that amount and never requires it. The statements already hold the fees and never change; a counter would be a second record of the same fact and take bytes that interest needs. |
+| **After a repeat fee** | It starts a new span of six cycles, like a first one | Counting only from a fee at the first amount | Comment 52(b)(1)(ii)-1.i keeps the higher amount until six consecutive complete cycles pass without a violation of the same type. |
+| **Cap of the fee** | The whole minimum that was missed | The unpaid part of it | Comment 52(b)(2)(i)-1.ii. |
+| **When the fee is charged** | At the due test, by the step that closes the due day | At the next cycle close; some days after the due day | The fee is part of the balance as soon as it is owed, and its statement is that of the cycle in which it was charged. Regulation Z leaves days of courtesy to the issuer and to State law (comments 7(b)(11)-1 and -2), and the card year models neither. |
+| **Current fee on LEDGER** | Stored in `cycle_late_fee` | Derived from `past_due` and the statements at the cycle close | It costs two bytes, and a checker can compare it with the derived value (V25) and account for the balance term by term (V4). |
+| **Fee apart from purchases** | A field of its own on LEDGER and STATEMENT | Adding it to `cycle_purchases` | The statement shows fees apart from transactions (12 CFR 1026.7(b)(6), comment 7(b)(2)-1), and `purchases` stays the sum of the posted approvals. |
+| **One field for late fees only** | `late_fee` | `fees`, a sum of all kinds | The repeat amount is decided from this field. A sum would make another kind of fee count as a late payment. |
+| **Year-to-date total** | Derived from the account's statements | Stored on STATEMENT; a running total on LEDGER | It is a sum over at most 12 slots that never change, so a stored copy could only disagree with them. It would need four of the eight bytes left for interest, and interest needs a total too. |
+| **The late fee that may be imposed** | Named in the text form of a statement, as the greater of the two amounts | Two bytes of STATEMENT; the amount that would apply to this account | It is the same on every statement of a run, so a slot field would repeat a run parameter. The amount for one account would need the look back and the cap of §6.6 a second time, in every program that shows a statement; the clause accepts the highest. |
+| **Calendar year of a fee** | That of the statement's closing day | That of the day on which it was charged | Comment 7(b)(6)-3.i.B allows it, and the statements alone give the total. By the other rule one statement could hold fees of two years. |
 | **Number of payments on a statement** | Not stored | A count beside the sum, as for purchases | No source asks for a count; 12 CFR 1026.7(b)(3) asks for each payment, which a count would not give. A window has no room to count. |
 
 ## 16. Open Questions & Future Decisions
@@ -789,7 +1223,10 @@ The properties of §9 are requirements on the generator and belong to `../world/
 1. Whether unused approval slots cost enough at full-year scale to replace the uniform block size with a directory.
 2. Whether a retransmitted request should receive its first answer again. That needs an output record that is not an approval.
 3. Whether a credit balance that has stood for more than six months should be refunded, as 12 CFR 1026.11(a)(3) asks, once interest has landed (`../decisions/regulation-z-gaps.md`).
-4. Whether the amount missed on one statement should be added to the next minimum, once a late fee depends on it.
+4. Whether the default fee amounts should change once an official text states the ones in force (§13).
+5. Whether the default first fee should lie below the smallest usual minimum payment. With 3,000 against a minimum of 2,500, the cap decides the first fee on every balance under 300,000 cents that carries no other fee.
+6. Which area gets LEDGER `40..48`: interest, or a rule added to a running year. Both claim it, and it is the only free eight-byte field of the slot (§12).
+7. Where interest keeps a second `i64` balance per account, the balance it was computed on per statement, and fees of other kinds. The free bytes do not hold them (§12). A slot kind of its own, one per account or per statement, would, at the price of a larger table; otherwise the version that brings interest has to derive them.
 
 ## 17. References
 
