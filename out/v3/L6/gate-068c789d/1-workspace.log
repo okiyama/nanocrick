@@ -957,3 +957,79 @@ running 4 tests
 test g3_dead_letters_every_bad_record_with_its_reason ... ok
 test g1_run_reports_the_json_stop_line ... ok
 test milestone_g1_is_byte_identical_across_partitions ... ok
+test native_matrix_is_byte_identical_for_g1_g2_g3 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.83s
+
+     Running tests/tally.rs (target/debug/build/nc-cli/21eebb963f9664c1/out/tally-21eebb963f9664c1)
+
+running 5 tests
+test the_tally_chain_declares_its_ids_masks_and_algebra_natively_and_in_c ... ok
+test tally_limit_keeps_the_maximum_and_the_tag_and_emits_on_the_first_crossing_or_an_alert ... ok
+test tally_count_rejects_counts_flags_and_drops ... ok
+test the_cli_accepts_application_ids_and_rejects_ids_outside_both_ranges ... ok
+test a1_gives_the_oracle_bytes_natively_and_in_c_in_both_partitions ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running unittests src/lib.rs (target/debug/build/nc-conformance/aebd2706f254f5b5/out/nc_conformance-aebd2706f254f5b5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/nc-conformance/6fe9311dfd6b653e/out/nc_conformance-6fe9311dfd6b653e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/chain_index.rs (target/debug/build/nc-conformance/31914025a8f926f4/out/chain_index-31914025a8f926f4)
+
+running 1 test
+test fraud_geo_at_index_3_gives_the_bytes_of_the_three_operator_chain ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+
+     Running tests/common.rs (target/debug/build/nc-conformance/a3ee003f6014e205/out/common-a3ee003f6014e205)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/crash.rs (target/debug/build/nc-conformance/ba9acf819b92e73f/out/crash-ba9acf819b92e73f)
+
+running 7 tests
+test crash_has_no_runtime_filter_and_rejects_the_flag_before_running_anything ... ok
+test fault_pairs_cover_every_named_point_at_epochs_1_2_3_and_10 ... ok
+test a_build_without_fault_points_is_reported_as_not_exposing_them ... ok
+test a_failed_fault_inject_build_of_nc_rust_fails_the_harness ... ok
+test nc_rust_recovers_from_every_fault_point_and_the_random_kill_loop ... ok
+test a_crash_run_past_the_time_limit_fails_with_a_timeout_reason ... ok
+test the_random_kill_window_is_twice_the_fault_builds_own_k1_wall_time ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.06s
+
+     Running tests/matrix.rs (target/debug/build/nc-conformance/ab94fa8e9ece7e78/out/matrix-ab94fa8e9ece7e78)
+
+running 8 tests
+test the_matrix_has_216_catalogue_cells_and_48_application_cells_over_the_named_axes ... ok
+test a_failed_nc_rust_build_fails_the_matrix_with_a_one_line_reason ... ok
+test a_filter_combination_that_selects_no_cell_is_a_usage_error ... ok
+test a_time_limit_that_is_not_a_positive_whole_number_is_a_usage_error ... ok
+test a_filter_value_off_its_axis_is_a_usage_error_naming_the_accepted_values ... ok
+test a_digest_differing_from_the_golden_value_fails_the_matrix ... ok
+test a_run_past_the_time_limit_fails_its_cell_and_its_whole_process_group_is_killed ... ok
+test every_nc_rust_cell_matches_the_committed_golden_digests ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.13s
+
+     Running tests/rss.rs (target/debug/build/nc-conformance/283f3d0808602bc2/out/rss-283f3d0808602bc2)
+
+running 7 tests
+test nc_rust_peak_rss_at_ten_million_records_is_within_4_mib_of_one_million ... ignored, full scale: generates 1.4 GB of fixtures; run with --ignored
+test a_failed_nc_rust_build_fails_the_rss_check ... ok
+test the_rss_runs_use_native_operators_partition_3_batch_4096_ring_1024_and_no_ownership_check ... ok
+test the_probe_reports_the_peak_rss_of_its_child ... ok
+test each_length_is_measured_as_the_minimum_peak_of_its_runs ... ok
+test the_rss_check_compares_two_run_lengths_of_nc_rust ... ok

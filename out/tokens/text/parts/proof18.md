@@ -56,11 +56,12 @@ The worked examples of `../rules/tokens-examples.md` are cases of `attack oracle
 The second line calls the operator without `card.edge` in front, since a mask is a promise about every record. Its records and contents are chosen so that an operator which forgets to ask for the kind of its slot is seen:
 
 - **Records.** One of each kind 1 to 7; the issue and the end of a first token, of a second token and of a reusable virtual card of 10,000 cents; and an `AUTH_DECIDE` over 100 cents, request 0, checkout with the correct value, with the number of the virtual card, once in time and once late.
+- **Notes.** Nobody has written `op_scratch` before a single record, so the test writes what the operators in front would have left. For an `AUTH_DECIDE` that is `op_scratch[0]` 1 where it proves itself and 2 where it only claims; for `card.issuer` also `op_scratch[1]` 1 in time and 4 late, and `op_scratch[2]` 1. Both purchases by the virtual card prove themselves. With zeros there `card.issuer` logs code 4 or 5 and approves nothing, and the purchase shows nothing over any content.
 - **Contents.** *Full*: 64 bytes of which none is zero. *Open with numbers*: the AUTH slot of an open account with an `open_to_buy` of 1,000,000 and nothing logged, with both tokens and that virtual card active through month 3. *Open without numbers*: the same with `48..64` zero.
 
 The first content alone would show little. An issue does nothing where the state is not 0, and a purchase by a virtual card seldom passes all its tests over bytes without meaning. The third shows an issue that lands in a wrong slot, the second an end and a purchase.
 
-**Four defective operators** have to be found, and ownership verification finds none of them (`NC-GYM-CARD-PROOF-1463`). A `card.network` that also sets byte 48, and a `card.issuer` that also sets byte 56, of the APPROVAL slot that an `AUTH_RECORD` addresses fail the first line of the table. A `card.network` and a `card.issuer` that apply the rules for `48..64` to whatever slot they are handed fail the second.
+**Four defective operators** have to be found, and ownership verification finds none of them (`NC-GYM-CARD-PROOF-1463`). A `card.network` that also sets byte 48, and a `card.issuer` that also sets byte 56, of the APPROVAL slot that an `AUTH_RECORD` addresses fail the first line of the table. A `card.network` and a `card.issuer` that apply the rules for `48..64` to whatever slot they are handed fail the second, that `card.issuer` by an issue or an end and by the purchase in time as well.
 
 **A kill around the money: `T19-aimed`.** At every scale `attack kills` makes a run of explicit plans over the stream of T19, with these lives killed in this order (`NC-GYM-CARD-PROOF-1464`):
 

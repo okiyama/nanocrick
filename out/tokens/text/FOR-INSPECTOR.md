@@ -1,6 +1,6 @@
 # Rules version 12, tokens and virtual card numbers: for the inspector
 
-Branch `cc/v12-text`, base `cc/fop-text` at `8834ce61`, head `91d6a398` (first round: `ace46660`), not pushed. **What the second round changed is in "Fix round" at the end; where an older section differs, that one holds.** Worktree `/home/julian/Projects/nanocrick-v12-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/tokens/`, with one line of `third-model/front-of-path/front_docs.py`. Source: `origin/claude/sk-tokens-vcn` at `d3dcc9c5`, a decision draft nobody had reviewed. My review of it is `REVIEW-OF-DRAFT.md` here: 35 findings, each settled in the text or stated there.
+Branch `cc/v12-text`, base `cc/fop-text` at `8834ce61`, head `e80b6235` (first round: `ace46660`), not pushed. **What the second round changed is in "Fix round" at the end; where an older section differs, that one holds.** Worktree `/home/julian/Projects/nanocrick-v12-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/tokens/`, with one line of `third-model/front-of-path/front_docs.py`. Source: `origin/claude/sk-tokens-vcn` at `d3dcc9c5`, a decision draft nobody had reviewed. My review of it is `REVIEW-OF-DRAFT.md` here: 35 findings, each settled in the text or stated there.
 
 Read in this order: `rules/tokens-design.md`; `rules/tokens-examples.md` (T01, T05, T07, T10 to T19, T21 to T23, T25, T27 to T29, T31, T34, T37, T40); `rules/tokens-specs.md`; `decisions/tokens-and-virtual-cards.md`; then engine §12, world §16, proof §18.
 
@@ -109,6 +109,7 @@ Small cases by hand; values are the card year's own. The first four are the poin
 10. **A token in a merchant's file carries no keyed value.** Case: a stranger with the number asks for 30.00 as that merchant: approved, as claimed. A value there would change version 10's table. **The one I would ask a specialist about first,** and so would the inspector: only the merchant's number protects it, and here the merchant is a claim of the record.
 11. **No year changes into version 12 or out of it.** In the words of `year-change-design.md` §3 (`79daa218`): possible, not offered. AUTH `48..64` is 0 at every barrier of the version below, and 0 says that no number was issued. Nothing would judge it.
 12. **Refused numbers count toward the request limit** (T28), as claimed requests do. Refused legs no longer do.
+13. **A sender without the key learns whether a virtual card is good, by claiming.** Case: a stranger types a virtual card's number for 0.01. Never issued or ended: 9. Good: approved, one cent gone, or 10 at another merchant. The same holds of a token in a merchant's file and of a checkout token without a confirmation. Of a device wallet token he learns nothing, and from a wrong value nothing at all; with a late issuer a virtual card always gets 7. No other code hides it, since the approval is the answer. *To close it:* every use of a number has to prove itself. That ends virtual cards by telephone, in a merchant's file and at an unconfirmed checkout, and changes version 10's table for a merchant's file. A limit on claims, as in version 20, only slows him down. The working reading stays: claims are allowed.
 
 ## For the builders
 
@@ -150,14 +151,14 @@ The rules and both models were right each time.
 | B3 | W11 covers a `CREDENTIAL` whose `domain_id` is not an AUTH slot: §16.5, `WORLD-511` with its new counterpart `WORLD-645` |
 | B4 | proof §18.3, `PROOF-1462` and `-1463`: single records over three contents (full, open with numbers, open without). `tokens_check.py singles` shows it on model A: over the full content alone the faulty network is not seen at all, and the faulty issuer by the end of a virtual card only. Over the three, issue and end of every class show it, and the purchase. Engine §12.1 names every byte that loses the engine's check |
 
-**Search for siblings.** 2,981 older lines; 2,713 have no bound below 12; 1,144 of these name something that version 12 touches; 655 of those I read (361 rules, 104 engine, 145 world, 45 proof), the other 489 I did not. Found beyond yours: `WORLD-555`, and `rules-design.md` §3.2 and §3.4 without record kind 12. `tokens_docs.py lines` now looks for six such contradictions; each of eight bounds that I took away was found.
+**Search for siblings.** 2,981 older lines; 2,713 have no bound below 12; 1,144 of these name something that version 12 touches; 561 of those I read, with 68 others (335 rules, 104 engine, 145 world, 45 proof), each cut short; 583 I did not. (This page said 655 and 489 before. That was wrong: a filter had dropped 26 rules lines from what I opened, and 68 lines were counted that are not among the 1,144.) The 583 ids are in `UNREAD-LINES.md` here. Found beyond yours: `WORLD-555`, and `rules-design.md` §3.2 and §3.4 without record kind 12. `tokens_docs.py lines` now looks for six such contradictions; each of eight bounds that I took away was found.
 
 ### The final rule of version 10
 
 A leg that fails the keyed check is a dead letter, reason 11 at operator 0, in time or late, whatever its number is. **Both faults at once:** a number of the wrong form has the same reason at the same operator, so a leg with both is one dead letter and which test comes first cannot be seen (`TOKEN-008`, `TOKEN-080`). A number of the right form that is *not good*, with a wrong value, is a dead letter and not a 9.
 
 - **A virtual card gains:** a forged confirmation at a checkout costs no log entry, no request number and no place under the request limit, and nobody asks for merchant or amount.
-- **It loses:** a genuine confirmation whose value was damaged gets no answer at all. Typed, on file and unconfirmed uses are claims, and nothing changes for them. Numbers that are not good are still answered, logged and counted, so a stranger who types numbers can still lock a cardholder out (T28).
+- **It loses:** a genuine confirmation whose value was damaged gets no answer at all. It leaves no log entry, so the same request sent again whole is answered (seen on model A). Typed, on file and unconfirmed uses are claims, and nothing changes for them. Numbers that are not good are still answered, logged and counted, so a stranger who types numbers can still lock a cardholder out (T28).
 
 By hand first: T08, T09, T14, T25, T28, T29, T30. Both models agreed with every value at the first replay. `TOKEN-036`, `-039`, `-074` and `-075` fall away and stay gaps; VF1 to VF4 hold as they stand, so only V13 and VS5 have a form of version 12.
 
@@ -188,6 +189,8 @@ Refused: none.
 
 ### The join
 
+**Code lanes start only from the tree that is joined over the final version 10.** This branch alone still has the old `FRONT` lines and `OPS-107`, `-108` and `-110`, which contradict version 12.
+
 `onto.py` in this folder makes all shared-file edits over the final version 10: `python3 onto.py 7d730d73 WORKTREE`, in a tree with version 10 checked out and my own files added (`rules/tokens-*.md`, `decisions/tokens-and-virtual-cards.md`, `third-model/tokens/`). A plain merge has conflicts in nine documents. I tried the script in a scratch clone: no place missed; `tokens_docs.py` and `front_docs.py` `lines`, `facts`, `planted` ok, `standin_docs.py` `lines`, `facts` ok; examples 40 of 40, vectors 0 differences, 24 streams 0 differences; the world with its kinds 76 to 84 as here. If versions 7, 8, 9 or 11 are in the tree before it, it prints what it misses. It also does what is easy to forget:
 
 - The final version 10 lets `STANDIN-028`, `-031`, `-033`, `-039`, `-044`, `-046`, `-063`, `-077` and `OPS-081`, `-082`, `-089`, `-090` say "6 or higher". They end at 11.
@@ -215,6 +218,10 @@ Python 3 on the last commit, `nice`, two processes at most, no suspend in betwee
 | `front_docs.py lines`, `facts`; `standin_docs.py lines` | ok |
 
 **Documents that a Rust test reads.** `tests/proof-errors.rs:164` reads the table of defective subjects in proof §6.6, and `tests/proof-core/versions.rs:606` the lines of the world leaf that name the scale `release`. I compared both passages with the base by script: no byte of either changed, so no changed passage is read by a test. `PROOF-1451` is still not counted over the streams of the suites.
+
+### After the second look
+
+One more commit, `e80b6235`. Proof §18.3 states the `op_scratch` notes of a single record, `PROOF-1462` asks for them, and `PROOF-1463` asks that the faulty issuer is seen by the purchase too. `tokens_check.py singles` agrees with the inspector's table: with the notes the purchase in time shows it over *open with numbers*, with a zero in either note over nothing. Design §5.3 and §15, the decision page and fork 13 say what a sender without the key learns, and each cell was asked of model A. The design said in §15 that a forger learns nothing of `card_left`; that was wrong for one who claims.
 
 ## The changed lines, before and after
 
