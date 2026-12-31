@@ -2,8 +2,8 @@
 choose and check the values of the named set `interest` before any code is written.
 
     python3 -B interest_world.py          version 8 at a rate of 0 without lapses beside version 7 (the set `parts`); the interest
-                                          floor of `interest`; property W23 on its stream
-    python3 -B interest_world.py attacks  the mutation kinds 69 to 72 on it
+                                          floor of `interest`; property W25 on its stream
+    python3 -B interest_world.py attacks  the mutation kinds 80 to 83 on it
     python3 -B interest_world.py years    how dear each rate band is: what an account that never pays owes after a year
 
 It writes ingress bytes only, no manifest. What versions 1 to 7 bring is taken from ../approval-parts/parts_world.py, in which two
@@ -27,14 +27,14 @@ bearing = {**parts_world.w.limits, **parts_world.PARTS, **RATES, **dict(
 
 
 def rate(p, a):
-    r = D(p['seed'], 17, a)
+    r = D(p['seed'], 19, a)
     _, lo, hi = p['rate_bands'][r.weighted([b[0] for b in p['rate_bands']])]
     return lo + r.below(hi - lo + 1)
 
 
 def answer(p, a, closing, balance, minimum):
     """What an account that pays in full pays for the statement."""
-    v = D(p['seed'], 18, a, closing).below(1000)
+    v = D(p['seed'], 20, a, closing).below(1000)
     return minimum if v < p['lapse'] else balance - 1 if v < p['lapse'] + p['cent'] else balance
 
 
@@ -57,14 +57,14 @@ generate = changed()
 
 
 def owed(p, recs):
-    """Openings whose rate is in no band of the parameters: property W23."""
+    """Openings whose rate is in no band of the parameters: property W25."""
     return [i for i, r in enumerate(recs) if r[22] == 1 and u(r, 20, 2) == 1
             and not any(lo <= u(r, 66, 2) <= hi for _, lo, hi in p['rate_bands'])]
 
 
 def floor(p):
     recs, par, count = generate(p)
-    out, found = dict(count, records=len(recs), W23=len(owed(p, recs))), collections.Counter()
+    out, found = dict(count, records=len(recs), W25=len(owed(p, recs))), collections.Counter()
     m, free = ia.Model(**par), ia.Model(**par)
     posted, moved = {}, collections.defaultdict(set)
     feb = day('2028-02-29')
@@ -121,7 +121,7 @@ def put(r, *edits):
 
 
 def attacks(p):
-    """The kinds 69 to 72 of world-design.md section 16.5, each over the openings of the first eight accounts."""
+    """The kinds 80 to 83 of world-design.md section 16.5, each over the openings of the first eight accounts."""
     recs, par, _ = generate(p)
 
     def played(recs):
@@ -132,19 +132,19 @@ def attacks(p):
         return m, t
     m0, t0 = played(recs)
     first = next(i for i, r in enumerate(recs) if r[22] == 0xFC)
-    for kind, edit in ((69, 'rate_out_of_range'), (70, 'opening_byte_nonzero'), (71, 'opening_repeated_other_rate'), (72, 'opening_with_rate_zero')):
+    for kind, edit in ((80, 'rate_out_of_range'), (81, 'opening_byte_nonzero'), (82, 'opening_repeated_other_rate'), (83, 'opening_with_rate_zero')):
         seen = collections.Counter()
         for i in range(8):
             v = u(recs[i], 66, 2)
-            new = put(recs[i], *{69: [(66, 2, (10_001, 32_768, 65_535)[i % 3])], 70: [((65, 68, 127)[i % 3], 1, 1)], 71: [(66, 2, 10_000 - v)], 72: [(66, 2, 0)]}[kind])
-            if kind == 72 and v == 0:
+            new = put(recs[i], *{80: [(66, 2, (10_001, 32_768, 65_535)[i % 3])], 81: [((65, 68, 127)[i % 3], 1, 1)], 82: [(66, 2, 10_000 - v)], 83: [(66, 2, 0)]}[kind])
+            if kind == 83 and v == 0:
                 continue
-            out = recs[:i] + [new] + recs[i + 1:] if kind != 71 else recs[:first + 1] + [new] + recs[first + 1:]
+            out = recs[:i] + [new] + recs[i + 1:] if kind != 82 else recs[:first + 1] + [new] + recs[first + 1:]
             m, t = played(out)
             seen['targets'] += 1
             seen['every table as the base'] += t == t0
             seen['openings dead-lettered'] += any(u(d, 20, 2) == 1 for d in m.dlq)
-            seen['W23 broken'] += bool(owed(p, out))
+            seen['W25 broken'] += bool(owed(p, out))
         print('kind', kind, edit, dict(seen), flush=True)
 
 

@@ -1,10 +1,10 @@
-"""The world generator of world-design.md with a second rate (its section 17) in Python, with model A in place of the oracle, to
+"""The world generator of world-design.md with a second rate (its section 24) in Python, with model A in place of the oracle, to
 choose and check the values of the named set `offers` before any code is written.
 
     python3 -B rate_world.py          the set `interest` at this version without offers beside version 8; the offer floor of
-                                      `offers`; property W24 on its stream
-    python3 -B rate_world.py w24      the offers of `offers` that break W24, and those that break W11
-    python3 -B rate_world.py attacks  the mutation kinds 73 to 77 on it
+                                      `offers`; property W36 on its stream
+    python3 -B rate_world.py w36      the offers of `offers` that break W36, and those that break W11
+    python3 -B rate_world.py attacks  the mutation kinds 159 to 163 on it
 
 It writes ingress bytes only, no manifest. What versions 1 to 8 bring is taken from ../approval-parts/parts_world.py and
 ../interest/interest_world.py, in which three places are changed: an account can get an offer, what it pays can follow the offer,
@@ -30,7 +30,7 @@ offers = {**iw.bearing, **OFFERS, **dict(
 
 def offer(p, a):
     """The offer of an account -> (day, millisecond, terms), or None."""
-    r, top = D(p['seed'], 19, a), rate(p, a)
+    r, top = D(p['seed'], 36, a), rate(p, a)
     hit, kind, zero, v, dy, ms = r.chance(p['offer']), 1 + r.chance(p['deferred']), r.chance(p['zero']), r.next(), r.below(p['offer_spread']), r.below(86_400_000)
     window, further = (lo + r.below(hi - lo + 1) for lo, hi in (p['windows'], p['further']))
     least = p['least'][r.weighted([w for w, _ in p['least']])][1]
@@ -41,7 +41,7 @@ def offer(p, a):
 
 def paid(p, m, a, own):
     """What an account with a running offer pays for its last statement; `own` is what it would pay without one."""
-    r = D(p['seed'], 20, a)
+    r = D(p['seed'], 37, a)
     how = p['offer_payers'][r.weighted([w for _, w in p['offer_payers']])][0]
     o, c = m.offer(a), m.ledger(a).cycles_closed - 1
     if o.state != 1 or how == 'own':
@@ -84,7 +84,7 @@ generate = changed()
 
 
 def unfit(p, recs):
-    """The offers that break property W24, and those that break W11."""
+    """The offers that break property W36, and those that break W11."""
     opened, had, bad, astray = {}, set(), [], []
     for i, r in enumerate(recs):
         kind = u(r, 20, 2) if r[22] == 1 else 0
@@ -108,7 +108,7 @@ def months(p):
 
 def floor(p):
     recs, par, count = generate(p)
-    out, found, m = dict(count, records=len(recs), **{'W24 and W11': unfit(p, recs)}), collections.Counter(), ra.Model(**par)
+    out, found, m = dict(count, records=len(recs), **{'W36 and W11': unfit(p, recs)}), collections.Counter(), ra.Model(**par)
     posted = collections.Counter()
     for r in recs:
         with Shared() as met:
@@ -155,7 +155,7 @@ def floor(p):
 
 
 def attacks(p):
-    """The kinds 73 to 77 of world-design.md section 17.5, each eight times, over a stream of eight accounts."""
+    """The kinds 159 to 163 of world-design.md section 24.5, each eight times, over a stream of eight accounts."""
     p = dict(p, accounts=8)
     recs, par, _ = generate(p)
 
@@ -169,20 +169,20 @@ def attacks(p):
     at = [i for i, r in enumerate(recs) if r[22] == 1 and u(r, 20, 2) == 16]
     at = (at * 8)[:8]
     BAD = (68, 1, 0), (68, 1, 3), (69, 1, 0), (69, 1, 13), (72, 1, 5), (72, 1, 37), (70, 2, 10_001), (24, 8, 0)
-    for kind, edit in ((73, 'offer_out_of_range'), (74, 'offer_byte_nonzero'), (75, 'offer_repeated_other_terms'), (76, 'offer_rate_not_lower'), (77, 'offer_misaddressed')):
+    for kind, edit in ((159, 'offer_out_of_range'), (160, 'offer_byte_nonzero'), (161, 'offer_repeated_other_terms'), (162, 'offer_rate_not_lower'), (163, 'offer_misaddressed')):
         seen = collections.Counter()
         for k, i in enumerate(at):
             r, a = recs[i], u(recs[i], 64, 4) - 1
             after = next(j for j in range(i, len(recs)) if recs[j][22] == 0xFC) + 1
-            new = put(r, *{73: [BAD[k]], 74: [(73 + 7 * k, 1, 1)], 75: [(68, 1, 3 - r[68]), (70, 2, 0), (72, 1, 6 + (r[72] == 6))],
-                           76: [(68, 1, 1), (70, 2, rate(p, a))], 77: [(16, 4, m0.O0 + (a + 1) % m0.A if k % 2 else m0.O0 + m0.A + k)]}[kind])
-            m, t = played(recs[:i] + [new] + recs[i + 1:] if kind != 75 else recs[:after] + [new] + recs[after:])
+            new = put(r, *{159: [BAD[k]], 160: [(73 + 7 * k, 1, 1)], 161: [(68, 1, 3 - r[68]), (70, 2, 0), (72, 1, 6 + (r[72] == 6))],
+                           162: [(68, 1, 1), (70, 2, rate(p, a))], 163: [(16, 4, m0.O0 + (a + 1) % m0.A if k % 2 else m0.O0 + m0.A + k)]}[kind])
+            m, t = played(recs[:i] + [new] + recs[i + 1:] if kind != 161 else recs[:after] + [new] + recs[after:])
             seen['targets'] += 1
             seen['every table as the base'] += t == t0
             seen['offers dead-lettered'] += any(u(d, 20, 2) == 16 for d in m.dlq)
             seen[f'state {m.offer(a).state}'] += 1
-            w24, w11 = unfit(p, recs[:i] + [new] if kind != 75 else recs[:after] + [new])
-            seen['W24 broken'] += bool(w24)
+            w36, w11 = unfit(p, recs[:i] + [new] if kind != 161 else recs[:after] + [new])
+            seen['W36 broken'] += bool(w36)
             seen['W11 broken'] += bool(w11)
         print('kind', kind, edit, dict(seen), flush=True)
 
@@ -190,7 +190,7 @@ def attacks(p):
 if __name__ == '__main__':
     if sys.argv[1:] == ['attacks']:
         sys.exit(attacks(offers))
-    if sys.argv[1:] == ['w24']:
+    if sys.argv[1:] == ['w36']:
         recs = generate(offers)[0]
         sys.exit(print(unfit(offers, recs), sum(r[22] == 1 and u(r, 20, 2) == 16 for r in recs), 'offers'))
     a, b = generate(plain)[0], iw.generate(iw.bearing)[0]

@@ -8,11 +8,11 @@ python3 -B rate_prose.py  1 every equation between backticks holds, with a divis
                           4 the table of wrong programs in second-rate-design.md section 10 is made of planted misreadings and names as
                             the finder of each an example that it breaks (that the invariants are silent on them is seen by rate_check.py
                             misreadings);
-                          5 the table of planted images in proof-design.md section 19.4 is the one rate_check.py tries, and the table of
-                            mutants in section 19.7 names every planted misreading, and nothing else, each with examples that
+                          5 the table of planted images in proof-design.md section 26.4 is the one rate_check.py tries, and the table of
+                            mutants in section 26.7 names every planted misreading, and nothing else, each with examples that
                             it breaks, every one of them; `T17-aimed` is played with its three stops, and an example that "is expected to
                             pass" is played without a stop and has to agree;
-                          6 the settings in world-design.md section 17 are those of rate_world.py;
+                          6 the settings in world-design.md section 24 are those of rate_world.py;
                           7 the bounds of second-rate-design.md section 5, and the value of the engine's line on the widest product;
                           8 the version has its number, and not a letter, in every document;
                           9 the requirement lines and the slot tables give the same bytes;
@@ -34,8 +34,8 @@ read = lambda *p: open(os.path.join(LEAF, *p), encoding='utf-8').read()
 num = lambda s: int(s.replace(',', ''))
 EXAMPLES, DESIGN, SPECS, DECISION = read('rules', 'second-rate-examples.md'), read('rules', 'second-rate-design.md'), read('rules', 'second-rate-specs.md'), read('decisions', 'second-rate.md')
 PROOF, WORLD, ENGINE = (read(d, d + '-design.md') for d in ('proof', 'world', 'engine'))
-PROOF19 = PROOF[PROOF.index('\n## 19. '):PROOF.index('\n## References')]
-WORLD17, ENGINE13 = WORLD[WORLD.index('\n## 17. '):], ENGINE[ENGINE.index('\n## 13. '):]
+PROOF19 = PROOF[PROOF.index('\n## 26. '):PROOF.index('\n## References')]
+WORLD17, ENGINE13 = WORLD[WORLD.index('\n## 24. '):], ENGINE[ENGINE.index('\n## 20. '):]
 
 
 def ticked(text):
@@ -86,7 +86,7 @@ def borrowed(text):
 
 
 BROKEN = {}
-STOPS = {'T17-aimed': (51, 100, 214)}                       # the epochs that proof-design.md section 19.6 names as survivors
+STOPS = {'T17-aimed': (51, 100, 214)}                       # the epochs that proof-design.md section 26.6 names as survivors
 
 
 def broken(name, e, stopped=True):
