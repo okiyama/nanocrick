@@ -1005,3 +1005,5 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 7 tests
 test crash_has_no_runtime_filter_and_rejects_the_flag_before_running_anything ... ok
 test fault_pairs_cover_every_named_point_at_epochs_1_2_3_and_10 ... ok
+test a_build_without_fault_points_is_reported_as_not_exposing_them ... ok
+test a_failed_fault_inject_build_of_nc_rust_fails_the_harness ... ok
