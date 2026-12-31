@@ -283,16 +283,17 @@ The first `AUTH_RECORD` is stored whether or not anybody has answered. The secon
 
 ### F17. Before the route and the open account
 
-Account 1 is not open, and its issuer is 2. Whatever else is wrong with a forged request, nobody looks at it. The genuine request 4 gets the answer of the issuer.
+Account 1 is not open, and its issuer is 2. Whatever else is wrong with a forged request, nobody looks at it. The genuine request 4 gets the answer of the issuer. It is the only one that the request limit counts.
 
 | When | Record | Outcome |
 |---|---|---|
+| 31 Dec 23:10 | `LIMIT_SET` account 1, 5 requests | dropped |
 | 1 Jan 09:30 | request: account 1, request 0, 100, chip with a wrong value | refused |
 | 1 Jan 09:31 | request: account 1, request 1, 100, chip with a wrong value, `answer_ms` never | refused |
 | 1 Jan 09:32 | request: account 1, request 2, 100, chip with a wrong value, issuer 1 | refused |
 | 1 Jan 09:33 | request: account 1, request 3, 100, chip with a wrong value, `answer_ms` never, issuer 1 | refused |
 | 1 Jan 09:34 | request: account 1, request 4, 100, chip | dropped |
-| **1 Jan 09:34** | **state** | AUTH 2: `decision_log` `0x30000`, `standin_count` 0, `network_next` 5; egress so far: nothing |
+| **1 Jan 09:34** | **state** | AUTH 2: `decision_log` `0x30000`, `standin_count` 0, `network_next` 5, `cycle_requests` 1, `limit_next` 5; egress so far: nothing |
 | **1 Jan 10:00** | **state** | APPROVAL 27: `legs` 0, `response` 15; APPROVAL 28: `legs` 0, `response` 15; APPROVAL 29: `legs` 0, `response` 15; APPROVAL 31: `state` 3, `response` 3, `presentation` 33 |
 
 ### F18. Before the request limit and the funds

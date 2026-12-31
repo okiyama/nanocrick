@@ -134,6 +134,8 @@ Whoever would have answered makes no difference. A refused leg is a dead letter 
 
 **No response code says "refused".** The decision log and the approval have no place for the answer to a request that nobody took. The dead letter is the record of it: it holds the whole leg, with the account, the amount and the presentation. That its reason is 11, as for a malformed leg, means that the reason alone does not tell the two apart. Whoever reads the dead letters computes the value again and knows.
 
+**A genuine card pays for this as well.** A chip whose value arrives damaged, by a fault of the terminal, cannot be told from a forgery. Its purchase of 5,000 cents gets no answer, and the shop cannot tell that from a message that was lost. With a response code it would get a decline, and the approval would show the amount and the merchant. When the purchase is cleared all the same, 5,000 is posted in full and flagged `NO_APPROVAL`, as example F25 shows. The request number stays free, so a second try with the right value is answered (F22).
+
 A leg that goes on is proven or claimed, and nothing after `card.edge` treats the two differently. A later version may.
 
 ### 5.2 What a refused leg leaves
@@ -170,17 +172,20 @@ Bit 7 is the one bit that is left. It is kept for one fact of a later version: t
 
 ### 5.4 Locking a cardholder out
 
-Someone who wants no money can want that the cardholder gets none. Version 6 has three places where a request that is declined still costs the account something: the log has sixteen entries for a window, `window_next` moves to the highest number seen, and a request limit counts requests. None of the three asks whether the credit was there.
+Someone who wants no money can want that the cardholder gets none. In version 6 a request that is declined still costs the account something in five places: the log has sixteen entries for a window, `window_next`, `network_next` and `limit_next` move to one more than the highest number seen, and a request limit counts requests. None of the five asks whether the credit was there.
 
 | The stranger sends | Without the key, as a chip | Without the key, as a typed number |
 |---|---|---|
 | sixteen requests in one window | refused; the cardholder is answered (F32) | the log is full. The cardholder's next request gets no answer and ends with the code 15. After the next settlement step the account works again (F34) |
 | one request with the last number of the run | refused; the cardholder is answered (F33) | from the next settlement step on every other number lies behind the window. The account is dead for the rest of the run (F35) |
+| one request with any high number | refused; the cardholder is answered | every lower number is lost. At once for a late request, which is declined with 7, and at an account with a request limit, which declines with 5 however much of it is left; from the next settlement step on for all, without an answer |
 | as many requests as the request limit allows | refused; none is counted (F19) | the limit is used up. The cardholder is declined with 5 until the cycle closes (F20) |
 
-The right column needs no money: each request asks for more than the credit and is declined with 2. **Version 10 closes the left column and not the right one**, because it believes a claim (§3). A limit on claimed requests can shorten the right column only where it is tested before the log, the window and the count are touched.
+The right column needs no money: each request asks for more than the credit and is declined. **Version 10 closes the left column and not the right one**, because it believes a claim (§3). A limit on claimed requests can shorten the right column only where it is tested before the log, the window and the count are touched.
 
-A real network numbers its own messages, and no stranger chooses the number. The second row is a weakness of the card year's request numbers, which the stream states and nobody assigns.
+In a run of twenty numbers, with a credit of 100,000 cents and typed requests of 100,001: after sixteen of them in one window the account answers nothing until the next settlement step. After one with number 19 and a step, 0 of the 19 genuine requests with the numbers 0 to 18 are approved. After one with number 5 and a step, the numbers 0 to 5 are lost and 6 is approved.
+
+A real network numbers its own messages, and no stranger chooses the number. The second and third rows are a weakness of the card year's request numbers, which the stream states and nobody assigns.
 
 ## 6. What a Presentation Means for the Earlier Versions
 

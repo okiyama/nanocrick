@@ -430,6 +430,19 @@ def titled(w):
     return w if w[0] == '`' else w[0].upper() + w[1:]
 
 
+def as_front_case(sec):
+    """(parameters, records) of an example with the CHECKPOINTs of PROOF-1398: after each TICK, at each row of state and at the end."""
+    d, evs = ex.events(sec)
+    recs = []
+    for t, _, kind, b in evs:
+        if kind == 'kill':                                  # what follows is said twice
+            break
+        recs += [b] * bool(b)
+        if kind in ('tick', 'state') and recs[-1][22] != 0xFF:
+            recs.append(front_a.CHECKPOINT(9_000 + len(recs), t))
+    return d, recs if recs[-1][22] == 0xFF else recs + [front_a.CHECKPOINT(99_999, u(recs[-1], 8, 8))]
+
+
 def mutants():
     """The rows of the table of mutants in proof-design.md section 17.7: each misreading, the example it breaks that the fewest
     others break, and whether the invariants say nothing about the wrong tables of that example, with its ingress at hand."""
@@ -442,9 +455,7 @@ def mutants():
         n = min(plain, key=lambda e: (load[e], e))
         silent = False
         if n not in ex.SPECIAL:
-            d, recs = ex.stream(secs[n])
-            t = u(recs[-1], 8, 8)
-            recs = [r for i, r in enumerate(recs) for r in (r, *[front_a.CHECKPOINT(9_000 + i, u(r, 8, 8))] * (r[22] == 0xFC))] + [front_a.CHECKPOINT(99_999, t)]
+            d, recs = as_front_case(secs[n])
             silent = not judged(d, recs, onto=make)
         yield what, n, silent
 

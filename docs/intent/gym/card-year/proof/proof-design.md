@@ -2533,9 +2533,9 @@ The mutants of the presentation are made in `card.edge`, in the operators after 
 | A refused request raises `network_next` | F32 |
 | A refused request raises `window_next` | F24 |
 | A refused request takes a log entry | F10 |
-| A refused request is counted by the request limit | F19. The invariant checker misses it |
+| A refused request is counted by the request limit | F19 |
 | A refused late request is counted by the network | F21 |
-| Beyond the log a refused late request is counted by the network | F23. The invariant checker misses it |
+| Beyond the log a refused late request is counted by the network | F23 |
 | A refused request is held in the window | F05. The invariant checker misses it |
 | A refused request takes the approval | F24 |
 | A refused record leg withdraws the approval | F15 |
