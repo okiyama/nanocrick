@@ -772,13 +772,15 @@ pub fn cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
     cases
 }
 
-/// The cases over the fixtures of the rules versions 2 and 3 at a scale. `hostile_kinds` is [`hostile_payment_kinds`].
-// @spec NC-GYM-CARD-PROOF-1083
+/// The cases over the fixtures of the rules versions 2 to 4 at a scale. `hostile_kinds` is [`hostile_payment_kinds`].
+// @spec NC-GYM-CARD-PROOF-1083, NC-GYM-CARD-PROOF-1221, NC-GYM-CARD-PROOF-1222
 pub fn payment_fixture_cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
     let case = |id: String, fixture: &str, seed| OracleCase { id, fixture: fixture.to_owned(), seed, epochs: EpochSelection::All };
-    let mut cases: Vec<OracleCase> = ["payments", "hostile-payments", "fees", "hostile-fees"].map(|name| case(name.to_owned(), name, None)).into();
+    let whole = |name: &str| case(name.to_owned(), name, None);
+    let mut cases: Vec<OracleCase> = ["payments", "hostile-payments", "fees", "hostile-fees", "expiry", "hostile-expiry"].map(whole).into();
     if scale != Scale::Fast {
-        cases.extend(hostile_kinds.iter().map(|name| case(name.clone(), name, None)));
+        cases.extend(hostile_kinds.iter().map(|name| whole(name)));
+        cases.push(whole(fixtures::LATE_CLEARINGS));
     }
     if scale == Scale::Long {
         cases.extend(FURTHER_SEEDS.map(|seed| case(format!("payments-seed-{seed}"), "payments", Some(seed))));
