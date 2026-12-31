@@ -292,9 +292,9 @@ def edge(seed):
     order is malformed: it names a dispute beside the ground "no approval", or a place of the next account."""
     rng = random.Random(61 * 10**9 + seed)
     tip, hold = rng.choice((30, 30, 0, 17, 100)), rng.choice((7, 3))
-    far, x, by = 40, 100 * rng.randint(20, 400), rng.choice((-1, 0, 0, 1))
+    far, x, by = 40, 100 * rng.randint(20, 400), rng.choice((-1, 0, 0, 1) if seed % 2 else (0, 1, 1))
     first, wide = rng.randint(3_000, 40_000), seed % 2
-    limit = 99_999_999 if wide else first + 2_500 + x - by
+    limit = 99_999_999 if wide else first + 2_500 + x - (by if seed // 2 % 4 < 3 else 0)
     par = dict(R=23, A=2, START_DAY=21_184, DAYS=60, N=4, I=1, D=2, H=4, RUN_TAG=1 + seed, LATE_FEE_FIRST=3_000, LATE_FEE_REPEAT=4_100,
                HOLD_DAYS=hold, SEND_DAYS=60, ANSWER_DAYS=30, TIP_PERCENT=tip)
     m, day = Model(**par), lambda d, h=12: (21_184 + d) * DAY_NS + h * 3_600 * 10**9
@@ -308,9 +308,15 @@ def edge(seed):
         y = x + x * tip // 100 + by
         plan += ask(Q, x, day(1)) + [PART(1, Q, y, day(2), 0, 0)]
         plan += [ORDER(1, place, own, max(1, rng.choice((y - x, y - x, 1))), day(4), 2, case)]
-    else:                                                   # what is free after the fee of 2,500 is x - by
-        plan += ask(P, first, day(0)) + [PART(1, P, first, day(0), 0, 0)] + ask(Q, x, day(5)) + [PART(1, Q, x, day(rng.randint(26, 30)), 0, 0)]
-        plan += [ORDER(1, place, own, rng.choice((x, 1)), day(far), 2, case)]
+    else:                                                   # what is free after the fee of 2,500 is by less than the late amount
+        how = seed // 2 % 4                                 # late before the cut; after it; the first of two parts after the last, long
+        early = 25 if how == 3 else 5                       # after it, or on the last day that is in time and the day after
+        y = x // 2 if how > 1 else x
+        came = (rng.randint(26, 30), rng.randint(33, 38), rng.randint(26, 30), 26 + hold + rng.choice((0, 1)))[how]
+        plan += ask(P, first, day(0)) + [PART(1, P, first, day(0), 0, 0)] + ask(Q, x, day(early)) + [PART(1, Q, y, day(came), 0, int(how > 1))]
+        plan += [PART(1, Q, x - y, day(early + 1), 1, 0)] if how > 1 else []
+        plan += [PART(1, Q + 1, by, day(early + 2), 0, 0)] if how == 3 and by else []    # the request had to fit; this takes the cent
+        plan += [ORDER(1, place, own, rng.choice((y, 1)), day(far), 2, case)]
     if rng.random() < .5:
         plan.append(REPLY(1, m.X0, Q, 1, day(far + 2)))
     out = plan[:2]
