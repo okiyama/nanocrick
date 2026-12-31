@@ -289,6 +289,8 @@ My streams lose more because they stamp messages up to 26 hours early.
 | The author's mixed and regular ones | 145 | 9 |
 | Mine | 306 | 37 |
 
+(**These two counts, 9 and 37, are wrong. See "After the third look": 3 and 13.**)
+
 So the gain of the held day is a little smaller than 145. An older account is treated in the same way, so this is no fault of the rule. It is a fault of the word "owed" in the fork.
 
 **Two smaller effects**, for completeness:
@@ -325,3 +327,19 @@ The other new and reworded lines gave me one reading each. `WORLD-599` holds for
 | Rust | no run needed. `git diff` shows that the lines of `world-specs.md` and the table of `proof-design.md` that Rust tests read are unchanged |
 
 **Not verified:** the author's 16 to the exact number (its script for the place of an opening would confirm it); the shares by reading 3 for the misdated accounts (32, 0, 65 and 6, 69, 30); `compare`, `raised` and `misreadings` at this head; a trial merge at this head.
+
+---
+
+## After the third look: `cc/openings-text` at `10ed4274`
+
+**The third cost is 3 of 145, not 9. The author is right.** My script read the clearing time that the approval holds at the end of the run, which is that of its latest part. I counted again from the accepted clearing records, each part by itself. In all 145 cases the parts add up to the purchases on the statement.
+
+- Six of my nine had a part cleared by the closing day: `mixed 236`, `312`, `383`, `434`, `654` and `863`, with 20, 123, 10,320, 14,001, 400,135 and 90 cents by then.
+- The other three, `mixed 424`, `498` and `762`, had no purchase by then, but each had a payment of more than $1, so a balance stood on the account.
+- Purchases less payments dated by the closing day come to $1 or less, either way, on three accounts: `mixed 202`, `236` and `637`. Only `236` was among my nine. This is the measure that the regulation asks for, and the 3 that the fork states.
+
+On my own streams the same measure gives 13 of 306, not 37.
+
+**`OPEN-020` is closed.** It now says separately what holds without an earlier TICK (`last_settle_ns` is 0) and without a TICK after the message (the value is 0). The row VO5 says the same. C14's new sentence requires `opening_day` 1 of slot 3; the other reading requires 0 there and rejects the right table.
+
+All 46 examples at this head: 5,032 values on my model, 0 differences. My model does not read C14's new sentence about VO5; I compared that one by a script of its own (`vo5b.py`).

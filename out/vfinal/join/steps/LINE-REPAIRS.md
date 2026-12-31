@@ -36,3 +36,7 @@ No marker changed: each `[x]` line now claims less than before, but for `WORLD-2
 ## Checks
 
 `joined_check.py`: no errors. `lines` of all seven document scripts and `facts` of `complete` and `tokens`: ok. Proof §6.6, and all files outside `docs/intent/gym/card-year/`, unchanged.
+
+## Example rows, found by the joined models
+
+Three rows of the example pages were false on the line and are corrected with the joined models: `legs` in F25 (version 10), `R = 21` in E35 (version 20), and `flags` of S62 played at version 17. Reasons, and the rows that become false when 13, 16, 18, 19 or 22 joins, are in `../model-task/PART-1.md`.

@@ -4,7 +4,7 @@ Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. The exa
 DIR is the author's directory gym/card-year/third-model/approval-kinds (use a copy).
 
 cardrules/                    the model: Model._settle13, root, purchases, excess, left, life_end; the invariants VK1 to VK10 and the forms of version 13
-stated_v13.py                 the worked examples (76 at fa07907b): every value, outcome and record; again with a restart at every barrier; the two known records
+stated_v13.py                 the worked examples (82 at e26ff640): every value, outcome and record; again with a restart at every barrier; the two known records
 random_v13.py N SEED [--author DIR] [-j]
                               24 stories aimed at the hard places against the invariants and, whole table by whole table, against kinds_a and kinds_b
 vectors_v13.py FILE           the author's vectors.json
@@ -12,6 +12,8 @@ second_v13.py [-v]            second look: the changed rule, each case worked by
 visit_v13.py N SEED           second look: ENGINE-SETTLE-095, -098 and -101 on the examples and N streams
 due_v13.py FILE               second look: the smallest stream on which ENGINE-SETTLE-098 panics, then the vectors in FILE
 silent_v13.py DIR N 0|1       second look: the misreadings that no invariant sees, by the money they move (half 0 or 1; DIR inside a copy of the tree)
+wide_v13.py N SEED           third look: the wider rule beside that of the text, VK10 as an equality and with bounds
+ending_v13.py DIR             third look: the author's `ending` streams, and the pair of design 7.7
 tools13/unread.py, movedcheck.py   the draw of the unread proof lines; the check of moved.py (absolute paths of the scratch directory)
 unmarked_v13.py N SEED        streams without a mark at R 7 and R 13; the old and the new form of V11 and VP2, also on tables made wrong
 seven_v13.py                  version 7's 44 examples unmarked, and with every request marked as an estimate

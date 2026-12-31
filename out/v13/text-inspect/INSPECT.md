@@ -2,7 +2,7 @@
 
 Inspected: branch `cc/v13-text`, commits `8836746e..c73777bb`, on 30 December 2026. Paths are relative to `docs/intent/gym/card-year/`. "The page" is `out/v13/text/FOR-INSPECTOR.md`. Line ids are given without `NC-GYM-CARD-`.
 
-**The section "Second look" at the end judges `fa07907b` and replaces the verdict below.**
+**The verdict in force is that of the section "Third look" at the end, on `e26ff640`: MERGE. "Second look" judges `fa07907b`. What follows judges the first text.**
 
 ## Verdict: DO NOT MERGE
 
@@ -340,3 +340,54 @@ That is four of the 34 and one id that the new lines cite. For all 174 changed l
 ### Not verified in this look
 
 No line of version 13 was held against a program. The 534 remaining unread proof lines and the lines the author's script cannot test were not read to their end. The ranking in 5 rests on 16 streams, so its order below the first two is weak.
+
+## Third look (31 December, `cc/v13-text` at `e26ff640`)
+
+**Verdict: MERGE.** The blocking line is closed, the two forks in the lines are closed, and keeping the condition `EXPIRED` is right. Two sentences could be more exact (T1, T2); neither blocks. What closes only at the join is unchanged: the start of the term, the moved ids and the double ids.
+
+### 1. `ENGINE-SETTLE-098`
+
+**Closed.** The line and engine §12.3 exempt *Join* and *Convert*. My case of the second look leaves *Convert* due and nothing else, and so does W36. The 50 `ending` streams all reach it (98 steps). None of these steps leaves another rule due. On those streams my model gives the tables of both author models and no invariant is violated. The design's sentence that no amount depends on the later step is right: a first approval that expires beside an open request is marked by *Expire*, a declined one is seen by *Convert* in time, and for the other states *Convert* sets a bit only.
+
+### 2. The wider rule
+
+**W37 and W38 are right**, by hand and by my model. W37: 10,000 claimed and 30,000 taken back under 30,000 is an excess of 10,000, so 15,000 of 25,000 stay. W38: 25,000 claimed and 10,000 taken back is an excess of 5,000, so the request for 5,000 is used up at once. I put the wider rule into my model (`wide_v13.py`):
+
+| Case | Text: held / posted | Wider rule: held / posted | Approved less taken back |
+|---|---|---|---|
+| G3 (35,000 taken back in total, 25,000 asked) | 20,000 / 0 | 25,000 / 0 | 20,000 |
+| G4 = W37 | 15,000 / 10,000 | 25,000 / 10,000 | 25,000 |
+| W38 | 0 / 25,000 | 5,000 / 25,000 | 25,000 |
+| R (all taken back, then 10,000 claimed late, 25,000 asked) | 15,000 / 10,000 | 25,000 / 10,000 | 25,000 |
+
+**Is the break of VK10 real?** Both. The equality as worded cannot hold under the wider rule, because that rule raises one number and lowers none. A faithful rewording exists: the sum of `request_amount` is at least the sum of the records, and at most that sum plus what was reversed under ended numbers. On 300 streams the wider rule breaks VK10 on 19 and the reworded form on none. So VK10 need not go, it would be weakened. The price is real: of 13,218 purchases judged, 2,233 (17 in 100) would have bounds in place of an equality. And what VK10 guards is broken in substance too, as the last column shows: under the text, held and posted together are what was approved less what was taken back; under the wider rule they are more in all four cases.
+
+**The slot cannot decide.** This is right, and stronger than the text says (T1). The pair that design §7.4 and W38 compare can differ in `settled_s`. This pair cannot: 30,000 claimed in full and then 10,000 taken back in a later window, against 10,000 taken back and then 30,000 claimed. All 64 bytes are equal. In the first a wide reading would spare the new hold, in the second the new request is there to cover the claim.
+
+**The fork** is fair to both readings, and the price of the text is stated (150.00 held where the merchant was told 250.00). Two words to correct (T2): VK10 "would have to be weakened to bounds", not "would have to go"; and on the narrow side add that the later claim of 250.00 is posted in full.
+
+**For the owner: which reading I would put first.** The one in the text. After an expiry the first approval counts for nothing and the merchant asks for the full amount again, so an old reversal has nothing left to take from. A number that was used up is different: the purchase goes on, the new request is for more, and approvals less reversals is the merchant's own account of it. On that account 25,000 are left in W37, 10,000 of them claimed, and 15,000 is the right hold. The case that costs the merchant something begins with an unusual message, a reversal of money that is already claimed, where a refund would be expected. The case that the wider rule gets wrong begins with an ordinary one, a claim somewhat above what was left, followed by a request to cover it. No claim is lost under either reading. My objection S2 was that the wording was wider than the rule. It is met: §7.4, §7.7, decision question 15 and fork 12 now say "expired".
+
+### 3. Edge audit
+
+- **`WORLD-556`: closed.** "if every request were approved, whatever the reference model answers" leaves one count.
+- **`PROOF-1410`: closed**, with the new `-1426`; each holds whatever else is given.
+- **The splits:** `WORLD-567`, `-609` and `-610`, `PROOF-1410` and `-1426`, and `LIFE-201` and `-202` have one behaviour each. `ENGINE-RUN-242` to `-245` are one per answer; `-245` names four functions, but one behaviour ("as at version 7"). The half sentence on `settled_s` that `LIFE-201` lost stands in `LIFE-175`. No line is cited for what it no longer says.
+
+### 4. The rest
+
+- **B3 and B4 in design §7.7:** right. With the times given, my model has `flags` 0 for the request at 09:30 and 2 for the one at 10:30, and equal amounts.
+- **E18, E19, Q3:** right, and real second examples for E3, E13 and Q1. Five misreadings still rest on one example each: E8, E11, R6, W24, X1. That is acceptable: the author's page names them as not to be dropped.
+- **`moved.py`:** now safe. It prints the 34 pairs, the same that I found, and the five cited ids. `PROOF-1327` and `WORLD-468` go to the right places. Against `bfd00922` two outputs differ from those for `30b58cd5`: `ENGINE-TICK-031` is "4 or 5" there, so the earlier end wins, and 131 changed lines are changed there too, not 130. Its default is still `30b58cd5`; give the revision. `ENGINE-RUN-231` is mapped to `-274`, which is another sentence. Version 13 does not touch that line.
+
+### 5. My model at `e26ff640`
+
+No rule changed, so neither did my model.
+
+| Run | Result |
+|---|---|
+| examples | 82 of 82, 5,126 values, 0 differences |
+| vectors | 160 of 160, 74,940 records, no invariant violated |
+| my streams, seeds 9001 to 9200 | 200, 0 differences against both author models |
+
+No Rust run: the table of `proof-design.md` and the world ids that the two tests read are the same as at `fa07907b`.

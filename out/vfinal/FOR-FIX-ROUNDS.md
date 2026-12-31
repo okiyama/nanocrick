@@ -78,3 +78,7 @@ Confirmed by the acquirers inspector's second look (16:19, 31 December): on `cc/
 ## A hole between credit balance (14) and chargebacks (23), for the owner and the last join (16:59, 31 December)
 
 From the credit balance inspection: charges posted after their hold has ended: each of the two texts leaves that case to the other. Neither author designs it; the credit balance author writes the smallest case and what each text does today. To settle at the last join or by the owner.
+
+## Version 13 passed its third look (17:08, 31 December): for join step 13
+
+MERGE at `cc/v13-text` `e26ff640`; the text is final. For the join: the start of term (arrives with version 7's fix on the line), moved ids and double ids (`moved.py` beside `out/v13/text/FOR-INSPECTOR.md` is safe; pass it the head of `cc/line`, its default is older). One wording for the joining agent to carry: fork 12 says invariant VK10 "would have to go" under the wider late-reversal rule; the inspector says VK10 could be weakened to bounds instead, so the sentence is too strong. The owner's paragraph is in the inspector's "Third look".

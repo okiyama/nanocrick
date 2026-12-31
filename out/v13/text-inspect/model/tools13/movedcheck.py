@@ -1,6 +1,6 @@
 import re,sys,difflib,collections
-src=open('/home/julian/Projects/nanocrick-notes/out/v13/text/moved.py').read().split('for area, ns in moved.items()')[0]
-sys.argv=['x','30b58cd5']; exec(src)
+src=open('/home/julian/Projects/nanocrick-notes/out/v13/text/moved.py').read().split('for area, ns in moved.items():\n    ids')[0]
+sys.argv=['x','bfd00922']; exec(src)
 chg=[i for i in base if mine[i]!=base[i]]
 print('changed & moved:',*[f'{i}>{there[i].rsplit("-",1)[1]}' for i in chg if there[i]!=i])
 low=sorted((round(like(base[i],line.get(there[i])),2),i,there[i]) for i in base if like(base[i],line.get(there[i]))<.8)
