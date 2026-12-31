@@ -2507,6 +2507,7 @@ The mutants of a change are made in `card.edge`, in `card.issuer`, in `card.limi
 | A request limit of 0 is accepted | R14 |
 | A request limit of 65,536 is accepted | R14 |
 | A `kind` of 3 is a request limit | R14 |
+| The rest of the payload is not read | R14 |
 | A removed limit is stored as 0 | R3 |
 | 65,535 is a limit like any other | R8 |
 | 65,535 means no limit only when a numbered change wrote it | R8 |

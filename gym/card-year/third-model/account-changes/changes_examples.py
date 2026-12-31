@@ -40,7 +40,10 @@ def record(cell, t, g):
     if cell.startswith('`ACCOUNT_CHANGE`'):
         acc = re.search(r'`account_slot` (\d+)', cell)
         kind = 1 if 'credit limit' in cell else 2 if 'request limit' in cell else int(re.search(r'kind (\d)', cell).group(1))
-        return [A.CHANGE(int(acc.group(1)) if acc else 1, lo, kind, x, t)]
+        r, byte = bytearray(A.CHANGE(int(acc.group(1)) if acc else 1, lo, kind, x, t)), re.search(r'`payload\[(\d+)\]` (\d+)', cell)
+        if byte:
+            r[64 + int(byte.group(1))] = int(byte.group(2))
+        return [A.seal(r) if byte else bytes(r)]
     if cell.startswith('`LIMIT_SET`'):
         return [A.LIMIT(lo, x, t)]
     if cell.startswith('`PAYMENT`'):
