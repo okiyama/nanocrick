@@ -116,3 +116,7 @@ Third look: fit to join. For the step:
 - The value check is still weak: of five wrong values planted in lines it does not read, four are noticed by nothing (109 of 219 lines unread by it).
 - RB65 and RB47 alone catch the last two wrong programs that pass every invariant.
 - DV11's false alarm in the disputes text is confirmed real by this inspector; repaired on the line at step 11.
+
+## Credit balance (14) is final at `cc/v14-text` `14b43681` (18:41, 31 December): for join step 14
+
+Second look: MERGE. Two small things for the step: `PAYOUT-116` needs a colon; one price in the author's note on fork 1 is from the old seed of the set `credits`. The floor of that set holds with seed 2 (smallest row 6) and would not with seeds 1, 3 or 17 (2, 1, 2): recheck it if the generator changes. Not verified by the inspector: 197 of the 237 long older lines the author read only in part. The hole of charges without a covering hold: call 38 in `CALLS-IN-MESSAGES.md`.

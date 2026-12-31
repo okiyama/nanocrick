@@ -161,14 +161,14 @@ The zero-context inspection (`INSPECT.md` beside this page) says MERGE at `cad10
 
 ## After the inspection
 
-Two commits on `cc/v5-join`, on `cad10849`, not pushed: `7147052a` (tests only) and `b41fb557` (PROOF-1318). Nothing under `crates/` or `conformance/`.
+Two commits on `cc/v5-join`, on `cad10849`, not pushed: `7147052a` (tests only) and `b41fb557` (PROOF-677). Nothing under `crates/` or `conformance/`.
 
 | Asked for | Test | Plants that turn it red |
 |---|---|---|
 | `SWITCH-008` with a second part that begins | `tests/change.rs`: `a_second_part_begins_with_every_byte_of_the_table_and_of_the_files_that_the_first_part_left`. A TICK stands directly behind the barrier; its handler compares the table with the committed image, and the files with those the first part left | S2: the restore changes a byte of the table. S1: the start changes a byte of the older image |
 | A stop beyond record 2,048 | `a_stop_and_a_first_limit_are_found_also_far_into_the_stream` (set `limits`) | P04 |
 | A stop in a gap of the epoch ids | `a_stop_in_a_gap_of_the_epoch_ids_is_refused`: epoch 7 taken out, and brought back behind epoch 9 | P05, P02 |
-| The file comparison of a first part | `proof-core`, `change::a_first_part_whose_files_changed_under_it_ends_with_65_and_marks_the_directory`; line PROOF-1318; one sentence in the design | P19 |
+| The file comparison of a first part | `proof-core`, `change::a_first_part_whose_files_changed_under_it_ends_with_65_and_marks_the_directory`; line PROOF-677; one sentence in the design | P19 |
 
 - P02, P04, P05 and P19 are the inspector's plants, written again from its table. `plants-3.py` makes all six, `plants-3.log` has the outcomes: control green, each plant red in the test named here. S2 is planted in the engine, in a scratch clone only.
 - S2 was added after the commits, because S1 fails at the comparison of the files and not at that of the table. The message of `7147052a` therefore names S1 only.

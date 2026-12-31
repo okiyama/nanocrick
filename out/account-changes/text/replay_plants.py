@@ -18,6 +18,7 @@ NEW=[('n1 PROOF-1421: state 2',[(R+'proof/proof-specs.md',"there shall be at the
 ('p5 RUN-240: 60..64 reserved',[(R+'engine/engine-specs.md',"`49..52` and `62..64`","`49..52` and `60..64`")])]
 n=0
 for name,edits in ns['W']+NEW:
+    if name[:3]=='d06': edits=[(DS,'| 30,000 | 5,000 | L21 |','| 20,000 | 5,000 | L21 |')]   # its sentence is the table of 12.1 now
     if name[0]=='m': continue
     keep={}
     try:

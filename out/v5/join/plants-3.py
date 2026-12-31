@@ -4,7 +4,7 @@ import json, os, re, shutil, subprocess, sys
 S = sys.argv[2]; C = S + '/p'; G = 'gym/card-year/'
 F = 'src/run/change.rs'; ST = 'src/run/start.rs'; RC = 'src/proof/run_cmd.rs'
 P = [
- ('U0', 'the code before the hook (the new test of PROOF-1318 is red)', None, '', ''),
+ ('U0', 'the code before the hook (the new test of PROOF-677 is red)', None, '', ''),
  ('C0', 'control', None, '', ''),
  ('P02', 'a CHECKPOINT whose epoch does not rise is accepted', F, 'last_committed_epoch: self.accepted }', 'last_committed_epoch: 0 }'),
  ('P04', 'only the first 2,048 records are searched', F, 'if read < bytes.len() {', 'if read <= bytes.len() {'),

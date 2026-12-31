@@ -1,0 +1,48 @@
+seed 2 16239 records 0 dead, invariants broken []
+    646 asked and paid 16 on 16 accounts
+    647 without a request 8 
+    648 in vain 15 on 15 accounts
+    649 less than on the day 7 on 7 accounts
+    650 more than on the day 6 on 6 accounts
+    651 images with a WAITING request 89 
+    652 back on the day 266 
+    653 back a day later 279 
+    654 back over a cut 8 
+    655 PAID_SINCE 487 
+    smallest row 6
+seed 1 15972 records 0 dead, invariants broken []
+    646 asked and paid 8 on 8 accounts
+    647 without a request 2 
+    648 in vain 12 on 12 accounts
+    649 less than on the day 2 on 2 accounts
+    650 more than on the day 5 on 5 accounts
+    651 images with a WAITING request 69 
+    652 back on the day 253 
+    653 back a day later 251 
+    654 back over a cut 8 
+    655 PAID_SINCE 218 
+    smallest row 2
+seed 3 16591 records 0 dead, invariants broken []
+    646 asked and paid 8 on 8 accounts
+    647 without a request 2 
+    648 in vain 14 on 13 accounts
+    649 less than on the day 6 on 6 accounts
+    650 more than on the day 1 on 1 accounts
+    651 images with a WAITING request 67 
+    652 back on the day 263 
+    653 back a day later 242 
+    654 back over a cut 18 
+    655 PAID_SINCE 232 
+    smallest row 1
+seed 17 16707 records 0 dead, invariants broken []
+    646 asked and paid 10 on 9 accounts
+    647 without a request 2 
+    648 in vain 16 on 15 accounts
+    649 less than on the day 6 on 5 accounts
+    650 more than on the day 2 on 2 accounts
+    651 images with a WAITING request 80 
+    652 back on the day 255 
+    653 back a day later 231 
+    654 back over a cut 12 
+    655 PAID_SINCE 390 
+    smallest row 2

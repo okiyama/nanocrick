@@ -232,3 +232,89 @@ I do not block on anything in this section.
 - That the Rust generator will reach the floors of the set `credits`. Only the Python one exists.
 - Anything about speed or memory of a full scan with PAYOUT slots.
 - The other areas' texts beyond the places where they touch this one. The heads of chargebacks (`9c2093f1`) and acquirers (`aabfb6c0`) moved while I worked; I compared numbers with the heads of 30 December, and checked only findings 12 and 14 against the new head of chargebacks.
+
+## 10. Second look
+
+31 December 2026, at `14b43681`, kept to what changed since `8e963b2b`. Sections 1 to 9 stand as written, but for three corrections in 10.8.
+
+**Verdict: MERGE.** Both blocking points are closed and I found no new error in a requirement line. Nothing below has to be mended first. "Merge" speaks of this text alone: the numbers that collide with version 9 (§8) move when the branches are joined, and the hole of 10.7 needs an owner before anybody builds.
+
+### 10.1 What changed, and what I therefore did not rerun
+
+- 18 files. No file of Rust and no Cargo file is among them. The two documents that a Rust test reads (`proof-design.md` §6.6 and the lines with "scale `release`" in `world-specs.md`) are unchanged in the passages it reads. So no Rust was run.
+- In the model folder five files changed: the examples, the judge (one misreading and three rows of `cash` more), the prose check, the seed in `credit_world.py`, and the vectors. **`credit_a.py`, `credit_b.py` and `credit_invariants.py` did not change.** The author's reason for not rerunning `compare`, `payer` and the 47 older misreadings holds. I had run all of them at `8e963b2b`.
+- Requirement lines, counted by script: 3,247 before, 3,306 now. 59 added (54 by splitting, 5 as forms for version 14), 67 reworded, none lost, no id twice, no marker moved. **I read all 126 whole.**
+
+### 10.2 Runs
+
+| What | Result |
+|---|---|
+| my model on all examples | 77 of 77, 1,743 values, 0 differences |
+| my model on the vectors | 123 vectors, 145,790 records, 9,033 named slots, 0 differences |
+| my model against the author's on fresh streams (seeds from 20,000) | 200 streams, 67,746 records, 14,180 barriers, 0 differences, no invariant broken |
+| the author's `examples`, `cash`, `credit_prose.py` | 77 of 77 on both models with 2,066 values; every row as stated; right, 307 numbers raised and none missed |
+| the author's `credit_world.py` | 16,239 records, SHA-256 `1984f7d1…4d94` as stated, no invariant broken, both models equal |
+
+### 10.3 The blocking points
+
+**The older lines are bounded rightly.** `WORLD-506`, `-127` and `-521` now say "none of 7, 9 and 14", `WORLD-304` "none of 1 to 5, 7, 9 and 14", `WORLD-100` "7 or lower" with `WORLD-586` for 9 and `WORLD-658` and `-703` for 14. The paragraph of definitions and the two entries of the refusal list name 14 wherever 9 stands. The others that the author found himself (`WIRE-017`, `WIRE-020`, `TICK-001`, `TICK-031`, `RUN-004`, `WORLD-005`, `-007`, `-068`, `-216`, `-287`) are right as well, and each has a form for the versions it no longer covers.
+
+**The yearly figure is right.** CB70 by hand, limit 100,000 and 5,000,000 paid in:
+
+- Each approval takes 100,000 + 5,000,000 = 5,100,000 and leaves a room of 0. Its reversal gives the room back, so the next can take the same. Four times.
+- The request of 3 January is paid for 8 January. No hold is left, so the room is 5,100,000 and the whole credit of 5,000,000 is paid. The balance is 0 and the room 100,000.
+- Four charges of 5,100,000 are posted in full: 20,400,000 owed, and `open_to_buy` is 100,000 − 20,400,000 = −20,300,000.
+- The statement: 0 + 20,400,000 of purchases − 5,000,000 paid in + 5,000,000 paid out = 20,400,000.
+- Without the payout 15,400,000. With 1,024 approvals 5,222,400,000 and 5,217,400,000.
+
+All agree with the text. It is a bound: an approval cannot take more than the limit and the credit, and no more can leave than came in. The other figure, 229,600,000 for holds that run out, rightly does not grow: the 46th hold does not end within the 366 days, so no payout can follow it.
+
+**40 of the 237 lines read only in part.** The author gives their number for each area and says that they are long, but no list. I took the longest unbounded `[x]` lines of each area in those numbers (37, 9, 11, 180), sorted by length, and every sixth from the third on: 6 of the rules, 2 of the engine, 2 of the world, 30 of the proof (`long40.py` prints them). Read whole, **none is false at version 14.** I also held the six rule lines against the model at version 14. `SETTLE-055` gives its values there. `SETTLE-017`, `-032`, `-039`, `-093` and `AUTH-057` hold on every case in the vectors, between 26 cases (`-039`) and 125,359 (`-017`). The other 197 I did not read for this.
+
+### 10.4 Bytes, widths, offsets, values
+
+By script (`layout14.py`), against the lines that lay out the slots and against my model's table, which agree with each other in all 81 fields they share:
+
+| Lines | Fields given with a width and a byte | Mismatches |
+|---|---|---|
+| the 126 added and reworded | 130 | **0** |
+| all 308 new lines of version 14 | 201 | **0** |
+| all 3,306 | 1,215 of the 1,352 places where a width and a byte stand; the rest use wordings the script does not read | **0** |
+| the same script on `8e963b2b` | | 5, in `PAYOUT-037`, `-085`, `-086` and twice in `-089`: exactly the author's |
+
+So it finds the errors that were there, and no other is left. The one place of the 126 lines that the script does not read, and the bit numbers, byte ranges and other values in them, I compared by eye: no mismatch. The dead-letter reasons 8 and 11 in `PROOF-1492` are what my model gives.
+
+### 10.5 Edge audit
+
+`PAYOUT-084` has one reading now: the day is computed from the slot, and the two conditions for a clean barrier are lines of their own. `PAYOUT-096`, `PAYOUT-088` with `-128`, `WORLD-631`, `WORLD-679`, `WORLD-695` with `-706`, and `PROOF-1484` have one reading each.
+
+**30 of the 54 split lines, each read alone.** Chosen by position in file order: of every nine the first, second, fourth, sixth and eighth. All 30 can be tested alone and have one reading that matters. One small thing, not blocking: `PAYOUT-116` lists "64 zero bytes, or `state` 1, `marks` …, `amount` …" in one run of commas, so the "or" could be taken to end after `state` 1. The sense and the invariant rule that out. A colon after "or" would settle it.
+
+### 10.6 The set `credits` with seed 2
+
+**The floor holds at the stated rates.** My model counts on that stream what the author counts:
+
+| Asked and paid | Without a request | In vain | Less than on the day | More | Images with a waiting request | Back on the day | Back a day later | Back over a cut | `PAID_SINCE` |
+|---|---|---|---|---|---|---|---|---|---|
+| 16 | 8 | 15 | 7 | 6 | 89 | 266 | 279 | 8 | 487 |
+
+The smallest row is 6, on six different accounts. It is the seed that carries this and not the rates: with the same rates my model counts a smallest row of 2 with seed 1, 1 with seed 3 and 2 with seed 17. No row is empty in any of them, as the author says. So when the generator changes and the stream with it, the counts have to be looked at again and perhaps another seed chosen; the reason that world design §17 gives for the seed says as much.
+
+One sentence beside the floor still rests on a single case: world design §17.1 says that "some requests wait across the next cut", and with seed 2 it is one. It is no row of the floor, so nothing fails; if the case matters it should become a row, otherwise the sentence should say "a request can".
+
+### 10.7 Two open points, one line each
+
+- **Fork 1:** my view is stated fairly, with the honest merchant's 30,000, the one cent that blocks 50,000, and who carries the risk; his count on hostile streams repeats exactly (87 take-backs over the limit for 607,633,498, 91 within it for 55,067,752), while the 12 for 54,247 on `credits` in his note are from the old seed (with seed 2 it is 4 for 11,585; no text carries the figure). I still lean to refusing only beyond the limit, and the choice is the user's.
+- **The hole:** CB16 is the right smallest case (5,000,000 owed at a limit of 100,000), and both texts are stated rightly: this one pays what the holds leave free, and `chargebacks-design.md` still says at its newer head `89e4048e` that the issuer accepts the charge and that this is "for the rules of credit balances to prevent". So each points at the other and nobody closes it.
+
+### 10.8 Corrections to my first look
+
+- **I missed the five wrong widths and bytes.** I had read those lines when I built my model, and took the layout from the older tables without noticing that `PAYOUT-037`, `-085`, `-086` and `-089` contradicted them. The author found them.
+- **Finding 7, second half: the author is right.** What I called "takes the room as the last step left it" was in fact a room of 0 from 10,000,000 on hold upwards. The first half stands under the right name: a payout that does not mark a refund whose take-back was refused. Run again on the new examples, CB71 catches the first and CB72 the second.
+- §9 said that the figures of the hole for another credit than 5,000,000 were not verified. The text now says that they grow with it, which follows from the formula.
+
+### 10.9 Not verified
+
+- 197 of the 237 long lines, and 24 of the 54 split lines by the edge audit (I read those 24, but not each alone).
+- The 137 places with a width and a byte in wordings that my script does not read; none of them is in a line of version 14.
+- The author's claims for the floor with seeds 4 and 5 and with 60 accounts, and `attacks` at the new head.

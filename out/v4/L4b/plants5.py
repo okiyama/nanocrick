@@ -94,8 +94,8 @@ RAN=P+'the_program_a_user_runs_ends_the_hold_of_l1_at_version_4_and_so_fails_the
 case=lambda i:P+f'expiry_case_{i}_holds_of_the_program_a_user_runs'
 V34=P+'l1_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it'
 RUNS_C=[
-('PROOF-1237','JUDGED-NO-FLOOR','proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams'),
-('PROOF-1237','JUDGED-ALWAYS','lib proof::check::tests::an_image_that_no_invariant_judged_fails_the_suite'),
+('PROOF-676','JUDGED-NO-FLOOR','proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams'),
+('PROOF-676','JUDGED-ALWAYS','lib proof::check::tests::an_image_that_no_invariant_judged_fails_the_suite'),
 ('PROOF-1207','STREAM-GONE',IDS),('PROOF-1207','COUNT-NOT-ASKED',NUMBER),('PROOF-1207','L21-AT-4',STREAMS),
 ('PROOF-1208','AGREE-MUTE',DIFF),('PROOF-1208','NO-MARK',case('l5')),('PROOF-1208','L31-MIDNIGHT',STREAMS),
 ('PROOF-1209','PIPE-MUTE',SELF),('PROOF-1209','VALUE-GONE',HOLD),('PROOF-1209','ONE-VALUE-GONE',HOLD),('PROOF-1209','ONE-VALUE-GONE',COUNT),('PROOF-1209','FIRST-ROW',HOLD),('PROOF-1209','CUT-ONLY',HOLD),

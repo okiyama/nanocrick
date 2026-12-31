@@ -71,3 +71,11 @@ random_v5.py N SEED [--author DIR] [--all] [--edges]
 mutants_v5.py       35 mutants of proof-design section 11.2, each against the example the table names
 planted_v5.py [DIR] the planted images of proof-design section 9.6; with DIR also the stream of `limits`
 streams.py, random_v4.py, mutants_v4.py   what the files above import
+
+Second look (INSPECT.md section 10; paths inside point to a scratch copy that is gone, so set them first)
+second14.py         the lines added and reworded between two commits
+layout14.py         every field, width and byte of the lines against the layout lines and my table
+long40.py, long40_check.py   the 40 long older lines, and the six rule lines among them on the vectors of version 14
+floor14.py SEED ... the credit floor of the set `credits` counted with my model (floor14.log: seeds 2, 1, 3, 17; the run was stopped before 29)
+behind14.py         the dead-letter reason behind the last REFUND slot at versions 9 and 14
+live_c.log, plants14_models_second.log   200 fresh streams; the planted errors against the 77 examples

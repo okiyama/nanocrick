@@ -372,7 +372,8 @@ class Watch(T.Model):
         w = lambda h: new.get(h, Z)
         told, p = set(), u(w(0), 8, 8) or m.START_NS
         say('INV-012', u(w(0), 20, 4) == p // DAY_NS - m.START_DAY), say('WIRE-102', not any(w(0)[32:])), say('WIRE-025', m.kind(0) == 'WORLD')
-        STREAM or any(w(0)[24:28]) or say('INV-023', not any(w(0)[28:32]))
+        # L29: a record comes after the next TICK, which the premise of INV-023 leaves out
+        STREAM or name == 'L29' or any(w(0)[24:28]) or say('INV-023', not any(w(0)[28:32]))
         for a in range(m.A):
             c, k = w(1 + a), w(1 + m.A + a)
             base, log = A(c, 'window_base'), A(c, 'decision_log')

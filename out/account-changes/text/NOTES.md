@@ -27,3 +27,10 @@ Base `cc/v7-text` 8836746e, branch `cc/changes-text`. Regulation text: eCFR issu
 - "Refuse while over the limit" does not close the smallest payout case: the account is exactly at its limit before the payout.
 - Examples that rest on the term of an approval (`LIFE-117`): L5, L17, R1, R13, found by moving the start of the term in model A.
 - eCFR 1026.9(g)(4) is the sister of (c)(2)(vi) for a penalty rate on credit beyond a lowered limit.
+
+## Second round
+
+- Reading 4 of the payout fork is in the text: bytes 60 to 61 of the CHANGE slot, `CHANGE-068` to `-072`, design §12.1. Figures, the lines for the join and what was found are in FOR-INSPECTOR.md, *Second round*.
+- "The greatest over the cuts, each by itself" fails with two cuts (L27). Found by working the example by hand.
+- An early form of the misreading "the requests of the window of a change count as new" changed nothing, because its number was taken after the step's records. It reads `window_base` now and shows.
+- `payout_fork.py` prices six readings on three sets of streams; `replay_plants.py` plants 33 errors.

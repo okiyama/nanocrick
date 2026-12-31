@@ -52,13 +52,17 @@ def play(m, recs, ask):
 
 def told(sets, title):
     n, own, over, most, worst, less = 0, collections.Counter(), collections.Counter(), collections.Counter(), {}, collections.Counter()
-    asked, nothing = 0, collections.Counter()
+    asked, nothing, side = 0, collections.Counter(), collections.defaultdict(lambda: [0, 0])
     for name, par, recs in sets:
         def ask(m, a, got, credit, H, L):
             nonlocal n, asked
             if not H:
                 return
             n, asked = n + 1, asked + credit
+            for k in ('as today', 'old holds'):
+                d = got[NAMES.index('taken')] - got[NAMES.index(k)]
+                side[k, 'more' if d > 0 else 'less' if d else 'the same'][0] += 1
+                side[k, 'more' if d > 0 else 'less' if d else 'the same'][1] += abs(d)
             for k, p in zip(NAMES, got):
                 lent = max(0, H - (credit - p) - L)                 # owed above the limit in force once the holds are charged
                 lent -= max(0, H - credit - L)                      # that much is owed above it without a payout as well
@@ -70,6 +74,8 @@ def told(sets, title):
                     most[k], worst[k] = lent, (name, a, 'credit', credit, 'holds', H, 'limit', L, 'paid', p)
         play(A.Model(**par), recs, ask)
     print(f'{title}: {n} questions (account in credit, with holds, after a cut), {asked:,} cents asked for')
+    for (k, how), (q, cents) in sorted(side.items()):
+        print(f'  taken against {k}: {how} in {q:,} questions, {cents:,} cents')
     for k in NAMES:
         print(f'  {k:14} paid {own[k]:>16,}   lent above the limit in {over[k]:>5} questions, at most {most[k]:>9,}; pays less than another reading in {less[k]:>4}, nothing in {nothing[k]:>4}', worst.get(k, ''))
 

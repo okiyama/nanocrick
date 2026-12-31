@@ -1,6 +1,6 @@
 # Rules version 24, an account that changes during the year: for the inspector
 
-Branch `cc/changes-text`, base `cc/v7-text` at `8836746e`, head `68cf9246`, not pushed. The first round ended at `e416ff03`; what changed since is under *Fix round* at the end, and its numbers replace those above it. Worktree `/home/julian/Projects/nanocrick-changes-text`. Documents and Python only. Source: the decision draft on `cc/sk-account-changes` at `d54a2d63`.
+Branch `cc/changes-text`, base `cc/v7-text` at `8836746e`, head `HEADHASH`, not pushed. **Start with *Second round* at the end: the payout after a cut is decided there, and its numbers replace all those above it.** The first round ended at `e416ff03`; what changed since is under *Fix round* at the end, and its numbers replace those above it. Worktree `/home/julian/Projects/nanocrick-changes-text`. Documents and Python only. Source: the decision draft on `cc/sk-account-changes` at `d54a2d63`.
 
 Read in this order: `rules/account-changes-design.md`, `rules/account-changes-examples.md` (N2, N9, N10, N13, N15, N20 to N22, L3, L9, L21, L22, R1, R3, R7 to R11), `rules/account-changes-specs.md`, `decisions/account-changes.md`; then engine §12, world §16, proof §18.
 
@@ -247,7 +247,7 @@ Record kind 21; slot kind CHANGE; run setting `changes_per_account` (`Q`); `CHAN
 | Finding | What was done |
 |---|---|
 | 1, blocking: "no count exceeds its limit" | Taken. `mid-year-rule-specs.md` bounds the paragraph to `R` 23 or lower and gives the form for 24. The same thought stood in `mid-year-rule-design.md` §5.2, §7 and a decision row, in `ENGINE-OPS-060` and in `PROOF-1270`; each now points to version 24 |
-| 2, blocking: `PROOF-1384`, last part | **Dropped, not repaired.** The generated stream has 6,986 pairs of requests that an exchange could turn round. In 8 of them the exchange changes the answer, so six draws meet one with a chance of 0.7%. Example R9 holds the case at every scale. The rest of the line is one floor in a line (`PROOF-1384`, `-1421`, `-1422`) |
+| 2, blocking: `PROOF-1384`, last part | **Dropped, not repaired.** The generated stream has 6,376 pairs of requests or clearings that `swap_messages` can exchange. In 8 of them the exchange changes the answer, so six draws meet one with a chance of 0.7%. Example R9 holds the case at every scale. The rest of the line is one floor in a line (`PROOF-1384`, `-1421`, `-1422`) |
 | 3, `LIFE-117` | Not merged. **L5, L17, R1 and R13** rest on it: in a program that never sets the start of the term L5, L17 and R13 fail, in one that sets it late L5 and R1. The other examples give the same values either way |
 | 4, 5, the payout | The fork below. Design §12 and element 5 of the decision now say that the rule is open and that no line states it |
 | 6, three lines of other versions | §12 has the late answer of stand-in (at or above the limit, not equal), the bound on returned payments, and a row for late charges |
@@ -291,6 +291,8 @@ New numbers: `CHANGE-061` to `-067`, `WORLD-615`, `-616`, `PROOF-1421` to `-1423
 Bounded lines are now 139, of which 71 are `[x]`. New beside the list above: `SETTLE-011`, `WORLD-304`, `PROOF-1270`, and a second change in `ENGINE-OPS-060`. In designs: `mid-year-rule-design.md` §5.2, §7 and a decision row, `rules-design.md` §6.1.
 
 ### Fork, to settle before versions 14 and 24 are joined: a payout after the limit was cut
+
+*Reading 4 is taken, in a wider form: see* Second round. *This section stays as the case for it.*
 
 A cardholder in credit can ask for the money (12 CFR 1026.11(a)(2): within seven business days). The issuer pays as long as it lends nothing by it: purchases that are approved but not yet charged ("open holds") may use the unused limit, and only what goes beyond that is kept back. When the issuer has lowered the limit in the meantime, those holds no longer fit, although they were fine when they were approved.
 
@@ -367,3 +369,91 @@ Where the rules design makes a house choice it now carries its `HR-G` number, an
 | `old_lines_v24.py` | no line broken; both controls broken as they should be |
 
 Streams, misreadings, planted images and orders were not run again, since no model changed. No Rust was run. The passage of the proof design that `tests/proof-errors.rs` reads is unchanged. No run spans the suspend of 30 December. No break was found, and no command was refused.
+
+## Second round
+
+Commits `495d6b45` and `HEADHASH` on `68cf9246`.
+
+### What is decided
+
+**Reading 4 is taken: only holds approved before the cut count beside the new limit.** It is the coordinator's call, a working reading, and open for Julian to change. House choice HR-G12; design §12.1; `CHANGE-068` to `-072`.
+
+**The two bytes: 60 and 61 of the CHANGE slot**, `CHANGE.next_request`, `u16`. Bytes 60 to 63 were reserved; 62 and 63 still are. The step that applies a change of the credit limit, a cut or a raise, writes there the account's `AUTH.window_next`: every request with a lower number was made before the change.
+
+**The rule** (`CHANGE-070`). The *payout limit* is the least of
+
+- the greatest limit the account has had, and,
+- for each applied change of the credit limit: the greatest limit since that change, plus what is still held of the requests from before it, at most `held_before`.
+
+A payout is the lesser of the credit and `payout limit − balance − holds`, never below 0. With one cut this is reading 4 to the cent.
+
+The payout itself rests on 12 CFR 1026.11(a)(2) (on written request, seven business days) and (a)(3) (good faith effort after more than six months). That an open hold keeps back anything is version 14's house choice HR-C2.
+
+### What nobody had seen
+
+1. **Two cuts: reading 4 as I had written it, and the old rule too, keep back money that was free before the second cut.** L27: limit 100,000, 80,000 held, cut to 50,000; credit 60,000 and a purchase of 30,000; then cut to 10,000. Before the second cut 50,000 could be paid. "The greatest over the cuts, each by itself" pays 40,000 after it. The rule above pays 50,000. So it is a little wider than reading 4 and can pay **more** than the old rule. It needs no other bytes. The holds never go beyond the limits they were approved under.
+2. **An extension passes for an old hold.** In version 13 (`LIFE-152` to `-156`) a later request can extend an approval; its amount joins the hold of the first request, whose number is old. Limit 100,000; requests 0 and 1 hold 20,000 and 60,000; cut to 10,000; request 1 is reversed, 100,000 are paid in, request 0 is extended by 60,000. Paid: 100,000. With the extension taken as new: 50,000. `held_before` bounds the error, and it is no worse than under the old rule. Two bytes cannot repair it. Worked by hand in §12.1; version 13 is not on this branch, so no stream plays it.
+3. **A request decided before the cut whose record arrives in a later window** does not count as old (L29), because it held nothing at the cut. Only in irregular streams, and the same under the old rule.
+
+**On the condition to stop.** L24 pays 0 of a credit of 50,000 where the old rule paid all of it. An open hold is not a debit in the words of comment 11(a)-2, so a strict reader can say that the money is due within seven business days. I did not stop, because version 14 does the same to an account whose limit always was 10,000 (its CB10, and its own open question 1). The answer to that question decides both. If an open hold may not delay a refund, HR-C2 falls, and with it every reading here.
+
+### What each reading costs
+
+The question is the one of the table above: what a request for the whole credit would get at each step, in 1,000 generated streams (1,454 questions, 863,721,405 cents asked for). "Over" counts the questions in which the payout leaves the account above the limit in force.
+
+| Reading | Paid | Over | Most lent that way | Pays less than another reading |
+|---|---|---|---|---|
+| As before | 831,980,830 | 448 | 114,744 | 30 |
+| Nothing while over the limit | 828,484,289 | 320 | 49,999 | 158 |
+| Nothing while the holds alone exceed it | 486,730,941 | 0 | 0 | 683 |
+| Only up to the limit | 824,314,694 | 0 | 0 | 478 |
+| Reading 4, each cut by itself | 831,838,969 | 440 | 114,744 | 51 |
+| **Taken** | **832,157,675** | **470** | **114,744** | **21** |
+
+The last column differs from the older table because one more reading is compared.
+
+| Taken, against the rule before | Pays less | Pays more | The same |
+|---|---|---|---|
+| 1,000 streams as above | 21 questions, 141,861 cents | 30 questions, 318,706 cents | 1,403 |
+| 250 streams made for cuts in credit (41,391 questions, 39,916,018,522 asked for) | 8,533 questions, 386,167,308 cents | 391 questions, 8,918,390 cents | 32,467 |
+| The set `changes` (155 questions, 10,817,447 asked for) | 2 questions, 14,870 cents | none | 153 |
+
+"Less" is new purchases that no longer use an ended limit. "More" is several changes judged together. The second row is built to be hard: two to six changes for an account in a month. No row is a forecast of real accounts.
+
+What stays the price: a cut does not stop a payout that the old limit covered. L22 pays 100,000 after a cut to 0, and they are owed later.
+
+### Lines of `cc/v14-text` (`14b43681`) that version 24 gives a new form, for the join
+
+| Line | At version 24 |
+|---|---|
+| `PAYOUT-049` | the asked payout is the lesser of the credit and the room by the **payout limit** |
+| `PAYOUT-054` | "its room less its credit is not below 0": by the payout limit |
+| `PAYOUT-085` (VC5), `PAYOUT-124` (VC5, `HELD_BACK`) | by the payout limit, and only for a day on which no change of the credit limit was applied; the table does not say which came first |
+| `PAYOUT-086` (VC6) | "unless the holds exceed the payout limit" |
+| `PAYOUT-089` (VC9) | the greatest of `credit_limit` and all applied `old_value`s; a cut below debt and holds breaks it without any payout (L3) |
+
+**Unchanged:** `PAYOUT-037` keeps the limit in force, because `PAYOUT-104`, the merchant's take-back, uses it and raises the debt. `PAYOUT-052`, `-062` and `-063` too. A payout stands in the part of a step before the changes, so it finds the limits of the step before. Where version 13 joins, the case of an extension has to be decided or accepted.
+
+### What was added
+
+- **Lines, 8 new:** `CHANGE-068` to `-072`, `ENGINE-SETTLE-097`, `PROOF-1424`, `-1425`. Changed: `CHANGE-020`, `-038`, `-052`, `LIMIT-042`, `INV-013`, `ENGINE-RUN-240`, `PROOF-1391` (69 streams), `-1409`. Next free: `CHANGE-073`, `ENGINE-SETTLE-098`, `PROOF-1426`, HR-G13.
+- **Examples:** L24 (the case of 50,000 and 60,000), L25 (a purchase after the cut), L26 (an old hold charged in part), L27 (two cuts), L28 (a cut and a raise), L29 (a late record); L21 and L22 state their payouts. Worked by hand before a model knew the field. Of the stated table and payout values none was changed afterwards. One was missing: L29 counts a break in the reconciliation, which I had not seen.
+- **Models:** each has the field and its own payout limit, A by the terms of the line, B by one walk back over the changes.
+- **Invariants:** VG1 (0 or at most `window_next`), VG3 (never falls), VG7 (replayed). A wrong payout limit stands in no table and passes all of them. Only the examples and the comparison of the two models see it.
+- **Streams of cuts:** `changes_streams.cuts`. In the older streams the misreading "each change by itself" showed in none of 250. `changes_check.py payouts` really makes payouts and holds them to the rule's promises.
+
+### The count of exchanges
+
+`swap_messages` exchanges requests and clearings only: **6,376**, counted again with my own script. 6,986 was every message of any kind. 8 of them give the approval in question, as before; two requests have to stand in one window (1,543 pairs), without a request limit (46). Corrected in `proof-design.md` and above.
+
+### Planted errors in documents
+
+PLANTS
+
+`changes_values.py` has two new groups. `leaves` reads lines of the engine, world, proof and mid-year leaves; `payout` reads the figures of §12.1 and of element 5 of the decision.
+
+**Not read:** the draws of the generator (`WORLD-560` to `-565`), the refusals and exit codes of the command line, and the kill schedule of `PROOF-1413`. The script has no counterpart to try them on. A wrong number there is found by reading, or by the test of the built line.
+
+### Runs
+
+RUNS

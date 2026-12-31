@@ -136,9 +136,9 @@ Names against L4a's last leg (`names.py`): 3,140 before, 3,163 now, none gone, 2
 
 ### `image judged`
 
-`5f8639de`: a sentence in `proof-design.md` §8, the line PROOF-1237, a test of its own. PROOF-197 is not reworded. Evidence: JUDGED-NO-FLOOR (the plant of the inspection, run again) and JUDGED-ALWAYS, both red.
+`5f8639de`: a sentence in `proof-design.md` §8, the line PROOF-676, a test of its own. PROOF-197 is not reworded. Evidence: JUDGED-NO-FLOOR (the plant of the inspection, run again) and JUDGED-ALWAYS, both red.
 
-**The number 1237 is taken elsewhere.** `cc/v5` and `cc/v5-join` (up to 1317) and the text branches `cc/acq-text`, `cc/cb-text`, `cc/changes-text`, `cc/entry-text` and `cc/fop-text` use it with another meaning. It was the next free one of this file, as asked for. One side has to be numbered again at the merge.
+**The number.** `5f8639de` gave the line 1237, which other branches use with another meaning; `a58113c7` makes it 676, from the numbers set aside for lines added on built branches. `logs/plants5b.log` still prints 1237. The line stands between PROOF-200 and -201, beside the lines of the suite `invariants`. No check of the order of the numbers was found in the repository, and none objected.
 
 ### The 33 streams
 
@@ -188,11 +188,17 @@ Left out and why:
 | 1214 | MIN-7, SHORT-TERM, F0-IS-F8, EQUAL-PIPE |
 | 1215 | EQUAL-PIPE, EQUAL-ORACLE |
 | 1236 | CLOSED-DAY, SETTLED-MIDNIGHT, LAST-HOLD, ORACLE-CLOSED-DAY, ORACLE-MIDNIGHT, L31-ROWS-GONE |
-| 1237 | JUDGED-NO-FLOOR, JUDGED-ALWAYS |
+| 676 | JUDGED-NO-FLOOR, JUDGED-ALWAYS |
 
 SETTLED-MIDNIGHT (the pipeline writes midnight in place of the second of the step) leaves the digests of all three fixtures as they are (`logs/plants5d.log`): each step of theirs that closes a day stands at midnight. Among the streams of the suite only the worked examples tell the two apart.
 
-@@DIGESTS@@
+**The pins of the fixtures** (`72e79e73`; `logs/plants5e.log`), green without a plant before and after:
+
+| Plant | What changes |
+|---|---|
+| LAST-HOLD (the last hold of two is not ended) | the digests of all three |
+| NO-MARK (a clearing after the expiry is not flagged) | the digests of the two mutated fixtures, not that of `expiry` |
+| SEED-2 (another seed of the mutations) | the ingress hash of the third fixture and the digests of the two mutated ones |
 
 ### `attack oracle` at `release`
 
