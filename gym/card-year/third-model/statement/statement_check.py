@@ -366,6 +366,8 @@ W = [  # what is misread, then pairs of text of statement_b.py and text put in i
     # which late fees hold
     ("a correction gives back the named fee only", (HOLD, HOLD.rstrip("\n") + "\n                hold = hold if self.g(q[k], 12, 2) or k in new else fee\n")),
     ("the corrected statement counts as met whatever the amount", (COUNTS, COUNTS + "                missed = missed and not (self.g(q[k], 12, 2) or k in new)\n")),
+    ("the statement whose payment was late is not judged again", ("                missed = early < least and not (least0 < self.g(z[k], 44, 4) and both >= least)\n",
+     "                missed = early < least and not (least0 < self.g(z[k], 44, 4) and both >= least) or fee > 0 and bool(self.g(q[k], 12, 2) or k in new)\n")),
     ("a later fee is judged by the printed minimum", (COUNTS, "                missed = early < self.g(z[k], 44, 4)\n")),
     ("a repeat stays one after its cause is gone", (AGAIN, "                again = [c for c in range(max(1, k - 5), k + 1) if self.g(z[c], 42, 2)]\n")),
     ("a waived fee does not make the next one a repeat", (AGAIN, "                again = [f for y, f in enumerate(told.holds) if f and y >= k - 6 and gone[y] == 10**9]\n"), (FEES, "            self.s(self.stmt(a, c), 42, 2, told.holds[c - 1] * (not self.g(self.page(a, c - 1), 10, 2)))\n")),

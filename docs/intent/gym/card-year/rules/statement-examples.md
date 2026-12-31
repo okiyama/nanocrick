@@ -901,7 +901,7 @@ Run: rate 2,400, `DAYS = 130` (`C = 5`). Purchases: 100,000 on 20 Jan; 50,000 on
 
 At the end: `posted_balance` 0.
 
-`54,942 × 23 + 59,042 + 9,042 × 7 = 1,386,002`, 911 cents. Without the mistake for S1, S2 asks for 2,500 and not for 5,491, and for 50,000 in place of 54,942. When a statement asked for too much, what was paid up to the next cut counts for it (`statement-design.md` §7.3): 50,000 on 26 March. So the first correction gives back `2,500 + 4,100` and `2,442 + 911`, and the second finds nothing left.
+`54,942 × 23 + 59,042 + 9,042 × 7 = 1,386,002`, 911 cents. Without the mistake for S1, S2 asks for 2,500 and not for 5,491, and for 50,000 in place of 54,942. When a statement asked for too much, what was paid up to the next cut counts for it (`statement-design.md` §7.1): 50,000 on 26 March. So the first correction gives back `2,500 + 4,100` and `2,442 + 911`, and the second finds nothing left.
 
 ## J41: a waived fee and the full balance, waived in time
 

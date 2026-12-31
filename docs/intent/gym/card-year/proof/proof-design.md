@@ -2719,6 +2719,7 @@ The mutants are made in `card.edge`, in `card.issuer`, in settlement and in the 
 | A second correction puts its amount and days in the place | J34 |
 | A correction gives back the named fee only | J13 |
 | The corrected statement counts as met whatever the amount | J74 |
+| The statement whose payment was late is not judged again | J1 |
 | A later fee is judged by the printed minimum | J4 |
 | A repeat stays one after its cause is gone | J13 |
 | A waived fee does not make the next one a repeat | J25 |

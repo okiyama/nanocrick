@@ -213,7 +213,7 @@ At a close the minimum takes the late fee of the cycle less what was given back 
 
 One rule says which late fees, which interest and which grace of an account are right. It reads the table, not the stream, and it is made whenever a correction is applied, at each due test and at each close.
 
-*The cut statements are taken in ascending order, each once, from the first to the last. Each is judged by what it asks for without what is wrong in it, against the payments that count for it. The late fee for missing it falls to what is still due for it, and grace that was lost comes back where the payments suffice. Then the running cycle is set right, and with that the judging ends.*
+*The cut statements are taken in ascending order, each once, from the first to the last, and the one whose payment entered late is among them. Each is judged by what it asks for without what is wrong in it, against the payments that count for it, that payment on its right day included. The late fee for missing it falls to what is still due for it, and grace that was lost comes back where the payments suffice. Then the running cycle is set right, and with that the judging ends.*
 
 **Which payments count for a statement**
 
@@ -275,14 +275,14 @@ A corrected statement can count as missed, when the payment is on its right day 
 
 ### 7.6 One judgement with disputes
 
-An amount that a dispute finds wrong changes later minimums, fees, interest and grace exactly as a wrong late fee does. One rule serves both, the one of §7.1: *in ascending order, each statement once, without what is wrong in it, against all payments up to the next cut; the fee falls to what is still due; grace comes back; then the running cycle; there it ends.* A step that credits a payment afterwards judges again. An account has one required amount for a statement, not one for each area.
+An amount that a dispute finds wrong changes later minimums, fees, interest and grace exactly as a wrong late fee does. One rule serves both, the one of §7.1: *in ascending order, each statement once, from the first that the mistake touches, without what is wrong in it, against all payments up to the next cut; the fee falls to what is still due; grace comes back; then the running cycle; there it ends.* A step that credits a payment afterwards judges again. An account has one required amount for a statement, not one for each area.
 
 What a correction has and a dispute has not:
 
 | | A correction | A dispute |
 |---|---|---|
 | What is wrong | the day of a payment | an amount on a statement |
-| The statement that it names | is judged by the payments that count by its due day | asked for too much itself, so all payments up to the next cut count |
+| The first statement that the mistake touches | the one whose payment entered late. It asked for the right amount and is judged by the payments that count by its due day | the one that shows the amount; for a payment that was never credited, the one that the payment was for. All payments up to the next cut count |
 | A payment | leaves the cycle in which it entered | stays where it is |
 
 The area that lands later states the rule once, gives it both sources of what is wrong, and gives back each fee and each cent of interest once.
