@@ -1,0 +1,38 @@
+== other
+    25   closing day before that day
+    39   closing day on or before the day on which the message was read (by the greatest timestamp before it)
+    44   days from the closing day to the cut: 1
+    43   days from the closing day to the cut: 2 to 7
+    62   days from the closing day to the cut: more
+    74   found by the first step of the run
+    12   more late fees
+     9   owed, and no purchase cleared on or before the closing day
+     1   owed, none cleared by the closing day, and more late fees
+     2   two or more statements in that step
+   145   with a balance of more than $1
+   149 added first statements that were cut
+== dated
+    17   closing day before that day
+    29   closing day on or before the day on which the message was read (by the greatest timestamp before it)
+     5   days from the closing day to the cut: 1
+    18   days from the closing day to the cut: 2 to 7
+    62   days from the closing day to the cut: more
+    44   found by the first step of the run
+     2   more late fees
+    11   owed, and no purchase cleared on or before the closing day
+    27   two or more statements in that step
+    85   with a balance of more than $1
+    85 added first statements that were cut
+== other
+    27   closing day before that day
+    80   closing day on or before the day on which the message was read (by the greatest timestamp before it)
+    55   days from the closing day to the cut: 1
+   131   days from the closing day to the cut: 2 to 7
+   133   days from the closing day to the cut: more
+   105   found by the first step of the run
+    24   more late fees
+    37   owed, and no purchase cleared on or before the closing day
+     1   owed, none cleared by the closing day, and more late fees
+    14   two or more statements in that step
+   306   with a balance of more than $1
+   319 added first statements that were cut

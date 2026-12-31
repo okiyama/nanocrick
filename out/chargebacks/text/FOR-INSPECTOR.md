@@ -1,6 +1,8 @@
 # Rules version 23, chargebacks (the network's side of a dispute): for the inspector
 
-Branch `cc/cb-text`, base `cc/v11-text` at `78a76198`, head `02cb8ab3`, not pushed. Worktree `/home/julian/Projects/nanocrick-cb-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/chargebacks/`. Source text: `decisions/chargebacks.md` on `cc/sk-chargebacks` at `ef5c5167`. Rulings: `out/chargebacks/RULINGS-CHARGEBACKS.md`. Beside this page: `NOTES.md` (what was worked by hand before any model ran), `NEED-OF-DISPUTES.md` (for the author of version 11).
+Branch `cc/cb-text`, base `cc/v11-text` at `78a76198`, head `ad75ea3f` after the fix round (`77cde989` before it), not pushed by me. Worktree `/home/julian/Projects/nanocrick-cb-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/chargebacks/`. Source text: `decisions/chargebacks.md` on `cc/sk-chargebacks` at `ef5c5167`. Rulings: `out/chargebacks/RULINGS-CHARGEBACKS.md`. Beside this page: `NOTES.md` (what was worked by hand before any model ran), `NEED-OF-DISPUTES.md` (for the author of version 11).
+
+**What the fix round changed stands in the last section, "Fix round"; where it differs from the text above it, it holds.**
 
 Read in this order: `rules/chargebacks-design.md` (§5, §8 and §9.2 carry the weight), `rules/chargebacks-examples.md`, `rules/chargebacks-specs.md`, `decisions/chargebacks.md`, the two pair files (`rules/chargebacks-refunds-examples.md`, `rules/chargebacks-acquirers-examples.md`); then engine §14, world §18, proof §20. Not under this branch: merchant refunds, acquirers, versions 6, 10 and 12 to 22.
 
@@ -168,3 +170,169 @@ One of my commands was refused by the permission system early on: it would have 
 - RULES-WIRE-016 [x]: "`clearing_s` and `settled_s`) from" -> "`clearing_s` and `settled_s` and, where the run parameter `R` is 23 or higher, CHARGEBACK fields `sent_s` and `answer_s`) from"
 - RULES-WIRE-017 [x]: "byte 20) of" -> "byte 20) and, where the run parameter `R` is 23 or higher, `CHARGEBACK.sent_s` (`u32` at byte 24) and `CHARGEBACK.answer_s` (`u32` at byte 28) of"
 - RULES-WIRE-106 [x]: "7 or higher)," -> "7 or higher, and 32 to 39 those of `CHARGEBACK-031` and `CHARGEBACK-032` where it is 23 or higher),"; "reserved byte 51, `APPROVAL.hold`" -> "reserved byte 51 (a field of `CHARGEBACK-032` where the run parameter `R` is 23 or higher), `APPROVAL.hold`"
+
+## Fix round (31 December)
+
+**One rule changed.** A claim that was withdrawn bars nothing, also when it was credited in part, and nothing is set aside for it once it has ended (`CHARGEBACK-128`, `-129`, `-130`). Every other change states the same rule better, or checks it.
+
+### 1. C1: old lines that version 23 broke
+
+I checked the five and agree with all of them. The same search found twelve more, so 17 lines now end at 22, each with a form for 23:
+
+| Line | Broken at 23 by | Form for 23 |
+|---|---|---|
+| `LIFE-008`, `-054`, `-079` | bit 6 of `flags`, bytes 32 to 39 and 51 | `CHARGEBACK-121`, `-031`, `-139` |
+| `LIFE-105`, `-112` | `FINAL_COMPLETE` on a reversed or an ordinary approval | `-123`, `-124` |
+| `SETTLE-049`, `ENGINE-TICK-040` | settlement writes bytes 32 to 39 and 51 | `-125`, `ENGINE-TICK-065` |
+| `ENGINE-TICK-039` | `posted_balance` falls when an exchange ends | `ENGINE-TICK-064` |
+| `DISP-036`, `-045`, `-108` | the APPROVAL layout; the ledger in a step that closes no day; the shown difference | `-122`, `-126`, `-127` |
+| `DISP-049`, `-096`, `-126` | the new rule on withdrawn claims | `-128`, `-129`, `-130` |
+| `WORLD-486`, `PROOF-186`, `PROOF-1194` | `FINAL_COMPLETE` on every ordinary purchase | `WORLD-654`, `PROOF-1493` to `-1497` |
+
+**What the script can judge.** `chargebacks_old_lines.py` holds 91 old lines to the letter against the right tables of model A: 90 on 138 streams (every example with a stream, and 16 seeds of each kind), 75 of these and `WORLD-486` on two whole worlds. 14 of the 17 broke there: all but `DISP-049` and `-096` (from the new rule itself, RB57) and `PROOF-1194` (by eye). No line without an end at 22 breaks. By eye I read all 742 lines that name no upper end and touch a slot, a record or a printed line (409 in the rules and engine leaves, 333 in world and proof), out of 2,854 without an end. The other 2,112 were passed over by a search for the fields, kinds and counts that version 23 changes; I did not read them. `INTEREST-065` has a list in brackets that is no longer complete, but it is not broken; I left it.
+
+`ENGINE-TICK-039` is already untrue at version 11, for a credit by a verdict in a step that closes no day. That is for the disputes text.
+
+Before this round the checker blanked the new approval bytes for version 11's invariants. It no longer does.
+
+### 2. C2: the withdrawn claim
+
+The rule is the working reading. RB57 was worked by hand first (`interest_sum` 715,000 and 55,000 at the end); both models gave it at the first run. Two misreadings were added for it.
+
+### 3. The value check
+
+`chargebacks_values.py` takes the numbers and the deciding words (less, at most, the lesser of, before, or, never) out of a sentence and uses them on every case of that rule in the examples and in 31 streams of version 23. It reads 352 of them in 107 of the 217 lines, 39 numbers of cited lines, 195 versions in conditions, and 86 values and words in design sentences and titles. Each is then changed: 0 unnoticed. 31 lines have numbers it does not read; it lists them. Mostly they are zeros and house choices that are said once, such as the seeds and kills of `PROOF-1473`. A wrong number of another `CHARGEBACK` line is not noticed; those are rendered from names.
+
+**The inspector's 19: all 19 are noticed now**, 17 by this check (8 in design and decision sentences, 8 in requirement lines, 1 title), and 2 in the models by RB47 and RB58. One of the 40, `CHARGEBACK-085` "2 → 3", is in fact "`R` is 23" made 33. Three of his model plants are still shown by streams and by no example: an exchange for a dispute counted as contested, the open-to-buy held against all that was posted, a claim cut without the open claims.
+
+The check found a gap of my own: no example showed the third bound of `CHARGEBACK-058` or the first of `-059` alone. RB61 does; its values were worked by hand first and both models agreed.
+
+### 4. Edge audit
+
+`WORLD-637` now says that the claim is left out. I then drew 30 more lines by a fixed random draw and read the 35 lines of this round the same way.
+
+| Line | Fork | Closed by |
+|---|---|---|
+| `CHARGEBACK-114` | "the lesser of … and … with … added" can be grouped in two ways | a formula, `min(g, s + min(o, l))` |
+| `ENGINE-TICK-061` | an order for an open dispute about another purchase: judged (`-053`) or left waiting | "every waiting order but those that `CHARGEBACK-053` leaves waiting"; "a day that the TICK closes" |
+| `CHARGEBACK-129` (new) | in a step over several days, whether days before the verdict still set money aside | said: they do not |
+
+"Its refunds" in `-110`, `-111` and `-114` is no fork, because the head of that section defines a refund as a credited one.
+
+**More than one behaviour.** Split or shortened: `-003`, `-004`, `-006`, `-049`, `-060`, `WORLD-642`, `WORLD-643`. Refused: `-031` and `-032` (one group of bytes), `-046` (one bit), `-097`, `-098`, `-100`, `-102`, `-103` (one named invariant each, reported under one name) and `-107` (one call of the checker). Split, one invariant would have several names.
+
+### 5. The other findings
+
+| Finding | What I did |
+|---|---|
+| N1 `VB4` after a refund | `CHARGEBACK-138` judges its second clause only without a refund; `-116` judges the others |
+| N2 a reversal and the time to send | §13: only for a cleared approval it starts no new time |
+| N3 fee and interest after a denied or withdrawn claim | §8 says it with 13,207 against 0; open question 3 in §18. His view: a second decision, to be asked apart. Mine: the same, and it stays with the purchase until a specialist says otherwise |
+| N4 the bank wins although the merchant refunded | §8, as the price of fork 8 |
+| N5 the two conditions of comment 13(c)(2)-2 | §15.1 names both and why they hold |
+| N6 the order of two subtractions | `-082` subtracts before the comparison with 0 |
+| N7 | `-087` reworded |
+| N8 three places behind missing TICKs | §4.1 gives the reason. 128 cases (16 order days, 8 lengths of gap, 50 days to answer): never more than three |
+| N9 four checks | VB10 to VB13 in design §12, lines `-140` to `-145`, proof §20.4, four planted images |
+| N10 | see 3 |
+| N11 three examples | RB58, RB59, and the edges of the range in RB47; RB60 for `LIFE-105` |
+| Payments completed, account changes | two entries in design §13 |
+| `-076` cited the wrong comment | now 13(c)(2)-2, and 13(c)-1 for the time before |
+
+**Forks.** He agrees on 1, 2, 6 to 10. On 3 he wants a specialist, and so do I. **On 4 and 5 we differ in weight:** he finds them hard to defend to a customer whose purchase nobody stands behind. I keep them, because no rule asks for the return and the record that would let a desk return them comes with statement completeness; the specialist should be asked.
+
+### 6. The base has moved: what rests on the old wording
+
+**On the wording of `78a76198`:** `CHARGEBACK-078` to `-081` (through `D`, `T` and `E`; `-080` stands for `DISP-084`), the charges that `-075` returns (through `DISP-090` to `-092`), and `-040`, `-074`, `-085`, `-096`, `-106` to `-108`, `-113`, `-128` to `-130`. Examples with a dispute beside an exchange, or two claims for one part: RB37 to RB46, RB53 to RB57.
+
+**No stated value changes.** I put model A over the disputes model of `da318e69` in a scratch copy, with an adapter for the figures whose shape changed (`D` by `DISP-139`, what is left by `DISP-142`, the cap of `-085` on the figure of `DISP-096`). All 61 examples hold, 2,589 values. **One condition:** `CHARGEBACK-129` has to stay. `DISP-140` read literally keeps money aside for a claim withdrawn in state 3, and RB57 would then have an `interest_sum` of 390,000 for 715,000. Not run there: model B, the invariants, the streams, the digest of the set.
+
+**For the join:**
+
+1. An exchange's credit is no correction in the sense of `DISP-144` and `-145`. Design §9.2 says it now, without the numbers, which are not on this base; put them in.
+2. `-040` and `-074`: name the exchanges' `credited` as what `DISP-142` leaves open. `DISP-052` goes back to "11 or higher"; `-113` gives way to `DISP-143`.
+3. `-075`: take the end of `DISP-061` and `-062` at 22 back and state only the greater amount. The state there follows from the credit before the cut of `DISP-143`, here from what is credited.
+4. Define `D(p, i, t)` by `DISP-139`, with only the disputes about `p`. `-078` still looks behind it.
+5. Done here: the figure of `-079` is now `Y(i, t)` and no longer shares the name `L`. `DISP-084`, ended here at 22, has a new wording there.
+6. `-085`: write the cap on the one figure that `DISP-096` now gives by `H`.
+7. The additions for kinds 18 and 19 move to `DISP-147` to `-149`.
+8. `-096` against the new `DISP-124`; `-106` to `-108` must name DV10 and DV11.
+9. Design §13: the first and the fourth need are given.
+10. `REFUND-022`, `-054` and `-065` need an end at 22, and `REFUND-062` and `-064` a form with the debit.
+11. RD3 is 80,000. `refunds-design.md` line 337, read literally, gives 110,000 and has to be reworded.
+12. Added by me: `-129` against `DISP-140` and `DISP-138`. Read "in state 6" there as "was withdrawn". In a step over several days `DISP-140` keeps the money aside until the day before the verdict, `-129` does not; take the rule of `DISP-140`, and say so in `-129`.
+13. `CHARGEBACK-120` against `statement-design.md` §7.5 and §13, which now give *counts as missed*.
+
+**The third round of the disputes text, `df5829d6`** (DISPUTE bytes 32 to 35 are `turn` and `beside`; the marks `TAKEN_UP` and `AGAIN` are gone). Nothing here was reworked for it.
+
+| What reads the old slot | How |
+|---|---|
+| Lines | None of mine names the two marks. Through a line they name: `CHARGEBACK-093` (bytes 32 to 39 of DISPUTE as zero, by `DISP-116`, which now says 36 to 39); `-130` (marks, by `DISP-126`, which now asks for `turn` and `beside`); `-129` and `-085` (by `DISP-096`, `-140`, `-141`; `DISP-140` now reads the end of a withdrawn claim from `credited_on`, and for one that was credited here in part that field holds the last day of the step, which after missing TICKs is later than the day of the verdict); `-128` (by `DISP-049`, unchanged in sense, but `turn` counts withdrawn claims too, which fits) |
+| Design | §13: "Bytes 32 to 39 of the DISPUTE slot are not needed here. They are free for another use" has to say 36 to 39. The same sentence stands in `NEED-OF-DISPUTES.md` and in claim 11 of this page |
+| Model code | `chargebacks_invariants.py`: the import and the `DV3` check use both marks, and will fail to load. `chargebacks_old_lines.py`: the check of `DISP-069` uses `TAKEN_UP` and bytes 28 to 40. `chargebacks_values.py`: the phrase for `DISP-116`. `chargebacks_a.py` puts marks back when it refuses a claim that finds nothing left; it must clear `turn` and `beside` of that claim as well, or leave the finding to `Model.left`. Models A and B take the rest from version 11's models |
+| Vectors | All vectors with an opened dispute hold slot bytes and digests of the old layout (`turn` is 1 even for a single claim): write them again |
+| Examples | None states a dispute's marks or a byte of a DISPUTE slot. RB57 is the only one with two claims on one part |
+
+**Can a stated value change? None did:** model A over `disputes_a.py` of `df5829d6`, by the same adapter, gives all 61 examples, 2,589 values, RB57 among them, again only if `-129` stays (otherwise 390,000 for 715,000). Not covered: a chargeback on a part with two claims of which neither was withdrawn. No example has that case, so the join should add one.
+
+**One violation that is the base's.** Stream `affair 1671` breaks `VI5` in the final comparison. Shrunk, it has no exchange and no withdrawn claim: a purchase claimed twice, first denied, then upheld in part. Version 11 alone breaks `VI5` on it at `78a76198`, and not at `da318e69`.
+
+### 7. The tenets, and rule numbers in the design
+
+`card-year-design.md` §9, second row: changed. It spoke of one slot for every request; versions 11 and 23 also allocate one for every claim and every order. The other rows: no change, since version 23 commits the same whole table and its runs fit the tiers that exist.
+
+The design now has the rule number or the HR id at the sentences that state an outside rule or a house choice. The value check compares them with the sources of the lines that the same paragraph names.
+
+### 8. Reruns at the end
+
+| Command | Result |
+|---|---|
+| `examples` | 61 of 61 on both models, 2,589 values each |
+| `raised` | 2,114 numbers raised by one, 0 not noticed |
+| `planted` | 24 of 24 |
+| `compare 60 800` | 315 streams, 87,263 records, 29,637 barriers: 0 differences, 1 violation, the base's (see 6). An earlier run from seed 600, before VB10 to VB13 existed: 315 streams, 0 and 0 |
+| `misreadings 6` | 68 planted; 63 shown by a stream and an example, 5 by an example alone (the two about stand-in approvals, RB57, RB58, RB47) |
+| `write 24`, `vectors` | 95 vectors, 0 differences |
+| `chargebacks_prose.py`, `mutants` | 0 wrong; 711 facts changed, 0 not noticed; 0 wrong |
+| `chargebacks_values.py` | see 3 |
+| `chargebacks_money.py` | 17,520 orders without a fault |
+| `chargebacks_world.py` | the set `chargebacks` is unchanged, sha256 `4f4782bc…b1e923`; attacks: the kinds 83 to 94 on one record each, each breaks what world §18.5 names |
+| `lines_check.py`, `sections_check.py` | 3,418 lines, 230 new; ids unique, none lost, no marker changed, each new line with one "shall" and cited by a design; 140 references exist |
+
+**The 29 programs that passed every invariant: 28 are caught now.** 25 on the streams: by VB10 "the last day before the one allowed", "run from the claim", "a tip of exactly the percentage", "a reversal does not lower what was approved", "money that the issuer holds can be charged back again", "a day more to charge back", "run from the second of the step", "only what lies above the tip", "the mark for want of approval decides", "an order does not wait"; by VB11 "every late claim", "a late claim to an account past due", "good standing is the ledger's mark", "only an expired approval can be late", "a part after the final one is no ground", "the final part itself is a ground", "a cent free", "late at once", "over by a second"; by VB12 "the contested amount is asked for", "withheld twice", "all that is contested is left out"; by VB13 "the newest part comes back first", "a credit after the due day counts for it", "all of the credit is old". Three more only on the table of an example: "an order is as late as the last day of its step" (VB10), "a late claim that does not fit" (VB11), "a chargeback for a dispute is withheld as well" (VB12). **Not caught:** "an open chargeback bars a claim"; `DISP-152` on the moved base is a check of that kind. Two of the new misreadings pass as well, a withdrawn claim that bars the same one and an answer taken at the end of the range (design §12.1).
+
+**New numbers taken:** `RULES-CHARGEBACK` 121 to 145, `ENGINE-TICK` 064 and 065, `WORLD` 654 to 656, `PROOF` 1493 to 1497, invariants VB10 to VB13.
+
+**Not verified in this round:** no Rust was run and no `.rs` file changed. `PROOF-186` and `PROOF-1194` have builders' code at `src/proof/check.rs:35` and `:162`.
+
+No command was refused by the permission system in this round. Once I ran two replays of planted errors on one copy at the same time; I stopped both and ran them again one after the other. For short moments a third small script ran beside the two long ones.
+
+### 9. Existing lines changed in this round
+
+From `77cde989` on, `"before" -> "after"`. Markers unchanged.
+
+- ENGINE-TICK-039 [ ]: "7 or higher, when" -> "7 to 22, when"
+- ENGINE-TICK-040 [ ]: "7 or higher, `Settlement`" -> "7 to 22, `Settlement`"
+- ENGINE-TICK-061 [ ]: "every order" -> "every waiting order"; "order that" -> "order but those that"; "that waits and whose dispute is not open, and" -> "that `CHARGEBACK-053` leaves waiting, and"; "end at every effective TICK that closes a day every" -> "end every"; "is that" -> "is a day that"; "that day, also" -> "that the TICK closes, also"
+- PROOF-186 [x]: "Where the" -> "Where the rules version of the manifest is 22 or lower and the"
+- PROOF-1194 [ ]: "4 or higher, when" -> "4 to 22, when"
+- PROOF-1475 [ ]: "than 51 chargeback" -> "than 56 chargeback"
+- PROOF-1484 [ ]: "VI3, VI5 and" -> "VI3, VI5, VP2, DV1 and"; "and DV1 in" -> "and DV3 in"; "to `CHARGEBACK-096` give" -> "to `CHARGEBACK-096`, `CHARGEBACK-123` and `CHARGEBACK-130` give"
+- PROOF-1485 [ ]: "to VB9 as" -> "to VB13 as"; "to `CHARGEBACK-109` say." -> "to `CHARGEBACK-109`, `CHARGEBACK-144` and `CHARGEBACK-145` say."
+- RULES-LIFE-008 [x]: "4 or higher, the" -> "4 to 22, the"
+- RULES-LIFE-054 [ ]: "7 or higher, the" -> "7 to 22, the"
+- RULES-LIFE-079 [ ]: "7 or higher, when" -> "7 to 22, when"
+- RULES-LIFE-105 [ ]: "7 or higher, when" -> "7 to 22, when"
+- RULES-LIFE-112 [ ]: "7 or higher, for" -> "7 to 22, for"
+- RULES-DISP-036 [ ]: "11 or higher, the" -> "11 to 22, the"
+- RULES-DISP-045 [ ]: "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-049 [ ]: "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-096 [ ]: "11 or higher, the" -> "11 to 22, the"
+- RULES-DISP-108 [ ]: "11 or higher, when" -> "11 to 22, when"
+- RULES-DISP-126 [ ]: "11 or higher, when" -> "11 to 22, when"
+- RULES-SETTLE-049 [x]: "When an" -> "Where the run parameter `R` is 22 or lower, when an"
+- WORLD-486 [ ]: "7 or higher, the" -> "7 to 22, the"
+- WORLD-637 [ ]: "23, `world::generate` shall write no `DISPUTE_CLAIM` with" -> "23, when a claim with"; "3 for" -> "3 that the draws of version 11 ask for"; "for an" -> "for names an"; "that moment." -> "that moment, `world::generate` shall leave the claim out, with its verdict, and not lower its amount."
+- WORLD-642 [ ]: "`records_dispute_verdict`, and the line `chargebacks_most_per_account` directly after the line `disputes_most_per_account`, as" -> "`records_dispute_verdict`, as"; "the stream and the greatest number of `CHARGEBACK` records of one account." -> "the stream."
+- WORLD-643 [ ]: "+ chargebacks_per_account)`, and `world::generate` refuse parameters that give one above `2^32 − 1` with exit code 64." -> "+ chargebacks_per_account)`."
+

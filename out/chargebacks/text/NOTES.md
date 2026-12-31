@@ -97,3 +97,11 @@ Limit 100,000; 5,000,000 paid in; a purchase of 5,000,000 approved; its hold run
 - **Two amounts held on one due day** (RB55). 60,000 posted, 20,000 in dispute, 30,000 contested. Left out: 30,000 in all, 10,000 of them by the exchange. A sum would give 50,000. No example told the two apart before.
 - **A chargeback for a dispute leaves nothing out** (RB56). The credit has already lowered the statement.
 - **Two orders for one dispute while the first still waits** pass a desk that looks at judged exchanges only. A well-formed stream has one unjudged order for a purchase at a time.
+
+## Fix round: worked by hand before a model ran
+
+- **A withdrawn claim, made again (RB57).** 60,000 and 40,000 posted on 1 January. The bank takes 25,000 of a chargeback of 60,000, so 35,000 are given up, and the withdrawal of 16 January credits them. The same claim on 10 February is opened for `60,000 − 35,000 = 25,000`. Nothing is set aside after the withdrawal: 2 to 14 February give `55,000 × 13 = 715,000`. Under the other reading the claim is a duplicate, and 25,000 would be set aside each day.
+- **A late part on the due day (RB58).** S0 is missed. On 24 February, the due day of S1, the last closed due test is still that of S0: not in good standing, `100,000 − 47,500 = 52,500` free, 60,000 not covered. My first draft named the wrong request numbers; the amounts stood.
+- **Two postings in one cycle (RB59).** 10,000 old, 50,000 new; the credit of 60,000 leaves out 10,000 of S0.
+- **Reversed in full and posted (RB60).** `flags` is `4 + 2 + 64 = 70`.
+- **Each bound by itself (RB61).** `100,000 − 60,000 − 20,000 = 20,000` for want of approval; `60,000 − 40,000 = 20,000` for a dispute.

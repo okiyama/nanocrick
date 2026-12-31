@@ -238,3 +238,90 @@ Design §9 and `cc/year-change-text` at `79daa218` agree. §9 gives that text's 
 The long runs ended at 21:37 on 30 December, before the suspend of 21:43. The others ran on 31 December, without a suspend.
 
 **Not verified:** `misreadings 48`, `compare`, `raised` and the older checks were not repeated at this head; models A and B and the invariants are byte for byte those of `752a3bb9`. The joined line `cc/line-in-v7-text` was not looked at. The trial merge wrote loose objects into the shared repository and moved no branch.
+
+---
+
+## Third look: `cc/openings-text` at `a2570ddc`
+
+**Verdict: MERGE, under the same condition as before:** `cc/v7-text` `de7851bc` has to be part of the branch, and at `a2570ddc` it is not. The rule has one reading, and the author's figures are right. Two things should be done first, both in words only: `OPEN-020` needs its last clause changed (finding 1), and the fork for the owner needs three costs that it does not name (below).
+
+### The rule as written
+
+`OPEN-005` has one reading. The opening day is the stated day, but no later than the day of `S − 1` and no earlier than the day of the `last_settle_ns` before the TICK. The line names that field itself, so at the first step of a run its value is 0 and nothing bounds the day from below. After a restart both inputs, `stated_day` and `last_settle_ns`, come from the table, so nothing depends on the process. A repeated opening leaves `stated_day` alone by `AUTH-006`.
+
+I worked three cases of my own by hand and wrote the values down before I changed my model. `START_DAY` is 1 January 2028. The model gave every value.
+
+| Case | Opening read / stamped, cycle day | Finding step | `stated_day`, `opening_day` | First statement: closing, cut, due |
+|---|---|---|---|---|
+| A gap of several days, no TICK from 14 Jan 18:00 to 19 Jan 07:00 | 18 Jan 09:00 / 16 Jan 08:00, 17 | 19 Jan 07:00 | 17, 17 | 17 Jan, 19 Jan, 12 Feb |
+| The first step of a run, no TICK before 6 Jan 12:00 | 3 Jan 10:00 / 31 Dec 12:00, 1 | 6 Jan 12:00 | 1, 1 | 1 Jan, 6 Jan, 24 Feb |
+| A restart after the CHECKPOINT of 20 Jan 22:40, next TICK 22 Jan 03:00 | 20 Jan 22:30 / the same, 21 | 22 Jan 03:00 | 21, 21 | 21 Jan, 22 Jan, 16 Feb |
+| The same, stamped a day early | 20 Jan 22:30 / 19 Jan 09:00, 21 | 22 Jan 03:00 | 20, 21 | the same |
+
+C14 and C16, which nobody had worked blind, I also worked by hand from their records alone: the opening days, the first statements and the first late fee. All agree with the file.
+
+### The price
+
+**The author is right about the first window, and I was wrong.** My 137 came from a window that begins on `START_DAY`. The text has no such bound, and design §5.1 says so. With the bound taken out, my model gives the author's figures; with it, it gives my old ones.
+
+| | Author's 2,219 accounts, by the author | The same, by my model | My 2,739 accounts |
+|---|---|---|---|
+| First statement lost by the last day of the window, of these owed | 154, 150 | 154, 150 | 361, 342 |
+| First statement lost by the held day, of these owed | 5, 5 | 5, 5 | 43, 37 |
+| Owed statements that the held day keeps | 145 of 150 | 145 of 150 | 305 of 342 |
+| The same with a first window from `START_DAY` | | 137 | 304 |
+| Latest first closing day of an account | 32 days after the message | 32 | 33 |
+| Accounts with more, with fewer late fees than by the last day | 12, 0 | 12, 0 | 24, 0 |
+
+My streams lose more because they stamp messages up to 26 hours early.
+
+### The costs, and what the owner is told
+
+**The two costs that the author found are real, and the fork does not state them.** They stand only under "Second round" in `FOR-INSPECTOR.md`. Fork 1, the decision page and design §5.4 speak of a date "too early by mistake", with C19 as the case, which is two days early.
+
+- **A few hours are enough.** The author counts 16 of 148 added statements that are for the very day of the opening. I can place an opening in a stream only by the records next to it. That gives 19 of 149 for that day and 3 more that I could not place to the day. This agrees in size and is no exact confirmation. For a specialist it matters because a sender that stamps in local time, or whose clock runs behind, is early for every account and not for one.
+- **More late fees.** 12 accounts pay more and none pays fewer. The pages give no such count.
+
+**A third cost, which neither of us had counted: some of the "owed" statements bill nothing from their own cycle.** What is booked in the gap stands on the first statement, also a purchase from after its closing day. Design §5.1 says that. But then "more than $1 on the statement" does not show that anything was owed at the end of that cycle. Of the statements that the held day adds and that carry more than $1, this many contain no purchase that was cleared on or before the closing day:
+
+| Streams | Added, with more than $1 | Nothing cleared by the closing day |
+|---|---|---|
+| The author's mixed and regular ones | 145 | 9 |
+| Mine | 306 | 37 |
+
+So the gain of the held day is a little smaller than 145. An older account is treated in the same way, so this is no fault of the rule. It is a fault of the word "owed" in the fork.
+
+**Two smaller effects**, for completeness:
+
+- The added first statement also starts the count of a request limit again. 7 of the 2,219 accounts get a request approved that the last day would decline, and none the reverse.
+- A wrong first date cannot be put right by a second message (R12). The fork does not say so.
+
+**A stamped day ahead of its window** costs nothing new. The held day is then the last day, as before.
+
+**Smallest change to fork 1**, after "nobody notices (C19)": "A stamp a few hours early is enough when it crosses a midnight in a gap: 16 of 148 added statements. 12 accounts pay more late fees than by reading 2 and none fewer. In 9 of the 145 owed statements that reading 1 keeps, every purchase is from after the closing day. A second opening message does not correct a wrong date." The first two belong in design §5.4 as well.
+
+### Findings
+
+1. **`OPEN-020` (VO5) has two readings.** It ends "for the first effective TICK that stands after this record and before the barrier, and for the last effective TICK before that one, or 0 when there is no such TICK". "Such" can mean either TICK. A builder who takes the nearer one demands 0 for every account that the first step of a run finds. I built that checker: it reports VO5 wrongly in C9, C14 and X3. Smallest change: "with `last_settle_ns` 0 when no effective TICK stands before that one; or 0 when no effective TICK stands between the record and the barrier". The row VO5 in design §8 has the same words.
+2. **`PROOF-1405` leaves a case open.** VO5 and VO7 are to be named as skipped "if the invariant checker has no earlier image". The planted row for VO4 judges an image that has an earlier one and no ingress. There the line asks for nothing, and a checker that stays silent about VO5 and VO7 satisfies it. Smallest change: name VO4 where there is no earlier image, and VO5 and VO7 where there is no ingress, as two conditions.
+3. **`OPS-092` does not say which openings.** `OPS-059` says "a `LIMIT_SET` that passes every application check"; `OPS-092` says "receives an `ACCOUNT_OPEN`". In the pipeline `card.edge` rejects the others first. For a direct call with a timestamp before the range the value does not fit the field, and the line gives no answer. Smallest change: the words of `OPS-059`.
+4. **One sentence of design §5.4 is untrue for the first window.** A statement for too early a day "can reach back to the last TICK before the message and no further". Before the first TICK of a run it can reach back to the first day of the range. Smallest change: add that.
+
+**Lines with more than one behaviour.** New in this round: `TICK-037` (two byte ranges, each with its own versions) and `OPEN-030` (status 1 and status 0). Lines that had two and grew: `RUN-236`, `OPEN-021`, `PROOF-1407`. I found no fork in any of them.
+
+The other new and reworded lines gave me one reading each. `WORLD-599` holds for all 12 targets tried.
+
+### What I ran
+
+| What | Result |
+|---|---|
+| All 46 examples on my model, changed from the text before I opened the author's changed models | 5,032 values, 0 differences; C18, C19, C20, R12 and R13 among them |
+| The new `vectors.json` on my model | 160 vectors, 90,918 records, 0 differences |
+| 150 streams of mine, with the author's models A and B, a restart at every barrier | 25,523 records, 5,184 barriers, 0 differences, 0 violations of VO1 to VO7 or the older invariants |
+| `OPEN-015` as reworded | exact on my 1,500 streams (942 equal, 558 not) and on the author's 1,400 (957, 443) |
+| 21 wrong programs about the two days, from the table of `proof-design.md` §18.7 | each noticed by a stated value of the example that its row names |
+| Five planted images, the new rows and VO5 | the invariant of the row reports each; the two for VO6 also break VO7, which those rows do not evaluate |
+| The author's `examples`, `planted`, `openings_prose.py`, `attacks` | right; 399 numbers raised, 0 not noticed; kinds 69 to 72 as the text says |
+| Rust | no run needed. `git diff` shows that the lines of `world-specs.md` and the table of `proof-design.md` that Rust tests read are unchanged |
+
+**Not verified:** the author's 16 to the exact number (its script for the place of an opening would confirm it); the shares by reading 3 for the misdated accounts (32, 0, 65 and 6, 69, 30); `compare`, `raised` and `misreadings` at this head; a trial merge at this head.

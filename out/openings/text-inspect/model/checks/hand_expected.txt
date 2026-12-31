@@ -1,0 +1,6 @@
+Worked by hand from OPEN-005, -011, -027 before model5 was changed or run (2028, START_DAY 21,184 = 1 Jan).
+C14  stated 1; step 5 Jan 00:00: first 0, last 4 Jan, D = 31 Dec, field 1; closes 1..4 Jan, cycle day 3 -> statement closing 21186 cut 21188 due 21209 purchases 10000 new 10000 minimum 2500; after 27 Jan 00:00 posted 12500 fee 2500 past_due 1
+C16  stated 10; step 10 Jan 01:00: first 9 Jan, last 10 Jan, D = 9 Jan, field 10, closes nothing; step 11 Jan: closing 21193 cut 21194 due 21219 new 10000 minimum 2500; after 6 Feb 00:00 posted 12500 fee 2500 past_due 1
+H1   gap 14 Jan 18:00 .. 19 Jan 07:00, read 18 Jan 09:00, stamped 16 Jan 08:00, cycle day 17: stated 17, field 17, closing 21200 cut 21202 due 21226 new 20000 minimum 2500
+H2   no TICK before 6 Jan 12:00, read 3 Jan 10:00, stamped 31 Dec 12:00, cycle day 1: stated 1, field 1, closing 21184 cut 21189 due 21238 new 8000 minimum 2500
+H3   read 20 Jan 22:30, CHECKPOINT 22:40, restart, next TICK 22 Jan 03:00, cycle day 21: stated 21, field 21, closing 21204 cut 21205 due 21230 new 5000 minimum 2500; stamped 19 Jan instead: stated 20, the rest the same

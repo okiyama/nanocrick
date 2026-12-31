@@ -23,3 +23,9 @@ Second look, head 26567cd3 (its tree as ./auth4)
   owed2.py                     why the author counts 25 owed statements: the same count with the author's own model at version 7 gives 150
   life117.py                   which examples rest on LIFE-117
   mine4.py, ex4.py             my wrong programs that no example showed, on the 41 examples; vec4.py the new vectors on this model
+
+Third look, head a2570ddc (its tree as ./auth5; ./held as ./model5).  held/ is this model with the stated day and the held opening day; the model beside it keeps the rule of 26567cd3.
+  hand_expected.txt, hand.py   the cases worked by hand before the model was changed, and the same on the model
+  third.py                     OPEN-015 as reworded, and the price under four readings; third_author.log, third_mine.log
+  cost3.py, place.py           what stands on the statements that the held day adds (cost3.log); where in the stream their openings stand
+  mut5.py, vo5.py, vec5.py     the wrong programs of proof 18.7 about the two days; OPEN-020 in its second reading and planted images; the vectors
