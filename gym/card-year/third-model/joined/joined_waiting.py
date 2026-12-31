@@ -110,7 +110,7 @@ def cases(R):
 
 
 WORDS = {   # category_code: how a row names the record
-    1: 'ACCOUNT_OPEN', 4: 'CLEARING', 7: 'ADVICE', 8: 'REVERSAL', 12: 'CREDENTIAL', 17: 'LATE_ANSWER'}
+    1: 'ACCOUNT_OPEN', 4: 'CLEARING', 7: 'ADVICE', 8: 'REVERSAL', 11: 'REFUND', 12: 'CREDENTIAL', 17: 'LATE_ANSWER'}
 
 
 def said(r, legs, at):
@@ -124,17 +124,20 @@ def said(r, legs, at):
         return '`CREDENTIAL` account 0, issue virtual card, %s, %s, last month %d' % ('single use' if r[65] == 5 else 'reusable', amount, r[66])
     if code == 4:
         return '`CLEARING` account 0, request %d, %s, part %d, `more` %d' % (n, amount, r[80], r[81])
+    if code == 11:
+        return '`REFUND` account 0, refund %d of request %d, %s' % (int.from_bytes(r[16:20], 'little') - at.Q0, n, amount)
     if code not in (2, 3):
         return '`%s` account 0, request %d, %s' % (WORDS[code], n, amount)
+    number = 'first token' if legs[0][32:40] == joined_a.number(1, 1, 0).to_bytes(8, 'little') else 'virtual card'
     ms, cls = int.from_bytes(r[80:84], 'little'), [any(q[32:40]) for q in legs]
     return 'request: account 0, request %d, %s' % (n, amount) + (', `answer_ms` ' + ('never' if ms == NEVER else format(ms, ',')) if ms else '') \
-        + (', online' if r[84] == 6 else '') + (', virtual card' if all(cls) else ', by the card itself; its `AUTH_RECORD` by the virtual card' if any(cls) else '') \
+        + ({2: ', contactless', 4: ', keyed', 6: ', online'}.get(r[84], '')) + (', ' + number if all(cls) else ', by the card itself; its `AUTH_RECORD` by the virtual card' if any(cls) else '') \
         + (' with a wrong value' if r[84] == 1 and legs[0][88:96] != c.evidence_a.value(legs[0]) else '')
 
 
-def printed():
-    kinds = dict(AUTH=lambda g, n: 1, LEDGER=lambda g, n: g.L0, APPROVAL=lambda g, n: g.P0 + n, WORLD=lambda g, n: 0)
-    for name, (par, _, rows) in cases(17).items():
+def printed(cases):
+    kinds = dict(AUTH=lambda g, n: 1, LEDGER=lambda g, n: g.L0, APPROVAL=lambda g, n: g.P0 + n, WORLD=lambda g, n: 0, REFUND=lambda g, n: g.Q0 + n)
+    for name, (par, _, rows) in cases.items():
         k = c.Records({**c.RUN, **par})
         print('\n### %s\n\n| When | Record | Outcome |\n|---|---|---|' % name)
         for when, what, *out in rows:
@@ -154,7 +157,7 @@ def printed():
 def main(cmd=''):
     makes = [('A', lambda p: joined_a.Model(**p)), ('B', lambda p: joined_b.Model(**p))]
     if cmd == 'rows':
-        return printed() is None and main()
+        return printed(cases(17)) is None and main()
     if cmd == 'raised':
         n, silent = 0, []
         for name, (par, quiet, rows) in cases(17).items():

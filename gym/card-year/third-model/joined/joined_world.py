@@ -68,9 +68,10 @@ parts = {**standin_world.standin, **parts_world.PARTS, **dict(R=7, P=21_600, par
 interest = {**parts, **interest_world.RATES, **dict(R=8, end=interest_world.day('2028-05-15'), N=512, **{k: interest_world.bearing[k] for k in ('rate_bands', 'lapse', 'cent', 'payers')})}
 refunds = {**interest, **refunds_world.REFUNDS, **dict(R=9, F=256, refund=500, refund_halves=300, refund_partial=600, refund_unnamed=200, refund_excess=150, refund_days=20)}
 SETS = {'standin-parts': parts, 'standin-interest': interest, 'standin-refunds': refunds}
+MISSED = 'INTEREST-020', 'REFUND-086', 'REFUND-048'        # the days of a step after missed TICKs, and these worlds miss none; a late fee above a minimum that a refund lowered, and the set has none
 WRONG = {'standin-parts': [p for p in misread.A[1:6]]}
-WRONG['standin-interest'] = WRONG['standin-parts'] + [p for p in misread.A if p[2].startswith('INTEREST')]
-WRONG['standin-refunds'] = WRONG['standin-interest'] + [p for p in misread.A if p[2].startswith('REFUND')]
+WRONG['standin-interest'] = WRONG['standin-parts'] + [p for p in misread.A if p[2].startswith('INTEREST') and p[2] not in MISSED]
+WRONG['standin-refunds'] = WRONG['standin-interest'] + [p for p in misread.A if p[2].startswith('REFUND') and p[2] not in MISSED]
 
 FLOOR = {
     'standin-parts': {1: 'advised before its first part, two steps or more post to it, no flag', 2: 'one step takes the advice and the first part, and leaves it open',
