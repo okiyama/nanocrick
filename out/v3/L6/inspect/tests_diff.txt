@@ -1,0 +1,1609 @@
+tests 2503 2786
+ignored A [('gym/card-year/src/proof/compare/worlds/tests.rs', 'scale_release_the_cases_of_the_suite_over_the_two_world_sets_run_the_comparison_of_this_file'), ('gym/card-year/src/proof/compare/worlds/tests.rs', 'scale_release_a_defective_pipeline_fails_a_case_of_the_suite_over_january'), ('gym/card-year/tests/alloc.rs', 'scale_release_no_operator_and_no_tick_of_the_handler_allocates_in_any_case'), ('gym/card-year/tests/proof-compare.rs', 'scale_release_january_under_another_seed_agrees_with_the_oracle_at_its_32_savepoints'), ('gym/card-year/tests/proof-compare.rs', 'scale_release_a_month_is_compared_at_every_savepoint_within_900_mb_of_address_space'), ('gym/card-year/tests/proof-compare.rs', 'scale_long_the_year_agrees_with_the_oracle_at_its_367_savepoints'), ('gym/card-year/tests/proof-core/versions.rs', 'every_line_of_the_world_leaf_at_scale_release_has_an_ignored_test_that_the_release_filter_finds'), ('gym/card-year/tests/proof-errors.rs', 'scale_release_the_suite_passes'), ('gym/card-year/tests/proof-errors.rs', 'scale_long_the_suite_passes'), ('gym/card-year/tests/proof-evidence/evidence.rs', 'the_command_measure_replaces_its_section_and_keeps_the_attack_runs'), ('gym/card-year/tests/proof-evidence/external.rs', 'the_suite_passes_over_real_processes'), ('gym/card-year/tests/proof-evidence/mutants.rs', 'the_payment_mutants_and_the_two_with_a_repaired_fragment_are_killed'), ('gym/card-year/tests/proof-evidence/tiers.rs', 'cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast'), ('gym/card-year/tests/proof-sim.rs', 'both_suites_find_nothing_at_scale_release'), ('gym/card-year/tests/proof-sim.rs', 'both_suites_find_nothing_at_scale_long'), ('gym/card-year/tests/run-start.rs', 'the_other_process_of_the_tests_that_need_one'), ('gym/card-year/tests/settle/index.rs', 'on_random_tables_a_handler_with_a_source_leaves_the_table_of_the_one_that_scans'), ('gym/card-year/tests/world-params.rs', 'child_that_generates_the_small_world'), ('gym/card-year/tests/world-params/pay.rs', 'scale_release_the_year_expects_90_to_97_percent_of_its_requests_approved'), ('gym/card-year/tests/world-params/pay.rs', 'scale_release_every_month_of_the_year_holds_a_request_declined_for_funds')] B [('gym/card-year/src/proof/compare/worlds/tests.rs', 'scale_release_the_cases_of_the_suite_over_the_two_world_sets_run_the_comparison_of_this_file'), ('gym/card-year/src/proof/compare/worlds/tests.rs', 'scale_release_a_defective_pipeline_fails_a_case_of_the_suite_over_january'), ('gym/card-year/tests/alloc.rs', 'scale_release_no_operator_and_no_tick_of_the_handler_allocates_in_any_case'), ('gym/card-year/tests/proof-check/overtaken.rs', 'an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant'), ('gym/card-year/tests/proof-compare.rs', 'scale_release_january_under_another_seed_agrees_with_the_oracle_at_its_32_savepoints'), ('gym/card-year/tests/proof-compare.rs', 'scale_release_a_month_is_compared_at_every_savepoint_within_900_mb_of_address_space'), ('gym/card-year/tests/proof-compare.rs', 'scale_long_the_year_agrees_with_the_oracle_at_its_367_savepoints'), ('gym/card-year/tests/proof-core/versions.rs', 'every_line_of_the_world_leaf_at_scale_release_has_an_ignored_test_that_the_release_filter_finds'), ('gym/card-year/tests/proof-errors.rs', 'scale_release_the_suite_passes'), ('gym/card-year/tests/proof-errors.rs', 'scale_long_the_suite_passes'), ('gym/card-year/tests/proof-evidence/evidence.rs', 'the_command_measure_replaces_its_section_and_keeps_the_attack_runs'), ('gym/card-year/tests/proof-evidence/external.rs', 'the_suite_passes_over_real_processes'), ('gym/card-year/tests/proof-evidence/mutants.rs', 'the_payment_mutants_and_the_two_with_a_repaired_fragment_are_killed'), ('gym/card-year/tests/proof-evidence/mutants.rs', 'the_mutants_of_rules_version_3_and_of_the_added_checks_of_run_are_killed'), ('gym/card-year/tests/proof-evidence/tiers.rs', 'cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast'), ('gym/card-year/tests/proof-sim.rs', 'both_suites_find_nothing_at_scale_release'), ('gym/card-year/tests/proof-sim.rs', 'both_suites_find_nothing_at_scale_long'), ('gym/card-year/tests/run-start.rs', 'the_other_process_of_the_tests_that_need_one'), ('gym/card-year/tests/settle/index.rs', 'on_random_tables_a_handler_with_a_source_leaves_the_table_of_the_one_that_scans'), ('gym/card-year/tests/settle/overtaken.rs', 'owed_numbers_survive_a_due_test_a_cycle_close_and_an_ignored_tick'), ('gym/card-year/tests/world-params.rs', 'child_that_generates_the_small_world'), ('gym/card-year/tests/world-params/pay.rs', 'scale_release_the_year_expects_90_to_97_percent_of_its_requests_approved'), ('gym/card-year/tests/world-params/pay.rs', 'scale_release_every_month_of_the_year_holds_a_request_declined_for_funds')]
+
+GONE or moved 45
+   ('gym/card-year/src/proof/check/tests/payments.rs', 'payments_at_the_ends_of_every_range_are_accepted_and_the_taken_ones_have_the_highest_number_so_far') -> None
+   ('gym/card-year/src/proof/kills/tests.rs', 'where_the_kills_over_streams_of_rules_version_2_landed_is_told_apart_from_the_sums_over_all') -> None
+   ('gym/card-year/src/run/inputs/tests.rs', 'a_manifest_of_rules_version_1_or_2_passes_the_check_of_its_lines') -> None
+   ('gym/card-year/src/world/edited/tests.rs', 'file_counts_of_a_version_2_base_take_code_5_for_a_payment_and_6_for_no_kind') -> None
+   ('gym/card-year/src/world/edited/tests.rs', 'an_edited_manifest_of_a_version_2_base_copies_both_payment_counts_of_the_world') -> None
+   ('gym/card-year/src/world/edited/tests.rs', 'an_edited_manifest_of_a_version_2_base_is_written_beside_the_stream_and_read_again') -> None
+   ('gym/card-year/src/world/mutate/tests/payments.rs', 'version_1_has_the_first_33_kinds_version_2_all_45_and_no_other_version_any') -> None
+   ('gym/card-year/src/world/mutate/tests/payments.rs', 'at_version_2_an_unknown_kind_is_0_or_6_or_65535_and_never_the_code_of_a_payment') -> None
+   ('gym/card-year/src/world/mutate/tests/payments.rs', 'a_version_2_stream_with_all_45_kinds_applied_holds_a_dead_letter_of_each_reason_from_1_to_11') -> None
+   ('gym/card-year/src/world/mutate/tests/payments.rs', 'a_mutated_version_2_manifest_copies_both_payment_counts_of_the_world_and_counts_the_records_anew') -> None
+   ('gym/card-year/src/world/mutate/tests/payments.rs', 'a_base_of_a_rules_version_other_than_1_and_2_is_refused_with_65') -> None
+   ('gym/card-year/src/world/mutate/tests/payments.rs', 'mutate_accepts_a_base_of_rules_version_2_and_writes_its_stream_and_manifest') -> None
+   ('gym/card-year/tests/proof-core/versions.rs', 'a_rules_version_that_is_neither_1_nor_2_is_a_usage_error_about_that_flag') -> None
+   ('gym/card-year/tests/proof-core/versions.rs', 'the_usage_text_names_the_version_flag_the_three_sets_and_every_payment_flag') -> None
+   ('gym/card-year/tests/proof-evidence/mutants.rs', 'the_operators_and_the_sections_5_6_and_6_1_to_6_5_of_the_rules_are_required_and_each_has_an_entry') -> None
+   ('gym/card-year/tests/proof-evidence/mutants.rs', 'every_payment_case_the_list_names_is_a_test_that_runs') -> None
+   ('gym/card-year/tests/proof-evidence/tiers.rs', 'a_suite_required_only_by_an_ignored_test_or_two_calls_away_is_reported_as_not_run') -> None
+   ('gym/card-year/tests/proof-matrix.rs', 'a_run_of_slice_and_of_payments_prints_the_digests_the_readme_shows') -> None
+   ('gym/card-year/tests/proof-matrix/payments.rs', 'no_fixture_of_version_two_has_anything_committed') -> None
+   ('gym/card-year/tests/proof-sim.rs', 'both_sweeps_build_their_pipelines_with_assemble_and_in_no_other_way') -> None
+   ('gym/card-year/tests/run-assemble.rs', 'a_rules_version_that_is_neither_1_nor_2_gives_the_manifest_error') -> None
+   ('gym/card-year/tests/run-assemble.rs', 'an_image_of_the_same_stream_under_the_other_rules_version_is_foreign') -> None
+   ('gym/card-year/tests/run-start.rs', 'a_stopped_run_is_not_resumed_under_the_other_rules_version') -> None
+   ('gym/card-year/tests/wire.rs', 'a_rules_version_of_1_or_2_is_accepted_and_every_other_is_refused') -> None
+   ('gym/card-year/tests/wire.rs', 'code_5_is_a_payment_at_version_2_and_no_kind_at_any_other') -> None
+   ('gym/card-year/tests/world-check/payments.rs', 'a_generated_stream_with_payments_breaks_no_property') -> None
+   ('gym/card-year/tests/world-check/payments.rs', 'arbitrary_bytes_under_a_version_2_manifest_are_judged_without_a_panic') -> None
+   ('gym/card-year/tests/world-check/payments.rs', 'a_data_record_of_category_5_is_counted_as_a_payment_at_version_2_and_as_other_elsewhere') -> None
+   ('gym/card-year/tests/world-check/payments.rs', 'w11_w13_w14_w17_and_w18_pass_over_a_record_of_no_known_kind_at_version_2') -> None
+   ('gym/card-year/tests/world-check/payments.rs', 'w17_and_w18_are_reported_at_version_2_only') -> None
+   ('gym/card-year/tests/world-check/payments.rs', 'a_payment_is_a_record_of_no_known_kind_at_every_version_but_2') -> None
+   ('gym/card-year/tests/world-gen.rs', 'a_version_two_file_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick') -> None
+   ('gym/card-year/tests/world-params/pay.rs', 'the_slice_has_rules_version_1_and_the_sets_year_and_payments_have_2') -> None
+   ('gym/card-year/tests/world-params/pay.rs', 'rules_of_a_number_are_version_1_version_2_with_the_defaults_or_unknown_with_that_number') -> None
+   ('gym/card-year/tests/world-params/pay.rs', 'rules_version_1_removes_the_payment_settings_and_changes_nothing_else') -> None
+   ('gym/card-year/tests/world-params/pay.rs', 'a_payment_setting_at_any_version_but_2_is_exit_64_names_the_setting_and_changes_nothing') -> None
+   ('gym/card-year/tests/world-params/pay.rs', 'the_parameter_lines_end_with_the_payment_settings_at_version_2_and_without_them_at_any_other') -> None
+   ('gym/card-year/tests/world-params/pay.rs', 'every_manifest_value_has_a_text_with_the_ten_lines_at_version_2_and_with_none_of_them_at_any_other') -> None
+   ('gym/card-year/tests/world-params/pay.rs', 'a_version_2_manifest_of_every_kind_is_read_to_its_values_and_identified_by_the_hash_of_its_text') -> None
+   ('gym/card-year/tests/world-params/pay.rs', 'a_version_2_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65') -> None
+   ('gym/card-year/tests/world-params/pay.rs', 'a_version_2_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65') -> None
+   ('gym/card-year/tests/world-params/pay.rs', 'a_version_2_line_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canonical_itself') -> None
+   ('gym/card-year/tests/world-params/pay.rs', 'generate_keeps_a_finished_stream_of_the_requested_rules_version_be_it_1_or_2') -> None
+   ('gym/card-year/tests/world-params/pay.rs', 'generate_refuses_a_target_of_another_rules_version_or_other_payment_settings_with_exit_64') -> None
+   ('gym/card-year/tests/world-params/pay.rs', 'a_generated_version_2_manifest_counts_the_payments_written_and_those_beyond_the_range') -> None
+
+BODY CHANGED 120
+===== ('gym/card-year/oracle/src/state_tests.rs', 'the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one')
++        late_fee_first: 3_000,
++        late_fee_repeat: 4_100,
+===== ('gym/card-year/oracle/src/state_tests.rs', 'the_plan_of_a_table_does_not_depend_on_the_rules_version')
++        late_fee_first: 3_000,
++        late_fee_repeat: 4_100,
+-        rules_version: 3,
++        rules_version: 4,
+===== ('gym/card-year/oracle/tests/intake.rs', 'of_several_parameters_out_of_range_the_first_in_the_order_of_the_rules_is_named')
++        late_fee_first: 3_000,
++        late_fee_repeat: 4_100,
+===== ('gym/card-year/oracle/tests/intake.rs', 'an_account_has_one_statement_slot_for_every_calendar_month_the_range_touches')
++            late_fee_first: 3_000,
++            late_fee_repeat: 4_100,
+===== ('gym/card-year/oracle/tests/payments.rs', 'any_other_rules_version_is_refused_by_name_whatever_else_is_wrong')
+-    for rules_version in [0, 3, 257, 65_538, u32::MAX] {
++    for rules_version in [0, 4, 257, 65_538, u32::MAX] {
+===== ('gym/card-year/src/proof/check/tests.rs', 'every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short')
+-    assert_eq!(cases(Scale::Fast), [&of_version_1[..], &of_version_2].concat());
++    let of_version_3 = [case("fees", false), case("hostile-fees", false)];
++    assert_eq!(cases(Scale::Fast), [&of_version_1[..], &of_version_2, &of_version_3].concat());
+===== ('gym/card-year/src/proof/check/tests/payments.rs', 'a_payment_that_fails_any_check_of_the_host_or_the_application_is_not_accepted')
+-    for (what, record) in bad {
+-        assert!(oracle(2).push(wire_record::to_bytes(&record)).dead_letter.is_some(), "{what}: the oracle accepts it");
++    for ((what, record), rules_version) in bad.iter().flat_map(|bad| [(bad, 2), (bad, 3)]) {
++        assert!(oracle(rules_version).push(wire_record::to_bytes(record)).dead_letter.is_some(), "{what}: the oracle accepts it at version {rules_version}");
+-        assert_eq!(noted(&[record, good], 2).payments, expected, "{what}");
++        assert_eq!(noted(&[*record, good], rules_version).payments, expected, "{what}, version {rules_version}");
+===== ('gym/card-year/src/proof/check/tests/payments.rs', 'a_payment_counts_until_the_first_accepted_end_of_stream')
+-    let constants = RunConstants::new(&parameters(2)).unwrap();
+-    let numbers = |bytes: &[u8]| stream_notes(&mut &*bytes, &constants).unwrap().payments.iter().map(|p| (p.position, p.number)).collect::<Vec<_>>();
+-    assert_eq!(numbers(&partial), [(0, 0), (2, 1)]);
++    let numbers = |bytes: &[u8], rules_version| {
++        let constants = RunConstants::new(&parameters(rules_version)).unwrap();
++        stream_notes(&mut &*bytes, &constants).unwrap().payments.iter().map(|p| (p.position, p.number)).collect::<Vec<_>>()
++    };
++    for rules_version in [2, 3] {
++        assert_eq!(numbers(&partial, rules_version), [(0, 0), (2, 1)]);
++    }
+-    assert_eq!(numbers(&partial), [(0, 0)]);
++    for rules_version in [2, 3] {
++        assert_eq!(numbers(&partial, rules_version), [(0, 0)]);
++    }
+===== ('gym/card-year/src/proof/check/tests/payments.rs', 'the_notes_hold_the_barriers_as_well_and_version_1_has_no_payment')
+-    for rules_version in [1, 2] {
++    for rules_version in [1, 2, 3] {
+-        assert_eq!(notes.payments.len(), if rules_version == 2 { 2 } else { 0 });
++        assert_eq!(notes.payments.len(), if rules_version == 1 { 0 } else { 2 });
+===== ('gym/card-year/src/proof/compare/payments/tests.rs', 'the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies')
++        .chain(worked::FEE_IDS)
++        .chain(["calendar-fees", "F8-versions-2-3", "P0-versions-2-3"])
++        .chain(worked::OVERTAKEN_IDS)
+-    assert_eq!((report.cases_passed, report.cases_failed), (41, 0));
++    assert_eq!((report.cases_passed, report.cases_failed), (41 + 28 + 3 + 17, 0));
+-        (super::super::AGREES, 22 + 15 + 1 + 3),
++        (super::super::AGREES, 22 + 15 + 1 + 3 + 28 + 3 + 17),
++        (assertion::FEE_PIPELINE, 28),
++        (assertion::FEE_ORACLE, 28),
++        (assertion::FEE_STREAMS, 1),
++        (assertion::FEE_INVARIANTS, 28),
++        (assertion::YEAR_TOTALS, 7),
++        (assertion::FEE_LINES, 3),
++        (assertion::OVERTAKEN_INVARIANTS, 17),
++        (assertion::CALENDAR_FEES, 1),
++        (assertion::VERSIONS_2_AND_3, 2),
++        (assertion::OVERTAKEN_PIPELINE, 17),
++        (assertion::OVERTAKEN_ORACLE, 17),
++        (assertion::OVERTAKEN_STREAMS, 1),
++        (assertion::RESUMED, 17),
++        (assertion::SAVEPOINT, 1),
+===== ('gym/card-year/src/proof/compare/payments/tests.rs', 'every_case_prints_how_many_savepoints_it_compared')
+-            "P0-versions" | "P1-and-P2" => "2 x 61".to_owned(),
++            "P0-versions" | "P1-and-P2" | "F8-versions-2-3" | "P0-versions-2-3" => "2 x 61".to_owned(),
+-            "calendar" => calendar().records.iter().filter(|r| r.status_flag == CHECKPOINT).count().to_string(),
+-            _ => "61".to_owned(),
++            "calendar" | "calendar-fees" => calendar().records.iter().filter(|r| r.status_flag == CHECKPOINT).count().to_string(),
++            id => worked::savepoints(id).unwrap_or(61).to_string(),
+===== ('gym/card-year/src/proof/compare/payments/tests.rs', 'a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run')
+-    assert_eq!((report.cases_passed, report.cases_failed), (40, 1));
++    assert_eq!((report.cases_passed, report.cases_failed), (88, 1));
+===== ('gym/card-year/src/proof/compare/payments/tests.rs', 'a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run')
+-    assert_eq!((report.cases_passed, report.cases_failed), (40, 1));
++    assert_eq!((report.cases_passed, report.cases_failed), (88, 1));
+===== ('gym/card-year/src/proof/compare/tests.rs', 'the_run_constants_locate_slots_as_the_plan_of_these_tests_does')
+-    let params = crate::wire::RunParams { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 1, rules_version: 1, run_tag: 1 };
++    let params = crate::wire::RunParams { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 1, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: 1 };
+===== ('gym/card-year/src/proof/compare/tests.rs', 'no_source_of_the_comparison_asks_the_oracle_for_the_last_statement')
++        ("worked.rs", include_str!("payments/worked.rs")),
+===== ('gym/card-year/src/proof/compare/tests.rs', 'every_scale_compares_every_barrier_of_the_two_streams_with_payments')
+-    assert_eq!(payment_fixture_cases(Scale::Fast, &payment_kinds()).len(), 2);
++    assert_eq!(payment_fixture_cases(Scale::Fast, &payment_kinds()).len(), 2 + 2);
+===== ('gym/card-year/src/proof/compare/tests.rs', 'the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_2_alone')
+-    assert_eq!(payment_fixture_cases(Scale::Release, &payment_kinds()).len(), 4);
++    assert_eq!(payment_fixture_cases(Scale::Release, &payment_kinds()).len(), 4 + 2);
+===== ('gym/card-year/src/proof/compare_cmd/tests.rs', 'every_parameter_reaches_the_oracle_under_its_own_name')
+-    let params = crate::wire::RunParams { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 3, rules_version: 1, run_tag: 77 };
+-    let expected = nc_gym_card_oracle::Params { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 3, rules_version: 1, run_tag: 77 };
++    let params = crate::wire::RunParams { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 3, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: 77 };
++    let expected = nc_gym_card_oracle::Params { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 3, rules_version: 1, run_tag: 77, late_fee_first: 0, late_fee_repeat: 0 };
+===== ('gym/card-year/src/proof/kills/tests.rs', 'each_scale_runs_its_number_of_seeded_schedules_over_each_of_its_streams')
+-        let runs: Vec<_> = seeded(scale).into_iter().filter(|r| !VERSION_2.contains(&r.0)).collect();
++        let runs: Vec<_> = seeded(scale).into_iter().filter(|r| is_of_version_1(r.0)).collect();
+===== ('gym/card-year/src/proof/kills/tests.rs', 'the_cases_over_streams_of_rules_version_1_keep_their_seeds_their_kills_and_their_order')
+-    let old = |scale| -> Vec<String> { cases(scale).iter().filter(|c| !VERSION_2.contains(&c.stream)).map(KillCase::id).collect() };
++    let old = |scale| -> Vec<String> { cases(scale).iter().filter(|c| is_of_version_1(c.stream)).map(KillCase::id).collect() };
+===== ('gym/card-year/src/proof/kills/tests.rs', 'every_stream_of_every_scale_can_be_made')
+-    // The stream of a payment case is written by hand and is no fixture.
+-    for case in cases(Scale::Long).into_iter().filter(|c| c.stream != "P2") {
++    // The streams of a payment case and of a worked example are written by hand and are no fixtures.
++    for case in cases(Scale::Long).into_iter().filter(|c| !["P2", VERSION_3].contains(&c.stream)) {
+===== ('gym/card-year/src/proof/kills/tests.rs', 'the_schedule_over_year_keeps_its_killed_run_and_alone_gives_each_life_3600_seconds_and_no_reference_of_it_is_compared')
+-            // The aimed case is compared through its killed run as well (PROOF-725).
+-            let keep_killed = year || case.schedule == Schedule::Uncredited;
++            // The aimed cases are compared through their killed runs as well (PROOF-725, PROOF-1087).
++            let keep_killed = year || [Schedule::Uncredited, Schedule::Fees].contains(&case.schedule);
+===== ('gym/card-year/src/proof/kills/tests.rs', 'a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case_or_in_the_suite')
++        let (aimed, fees) = ((assertion::AT_REST, 2, 0), (assertion::FEES, 1, 0));
++        assert!(passes("F0-aimed", single, vec![compared, aimed, fees]));
++        for missing in [vec![], vec![aimed, fees], vec![compared, fees], vec![compared, aimed], vec![compared, (assertion::AT_REST, 1, 0), fees], vec![compared, aimed, (assertion::FEES, 1, 1)]] {
++            assert!(!passes("F0-aimed", single, missing));
++        }
+===== ('gym/card-year/src/proof/kills/tests.rs', 'a_kill_is_right_after_the_commit_only_when_it_landed_on_the_next_pull_and_not_at_the_settlement_step')
++    // Each kill right after a commit is judged, by the epoch of its own plan; one at a TICK is none.
++    let mut lives = vec![];
++    for (kill, phase, epoch, call) in [("Commit:24:after:-", Phase::After, 24, "pull"), ("Tick:25:603:-", Phase::Tick, 24, "on_tick"), ("Commit:25:after:-", Phase::After, 25, "on_tick")] {
++        let (mut record, dlq) = life(kill, None, phase, None, epoch, 1);
++        let seen = record.evidence.as_mut().unwrap();
++        (seen.epoch_id, seen.call) = (epoch, call.into());
++        lives.push((record, dlq));
++    }
++    let mut killed = KillRun { assertions: vec![], ..run(lives) };
++    killed_at_rest(&mut killed);
++    assert_eq!((killed.assertions, killed.end.failed.len()), (vec![(assertion::AT_REST, 2, 1)], 1));
+===== ('gym/card-year/src/proof/kills/tests.rs', 'a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id')
+-    // The second summands are the cases over streams of rules version 2.
+-    assert_eq!((fast.len(), release.len(), long.len()), (2 * 4 + 2 + 2, 4 * 21 + 2 * 6 + 2, 4 * 101 + 2 + 2 * 6 + 1 + 2), "the ids are distinct");
++    // The summands behind those of version 1 are the cases over streams of rules version 2, and the last the two over F0.
++    assert_eq!((fast.len(), release.len(), long.len()), (2 * 4 + 2 + 2 + 2, 4 * 21 + 2 * 6 + 2 + 2, 4 * 101 + 2 + 2 * 6 + 1 + 2 + 2), "the ids are distinct");
+===== ('gym/card-year/src/proof/predict/tests.rs', 'the_oracle_is_given_every_parameter_the_rules_version_among_them')
+-        let params = RunParams { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, run_tag: 9 };
+-        assert_eq!(oracle_params(&params), Params { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, run_tag: 9 });
++        let params = RunParams { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, late_fee_first: 0, late_fee_repeat: 0, run_tag: 9 };
++        assert_eq!(oracle_params(&params), Params { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, run_tag: 9, late_fee_first: 0, late_fee_repeat: 0 });
+===== ('gym/card-year/src/proof/predict/tests.rs', 'a_prediction_enters_an_accepted_payment_nowhere_and_a_rejected_one_as_a_dead_letter')
+-        let mut model = nc_gym_card_oracle::Model::new(&Params { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 4, rules_version, run_tag: 1 }).unwrap();
++        let mut model = nc_gym_card_oracle::Model::new(&Params { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 4, rules_version, run_tag: 1, late_fee_first: 0, late_fee_repeat: 0 }).unwrap();
+===== ('gym/card-year/src/run/inputs/tests.rs', 'a_manifest_of_another_rules_version_is_refused')
+-    for rules_version in [0, 3] {
++    for rules_version in [0, 4] {
+===== ('gym/card-year/src/world/model_tests.rs', 'the_generators_oracle_is_built_from_the_run_parameters_with_run_tag_one')
+-    let p = WorldParams { end_date: small().start_date + 35, issuers: 3, ..small() }; // two months: C = 2
+-    let mut oracle = OracleModel::new(&p).unwrap();
+-    assert_eq!(oracle.model.slot_count(), 1 + 7 * (2 + 2 + 300));
+-    let start_ns = u64::from(p.start_date) * DAY_MS * MS_NS;
+-    let quiet = ModelAnswer { egress: false, dead_lettered: false };
+-    // The last issuer and the last instant of the range are accepted, so `I`, `DAYS` and `START_DAY` arrived.
+-    assert_eq!(oracle.push(&record(1, start_ns - 1, auth(5), 1, 1, 0xA0, 100_000, &[28])), quiet);
+-    assert_eq!(oracle.push(&record(1, start_ns, 0, 0, 0xFC, 0, 0, &[])), quiet);
+-    assert_eq!(oracle.model.slots()[..8], 1u64.to_le_bytes(), "WORLD.run_tag after the first TICK");
+-    let first_approval = 1 + 7 * (2 + 2) + 5 * 300;
+-    let decide = record(2, end_ms(&p) * MS_NS - 1, auth(5), 2, 1, 0xA0, 100_000, &leg_payload(auth(5), first_approval, 1, 5411, 3));
+-    assert_eq!(oracle.push(&decide), ModelAnswer { egress: true, dead_lettered: false });
+-    // The same leg stamped at the end of the range is malformed.
+-    let late = record(3, end_ms(&p) * MS_NS, auth(5), 2, 1, 0xA0, 1, &leg_payload(auth(5), first_approval + 1, 1, 5411, 3));
+-    assert_eq!(oracle.push(&late), ModelAnswer { egress: false, dead_lettered: true });
++    let one = WorldParams { end_date: small().start_date + 35, issuers: 3, ..small() }; // two months: C = 2
++    let two = WorldParams { rules: payments().rules, ..one.clone() };
++    let three = at_3(&two, 2_345, 1_234);
++    for p in [one, two, three] {
++        is_built_from_the_run_parameters(&p);
++    }
+===== ('gym/card-year/src/world/mutate/tests.rs', 'a_manifest_is_the_requested_one_by_kind_base_versions_parameters_seed_kinds_and_counts_alone')
+-    assert!(!change(&|m| m.params.rules = Rules::of(3)));
++    assert!(!change(&|m| m.params.rules = Rules::of(4)));
+===== ('gym/card-year/src/world/mutate/tests.rs', 'a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65')
+-    let (dir, base) = with_base("bad-base");
+-    let asked = request(3, &[(4, 1)]);
+-    let bytes = file_bytes(&base.records);
+-    let with = |edit: &dyn Fn(&mut Manifest)| {
+-        let mut m = base.manifest.clone();
+-        edit(&mut m);
+-        m
+-    };
+-    let mut flipped = bytes.clone();
+-    flipped[700] ^= 1;
+-    let edited = Derivation::Edited {
+-        base_ingress_sha256: [1; 32],
+-        base_kind: crate::world::Kind::WellFormed,
+-        label: "cut".to_string(),
+-    };
+-    let bases = [
+-        ("generator", bytes.clone(), with(&|m| m.generator_version = 2)),
+-        ("rules", bytes.clone(), with(&|m| m.params.rules = Rules::of(3))),
+-        ("edited", bytes.clone(), with(&|m| m.derivation = edited.clone())),
+-        ("flipped", flipped, base.manifest.clone()),
+-        ("cut", bytes[..bytes.len() - 128].to_vec(), base.manifest.clone()),
+-    ];
+-    for (name, stream, manifest) in bases {
+-        write_stream(&dir.join(name), &stream, &manifest);
+-        refused(&dir, name, "target", &asked, 65);
++    for base in [small(), paid(), at_version_3(paid())] {
++        refuses_what_is_not_this_base(&base);
+-    std::fs::create_dir(dir.join("text")).expect("directory");
+-    std::fs::write(dir.join("text/ingress.bin"), &bytes).expect("stream");
+-    std::fs::write(dir.join("text/ingress.manifest"), "format = 1\n").expect("manifest");
+-    refused(&dir, "text", "target", &asked, 65);
+-    mutate(&dir.join("base"), &dir.join("mutated"), &asked).expect("mutate");
+-    refused(&dir, "mutated", "target", &asked, 65);
+===== ('gym/card-year/src/world/mutate/tests.rs', 'a_stream_with_every_kind_applied_holds_a_dead_letter_of_each_reason_from_1_to_11')
++            late_fee_first: 0,
++            late_fee_repeat: 0,
+===== ('gym/card-year/src/world/mutate/tests/payments.rs', 'the_oracle_takes_every_record_of_the_hand_built_bases')
+-    for base in [paid(), wide_paid(8), wide_paid(1)] {
++    for base in [paid(), wide_paid(8), wide_paid(1), at_version_3(paid()), at_version_3(wide_paid(8))] {
+===== ('gym/card-year/src/world/pay_tests.rs', 'the_rules_version_and_every_payment_setting_leave_each_purchase_attempt_as_it_was')
++    let two = WorldParams { rules: Rules::V2(settings(&BEHAVIOURS)), ..one };
++    for (first, repeat) in [(0, 0), (3_000, 4_100), (65_535, 1)] {
++        let events = hear(&at_3(&two, first, repeat), &mixed, &|a, closing| Some(varied(a, closing))).0;
++        assert_eq!(purchases(&events), before, "late fees of {first} and {repeat}");
++    }
+===== ('gym/card-year/src/world/pay_tests.rs', 'a_payment_is_encoded_as_one_leg_to_the_ledger_slot_with_account_number_amount_and_time')
+-    let run = crate::wire::RunParams { accounts: 2, start_day: JAN_1, days: 31, approvals: 4, issuers: 1, rules_version: 2, run_tag: 1 };
++    let run = crate::wire::RunParams { accounts: 2, start_day: JAN_1, days: 31, approvals: 4, issuers: 1, rules_version: 2, late_fee_first: 0, late_fee_repeat: 0, run_tag: 1 };
+===== ('gym/card-year/tests/ops/payments.rs', 'a_well_addressed_payment_is_accepted_at_every_bound_of_every_field_whatever_the_slot_holds')
+-    let w = small();
+-    let mut b = Bench::edge(&w);
+-    let mut rng = SplitMix64::new(134);
+-    for a in 0..5 {
+-        for m in [0, 1, 40, 32_768, 65_533, 65_534] {
+-            for amount in [1, 2, MAX - 1, MAX] {
+-                for ts in [w.open_ns(), w.open_ns() + 1, w.end_ns() - 1] {
+-                    let r = edited(&w.payment(a, m, amount), |r| r.timestamp_ns = ts);
+-                    for slot in [[0; 64], [0xFF; 64], any_slot(&mut rng)] {
+-                        assert_eq!(b.call(&r, &slot).verdict, PASS, "account {a}, number {m}, amount {amount}, time {ts}");
++    for w in both() {
++        let mut b = Bench::edge(&w);
++        let mut rng = SplitMix64::new(134);
++        for a in 0..5 {
++            for m in [0, 1, 40, 32_768, 65_533, 65_534] {
++                for amount in [1, 2, MAX - 1, MAX] {
++                    for ts in [w.open_ns(), w.open_ns() + 1, w.end_ns() - 1] {
++                        let r = edited(&w.payment(a, m, amount), |r| r.timestamp_ns = ts);
++                        for slot in [[0; 64], [0xFF; 64], any_slot(&mut rng)] {
++                            assert_eq!(b.call(&r, &slot).verdict, PASS, "account {a}, number {m}, amount {amount}, time {ts}");
++                        }
+===== ('gym/card-year/tests/ops/payments.rs', 'payment_number_65_535_is_rejected_and_every_lower_one_is_accepted')
+-    let w = small();
+-    let mut b = Bench::edge(&w);
+-    for m in 0..=65_534 {
+-        assert_eq!(b.verdict(&w.payment(2, m, 12_345)), PASS, "payment_number {m}");
++    for w in both() {
++        let mut b = Bench::edge(&w);
++        for m in 0..=65_534 {
++            assert_eq!(b.verdict(&w.payment(2, m, 12_345)), PASS, "payment_number {m}");
++        }
++        assert_eq!(b.verdict(&w.payment(2, 65_535, 12_345)), REJECT);
+-    assert_eq!(b.verdict(&w.payment(2, 65_535, 12_345)), REJECT);
+===== ('gym/card-year/tests/ops/payments.rs', 'a_payment_to_a_slot_that_is_no_ledger_slot_is_rejected_also_when_its_account_slot_agrees')
+-    for (w, a) in [(small(), 5u32), (crowded(), (1 << 30) - 1)] {
++    for version in [2, 3] {
++        for (w, a) in [(small().at(version), 5u32), (crowded().at(version), (1 << 30) - 1)] {
++            let mut b = Bench::edge(&w);
++            for domain in [a + 1, a + 2, 2 * a - 1, 2 * a] {
++                assert_eq!(b.verdict(&addressed(&w, domain, domain - a)), PASS, "A {a}, LEDGER slot {domain}");
++            }
++            for domain in [a, 2 * a + 1, 2 * a + 2, 3 * a, 4 * a, u32::MAX - 1, u32::MAX] {
++                assert_eq!(b.verdict(&addressed(&w, domain, domain - a)), REJECT, "A {a}, slot {domain}");
++            }
++        }
++        let w = small().at(version);
+-        for domain in [a + 1, a + 2, 2 * a - 1, 2 * a] {
+-            assert_eq!(b.verdict(&addressed(&w, domain, domain - a)), PASS, "A {a}, LEDGER slot {domain}");
+-        }
+-        for domain in [a, 2 * a + 1, 2 * a + 2, 3 * a, 4 * a, u32::MAX - 1, u32::MAX] {
+-            assert_eq!(b.verdict(&addressed(&w, domain, domain - a)), REJECT, "A {a}, slot {domain}");
++        for domain in 11..221 {
++            assert_eq!(b.verdict(&addressed(&w, domain, domain - 5)), REJECT, "slot {domain}");
+-    let w = small();
+-    let mut b = Bench::edge(&w);
+-    for domain in 11..221 {
+-        assert_eq!(b.verdict(&addressed(&w, domain, domain - 5)), REJECT, "slot {domain}");
+-    }
+===== ('gym/card-year/tests/ops/payments.rs', 'a_payment_whose_account_slot_plus_a_is_not_its_domain_is_rejected_also_where_the_sum_passes_32_bits')
+-    let w = small();
+-    let mut b = Bench::edge(&w);
+-    for domain in 6..=10u32 {
+-        for account_slot in (0..=221u32).chain([1 << 16 | (domain - 5), 1 << 31 | (domain - 5), u32::MAX - 5, u32::MAX - 4, u32::MAX]) {
+-            let expected = if u64::from(account_slot) + 5 == u64::from(domain) { PASS } else { REJECT };
++    for version in [2, 3] {
++        let w = small().at(version);
++        let mut b = Bench::edge(&w);
++        for domain in 6..=10u32 {
++            for account_slot in (0..=221u32).chain([1 << 16 | (domain - 5), 1 << 31 | (domain - 5), u32::MAX - 5, u32::MAX - 4, u32::MAX]) {
++                let expected = if u64::from(account_slot) + 5 == u64::from(domain) { PASS } else { REJECT };
++                assert_eq!(b.verdict(&addressed(&w, domain, account_slot)), expected, "domain {domain}, account_slot {account_slot}");
++            }
++        }
++        // Below A the sum agrees only modulo 2^32: 2^32 - 5 + 5 is 0.
++        for domain in 0..5u32 {
++            assert_eq!(b.verdict(&addressed(&w, domain, domain.wrapping_sub(5))), REJECT, "domain {domain}");
++        }
++        let w = crowded().at(version);
++        let mut b = Bench::edge(&w);
++        let a = w.a;
++        for (domain, account_slot, expected) in [
++            (a + 1, 1, PASS),
++            (2 * a, a, PASS),
++            (2 * a, a - 1, REJECT),
++            (a + 1, 0, REJECT),
++            (a + 1, 2, REJECT),
++            (2 * a, 2 * a, REJECT),
++            (2 * a, u32::MAX, REJECT),
++            (a + 1, u32::MAX - a, REJECT),
++            (a - 1, u32::MAX, REJECT),
++            (0, u32::MAX - a + 1, REJECT),
++        ] {
+-    // Below A the sum agrees only modulo 2^32: 2^32 - 5 + 5 is 0.
+-    for domain in 0..5u32 {
+-        assert_eq!(b.verdict(&addressed(&w, domain, domain.wrapping_sub(5))), REJECT, "domain {domain}");
+-    }
+-    let w = crowded();
+-    let mut b = Bench::edge(&w);
+-    let a = w.a;
+-    for (domain, account_slot, expected) in [
+-        (a + 1, 1, PASS),
+-        (2 * a, a, PASS),
+-        (2 * a, a - 1, REJECT),
+-        (a + 1, 0, REJECT),
+-        (a + 1, 2, REJECT),
+-        (2 * a, 2 * a, REJECT),
+-        (2 * a, u32::MAX, REJECT),
+-        (a + 1, u32::MAX - a, REJECT),
+-        (a - 1, u32::MAX, REJECT),
+-        (0, u32::MAX - a + 1, REJECT),
+-    ] {
+-        assert_eq!(b.verdict(&addressed(&w, domain, account_slot)), expected, "domain {domain}, account_slot {account_slot}");
+-    }
+===== ('gym/card-year/tests/ops/payments.rs', 'of_all_addresses_and_account_slots_exactly_one_pair_per_account_is_accepted')
+-    let w = small();
+-    let mut b = Bench::edge(&w);
+-    let mut accepted = Vec::new();
+-    for domain in 0..=230 {
+-        for account_slot in (0..=230).chain(u32::MAX - 6..=u32::MAX) {
+-            if b.verdict(&addressed(&w, domain, account_slot)) == PASS {
+-                accepted.push((domain, account_slot));
++    for w in both() {
++        let mut b = Bench::edge(&w);
++        let mut accepted = Vec::new();
++        for domain in 0..=230 {
++            for account_slot in (0..=230).chain(u32::MAX - 6..=u32::MAX) {
++                if b.verdict(&addressed(&w, domain, account_slot)) == PASS {
++                    accepted.push((domain, account_slot));
++                }
++        assert_eq!(accepted, [(6, 1), (7, 2), (8, 3), (9, 4), (10, 5)]);
+-    assert_eq!(accepted, [(6, 1), (7, 2), (8, 3), (9, 4), (10, 5)]);
+===== ('gym/card-year/tests/ops/payments.rs', 'a_payment_with_any_bit_set_in_record_bytes_70_to_127_is_rejected')
+-    let w = small();
+-    let mut b = Bench::edge(&w);
+-    let good = w.payment(2, 7, 12_345);
+-    assert_eq!(b.verdict(&good), PASS, "the unchanged record");
+-    for at in 6..64 {
+-        for bit in 0..8 {
+-            assert_eq!(b.verdict(&edited(&good, |r| r.payload[at] = 1 << bit)), REJECT, "payload byte {at} bit {bit}");
++    for w in both() {
++        let mut b = Bench::edge(&w);
++        let good = w.payment(2, 7, 12_345);
++        assert_eq!(b.verdict(&good), PASS, "the unchanged record");
++        for at in 6..64 {
++            for bit in 0..8 {
++                assert_eq!(b.verdict(&edited(&good, |r| r.payload[at] = 1 << bit)), REJECT, "payload byte {at} bit {bit}");
++            }
+===== ('gym/card-year/tests/ops/payments.rs', 'a_payment_that_fails_any_one_check_is_rejected_though_the_unbroken_one_is_accepted')
+-    let w = small();
+-    let mut b = Bench::edge(&w);
+-    assert_eq!(b.verdict(&w.payment(2, 7, 12_345)), PASS, "the unbroken record");
+-    for (what, r) in failing(&w) {
+-        assert_eq!(b.verdict(&r), REJECT, "{what}");
++    for w in both() {
++        let mut b = Bench::edge(&w);
++        assert_eq!(b.verdict(&w.payment(2, 7, 12_345)), PASS, "the unbroken record");
++        for (what, r) in failing(&w) {
++            assert_eq!(b.verdict(&r), REJECT, "{what}");
++        }
+===== ('gym/card-year/tests/ops/payments.rs', 'a_number_below_payment_next_changes_nothing_whatever_its_amount_and_the_number_itself_is_taken')
+-    let slot = with_payments(&[0; 64], 777, 5);
+-    for m in 0..5 {
+-        for amount in [1, 777, MAX] {
+-            rig.table.write_slot(w.ledger(2), &slot);
+-            assert_eq!(rig.apply(&w.payment(2, m, amount)), Fate::Dropped);
+-            assert_eq!(rig.table.read_slot(w.ledger(2)), slot, "number {m}, amount {amount}");
++    // Version 2 has no owed numbers: the high bits of a window that no stream reaches are money, too.
++    for slot in [with_payments(&[0; 64], (1 << 48) - 1, 5), with_payments(&[0; 64], 777, 5)] {
++        for m in 0..5 {
++            for amount in [1, 777, MAX] {
++                rig.table.write_slot(w.ledger(2), &slot);
++                assert_eq!(rig.apply(&w.payment(2, m, amount)), Fate::Dropped);
++                assert_eq!(rig.table.read_slot(w.ledger(2)), slot, "number {m}, amount {amount}");
++            }
+===== ('gym/card-year/tests/ops/payments.rs', 'forty_three_payments_of_the_greatest_amount_leave_their_sum_above_2_to_the_32')
+-    let w = small();
+-    let mut b = Bench::network(&w);
+-    let mut slot = [0; 64];
+-    for m in 0..43 {
+-        slot = b.call(&w.payment(0, m, MAX), &slot).slot;
++    for w in both() {
++        let mut b = Bench::network(&w);
++        let mut slot = [0; 64];
++        for m in 0..43 {
++            slot = b.call(&w.payment(0, m, MAX), &slot).slot;
++        }
++        assert_eq!(slot, with_payments(&[0; 64], 4_299_999_957, 43));
+-    assert_eq!(slot, with_payments(&[0; 64], 4_299_999_957, 43));
+===== ('gym/card-year/tests/ops/payments.rs', 'card_network_passes_a_payment_on_and_leaves_its_scratch_byte_as_it_was')
+-    let w = small();
+-    let mut b = Bench::network(&w);
+-    for m in [0, 1] {
+-        for found in 0..=u8::MAX {
+-            let mut r = w.payment(2, m, 1);
+-            r.op_scratch[1] = found;
+-            let did = b.call(&r, &with_payments(&[0; 64], 0, 1));
+-            assert_eq!((did.verdict, did.record.op_scratch[1]), (PASS, found), "number {m}");
++    for w in both() {
++        let mut b = Bench::network(&w);
++        for m in [0, 1] {
++            for found in 0..=u8::MAX {
++                let mut r = w.payment(2, m, 1);
++                r.op_scratch[1] = found;
++                let did = b.call(&r, &with_payments(&[0; 64], 0, 1));
++                assert_eq!((did.verdict, did.record.op_scratch[1]), (PASS, found), "number {m}");
++            }
+===== ('gym/card-year/tests/ops/payments.rs', 'the_payment_counters_of_two_accounts_do_not_touch_each_other')
+-    let mut rig = Rig::new(small());
+-    let w = rig.world;
+-    for m in 0..5u16 {
++    for w in both() {
++        let mut rig = Rig::new(w);
++        for m in 0..5u16 {
++            for a in 0..5 {
++                rig.apply(&w.payment(a, m, i64::from(a) + 1));
++            }
++        }
+-            rig.apply(&w.payment(a, m, i64::from(a) + 1));
++            assert_eq!(rig.table.read_slot(w.ledger(a)), with_payments(&[0; 64], 5 * (u64::from(a) + 1), 5), "account {a}");
+-    for a in 0..5 {
+-        assert_eq!(rig.table.read_slot(w.ledger(a)), with_payments(&[0; 64], 5 * (u64::from(a) + 1), 5), "account {a}");
+-    }
+===== ('gym/card-year/tests/ops/payments.rs', 'a_payment_to_an_account_that_is_not_open_or_has_no_statement_is_taken_like_any_other')
+-    let w = small();
+-    for auth in [Auth::default(), Auth::open(50_000)] {
+-        for cycles_closed in [0u16, 1, 2] {
+-            let mut rig = Rig::new(w);
+-            rig.put_auth(1, auth);
+-            let mut slot = with_payments(&[0; 64], 100, 2);
+-            slot[24..26].copy_from_slice(&cycles_closed.to_le_bytes());
+-            rig.table.write_slot(w.ledger(1), &slot);
+-            for m in [2, 2, 3, 0] {
+-                assert_eq!(rig.apply(&w.payment(1, m, 10)), Fate::Dropped, "status {}, {cycles_closed} statements", auth.status);
++    for w in both() {
++        for auth in [Auth::default(), Auth::open(50_000)] {
++            for cycles_closed in [0u16, 1, 2] {
++                let mut rig = Rig::new(w);
++                rig.put_auth(1, auth);
++                let mut slot = with_payments(&[0; 64], 100, 2);
++                slot[24..26].copy_from_slice(&cycles_closed.to_le_bytes());
++                rig.table.write_slot(w.ledger(1), &slot);
++                for m in [2, 2, 3, 0] {
++                    assert_eq!(rig.apply(&w.payment(1, m, 10)), Fate::Dropped, "status {}, {cycles_closed} statements", auth.status);
++                }
++                assert_eq!(rig.table.read_slot(w.ledger(1)), with_payments(&slot, 120, 4), "status {}, {cycles_closed} statements", auth.status);
+-            assert_eq!(rig.table.read_slot(w.ledger(1)), with_payments(&slot, 120, 4), "status {}, {cycles_closed} statements", auth.status);
+===== ('gym/card-year/tests/ops/payments.rs', 'a_payment_changes_bytes_32_to_39_of_its_slot_and_no_others_and_is_never_emitted')
+-    let mut rig = Rig::new(small());
+-    let w = rig.world;
+-    let mut changed = 0u64;
+-    for _ in 0..20_000 {
+-        let r = edited(&w.payment(below(&mut rng, 5), below(&mut rng, 65_535) as u16, 1 + i64::from(below(&mut rng, 99_999_999))), |r| {
+-            r.timestamp_ns = w.open_ns() + rng.next() % (w.end_ns() - w.open_ns());
+-        });
+-        let mut slot = any_slot(&mut rng);
+-        if rng.next() % 4 == 0 {
+-            // A carry through all six bytes of the sum.
+-            slot = with_payments(&slot, (1 << 47) - 1, 0);
++    for w in both() {
++        let mut rig = Rig::new(w);
++        let mut changed = 0u64;
++        for _ in 0..20_000 {
++            let r = edited(&w.payment(below(&mut rng, 5), below(&mut rng, 65_535) as u16, 1 + i64::from(below(&mut rng, 99_999_999))), |r| {
++                r.timestamp_ns = w.open_ns() + rng.next() % (w.end_ns() - w.open_ns());
++            });
++            let mut slot = any_slot(&mut rng);
++            if rng.next() % 4 == 0 {
++                // A carry through all six bytes of the sum.
++                slot = with_payments(&slot, (1 << 47) - 1, 0);
++            }
++            rig.table.write_slot(r.domain_id, &slot);
++            let (fate, before, after) = rig.slots_around(&r);
++            assert_eq!(fate, Fate::Dropped);
++            for b in (0..64).filter(|&b| before[b] != after[b]) {
++                changed |= 1 << b;
++            }
+-        rig.table.write_slot(r.domain_id, &slot);
+-        let (fate, before, after) = rig.slots_around(&r);
+-        assert_eq!(fate, Fate::Dropped);
+-        for b in (0..64).filter(|&b| before[b] != after[b]) {
+-            changed |= 1 << b;
+-        }
++        assert_eq!(changed, 0x0000_00FF_0000_0000);
+-    assert_eq!(changed, 0x0000_00FF_0000_0000);
+===== ('gym/card-year/tests/ops/payments.rs', 'no_data_record_at_version_2_changes_what_only_a_tick_may_change')
+-    let mut rig = Rig::new(small());
+-    let w = rig.world;
+-    for slot in 0..w.slot_count() as u32 {
+-        rig.table.write_slot(slot, &any_slot(&mut rng));
+-    }
+-    for a in 0..5 {
+-        rig.table.write_slot(w.ledger(a), &with_payments(&any_slot(&mut rng), 0xFFFF_FFFF, 3));
+-    }
+-    let start: Vec<[u8; 64]> = (0..w.slot_count() as u32).map(|slot| rig.table.read_slot(slot)).collect();
+-    let mut changes = [0u32; 5];
+-    for _ in 0..30_000 {
+-        let r = w.any_record(&mut rng);
+-        // `slots_around` checks that no slot but the addressed one changes.
+-        let (fate, before, after) = rig.slots_around(&r);
+-        let changed = (0..64).filter(|&b| before[b] != after[b]).fold(0u64, |bits, b| bits | 1 << b);
+-        if fate == Fate::Rejected {
+-            assert_eq!(changed, 0);
+-        } else {
+-            let k = usize::from(r.category_code) - 1;
+-            assert_eq!(changed & !allowed[k], 0, "kind {} changed {changed:#x}", r.category_code);
+-            changes[k] += u32::from(changed != 0);
++    for w in both() {
++        let mut rig = Rig::new(w);
++        for slot in 0..w.slot_count() as u32 {
++            rig.table.write_slot(slot, &any_slot(&mut rng));
+-    }
+-    assert!(changes.iter().all(|&n| n > 0), "every kind changed a slot: {changes:?}");
+-    // The same once more by slot kind, from the first record to the last.
+-    for (slot, before) in start.iter().enumerate() {
+-        let after = rig.table.read_slot(slot as u32);
+-        let kept: &[core::ops::Range<usize>] = match slot {
+-            0 | 11..=20 => &[0..64],
+-            1..=5 => &[32..64],
+-            6..=10 => &[0..32, 40..64],
+-            _ => &[32..64],
+-        };
+-        for range in kept {
+-            assert!(before[range.clone()] == after[range.clone()], "slot {slot} changed in bytes {range:?}");
++        for a in 0..5 {
++            rig.table.write_slot(w.ledger(a), &with_payments(&any_slot(&mut rng), 0xFFFF_FFFF, 3));
++        }
++        let start: Vec<[u8; 64]> = (0..w.slot_count() as u32).map(|slot| rig.table.read_slot(slot)).collect();
++        let mut changes = [0u32; 5];
++        for _ in 0..30_000 {
++            let r = w.any_record(&mut rng);
++            // `slots_around` checks that no slot but the addressed one changes.
++            let (fate, before, after) = rig.slots_around(&r);
++            let changed = (0..64).filter(|&b| before[b] != after[b]).fold(0u64, |bits, b| bits | 1 << b);
++            if fate == Fate::Rejected {
++                assert_eq!(changed, 0);
++            } else {
++                let k = usize::from(r.category_code) - 1;
++                assert_eq!(changed & !allowed[k], 0, "kind {} changed {changed:#x}", r.category_code);
++                changes[k] += u32::from(changed != 0);
++            }
++        }
++        assert!(changes.iter().all(|&n| n > 0), "every kind changed a slot: {changes:?}");
++        // The same once more by slot kind, from the first record to the last.
++        for (slot, before) in start.iter().enumerate() {
++            let after = rig.table.read_slot(slot as u32);
++            let kept: &[core::ops::Range<usize>] = match slot {
++                0 | 11..=20 => &[0..64],
++                1..=5 => &[32..64],
++                6..=10 => &[0..32, 40..64],
++                _ => &[32..64],
++            };
++            for range in kept {
++                assert!(before[range.clone()] == after[range.clone()], "slot {slot} changed in bytes {range:?}");
++            }
+===== ('gym/card-year/tests/ops/payments.rs', 'in_the_engine_a_payment_reaches_its_ledger_slot_or_the_dead_letters_with_reason_11_and_never_egress')
+-    let w = small();
+-    let (stream, refused, approved) = hand_made(&w);
+-    let dead: Vec<WireRecord> = refused.iter().map(|r| as_dead(r, 0, 11)).collect();
+-    let table = image(
+-        &w,
+-        &[
+-            (w.auth(0), Auth { window_next: 1, decision_log: 1, holds_window: 30_000, ..Auth::open(50_000) }.bytes()),
+-            (w.ledger(0), with_payments(&[0; 64], 100_000_499, 4)),
+-            (w.ledger(1), with_payments(&[0; 64], 10_000, 1)),
+-        ],
+-    );
+-    for (i, shape) in SHAPES.into_iter().enumerate() {
+-        let ran = run(&format!("payments-{i}"), &w, &stream, shape);
+-        assert_eq!(ran.egress, [as_egress(&approved)], "{shape:?}");
+-        assert_eq!(ran.dead, dead, "{shape:?}");
+-        assert!(ran.table[..table.len()] == table[..], "{shape:?}: the table differs");
++    for w in both() {
++        let (stream, refused, approved) = hand_made(&w);
++        // Number 2 comes after 3 with one cent. Version 3 takes it, and 1 stays owed.
++        let overtaken = if w.r == 2 { 100_000_499 } else { 100_000_500 | 2 << 43 };
++        let dead: Vec<WireRecord> = refused.iter().map(|r| as_dead(r, 0, 11)).collect();
++        let table = image(
++            &w,
++            &[
++                (w.auth(0), Auth { window_next: 1, decision_log: 1, holds_window: 30_000, ..Auth::open(50_000) }.bytes()),
++                (w.ledger(0), with_payments(&[0; 64], overtaken, 4)),
++                (w.ledger(1), with_payments(&[0; 64], 10_000, 1)),
++            ],
++        );
++        for (i, shape) in SHAPES.into_iter().enumerate() {
++            let ran = run(&format!("payments-{}-{i}", w.r), &w, &stream, shape);
++            assert_eq!(ran.egress, [as_egress(&approved)], "{shape:?}");
++            assert_eq!(ran.dead, dead, "{shape:?}");
++            assert!(ran.table[..table.len()] == table[..], "{shape:?}: the table differs");
++        }
+===== ('gym/card-year/tests/proof-check.rs', 'the_suite_invariants_holds_at_every_barrier_of_its_streams')
+-    // Three of rules version 1, and `payments` and `hostile-payments`.
+-    assert_eq!((report.cases_passed, report.cases_failed), (5, 0));
++    // Three of rules version 1, and `payments`, `hostile-payments`, `fees` and `hostile-fees`.
++    assert_eq!((report.cases_passed, report.cases_failed), (7, 0));
++    // An invariant of version 3 that is evaluated at one barrier fewer fails the suite: each floor is the number of its barriers.
++    for (name, a) in report.assertions.iter().filter(|(name, _)| name.starts_with("fees: ") || name.starts_with("hostile-fees: ")) {
++        assert!(a.floor > 0 && a.floor == a.evaluated, "{name}: {} of {}", a.evaluated, a.floor);
++    }
+===== ('gym/card-year/tests/proof-check.rs', 'a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_run')
+-    assert_eq!((report.cases_passed, report.cases_failed), (4, 1), "{}", report.render());
++    assert_eq!((report.cases_passed, report.cases_failed), (6, 1), "{}", report.render());
+===== ('gym/card-year/tests/proof-compare.rs', 'the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier')
+-    assert_eq!((report.cases_passed, report.cases_failed), (48, 0));
++    assert_eq!((report.cases_passed, report.cases_failed), (48 + 2 + 28 + 3 + 17, 0));
+===== ('gym/card-year/tests/proof-core/manifests.rs', 'a_damaged_line_rules_version_is_damage_and_no_unknown_version')
+-    std::fs::write(dir.join("ingress.manifest"), good.replace("\nrules_version = 1\n", "\nrules_version = 3\n")).unwrap();
++    std::fs::write(dir.join("ingress.manifest"), good.replace("\nrules_version = 1\n", "\nrules_version = 4\n")).unwrap();
+===== ('gym/card-year/tests/proof-core/versions.rs', 'a_fixture_excludes_the_flag_rules_version_in_either_order')
+-        for flags in ["--fixture short --rules-version 1", "--rules-version 1 --fixture short", "--rules-version 2 --fixture short"] {
++        for flags in ["--fixture short --rules-version 1", "--rules-version 1 --fixture short", "--rules-version 2 --fixture short", "--rules-version 3 --fixture short", "--fixture fees --rules-version 3"] {
+===== ('gym/card-year/tests/proof-core/versions.rs', 'every_command_refuses_a_run_directory_of_an_unknown_rules_version')
+-    let third: Prepare = |d| {
+-        set_version(d.join("ingress.manifest"), 3);
++    let fourth: Prepare = |d| {
++        set_version(d.join("ingress.manifest"), 4);
+-        refused_rows("unknown-version", &[(SHORT, third, line, 65, &["CARD-E-MANIFEST"])]);
++        refused_rows("unknown-version", &[(SHORT, fourth, line, 65, &["CARD-E-MANIFEST"])]);
+===== ('gym/card-year/tests/proof-core/versions.rs', 'every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2')
+-        (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(3)).unwrap(), "rules_version is 3,"),
++        (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(4)).unwrap(), "rules_version is 4,"),
+===== ('gym/card-year/tests/proof-core/versions.rs', 'report_and_check_refuse_a_manifest_file_of_an_unknown_rules_version_whatever_the_image_is')
+-        for version in [0, 3] {
++        for version in [0, 4] {
+===== ('gym/card-year/tests/proof-core/versions.rs', 'report_and_check_name_the_unknown_version_of_a_manifest_file_that_has_the_lines_of_version_2')
+-    for version in [0, 3, u32::MAX] {
++    for version in [0, 4, u32::MAX] {
+===== ('gym/card-year/tests/proof-errors/defects.rs', 'success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error')
++    let mut another_exit = NcError::new("NC-E-IO", "/sim/sp.a: injected at call 7");
++    another_exit.exit_code = 70;
++    assert!(report(Ending::Failed(another_exit), Some("injected at call 7")));
+===== ('gym/card-year/tests/proof-errors/defects.rs', 'only_a_call_of_the_storage_seam_after_the_failed_one_breaks_the_requirement')
+-    for (end, holds) in [(2, true), (3, true), (4, false)] {
++    for (fails, end, holds) in [(1, 2, true), (1, 3, true), (1, 4, false), (2, 4, false)] {
+-        judge_calls(&calls[..end], 1, &mut result);
+-        assert_eq!(failed(&result).is_empty(), holds, "{end} calls");
++        judge_calls(&calls[..end], fails, &mut result);
++        assert_eq!(failed(&result).is_empty(), holds, "call {fails} of {end}");
+===== ('gym/card-year/tests/proof-errors/real.rs', 'a_command_without_the_limit_that_fails_or_prints_another_digest_fails_by_name')
+-    for seen in [LimitSeen { exit: Some(1), ..good.clone() }, LimitSeen { stdout: line(8), digest_file: Some(line(8)), ..good.clone() }, LimitSeen { stdout: String::new(), digest_file: None, ..good }] {
++    let failing = [
++        LimitSeen { exit: Some(1), ..good.clone() },
++        LimitSeen { stdout: line(8), ..good.clone() },
++        LimitSeen { stdout: String::new(), ..good.clone() },
++        LimitSeen { digest_file: Some(line(8)), ..good.clone() },
++        LimitSeen { digest_file: None, ..good },
++    ];
++    for seen in failing {
+===== ('gym/card-year/tests/proof-evidence/mutants.rs', 'every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exists_and_runs')
+-            if PAYMENT_MUTANTS.iter().any(|row| killer(row.case) == *test) {
+-                // Judged by `every_payment_case_the_list_names_is_a_test_that_runs`.
++            if rows().any(|row| row.case != F0_AIMED && killer(row.case) == *test) {
++                // Judged by `every_case_the_list_names_is_a_test_that_runs`.
+===== ('gym/card-year/tests/proof-evidence/mutants.rs', 'the_list_holds_each_payment_mutant_of_the_design_with_the_case_named_there_as_its_test')
+-    let list = list();
+-    let wrong: Vec<String> = PAYMENT_MUTANTS
+-        .iter()
+-        .filter_map(|row| {
+-            let Some(m) = list.iter().find(|m| m.id == row.id) else {
+-                return Some(format!("{}: missing", row.id));
+-            };
+-            let named = m.covers == row.covers && m.file == row.file && m.test == killer(row.case);
+-            let planted = m.replace.contains(row.with) && !m.replace.contains(row.without);
+-            (!named || !planted || !row.find.iter().all(|text| m.find.contains(text))).then(|| format!("{}: {m:?}", row.id))
+-        })
+-        .collect();
+-    assert_eq!(wrong, Vec::<String>::new());
+-    let of_payments = list.iter().filter(|m| m.id.starts_with("M-PAY-")).count();
+-    assert_eq!(of_payments, PAYMENT_MUTANTS.len(), "an entry M-PAY-… that the table does not have");
++    assert_eq!(unlisted(&PAYMENT_MUTANTS, "M-PAY-"), Vec::<String>::new());
+===== ('gym/card-year/tests/proof-evidence/tiers.rs', 'cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast')
+-    let sources: Vec<String> = files.iter().map(|f| read(f)).collect();
++    let sources: Vec<(PathBuf, String)> = files.iter().map(|f| (f.clone(), read(f))).collect();
+===== ('gym/card-year/tests/proof-kill.rs', 'the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached')
+-    // Three schedules over each of two streams of rules version 1, one over `hostile-payments`, and the fixed plans; over P2 two runs of explicit plans.
+-    assert_eq!(report.cases_passed, 2 * (3 + 1) + (1 + 1) + 2);
++    // Three schedules over each of two streams of rules version 1, one over `hostile-payments`, and the fixed plans; over P2 and over F0 two runs of explicit plans each.
++    assert_eq!(report.cases_passed, 2 * (3 + 1) + (1 + 1) + 2 + 2);
+-    assert_eq!(landed, 2 * (3 * 25 + 2) + (25 + 2) + (2 + 1));
++    assert_eq!(landed, 2 * (3 * 25 + 2) + (25 + 2) + (2 + 1) + (2 + 4));
+===== ('gym/card-year/tests/proof-matrix.rs', 'each_scale_of_the_matrix_adds_streams_to_the_one_before')
+-    assert_eq!(matrix::streams(Scale::Release), ["golden", "hostile", "dense", "dense-hostile", "payments", "hostile-payments"]);
+-    assert_eq!(matrix::streams(Scale::Long), ["golden", "hostile", "dense", "dense-hostile", "payments", "hostile-payments", "slice"]);
++    assert_eq!(matrix::streams(Scale::Release), ["golden", "hostile", "dense", "dense-hostile", "payments", "fees", "hostile-payments"]);
++    assert_eq!(matrix::streams(Scale::Long), ["golden", "hostile", "dense", "dense-hostile", "payments", "fees", "hostile-payments", "slice"]);
+===== ('gym/card-year/tests/proof-matrix.rs', 'the_fixtures_are_built_over_the_slice_of_the_world_leaf_and_their_parameters_are_accepted')
+-    for name in NAMES.iter().filter(|n| !payments::OF_VERSION_TWO.contains(n)).map(|n| n.to_string()).chain(hostile_kinds()) {
++    let of_later_versions = [payments::OF_VERSION_TWO, fees::OF_VERSION_THREE].concat();
++    for name in NAMES.iter().filter(|n| !of_later_versions.contains(n)).map(|n| n.to_string()).chain(hostile_kinds()) {
+===== ('gym/card-year/tests/proof-matrix.rs', 'each_scale_of_determinism_adds_a_stream_to_the_one_before')
+-    assert_eq!(determinism::streams(Scale::Release), ["short", "hostile-short", "payments", "golden"]);
+-    assert_eq!(determinism::streams(Scale::Long), ["short", "hostile-short", "payments", "golden", "slice"]);
++    assert_eq!(determinism::streams(Scale::Release), ["short", "hostile-short", "payments", "golden", "fees"]);
++    assert_eq!(determinism::streams(Scale::Long), ["short", "hostile-short", "payments", "golden", "fees", "slice"]);
+===== ('gym/card-year/tests/proof-matrix.rs', 'every_stream_a_suite_names_is_a_fixture')
++            } else if fees::OF_VERSION_THREE.contains(&name) {
++                assert_eq!(fixture(name).expect(name).params.rules.version(), 3, "{name}");
+===== ('gym/card-year/tests/proof-matrix.rs', 'determinism_passes_at_the_fast_scale')
+-    let report = determinism::determinism(&context("determinism", Scale::Fast)).unwrap();
++    let context = context("determinism", Scale::Fast);
++    let report = determinism::determinism(&context).unwrap();
++    for name in determinism::streams(Scale::Fast) {
++        assert_both_ran(&context, "runs", name);
++    }
++    for prefix in ["staged-runs", "kills"] {
++        assert_both_ran(&context, prefix, "hostile-short");
++    }
+===== ('gym/card-year/tests/proof-matrix.rs', 'a_run_of_golden_and_the_reports_over_it_print_the_committed_texts')
+-    let dir = scratch("golden-texts").join("run");
+-    let dir = dir.to_str().unwrap();
+-    let commands: [(&str, &[&str]); 4] = [
+-        ("stdout.txt", &["run", "--fixture", "golden", "--dir", dir]),
+-        ("statements.txt", &["report", "statements", dir]),
+-        ("check.txt", &["check", dir]),
+-        ("compare.txt", &["compare", "--epochs", "all", dir]),
+-    ];
+-    for (file, args) in commands {
+-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_card-year")).args(args).output().unwrap();
+-        assert!(output.status.success(), "{args:?}: {}", String::from_utf8_lossy(&output.stderr));
+-        let mut wanted = std::fs::read(committed("golden").join(file)).unwrap();
+-        assert!(!wanted.is_empty(), "{file} is empty");
+-        if file == "check.txt" {
+-            // The one line that the program of the committed text does not print.
+-            wanted.extend(b"judged     the state at epoch 32, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge\n");
+-        }
+-        // As text where a difference shows; the bytes decide.
+-        assert_eq!(String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&wanted), "{file}");
+-        assert_eq!(output.stdout, wanted, "{file}");
+-    }
+-    let revision = std::fs::read_to_string(committed("golden").join("texts-from.txt")).unwrap();
+-    assert!(revision.strip_suffix('\n').is_some_and(|r| r.len() == 40 && r.bytes().all(|b| b.is_ascii_hexdigit())), "{revision:?}");
++    // The one line that the program of the committed text does not print.
++    let judged = "judged     the state at epoch 32, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge\n";
++    prints_the_committed_texts("golden", judged);
+===== ('gym/card-year/tests/proof-matrix/payments.rs', 'the_streams_of_version_one_stay_in_both_suites_as_they_were')
+-    let of_version_one = |streams: Vec<&'static str>| streams.into_iter().filter(|s| !OF_VERSION_TWO.contains(s)).collect::<Vec<_>>();
++    let of_version_one = |streams: Vec<&'static str>| streams.into_iter().filter(|s| !OF_VERSION_TWO.contains(s) && !super::fees::OF_VERSION_THREE.contains(s)).collect::<Vec<_>>();
+===== ('gym/card-year/tests/run-assemble.rs', 'the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines')
+-    let want = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version: 1, run_tag: run_tag(&m) };
++    let want = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: run_tag(&m) };
+===== ('gym/card-year/tests/run-start.rs', 'a_manifest_changed_before_the_first_run_is_refused_as_damaged_whichever_line_was_changed')
+-        ("rules_version = 1\n", "rules_version = 3\n"),
++        ("rules_version = 1\n", "rules_version = 4\n"),
+===== ('gym/card-year/tests/run-start.rs', 'a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused')
+-        ("rules_version = 1\n", "rules_version = 3\n"),
++        ("rules_version = 1\n", "rules_version = 4\n"),
+===== ('gym/card-year/tests/run-start.rs', 'a_bad_manifest_is_reported_before_a_stream_of_the_wrong_length')
+-    for (from, to) in [("format = 1\n", "format = 2\n"), ("rules_version = 1\n", "rules_version = 3\n")] {
++    for (from, to) in [("format = 1\n", "format = 2\n"), ("rules_version = 1\n", "rules_version = 4\n")] {
+===== ('gym/card-year/tests/settle.rs', 'the_worked_example_as_a_stream_through_the_engine_holds_the_values_of_the_rules_at_each_step')
+-            let got = read(&table[slot as usize * 64..][..64], field_of(r.kind(slot), name));
++            let got = read(&table[slot as usize * 64..][..64], r.field(slot, name));
+===== ('gym/card-year/tests/settle/index.rs', 'over_wild_streams_every_partition_batch_and_ring_leaves_the_tables_and_sinks_of_the_scan')
+-    for version in [1, 2] {
++    for version in [1, 2, 3] {
+===== ('gym/card-year/tests/settle/index.rs', 'a_dead_lettered_tick_between_a_leg_and_the_next_tick_loses_no_slot')
+-        let posted = |i: usize| (0..4).filter(|&n| read(&got.tables[i].1[r.approval(1, n) as usize * 64..][..64], field_of(SlotKind::Approval, "posted")) == 70).count();
++        let posted = |i: usize| (0..4).filter(|&n| read(&got.tables[i].1[r.approval(1, n) as usize * 64..][..64], field_of(SlotKind::Approval, "posted", 1)) == 70).count();
+===== ('gym/card-year/tests/settle/payments.rs', 'the_worked_example_with_a_payment_as_a_stream_through_the_engine_holds_the_values_of_the_rules_at_each_step')
+-    let r = Run::paying(2);
+-    for extra in [vec![once], vec![once, again]] {
++    for (version, extra) in [(2, vec![once]), (2, vec![once, again]), (3, vec![once]), (3, vec![once, again])] {
++        let r = Run::paying(2).at_version(version);
+===== ('gym/card-year/tests/settle/payments.rs', 'a_payment_on_either_side_of_the_due_step_leaves_equal_egress_and_from_the_next_step_on_equal_slots_but_the_mark')
+-    let r = Run::paying(2);
+-    let due_step = hour_of(21_208, 0);
+-    // A request after the next step that only the freed open-to-buy covers.
+-    let request = Leg {
+-        sequence_id: 6,
+-        timestamp_ns: at(21_208, 1) + 1,
+-        amount: 28_000,
+-        account_slot: 1,
+-        approval_slot: 11,
+-        merchant: 77,
+-        mcc: 5_411,
+-        issuer: 1,
+-    };
+-    let [(early, egress_early), (late, egress_late)] = [true, false].map(|before| {
+-        let extra = [
+-            (due_step, before, payment_at(5, 23 * 60 + 30)),
+-            (due_step + 2, true, request.auth_decide()),
+-            (due_step + 2, true, request.auth_record()),
+-        ];
+-        let (stream, epochs) = paying_stream(&extra);
+-        run_stream(&r, stream, epochs)
+-    });
+-    assert_eq!(egress_early.len(), 2, "both requests are approved");
+-    assert!(egress_early.iter().map(wire::record::to_bytes).eq(egress_late.iter().map(wire::record::to_bytes)));
+-    for (a, b) in early.iter().zip(&late).skip(due_step as usize + 1) {
+-        assert!(without_marks(&r, &a.after) == without_marks(&r, &b.after), "TICK at {}", a.timestamp_ns);
++    for r in [Run::paying(2), Run::paying(2).at_version(3)] {
++        let due_step = hour_of(21_208, 0);
++        // A request after the next step that only the freed open-to-buy covers.
++        let request = Leg {
++            sequence_id: 6,
++            timestamp_ns: at(21_208, 1) + 1,
++            amount: 28_000,
++            account_slot: 1,
++            approval_slot: 11,
++            merchant: 77,
++            mcc: 5_411,
++            issuer: 1,
++        };
++        let [(early, egress_early), (late, egress_late)] = [true, false].map(|before| {
++            let extra = [
++                (due_step, before, payment_at(5, 23 * 60 + 30)),
++                (due_step + 2, true, request.auth_decide()),
++                (due_step + 2, true, request.auth_record()),
++            ];
++            let (stream, epochs) = paying_stream(&extra);
++            run_stream(&r, stream, epochs)
++        });
++        assert_eq!(egress_early.len(), 2, "both requests are approved");
++        assert!(egress_early.iter().map(wire::record::to_bytes).eq(egress_late.iter().map(wire::record::to_bytes)));
++        for (a, b) in early.iter().zip(&late).skip(due_step as usize + 1) {
++            assert!(without_marks(&r, &a.after) == without_marks(&r, &b.after), "TICK at {}", a.timestamp_ns);
++        }
++        assert_holds(&r, &step_at(&early, due_step + 1).after, &[(3, "past_due", 0), (3, "posted_balance", 20_000)]);
++        assert_holds(&r, &step_at(&late, due_step + 1).after, &[(3, "past_due", 1), (3, "posted_balance", 20_000)]);
+-    assert_holds(&r, &step_at(&early, due_step + 1).after, &[(3, "past_due", 0), (3, "posted_balance", 20_000)]);
+-    assert_holds(&r, &step_at(&late, due_step + 1).after, &[(3, "past_due", 1), (3, "posted_balance", 20_000)]);
+===== ('gym/card-year/tests/wire.rs', 'every_combination_of_accepted_ends_is_accepted')
+-                        let p = RunParams { accounts: 1, start_day, days, approvals, issuers, rules_version: 1, run_tag };
++                        let p = RunParams { accounts: 1, start_day, days, approvals, issuers, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag };
+===== ('gym/card-year/tests/wire.rs', 'of_several_refused_parameters_the_first_in_the_rules_order_is_named')
+-    let mut p = RunParams { accounts: 0, start_day: 0, days: 0, approvals: 0, issuers: 0, rules_version: 1, run_tag: 0 };
++    let mut p = RunParams { accounts: 0, start_day: 0, days: 0, approvals: 0, issuers: 0, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: 0 };
+===== ('gym/card-year/tests/wire.rs', 'the_slice_defaults_are_those_of_the_rules_and_give_the_constants_of_january_2028')
+-    assert_eq!(p.rules_version, 1);
++    assert_eq!((p.rules_version, p.late_fee_first, p.late_fee_repeat), (1, 0, 0));
+===== ('gym/card-year/tests/wire.rs', 'the_rules_version_a_run_records_is_its_parameter_r')
+-    for r in [1, 2] {
++    for r in [1, 2, 3] {
+===== ('gym/card-year/tests/wire.rs', 'the_rules_version_changes_no_constant_but_itself')
+-    for p in [SMALL, SLICE] {
+-        let (a, b) = (constants(p), constants(RunParams { rules_version: 2, ..p }));
++    for (p, r) in [(SMALL, 2), (SMALL, 3), (SLICE, 2), (SLICE, 3)] {
++        let (a, b) = (constants(p), constants(RunParams { rules_version: r, late_fee_first: 3_000, late_fee_repeat: 4_100, ..p }));
+===== ('gym/card-year/tests/wire.rs', 'a_record_of_code_5_is_classed_by_its_status_first_and_by_the_rules_version_then')
+-        assert_eq!(record::classify(&r, 2), control.unwrap_or(RecordClass::Data(RecordKind::Payment)), "status {status:#04x}");
++        for v in [2, 3] {
++            assert_eq!(record::classify(&r, v), control.unwrap_or(RecordClass::Data(RecordKind::Payment)), "status {status:#04x}, version {v}");
++        }
+-        assert_eq!(record::classify(&r, 2), control.unwrap_or(RecordClass::Other), "status {status:#04x}");
++        for v in [2, 3] {
++            assert_eq!(record::classify(&r, v), control.unwrap_or(RecordClass::Other), "status {status:#04x}, version {v}");
++        }
+===== ('gym/card-year/tests/wire.rs', 'a_payment_is_described_with_its_amount_slots_and_number_and_at_version_1_as_an_unknown_code')
++    assert_eq!(record::describe(&r, 3), line);
+===== ('gym/card-year/tests/wire.rs', 'a_ledger_slot_of_version_2_is_laid_out_as_the_rules_say')
+-        cycles_closed set_cycles_closed u16, cycle_purchase_count set_cycle_purchase_count u16, payments_window set_payments_window u64,
++        cycles_closed set_cycles_closed u16, cycle_purchase_count set_cycle_purchase_count u16, payments_window set_payments_window u64 (2),
+===== ('gym/card-year/tests/wire.rs', 'the_payments_of_a_window_stand_in_six_bytes_and_may_exceed_32_bits')
+-            LedgerSlot(&mut b).set_payments_window(value);
++            LedgerSlot(&mut b).set_payments_window(value, 2);
+-            assert_eq!(LedgerSlot(&b).payments_window(), value & 0xFFFF_FFFF_FFFF);
++            assert_eq!(LedgerSlot(&b).payments_window(2), value & 0xFFFF_FFFF_FFFF);
+-        let sum = LedgerSlot(&b).payments_window() + 99_999_999;
+-        LedgerSlot(&mut b).set_payments_window(sum);
++        let sum = LedgerSlot(&b).payments_window(2) + 99_999_999;
++        LedgerSlot(&mut b).set_payments_window(sum, 2);
+===== ('gym/card-year/tests/wire.rs', 'the_reserved_bytes_of_ledger_and_statement_are_those_of_the_rules_version')
+-    for r in [0, 1, 3, u32::MAX] {
++    assert_eq!(reserved(SlotKind::Ledger, 3), [28..32, 40..48, 57..58, 60..64]);
++    assert_eq!(reserved(SlotKind::Statement, 3), [56..64]);
++    for kind in [SlotKind::World, SlotKind::Auth, SlotKind::Approval] {
++        assert_eq!((fields(kind, 3), reserved(kind, 3)), (fields(kind, 1), reserved(kind, 1)), "{kind:?}");
++    }
++    for (kind, name) in [(SlotKind::Ledger, "payments_owed"), (SlotKind::Ledger, "cycle_late_fee"), (SlotKind::Statement, "late_fee")] {
++        assert_eq!([0, 1, 2, 4, u32::MAX].map(|r| field(kind, name, r)), [None; 5], "{name}");
++        assert!(field(kind, name, 3).is_some(), "{name}");
++    }
++    for r in [0, 1, 4, u32::MAX] {
+===== ('gym/card-year/tests/wire.rs', 'a_byte_of_a_slot_is_named_by_its_field_or_as_reserved')
+-    for (kind, version) in SlotKind::ALL.into_iter().flat_map(|k| [(k, 1), (k, 2)]) {
++    for (kind, version) in SlotKind::ALL.into_iter().flat_map(|k| [(k, 1), (k, 2), (k, 3)]) {
++        for (f, r) in fields(kind, version).iter().zip(rows(kind, version)) {
++            assert_eq!(f.bits, bits(rows(kind, version), r), "{} at version {version}", f.name);
++        }
+===== ('gym/card-year/tests/wire.rs', 'a_field_is_found_by_name_read_with_its_sign_and_written_at_its_width')
+-    for (kind, version) in SlotKind::ALL.into_iter().flat_map(|k| [(k, 1), (k, 2)]) {
+-        for &(name, at, width, signed) in rows(kind, version) {
++    for (kind, version) in SlotKind::ALL.into_iter().flat_map(|k| [(k, 1), (k, 2), (k, 3)]) {
++        for row in rows(kind, version) {
++            let (&(name, at, width, signed), bits) = (row, bits(rows(kind, version), row));
+-            let all = (1i128 << (8 * width)) - 1;
++            let all = (1i128 << bits.len()) - 1;
+-            assert_eq!(f.read(&b), 5, "{name} takes the low {width} bytes");
+-            assert!((0..64).all(|i| (at..at + width).contains(&i) || b[i] == 0xFF), "{name} writes no other byte");
++            assert_eq!(b, with_bits(&ones, (at, width), bits, 5), "{name} writes its low bits and no other bit");
++            assert_eq!(f.read(&b), 5, "{name}");
+===== ('gym/card-year/tests/world-check/payments.rs', 'a_stream_of_an_unknown_rules_version_is_judged_as_one_of_version_1')
+-    for version in [0, 3, u32::MAX] {
++    for version in [0, 4, u32::MAX] {
+===== ('gym/card-year/tests/world-mutate.rs', 'the_mutated_payments_break_every_property_a_kind_is_aimed_at')
+-    let p = WorldParams::payments();
+-    let mut model = nc_gym_card_oracle::Model::new(&nc_gym_card_oracle::Params {
+-        accounts: p.accounts,
+-        start_day: p.start_date,
+-        days: p.end_date - p.start_date + 1,
+-        approvals: p.approvals_per_account,
+-        issuers: p.issuers,
+-        rules_version: 2,
+-        run_tag: 1,
+-    })
+-    .expect("accepted parameters");
+-    let stream = std::fs::read(root.join("mutated/ingress.bin")).expect("the mutated stream");
+-    let mut reasons: Vec<u16> =
+-        stream.as_chunks::<128>().0.iter().filter_map(|r| model.push(r).dead_letter.map(|d| d.reason)).collect();
+-    reasons.sort_unstable();
+-    reasons.dedup();
+-    assert_eq!(reasons, (1..=11).collect::<Vec<u16>>());
++    assert_eq!(reasons_in(&WorldParams::payments(), &root.join("mutated")), (1..=11).collect::<Vec<u16>>());
+===== ('gym/card-year/tests/world-params.rs', 'a_parameter_outside_its_accepted_values_is_exit_64_and_named')
+-        let message = refused(changed(*change).validate(), 64, &format!("case {i}, {expected:?}"));
+-        for name in *expected {
+-            assert!(names(&message, name), "case {i}: {message:?} does not name {name}");
++        for params in at_each_version(&changed(*change)) {
++            let version = params.rules.version();
++            let message = refused(params.validate(), 64, &format!("case {i} at version {version}, {expected:?}"));
++            for name in *expected {
++                assert!(names(&message, name), "case {i} at version {version}: {message:?} does not name {name}");
++            }
+===== ('gym/card-year/tests/world-params.rs', 'a_parameter_on_the_edge_of_its_accepted_values_is_accepted')
+-        assert_eq!(changed(*change).validate(), Ok(()), "case {i}");
++        for params in at_each_version(&changed(*change)) {
++            assert_eq!(params.validate(), Ok(()), "case {i} at version {}", params.rules.version());
++        }
+===== ('gym/card-year/tests/world-params.rs', 'a_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65')
+-        all_refused(&base, changed);
++        all_refused_at_each_version(&base, changed);
+===== ('gym/card-year/tests/world-params.rs', 'a_manifest_with_any_other_white_space_or_line_ending_is_exit_65')
+-    all_refused(s, changed.into_iter().map(|(what, text)| (what.to_owned(), text)));
++    all_refused_at_each_version(s, changed.into_iter().map(|(what, text)| (what.to_owned(), text)));
+===== ('gym/card-year/tests/world-params.rs', 'a_manifest_with_a_number_seed_hash_or_date_in_another_form_is_exit_65')
+-    all_refused(s, changed.into_iter().map(|(name, value)| (format!("{name} = {value:?}"), with(s, name, &value))));
++    all_refused_at_each_version(s, changed.into_iter().map(|(name, value)| (format!("{name} = {value:?}"), with(s, name, &value))));
+===== ('gym/card-year/tests/world-params.rs', 'a_manifest_with_a_number_that_would_fit_after_cutting_its_high_bits_is_exit_65')
+-    all_refused(SLICE_MANIFEST, changed);
++    all_refused_at_each_version(SLICE_MANIFEST, changed);
+-    all_refused(&mutated, [("a count".to_owned(), mutated.replace("mutation = drop_leg:2", "mutation = drop_leg:4294967298"))]);
++    all_refused_at_each_version(&mutated, [("a count".to_owned(), mutated.replace("mutation = drop_leg:2", "mutation = drop_leg:4294967298"))]);
+===== ('gym/card-year/tests/world-params.rs', 'a_manifest_of_any_format_but_1_is_exit_65')
+-    all_refused(SLICE_MANIFEST, formats.map(|f| (format!("format {f:?}"), SLICE_MANIFEST.replacen("format = 1\n", &format!("format = {f}\n"), 1))));
++    all_refused_at_each_version(SLICE_MANIFEST, formats.map(|f| (format!("format {f:?}"), SLICE_MANIFEST.replacen("format = 1\n", &format!("format = {f}\n"), 1))));
+===== ('gym/card-year/tests/world-params.rs', 'a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_exit_65')
+-    all_refused(s, ["", "well_formed", "Well-Formed", "wellformed", "broken", "mutated", "edited"].map(|k| (format!("kind {k:?}"), with(s, "kind", k))));
+-    all_refused(s, [("mutated lines", MUTATED_LINES), ("edited lines", EDITED_LINES)].map(|(what, l)| (what.to_owned(), format!("{s}{l}"))));
+-    all_refused(&mutated_text(MUTATED_LINES), [("edited lines".to_owned(), mutated_text(EDITED_LINES))]);
++    all_refused_at_each_version(s, ["", "well_formed", "Well-Formed", "wellformed", "broken", "mutated", "edited"].map(|k| (format!("kind {k:?}"), with(s, "kind", k))));
++    all_refused_at_each_version(s, [("mutated lines", MUTATED_LINES), ("edited lines", EDITED_LINES)].map(|(what, l)| (what.to_owned(), format!("{s}{l}"))));
++    all_refused_at_each_version(&mutated_text(MUTATED_LINES), [("edited lines".to_owned(), mutated_text(EDITED_LINES))]);
+-    all_refused(&edited, ["edited", "", "broken", "Mutated"].map(|k| (format!("base_kind {k:?}"), with(&edited, "base_kind", k))));
+-    all_refused(&edited, [("mutated lines".to_owned(), edited_text(MUTATED_LINES))]);
++    all_refused_at_each_version(&edited, ["edited", "", "broken", "Mutated"].map(|k| (format!("base_kind {k:?}"), with(&edited, "base_kind", k))));
++    all_refused_at_each_version(&edited, [("mutated lines".to_owned(), edited_text(MUTATED_LINES))]);
+===== ('gym/card-year/tests/world-params.rs', 'a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65')
+-    // Every refused value that has a text form at all: a negative amount and an epoch day beyond the year 9999 have none.
+-    let writable = REFUSED.iter().map(|(names, change)| (names, changed(*change))).filter(|(_, p)| {
+-        p.limit_step >= 0 && p.limit_bands.iter().all(|b| b.low >= 0) && p.start_date < 100_000 && p.end_date < 100_000
+-    });
+-    let texts: Vec<_> = writable.map(|(names, params)| (format!("{names:?}"), unstated(Manifest { params, ..slice_manifest() }.to_bytes()))).collect();
+-    assert_eq!(texts.len(), REFUSED.len() - 4);
+-    all_refused(SLICE_MANIFEST, texts);
+-    let too_many_slots = with(&with(SLICE_MANIFEST, "accounts", "65537"), "approvals_per_account", "65532");
+-    all_refused(SLICE_MANIFEST, [("slot_count".to_owned(), with(&too_many_slots, "slot_count", "4294967296"))]);
++    for base in [slice_manifest(), pay::manifest_2(), fees::manifest_3()] {
++        let version = base.params.rules.version();
++        let text = |params| unstated(Manifest { params: WorldParams { rules: base.params.rules.clone(), ..params }, ..base.clone() }.to_bytes());
++        // Every refused value that has a text form at all: a negative amount and an epoch day beyond the year 9999 have none.
++        let writable = REFUSED.iter().map(|(names, change)| (names, changed(*change))).filter(|(_, p)| {
++            p.limit_step >= 0 && p.limit_bands.iter().all(|b| b.low >= 0) && p.start_date < 100_000 && p.end_date < 100_000
++        });
++        let texts: Vec<_> = writable.map(|(names, params)| (format!("{names:?} at version {version}"), text(params))).collect();
++        assert_eq!(texts.len(), REFUSED.len() - 4);
++        let good = text(slice_literal());
++        all_refused(&good, texts);
++        let too_many_slots = with(&with(&good, "accounts", "65537"), "approvals_per_account", "65532");
++        all_refused(&good, [(format!("slot_count at version {version}"), with(&too_many_slots, "slot_count", "4294967296"))]);
++    }
+===== ('gym/card-year/tests/world-params.rs', 'a_manifest_with_mutation_or_applied_lines_that_no_request_produces_is_exit_65')
+-    all_refused(
++    all_refused_at_each_version(
+===== ('gym/card-year/tests/world-params.rs', 'a_manifest_with_an_edit_label_outside_its_grammar_is_exit_65')
+-    all_refused(&base, labels.map(|l| (format!("label {l:?}"), with(&base, "edit", &l))));
++    all_refused_at_each_version(&base, labels.map(|l| (format!("label {l:?}"), with(&base, "edit", &l))));
+===== ('gym/card-year/tests/world-params.rs', 'parameters_are_refused_before_the_target_and_the_target_before_too_few_approvals')
++    // A payment setting of version 2 and a late fee amount of version 3, each outside its accepted values.
++    let mut payments = WorldParams { rules: Rules::of(2), ..small() };
++    payments.set("payment_late_max_days", "0").unwrap();
++    assert_eq!(exit(&payments).exit, 64);
++    let mut fees = WorldParams { rules: Rules::of(3), ..small() };
++    fees.set("late_fee_first", "65536").unwrap();
++    assert_eq!(exit(&fees).exit, 64);
+===== ('gym/card-year/tests/world-params.rs', 'generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file')
+-    let root = scratch("targets");
+-    let own = make(&small(), &root.join("own")).unwrap();
+-    let stream = std::fs::read(root.join("own/ingress.bin")).unwrap();
+-    let text = own.to_bytes();
+-    let dir = root.join("t");
+-    let refuses = |exit: i32, what: &str| {
+-        let before = snapshot(&dir);
+-        let message = refused(make(&small(), &dir), exit, what);
+-        assert_eq!(snapshot(&dir), before, "{what}");
+-        assert!(exit != 64 || message.contains(dir.to_str().unwrap()), "{what}: {message}");
+-    };
+-    write_target(&dir, &text[..text.len() - 1], &stream);
+-    refuses(65, "a manifest that does not parse");
+-    let edited = Derivation::Edited { base_ingress_sha256: own.ingress_sha256, base_kind: Kind::WellFormed, label: "x".into() };
+-    for (what, other) in [
+-        ("another seed", Manifest { params: WorldParams { seed: 1, ..small() }, ..own.clone() }),
+-        ("another weight", Manifest { params: WorldParams { clearing_lag_weights: vec![1], ..small() }, ..own.clone() }),
+-        ("another generator version", Manifest { generator_version: 2, ..own.clone() }),
+-        ("another rules version", Manifest { params: WorldParams { rules: Rules::of(3), ..small() }, ..own.clone() }),
+-        ("another kind", Manifest { derivation: edited, ..own.clone() }),
+-    ] {
+-        write_target(&dir, &other.to_bytes(), &stream);
+-        refuses(64, what);
++    let own_fees = LateFeeParams { late_fee_first: 2_345, late_fee_repeat: 1_234 };
++    for rules in [Rules::V1, Rules::V2(pay::defaults()), Rules::V3(pay::defaults(), own_fees)] {
++        refuses_all_but_the_stream_of(&WorldParams { rules, ..small() });
+-    write_target(&dir, &text, &stream[..stream.len() - 128]);
+-    std::fs::write(dir.join("ingress.bin.tmp"), b"left").unwrap();
+-    std::fs::write(dir.join("ingress.manifest.tmp"), b"left").unwrap();
+-    refuses(65, "a shorter stream, beside leftovers of a killed call");
+-    let mut flipped = stream.clone();
+-    flipped[1_000] ^= 1;
+-    write_target(&dir, &text, &flipped);
+-    refuses(65, "a changed stream");
+-    std::fs::remove_file(dir.join("ingress.bin")).unwrap();
+-    refuses(65, "no stream");
+-    std::fs::create_dir(dir.join("ingress.bin")).unwrap();
+-    refuses(74, "an unreadable stream");
+-    std::fs::remove_file(dir.join("ingress.manifest")).unwrap();
+-    std::fs::create_dir(dir.join("ingress.manifest")).unwrap();
+-    refuses(74, "an unreadable manifest");
+===== ('gym/card-year/tests/world-params/pay.rs', 'rules_version_2_gives_parameters_without_payment_settings_the_defaults_and_changes_nothing_else')
+-    for before in [Rules::V1, Rules::of(3)] {
++    for before in [Rules::V1, Rules::of(4)] {
+===== ('gym/card-year/tests/world-params/pay.rs', 'any_other_rules_version_is_exit_64_and_changes_nothing')
+-    for before in [Rules::V1, Rules::V2(defaults()), Rules::of(3)] {
+-        for version in [0, 3, 4, u32::MAX] {
++    for before in [Rules::V1, Rules::V2(defaults()), Rules::V3(defaults(), default_fees()), Rules::of(4)] {
++        for version in [0, 4, 5, u32::MAX] {
+===== ('gym/card-year/tests/world-params/pay.rs', 'parameters_of_an_unknown_rules_version_are_refused_by_validate_and_generate_with_exit_64')
+-    for version in [0, 3, u32::MAX] {
++    for version in [0, 4, u32::MAX] {
+===== ('gym/card-year/tests/world-params/pay.rs', 'no_parameter_that_set_knows_changes_the_rules_version')
+-    for rules in [Rules::V1, Rules::V2(defaults()), Rules::of(3)] {
++    for rules in [Rules::V1, Rules::V2(defaults()), Rules::V3(defaults(), default_fees()), Rules::of(4)] {
+-    let mut p = WorldParams { rules: Rules::V2(defaults()), ..small() };
+-    for l in PAYMENT_LINES.lines() {
+-        let (name, value) = l.split_once(" = ").unwrap();
+-        p.set(name, value).unwrap();
+-        assert_eq!(p.rules.version(), 2, "{name}");
++    for rules in [Rules::V2(defaults()), Rules::V3(defaults(), default_fees())] {
++        let mut p = WorldParams { rules: rules.clone(), ..small() };
++        for l in PAYMENT_LINES.lines() {
++            let (name, value) = l.split_once(" = ").unwrap();
++            p.set(name, value).unwrap();
++            assert_eq!(p.rules, rules, "{name}");
++        }
+===== ('gym/card-year/tests/world-params/pay.rs', 'a_payment_setting_outside_its_accepted_values_is_exit_64_and_named_by_validate_and_generate')
+-        for result in [changed(*change).validate(), make(&changed(*change), &dir).map(|_| ())] {
+-            let message = refused(result, 64, &format!("case {i}, {name}"));
+-            assert!(names(&message, name), "case {i}: {message:?} does not name {name}");
++        for params in [changed(*change), at_3(changed(*change))] {
++            for result in [params.validate(), make(&params, &dir).map(|_| ())] {
++                let message = refused(result, 64, &format!("case {i}, {name}"));
++                assert!(names(&message, name), "case {i}: {message:?} does not name {name}");
++            }
+===== ('gym/card-year/tests/world-params/pay.rs', 'a_payment_setting_on_the_edge_of_its_accepted_values_is_accepted_and_read_back')
+-        let params = changed(*change);
+-        assert_eq!(params.validate(), Ok(()), "case {i}");
+-        let m = Manifest { params, ..manifest_2() };
+-        assert_eq!(Manifest::parse(&m.to_bytes()), Ok(m), "case {i}");
++        for params in [changed(*change), at_3(changed(*change))] {
++            assert_eq!(params.validate(), Ok(()), "case {i}");
++            let m = Manifest { params, ..manifest_2() };
++            assert_eq!(Manifest::parse(&m.to_bytes()), Ok(m), "case {i}");
++        }
+===== ('gym/card-year/tests/world-params/pay.rs', 'the_rules_version_is_judged_first_and_the_payment_settings_in_line_order_between_the_other_ranges_and_the_joined_rules')
+-    let first_only = |p: WorldParams, first: &str, second: &str| {
++    let judged = |p: &WorldParams, first: &str, second: &str| {
+-    first_only(WorldParams { rules: Rules::of(3), accounts: 0, ..slice_literal() }, "rules_version", "accounts");
++    // The same at both versions that have payment settings.
++    let first_only = |p: WorldParams, first: &str, second: &str| {
++        judged(&p, first, second);
++        judged(&at_3(p), first, second);
++    };
++    judged(&WorldParams { rules: Rules::of(4), accounts: 0, ..slice_literal() }, "rules_version", "accounts");
+===== ('gym/card-year/tests/world-params/pay.rs', 'a_manifest_of_another_version_with_any_line_of_version_2_is_exit_65')
+-    for version in ["1", "0", "3", "4294967295"] {
++    for version in ["1", "0", "4", "4294967295"] {
+===== ('gym/card-year/tests/world-params/pay.rs', 'a_manifest_of_an_unknown_rules_version_with_the_lines_of_version_1_is_read_and_keeps_its_number')
+-    for version in [0, 3, 4, 257, 258, u32::MAX] {
++    for version in [0, 4, 5, 257, 258, 259, u32::MAX] {
+===== ('gym/card-year/tests/world-params/pay.rs', 'the_reader_refuses_under_an_unknown_rules_version_what_validate_refuses_under_a_known_one')
+-    let unknown = |params| Manifest { params: WorldParams { rules: Rules::of(3), ..params }, ..slice_manifest() };
++    let unknown = |params| Manifest { params: WorldParams { rules: Rules::of(4), ..params }, ..slice_manifest() };
+===== ('gym/card-year/tests/world-params/pay.rs', 'a_mutated_manifest_may_name_the_kinds_of_its_own_rules_version_only')
+-    let accepted = lines_of_kind_2("mutated", &payment);
+-    let m = Manifest::parse(stated(&accepted).as_bytes()).unwrap();
+-    assert_eq!(text_of(&m), accepted);
+-    // Unknown, or out of table order, at version 2 as well.
+-    all_refused(
+-        &accepted,
+-        [
+-            ("an unknown kind".to_owned(), accepted.replace("payment_flood", "payment_storm")),
+-            ("a payment kind before an older one".to_owned(), accepted.replace("drop_leg", "payment_repeated").replace("payment_flood", "drop_leg")),
+-        ],
+-    );
++    let accepted = with(&text_2(), "kind", "mutated") + &payment;
++    for accepted in [accepted, with(&text_3(), "kind", "mutated") + &payment] {
++        let m = Manifest::parse(stated(&accepted).as_bytes()).unwrap();
++        assert_eq!(text_of(&m), accepted);
++        // Unknown, or out of table order, at versions 2 and 3 as well.
++        all_refused(
++            &accepted,
++            [
++                ("an unknown kind".to_owned(), accepted.replace("payment_flood", "payment_storm")),
++                ("a payment kind before an older one".to_owned(), accepted.replace("drop_leg", "payment_repeated").replace("payment_flood", "drop_leg")),
++            ],
++        );
++    }
+-            ("a payment kind at version 3".to_owned(), mutated("3", &payment)),
+-            ("an old kind at version 3, which has none".to_owned(), mutated("3", MUTATED_LINES)),
++            ("a payment kind at version 4".to_owned(), mutated("4", &payment)),
++            ("an old kind at version 4, which has none".to_owned(), mutated("4", MUTATED_LINES)),
+
+HELPERS CHANGED in test files
+== helper gym/card-year/oracle/src/settle/tests.rs new
++            late_fee_first: 3_000,
++            late_fee_repeat: 4_100,
+== helper gym/card-year/oracle/src/state_tests.rs params
++        late_fee_first: 3_000,
++        late_fee_repeat: 4_100,
+== helper gym/card-year/oracle/tests/intake.rs params
++        late_fee_first: 3_000,
++        late_fee_repeat: 4_100,
+== helper gym/card-year/oracle/tests/intake_legs.rs tagged
++        late_fee_first: 3_000,
++        late_fee_repeat: 4_100,
+== helper gym/card-year/oracle/tests/intake_with_settlement.rs tagged
++        late_fee_first: 3_000,
++        late_fee_repeat: 4_100,
+== helper gym/card-year/oracle/tests/payments.rs params
++        late_fee_first: 3_000,
++        late_fee_repeat: 4_100,
+== helper gym/card-year/oracle/tests/payments_with_settlement.rs model
++        late_fee_first: 3_000,
++        late_fee_repeat: 4_100,
+== helper gym/card-year/oracle/tests/support/mod.rs bytes
++    pub fn bytes(&self) -> [u8; 64] {
++        let mut slot = [0; 64];
++        fill(&mut slot, 0, &self.previous_balance.to_le_bytes());
++        fill(&mut slot, 8, &self.purchases.to_le_bytes());
++        fill(&mut slot, 16, &self.new_balance.to_le_bytes());
++        fill(&mut slot, 24, &self.closing_day.to_le_bytes());
++        fill(&mut slot, 28, &self.cut_day.to_le_bytes());
++        fill(&mut slot, 32, &self.due_day.to_le_bytes());
++        fill(&mut slot, 36, &self.purchase_count.to_le_bytes());
++        fill(&mut slot, 38, &self.cycle_index.to_le_bytes());
++        slot[40] = self.status;
++        slot[41] = self.flags;
++        fill(&mut slot, 42, &self.late_fee.to_le_bytes());
++        fill(&mut slot, 44, &self.minimum_due.to_le_bytes());
++        fill(&mut slot, 48, &self.payments.to_le_bytes());
++        slot
++    }
+== helper gym/card-year/src/proof/check/tests.rs new
+-        let params = RunParams { accounts, start_day: JAN_1, days, approvals, issuers: 4, rules_version: 1, run_tag: 7 };
++        let params = RunParams { accounts, start_day: JAN_1, days, approvals, issuers: 4, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: 7 };
+== helper gym/card-year/src/proof/check/tests/payments.rs parameters
+-    RunParams { accounts: 2, start_day: JAN_1, days: 60, approvals: 4, issuers: 4, rules_version, run_tag: 7 }
++    RunParams { accounts: 2, start_day: JAN_1, days: 60, approvals: 4, issuers: 4, rules_version, late_fee_first: 0, late_fee_repeat: 0, run_tag: 7 }
+== helper gym/card-year/src/proof/check/tests/payments.rs oracle
+-    let RunParams { accounts, start_day, days, approvals, issuers, rules_version, run_tag } = parameters(rules_version);
+-    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag }).unwrap()
++    let RunParams { accounts, start_day, days, approvals, issuers, rules_version, run_tag, .. } = parameters(rules_version);
++    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag, late_fee_first: 0, late_fee_repeat: 0 }).unwrap()
+== helper gym/card-year/src/proof/compare/fakes.rs slot_count
++        Plan.slot_count()
++    }
++    fn slot_count(&self) -> u64 {
+== helper gym/card-year/src/proof/compare/fakes.rs rules_version
++    fn rules_version(&self) -> u32 {
++        3
++    }
+== helper gym/card-year/src/proof/compare/fakes.rs locate
++    fn locate(&self, slot: u32) -> Option<SlotId> {
++        Plan.locate(slot)
++    }
+== helper gym/card-year/src/proof/compare/payments/tests.rs model
+-    let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, .. } = *stream;
+-    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag: 1 }).unwrap()
++    let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, late_fees: [late_fee_first, late_fee_repeat], .. } = *stream;
++    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag: 1, late_fee_first, late_fee_repeat }).unwrap()
+== helper gym/card-year/src/proof/compare/payments/tests.rs oracle
+-    let mut model = model(stream);
+-    let mut out = Outputs::default();
+-    for record in &stream.records {
+-        let outcome = model.push(to_bytes(record));
+-        let mut written = *to_bytes(record);
+-        if outcome.egress {
+-            written[22] = 0x02;
+-            let crc = nc_gym_card_oracle::record_crc(&written);
+-            written[40..44].copy_from_slice(&crc.to_le_bytes());
+-            out.egress.extend(written);
+-        }
+-        if let Some(dead) = outcome.dead_letter {
+-            written[45] = dead.op_index;
+-            written[46..48].copy_from_slice(&dead.reason.to_le_bytes());
+-            out.dlq.extend(written);
+-        }
+-        if outcome.checkpoint {
+-            out.tables.insert(record.sequence_id, model.slots());
+-        }
+-    }
+-    out
++    static MADE: Mutex<BTreeMap<[u8; 32], Outputs>> = Mutex::new(BTreeMap::new());
++    let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, late_fees: [first, repeat], .. } = *stream;
++    let parameters = [accounts, start_day, days, approvals, issuers, rules_version, first, repeat];
++    let mut bytes: Vec<u8> = parameters.iter().flat_map(|p| p.to_le_bytes()).collect();
++    stream.records.iter().for_each(|r| bytes.extend(to_bytes(r)));
++    let key = sha256(&bytes);
++    let made = MADE.lock().unwrap().get(&key).cloned();
++    made.unwrap_or_else(|| {
++        let outputs = run_oracle(stream);
++        MADE.lock().unwrap().insert(key, outputs.clone());
++        outputs
++    })
+== helper gym/card-year/src/proof/compare/payments/tests.rs fixture
++        late_fees: [0, 0],
+== helper gym/card-year/src/proof/compare/payments/tests.rs pipeline
+-        let mut ran = Ran { outputs, comparison, violations: vec![] };
++        let (checked, statements) = (outputs.tables.len(), printed(stream, &outputs));
++        let mut ran = Ran { outputs, comparison, violations: vec![], checked, statements, digest: SAME.to_owned() };
+== helper gym/card-year/src/proof/kills/tests.rs seeded
+-            Schedule::Survivor0 | Schedule::Uncredited => None,
++            Schedule::Survivor0 | Schedule::Uncredited | Schedule::Fees => None,
+== helper gym/card-year/src/proof/kills/tests.rs change_the_last_barrier
+-fn change_the_last_barrier(dir: &Path) {
++fn change_the_last_barrier(dir: &Path, change: impl FnOnce(&mut [u8])) {
+-    slots[64] ^= 1;
++    change(&mut slots);
+== helper gym/card-year/src/proof/kills/tests.rs every_change_is_found
+-    change_the_last_barrier(dir);
++    change_the_last_barrier(dir, |slots| slots[64] ^= 1);
+== helper gym/card-year/src/world/mutate/tests.rs edit
+-            let above = if x.of.manifest.rules_version() == 2 { 6 } else { 5 };
++            let above = if [2, 3].contains(&x.of.manifest.rules_version()) { 6 } else { 5 };
+== helper gym/card-year/src/world/mutate/tests.rs apply
+-    mutate_records(&base.records, &base.manifest.params, request).expect("the request can be met")
++    mutated(base, request).expect("the request can be met")
+== helper gym/card-year/src/world/mutate/tests.rs agrees
+-    let found = mutate_records(&base.records, &base.manifest.params, &request(seed, kinds));
++    let found = mutated(base, &request(seed, kinds));
+== helper gym/card-year/src/world/mutate/tests/payments.rs rejected_records
++    let (late_fee_first, late_fee_repeat) = match &p.rules {
++        Rules::V3(_, fees) => (fees.late_fee_first, fees.late_fee_repeat),
++        _ => (0, 0),
++    };
+-        rules_version: 2,
++        rules_version: p.rules.version(),
++        late_fee_first,
++        late_fee_repeat,
+== helper gym/card-year/src/world/pay_tests.rs hear
+-    let mut model = ByHand { approve, bill, events: Vec::new(), asked: Vec::new() };
+-    let counts = play(p, &mut model);
+-    (model.events, model.asked, counts)
++    let heard = hear_once(p, approve, bill);
++    if p.rules.version() == 2 {
++        assert!(hear_once(&at_3(p, 65_535, 1), approve, bill) == heard, "version 3 tells another world than version 2");
++    }
++    heard
+== helper gym/card-year/tests/alloc.rs streams
++    streams.extend(["fees", "hostile-fees"].map(|name| fixture(name, dir)));
++    // Every cycle day charged, a payment that comes for each of the five owed numbers, and a step over many days that charges.
++    let overtaken = |id: &str| overtaken_cases().into_iter().find(|c| c.id == id).unwrap().stream;
++    let silent = fee_cases().into_iter().find(|c| c.id == "F17").unwrap().stream;
++    for (name, stream) in [("calendar-fees", calendar().with_late_fees([3_000, 4_100])), ("T5", overtaken("T5")), ("F17", silent)] {
++        let manifest = stream.write(&dir.join(name), &name.to_ascii_lowercase()).unwrap();
++        streams.push(Stream { name, manifest, records: stream.records.into(), required: &[Way::Everything] });
++    }
+== helper gym/card-year/tests/alloc.rs nothing_allocates
+-    assert_eq!(versions, expected);
++    assert_eq!(versions[..7], expected);
++    assert_eq!(versions[7..], [("fees", 3), ("hostile-fees", 3), ("calendar-fees", 3), ("T5", 3), ("F17", 3)]);
+-    assert_eq!(cases.len(), 28);
++    assert_eq!(cases.len(), 48);
+== helper gym/card-year/tests/ops/pipeline.rs mixed
+-            13 | 14 if w.r == 2 => stream.push(w.payment(a, n as u16, 100)),
++            13 | 14 if w.r >= 2 => stream.push(w.payment(a, n as u16, 100)),
+== helper gym/card-year/tests/ops/support.rs new
+-        let params = RunParams { accounts: a, start_day, days, approvals: n, issuers: i, rules_version: 1, run_tag: 0xCA4D };
++        let params = RunParams { accounts: a, start_day, days, approvals: n, issuers: i, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: 0xCA4D };
+== helper gym/card-year/tests/ops/support.rs at
+-        let params = RunParams {
+-            accounts: self.a,
+-            start_day: self.start_day,
+-            days: self.days,
+-            approvals: self.n,
+-            issuers: self.i,
+-            rules_version: r,
+-            run_tag: 0xCA4D,
+-        };
+-        World { r, constants: RunConstants::new(&params).expect("the parameters are in range"), ..self }
++        self.with_fees(r, 0, 0)
+== helper gym/card-year/tests/ops/support.rs any_record
+-        let kinds: &[u16] = if self.r == 2 { &KINDS_2 } else { &KINDS };
++        let kinds: &[u16] = if self.r >= 2 { &KINDS_2 } else { &KINDS };
+== helper gym/card-year/tests/proof-compare.rs from_a_wrong_table
+-    let prepared = dir.join("prepared");
+-    // The same label gives the same manifest and so the same run tag.
+-    stream.write(&prepared, "p0").unwrap();
+-    let life = ["life", prepared.to_str().unwrap(), "--plan", "finish@3/b64/r4/v0+0,0,0x0000000000000000", "--stop-at-epoch", "25"];
+-    let e = card_year(&life);
+-    assert_eq!(e.code, 0, "{}", e.text);
+-    alter(&pair_file(&prepared, 25), |file| file[4096 + 3 * 64 + byte] ^= 4);
+-    // `life` keeps no images and the case wants one of every epoch, so a whole run gives those up to 25.
+-    let whole = dir.join("whole");
+-    stream.write(&whole, "p0").unwrap();
+-    assert_eq!(card_year(&["run", "--dir", whole.to_str().unwrap(), "--keep-images", "all"]).code, 0);
+-    std::fs::create_dir(prepared.join("images")).unwrap();
+-    for epoch in 1..=25 {
+-        let image = format!("images/epoch-{epoch}.img");
+-        std::fs::rename(whole.join(&image), prepared.join(&image)).unwrap();
+-    }
+-    let copy = format!("[ \"$1\" = run ] && cp -r '{0}'/images '{0}'/sp.* '{0}'/*.bin '{0}'/epochs.tsv \"$3\"", prepared.display());
+-    let program = CardYear { binary: logging(&dir, &copy, ""), scratch: dir.join("runs") };
++    let program = CardYear { binary: resuming_a_wrong_table(&dir, &stream, "p0", byte, 4), scratch: dir.join("runs") };
+== helper gym/card-year/tests/proof-core/files.rs example
++            fees: None,
+== helper gym/card-year/tests/proof-core/versions.rs constants
+-    RunConstants::new(&RunParams { accounts: 3, start_day: 21_184, days: 40, approvals: 4, issuers: 2, rules_version, run_tag: 1 }).unwrap()
++    RunConstants::new(&RunParams { accounts: 3, start_day: 21_184, days: 40, approvals: 4, issuers: 2, rules_version, late_fee_first: 0, late_fee_repeat: 0, run_tag: 1 }).unwrap()
+== helper gym/card-year/tests/proof-evidence/mutants.rs place
+-        "rules-6.1" | "rules-6.2" | "rules-6.3" | "rules-6.4" | "rules-6.5" | "settlement-with-a-memory" => &["gym/card-year/src/settle/settlement.rs"],
++        "rules-6.1" | "rules-6.2" | "rules-6.3" | "rules-6.4" | "rules-6.5" | "rules-6.6" | "settlement-with-a-memory" => &["gym/card-year/src/settle/settlement.rs"],
++        "report-late-fee" => &[REPORT],
++        "run-files-changed" | "run-export-is-the-last-commit" => &["gym/card-year/src/proof/run_cmd/vouch.rs"],
+== helper gym/card-year/tests/proof-evidence/mutants.rs killer
++    if case == F0_AIMED {
++        let name = "a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle".to_owned();
++        return NamedTest { package: "nc-gym-card".into(), target: "proof-kill".into(), name };
++    }
+-            None => format!("payment_case_{}_holds_of_the_program_a_user_runs", case.to_lowercase()),
++            None => {
++                let family = if case.starts_with('T') { "overtaken" } else if case.starts_with('P') { "payment" } else { "fee" };
++                format!("{family}_case_{}_holds_of_the_program_a_user_runs", case.to_lowercase().replace('-', "_"))
++            }
+== helper gym/card-year/tests/proof-evidence/tiers.rs tests_of
+-    code.split("#[test]")
+-        .skip(1)
+-        .filter_map(|rest| {
+-            let (attributes, rest) = rest.split_once("fn ")?;
++    let parts: Vec<&str> = code.split("#[test]").collect();
++    let kept_back = |line: &str| line.contains("ignore") || line.contains("cfg");
++    parts
++        .windows(2)
++        .filter_map(|pair| {
++            let mut above = pair[0].lines().rev().take_while(|l| l.trim_start().starts_with("#[") || l.trim().is_empty());
++            let (attributes, rest) = pair[1].split_once("fn ")?;
+-            Some((name.to_owned(), attributes.contains("#[ignore"), body.to_owned()))
++            Some((name.to_owned(), above.any(kept_back) || attributes.lines().any(kept_back), body.to_owned()))
+== helper gym/card-year/tests/proof-evidence/tiers.rs suites_nobody_requires
+-fn suites_nobody_requires(sources: &[String]) -> Vec<&'static str> {
+-    let mut bodies: Vec<String> = Vec::new();
+-    for source in sources {
+-        let helpers = helpers_of(source);
+-        let context = helpers.iter().find(|(name, _)| name == "context").map_or("", |(_, body)| body);
+-        for (_, _, test) in tests_of(source).into_iter().filter(|(_, ignored, body)| !ignored && body.contains(".passed()")) {
+-            let called = helpers.iter().filter(|(name, _)| calls(&test, name)).map(|(_, body)| body.as_str());
+-            let mut body: String = [test.as_str()].into_iter().chain(called).collect::<Vec<_>>().join("\n");
+-            if calls(&body, "context") {
+-                body.push_str(context);
+-            }
+-            bodies.push(body);
+-        }
+-    }
+-    let required = |suite: &str| bodies.iter().any(|b| b.contains(&format!("{suite}(&")) && b.contains("Scale::Fast"));
++fn suites_nobody_requires(sources: &[(PathBuf, String)]) -> Vec<&'static str> {
++    let context_in = |path: &Path| {
++        let (_, source) = sources.iter().find(|(p, _)| p == path)?;
++        helpers_of(source).into_iter().find(|(name, _)| name == "context").map(|(_, body)| body)
++    };
++    let required = |suite: &str| {
++        sources.iter().any(|(path, source)| {
++            let helpers = helpers_of(source);
++            let parent = path.parent().map(|dir| dir.with_extension("rs")).unwrap_or_default();
++            let context = context_in(path).or_else(|| context_in(&parent)).unwrap_or_default();
++            let whole = |text: &str| runs_the_whole_suite(text, suite, &context);
++            tests_of(source).iter().filter(|(_, ignored, _)| !ignored).any(|(_, _, body)| {
++                body.match_indices("\n    assert!(").any(|(at, assert)| {
++                    let (before, rest) = (&body[..at], &body[at + assert.len()..]);
++                    let Some((report, after)) = rest.split_once(".passed()") else { return false };
++                    let Some((_, bound)) = before.rsplit_once(&format!("\n    let {report} = ")) else { return false };
++                    // The whole of `before` holds what the variables of the call are bound to.
++                    let end = before.len() - bound.len() + bound.find(';').unwrap_or(bound.len());
++                    let statement = &before[before.len() - bound.len()..end];
++                    let made_here = statement.contains(&format!("{suite}(&")) && whole(&before[..end]);
++                    let made_by_a_helper = helpers.iter().any(|(name, text)| calls(statement, name) && whole(text));
++                    after.starts_with([',', ')']) && !before.contains("return") && (made_here || made_by_a_helper)
++                })
++            })
++        })
++    };
+== helper gym/card-year/tests/proof-matrix/payments.rs small
+-    RunConstants::new(&RunParams { accounts: 2, start_day: 21_184, days: 66, approvals: 1, issuers: 1, rules_version: 2, run_tag: 1 }).unwrap()
++    RunConstants::new(&RunParams { accounts: 2, start_day: 21_184, days: 66, approvals: 1, issuers: 1, rules_version: 2, late_fee_first: 0, late_fee_repeat: 0, run_tag: 1 }).unwrap()
+== helper gym/card-year/tests/run-assemble.rs settlement_is_wrapped_once
+-    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version, run_tag: run_tag(m) };
++    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version, late_fee_first: 0, late_fee_repeat: 0, run_tag: run_tag(m) };
+== helper gym/card-year/tests/settle.rs field_of
+-fn field_of(kind: SlotKind, name: &str) -> &'static Field {
++fn field_of(kind: SlotKind, name: &str, version: u32) -> &'static Field {
++    match (kind, name) {
++        (SlotKind::Ledger, "cycle_late_fee") => return &CYCLE_LATE_FEE,
++        (SlotKind::Ledger, "payments_window") if version == 3 => return &PAYMENTS_WINDOW_OF_43_BITS,
++        (SlotKind::Ledger, "payments_owed") if version == 3 => return &PAYMENTS_OWED,
++        (SlotKind::Statement, "late_fee") => return &LATE_FEE,
++        _ => {}
++    }
+== helper gym/card-year/tests/settle.rs read
+-    let raw = slot[f.range()].iter().rev().fold(0i128, |v, &b| v << 8 | b as i128);
+-    if f.signed && raw >> (8 * f.width - 1) == 1 {
+-        raw - (1 << (8 * f.width))
++    let (raw, mask) = raw(slot, f);
++    let value = (raw & mask) >> f.bits.start;
++    if f.signed && value >> (f.bits.len() - 1) == 1 {
++        value - (1 << f.bits.len())
+-        raw
++        value
+== helper gym/card-year/tests/settle.rs write
+-    slot[f.range()].copy_from_slice(&value.to_le_bytes()[..f.width]);
++    let (raw, mask) = raw(slot, f);
++    slot[f.range()].copy_from_slice(&(raw & !mask | value << f.bits.start & mask).to_le_bytes()[..f.width]);
+== helper gym/card-year/tests/settle.rs new
+-        let params = RunParams { accounts, start_day, days, approvals, issuers: 4, rules_version: 1, run_tag: TAG };
++        let params = RunParams { accounts, start_day, days, approvals, issuers: 4, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: TAG };
+== helper gym/card-year/tests/settle.rs get
+-        read(&self.table.read_slot(slot), field_of(self.kind(slot), name))
++        read(&self.table.read_slot(slot), self.field(slot, name))
+== helper gym/card-year/tests/settle.rs set
+-        write(&mut bytes, field_of(self.kind(slot), name), value.into());
++        write(&mut bytes, self.field(slot, name), value.into());
+== helper gym/card-year/tests/settle.rs tick
++        if self.constants.rules_version() == 2 {
++            return self.tick_at_2_and_3(timestamp_ns);
++        }
+== helper gym/card-year/tests/settle.rs assert_changed
+-            write(&mut want[slot as usize * 64..][..64], field_of(self.kind(slot), name), value);
++            write(&mut want[slot as usize * 64..][..64], self.field(slot, name), value);
+== helper gym/card-year/tests/settle.rs run_stream
+-    let (world, steps) = (SimWorld::new(), Arc::new(Mutex::new(Vec::new())));
+-    world.begin_run(epochs, r.table.slot_count());
+-    let (log, mut settlement) = (steps.clone(), Settlement::new(r.constants));
+-    Pipeline::builder()
+-        .source(SimSource::new(&world, records.into()))
+-        .sink(SimSink::new(&world, SinkKind::Egress))
+-        .dlq(SimSink::new(&world, SinkKind::Dlq))
+-        .savepoint("settle")
+-        .storage(SimStorage::new(&world))
+-        .operators(nc_gym_card::ops::chain(&r.constants))
+-        .profile(wire::PROFILE_ID)
+-        .layout(wire::LAYOUT_ID)
+-        .slot_count(r.table.slot_count())
+-        .tick_handler(move |id: u64, timestamp_ns: u64, table: &StateTable| {
+-            let before = table.as_bytes().to_vec();
+-            settlement.on_tick(id, timestamp_ns, table);
+-            log.lock().unwrap().push(Step { timestamp_ns, before, after: table.as_bytes().to_vec() });
+-        })
+-        .build()
+-        .expect("the pipeline builds")
+-        .run()
+-        .expect("the pipeline runs");
+-    let steps = std::mem::take(&mut *steps.lock().unwrap());
+-    let world = world.lock();
+-    assert!(world.dlq.is_empty(), "every record is accepted");
+-    (steps, world.egress.clone())
++    let (steps, egress, dlq) = run_records(r, records, epochs);
++    assert!(dlq.is_empty(), "every record is accepted");
++    (steps, egress)
+== helper gym/card-year/tests/settle/index.rs run_with
+-fn run_with(r: &Run, sim: &SimWorld, records: &[WireRecord], epochs: Vec<u64>, noting: bool, shape: (&[usize], usize, usize), stop: Option<u64>) -> Seen {
++pub(super) fn run_with(r: &Run, sim: &SimWorld, records: &[WireRecord], epochs: Vec<u64>, noting: bool, shape: (&[usize], usize, usize), stop: Option<u64>) -> Seen {
+== helper gym/card-year/tests/settle/payments.rs assert_holds
+-        let got = read(&table[slot as usize * 64..][..64], field_of(r.kind(slot), name));
++        let got = read(&table[slot as usize * 64..][..64], r.field(slot, name));
+== helper gym/card-year/tests/wire.rs rows
++        SlotKind::Ledger if rules_version == 3 => LEDGER_3,
++        SlotKind::Statement if rules_version == 3 => STATEMENT_3,
+== helper gym/card-year/tests/world-check.rs check_bytes
+-    static CALL: AtomicU64 = AtomicU64::new(0);
+-    let path = scratch(&format!("{name}-{}", CALL.fetch_add(1, Relaxed)));
+-    std::fs::write(&path, bytes).unwrap();
+-    let found = world::check(&path, manifest);
+-    std::fs::remove_file(&path).unwrap();
+-    found.unwrap().iter().map(|b| (b.property, b.position)).collect()
++    let found = check_bytes_once(name, bytes, manifest);
++    let two = at_2(bytes, manifest);
++    if let Some(two) = &two {
++        assert_eq!(check_bytes_once(name, bytes, two), found, "version 2 is judged otherwise than version 1");
++    }
++    if let Some(three) = at_3(two.as_ref().unwrap_or(manifest)) {
++        assert_eq!(check_bytes_once(name, bytes, &three), found, "version 3 is judged otherwise than version 2");
++    }
++    found
+== helper gym/card-year/tests/world-check/payments.rs other_versions
+-    [Rules::V1, Rules::of(0), Rules::of(3), Rules::of(u32::MAX)]
++    [Rules::V1, Rules::of(0), Rules::of(4), Rules::of(u32::MAX)]
+== helper gym/card-year/tests/world-params.rs one_of_each
+-    for (version, base) in [(1, slice_manifest()), (2, pay::manifest_2())] {
++    for (version, base) in [(1, slice_manifest()), (2, pay::manifest_2()), (3, fees::manifest_3())] {
+== helper gym/card-year/tests/world-params/pay.rs after
+-fn after(text: &str, name: &str, further: &str) -> String {
++pub(super) fn after(text: &str, name: &str, further: &str) -> String {
+== helper gym/card-year/tests/world-params/pay.rs text_with_additions
+-fn text_with_additions(rules_version: &str) -> String {
++pub(super) fn text_with_additions(rules_version: &str) -> String {
+== helper gym/card-year/tests/world-params/pay.rs text_of
+-fn text_of(m: &Manifest) -> String {
++pub(super) fn text_of(m: &Manifest) -> String {
+== helper gym/card-year/tests/world-params/pay.rs without
+-fn without(text: &str, name: &str) -> String {
++pub(super) fn without(text: &str, name: &str) -> String {
+== helper gym/card-year/tests/world-params/pay.rs payments_of
+-        Rules::V2(payments) => payments,
++        Rules::V2(payments) | Rules::V3(payments, _) => payments,
+== helper gone gym/card-year/tests/world-params/pay.rs lines_of_kind_2
+== helper gym/card-year/tests/world-params/pay.rs finished
+-    if params.rules.version() == 2 {
++    if [2, 3].contains(&params.rules.version()) {

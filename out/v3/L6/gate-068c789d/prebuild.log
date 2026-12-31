@@ -1,0 +1,661 @@
+2026-12-30T20:55:57-05:00
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.191
+   Compiling cpufeatures v0.3.1
+   Compiling crc32fast v1.5.4
+   Compiling const-oid v0.10.2
+   Compiling find-msvc-tools v0.1.15
+   Compiling hybrid-array v0.4.15
+   Compiling syn v3.0.9
+   Compiling shlex v2.0.1
+   Compiling bitflags v2.13.2
+   Compiling jobserver v0.1.35
+   Compiling autocfg v1.5.1
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling cc v1.10.0
+   Compiling libm v0.2.16
+   Compiling num-traits v0.2.19
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling pkg-config v0.3.34
+   Compiling bytemuck_derive v1.12.1
+   Compiling once_cell v1.21.4
+   Compiling syn v2.0.119
+   Compiling foldhash v0.2.0
+   Compiling zerocopy v0.8.63
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.1
+   Compiling log v0.4.35
+   Compiling bytemuck v1.25.2
+   Compiling libloading v0.8.9
+   Compiling nanocrick-abi v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-abi)
+   Compiling getrandom v0.3.4
+   Compiling nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-core)
+   Compiling nanocrick-datagen v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-datagen)
+   Compiling indexmap v2.14.2
+   Compiling version_check v0.9.5
+   Compiling ahash v0.8.12
+   Compiling dlib v0.5.3
+   Compiling wayland-sys v0.31.11
+   Compiling rustix v1.1.6
+   Compiling nanocrick v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick)
+   Compiling smallvec v1.16.4
+   Compiling cfg_aliases v0.2.2
+   Compiling linux-raw-sys v0.12.1
+   Compiling wayland-backend v0.3.17
+   Compiling thiserror v2.0.21
+   Compiling downcast-rs v1.2.1
+   Compiling memchr v2.8.3
+   Compiling zerocopy-derive v0.8.63
+   Compiling scoped-tls v1.0.1
+   Compiling quick-xml v0.41.0
+   Compiling nc-conformance v0.1.0 (/home/julian/Projects/nanocrick-v3/conformance/runner)
+   Compiling thiserror-impl v2.0.21
+   Compiling wayland-client v0.31.15
+   Compiling wayland-scanner v0.31.11
+   Compiling arrayvec v0.7.8
+   Compiling rustc-hash v1.1.0
+   Compiling naga-types v30.0.1
+   Compiling naga v30.0.1
+   Compiling thiserror v1.0.69
+   Compiling unicode-width v0.2.3
+   Compiling raw-window-handle v0.6.2
+   Compiling half v2.7.1
+   Compiling ash v0.38.0+1.3.281
+   Compiling rustix v0.38.44
+   Compiling parking_lot_core v0.9.12
+   Compiling bit-vec v0.9.1
+   Compiling codespan-reporting v0.13.1
+   Compiling bit-set v0.10.0
+   Compiling thiserror-impl v1.0.69
+   Compiling nc-cli v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-cli)
+   Compiling spirv v0.4.0+sdk-1.4.341.0
+   Compiling static_assertions v1.1.0
+   Compiling linux-raw-sys v0.4.15
+   Compiling allocator-api2 v0.2.21
+   Compiling khronos-egl v6.0.0
+   Compiling simd-adler32 v0.3.10
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.4.14
+   Compiling hashbrown v0.16.1
+   Compiling wayland-protocols v0.32.13
+   Compiling wgpu-types v30.0.1
+   Compiling polling v3.11.0
+   Compiling wgpu-hal v30.0.1
+   Compiling slab v0.4.12
+   Compiling adler2 v2.0.1
+   Compiling presser v0.3.1
+   Compiling calloop v0.13.0
+   Compiling parking_lot v0.12.5
+   Compiling ordered-float v5.5.1
+   Compiling rand_core v0.10.1
+   Compiling glow v0.17.0
+   Compiling xcursor v0.3.11
+   Compiling wgpu-naga-bridge v30.0.1
+   Compiling profiling v1.0.18
+   Compiling xkeysym v0.2.1
+   Compiling ttf-parser v0.25.1
+   Compiling cursor-icon v1.2.0
+   Compiling strict-num v0.1.1
+   Compiling renderdoc-sys v1.1.0
+   Compiling nc-gym-card-oracle v0.1.0 (/home/julian/Projects/nanocrick-v3/gym/card-year/oracle)
+   Compiling smithay-client-toolkit v0.19.2
+   Compiling arrayref v0.3.9
+   Compiling tiny-skia-path v0.11.4
+   Compiling owned_ttf_parser v0.25.1
+   Compiling wayland-csd-frame v0.3.0
+   Compiling wayland-cursor v0.31.14
+   Compiling calloop-wayland-source v0.3.0
+   Compiling miniz_oxide v0.9.1
+   Compiling wayland-protocols-wlr v0.3.12
+   Compiling wgpu-core v30.0.1
+   Compiling x11-dl v2.21.0
+   Compiling gpu-allocator v0.28.0
+   Compiling memmap2 v0.9.12
+   Compiling litrs v1.0.1
+   Compiling getrandom v0.4.3
+   Compiling ab_glyph_rasterizer v0.1.10
+   Compiling document-features v0.2.12
+   Compiling ab_glyph v0.2.32
+   Compiling flate2 v1.1.10
+   Compiling tiny-skia v0.11.4
+   Compiling gethostname v1.1.0
+   Compiling wgpu v30.0.1
+   Compiling winit v0.30.13
+   Compiling wgpu-core-deps-windows-linux-android v30.0.1
+   Compiling pin-project-lite v0.2.17
+   Compiling tracing-core v0.1.36
+   Compiling x11rb-protocol v0.13.2
+   Compiling as-raw-xcb-connection v1.0.1
+   Compiling tracing v0.1.44
+   Compiling sctk-adwaita v0.10.1
+   Compiling xkbcommon-dl v0.4.2
+   Compiling wayland-protocols-plasma v0.3.12
+   Compiling dpi v0.1.2
+   Compiling smol_str v0.2.2
+   Compiling percent-encoding v2.3.2
+   Compiling rand v0.10.3
+   Compiling rand_xorshift v0.5.0
+   Compiling chacha20 v0.10.2
+   Compiling regex-syntax v0.8.11
+   Compiling unarray v0.1.4
+   Compiling core_detect v1.0.0
+   Compiling pollster v0.4.0
+   Compiling proptest v1.12.0
+   Compiling x11rb v0.13.2
+   Compiling nanocrick-dst v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-dst)
+   Compiling nc-gym-card v0.1.0 (/home/julian/Projects/nanocrick-v3/gym/card-year)
+   Compiling zstd-sys v2.1.2+zstd.1.5.7
+   Compiling serde_core v1.0.229
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling zstd-safe v8.2.0
+   Compiling alloc-no-stdlib v3.0.0
+   Compiling alloc-stdlib v0.3.0
+   Compiling png v0.18.1
+   Compiling snap v1.1.2
+   Compiling serde v1.0.229
+   Compiling zmij v1.0.23
+   Compiling brotli-decompressor v6.2.0
+   Compiling num-integer v0.1.47
+   Compiling serde_derive v1.0.229
+   Compiling iana-time-zone v0.1.65
+   Compiling serde_json v1.0.154
+   Compiling twox-hash v2.1.5
+   Compiling itoa v1.0.18
+   Compiling lz4_flex v0.14.0
+   Compiling chrono v0.4.45
+   Compiling zstd v0.14.3
+   Compiling num-bigint v0.5.1
+   Compiling brotli v9.1.1
+   Compiling nc-petri v0.1.0 (/home/julian/Projects/nanocrick-v3/zoo/petri)
+   Compiling unsafe-libyaml v0.2.11
+   Compiling ryu v1.0.23
+   Compiling seq-macro v0.3.6
+   Compiling bytes v1.12.1
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling parquet v60.1.0
+   Compiling xxhash-rust v0.8.19
+   Compiling nc-ants v0.1.0 (/home/julian/Projects/nanocrick-v3/zoo/ants)
+   Compiling nc-gym-fraud v0.1.0 (/home/julian/Projects/nanocrick-v3/gym/fraud-velocity)
+   Compiling nanocrick-ingress v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-ingress)
+   Compiling nc-layout v0.1.0 (/home/julian/Projects/nanocrick-v3/conformance/layout)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6m 39s
+  Executable unittests src/lib.rs (target/debug/build/nanocrick/0eb8b3ea01825143/out/nanocrick-0eb8b3ea01825143)
+  Executable tests/surface.rs (target/debug/build/nanocrick/998874dd82757b13/out/surface-998874dd82757b13)
+  Executable tests/wasm_build.rs (target/debug/build/nanocrick/0a04706628284f14/out/wasm_build-0a04706628284f14)
+  Executable unittests src/lib.rs (target/debug/build/nanocrick-abi/83d7c9ee5107fa46/out/nc_abi-83d7c9ee5107fa46)
+  Executable tests/application.rs (target/debug/build/nanocrick-abi/d39461f241d295c1/out/application-d39461f241d295c1)
+  Executable tests/c_header.rs (target/debug/build/nanocrick-abi/eb12247b8cd31c85/out/c_header-eb12247b8cd31c85)
+  Executable tests/copybooks.rs (target/debug/build/nanocrick-abi/1bf987bc81a89146/out/copybooks-1bf987bc81a89146)
+  Executable tests/crc.rs (target/debug/build/nanocrick-abi/c41abbe234411f9a/out/crc-c41abbe234411f9a)
+  Executable tests/layout.rs (target/debug/build/nanocrick-abi/4c342f23022f62d8/out/layout-4c342f23022f62d8)
+  Executable unittests src/lib.rs (target/debug/build/nanocrick-core/b490153a51a8d06b/out/nc_core-b490153a51a8d06b)
+  Executable tests/alloc.rs (target/debug/build/nanocrick-core/e381a474c68ca218/out/alloc-e381a474c68ca218)
+  Executable tests/application.rs (target/debug/build/nanocrick-core/81ea434c2d9acdbc/out/application-81ea434c2d9acdbc)
+  Executable tests/commit.rs (target/debug/build/nanocrick-core/7c788b8c886095f6/out/commit-7c788b8c886095f6)
+  Executable tests/commit_bytes.rs (target/debug/build/nanocrick-core/e679238f474a0e52/out/commit_bytes-e679238f474a0e52)
+  Executable tests/commit_form.rs (target/debug/build/nanocrick-core/33b2a1908a4604a0/out/commit_form-33b2a1908a4604a0)
+  Executable tests/export.rs (target/debug/build/nanocrick-core/e277ee9ec4a5a26e/out/export-e277ee9ec4a5a26e)
+  Executable tests/forms.rs (target/debug/build/nanocrick-core/4505daa4104a7a21/out/forms-4505daa4104a7a21)
+  Executable tests/image.rs (target/debug/build/nanocrick-core/a59e82b9bf186af4/out/image-a59e82b9bf186af4)
+  Executable tests/injector.rs (target/debug/build/nanocrick-core/70f4fe19f1d69c3d/out/injector-70f4fe19f1d69c3d)
+  Executable tests/migration.rs (target/debug/build/nanocrick-core/32811cb5155b3b48/out/migration-32811cb5155b3b48)
+  Executable tests/operator_protocol.rs (target/debug/build/nanocrick-core/602e056bd009cf93/out/operator_protocol-602e056bd009cf93)
+  Executable tests/phases.rs (target/debug/build/nanocrick-core/f0e5184b604d9bc9/out/phases-f0e5184b604d9bc9)
+  Executable tests/power_cut.rs (target/debug/build/nanocrick-core/e337459fb94c0b24/out/power_cut-e337459fb94c0b24)
+  Executable tests/restore.rs (target/debug/build/nanocrick-core/818371f28cccfc47/out/restore-818371f28cccfc47)
+  Executable tests/restore_run.rs (target/debug/build/nanocrick-core/d346d28e6def3bfb/out/restore_run-d346d28e6def3bfb)
+  Executable tests/runtime.rs (target/debug/build/nanocrick-core/92a1620b8cfd72e1/out/runtime-92a1620b8cfd72e1)
+  Executable tests/savepoint_format.rs (target/debug/build/nanocrick-core/13e8083c579b65e6/out/savepoint_format-13e8083c579b65e6)
+  Executable tests/sidecar.rs (target/debug/build/nanocrick-core/2690ef0243ee0c3f/out/sidecar-2690ef0243ee0c3f)
+  Executable tests/slot_access.rs (target/debug/build/nanocrick-core/5f305f515005792e/out/slot_access-5f305f515005792e)
+  Executable tests/slot_ref.rs (target/debug/build/nanocrick-core/29add440ec02d14a/out/slot_ref-29add440ec02d14a)
+  Executable tests/state_table.rs (target/debug/build/nanocrick-core/522f936684730044/out/state_table-522f936684730044)
+  Executable tests/storage.rs (target/debug/build/nanocrick-core/80d0f49186732f1c/out/storage-80d0f49186732f1c)
+  Executable tests/tick_handler.rs (target/debug/build/nanocrick-core/86f30d307d1c7f5f/out/tick_handler-86f30d307d1c7f5f)
+  Executable tests/topology.rs (target/debug/build/nanocrick-core/467a3d9e768efc56/out/topology-467a3d9e768efc56)
+  Executable tests/validation.rs (target/debug/build/nanocrick-core/5aa24b9b238d08ea/out/validation-5aa24b9b238d08ea)
+  Executable tests/wasm_build.rs (target/debug/build/nanocrick-core/f47b5b55143f3d35/out/wasm_build-f47b5b55143f3d35)
+  Executable unittests src/lib.rs (target/debug/build/nanocrick-datagen/fe367bb17fd2ee8e/out/nc_datagen-fe367bb17fd2ee8e)
+  Executable unittests src/main.rs (target/debug/build/nanocrick-datagen/8713507c5a455749/out/nc_datagen-8713507c5a455749)
+  Executable tests/a1.rs (target/debug/build/nanocrick-datagen/20573c644d073f32/out/a1-20573c644d073f32)
+  Executable tests/datagen.rs (target/debug/build/nanocrick-datagen/e3425c0b37b84ae7/out/datagen-e3425c0b37b84ae7)
+  Executable tests/emit.rs (target/debug/build/nanocrick-datagen/0507e4aa791b3a9e/out/emit-0507e4aa791b3a9e)
+  Executable unittests src/lib.rs (target/debug/build/nanocrick-dst/4905f93d53ea61f4/out/nc_dst-4905f93d53ea61f4)
+  Executable tests/sim.rs (target/debug/build/nanocrick-dst/330e0f1ed4f6a6c3/out/sim-330e0f1ed4f6a6c3)
+  Executable tests/ub.rs (target/debug/build/nanocrick-dst/228481801d5cba62/out/ub-228481801d5cba62)
+  Executable unittests src/lib.rs (target/debug/build/nanocrick-ingress/5724892da6c69f75/out/nc_ingress-5724892da6c69f75)
+  Executable unittests src/main.rs (target/debug/build/nanocrick-ingress/241a3062508acc19/out/nc_ingest-241a3062508acc19)
+  Executable tests/cli.rs (target/debug/build/nanocrick-ingress/fd96e35d5096c0b7/out/cli-fd96e35d5096c0b7)
+  Executable tests/egress.rs (target/debug/build/nanocrick-ingress/2f54adb86154d74b/out/egress-2f54adb86154d74b)
+  Executable tests/jsonl.rs (target/debug/build/nanocrick-ingress/795367d559cc0f5f/out/jsonl-795367d559cc0f5f)
+  Executable tests/mapping.rs (target/debug/build/nanocrick-ingress/2c7611cd35544153/out/mapping-2c7611cd35544153)
+  Executable tests/parquet.rs (target/debug/build/nanocrick-ingress/fcfb310c18543c35/out/parquet-fcfb310c18543c35)
+  Executable tests/restore.rs (target/debug/build/nanocrick-ingress/8609abc764c06a9a/out/restore-8609abc764c06a9a)
+  Executable tests/source_contract.rs (target/debug/build/nanocrick-ingress/03cef25c784d2783/out/source_contract-03cef25c784d2783)
+  Executable unittests src/lib.rs (target/debug/build/nc-ants/aa67fcee619d5e47/out/nc_ants-aa67fcee619d5e47)
+  Executable unittests src/main.rs (target/debug/build/nc-ants/b3397f40b93f2d47/out/nc_ants-b3397f40b93f2d47)
+  Executable tests/alloc.rs (target/debug/build/nc-ants/11a3bc7204d58708/out/alloc-11a3bc7204d58708)
+  Executable tests/cli.rs (target/debug/build/nc-ants/53733a78a7addca9/out/cli-53733a78a7addca9)
+  Executable tests/command.rs (target/debug/build/nc-ants/a12d5fde96a1272b/out/command-a12d5fde96a1272b)
+  Executable tests/controls.rs (target/debug/build/nc-ants/cd275de76abbf3a6/out/controls-cd275de76abbf3a6)
+  Executable tests/determinism.rs (target/debug/build/nc-ants/9b5e00749099060f/out/determinism-9b5e00749099060f)
+  Executable tests/dvr.rs (target/debug/build/nc-ants/49d191b572a37147/out/dvr-49d191b572a37147)
+  Executable tests/render.rs (target/debug/build/nc-ants/0cd61093a64218cb/out/render-0cd61093a64218cb)
+  Executable tests/rules.rs (target/debug/build/nc-ants/dcb5de224b65a7af/out/rules-dcb5de224b65a7af)
+  Executable tests/source.rs (target/debug/build/nc-ants/01a8cf155b2d29ec/out/source-01a8cf155b2d29ec)
+  Executable tests/swap.rs (target/debug/build/nc-ants/01df53df280f4f9c/out/swap-01df53df280f4f9c)
+  Executable tests/window.rs (target/debug/build/nc-ants/581a6c25aea0fe90/out/window-581a6c25aea0fe90)
+  Executable unittests src/lib.rs (target/debug/build/nc-cli/7115c064a7dbc1d1/out/nc_cli-7115c064a7dbc1d1)
+  Executable unittests src/main.rs (target/debug/build/nc-cli/84eed72b525620bb/out/nc_rust-84eed72b525620bb)
+  Executable tests/cli.rs (target/debug/build/nc-cli/967405791dd09872/out/cli-967405791dd09872)
+  Executable tests/crash.rs (target/debug/build/nc-cli/22fdcea6dd830c04/out/crash-22fdcea6dd830c04)
+  Executable tests/fraud_ops.rs (target/debug/build/nc-cli/c9d0b5f86068b859/out/fraud_ops-c9d0b5f86068b859)
+  Executable tests/milestone.rs (target/debug/build/nc-cli/5258332d5c233ee2/out/milestone-5258332d5c233ee2)
+  Executable tests/tally.rs (target/debug/build/nc-cli/21eebb963f9664c1/out/tally-21eebb963f9664c1)
+  Executable unittests src/lib.rs (target/debug/build/nc-conformance/aebd2706f254f5b5/out/nc_conformance-aebd2706f254f5b5)
+  Executable unittests src/main.rs (target/debug/build/nc-conformance/6fe9311dfd6b653e/out/nc_conformance-6fe9311dfd6b653e)
+  Executable tests/chain_index.rs (target/debug/build/nc-conformance/31914025a8f926f4/out/chain_index-31914025a8f926f4)
+  Executable tests/common.rs (target/debug/build/nc-conformance/a3ee003f6014e205/out/common-a3ee003f6014e205)
+  Executable tests/crash.rs (target/debug/build/nc-conformance/ba9acf819b92e73f/out/crash-ba9acf819b92e73f)
+  Executable tests/matrix.rs (target/debug/build/nc-conformance/ab94fa8e9ece7e78/out/matrix-ab94fa8e9ece7e78)
+  Executable tests/rss.rs (target/debug/build/nc-conformance/283f3d0808602bc2/out/rss-283f3d0808602bc2)
+  Executable tests/syscall.rs (target/debug/build/nc-conformance/f5abe38d8d0ff5c9/out/syscall-f5abe38d8d0ff5c9)
+  Executable unittests src/lib.rs (target/debug/build/nc-gym-card/164a4498e7d04722/out/nc_gym_card-164a4498e7d04722)
+  Executable unittests src/main.rs (target/debug/build/nc-gym-card/c3bcee44565f7f08/out/card_year-c3bcee44565f7f08)
+  Executable tests/alloc.rs (target/debug/build/nc-gym-card/8fbd857e7d001386/out/alloc-8fbd857e7d001386)
+  Executable tests/limits.rs (target/debug/build/nc-gym-card/648b3ef04be8ffdb/out/limits-648b3ef04be8ffdb)
+  Executable tests/ops.rs (target/debug/build/nc-gym-card/b205489a02ad9fb3/out/ops-b205489a02ad9fb3)
+  Executable tests/proof-attacks.rs (target/debug/build/nc-gym-card/4af7f1bc17dce8c3/out/proof_attacks-4af7f1bc17dce8c3)
+  Executable tests/proof-barriers.rs (target/debug/build/nc-gym-card/b5666e01af3a06b4/out/proof_barriers-b5666e01af3a06b4)
+  Executable tests/proof-check.rs (target/debug/build/nc-gym-card/b4680b637af50590/out/proof_check-b4680b637af50590)
+  Executable tests/proof-compare.rs (target/debug/build/nc-gym-card/2565f206fe2ea897/out/proof_compare-2565f206fe2ea897)
+  Executable tests/proof-core.rs (target/debug/build/nc-gym-card/e901c5995f48e975/out/proof_core-e901c5995f48e975)
+  Executable tests/proof-errors.rs (target/debug/build/nc-gym-card/fe3885a2f53ecd1b/out/proof_errors-fe3885a2f53ecd1b)
+  Executable tests/proof-evidence.rs (target/debug/build/nc-gym-card/4f56f340a71e4ffa/out/proof_evidence-4f56f340a71e4ffa)
+  Executable tests/proof-kill.rs (target/debug/build/nc-gym-card/4af57d277df34811/out/proof_kill-4af57d277df34811)
+  Executable tests/proof-matrix.rs (target/debug/build/nc-gym-card/ad4c8f4fc4f2547f/out/proof_matrix-ad4c8f4fc4f2547f)
+  Executable tests/proof-measure.rs (target/debug/build/nc-gym-card/3b30b2df719bc34a/out/proof_measure-3b30b2df719bc34a)
+  Executable tests/proof-schedule.rs (target/debug/build/nc-gym-card/b5a48cf7d5260a15/out/proof_schedule-b5a48cf7d5260a15)
+  Executable tests/proof-sim.rs (target/debug/build/nc-gym-card/c0b10523a499c181/out/proof_sim-c0b10523a499c181)
+  Executable tests/run-assemble.rs (target/debug/build/nc-gym-card/4b3cc6875d8ae9a0/out/run_assemble-4b3cc6875d8ae9a0)
+  Executable tests/run-start.rs (target/debug/build/nc-gym-card/3006d30ea0504b52/out/run_start-3006d30ea0504b52)
+  Executable tests/settle.rs (target/debug/build/nc-gym-card/d0e7463e9fec05b2/out/settle-d0e7463e9fec05b2)
+  Executable tests/sync-calls.rs (target/debug/build/nc-gym-card/e93cfeefdd6d723b/out/sync_calls-e93cfeefdd6d723b)
+  Executable tests/wire.rs (target/debug/build/nc-gym-card/6d2b6c0f696bdc29/out/wire-6d2b6c0f696bdc29)
+  Executable tests/world-check.rs (target/debug/build/nc-gym-card/c8cfd7a235148e77/out/world_check-c8cfd7a235148e77)
+  Executable tests/world-gen.rs (target/debug/build/nc-gym-card/0c53ac5899e3b6ca/out/world_gen-0c53ac5899e3b6ca)
+  Executable tests/world-mutate.rs (target/debug/build/nc-gym-card/ae03523f3a6acbb0/out/world_mutate-ae03523f3a6acbb0)
+  Executable tests/world-params.rs (target/debug/build/nc-gym-card/42cd54b3e21d6203/out/world_params-42cd54b3e21d6203)
+  Executable unittests src/lib.rs (target/debug/build/nc-gym-card-oracle/a2b9cc1024f6666c/out/nc_gym_card_oracle-a2b9cc1024f6666c)
+  Executable tests/intake.rs (target/debug/build/nc-gym-card-oracle/ac2c501102f9aff1/out/intake-ac2c501102f9aff1)
+  Executable tests/intake_legs.rs (target/debug/build/nc-gym-card-oracle/633a7d637611281b/out/intake_legs-633a7d637611281b)
+  Executable tests/intake_with_settlement.rs (target/debug/build/nc-gym-card-oracle/3c56657d1f39e1a3/out/intake_with_settlement-3c56657d1f39e1a3)
+  Executable tests/invariants.rs (target/debug/build/nc-gym-card-oracle/4b81e5ce645805c0/out/invariants-4b81e5ce645805c0)
+  Executable tests/late_fee.rs (target/debug/build/nc-gym-card-oracle/e41b6e2a96cb1815/out/late_fee-e41b6e2a96cb1815)
+  Executable tests/overtaken.rs (target/debug/build/nc-gym-card-oracle/91edd8fe1eecdbc7/out/overtaken-91edd8fe1eecdbc7)
+  Executable tests/payments.rs (target/debug/build/nc-gym-card-oracle/4769b39d2b385126/out/payments-4769b39d2b385126)
+  Executable tests/payments_with_settlement.rs (target/debug/build/nc-gym-card-oracle/5da460021ce40ba7/out/payments_with_settlement-5da460021ce40ba7)
+  Executable tests/settle.rs (target/debug/build/nc-gym-card-oracle/6e5c68f9292fb126/out/settle-6e5c68f9292fb126)
+  Executable unittests src/lib.rs (target/debug/build/nc-gym-fraud/c175f6a030db9ee8/out/nc_gym_fraud-c175f6a030db9ee8)
+  Executable unittests src/main.rs (target/debug/build/nc-gym-fraud/fc39437718b9bac5/out/fraud_bench-fc39437718b9bac5)
+  Executable tests/bench.rs (target/debug/build/nc-gym-fraud/d8016af2c7c6b173/out/bench-d8016af2c7c6b173)
+  Executable tests/upgrade.rs (target/debug/build/nc-gym-fraud/3cf2965753fa671b/out/upgrade-3cf2965753fa671b)
+  Executable unittests src/lib.rs (target/debug/build/nc-layout/01258da229b3a767/out/nc_layout-01258da229b3a767)
+  Executable unittests src/main.rs (target/debug/build/nc-layout/031f3c4463f41086/out/nc_layout-031f3c4463f41086)
+  Executable tests/driver.rs (target/debug/build/nc-layout/8277cb7d72094ce2/out/driver-8277cb7d72094ce2)
+  Executable unittests src/lib.rs (target/debug/build/nc-petri/2ce1650a6bac0657/out/nc_petri-2ce1650a6bac0657)
+  Executable unittests src/main.rs (target/debug/build/nc-petri/06e4334e3ee1933b/out/nc_petri-06e4334e3ee1933b)
+  Executable tests/alloc.rs (target/debug/build/nc-petri/94a8a34338f71bf8/out/alloc-94a8a34338f71bf8)
+  Executable tests/bitmap.rs (target/debug/build/nc-petri/2b088325be7b3b88/out/bitmap-2b088325be7b3b88)
+  Executable tests/cli.rs (target/debug/build/nc-petri/a75477aeb68d1ca2/out/cli-a75477aeb68d1ca2)
+  Executable tests/command.rs (target/debug/build/nc-petri/0e340ab5f7f314b9/out/command-0e340ab5f7f314b9)
+  Executable tests/determinism.rs (target/debug/build/nc-petri/15bccf18b4a8c5f8/out/determinism-15bccf18b4a8c5f8)
+  Executable tests/frames.rs (target/debug/build/nc-petri/3e01347c328d8755/out/frames-3e01347c328d8755)
+  Executable tests/observe.rs (target/debug/build/nc-petri/a0f6f630ebe0d233/out/observe-a0f6f630ebe0d233)
+  Executable tests/oracle.rs (target/debug/build/nc-petri/5a293819bf636887/out/oracle-5a293819bf636887)
+  Executable tests/png.rs (target/debug/build/nc-petri/b29ca8974295e3e4/out/png-b29ca8974295e3e4)
+  Executable tests/render.rs (target/debug/build/nc-petri/bf570c8851d8b8a4/out/render-bf570c8851d8b8a4)
+  Executable tests/rules.rs (target/debug/build/nc-petri/15d97448957e701a/out/rules-15d97448957e701a)
+  Executable tests/slots.rs (target/debug/build/nc-petri/37f21a22f74e3b5f/out/slots-37f21a22f74e3b5f)
+  Executable tests/source.rs (target/debug/build/nc-petri/0c311e5f6b7d55fd/out/source-0c311e5f6b7d55fd)
+  Executable tests/window.rs (target/debug/build/nc-petri/7cedbb4fac2fb2ee/out/window-7cedbb4fac2fb2ee)
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+   Compiling unicode-ident v1.0.27
+   Compiling cc v1.10.0
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling syn v3.0.9
+   Compiling nc-cli v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-cli)
+   Compiling bytemuck_derive v1.12.1
+   Compiling bytemuck v1.25.2
+   Compiling nanocrick-abi v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-abi)
+   Compiling nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-core)
+   Compiling nanocrick-datagen v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-datagen)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.37s
+  Executable unittests src/lib.rs (target/debug/build/nc-cli/356f9d1bc997b2c0/out/nc_cli-356f9d1bc997b2c0)
+  Executable unittests src/main.rs (target/debug/build/nc-cli/176996c7624dd3d6/out/nc_rust-176996c7624dd3d6)
+  Executable tests/cli.rs (target/debug/build/nc-cli/c6d778193c2febc0/out/cli-c6d778193c2febc0)
+  Executable tests/crash.rs (target/debug/build/nc-cli/b1176e05ef4986be/out/crash-b1176e05ef4986be)
+  Executable tests/fraud_ops.rs (target/debug/build/nc-cli/c12add5c702f7fda/out/fraud_ops-c12add5c702f7fda)
+  Executable tests/milestone.rs (target/debug/build/nc-cli/1ba8ab05fd08be5f/out/milestone-1ba8ab05fd08be5f)
+  Executable tests/tally.rs (target/debug/build/nc-cli/d704993f05aa190e/out/tally-d704993f05aa190e)
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+   Compiling nanocrick-core v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-core)
+   Compiling nanocrick v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.24s
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+   Compiling parquet v60.1.0
+   Compiling nanocrick-ingress v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-ingress)
+   Compiling nanocrick-dst v0.1.0 (/home/julian/Projects/nanocrick-v3/crates/nanocrick-dst)

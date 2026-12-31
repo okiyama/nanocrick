@@ -16,3 +16,4 @@ checks/ (the scripts hold paths of the scratch directory they ran in: this folde
   mine_rules.py, vecmut.py     25 wrong programs planted in the author's model B; mine_rules.log 0 to 11, mine_rules_b.log 12 to 24
   docmut.py, docmut_c.py       28 wrong facts planted in the documents, and the controls; docmut.log
   lines.py, collide.py         requirement lines base against head; what the sibling branches have taken as well
+  describe.rs, prog.sh, rust.sh  the manifest for fault.py's streams, and what ran under the machine lock

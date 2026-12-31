@@ -44,3 +44,8 @@ A note on times: headings the coordinator wrote between 18:50 and 19:45 on 30 De
 - **Second rate (`cc/rate-text` `5b8305a6`):** do not rerun its `shared_edits.py`; it would undo the fix round. (Step 16 should delete or disarm the script on the line and say so.)
 - **Version 7's vectors:** the 170 `approval-parts` vectors lack stand-in; no version 7 oracle is tested with them until rewritten (model lane).
 - **Front of the path:** 24 ids are gaps after its fix round; later texts cite some.
+
+## Open figures between texts (30 December, 21:05)
+
+- **Example RD3** (a refund and a dispute on one purchase): the refunds text (version 9, §11) says 110,000, `disputes-refunds-examples.md` (version 11) says 80,000. To be worked under the surplus rule by the disputes inspector's second look and the chargebacks inspector; settled at join step 11.
+- **Openings (`cc/openings-text`):** up to 108 of its 110 new ids collide with a sibling branch (they move by script); its fix round's first commit is `26567cd3`; the inherited start-of-term line comes through the line (`LIFE-117` of version 7).

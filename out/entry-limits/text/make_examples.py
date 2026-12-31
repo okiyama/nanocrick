@@ -448,5 +448,119 @@ ex('Run parameters', 'With the other parameters of this file:', ('''| Value | Ru
 | `ENTRY_MAX_ONLINE = 100,000,000` | refused |
 | `ENTRY_MAX_SWIPED = 0`, `ENTRY_MAX_KEYED = 0`, `ENTRY_MAX_ON_FILE = 0`, `ENTRY_MAX_ONLINE = 0`, `ENTRY_POINTS = 0` | accepted |
 ''',))
+part('Numbers out of reach')
+ex('Sixteen numbers and one', 'The network has seen request 0, so an unproven request may have a number up to 16. Request 17 is out of reach and nothing happens to it: no answer, no point, no place in the count of the request limit. Request 16 is within reach, and then the reach ends at 32. A late request and a chip without its value are bound in the same way. Request 40 comes from the chip and may have any number. The approval of request 17 is there all the same, and when the window has passed it, it is declined without an answer.', '''
+open 0 1,000,000
+31 Dec 23:10 | `LIMIT_SET` account 0, 9 requests > d
+1 Jan 09:30 | request: account 0, request 0, 100, keyed > e
+1 Jan 09:31 | request: account 0, request 17, 100, keyed > d
+1 Jan 09:31 | = AUTH 1: `network_next` 1, `window_next` 1, `entry_points` 1, `cycle_requests` 1, `limit_next` 1, `decision_log` `0x1`
+1 Jan 09:32 | request: account 0, request 16, 100, keyed > d
+1 Jan 09:32 | = AUTH 1: `network_next` 17, `window_next` 17, `entry_points` 2, `cycle_requests` 2, `limit_next` 17
+1 Jan 09:33 | request: account 0, request 33, 100, keyed, `answer_ms` never > d
+1 Jan 09:34 | request: account 0, request 34, 100, chip without a value > d
+1 Jan 09:34 | = AUTH 1: `network_next` 17, `window_next` 17, `entry_points` 2, `cycle_requests` 2, `standin_sum` 0, `standin_count` 0
+1 Jan 09:35 | request: account 0, request 40, 100, chip > d
+1 Jan 09:36 | request: account 0, request 41, 100, on file > d
+1 Jan 09:36 | = AUTH 1: `network_next` 42, `window_next` 42, `entry_points` 3, `cycle_requests` 4
+1 Jan 10:00 | = AUTH 1: `window_base` 42; APPROVAL 24: `state` 3, `response` 15, `presentation` 68
+1 Jan 10:30 | request: account 0, request 42, 100, on file > e
+1 Jan 10:30 | = AUTH 1: `entry_points` 4, `decision_log` `0x1`
+''', '`N = 60`')
+ex('The last number of the run', 'A stranger sends one cent with the last number there is. For account 0 he has the bare number: nothing happens, and the cardholder goes on with his own. For account 1 he holds the key. The window moves behind the last number, and no request of the account is answered again.', '''
+open 0 1,000,000
+open 1 1,000,000
+1 Jan 09:30 | request: account 0, request 59, 1, on file > d
+1 Jan 09:31 | request: account 1, request 59, 1, chip > d
+1 Jan 09:31 | = AUTH 1: `network_next` 0, `window_next` 0, `entry_points` 0; AUTH 2: `network_next` 60, `window_next` 60
+1 Jan 10:00 | = AUTH 1: `window_base` 0; AUTH 2: `window_base` 60; APPROVAL 66: `state` 0, `legs` 1, `response` 0
+1 Jan 10:30 | request: account 0, request 0, 5,000, chip > e
+1 Jan 10:31 | request: account 0, request 1, 3,000, on file > e
+1 Jan 10:32 | request: account 1, request 0, 5,000, chip > d
+1 Jan 10:32 | = AUTH 1: `decision_log` `0x11`, `network_next` 2; AUTH 2: `decision_log` `0x0`
+''', '`N = 60`')
+ex('What a stranger still can do with numbers', 'Every request here is on file, for one cent, and within reach. On account 0 four of them walk to the last number in a few minutes. On account 1 one an hour is enough: each moves the window past sixteen numbers, and the chip of the cardholder, who has used one of his, gets no answer in any later hour.', '''
+open 0 1,000,000
+open 1 1,000,000
+1 Jan 09:30 | request: account 0, request 15, 1, on file > e
+1 Jan 09:31 | request: account 0, request 31, 1, on file > d
+1 Jan 09:32 | request: account 0, request 47, 1, on file > d
+1 Jan 09:33 | request: account 0, request 59, 1, on file > d
+1 Jan 09:33 | = AUTH 1: `network_next` 60, `entry_points` 4, `decision_log` `0x1000000000000000`
+1 Jan 09:40 | request: account 1, request 15, 1, on file > e
+1 Jan 09:41 | request: account 0, request 0, 5,000, chip > e
+1 Jan 09:42 | request: account 1, request 0, 5,000, chip > e
+1 Jan 10:00 | = AUTH 1: `window_base` 60; AUTH 2: `window_base` 16
+1 Jan 10:30 | request: account 0, request 1, 5,000, chip > d
+1 Jan 10:31 | request: account 1, request 1, 5,000, chip > d
+1 Jan 10:40 | request: account 1, request 31, 1, on file > e
+1 Jan 11:00 | = AUTH 1: `window_base` 60; AUTH 2: `window_base` 32, `entry_points` 2
+1 Jan 11:30 | request: account 1, request 2, 5,000, chip > d
+1 Jan 11:30 | = AUTH 2: `decision_log` `0x0`
+''', '`N = 60`')
+ex('Sixteen of the cardholder\'s own are lost', 'Requests 1 to 16 of account 0 never arrive. Request 17, on file, is out of reach, and so is every later one that proves nothing. The chip brings the number up; its own request 19 stands behind the log and gets no answer either, and in the next hour everything works again. For account 1 only fifteen are lost, and nobody notices.', '''
+open 0 1,000,000
+open 1 1,000,000
+1 Jan 09:30 | request: account 0, request 0, 100, on file > e
+1 Jan 09:31 | request: account 1, request 0, 100, on file > e
+1 Jan 10:30 | request: account 0, request 17, 100, on file > d
+1 Jan 10:31 | request: account 1, request 16, 100, on file > e
+1 Jan 10:31 | = AUTH 1: `network_next` 1, `entry_points` 1, `decision_log` `0x0`; AUTH 2: `network_next` 17, `entry_points` 2, `decision_log` `0x1000000000000000`
+1 Jan 11:30 | request: account 0, request 18, 100, on file > d
+1 Jan 11:31 | request: account 0, request 19, 100, chip > d
+1 Jan 11:31 | = AUTH 1: `network_next` 20, `entry_points` 1, `decision_log` `0x0`
+1 Jan 12:00 | = AUTH 1: `window_base` 20; APPROVAL 24: `state` 3, `response` 15; APPROVAL 26: `state` 3, `response` 15
+1 Jan 12:30 | request: account 0, request 20, 100, on file > e
+1 Jan 12:30 | = AUTH 1: `entry_points` 2, `decision_log` `0x1`
+''', '`N = 60`')
+
+part('Repeats, contradictions and stops')
+ex('A refused request raises the number', 'Request 5 is above its ceiling and gets 11. Its number counts all the same, so request 3 was passed.', '''
+open 0 1,000,000
+1 Jan 09:30 | request: account 0, request 5, 20,001, keyed > d
+1 Jan 09:30 | = AUTH 1: `network_next` 6, `window_next` 6, `entry_points` 0
+1 Jan 09:31 | request: account 0, request 3, 100, keyed > d
+1 Jan 09:32 | request: account 0, request 4, 100, chip > e
+1 Jan 09:32 | = AUTH 1: `entry_points` 0, `decision_log` `0xb1b000`
+''')
+ex('The number comes with the second record leg', 'The first record leg names the card itself and decides. The virtual card has given nothing and gets nothing back.', '''
+open 0 100,000
+card 0 10,000
+1 Jan 09:30 | `AUTH_DECIDE` account 0, request 0, 5,000, online > e
+1 Jan 09:31 | `AUTH_RECORD` account 0, request 0, 5,000, online > d
+1 Jan 09:32 | `AUTH_RECORD` account 0, request 0, 5,000, online, virtual card > d
+1 Jan 10:00 | = AUTH 1: `card_left` 10,000; APPROVAL 7: `state` 1, `hold` 5,000, `presentation` 70
+1 Jan 10:30 | `CLEARING` account 0, request 0, 4,000 > d
+1 Jan 11:00 | = AUTH 1: `card_left` 10,000; APPROVAL 7: `state` 2, `posted` 4,000
+''')
+ex('One sum for each approval', 'The legs of request 0 name 1 cent and 50 dollars, so the amount left is almost the highest value when 90 dollars are charged. The hold of 50 and the charge of 90 make one sum, 40 less. Had the 50 come back first, they would have met the stop.', '''
+open 0 99,999,999
+card 0 99,999,999
+1 Jan 09:30 | `AUTH_DECIDE` account 0, request 0, 1, online, virtual card > e
+1 Jan 09:31 | `AUTH_RECORD` account 0, request 0, 5,000, online, virtual card > d
+1 Jan 10:00 | = AUTH 1: `card_left` 99,999,998; APPROVAL 7: `state` 1, `hold` 5,000
+1 Jan 10:30 | `AUTH_DECIDE` account 0, request 1, 100, online, virtual card > e
+1 Jan 10:30 | = AUTH 1: `card_left` 99,999,898
+1 Jan 10:31 | `CLEARING` account 0, request 0, 9,000 > d
+1 Jan 11:00 | = AUTH 1: `card_left` 99,995,898; APPROVAL 7: `state` 2, `flags` 2, `posted` 9,000
+''')
+ex('An approval by the network with a mark', 'The network answers a request that names the card itself. Its record leg names the virtual card, and the advice arrives in the same hour. The mark is what counts, whoever approved: 10 come back that were never taken.', '''
+open 0 100,000
+card 0 10,000
+1 Jan 09:30 | `AUTH_DECIDE` account 0, request 0, 5,000, online, `answer_ms` never > e
+1 Jan 09:31 | `AUTH_RECORD` account 0, request 0, 5,000, online, virtual card, `answer_ms` never > d
+1 Jan 09:32 | `ADVICE` account 0, request 0, 5,000 > d
+1 Jan 10:00 | = AUTH 1: `card_left` 10,000; APPROVAL 7: `state` 1, `response` 6, `hold` 5,000, `presentation` 198
+1 Jan 10:30 | `CLEARING` account 0, request 0, 4,000 > d
+1 Jan 11:00 | = AUTH 1: `card_left` 11,000; APPROVAL 7: `state` 2, `posted` 4,000
+''')
+ex('A higher charge before the record leg', 'The other half of the price of E24. The charge of 95 stands on the approval before the record leg, so there is no mark, and the 15 above the approval are not taken from the card.', '''
+open 0 100,000
+card 0 10,000
+1 Jan 09:30 | `AUTH_DECIDE` account 0, request 0, 8,000, online, virtual card > e
+1 Jan 09:31 | `CLEARING` account 0, request 0, 9,500 > d
+1 Jan 09:32 | `AUTH_RECORD` account 0, request 0, 8,000, online, virtual card > d
+1 Jan 10:00 | = AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 2, `flags` 2, `posted` 9,500, `presentation` 70
+''')
 if __name__ == '__main__':
     open(OUT, 'w', encoding='utf-8').write(HEAD + '\n'.join(S).rstrip('\n') + '\n')
