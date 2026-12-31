@@ -48,7 +48,7 @@ The card year's source commits the length 0 at every version below 21.
 **Three habits of the engine that the resolver has to know.**
 
 - The file source does not stop at a CHECKPOINT. The resolver therefore *holds back* what the inner source gave it behind one, and hands it on in the next pull.
-- Before `restore_sidecar` the engine seeks and pulls one record, to compare it with the image. The resolver gives that record as it comes and touches neither list nor file until `restore_sidecar`.
+- Before `restore_sidecar` the engine seeks to the record in front of the offset, pulls it to compare it with the image, and seeks to the offset (`restore.rs:23`). The resolver gives that record as it comes and touches neither list nor file until `restore_sidecar`. The target of the last `seek` is the index of the first record that counts.
 - A source is never told whether a commit succeeded. The resolver writes ahead of the commit, and a kill between the two leaves a tail.
 
 **One name is new:** `CARD-E-NUMBERS`, the refusal of a start with a `numbers.bin` that is too short or damaged (`../engine/engine-design.md` §13.5).
@@ -137,18 +137,21 @@ A leg that fails one of the engine's checks passes as it is, and the engine dead
 
 | The number | The request |
 |---|---|
-| bound, and good on its account | is decided as at version 12 |
-| bound, ended or used in the wrong place | reaches its account and is answered with 9 |
+| nobody's: never created, created later in the stream, a wrong check digit, 0 | dead letter without an account, no answer |
+| bound, and the leg is malformed or refused for its presentation | dead letter with its account, no answer |
+| bound, ended or used in the wrong place | is answered with 9 |
 | bound, of an account that is not open | is answered with 3 in time. Only a token or a virtual card can be such a number: the card's own comes with the opening (N03) |
-| nobody's: never created, created later in the stream, a wrong check digit, 0 | dead letter, no answer |
+| bound, and good on its account | is decided as at version 12 |
 
-**A number that nobody has gets no answer.** There is no account, so there is no approval slot in which an answer could stand, and no request limit that the attempt could use up. It spends no request number either: the number `n` is still free. A real issuer answers "invalid card number", and a merchant is then forbidden to send the same purchase with that number again (§13). The card year leaves that out.
+The rows stand in the order in which they are asked. **The number comes first, the evidence value second.** The resolver finds the account in front of the engine, and `card.edge` computes the value from the resolved record. Without an account there is nothing to compute it from, so a request whose number is nobody's fails for its number, whatever value it carries. Both end as a dead letter with reason 11 and operator index 0 (`NUMBER-022`, `NUMBER-050`). What tells them apart is `domain_id`: 0 when the number led nowhere, the account or its approval when it did.
+
+**A number that nobody has gets no answer.** There is no account, so there is no approval slot in which an answer could stand, and no request limit that the attempt could use up. It spends no request number either: the number `n` is still free. A request that is refused for its presentation leaves as little on the account that it found. A real issuer answers "invalid card number", and a merchant is then forbidden to send the same purchase with that number again (§13). The card year leaves that out.
 
 **A token that was never issued** was answered with 9 at version 12, and counted. At version 21 it is one of the numbers that nobody has. 9 now means: ended, or in the wrong place.
 
 **The two legs are resolved one by one.** When their numbers differ, one can find its account and the other not, or another one. The first case leaves an approval without a record leg, which settlement counts as a break after its window (N11). No well-formed stream has it.
 
-**A chip that sends another's number.** The evidence value covers the account, and it is judged after the swap. A value made for the holder's own account is wrong for the one that the number led to, and the request is refused. A typed number has nothing that could contradict it (N09).
+**A chip that sends another's number.** The evidence value covers the account, and it is judged after the swap. A value made for the holder's own account is wrong for the one that the number led to, so the request is a dead letter, with the account that it found and without a trace on it. A typed number has nothing that could contradict it (N09).
 
 ### 5.4 What goes out
 
@@ -159,10 +162,10 @@ Egress and dead letters repeated the input record. For the two kinds of leg they
 | Egress | the number **and** the account, with the approval slot |
 | Dead letter of a leg with a number that nobody has | the number, no account: the record as it came |
 | Dead letter of a leg that named an account | the number, `domain_id` 0, and what stood in `account_slot` and `approval_slot` |
-| Dead letter of a resolved leg that the edge rejects for another fault | the number and the account |
+| Dead letter of a resolved leg that the edge rejects for its form or its presentation | the number and the account |
 | Dead letter of a leg that fails one of the engine's checks | the record as it came |
 
-So a reader of the dead letters sees by `domain_id` whether a request found its account. Whether one with `domain_id` 0 named an account is seen in the input, and for `account_slot` in the dead letter too.
+So a reader of the dead letters sees by `domain_id` whether a request found its account. Where it did, the fault is in the leg, and the evidence value can be computed again from the dead letter. Whether one with `domain_id` 0 named an account is seen in the input, and for `account_slot` in the dead letter too.
 
 ## 6. The File and the Restart
 
@@ -191,7 +194,9 @@ New entries are gathered in memory. In the pull that ends with a CHECKPOINT they
 
 ### 6.3 What a restart does
 
-`restore_sidecar` gives the committed length. The resolver then cuts the file to that length and syncs it, reads every entry, compares its checksum, and rebuilds places and numbers. At length 0 it begins with an empty file.
+`restore_sidecar` gives the committed length. The resolver then reads every entry up to that length, compares its checksum, and rebuilds places and numbers. After that it cuts the file to the length and syncs it. At length 0 it begins with an empty file.
+
+It also has to know the index of the next record, which the next entry will hold: the offset of the image, and not 0 (`../engine/engine-design.md` §13.3).
 
 | What it finds | What it does | Why |
 |---|---|---|
@@ -230,7 +235,7 @@ An entry for an account whose `ACCOUNT_OPEN` was never committed is the second c
 
 ### 7.1 The twin
 
-Every resolved record of version 21 has a *twin* in version 12: the record that says the same there. It carries the number that version 12 computes for the account and the class, or 0 when the number is the card's own, and an evidence value that is as right or as wrong. What version 21 does with a resolved record is what version 12 does with its twin (`NUMBER-028`). In the slot table nothing tells the two versions apart (`NUMBER-004`).
+Every resolved record of version 21 has a *twin* in version 12: the record that says the same there (`NUMBER-027`). It carries the number that version 12 computes for the account and the class, or 0 when the number is the card's own, and an evidence value that is as right or as wrong. What version 21 does with a resolved record is what version 12 does with its twin (`NUMBER-028`). In the slot table nothing tells the two versions apart (`NUMBER-004`).
 
 This one rule carries the versions under it. Limits, stand-in, presentation, tokens, holds, cycles, interest and late fees read a record behind the resolver and find there what they always found. Where version 12 says "carries no number" or "by the card itself", version 21 reads "carries the card's own number".
 
@@ -240,7 +245,8 @@ The worked examples of version 12, played again with drawn numbers and with an o
 
 | Example | At version 21 |
 |---|---|
-| T04, T05, T07, T09, T18, T28, T35 | A request with a number that was never issued, or not yet, becomes a dead letter, where version 12 answered 9. It takes no log entry and no place in the request limit, and its request number stays free. In T28 the good request that the limit refused is approved |
+| T04, T05, T07, T18, T28, T35 | A request with a number that was never issued, or not yet, becomes a dead letter, where version 12 answered 9. It takes no log entry and no place in the request limit, and its request number stays free. In T28 the good request that the limit refused is approved |
+| T09 | The request with a number that was never issued has a wrong value as well. It is a dead letter in both versions, here without an account |
 | T27 | The one row with a second token that was never issued; the rest as it is |
 | T34 | The virtual card's number no longer gives the account away. The request by the card itself still passes when its sender knows the card's own number. With the virtual card alone he cannot find it (N10) |
 | T06, T11 to T17, T19 to T26, T30 to T33, T01 to T03, T08, T10 | as they are |
@@ -262,7 +268,7 @@ Beside those of version 12. "The file" is `numbers.bin` up to the committed leng
 | **VN2** | An account is open exactly when its own number's place has an entry. A word is not "never issued" exactly when its place has one. A word without a kind, which an end settled, has an entry without a number | the file, one table |
 | **VN3** | The file is the one that the input gives | the file, ingress |
 | **VN4** | Each egress record names the account to which its number is bound, and an approval of that account | the file, egress |
-| **VN5** | A leg is a dead letter without an account exactly when its number was not bound by the records before it, or it named an account, or its request number is not below `N` | ingress, dead letters |
+| **VN5** | A leg is a dead letter without an account exactly when its number was not bound by the records before it, or it named an account, or its request number is not below `N`. No opening or `CREDENTIAL` was accepted with a number that does not fit it, and none was refused that has nothing wrong. A leg that the engine's own checks refused is in the dead letters as it came | ingress, dead letters |
 | **VN6** | From one barrier to a later one the file only grows, and its beginning stays | two files |
 
 *What they miss.* VN2 sees an entry too many or too few, but not one with the wrong digits: that takes the input (VN3) or an egress record (VN4). None sees a wrong account when the number has not been used, unless the input is at hand.
@@ -273,7 +279,7 @@ Beside those of version 12. "The file" is `numbers.bin` up to the committed leng
 - **The numbers are not secret.** The input holds each beside its account, on the record that creates it, and so do egress and the file. What the version tests is that the account is found, not that it is hidden.
 - **Who typed the number.** A typed or stored number charges whoever it leads to.
 - **How often a number was tried.** There is no counter and no limit for one number, and none for unknown ones. An operator is given one slot, that of the account (`docs/intent/core/abi/abi-design.md` §9).
-- **A creation that is missing.** Its number is one that nobody has. The dead letters show that requests failed, not why.
+- **A creation that is missing.** Its number is one that nobody has. The dead letters show that a number led nowhere, not whether it should have.
 - **One number for two accounts.** The entry without a number shows it to whoever looks. No record is dead-lettered and no code is given.
 - **A file and an image exchanged together** for those of another run with the same `RUN_TAG`.
 
@@ -368,6 +374,7 @@ The main choices are in `../decisions/card-numbers.md`. This table has those mad
 | **`account_slot` on a request that names one** | Stays in the dead letter | Becomes 0 as well | One field is enough to make it a dead letter, and the rest says what its sender wrote |
 | **When entries are written** | At a CHECKPOINT | With each creation | One sync for a barrier instead of one for a number. A tail is then left only between the write and the commit; the attack aims there |
 | **A file that is too short** | Refused | Rebuilt from the input | A damaged run should say so. The input is at hand here, but a source that cannot be read twice has none |
+| **A count of the accounts against the length of the file, at a start** | Left to VN2 | One pass over the table before every start | A program that miscounts is found at every barrier by VN2. A file that was damaged, cut or exchanged fails its length or a checksum. What would be left is a file and an image of two inputs with one `RUN_TAG`, and nothing else in a start looks for that (§9) |
 | **The checksum** | With `RUN_TAG` and place | Over the entry alone | Exchanged entries and a file of another run would pass |
 | **The index of the creation** | In the entry | Left out | It ties an entry to one record, which lets a checker without the oracle look it up |
 | **The class of an own number** | 0, and no longer another way to write "none" | `secondary_value` 0 stays the card itself | A request without a number has no account |
@@ -380,13 +387,13 @@ For a reader who does not know the project: the card year is a simulation of US 
 The first, for the whole year. *Case:* a phone token …8346 is issued on 31 December. On 1 January the issuer sends the issue again, now with …2128. A tap with …8346 is approved, one with …2128 is set aside unanswered. *Rests on:* version 12, where the second issue changes nothing on the account. *The other answer:* the newer number replaces the older. *Cost to reverse:* moderate, a new version: the file then needs entries that cancel earlier ones.
 
 **2. The end of a token names another number than the issue did: does it end the token?**
-Yes. *Case:* …8346 is issued, and an end comes for account 0, first token, with …2128. The token is ended. *Rests on:* the end names the account and which of its tokens is meant; to compare the digits as well would need the list where the account is decided. *The other answer:* the end is ignored. *Cost to reverse:* small, one test in the resolver, but then an end may be lost without anybody noticing.
+Yes. *Case:* …8346 is issued, and an end comes for account 0, first token, with …2128. The token is ended. *Rests on:* the end names the account and which of its tokens is meant; to compare the digits as well would need the list where the account is decided. *The other answer:* the end is ignored. *Between the two:* the end counts, and the summary of a run says how many ends named another number than the issue. *Cost to reverse:* small, one test in the resolver, but then an end may be lost without anybody noticing.
 
 **3. The same number is given to two accounts: who keeps it?**
-The first. *Case:* …4955 belongs to account 0, and an issue gives it to account 4 too. A purchase of 20.00 by the holder of account 4 is charged to account 0 (N07). *Rests on:* a house rule; a real issuer never gives out one number twice. The generator never does it, so only an attack shows it. *The other answer:* the second issue is rejected. *Cost to reverse:* moderate: the program that rejects records does not see the list today.
+The first. *Case:* …4955 belongs to account 0, and an issue gives it to account 4 too. A purchase of 20.00 by the holder of account 4 is charged to account 0 (N07). *Rests on:* a house rule; a real issuer never gives out one number twice. The generator never does it, so only an attack shows it, and it is to be read as one. *The other answer:* the second issue is rejected. *Cost to reverse:* moderate: the program that rejects records does not see the list today.
 
 **4. A request with an unknown number: does it use up anything?**
-No. *Case:* a cardholder allows 2 requests a month. A stranger tries 50 numbers that do not exist. The cardholder still has 2. At version 12 a try with a token that was never issued counted against the account it named. *Rests on:* there is no account to count on. *Cost to reverse:* large: it needs a place for counts of strangers.
+No. *Case:* a cardholder allows 2 requests a month. A stranger tries 50 numbers that do not exist. The cardholder still has 2. At version 12 a try with a token that was never issued counted against the account it named. *Rests on:* there is no account to count on. *What an answer would need:* a place that remembers it, since a repeated request has to get the same answer; an operator that owns that place, since `card.edge` can only reject and owns no byte; the response code 14; and an exception to V17, which counts egress against approvals. A request with a wrong evidence value ends in the same way, as a dead letter that uses up nothing. A declined request leaves no egress either, but its account remembers it; of the stranger's tries only the dead letters are left, and nothing counts them by number. *Cost to reverse:* large.
 
 **5. A `numbers.bin` that is too short: refuse, or build it again from the input?**
 Refuse. *Rests on:* the way the run treats an output file that is too short. *Cost to reverse:* small, and no result of a year changes.
@@ -399,11 +406,11 @@ Refuse. *Rests on:* the way the run treats an output file that is too short. *Co
 | §3, the number | 005 its form, 006 known numbers, 007 a malformed opening, 008 a known opening, 009 an opening accepted, 010 a malformed `CREDENTIAL`, 011 every other kind |
 | §4, the list | 012 a place is settled, 013 a number is bound, 014 one that is bound already, 015 an end, 016 what changes nothing, 017 only the records before |
 | §5.1, §5.2, the swap | 018 resolved, 019 an account named, 020 as it came, 021 after the end of the stream, 026 a known request |
-| §5.3, what becomes of it | 022 a dead letter, 023 accepted, 025 the evidence value |
+| §5.3, what becomes of it | 022 a dead letter for its number, 050 for its presentation, 023 accepted, 025 the evidence value |
 | §5.4, what goes out | 024 egress |
 | §6, the file | 030 the entry, 031 the checksum, 032 one for each settled place, 033 the bound, 034 a known entry, 035 rebuilt from the file |
 | §7, the versions under this one | 004 the twin stream, 027 the twin, 028 what a record does, 029 a creation that comes too late |
-| §8, invariants | 037 VN1, 038 VN2, 039 VN3, 040 VN4, 041 and 042 VN5, 043 VN6 |
+| §8, invariants | 037 VN1, 038 VN2, 039 VN3, 040 VN4, 041 and 042 and 048 and 049 VN5, 043 VN6 |
 | §8, the checker | 044 what it needs, 045 below version 21, 046 what it reports, 047 the older invariants |
 
 What the resolver does with files and calls is in `../engine/engine-design.md` §13.

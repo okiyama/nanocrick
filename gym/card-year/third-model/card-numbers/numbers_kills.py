@@ -7,8 +7,8 @@ images, two sinks.  The third program that knows the list, and the only one that
 
 What the engine is taken to do is what card-numbers-design.md section 2 cites: a pull ends behind a CHECKPOINT; the commit of that
 CHECKPOINT takes the length that the source reported after the pull; both sinks are synced before the image; an image is written
-into the older of two places; a restore chooses the newest valid image, looks at the record before its offset, cuts the sinks,
-hands the length back, and only then asks for records.  The rules behind the resolver are model A's without its list."""
+into the older of two places; a restore chooses the newest valid image, seeks to the record before its offset, pulls it, seeks to
+the offset, cuts the sinks, hands the length back, and only then asks for records.  The rules behind the resolver are model A's without its list."""
 import os
 import random
 import sys
@@ -43,13 +43,20 @@ DEFECTS = {
     'the length is taken after the next pull': 'late', 'the entries are synced after the commit': 'sync', 'the entries are not synced': 'nosync',
     'the entries are written with the next pull': 'next', 'the last entry is not read': 'short', 'the list is empty after a restart': 'empty',
     'at length 0 the file stays as it is': 'zero', 'the list learns a number one pull later': 'lag',
-    'places are not known after a restart': 'places', 'a request that is not resolved keeps the CRC it had': 'crc'}
+    'places are not known after a restart': 'places', 'a request that is not resolved keeps the CRC it had': 'crc',
+    'a place without a number is forgotten at a restart': 'unbound', 'records are counted from 0 after a restart': 'index'}
 
 
 class Resolver:
     def __init__(self, m, recs, file, defect=''):
         self.m, self.recs, self.file, self.defect = m, recs, file, defect
         self.at, self.held, self.bound, self.settled, self.fresh, self.count, self.learned = 0, [], {}, set(), b'', 0, []
+        self.index, self.restored = 0, False
+
+    def seek(self, to):
+        self.at, self.held = to, []
+        if self.defect != 'index':
+            self.index = to
 
     def restore(self, length):
         """Steps at which a kill can fall."""
@@ -57,23 +64,23 @@ class Resolver:
         whole = f.now[:len(f.now) // ENTRY * ENTRY]
         if len(f.now) < length:
             raise Damaged('short')
-        if self.defect != 'cut' and not (self.defect == 'zero' and not length):
-            yield 'before the cut'
-            f.now = f.now[:length]
-            yield 'cut'
-            f.sync()
-            yield 'cut and synced'
         data = whole if self.defect in ('cut', 'whole') else whole if self.defect == 'zero' and not length else f.now[:length]
         if self.defect == 'short':
             data = data[:-ENTRY]
         for i in range(0, len(data), ENTRY):
             e = data[i:i + ENTRY]
             v, slot, cls, binds = u(e, 0, 8), u(e, 8, 4), e[12], e[13]
-            if self.defect != 'places':
+            if self.defect != 'places' and (binds or self.defect != 'unbound'):
                 self.settled.add((slot, cls))
             if binds and self.defect != 'empty':
                 self.bound.setdefault(v, slot)
-        self.count = length // ENTRY
+        self.count, self.restored = length // ENTRY, True
+        yield 'read'
+        if self.defect != 'cut' and not (self.defect == 'zero' and not length) and len(f.now) > length:
+            f.now = f.now[:length]
+            yield 'cut'
+            f.sync()
+            yield 'cut and synced'
 
     def write(self):
         if self.fresh:
@@ -98,7 +105,7 @@ class Resolver:
         if got and got[:2] not in self.settled:
             slot, cls, v, binds = got
             binds = binds and v not in self.bound
-            self.fresh += entry(m.RUN_TAG, self.count, v, slot, cls, binds, self.at)
+            self.fresh += entry(m.RUN_TAG, self.count, v, slot, cls, binds, self.index)
             self.count += 1
             self.settled.add((slot, cls))
             if binds:
@@ -110,6 +117,9 @@ class Resolver:
 
     def pull(self, size):
         """-> the records, by the return value of the generator."""
+        if not self.restored:                               # what the engine looks at before it hands the length back is nobody's to judge
+            self.at += 1
+            return [self.recs[self.at - 1]]
         if self.defect == 'next':
             yield from self.write()
         for v, slot in self.learned:
@@ -132,6 +142,7 @@ class Resolver:
 
     def step(self):
         self.at += 1
+        self.index += 1
 
     def length(self):
         return ENTRY * self.count - (len(self.fresh) if self.defect != 'late' else 0)
@@ -155,11 +166,14 @@ def life(d, recs, disk, size, defect=''):
     res = Resolver(m, recs, disk.file, defect)
     if image:
         A.tokens.Model.load(m, image['table'], image['epoch'])
-        res.at = image['offset']
-        assert recs[image['offset'] - 1][22] == 0xFF
+        res.seek(image['offset'] - 1)
+        looked = yield from res.pull(1)
+        assert looked[0][22] == 0xFF
+        res.seek(image['offset'])
         del disk.egress[image['egress']:], disk.dlq[image['dlq']:]
         yield 'sinks cut'
     else:
+        res.seek(0)
         disk.egress.clear(), disk.dlq.clear()
     yield from res.restore(image['length'] if image else 0)
     m.egress, m.dlq = disk.egress, disk.dlq
@@ -229,13 +243,14 @@ def right(d, recs):
     return m.table(), b''.join(m.egress), b''.join(m.dlq), tables
 
 
-def ask(acc, cls, n, mode, t):
+def ask(acc, cls, n, mode, t, a=2, i=4):
     """Both legs of a request of one dollar for the n-th number of the account: by its number of that class, or by the number given."""
     import numbers_examples as ex
     v = cls if cls > 9 else ex.DRAWN[acc, cls]
-    app = 7 + 20 * (acc - 1) + n
-    legs = [f(acc, app, 100, t, merchant=77, mcc=5411, issuer=acc) for f in (A.DECIDE, A.RECORD)]
-    return [A.asked(A.shown(seal(r[:32] + v.to_bytes(8, 'little') + r[40:]), mode, value='good' if mode < 3 else None), 7, 20) for r in legs]
+    p0 = 1 + 3 * a
+    app = p0 + 20 * (acc - 1) + n
+    legs = [f(acc, app, 100, t, merchant=77, mcc=5411, issuer=1 + (acc - 1) % i) for f in (A.DECIDE, A.RECORD)]
+    return [A.asked(A.shown(seal(r[:32] + v.to_bytes(8, 'little') + r[40:]), mode, value='good' if mode < 3 else None), p0, 20) for r in legs]
 
 
 def aimed():
@@ -262,6 +277,32 @@ def forms():
             A.CREDENTIALED(1, D[1, 2], t, 3, 3), *ask(1, 2, 2, 6, t), A.CREDENTIALED(1, D[1, 2], t), *ask(1, 2, 3, 6, t), A.CHECKPOINT(2, t), *ask(1, 2, 4, 6, t),
             A.TICK(t + 3600 * 10**9), A.CHECKPOINT(3, t + 3600 * 10**9), A.END()]
     return dict(ex.BASE), recs
+
+
+def ended_first():
+    """An end before its issue, then a CHECKPOINT: the place has an entry and no number, and the issue behind the restart binds nothing."""
+    import numbers_examples as ex
+    t, D = A.ts('2027-12-31T23:00'), ex.DRAWN
+    recs = [A.OPENED(1, 100_000, 15, t, D[1, 0]), A.CREDENTIALED(1, D[1, 1], t), A.CHECKPOINT(1, t), A.CREDENTIALED(1, D[1, 1], t, 1, 3), *ask(1, 1, 0, 2, t),
+            A.OPENED(2, 50_000, 15, t, D[2, 0]), *ask(2, 0, 0, 4, t), A.CHECKPOINT(2, t), *ask(1, 1, 1, 2, t), A.CHECKPOINT(3, t), A.END()]
+    return dict(ex.BASE), recs
+
+
+def wide():
+    """160 accounts at 150 issuers: neighbours, accounts seven and a hundred apart, two accounts of one issuer; a number of an issuer
+    that is a hundred off, two numbers that agree in their low 32 bits, and openings outside the year."""
+    import numbers_examples as ex
+    t, D, make = A.ts('2027-12-31T23:00'), ex.DRAWN, A.make_number
+    own = {1: D[1, 0], 2: D[2, 0], 8: D[8, 0], 9: D[9, 0], 101: D[101, 0], 151: make(0, 1, 5)}
+    off = make(0, 102, 77), make(0, 1, 78), 9000048726779333    # for 2, for 101, and one that ends in the 32 bits of account 1's
+    opened = lambda a, v, at=t: A.OPENED(a, 100_000, 15, at, v)
+    asks = lambda a, v, n: ask(a, v, n, 4, t, 160, 150)
+    recs = [opened(1, own[1]), opened(2, off[0]), opened(101, off[1]), opened(8, own[8], 0), opened(9, own[9], A.ts('2028-02-01T00:00')), *asks(1, off[2], 0),
+            *asks(2, off[0], 0), A.CHECKPOINT(1, t)]
+    for k, a in enumerate((8, 2, 9, 101, 151)):
+        recs += [opened(a, own[a]), *asks(a, own[a], 1), *asks(1, own[1], 1 + k)] + [A.CHECKPOINT(2 + k // 2, t)] * (k % 2)
+    recs += [A.CREDENTIALED(8, make(1, 8, 5), t, 1, 3), A.CREDENTIALED(1, make(1, 1, 6), t, 1, 3), *asks(1, make(1, 1, 6), 7), A.CHECKPOINT(4, t), *asks(9, own[9], 2), A.END()]
+    return dict(ex.BASE, A=160, I=150), recs
 
 
 def opened_late():
@@ -298,7 +339,7 @@ def attack(cases, defect=''):
 
 def main(n):
     import numbers_streams as streams
-    cases = [aimed(), opened_late()]
+    cases = [aimed(), opened_late(), ended_first()]
     for seed in range(2, 4 * n, 4):                         # `crowd`, short ones
         d, recs = streams.make(seed)
         cases.append((d, recs[:60] + [A.CHECKPOINT(10**6, 0)]))
@@ -306,7 +347,7 @@ def main(n):
     print(len(cases), 'streams,', runs, 'runs with no kill, one or two;', sum(wrong.values()), 'wrong', wrong or '')
     ok = not wrong
     for what, defect in DEFECTS.items():
-        runs, wrong = attack(cases[:2], defect)
+        runs, wrong = attack(cases[:3], defect)
         ok &= bool(wrong)
         print(f'{what}: {sum(wrong.values())} of {runs} runs wrong:', ', '.join('%s, %s %d' % (*k, v) for k, v in sorted(wrong.items())) or 'NOTHING SHOWS IT')
     return ok

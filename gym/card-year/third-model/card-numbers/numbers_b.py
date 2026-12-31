@@ -115,6 +115,11 @@ class Card(tokens.Card):
             self.past.append((self.at, le(real[16:20]), v // 10**14 % 10, v, cat == 1 or real[64] == 1))
         self.at += 1
 
+    def app_ok(self, rec, ts, dom_id, cat, val, sec, flags):
+        """At version 21 a leg whose presentation is refused (3 in bits 5 and 6) goes no further than the first operator."""
+        ok = super().app_ok(rec, ts, dom_id, cat, val, sec, flags)
+        return ok and not (self.resolving and cat in (2, 3) and self.byte >> 5 == 3)
+
     def found(self, r):
         """The request with its account, or with none."""
         slot, n = self.owner(le(r[32:40])), le(r[68:72])

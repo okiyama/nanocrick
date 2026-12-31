@@ -3,7 +3,8 @@
 Of every four seeds three take a stream of version 12 (../tokens/tokens_streams.py), give every account and class a number of drawn
 digits, and write each request as a sender of version 21 does: with a number and no account.  Into these go records that only this
 version can get wrong.  The fourth is `crowd`: accounts that are opened late, and numbers from a pool so small that accounts and
-places meet over them all the time.  Now and then a seed runs under a version below 21."""
+places meet over them all the time.  Every fourth `crowd` is wide: 160 accounts at 150 issuers, of which those in WIDE are used, which
+are neighbours, stand seven or a hundred apart, or share an issuer.  Now and then a seed runs under a version below 21."""
 import os
 import random
 import sys
@@ -14,7 +15,8 @@ from numbers_a import (CARD, CHECKPOINT, CREDENTIALED, DECIDE, END, MOST, NEVER,
                        number, seal, shown, u)
 from tokens_streams import H, base, put
 
-SPOILT = 'digit', 'unknown', 'none', 'names account', 'names slot', 'far', 'last', 'class', 'legs', 'crc'
+SPOILT = 'digit', 'unknown', 'none', 'names account', 'names slot', 'far', 'last', 'class', 'legs', 'crc', 'low'
+WIDE = 1, 2, 8, 9, 101, 102, 151, 152                       # account slots
 
 
 def digits(g):
@@ -37,6 +39,26 @@ class Numbers:
 
     def nobody(self, cls, issuer):
         return next(v for v in iter(lambda: make_number(cls, issuer, self.g.randrange(10**8)), None) if v not in self.used)
+
+
+def alike(v, up=1):
+    """The next number above v, or below, that has a form and the low 32 bits of v; its issuer is any."""
+    while True:
+        v += up * 2**32
+        s = str(v)
+        if len(s) != 16 or s[:2] not in ('90', '91', '92', '93'):
+            return alike(v, -up)
+        if make_number(int(s[1]), int(s[2:7]), int(s[7:15])) == v:
+            return v
+
+
+def pair(g, cls, issuer):
+    """Two numbers of that issuer, of this class and of the next, that agree in the low 32 bits."""
+    while True:
+        v = make_number(cls, issuer, g.randrange(10**8))
+        w = v + 23_283 * 2**32                              # 276,447,232 less than one class higher
+        if w == make_number(cls + 1, issuer, w // 10 % 10**8):
+            return v, w
 
 
 def valued(r, like):
@@ -71,7 +93,7 @@ def spoilt(g, how, pair, m, of):
     r = pair[0]
     v = u(r, 32, 8)
     other = {'digit': wrong_digit(g, v), 'unknown': of.nobody(v // 10**14 % 10 % 4, 1 + g.randrange(m.I)), 'none': 0,
-             'class': make_number(g.randint(4, 9), 1 + g.randrange(m.I), digits(g))}
+             'class': make_number(g.randint(4, 9), 1 + g.randrange(m.I), digits(g)), 'low': alike(v or 9 * 10**15) if 9 * 10**15 <= (v or 9 * 10**15) < 94 * 10**14 else 0}
     if how in other: return [put(q, 32, (other[how] % 2**64).to_bytes(8, 'little')) for q in pair]
     if how == 'names account': return [put(q, 64, g.randint(1, m.A).to_bytes(4, 'little')) for q in pair]
     if how == 'names slot': return [put(q, 16, g.choice((1, m.A, m.P0 + u(q, 68, 4) % m.N)).to_bytes(4, 'little')) for q in pair]
@@ -96,7 +118,7 @@ def converted(seed):
         r = renumbered(r, of, m)
         if kind in (1, 12) and g.random() < rate * 4 and u(r, 40, 4) == crc(r):
             acc, cls = u(r, 16, 4), u(r, 32, 8) // 10**14 % 10
-            what = g.randrange(7)
+            what = g.randrange(8)
             if what == 0 and cls < 4 and 1 <= acc <= m.A:   # a request just before its number exists
                 n = g.randrange(m.N)
                 legs = [asked(shown(put(q, 32, r[32:40]), 4), m.P0, m.N) for q in
@@ -114,6 +136,8 @@ def converted(seed):
                 out.append(put(r, 32, wrong_digit(g, of.nobody(cls % 4, 1 + (acc - 1) % m.I)).to_bytes(8, 'little')))
             if what == 6:                                   # another issuer, or another class, and nothing else
                 out.append(put(r, 32, of.nobody(*g.choice([(cls % 4, 1 + acc % m.I), (g.randrange(4), 1 + (acc - 1) % m.I)])).to_bytes(8, 'little')))
+            if what == 7:                                   # rejected for its time alone, with the number that is to come
+                out.append(put(r, 8, g.choice((0, m.OPEN_NS - 1, m.END_NS)).to_bytes(8, 'little')))
         if kind == 2 and g.random() < rate and u(r, 40, 4) == crc(r):
             out += spoilt(g, g.choice(SPOILT), [r, seal(r[:20] + b'\3' + r[21:])], m, of)
         out.append(r)
@@ -140,24 +164,29 @@ def crowd(seed):
     """Few accounts, one or two issuers, three digits a class: creations and requests in every order, and barriers among them."""
     g = random.Random(43 * 10**9 + seed)
     d = base(seed, g)
-    d.update(R=21, A=g.choice((2, 5, 9)), I=g.choice((1, 1, 2)), DAYS=31, N=20, STANDIN_TIMER_MS=2_000)
+    wide = seed % 16 == 6
+    d.update(R=21, A=160 if wide else g.choice((2, 5, 9, 20)), I=150 if wide else g.choice((1, 1, 2)), DAYS=31, N=20, STANDIN_TIMER_MS=2_000)
     m, out, t, last = Model(**d), [], None, None
-    pool = {(c, i): [make_number(c, i, x) for x in g.sample(range(10**8), 3 if c else 6)] for c in range(4) for i in range(1, m.I + 1)}
+    pool = {(c, i): [make_number(c, i, x) for x in g.sample(range(10**8), 3 if c else 6)] for c in range(4) for i in (sorted({1 + (a - 1) % m.I for a in WIDE}) if wide else range(1, m.I + 1))}
+    for (c, i), v in list(pool.items()):                    # each class has a number that agrees with one of the next in 32 bits
+        if c < 3:
+            v[-1], pool[c + 1, i][0] = pair(g, c, i)
     t, epoch = m.OPEN_NS + H, 0
     for step in range(g.randint(15, 60)):
         t += g.choice((0, 1, 1, 7)) * H // 4
         t = min(t, m.END_NS - H)
-        acc = g.randint(1, m.A)
+        acc = g.choice(WIDE) if wide else g.randint(1, m.A)
         iss = 1 + (acc - 1) % m.I
         what = g.random()
         if out and g.random() < .04 and u(out[-1], 20, 2) in (1, 12) and out[-1][22] == 1:
-            r = out.pop()                                   # the same creation with a wrong check digit in front of it
-            out += [put(r, 32, wrong_digit(g, u(r, 32, 8)).to_bytes(8, 'little')), r]
+            r = out.pop()                                   # the same creation with a wrong check digit in front of it ...
+            wrong = put(r, 32, wrong_digit(g, u(r, 32, 8)).to_bytes(8, 'little')) if g.random() < .5 else put(r, 8, g.choice((0, m.OPEN_NS - 1, m.END_NS)).to_bytes(8, 'little'))
+            out += [wrong, r]                               # ... or with a time outside the year
         if what < .12:
             out.append(OPENED(acc, g.choice((1_000, 100_000)), g.choice((15, 15, 28, 29)), t, 0 if g.random() < .05 else g.choice(pool[0 if g.random() < .85 else g.randint(1, 3), iss])))
         elif what < .4:
             cls = g.randint(1, 3)
-            v = g.choice(pool[cls, iss] if g.random() < .85 else pool[g.randrange(4), g.randint(1, m.I)])
+            v = g.choice(pool[cls, iss] if g.random() < .85 else pool[g.choice(sorted(pool))])
             if g.random() < .2:
                 out.append(CREDENTIALED(acc, v, t))
             else:

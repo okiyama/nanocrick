@@ -577,7 +577,7 @@ A *control record* has `status_flag` `0xFC` (TICK), `0xFE` (END_OF_STREAM) or `0
 
 ## Commands over a directory that holds a run
 
-A *result entry* is a directory entry, a dangling link included, with a name that `card-year run --fresh` removes: `sp.a`, `sp.b`, `sp.a.tmp`, `sp.b.tmp`, `egress.bin`, `dlq.bin`, `images`, `export.bin`, `export.bin.tmp`, `digest.txt`, `digest.txt.tmp`, `compare.tmp` or `epochs.tsv`.
+A *result entry* is a directory entry, a dangling link included, with a name that `card-year run --fresh` removes: `sp.a`, `sp.b`, `sp.a.tmp`, `sp.b.tmp`, `egress.bin`, `dlq.bin`, `images`, `export.bin`, `export.bin.tmp`, `digest.txt`, `digest.txt.tmp`, `compare.tmp` or `epochs.tsv`. `numbers.bin` is one as well (`NC-GYM-CARD-WORLD-678`).
 
 - [x] **NC-GYM-CARD-WORLD-328** — If the directory given to `card-year generate` holds a result entry and no `ingress.manifest` that is a regular file or a link to one, then `card-year generate` shall exit 65 and name the code `CARD-E-STREAM-LOST` and the entry in the last line of stderr.
 - [x] **NC-GYM-CARD-WORLD-329** — If the base of `card-year mutate` passes step 2 of `world-design.md` §8.1 and the target directory holds a result entry and no `ingress.manifest` that is a regular file or a link to one, then `card-year mutate` shall exit 65 and name the code `CARD-E-STREAM-LOST` and the entry in the last line of stderr.
@@ -761,10 +761,12 @@ Design: `world-design.md` §17. *Number*, *creation* and *resolved record* are t
 | Line | Its counterpart at rules version 21 |
 |---|---|
 | `NC-GYM-CARD-WORLD-610`, `NC-GYM-CARD-WORLD-614`, `NC-GYM-CARD-WORLD-615`, for the number and the value that a record carries | `NC-GYM-CARD-WORLD-657`, `NC-GYM-CARD-WORLD-658` |
+| `NC-GYM-CARD-WORLD-053` to `NC-GYM-CARD-WORLD-055`, for the legs that the oracle may dead-letter | `NC-GYM-CARD-WORLD-662` |
 | `NC-GYM-CARD-WORLD-622`, `NC-GYM-CARD-WORLD-639` | `NC-GYM-CARD-WORLD-668` |
 | `NC-GYM-CARD-WORLD-620`, for what `requests_numbered` counts | `NC-GYM-CARD-WORLD-667` |
 | `NC-GYM-CARD-WORLD-632` | `NC-GYM-CARD-WORLD-670` |
 | `NC-GYM-CARD-WORLD-634`, `NC-GYM-CARD-WORLD-644` | `NC-GYM-CARD-WORLD-675` |
+| `NC-GYM-CARD-WORLD-151`, `NC-GYM-CARD-WORLD-156`, `NC-GYM-CARD-WORLD-165` to `NC-GYM-CARD-WORLD-171`, `NC-GYM-CARD-WORLD-182`, `NC-GYM-CARD-WORLD-454`, `NC-GYM-CARD-WORLD-527`, `NC-GYM-CARD-WORLD-584`, `NC-GYM-CARD-WORLD-596`, for the targets, the edit and the properties of the mutation kinds 5, 14 to 20, 31, 53, 61 and 65 to 75 | `NC-GYM-CARD-WORLD-676` |
 
 ### Parameters
 
@@ -791,7 +793,7 @@ Design: `world-design.md` §17. *Number*, *creation* and *resolved record* are t
 - [ ] **NC-GYM-CARD-WORLD-659** — Where the rules version is 21 or higher, for each issue for which the draw of the concern `EARLY`, number 23, hits, `world::generate` shall write directly before it, as a message of its own, the early request that `world-design.md` §17.3 describes, and no other request that does not come from an attempt.
 - [ ] **NC-GYM-CARD-WORLD-660** — Where the rules version is 21 or higher, when a request finds no account in the oracle, `world::generate` shall write no clearing and no advice for it, and give the account's next request the next request number.
 - [ ] **NC-GYM-CARD-WORLD-661** — Where `early_number_permille`, `number_use_permille` and `number_misuse_permille` are 0, `world::generate` shall write for parameters of rules version 21 as many records as for the parameters that `WorldParams::set_rules_version(12)` makes of them, each equal to the one at the same place there but for `domain_id`, `secondary_value`, `record_crc32`, and on an authorization leg `account_slot`, `approval_slot` and the evidence value.
-- [ ] **NC-GYM-CARD-WORLD-662** — Where the rules version is 21 or higher, if the oracle dead-letters a record that is no authorization leg, or a leg whose number is bound, then `generate_with` shall fail as `NC-GYM-CARD-WORLD-053` states, but not for a leg that finds no account.
+- [ ] **NC-GYM-CARD-WORLD-662** — Where the rules version is 21 or higher, if the oracle dead-letters a record that is no authorization leg, or a leg that finds its account and was not made to be refused (`world-design.md` §15.3, the third draw of `FORGERY`), then `generate_with` shall fail as `NC-GYM-CARD-WORLD-053` to `NC-GYM-CARD-WORLD-055` state, but not for a leg that finds no account, nor for one that finds its account and was made to be refused.
 - [ ] **NC-GYM-CARD-WORLD-663** — `world::mutate` and `world::manifest_for_edited` shall carry `early_number_permille` and `requests_unresolved` of a rules version 21 base unchanged into the manifest they write.
 - [ ] **NC-GYM-CARD-WORLD-664** — If the stream of the set, or that of the set mutated with every kind of rules version 21 once under mutation seed 1, has another `ingress_sha256`, or the first another stream identity, than the repository holds for the current `GENERATOR_VERSION`, or the repository holds none for it, then the `world` module's version test shall fail.
 
@@ -814,3 +816,9 @@ Design: `world-design.md` §17. *Number*, *creation* and *resolved record* are t
 - [ ] **NC-GYM-CARD-WORLD-673** — When `world::mutate` applies one of the kinds 85 to 89 with the count 1 and no other kind to the stream of the set, the oracle that has taken the stream it writes shall have dead-lettered both legs of the changed request with reason 11 and `domain_id` 0, and no other record beside those that it dead-letters in the set; and with kind 90 the changed opening and every leg by its number.
 - [ ] **NC-GYM-CARD-WORLD-674** — When `world::mutate` applies `place_given_twice` or `end_of_another_number` with the count 1 and no other kind to the stream of the set, the oracle that has taken the stream it writes shall hold at every barrier the slots that the oracle for the set holds, and with `number_given_twice` resolve each request by the number to the account that was given it first.
 - [ ] **NC-GYM-CARD-WORLD-675** — Where the base stream has rules version 21, when applying one of the mutation kinds 76 to 84, `world::mutate` shall draw its target and make the edit as `NC-GYM-CARD-WORLD-634` states, with the readings of `world-design.md` §17.6, and write, where it applies one of them alone, a stream for which `world::check` reports every property that the table there names for the kind and the target.
+- [ ] **NC-GYM-CARD-WORLD-676** — Where the base stream has rules version 21, when applying one of the mutation kinds 1 to 75, `world::mutate` shall draw its target and make the edit as the lines for the kind state, with the readings that `world-design.md` §17.6 gives for these kinds, and write, where it applies one of them alone, a stream for which `world::check` reports every property that the table there names for the kind and the target, and where the table names no kind of that number, every one that §8.3 there names.
+- [ ] **NC-GYM-CARD-WORLD-677** — When `world::mutate` is given the stream of the set and every mutation kind of rules version 21 with the count 1 under mutation seed 1, it shall find a target for each of the 93 kinds.
+
+### A lost stream
+
+- [ ] **NC-GYM-CARD-WORLD-678** — `card-year generate` and `card-year mutate` shall take a directory entry named `numbers.bin`, a dangling link included, for a result entry in `NC-GYM-CARD-WORLD-328` to `NC-GYM-CARD-WORLD-330`, whatever rules version they are to write.

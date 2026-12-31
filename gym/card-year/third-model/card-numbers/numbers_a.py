@@ -42,6 +42,12 @@ def entry(run_tag, place, v, account, cls, bound, index):
     return head + struct.pack('<II', zlib.crc32(struct.pack('<QQ', run_tag, place) + head), 0)
 
 
+class Closed(tokens.Model):
+    """Version 12 where a refused leg is a dead letter: what the comparisons with that version play."""
+    def application(self, r):
+        return super().application(r) and not (self.R >= 10 and u(r, 20, 2) in (2, 3) and front_a.result(r) == front_a.REFUSED)
+
+
 class Model(tokens.Model):
     def __init__(self, R=21, **kw):
         if R not in (1, 2, 3, 4, 5, 6, 10, 12, 21):
@@ -99,7 +105,9 @@ class Model(tokens.Model):
             return super().application(r)
         if u(r, 20, 2) == 1 and not fits(u(r, 32, 8), (OWN,), self.issuer(r)):
             return False
-        return front_a.Model.application(self, r[:32] + bytes(8) + r[40:])
+        if not front_a.Model.application(self, r[:32] + bytes(8) + r[40:]):
+            return False
+        return u(r, 20, 2) == 1 or front_a.result(r) != front_a.REFUSED     # a refused leg is a dead letter
 
     def issuer(self, r):
         return 1 + (u(r, 16, 4) - 1) % self.I

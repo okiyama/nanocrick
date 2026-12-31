@@ -42,7 +42,7 @@ Principles:
 
 | Module (`src/proof/`) | Holds |
 |---|---|
-| `probe` | Wrappers over the four seams that record commits, copy images and carry out one planned kill (§5.2) |
+| `probe` | Wrappers over the four seams, at rules version 21 five (§19.4), that record commits, copy images and carry out one planned kill (§5.2) |
 | `digest` | The digest and the run summary (§4) |
 | `plan`, `schedule` | The text form of a plan; the derivation of a plan from the seed, and the predicted survivor (§5.3, §5.4) |
 | `life`, `parent` | One process of a kill run; the parent that launches and checks the lives (§5.1, §5.5) |
@@ -242,7 +242,7 @@ Version 4 adds nothing to the line. An expiry is no posting and leaves no trace 
 
 ### 2.1 The run directory
 
-The engine leaf defines `ingress.bin`, `ingress.manifest`, `sp.a`, `sp.b`, `egress.bin`, `dlq.bin` and `lock` (`../engine/engine-design.md` §5.3). This leaf adds:
+The engine leaf defines `ingress.bin`, `ingress.manifest`, `sp.a`, `sp.b`, `egress.bin`, `dlq.bin` and `lock` (`../engine/engine-design.md` §5.3). At rules version 21 the engine leaf has `numbers.bin` too (§13.4 there). This leaf adds:
 
 | File | Content |
 |---|---|
@@ -279,7 +279,7 @@ changed
   | Name | What it must be where it exists | Judged |
   |---|---|---|
   | `command.lock`, `lock` | a plain file | always |
-  | `epochs.tsv`, `export.bin`, `digest.txt`, `sp.a`, `sp.b`, `egress.bin`, `dlq.bin`, and with `.tmp` appended the names of the two images, the export and the digest | a plain file | unless `--fresh` is given |
+  | `epochs.tsv`, `export.bin`, `digest.txt`, `sp.a`, `sp.b`, `egress.bin`, `dlq.bin`, at rules version 21 `numbers.bin`, and with `.tmp` appended the names of the two images, the export and the digest | a plain file | unless `--fresh` is given |
   | `ingress.bin.tmp`, `ingress.manifest.tmp`, here and in `base/` | a plain file | when the directory holds no manifest |
   | `base/ingress.bin`, `base/ingress.manifest` | a regular file, no link | when the directory holds no manifest |
   | `base` | a directory, no link | when the directory holds no manifest |
@@ -357,7 +357,7 @@ The guard depends on `epochs.tsv`. An epoch installed by a life that died before
 
 ### 2.3 Starting a directory over
 
-`card-year run --fresh` is the one way to begin again from the first record. It removes the results of earlier runs, by name and nothing else: `sp.a`, `sp.b`, `egress.bin`, `dlq.bin`, `export.bin`, `digest.txt`, the temporary files of the savepoint pair, the export and the digest, `images/`, the `compare.tmp/` that a killed `compare` left and, last, `epochs.tsv`; it syncs the directory and then runs as usual. It keeps `ingress.bin`, `ingress.manifest`, `base/`, and the `kill-…/` directories, which are runs of their own, and every file whose name it does not know.
+`card-year run --fresh` is the one way to begin again from the first record. It removes the results of earlier runs, by name and nothing else: `sp.a`, `sp.b`, `egress.bin`, `dlq.bin`, at rules version 21 `numbers.bin`, `export.bin`, `digest.txt`, the temporary files of the savepoint pair, the export and the digest, `images/`, the `compare.tmp/` that a killed `compare` left and, last, `epochs.tsv`; it syncs the directory and then runs as usual. It keeps `ingress.bin`, `ingress.manifest`, `base/`, and the `kill-…/` directories, which are runs of their own, and every file whose name it does not know.
 
 - It refuses before it removes. It calls `lock_dir` and then `check_inputs` of the engine leaf (`../engine/engine-design.md` §5.1), all its flags must agree with the manifest that returns, every epoch id in the list of `--keep-images` must be in the barrier list (else 64), and `check_limits` must find the memory and the threads for the run. An error of any of these functions is reported like an error of `start`. A stream that could not run again keeps its old results, but for a run that the lower bound of `check_limits` lets pass and that then runs out of memory (§13.2). What the next point refuses is looked for last.
 - **It removes only what this program makes.** `images/` goes as a whole when it holds nothing but regular files or links named `epoch-<epoch id>.img`, with or without `.tmp` appended; the epoch id is written as the program writes it, a decimal number from 1 without leading zeros. `compare.tmp/` goes when it holds nothing but files that a run directory has: the stream, `lock`, `command.lock`, the results named above, and an `images/` of that kind. When anything else is in either, a directory at the name of a file included, when `images` or `compare.tmp` is a file, or when a directory stands at the name of a file in the run directory, `--fresh` refuses with `CARD-E-FOREIGN-FILE` (65), names it and has removed nothing. A symbolic link at one of these names is removed, and what it leads to stays.
@@ -2799,8 +2799,9 @@ One question is new: **does a run bring back what stands beside the table, in st
 ### 19.1 Commands and files
 
 - `--rules-version 21` makes a stream of version 21 (`NC-GYM-CARD-PROOF-1480`). `--early-number-permille` is a usage error at every other version (`NC-GYM-CARD-PROOF-1481`).
-- `run` prints after the line `credentials` one line `numbers` with the entries that the last commit counts, those of them without a number, and the requests that found no account (`NC-GYM-CARD-PROOF-1482`). Below version 21 no text has this line, the name of the file or one of VN1 to VN6 (`NC-GYM-CARD-PROOF-1483`).
-- `numbers.bin` belongs to the run directory (§2.1). `--fresh` removes it with the images and the sinks. The digest of a run (§4) has one line more, `numbers`: length and SHA-256 of the committed part (`NC-GYM-CARD-PROOF-1484`). An epoch line of `epochs.tsv` has the committed length and the hash of the file up to it as further fields (`NC-GYM-CARD-PROOF-1485`), so two lives that commit the same epoch are compared in it.
+- `run` prints after the line `credentials` one line `numbers` with the entries that the last commit counts, those of them without a number, and the requests that found no account (`NC-GYM-CARD-PROOF-1482`). A well-formed stream has dead letters here, two for each request that finds no account and two for each that is refused for its presentation. The manifest says how many there are of each, and `start` is given the sum (`NC-GYM-CARD-PROOF-1538`). Below version 21 no text has this line, the name of the file or one of VN1 to VN6 (`NC-GYM-CARD-PROOF-1483`).
+- `numbers.bin` belongs to the run directory (§2.1) and is treated there as `dlq.bin` is (`NC-GYM-CARD-PROOF-1535`): `--fresh` removes it, a `compare.tmp/`, `reference/` or `killed/` that an earlier command left may hold it, and it has to be a plain file. Without a manifest nobody knows the version, so there its name alone tells of a lost stream. `check` wants it as it wants the sinks (`NC-GYM-CARD-PROOF-1536`).
+- The digest of a run (§4) has one line more, `numbers`: length and SHA-256 of the committed part (`NC-GYM-CARD-PROOF-1484`). An epoch line of `epochs.tsv` has the committed length and the hash of the file up to it as further fields (`NC-GYM-CARD-PROOF-1485`), so two lives that commit the same epoch are compared in it.
 - `compare` compares the file with the oracle's, entry by entry, and names the first that differs with its account, class and record index (`NC-GYM-CARD-PROOF-1486`).
 - `--apply-rules` with another version is refused over a version-21 stream, and 21 over any other (`NC-GYM-CARD-PROOF-1487`).
 
@@ -2825,7 +2826,7 @@ One question is new: **does a run bring back what stands beside the table, in st
 | `errors` | `numbers-aimed` (§19.5) | — |
 | `determinism` | — | `resolved` (`NC-GYM-CARD-PROOF-1498`) |
 
-**The flood.** At the end of `numbers-flood` the file must have the bytes that it has at the end of `resolved`, and every barrier its table (`NC-GYM-CARD-PROOF-1499`). The dead letters are what grows, by two for each request, as for any rejected record.
+**The flood.** At the end of `numbers-flood` the file must have the entries that it has at the end of `resolved`, but for the record indexes, which ten more requests move, and the checksums over them; and every barrier must have its table (`NC-GYM-CARD-PROOF-1499`). The dead letters are what grows, by two for each request, as for any rejected record.
 
 **What the suites count.** Each count is over the version-21 streams of the suite, and one that is 0 fails it:
 
@@ -2838,7 +2839,7 @@ The third count of `kills` is the one that matters: without it no kill has shown
 
 ### 19.3 Numbers cases
 
-Each of N01 to N16 and N20 is one stream, N20 at rules version 12 and all others at 21, so the suite has **17 numbers cases** and fails when it ran another number (`NC-GYM-CARD-PROOF-1502`). They are run and judged as the credential cases are (§18.3), with the number file beside the slots (`NC-GYM-CARD-PROOF-1503`, `NC-GYM-CARD-PROOF-1504`). N17, N18, N19, N21 and N22 are tables of files, legs, records, parameters and bytes, and are asked of the two programs directly; N17 of the pipeline alone, since the oracle has no file (`NC-GYM-CARD-PROOF-1505`). The streams, tables and files of `vectors.json` are given to both (`NC-GYM-CARD-PROOF-1506`).
+Each of N01 to N16, N20 and N23 is one stream, N20 at rules version 12 and all others at 21, so the suite has **18 numbers cases** and fails when it ran another number (`NC-GYM-CARD-PROOF-1502`). They are run and judged as the credential cases are (§18.3), with the number file beside the slots (`NC-GYM-CARD-PROOF-1503`, `NC-GYM-CARD-PROOF-1504`). N17, N18, N19, N21 and N22 are tables of files, legs, records, parameters and bytes, and are asked of the two programs directly; N17 of the pipeline alone, since the oracle has no file (`NC-GYM-CARD-PROOF-1505`). The streams, tables and files of `vectors.json` are given to both (`NC-GYM-CARD-PROOF-1506`).
 
 **Versions 12 and 21.** For `resolved` and `hostile-resolved` the suite writes the twin stream (`../rules/card-numbers-design.md` §7.1) with a function of its own, runs it at version 12, and requires equal tables at every barrier (`NC-GYM-CARD-PROOF-1507`). Everything that was shown for version 12 is held against version 21 that way. The check is shown able to fail with one number of the twin stream exchanged for that of another account (`NC-GYM-CARD-PROOF-1508`).
 
@@ -2848,21 +2849,21 @@ Each of N01 to N16 and N20 is one stream, N20 at rules version 12 and all others
 
 ### 19.4 Kills around the file
 
-**The probe** sees the number file through the second storage that `Wrappers::storage` gives (`../engine/engine-design.md` §13.4). It has to tell the two apart by the path, because a read at offset 0 and a write at offset 0 mean a savepoint header on one file and an entry on the other (`NC-GYM-CARD-PROOF-1511`). Calls on the number file during a restore belong to the restore. During the run they are in no phase that §5.2 knows, so there is a new kill class.
+**The probe** sees the number file through the second storage that `Wrappers::storage` gives (`../engine/engine-design.md` §13.4). It has to tell the two apart by the path, because a read at offset 0 and a write at offset 0 mean a savepoint header on one file and an entry on the other (`NC-GYM-CARD-PROOF-1511`). Calls on the number file during a restore belong to the restore, and stand between the cut of the sinks and the last call (`NC-GYM-CARD-PROOF-1537`): `open` and `len`; `read_at` when the committed length is not 0; `set_len` and `sync_data` when the file is longer. During the run they are in no phase that §5.2 knows, so there is a new kill class.
 
 For a version-21 stream (`NC-GYM-CARD-PROOF-1512`, `NC-GYM-CARD-PROOF-1513`):
 
 | `d0 mod 16` | Class |
 |---|---|
 | 0 to 4 | `commit` |
-| 5 to 7 | `restore`, with the index `d2 mod 24`, since a restore can have four calls more: length, cut, sync, read |
+| 5 to 7 | `restore`, with the index `d2 mod 24`, since a restore can have five calls more, 22 in all |
 | 8, 9 | `source` |
 | 10, 11 | `numbers` |
 | 12 | `egress` |
 | 13 | `dlq` |
 | 14, 15 | `tick` |
 
-A `numbers` kill lands in the pull that ends the target interval, on the write when `d2` is even and on the sync when it is odd. A write is whole when `d3` is even and torn after `(d3 >> 1) mod length` bytes when `d3` is odd. An interval without a new entry has no such call, and the kill becomes a `source` kill.
+A `numbers` kill lands on the first write of the target interval when `d2` is even and on the first sync when it is odd. An interval has one of each at most, but for one with a CHECKPOINT that the engine rejects, which ends a pull too. A write is whole when `d3` is even and torn after `(d3 >> 1) mod length` bytes when `d3` is odd. An interval without a new entry has no such call, and the kill becomes a `source` kill.
 
 Below version 21 the schedule is what it was, number for number.
 
@@ -2944,7 +2945,7 @@ Not attacked, or known to be false:
 |---|---|
 | The file is never cut. The replay writes the same entries again, and nothing shows | requests before the creation of their number, in the interval of a kill, and the count of §19.2 |
 | The list is lost, and no number is used again | the count of requests after a restart whose number an earlier life committed |
-| A wrong account is hidden by the evidence value: the request is refused as a forged one would be | the floor of approved requests without a value |
+| A wrong account is hidden by the evidence value: the request is a dead letter, as a forged one would be | the floor of approved requests without a value |
 | Resolver and `card.edge` share a wrong test | the oracle, which has it written again, and N08 and N19 |
 | Pipeline and oracle hold back alike | the oracle has no batches |
 | The file is compared with itself | the oracle makes its bytes from the input |
@@ -2965,6 +2966,9 @@ The mutants are made in the resolver, the number file, the function for numbers 
 | A number that is bound elsewhere does not settle the place | N07 |
 | An opening does not bind its number | N09 |
 | A rejected record settles its place | N08 |
+| A creation outside the year settles its place | N19 |
+| The places of two accounts seven apart are one | N23 |
+| Where there are more than nine accounts, an opening settles the place of the next | N23 |
 | An account that is not open has no numbers | N03 |
 | A request may name its account beside the number | N18 |
 | The account slot of a request is not looked at | N18 |
@@ -2973,6 +2977,7 @@ The mutants are made in the resolver, the number file, the function for numbers 
 | The last request number has no place | N14 |
 | A request without an account keeps the slot that it named | N18 |
 | The record leg goes to the account's own slot | N10. VN1 to VN6 miss it |
+| Two numbers are one when their low 32 bits agree | N18 |
 | The CRC is not computed again | N18 |
 | A request without a CRC is resolved | N18 |
 | A damaged request is resolved | N18 |
@@ -2983,24 +2988,26 @@ The mutants are made in the resolver, the number file, the function for numbers 
 | A dead letter shows version 12's number | N18 |
 | The check digit is of no matter | N19 |
 | The issuer of a number is of no matter | N19 |
-| A number has to be the one that version 12 computes | N10. VN1 to VN6 miss it |
+| The issuer in a number is read without its hundreds | N19 |
+| A number has to be the one that version 12 computes | N10 |
 | An opening may carry any class | N19 |
 | A CREDENTIAL may carry the card's own number | N19 |
 | An opening needs no number | N19 |
 | The card's own number is a token | N09. VN1 to VN6 miss it |
-| The file is not cut | N15. VN1 to VN6 miss it |
-| The last entry is not read | N15. VN1 to VN6 miss it |
-| A restart begins with an empty list | N15. VN1 to VN6 miss it |
-| A place without a number is free after a restart | N16. VN1 to VN6 miss it |
-| An entry without a number binds it after a restart | N16. VN1 to VN6 miss it |
+| The file is not cut | N15 |
+| The last entry is not read | N15 |
+| A restart begins with an empty list | N15 |
+| A place without a number is free after a restart | N16 |
+| An entry without a number binds it after a restart | N16 |
+| Records are counted from 0 again after a restart | N16 |
 | A short file is taken as it is | N17 |
 | A missing file is an empty one | N17 |
 | The checksum is not looked at | N17 |
 | The last four bytes of an entry are not looked at | N17 |
 | The checksum does not know its run | N17 |
 | The checksum does not know its place | N01 |
-| An entry names the message and not the record | N22 |
-| Records are counted from 1 | N22 |
+| An entry names the message and not the record | N16 |
+| Records are counted from 1 | N16 |
 | A number that binds nothing leaves no entry | N07 |
 | A repeated issue leaves an entry of its own | N05 |
 | A request leaves an entry | N13 |

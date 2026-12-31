@@ -16,10 +16,11 @@ import numbers_check as c
 import numbers_examples as ex
 import numbers_invariants as inv
 import numbers_kills as kills
+import numbers_mutations as mu
 import numbers_world as w
 from numbers_a import u
 ROOT = os.path.normpath(os.path.join(c.HERE, '../../../../docs/intent/gym/card-year'))
-NEW = {'RULES-NUMBER': (1, 47), 'ENGINE-OPS': (140, 143), 'ENGINE-SETTLE': (95, 107), 'ENGINE-RUN': (245, 255), 'WORLD': (645, 675), 'PROOF': (1480, 1534)}
+NEW = {'RULES-NUMBER': (1, 50), 'ENGINE-OPS': (140, 143), 'ENGINE-SETTLE': (95, 109), 'ENGINE-RUN': (245, 260), 'WORLD': (645, 678), 'PROOF': (1480, 1538)}
 ENDS = r'`?R`? is (12 to 20|20 or lower)|rules version of the manifest is 20 or lower'
 WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen'.split()
 D, S, E, P, W_, G, R, C = ('rules/card-numbers-design.md', 'rules/card-numbers-specs.md', 'rules/card-numbers-examples.md', 'proof/proof-design.md',
@@ -95,13 +96,31 @@ def facts():
     says(R, r'HR-N1 to HR-N(\d+) in `card-numbers-design\.md`', max(rules) if rules == list(range(1, len(rules) + 1)) else 'a gap')
     says(D, r'answers "invalid card number", value|answered with "invalid card number", value (\d+)', 14)
     twelve = ex.twelve(c.new_a)
-    says(D, r'\| (T\d+), (T\d+), (T\d+), (T\d+), (T\d+), (T\d+), (T\d+) \| A request with a number that was never issued', *[n for n, err in twelve.items() if err and n != 'T27'])
+    says(D, r'\| (T\d+), (T\d+), (T\d+), (T\d+), (T\d+), (T\d+) \| A request with a number that was never issued', *[n for n, err in twelve.items() if err and n not in ('T09', 'T27')])
+    says(D, r'\| (T\d+) \| The request with a number that was never issued has a wrong value', *[n for n, err in twelve.items() if err and n == 'T09'])
     says(D, r'\| (T\d+) \| The one row with a second token', *[n for n, err in twelve.items() if err and n == 'T27'])
     # ---- examples
-    for slot in (1, 2, 5):
+    for slot in (1, 2, 5, 8, 9, 101):
         mine = [ex.DRAWN[slot, cls] for cls in range(4) if (slot, cls) in ex.DRAWN]
-        says(E, r'\n\| %d \| (\d) \| ' % (slot - 1) + r' \| '.join([r'(\d{16})'] * len(mine)), 1 + (slot - 1) % ex.BASE['I'], *mine)
+        says(E, r'\n\| %d \| (\d+) \| ' % (slot - 1) + r' \| '.join([r'(\d{16})'] * len(mine)), 1 + (slot - 1) % (150 if slot > 5 else ex.BASE['I']), *mine)
+    unbound = A.entry(1, 0, ex.DRAWN[1, 0], 1, 0, 0, 0)
+    says(D, r'\| `(\d+)` \| 1 when the number was bound', next(i for i in range(32) if one[i] != unbound[i]))
+    says(S, r'1 when the creation bound its number and 0 when it did not \(`u8` at byte (\d+)\)', next(i for i in range(32) if one[i] != unbound[i]))
+    says(D, r'allows (\d+) requests a month\. A stranger tries (\d+) numbers that do not exist\. The cardholder still has (\d+)', 2, 50, 2)
+    says(R, r'\| (\d+) \| version 12 and `card-numbers-design\.md` §3 to §6', 21)
     # ---- the engine
+    size, most = len(one), 4 * len(one)
+    says(G, r'It returns (\d+) times the number of entries', size)
+    says(GS, r'SETTLE-100\*\*[^\n]*shall be (\d+) times the number of entries', size)
+    for i in ('SETTLE-104', 'RUN-258'):
+        says(GS, i + r'\*\*[^\n]*no multiple of (\d+) or above `(\d+) × A`', size, most)
+    says(G, r'`slab_write_offset` is no multiple of (\d+) or above `(\d+) × A`', size, most)
+    says(G, r'read `L` bytes from offset (\d+)', 0)
+    says(G, r'\| `CARD-E-NUMBERS` \| (\d+) \| At `R >= 21`', 65)
+    says(G, r'\| `CARD-E-NUMBERS` \| (\d+) \| `numbers\.bin` is shorter', 65)
+    for i in ('SETTLE-104', 'SETTLE-109', 'RUN-249'):
+        says(GS, i + r'\*\*[^\n]*`CARD-E-NUMBERS` \(exit code (\d+)\)', 65)
+    says(GS, r'RUN-248\*\*[^\n]*`CARD-E-SINK-MISSING` \(exit code (\d+)\)', 65)
     says(G, r'(?s)### 13\.6.*?RULES_VERSIONS: \[u32; (\d)\] = \[1, 2, 3, 4, 5, 6, 10, 12, (\d+)\]', 9, 21)
     says(G, r'NUMBERS_ENTRY: usize = (\d+)', len(one))
     says(GS, r'A line that names no value of `R` holds for all (\w+)\.', 'nine')
@@ -122,6 +141,17 @@ def facts():
          comma(len(recs)), comma(len(asks)), n['requests_unresolved'], n['requests_early'], entries, entries - behind)
     says(P, r'`resolved` has (\d+) barriers', sum(r[22] == 0xFF for r in recs))
     f = w.floor(p)
+    half = 10**8 // 2                                       # up to there every second draw of eight digits is free
+    says(W_, r'More than ([\d,]+) accounts at one issuer', comma(half))
+    says(WS, r'WORLD-650\*\*[^\n]*`\(accounts − 1\) div issuers` above ([\d,]*\d)', comma(half - 1))
+    floor5 = 'five' if f['tried before its creation, both behind one commit'] >= 5 else 'fewer'
+    says(WS, r'WORLD-653\*\*[^\n]*at least (\w+) numbers', floor5)
+    says(W_, r'\(`NC-GYM-CARD-WORLD-653`\) \| (\w+) numbers or more', floor5)
+    spoilt, _, i = w.mutated(p, recs, 88)
+    says(W_, r'The request number becomes `([^`]*)` \|', 'N' if u(spoilt[i], 68, 4) == p['N'] else 'another')
+    says(W_, r'(\w+) rules versions\.\*\*', 'Nine')
+    says(W_, r'finds a target for each \(`NC-GYM-CARD-WORLD-(\d+)`\)', 677 if mu.together() else 'no')
+    says(WS, r'find a target for each of the (\d+) kinds', max(w.KINDS))
     for name, number_ in (('DIGITS', w.DIGITS), ('EARLY', w.EARLY)):
         says(W_, r'\| `%s` \| (\d+) \|' % name, number_)
         says(WS, r'concern `%s`, number (\d+)' % name, number_)
@@ -140,6 +170,14 @@ def facts():
     says(P, r'so the suite has \*\*(\d+) numbers cases\*\*', len(streams))
     says(PS, r'fail if it ran other than (\d+) numbers cases', len(streams))
     says(P, r'every bit of a committed file of (\w+) entries is changed as well: (\d+) starts', 'three', 3 * 8 * len(one))
+    says(P, r'the index `d2 mod (\d+)`, since a restore can have (\w+) calls more, (\d+) in all', 24, 'five', 17 + 5)
+    says(PS, r'planned `restore` kill `d2 mod (\d+)`, counted', 24)
+    says(P, r'\| (\d+), (\d+) \| `numbers` \|', 10, 11)
+    says(PS, r'(\d+) and (\d+) `numbers`, 12', 10, 11)
+    says(P, r'A write is whole when `d3` is even and torn after `\(d3 >> (\d+)\) mod length`', 1)
+    says(PS, r'PROOF-1513\*\*[^\n]*`\(d3 >> (\d+)\) mod length`', 1)
+    says(PS, r'killed in the `write_at` of the token\'s entry after (\d+) bytes', 17)
+    says(P, r'the token\'s entry, after (\d+) bytes', 17)
     says(PS, r'number file of (\w+) entries, for each of its (\d+) bits', 'three', 3 * 8 * len(one))
     says(PS, r'a number file of (\d+), (\d+) and (\d+) bytes and a committed length of (\d+), and the fifth with (\d+) bytes and a committed length of (\d+)', 32 + 17, 64, 64, 32, 64, 64)
     table = documents()[P].split('\n## 19. ')[1].split('| Planted | Judged with | Reported |')[1].split('\n\n')[0].split('\n')[2:]
@@ -152,6 +190,28 @@ def facts():
     if len(known) != len(want):
         says(P, r'(rows)', 'as many rows as planted files')
     return out
+
+
+def kinds(docs):
+    """What the tables of the kinds 1 to 75 name under "Breaks" is what numbers_mutations.py holds each application to."""
+    err, w21 = [], docs[W_].split('**The kinds 1 to 75 at this version**')[1].split('**The kinds 76 to 84')[0]
+    def numbers(cell):
+        return [k for a, b in re.findall(r'(\d+)(?: to (\d+))?', cell) for k in range(int(a), int(b or a) + 1)]
+    readings = [numbers(row.split('|')[2]) for row in w21.split('| Reading | Kinds |')[1].split('\n\n')[0].strip().split('\n')[1:]]
+    if sorted(k for r in readings for k in r) != list(range(1, 76)):
+        err.append(('the readings are not of each kind once', readings))
+    own = {k: set(re.findall(r'W\d+', row.split('|')[4])) for row in re.findall(r'^\| \d.*\|$', w21, re.M) for k in numbers(row.split('|')[1])}
+    if sorted(own) != readings[2]:
+        err.append(('the second table has other kinds', sorted(own)))
+    old = {int(k): set(re.findall(r'W\d+', b)) for k, b in re.findall(r'^\| (\d+) \| `\w+` \|.*\| ([^|]*) \|$', docs[W_].split('## 17. ')[0], re.M) if int(k) < 76}
+    for k in range(1, 76):
+        want = set(mu.FIXED[k].split()) if k in mu.FIXED else {14: {'W9', 'W24', 'W11'}, 15: set()}.get(k)
+        want = {'W14', 'W22'} if k == 19 else want           # W22 where the request was proven
+        got = own.get(k) if own.get(k) and k < 65 else old.get(k)
+        if want is not None and k != 15 and got != want:
+            err.append(('kind', k, 'text', got, 'judged', want))
+    print(len(old), 'kinds of the versions before,', len(own), 'with a reading of their own')
+    return err
 
 
 def mutants(docs):
@@ -195,7 +255,7 @@ def main(cmd):
     elif cmd == 'facts':
         found = facts()
         print(len(found), 'places,', sum(len(f[2]) for f in found), 'numbers and names')
-        err = told(docs, found) + mutants(docs)
+        err = told(docs, found) + kinds(docs) + mutants(docs)
     else:
         err = planted(docs, facts())
     for e in err:

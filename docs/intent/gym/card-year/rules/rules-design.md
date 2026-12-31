@@ -255,8 +255,8 @@ All failures share reason 11, so their order cannot be observed. A leg that pass
 
 ### 3.5 Output records
 
-- **Dead letters.** The input record byte for byte, except byte 45 (`dlq_op_index`) and bytes 46 to 47 (`dlq_reason`). The CRC is not recomputed. In version 21 the dead letter of an authorization leg repeats the resolved record (`card-numbers-design.md` §5.3).
-- **Egress.** An approved `AUTH_DECIDE` leg (§5.2), byte for byte, except `status_flag = 0x02` and `record_crc32` recomputed over the changed record. In version 21 the leg is the resolved one, which names the account (`card-numbers-design.md` §5.3).
+- **Dead letters.** The input record byte for byte, except byte 45 (`dlq_op_index`) and bytes 46 to 47 (`dlq_reason`). The CRC is not recomputed. In version 21 the dead letter of an authorization leg repeats the resolved record (`card-numbers-design.md` §5.4).
+- **Egress.** An approved `AUTH_DECIDE` leg (§5.2), byte for byte, except `status_flag = 0x02` and `record_crc32` recomputed over the changed record. In version 21 the leg is the resolved one, which names the account (`card-numbers-design.md` §5.4).
 
 Each of the two outputs is a sequence of 128-byte records in stream order, with nothing before, between or after them. No other record is written anywhere. A table is `slot_count × 64` bytes in slot order; how a table is kept in files is the engine's affair.
 

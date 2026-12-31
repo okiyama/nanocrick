@@ -16,14 +16,17 @@ def entries(disk):
 
 class History:
     """What the records before the barrier say: `came` the accepted records that settle a place, in order, `legs` each request leg with
-    what became of it."""
+    what became of it, `made` each opening and CREDENTIAL with the same."""
     def __init__(self):
-        self.came, self.legs, self.seen = [], [], set()
+        self.came, self.legs, self.made = [], [], []
 
-    def feed(self, index, r, dead, ended):
+    def feed(self, index, r, dead, ended, sound=False):
+        """sound: whether version 12 accepts the record with the number that it computes, or none, in the place of the drawn one."""
         kind = u(r, 20, 2)
         if ended or r[22] != 1:
             return
+        if kind in (1, 12):
+            self.made.append((index, r, dead, sound))
         if kind in (1, 12) and not dead:
             v = u(r, 32, 8)
             self.came.append((index, u(r, 16, 4), v // 10**14 % 10, v, kind == 1 or r[64] == 1))
@@ -79,6 +82,15 @@ def check(m, disk, epoch_index, history=None, egress=None, earlier=None):
                 need(good, 'VN5', index)
             elif u(dead, 46, 2) == 11 and r[44] & 1:
                 need((u(dead, 16, 4) != 0) == good and u(dead, 32, 8) == v and u(dead, 40, 4) == crc(dead[:45] + bytes(3) + dead[48:]), 'VN5', index)
+            elif u(dead, 46, 2) != 11:                      # the host refused it, so nobody resolved it
+                need(dead[:45] + dead[48:] == r[:45] + r[48:], 'VN5', index)
+        for index, r, dead, sound in history.made:
+            v, slot, cls = u(r, 32, 8), u(r, 16, 4), u(r, 32, 8) // 10**14 % 10
+            right = 1 <= slot <= m.A and (cls == 0 if u(r, 20, 2) == 1 else 0 < cls < 4) and v == make_number(cls, 1 + (slot - 1) % m.I, v // 10 % 10**8)
+            if dead is None:
+                need(right, 'VN5', index)
+            elif u(dead, 46, 2) == 11:
+                need(not (right and sound), 'VN5', index)
     for r in egress or ():
         need(bound.get(u(r, 32, 8)) == u(r, 64, 4) == u(r, 16, 4) and (u(r, 68, 4) - m.P0) // m.N == u(r, 64, 4) - 1, 'VN4', u(r, 68, 4))
     if earlier is not None:

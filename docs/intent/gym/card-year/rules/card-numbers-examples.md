@@ -13,8 +13,11 @@ Rules: `card-numbers-design.md`. Requirement lines: `card-numbers-specs.md`. Eve
 | 0 | 1 | 9000001482139077 | 9100001705518346 | 9200001166204955 | 9300001933071421 |
 | 1 | 2 | 9000002059188265 | 9100002314760501 | 9200002880024133 | 9300002276493719 |
 | 4 | 1 | 9000001600944184 | 9100001118753266 | — | — |
+| 7 | 8 | 9000008240623615 | — | — | — |
+| 8 | 9 | 9000009047238995 | — | — | — |
+| 100 | 101 | 9000101394419839 | — | — | — |
 
-- A **file** row gives `numbers.bin` as it lies on disk: its entries in order, and how many of them the last commit covers. An entry "without a number" settles its place and binds nothing.
+- A **file** row gives `numbers.bin` as it lies on disk: its entries in order, and how many of them the last commit covers. An entry "without a number" settles its place and binds nothing. "record …" behind an entry is the index of its creation in the input: every record of the example counts from 0, both legs of a request, each hourly TICK and each CHECKPOINT among them.
 - "Dead letter" on a request means both legs.
 
 *A check digit by hand.* The own number of account 0 has the digits 9 0 0 0 0 0 1 4 8 2 1 3 9 0 7 before the last. The 1st, 3rd, … 15th are 9, 0, 0, 1, 8, 1, 9, 7; doubled, with the digits of each product added, they give 9 + 0 + 0 + 2 + 7 + 2 + 9 + 5 = 34. The others are 0, 0, 0, 4, 2, 3, 0 and give 9. 34 + 9 = 43, and 7 is missing to 50.
@@ -154,7 +157,7 @@ The first opening has a cycle day that no account may have. `card.edge` rejects 
 
 ### N09. The wrong number, by chip, typed, and of another issuer
 
-The holder of account 4 sends the number of account 0, which has the same issuer. The chip's value was made for account 4, so the first request is refused as a forged one. Typed in, nothing contradicts the number, and account 0 is charged. The third request comes from account 1, whose issuer is 2: the record names that issuer, the account belongs to issuer 1, and the network finds no route.
+The holder of account 4 sends the number of account 0, which has the same issuer. The chip's value was made for account 4, so the first request is a dead letter, with account 0 in it and nothing left on that account. Typed in, nothing contradicts the number, and account 0 is charged. The third request comes from account 1, whose issuer is 2: the record names that issuer, the account belongs to issuer 1, and the network finds no route. The last request is the first once more, while the issuer is silent: the network does not look at it either.
 
 Parameters that differ: `A = 5`. AUTH has the slots 1 to 5, and request `n` of account `a` has slot `16 + 20a + n`.
 
@@ -163,10 +166,11 @@ Parameters that differ: `A = 5`. AUTH has the slots 1 to 5, and request `n` of a
 | 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
 | 31 Dec 23:01 | `ACCOUNT_OPEN` account 1, limit 50,000, cycle day 15 | dropped |
 | 31 Dec 23:02 | `ACCOUNT_OPEN` account 4, limit 50,000, cycle day 15 | dropped |
-| 1 Jan 09:30 | request: account 4, request 0, 8,000, chip, number 9000001482139077 | dropped |
+| 1 Jan 09:30 | request: account 4, request 0, 8,000, chip, number 9000001482139077 | dead letter, reason 11 |
 | 1 Jan 09:31 | request: account 4, request 1, 8,000, keyed, number 9000001482139077 | **emitted** |
 | 1 Jan 09:32 | request: account 1, request 2, 8,000, keyed, number 9000001482139077 | dropped |
-| **1 Jan 09:32** | **state** | AUTH 1: `decision_log` `0x418`, `holds_window` 8,000; AUTH 2: `window_next` 0; AUTH 5: `decision_log` `0x0`, `window_next` 0; egress so far: request 1 |
+| 1 Jan 09:33 | request: account 4, request 3, 8,000, chip, number 9000001482139077, `answer_ms` never | dead letter, reason 11 |
+| **1 Jan 09:33** | **state** | AUTH 1: `decision_log` `0x410`, `holds_window` 8,000; AUTH 2: `window_next` 0; AUTH 5: `decision_log` `0x0`, `window_next` 0; egress so far: request 1 |
 
 ### N10. The number is left out
 
@@ -283,7 +287,7 @@ After the commit the file alone knows whose the numbers are. The last entry coun
 | 1 Jan 09:36 | `ACCOUNT_OPEN` account 1, limit 50,000, cycle day 15 | dropped |
 | 1 Jan 09:37 | request: account 1, request 0, 100, keyed | **emitted** |
 | 1 Jan 09:38 | CHECKPOINT, `sequence_id` 2 | commits |
-| **1 Jan 09:38** | **file** | 5 entries: account 0 own; account 0 first token; account 0 second token without a number; account 0 virtual card; account 1 own; 5 committed |
+| **1 Jan 09:38** | **file** | 5 entries: account 0 own; account 0 first token; account 0 second token without a number; account 0 virtual card; account 1 own, record 26; 5 committed |
 | **1 Jan 09:38** | **state** | AUTH 1: `decision_log` `0x111`, `card_left` 9,900; AUTH 2: `decision_log` `0x1`; egress so far: requests 0 to 2 of account 0, request 0 of account 1 |
 
 ### N17. What a restart finds
@@ -308,7 +312,7 @@ A run has committed three entries, 96 bytes: the own numbers of accounts 0 and 1
 
 ### N18. A request that names, or numbers, what it may not
 
-The good request is that of account 0, request 3, 100 cents, contactless, its own number, with the correct value. The accounts 0 and 1 are open and the first token of account 0 is issued. Each row changes the good record, on each leg. The value is made anew for the changed number, but for account 0.
+The good request is that of account 0, request 3, 100 cents, contactless, its own number, with the correct value. The accounts 0 and 1 are open and the first token of account 0 is issued. Each row changes the good record, on each leg. *With its account* means the account that the number of the row belongs to, and its approval. The value is made anew for the changed number, but for account 0 and request 3, so it is wrong where the row leads to another account or request. 9000048726779333 is a well-formed number of issuer 48 that agrees with the good one in its low 32 bits.
 
 | Record | Outcome of both legs |
 |---|---|
@@ -318,21 +322,25 @@ The good request is that of account 0, request 3, 100 cents, contactless, its ow
 | `secondary_value` 19000001482139077 | dead letter, reason 11, as it came |
 | `secondary_value` 9100001705518346 | accepted |
 | `secondary_value` 9200001166204955 | dead letter, reason 11, as it came |
-| `secondary_value` 9000002059188265 | accepted, for account 1 |
+| `secondary_value` 9000002059188265 | dead letter, reason 11, with its account |
+| `secondary_value` 9000002059188265, with the value that is right there | accepted, for account 1 |
+| `secondary_value` 9000048726779333 | dead letter, reason 11, as it came |
 | `domain_id` 1 | dead letter, reason 11, with `domain_id` 0 |
 | `domain_id` 10 | dead letter, reason 11, with `domain_id` 0 |
 | `domain_id` 47 | dead letter, reason 8, as it came |
 | `account_slot` 1 | dead letter, reason 11, as it came |
-| `approval_slot` 19 | accepted |
+| `approval_slot` 19 | dead letter, reason 11, with its account |
+| `approval_slot` 19, with the value that is right there | accepted |
 | `approval_slot` 20 | dead letter, reason 11, as it came |
 | record byte 84 is 0 | dead letter, reason 11, with its account |
+| the lowest bit of record byte 88 changed | dead letter, reason 11, with its account |
 | record byte 45 is 1 | dead letter, reason 5, as it came |
 | the last CRC byte changed | dead letter, reason 4, as it came |
 | without `CRC_PRESENT` | dead letter, reason 11, as it came |
 
 ### N19. Records that create a number
 
-Each row changes a good record of account 1, whose issuer is 2, in a run of its own.
+Each row changes a good record of account 1, whose issuer is 2, in a run of its own. 9000102059188263 names issuer 102. The year ends at `timestamp_ns` 1832976000000000000, 1 February 2028.
 
 | Record | Outcome |
 |---|---|
@@ -340,10 +348,12 @@ Each row changes a good record of account 1, whose issuer is 2, in a run of its 
 | the good opening, number 0 | dead letter, reason 11 |
 | the good opening, number 9000002059188266 | dead letter, reason 11 |
 | the good opening, number 9000001482139077 | dead letter, reason 11 |
+| the good opening, number 9000102059188263 | dead letter, reason 11 |
 | the good opening, number 9100002314760501 | dead letter, reason 11 |
 | the good opening, number 9000002000000007 | accepted, one entry |
 | the good opening, byte 64 is 29 | dead letter, reason 11 |
 | the good opening, byte 65 is 1 | dead letter, reason 11 |
+| the good opening, `timestamp_ns` 0 | dead letter, reason 11 |
 | the good issue | accepted, one entry |
 | the good issue, number 0 | dead letter, reason 11 |
 | the good issue, number 9000002059188265 | dead letter, reason 11 |
@@ -353,6 +363,7 @@ Each row changes a good record of account 1, whose issuer is 2, in a run of its 
 | the good issue, number 9100001705518346 | dead letter, reason 11 |
 | the good issue, number 9100002000000006 | accepted, one entry |
 | the good issue, byte 65 is 0 | dead letter, reason 11 |
+| the good issue, `timestamp_ns` 1832976000000000000 | dead letter, reason 11 |
 | the good issue, `domain_id` 1 | dead letter, reason 11 |
 | the good issue, `domain_id` 4 | dead letter, reason 11 |
 | the good end | accepted, one entry |
@@ -440,3 +451,23 @@ c5255223 74f91f00 01000000 00010000
 ```
 
 Its checksum is `0xF792F948`, over sixteen bytes that hold `RUN_TAG` 1 and the entry's position 0, and the first 24 bytes above.
+
+### N23. Many accounts and many banks
+
+Accounts 7 and 8 stand next to each other, account 7 stands seven behind account 0, and account 100 belongs to issuer 101. Each has a place of its own, and the whole of the issuer's five digits counts.
+
+Parameters that differ: `A = 160`, `I = 150`. AUTH has the slots 1 to 160, and request `n` of account `a` has slot `481 + 20a + n`.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 31 Dec 23:01 | `ACCOUNT_OPEN` account 7, limit 100,000, cycle day 15 | dropped |
+| 31 Dec 23:02 | `ACCOUNT_OPEN` account 8, limit 100,000, cycle day 15 | dropped |
+| 31 Dec 23:03 | `ACCOUNT_OPEN` account 100, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 100, keyed | **emitted** |
+| 1 Jan 09:31 | request: account 7, request 0, 200, keyed | **emitted** |
+| 1 Jan 09:32 | request: account 8, request 0, 300, keyed | **emitted** |
+| 1 Jan 09:33 | request: account 100, request 0, 400, keyed | **emitted** |
+| 1 Jan 09:34 | CHECKPOINT, `sequence_id` 1 | commits |
+| **1 Jan 09:34** | **file** | 4 entries: account 0 own; account 7 own; account 8 own; account 100 own; 4 committed |
+| **1 Jan 09:34** | **state** | AUTH 1: `holds_window` 100; AUTH 8: `holds_window` 200; AUTH 9: `holds_window` 300; AUTH 101: `holds_window` 400; egress so far: request 0, request 0 of account 7, request 0 of account 8, request 0 of account 100 |

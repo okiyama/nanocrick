@@ -46,6 +46,11 @@ class Digits:
         self.used = used
 
 
+def category(p, merchant):
+    """The category that the world gives this merchant (section 4.2)."""
+    return p['categories'][Draw(p['seed'], 4, merchant).weighted([c[1] for c in p['categories']])][0]
+
+
 def generate(p):
     if p['R'] < 21:
         return tw.generate(p)
@@ -94,6 +99,8 @@ def generate(p):
                     fake = u(r, 68, 4) < self.N - 1 and fw.forgery(p, *at)
                     count['forged'] += bool(fake)           # nobody can say whether its value is right
                     count['claimed'] += bool(fake) and fake[0] == 'claim'
+            elif len(self.dlq) > n and u(r, 20, 2) in (2, 3) and (fw.forgery(p, *at) or ('claim',))[0] != 'claim':
+                self.dlq.pop()                              # so does one that was forged to be refused
             return did
 
         def push(self, r):
@@ -106,7 +113,7 @@ def generate(p):
                     count['requests_numbered'] += 1
                     app = self.P0 + a * self.N + self.N - 1
                     for leg in DECIDE, RECORD:
-                        q = leg(1 + a, app, 100, t * 10**6, issuer=1 + a % p['I'], merchant=mer, mcc=5411)
+                        q = leg(1 + a, app, 100, t * 10**6, issuer=1 + a % p['I'], merchant=mer, mcc=category(p, mer))
                         self.put(asked(shown(seal(q[:32] + of.of[a, c].to_bytes(8, 'little') + q[40:]), 5), self.P0, self.N))
                 self.seqs += 1
                 v = of.of[a, c]
@@ -180,23 +187,23 @@ def early(p, recs, i):
 
 
 def numbered_in_order(p, recs):
-    """W10: the request numbers of an account, the early requests left out, by the account that each number has in the end."""
-    of, at = {u(r, 32, 8): u(r, 16, 4) for r in recs if r[22] == 1 and u(r, 20, 2) in (1, 12)}, collections.Counter()
-    lost = collections.Counter()
+    """W10, as section 17.5 reads it: the request numbers of an account rise from 0 over the requests that find it, and one that is left
+    out stands on a request without an account, with a number of the issuer, between the two requests around the gap."""
+    m, last, lost = A.Model(**generate(p)[1]), {}, []
     for i, r in enumerate(recs):
-        if r[22] == 1 and u(r, 20, 2) == 2 and not early(p, recs, i):
-            a, n = of.get(u(r, 32, 8)), u(r, 68, 4)
-            if a is None:
-                lost[n] += 1                                # nobody knows whose it was to be
-                continue
-            while at[a] < n:                                # a gap is one that nobody has
-                if not lost[at[a]]:
-                    return False
-                lost[at[a]] -= 1
-                at[a] += 1
-            if n != at[a]:
-                return False
-            at[a] += 1
+        got = m.settles(m.resolve(r)) if r[22] == 1 and u(r, 20, 2) in (1, 12) else None
+        if got:
+            m.note(*got, i)
+        if r[22] != 1 or u(r, 20, 2) != 2:
+            continue
+        a, n = m.bound.get(u(r, 32, 8)), u(r, 68, 4)
+        if a is None:
+            lost.append((i, n, u(r, 32, 8) // 10**9 % 10**5))
+            continue
+        at, was = last.get(a, (-1, -1))
+        if n <= was or any(not any(at < j < i and x == g and iss == 1 + (a - 1) % p['I'] for j, x, iss in lost) for g in range(was + 1, n)):
+            return False
+        last[a] = i, n
     return True
 
 
@@ -236,9 +243,17 @@ KINDS = {85: 'request_number_unknown', 86: 'request_digit_changed', 87: 'request
          90: 'opening_without_number', 91: 'number_given_twice', 92: 'place_given_twice', 93: 'end_of_another_number'}
 
 
-def mutated(p, recs, k, pick=0):
-    """One mutation on its `pick`-th target -> (records, targets there were)."""
-    recs, of = list(recs), Digits(p)
+def other_owner(p, recs, i):
+    """The next account of the issuer, the first after the last, whose place of this class nothing before record i has settled."""
+    a, c = u(recs[i], 16, 4) - 1, cls(recs[i])
+    settled = {u(q, 16, 4) - 1 for q in recs[:i] if q[22] == 1 and u(q, 20, 2) == 12 and cls(q) == c}
+    ring = [b for b in range(a % p['I'], p['accounts'], p['I'])]
+    at = ring.index(a)
+    return next((b for b in ring[at + 1:] + ring[:at] if b not in settled), None)
+
+
+def targets_of(p, recs, k):
+    """The positions of the targets of a kind from 76 to 93."""
     made, asks = set(), []
     for i, r in enumerate(recs):
         if r[22] == 1 and u(r, 20, 2) in (1, 12):
@@ -252,20 +267,16 @@ def mutated(p, recs, k, pick=0):
         first.setdefault(u(recs[i], 32, 8), i)
     issues = [i for i in of_kind(12)]
     numbered = [i for i in asks if cls(recs[i])]
-    targets = {**dict.fromkeys(range(76, 81), numbered), **dict.fromkeys(range(81, 85), issues), 85: asks, 86: asks, 87: asks, 88: asks, 89: sorted(first.values()), 90: of_kind(1), 91: issues, 92: issues, 93: ends}[k]
+    found = {**dict.fromkeys(range(76, 81), numbered), **dict.fromkeys(range(81, 85), issues), 85: asks, 86: asks, 87: asks, 88: asks, 89: sorted(first.values()), 90: of_kind(1), 91: issues, 92: issues, 93: ends}[k]
+    return [i for i in found if other_owner(p, recs, i) is not None] if k == 91 else found
+
+
+def mutated(p, recs, k, pick=0, v84=2):
+    """One mutation on its `pick`-th target -> (records, targets there were, the target); v84 is the value that kind 84 draws."""
+    recs, of = list(recs), Digits(p)
+    targets = targets_of(p, recs, k)
     if not targets:
-        return recs, 0
-    def other_owner(i):
-        """The next account of the issuer, the first after the last, whose place of this class nothing before record i has settled."""
-        a, c = u(recs[i], 16, 4) - 1, cls(recs[i])
-        settled = {u(q, 16, 4) - 1 for q in recs[:i] if q[22] == 1 and u(q, 20, 2) == 12 and cls(q) == c}
-        ring = [b for b in range(a % p['I'], p['accounts'], p['I'])]
-        at = ring.index(a)
-        return next((b for b in ring[at + 1:] + ring[:at] if b not in settled), None)
-    if k == 91:
-        targets = [i for i in targets if other_owner(i) is not None]
-        if not targets:
-            return recs, 0
+        return recs, 0, None
     i = targets[pick % len(targets)]
     r = recs[i]
     v = u(r, 32, 8)
@@ -292,7 +303,8 @@ def mutated(p, recs, k, pick=0):
     if k == 81: del recs[i]
     if k == 82: recs.insert(i, r)
     if k == 83: recs.insert(i, CREDENTIALED(1 + acc, v, u(r, 8, 8), seq=u(r, 0, 8)))
-    if k == 84: recs[i] = put(r, 65, b'\0')
+    if k == 84:
+        recs[i] = put(r, *((64, b'\0'), (64, b'\3'), (65, b'\0'), (66, b'\x80'), (67, b'\1'), (71, b'\1'), (72, b'\1'), (16, (1 + (acc + 1) % p['accounts']).to_bytes(4, 'little')))[v84])
     if k == 85: recs[i:i + 2] = [num(q, free) for q in recs[i:i + 2]]
     if k == 86: recs[i:i + 2] = [num(q, v - v % 10 + (v + 1) % 10) for q in recs[i:i + 2]]
     if k == 87:
@@ -306,10 +318,10 @@ def mutated(p, recs, k, pick=0):
         recs[where:where] = pair
     if k == 90: recs[i] = num(r, 0)
     if k == 91:                                             # the next account of the issuer has it first
-        recs.insert(i, put(r, 16, (1 + other_owner(i)).to_bytes(4, 'little')))
+        recs.insert(i, put(r, 16, (1 + other_owner(p, recs, i)).to_bytes(4, 'little')))
     if k == 92: recs.insert(i + 1, num(r, free))
     if k == 93: recs[i] = num(r, free)
-    return recs, len(targets)
+    return recs, len(targets), i
 
 
 def tables(par, recs):
@@ -329,7 +341,7 @@ def attacks(p, kinds=()):
         same = files = 0
         breaks, dead, tries = collections.Counter(), collections.Counter(), 12
         for pick in range(tries):
-            new, total = mutated(p, recs, k, pick * 7)
+            new, total, _ = mutated(p, recs, k, pick * 7)
             m, t = tables(par, new)
             same += t == t0
             files += [e[:13] for e in zip(*[iter(m.disk)] * 32)] == [e[:13] for e in zip(*[iter(m0.disk)] * 32)]
@@ -340,6 +352,21 @@ def attacks(p, kinds=()):
     return ok
 
 
+def older(p):
+    """The stream of version 12 where a refused leg is a dead letter."""
+    class Taker(A.Closed):
+        def push(self, r):
+            n, did = len(self.dlq), super().push(r)
+            if len(self.dlq) > n and u(r, 20, 2) in (2, 3) and A.result(r) == A.REFUSED:
+                self.dlq.pop()
+            return did
+    keep, A.tokens.Model = A.tokens.Model, Taker
+    try:
+        return tw.generate(p)[0]
+    finally:
+        A.tokens.Model = keep
+
+
 def main():
     p = resolved
     recs, par, n = generate(p)
@@ -348,7 +375,7 @@ def main():
     print('resolved: sha256', hashlib.sha256(b''.join(recs)).hexdigest(), 'breaks W24:', w24(p, recs, n), '- numbers drawn again', Digits(p).again)
     for after, lines in additions(p, n):
         print('after', after, *lines, sep='\n    ')
-    twelve = tw.generate({**p, 'R': 12})[0]
+    twelve = older({**p, 'R': 12})
     order = [u(r, 0, 8) for r in recs if r[22] == 1]
     m, refused = A.Model(**par), 0
     for r in recs:
@@ -359,7 +386,7 @@ def main():
     print('message numbers without a gap', sorted(set(order)) == list(range(1, max(order) + 1)))
     # what stays put: with every number issued before it is used, the stream is version 12's with other numbers
     q = {**p, 'early': 0, 'use': 0, 'misuse': 0}
-    one, two = generate(q)[0], tw.generate({**q, 'R': 12})[0]
+    one, two = generate(q)[0], older({**q, 'R': 12})
     bare = lambda r: r[:16] + r[20:32] + r[45:64] + (r[72:88] if u(r, 20, 2) in (2, 3) else r[64:])
     print('without use of numbers: the records of version 12 but for numbers and accounts', len(one) == len(two) and all(bare(a) == bare(b) for a, b in zip(one, two)))
     return not w24(p, recs, n) and attacks(p)

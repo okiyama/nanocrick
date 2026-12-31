@@ -133,33 +133,54 @@ def twin(d, recs):
     return {**d, 'R': 12}, out
 
 
-def judged(d, recs, make=None):
-    """Violated lines of VN1 to VN6 at every barrier: over model A, or over what `make` leaves, with model A's bookkeeping."""
-    m, bad, h, earlier = new_a(d), set(), inv.History(), None
-    other = make(d) if make else m
-    good = set(d_ok(recs))
+def sound(m, r):
+    """Whether version 12 accepts this opening or CREDENTIAL once its own number stands in the place of the drawn one."""
+    slot, v = u(r, 16, 4), u(r, 32, 8)
+    if m.host(r) or not 1 <= slot <= m.A:
+        return False
+    if u(r, 20, 2) == 1:
+        return bool(numbers_a.front_a.Model.application(m, r[:32] + bytes(8) + r[40:]))
+    c = v // 10**14 % 10
+    return 0 < c < 4 and bool(numbers_a.tokens.Model.credential_ok(m, r[:32] + numbers_a.number(slot - 1, c, m.I).to_bytes(8, 'little') + r[40:]))
+
+
+def judged(d, recs, make=new_a):
+    """Violated lines of VN1 to VN6, in one life and in as many as there are barriers: a restart can hide a fault as well as show one."""
+    return in_lives(d, recs, make, False) | in_lives(d, recs, make, True)
+
+
+def in_lives(d, recs, make, restarts):
+    """The same at every barrier over what `make` leaves, with model A's bookkeeping beside it.  With `restarts` the run is killed after
+    every accepted CHECKPOINT: the next life finds the file as the next barrier will leave it, and half an entry behind that."""
+    m, bad, h, earlier, o = new_a(d), set(), inv.History(), None, make(d)
+    good = d_ok(recs)
+    whole = run(make, d, recs)[1]
+    after = dict(zip(good, good[1:]))
     for i, r in enumerate(recs):
-        ended, n = m.ended, len(m.dlq)
+        ended, k = m.ended, len(o.dlq)
+        mine = u(r, 20, 2) in (1, 12) and r[22] == 1 and not ended and sound(m, r)
         m.push(r)
-        if other is not m:
-            k = len(other.dlq)
-            other.push(r)
-            dead = other.dlq[-1] if len(other.dlq) > k else None
-        else:
-            dead = m.dlq[-1] if len(m.dlq) > n else None
-        h.feed(i, r, dead, ended)
-        if i in good:
-            keep = None
-            if other is not m:
-                t, keep = table(other), {k: bytes(s.b) for k, s in m.slots.items()}
-                for k in range(m.slot_count):
-                    m.slot(k).b[:] = t[64 * k:64 * k + 64]
-            disk = other.disk[:other.committed]
-            bad.update(x.split()[0] for x in inv.check(m, disk, i, h, other.egress, earlier))
-            earlier = disk
-            if keep is not None:
-                for k, s in m.slots.items():
-                    s.b[:] = keep.get(k, bytes(64))
+        o.push(r)
+        h.feed(i, r, o.dlq[-1] if len(o.dlq) > k else None, ended, mine)
+        if i not in whole:
+            continue
+        t, keep, disk = table(o), {k: bytes(s.b) for k, s in m.slots.items()}, o.disk[:o.committed]
+        for k in range(m.slot_count):
+            m.slot(k).b[:] = t[64 * k:64 * k + 64]
+        bad.update(x.split()[0] for x in inv.check(m, disk, i, h, o.egress, earlier))
+        earlier = disk
+        for k, s in m.slots.items():
+            s.b[:] = keep.get(k, bytes(64))
+        if not restarts:
+            continue
+        egress, dlq, o = o.egress, o.dlq, make(d)
+        try:
+            o.load(t, u(r, 0, 8), whole.get(after.get(i), disk) + b'\7' * 17, len(disk), i + 1)
+        except Exception as e:
+            if type(e).__name__ != 'Damaged':
+                raise
+            return bad                                      # a start that refuses leaves nothing to judge
+        o.egress, o.dlq = egress, dlq
     return bad
 
 
@@ -275,6 +296,7 @@ OUT = "            self.egress[-1] = with_crc(real[:22] + b'\\2' + real[23:])\n"
 DEAD = '            self.dlq[-1] = real[:45] + self.dlq[-1][45:48] + real[48:]\n'
 RIGHT = 'right = real[88:96] == value(real)'
 FILE = '            if self.first(i):\n'
+DOOR = '        return ok and not (self.resolving and cat in (2, 3) and self.byte >> 5 == 3)\n'
 CAME = '        elif ours and cat in (1, 12):                       # it came through, so it settles its place unless that is settled\n'
 KNOWN = '        if ours and cat in (2, 3) and rec[44] == 1:\n            real = rec = self.found(rec)\n'
 W = [
@@ -290,6 +312,9 @@ W = [
      (FIRST, '        return all((q[1], q[2]) != (self.past[i][1], self.past[i][2]) or q[4] and self.first(j) and not self.binds(j) for j, q in enumerate(self.past[:i]))\n')),
     ('an opening does not bind its number', (KEEP, KEEP.replace('cat == 1 or real[64] == 1', 'cat == 12 and real[64] == 1'))),
     ('a rejected record settles its place', (DEAD + CAME, DEAD + CAME.replace('elif', 'if'))),
+    ('a creation outside the year settles its place', (DEAD + CAME, DEAD + CAME.replace('elif ours', 'if ours').replace('(1, 12):', '(1, 12) and (len(self.dlq) == died or not self.open_ns <= le(real[8:16]) < self.end_ns):'))),
+    ('the places of two accounts seven apart are one', (FIRST, FIRST.replace('q[1], q[2]', 'q[1] % 7, q[2]').replace('self.past[i][1], self', 'self.past[i][1] % 7, self'))),
+    ('where there are more than nine accounts, an opening settles the place of the next', (FIRST, FIRST.replace('for q in', 'and not (self.p.a > 9 and q[2] == 0 and (q[1] + 1, 0) == (self.past[i][1], self.past[i][2])) for q in'))),
     ('an account that is not open has no numbers', (OWNER, OWNER.replace('self.binds(i))', 'self.binds(i) and any(p[1] == q[1] and p[2] == 0 for p in self.past))'))),
     # the swap
     ('a request may name its account beside the number', (NOT, NOT.replace(' or any(r[16:20]) or any(r[64:68])', ''))),
@@ -299,12 +324,16 @@ W = [
     ('the last request number has no place', (NOT, NOT.replace('n >= self.p.n', 'n >= self.p.n - 1'))),
     ('a request without an account keeps the slot that it named', (NOT, '        if not slot or any(r[16:20]) or any(r[64:68]) or n >= self.p.n:\n            return r\n')),
     ('the record leg goes to the account\'s own slot', (SWAP, '        return with_crc(r[:16] + slot')),
+    ('two numbers are one when their low 32 bits agree', (OWNER, OWNER.replace('q[3] == v', '(q[3] ^ v) % 2**32 == 0'))),
     ('the CRC is not computed again', ('        return with_crc(r[:16] + (slot if r[20] == 2 else app).to_bytes(4, \'little\') + r[20:64] + slot.to_bytes(4, \'little\') + app.to_bytes(4, \'little\') + r[72:])',
                                        '        return r[:16] + (slot if r[20] == 2 else app).to_bytes(4, \'little\') + r[20:64] + slot.to_bytes(4, \'little\') + app.to_bytes(4, \'little\') + r[72:]')),
     ('a request without a CRC is resolved', ('rec[44] == 1:\n            real', 'rec[44] < 2:\n            real'), ('def with_crc(r):\n', 'def with_crc(r):\n    r = r[:44] + b"\\1" + r[45:]\n')),
     ('a damaged request is resolved', ('if ours and cat in (2, 3) and rec[44] == 1:', 'if rec[22] == 1 and cat in (2, 3) and rec[44] == 1 and le(rec[16:20]) < self.slots:')),
     ('the value is judged on the record as it came', (KNOWN, KNOWN.replace('real = rec = self.found(rec)', 'came, real = rec, self.found(rec)\n            rec = real')), (RIGHT, 'right = real[88:96] == value(self.came(real))'),
      ('    def found(self, r):', '    def came(self, r):\n        return r[:64] + bytes(4) + (le(r[68:72]) - self.ap0 & 0xFFFFFFFF if le(r[68:72]) < self.ap0 else (le(r[68:72]) - self.ap0) % self.p.n).to_bytes(4, "little") + r[72:]\n\n    def found(self, r):')),
+    ('a request with a wrong value is answered with 8', (DOOR, '        return ok\n')),
+    ('a refused request is a dead letter only while the issuer answers', (DOOR, DOOR.replace('self.byte >> 5 == 3', 'self.byte >> 5 == 3 and le(rec[80:84]) <= self.p.standin_timer_ms'))),
+    ('a refused request shows no account in its dead letter', (DEAD, DEAD + '            if any(real[16:20]) and cat in (2, 3) and self.byte >> 5 == 3:\n                self.dlq[-1] = self.dlq[-1][:16] + bytes(4) + self.dlq[-1][20:]\n')),
     # what goes out
     ('egress carries the request as it came', (OUT, "            self.egress[-1] = with_crc(bytes(self.door)[:16] + bytes(4) + real[20:22] + b'\\2' + real[23:64] + bytes(4) + real[68:])\n")),
     ('egress carries the account and no number', (OUT, "            self.egress[-1] = with_crc(real[:22] + b'\\2' + real[23:32] + bytes(8) + real[40:])\n")),
@@ -314,6 +343,7 @@ W = [
     ('the check digit is of no matter', ('got = r, le(r[16:20] if cat in (1, 12) else r[64:68]), read(le(r[32:40]))', 'got = r, le(r[16:20] if cat in (1, 12) else r[64:68]), loose(le(r[32:40]))'),
      ('def computed(', 'def loose(v):\n    return next((g for k in range(10) for g in (read(v - v % 10 + k),) if g), None)\n\n\ndef computed(')),
     ('the issuer of a number is of no matter', (FORM, FORM.replace(' or got[1] != 1 + (slot - 1) % self.p.issuers', ''))),
+    ('the issuer in a number is read without its hundreds', (FORM, FORM.replace('got[1] != 1 + (slot - 1) % self.p.issuers', 'got[1] % 100 != (1 + (slot - 1) % self.p.issuers) % 100'))),
     ('a number has to be the one that version 12 computes', (FORM, FORM[:-1] + ' or got[2] != (slot - 1) // self.p.issuers:')),
     ('an opening may carry any class', ('due = {1: (0,),', 'due = {1: range(4),'), ('if got[0] else 0).to_bytes', 'if got[0] and cat != 1 else 0).to_bytes')),
     ('a CREDENTIAL may carry the card\'s own number', ('12: (1, 2, 3)}', '12: range(4)}'), ('(computed(slot - 1, got[0], self.p.issuers) if got[0] else 0)', '(computed(slot - 1, got[0] or 1, self.p.issuers) if got[0] or cat == 12 else 0)')),
@@ -325,6 +355,7 @@ W = [
     ('a restart begins with an empty list', (READ, '            pass\n')),
     ('a place without a number is free after a restart', (READ, '            if e[13]:\n    ' + READ)),
     ('an entry without a number binds it after a restart', (READ, READ.replace('e[13] == 1', 'True'))),
+    ('records are counted from 0 again after a restart', ('self.at, self.committed = index, committed', 'self.at, self.committed = 0, committed')),
     ('a short file is taken as it is', (SHORT, 'if committed % 32 or committed > 128 * self.p.a or disk is None:'), (LOAD, LOAD.replace('range(0, committed, 32)', 'range(0, len(self.disk) // 32 * 32, 32)'))),
     ('a missing file is an empty one', (SHORT, 'if disk is None:\n            disk, committed = b"", 0\n        if committed % 32 or len(disk) < committed:')),
     ('the checksum is not looked at', (SUM, 'if any(e[28:]):')),
@@ -375,7 +406,7 @@ def outcome(make, d, recs):
 
 
 def misreadings(n, first=0, last=None):
-    cases = [kills.aimed(), kills.forms(), *((d, recs[:250]) for d, recs in map(streams.make, range(n - 2)))]
+    cases = [kills.aimed(), kills.forms(), kills.ended_first(), kills.wide(), *((d, recs[:250]) for d, recs in map(streams.make, range(n - 4)))]
     right = [outcome(new_b, d, recs) for d, recs in cases]
     missed, silent, files = 0, [], []
     for what, *pairs in W[first:last]:
@@ -475,12 +506,14 @@ def planted():
 
 # -- vectors -------------------------------------------------------------------------------------------------------------
 def pool():
-    """The streams of the vectors: every played example up to its first kill, the two streams of numbers_kills.py, then seeded ones."""
+    """The streams of the vectors: every played example up to its first kill, the four streams of numbers_kills.py, then seeded ones."""
     for sec in ex.sections():
         if sec.split('.')[0] not in ex.SPECIAL:
             yield sec.split('.')[0], *ex.stream(sec)
     yield 'aimed', *kills.aimed()
     yield 'forms', *kills.forms()
+    yield 'ended first', *kills.ended_first()
+    yield 'wide', *kills.wide()
     for seed in range(10**6):
         d, recs = streams.make(seed)
         if d['R'] == 21:

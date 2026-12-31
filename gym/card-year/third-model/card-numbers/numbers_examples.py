@@ -26,9 +26,9 @@ num, rows, H = old.num, old.rows, old.H
 CLASS = {'own': 0, **tw.CLASS}
 DRAWN = {(1, 0): 9000001482139077, (1, 1): 9100001705518346, (1, 2): 9200001166204955, (1, 3): 9300001933071421,
          (2, 0): 9000002059188265, (2, 1): 9100002314760501, (2, 2): 9200002880024133, (2, 3): 9300002276493719,
-         (5, 0): 9000001600944184, (5, 1): 9100001118753266}
-COUNTS = {'N01': 38, 'N02': 17, 'N03': 19, 'N04': 23, 'N05': 14, 'N06': 24, 'N07': 21, 'N08': 13, 'N09': 20, 'N10': 15, 'N11': 30,
-          'N12': 21, 'N13': 22, 'N14': 23, 'N15': 25, 'N16': 29, 'N17': 12, 'N18': 34, 'N19': 22, 'N20': 11, 'N21': 6, 'N22': 9}
+         (5, 0): 9000001600944184, (5, 1): 9100001118753266, (8, 0): 9000008240623615, (9, 0): 9000009047238995, (101, 0): 9000101394419839}
+COUNTS = {'N01': 38, 'N02': 17, 'N03': 19, 'N04': 23, 'N05': 14, 'N06': 24, 'N07': 21, 'N08': 13, 'N09': 22, 'N10': 15, 'N11': 30,
+          'N12': 21, 'N13': 22, 'N14': 23, 'N15': 25, 'N16': 29, 'N17': 12, 'N18': 42, 'N19': 25, 'N20': 11, 'N21': 6, 'N22': 9, 'N23': 23}
 BROKEN = 'its entries are written, and the process is killed before it commits'
 
 
@@ -85,15 +85,16 @@ def records(cell, t, m, last):
     return got
 
 
-def listed(m, disk):
-    """The entries of a file as a **file** row says them; a number that is not the drawn one of its place is shown."""
+def listed(m, disk, said):
+    """The entries of a file as a **file** row says them, with the index of each creation where the row gives one."""
     out = []
+    told = [', record ' in x for x in said.split('; ')]
     for i in range(0, len(disk), 32):
         e = disk[i:i + 32]
         v, acc, cls, bound = u(e, 0, 8), u(e, 8, 4), e[12], e[13]
         assert entry(m.RUN_TAG, i // 32, v, acc, cls, bound, u(e, 16, 8)) == e
         name = next(w for w, c in CLASS.items() if c == cls)
-        out.append('account %d %s%s' % (acc - 1, name, '' if bound else ' without a number'))
+        out.append('account %d %s%s' % (acc - 1, name, '' if bound else ' without a number') + (', record %d' % u(e, 16, 8) if told[i // 32:i // 32 + 1] == [True] else ''))
     return '%d entr%s: %s' % (len(out), 'y' if len(out) == 1 else 'ies', '; '.join(out))
 
 
@@ -145,7 +146,7 @@ def example(sec, make, base=None):
             m.egress, m.dlq, index, disk = eg[:at[4]], dl[:at[5]], at[3], file()
         elif kind == 'file':
             said, committed = re.fullmatch(r'(.*); (\d+) committed', row[2]).groups()
-            cmp((row[0], 'file'), listed(g, disk), said)
+            cmp((row[0], 'file'), listed(g, disk, said), said)
             cmp((row[0], 'committed'), last[2] // 32, int(committed))
         elif kind == 'state':
             fields, egress = old.slots(row[2])
@@ -232,13 +233,18 @@ def f_requests(sec, make):
             v = re.search(r'`secondary_value` (\d+)', cell)
             if v:
                 mine = seal(mine[:32] + int(v[1]).to_bytes(8, 'little') + mine[40:])
+            there = 2 if v and int(v[1]) == DRAWN[2, 0] else 1    # the account and the approval slot that the row leads to
+            slot = 7 + 20 * (there - 1) + (19 if cell.startswith('`approval_slot` 19') else 3)
+            if 'with the value that is right there' in cell:
+                mine = seal(mine[:16] + (there if build is A.DECIDE else slot).to_bytes(4, 'little') + mine[20:64] + there.to_bytes(4, 'little') + slot.to_bytes(4, 'little') + mine[72:])
             r = bytearray(asked(A.shown(mine, 2), m.P0 if hasattr(m, 'P0') else m.ap0, 20))
             for name, off in (('`domain_id`', 16), ('`account_slot`', 64), ('`approval_slot`', 68)):
                 if cell.startswith(name):
-                    r[off:off + 4] = int(cell.split()[-1]).to_bytes(4, 'little')
+                    r[off:off + 4] = int(cell.split()[1].strip(',')).to_bytes(4, 'little')
             byte = re.match(r'record byte (\d+) is (\d+)', cell)
             if byte:
                 r[int(byte[1])] = int(byte[2])
+            if cell.startswith('the lowest bit of record byte 88'): r[88] ^= 1
             r = bytearray(seal(r))
             if cell.startswith('the last CRC'): r[43] ^= 1
             if cell.startswith('without `CRC'): r[40:45] = bytes(5)
@@ -247,9 +253,9 @@ def f_requests(sec, make):
             if len(m.dlq) > n:
                 d = m.dlq[-1]
                 plain = lambda b, *skip: bytes(0 if i in range(40, 44) or i in range(45, 48) or any(i in range(*s) for s in skip) else x for i, x in enumerate(b))
-                acc = 1 if build is A.DECIDE else 10
+                acc = there if build is A.DECIDE else slot
                 how = ('as it came' if d[:45] + d[48:] == r[:45] + r[48:] else 'with `domain_id` 0' if u(d, 16, 4) == 0 and plain(d) == plain(r, (16, 20))
-                       else 'with its account' if (u(d, 16, 4), u(d, 64, 4), u(d, 68, 4)) == (acc, 1, 10) and plain(d, (16, 20), (64, 72)) == plain(r, (16, 20), (64, 72)) else 'otherwise')
+                       else 'with its account' if (u(d, 16, 4), u(d, 64, 4), u(d, 68, 4)) == (acc, there, slot) and plain(d, (16, 20), (64, 72)) == plain(r, (16, 20), (64, 72)) else 'otherwise')
                 if d[44] & 1 and u(d, 46, 2) != 4 and u(d, 40, 4) != A.crc(d[:45] + r[45:48] + d[48:]):
                     how += ', with a wrong CRC'
                 got = 'dead letter, reason %d, %s' % (u(d, 46, 2), how)
@@ -270,6 +276,7 @@ def f_creations(sec, make):
             v = int(part.split()[-1])
             if part.startswith('byte'): r[int(part.split()[1])] = v
             elif part.startswith('number'): r[32:40] = v.to_bytes(8, 'little')
+            elif part.startswith('`timestamp_ns`'): r[8:16] = int(part.split()[-1]).to_bytes(8, 'little')
             else:
                 assert part.startswith('`domain_id`'), part
                 r[16:20] = v.to_bytes(4, 'little')
@@ -320,7 +327,7 @@ def wrong(sec, make):
         return True
 
 
-ENTRIES = r'\d+(?= entr)|(?<=account )\d+|(?<=; )\d+(?= committed)|own|first|second|virtual'
+ENTRIES = r'\d+(?= entr)|(?<=, record )\d+|(?<=account )\d+|(?<=; )\d+(?= committed)|own|first|second|virtual'
 
 
 def raised(make):
@@ -351,7 +358,8 @@ def raised(make):
 
 
 def twelve(make):
-    """{example of version 12: its mismatches at version 21, with the drawn numbers}; those with forms of their own are left out."""
+    """{example of version 12: its mismatches at version 21, with the drawn numbers}; those with forms of their own are left out, and
+    so is each mismatch that version 12 has as well once a refused leg is a dead letter there."""
     spec12 = importlib.util.spec_from_file_location('examples_12_plain', os.path.join(HERE, '..', 'tokens', 'tokens_examples.py'))
     plain = importlib.util.module_from_spec(spec12)
     spec12.loader.exec_module(plain)
@@ -359,7 +367,9 @@ def twelve(make):
     for s in plain.sections():
         name = s.split('.')[0]
         if name not in plain.SPECIAL and '`R = 10`' not in s:
-            out[name] = example(s, make, base=12)[1]
+            alike = lambda e: re.sub(r"b(['\"]).*?\1", '', repr(e))
+            there = {alike(e) for e in plain.example(s, lambda d: A.Closed(**d))[1]}
+            out[name] = [e for e in example(s, make, base=12)[1] if alike(e) not in there]
     return out
 
 
