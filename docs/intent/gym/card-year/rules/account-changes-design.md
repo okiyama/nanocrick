@@ -18,7 +18,7 @@ Below version 24 an account keeps the credit limit of its opening to the last da
 Such a message replaces a value. Every other message is added to a sum, where order does not matter, or moves something forward once. Two changes in the wrong order would leave the wrong limit for good, and every later approval would depend on it. The issuer therefore numbers the changes of an account, and each number has a slot of its own:
 
 - **The highest number holds.** A change that arrives behind a higher one of its kind is overtaken and has no effect (example N2).
-- **A repeated change has no effect** (N5), and one number with two contents keeps the first and a mark (N6).
+- **A repeated change has no effect** (N5), and one number with two contents keeps the first and a mark (N6, N22).
 - **A change that runs too far ahead is refused.** Otherwise one wrong high number would end the changes of the account for the year (N14).
 
 Version 24 is version 7 with one record kind, `ACCOUNT_CHANGE`, one slot kind, CHANGE, one run parameter, `Q`, and one more case in the test of the request limit. It adds no response code, no reason code, no approval state and no flag, and claims no byte of an existing slot. "Version 24" as a mark means every run with `R >= 24`, as `rules-design.md` §1 says for the other versions. The numbers 6 and 8 to 23 name no rules here, and a run that asks for one of them is refused (X1).
@@ -117,7 +117,7 @@ An effective TICK does its work in the order of `rules-design.md` §6.1 and `app
 Every judged change gets its `state` and its `day`, `(S − 1) / DAY_NS`: the day in which the window ends, by the rule that gives a payment its day of receipt. An applied one also gets `old_value` and, for kind 1, `held_before`, the `confirmed_holds` that the approvals of the same step have left.
 
 - **A place counts as empty when nothing was received for it.** That of a refused change is not empty, but a refused change does not raise `top` either (N9).
-- **A change behind `top` is never refused.** It is overtaken, or applied when no higher one of its own kind is (N13).
+- **A change behind `top` is never refused.** It is overtaken, or applied when no higher one of its own kind is (N13). One step applies the highest of each kind (N21).
 - **A judgement is final.** A refused change is not applied when its gap is filled later, nor when it is sent again. A change that waited for the gap to fill would act long after it was sent.
 - **An account that is not open** has its changes wait, however many steps pass. The first step that finds it open judges all of them at once, and an applied one replaces the limit of the opening (O1 to O3).
 - **A repeated `ACCOUNT_OPEN`** has no effect, so it does not bring the old limit back (O1).
@@ -255,7 +255,10 @@ In such a stream no change is refused, none has bit 1 of `legs`, and none is ove
 
 **Wrong programs that satisfy every invariant.** The comparison with the oracle finds these, and the examples named state the right values:
 
-@@SILENT@@
+| Wrong rule | Example | Field | Right | Wrong |
+|---|---|---|---|---|
+| The holds stored are those before the step | L17 | `held_before`, slot 15 | 10,000 | 0 |
+| The holds are stored for a cut only | L15 | `held_before`, slot 16 | 20,000 | 0 |
 
 ## 12. How the Area Meets the Others
 

@@ -3,7 +3,7 @@
 make: a version 7 stream (../approval-parts/parts_streams.py) with changes between its records: numbers in order, exchanged, left
 out, far ahead, refused and then followed, used twice with the same and with another content; a request overtaken after its account's limit is removed; both kinds interleaved; limits at, just below and far below
 what is owed and held; places of the other account, behind the last place and behind the table; malformed ones; requests and
-LIMIT_SETs around them, also of 65,535; accounts that open late or never. Every tenth stream has a version below 24. Every
+LIMIT_SETs around them, also of 65,535; values just out of range; one value under two kinds; accounts that open late or never. Every tenth stream has a version below 24. Every
 tenth plus one has no numbered change and no LIMIT_SET of 65,535, so that version 7 can be laid beside it.
 regular: every property of a well-formed stream (account-changes-design.md 10)."""
 import os
@@ -113,8 +113,12 @@ def make(seed):
             i, k = rng.randrange(max(1, len(recs) // 2)), min([k for k in range(m.Q) if k not in sent] or [m.Q - 1])
             j, l = (min(len(recs) - 1, i + rng.randint(1, max(1, len(recs) // 5)) * z) for z in (1, 2))
             n = rng.randrange(1, m.N - 1)
-            put += [(i, LIMIT(a, 3, at(i))), *ask(a, n - 1, 1, i), (j, CHANGE(a, m.G0 + (a - 1) * m.Q + k, 2, 65_535, at(j))), *ask(a, n + 1, 1, l), *ask(a, n, 1, l)]
+            put += [(i, LIMIT(a, 3 if seed % 10 else 65_535, at(i))), *ask(a, n - 1, 1, i), (j, CHANGE(a, m.G0 + (a - 1) * m.Q + k, 2, 65_535, at(j))), *ask(a, n + 1, 1, l), *ask(a, n, 1, l)]
             unasked.update({m.P0 + (a - 1) * m.N + low: l for low in range(n, m.N)})
+    if m.Q and rng.random() < .4:                           # a value just out of its range, or one value under two kinds
+        i, a, k = rng.randrange(len(recs)), rng.randint(1, m.A), rng.randrange(m.Q)
+        two = rng.choice((((1, 100_000_000),), ((2, 0),), ((2, 65_536),), ((3, 5),), ((1, 5_000), (2, 5_000)), ((2, 3), (1, 3))))
+        put[:0] = [(i, CHANGE(a, m.G0 + (a - 1) * m.Q + k, kind, x, at(i))) for kind, x in two]
     for _ in range(rng.choice((0, 1, 2))):                  # the place behind an account's last one, and the one behind the table
         i, a = rng.randrange(len(recs)), rng.randint(1, m.A)
         put.append((i, CHANGE(a, m.G0 + a * m.Q, 1, 77, m.START_NS)))

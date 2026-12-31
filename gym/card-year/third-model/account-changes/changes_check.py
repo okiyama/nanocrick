@@ -313,7 +313,7 @@ W = [  # what is misread, then pairs of text of changes_b.py and text put in its
     ("the holds are stored for a request limit too", (HELD, "            self.t[64 * h + 40:64 * h + 48] = self.t[64 * led + 8:64 * led + 16]\n            if kind == 1:\n")),
     ("the stored second counts from the first day of the range", ("value, (struct.unpack_from(\"<Q\", rec, 8)[0] - self.open_ns) // NS", "value, (struct.unpack_from(\"<Q\", rec, 8)[0] - self.open_ns - DAY_NS) // NS % 2**32")),
     ("a place is not checked against the account", ("not a * self.p.q <= inside < (a + 1) * self.p.q", "not 0 <= inside")),
-    ("a kind that does not exist is a request limit", (".get(kind, (0, 0))", ".get(kind, (1, 65_536))")),
+    ("a kind that does not exist is a request limit", (".get(kind, (0, 0))", ".get(kind, (1, 65_536))"), ("1, rec[68], value, (", "1, 1 if rec[68] == 1 else 2, value, (")),
     ("the rest of the payload is not read", (" or any(rec[69:])", "")),
 ]
 

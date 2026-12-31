@@ -1376,7 +1376,7 @@ A *parts stream* is one of the 46 streams of `proof-design.md` §17.3, which are
 
 ## 11. Changes of an account's limits (rules version 24)
 
-A *changes stream* is one of the 61 streams of `proof-design.md` §18.3, which are examples of `../rules/account-changes-examples.md`. A line of this file about rules version 7 or higher holds for the streams of rules version 24 too.
+A *changes stream* is one of the 63 streams of `proof-design.md` §18.3, which are examples of `../rules/account-changes-examples.md`. A line of this file about rules version 7 or higher holds for the streams of rules version 24 too.
 
 ### Commands and texts
 
@@ -1403,7 +1403,7 @@ A *changes stream* is one of the 61 streams of `proof-design.md` §18.3, which a
 
 ### The changes cases
 
-- [ ] **NC-GYM-CARD-PROOF-1391** — When `card-year attack oracle` runs, at every scale, it shall run each of the examples of `account-changes-examples.md` but X1 as one stream with the run parameters of the example, and fail if it ran other than 61 changes streams.
+- [ ] **NC-GYM-CARD-PROOF-1391** — When `card-year attack oracle` runs, at every scale, it shall run each of the examples of `account-changes-examples.md` but X1 as one stream with the run parameters of the example, and fail if it ran other than 63 changes streams.
 - [ ] **NC-GYM-CARD-PROOF-1392** — For each row of the example X1 of `account-changes-examples.md`, a test shall require that `RunConstants::new` of the pipeline and `Model::new` of the oracle, each given the parameters of the row, accept or refuse them as the row states.
 - [ ] **NC-GYM-CARD-PROOF-1393** — When `card-year attack oracle` runs a changes stream, it shall require of `card-year run` and the oracle equal sinks and, at every barrier, equal slots, and of the invariant checker no violation at any barrier.
 - [ ] **NC-GYM-CARD-PROOF-1394** — When `card-year attack oracle` runs a changes stream, it shall require of the pipeline and of the oracle, each by itself, every slot value that the example states and that stands in an image at a barrier of the stream, and the example's numbers of egress records and dead letters.

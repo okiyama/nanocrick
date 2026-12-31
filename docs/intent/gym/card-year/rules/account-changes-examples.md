@@ -1,6 +1,6 @@
 # rules — Worked Examples of an Account That Changes During the Year
 
-Specs: `account-changes-specs.md`. Design: `account-changes-design.md`. N1 to N20 show the numbers of the changes, O1 to O3 accounts that are not open, L1 to L23 the credit limit, R1 to R14 the request limit, X1 and X2 bounds. Every value follows from the requirement lines; no example adds a rule.
+Specs: `account-changes-specs.md`. Design: `account-changes-design.md`. N1 to N22 show the numbers of the changes, O1 to O3 accounts that are not open, L1 to L23 the credit limit, R1 to R14 the request limit, X1 and X2 bounds. Every value follows from the requirement lines; no example adds a rule.
 
 **The run of every example**, unless its line "Run" says otherwise:
 
@@ -369,6 +369,37 @@ Starts: owes 60,000.
 | 22 | 1 | 1 | 65,000 | 1 | 21,191 | 85,000 | 0 |
 
 The changes 1, 2 and 3 are lost. Each later one finds the same three places empty and is refused, until the issuer repeats one of the three. Then the places 2 and 3 are the only empty ones before change 7.
+
+## N21: both kinds in one window
+
+Starts: owes 60,000.
+
+| At | Record | Outcome | `credit_limit` | `posted_balance` | `confirmed_holds` | `open_to_buy` | `request_limit` |
+|---|---|---|---|---|---|---|---|
+| 3 Jan 10:30 | `ACCOUNT_CHANGE`: slot 15, credit limit 90,000 | dropped | | | | | |
+| 3 Jan 10:40 | `ACCOUNT_CHANGE`: slot 16, request limit 3 | dropped | 90,000 | 60,000 | 0 | 30,000 | 3 |
+
+| Slot | `legs` | `kind` | `value` | `state` | `day` | `old_value` | `held_before` |
+|---|---|---|---|---|---|---|---|
+| 15 | 1 | 1 | 90,000 | 1 | 21,186 | 100,000 | 0 |
+| 16 | 1 | 2 | 3 | 1 | 21,186 | 0 | 0 |
+
+One step applies the highest change of each kind, so both changes hold. Change 1 does not overtake change 0, which is of the other kind.
+
+## N22: one number and one value under two kinds
+
+Starts: owes 60,000.
+
+| At | Record | Outcome | `credit_limit` | `posted_balance` | `confirmed_holds` | `open_to_buy` | `request_limit` |
+|---|---|---|---|---|---|---|---|
+| 3 Jan 10:30 | `ACCOUNT_CHANGE`: slot 15, credit limit 65,000 | dropped | | | | | |
+| 3 Jan 10:40 | `ACCOUNT_CHANGE`: slot 15, request limit 65,000 | dropped | 65,000 | 60,000 | 0 | 5,000 | 0 |
+
+| Slot | `legs` | `kind` | `value` | `state` | `day` | `old_value` | `held_before` |
+|---|---|---|---|---|---|---|---|
+| 15 | 3 | 1 | 65,000 | 1 | 21,186 | 100,000 | 0 |
+
+The value is the same, the kind is not. That is a second content for the number 0, so the first record stands and bit 1 of `legs` is set.
 
 ## O1: a change before the opening
 

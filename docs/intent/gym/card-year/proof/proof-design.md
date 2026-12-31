@@ -2398,7 +2398,7 @@ What `changes` has to hold is required by the world leaf. `hostile-changes` has 
 
 ### 18.3 Changes cases
 
-The worked examples of `../rules/account-changes-examples.md` are cases of `attack oracle`, at every scale. X1 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1392`). The others are one stream each, so the suite has **61 changes streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1391`). R7 runs at rules version 7 and X2 at version 5, all others at version 24.
+The worked examples of `../rules/account-changes-examples.md` are cases of `attack oracle`, at every scale. X1 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1392`). The others are one stream each, so the suite has **63 changes streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1391`). R7 runs at rules version 7 and X2 at version 5, all others at version 24.
 
 - **Streams.** The attack writes each stream itself, as for the parts cases of §17.3, with both shares of accounts at 0 in the manifest.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1393`).
@@ -2476,7 +2476,58 @@ Sinks and last barrier are compared with the oracle, and the slots 1, 15 and 16 
 
 The mutants of a change are made in `card.edge`, in `card.issuer`, in `card.limit` and in settlement (`NC-GYM-CARD-PROOF-1417`). The letters N, O, L and R name a changes case:
 
-@@MUTANTS@@
+| Mutant | Caught by |
+|---|---|
+| The change that comes last holds | N2 |
+| A change waits for all before it | N4 |
+| Two empty places are too many | N8 |
+| Three empty places are allowed | N11 |
+| A change with three empty places before it waits | N9 |
+| A refused change is applied when its gap is filled | N9 |
+| The place of a refused change is empty | N20 |
+| A refused change counts as the highest number | N20 |
+| Places before the first change do not count | N11 |
+| All empty places below count, not those since the last change taken | N15 |
+| Overtaken by a change of the other kind | N13 |
+| In one step only the highest of both kinds is applied | N21 |
+| Every change of a step is applied in turn | N3 |
+| A second record for a place replaces the first | N6 |
+| A contradiction leaves no mark | N6 |
+| A plain repeat leaves the mark | N5 |
+| Only another value is a contradiction | N22 |
+| Only another kind is a contradiction | N6 |
+| A repeat renews `change_s` | N5 |
+| A credit limit holds at once | L9 |
+| A request limit holds at once | R12 |
+| The new limit is in `open_to_buy` one step later | N1 |
+| Changes hold from the next midnight on | N1 |
+| An ignored TICK puts changes into force | L23 |
+| A credit limit of 0 is refused | L12 |
+| A credit limit of 100,000,000 is accepted | L20 |
+| A request limit of 0 is accepted | R14 |
+| A request limit of 65,536 is accepted | R14 |
+| A `kind` of 3 is a request limit | R14 |
+| A removed limit is stored as 0 | R3 |
+| 65,535 is a limit like any other | R8 |
+| 65,535 means no limit only when a numbered change wrote it | R8 |
+| 65,535 means no limit in version 7 too | R7 |
+| Requests are counted while there is no limit | R9 |
+| A new request limit starts the count again | R1 |
+| A removal clears the count and the highest number | R10 |
+| `card.limit` declines only when the count equals the limit | R1 |
+| A `LIMIT_SET` replaces a numbered limit | R3 |
+| A cut waits until debt and holds fit | L3 |
+| A cut below debt and holds costs a fee | L3 |
+| A limit is not lowered below the debt | L2 |
+| A change is applied to an account that is not open | O1 |
+| A change for an account that is not open is lost | O1 |
+| A repeated opening brings its limit back | O1 |
+| `day` is that of the TICK | L17 |
+| `day` is that of the message | O2 |
+| `held_before` is what was held before the step | L17. The invariant checker misses it |
+| `held_before` is stored for a cut only | L15. The invariant checker misses it |
+| A place is not checked against the account | N18 |
+| Settlement keeps the highest applied numbers in its own memory | `N7-aimed` of the suite `kills`. N2 without a stop is run on it as well and is expected to pass (`NC-GYM-CARD-PROOF-1418`) |
 
 The allocation test of §11.4 also runs `changes`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1419`).
 
