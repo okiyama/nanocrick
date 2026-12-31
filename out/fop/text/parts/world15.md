@@ -130,7 +130,7 @@ Version 10 has the 64 kinds of version 6 and eleven more (`NC-GYM-CARD-WORLD-581
 | 70 | `merchant_beside_evidence` | proven requests | the request | `merchant` becomes the next number, or 0 after the last | none | W13 where that merchant has another category, W14 where it is cleared, W22 |
 | 71 | `category_beside_evidence` | proven requests | the request | `mcc` becomes 5411, or 5812 when it is 5411 | none | W13 where another leg names the merchant, W14 where it is cleared |
 | 72 | `presentation_contradicts` | requests that are not refused | the request | `entry_mode` and `evidence` become the drawn pair, and `evidence_value` the correct one for it when bit 0 is set, else zero | `below(25)`; offers the 25 contradictions of `../rules/front-of-path-design.md` §3, by mode and then by `evidence` | W22 |
-| 73 | `presentation_malformed` | requests | the request | One payload byte gets a value that no leg may have | `below(9)`; offers byte 20 with 0, 7, 255; byte 21 with 6, 8, 128; byte 22, 23 and 32 with 1 | W22 for the first six, W3 for the last three |
+| 73 | `presentation_malformed` | requests | the request | One payload byte gets a value that no leg may have | `below(9)`; offers byte 20 with 0, 7, 255; byte 21 with 6, 8, 128; byte 22, 23 and 32 with 1 | W22 for the first six, W3 for the last three; W22 for these too where the request is a refused one |
 | 74 | `presentation_legs_differ` | proven requests | the request | Bit 0 of the first byte of `evidence_value` is inverted on the `AUTH_RECORD` leg alone | none | W9 |
 | 75 | `refused_request_corrected` | refused requests | the request | A copy of both legs with the correct evidence of a confirmed checkout, for the modes 5 and 6, or of a chip is inserted directly after the request | none | W9 |
 
@@ -138,7 +138,7 @@ The edits are, in the order of the table, `NC-GYM-CARD-WORLD-585`, `NC-GYM-CARD-
 
 - **Refused (65, 66, 67, 69, 70, 72).** The base answers the request. In this stream both of its legs are dead letters and nothing of it reaches the account (`NC-GYM-CARD-WORLD-597`). Kind 65 has 64 applications that differ, one for each bit.
 - **Believed (68, 71).** No program can notice these. The base and this stream differ in `presentation` alone for kind 68, and in the category that the approval keeps for kind 71 (`NC-GYM-CARD-WORLD-598`).
-- **Rejected (73).** Both legs are dead letters, as malformed ones (`NC-GYM-CARD-WORLD-599`).
+- **Rejected (73).** Both legs are dead letters, as malformed ones. Where the request was refused already, they are so in the base as well (`NC-GYM-CARD-WORLD-599`).
 - **Two legs, two stories (74).** The request is answered as in the base, and its record leg is a dead letter. The approval has no record leg (`NC-GYM-CARD-WORLD-600`).
 - **Corrected (75).** The genuine message finds its number free and is answered like any other (`NC-GYM-CARD-WORLD-601`).
 

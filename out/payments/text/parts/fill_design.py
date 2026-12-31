@@ -31,6 +31,7 @@ s = read('payments-design.tpl')
 for word, text in (('LINES', '\n'.join(rows)), ('MISREADINGS_THAT_PASS', read('passes.md').strip()), ('YEARS_TABLE', read('years.md').strip())):
     assert len(re.findall(rf'^{word}$', s, re.M)) == 1, word
     s = re.sub(rf'^{word}$', lambda m: text, s, flags=re.M)
-open(D + 'payments-design.md', 'w', encoding='utf-8').write(s)
+from version import fifteen  # noqa: E402
+open(D + 'payments-design.md', 'w', encoding='utf-8').write(fifteen(s))
 if __name__ == '__main__':
     print(len(keys), 'lines,', len(GROUPS), 'groups')

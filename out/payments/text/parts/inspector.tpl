@@ -1,6 +1,6 @@
 # Payments completed: for the inspector
 
-Planned as rules version 15; every text but §1 and the title of the design calls the number `PV`. Branch `cc/pay-text`, base `cc/v8-text` at `0b46ff5a`, head `@HEAD@`, not pushed. Worktree `/home/julian/Projects/nanocrick-pay-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/payments/`. Source: the decision draft on `cc/sk-payments` at `c98822e1`, with the rulings of `out/payments/RULINGS-PAYMENTS.md`. Versions 6 and 9 to 14 are not under this text, and versions 7 and 8 were not inspected when it was written.
+Rules version 15. The documents say 15 everywhere, as the plan for joining the texts asks; the templates in `parts/` say `PV`, and `parts/version.py` puts the number in. Sentences that list versions name 1 to 5, 7, 8 and 15, because 6 and 9 to 14 are not under this text: the merges add them. Branch `cc/pay-text`, base `cc/v8-text` at `0b46ff5a`, head `@HEAD@`, not pushed. Worktree `/home/julian/Projects/nanocrick-pay-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/payments/`. Source: the decision draft on `cc/sk-payments` at `c98822e1`, with the rulings of `out/payments/RULINGS-PAYMENTS.md`. Versions 6 and 9 to 14 are not under this text, and versions 7 and 8 were not inspected when it was written.
 
 Read in this order: `rules/payments-design.md`; `rules/payments-examples.md` (P1, P3, P5, P8, P13, P16, P22, P31 to P33, P35, P36, P38, P46 to P49); `rules/payments-specs.md`; `decisions/payments.md`; then engine §13, world §17, proof §19; then the bounded lines at the end of this page. `NOTES.md` in this folder has the decisions on the way.
 
@@ -55,7 +55,7 @@ Leaving both out is a third reading that nobody had asked for. It has no dearer 
 2. **24 HISTORY slots are enough** (§8.3, `PAY-074`): 30 + 1 + 59 = 90 days of 92, and at most four statements of four. The longest case is P5, and `pay_prose.py` finds the same 90 and 4 over all cycle days and start days it tries.
 3. **The bound** (§9.3, `PAY-078`): never more than `L × (1 + n)` owed for `n` returned payments. The proof goes over `B = D + W`. The reviewer's stream that took 3,650,000 on a limit of 50,000 ends at 100,000 (P32).
 4. **Nothing vanishes** (§5.3, VY1): accepted payments = credited or waiting in their place + refused + exact copies, in number and amount, per account, at every barrier. Two payments with one number, one amount and one nanosecond are taken for one record delivered twice; no check can tell them apart.
-5. **Version 8 and `PV` agree byte for byte** in the case of §1 (`PAY-006`): payments in order, none beyond what is owed, addresses translated.
+5. **Versions 8 and 15 agree byte for byte** in the case of §1 (`PAY-006`): payments in order, none beyond what is owed, addresses translated.
 6. **The three streams the area exists for** cost the 8,064 cents of interest that carrying 30,000 for the year costs (P46 to P49, without fees). With fees they are charged 2,708, 22,977 and 2,519 where never paying is charged 46,955.
 7. **A minimum is tested again only in the cycle of the credit and the one after it.** That is my reading of comment 52(b)(2)(ii)-1.vii, and it is what makes the third stream cheap in fees.
 
@@ -102,7 +102,8 @@ One script writes all of them from the base: `shared_edits.py` with `parts/leave
 - `engine/engine-design.md`: §13 is new, older lines in §3.2, §4.3, §5.1, §5.4, §7 and §12.5. `engine/engine-specs.md`: 27 lines.
 - `world/world-design.md`: §17 is new, 29 older lines in §1, §2, §4.6, §5, §6.1, §7.1, §8.1, §9, §11, §15.3 and §16.7. `world/world-specs.md`: 106 lines, nearly all lists of versions.
 - `proof/proof-design.md`: §19 is new, two lines of §2. `proof/proof-specs.md`: 24 lines.
-- "lower than `PV`" bounds the window of payment numbers and the due test. It stays right whatever number the version gets.
+- "lower than 15" and "up to version 14" bound the window of payment numbers and the due test. They cover versions 9 to 14 as they land.
+- Lists such as "5, 7, 8 or 15" need 6 and 9 to 14 at the merge, and "Eight rules versions" in the world leaf its count.
 - Six needs on version 8 are appended to `out/v8/FOR-FIX-ROUND.md`.
 - When refunds, disputes, a payout, an offer or a changed limit land: design §14 says what each has to take up.
 

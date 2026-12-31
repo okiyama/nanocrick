@@ -1,6 +1,6 @@
 # Rules version 20, limits by entry method and giving back to a virtual card: for the inspector
 
-Branch `cc/entry-text`, base `cc/v12-text` at `ace46660`, head `@HEAD@`, not pushed. Worktree `/home/julian/Projects/nanocrick-entry-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/entry-limits/`. Source: `decisions/entry-limits.md` on `cc/sk-entry-limits` at `05fed9db`.
+Branch `cc/entry-text`, base `cc/v12-text` at `ace46660`, head `b757be3c`, not pushed. Worktree `/home/julian/Projects/nanocrick-entry-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/entry-limits/`. Source: `decisions/entry-limits.md` on `cc/sk-entry-limits` at `05fed9db`.
 
 Read in this order: `rules/entry-limits-design.md`; `rules/entry-limits-examples.md` (E01 to E08, E13, E19 to E28, E32); `rules/entry-limits-specs.md`; `decisions/entry-limits.md`; `rules/entry-limits-waiting-examples.md`; then engine §13, world §17, proof §19.
 
@@ -34,8 +34,8 @@ Python 3 in the worktree, 30 December, after the last suspend of the machine (15
 | `entry_docs.py lines` | 3,329 lines, 155 of version 20: ids unique, every cited id exists, every new id cited by a design document, all `[ ]`, no network named in a specs file; 29 lines end at version 19 and say so |
 | `entry_docs.py changed ace46660` | all 3,174 old lines are there with their marker; 147 have another wording |
 | `entry_docs.py facts`, `planted` | 232 numbers and names at 137 places, worked out from code and runs, agree; changed one at a time: 0 not noticed |
-| `entry_docs.py mutants` | @M@ |
-| `tokens_docs.py`, `front_docs.py`, `standin_docs.py`: `lines`, `facts` | @L@ |
+| `entry_docs.py mutants` | the 56 rows of proof §19.6 are what a second run gives |
+| `tokens_docs.py`, `front_docs.py`, `standin_docs.py`: `lines`, `facts` | ok, after two of my sentences and one pattern in each of the first two were mended |
 | `tokens_check.py`, `front_check.py`, `standin_check.py`: `examples` | 40 of 40, 31 of 31, 66 of 66 |
 | `shared_edits.py` replayed into an empty copy | equals the branch |
 

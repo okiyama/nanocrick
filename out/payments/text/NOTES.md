@@ -44,3 +44,6 @@ Every number of `payments-examples.md` was worked by hand before a model saw it,
 ## Generated files
 
 `rules/payments-design.md` from `parts/payments-design.tpl` (`parts/fill_design.py`), `rules/payments-specs.md` from `parts/pay-specs.tpl` (`parts/make_specs.py`), the end sections of engine, world and proof from `parts/*.md` and `*.specs` (`parts/expand.py`), and every edit of a shared file from the base (`shared_edits.py`, `list` prints the bounded lines). After an edit by hand in the tree these are out of date.
+
+15. **The number 15 stands in every document** (message of the coordinator, 30 December, 19:18). The templates keep `PV`; `parts/version.py` replaces it when a document is written. House rules stay HR-Y1 to HR-Y10.
+16. **The added interest stood on the wrong payment** when two came back in one step and the lower number had been credited in that step. VY6 broke on mixed stream 5114. The rule, both models and P55 were changed; no balance, sum or mark was ever touched by it.

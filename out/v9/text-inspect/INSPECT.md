@@ -109,7 +109,8 @@ A second, earlier run of 100 streams (seeds 0 to 59 without, 5000 to 5039 with t
 | `refunds_interest.py` | 10 examples, 168 values, 0 wrong |
 | `refunds_world.py` | the set `parts` at version 9 without refunds has the bytes of version 7 (8,210 records). The set `refunds`: 8,966 records, 1,218 refunds, at most 58 for one account, 144 due tests; the scarcest rows of the floor are 2 and 3; W23, W24 and the invariants hold; both models agree. As the page says |
 | `refunds_world.py attacks` | eleven kinds, three targets each: each breaks what the table of world design §16.5 names of W23 and W24, in some cases W23 or W24 as well (kinds 69 to 71, 74 and 76), which `WORLD-617` allows. The dead letters, the marks, the equal slots of 69 and 70, the lower balance of 71 and 72 and the waiting refund of 79 are as described |
-| `refunds_check.py compare`, `misreadings` | not repeated as they stand. My own streams and plants stand in their place, and the two rare misreadings were looked at by themselves (below) |
+| `refunds_check.py compare 100 400` (other streams than the page's) | 125 streams, 42,984 records, 8,371 barriers, 1,380 restarts: 0 differences, 0 violated invariants |
+| `refunds_check.py misreadings 30`, in two shares | RUNNING |
 
 **How independent the author's two models are.** Model A applies the lines one by one. Model B keeps two pots for each purchase, takes back version 7's dead letter for a good refund, credits refunds before payments and rewrites the printed minimum for the time of the test. These are two different ways to say the same rule, as the page claims. They share the author, the reader of the examples, the streams, the judge, and the invariants with their bookkeeping. The formula for the new part in B is the one of A written differently. My model shares none of this.
 

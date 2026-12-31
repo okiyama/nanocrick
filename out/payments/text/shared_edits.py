@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PARTS = os.path.join(HERE, 'parts')
 sys.path.insert(0, PARTS)
 import expand  # noqa: E402
+import version  # noqa: E402
 W = '/home/julian/Projects/nanocrick-pay-text'
 BASE = '0b46ff5a'
 CY = 'docs/intent/gym/card-year/'
@@ -124,8 +125,10 @@ after('rd', '- `interest-design.md`: interest\n', '- `payments-design.md`: a pla
 # ---- card-year-design
 rep('cy', 'at settlement; at intake by a payment, in eight bytes of its own (rules version 2) |', 'at settlement; at intake by a payment, in eight bytes of its own (rules version 2, up to the version before `PV`) |')
 rep('cy', 'the balance it is charged on and the date by which to pay to avoid it; no second rate', 'the balance it is charged on and the date by which to pay to avoid it, and in `PV` payments that came back and the interest added for them; no second rate')
-after('cy', '(`rules/interest-design.md`, `decisions/interest.md`).', ' Payments are completed by the version that every text calls `PV`: each has a slot of its own, and one that the bank does not honour can come back (`rules/payments-design.md`, whose §1 has its number, and `decisions/payments.md`).')
+after('cy', '(`rules/interest-design.md`, `decisions/interest.md`).', ' Payments are completed by rules version 15: each has a slot of its own, and one that the bank does not honour can come back (`rules/payments-design.md`, `decisions/payments.md`).')
 exec(open(os.path.join(PARTS, 'leaves.py'), encoding='utf-8').read())
+rep('rd', 'No rules have the number 6, which is held for stand-in (§12).', 'No rules here have the number 6 or one of 9 to 14: 6 is held for stand-in (§12), the others for other areas.')
+T = {k: version.fifteen(v) for k, v in T.items()}
 
 for k, p in FILES.items():
     if '`PV`' in T[k]:
