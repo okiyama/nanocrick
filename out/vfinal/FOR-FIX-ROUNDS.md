@@ -59,3 +59,12 @@ A class of fault to tell every remaining fix round: an old `[x]` line that names
 ## Version 9 is final (31 December, 12:08)
 
 Second look: MERGE at `cc/v9-text` `0a0e6de1`. For join step 11 (disputes onto the line): refunds design §11, line 337, "only the rest of the disputed amount comes off as well" becomes "no more comes off beside it than what the statement still charges for the purchase" (RD3 is 80,000; both inspectors get it); `DISP-142` cites `REFUND-083`. Not blocking, for the code lane of version 9: need 7 misses a late step that also cuts a statement (the inspector's page, "Second look").
+
+## Statement (22) passed its second look (15:39, 31 December): for the joins of 11 and 22
+
+MERGE at `cc/statement-text` `10478aff`. To settle where disputes (11) and the statement (22) meet, from the statement inspector's "Second look":
+- `DISP-145` is still not enough for a moved payment: it needs two cycles (entry and correction), and the payment must leave the cycle it entered. As worded, example J1's right balance comes out wrong.
+- Late payments on the corrected statement count in disputes but not in the statement text.
+- One sum rule is needed: `late_sum` or `DISP-079`.
+- An order is needed between "places" (where another correction enters) and disputes.
+The first of these also went to the disputes inspector's third look.

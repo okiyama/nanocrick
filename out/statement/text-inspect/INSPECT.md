@@ -2,6 +2,8 @@
 
 Branch `cc/statement-text`, commits `0b46ff5a..5d0c1a30`. Inspected 30 December 2026 from the text, with a model of my own written before I opened the author's code.
 
+*This is the first look, at `5d0c1a30`. The fix round has a verdict of its own in "Second look" at the end.*
+
 ## Verdict: DO NOT MERGE
 
 Code lanes should not be started from this text as it stands.
@@ -116,7 +118,7 @@ The right date is in the table: `APPROVAL.request_s`.
 6. **A waiver is not a correction.** 157 waivers and 885 corrections on 400 streams, with 893 dead letters, agree with both of the author's models. A credit for a fee never charged waits and gives back nothing (J27, J28). After a correction a waiver finds nothing (J33). After a waiver a correction gives back the rest (J31, J36). A second record of the same kind changes nothing (J34, J35). Another account or an unknown place is a dead letter (J58). A fee above its ceiling does not start (J60).
 7. **The eleven silent misreadings.** The eleven are named in §11 and each has an example. Seven concern the figures of the page or the start of a run, which no table holds. Two keep something beside the table, and only a restart shows those. The last two are orders within a pass. Two cheap checks would find these last two. `waived` must be 0 where `corrected_day` is set and not after `waived_day`: that finds "the waiver goes before the correction" on J33. A replay of the credits from the table, by day and place, finds it too, and also "the places are gone through from the last to the first" on J21. Neither raised a false alarm on 34 streams or on J21, J31, J33 and J36. "A fee above its ceiling starts" can be found by a check that compares the four parameters. The author's `misreadings 96`, rerun in two halves, gives the same eleven and 70 of 70 shown by a stream and by an example.
 8. **Byte for byte without a credit.** 200 streams at versions 8 and 22: 47,585 records, 40,556 tables, 534 fees, 805 amounts of interest, 872 lost graces. 0 differences in the old slots, both sinks and the answers.
-9. **Rust.** Exactly two tests read changed documents: `tests/proof-errors.rs` line 164 (the table of 16 assertions in `proof-design.md`) and `tests/proof-core/versions.rs` line 606 (the lines at scale `release` in `world-specs.md`). I compared by script what each reads at the base and at the head: the same 16 rows, the same 2 lines. The branch changes no file that Rust compiles, only documents and Python. So it cannot change the result of any Rust test. PENDING: the run itself waits for the machine lock.
+9. **Rust.** Exactly two tests read changed documents: `tests/proof-errors.rs` line 164 (the table of 16 assertions in `proof-design.md`) and `tests/proof-core/versions.rs` line 606 (the lines at scale `release` in `world-specs.md`). I compared by script what each reads at the base and at the head: the same 16 rows, the same 2 lines. The branch changes no file that Rust compiles, only documents and Python. So it cannot change the result of any Rust test. No run was made: the coordinator took it out of the queue, and this comparison stands in its place.
 10. **Collisions.** See below.
 
 ## The review's nine findings
@@ -182,4 +184,118 @@ None of the blocking findings is. B3 is an old line, right in the base, that thi
 - The exact rule was measured on a model, for one account at a time. It has no text, no second model and no worked example yet. It was not measured together with call 3's count of payments.
 - The unchanged lines were read by subject and by script, not each of the 2,928 in full.
 - I did not compare the wording of the page with the samples G-18, which are pictures.
-- PENDING: the Rust run.
+- No Rust test was run (hard place 9).
+
+## Second look
+
+31 December 2026. Fix round `0e396988`, inspected from the text with a model changed from the text before I opened the author's new code. While I worked, the branch got one commit more, `10478aff`. It changes words in the design, the judgement and J40, and adds one planted wrong program. It changes no rule, and all 78 examples give the same results there. This verdict covers both.
+
+### Verdict: MERGE
+
+B1 to B5 are closed. Nothing I found blocks. Three sentences should be corrected when convenient ("New findings"), and five points have to be settled when this text is joined with the disputes text; two of them mean that `DISP-145` cannot carry this correction as it is worded today.
+
+### 1. B1, the exact rule
+
+**My measurement, repeated through the whole model with real correction records.** One account is played twice: once with payments entered late and corrected, once with the same payments on their right days. Compared are what is owed, grace, the running sum, the judgement of every statement, and every statement cut since the last correction.
+
+| Run | Comparable | Equal |
+|---|---|---|
+| Entered up to 8 days late | 165 | 165 |
+| The same, process ended at every TICK, only the table goes on | 55 | 55 |
+| Entered 10 to 17 days late, so always after the next cut | 107 | 107 |
+| Missing TICKs | 77 | 77 |
+| After the cut, missing TICKs and restarts together | 16 | 16 |
+| **Total** | **420** | **420** |
+
+- The 420 hold 565 corrections; 145 accounts have two mistakes, 59 have a waiver as well, and in 202 the payment entered after the next cut.
+- 249 more accounts were in credit on some day: 205 equal, 44 owe less (at most 602.84), none more. 191 were left out, because the range ended before the correction or no day lay between the two.
+- J66 and J71, where the cardholder also gains, did not arise here: my cardholders always pay at least the required amount of every statement.
+- The limit is stated as I measured it (design §7.4), with one exception: see "New findings", 3.
+
+**The three open cases.**
+
+| Case | How the text settles it | Judged |
+|---|---|---|
+| The second day has not come | The record waits in the place and is applied by the first pass that may (`PAGE-032`, `-040`; J9, J10) | right |
+| An amount that no payment had | Taken at its word, said openly in §7.4 and §11, shown by J73 | acceptable: it can give back only what was charged |
+| A result below 0 | "Does not arise": every fee, sum and loss of grace is at most what it was | true: no part rose on 80 random streams (5,525 barriers) nor on the 669 accounts above that ran to their correction |
+
+**The layout.** Every byte has one meaning and the parts add up to 64. The widths suffice: the greatest day is 63,660, the greatest fee 65,535, the greatest amount fits in 31 bits. The sums of the cycle after the statement are in the table at every barrier: ending the process at each of 5,525 barriers changed no byte. The author had not reached the ceiling of `interest_back`. I did (a payment entered five years late at 100% a year): my model and both of his give the same table, 4,294,967,295.
+
+**"No byte free" costs no promise.** `ALLOCATION.md` gives this area one slot kind of its own and promises its bytes to nobody. The price is known: a second rate or disputes that need sums of their own for a statement need a slot of their own. Their versions change the size of the table anyway.
+
+### 2. B2, the rule shared with the disputes text
+
+**It does not carry the fault.** The fault was that the judging began with the statement that shows the amount. Here it begins with the first cut statement, and "the one whose payment entered late is among them".
+
+- *My example* (J12 with 3,956, correction on 26 March, five cents on 28 March) is J66. The five cents make 3,961 against 3,960, the 3,000 that were left go back on 28 March, and 392,039 is owed. With three cents (3,959) the fee holds. Five cents on 2 April, after the cut, change nothing.
+- *The disputes text's case E90*, played as a correction (50,000 on 1 January, rate 73%, payment due to count on 20 January, entered 3 February): 2,500 and 3,140 go back, and 0 is owed, as in E90.
+
+**Against `DISP-090` to `-093`, `-144`, `-145` at `da318e69`:**
+
+| | Difference | Judged |
+|---|---|---|
+| a | The corrected statement is judged by payments up to its due day only (J74). A payment that was never credited: all payments up to the next cut | Deliberate, and each is lawful. **Settle at the join.** 1,000 held up by the bank and 1,500 paid late by the cardholder, 2,500 asked: by the correction the fee holds, by a dispute it goes. A late credit is also a billing error under 1026.13(a)(4), so one payment can come by either way |
+| b | A moved payment leaves the cycle in which it entered. In the disputes text payments stay | Deliberate. **A contradiction if `DISP-144` and `-145` are applied to a correction as worded:** a payment of 1,500 where 2,500 was asked counts twice (`P` = 1,500, `Q` = 2,500 − 1,500 = 1,000), and the fee goes back. Here it rightly holds |
+| c | A fee that went back whole stays back (bit 15, J72) | Deliberate, harmless. Only a payment that is moved away can bring a fee back, and disputes move none |
+| d | `DISP-145` has one cycle "in which it is credited". A moved payment needs two: the one in which it entered and the one in which the correction was applied | **A contradiction to settle at the join**, not named by the author. In J1 the right balance of S2 is 50,000. With the cycle of the correction (3), `DISP-081` gives `54,942 − 100,000 − 4,942 = −50,000`, because the payment already stands on S2. With the cycle of the entry (2), the fee counts as gone before S2 was cut, and it gives 54,942 |
+| e | A cycle that was charged from its first day and now is not: here the exact sum, from `late_sum`; there `DISP-079` takes every payment as if it had come on the due day | Not named by the author. Harmless apart (the cardholder gains a little), but one account may have only one sum. Take `late_sum` |
+| f | What a later payment brings back goes to the lowest place here, to the lowest dispute there | Harmless. At the join one sentence must say which comes first |
+
+The trigger (`PAGE-135`, `DISP-093`), "only where less is asked than before" (`DISP-089`), grace by the same payments (`DISP-077`) and "nothing is raised" (`DISP-095`) agree.
+
+**The author's note on `DISP-145`** was right, and the two days are now there. That is still not enough, by b and d. The disputes text needs a sixth value, the cycle in which the correction was applied, and the rule that a moved payment is taken out of `P` where it entered and added only where it belonged. This does not hold up either merge: at version 11 no other correction exists.
+
+### 3. B3 to B5
+
+- **B3 closed.** `WORLD-007` and `-100` are bounded below 22, and `-641` and `-642` take their place.
+- **B4 closed.** The page shows the day of `request_s`, and `settled_s` decides the page. The posting date allowed for orders by mail, telephone or internet is stated as the fork (design §9, §16).
+- **B5 closed.** `PAGE-096` has the order of the drawn page.
+
+### 4. My findings that did not block
+
+1, 2 and 6 to 10 are fixed; I read each place. 3 is gone with the old table. 5 was a claim on the author's page, which he says he corrected. Of 4, both edges that cost money are J69 and J70. The two refusals (an estimate stopped at 1,199 months; credits before the payments of the same step) I accept.
+
+**The two edges still without an example, worked with my model:**
+
+- *More paid than owed at a test.* J1 with 150,000 for the 50,000 owed, corrected on 26 March: S2 is met, grace stays, 100,000 in credit. J1 with 250,000 entered on 26 February: 2,500 and 2,270 go back, 100,000 in credit, the same as in time. The rest enters a sum only when the payments are less than the balance, so no amount below 0 can. **No line and no example needed.**
+- *A purchase posted at the midnight of a cut.* 30,000 cleared on 1 February at noon is posted at 2 February 00:00, the cut itself. It is in `purchases` of S1 and on the page of S1 alone, by "greater than" and "at most" in `PAGE-086`. **No line needed.** A page line for it in one example would be cheap, since no example lists a purchase made on a closing day.
+
+### 5. The examples
+
+- **All 78 from the text alone:** 4,857 values, one difference, which is a wrong word in the text (J47, below). The same with the process ended at every barrier.
+- **Ten of the 26 worked by hand:** J11, J13, J14, J15, J19, J20 (both sums), J21, J30, J35, J46. All agree. For example J35: `18 × 396,000 + 5 × 392,041 + 3 × 395,041 + 5 × 392,041 = 12,233,533`; J46: `23 × 396,000 + 6 × 400,000 = 11,508,000`.
+- **J73 by hand:** `23 × 150,000 + 8 × 152,500 = 4,670,000`, 3,070 cents, balance 155,570, minimum `1,555 + 2,500 + 3,070 = 7,125`. Agrees.
+
+### 6. The silent misreadings that move the most money
+
+I planted eight wrong programs in my own model and measured each on 40 streams (75 accounts), those that keep something beside the table with a restart at every barrier.
+
+| Wrong program | Moved, cents | Example that catches it by a stated figure |
+|---|---|---|
+| The sums are kept beside the table | 2,869,050 | J10 |
+| The records are kept beside the table | 2,816,497 | J10 |
+| The sum after the due day is kept beside the table | 992,394 | **none** |
+| The corrected statement is met whatever the amount | 238,858 | J74 |
+| A payment after the due day counts for the corrected statement | 105,333 | J74 |
+
+Below these: "although no less is asked for" (J75), "what counted at a test" (J18), and "the waiver before the correction" (J33, moved nothing).
+
+### 7. Model, streams, Rust
+
+- 300 streams of mine: 77,633 records, 22,089 tables, 0 differences between my model and the author's two. His 110 vectors: 0 differences.
+- Seventeen of the invariants in their new form, written from their lines: 2,813 barriers, no false alarm; 83 of 83 planted changes in a place noticed.
+- Requirement lines by script: 2,970 at the base, 3,215 now, 245 new, 47 old ones changed, none lost, none twice, one "shall" each, no mark changed.
+- **Rust:** the table read by `proof-errors.rs` line 164 and the lines read by `versions.rs` line 606 are unchanged, and the branch changes no compiled file. No run was queued.
+
+### New findings, none blocking
+
+1. **J47, place P2, says "corrected"; it is "not tested".** By the examples' own preamble "corrected" means met. S2 was never tested, and 0 counts for it against 4,000.
+2. **Design §11 says J10 and J18 show that the sum after the due day is kept beside the table. No figure stated in them changes.** The author's script notices only because it also compares the whole table with a run that was not stopped. The kill run on J10 (`PROOF-1469`) compares the last table and would find it, so the gate exists, but a reader of the examples is misled. Give J57 the sentence "The process ends after the CHECKPOINT of 5 Mar 00:00": then S4 shows a fee of 2,737 for 2,748. Name J57 in that row.
+3. **Design §7.4 says "never more". At the ceiling of `interest_back` that is not true.** In my five-year case 7,852,484,396 is still owed. It takes more than 42.9 million dollars of interest in one place. One clause, "but for the ceiling of `PAGE-034`", is enough.
+
+### Not verified in this look
+
+- The author's world runs and his 97 misreadings were not run again. VM7, VI5 and VI6 I did not write in the new form; the measurement in 1 covers what VI5 asks.
+- The law was not read again; no citation changed but the (b)(12)(ii)(B) sentence and the clause on (b)(12)(v)(B).
+- The disputes text was read for these lines only, and case d was worked from its lines by hand, not by a model of it.
