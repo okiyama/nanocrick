@@ -306,3 +306,100 @@ All three still say what their tests check.
 | Rust | not run. My run waits for the machine lock, and its clone now stands at `d68ac8cf`. No `.rs` or `.toml` file changed since `78a76198`. The part of `proof-design.md` that `proof-errors` reads and the whole of `world-specs.md`, which `proof-core` reads, are unchanged |
 
 **Not verified:** the author's 1,397 twins and 76 misreadings were not run again; the other 150 lines outside the word list; any program that joins versions 9 and 11.
+
+# Third look: `da318e69`
+
+**DO NOT MERGE.** One finding blocks: `DISP-138` contradicts itself for claims that meet within one step, and the two readings end 3,000 cents apart in an ordinary stream with one TICK a day. Everything else that was open is closed. The figure of `DISP-141` itself is right, and my closing change of the second look was wrong on E88 and E91.
+
+Inspected: `d68ac8cf..da318e69` on `cc/v11-text`. I changed my model to the text's rule from the lines alone, not to my fix.
+
+## 1. `DISP-141`, E78 to E91
+
+I worked all 14 by hand from their records before I read their values. Hand, model and text agree on each.
+
+**E79, worked from the purchase and the statements.** 160,000 and 50,000 are bought on 1 January. 100,000 are claimed on 5 January and withdrawn on 5 February. On 10 February 60,000 (denied on the 15th) and 100,000 (upheld on the 19th) are claimed at once. In the end 100,000 were never owed, so the account is that of a year with 110,000 bought and nothing paid. S0 asks for 110,000, is missed, and 2,500 are charged. S1 is `110,000 × 23 + 112,500 × 8 = 3,430,000` cent-days, 6,860 cents. `110,000 + 2,500 + 6,860 = 119,360`. The text gives 119,360, and so does a stream in which only 110,000 are bought.
+
+**Which rule is right where the two differ: the text's, both times.**
+
+| Example | Text | My fix of the second look | Why the text is right |
+|---|---|---|---|
+| E88 | 60,000 | 61,500 | 60,000 and 60,000 were open on the due day of S0, so S0 did not ask for 120,000 (13(d)(1)). What was left was 1,500, which is credited too. Nothing was due, so the fee must come back. My fix left `DISP-071` alone, where both ended claims give way to the same later 60,000. S0 then seems to have asked for 60,000 |
+| E91 | 55,640 | 52,500 | The whole 160,000 is credited, so the account is that of a year with 50,000 bought: `50,000 + 2,500 + 3,140`. My fix read the order of the two middle claims from marks that both carry, took one for the successor of the other, and gave 60,000 back twice |
+
+## 2. Blocking: who takes over, when two claims meet in one step
+
+**Place.** `DISP-138`, and through it 141, 139, 076, 096 and 122. Fault of the text.
+
+**What is wrong.** The first sentence says that `e` takes over from `d` "exactly when" `d` has `TAKEN_UP`, `e` has `AGAIN`, and `d` ended before `e` was opened or on that day. The last sentence says that of two disputes that were open at one time neither takes over. A step takes in all claims before any verdict (`DISP-042`). So a claim made on the day on which another is denied finds that one still open. If an earlier claim gave `e` its `AGAIN` and a later one gives `d` its `TAKEN_UP`, the first sentence says yes and the last says no.
+
+**This is a hole in the rule, not only in the prose.** No field tells the two apart, so a program that reads only the slots cannot follow the last sentence.
+
+**The smallest case.** It takes four claims, not three: `AGAIN` on `e` needs a claim that ended before `e`, `TAKEN_UP` on `d` needs one opened after `d` ended, and since `d` was still open when `e` came these cannot be the same claim. In 400 random streams of three claims the sentences never part. Rate 7,300, `DAYS = 50`, one TICK a day; 160,000 and 50,000 bought on 1 January, nothing paid.
+
+| Claim on the 160,000 | Opened | Ended |
+|---|---|---|
+| 0: 60,000, not as agreed | 5 January | 8 January, withdrawn |
+| 1: 80,000, unauthorized | 10 January | 23 January, denied |
+| 2: 60,000, not as agreed | 23 January | 27 January, withdrawn |
+| 3: 160,000, not as agreed | 28 January | 2 February, upheld |
+
+| At the end | First sentence | Last sentence | Year without the 160,000 |
+|---|---|---|---|
+| `posted_balance` | 52,640 | 55,640 | 55,640 |
+| `interest_sum` | 947,520 | 1,001,520 | 1,001,520 |
+| interest credited to claim 3 | 4,960 | 1,960 | |
+
+By hand: claims 1 and 2 kept 140,000 out of the sum of S1, on 24 to 26 January and, by `DISP-075`, on the 22 days before the due day. The first sentence counts 80,000 for them. The credit then takes `60,000 × 25 = 1,500,000` cent-days too much off, which is 3,000 cents.
+
+- **The last sentence is the right one.** It gives the twin's account.
+- **The first breaks the text's own check.** At every barrier from the 28th on (claim 3 is open) the recount of `DISP-122` (VI5) differs from `interest_sum`. An engine that follows every rule line would fail the suite. With the last sentence the author's invariants are silent. No stream of the author's has the case.
+- **All three models follow the first sentence**, so they agree with each other here.
+- **It is not rare within its kind, and it parts both ways.** Of 430 drawn streams of this shape over 50 days 40 end at another balance, of 327 over 75 days 31, by up to 4,191 cents too little for the issuer in these draws, and in some 475 more than by the last sentence.
+- **It is not bound to one day.** If no TICK comes from 21 to 24 January, claim 1 is denied on the 21st and claim 2 opened on the 23rd, one step takes in both, and the balances are again 52,640 and 55,640. The author's note names only one and the same day.
+- Design §5.2 says that its table has every way in which claims can meet. This one is missing.
+
+**Smallest closing change.** One more mark. When a dispute is opened while another about the same money is open, set bit 3 of its `marks` (`DISP-033`, `DISP-057`; at most one other can be open). `DISP-138` then ends: "a dispute with this mark does not take over from the one that was open, which is the one before it that ended last". I tried this in a copy of my model (`model/third/fix3/`): on 102 drawn streams the first sentence differs from the last on 10, the marked rule on none, and in the examples only `marks` values change. The exact wording is the author's. Add the case above as an example, and the kind to `overlap`.
+
+A cheaper way is to delete the last sentence, accept the wrong amount and loosen `DISP-122`. I do not recommend it: the amount set aside on a closed day would change because a later claim comes in, and interest that is owed is given back.
+
+## 3. `DISP-144` and the open notes
+
+| Line | State |
+|---|---|
+| `DISP-144` | **Closed.** My case (50,000 bought, the payment of 20 January missing, the claim names S1) gives back the fee of 2,500 and the interest of 3,140, balance 0, in E90 and in my stream. The line starts at S0 for it, agrees with `DISP-090`, and says where the judging ends |
+| `DISP-112` | **Closed.** Claims that no step has taken in now count |
+| `DISP-148` | **Closed.** Equal egress is promised only up to the next TICK. My stream (a claim one day later gives another answer to a later request) fits it |
+| `DISP-142` | **Closed.** It names the credited merchant refunds and starts from "left after refunds", the words of the refunds text |
+| `DISP-145` | **Closed for what I asked** (both days of the payment, and 102, 122, 127 and 128), **but it promises too much**; see section 4. Not blocking |
+
+T4 stays as it was: the slot needs the amount found wrong beside the amount credited when versions 9 and 11 meet. The refunds examples say so.
+
+## 4. `DISP-145` and a payment that is moved
+
+The second inspection of the statement text says that the line cannot carry a payment that entered on a wrong day and is moved to the right one. **That is correct.** I checked it by hand against `DISP-081` and `DISP-089`; I did not run a model that joins the texts.
+
+- *One cycle is not enough.* In the statement text's J1, 100,000 enter on 26 February (cycle 2) and are corrected on 5 March (cycle 3). S2 stands at 54,942 and the payment is already in it. The right kept balance is `54,942 − 2,500 − 2,442 = 50,000`. With cycle 3 as "the cycle in which it is credited", `DISP-081` takes the 100,000 off again: −50,000. With cycle 2 the fee and the interest count as gone before S2 was cut, and are not taken off: 54,942.
+- *The payment counts twice.* `DISP-144` counts it as paid, and `P(i)` still holds it where it entered. 1,500 paid late where 2,500 were asked: `Q` falls to 1,000, `P` is 1,500, and the fee goes back though the minimum was never met.
+
+**Whose fault: `DISP-145`'s, and only in what it promises.** The line binds every later text ("shall enter it by five values"), and design §5 names "a payment found late" as such a case and says "the rule stays as it is". For that case it is false. The mechanism itself is a matter for the join: version 11 has no such correction, and no example of the disputes text goes wrong, so it does not block.
+
+**Smallest change on `cc/v11-text`: narrow the promise.** Do not build the mechanism there.
+
+1. End `DISP-145` with: "This holds for an amount that had entered no balance as a credit or a payment before its correction. For a payment that had entered on a wrong day, the text that brings the correction states the lines."
+2. In design §5, "a payment found late" becomes "a payment that was never entered".
+3. Add `DISP-119` to the list. It asks `F(i)` to equal `U` and `V` at level `i + 1` "if no dispute was credited in cycle `i + 1`". Another correction credited in that cycle lowers `U` but not the fee charged, so the check would report an honest engine.
+
+**At the join** the statement text then needs two cycles: the amount goes by the cycle of entry in `DISP-081`, what comes back of fees and interest by the cycle of the correction, and the payment leaves `P` where it entered. In J1 that gives `54,942 − 0 − 4,942 = 50,000`.
+
+## 5. What I ran
+
+| Check | Result |
+|---|---|
+| The 91 examples | 86 streams with 3,731 values, each also restarted at every barrier; E57 to E60 with 87 values; E61 after each of its 250 records. 0 differences |
+| The author's streams at this head | 140 of `overlap` (each of the 14 kinds ten times) and 60 of `again`: my model equals both of theirs in slots after every record, egress and dead letters; their invariants are silent |
+| Repeated claims, my seven stories | 560 new streams: my model equals both of theirs, invariants silent. 548 end with the part credited in full: 454 like the year without it, 94 owe less, 0 more. My old fix gives the same balances on all 548, as the author says; only E88 and E91 part the two |
+| Streams without claims against version 8 | 60 streams, 5,753 barriers: every slot, the egress and the dead letters are equal |
+| Mutation kinds 74 to 82 | My model does not have them. I ran the author's script (`disputes_world.py attacks`) on a copy: kind 74 on 3 targets, 75 to 82 on one each, not the default 5. Each breaks what `world-design.md` §17.5 says: W4 for 74 and 80, W3 with W25 for 75 and 76, W24 for 77 to 79, W25 for 81, nothing for 82 |
+| Rust | The run of 31 December, 11:53 to 11:57, began after the suspend had ended (11:15), so it counts. At `d68ac8cf`: `--lib` 826 passed, `proof-core` 234, `proof-errors` 74, 0 failed, 4 ignored. This replaces "not run" in the two looks above. No new run for `da318e69`: no `.rs` or `.toml` file changed, `world-specs.md` did not, and the changes in `proof-design.md` start at line 2604, outside the part that `proof-errors` reads (lines 907 to 929) |
+
+**Not verified:** the author's `twins` and `idle` runs and the reordered lists of misreadings in `proof-design.md` §19; `disputes-refunds-examples.md` beyond its changed lines; any program that joins versions 9 and 11. The new model is in `model/third/`.

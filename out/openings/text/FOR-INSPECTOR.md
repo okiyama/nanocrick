@@ -117,13 +117,13 @@ Head `26567cd3`. The inspection is `../text-inspect/INSPECT.md`; its numbers are
 |---|---|---|
 | First statement later than by the other reading | 154 | 256, all with a message that is read before the day it states |
 | ... of accounts whose message is not dated ahead (1,815) | 154 | 0 |
-| ... and more than $1 on the account at that cycle's end, so owed by the regulation | 25 | not counted |
+| ... and more than $1 on the account at that cycle's end, so owed by the regulation | **150** (this page first said 25; see "Second round") | not counted |
 | ... with no midnight TICK missing | 4 | not counted |
 | Statement for a day that was over when the message was read | 0 | 0; the streams date no message back by more than three hours |
 
 The message's day held inside its window leaves out 13. The latest first closing day under the taken reading is 63 days after the day of the message; without a bound on the gap there is none: it is at most the gap and 31 days.
 
-The streams are made to be hostile, so these are no rates of a real year. The shares for missing TICKs (0.14, 3.28, 9.84 %) are counted over every minute of 2028 and every cycle day, and agree with the inspector's. **The figures do not make the working reading indefensible:** it differs only after a missing midnight TICK or a late message, always in the cardholder's favour, and never in a well-formed stream. The reading that comes closest to the regulation is the message's day held inside the window; the decision page now lists it with its cost.
+The streams are made to be hostile, so these are no rates of a real year. The shares for missing TICKs (0.14, 3.28, 9.84 %) are counted over every minute of 2028 and every cycle day, and agree with the inspector's. The stored day differs only after a missing midnight TICK or a late message, always in the cardholder's favour, and never in a well-formed stream; but where it differs, nearly every statement that is left out was owed (150 of 154). The reading that comes closest to the regulation is the message's day held inside the window; the decision page now lists it with its cost.
 
 **3. The start of an approval's term.** Not repaired here. The examples that rest on the missing line: P1 (it states `settled_s` 1,036,800 and the expiry on 19 January), and R2 and P4, whose `open_to_buy` of 21 January and later needs the hold to have run out. Found by a model that never lets a confirmed hold expire.
 
