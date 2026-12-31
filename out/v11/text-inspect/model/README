@@ -1,5 +1,5 @@
 The inspector's model of rules version 11, on top of the inspector's models of versions 1 to 8. The rules of version 11 (cardrules/v11.py) were written from the documents alone, before the author's models were read.
-Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. Documents are read from /home/julian/Projects/nanocrick-v11-text. Some scripts hold absolute paths of the scratch directory they ran in.
+Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. Documents are read from /home/julian/Projects/nanocrick-v11-text, which was at 78a76198 when all of this ran and has changed since. Some scripts hold absolute paths of the scratch directory they ran in.
 
 cardrules/v11.py     the rules of version 11 and the kept book (class Book); model.py and records.py are shared with the earlier versions
 stated_v11.py        the examples E1 to E60, each also with a restart at every barrier; e61.py: E61
@@ -16,6 +16,8 @@ vec11.py             the author's vectors against my model, and which bytes are 
 dead.py              the 60 days and the last day for every cycle day, against a reading of the regulation by calendar dates
 cheap.py N           the two cheap checks between two barriers, on the 13 silent misreadings
 plants.py text|model errors of mine in copies of the text and of the author's model A, and what notices them
+window.py            a fee seven statements back, which no example of the text shows
+regular52.py         finding N12
 merge.py             the refund cases RD1 to RD5 by the two texts and joined
 forks.py, carry.py, s2.py, missing.py, story.py, look.py
                      small cases for the forks and for claims of the design

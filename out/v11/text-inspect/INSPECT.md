@@ -2,7 +2,7 @@
 
 **DO NOT MERGE.** Code lanes should not start from `78a76198` as it stands. Two findings block. Both have a small closing change, and the first change has been run.
 
-Inspected: `0b46ff5a..78a76198` on `cc/v11-text`. My model was written from the text before I read the author's. Regulation Z was read in the eCFR issue of 2026-12-22. Paths below are under `docs/intent/gym/card-year/` unless they start otherwise. "S0" is the first statement: cut 2 January, due 24 January.
+Inspected: `0b46ff5a..78a76198` on `cc/v11-text`. Everything here is about that commit. The branch has since moved on (`408e82f0` and uncommitted changes, seen at 19:55 on 30 December), and I have not inspected that. My model was written from the text before I read the author's. Regulation Z was read in the eCFR issue of 2026-12-22. Paths below are under `docs/intent/gym/card-year/` unless they start otherwise. "S0" is the first statement: cut 2 January, due 24 January.
 
 ## Blocking
 
@@ -67,6 +67,7 @@ This is the first inspection's finding on `WIRE-017`. It is not closed. The auth
 | N9 | proof design §2, lines 103 and 154 | "only version 8 those of §18.1", against `PROOF-1375`, which now names 11; parts and reversals "for version 7 only" (fault of the base, wrong at 8 and 11) | Correct |
 | N10 | `ENGINE-TICK-031` `[x]` | untrue from version 5 on (fault of the base) | Bound |
 | N11 | design §12.1, second point | "The table cannot say": for an approval of one part, `clearing_s` and `posted` do let the claimed day and amount be checked | Say so, or add the check |
+| N12 | `DISP-111`, `DISP-112`; `disputes_streams.py`, `regular` | A stream that the text calls well formed can have a refused claim, which `DISP-111` forbids. The author's own `compare` with default seeds reports it for "regular 52": two claims of different reasons about a posting of 1 cent, both between the same two TICKs. The second finds nothing left and gets state 11 (`model/regular52.py`). The author's page gives other seeds and 0 violations | Say in `DISP-112` that the claims about a part, those not yet taken in included, stay within its amount, and have `regular` count waiting claims |
 
 ## The eleven hard places
 
@@ -115,7 +116,7 @@ Four still need the comparison: the running sum that keeps the days of the credi
 | A payment that was not credited, beside the year in which it arrived | 36 cases, all the same balance |
 | Claimed twice | 14 streams: 6 below the twin, 4 of them changed by the fix |
 | The author's `examples`, `raised`, `vectors`, `disputes_prose.py` and its `mutants`, `disputes_world.py` | as the author's page says; every floor of the set `disputes` is met and its digest is the author's |
-| The author's `compare`, `twins`, `planted`, `misreadings` | @AUTHOR@ |
+| The author's `compare`, `twins`, `planted`, `misreadings` | `compare` with its default seeds: 225 streams, 0 differences between the models, **1 violation** (N12). `twins`: 457, none owes more. `planted`: 22 of 22 as stated. `misreadings`: stopped by my limit of 50 minutes. The last 36 rows it printed all have a stream and an example |
 | Requirement lines | 218 new, 168 reworded (73 `[x]`), equal to the author's list. No duplicate, none lost, no marker changed, every new line cited |
 | Errors planted in the text | 18 planted, 1 noticed (three more could not be planted) |
 | Errors planted in model A | 14 planted: 6 noticed by the examples, 4 more only by a sample of 53 of the author's streams, 4 by neither (table below) |

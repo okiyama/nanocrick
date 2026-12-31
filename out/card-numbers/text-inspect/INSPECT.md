@@ -227,6 +227,10 @@ The four main decisions (drawn digits, own file, entries never change, dead lett
 | Author's `compare 60` | 0 differences, 0 violations, 5,348 restarts |
 | Author's `numbers_kills.py 6` | 19,144 runs, 0 wrong |
 | Author's 50 misreadings | 50 of 50 shown |
+| Author's `numbers_docs.py` | `lines` and `facts` ok; `planted`: 93 changed, 0 not noticed |
+| Author's `numbers_world.py` | kinds 76 to 93 behave as §17.6 says for W24 |
+| `tokens_docs.py` on the branch | `lines` and `facts` ok |
+| My judge, W2 to W24 on `resolved` | all hold |
 
 **How independent are the author's two models?** The list, the settling of places and the file are written twice, in different ways. Everything behind the resolver is version 12's pair of models, so a fault there would be in both. My model shares nothing with either. The kill model reuses model A's resolver.
 
@@ -240,8 +244,6 @@ The four main decisions (drawn digits, own file, entries never change, dead lett
 One row in N19 with an issuer above 100, one pair of numbers equal in the low 32 bits, one creation outside the year, and one stream with 20 accounts would close all five.
 
 Of 21 changed facts in the documents, his checks report 9. Unnoticed: the version count in a table row, the exit code of `CARD-E-NUMBERS` in the engine design, "read from offset 0", "above `128 × A`" and "32 times the number of entries" in the engine lines, the limits 50,000,000 and 49,999,999 in the world leaf, "at least five numbers", "becomes `N`" in kind 88, "`d2 mod 24`", a case number in the proof table, and the figure in fork 4. The requirement lines on the file length are the ones worth adding.
-
-`numbers_docs.py`, `numbers_world.py` and `tokens_docs.py facts` on the branch: see the last section.
 
 ## Rust
 
@@ -264,7 +266,6 @@ No test was run by me: see below. Two tests read a document, `tests/proof-errors
 - **`cargo test --test proof-core --test proof-errors` did not run.** The tests were built, and my run waited for the machine lock from 18:59 behind about twenty others. I stopped my own waiting job when the rest was done.
 - The wrapper sketch was not compiled.
 - W1; and of the mutation kinds in B1 only 14 was run, the others were read.
-- PENDING-DOCS
 - The framework in which the networks describe tokens was not opened, by the author or by me.
 - The machine was under a load of 45 to 57 throughout. Nothing here is a timing.
 
