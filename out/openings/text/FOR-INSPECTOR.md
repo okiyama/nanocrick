@@ -1,6 +1,6 @@
 # Rules version 18, accounts opened during the year: for the inspector
 
-Branch `cc/openings-text`, base `cc/v7-text` at `8836746e`, head `a2570ddc` (first round `752a3bb9`, fix round `26567cd3`, price figure `92cec72b`), not pushed. **Read "Second round" first:** it changes the working reading of the main choice, and where an older section says otherwise, "Second round" holds. Worktree `/home/julian/Projects/nanocrick-openings-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/openings/`. Source: `decisions/account-openings.md` on `cc/sk-account-changes` at `d54a2d63`.
+Branch `cc/openings-text`, base `cc/v7-text` at `8836746e`, head `10ed4274` (first round `752a3bb9`, fix round `26567cd3`, second round `a2570ddc`), not pushed. **Read "Second round" and "Leftovers" first:** it changes the working reading of the main choice, and where an older section says otherwise, "Second round" holds. Worktree `/home/julian/Projects/nanocrick-openings-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/openings/`. Source: `decisions/account-openings.md` on `cc/sk-account-changes` at `d54a2d63`.
 
 Read in this order: `rules/account-openings-design.md`, `rules/account-openings-examples.md` (F1 and F2, C3, C4, C8, C14 and C15, R1 to R6, X2 and X3), `rules/account-openings-specs.md`, `decisions/account-openings.md`; then engine §12, world §16, proof §18.
 
@@ -62,7 +62,7 @@ Line checks by script (`lines_check.py`, `sections_check.py` beside this page): 
 
 ## Numbers taken
 
-`RULES-OPEN` 001 to 032; `ENGINE-OPS` 090 to 094; `ENGINE-TICK` 044 to 050; `ENGINE-SETTLE` 095, 096; `ENGINE-RUN` 236 to 238; `WORLD` 549 to 601; `PROOF` 1374 to 1418. LEDGER bytes 30 and 31, AUTH bytes 46 and 47 (**not granted yet**, see "Second round"); VO1 to VO7; HR-O1 to HR-O7; world property W23, draw concern 16, mutation kinds 69 to 72; engine §12, world §16, proof §18. No record kind, slot kind, response code, flag, run parameter or stream rank. The ids outside `RULES-OPEN` are the next free on this base and collide with every other text written on it; `ALLOCATION.md` says who moves.
+`RULES-OPEN` 001 to 032; `ENGINE-OPS` 090 to 094; `ENGINE-TICK` 044 to 050; `ENGINE-SETTLE` 095, 096; `ENGINE-RUN` 236 to 238; `WORLD` 549 to 601; `PROOF` 1374 to 1418. LEDGER bytes 30 and 31, AUTH bytes 46 and 47 (both granted in `ALLOCATION.md`); VO1 to VO7; HR-O1 to HR-O7; world property W23, draw concern 16, mutation kinds 69 to 72; engine §12, world §16, proof §18. No record kind, slot kind, response code, flag, run parameter or stream rank. The ids outside `RULES-OPEN` are the next free on this base and collide with every other text written on it; `ALLOCATION.md` says who moves.
 
 LEDGER `30..32` belongs to openings alone, as `ALLOCATION.md` was settled after the first round.
 
@@ -75,9 +75,18 @@ Each is written for a specialist who does not know the project. A *settlement st
 
    | Reading, in this order | First statement lost, of 2,219 accounts in hostile streams | Of these owed (more than $1) | Latest first statement after the message | What speaks against it |
    |---|---|---|---|---|
-   | **1. The message's day, held inside its window** (taken) | 5 | 5 | 32 days | A date too early by mistake, in a gap, bills a day before the account could be used, and nobody notices (C19) |
+   | **1. The message's day, held inside its window** (taken) | 5 | 5 | 32 days | In a gap a date too early by mistake is believed, and nobody notices: it bills a day before the account could be used (C19), or the day of the opening itself. Its costs are in the table below |
    | 2. The last day of that window (taken until now) | 154 | 150 | 63 days | One missing midnight run loses an owed statement. It never bills too early |
    | 3. The message's day, wherever the window lies | none by definition; 256 accounts dated ahead get it later than by reading 1 | not counted | not counted | A wrong date does harm over months, also with every run in place |
+
+   **What reading 1 costs against reading 2.** The first three rows are counts of the same 2,219 accounts, of which 149 get a first statement that reading 2 would not give. In each case the cycle day is 10 and the purchase $100.
+
+   | Cost of reading 1 | How often | Smallest case |
+   |---|---|---|
+   | **A date only hours early is enough** to bill the day of the opening itself, when it crosses a midnight in a gap. A sender whose clock is behind, or who stamps in local time, is early for every account | 16 of the 148 added statements in the mixed streams | Read on 10 January at 00:30, stamped 9 January 23:30; only the run of midnight is missing. Reading 1: statement of 10 January, $25 due on 5 February. Reading 2: statement of 10 February, $25 due on 5 March |
+   | **More late fees** | 12 accounts pay more, none fewer | Opened on 9 January at 23:20; only the run of midnight is missing; the $100 are paid on 1 March. Reading 1: a late fee of $25 on 6 February. Reading 2: none |
+   | **"Owed" says a little too much.** The first statement carries the purchases of the whole gap, so its balance need not have stood at the end of its cycle | 3 of the 145 owed statements that reading 1 keeps had $1 or less on the account by the closing day | Opened on 9 January at 23:20, bought on 11 January; no run from the midnight after the 9th until the one that begins the 12th. Reading 1: statement of 10 January with the $100 on it, $25 due on 5 February. Reading 2: statement of 10 February, $25 due on 5 March |
+   | **A wrong date stays.** A second opening message does not correct it | always | C19 followed by a second message with the right date: the statement of 10 January stays (R12). Reading 3 has this cost too; for reading 2 the date does not matter |
 
    - *How often.* If the next hourly run after an opening is missing, reading 2 loses a statement for 0.14 % of such accounts; with the next 24 missing 3.28 %; with the next 72 missing 9.84 %. Readings 1 and 3 lose none.
    - *With dates made wrong on purpose* (479 accounts, two openings of three misdated, gaps of 45 days): a statement that the right date would not give: 32, 0, 65 accounts for readings 1, 2, 3; a statement left out that it would give: 6, 69, 30.
@@ -197,7 +206,7 @@ Head `a2570ddc`; the figure alone is commit `92cec72b`. The counts here replace 
   - *More late fees.* 12 of the 2,219 accounts pay more late fees than by the last day, none fewer: the extra statement asks for a minimum that nobody paid.
   - *Purchases of the gap* stand on the first statement also when they are from after its closing day, and the count of a request limit begins again in the finding step (C19, R13). Both are as for every older account.
 
-**Bytes that need a grant.** `ALLOCATION.md` calls AUTH `46..48` free and held. I took the two bytes on the coordinator's order for this reading, as a placeholder: **the grant has to be written there or refused.** I found no other text branch that uses them. LEDGER `30..32` stays. Lines elsewhere that count AUTH 46 and 47 as reserved need a bound at the join: `ENTRY-051` (`cc/entry-text`) and `TOKEN-073` (`cc/v12-text`).
+**Bytes.** AUTH `46..48` (`stated_day`) is granted to this version in `ALLOCATION.md`, last section but one. LEDGER `30..32` stays. Lines elsewhere that count AUTH 46 and 47 as reserved need a bound at the join: `ENTRY-051` (`cc/entry-text`) and `TOKEN-073` (`cc/v12-text`).
 
 **Examples.** 46 now. Changed: C14, C16 and R8 (values), and the stated days of C8, C12, C14, C17, C18, R3, R5, R7, R12, X2. New: C18 (dated ahead), C19 (date too early in a gap), C20 (two statements in the finding step), R12 (second opening with an earlier day), R13 (request limit across the finding step). All were worked by hand before the models were changed, and both models agreed at the first run. **Not blind:** C14 (I knew the values of C15, its twin) and C16 (I had both outcomes from the decision table); C20 resembles F3. Later I moved C18 from 14:00 to 23:20 and its step to 00:00, because no example noticed a window that ends at midnight being given to the new day; no stated value of it changed. The stated day in C12 was added then too.
 
@@ -260,6 +269,27 @@ Head `a2570ddc`; the figure alone is commit `92cec72b`. The counts here replace 
 | `lines_check.py`, `sections_check.py` | 147 new lines, all `[ ]`, one "shall" each, each cited; no id lost or twice; 207 references, 0 to check |
 
 The older checks give what they gave: 34, 49 and 47 examples on both models; `parts_prose.py` 268 raised, 0 not noticed. No Rust was built or run. For the builders: 44 openings streams, more mutants in proof §18.7, and `card.limit` writes on an `ACCOUNT_OPEN`.
+
+## Leftovers
+
+Head `10ed4274`, after the "Third look" of `INSPECT.md`. No rule and no model changed.
+
+| Point | Taken |
+|---|---|
+| `OPEN-020` (VO5) | Yes. The line says now that `last_settle_ns` is 0 when no effective TICK stands before the finding step, and that the value is 0 when none stands between the message and the barrier. The row VO5 in design §8 says the same. C14 states the outcome: VO5 requires `opening_day` 1 of slot 3. `openings_check.py examples` works it out from the records, and builds the other reading as well: it fails C14 and rejects the right tables of C9, C14 and X3, as you found |
+| The costs in fork 1 | Yes, in the row of reading 1 and in a table below it, each with its count and smallest case; also in design §5.4 and on the decision page. I ran the three cases with $100 on both models, and on the model of reading 2 |
+| **The third cost: 3, not 9** | I get your 9 with your rule, and it counts too many. Your `cost3.py` reads `clearing_s` of each approval at the end of the run. That field holds the time of the *latest* part, so a purchase cleared in parts before and after the closing day counts as cleared after it. From the clearing records themselves, 3 of the 145 have no purchase dated by the closing day (`mixed 424`, `498`, `762`), and each of those had a payment by then. I took the balance as the measure, since the regulation asks for more than $1 at the end of the cycle, debit or credit (1026.5(b)(2)(i)): purchases less payments dated by the closing day come to $1 or less on 3 of the 145 (`mixed 202`, `236`, `637`). For all 145 the records add up to the statement. Your 37 of 306 comes from the same rule; I have not counted your streams again |
+| `PROOF-1405` | Yes: two conditions, each by itself |
+| `OPS-092` | Yes, in the words of `OPS-059` |
+| Design §5.4, first window | Yes: before the first TICK a date can reach back to the first day of the range |
+| Lines with two behaviours (`TICK-037`, `OPEN-030`, and three older ones) | Left. You found no fork in them, and splitting takes new numbers |
+| `cc/v7-text` `de7851bc` | Not merged here; it comes with the join |
+
+`openings_check.py costs 1000` is new and gives 149, 148, 16, 145 and 3. `openings_streams.py` now notes where it puts an opening; the streams are the same.
+
+Changed lines, all `[ ]` before and after: `OPEN-020`, `PROOF-1405`, `OPS-092`.
+
+Run: `examples` 46 of 46 on both models, 1,915 values each, and VO5 as stated; `vectors` 160, 0 differences; `openings_prose.py` right, 399 numbers raised, 0 not noticed; `lines_check.py` and `sections_check.py` right (147 new lines, 209 references). `compare`, `misreadings` and `raised` were not run again, since no model changed. No Rust was run.
 
 ## Not verified
 

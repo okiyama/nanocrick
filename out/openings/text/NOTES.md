@@ -14,5 +14,6 @@
 - Checks and what was not verified: `FOR-INSPECTOR.md`.
 - Fix round after the inspection: C16, C17, R10, R11 added; OPEN-015 reworded; five more silent misreadings; figures by
   `openings_check.py price`. Details in `FOR-INSPECTOR.md`, "Fix round".
-- Second round, head `a2570ddc`: price figure corrected (150 of 154 owed); the rule is now the day of the message held in its window; AUTH `46..48` taken as
-  a placeholder. Details in `FOR-INSPECTOR.md`, "Second round".
+- Second round, head `a2570ddc`: price figure corrected (150 of 154 owed); the rule is now the day of the message held in its window; AUTH `46..48` is
+  granted. Details in `FOR-INSPECTOR.md`, "Second round".
+- Leftovers, head `10ed4274`: `OPEN-020` in one reading; costs of the held day in fork 1 (`openings_check.py costs`); the third cost is 3 of 145, not 9.
