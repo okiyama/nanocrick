@@ -98,3 +98,15 @@ Three more misreadings showed on the streams and broke no example. Each got one,
 - RF56, the day of the message is not the day of the credit. Message 10 January 12:20 (second 10 x 86,400 + 44,400 = 908,400), next TICK 12 January 06:00: credited_day 21,195.
 
 Two misreadings are rare on the streams: "a refund of the last window before the due day comes too late" shows first on the 525th stream (seed 524) and "the late fee is bounded by the printed minimum" on the 125th (seed 124). The examples catch both (RF15; RF3 and five more), and the set `refunds` has 2 fees below the printed minimum.
+
+## 6. Fix round: the examples RF57 to RF61, RI11 and RI12, worked by hand
+
+- **RF57, an unnamed refund uses up no purchase.** 1 January: 14,000 for slot 10 and the first parcel, 12,000, of slot 9. S0 = 26,000, minimum 2,500. 3 January: the second parcel, 18,000. 8 January: 12,000 back without a link, old in full. 10 January: 20,000 back for slot 9. E = 12,000 with nothing given back, L = 18,000: old 12,000, new 8,000. All refunds of slot 9 are 20,000 of 30,000: no mark. Left 26,000 - 12,000 - 12,000 = 2,000, required 2,000, unpaid: fee 2,000. Balance 26,000 + 18,000 - 32,000 + 2,000 = 14,000. Counting the unnamed one among those of slot 9: E is used up, new 18,000, left 12,000, fee 2,500, mark 1. Taking it off the new pot: new 0, left 0, no fee.
+- **RF58, the day before the range.** Stamp `OPEN_NS`, so `refund_s` 0. The TICK at `START_NS` credits it in cycle 0. `credited_day` = (S - 1) / DAY_NS = 21,183. S0 = 60,000 - 5,000.
+- **RF59, the greatest amount and a foreign issuer.** 60,000 - 99,999,999 = -99,939,999; open to buy 1,000,000 + 99,939,999 = 100,939,999.
+- **RF60, numbers 1 and 2 left out.** 60,000 - 10,000 - 20,000 = 30,000. 25 January: fee 2,500; S1 = 32,500, minimum 325 + 2,500 = 2,825.
+- **RF61, over a cut.** 40,000 back in cycle 0 (S0 = 20,000), 30,000 in cycle 1: 70,000 for 60,000, the second marked, the first not. Balance -10,000.
+- **RI11, a purchase and its refund in one late step, free cycle.** Step of 13 January 06:00 closes 10, 11 and 12 January. Cycle purchases 50,000, new part 20,000, fresh 20,000 of which 20,000 came back: 30,000 on each day. 30,000 x 20 (5 to 24 January) + 60,000 x 23 + 90,000 x 8 = 2,700,000. Taken off twice: 60,000 less, 2,640,000.
+- **RI12, the same in a charged cycle.** 61,860 on each of the 29 days from 2 February to 1 March: 1,793,940.
+
+All values were worked before a model ran. Both models agreed on RF57 to RF61 at the first run; the layer for interest agreed on RI11 and RI12 at the first run.

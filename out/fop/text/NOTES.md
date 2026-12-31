@@ -4,13 +4,15 @@ Branch `cc/fop-text` on `cc/v6-text` at `11759274`. Not for the repository.
 
 ## Decided, with the reason
 
-- **Where the verdict is made and read.** `card.edge` recomputes the value on both legs and writes scratch byte 0: 1 proven, 2 claimed, 3 refused. `card.network` reads it for a late request, `card.issuer` for one in time and for the record leg. Any value but 1 and 2 counts as refused. The other places (the issuer overrides a 6 afterwards; a dead letter) are rejected: the first lets a forged request use up the genuine cardholder's stand-in limits, the second leaves the request without an answer.
-- **One code, 8, whoever answers.** Late: route 4, presentation 8, overtaken 7, limits 7, approve 6. In time: route 4, open 3, presentation 8, request limit 5, funds 2, approve 1. So late + not open + forged is 8, in time + not open + forged is 3.
+- **A refused leg is a dead letter at `card.edge`** (fix round). `REJECT`, whatever `answer_ms`, issuer and slot; reason 11, operator index 0. `op_scratch[0]` is 1 proven or 2 claimed on what passes. The first round answered with code 8 and counted, and the inspector showed what that gives a stranger: sixteen wrong values silence the account until the next settlement step, one with the run's last number kills it.
+  - Not `DROP`: nothing would show the try, and nothing could tell a dropped good request from a dropped bad one.
+  - Not a mark for the later operators: four of them would have to agree on doing nothing.
+  - Given up: the table does not show the try, nothing bounds guessing, reason 11 is shared with malformed legs.
+  - Still open: a typed or swiped request above the credit does the same three things (F20, F34, F35). A later limit helps only if it stops the request before log, window and count.
 - **40-byte message**, label, mode, evidence byte, two counter bytes, account slot, approval slot, merchant, `primary_value`, `secondary_value`. 4 compressions, 2 with the two key blocks kept.
-- **A forged request is counted by the request limit** (every accepted `AUTH_DECIDE` is). Fork.
 - **`entry_mode` 0 is malformed.** So a stream of an earlier version has no accepted authorization leg at 10. Fork.
-- **APPROVAL byte 1**: bits 0 to 2 mode, 3 and 4 authentication, 5 and 6 result, bit 7 free for tokens.
-- **The credit decision**: as version 6 does with late requests, a routed request on an open account whose presentation is refused has no credit decision. So LIMIT-028 to -031 and AUTH-025, -026 stay as they are.
+- **APPROVAL byte 1**: bits 0 to 2 mode, 3 and 4 authentication, 5 and 6 result (1 or 2), bit 7 free for tokens.
+- **Ids that fell away are gaps** and are named in the two specs files. No number was taken in the fix round: later texts have used the ones above mine.
 
 ## Sources read as text
 
@@ -19,7 +21,7 @@ Branch `cc/fop-text` on `cc/v6-text` at `11759274`. Not for the repository.
 
 ## Later decisions
 
-- **`card.edge` declares scratch byte 0 only from version 10 on**, so chains of lower versions are unchanged. A missing note reads as refused.
+- **`card.edge` declares scratch byte 0 only from version 10 on**, so chains of lower versions are unchanged. A missing note stores the result 3, which VF1 reports.
 - **Exceptions in the world leaf by a table**, not by bounding: a line that says "where the rules version is 6" holds at 10 too, except the six in the table. Negations ("is not 6") were edited, because the convention cannot cover them.
 - **`crowded` streams** (every sixteenth seed) were added because one misreading, "beyond the log a refused late request counts for the network", showed on 0 of 300 streams. The kinds `last bit` and `zero` were added for the same reason.
 - **P7** is a command of its own (`measure --evidence`) with three programs, because the comparison needs a `card.edge` that computes nothing, which must not be reachable elsewhere.
@@ -34,3 +36,9 @@ Branch `cc/fop-text` on `cc/v6-text` at `11759274`. Not for the repository.
 ## A judge that was wrong
 
 The `crowded` streams gave 10 violations in 250. The cause was `misrouted` in `front_check.py`: it rerouted only requests answered with code 8, and a late forged one beyond the log is `unlogged`. Rules and models were right. Seed 649 overflowed in the generator. Both are mended in the last commit, and `compare` was run again in full.
+
+The end-of-stream comparison that replaced it was still too weak: a settlement step clears the counters. `silenced` (fix round) compares after every record.
+
+## The generator
+
+`standin_world.py` asserts that a well-formed stream has no dead letters. `front_world.py` gives it a model that hides those of refused legs (`Taker`), so version 6's file stays as it is.

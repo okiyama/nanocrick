@@ -47,12 +47,53 @@ All sixteen break a worked example. The relations were tried on the saved table 
 - **X2**: `AUTH[28..32]` is 0 or at most `AUTH[8..16]` read as signed.
 - **X3**: `AUTH[0]` = 0 implies `AUTH[28..32]` = 0 and no log entry 1 or 12.
 - **X4** (needs the input as well): each log entry 12 and each `response` 12 has an accepted late answer of the account's own issuer before the barrier.
+- **X6**: `APPROVAL[49]` = 6, `APPROVAL[48]` = 2 and bit 2 of `APPROVAL[0]` clear imply bit 0 of `APPROVAL[50]`.
+- **X7** (two barriers): bit 5 of `APPROVAL[50]` is never taken back.
+- **X8** (needs the input): bits 0 and 2 of `APPROVAL[0]` both set imply an accepted `ADVICE` that names `APPROVAL[4..8]`, or one that came before the record leg.
 
-@@SIXTEEN@@
+None of them reports the right model: X0 to X4 on 24 streams from the author's generator and on 6 short streams with a CHECKPOINT directly before and after each late answer, X6 to X8 on the 24. (An X5 that I tried caught nothing.)
+
+| Misreading | Examples that break | A cheap relation catches it |
+|---|---|---|
+| A late yes reserves nothing | S73 and ten more | yes: X0, X1 |
+| It reserves nothing and is not remembered | S73 and fourteen more | no |
+| A second late yes reserves again | S80, S88 | yes: X1; X0 where its condition holds |
+| The hold of a late yes waits for the report | S73 and eleven more | no |
+| No look at the credit | S75, S77, S80, S88 | yes: X2 |
+| No look at the credit reserved in the window | S88 alone | yes: X2 |
+| No look at the request limit | S112 alone | no |
+| No open account needed | S81 alone | yes: X3 |
+| A late answer of any issuer counts | S83 alone | yes: X4 |
+| A late yes for exactly what is left is a no | S80 alone | no |
+| A late answer for another amount is no answer | S76, S80, S115, S120 | no |
+| A late answer without a log entry is a dead letter | S84, S85 | no relation on the table; but `PROOF-050` wants 0 dead letters in a run of a well-formed stream, and `standin-days` has 58 such late answers |
+| The mark takes the place of the other flags | S109 alone | yes: X6 |
+| A report takes the mark back | S104, S108 | yes: X7 |
+| A report of a higher amount counts | S110 alone | yes: X8 |
+| Version 6 knows the late answer | S118 alone | no |
+
+So nine of the sixteen are within reach of a cheap relation. The other six that no relation and no count of dead letters sees need the issuer's books or the oracle, as design §14 says. Seven of the sixteen hang on one example each; those examples must not be thinned out.
 
 My own fourteen errors in the treatment of the late answer, planted in the author's second model:
 
-@@FOURTEEN@@
+| | Error | Examples that break | Author's judge | Vectors that differ, of 100 | `standin-days` or four of its mutations | Cheap relation |
+|---|---|---|---|---|---|---|
+| L1 | The credit left is read unsigned, so a negative one is huge | none | no | 2 | yes | X2 |
+| L2 | It reserves the recorded amount and not the one named | S76, S80 | no | 3 | not run | X2 once |
+| L3 | The sixteenth log entry is out of reach | none | no | 1 | no | no |
+| L4 | The place in the log is taken modulo 16 | none | no | 0 | no | no |
+| L5 | A confirmed approval is given back to the network's sum and count | S73, S88, S105, S113 | VS7, VS9, VS11 | 21 | not run | no |
+| L6 | A late yes sets the bit "report received" | S73, S105, S115 | no | 11 | not run | no |
+| L7 | The network's sum is taken from the credit as well | S80 | no | 3 | not run | no |
+| L8 | At the request limit the last allowed request still gets its yes | S112 | no | 7 | not run | no |
+| L9 | A late answer whose `answer_ms` is in time is ignored | none | no | 0 | no | no |
+| L10 | A late answer stamped before the last step is ignored | none | no | 5 | no | no |
+| L11 | Beyond the log a late yes still reserves | S84 | no | 4 | not run | X1 |
+| L12 | A late yes above the amount of the request is a no | none | no | 0 | no | no |
+| L13 | A late yes above the network's greatest amount is a no | none | no | 0 | @@L13@@ | no |
+| L14 | A late no gives one counted request back | S112 | VL4, VL5 | 10 | not run | no |
+
+The examples catch seven of fourteen, the author's judge two. **L4 and L9 are caught by nothing**: no example, no vector, not one of my 60 random streams, and not `standin-days` with four of its mutations. L3 is caught by one vector alone. The streams of the suites never have sixteen requests of one account in an hour with a late one at the edge.
 
 ### 2. Every pairing of the two answers
 

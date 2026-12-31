@@ -2,7 +2,9 @@
 
 Inspected: branch `cc/year-change-text`, `792f11d5..a4af7ff3`, documents and Python only. Base: `cc/v6-text` at `792f11d5`. The later commit `0228d4dd` of that branch is not under this text and was not looked at. I did not write any of it. My model was made from the documents before I opened the author's Python, vectors and page.
 
-## Verdict: DO NOT MERGE
+**This page has two parts.** The first judges `a4af7ff3`. The fixes at `14d2f2ed` are judged under *Second look* at the end, and that verdict is the one that counts now.
+
+## Verdict on `a4af7ff3`: DO NOT MERGE
 
 The rules themselves are right. My own model, written from the text, gives the stated value at each of the 951 places of J01 to J27, and agrees with both of the author's models on 400 streams of my own. The second manifest holds against every attack but one small one (N2).
 
@@ -125,7 +127,7 @@ The texts of versions 7, 8, 9, 11, 13 and openings say that the only change is f
 
 ## Rust
 
-**Not finished.** The three targets (`--lib`, `proof-core`, `proof-errors`) build without an error at `a4af7ff3` in a clone of mine. Their run has been waiting for the machine lock since 17:32 on 30 December. No count is claimed here. What can be said without it: no Rust source, test or manifest differs from the base, and the two passages of the documents that tests read are byte for byte the base's.
+No Rust test has run. The three targets were built at `a4af7ff3`, and the run waited for the machine lock from 17:32 on without a turn. I withdrew it and queued it again at `14d2f2ed`; see *Second look*. What can be said without it: no Rust source, test or manifest differs from the base, and the two passages of the documents that tests read are byte for byte the base's.
 
 **Places in Rust that will need changing.** The author's list is right: `src/world/manifest.rs:173` and `:257`, `tests/world-params.rs:1010` and `:1210`, `tests/run-start.rs:1354`. To add, for B1: the tests of the lines that need a bound, `src/proof/compare/tests.rs:42` to `:175`, `src/proof/compare_cmd/tests.rs:48`, `tests/proof-compare.rs:121` and `:214`, `tests/run-start.rs:1919`, `tests/proof-core/pipeline.rs:1249`, `:1257` and `:1503`. They stay true for ordinary manifests and each needs a sister for the new form. Two tests read the documents: `tests/proof-errors.rs:164` (proof §6.6) and `tests/proof-core/versions.rs:606` (world lines of scale `release`). Both texts are byte for byte those of the base.
 
@@ -159,7 +161,55 @@ Trial merges with `git merge-tree`, which left unreferenced tree objects in the 
 
 ## Not verified
 
-- The Rust tests at the head: built, not yet run (see *Rust*).
+- The Rust tests: built, not run (see *Rust*).
 - The oracle in Rust was not compared with any of the Python models. No code for version 5 or above is on this branch.
 - What a killed `succeed` leaves (PROOF-1384, -1412) is argued from the order of its steps, by the author and by me. A program that is killed at each call would confirm it.
 - The digests of the changed years come from the author's generator and writer alone.
+
+## Second look, at `14d2f2ed`
+
+### Verdict: MERGE
+
+Code lanes may start from this text. B1 is closed, no recorded byte moves, and no rule for an account or the network changed. What is left are four points, none of which stops a builder of the rules (S1 to S4). The Rust tests have not run at this commit either.
+
+**1. B1 is closed.**
+- By script: 2,777 old lines, none lost, no marker changed, 45 with other words, 24 of them new in this round. 12 new lines, all `[ ]`. Every id is unique.
+- 23 of the 24 speak now of an ordinary manifest or leave out the image of `E`, and for each of them a new line or a section says what holds in a second directory. PROOF-174 names the older version for that image.
+- Of the 27 changed lines marked `[x]`, each still has at least one Rust test that carries its id. All those tests make ordinary manifests, so the narrower line still says what they test. None was run.
+- My search again over all old PROOF, ENGINE-RUN and WORLD lines that speak of `--fresh`, record 0, the barrier list, `--epochs` or starting over found no further contradiction. The lines on what `--fresh` removes (PROOF-058, -060, -430, -747, -996) name no manifest, but PROOF-429 lets nothing be removed under a successor manifest.
+- PROOF-471, -561 and -562 are rightly left. They speak of requested epochs, and PROOF-1421 says which `all` requests. `compare second --epochs all` has one answer: 0 when nothing differs. A list that names an epoch before `E` gives 2.
+- The refusal of a changed first run does not hit the recipe. `--apply-rules 5` on a version 5 stream writes no `applied` line (PROOF-1251).
+
+**2. N1 to N10.** N1 to N7, N9 and N10 are closed. N8 is closed for the table, but not for the list of sentences in other texts (S3).
+- *The refused invariant (N9): sound.* PROOF-537 compares the tag of every image that `check`, `report` and `compare` read.
+- *The refused third version (N6, SWITCH-093): sound.* The bytes would be right, but the first manifest would claim one version for a part that had two, and that claim is what the two manifests are for. It is stated in rules §6, where the offer is described, and in proof §2.4. See S2 for where it is missing.
+
+**3. The reworded fourth condition.** Pairs tried: all of the table, and by my own choice 4 to 6 and version 6 to stand-in completed in the middle of an outage.
+- 1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6 come out as the table says. 4 to 6 meets the conditions as well as its two steps do, and is kept out by its own row, not by a condition. That is stated.
+- Stand-in completed is let in too easily: S1.
+
+**4. House rules.** No `HR-Y` is left on the branch. HR-X1 to HR-X5 replace them one for one, no other house rule was renamed, and the allocation page (line 167) records HR-X.
+
+**5. My runs at this commit.**
+
+| Check | Result |
+|---|---|
+| My model on J01 to J27 and J31 to J33 | 1,104 values, 0 differ. J31 to J33: 153 |
+| My model on the author's 80 new vectors, 10,776 records | 0 differ |
+| My model against both of his, 300 new streams (seeds from 5,000; 225 from 5 to 6, 75 from 4 to 5; 73,483 records) | 0 differences, 0 violated invariants; 134 compared with the whole year |
+| His `examples`, `lines`, `bounded 792f11d5`, `tables`, `facts` | 33 of 33 with 1,159 values; 2,911 and 134; 2,777 and 45; 2 of 2; 319 values at 130 places |
+| Ten errors of mine in the new and changed sentences, together | **0 noticed** by `lines`, `facts` and `examples` |
+
+Among the ten: `compare` exits 2 instead of 0, SWITCH-093 goes on instead of refusing, `generate` exits 65 instead of 64, and the count of dead letters is left out of ENGINE-RUN-246. So the new exit codes and refusals are held by reading alone until tests exist. My directory checks were not extended to the new rows of J29 and J30.
+
+**6. Rust.** Queued at `14d2f2ed` at 19:32 on 30 December and still waiting for the machine lock. The result will stand in `rust-14d2f2ed.txt` beside this page, with the load and a check for a suspend. The script removes its build output at the end. `git diff` shows no Rust file changed, and the table of proof §6.6 and the world lines of scale `release` are byte for byte the base's.
+
+### Left over, none blocking
+
+**S1. "Its value 0 means the same in both" is not true of stand-in completed** (`decisions/year-change.md`, *Later areas*). In version 6 the count 0 says that the network approved nothing today. In stand-in completed the whole byte 0 says that no block of silent days is running. In an outage that spans the change the second is false: that area's own text (§16) says that such an outage starts again on day 1, and that approvals from before the change would be called wrong by its invariant VS10. By conditions 3 and 4 as written the answer is therefore "no" unless a rule of the change covers both. *Change:* "possible only with a rule for an outage that spans the change; not offered". Nothing offers this pair today.
+
+**S2. SWITCH-093 is missing in three places where a reader looks.** Rules §3 says "A year changes once. A second part is not the first part of another", and does not name the older form. Engine §5.8 describes `offered_change` as the judge of a first run, but that function does not read `epochs.tsv` and lets such a run through; only `succeed` refuses it. J30 has no row for it, so PROOF-1411 does not try it. The text also does not say what `succeed` does when `FIRST` has no `epochs.tsv`: the evidence is then gone, and the refusal with it. *Change:* one sentence in §3 and in §5.8, one row in J30, and a missing `epochs.tsv` refused or stated as not seen.
+
+**S3. The author's list of sentences in other texts that become untrue is short.** It lacks `approval-parts-design.md` line 25 ("The one change of version inside a run that these rules define is that from 4 to 5") on `cc/v7-text`, with its copies on the texts of versions 8, 9, 11, 13 and openings, and the decision page of version 13, line 126. The list is on his page and not on the branch.
+
+**S4. One message is no longer stated.** PROOF-1021 was bounded as a whole. For a second directory PROOF-1424 replaces `--fresh` by `succeed`, but no line says any more that `CARD-E-NOT-LAST` names `card-year run` in the common case. The same holds for "restoring the images" in PROOF-056. *Change:* let PROOF-1424 say that the rest of the message stays.

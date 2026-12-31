@@ -11,3 +11,6 @@ lines.py [BRANCH...]    the requirement lines of the four leaves, before and aft
 plants.py K, prose.py   my own errors in copies of the author's tree, and which of the author's checks notices (they expect the copies t0, t1 and ../tree beside them)
 cardrules/, stated*.py, random_v*.py, world*_v6.py, planted_v6.py, streams.py, vectors_v4.py, mutants_v4.py   of the versions before; imported or kept to rerun
 DIR is .../gym/card-year/third-model/year-change
+stated2.py FILE         the examples after the fix round, J31 to J33 included
+vectors_year.py FILE    the author's vectors
+reject.py, log15.py, prose2.py   short aimed streams, and ten errors in the sentences of the fix round
