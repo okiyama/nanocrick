@@ -384,7 +384,7 @@ def requirements():
     says('PROOF-1485', r'response code (\d+) as `DECLINED_(\w+)`', names['ENTRY'], 'ENTRY')
     # ---- the design: causes beside their codes, VE1, and the map
     causes = ('issuer named', 'a token that', 'a virtual card that is not good', 'account is not open', 'presentation is refused', 'request limit is used up', 'entry test fails', 'another merchant than its own', 'credit available', 'otherwise')
-    out.append((D, r'\| \| \| Code \| Tested by \|\n\|---\|---\|---\|---\|\n' + ''.join(r'\| \d+ \|[^|\n]*?(%s)[^|\n]*\| \d+ \|[^|\n]*\|\n' % '|'.join(causes) for _ in causes), causes))
+    out.append((D, r'\| \| \| Code \| Tested by \|\n\|---\|---\|---\|---\|\n' + ''.join(r'\| \d+ \|[^|\n]*?(%s)\b[^|\n]*\| \d+ \|[^|\n]*\|\n' % '|'.join(causes) for _ in causes), causes))
     out.append((D, r'The amount left is at most ([\d,]+), and (\d) without', (comma(A.MOST), '0')))
     out.append((D, r'\*\*The amount left stays between −([\d,]+) and ([\d,]+)\.\*\*', (comma(-A.LOWEST), comma(A.MOST))))
     out.append((R, r'\| 39 \| u8 \| `entry_points` \| (\w), (\w) \|', ('I', 'S')))

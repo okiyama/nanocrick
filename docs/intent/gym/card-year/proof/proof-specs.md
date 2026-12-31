@@ -1565,7 +1565,7 @@ Design: `proof-design.md` §19. The *entry cases* are the examples E01 to E12, E
 
 ### Entry cases
 
-- [ ] **NC-GYM-CARD-PROOF-1499** — When `card-year attack oracle` runs, it shall run each entry case with the run parameters of the example, E34 at rules version 12 and every other at rules version 20, with a CHECKPOINT directly after each TICK, at each row of state and after the last record, beside those the example lists and never two in a row, and with a new life from the last image at each row that says so, and fail if it ran other than 42 entry cases.
+- [ ] **NC-GYM-CARD-PROOF-1499** — When `card-year attack oracle` runs, it shall run each entry case with the run parameters of the example, E34 at rules version 12 and every other at rules version 20, with a CHECKPOINT directly after each TICK, at each row of state and after the last record, beside those the example lists and never two in a row, and with a new life from the last image at each row that says so, and fail if it ran other than 43 entry cases.
 - [ ] **NC-GYM-CARD-PROOF-1500** — When `card-year attack oracle` runs an entry case, it shall require of `card-year run` and the oracle equal sinks and, at every barrier, equal slots, and of the invariant checker no violation at any barrier of the run.
 - [ ] **NC-GYM-CARD-PROOF-1501** — When `card-year attack oracle` runs an entry case, it shall require of the pipeline and of the oracle, each by itself, every slot value that the example states, in the image of the barrier at that row, and the example's egress records and dead letters.
 - [ ] **NC-GYM-CARD-PROOF-1502** — When a check of NC-GYM-CARD-PROOF-1501 is given values read in which one stated value is changed by one, a test shall require, for each stated value in turn, that it fails.

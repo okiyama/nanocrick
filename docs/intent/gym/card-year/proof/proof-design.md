@@ -2828,7 +2828,7 @@ What `limited` has to hold is required by the world leaf (`../world/world-design
 
 ### 19.3 Entry cases
 
-The worked examples of `../rules/entry-limits-examples.md` are cases of `attack oracle`, at every scale. E13 and E35 are tables of pairs and of parameters and are asked of the two programs directly (`NC-GYM-CARD-PROOF-1503`). The others are one stream each, E34 at rules version 12 and all others at 20, so the suite has **42 entry cases** and fails when it ran another number (`NC-GYM-CARD-PROOF-1499`). `../rules/entry-limits-waiting-examples.md` has no case.
+The worked examples of `../rules/entry-limits-examples.md` are cases of `attack oracle`, at every scale. E13 and E35 are tables of pairs and of parameters and are asked of the two programs directly (`NC-GYM-CARD-PROOF-1503`). The others are one stream each, E34 at rules version 12 and all others at 20, so the suite has **43 entry cases** and fails when it ran another number (`NC-GYM-CARD-PROOF-1499`). `../rules/entry-limits-waiting-examples.md` has no case.
 
 - **Streams.** The attack writes each stream itself, as for the credential cases of §18.3. At a row that says the process is killed and resumed, the life ends there and the next begins from the last image.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1500`).
