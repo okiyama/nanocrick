@@ -5,8 +5,19 @@ src=open('/home/julian/Projects/nanocrick-notes/out/account-changes/text-inspect
 ns={'P':'','T':''}
 exec(src[src.index("P=T+'/plant'; ")+len("P=T+'/plant'; "):src.index('def sh(')],ns)
 shutil.rmtree(S,ignore_errors=True); shutil.copytree(W+'/docs/intent/gym/card-year',S+'/docs')
+R='docs/intent/gym/card-year/'; DS=R+'rules/account-changes-design.md'
+NEW=[('n1 PROOF-1421: state 2',[(R+'proof/proof-specs.md',"there shall be at the last barrier a change with `state` 3.","there shall be at the last barrier a change with `state` 2.")]),
+('n2 OPS-095: 16..60',[(R+'engine/engine-specs.md',"no operator shall write a byte in `16..64` of a CHANGE slot","no operator shall write a byte in `16..60` of a CHANGE slot")]),
+('n3 mid-year paragraph: LIMIT-023',[(R+'rules/mid-year-rule-specs.md',"with `CHANGE-043` in the place of `LIMIT-024`","with `CHANGE-043` in the place of `LIMIT-023`")]),
+('n4 WORLD-616: numbered from 1',[(R+'world/world-specs.md',"number the changes of an account from 0 in","number the changes of an account from 1 in")]),
+('n5 successor: 12.1, L24 pays 50,000',[(DS,"a new hold of 60,000 | 10,000 | 0 | L24","a new hold of 60,000 | 10,000 | 50,000 | L24")]),
+('p1 12.1, the extension: 40,000 for 50,000',[(DS,"and 50,000 would be paid","and 40,000 would be paid")]),
+('p2 decision, two cuts: 40,000 for 50,000',[(R+'decisions/account-changes.md',"pays 50,000, as before the second cut","pays 40,000, as before the second cut")]),
+('p3 PROOF-1391: 63 streams',[(R+'proof/proof-specs.md',"other than 69 changes","other than 63 changes")]),
+('p4 CHANGE-068: next_request for kind 2',[(R+'rules/account-changes-specs.md',"when a settlement step applies a change of kind 1, the card year shall set its `CHANGE.next_request`","when a settlement step applies a change of kind 2, the card year shall set its `CHANGE.next_request`")]),
+('p5 RUN-240: 60..64 reserved',[(R+'engine/engine-specs.md',"`49..52` and `62..64`","`49..52` and `60..64`")])]
 n=0
-for name,edits in ns['W']:
+for name,edits in ns['W']+NEW:
     if name[0]=='m': continue
     keep={}
     try:

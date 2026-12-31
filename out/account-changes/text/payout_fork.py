@@ -5,7 +5,8 @@ the whole credit would get. Nothing is paid in the model, so each step is a ques
   refuse, over  nothing while open-to-buy is below 0, else as today
   refuse, holds nothing while the open holds alone exceed the limit in force, else as today
   at the limit  the lesser of the credit and open-to-buy: the limit in force, the words of version 14
-  holds of then as today, but the allowance counts only open holds of requests from before the cut
+  old holds     as today, but the allowance counts only open holds of requests from before the cut
+  taken         the same, with several changes judged together (CHANGE-070), whatever the age of a cut
 python3 -B payout_fork.py [worktree] [streams]"""
 import collections, os, random, sys
 W = sys.argv[1] if len(sys.argv) > 1 else '/home/julian/Projects/nanocrick-changes-text'
@@ -15,7 +16,7 @@ import changes_examples as ex
 import changes_streams as st
 import changes_world as world
 from changes_a import u
-NAMES = 'as today', 'refuse, over', 'refuse, holds', 'at the limit', 'holds of then'
+NAMES = 'as today', 'refuse, over', 'refuse, holds', 'at the limit', 'old holds', 'taken'
 
 
 def readings(m, a, marks, now):
@@ -30,7 +31,7 @@ def readings(m, a, marks, now):
         allow, then = max(allow, min(H, c.held_before, c.old_value - L)), max(then, min(old, c.held_before, c.old_value - L))
     pay = lambda room: max(0, min(credit, room))
     today = pay(otb + allow)
-    return (today, 0 if otb < 0 else today, 0 if H > L else today, pay(otb), pay(otb + then)), credit, H, L
+    return (today, 0 if otb < 0 else today, 0 if H > L else today, pay(otb), pay(otb + then), m.asked(a)[3]), credit, H, L
 
 
 def play(m, recs, ask):
@@ -82,12 +83,13 @@ def small():
         allow, then = min(H, held_then, limit - cut), min(H - new, held_then, limit - cut)
         pay = lambda room: max(0, min(credit, room))
         t = pay(otb + allow)
-        got = t, 0 if otb < 0 else t, 0 if H > cut else t, pay(otb), pay(otb + then)
+        got = t, 0 if otb < 0 else t, 0 if H > cut else t, pay(otb), pay(otb + then), pay(min(max(limit, cut), cut + min(held_then, H - new)) - cut + otb)
         print(title, '| open-to-buy', otb, '| paid', dict(zip(NAMES, got)), '| owed once charged', [H - credit + p for p in got], 'on a limit of', cut)
 
 
 small()
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 1000
 told(((k, *st.make(k)) for k in range(N) if st.make(k)[0]['R'] == 24), f'{N} generated streams')
+told(((k, *st.cuts(k)) for k in range(N // 4)), f'{N // 4} streams of cuts')
 recs, par, _ = world.generate(world.changes)
 told([('changes', par, recs)], 'the set changes')
