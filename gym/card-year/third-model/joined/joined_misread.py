@@ -1,0 +1,226 @@
+"""Faithful-looking misreadings of single sentences, planted one at a time in a joined model: what notices each?
+
+python3 joined_misread.py [A|B [FIRST [LAST]]]     each plant of joined_a.py (or of joined_b.py) against, each up to the first that notices:
+    example   the worked examples of every page
+    case      joined_cases.py and joined_hand.py
+    folder    20 streams of each version folder's own generator, table and outputs after every record, against the unplanted other model
+    joined    the streams of joined_streams.py: 60 of make, 24 of regular
+A line of the result: the plant, the sentence, what noticed it in each of the four, "-" where nothing did."""
+import os
+import sys
+import time
+import zlib
+import joined_a
+import joined_b
+import joined_cases
+import joined_check as check
+import joined_examples as ex
+import joined_hand
+import joined_streams
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ACCOUNT = 'self.auth(led.o // 64 - self.L0)'
+SURPLUS = 'min(in_cycle - T_new, x - max(0, q.posted - in_cycle - (T - T_new)))'
+REST = 'rest = 0 if s.legs & FINAL else'
+LIMITED = 'f.limited = asked and not f.late and claimed'
+A = [  # name, version, sentence, (old, new) ...
+    ('a part before the advice leaves it waiting', 7, 'LIFE-118',
+     ('s.state = CLEARED if s.state == PENDING else s.state', 's.state = CLEARED if s.state == PENDING and s.response != 6 else s.state')),
+    ('the first part ends every approval by the network', 7, 'LIFE-086', (REST, 'rest = 0 if s.legs & FINAL or s.response == 6 and s.posted else')),
+    ('a part is posted before the advice of its window is read', 7, 'LIFE-072',
+     ("(1, TOP, 'confirm'), (1, 6, 'post_whole'), (7, TOP, 'post_parts')", "(7, TOP, 'post_parts'), (1, TOP, 'confirm'), (1, 6, 'post_whole')")),
+    ('a reversal that waited for the advice ends the approval', 7, 'LIFE-119', (REST, 'rest = 0 if s.legs & FINAL or self.confirmed and s.response == 6 and s.reversed_amount else')),
+    ('the term of an approval by the network runs from the request', 6, 'STANDIN-061', ('s.settled_s = self.now\n        if opens', 's.settled_s = s.request_s if code == 6 else self.now\n        if opens')),
+    ('the network gets its count back when a part comes before the advice', 7, 'LIFE-118',
+     ("            s.settled_s = self.now\n            s.flags |= NO_APPROVAL if", "            if s.state == PENDING and s.response == 6 and %s.byte38 & 31:\n                q = %s\n                q.byte38, q.standin_sum = q.byte38 - 1, q.standin_sum - s.request_amount\n"
+      "            s.settled_s = self.now\n            s.flags |= NO_APPROVAL if" % (ACCOUNT, ACCOUNT))),
+    ('over-cleared is marked beside no-approval too', 7, 'LIFE-091', ('and not s.flags & NO_APPROVAL and s.posted', 'and s.posted')),
+    ('over-cleared compares with the requested amount', 7, 'LIFE-091', ('s.posted > max(0, s.request_amount - s.reversed_amount)', 's.posted > s.request_amount')),
+    ('a part renews the term', 7, 'LIFE-086', ('        self.post(s, led, d)\n        if s.state != OPEN:', '        self.post(s, led, d)\n        s.settled_s = self.now\n        if s.state != OPEN:')),
+    ('reversals add up', 7, 'LIFE-067', ('max(s.reversed_amount, u(r, 24, 8))', 's.reversed_amount + u(r, 24, 8)')),
+    ('a purchase in parts is counted once', 7, 'LIFE-078', ('led.cycle_purchase_count += 1', 'led.cycle_purchase_count += s.posted == d')),
+    ('without a final part an ended approval is reversed', 7, 'LIFE-087', ('CLEARED if s.posted else REVERSED', 'CLEARED if s.legs & FINAL else REVERSED')),
+    ('a whole reversal ends an approval that waits for its advice', 7, 'LIFE-119',
+     ('        if s.state != OPEN:\n            return\n        rest', '        if s.state == PENDING and s.response == 6 and s.legs & BACK and s.reversed_amount >= s.request_amount:\n            s.state, s.settled_s = REVERSED, self.now\n        if s.state != OPEN:\n            return\n        rest')),
+    ('after-end is not set beside no-approval', 7, 'LIFE-082', ('else AFTER_END\n', 'else 0 if s.flags & NO_APPROVAL else AFTER_END\n')),
+    ('an advice takes the mark no-approval away', 6, 'STANDIN-066', ('            s.legs |= ADVISED', '            s.legs |= ADVISED\n            s.flags &= ~NO_APPROVAL')),
+    ('the request limit binds the network', 6, 'STANDIN-044', ('f.late and f.network_yes)', 'f.late and f.network_yes and f.within)')),
+    ('the count of the day starts again at every step', 6, 'STANDIN-069', ('if closed and 6 <= self.R <= 16', 'if 6 <= self.R <= 16')),
+    ('a request that is not routed does not reach the network', 6, 'STANDIN-042', ('        if R >= 6:\n            s.network_next', '        if R >= 6 and f.routed:\n            s.network_next')),
+    ('an approval beyond the log uses nothing of the day', 6, 'STANDIN-052', ('f.network_yes = self.network_yes(s, n, x)', 'f.network_yes = i < 16 and self.network_yes(s, n, x)')),
+    ('a repeat after the change is not asked of the network', 6, 'SWITCH-062', ('                f.routed and f.late and self.network_yes(s, n, x)\n', '')),
+    ('a repeat in time after the change is not seen by the network', 6, 'SWITCH-063', ('                s.network_next = max(s.network_next, n + 1)\n            return', '                s.network_next = max(s.network_next, n + 1) if f.late else s.network_next\n            return')),
+    ('only an effective TICK levels the changed year', 6, 'SWITCH-064', ('if first_after_change: ', 'if first_after_change and w.last_settle_ns == S: ')),
+    ('only open accounts are levelled', 6, 'SWITCH-064', ('                self.auth(a).network_next = self.auth(a).window_next', '                self.auth(a).network_next = self.auth(a).window_next if self.auth(a).status else self.auth(a).network_next')),
+    ('money of a late step is owed from the first day it closes', 8, 'INTEREST-020', ('u = 0 if self.S == (d + 1) * DAY_NS else self.fresh_money[a]', 'u = 0')),
+    ('money of a step at midnight is owed from the next day', 8, 'INTEREST-020', ('u = 0 if self.S == (d + 1) * DAY_NS else self.fresh_money[a]', 'u = self.fresh_money[a]')),
+    ('what refunds gave back of the step stays out twice', 9, 'REFUND-086', ('min(x, s.last_cycle_posted - h) if self.R >= 9 else x', 'x')),
+    ('the refund comes off the money of the step first', 9, 'REFUND-086', ('min(x, s.last_cycle_posted - h) if self.R >= 9 else x', 'max(0, x - h) if self.R >= 9 else x')),
+    ('a free cycle does not see refunds', 9, 'REFUND-085', ('led.cycle_purchases - sum(r.new_part for r in self.credited(a, led.cycles_closed))', 'led.cycle_purchases')),
+    ('a free cycle sees the whole of each refund', 9, 'REFUND-085', ('led.cycle_purchases - sum(r.new_part', 'led.cycle_purchases - sum(r.refund_amount')),
+    ('a refund takes the money of the running cycle first', 9, 'REFUND-039', (SURPLUS, 'min(in_cycle - T_new, x)')),
+    ('the older money of a purchase can be refunded twice', 9, 'REFUND-039', (SURPLUS, 'min(in_cycle - T_new, x - (q.posted - in_cycle))')),
+    ('no-approval counts as not posted', 9, 'REFUND-041', ('NOT_POSTED if q.posted == 0', 'NOT_POSTED if q.posted == 0 or q.flags & NO_APPROVAL')),
+    ('a refund of all that was posted is too much', 9, 'REFUND-042', ('if q.posted < T + x', 'if q.posted <= T + x')),
+    ('after-test looks at the day of the step', 9, 'REFUND-044', ('.due_day < self.first', '.due_day < self.last')),
+    ('a refund does not lower what must be paid', 9, 'REFUND-046', ('min(z.minimum_due, max(0, z.new_balance - self.old_parts(a, c))) if self.R >= 9 else z.minimum_due', 'z.minimum_due')),
+    ('the late fee is bounded by the minimum of the statement', 9, 'REFUND-048', ('min(asked, self.LATE_FEE_REPEAT', 'min(z.minimum_due, self.LATE_FEE_REPEAT')),
+    ('the full balance is that of the statement', 9, 'REFUND-088', ('left = max(0, z.new_balance - self.old_parts(a, c))', 'left = z.new_balance')),
+    ('interest from the cut on is on the whole statement', 9, 'REFUND-089', ('(left - led.cycle_payments) *', '(z.new_balance - led.cycle_payments) *')),
+    ('a refund comes off the purchases of the cycle', 9, 'REFUND-037', ('        r.state, r.credited_cycle, r.credited_day = 1', '        led.cycle_purchases -= r.new_part\n        r.state, r.credited_cycle, r.credited_day = 1')),
+    ('the day of a refund is the day of the step', 9, 'REFUND-036', ('(self.S - 1) // DAY_NS\n\n    def kept', 'self.S // DAY_NS\n\n    def kept')),
+    ('what was posted in an older cycle counts as of this one', 9, 'REFUND-031', ('(s.last_cycle_posted if s.last_cycle == c else 0)', 's.last_cycle_posted')),
+    ('a charged cycle does not follow a missed one', 8, 'INTEREST-051', ('led.interest_sum, led.grace = 0, led.grace >> 1', 'led.interest_sum, led.grace = 0, 0')),
+    ('the late fee is in the balance of its own day', 8, 'INTEREST-026', ("(8, TOP, 'day_addition'), (2, TOP, 'due_test')", "(2, TOP, 'due_test'), (8, TOP, 'day_addition')")),
+    ('the due day is not among the days from the cut', 8, 'INTEREST-032', ('(z.due_day + 1 - z.cut_day)', '(z.due_day - z.cut_day)')),
+    ('the interest is not in the minimum payment', 8, 'INTEREST-054', ('b // 100 + t.late_fee + i', 'b // 100 + t.late_fee')),
+    ('a purchase charged before its advice bears no interest', 8, 'INTEREST-031', ('            led.interest_sum += max(0, owed - u)',
+     '            owed -= sum(q.posted for q in map(self.approval, [a] * self.N, range(self.N)) if q.flags & NO_APPROVAL and q.response == 6 and not q.legs & ADVISED)\n            led.interest_sum += max(0, owed - u)')),
+    ('a wrong keyed value uses its request number', 10, 'FRONT-030', ("            reason, op = 11, 0\n", "            reason, op = 11, 0\n            if u(rec, 20, 2) == 2 and self.R >= 10 and 1 <= rec[84] <= 6 and rec[85] <= 5 and rec[85] & 1 and self.kind(u(rec, 16, 4)) == 'AUTH':\n                q = self.at(u(rec, 16, 4))\n                q.window_next = max(q.window_next, (u(rec, 68, 4) - self.P0) % self.N + 1)\n")),
+    ('the approval keeps the claim of the wrong kind', 10, 'FRONT-040', ('32 * result(r)', '32 * (PROVEN if r[85] >> 1 else result(r))')),
+    ('an account that is not open says so of a bad token too', 12, 'TOKEN-033', ('f.cls in (1, 2) and not f.good)', 'f.cls in (1, 2) and not f.good and (f.open or f.late))')),
+    ('the network answers for a virtual card', 12, 'TOKEN-040', ('lambda f: f.late and f.cls == CARD)', 'lambda f: False)'), ('if asked and f.late and f.cls != CARD', 'if asked and f.late')),
+    ('only the plain single-use card ends with its use', 12, 'TOKEN-051', ('if kind in (5, 7)', 'if kind == 5')),
+    ('a number ends with the first day of its last good month', 12, 'TOKEN-057', ('state == ACTIVE and last < month', 'state == ACTIVE and last <= month')),
+    ('a token of a merchant file is good at any merchant', 12, 'TOKEN-029', ('(kind != 2 or merchant == u(r, 72, 4))', 'True')),
+    ('a bad number uses no place of the request limit', 12, 'TOKEN-045', ('f.within = self.limit_test(s, n)', 'f.within = self.cls(u(r, 32, 8)) in (1, 2, 3) and not self.good(s, self.cls(u(r, 32, 8)), r) or self.limit_test(s, n)')),
+    ('every day of a block allows what the first does', 17, 'STANDIN-119', ('d = max(self.day(s), 1) - 1 if blocks else 0', 'd = 0')),
+    ('an overtaken request in time marks the block', 17, 'STANDIN-125', ('and n >= s.network_next and s.byte38 >> 5', 'and s.byte38 >> 5')),
+    ('only a request that the credit covers marks the block', 17, 'STANDIN-124', ('if R >= 17 and asked and not f.late and', 'if R >= 17 and asked and not f.late and x <= f.left and')),
+    ('a bad token marks the block', 17, 'STANDIN-125', ('if R >= 17 and asked and not f.late', 'if R >= 17 and f.routed and not f.late')),
+    ('a late step is one day of the block', 17, 'STANDIN-148', ('if block <= 4 and block + closed <= 4:\n            s.byte38 += closed << 5', 'if block <= 4 and block + 1 <= 4:\n            s.byte38 += 1 << 5')),
+    ('a block has three days', 17, 'STANDIN-148', ('block + closed <= 4', 'block + closed < 4')),
+    ('a late yes is not known to the issuer', 17, 'STANDIN-151', ('if q.response == 12 or q.response == 6 and', 'if q.response == 6 and')),
+    ('only a waiting approval is marked unreported', 17, 'STANDIN-153', ('            elif q.response == 6:\n', '            elif q.response == 6 and q.state == PENDING:\n')),
+    ('the block is compared after reversals', 17, 'STANDIN-151', ('known.append(q.request_amount)', 'known.append(max(0, q.request_amount - q.reversed_amount))')),
+    ('a late yes does not look at the request limit', 17, 'STANDIN-129', ('                and not (s.request_limit and s.cycle_requests == s.request_limit) and y', '                and y')),
+    ('a late yes waits for the advice as well', 17, 'STANDIN-142', ('if opens and code == 6 and not', 'if opens and code in (6, 12) and not')),
+    ('an advice of another amount counts', 17, 'STANDIN-136', ('if self.R < 17 or not s.legs & RECORDED or s.request_amount == u(r, 24, 8):', 'if True:')),
+    ('a late yes is not in the sum of the window', 17, 'STANDIN-141', ('counted = (1, 12) if self.R >= 17 else (1,)', 'counted = (1,)')),
+    ('the block starts at the first request after the step', 17, 'STANDIN-139', ('led.block_first = s.window_base + 1', 'led.block_first = s.window_next + 1')),
+    ('a proven request can be out of reach', 20, 'ENTRY-059', ('if claimed and n >= s.network_next + 16', 'if R >= 20 and n >= s.network_next + 16')),
+    ('the reach is fifteen', 20, 'ENTRY-058', ('n >= s.network_next + 16', 'n >= s.network_next + 15')),
+    ('the reach is counted from the window', 20, 'ENTRY-058', ('n >= s.network_next + 16', 'n >= s.window_base + 16')),
+    ('a late request is never out of reach', 20, 'ENTRY-058', ('if claimed and n >=', 'if claimed and u(r, 80, 4) <= self.STANDIN_TIMER_MS and n >=')),
+    ('a late request uses points', 20, 'ENTRY-013', (LIMITED, 'f.limited = asked and claimed')),
+    ('a late yes uses points', 20, 'ENTRY-035', ("            s.holds_window += y\n", "            s.holds_window += y\n            s.entry_points += (1 + y // 10_000) * (self.R >= 20 and self.ENTRY_POINTS > 0)\n")),
+    ('a virtual card gets back what is charged', 20, 'ENTRY-029', (' - s.hold - s.posted)\n', ' - s.hold)\n')),
+    ('an approval that comes after the charge gives nothing back', 20, 'ENTRY-031', ('if self.R >= 20 and c == 1 and', 'if False and')),
+    ('a hold that expires is not given back', 20, 'ENTRY-029', ('if self.R >= 20 and s.presentation & MARK: ', 'if self.R >= 20 and s.presentation & MARK and not (was == OPEN and s.state == EXPIRED): ')),
+    ('a reversal is not given back', 20, 'ENTRY-029', ('if self.R >= 20 and s.presentation & MARK: ', 'if self.R >= 20 and s.presentation & MARK and not (s.legs & BACK and s.state in (OPEN, REVERSED)): ')),
+    ('the cost is rounded up', 20, 'ENTRY-006', ('1 + x // 10_000', '-(-x // 10_000)')),
+    ('a bad virtual card uses no points', 20, 'ENTRY-012', (LIMITED, 'f.limited = asked and not f.late and claimed and f.good')),
+    ('a proven request uses points', 20, 'ENTRY-013', ('claimed = R >= 20 and result(r) == CLAIMED\n', 'claimed = R >= 20 and result(r) == CLAIMED\n        limits = R >= 20 and r[84] in CEILING\n'), (LIMITED, 'f.limited = asked and not f.late and limits')),
+    ('the entry limits come before the request limit', 20, 'ENTRY-016', ('(5, 5, TOP, lambda f: not f.within)', '(5, 5, TOP, lambda f: not f.within and not (f.limited and not f.passed))')),
+    ('a purchase that was charged before its record is marked too', 20, 'ENTRY-027', ('== CARD and s.posted == 0', '== CARD')),
+    ('an overtaken request can pass the entry test', 20, 'ENTRY-008', ('(n < s.network_next or s.entry_points', '(s.entry_points')),
+    ('an end binds its number', 21, 'NUMBER-015', ('self.settles(r, r[64] == 1)', 'self.settles(r, True)')),
+    ('an end settles nothing', 21, 'NUMBER-012', ('self.settles(r, r[64] == 1)', 'r[64] == 1 and self.settles(r, True)')),
+    ('a number goes to its last account', 21, 'NUMBER-014', ('binds = binds and v not in self.bound', 'binds = bool(binds)')),
+    ('a leg that names a slot is taken when its number is known', 21, 'NUMBER-019', ('if account is None or any(r[16:20]) or any(r[64:68])', 'if account is None or any(r[64:68])')),
+]
+B = [
+    ('the first part ends every approval by the network', 7, 'LIFE-086', ('left = 0 if last_part else', 'left = 0 if last_part or answer == 6 and claimed else')),
+    ('a reversal that waited for the advice ends the approval', 7, 'LIFE-119', ('left = 0 if last_part else', 'left = 0 if last_part or answer == 6 and undone and self.g(q, 48, 1) == 0 else')),
+    ('the term of an approval by the network runs from the request', 6, 'STANDIN-061', ('since = self.now if state else since', 'since = self.g(q, 8, 4) if state == 1 and answer == 6 else self.now if state else since')),
+    ('over-cleared is marked beside no-approval too', 7, 'LIFE-091', ('and over and not flags & 1', 'and over')),
+    ('a refund takes the money of the running cycle first', 9, 'REFUND-039', ('min(young, x - max(0, old))', 'min(young, x)')),
+    ('what refunds gave back of the step stays out twice', 9, 'REFUND-086', ('min(x, self.g(q, 32, 4) - took[q]) if self.R >= 9 else x', 'x')),
+    ('a refund does not lower what must be paid', 9, 'REFUND-046', ('            least = min(least, balance)\n', '')),
+    ('after-test looks at the day of the step', 9, 'REFUND-044', ('32, 4) < self.first', '32, 4) < self.end')),
+    ('the network answers for a virtual card', 12, 'TOKEN-040', ('return 7 if cls == 3 else self.instead', 'return self.instead')),
+    ('a late yes is not known to the issuer', 17, 'STANDIN-151', ('if answer == 12 or answer == 6 and', 'if answer == 6 and')),
+    ('the reach is fifteen', 20, 'ENTRY-058', ('n > known + 15', 'n > known + 14')),
+    ('a proven request can be out of reach', 20, 'ENTRY-059', ('if claimed and n > known', 'if R >= 20 and n > known')),
+    ('an approval that comes after the charge gives nothing back', 20, 'ENTRY-031', ('if R >= 20 and code == 1 and', 'if False and')),
+    ('an end settles nothing', 21, 'NUMBER-012', ('if self.take(twin, came) and kind in (1, 12)', 'if self.take(twin, came) and (kind == 1 or kind == 12 and rec[64] == 1)')),
+    ('a repeat after the change is not asked of the network', 6, 'SWITCH-062', ('self.instead(h, n, x, known)            #', 'pass            #')),
+]
+
+
+def planted(which, edits):
+    path = os.path.join(HERE, 'joined_%s.py' % which.lower())
+    text = open(path, encoding='utf-8').read()
+    for old, new in edits:
+        assert text.count(old) == 1, (text.count(old), old)
+        text = text.replace(old, new)
+    module = type(sys)('planted')
+    module.__file__ = path
+    exec(compile(text, path, 'exec'), module.__dict__)
+    return lambda par: module.Model(**par)
+
+
+def mark(m):
+    return zlib.crc32(m.t), len(m.egress), len(m.dlq), zlib.crc32((m.egress or [b''])[-1] + (m.dlq or [b''])[-1] + m.disk)
+
+
+class Streams:
+    """The streams with what the unplanted model says after each record, made once."""
+
+    def __init__(self, module, folders=20, make=60, regular=24):
+        self.sets = {'folder': [], 'joined': []}
+        for name, (generate, _, _) in check.FOLDERS.items():
+            for seed in range(folders):
+                par, recs = generate(seed)
+                par = check.parameters(par)
+                recs = [ex.chip(r) if name == 'stand-in-complete' and par['R'] >= 10 else bytes(r) for r in map(bytes, recs)]
+                self.add('folder', '%s %d' % (name, seed), par, recs, module)
+        for kind, n in ('make', make), ('regular', regular):
+            for seed in range(n):
+                self.add('joined', '%s %d' % (kind, seed), *getattr(joined_streams, kind)(seed), module)
+
+    def add(self, group, name, par, recs, module):
+        m, marks = module.Model(**par), []
+        for r in recs:
+            m.push(r)
+            marks.append(mark(m))
+        self.sets[group].append((name, par, recs, marks))
+
+    def first(self, make, group, version):
+        for name, par, recs, marks in self.sets[group]:
+            if par['R'] < version:
+                continue
+            try:
+                m = make(par)
+                for i, r in enumerate(recs):
+                    m.push(r)
+                    if mark(m) != marks[i]:
+                        return name
+            except Exception as e:
+                return '%s (%s)' % (name, type(e).__name__)
+        return '-'
+
+
+def examples(make, version):
+    for page, (at, *_) in ex.PAGES.items():
+        if isinstance(at, str) and version > 6 or not isinstance(at, str) and at < version:
+            continue
+        for g in ex.play(page, make):
+            if g[2]:
+                return '%s %s' % (page.replace('-examples.md', ''), g[0])
+    return '-'
+
+
+def cases(make):
+    for name, case in {**joined_cases.CASES, **joined_hand.CASES}.items():
+        try:
+            if joined_cases.play(make, case)[1]:
+                return name
+        except Exception as e:
+            return '%s (%s)' % (name, type(e).__name__)
+    return '-'
+
+
+def main(which='A', first=0, last=999):
+    plants = {'A': A, 'B': B}[which][int(first):int(last)]
+    for p in plants:
+        planted(which, p[3:])
+    streams = Streams({'A': joined_b, 'B': joined_a}[which])
+    print('ready', len(plants), time.strftime('%H:%M'), flush=True)
+    for name, version, line, *edits in plants:
+        make = planted(which, edits)
+        print(' | '.join((name, str(version), line, examples(make, version), cases(make), streams.first(make, 'folder', version), streams.first(make, 'joined', version))), flush=True)
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])
