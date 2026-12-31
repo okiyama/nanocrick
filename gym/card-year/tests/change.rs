@@ -4,14 +4,14 @@
 //! refuses, and that a changed run leaves what a run of version 5 throughout leaves. Requirement ids `RUN-…` in messages
 //! are `NC-GYM-CARD-ENGINE-RUN-…`.
 use nanocrick::abi::{bytemuck, status};
-use nanocrick::{NcError, Pipeline, StopReason, WireRecord};
+use nanocrick::{FileSink, NcError, Pipeline, StateTable, StopReason, TickHandler, WireRecord};
 use nc_dst::{SimSink, SimSource, SimStorage, SimWorld, SinkKind};
 use nc_gym_card::proof::args::EpochSelection;
 use nc_gym_card::proof::image::Image;
 use nc_gym_card::proof::probe::{Probe, ProbeOptions};
 use nc_gym_card::run::{
     applied_constants, assemble, check_images, check_inputs, run_constants, run_tag, stands_at_stop, start, Expected, Images, NoWrappers, Options, Outcome,
-    Seams, Topology, Verdict,
+    Seams, Topology, Verdict, Wrappers,
 };
 use nc_gym_card::settle::Settlement;
 use nc_gym_card::wire::RunParams;
@@ -22,7 +22,7 @@ use sha2::{Digest, Sha256};
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex, OnceLock};
 
 // ---------------------------------------------------------------- the streams
 
@@ -412,7 +412,7 @@ fn a_change_behind_refused_limits_alone_leaves_every_byte_of_the_run_of_version_
 
 /// The table of an early barrier has zero bytes where version 5 keeps its limits, under either version, and the tag of the
 /// one manifest.
-// @spec NC-GYM-CARD-ENGINE-RUN-213, NC-GYM-CARD-RULES-SWITCH-002, NC-GYM-CARD-RULES-SWITCH-008
+// @spec NC-GYM-CARD-ENGINE-RUN-213, NC-GYM-CARD-RULES-SWITCH-002
 #[test]
 fn a_first_part_tags_its_image_for_the_run_of_the_manifest_and_leaves_the_bytes_of_the_limits_alone() {
     let (last, _) = around_the_first_limit();
@@ -431,6 +431,71 @@ fn a_first_part_tags_its_image_for_the_run_of_the_manifest_and_leaves_the_bytes_
         let e = start(&dir, &Options { stop_at_epoch: Some(last), ..Options::default() }, &Expected::default(), &mut NoWrappers).unwrap_err();
         assert_eq!(e.code, "NC-E-USAGE", "{e}");
         assert_eq!(files(&dir), before);
+    }
+}
+
+/// Notes the table and the files of the directory when the first TICK is handled, before settlement sees it.
+struct Looking {
+    dir: PathBuf,
+    seen: Arc<Mutex<Option<Seen>>>,
+}
+
+type Seen = (Vec<u8>, BTreeMap<String, Vec<u8>>);
+
+struct LookingTick(Settlement, PathBuf, Arc<Mutex<Option<Seen>>>);
+
+impl TickHandler for LookingTick {
+    fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, state: &StateTable) {
+        self.2.lock().unwrap().get_or_insert_with(|| (state.as_bytes()[..64 * state.slot_count() as usize].to_vec(), files(&self.1)));
+        self.0.on_tick(tick_id, timestamp_ns, state);
+    }
+}
+
+impl Wrappers for Looking {
+    type Source = FileSource;
+    type Egress = FileSink;
+    type Dlq = FileSink;
+    type Storage = FsStorage;
+    type Tick = LookingTick;
+    fn source(&mut self, inner: FileSource) -> Result<FileSource, NcError> {
+        Ok(inner)
+    }
+    fn egress(&mut self, inner: FileSink) -> Result<FileSink, NcError> {
+        Ok(inner)
+    }
+    fn dlq(&mut self, inner: FileSink) -> Result<FileSink, NcError> {
+        Ok(inner)
+    }
+    fn storage(&mut self, inner: FsStorage) -> Result<FsStorage, NcError> {
+        Ok(inner)
+    }
+    fn tick(&mut self, inner: Settlement) -> Result<LookingTick, NcError> {
+        Ok(LookingTick(inner, self.dir.clone(), self.seen.clone()))
+    }
+}
+
+/// A TICK stands directly behind the barrier, so its handler is the first to see the table of the second part.
+// @spec NC-GYM-CARD-RULES-SWITCH-008
+#[test]
+fn a_second_part_begins_with_every_byte_of_the_table_and_of_the_files_that_the_first_part_left() {
+    let (last, _) = around_the_first_limit();
+    let base = copy(stream(), "second-part-begins");
+    let mut all = records(&base, "ingress.bin");
+    let barrier = all.iter().position(|r| r.status_flag == status::CHECKPOINT && r.sequence_id == last).unwrap();
+    let tick = *all[barrier..].iter().find(|r| r.status_flag == status::TICK).unwrap();
+    all.insert(barrier + 1, tick);
+    put_records(&base, &all);
+    for (first, second) in [(&[3][..], &[4][..]), (&[1, 1, 1], &[2, 2])] {
+        let dir = copy(&base, "second-part");
+        run(&dir, &in_partition(first, first_part(last)));
+        let (committed, before) = (left(&dir).3, files(&dir));
+        assert!(before.contains_key("sp.a") && before.contains_key("sp.b") && committed.iter().any(|b| *b != 0));
+        let mut looking = Looking { dir: dir.clone(), seen: Arc::default() };
+        let outcome = start(&dir, &in_partition(second, throughout()), &Expected::default(), &mut looking).unwrap();
+        assert_eq!((outcome.resume.epoch, outcome.verdict), (last, Verdict::Pass));
+        let (table, found) = looking.seen.lock().unwrap().take().expect("a TICK was handled");
+        assert!(table == committed, "{second:?}: the table is not the one committed at epoch {last}");
+        assert!(found == before, "{second:?}: a file changed before the next record");
     }
 }
 
@@ -505,7 +570,8 @@ fn version_4_without_an_epoch_to_stop_at_is_refused() {
     check_inputs(&dir, &Options { apply_version: Some(4), unchecked_change: true, ..Options::default() }).unwrap();
 }
 
-/// The stream with three more CHECKPOINTs behind that of epoch 5, which the host refuses, and two behind an END_OF_STREAM.
+/// The stream with one more CHECKPOINT behind that of epoch 5, which the host refuses, and an END_OF_STREAM behind that of
+/// epoch 9, before the rest of the records.
 fn with_refused_checkpoints(name: &str) -> PathBuf {
     let dir = copy(stream(), name);
     let mut all = records(&dir, "ingress.bin");
@@ -542,6 +608,55 @@ fn a_stop_that_is_no_barrier_of_the_run_is_refused_whether_or_not_the_change_is_
         }
     }
     assert_eq!(run(&spoilt, &first_part(9)).report.last_epoch, 9);
+}
+
+/// The epoch ids of a stream may leave numbers out. A number between two of them is no barrier, also when a CHECKPOINT
+/// brings it later, behind a higher one, where the host refuses it.
+// @spec NC-GYM-CARD-ENGINE-RUN-218, NC-GYM-CARD-RULES-SWITCH-010
+#[test]
+fn a_stop_in_a_gap_of_the_epoch_ids_is_refused() {
+    let gap = copy(stream(), "gap");
+    let mut all = records(&gap, "ingress.bin");
+    let of = |all: &[WireRecord], epoch| all.iter().position(|r| r.status_flag == status::CHECKPOINT && r.sequence_id == epoch).unwrap();
+    let seventh = of(&all, 7);
+    let mut late = all.remove(seventh);
+    put_records(&gap, &all);
+    let too_late = copy(&gap, "gap-filled-too-late");
+    let ninth = of(&all, 9);
+    late.timestamp_ns = all[ninth].timestamp_ns;
+    nc_gym_card::wire::record::seal(&mut late);
+    all.insert(ninth + 1, late);
+    put_records(&too_late, &all);
+    for dir in [&gap, &too_late] {
+        for unchecked_change in [false, true] {
+            let stop = |epoch| Options { unchecked_change, ..first_part(epoch) };
+            refuses_the_version(dir, &stop(7), "epoch 7 is that of no CHECKPOINT the run accepts");
+            for epoch in [6, 8, 10] {
+                check_inputs(dir, &stop(epoch)).unwrap();
+            }
+        }
+        assert_eq!(run(dir, &first_part(8)).report.last_epoch, 8);
+    }
+}
+
+/// The stop and the first limit of the set `limits` stand thousands of records into the stream.
+// @spec NC-GYM-CARD-ENGINE-RUN-218, NC-GYM-CARD-ENGINE-RUN-219, NC-GYM-CARD-RULES-SWITCH-010, NC-GYM-CARD-RULES-SWITCH-011
+#[test]
+fn a_stop_and_a_first_limit_are_found_also_far_into_the_stream() {
+    let dir = scratch("far");
+    std::fs::remove_dir(&dir).unwrap();
+    generate(&WorldParams::limits(), &dir).unwrap();
+    let all = records(&dir, "ingress.bin");
+    let first = all.iter().position(|r| r.status_flag == status::NORMAL && r.category_code == 6).unwrap();
+    let barrier = |r: &WireRecord| (r.status_flag == status::CHECKPOINT).then_some(r.sequence_id);
+    let far = all[2_048..first].iter().find_map(barrier).unwrap();
+    let (last, after) = (all[..first].iter().rev().find_map(barrier).unwrap(), all[first..].iter().find_map(barrier).unwrap());
+    assert!(first > 3 * 2_048 && far < last, "{first}, {far}, {last}");
+    for epoch in [far, last] {
+        check_inputs(&dir, &first_part(epoch)).unwrap();
+    }
+    refuses_the_version(&dir, &first_part(after), &format!("record {first} sets a request limit"));
+    refuses_the_version(&dir, &first_part(9_999), "epoch 9999 is that of no CHECKPOINT the run accepts");
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-219, NC-GYM-CARD-RULES-SWITCH-011
