@@ -1380,7 +1380,7 @@ Design: `proof-design.md` §3, §8, §9.8 and §11. The *stand-in cases* are the
 
 ## Stand-in completed (rules version 17)
 
-Where an older line of this file lists rules versions by number and its list ends with 6, 17 is in the list as well: "1, 2, 3, 4, 5 or 6" has 17 beside them, "none of 1, 2, 3, 4, 5 and 6" is none of these and 17. A line that names 6 alone, or that ends at 16, says nothing of 17. The *day settings* are the eight settings of `world-design.md` §15.1, the *day cases* the examples S73 to S118 of `stand-in-complete-examples.md`.
+Where an older line of this file lists rules versions by number and its list ends with 6, 17 is in the list as well: "1, 2, 3, 4, 5 or 6" has 17 beside them, "none of 1, 2, 3, 4, 5 and 6" is none of these and 17. A line that names 6 alone, or that ends at 16, says nothing of 17. The *day settings* are the eight settings of `world-design.md` §15.1, the *day cases* the examples S73 to S118 and S122 to S127 of `stand-in-complete-examples.md`.
 
 - [ ] **NC-GYM-CARD-PROOF-1378** — When `--rules-version 17` is given to `card-year generate`, or to `card-year run` on a directory without a manifest, beside flags that name a stream which rules version 17 accepts, the command shall make a stream of rules version 17.
 - [ ] **NC-GYM-CARD-PROOF-1379** — If a flag of `card-year generate` or `card-year run` names one of the day settings and the parameters that the command line names have a rules version below 17, whatever stream an existing directory holds, then the command shall exit 64 and change no file.
