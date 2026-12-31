@@ -1052,11 +1052,11 @@ The *default fee amounts* are `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100
 
 ### Interface of the oracle and comparison
 
-- [x] **NC-GYM-CARD-PROOF-1065** — If `Model::new` of `nc-gym-card-oracle` is given a `rules_version` of 3 or higher that NC-GYM-CARD-PROOF-597 does not refuse, and a `late_fee_first` or a `late_fee_repeat` above 65,535, then it shall return an error that names the run parameter `LATE_FEE_FIRST` or `LATE_FEE_REPEAT` that is above 65,535, and the first of them when both are.
+- [x] **NC-GYM-CARD-PROOF-1065** — If `Model::new` of `nc-gym-card-oracle` is given a `rules_version` of 3 or higher that NC-GYM-CARD-PROOF-597 does not refuse, accepted values of `A`, `START_DAY`, `DAYS`, `N`, `I` and `RUN_TAG`, and a `late_fee_first` or a `late_fee_repeat` above 65,535, then it shall return an error that names the run parameter `LATE_FEE_FIRST` or `LATE_FEE_REPEAT` that is above 65,535, and the first of them when both are.
 - [x] **NC-GYM-CARD-PROOF-1066** — Where `rules_version` is 1 or 2, two models of `nc-gym-card-oracle` that differ only in `late_fee_first` and `late_fee_repeat`, values above 65,535 included, shall both be created and give equal outcomes and equal slots for the same records.
-- [ ] **NC-GYM-CARD-PROOF-1067** — When `Model::last_statement` of `nc-gym-card-oracle` is called on a model with rules version 3 or higher, the minimum payment it returns shall equal `STATEMENT.minimum_due` of that statement, the late fee included.
-- [ ] **NC-GYM-CARD-PROOF-1068** — Where the rules version of the manifest is 3 or higher, when `card-year compare` runs, it shall give the model as `late_fee_first` and `late_fee_repeat` the values of the manifest's lines `late_fee_first` and `late_fee_repeat`.
-- [ ] **NC-GYM-CARD-PROOF-1177** — Where the rules version of the manifest is 3 or higher, when `card-year compare` finds the first difference of a LEDGER slot in the bytes 32 to 37, it shall name the field `payments_window` with both of its values when the bits 0 to 42 of the `u48` at byte 32 differ, and otherwise the field `payments_owed` with both of its values in `0 ..= 31`, and give `32..38` as the byte range.
+- [x] **NC-GYM-CARD-PROOF-1067** — When `Model::last_statement` of `nc-gym-card-oracle` is called on a model with rules version 3 or higher, the minimum payment it returns shall equal `STATEMENT.minimum_due` of that statement, the late fee included.
+- [x] **NC-GYM-CARD-PROOF-1068** — Where the rules version of the manifest is 3 or higher, when `card-year compare` runs, it shall give the model as `late_fee_first` and `late_fee_repeat` the values of the manifest's lines `late_fee_first` and `late_fee_repeat`.
+- [x] **NC-GYM-CARD-PROOF-1177** — Where the rules version of the manifest is 3 or higher, when `card-year compare` finds the first difference of a LEDGER slot in the bytes 32 to 37, it shall name the field `payments_window` with both of its values when the bits 0 to 42 of the `u48` at byte 32 differ, and otherwise the field `payments_owed` with both of its values in `0 ..= 31`, and give `32..38` as the byte range.
 - [x] **NC-GYM-CARD-PROOF-1178** — When bit 43 of the `u48` at byte 32 of a LEDGER slot is turned over in a kept image of rules version 3 and the image is resealed, a test shall require that `card-year compare` reports the field `payments_owed`, and when bit 0 is turned over as well, the field `payments_window`.
 
 ### Suite `oracle`
@@ -1148,9 +1148,9 @@ An *expiry stream* is the stream of one of the examples L1 to L32 and X1 of `../
 
 ### The oracle and the expiry cases
 
-- [ ] **NC-GYM-CARD-PROOF-1205** — If `Model::new` of `nc-gym-card-oracle` is given a `rules_version` of 4 or higher that NC-GYM-CARD-PROOF-597 does not refuse, neither `late_fee_first` nor `late_fee_repeat` above 65,535, and a `hold_days` outside `1 ..= 3,660`, then it shall return an error that names the run parameter `HOLD_DAYS`.
-- [ ] **NC-GYM-CARD-PROOF-1206** — Where `rules_version` is 1, 2 or 3, two models of `nc-gym-card-oracle` that differ only in `hold_days`, 0 and values above 3,660 included, shall both be created and give equal outcomes and equal slots for the same records.
-- [ ] **NC-GYM-CARD-PROOF-1234** — Where the rules version of the manifest is 4 or higher, when `card-year compare` runs, it shall give the model as `hold_days` the value of the manifest's line `hold_days`.
+- [x] **NC-GYM-CARD-PROOF-1205** — If `Model::new` of `nc-gym-card-oracle` is given a `rules_version` of 4 or higher that NC-GYM-CARD-PROOF-597 does not refuse, accepted values of `A`, `START_DAY`, `DAYS`, `N`, `I` and `RUN_TAG`, neither `late_fee_first` nor `late_fee_repeat` above 65,535, and a `hold_days` outside `1 ..= 3,660`, then it shall return an error that names the run parameter `HOLD_DAYS`.
+- [x] **NC-GYM-CARD-PROOF-1206** — Where `rules_version` is 1, 2 or 3, two models of `nc-gym-card-oracle` that differ only in `hold_days`, 0 and values above 3,660 included, shall both be created and give equal outcomes and equal slots for the same records.
+- [x] **NC-GYM-CARD-PROOF-1234** — Where the rules version of the manifest is 4 or higher, when `card-year compare` runs, it shall give the model as `hold_days` the value of the manifest's line `hold_days`.
 - [ ] **NC-GYM-CARD-PROOF-1207** — When `card-year attack oracle` runs, at every scale, it shall run the 33 expiry streams that `proof-design.md` §9.5 lists, those of the examples L1 to L32 and X1 of `approval-life-examples.md`, and fail when it ran another number of them.
 - [ ] **NC-GYM-CARD-PROOF-1208** — When `card-year attack oracle` runs an expiry stream of `proof-design.md` §9.5, it shall run it through `card-year run` and through the oracle and require equal sinks and, at every barrier, equal slots.
 - [ ] **NC-GYM-CARD-PROOF-1209** — When `card-year attack oracle` runs an expiry stream of `proof-design.md` §9.5, it shall require of the pipeline's images alone every slot value that `approval-life-examples.md` states for the example and that stands in an image at a barrier of the stream, at the barriers that `proof-design.md` §9.4 gives for a value stated after a TICK, for a statement and for the end of a run.
@@ -1160,16 +1160,16 @@ An *expiry stream* is the stream of one of the examples L1 to L32 and X1 of `../
 - [ ] **NC-GYM-CARD-PROOF-1213** — When `card-year attack oracle` runs an expiry stream of `proof-design.md` §9.5, it shall also run it with `card-year life --stop-at-epoch`, up to its fifth epoch or for the example L30 its second, and then with `card-year run`, and require the sinks, the digest and, at every later barrier, the slots of the uninterrupted run.
 - [ ] **NC-GYM-CARD-PROOF-1214** — When `card-year attack oracle` runs, it shall run the records of the example L1 of `approval-life-examples.md` and those of the worked example F0 of `rules-design.md` §10.3 at rules version 3 and at rules version 4 with `hold_days` 3,660, and require of the pipeline and of the oracle, each by itself, equal sinks and, at every barrier, equal slots but for the pipeline's `WORLD.run_tag`.
 - [ ] **NC-GYM-CARD-PROOF-1215** — When the check that compares rules version 3 with rules version 4 in `card-year attack oracle` is given the example L1 of `approval-life-examples.md` at rules version 3 and at rules version 4 with `hold_days` 7, a test shall require that it fails for the pipeline and for the oracle, each by itself.
-- [ ] **NC-GYM-CARD-PROOF-1221** — When `card-year attack oracle` runs, it shall compare every barrier of `expiry` and `hostile-expiry`, at every scale.
-- [ ] **NC-GYM-CARD-PROOF-1222** — Where the scale is `release` or `long`, `card-year attack oracle` shall also compare every barrier of `hostile-expiry-clearing_after_expiry`.
+- [x] **NC-GYM-CARD-PROOF-1221** — When `card-year attack oracle` runs, it shall compare every barrier of `expiry` and `hostile-expiry`, at every scale.
+- [x] **NC-GYM-CARD-PROOF-1222** — Where the scale is `release` or `long`, `card-year attack oracle` shall also compare every barrier of `hostile-expiry-clearing_after_expiry`.
 
 ### Fixtures
 
-- [ ] **NC-GYM-CARD-PROOF-1216** — The fixture `expiry` shall be the world parameter set `expiry` of the world leaf, with every parameter as in that set.
-- [ ] **NC-GYM-CARD-PROOF-1217** — The fixture `hostile-expiry` shall be the result of one `mutate` request over `expiry` that names every mutation kind the world leaf offers for rules version 4 with the count 1, under mutation seed 1.
-- [ ] **NC-GYM-CARD-PROOF-1218** — The fixture `hostile-expiry-clearing_after_expiry` shall be the result of a `mutate` request over `expiry` with the kind `clearing_after_expiry` alone and the count 3, under mutation seed 1.
-- [ ] **NC-GYM-CARD-PROOF-1219** — When `hostile-expiry` has been run, at least one approval shall have at the last barrier `state` 4 (`EXPIRED`), a `posted` other than 0 and bit 2 (`AFTER_END`) of `flags` set.
-- [ ] **NC-GYM-CARD-PROOF-1220** — When `hostile-expiry-clearing_after_expiry` has been run, at least one approval shall have at the last barrier `state` 4 (`EXPIRED`), a `posted` other than 0 and bit 2 (`AFTER_END`) of `flags` set.
+- [x] **NC-GYM-CARD-PROOF-1216** — The fixture `expiry` shall be the world parameter set `expiry` of the world leaf, with every parameter as in that set.
+- [x] **NC-GYM-CARD-PROOF-1217** — The fixture `hostile-expiry` shall be the result of one `mutate` request over `expiry` that names every mutation kind the world leaf offers for rules version 4 with the count 1, under mutation seed 1.
+- [x] **NC-GYM-CARD-PROOF-1218** — The fixture `hostile-expiry-clearing_after_expiry` shall be the result of a `mutate` request over `expiry` with the kind `clearing_after_expiry` alone and the count 3, under mutation seed 1.
+- [x] **NC-GYM-CARD-PROOF-1219** — When `hostile-expiry` has been run, at least one approval shall have at the last barrier `state` 4 (`EXPIRED`), a `posted` other than 0 and bit 2 (`AFTER_END`) of `flags` set.
+- [x] **NC-GYM-CARD-PROOF-1220** — When `hostile-expiry-clearing_after_expiry` has been run, at least one approval shall have at the last barrier `state` 4 (`EXPIRED`), a `posted` other than 0 and bit 2 (`AFTER_END`) of `flags` set.
 
 ### Kills, topology and repeated runs
 
