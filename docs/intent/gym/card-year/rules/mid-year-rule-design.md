@@ -97,7 +97,7 @@ The first test that fails gives the code:
 
 | Order | Test | Code if it fails |
 |---|---|---|
-| 1 | `issuer = 1 + (a mod I)` | 4 `DECLINED_NO_ROUTE` |
+| 1 | `issuer = 1 + (a mod I)`; version 19: and the request comes from the bank of its merchant (`acquirers-design.md` §6.1) | 4 `DECLINED_NO_ROUTE` |
 | 2 | `status = 1` | 3 `DECLINED_NOT_OPEN` |
 | 3 | the request is within the limit | 5 `DECLINED_LIMIT` |
 | 4 | `x <= open_to_buy − holds_window` | 2 `DECLINED_FUNDS` |

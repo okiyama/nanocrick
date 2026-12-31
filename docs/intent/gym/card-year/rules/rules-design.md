@@ -199,7 +199,7 @@ An authorization request is one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg, in 
 |---|---|---|---|
 | 0 | u32 | `account_slot` | `auth(a)` of the account |
 | 4 | u32 | `approval_slot` | `approval(a, n)` of the request |
-| 8 | u32 | `merchant` | merchant number; carried, not interpreted |
+| 8 | u32 | `merchant` | merchant number; carried, not interpreted; in version 19 it names the bank that an `AUTH_DECIDE` and a `CLEARING` have to come from (`acquirers-design.md` §4, §6.1) |
 | 12 | u16 | `mcc` | merchant category code; carried, not interpreted |
 | 14 | u16 | `issuer` | issuer the message is routed to; read only on `AUTH_DECIDE` |
 | 16 | 48 × u8 | — | zero; in version 7 the first two bytes of a `CLEARING` are `part` and `more` (`approval-parts-design.md` §4) |
@@ -458,7 +458,7 @@ The first test that fails gives the code:
 
 | Order | Test | Code if it fails |
 |---|---|---|
-| 1 | `issuer = 1 + (a mod I)` | 4 `DECLINED_NO_ROUTE` |
+| 1 | `issuer = 1 + (a mod I)`; version 19: and the request comes from the bank of its merchant (`acquirers-design.md` §6.1) | 4 `DECLINED_NO_ROUTE` |
 | 2 | `status = 1` | 3 `DECLINED_NOT_OPEN` |
 | 3 | version 5: the request is within the limit (`mid-year-rule-design.md` §5.2) | 5 `DECLINED_LIMIT` |
 | 4 | `x <= open_to_buy − holds_window`, computed exactly (§2.3) | 2 `DECLINED_FUNDS` |
@@ -1095,7 +1095,7 @@ Values and choices the card year makes itself. Most of them no published source 
 | HR-21 | Codes in slots | approval states 0 to 3, in version 4 also 4 and in version 7 also 5, and the bits of `legs` and `flags` (§4.6); `status` 1 for an open account and for a cut statement; `past_due` 1 and bit 0 of a statement's `flags` for a missed minimum payment |
 | HR-22 | Resolution of stored times | whole seconds from `OPEN_NS` |
 | HR-23 | First digit of card numbers, when the area of tokens and virtual card numbers brings them | 9 |
-| HR-24 | Rules versions | 1, without payments, for the slice; 2, with payments, for the full run; 3, with payments and the late fee; 4, with these and the expiry of approvals; 5, with these and the request limit; 7, with these, reversal and clearing in parts; 9, with these and merchant refunds |
+| HR-24 | Rules versions | 1, without payments, for the slice; 2, with payments, for the full run; 3, with payments and the late fee; 4, with these and the expiry of approvals; 5, with these and the request limit; 7, with these, reversal and clearing in parts; 9, with these and merchant refunds; 19, with these and a bank for each merchant |
 | HR-25 | Settlement period | 3,600 virtual seconds by default. It is a parameter of the generator (`settlement_period_s` in `../world/world-design.md` §2.1, 60 to 86,400 and a divisor of 86,400). The rules never read it; they see only the TICKs |
 | HR-26 | Day of receipt of a payment, and its cut-off | the day in which its window ends, a window that ends at 00:00 UTC ending the day before; so the cut-off is the end of the UTC day; every day of the year is a payment day. 12 CFR 1026.10(b)(2)(ii) allows a cut-off no earlier than 17:00 on the due date at the place the issuer specifies for receiving payments. The issuers of the card year receive payments at a place that keeps UTC, so the cut-off is seven hours later than the earliest one allowed. The place is an invention, like the issuers. The rule of 1026.10(d)(1) for days without mail does not arise, because the simulation has no mail |
 | HR-27 | Minimum payment | the greater of 2,500 cents and 1% of the statement balance, truncated, plus in version 3 the late fee on the statement; never above the balance or `MAX_AMOUNT`; 0 for a balance of 0 or less. Comment 53-1 says that 1026.53 does not limit how an issuer sets it |

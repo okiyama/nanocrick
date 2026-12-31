@@ -107,7 +107,7 @@ The first option pays the wrong bank and drops the right bank's claim, which cho
 | Option | Judgement |
 |---|---|
 | **No mark** | The charge is posted, and only the input shows it. No invariant notices it. Costs no byte |
-| A mark set at intake by the issuer's operator, which may read both merchants | Possible, and a question of room. It may write bytes `0..32` of a slot, and on APPROVAL each of them is in use or held: byte 1, the last one that version 9 leaves free, is held for how the card was used at the front of the path (7 bits) and for entry limits (1 bit). The mark would have to change the layout of one of these |
+| A mark set at intake by the issuer's operator, which may read both merchants | Possible, and a question of room. It may write bytes `0..32` of a slot, and on APPROVAL each of them is in use or held: byte 1, the last one that version 9 leaves free, is held for how the card was used at the front of the path (7 bits) and for entry limits (1 bit). Of `legs`, byte 0, bit 2 is held for stand-in and bits 6 and 7, the last two, for kinds of authorization. The mark would have to take a bit from one of these |
 | The same mark in a byte that the operator cannot write today | Bytes `46..48` could pass to it from the operator that owns `40..48` and does not use them. A later area plans to use them for another field |
 | A mark set by settlement | Settlement never sees the charge, and no slot keeps its merchant |
 | Compare the banks and not the merchants | The operator that owns the byte would have to read a field it does not own |

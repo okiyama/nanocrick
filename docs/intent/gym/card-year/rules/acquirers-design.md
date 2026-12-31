@@ -198,7 +198,7 @@ All hold at every barrier of every stream, clean or not. In a run with `R <= 18`
 
 ## 9. What No Check Can See
 
-- **That a charge named another merchant.** It is posted, and the table is byte for byte the one that a charge under the right name leaves (example RQ9). Only the input tells the two apart. **In plain words: one shop can charge a purchase that was approved for another, the cardholder pays, and no savepoint ever shows it.** No invariant notices it either. `card.issuer` could compare the two merchants. That it does not is a question of room: it may write bytes 0 to 31 of a slot, and on APPROVAL all of them are in use or held for later areas (`../decisions/acquirers.md`, choice 7).
+- **That a charge named another merchant.** It is posted, and the table is byte for byte the one that a charge under the right name leaves (example RQ9). Only the input tells the two apart. **In plain words: one shop can charge a purchase that was approved for another, the cardholder pays, and no savepoint ever shows it.** No invariant notices it either. `card.issuer` could compare the two merchants. That it does not is a question of room. It may write bytes 0 to 31 of a slot, and on APPROVAL all of them are in use or held for later areas. Held are byte 1 for how the card was used and for entry limits, bit 2 of `legs` for stand-in, and bits 6 and 7 of `legs` for kinds of authorization (`../decisions/acquirers.md`, choice 7).
 - **That a bank is owed money which another bank claimed.** This follows from the first point. The bank of the approved merchant is owed the money, whether or not it ever sent a charge. A later version that wants to close this has to store the bank or the merchant of a charge on the approval, in a byte that the operator at intake may write, and then say who is owed when the two differ. It needs a byte outside the operator's mask, or another layout of bytes that another version fills.
 - **That the claim of the right bank was pushed out** by a charge with the same part number (example RQ39). It is a repeat, and a repeat leaves no dead letter.
 - **That the halves of a request named different merchants.** The table and the ingress satisfy every invariant (example RQ41).
@@ -317,7 +317,7 @@ The lines are in `acquirers-specs.md`; the numbers stand for `NC-GYM-CARD-RULES-
 | §7.2, what moves a position | 034 to 039 |
 | §7.3, the net of a day | 040, 041 |
 | §7, what a step leaves alone | 042, 043 |
-| §8, V13 and VQ1 to VQ9 | 044 to 052, 058 |
+| §8, V13 and VQ1 to VQ9 | 044 to 052, 058 to 060 |
 | §10, streams without a wrong bank | 053 |
 | §8, the checker | 054 to 057 |
 

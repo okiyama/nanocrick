@@ -141,7 +141,7 @@ A *weight table* has rows with a positive weight; `weighted` (§3.1) chooses a r
 
 ### 2.3 Refused parameters
 
-A value outside the accepted ones is a usage error (exit 64) that names the parameter in whose row of §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §15.1 or §16.1 the broken bound stands. So is a `slot_count` above the rules leaf's limit (§5.2), whose message names `slot_count`, `accounts` and `approvals_per_account`. So is a rules version other than 1, 2, 3, 4, 5, 7, 9 and 19, whose message names `rules_version`. All are found from the parameters alone, before anything is read from disk. The rules version is checked first. Every parameter's own range follows, in the order of the parameter lines (§6.1). The rules that join two parameters come next, in the order of the rows that state them, and the limit on `slot_count` comes last. The first broken rule decides the refusal. An `approvals_per_account` that is too small for the busiest account is refused after the pre-pass (§4.4). Parameters are never adjusted silently, and §5.4 gives the order in which refusals are decided.
+A value outside the accepted ones is a usage error (exit 64) that names the parameter in whose row of §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §15.1, §16.1 or §17.1 the broken bound stands. So is a `slot_count` above the rules leaf's limit (§5.2), whose message names `slot_count`, `accounts` and `approvals_per_account`. So is a rules version other than 1, 2, 3, 4, 5, 7, 9 and 19, whose message names `rules_version`. All are found from the parameters alone, before anything is read from disk. The rules version is checked first. Every parameter's own range follows, in the order of the parameter lines (§6.1). The rules that join two parameters come next, in the order of the rows that state them, and the limit on `slot_count` comes last. The first broken rule decides the refusal. An `approvals_per_account` that is too small for the busiest account is refused after the pre-pass (§4.4). Parameters are never adjusted silently, and §5.4 gives the order in which refusals are decided.
 
 ### 2.4 Cardholder payments
 
@@ -570,7 +570,7 @@ The hash guards against accident, not against forgery: whoever changes a line an
 
 - a text that does not come out byte for byte when the values parsed from it are written again;
 - any `format` but 1, and any `kind` or `base_kind` that §6.2 does not name;
-- a parameter of §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §15.1 or §16.1 outside its accepted values, or a `slot_count` limit exceeded by the parameters (§2.3);
+- a parameter of §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §15.1, §16.1 or §17.1 outside its accepted values, or a `slot_count` limit exceeded by the parameters (§2.3);
 - a line of the version 2 additions when `rules_version` is none of 2, 3, 4, 5, 7, 9 and 19, and the lack of one when it is;
 - a line of the version 3 additions when `rules_version` is none of 3, 4, 5, 7, 9 and 19, and the lack of one when it is;
 - a line of the version 4 additions when `rules_version` is none of 4, 5, 7, 9 and 19, and the lack of one when it is;
@@ -1052,7 +1052,7 @@ impl WorldParams {
     /// those of a higher version removed. 64 for a value other than 1, 2, 3, 4, 5, 7, 9 and 19.
     pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError>;
     /// Sets one parameter from its manifest name and text form. 64 for an unknown name, a malformed
-    /// value, or a setting of §2.4 to §2.7, §15.1 or §16.1 that the rules version does not have.
+    /// value, or a setting of §2.4 to §2.7, §15.1, §16.1 or §17.1 that the rules version does not have.
     pub fn set(&mut self, name: &str, value: &str) -> Result<(), WorldError>;
     /// The refusals of §2.3 that need no draw. 64.
     pub fn validate(&self) -> Result<(), WorldError>;
@@ -1647,7 +1647,7 @@ A version 19 manifest has `rules_version = 19`, the lines of version 9 and one m
 acquirers = 3
 ```
 
-`slot_count` is `1 + A × (2 + C + N + F) + I + Q + 1` (`NC-GYM-CARD-WORLD-643`). The reader refuses the line at every other version, its absence at this one, and a value outside §17.1 (`NC-GYM-CARD-WORLD-644`). `to_bytes` writes it at this version alone (`NC-GYM-CARD-WORLD-645`).
+`slot_count` is `1 + A × (2 + C + N + F) + I + Q + 1` (`NC-GYM-CARD-WORLD-643`). The reader refuses the line below version 19, its absence from version 19 on, and a value outside §17.1 (`NC-GYM-CARD-WORLD-644`). `to_bytes` writes it at this version alone (`NC-GYM-CARD-WORLD-645`).
 
 W1 to W13 and W15 to W24 hold for a version 19 stream as for one of version 9. For W3 the bytes 36 and 37 of the five kinds are not among the zero ones (`NC-GYM-CARD-WORLD-646`). One property is added, by which no other stream is judged (`NC-GYM-CARD-WORLD-648`):
 
