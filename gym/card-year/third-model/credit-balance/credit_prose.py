@@ -5,9 +5,9 @@ python3 credit_prose.py   1 every equation between backticks holds, in the examp
                             stated values or in an equation of it;
                           3 the table of wrong programs in credit-balance-design.md section 11 has the values that the models give, and
                             no invariant is violated on the example;
-                          4 each mutant in proof-design.md section 19.8 that has the name of a misreading breaks the case beside it,
+                          4 each mutant in proof-design.md section 24.8 that has the name of a misreading breaks the case beside it,
                             and every misreading has a row but the two of a restart, which the table names as mutants of the memory;
-                          5 the table of planted images in proof-design.md section 19.4 is the one credit_judge.py tries;
+                          5 the table of planted images in proof-design.md section 24.4 is the one credit_judge.py tries;
                           6 every example that a document of version 14 names exists;
                           7 every field that a requirement line of PAYOUT names with its width and byte, and every row of the slot
                             tables of design section 5, has the place that the model reads;
@@ -28,7 +28,7 @@ NUM, num, equations = nine.NUM, nine.num, nine.equations
 read = lambda *p: open(os.path.join(LEAF, *p), encoding='utf-8').read()
 EXAMPLES, DESIGN, DECISION = read('rules', 'credit-balance-examples.md'), read('rules', 'credit-balance-design.md'), read('decisions', 'credit-balance.md')
 PROOF = read('proof', 'proof-design.md')
-PROOF14 = PROOF[PROOF.index('## 19. Rules Version 14'):]
+PROOF14 = PROOF[PROOF.index('## 24. Rules Version 14'):]
 SECS = ['## ' + s for s in ex.sections()]
 name_of = lambda s: s.removeprefix('## ').split(':')[0]
 plain = lambda s: s.replace('`', '').lower()
@@ -199,9 +199,9 @@ def facts():
         (DECISION, r'year that can be repeated: ([\d,]+) are owed at the end when holds run out, and ([\d,]+) when', [paid, both]),
         (DECISION, r'reverses each of ([\d,]+) holds', [n]),
         (EXAMPLES, r'CB1 to CB(\d+) are runs', [last]), (PROOF14, r'CB1 to CB(\d+), CX2 and CX3', [last]), (PROOF14, r'\*\*(\d+) credit streams', [streams]),
-        (line(proof, 'PROOF-1453'), r'CB1 to CB(\d+), .* other than (\d+) credit streams', [last, streams]), (proof, r'one of the (\d+) streams of `proof-design\.md` §19\.3', [streams]),
-        (line(proof, 'PROOF-1480'), r'`legs` (\d+), `state` (\d+) and `marks` (\d+), slot 25 `state` (\d+) and `ended` (\d+), slot 27 `state` (\d+), `marks` (\d+), `day` ([\d,]+) and `amount` ([\d,]+), and slot 3 `posted_balance` (\d+)', end),
-        (line(world, 'WORLD-675'), r'0, (\d+) and 65,535', [1 + max(u for u in (check.credit_a.PAYOUT_REQUEST(25, 1, 0)[20], check.credit_a.TAKE_BACK(17, 1, 1, 0)[20]))])]
+        (line(proof, 'PROOF-1984'), r'CB1 to CB(\d+), .* other than (\d+) credit streams', [last, streams]), (proof, r'one of the (\d+) streams of `proof-design\.md` §24\.3', [streams]),
+        (line(proof, 'PROOF-2011'), r'`legs` (\d+), `state` (\d+) and `marks` (\d+), slot 25 `state` (\d+) and `ended` (\d+), slot 27 `state` (\d+), `marks` (\d+), `day` ([\d,]+) and `amount` ([\d,]+), and slot 3 `posted_balance` (\d+)', end),
+        (line(world, 'WORLD-1192'), r'0, (\d+) and 65,535', [1 + max(u for u in (check.credit_a.PAYOUT_REQUEST(25, 1, 0)[20], check.credit_a.TAKE_BACK(17, 1, 1, 0)[20]))])]
     bad = []
     for text, pattern, want in wanted:
         got = re.findall(pattern, text)

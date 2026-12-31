@@ -1,9 +1,9 @@
-"""The world generator of world-design.md at rules version 14 (its section 17) in Python, with model A in place of the oracle, to
+"""The world generator of world-design.md at rules version 14 (its section 22) in Python, with model A in place of the oracle, to
 choose and check the values of the named set `credits` before any code is written.
 
     python3 credit_world.py          version 14 without requests and duplicates beside version 9 (the set `refunds`); the credit
-                                     floor of `credits`; the properties W24 to W26 on its stream; the invariants at every barrier
-    python3 credit_world.py attacks  the mutation kinds 80 to 92 on it with 12 accounts, then with 2 and the invariants
+                                     floor of `credits`; the properties W27 to W34 on its stream; the invariants at every barrier
+    python3 credit_world.py attacks  the mutation kinds 136 to 148 on it with 12 accounts, then with 2 and the invariants
     python3 credit_world.py try name=value ...  the floor with other values
 
 What versions 1 to 9 bring is the text of ../refunds/refunds_world.py with requests, duplicates and take-backs put in."""
@@ -94,9 +94,9 @@ def most(p):
     n = [0] * p['accounts']
     for a in range(p['accounts']):
         for _, _, k, j, _ in attempts(p, a):
-            r = D(p['seed'], 16, a, k, j)
+            r = D(p['seed'], 21, a, k, j)
             for i in range((1 + r.chance(p['refund_halves'])) if r.chance(p['refund']) else 0):
-                n[a] += 1 + D(p['seed'], 18, a, k, j, i).chance(p['refund_duplicate'])
+                n[a] += 1 + D(p['seed'], 34, a, k, j, i).chance(p['refund_duplicate'])
     return max(n)
 
 
@@ -106,7 +106,7 @@ def generate(p):
 
 
 def wrong(recs, par):
-    """Violations of W24 in the form of version 14, W25 and W26."""
+    """Violations of W27 in the form of version 14, W33 and W34."""
     m, bad, first, opened, backs = credit_a.Model(**par), [], {}, set(), set()
     kept = []
     day = {}
@@ -122,14 +122,14 @@ def wrong(recs, par):
             first[key] = h
         kept.append(r)
         if cat == 14 and (u(r, 24, 8) != 1 or u(r, 64, 4) not in opened or h != m.Y0 + (u(r, 64, 4) - 1) * m.Y):
-            bad.append((i, 'W25'))
+            bad.append((i, 'W33'))
         if cat == 15:
             x, j, d, _ = day.get(h, (0, 0, 0, 0))
             if x != u(r, 24, 8) or h in backs or not 1 <= r[68] <= 3 or not 0 <= u(r, 8, 8) // (DAY * 10**6) - d <= 1:
-                bad.append((i, 'W26'))
+                bad.append((i, 'W34'))
             backs.add(h)
     nine_par = {k: v for k, v in par.items() if k not in ('PAYOUT_DAYS', 'PAYOUT_CYCLES')}
-    bad += [e for e in nine.wrong([r for r in kept if not (r[22] == 1 and u(r, 20, 2) in (14, 15))], {**nine_par, 'R': 9}) if e[1] == 'W24']
+    bad += [e for e in nine.wrong([r for r in kept if not (r[22] == 1 and u(r, 20, 2) in (14, 15))], {**nine_par, 'R': 9}) if e[1] == 'W27']
     return bad
 
 
@@ -175,26 +175,26 @@ def floor(p):
     return dict(count, records=len(recs)), f, wrong(recs, par), (recs, par)
 
 
-KINDS = {80: 'payout_request_repeated', 81: 'payout_request_many', 82: 'payout_request_late', 83: 'payout_request_malformed',
-         84: 'payout_request_waits_at_barrier', 85: 'take_back_repeated', 86: 'take_back_wrong_amount', 87: 'take_back_late',
-         88: 'take_back_before_refund', 89: 'take_back_unknown_reason', 90: 'take_back_after_payout', 91: 'take_back_malformed',
-         92: 'take_back_waits_at_barrier'}
+KINDS = {136: 'payout_request_repeated', 137: 'payout_request_many', 138: 'payout_request_late', 139: 'payout_request_malformed',
+         140: 'payout_request_waits_at_barrier', 141: 'take_back_repeated', 142: 'take_back_wrong_amount', 143: 'take_back_late',
+         144: 'take_back_before_refund', 145: 'take_back_unknown_reason', 146: 'take_back_after_payout', 147: 'take_back_malformed',
+         148: 'take_back_waits_at_barrier'}
 
 
 def mutated(recs, par, kind, i, v=0):
-    """Mutation kind 80 to 92 on the record at i, v in place of a draw -> records, or None when the record is no target."""
+    """Mutation kind 136 to 148 on the record at i, v in place of a draw -> records, or None when the record is no target."""
     put, recs, r = nine.put, list(recs), recs[i]
     m = credit_a.Model(**par)
     tick = lambda j: next((k for k in range(j, len(recs)) if recs[k][22] == 0xFC), None)
     after = tick(i) + 1
-    if u(r, 20, 2) != (14 if kind < 85 else 15):
+    if u(r, 20, 2) != (14 if kind < 141 else 15):
         return None
-    if kind in (80, 85): recs.insert(after, r)
-    if kind == 81: recs[after:after] = [r] * 20
-    if kind == 82: recs.insert(tick(after) + 1 if tick(after) else after, recs.pop(i))
-    if kind == 83: recs[i] = put(r, [(75, 1, 1), (24, 8, 2), (16, 4, u(r, 16, 4) + 1)][v % 3])
-    if kind == 86: recs[i] = put(r, (24, 8, u(r, 24, 8) + 1))
-    if kind == 87:
+    if kind in (136, 141): recs.insert(after, r)
+    if kind == 137: recs[after:after] = [r] * 20
+    if kind == 138: recs.insert(tick(after) + 1 if tick(after) else after, recs.pop(i))
+    if kind == 139: recs[i] = put(r, [(75, 1, 1), (24, 8, 2), (16, 4, u(r, 16, 4) + 1)][v % 3])
+    if kind == 142: recs[i] = put(r, (24, 8, u(r, 24, 8) + 1))
+    if kind == 143:
         j, left = i, 3                                      # behind the CHECKPOINT at the third midnight from here
         while left:
             j = tick(j + 1)
@@ -204,22 +204,22 @@ def mutated(recs, par, kind, i, v=0):
         assert recs[j + 1][22] == 0xFF
         recs.insert(j + 2, r)
         recs.pop(i)
-    if kind == 88:
+    if kind == 144:
         j = next(k for k, s in enumerate(recs) if s[22] == 1 and s[20] == 11 and u(s, 16, 4) == u(r, 16, 4))
         k = max((k for k in range(j) if recs[k][22] == 0xFC), default=None)
         if k is None:
             return None
         recs.insert(k, recs.pop(i))
-    if kind == 89: recs[i] = put(r, (68, 1, 4))
-    if kind == 90:                                          # taken back on the day after the credit; a request so early that it is paid between
+    if kind == 145: recs[i] = put(r, (68, 1, 4))
+    if kind == 146:                                          # taken back on the day after the credit; a request so early that it is paid between
         a, d = u(r, 64, 4) - 1, u(r, 8, 8) // (DAY * 10**6) - 1
         day = next(u(s, 8, 8) for s in recs if s[22] == 1 and s[20] == 11 and u(s, 16, 4) == u(r, 16, 4)) // (DAY * 10**6)
         j = next((k for k, s in enumerate(recs) if s[22] == 0xFF and u(s, 8, 8) == (d - m.WAIT) * DAY * 10**6), None)
         if day != d or j is None:
             return None
         recs.insert(j + 1, PAYOUT_REQUEST(m.Y0 + a * m.Y, 1 + a, (d - m.WAIT) * DAY * 10**6))
-    if kind == 91: recs[i] = put(r, [(127, 1, 1), (24, 8, 0), (64, 4, 1 + u(r, 64, 4) % par['A'])][v % 3])
-    if kind in (84, 92):
+    if kind == 147: recs[i] = put(r, [(127, 1, 1), (24, 8, 0), (64, 4, 1 + u(r, 64, 4) % par['A'])][v % 3])
+    if kind in (140, 148):
         j = next((j for j in range(i, len(recs) - 1) if recs[j][22] == 0xFC and recs[j + 1][22] == 0xFF), None)
         if j is None or j + 3 >= len(recs):
             return None
@@ -240,7 +240,7 @@ def attacks(p=credit_set, tries=3, judge=False):
     m0, _ = played(recs)
     for kind, name in KINDS.items():
         seen, n = collections.Counter(), 0
-        for i in [i for i, r in enumerate(recs) if r[22] == 1 and r[20] == (14 if kind < 85 else 15)]:
+        for i in [i for i, r in enumerate(recs) if r[22] == 1 and r[20] == (14 if kind < 141 else 15)]:
             out = mutated(recs, par, kind, i, n)
             if out is None:
                 continue
@@ -249,7 +249,7 @@ def attacks(p=credit_set, tries=3, judge=False):
             seen['slots as the base'] += all(m.slot(h).b == m0.slot(h).b for h in range(1, m.slot_count))
             seen['dead letters'] += len(m.dlq)
             seen['barriers with something not judged'] += waits
-            seen['breaks ' + (' '.join(sorted({v for _, v in wrong(out, par)})) or 'none of W24 to W26')] += 1
+            seen['breaks ' + (' '.join(sorted({v for _, v in wrong(out, par)})) or 'none of W27 to W34')] += 1
             for x, k in ((m, 1), (m0, -1)):
                 seen['payouts more'] += k * sum(x.payout(a, y).state for y in range(1, x.Y))
                 seen['requests ended more'] += k * x.payout(a, 0).ended
@@ -276,7 +276,7 @@ if __name__ == '__main__':
         print('refunds at version 14 without requests and duplicates as at version 9:', a == b, len(a), 'records')
     count, found, bad, (recs, par) = floor(credit_set)
     print(*(f'{k}: {v}' for k, v in count.items()), *(f'floor {k}: {v}' for k, v in sorted(found.items())), sep='\n')
-    print('W24 to W26 broken:', bad[:5], ' the pre-pass counts', most(credit_set), ' slots', credit_a.Model(**par).slot_count)
+    print('W27 to W34 broken:', bad[:5], ' the pre-pass counts', most(credit_set), ' slots', credit_a.Model(**par).slot_count)
     if sys.argv[1:2] != ['try']:
         print('sha256', hashlib.sha256(b''.join(recs)).hexdigest())
         print('invariants violated:', check.judged(par, recs) or 'none', ' models differ at', check.life.differ(check.new_a(par), check.new_b(par), recs))

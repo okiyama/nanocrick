@@ -1,9 +1,9 @@
-"""The world generator of world-design.md at rules version 9 (its section 16) in Python, with model A in place of the oracle, to
+"""The world generator of world-design.md at rules version 9 (its section 17) in Python, with model A in place of the oracle, to
 choose and check the values of the named set `refunds` before any code is written.
 
     python3 refunds_world.py          version 9 without refunds beside version 7 (the set `parts`); the refund floor of `refunds`;
-                                      the properties W23 and W24 on its stream; the invariants at every barrier
-    python3 refunds_world.py attacks  the mutation kinds 69 to 79 on it
+                                      the properties W26 and W27 on its stream; the invariants at every barrier
+    python3 refunds_world.py attacks  the mutation kinds 84 to 94 on it
     python3 refunds_world.py places   the default of `refunds_per_account` for `slice` and `year`, and the greatest number of
                                       refunds that the pre-pass counts there
 
@@ -28,7 +28,7 @@ def refund_times(p, r, T, halves):
 
 def refunds(p, a, k, j, y, T, D):
     """What comes back of a purchase of which y cents are cleared, the last at T -> [(time, amount, named)]."""
-    r = D(p['seed'], 16, a, k, j)
+    r = D(p['seed'], 21, a, k, j)
     if not r.chance(p['refund']):
         return []
     halves, partial, unnamed, excess = (r.chance(p[k]) for k in ('refund_halves', 'refund_partial', 'refund_unnamed', 'refund_excess'))
@@ -42,7 +42,7 @@ def most(p, attempts, D):
     n = [0] * p['accounts']
     for a in range(p['accounts']):
         for _, _, k, j, _ in attempts(p, a):
-            r = D(p['seed'], 16, a, k, j)
+            r = D(p['seed'], 21, a, k, j)
             n[a] += (1 + r.chance(p['refund_halves'])) if r.chance(p['refund']) else 0
     return max(n)
 
@@ -97,7 +97,7 @@ def generate(p):
 
 
 def wrong(recs, par):
-    """Violations of W23 and W24; merchant, mcc and issuer are not compared."""
+    """Violations of W26 and W27; merchant, mcc and issuer are not compared."""
     m, taken, posted, cleared, bad, held = refunds_a.Model(**par), collections.Counter(), collections.Counter(), collections.Counter(), [], []
     for i, r in enumerate(recs):
         cat, h = u(r, 20, 2) if r[22] == 1 else 0, u(r, 16, 4)
@@ -110,12 +110,12 @@ def wrong(recs, par):
         if cat == 11:
             a, k = divmod(h - m.Q0, m.F)
             if not (0 <= a < m.A and k == taken[a]) or u(r, 64, 4) != 1 + a:
-                bad.append((i, 'W23'))
+                bad.append((i, 'W26'))
             taken[a] += 1
             q = u(r, 68, 4)
             cleared[q] += u(r, 24, 8)
             if q and ((q - m.P0) // m.N != a or not posted[q] or cleared[q] > posted[q] + SHIPPING):
-                bad.append((i, 'W24'))
+                bad.append((i, 'W27'))
     return bad
 
 
@@ -179,7 +179,7 @@ def put(r, *edits):
 
 
 def mutated(recs, par, kind, i):
-    """Mutation kind 69 to 79 on the refund at i, with a fixed draw -> records, or None when the record is no target."""
+    """Mutation kind 84 to 94 on the refund at i, with a fixed draw -> records, or None when the record is no target."""
     m = refunds_a.Model(**par)
     recs, r = list(recs), recs[i]
     h, x, q = u(r, 16, 4), u(r, 24, 8), u(r, 68, 4)
@@ -187,29 +187,29 @@ def mutated(recs, par, kind, i):
     is_ = lambda s, c: s[22] == 1 and s[20] == c
     after = next(j for j in range(i, len(recs)) if recs[j][22] == 0xFC) + 1
     mine = sum(is_(s, 11) and u(s, 64, 4) == 1 + a for s in recs)
-    if kind == 69: recs.insert(after, r)
-    if kind == 70: recs.insert(after, put(r, (24, 8, x + 1)))
-    if kind == 71:
+    if kind == 84: recs.insert(after, r)
+    if kind == 85: recs.insert(after, put(r, (24, 8, x + 1)))
+    if kind == 86:
         if mine >= m.F:
             return None
         recs.insert(after, put(r, (16, 4, m.Q0 + a * m.F + mine)))
-    if kind == 72:
+    if kind == 87:
         if not q or m.F and sum(u(s, 24, 8) for s in recs if is_(s, 4) and u(s, 16, 4) == q) > MAX - SHIPPING - 100:
             return None
         recs[i] = put(r, (24, 8, sum(u(s, 24, 8) for s in recs if is_(s, 4) and u(s, 16, 4) == q) + SHIPPING + 1))
-    if kind == 73: recs[i] = put(r, (24, 8, 0))
-    if kind == 74:
+    if kind == 88: recs[i] = put(r, (24, 8, 0))
+    if kind == 89:
         if not q:
             return None
         recs.insert(next(j for j, s in enumerate(recs) if is_(s, 2) and u(s, 68, 4) == q), recs.pop(i))
-    if kind == 75:
+    if kind == 90:
         if not q:
             return None
         recs[i] = put(r, (68, 4, m.P0 + (q - m.P0 + m.N) % (m.A * m.N)))
-    if kind == 76: recs[i] = put(r, (16, 4, m.Q0 + (a + 1) * m.F))
-    if kind == 77: recs[i] = put(r, (80 + 47, 1, 1))
-    if kind == 78: recs[i] = put(r, (8, 8, 0))
-    if kind == 79:
+    if kind == 91: recs[i] = put(r, (16, 4, m.Q0 + (a + 1) * m.F))
+    if kind == 92: recs[i] = put(r, (80 + 47, 1, 1))
+    if kind == 93: recs[i] = put(r, (8, 8, 0))
+    if kind == 94:
         j = next((j for j in range(i, len(recs) - 1) if recs[j][22] == 0xFC and recs[j + 1][22] == 0xFF), None)
         if j is None or j + 3 >= len(recs):
             return None
@@ -227,7 +227,7 @@ def attacks(p, tries=3):
             waits += r[22] == 0xFF and any(s.legs > s.state for h, s in m.slots.items() if h >= m.Q0)
         return m, waits
     m0, _ = played(recs)
-    for kind in range(69, 80):
+    for kind in range(84, 136):
         seen, n = collections.Counter(), 0
         for i in [i for i, r in enumerate(recs) if r[22] == 1 and r[20] == 11][3::7]:
             out = mutated(recs, par, kind, i)
@@ -237,7 +237,7 @@ def attacks(p, tries=3):
             a = u(recs[i], 64, 4) - 1
             old, new = ([s.b for h, s in sorted(x.slots.items()) if h] for x in (m0, m))
             bad = {v for _, v in wrong(out, par)}
-            seen['breaks ' + ' '.join(sorted(bad)) if bad else 'W23 and W24 hold'] += 1
+            seen['breaks ' + ' '.join(sorted(bad)) if bad else 'W26 and W27 hold'] += 1
             seen['slots as the base'] += old == new
             seen['dead letters'] += len(m.dlq)
             seen['barriers with a refund that waits'] += waits
@@ -268,6 +268,6 @@ if __name__ == '__main__':
           hashlib.sha256(b''.join(a)).hexdigest())
     count, found, bad, (recs, par) = floor(refund_set)
     print(*(f'{k}: {v}' for k, v in count.items()), *(f'floor {k}: {v}' for k, v in sorted(found.items())), sep='\n')
-    print('W23 or W24 broken:', bad[:5], ' the pre-pass counts', most(refund_set, attempts, D), 'default of places', places(refund_set))
+    print('W26 or W27 broken:', bad[:5], ' the pre-pass counts', most(refund_set, attempts, D), 'default of places', places(refund_set))
     print('sha256', hashlib.sha256(b''.join(recs)).hexdigest())
     print('invariants violated:', check.judged(par, recs) or 'none', ' models differ at', check.life.differ(check.new_a(par), check.new_b(par), recs))

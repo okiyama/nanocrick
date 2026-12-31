@@ -174,7 +174,7 @@ def misreadings(n=100, first=0, step=1):
 
 
 # -- planted images ------------------------------------------------------------------------------------------------
-PLANTED = [                                                # the table of planted images of the proof leaf (proof-design.md 18.5):
+PLANTED = [                                                # the table of planted images of the proof leaf (proof-design.md 19.5):
     ('RF2', 11, None, False, {(17, 52, 4): 21_194}, 'VR1'),  # example, epoch, earlier epoch, with ingress, {(slot, offset, length): value}
     ('RF2', 11, None, False, {(9, 32, 4): 60_001}, 'VR2'),
     ('RF2', 11, None, False, {(17, 49, 1): 2}, 'VR3'),
