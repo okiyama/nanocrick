@@ -89,6 +89,8 @@ Let `n` be the request number. The first row that applies decides:
 | `cycle_requests < request_limit` | `cycle_requests += 1`, `limit_next = n + 1` | within the limit |
 | otherwise | `limit_next = n + 1` | refused by the limit |
 
+From version 24 on a value of 65,535 also means that there is no limit, and a limit can be lowered below the count (`account-changes-design.md` §7).
+
 The test reads the request number and the claimed bytes. It knows neither the amount, nor whether the account is open, nor the decision log.
 
 ### 5.3 The credit decision
@@ -128,7 +130,7 @@ The limit, the count and the refusals stand on no statement.
 
 ## 7. Invariants
 
-V1 to V30 hold in version 5 as `rules-design.md` §7 and `approval-life-design.md` §6 state them. V13 then leaves out the claimed bytes and covers bytes 6 to 7, 32 to 39 and 46 to 63 of AUTH. Five are new. All hold at every barrier of every stream.
+V1 to V30 hold in version 5 as `rules-design.md` §7 and `approval-life-design.md` §6 state them. V13 then leaves out the claimed bytes and covers bytes 6 to 7, 32 to 39 and 46 to 63 of AUTH. Five are new. All hold at every barrier of every stream; from version 24 on, where a limit can change, VL2, VL4 and VL5 have the form of `account-changes-design.md` §9.
 
 | Id | Read from | Invariant |
 |---|---|---|
@@ -335,7 +337,7 @@ What was decided about the area as a whole is in `../decisions/mid-year-rule.md`
 | **A request decided before the limit and repeated after it** | Counts | The record that sets the limit names the first request number to count; the test reads `window_next` | It costs up to the whole limit of one cycle, only in streams that repeat legs from before the limit in ascending order; no well-formed stream does. A number in the record could be wrong in ways that need rules of their own. `window_next` belongs to the decision, and the added rule would then depend on state it does not own. |
 | **Request beyond the decision log** | Counts, response `UNLOGGED` | Not counted | The limit test cannot see `window_base`. The account did make the request. |
 | **Limit test on an account that is not open** | Made and counted | Skipped while `status = 0` | The test reads only claimed bytes. The response is `DECLINED_NOT_OPEN` either way. |
-| **Requests refused by the limit** | Not in `cycle_requests` | Counted beyond the limit | The count cannot exceed the limit, which gives VL2, and cannot overflow. The refusals can be counted from the approvals. |
+| **Requests refused by the limit** | Not in `cycle_requests` | Counted beyond the limit | The count exceeds no limit that has been in force, which gives VL2, and cannot overflow. The refusals can be counted from the approvals. |
 | **Early barrier** | Decided by the first *accepted* `LIMIT_SET` | By the first record of kind 6 | The claim is stated as widely as it is true. A program offers fewer barriers (§10.3), because that is cheaper to test. |
 | **What shows that version 4 ran** | A record made by each life, and a dead letter by the same executable in N4 | The record alone; a field in the table that names the version | A record can be wrong without a trace. A field in the table would make the tables of the two runs differ, and something would have to be masked. |
 | **A case the stream does not contain** | The comparison is incomplete, a result of its own | Passed with a note; failed | "Passed" would claim what was not tested. "Failed" would hide that nothing was found wrong. |

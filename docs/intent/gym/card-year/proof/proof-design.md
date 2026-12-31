@@ -2384,7 +2384,7 @@ What this document says of a version-7 stream or image holds for one of version 
 | `hostile-changes` | `changes` with every mutation kind of version 24 (`mutation_kinds(24)`) applied once, and the kinds 5, 53 and 69 to 73 applied six times (`NC-GYM-CARD-PROOF-1382`) |
 | `hostile-changes-<kind>` | `changes` with one of the eleven kinds that version 7 does not have, applied three times (`NC-GYM-CARD-PROOF-1383`) |
 
-What `changes` has to hold is required by the world leaf. `hostile-changes` has a floor of its own (`NC-GYM-CARD-PROOF-1384`), because in a well-formed stream no change arrives behind its successor, none is refused or contradicted, and no request is overtaken.
+What `changes` has to hold is required by the world leaf. `hostile-changes` has a floor of its own, because in a well-formed stream no change arrives behind its successor (`NC-GYM-CARD-PROOF-1384`), none is refused (`NC-GYM-CARD-PROOF-1421`) and none is contradicted (`NC-GYM-CARD-PROOF-1422`). It has no floor for an approval of an overtaken request after a removal: two requests of one window have to change places while the limit is removed, and 8 of the 6,986 exchanges that `swap_messages` can make in `changes` give one. The changes case R9 states that approval, at every scale.
 
 | Suite | `fast` | `release` adds |
 |---|---|---|

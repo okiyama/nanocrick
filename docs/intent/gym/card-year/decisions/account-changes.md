@@ -136,7 +136,7 @@ A lowered request limit leaves the count of the cycle alone, so the count can st
 
 **The attack that lands with it.** Kills between a change and the step that applies it, and between two changes; changes repeated, reversed and contradicted, in one window and across several; two and three missing numbers; the last number and the one behind it; a change before the opening and a second opening after it; a cut to the cent of what is owed and held; requests in the window of a change; a request limit lowered below the count and one removed.
 
-**How it could pass while the feature is wrong.** Changes always arrive in order, and the three options of element 2 give one result. Or most accounts are far from their limit, and it never decides anything. Or nobody asks after a removal. The streams are therefore counted, and a run fails when one of the counts is too low: changes that arrive behind their successor, requests that the old and the new limit decide differently, cuts of an account in credit with open holds, and overtaken requests of an account whose limit was removed.
+**How it could pass while the feature is wrong.** Changes always arrive in order, and the three options of element 2 give one result. Or most accounts are far from their limit, and it never decides anything. Or nobody asks after a removal. The streams are therefore counted, and a run fails when one of the counts is too low: changes that arrive behind their successor, requests that the old and the new limit decide differently, and cuts of an account in credit with open holds. A request that is overtaken after a removal is too rare in a generated stream to be counted on; a worked example holds it (R9).
 
 **What would reopen a question.**
 

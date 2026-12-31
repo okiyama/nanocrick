@@ -153,7 +153,7 @@ It is in the chain at `R >= 5`. It owns bytes `40..48` and scratch byte 2, reads
 
 - **AUTH alone.** The two kinds that make it write are addressed to AUTH slots, which `card.edge` has checked. The operator compares `domain_id` with `1 ..= A` once more before it writes and leaves a slot of any other kind as it is, also on a direct call (`NC-GYM-CARD-ENGINE-OPS-064`). The comparison costs one branch and is the only guard that does not rest on another operator.
 - **It counts requests and not approvals**, because the issuer decides after it and its bytes are not to be read. It knows a repeated leg by `limit_next`.
-- **A table no stream produces.** When `cycle_requests` is above `request_limit`, the count is not below the limit, so the request is refused. Request number 65,535, which `card.edge` rejects, would wrap `limit_next` to 0 on a direct call (`NC-GYM-CARD-ENGINE-OPS-066`).
+- **A count above the limit.** When `cycle_requests` is above `request_limit`, the count is not below the limit, so the request is refused. Where `R` is 23 or lower no stream produces such a table; from version 24 on a lowered limit does (§12.1). Request number 65,535, which `card.edge` rejects, would wrap `limit_next` to 0 on a direct call (`NC-GYM-CARD-ENGINE-OPS-066`).
 - **Nothing remembered.** A restart between two requests of a cycle loses nothing: the count is in the image also when no TICK stood between the request and the CHECKPOINT (`NC-GYM-CARD-ENGINE-OPS-074`).
 
 At `R <= 4` a record with `category_code` 6 never comes this far. `card.edge` rejects it like any unknown kind (`NC-GYM-CARD-ENGINE-OPS-075`).
