@@ -162,7 +162,6 @@ The bare engine also accepts a swapped stream, two processes on one directory, l
 
 - **B-033**: `kills` passes with a wrong prediction for a kill at the rename that installs a savepoint; `barriers` covers that call.
 - **B-090**: `sim` can fail on a heavily loaded machine without a defect.
-- **B-101**: no test would notice if `errors` built its pipeline in another way than `card-year run` does. It does not.
 - **B-018, B-061, B-063**: the scan for allocations in an operator misses one form of call, which the count of allocations catches; a panic outside the cases of a suite ends the whole `attack` command; and no test in the engine's own crates notices a file sink that syncs nothing, but one of the card year does.
 - **B-017, B-062**: on a machine whose clock steps back, a plain `cargo test` can run an older build, and the revision of a row can miss an edit.
 - **B-019**: the oracle names the wrong parameters when it refuses a table for its size.
@@ -176,7 +175,7 @@ The full list is in [proof design §13.2](../../docs/intent/gym/card-year/proof/
 - **Arbitrary input bytes.** The hostile streams come from a fixed list of mutations; there is no fuzzer.
 - **Growth** in accounts and transactions until memory or time runs out.
 - **Other machines.** The suites ran on two, both with Intel processors: one under WSL2 and one under native Linux ([which suites where](#the-attack-suites)). Other processors, file systems other than ext4 and other allocators are not covered.
-- **Rules that do not exist yet:** stand-in, reversals, partial clearing, expiry, interest, fees other than a late fee, disputes, tokens. The program follows the rules versions 1, 2 and 3. Version 3 adds the late fee and credits payments that a higher number has overtaken; the generator, the pipeline, the oracle and the commands `generate`, `mutate`, `run`, `check`, `compare`, `export` and `report` follow it. The fixtures `fees` and `hostile-fees`, `--world fees`, and `--rules-version 3` beside another set make streams of version 3; `--late-fee-first` and `--late-fee-repeat` set the amounts of the fee. Of the attack suites only `oracle` and `invariants` run streams of version 3.
+- **Rules that do not exist yet:** stand-in, reversals, partial clearing, expiry, interest, fees other than a late fee, disputes, tokens. The program follows the rules versions 1, 2 and 3. Version 3 adds the late fee and credits payments that a higher number has overtaken; the generator, the pipeline, the oracle and the commands `generate`, `mutate`, `run`, `check`, `compare`, `export` and `report` follow it. The fixtures `fees` and `hostile-fees`, `--world fees`, and `--rules-version 3` beside another set make streams of version 3; `--late-fee-first` and `--late-fee-repeat` set the amounts of the fee. [Its section](#rules-version-3-the-late-fee) says what version 3 does and which of the suites run it.
 - **The invariants alone miss many errors**, such as a wrong decline reason or an exceeded credit limit. Only the oracle finds those, and a misreading of the rules shared by both programs would pass.
 - **The fault suites have holes of their own.** `BREAKS.md` B-041 to B-044 and B-069 to B-071 describe defects that `sim`, `power` and `barriers` once let through. Those are fixed; the design lists the limits that remain, such as a second power cut during the recovery from a first.
 
@@ -186,7 +185,7 @@ Statement dates follow Regulation Z (12 CFR Part 1026), which was read at the pu
 
 ## Rules version 2: payments
 
-A stream is made for one version of the rules. Version 1 is everything above. Version 2 adds payments by the cardholder, a minimum payment on each statement and a past-due mark when it is missed. January runs at version 1; `--world payments`, a small world, and `--world year` run at version 2.
+A stream is made for one version of the rules. Version 1 is everything above but the year. Version 2 adds payments by the cardholder, a minimum payment on each statement and a past-due mark when it is missed. January runs at version 1; `--world payments`, a small world, and `--world year` run at version 2.
 
 ```console
 $ cargo run --release -p nc-gym-card --bin card-year -- run --world payments --dir target/card-year/demo-payments
@@ -203,3 +202,84 @@ digest     9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962
 With `--kill-seed 7` added, the digest is the same. The suites `kills`, `errors`, `matrix`, `invariants`, `oracle` and `determinism` include version 2 streams, and `oracle` adds worked payment cases on both sides of a due date and of a statement cut. At `--scale long` only, `oracle` compares the year with the oracle at each of its 367 savepoints, in memory and for three seeds, and `kills` runs it under kills and compares the last savepoint.
 
 Not attacked: payment fields under `barriers`, `sim`, `power`, `engine` and `external`, which use version 1 streams. Returned, reversed or disputed payments do not exist. The size of the minimum and the end-of-day cut-off are house rules.
+
+## Rules version 3: the late fee
+
+Version 3 is version 2 with a late fee, and it credits most payments that a higher payment number has overtaken. `--world fees` is a small world made for it: 48 accounts over a year from June 2028, many of which pay too little, too late or not at all.
+
+```console
+$ cargo run --release -p nc-gym-card --bin card-year -- run --world fees --dir target/card-year/demo-fees
+…
+rules      3
+stream     7301 records, 366 epochs, 366 ticks
+…
+payments   6764016 credited, 0 waiting
+minimums   1629058 due, 210 missed
+fees       536832 charged, 5800 not on a statement
+…
+digest     07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041
+```
+
+With `--kill-seed 7` added, the digest is the same. The line `fees` counts cents: all late fees charged, and those of them that no statement shows yet.
+
+**When a fee is charged, and how much.** An account that has not paid the minimum payment of its last statement by the end of the due day is charged a late fee by the settlement step that closes that day. The fee is the first amount, or the repeat amount when one of the account's last six statements, the unpaid one included, already carries a late fee. It is never more than the minimum payment that was missed, and a missed minimum costs one fee, however long it stays unpaid. The fee is added to the balance, stands on the next statement and counts in its minimum payment: the greater of 2,500 cents and one percent of the balance plus the fee, but never more than the balance. A payment that comes after the due day does not take it back.
+
+**The amounts.** The defaults are 3,000 cents for the first and 4,100 for the repeat; the world `fees` has 2,000 and 2,900. `--late-fee-first` and `--late-fee-repeat` set others, from 0 to 65,535 cents, and at versions 1 and 2 are refused with exit code 64. An amount of 0 charges nothing and does not count as an earlier fee. The defaults were chosen for the card year. They are not stated as the limits that the law sets today: [the rules](../../docs/intent/gym/card-year/rules/rules-design.md#13-sources) say what the sources establish.
+
+`--rules-version 3` beside another world, or beside none for January, runs that world under version 3:
+
+```console
+$ cargo run --release -p nc-gym-card --bin card-year -- run --rules-version 3 --dir target/card-year/jan-3
+…
+rules      3
+…
+payments   7263060 credited, 0 waiting
+minimums   2233282 due, 21 missed
+fees       44964 charged, 44964 not on a statement
+…
+digest     110d6ff54f686d66921d06c84b6638b2b74c3ad98d8e7d02a921985d74adf46d
+```
+
+**On a statement.** Amounts are in cents.
+
+```console
+$ cargo run --release -p nc-gym-card --bin card-year -- report statements target/card-year/demo-fees --account 0
+…
+statement account 0 cycle 4 closed 2028-10-06 due 2028-11-01 previous 24940 purchases 16981 in 3 postings, new balance 41421, payments 2500, minimum due 2500, late fee 2000, fees this year 2000, late fee up to 2900 PAST_DUE
+…
+statement account 0 cycle 7 closed 2029-01-06 due 2029-02-01 previous 54532 purchases 43772 in 2 postings, new balance 95804, payments 2500, minimum due 2500, late fee 0, fees this year 0, late fee up to 2900
+statement account 0 cycle 8 closed 2029-02-06 due 2029-03-01 previous 95804 purchases 1292 in 1 postings, new balance 97096, payments 2500, minimum due 3470, late fee 2500, fees this year 2500, late fee up to 2900 PAST_DUE
+…
+```
+
+`late fee` is the fee charged in the cycle of the statement. `fees this year` adds up the late fees on the account's statements that close in the same calendar year, up to this one. `late fee up to` is the most that a late payment can cost in this run, the greater of the two amounts. It stands on every statement, also on one that asks for no payment, and does not say what this account would be charged. `PAST_DUE` marks a statement whose predecessor's minimum payment was missed. The second fee here was charged at the repeat amount, 2,900 cents, and cut to the 2,500 that were missed.
+
+This is not a complete statement under Regulation Z. It lacks the names of the sellers, the single payments with their dates, an address for billing errors and the repayment warnings.
+
+**Payments that arrive out of turn.** Payments are numbered by account. Version 2 never credits a payment that arrives after one with a higher number. Version 3 credits it when its number is at most five below the highest that arrived, and only once. One further behind is lost without a dead letter, as in version 2, and can leave a minimum payment missed and a fee charged. No ordinary stream holds such payments; the fixture `hostile-fees` does:
+
+```console
+$ cargo run --release -p nc-gym-card --bin card-year -- generate --fixture hostile-fees --dir target/card-year/hf
+directory  target/card-year/hf
+identity   d37547d8853cd5f2fc6ac7dfaea76486d42efc4ba41b3178d04913a6b81c4718
+stream     7346 records, 940288 bytes
+$ cargo run --release -p nc-gym-card --bin card-year -- run --dir target/card-year/hf
+…
+rules      3
+stream     7346 records, 364 epochs, 366 ticks
+…
+payments   4306350961 credited, 0 waiting
+minimums   1590030 due, 218 missed
+fees       561576 charged, 5800 not on a statement
+…
+digest     8128fbe914ae6bd341bd154fd528cf54f42fd32d5677cee33f24b65e64d2d2a5
+$ cargo run --release -p nc-gym-card --bin card-year -- compare target/card-year/hf --epochs all
+epochs compared: 364   (1, 2, 3, …, 366)
+egress and dead letters are equal over their whole length
+```
+
+`check` evaluates two more invariants at version 3: the late fee of every statement, and that of the open cycle, each worked out again from the statements before it. `compare` holds the run against the oracle as at the other versions.
+
+**What is attacked.** `oracle` and `invariants` run streams of version 3 at every scale; `oracle` adds worked fee cases and worked cases of overtaken payments, whose results are stated in the design and required of both programs. `kills` runs one worked case that is charged three late fees, with kills aimed at the first two. `matrix` and `determinism` run `fees` from the scale `release` on. `barriers`, `sim`, `power`, `errors`, `engine` and `external` run no stream of version 3, and no suite runs `--world year` at that version.
+
+**What is left out.** There is no interest, no waiver or refund of a fee, no days of courtesy after the due day and no fee of another kind. The total `fees this year` and the text of a line are compared with stated values only in the worked cases, since no savepoint holds them.

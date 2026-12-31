@@ -354,14 +354,15 @@ fn the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here()
 }
 
 /// The arguments of `card-year run` for a set, and the digest the README shows for it.
-const README_DIGESTS: [(&str, &[&str], &str); 2] = [
+const README_DIGESTS: [(&str, &[&str], &str); 3] = [
     ("slice", &[], "fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c"),
     ("payments", &["--world", "payments"], "9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962"),
+    ("fees", &["--world", "fees"], "07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041"),
 ];
 
 // @spec NC-GYM-CARD-PROOF-757
 #[test]
-fn a_run_of_slice_and_of_payments_prints_the_digests_the_readme_shows() {
+fn a_run_of_slice_of_payments_and_of_fees_prints_the_digests_the_readme_shows() {
     let readme = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md")).unwrap();
     for (name, world, held) in README_DIGESTS {
         let around = scratch(&format!("readme-{name}"));
