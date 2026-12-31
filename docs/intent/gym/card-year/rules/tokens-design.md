@@ -291,8 +291,8 @@ A manifest names 12 like any other version, and a run with `R = 12` takes the pa
 
 | Area | What it finds, and what it needs |
 |---|---|
-| Reversal and parts | An approval does not say which number it came under, and a clearing carries none. A reversal gives a virtual card nothing back (§5.4) unless that area writes the number, or its class, on the approval |
-| Limits by entry method | Its counters are the issuer's and know no number. Where it gives amounts back to the account within a cycle, `card_left` does not follow. For `card_left` to come back it would have to hold less than nothing for a while, since a reversal can come after a later approval; it is unsigned here |
+| Reversal and parts | In this version an approval does not say which number it came under, and a clearing carries none. A reversal gives a virtual card nothing back (§5.4) unless that area writes the number, or its class, on the approval |
+| Limits by entry method | Bit 7 of `APPROVAL.presentation` is kept for it, to say that an approval was made with a virtual card. The bit has to come from one of the two legs, and they may disagree (T35), so that area says which one counts. Its counters are the issuer's and know no number. Where it gives amounts back to the account within a cycle, `card_left` does not follow. For `card_left` to come back it would have to hold less than nothing for a while, since a reversal can come after a later approval; it is unsigned here |
 | Card numbers resolved in front of the engine | There a number no longer has to contain its account, `FRONT-012` covers whatever `secondary_value` holds then, and the first point of §9 goes away. The form test of §3.1 compares with the account and would need another ground |
 | An account that changes | A blocked card needs its numbers to stop as well, which is a test on the account and not on the word. A state "suspended" is not planned here or there: a word only moves forward |
 | Kinds of authorization | A single-use card ends at the first approval. A hotel that asks for more later is refused with 9, and a card locked by amount with 10 |
@@ -330,18 +330,18 @@ Rules of one card network, read as text; the tree keeps no copy. They speak of p
 | Text | What it carries | Used for |
 |---|---|---|
 | Mastercard Rules, 1 December 2026, 6.1.4 | The network allocates tokens and holds the mapping. A token's cryptogram, when there is one, has to be validated in the authorization | The network answers for a token; a value that is present is checked (§6) |
-| The same, 9.2.4 | A token is used only for the purpose for which it was made | The entry mode of each kind (§5.1) |
+| The same, 9.2.4 | Who runs a device wallet uses a token only for the purpose for which it was made | The entry mode of kind 1 (§5.1). That kind 3 is good online only is the card year's own rule |
 | The same, 9.3.1 | A token on a merchant's file is used between that cardholder and that merchant alone | The merchant of kind 2 |
-| The same, 6.6 | A virtual account has no physical card and cannot be read electronically. The issuer tells the cardholder how it may be used | The modes 4, 5 and 6; that controls exist. No control is described |
+| The same, 6.6 | A virtual account has no physical card and cannot be read electronically. The issuer tells the cardholder how it may be used. It marks a consumer's single-use virtual number as such in its answer to the merchant, with merchant advice code 41 | The modes 4, 5 and 6; that single-use numbers exist. No limit by amount or by merchant is described |
 | The same, 6.6 | A number put into a phone for a card is no virtual account | Tokens and virtual cards are two things |
-| Transaction Processing Rules, 9 June 2026, definitions | A token stands for the card number and passes the same check-digit test. The network's vault maps and validates | The check digit of §2; the network's part |
-| The same, on resubmitted requests | The cryptogram of a declined request must not be sent again | The value covers the request (`front-of-path-design.md` §4) |
+| Transaction Processing Rules, 9 June 2026, definitions | A token stands for the card number and passes the same check-digit test. The network's vault may also map and validate | The check digit of §2; the network's part |
+| The same, on requests that a merchant starts and sends again | The cryptogram of the declined request must not be sent again | The value covers the request (`front-of-path-design.md` §4) |
 | The same, 2.2.2 | A network that answers for an issuer validates chip cryptograms and authentication values | The network's order when late |
 | Security Rules and Procedures, 4 August 2026 | Tokens bound to a device | Nothing taken |
 
-**Not opened:** the framework in which the card networks describe tokens, with its layouts, its levels of assurance and its limits of use. Everything here that resembles it is a house rule.
+**Not opened:** the framework in which the card networks describe tokens, with its layouts, its levels of assurance and its limits of use. The public overview that its owner gives of it was not used either. Everything here that resembles it is a house rule.
 
-**Where this version departs from the texts.** Here the network does not map a token to a card, since the request names the account already; it only checks. A number contains its account. A token of a merchant's file carries no cryptogram and may not. A request with a bad number form is not answered.
+**Where this version departs from the texts.** Here the network does not map a token to a card, since the request names the account already; it only checks. A number contains its account. A token of a merchant's file carries no cryptogram and may not. A request with a bad number form is not answered. The answer to a merchant does not say that a number was good once only.
 
 ## 15. Decisions & Alternatives
 

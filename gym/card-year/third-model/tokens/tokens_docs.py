@@ -209,6 +209,115 @@ def facts():
             show = comma if off == 56 else hex
             says(P, r'\| %s \| (\d), `(\w+)` \| `?([\w,]+)`? \| `?%s`? \| %s \| (VT\d) \|' % (name, show(v), {'': '—', 'the ingress': 'its ingress'}[known]),
                  slot, FIELDS[off], show(u(x.slot(slot).b, off, size)), want)
+    requirements(says, codes)
+    return out
+
+
+def requirements(says, codes):
+    """What the requirement lines of version 12 state: from which version on, the type and place of each field, the codes, the masks and
+    bounds. Places of older fields are those that the older lines give; the rest comes from runs of model A."""
+    line = re.compile(r'^- \[.\] \*\*NC-GYM-CARD-([A-Z]+(?:-[A-Z]+)?-\d+)\*\* — (.*)$', re.M)
+    text = {i: (f, t) for f, whole in documents().items() if f.endswith('-specs.md') for i, t in line.findall(whole)}
+    new = [i for k, (a, b) in NEW.items() for i in ('%s-%03d' % (k, n) for n in range(a, b + 1)) if i not in FREE]
+
+    def line_says(i, pattern, *want):
+        says(text[i][0], r'NC-GYM-CARD-%s\*\*[^\n]*?%s' % (i, pattern), *want)
+    T = lambda n: 'RULES-TOKEN-%03d' % n
+    for i in new:
+        found = re.match(r'(Where (?:the run parameter )?`R` is|Where the rules version(?: of the manifest)? is) \d+ or \w+', text[i][1])
+        if found:
+            line_says(i, '— ' + re.escape(found[1]) + r' (\d+) or (\w+)', *((11, 'lower') if i == T(78) else (12, 'higher')))
+    # ---- fields
+    field = re.compile(r'`([\w.]+)` \((?:`([ui]\d+)`) at ((?:record )?byte) (\d+)\)')
+    place = collections.defaultdict(collections.Counter)
+    for i, (_, t) in text.items():
+        if i not in new:
+            for name, kind, where, n in field.findall(t):
+                place[name, where][kind, n] += 1
+    build = A.CREDENTIAL(1, 3, 0, 7, 113, 0x0A0B0C, 25_000)
+    own = {'action': ('u8', 64), 'kind': ('u8', build.index(7, 65)), 'last_month': ('u8', build.index(113, 64)), 'merchant': ('u32', build.index(b'\x0c\x0b\x0a\x00', 64))}
+    for i in new:
+        for k, (name, kind, where, n) in enumerate(field.findall(text[i][1])):
+            slot = {'AUTH.' + v: ('u32', o) for o, v in FIELDS.items()}
+            want = slot.get(name) or ('`CREDENTIAL`' in text[i][1] and where == 'record byte' and own.get(name)) or place[name, where].most_common(1)[0][0]
+            line_says(i, r'(?:`%s` \(`\w+` at %s \d+\)[^\n]*?){%d}`%s` \(`(\w+)` at %s (\d+)\)' % (
+                (re.escape(name), where, [x[0] for x in field.findall(text[i][1])[:k] if x[2] == where].count(name)) + (re.escape(name), where)), *want)
+    # ---- the codes, and their names
+    time, late = codes
+    names = {9: 'DECLINED_CREDENTIAL', 10: 'DECLINED_CONTROL', 7: 'STANDIN_DECLINED', 4: 'DECLINED_NO_ROUTE', 3: 'DECLINED_NOT_OPEN'}
+    for n, code in ((32, time[0]), (33, time[1]), (33, late[1]), (34, time[2]), (35, time[3]), (37, time[5]), (40, late[2])):
+        line_says(T(n), r'use (\d+) \(`(\w+)`\) as its response code', code, names[int(code)])
+    line_says(T(41), r'response code (\d) when the network approves and (\d) when the network declines', late[4], late[3])
+    line_says(T(60), r'as (\d+) `(\w+)` or as (\d+) `(\w+)`', 9, names[9], 10, names[10])
+    line_says('ENGINE-OPS-131', r'code (\d+) where `op_scratch\[1\]` is 6; where it is 1, code (\d+) for a virtual card that is not good, otherwise code (\d+) for an account that is not open, '
+              r'otherwise code (\d+) where `op_scratch\[2\]` says that the limit refuses, otherwise code (\d+) for a virtual card', *time[1:6])
+    line_says('PROOF-1437', r'names `(\w+)` and `(\w+)`, in this order, with the number of approvals that have the code (\d+) and (\d+)', names[9], names[10], 9, 10)
+    note = re.search(r'\| (\d) \| routed, in time or late, and the network refuses the token \|', documents()[G])[1]
+    line_says('ENGINE-OPS-129', r'`op_scratch\[1\]` to (\d) where the leg carries a token that is not good', note)
+    line_says('ENGINE-OPS-130', r'sets `op_scratch\[1\]` to (\d), raises', note)
+    line_says('ENGINE-OPS-131', r'where `op_scratch\[1\]` is (\d); where', note)
+    # ---- records and words
+    m = Model(**ex.BASE)
+    ok = lambda cls, act=1, kind=0, month=3, merchant=0, limit=A.MOST: m.credential_ok(changed(A.CREDENTIAL(1, cls, m.OPEN_NS, kind or {1: 1, 2: 1, 3: 4}[cls], month, merchant, limit), act))
+    kinds = {cls: [k for k in range(1, 256) if ok(cls, kind=k)] for cls in (1, 3)}
+    line_says(T(15), r'outside `(\d) \.\.= (\d)` with a number of class 1 or 2 or outside `(\d) \.\.= (\d)`', kinds[1][0], kinds[1][-1], kinds[3][0], kinds[3][-1])
+    line_says(T(15), r'above (\d+), or a `merchant`', max(k for k in range(256) if ok(1, month=k)))
+    line_says(T(15), r'above ([\d,]+), or not 0 with a `kind` of (\d), (\d), (\d) or (\d)', comma(2**20 - 1), *[k for k in range(1, 8) if not ok(1 if k < 4 else 3, kind=k, merchant=5)])
+    line_says(T(17), r'outside `(\d) \.\.= ([\d,]+)`, or is not ([\d,]+) although', min(x for x in range(9) if ok(3, limit=x)), *[comma(max(x for x in range(A.MOST - 3, A.MOST + 4) if ok(3, limit=x)))] * 2)
+    modes = {kind: good_at(kind) for kind in (1, 2, 3, 4)}
+    line_says(T(29), r'kind 1 and the record `entry_mode` \([^)]*\) (\d), or kind 2, `entry_mode` (\d) and', *modes[1], *modes[2])
+    line_says(T(29), r'or kind 3 and `entry_mode` (\d), whatever', *modes[3])
+    line_says(T(30), r'has state 1 and the record `entry_mode` \([^)]*\) (\d), (\d) or (\d), and otherwise', *modes[4])
+    # ---- the money and the state of a virtual card
+    m.push(A.OPENACC(1, 100_000, 15, m.OPEN_NS))
+    m.push(A.CREDENTIAL(1, 3, m.OPEN_NS, 5, 3, 0, 9_000))
+    before = m.auth(0).b[48:64]
+    ask = bytearray(A.DECIDE(1, m.P0, 4_000, ex.A.ts('2028-01-01T09:30')))
+    ask[84:86] = 5, 0
+    assert m.push(A.seal(A.carrying(A.seal(bytes(ask)), 3))) == 'code 1'
+    fell = u(before, 8, 4) - u(m.auth(0).b, 56, 4)
+    line_says(T(50), r'shall (\w+) `x` (\w+) `AUTH\.card_left`', *{4_000: ('subtract', 'from'), -4_000: ('add', 'to')}[fell])
+    line_says(T(51), r'has kind (\d) or (\d), the card year shall set the state in `card_word` to (\d)', 5, 7, u(m.auth(0).b, 60, 4) >> 3 & 3)
+    line_says(T(27), r'word of its number to (\d)', A.word(0, 2, 0) >> 3)
+    kill = [u(x, 56, 4) for x in left_at_barriers('T19')]
+    line_says('PROOF-1465', r'hold a `card_left` of ([\d,]+) in AUTH slot 1, and the one from which the fourth was resumed holds (\d+) there', comma(kill[0]), kill[-1])
+    says('decisions/tokens-and-virtual-cards.md', r'Room for (\w+) tokens and (\w+) virtual card per account', WORDS[sum(v.startswith('token') for v in FIELDS.values())], 'one')
+
+
+def changed(rec, act):
+    r = bytearray(rec)
+    r[64] = act
+    return A.seal(bytes(r))
+
+
+def good_at(kind):
+    """The entry modes at which a request with a number of this kind does not get code 9."""
+    out = []
+    for mode in range(1, 7):
+        m = Model(**ex.BASE)
+        cls = 3 if kind > 3 else 1
+        shop = u(A.DECIDE(1, m.P0, 1, ex.A.ts('2028-01-01T09:30')), 72, 4)
+        m.push(A.OPENACC(1, 100_000, 15, m.OPEN_NS))
+        m.push(A.CREDENTIAL(1, cls, m.OPEN_NS, kind, 3, shop if kind == 2 else 0, A.MOST if cls == 1 else 9_000))
+        r = bytearray(A.DECIDE(1, m.P0, 100, ex.A.ts('2028-01-01T09:30')))
+        r[84], r[85] = mode, 1 if mode < 3 else 0
+        r = bytearray(A.carrying(A.seal(bytes(r)), cls))
+        if mode < 3:
+            r[88:96] = w.evidence_a.value(bytes(r))
+        said = m.push(A.seal(bytes(r)))
+        assert said.startswith('code')
+        out += [mode] * (said != 'code 9')
+    return out
+
+
+def left_at_barriers(name):
+    """The AUTH slot of account 0 at each CHECKPOINT of an example."""
+    d, recs = ex.stream(ex.named(name))
+    m, out = Model(**d), []
+    for r in recs:
+        m.push(r)
+        if r[22] == A.CHECKPOINT(1, 0)[22]:
+            out.append(bytes(m.auth(0).b))
     return out
 
 
