@@ -119,14 +119,15 @@ The command prints one block per suite, beginning with a line such as `suite kil
 
 `--scale release`, the default, adds seeds, commits, hostile streams and the full topology matrix. `--scale long` adds hundreds of kills over the January stream, more fault cases and more seeds; `external` and `mutants` are named separately. The fast suites also run under `cargo test -p nc-gym-card -p nc-gym-card-oracle`.
 
-**What was run.** The section *Attack runs* of [`RESULTS.md`](RESULTS.md) has one row for each recorded run, with its scale, revision and outcome. A row names no machine and says nothing about a later revision. All rows are passes, and they come from two revisions, each run on one machine:
+**What was run.** The section *Attack runs* of [`RESULTS.md`](RESULTS.md) has one row for each recorded run, with its scale, revision and outcome. A row names no machine and says nothing about a later revision. All rows are passes, and they come from three revisions, each run on one machine:
 
 | Revision | Machine | `fast` | `release` | `long` |
 |---|---|---|---|---|
+| `78397d16a144` | the laptop of the next line | all but `mutants` | all but `mutants` | none |
 | `e95ce4820f36` | laptop: 12th Gen Intel Core i7-1255U, 12 logical cores, 16049328 kB of memory, native Linux 7.0.0-56-generic, ext4, rustc 1.101.0 | all twelve suites | all twelve suites | `kills`, `oracle`, `external` |
 | `92e99d80f76d` | the reference machine: 12th Gen Intel Core i5-12600K, 16 logical cores, WSL2, ext4, rustc 1.99.1 | all but `errors`, `external`, `mutants` | all but `errors`, `external`, `mutants` | `kills` |
 
-At `long`, `barriers`, `sim`, `power`, `errors`, `matrix`, `invariants`, `determinism`, `engine` and `mutants` have no row; `external` and `mutants` run the same cases at every scale. The engine and the oracle are the same at both revisions; the start checks, the world generator and the harness are not. That engine overwrites a savepoint image in place at the first commit after a restart, where the engine here replaces the file (B-072), so no row is a run of the engine here. A pass means that a suite found nothing beyond what it is written to find: `engine` and `errors` pass while the breaks they show are open. The measurements in that file are of `92e99d80f76d` on the reference machine only. [`rerun.sh`](rerun.sh) makes them again, on the machine it runs on; `attack … --record` adds a row.
+At `long`, `barriers`, `sim`, `power`, `errors`, `matrix`, `invariants`, `determinism`, `engine` and `mutants` have no row; `external` and `mutants` run the same cases at every scale. Only the rows of `78397d16a144` are of the engine and the oracle as they are here. At the two older revisions the oracle knows no version 3, and the engine overwrites a savepoint image in place at the first commit after a restart, where the engine here replaces the file (B-072). The list of `mutants` has grown from the 52 of its rows to 90; the 38 new ones were run by themselves, once ([*Surviving mutants*](BREAKS.md#surviving-mutants)). A pass means that a suite found nothing beyond what it is written to find: `engine` and `errors` pass while the breaks they show are open. The measurements in that file are of `92e99d80f76d` on the reference machine only. [`rerun.sh`](rerun.sh) makes them again, on the machine it runs on; `attack … --record` adds a row.
 
 ## Where the evidence is
 

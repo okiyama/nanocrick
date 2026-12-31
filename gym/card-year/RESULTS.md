@@ -268,9 +268,20 @@ The CPU time is the difference between a reading before the process is started a
 | user CPU time per 1,000 authorizations | ms | 133.340 | 133.340 | 133.340 | 1 |
 | system CPU time per 1,000 authorizations | ms | 50.314 | 50.314 | 50.314 | 1 |
 
+## Runs of rules version 3
+
+January 2028 and the year under rules version 3, with the default late fees of 3,000 and 4,100 cents, and the year at version 2 beside them. The digest of that one is the digest of the measurements above, from another revision and another machine. Fees are the cents charged as late fees. These runs were not timed; they were made on the laptop that *Attack runs* names. No suite compares a year at version 3 with the oracle at every savepoint.
+
+| Date (UTC) | Revision | Build | Command | Records | Epochs | Fees | Digest |
+|---|---|---|---|---|---|---|---|
+| 2026-12-31 | 78397d16a144 | release | `card-year run --rules-version 3` | 82448 | 32 | 44964 | `110d6ff54f686d66921d06c84b6638b2b74c3ad98d8e7d02a921985d74adf46d` |
+| 2026-12-31 | 78397d16a144 | release | `card-year run --world year` | 766032 | 367 | - | `4f32e07e6f866edc9e0ec0c2e7a9d6a91f726f7eab20d75e895f5bb7fe63335c` |
+| 2026-12-31 | 78397d16a144 | release | `card-year run --world year --rules-version 3` | 766007 | 367 | 5273954 | `2e485bd64917798b17961cf16ca4285b49763b5c00de301c88cf94235f01e191` |
+| 2026-12-31 | 78397d16a144 | release | `card-year run --world year --rules-version 3 --kill-seed 7` | 766007 | 367 | 5273954 | `2e485bd64917798b17961cf16ca4285b49763b5c00de301c88cf94235f01e191` |
+
 ## Attack runs
 
-A row names no machine. The rows of `92e99d80f76d` were made on the reference machine of the measurements above, under WSL2. The rows of `e95ce4820f36` were made on a laptop: 12th Gen Intel(R) Core(TM) i7-1255U, 12 logical cores, 16049328 kB of memory, native Linux with kernel 7.0.0-56-generic, ext4, rustc 1.101.0 (4fe83d837 2026-12-22).
+A row names no machine. The rows of `92e99d80f76d` were made on the reference machine of the measurements above, under WSL2. The rows of `e95ce4820f36` and of `78397d16a144` were made on a laptop: 12th Gen Intel(R) Core(TM) i7-1255U, 12 logical cores, 16049328 kB of memory, native Linux with kernel 7.0.0-56-generic, ext4, rustc 1.101.0 (4fe83d837 2026-12-22).
 
 | Date (UTC) | Revision | Build | Command | Planned | Landed | Evaluated | Passed | Failed | Result |
 |---|---|---|---|---|---|---|---|---|---|
@@ -320,3 +331,25 @@ A row names no machine. The rows of `92e99d80f76d` were made on the reference ma
 | 2026-12-28 | e95ce4820f36 | release | `card-year attack external --scale long` | 40 | 40 | 106 | 4 | 0 | pass |
 | 2026-12-28 | e95ce4820f36 | release | `card-year attack mutants --scale release` | - | - | 55 | 52 | 0 | pass |
 | 2026-12-29 | e95ce4820f36 | release | `card-year attack mutants --scale fast` | - | - | 55 | 52 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack kills --scale fast` | 190 | 190 | 1035 | 14 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack barriers --scale fast` | 787 | 787 | 3510 | 395 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack sim --scale fast` | 323 | 323 | 1868 | 323 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack power --scale fast` | 5681 | 5681 | 22687 | 5681 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack errors --scale fast` | 5152 | 5152 | 25786 | 2591 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack matrix --scale fast` | - | - | 294 | 96 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack invariants --scale fast` | 25 | 25 | 26089 | 7 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack oracle --scale fast` | - | - | 373 | 98 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack determinism --scale fast` | - | - | 7 | 7 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack engine --scale fast` | 43 | 43 | 160 | 32 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack external --scale fast` | 40 | 40 | 109 | 4 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack kills --scale release` | 2271 | 2271 | 12265 | 100 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack barriers --scale release` | 5415 | 5415 | 24225 | 2709 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack sim --scale release` | 1465 | 1465 | 8702 | 1465 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack power --scale release` | 11221 | 11221 | 45092 | 11221 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack errors --scale release` | 20064 | 20064 | 100348 | 10049 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack matrix --scale release` | - | - | 1332 | 441 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack invariants --scale release` | 25 | 25 | 67333 | 53 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack oracle --scale release` | - | - | 426 | 151 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack determinism --scale release` | - | - | 9 | 9 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack engine --scale release` | 43 | 43 | 160 | 32 | 0 | pass |
+| 2026-12-31 | 78397d16a144 | release | `card-year attack external --scale release` | 40 | 40 | 107 | 4 | 0 | pass |
