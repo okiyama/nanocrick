@@ -25,6 +25,8 @@ from standin_a import F
 from standin_docs import documents, place, planted, told
 
 NEW = {'RULES-SWITCH': (54, 93), 'ENGINE-TICK': (51, 55), 'ENGINE-RUN': (240, 258), 'WORLD': (554, 571), 'PROOF': (1393, 1444)}
+# the numbers up to here are kept for this landing: one that is used and not in NEW was added without this file; what lies above belongs to others
+KEPT = {'RULES-SWITCH': 102, 'ENGINE-TICK': 60, 'ENGINE-RUN': 270, 'WORLD': 590, 'PROOF': 1450}
 BOUNDED = '''RULES-SETTLE-005 RULES-STANDIN-051 RULES-STANDIN-070 RULES-STANDIN-072 RULES-STANDIN-073 RULES-STANDIN-078
 ENGINE-TICK-003 ENGINE-TICK-004 ENGINE-TICK-041 ENGINE-TICK-042 ENGINE-TICK-043 ENGINE-TICK-045 ENGINE-RUN-045 ENGINE-RUN-054
 ENGINE-RUN-211 ENGINE-RUN-213 ENGINE-RUN-214 ENGINE-RUN-224 WORLD-214 PROOF-537 PROOF-754 ENGINE-RUN-056 ENGINE-RUN-071 WORLD-088 WORLD-091 WORLD-212 WORLD-222 PROOF-056
@@ -48,7 +50,7 @@ def lines(docs):
     ids = collections.Counter(i for _, _, i, _ in all_)
     new, err = new_ids(), [('twice', i) for i, n in ids.items() if n > 1]
     err += [('missing', i) for i in sorted(new - set(ids))]
-    err += [('above the range', i) for i in ids for k, (a, b) in NEW.items() if re.fullmatch(k + r'-\d+', i) and int(i.rsplit('-', 1)[1]) > b]
+    err += [('above the range', i) for i in ids for k, e in KEPT.items() if re.fullmatch(k + r'-\d+', i) and NEW[k][1] < int(i.rsplit('-', 1)[1]) <= e]
     names = '|'.join(sorted({i.split('-')[1] for i in ids if i.startswith('RULES')}))
     cited = set()
     for f, t in docs.items():

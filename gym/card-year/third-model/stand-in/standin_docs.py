@@ -21,6 +21,8 @@ ROOT = os.path.normpath(os.path.join(c.HERE, '../../../../docs/intent/gym/card-y
 LEAVES = 'rules', 'engine', 'world', 'proof'
 NEW = {'RULES-STANDIN': (1, 91), 'ENGINE-OPS': (79, 99), 'ENGINE-TICK': (39, 45), 'ENGINE-SETTLE': (89, 92), 'ENGINE-RUN': (228, 234),
        'WORLD': (465, 538), 'PROOF': (1318, 1377)}
+# the numbers up to here are kept for version 6: one that is used and not in NEW was added without this file; what lies above belongs to others
+KEPT = {'ENGINE-OPS': 104, 'ENGINE-TICK': 50, 'ENGINE-SETTLE': 97, 'ENGINE-RUN': 239, 'WORLD': 553, 'PROOF': 1392}
 # lines of version 6 that do not begin with the condition "6 or higher": two versions, a lower one, or one record
 OTHER = {'RULES-STANDIN-005': 'is 6, every', 'RULES-STANDIN-008': 'is 5 or lower', 'RULES-STANDIN-009': 'is 5 in one and 6 in',
          'RULES-STANDIN-010': 'with `R` 6 or higher', 'RULES-STANDIN-025': 'and `R = 6`', 'RULES-STANDIN-090': None, 'RULES-STANDIN-091': None}
@@ -39,7 +41,7 @@ def lines(docs):
     err = [('twice', i) for i, n in ids.items() if n > 1]
     new = {'%s-%03d' % (k, n) for k, (a, b) in NEW.items() for n in range(a, b + 1)}
     err += [('missing', i) for i in new - set(ids)]
-    err += [('above the range', i) for i in ids for k, (a, b) in NEW.items() if re.fullmatch(k + r'-\d+', i) and int(i[-4:].strip('-')) > b]
+    err += [('above the range', i) for i in ids for k, e in KEPT.items() if re.fullmatch(k + r'-\d+', i) and NEW[k][1] < int(i[-4:].strip('-')) <= e]
     for f, t in docs.items():
         err += [('cited and not there', f, m) for m in re.findall(r'NC-GYM-CARD-((?:RULES|ENGINE)-[A-Z]+-\d+|(?:WORLD|PROOF)-\d+)', t) if m not in ids]
         names = '|'.join(sorted({i.split('-')[1] for i in ids if i.startswith('RULES')}))
