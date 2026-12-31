@@ -4,8 +4,8 @@ python3 front_check.py compare [N [FIRST]]  N streams of front_streams.py: the a
                                  after every control record, egress and dead letters at the end; the invariants of every version
                                  at every CHECKPOINT; on both models a restart at every barrier, each life from the bytes of a
                                  table alone; FRONT-003 and FRONT-004 (versions 6, 5 and 10 on one course of events); and the
-                                 same stream with each refused request sent to a wrong issuer instead, which has to leave the
-                                 same table but for the code
+                                 stream without its refused legs, played by version 6, which has to leave the same at every
+                                 barrier; it counts whose answer the refusals would have changed, had they left anything
 python3 front_check.py hash      both programs for the evidence value against RFC 4231 and against each other
 python3 front_check.py misreadings [N [FIRST LAST]]  wrong readings planted in front_b.py and evidence_b.py, those from FIRST to
                                  before LAST when given: in how many of N streams each differs, which invariants reject the wrong tables of the first 8, and which worked examples it
@@ -13,7 +13,7 @@ python3 front_check.py misreadings [N [FIRST LAST]]  wrong readings planted in f
 python3 front_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/front-of-path-examples.md
 python3 front_check.py raised    raises every number of the examples' results by one and deletes every row, one at a time
 python3 front_check.py mutants   the rows of the table of mutants (proof-design.md section 17.7)
-python3 front_check.py planted   images with one field another, and what a checker of one table reports (proof-design.md section 17)
+python3 front_check.py planted   images with one field another, and what a checker reports (proof-design.md section 17.4)
 python3 front_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
 import collections
@@ -35,7 +35,7 @@ import front_b
 import front_examples as ex
 import front_invariants as inv
 import front_streams as streams
-from front_a import u
+from front_a import crc, u
 
 NAMES = six.NAMES
 new_a = lambda d, mod=front_a: mod.Model(**d)
@@ -128,34 +128,51 @@ def older(seed, d, recs, seen, bad):
         bad.append((seed, 'FRONT-004'))
 
 
-def misrouted(d, recs):
-    """Each refused request that would get code 8, or is beyond the log, names a wrong issuer instead and is played by version 6 ->
-    its table with 8 for 4 where that was done.  It says once more, without a line of version 10, what a refused request leaves behind."""
-    m, out, moved = new_a(d), [], set()
-    legs = accepted(d, recs)
+def silenced(d, recs, make=new_a):
+    """FRONT-038, said without a line of version 10: the refused and the malformed legs are taken out, the presentations of the others
+    cleared, and version 6 plays what is left. Whether a leg is one of these is the invariants' reading, not that of a model.
+    The slot that a record names and the AUTH slot of its account are compared after every record, so that nothing a refused leg
+    leaves can be cleared by a settlement step before anybody looks.
+    -> the records after which the two differ, but for the presentations and the dead letters that were taken out."""
+    m, x, say, bad, gone = make(d), new_a({**d, 'R': 6}), inv.History(new_a(d)).byte, [], []
+    ended = False
+    mask = lambda b, h: b[:1] + bytes(h >= x.P0) + b[1 + (h >= x.P0):]
     for i, r in enumerate(recs):
-        got = m.push(r)
-        if i in legs:
-            if u(r, 20, 2) == 2 and legs[i] == 3 and got in ('code 8', 'unlogged'):
-                if got == 'code 8':                         # beyond the log there is no entry to correct, but a late one must not count
-                    moved.add(u(r, 68, 4))
-                r = streams.put(r, 78, b'\xff\xff')
-            r = streams.put(r, 84, bytes(12))
-        elif got.startswith('dead') and streams.is_(r, 2, 3) and streams.crc(r) == u(r, 40, 4):
-            r = streams.put(r, 127, b'\1')                  # malformed at 10 stays malformed at 6
-        out.append(r)
-    x = new_a({**d, 'R': 6})
-    for r in out:
-        x.push(r)
-    for a in range(x.A):
-        s = x.auth(a)
-        for i in range(16):
-            if x.P0 + a * x.N + s.window_base + i in moved and s.window_base + i < x.N and s.decision_log >> 4 * i & 15:
-                s.decision_log += 4 << 4 * i
-        for n in range(x.N):
-            if x.P0 + a * x.N + n in moved and x.approval(a, n).response == 4:
-                x.approval(a, n).response = 8
-    return table(x), cut(b''.join(x.egress))
+        ours = r[22] == 1 and u(r, 20, 2) in (2, 3)
+        k = len(m.dlq)
+        m.push(r)
+        dead, ended = len(m.dlq) > k, ended or r[22] == 0xFE and len(m.dlq) == k
+        if ours and dead and m.dlq[k][45:48] == b'\0\x0b\0' and (not front_a.formed(r) or say(r) >> 5 == 3):
+            gone.append(k)
+        else:
+            if ours and not dead and not ended and say(r) >> 5 == 3:
+                bad.append(i)                               # let in although it is refused
+            x.push(streams.put(r, 84, bytes(12)) if ours and not dead else r)
+        if r[22] != 1:
+            bad += [i] * (hidden(table(m), d, x) != table(x))
+        elif any(mask(ex.old.raw(m, h), h) != ex.old.raw(x, h) for h in {u(r, 16, 4), u(r, 64, 4)} if h < x.slot_count):
+            bad.append(i)
+    left = [r for k, r in enumerate(m.dlq) if k not in set(gone)]
+    if hidden(table(m), d, x) != table(x) or cut(b''.join(m.egress)) != cut(b''.join(x.egress)) or len(left) != len(x.dlq) or any(p[:40] != q[:40] for p, q in zip(left, x.dlq)):
+        bad.append('end')
+    return bad
+
+
+def count_refusals(d, recs, seen):
+    """What the refusals change: the same stream without the check, and under the rule that a refused request is answered with 8 and counted."""
+    m, blind, old = new_a(d), new_b(d, planted_module(NO_CHECK)), new_b(d, planted_module(ANSWERED))
+    for r in recs:
+        k = [len(x.egress) for x in (m, blind, old)]
+        did = m.push(r)
+        blind.push(r)
+        old.push(r)
+        if r[22] != 1 or u(r, 20, 2) != 2 or u(r, 40, 4) != crc(r) or u(r, 68, 4) < m.P0:
+            continue
+        when, took = 'late' if u(r, 80, 4) > d['STANDIN_TIMER_MS'] else 'in time', [len(x.egress) > j for x, j in zip((m, blind, old), k)]
+        if did == 'dead 11' and front_a.formed(r) and front_a.result(r) == 3:
+            seen['refused ' + when] += 1
+            seen['refused %s that would have been approved' % when] += took[1]
+        seen['approved %s, and declined or ignored if refused requests were answered and counted' % when] += took[0] and not took[2]
 
 
 def compare(n, first=0):
@@ -183,17 +200,9 @@ def compare(n, first=0):
             seen['restarts'] += len(stops)
         if d['R'] == 10:
             older(seed, d, recs, seen, bad)
-            t, eg = misrouted(d, recs)
-            if (hidden(table(a), d, a), cut(b''.join(a.egress))) != (t, eg):
-                bad.append((seed, 'a refused request leaves more, or less, than one without a route'))
-            blind, m = new_b(d, planted_module(NO_CHECK)), new_a(d)
-            for r in recs:                                  # what the refusals change: the same stream without the check
-                got = m.push(r)
-                k = len(blind.egress)
-                blind.push(r)
-                if got == 'code 8':
-                    seen['refused %s' % ('late' if u(r, 80, 4) > d['STANDIN_TIMER_MS'] else 'in time')] += 1
-                    seen['refused %s that would have been approved' % ('late' if u(r, 80, 4) > d['STANDIN_TIMER_MS'] else 'in time')] += len(blind.egress) > k
+            if silenced(d, recs):
+                bad.append((seed, 'FRONT-038'))
+            count_refusals(d, recs, seen)
         if (seed + 1 - first) % 250 == 0:
             print(seed + 1 - first, len(diffs), len(bad), flush=True)
     print(n, 'streams;', len(diffs), 'differences;', len(bad), 'violations')
@@ -201,8 +210,8 @@ def compare(n, first=0):
     return not diffs and not bad
 
 
-def hashes():
-    """RFC 4231, cases 1 to 7 (the fifth is cut to 128 bits there), then random messages and the record values."""
+def rfc4231():
+    """RFC 4231, cases 1 to 7 (the fifth is cut to 128 bits there): (key, message, result)."""
     a20, a131 = b'\xaa' * 20, b'\xaa' * 131
     long = (b'This is a test using a larger than block-size key and a larger than block-size data. The key needs to be hashed '
             b'before being used by the HMAC algorithm.')
@@ -213,10 +222,14 @@ def hashes():
              (b'\x0c' * 20, b'Test With Truncation', 'a3b6167473100ee06e0c796c2955552b'),
              (a131, b'Test Using Larger Than Block-Size Key - Hash Key First', '60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54'),
              (a131, long, '9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2')]
+    return cases
+
+
+def hashes():
     import hashlib
     import hmac
     bad = 0
-    for k, (key, msg, want) in enumerate(cases, 1):
+    for k, (key, msg, want) in enumerate(rfc4231(), 1):
         got = evidence_b.hmac256(msg, evidence_b.keyed(key)).hex(), hmac.new(key, msg, hashlib.sha256).hexdigest()
         bad += any(not g.startswith(want) for g in got)
     g = random.Random(4231)
@@ -261,16 +274,40 @@ DUE = '        good = due == BARE and not given or due == VALUE and given and re
 RIGHT = 'rec[88:96] == evidence_b.value(rec)'
 KEEP = '        return mode + 8 * online + 32 * (due if good else 3)\n'
 FORM = 'if mode - 1 not in range(6) or evidence not in range(6) or word >> 16 & 65_535 or value and evidence % 2 == 0:'
-DOOR = '        if self.R < 10 or self.byte < 96:\n'
-PASS = 'if issuer != 1 + a % self.p.issuers or not late and not self.g(h, 0, 1):'
-COUNT = '        self.refused(h, n)                                  # a request all the same\n'
-BOTH = '        for off, size in ((4, 2), (36, 2)):                 # window_next, network_next\n'
-WRITE = '            self.add(h, 16, 8, NO << 4 * place)\n'
-TAKEN = '        if place < 0 or place < 16 and self.g(h, 16, 8) >> 4 * place & 15:\n            return\n'
+DOOR = '            return self.byte < 96                           # the door\n'
 STORE = '        if self.R == 10 and not self.g(h, 0, 1) & 1:\n            self.s(h, 1, 1, self.byte)\n'
 MSG = 'msg[12:24] = rec[64:76]'
-NO_CHECK = [(DOOR, '        if True:\n')]
-X = 'int.from_bytes(rec[24:32], "little")'
+NO_CHECK = [(DOOR, '            return True\n')]
+RECORD_LEG = '    def record(self, h, ts, val, merchant, mcc):\n'
+DECIDE = '''    def decide(self, rec, a, n, x, issuer):
+        if self.R < 10 or self.byte < 96:
+            return super().decide(rec, a, n, x, issuer)
+        h = self.auth(a)
+        place, late = n - self.g(h, 2, 2), int.from_bytes(rec[80:84], "little") > self.p.standin_timer_ms
+        if issuer != 1 + a % self.p.issuers or not late and not self.g(h, 0, 1):
+            return super().decide(rec, a, n, x, issuer)
+        self.refused(h, n)
+        if place < 0 or place < 16 and self.g(h, 16, 8) >> 4 * place & 15:
+            return
+        for off, size in ((4, 2), (36, 2)):
+            self.s(h, off, size, max(self.g(h, off, size), n + 1))
+        if place < 16:
+            self.add(h, 16, 8, 8 << 4 * place)
+
+'''
+ANSWERED = [(DOOR, '            return True\n'), (RECORD_LEG, DECIDE + RECORD_LEG)]
+
+
+def leaves(what):
+    """A refused leg that is a dead letter and leaves something all the same: `what`, with the AUTH slot h, the number n and the approval slot q."""
+    return (DOOR, '            if self.byte >= 96:\n                q = int.from_bytes(rec[68:72], "little")\n'
+            '                a, n = divmod(q - self.ap0, self.p.n)\n                h, late = 1 + a, int.from_bytes(orig[80:84], "little") > self.p.standin_timer_ms\n'
+            '                fresh = 0 <= n - self.g(h, 2, 2) < 16 and not self.g(h, 16, 8) >> 4 * (n - self.g(h, 2, 2)) & 15\n'
+            '                if %s\n            return self.byte < 96\n' % what), ('            rec = rec[:84] + bytes(12) + rec[96:]\n', '            orig = rec\n            rec = rec[:84] + bytes(12) + rec[96:]\n')
+
+
+LATE = 'int.from_bytes(orig[80:84], "little") > self.p.standin_timer_ms'
+ORIG = ('            rec = rec[:84] + bytes(12) + rec[96:]\n', '            orig = rec\n            rec = rec[:84] + bytes(12) + rec[96:]\n')
 W = [
     ('every value is right', (RIGHT, 'True')),
     ('the first four bytes are compared', (RIGHT, 'rec[88:92] == evidence_b.value(rec)[:4]')),
@@ -299,42 +336,34 @@ W = [
     ('a request without proof is refused', (KEEP, '        return mode + 8 * online + 32 * (due if good and due == VALUE else 3)\n')),
     ('an authentication without a result is refused', (' (6, 1): BARE,', '')),
     ('a chip with an online authentication is proven', ('(2, 0): VALUE,', '(2, 0): VALUE, (1, 2): VALUE,')),
-    ('a contradiction is a dead letter', (FORM, FORM[:-1] + ' or (mode, evidence // 2) not in HONEST:')),
     ('a mode of 0 is a claim', ('mode - 1 not in range(6)', 'mode not in range(7)'), ('(3, 0): BARE,', '(3, 0): BARE, (0, 0): BARE,')),
-    ('a mode above 6 is answered', ('mode - 1 not in range(6)', 'mode == 0')),
-    ('an authentication code of 3 is answered', ('evidence not in range(6)', 'evidence not in range(8)')),
     ('the two kept bytes are not read', (' or word >> 16 & 65_535', '')),
     ('a value without its bit is not read', (' or value and evidence % 2 == 0', '')),
     ('the bytes behind the value are not read', ('rec = rec[:84] + bytes(12) + rec[96:]', 'rec = rec[:84] + bytes(44)')),
     ('version 6 reads the presentation', ('if self.R == 10 and cat in (2, 3):', 'if self.R >= 6 and cat in (2, 3) and rec[84]:')),
-    ('the network does not look at the presentation', (DOOR, '        if self.R < 10 or self.byte < 96 or int.from_bytes(rec[80:84], "little") > self.p.standin_timer_ms:\n')),
-    ('the network overrules itself afterwards', (WRITE, WRITE + '            if late and issuer == 1 + a % self.p.issuers and ' + X + ' <= min(self.p.standin_max_amount, self.p.standin_day_sum - self.g(h, 32, 4)) and self.g(h, 38, 1) < self.p.standin_day_count:\n'
-      '                self.add(h, 32, 4, ' + X + ')\n                self.add(h, 38, 1, 1)\n')),
-    ('the network refuses with the code of its limits', (WRITE, '            self.add(h, 16, 8, (7 if late else NO) << 4 * place)\n')),
-    ('an overtaken request has the code of its limits first', (BOTH, '        known = self.g(h, 36, 2)\n' + BOTH), (WRITE, '            self.add(h, 16, 8, (7 if late and n < known else NO) << 4 * place)\n')),
-    ('the presentation comes before the open account', (PASS, 'if issuer != 1 + a % self.p.issuers:')),
-    ('the network knows that the account is not open', (PASS, 'if issuer != 1 + a % self.p.issuers or not self.g(h, 0, 1) and (setattr(self, "byte", 0) or True):')),
-    ('the presentation comes before the route', (PASS, 'if not late and not self.g(h, 0, 1):')),
-    ('the request limit comes before the presentation', (COUNT, '        over = self.refused(h, n) and not late\n'), (WRITE, '            self.add(h, 16, 8, (5 if over else NO) << 4 * place)\n')),
-    ('the funds come before the presentation', (WRITE, '            self.add(h, 16, 8, (2 if not late and ' + X + ' > self.g(h, 8, 8, True) - self.g(h, 28, 4) else NO) << 4 * place)\n')),
-    ('a refused request is not counted by the request limit', (COUNT, '')),
-    ('only a refused request in time is counted by the request limit', (COUNT, '        if not late:\n    ' + COUNT)),
-    ('network_next stays at a refusal', (BOTH, '        for off, size in ((4, 2),):\n')),
-    ('window_next stays at a refusal', (BOTH, '        for off, size in ((36, 2),):\n')),
-    ('a refused request takes no log entry', (WRITE, '            pass\n')),
-    ('a refused request is emitted', (WRITE, WRITE + '            out = bytearray(rec)\n            out[22] = 2\n            out[40:44] = crc_of(out).to_bytes(4, "little")\n            self.egress.append(bytes(out))\n')),
-    ('a refused request is held in the window', (WRITE, WRITE + '            self.add(h, 28, 4, ' + X + ')\n')),
-    ('beyond the log a refused late request counts for the network', (BOTH, '        if place > 15 and late:\n            return super().decide(rec, a, n, x, issuer)\n' + BOTH), (COUNT, '        if place <= 15 or not late:\n    ' + COUNT)),
-    ('the genuine message after a refusal is answered', ('            return super().decide(rec, a, n, x, issuer)\n        h = self.auth(a)\n',
-      '            h, place = self.auth(a), n - self.g(self.auth(a), 2, 2)\n            if self.R == 10 and 0 <= place < 16 and self.g(h, 16, 8) >> 4 * place & 15 == NO:\n                self.add(h, 16, 8, -(NO << 4 * place))\n'
-      '            return super().decide(rec, a, n, x, issuer)\n        h = self.auth(a)\n')),
+    ('a refused request is answered with 8 and counted', *ANSWERED),
+    ('only a request in time is checked', ORIG, (DOOR, '            return self.byte < 96 or ' + LATE + '\n')),
+    ('only a late request is checked', ORIG, (DOOR, '            return self.byte < 96 or not ' + LATE + '\n')),
+    ('only the decision leg is checked', (DOOR, '            return self.byte < 96 or cat == 3\n')),
+    ('only the record leg is checked', (DOOR, '            return self.byte < 96 or cat == 2\n')),
+    ('a leg without a route is not checked', (DOOR, '            return self.byte < 96 or int.from_bytes(rec[78:80], "little") != 1 + (int.from_bytes(rec[64:68], "little") - 1) % self.p.issuers\n')),
+    ('an account that is not open is not checked', (DOOR, '            return self.byte < 96 or not self.g(int.from_bytes(rec[64:68], "little"), 0, 1)\n')),
+    ('a refused leg is dropped without a trace', (DOOR, '            if self.byte >= 96:\n                self.dead = lambda *_: self.__dict__.pop("dead")\n' + DOOR)),
+    ('a refused request raises network_next', *leaves('cat == 2: self.s(h, 36, 2, max(self.g(h, 36, 2), n + 1))')),
+    ('a refused request raises window_next', *leaves('cat == 2: self.s(h, 4, 2, max(self.g(h, 4, 2), n + 1))')),
+    ('a refused request takes a log entry', *leaves('cat == 2 and fresh: self.add(h, 16, 8, 8 << 4 * (n - self.g(h, 2, 2)))')),
+    ('a refused request is counted by the request limit', *leaves('cat == 2: self.refused(h, n)')),
+    ('a refused late request is counted by the network', *leaves('cat == 2 and late: self.add(h, 32, 4, val); self.add(h, 38, 1, 1)')),
+    ('beyond the log a refused late request is counted by the network', *leaves('cat == 2 and late and n - self.g(h, 2, 2) > 15: self.add(h, 32, 4, val); self.add(h, 38, 1, 1)')),
+    ('a refused request is held in the window', *leaves('cat == 2: self.add(h, 28, 4, val)')),
+    ('a refused request takes the approval', *leaves('cat == 3 and not self.g(q, 0, 1) & 1: self.s(q, 0, 1, self.g(q, 0, 1) | 1); self.s(q, 49, 1, 8)')),
+    ('a refused record leg withdraws the approval', *leaves('cat == 3 and self.g(q, 48, 1) == 1: self.s(q, 48, 1, 3)')),
+    ('a refused request is emitted', *leaves('cat == 2: self.egress.append(bytes(orig[:22] + bytes([2]) + orig[23:]))')),
     ('the approval keeps no result', (STORE, STORE.replace('self.byte)', 'self.byte % 32)'))),
-    ('the approval keeps what the mode promises', (STORE, STORE.replace('self.byte)', 'self.byte if self.byte < 96 else self.byte % 32 + 32 * HONEST.get((self.byte % 8, self.byte // 8 % 4), 3))'))),
     ('bit 7 says that a value was there', ('            self.byte = self.seen(rec)\n', '            self.byte, self.given = self.seen(rec), rec[85] % 2\n'),
      (STORE, STORE.replace('self.byte)', 'self.byte + 128 * self.given)'))),
     ('authentication and result change places', (STORE, STORE.replace('self.byte)', 'self.byte % 8 + (self.byte >> 5 << 3) + (self.byte >> 3 & 3) * 32)'))),
     ('a second record leg is stored', (STORE, STORE.replace(' and not self.g(h, 0, 1) & 1', ''))),
-    ('a contradiction is stored as malformed', (STORE, STORE.replace('self.byte)', 'self.byte if (self.byte % 8, self.byte // 8 % 4) in HONEST else 0)'))),
 ]
 
 
@@ -385,11 +414,12 @@ def misreadings(n, first=0, last=None):
                 bad = judged(*c, onto=make, regular=s % 4 == 3)
                 found.update(bad)
         shown = [s.split('.')[0] for s in ex.sections() if broken(s, make)]
+        apart = sum(bool(silenced(*c, make)) for s, c in hit[:8] if c[0]['R'] == 10 and wrong(*c))
         missed += not hit or not shown
-        one = {v for v in found if v not in ('VF3', 'VF4', 'VS6', 'VL5', 'INV-017', 'INV-033', 'STANDIN-083')}
+        one = {v for v in found if v not in ('VF2', 'VF3', 'VF4', 'VS6', 'VL5', 'INV-017', 'INV-033', 'STANDIN-083')}
         silent += [what] * (not one)
         print(f"{len(hit):5} of {n}  {what}  (invariants, first {min(8, len(hit))}: "
-              f"{', '.join(f'{k} {v}' for k, v in sorted(found.items())) or 'silent'}; examples: {' '.join(shown) or 'none'})", flush=True)
+              f"{', '.join(f'{k} {v}' for k, v in sorted(found.items())) or 'silent'}; without its refused legs: {apart}; examples: {' '.join(shown) or 'none'})", flush=True)
     print(len(W[first:last]) - missed, 'of', len(W[first:last]), 'misreadings shown by a stream and by an example')
     print(len(silent), 'that no invariant shows which reads one table alone:', *silent, sep='\n    ')
     return not missed
@@ -425,17 +455,17 @@ def broken(sec, make):
 
 # -- images that a checker of the invariants is given (proof-design.md section 17) ----------------------------------------
 PLANTED = [  # example, (slot, byte, size, planted), what else the checker has, reported
-    ('F27', (7, 1, 1, 97), '', 'VF1'),                      # no record leg yet
+    ('F27', (7, 1, 1, 33), '', 'VF1'),                      # no record leg yet
     ('F05', (7, 1, 1, 0), '', 'VF1'),
     ('F05', (7, 1, 1, 35), '', 'VF1'),                      # a swipe that is proven
     ('F05', (7, 1, 1, 195), '', 'VF1'),                     # bit 7
     ('F05', (7, 1, 1, 71), '', 'VF1'),                      # mode 7
-    ('F05', (7, 1, 1, 99), 'well formed', 'VF2'),           # approved and refused
-    ('F05', (9, 1, 1, 33), 'well formed', 'VF2'),           # declined for a presentation that is proven
+    ('F05', (7, 1, 1, 99), '', 'VF1'),                      # a refused leg that was stored
     ('F05', (7, 1, 1, 68), 'the ingress', 'VF3'),           # keyed, not swiped
-    ('F05', (9, 49, 1, 7), 'the ingress', 'VF4'),
-    ('F05', (7, 1, 1, 99), '', None),                       # one table says nothing here
-    ('F05', (9, 49, 1, 7), '', None),
+    ('F11', (7, 49, 1, 8), 'the ingress', 'VF2'),           # a refused request that was answered
+    ('F05', (1, 36, 2, 3), 'the ingress', 'VF4, VS1'),      # network_next as if request 2 had counted
+    ('F05', (7, 1, 1, 68), '', None),                       # one table says nothing here
+    ('F11', (7, 49, 1, 8), '', None),
 ]
 
 
@@ -451,14 +481,12 @@ def planted():
             h.feed(r, m.push(r))
             if r[22] == 0xFF:
                 break
-        kw = dict(history=h if known == 'the ingress' else None, regular=known == 'well formed')
-        if known == 'well formed':
-            kw['history'] = None
+        kw = dict(history=h if known == 'the ingress' else None)
         clean = inv.check(m, (), **kw)
         was = u(m.slot(slot).b, off, size)
         m.slot(slot).b[off:off + size] = v.to_bytes(size, 'little')
         got = sorted({x.split()[0] for x in inv.check(m, (), **kw)})
-        ok = not clean and was != v and got == ([want] if want else [])
+        ok = not clean and was != v and got == (want.split(', ') if want else [])
         bad += not ok
         print('' if ok else 'WRONG', name, 'slot', slot, 'byte', off, 'right', was, 'planted', v, 'with', known or 'the table alone', '- reported', got, 'wanted', want)
     return not bad
@@ -533,8 +561,8 @@ def vectors():
                 bad.append(v['name'])
         m = played(new_a, d, recs)[0]
         got = [m.approval(a, n) for a in range(m.A) for n in range(m.N)]
-        seen.update([f"version {d['R']}"] + [f'with a result {k}' for k in (1, 2, 3) if any(q.presentation >> 5 == k for q in got)]
-                    + ['with a response 8'] * any(q.response == 8 for q in got))
+        seen.update([f"version {d['R']}"] + [f'with a result {k}' for k in (1, 2) if any(q.presentation >> 5 == k for q in got)]
+                    + ['with a refused leg'] * any(e[46] == 11 and e[45] == 0 and streams.is_(e, 2, 3) and front_a.formed(e) and front_a.result(e) == 3 for e in m.dlq))
     print(len(whole['values']), 'values,', len(whole['vectors']), 'vectors;', len(bad), 'differences', bad[:5], dict(sorted(seen.items())))
     return not bad
 

@@ -32,7 +32,7 @@ The scope is authorization, one final presentment per approval, a statement per 
 | 4 | version 3 and `approval-life-design.md`: the term of a hold as a run parameter, the expiry of an approval, and the flag of a clearing that comes after it |
 | 5 | version 4 and `mid-year-rule-design.md` §2 to §7: the `LIMIT_SET` record, the fields it needs, the limit test before the credit decision, one more response code, and the reset of the count at the cycle close |
 | 6 | version 5 and `stand-in-design.md` §2 to §6: the answer time on the authorization legs, the `ADVICE` record, the network's answer to a late request within limits of its own, two more response codes, the hold that waits for the advice, and the reset of the network's counters when a day is closed |
-| 10 | version 6 and `front-of-path-design.md` §2 to §5: how the card was presented on the authorization legs, a keyed value on those that prove something, the refusal of a request whose value is wrong, one more response code, and one byte more of an approval |
+| 10 | version 6 and `front-of-path-design.md` §2 to §5: how the card was presented on the authorization legs, a keyed value on those that prove something, the refusal of a leg that ought to prove itself and does not, before anything reads the account, and one byte more of an approval |
 
 Each version contains the ones before it. "Version 2" as a mark, or "in version 2" in a rule, therefore means every run with `R >= 2`, "version 3" every run with `R >= 3`, "version 4" every run with `R >= 4`, "version 5" every run with `R >= 5`, "version 6" every run with `R >= 6`, and "version 10" every run with `R >= 10`. A number that the table leaves out is no version, and a run that names it is refused. Where one version alone is meant, the text gives `R` with an equals sign, such as `R = 2`.
 
@@ -50,7 +50,7 @@ Version 10 lets a request say how the card was presented, and refuses one that o
 
 In a version 1 run a `PAYMENT` record is an unknown kind and is rejected. In a run whose `R` is below the version of a field's mark, the bytes of that field are reserved: zero at all times. The outcome of a stream under a given version never changes. A layout, constant or rule that would change it takes a new version, and a program that follows several versions gives each its own outcome.
 
-For a stream without `PAYMENT` records, with the same `RUN_TAG`, a run with `R = 1` and one with `R = 2` differ only in three fields: `STATEMENT.minimum_due`, `STATEMENT.flags` and `LEDGER.past_due` (§4.4, §4.5). For any stream, with the same `RUN_TAG`, a run with `R = 2` and one with `R = 3` do not differ at all when two things hold. No statement fails its due test, or both fee amounts are 0. And no accepted `PAYMENT` has, when it is applied, a `payment_number` above the `payment_next` of its account: each account's payment numbers come in ascending order from 0 with none left out, repeats allowed, as in a well-formed stream (§9). A run with `R = 3` and one with `R = 4` do not differ, under the same condition on `RUN_TAG`, when no approval expires (`approval-life-design.md` §1). Nor do one with `R = 4` and one with `R = 5` when the second accepts no `LIMIT_SET` (`mid-year-rule-design.md` §1). One with `R = 5` and one with `R = 6` differ in `AUTH.network_next` alone when no authorization leg has an answer time other than 0 and the stream has no `ADVICE` (`stand-in-design.md` §1). One with `R = 6` and one with `R = 10` need streams that differ, since each refuses the authorization legs of the other. When no request is refused for its presentation, they differ in `APPROVAL.presentation` alone (`front-of-path-design.md` §6).
+For a stream without `PAYMENT` records, with the same `RUN_TAG`, a run with `R = 1` and one with `R = 2` differ only in three fields: `STATEMENT.minimum_due`, `STATEMENT.flags` and `LEDGER.past_due` (§4.4, §4.5). For any stream, with the same `RUN_TAG`, a run with `R = 2` and one with `R = 3` do not differ at all when two things hold. No statement fails its due test, or both fee amounts are 0. And no accepted `PAYMENT` has, when it is applied, a `payment_number` above the `payment_next` of its account: each account's payment numbers come in ascending order from 0 with none left out, repeats allowed, as in a well-formed stream (§9). A run with `R = 3` and one with `R = 4` do not differ, under the same condition on `RUN_TAG`, when no approval expires (`approval-life-design.md` §1). Nor do one with `R = 4` and one with `R = 5` when the second accepts no `LIMIT_SET` (`mid-year-rule-design.md` §1). One with `R = 5` and one with `R = 6` differ in `AUTH.network_next` alone when no authorization leg has an answer time other than 0 and the stream has no `ADVICE` (`stand-in-design.md` §1). One with `R = 6` and one with `R = 10` need streams that differ, since each refuses the authorization legs of the other. When no leg is refused for its presentation, they differ in `APPROVAL.presentation` alone (`front-of-path-design.md` §10).
 
 ### 1.1 Terms
 
@@ -243,7 +243,8 @@ A data record that passes §3.3 is dead-lettered with reason 11 and `dlq_op_inde
 7. For `AUTH_DECIDE`, `AUTH_RECORD`, `CLEARING` and `ADVICE`: `account_slot` is an AUTH slot, `approval_slot` is an APPROVAL slot, and both name the same account `a`.
 8. For `AUTH_DECIDE`: `domain_id = account_slot`. For `AUTH_RECORD`, `CLEARING` and `ADVICE`: `domain_id = approval_slot`.
 9. For `PAYMENT`: `account_slot + A = domain_id`, computed exactly, so that both name the same account `a`, and `payment_number <= 65,534`.
-10. Every payload byte §3.2 lists as zero is zero. In version 10 the presentation of an authorization leg is not malformed (`front-of-path-design.md` §2).
+10. Every payload byte §3.2 lists as zero is zero. In version 10 the presentation of an authorization leg has the form of `front-of-path-design.md` §2.
+11. In version 10 an authorization leg proves or claims what its presentation asks for; one that is refused by `front-of-path-design.md` §3 fails here, after every other check.
 
 All failures share reason 11, so their order cannot be observed. A leg that passes is *well addressed*: its account and slot agree, and its request number where it has one. Amounts such as 0 and `2^64 − 1`, which reads as −1, fail test 5, so a payment never raises what an account owes.
 
@@ -460,11 +461,11 @@ The first test that fails gives the code:
 
 In version 6 the issuer takes this decision only on a request that it answers in time. A late request with the right issuer gets the network's answer instead (`stand-in-design.md` §5.1).
 
-In version 10 the presentation is tested between the open account and the request limit, and by the network before its limits. A request that fails there gets code 8, `DECLINED_PRESENTATION` (`front-of-path-design.md` §5.1).
+In version 10 a request that is refused for its presentation comes to none of these tests. It is a dead letter and has no response code (`front-of-path-design.md` §5.1).
 
 `open_to_buy` may be negative. An amount equal to what is left is approved. There is no over-limit tolerance and no partial approval.
 
-Code 15, `UNLOGGED`, is never written to the log. Settlement gives it to a request that its window passed over without a log entry (§6.2): the request was beyond the log's sixteen entries, or its `AUTH_DECIDE` leg had not arrived. It counts as declined. Codes 6 and 7 are the answers of the network in version 6 (`stand-in-design.md` §5.1). Codes 9 to 14 are reserved, below version 10 code 8 is too, below version 6 codes 6 and 7, and below version 5 code 5.
+Code 15, `UNLOGGED`, is never written to the log. Settlement gives it to a request that its window passed over without a log entry (§6.2): the request was beyond the log's sixteen entries, or its `AUTH_DECIDE` leg had not arrived. It counts as declined. Codes 6 and 7 are the answers of the network in version 6 (`stand-in-design.md` §5.1). Codes 8 to 14 are reserved, below version 6 codes 6 and 7 are too, and below version 5 code 5.
 
 ### 5.4 `AUTH_RECORD` on APPROVAL slot
 
@@ -533,7 +534,7 @@ For each approval of the account, in ascending request number, two rules in this
 **Confirm.** When `state = PENDING`, `legs` bit 0 is set and `response` is not 0:
 
 - `response = APPROVED`: `state = OPEN`, `hold = request_amount`, `LEDGER.confirmed_holds += hold`;
-- any other code, 2 to 15: `state = DECLINED`. The codes 5 to 14 are treated like 2, 3, 4 and 15; no stream produces 6 to 14 below version 6, nor 5 below version 5. In version 6 code 6 is an approval by the network: it opens a hold when it is advised and else stays `PENDING` (`stand-in-design.md` §6); code 7 is a decline, and no stream produces 8 to 14. In version 10 code 8 is a decline as well, and no stream produces 9 to 14.
+- any other code, 2 to 15: `state = DECLINED`. The codes 5 to 14 are treated like 2, 3, 4 and 15; no stream produces 6 to 14 below version 6, nor 5 below version 5. In version 6 code 6 is an approval by the network: it opens a hold when it is advised and else stays `PENDING` (`stand-in-design.md` §6); code 7 is a decline, and no stream produces 8 to 14.
 
 **Post.** When `legs` bit 1 is set and `posted = 0`, with `k = clearing_amount`:
 
@@ -665,7 +666,7 @@ A *barrier* is an accepted CHECKPOINT of any stream, and the table as it stands 
 - **V24 and V25** belong to version 3. In a run with `R <= 2` they are neither evaluated nor named, and V2 to V4 and V19 take `late_fee` and `cycle_late_fee` as 0 without reading them. A byte other than 0 in one of these two fields then violates V13 alone, with the same two exceptions, V5 and V18, as above.
 - **V26 to V30** belong to version 4 and are stated in `approval-life-design.md` §6. In a run with `R <= 3` they are neither evaluated nor named.
 - **VS1 to VS6** belong to version 6 and are stated in `stand-in-design.md` §9, with what version 6 changes in V8, V10, V11, V13, V16, V17 and V28. In a run with `R <= 5` they are neither evaluated nor named.
-- **VF1 to VF4** belong to version 10 and are stated in `front-of-path-design.md` §7, with what version 10 changes in V13 and VS5. In a run with `R <= 9` they are neither evaluated nor named.
+- **VF1 to VF4** belong to version 10 and are stated in `front-of-path-design.md` §7, with what version 10 changes in V13. In a run with `R <= 9` they are neither evaluated nor named.
 - **VL1 to VL5** belong to version 5 and are stated in `mid-year-rule-design.md` §7. In a run with `R <= 4` they are neither evaluated nor named.
 
 The invariants do not cover the choice among the decline codes: a table with a wrong one of 2, 3, 4 and 15 satisfies them all, and one with a wrong 5 violates VL3 only where the account could not have had it. Apart from that only a replay of the stream can check the code. Nor do they show a payment that was credited after the cycle close of its own step: it stands on the next statement, every sum is right, and again only a replay tells. The same holds for a wrong mark where V20 is silent (below): V24 and V25 tie the late fee to the mark, so a wrong mark and the fee that belongs to it pass together.
@@ -724,7 +725,7 @@ The generator (`../world/world-design.md`) produces streams with these propertie
 - **Payments.** A version 1 stream has none. From version 2 on an account's payments take the numbers 0, 1, 2, … in stream order, and each stands after the account's opening. So no payment of a well-formed stream is overtaken, and in version 3 `payments_owed` is 0 in every table of one.
 - **Limits.** A stream below version 5 has no `LIMIT_SET`, and one of version 5 or higher has at most one for each account, after its opening (`mid-year-rule-design.md` §10.4).
 - **Advices.** A stream below version 6 has no `ADVICE`. In version 6 each stands after both legs of the approval by the network that it names, once at most, with its amount; an approval may stay without one. A clearing may name an approval by the network that is not advised (`stand-in-design.md` §11).
-- **Presentations.** In version 10 both legs of a request carry the same presentation, none is malformed, and a refused request has no clearing and no advice (`front-of-path-design.md` §9).
+- **Presentations.** In version 10 both legs of a request carry the same presentation, none is malformed, and a refused request has no clearing and no advice. Both legs of a refused request are dead letters, the only ones that a well-formed stream has (`front-of-path-design.md` §9).
 - **CRC.** Every record, control records included, has `CRC_PRESENT` set and a valid CRC.
 
 ## 10. Worked Example
@@ -1186,7 +1187,7 @@ No element path, field length or code value of ISO 20022 is used or claimed.
 | `LIMIT` | `mid-year-rule-design.md` §1 to §7: the version 5 record, fields, response code, limit test, order of the credit decision and reset, V13 in its version 5 form, VL1 to VL5. Its lines are in `mid-year-rule-specs.md` |
 | `SWITCH` | `mid-year-rule-design.md` §9 and §10: a run whose version changes from 4 to 5 at a barrier, when a program refuses the change, and what a comparison of such runs must show. Its lines are in `mid-year-rule-specs.md` |
 | `STANDIN` | `stand-in-design.md`: the version 6 parameters, answer time, advice, fields, codes, the network's answer, the confirm rule for an approval of the network, the reset, VS1 to VS6 and the version 6 forms of V8, V10, V11, V16, V17 and V28. Its lines are in `stand-in-specs.md` |
-| `FRONT` | `front-of-path-design.md`: the presentation on the authorization legs, the evidence value and its key, what a leg proves, the refusal by the issuer and by the network, `APPROVAL.presentation`, code 8, VF1 to VF4 and the version 10 forms of V13 and VS5. Its lines are in `front-of-path-specs.md` |
+| `FRONT` | `front-of-path-design.md`: the presentation on the authorization legs, the evidence value and its key, what a leg proves, the refusal of a leg before anything reads the account, `APPROVAL.presentation`, VF1 to VF4 and the version 10 form of V13. Its lines are in `front-of-path-specs.md` |
 
 The properties of §9 are requirements on the generator and belong to `../world/`. The state after the worked example of §10 is specified in `SETTLE` and `STMT`.
 

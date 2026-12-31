@@ -110,7 +110,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Acquirer | absent (clearing positions) | the stream enters as if from one acquirer |
 | Network: routing | simplified | an issuer number, checked against the account's issuer |
 | Network: stand-in | simplified (version 6) | the network answers when the issuer is later than a timer, within an amount, a daily sum and a daily number, and tells the issuer by an advice; timer, limits and advice are house rules; below version 6 the issuer always answers |
-| Issuer: decision | built | open account, correct route, amount within open-to-buy; in version 10 also a presentation that proves what it ought to, which the network tests when the issuer is late; in version 5 also, for an account that has one, a limit on its requests in a statement cycle |
+| Issuer: decision | built | open account, correct route, amount within open-to-buy; in version 10 a request that ought to prove itself and does not is rejected before the issuer or the network sees it; in version 5 also, for an account that has one, a limit on its requests in a statement cycle |
 | Life of the approval | simplified | open, cleared or declined; in version 4 a hold expires when its term has run out, and a later clearing is posted and flagged; no reversal and no clearing in parts |
 | Clearing | built | one final presentment per approval, posted at the next settlement step |
 | Settlement between parties | absent (clearing positions) | — |
@@ -134,7 +134,7 @@ An area is done when its rules, its events in the generator, its invariants, its
 | 7 | A rule added mid-year | An operator that claims the slack bytes of a running year; its rule is a limit on an account's requests in a cycle | Savepoint of the old chain resumed under the new, at every barrier it is offered at and with kills on both sides; compared byte for byte with a year run under the new chain throughout, and that one with the oracle. That the old chain ran is attested by the record each life leaves |
 | 8 | Disputes | Billing-error claims and chargebacks | Deadlines across month and year ends; disputes of unknown or already disputed items |
 | 9 | Tokens and virtual card numbers | Card numbers, tokens, controls | Tokens outside their domain or expired; bad check digits; a mapping created just before a kill |
-| 10 | Front of the path | How the card was read, checkout, and a request that can be forged | Forged, contradictory and malformed presentations, to an issuer in time and to one that is late; two legs that tell two stories; a kill between them |
+| 10 | Front of the path | How the card was read, checkout, and a request that can be forged | Forged, contradictory and malformed presentations, to an issuer in time and to one that is late, which must leave the account as if they had not come; two legs that tell two stories; a kill between them |
 
 Acquirers are no part of area 10. They land with clearing and settlement positions, in an area of their own, whose attack is that positions sum to zero at every barrier. Neither stand-in nor the front of the path needs them: the first adds the issuer's latency and silence, the second what a request proves, and no rule of either asks who sent the request to the network.
 
@@ -144,7 +144,7 @@ Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.m
 
 Area 4 is rules version 6 and stands on version 5 (`rules/stand-in-design.md`, `decisions/stand-in.md`). It is the first area in which two parties hold different books, those of the network and those of the issuer. A year is run under version 6 as a whole. That an issuer and the network both answer one request cannot occur in it, so no attack of the card year says anything about that defect.
 
-Area 10 is rules version 10 and stands on version 6 (`rules/front-of-path-design.md`, `decisions/front-of-path.md`). In it a request can be forged for the first time, and be refused for that. The keyed value it checks is made in this house and protects nothing. A forger who only claims, by a swiped or typed number, is believed, and no attack can find him. A year is run under version 10 as a whole.
+Area 10 is rules version 10 and stands on version 6 (`rules/front-of-path-design.md`, `decisions/front-of-path.md`). In it a request can be forged for the first time, and be refused for that. A refused request is a dead letter and costs the account nothing, so whoever has no key cannot lock the cardholder out with it. The keyed value it checks is made in this house and protects nothing. A forger who only claims, by a swiped or typed number, is believed. No attack can find him, and he can lock an account out. A year is run under version 10 as a whole.
 
 An area that has not landed is described in no result as working.
 

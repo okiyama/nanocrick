@@ -467,13 +467,13 @@ Prompt clearings often arrive in the same window as their request, before settle
 
 The generator asks a *reference model* two questions. For every record: does it go to egress, and is it dead-lettered? And in a version 2 world, for an account whose cycle has just closed: what does its last statement say? The model is a trait of this module with one method for each (§11). The first takes the 128 bytes of a record. The second takes an account, changes nothing in the model, and gives the closing day, the due day, the new balance and the minimum payment of the statement the account cut last, as of the last record pushed. It is asked once per account and cycle, so its cost should not grow with the number of slots. In a version 1 world it is never asked. The work is done by `generate_with`, which is given a model as a trait object. `generate` is a thin call of it with the independent oracle, package `nc-gym-card-oracle`, behind a small adapter.
 
-The seam lets a test hand in a model that dead-letters a record, which no correct pair of generator and oracle ever does. It also lets the generator be built and tested without the oracle.
+The seam lets a test hand in a model that dead-letters a record of its own choice, which no correct pair of generator and oracle ever does. It also lets the generator be built and tested without the oracle.
 
 The oracle implements the rules leaf and depends on no nanocrick crate; its interface belongs to the proof leaf (`../proof/proof-design.md` §9.1). The adapter hands the oracle the rules version and, with the other parameters, at version 3 the two fee amounts and at version 4 the term of a hold (`NC-GYM-CARD-WORLD-387`). Version 5 has no parameter more to hand over; at version 6 the timer and the three limits of the network go with them (`NC-GYM-CARD-WORLD-477`). `RUN_TAG` is derived from the finished manifest and influences no outcome (`rules-design.md` §2.1), so `generate` builds the oracle with tag 1. An oracle that refuses parameters this leaf accepts is a disagreement inside the program (exit 70), found before the target directory is judged.
 
 The generator pushes every record it writes, control records included, in stream order and as final bytes, and reads nothing from the model but the two answers.
 
-- If the model dead-letters any record of a well-formed stream, `generate_with`, and `generate` with it, fails with exit 70, names the record's position, removes its temporary file and every directory the call itself created, and leaves no manifest. An `ingress.bin` that stood there without a manifest stays as it was. The generator encodes with the engine side's codecs and the model decodes with its own, so this also catches a disagreement about the layout.
+- If the model dead-letters any record of a well-formed stream but a leg that the generator has made to be refused (§15.7), `generate_with`, and `generate` with it, fails with exit 70, names the record's position, removes its temporary file and every directory the call itself created, and leaves no manifest. An `ingress.bin` that stood there without a manifest stays as it was. The generator encodes with the engine side's codecs and the model decodes with its own, so this also catches a disagreement about the layout.
 - The generator knows from the calendar which statements exist. When the model has no statement for an account whose cycle day has just closed, gives one with another closing day, gives a due day less than 22 or more than 31 days after the closing day, or asks for a minimum of 0 on a balance above 0, the two disagree about the rules, and the call fails with exit 70 in the same way.
 - An error in the model can make the world less realistic. It cannot hide an engine error, because the comparison of engine and oracle runs over the finished file and takes nothing from the generator's model.
 - The generator's cost includes the model's settlement step at every TICK.
@@ -1431,20 +1431,20 @@ Two rules join them: `swipe_permille + keyed_permille + contactless_permille <= 
 
 It is `standin` (§2.8) with `rules_version = 10` and these settings (`NC-GYM-CARD-WORLD-544`): `online_permille = 500`, `contactless_permille = 350`, `swipe_permille = 200`, `keyed_permille = 100`, `on_file_permille = 250`, `authentication_permille = 700`, `authentication_no_result_permille = 150`, `authentication_failed_permille = 100`, `forged_permille = 150` and `forged_claim_permille = 250`.
 
-One request in seven is forged, which no real year has. The set is there so that each way to forge meets each situation of stand-in, limits and late fees. It has 4,229 records with 1,497 requests, 225 of them forged and 168 of these refused.
+One request in seven is forged, which no real year has. The set is there so that each way to forge meets each situation of stand-in, limits and late fees. It has 4,236 records with 1,497 requests, 225 of them forged and 168 of these refused, so 336 dead letters.
 
 What the oracle shows for this stream is the *presentation floor*. Like the other floors it stays when the values of the set change:
 
 | Situation | What there is |
 |---|---|
-| Refused although the credit was there (`NC-GYM-CARD-WORLD-560`) | a request in time with response 8 that is within its account's request limit and not above what is left |
-| Refused although the network could have lent (`NC-GYM-CARD-WORLD-561`) | a late request with response 8 that is within all three limits of the network |
-| The reason comes first (`NC-GYM-CARD-WORLD-562`) | a late request with response 8 above a limit of the network, and one in time with response 8 at a request limit that is used up |
+| Refused although the credit was there (`NC-GYM-CARD-WORLD-560`) | a refused request in time that is within its account's request limit and not above what is left |
+| Refused although the network could have lent (`NC-GYM-CARD-WORLD-561`) | a refused late request that is within all three limits of the network |
+| Refused whatever else is wrong (`NC-GYM-CARD-WORLD-562`) | a refused late request above a limit of the network, and a refused one in time at a request limit that is used up |
 | A forger is believed (`NC-GYM-CARD-WORLD-563`) | a forged request that is approved by the issuer, and one that is approved by the network |
 | Proven and claimed side by side (`NC-GYM-CARD-WORLD-564`) | for each of the two, requests with response 1, with response 6, and approvals that end `CLEARED` and `EXPIRED` |
 | Every presentation (`NC-GYM-CARD-WORLD-565`) | an approved request of each of the eight kinds that no rule refuses |
-| The cardholder pays with the limit (`NC-GYM-CARD-WORLD-566`) | a request with response 5 on an account that has had a request with response 8 counted since its count was last set to 0 |
-| On the bill (`NC-GYM-CARD-WORLD-567`) | an account with a late fee and a request with response 8 |
+| The cardholder keeps the limit (`NC-GYM-CARD-WORLD-566`) | an approved request in time that would be above its account's request limit if the refused requests since the last cycle close had been counted |
+| On the bill (`NC-GYM-CARD-WORLD-567`) | an account with a late fee and a refused request |
 | Purchases that never were (`NC-GYM-CARD-WORLD-568`) | an `authentications_failed` above 0 |
 
 The first two lines are the reason for the set. Without them a program that never compares a value passes everything that is run over the stream (`../rules/front-of-path-design.md` §8).
@@ -1481,7 +1481,7 @@ An invented value could be right by accident, once in 2^64 requests. The generat
 
 **A clearing or an advice** has the request's first 16 payload bytes and zeros from there on (`NC-GYM-CARD-WORLD-554`).
 
-**What stays put.** No setting changes an attempt. With `forged_permille` and `authentication_failed_permille` at 0 the ingress is that of the version 6 world but for payload bytes `20..32` and the CRC of the authorization legs (`NC-GYM-CARD-WORLD-555`). With a forgery or a failure this ends at the first one: a refused request leaves credit for the next, and a failure moves the request numbers.
+**What stays put.** No setting changes an attempt. With `forged_permille` and `authentication_failed_permille` at 0 the ingress is that of the version 6 world but for payload bytes `20..32` and the CRC of the authorization legs (`NC-GYM-CARD-WORLD-555`). With a forgery or a failure this ends at the first one: a refused request leaves credit for the next, and a failure moves the request numbers. A refused request keeps the number it was written with, so the account's accepted requests have a gap there.
 
 The digests of `presented`, and of `presented` mutated with every kind once, are pinned like those of the other sets (§3.4; `NC-GYM-CARD-WORLD-558`, `NC-GYM-CARD-WORLD-559`).
 
@@ -1514,7 +1514,7 @@ W1 to W21 hold for a version 10 stream with two readings. The payload bytes that
 
 | # | Property |
 |---|---|
-| W22 | Every authorization leg has an entry mode from 1 to 6, `evidence` of at most 5, and no value where `evidence` says there is none. The number of requests whose `AUTH_DECIDE` leg is refused is `requests_forged − requests_forged_claimed`. No clearing and no advice names one of them (`NC-GYM-CARD-WORLD-578`, `NC-GYM-CARD-WORLD-579`) |
+| W22 | Every authorization leg has an entry mode from 1 to 6, `evidence` of at most 5, and no value where `evidence` says there is none. The number of requests whose `AUTH_DECIDE` leg is refused is `requests_forged − requests_forged_claimed`. No clearing and no advice stands after such a leg with its `approval_slot` (`NC-GYM-CARD-WORLD-578`, `NC-GYM-CARD-WORLD-579`) |
 
 W22 is the one property for which `check` needs the key. It is a statement about each record and not about the rules of an account, so `check` still needs no oracle.
 
@@ -1530,21 +1530,21 @@ Version 10 has the 64 kinds of version 6 and eleven more (`NC-GYM-CARD-WORLD-581
 | 66 | `evidence_borrowed` | proven requests before which another proven request of their account stands | the request | `evidence_value` becomes that of the nearest such request | none | W22 |
 | 67 | `evidence_removed` | proven requests | the request | Bit 0 of `evidence` and `evidence_value` become zero | none | W22 |
 | 68 | `evidence_stepped_down` | proven requests | the request | A checkout stays one, without authentication, and any other becomes a swipe; `evidence` and `evidence_value` become zero | none | none |
-| 69 | `amount_above_evidence` | proven requests below `MAX_AMOUNT` | the request | The amount rises by one cent | none | W14 where it is cleared, W22 |
+| 69 | `amount_above_evidence` | proven requests below `MAX_AMOUNT` | the request | The amount rises by one cent | none | W14 where it is cleared, W21 where it is advised, W22 |
 | 70 | `merchant_beside_evidence` | proven requests | the request | `merchant` becomes the next number, or 0 after the last | none | W13 where that merchant has another category, W14 where it is cleared, W22 |
 | 71 | `category_beside_evidence` | proven requests | the request | `mcc` becomes 5411, or 5812 when it is 5411 | none | W13 where another leg names the merchant, W14 where it is cleared |
 | 72 | `presentation_contradicts` | requests that are not refused | the request | `entry_mode` and `evidence` become the drawn pair, and `evidence_value` the correct one for it when bit 0 is set, else zero | `below(25)`; offers the 25 contradictions of `../rules/front-of-path-design.md` §3, by mode and then by `evidence` | W22 |
-| 73 | `presentation_malformed` | requests | the request | One payload byte gets a value that no leg may have | `below(9)`; offers byte 20 with 0, 7, 255; byte 21 with 6, 8, 128; byte 22, 23 and 32 with 1 | W22 for the first six, W3 for the last three |
+| 73 | `presentation_malformed` | requests | the request | One payload byte gets a value that no leg may have | `below(9)`; offers byte 20 with 0, 7, 255; byte 21 with 6, 8, 128; byte 22, 23 and 32 with 1 | W22 for the first six, W3 for the last three; W22 for these too where the request is a refused one |
 | 74 | `presentation_legs_differ` | proven requests | the request | Bit 0 of the first byte of `evidence_value` is inverted on the `AUTH_RECORD` leg alone | none | W9 |
 | 75 | `refused_request_corrected` | refused requests | the request | A copy of both legs with the correct evidence of a confirmed checkout, for the modes 5 and 6, or of a chip is inserted directly after the request | none | W9 |
 
 The edits are, in the order of the table, `NC-GYM-CARD-WORLD-585`, `NC-GYM-CARD-WORLD-586`, `NC-GYM-CARD-WORLD-587`, `NC-GYM-CARD-WORLD-588`, `NC-GYM-CARD-WORLD-589`, `NC-GYM-CARD-WORLD-590`, `NC-GYM-CARD-WORLD-591`, `NC-GYM-CARD-WORLD-592`, `NC-GYM-CARD-WORLD-593`, `NC-GYM-CARD-WORLD-594`, `NC-GYM-CARD-WORLD-595`, the targets `NC-GYM-CARD-WORLD-584`, and what they break is `NC-GYM-CARD-WORLD-596`. The settings and the three counts stay as they are (`NC-GYM-CARD-WORLD-583`), and `orphan_clearing` gives its clearing the first 16 payload bytes of the request (`NC-GYM-CARD-WORLD-554`).
 
-- **Refused (65, 66, 67, 69, 70, 72).** The base answers the request, and this stream has one more response 8 (`NC-GYM-CARD-WORLD-597`). Kind 65 has 64 applications that differ, one for each bit.
+- **Refused (65, 66, 67, 69, 70, 72).** The base answers the request. In this stream both of its legs are dead letters and nothing of it reaches the account (`NC-GYM-CARD-WORLD-597`). Kind 65 has 64 applications that differ, one for each bit.
 - **Believed (68, 71).** No program can notice these. The base and this stream differ in `presentation` alone for kind 68, and in the category that the approval keeps for kind 71 (`NC-GYM-CARD-WORLD-598`).
-- **Rejected (73).** Both legs are dead-lettered with reason 11 (`NC-GYM-CARD-WORLD-599`).
-- **Two legs, two stories (74).** The answer is the base's, and the approval says that the request was refused (`NC-GYM-CARD-WORLD-600`).
-- **Too late (75).** The genuine message finds its number taken. No byte of the table differs from the base's (`NC-GYM-CARD-WORLD-601`).
+- **Rejected (73).** Both legs are dead letters, as malformed ones. Where the request was refused already, they are so in the base as well (`NC-GYM-CARD-WORLD-599`).
+- **Two legs, two stories (74).** The request is answered as in the base, and its record leg is a dead letter. The approval has no record leg (`NC-GYM-CARD-WORLD-600`).
+- **Corrected (75).** The genuine message finds its number free and is answered like any other (`NC-GYM-CARD-WORLD-601`).
 
 For kind 72 the correct value matters: a program that compares the value and does not look at the pair passes a stream in which contradictions carry wrong values.
 
@@ -1569,7 +1569,7 @@ impl WorldParams { pub fn presented() -> Self; }
 
 `Rules::of(10)` has the default settings of every section from §2.4 to §2.8 and of §15.1 (`NC-GYM-CARD-WORLD-543`). `WorldParams::lines` has the ten settings after those of version 6 (`NC-GYM-CARD-WORLD-574`). The three counts are 0 below version 10.
 
-The generator asks module `wire` for the evidence value (`../engine/engine-design.md` §11.4), the function that `card.edge` compares with. A mistake there would be made on both sides and stay unseen. The oracle has a hash of its own, and it finds such a mistake in two ways. It is the model in the loop (§4.5), and when it approves a request that the generator has made to be refused, `generate_with` fails with exit 70 (`NC-GYM-CARD-WORLD-556`). The other direction shows in no answer of the model, because a genuine request can be declined for many reasons. So a test compares the approvals that the oracle holds for refused with the number that the manifest gives (`NC-GYM-CARD-WORLD-557`).
+The generator asks module `wire` for the evidence value (`../engine/engine-design.md` §11.4), the function that `card.edge` compares with. A mistake there would be made on both sides and stay unseen. The oracle has a hash of its own, and it finds such a mistake in two ways. It is the model in the loop (§4.5), whose dead letters have to be the legs that the generator has made to be refused, and no others. When it takes such a leg, `generate_with` fails with exit 70 (`NC-GYM-CARD-WORLD-556`), and when it dead-letters a genuine one, likewise (`NC-GYM-CARD-WORLD-053`). A test compares the number of dead letters with the manifest as well (`NC-GYM-CARD-WORLD-557`).
 
 ### 15.8 Decisions & Alternatives
 

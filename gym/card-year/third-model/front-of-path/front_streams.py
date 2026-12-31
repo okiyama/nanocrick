@@ -4,7 +4,8 @@ Of every four seeds three take a stream of version 6 (../stand-in/standin_stream
 repeats, disorder, expiry, payments out of turn, malformed records) and give its requests a presentation, some of them forged,
 some contradictory, some malformed, some with two legs that differ; one is `well_formed`: every property of rules-design.md
 section 9, with forged requests among the genuine ones. Every sixteenth seed is a `crowded` stream instead, with windows of more
-requests than the log has entries.
+requests than the log has entries. In the streams that are not well formed a stranger also sends requests of his own, before the
+cardholder's: with the number that comes next, with one a little higher, and with the last one of the run.
 Every twentieth seed runs under a version below 10, where the bytes of a presentation are refused."""
 import heapq
 import itertools
@@ -20,6 +21,9 @@ from standin_a import DAY_NS
 HONEST = [(1, 0), (1, 0), (2, 0), (2, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0), (6, 1), (6, 2), (6, 2)]
 FORGED = ('bit', 'borrowed', 'amount', 'merchant', 'account', 'request', 'mode', 'authentication', 'label', 'absent', 'contradiction', 'claimed',
           'last bit', 'zero')
+
+
+REFUSED_KINDS = tuple(k for k in FORGED if k != 'claimed')
 
 
 def dress(g, r, mode, online, value):
@@ -93,11 +97,26 @@ def version(seed, g):
     return g.choice((1, 3, 5, 6, 6)) if seed % 20 == 17 else 10
 
 
+def stranger(g, r, m):
+    """Forged legs that stand before the leg r of the cardholder: one or both legs, or a burst, with a number of the stranger's choice."""
+    a, n = divmod(u(r, 68, 4) - m.P0, m.N)
+    if not 0 <= a < m.A or u(r, 64, 4) != a + 1:
+        return []
+    out, first = [], g.choice((n, n, min(m.N - 1, n + g.randrange(1, 4)), m.N - 1))
+    for k in range(g.choice((1, 1, 1, 17)) if first + 17 < m.N else 1):
+        for cat, dom in g.choice((((2, a + 1),), ((3, 0),), ((2, a + 1), (3, 0)), ((2, a + 1), (3, 0)))):
+            app = m.P0 + a * m.N + first + k
+            q = put(put(r, 16, (dom or app).to_bytes(4, 'little') + cat.to_bytes(2, 'little')), 68, app.to_bytes(4, 'little'))
+            out.append(forged(g, put(q, 84, bytes(12)), g.choice(REFUSED_KINDS), []))
+    return out
+
+
 def dressed(seed):
     g = random.Random(21 * 10**9 + seed)
     par, recs = six.make(seed)
     par = {**par, 'R': version(seed, g)}
     share, told, old, out = g.choice((0, .1, .3, .7)), {}, [], []
+    m = Model(**par)
     for r in recs:
         if leg(r) and (par['R'] == 10 or g.random() < .02):
             app = u(r, 68, 4)
@@ -108,6 +127,8 @@ def dressed(seed):
             r = honest(g, r, *what) if kind == 'honest' else forged(state, r, kind, old[:1])
             if r[85] & 1 and result(r) == 1:
                 old.append(bytes(r[88:96]))
+            if par['R'] == 10 and g.random() < share / 3:
+                out += stranger(g, r, m)
             if g.random() < .03:
                 r = broken(g, r)
         out.append(r)
@@ -135,6 +156,8 @@ def crowded(seed):
             nxt[a] += g.choice((1, 1, 1, 1, 2))
             kw = dict(answer_ms=NEVER if k > 13 or g.random() < .1 else 0, issuer=1 + a % m.I)
             one = honest(g, DECIDE(*args, **kw), *g.choice(HONEST)) if g.random() < .7 else forged(g, DECIDE(*args, **kw), g.choice(FORGED), [])
+            if g.random() < .15:
+                out += stranger(g, one, m)
             out.append(one)
             if g.random() < .8:
                 out.append(put(RECORD(*args, **kw), 84, one[84:96]))
