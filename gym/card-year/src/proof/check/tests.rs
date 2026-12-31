@@ -923,8 +923,8 @@ fn inv_029_reports_a_window_that_ends_before_it_begins_at_clean_barriers_and_oth
 // @spec NC-GYM-CARD-PROOF-545, NC-GYM-CARD-PROOF-187
 #[test]
 fn invariants_are_named_as_the_specs_name_them() {
-    let names: Vec<String> = [v(1), v(18), Invariant::WindowOrder].into_iter().map(Invariant::name).collect();
-    assert_eq!(names, ["V1", "V18", "INV-029"]);
+    let names: Vec<String> = [v(1), v(18), v(30), Invariant::WindowOrder].into_iter().map(Invariant::name).collect();
+    assert_eq!(names, ["V1", "V18", "V30", "INV-029"]);
     let others = [Invariant::ReconBreaks, Invariant::TicksIgnored, Invariant::ApprovalFlags].map(Invariant::name);
     assert_eq!(others, ["recon_breaks", "ticks_ignored", "approval_flags"]);
 }

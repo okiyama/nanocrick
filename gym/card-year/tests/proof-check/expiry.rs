@@ -143,3 +143,272 @@ fn v18_reports_any_changed_byte_of_a_cut_statement_at_version_4() {
         assert!(got.len() == 1 && got[0].0 == s0, "byte {byte}: {got:?}");
     }
 }
+
+// ---- V26 to V30 ----------------------------------------------------------------------------------
+
+const TERM: i64 = 604_800;
+const L_HOLDS: F = F(8, 8);
+const OTB: F = F(8, 8);
+
+fn one(n: u8, slot: u32, field: &'static str, expected: impl ToString, found: impl ToString) -> Vec<Broken> {
+    vec![(format!("V{n}"), slot, field, expected.to_string(), found.to_string())]
+}
+
+/// The table of planted expiries of `proof-design.md` §9.5, judged outside a run directory. Slot 7 is the approval.
+// @spec NC-GYM-CARD-PROOF-1202, NC-GYM-CARD-PROOF-1201, NC-GYM-CARD-PROOF-1197, NC-GYM-CARD-PROOF-1198
+// @spec NC-GYM-CARD-RULES-LIFE-029, NC-GYM-CARD-RULES-LIFE-030, NC-GYM-CARD-RULES-LIFE-031, NC-GYM-CARD-RULES-LIFE-032, NC-GYM-CARD-RULES-LIFE-033, NC-GYM-CARD-RULES-LIFE-034
+#[test]
+fn each_planted_expiry_breaks_its_own_invariant_and_no_other() {
+    use appr::*;
+    const LEGS: F = F(0, 1);
+    type Fields<'a> = &'a [(F, i64)];
+    // Run, day of January, the day of the image before, what is right there, what is planted, and the one violation.
+    let rows: [(Case, u8, Option<u8>, Fields, Fields, Vec<Broken>); 8] = [
+        (
+            l1(),
+            9,
+            None,
+            &[(STATE, 4), (HOLD, 0), (SETTLED, 777_600)],
+            &[(STATE, 1), (HOLD, 30_000), (SETTLED, 122_400)],
+            // The last closed day ended at second 777,600.
+            one(26, 7, "settled_s", "more than 172800", 122_400),
+        ),
+        (l5(), 10, None, &[(FLAGS, 4)], &[(FLAGS, 0)], one(27, 7, "flags", "AFTER_END set", 0)),
+        (l1(), 9, None, &[(FLAGS, 0)], &[(FLAGS, 4)], one(27, 7, "flags", "AFTER_END clear", 4)),
+        (l1(), 9, None, &[(RESPONSE, 1)], &[(RESPONSE, 2)], one(28, 7, "response", 1, 2)),
+        (l1(), 9, None, &[(LEGS, 1)], &[(LEGS, 0)], one(28, 7, "legs", "bit 0 set", 0)),
+        (l5(), 10, None, &[(FLAGS, 4)], &[(FLAGS, 5)], one(28, 7, "flags", "NO_APPROVAL clear", 5)),
+        (
+            l1(),
+            8,
+            Some(7),
+            &[(STATE, 1), (HOLD, 30_000), (SETTLED, 122_400)],
+            &[(STATE, 4), (HOLD, 0), (SETTLED, 691_200)],
+            one(29, 7, "settled_s", "at least 727200", 691_200),
+        ),
+        (l1(), 6, Some(5), &[(SETTLED, 122_400)], &[(SETTLED, 518_400)], one(30, 7, "settled_s", 122_400, 518_400)),
+    ];
+    for (i, (case, day, before, right, planted, expected)) in rows.into_iter().enumerate() {
+        let run = case.run();
+        let at = run.at(2028, 1, day);
+        let previous = before.map(|day| &run.images[run.at(2028, 1, day)]);
+        for &(f, value) in right {
+            assert_eq!(run.get(&run.images[at], 7, f), value, "row {i}");
+        }
+        assert_eq!(broken(&outside(&run, &run.images[at], previous)), [], "row {i}");
+        let of_hold = |fields: Fields| fields.iter().find(|x| x.0 .0 == HOLD.0).map_or(0, |x| x.1);
+        let more = of_hold(planted) - of_hold(right);
+        let (a, l) = (run.constants.auth(0), run.constants.ledger(0));
+        let sums = [(l, L_HOLDS, run.get(&run.images[at], l, L_HOLDS) + more), (a, OTB, run.get(&run.images[at], a, OTB) - more)];
+        let changes: Vec<_> = planted.iter().map(|&(f, value)| (7, f, value)).chain(sums).collect();
+        let image = run.with(at, &changes);
+        assert_eq!(broken(&outside(&run, &image, previous)), expected, "row {i}");
+        // The sums are right, so the image breaks no more where the barrier, the egress and the payments are known.
+        let of_the_run = broken(&run.judge(&image, previous));
+        assert!(of_the_run.iter().all(|x| expected.contains(x) || x.0 == "V17"), "row {i}: {of_the_run:?}");
+    }
+}
+
+fn names(report: &CheckReport) -> (Vec<Invariant>, Vec<Invariant>) {
+    (report.evaluated.clone(), report.skipped.iter().map(|s| s.0).collect())
+}
+
+/// What needs one table, what needs a second one, and what needs the stream.
+// @spec NC-GYM-CARD-PROOF-1197, NC-GYM-CARD-PROOF-1198, NC-GYM-CARD-PROOF-1200, NC-GYM-CARD-PROOF-174, NC-GYM-CARD-PROOF-175, NC-GYM-CARD-PROOF-545
+// @spec NC-GYM-CARD-PROOF-586, NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-588, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-591, NC-GYM-CARD-PROOF-644, NC-GYM-CARD-PROOF-1056
+// @spec NC-GYM-CARD-RULES-LIFE-034, NC-GYM-CARD-RULES-LIFE-036, NC-GYM-CARD-RULES-INV-020, NC-GYM-CARD-RULES-INV-021
+#[test]
+fn the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given() {
+    let run = l5().run();
+    let alone: Vec<u8> = (1..=13).chain([19, 20, 24, 25, 26, 27, 28]).collect();
+    let between = [18, 23, 29, 30];
+    for (i, image) in run.images.iter().enumerate() {
+        let previous = i.checked_sub(1).map(|i| &run.images[i]);
+        for (report, wanted) in [
+            (run.alone(image), alone.clone()),
+            (outside(&run, image, previous), if i > 0 { [&alone[..], &between].concat() } else { alone.clone() }),
+            // Every barrier of L5 is clean.
+            (run.judge(image, previous), (1..=30).filter(|n| i > 0 || !between.contains(n)).collect()),
+        ] {
+            let (evaluated, skipped) = names(&report);
+            for n in 1..=30 {
+                assert_eq!((evaluated.contains(&v(n)), skipped.contains(&v(n))), (wanted.contains(&n), !wanted.contains(&n)), "epoch {}, V{n}", i + 1);
+            }
+            assert!(evaluated.contains(&Invariant::WindowOrder));
+        }
+    }
+    let reasons = |report: CheckReport| report.skipped.into_iter().filter(|s| [v(29), v(30)].contains(&s.0)).collect::<Vec<_>>();
+    assert_eq!(reasons(run.alone(&run.images[5])), [(v(29), "no image of an earlier epoch"), (v(30), "no image of an earlier epoch")]);
+}
+
+/// An image that breaks V29 and one that breaks V30 against the day before, judged without it.
+// @spec NC-GYM-CARD-RULES-LIFE-036, NC-GYM-CARD-PROOF-1200
+#[test]
+fn without_an_earlier_table_neither_v29_nor_v30_is_reported() {
+    let run = l1().run();
+    let (at, a, l) = (run.at(2028, 1, 8), run.constants.auth(0), run.constants.ledger(0));
+    let ended = run.with(at, &[(7, appr::STATE, 4), (7, appr::HOLD, 0), (7, appr::SETTLED, 691_200), (l, L_HOLDS, 0), (a, OTB, 50_000)]);
+    let renewed = run.with(at, &[(7, appr::SETTLED, 518_400)]);
+    for (image, n) in [(ended, 29), (renewed, 30)] {
+        assert_eq!(broken(&run.judge(&image, None)), []);
+        assert_eq!(of(&run.judge(&image, Some(&run.images[at - 1])), n), [(7, "settled_s")]);
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-1199, NC-GYM-CARD-RULES-LIFE-035
+#[test]
+fn below_version_4_none_of_v26_to_v30_is_evaluated_or_skipped() {
+    // The payments of the case would be refused at version 1.
+    let case = Case { payments: vec![], ..two_months() };
+    for version in 1..=3 {
+        let run = case.at_version(version).run();
+        for (image, previous) in run.images.iter().skip(1).zip(&run.images) {
+            for report in [run.judge(image, Some(previous)), run.judge(image, None), run.alone(image)] {
+                assert_eq!(broken(&report), [], "version {version}");
+                let (evaluated, skipped) = names(&report);
+                assert!((26..=30).all(|n| !evaluated.contains(&v(n)) && !skipped.contains(&v(n))), "version {version}");
+            }
+        }
+        // What would break each of them at version 4 breaks none of them here: open for ever, renewed, ended a day after it began.
+        let at = run.last() - 1;
+        let earlier = run.with(at - 1, &[(12, appr::STATE, 1)]);
+        for changes in [vec![(12, appr::SETTLED, 0)], vec![(12, appr::STATE, 4)], vec![(12, appr::FLAGS, 4)]] {
+            let report = outside(&run, &run.with(at, &changes), Some(&earlier));
+            assert!(report.violations.iter().all(|x| !(26..=30).map(v).any(|n| n == x.invariant)), "version {version}: {:?}", broken(&report));
+        }
+    }
+}
+
+/// The hold of L1 was confirmed at second 122,400, and each barrier stands at the end of a closed day.
+// @spec NC-GYM-CARD-RULES-LIFE-029, NC-GYM-CARD-PROOF-1197
+#[test]
+fn v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest() {
+    const LAST_SETTLE: F = F(8, 8);
+    const HOUR: i64 = 3_600_000_000_000;
+    let run = l1().run();
+    let at = run.at(2028, 1, 8);
+    let judged = |run: &Run, changes: &[(u32, F, i64)]| of(&run.alone(&run.with(at, changes)), 26);
+    let late = [(7, "settled_s")];
+    // 8 January at 00:00 is second 691,200, so a hold of second 86,400 is exactly as old as the term.
+    assert_eq!(judged(&run, &[(7, appr::SETTLED, 86_400)]), late);
+    assert_eq!(judged(&run, &[(7, appr::SETTLED, 86_401)]), []);
+    // Confirmed after the end of the day: the difference is negative, and no term is over.
+    assert_eq!(judged(&run, &[(7, appr::SETTLED, 694_800)]), []);
+    assert_eq!(judged(&run, &[(7, appr::SETTLED, i64::from(u32::MAX))]), []);
+    // The last step of 8 January closes no day, and the hold of 1 January at 10:00 is over its term by then.
+    let midnight = run.get(&run.images[at], 0, LAST_SETTLE);
+    assert_eq!(judged(&run, &[(0, LAST_SETTLE, midnight + 23 * HOUR)]), []);
+    // Only an open approval has a term.
+    for state in [0, 2, 3, 4] {
+        assert_eq!(judged(&run, &[(7, appr::STATE, state), (7, appr::SETTLED, 0)]), [], "state {state}");
+    }
+    // The term is that of the manifest: the hold is 568,800 seconds old, less than seven days and more than six.
+    let of_term = |hold_days| {
+        let constants = nc_gym_card::wire::RunConstants::new(&nc_gym_card::wire::RunParams { hold_days, ..*run.constants.params() }).unwrap();
+        Run { constants, notes: run.notes.clone(), egress: vec![], images: run.images.clone() }
+    };
+    for (days, expected) in [(1, &late[..]), (6, &late), (7, &[]), (8, &[]), (3_660, &[])] {
+        assert_eq!(judged(&of_term(days), &[]), expected, "a term of {days} days");
+    }
+    // Before the first step the last closed day is that before the range: second 86,400 of a stream that has applied nothing.
+    let first = |settled| of(&of_term(1).alone(&run.with(0, &[(0, LAST_SETTLE, 0), (7, appr::STATE, 1), (7, appr::SETTLED, settled)])), 26);
+    assert_eq!((first(0), first(1)), (late.to_vec(), vec![]));
+}
+
+/// The mark goes with the state and the posting and with nothing else.
+// @spec NC-GYM-CARD-RULES-LIFE-030, NC-GYM-CARD-PROOF-1197, NC-GYM-CARD-PROOF-1201
+#[test]
+fn v27_requires_the_mark_exactly_on_an_expired_approval_with_a_posting() {
+    let run = l5().run();
+    let at = run.at(2028, 1, 10);
+    for state in 0..=4 {
+        for posted in [0, 1, 30_000] {
+            for flags in 0..=7 {
+                let image = run.with(at, &[(7, appr::STATE, state), (7, appr::POSTED, posted), (7, appr::FLAGS, flags)]);
+                let right = (flags & 4 != 0) == (state == 4 && posted != 0);
+                let expected: &[(u32, &str)] = if right { &[] } else { &[(7, "flags")] };
+                assert_eq!(of(&run.alone(&image), 27), expected, "state {state}, posted {posted}, flags {flags}");
+            }
+        }
+    }
+}
+
+/// Every combination of right and wrong fields: the first wrong one is named, and once.
+// @spec NC-GYM-CARD-RULES-LIFE-031, NC-GYM-CARD-PROOF-1201, NC-GYM-CARD-PROOF-1197
+#[test]
+fn v28_names_the_first_wrong_field_of_an_expired_approval() {
+    let run = l5().run();
+    let at = run.at(2028, 1, 10);
+    // `legs` keeps the bit of the clearing.
+    let fields = [("legs", F(0, 1), 2, "bit 0 set"), ("response", appr::RESPONSE, 0, "1"), ("hold", appr::HOLD, 1, "0"), ("flags", appr::FLAGS, 5, "NO_APPROVAL clear")];
+    for wrong in 0..16u8 {
+        let changes: Vec<_> = (0..).zip(&fields).filter(|(i, _)| wrong >> i & 1 != 0).map(|(_, x)| (7, x.1, x.2)).collect();
+        let found: Vec<_> = broken(&run.alone(&run.with(at, &changes))).into_iter().filter(|x| x.0 == "V28").collect();
+        let expected = (0..).zip(&fields).find(|(i, _)| wrong >> i & 1 != 0).map(|(_, x)| one(28, 7, x.0, x.3, x.2)).unwrap_or_default();
+        assert_eq!(found, expected, "{wrong:04b}");
+        // In no other state does V28 ask for anything.
+        for state in 0..=3 {
+            let image = run.with(at, &[&changes[..], &[(7, appr::STATE, state)]].concat());
+            assert_eq!(of(&run.alone(&image), 28), [], "{wrong:04b}, state {state}");
+        }
+    }
+}
+
+/// Slot 7 is `OPEN` with second 122,400 at the earlier barrier.
+// @spec NC-GYM-CARD-RULES-LIFE-032, NC-GYM-CARD-RULES-LIFE-033, NC-GYM-CARD-PROOF-1198
+#[test]
+fn v29_and_v30_compare_the_second_of_an_approval_that_was_open() {
+    let run = l1().run();
+    let (at, earlier) = (run.at(2028, 1, 8), run.at(2028, 1, 7));
+    let judged = |from: i64, state: i64, settled: i64| {
+        let (before, now) = (run.with(earlier, &[(7, appr::STATE, from)]), run.with(at, &[(7, appr::STATE, state), (7, appr::SETTLED, settled)]));
+        let report = outside(&run, &now, Some(&before));
+        [29, 30].map(|n| of(&report, n).len())
+    };
+    let ends = 122_400 + TERM;
+    for (state, settled, expected) in [
+        (4, ends, [0, 0]),
+        (4, ends + 1, [0, 0]),
+        (4, ends - 1, [1, 0]),
+        // Earlier than it was confirmed, and at the same second.
+        (4, 0, [1, 0]),
+        (4, 122_400, [1, 0]),
+        (1, 122_400, [0, 0]),
+        (1, 122_399, [0, 1]),
+        (1, 122_401, [0, 1]),
+        (1, ends, [0, 1]),
+        // A clearing sets the second anew, whenever it comes.
+        (2, 126_000, [0, 0]),
+    ] {
+        assert_eq!(judged(1, state, settled), expected, "OPEN to {state} at {settled}");
+    }
+    // What was not open before had no term that these two could see.
+    for from in [0, 2, 3, 4] {
+        assert_eq!([judged(from, 4, 0), judged(from, 1, 0)], [[0, 0]; 2], "from {from}");
+    }
+    // The term of the manifest counts for V29.
+    let six = nc_gym_card::wire::RunConstants::new(&nc_gym_card::wire::RunParams { hold_days: 6, ..*run.constants.params() }).unwrap();
+    let six = Run { constants: six, notes: run.notes.clone(), egress: vec![], images: run.images.clone() };
+    let now = six.with(at, &[(7, appr::STATE, 4), (7, appr::SETTLED, 122_400 + 6 * 86_400)]);
+    assert_eq!(of(&outside(&six, &now, Some(&six.images[earlier])), 29), []);
+    assert_eq!(of(&outside(&run, &now, Some(&run.images[earlier])), 29), [(7, "settled_s")]);
+}
+
+/// A clearing on the second of the TICK of 10 January stands between that TICK and the CHECKPOINT after it.
+// @spec NC-GYM-CARD-PROOF-1197, NC-GYM-CARD-PROOF-588, NC-GYM-CARD-PROOF-175, NC-GYM-CARD-RULES-INV-019
+#[test]
+fn v26_to_v28_are_evaluated_at_an_unclean_barrier_too() {
+    let run = Case { clearings: vec![(0, (2028, 1, 10, 0, 0, 0), 0, 30_000)], before_checkpoint: true, ..l1() }.run();
+    let (at, a, l) = (run.at(2028, 1, 10), run.constants.auth(0), run.constants.ledger(0));
+    let earlier = &run.images[at - 1];
+    let report = run.judge(&run.images[at], Some(earlier));
+    assert_eq!(broken(&report), []);
+    let (evaluated, skipped) = names(&report);
+    for n in 1..=30 {
+        assert_eq!((evaluated.contains(&v(n)), skipped.contains(&v(n))), (![14, 15, 16, 21].contains(&n), [14, 15, 16, 21].contains(&n)), "V{n}");
+    }
+    let open = [(7, appr::STATE, 1), (7, appr::HOLD, 30_000), (7, appr::SETTLED, 122_400), (l, L_HOLDS, 30_000), (a, OTB, 20_000)];
+    assert_eq!(broken(&run.judge(&run.with(at, &open), None)), one(26, 7, "settled_s", "more than 259200", 122_400));
+    assert_eq!(broken(&run.judge(&run.with(at, &[(7, appr::FLAGS, 4)]), Some(earlier))), one(27, 7, "flags", "AFTER_END clear", 4));
+    assert_eq!(broken(&run.judge(&run.with(at, &[(7, F(0, 1), 2)]), Some(earlier))), one(28, 7, "legs", "bit 0 set", 2));
+}
