@@ -91,6 +91,8 @@ Design: `credit-balance-design.md`. Worked examples: `credit-balance-examples.md
 - [ ] **NC-GYM-CARD-RULES-PAYOUT-054** — Where the run parameter `R` is 14 or higher, when a step closes cycle `c` of an account with `PAYOUT_CYCLES` not 0, `c >= PAYOUT_CYCLES − 1`, `LEDGER.posted_balance` (`i64` at byte 0) below 0 and `STATEMENT.new_balance` (`i64` at byte 16) below 0 on each of the `PAYOUT_CYCLES − 1` statements before `statement(a, c)`, and its room less its credit is not below 0, the card year shall make an *aged payout* of the whole credit before it writes the statement.
 - [ ] **NC-GYM-CARD-RULES-PAYOUT-055** — Where the run parameter `R` is 14 or higher, when a step closes a cycle of an account that is in credit and one of the other conditions of `PAYOUT-054` does not hold, the card year shall make no aged payout, not even of a part, and try again at the next close.
 - [ ] **NC-GYM-CARD-RULES-PAYOUT-056** — Where the run parameter `R` is 14 or higher, when a step makes an aged payout at the close of cycle `c`, the card year shall write it into the aged place `floor(c / PAYOUT_CYCLES)` of the account, with `PAYOUT.marks` (`u8` at byte 49) 0.
+- [ ] **NC-GYM-CARD-RULES-PAYOUT-097** — Where the run parameter `R` is 14 or higher, when a step closes a cycle of an account, the card year shall change `LEDGER.posted_balance` (`i64` at byte 0) at the close by the aged payout of `PAYOUT-054` alone, and leave it unchanged where none is made.
+- [ ] **NC-GYM-CARD-RULES-PAYOUT-098** — Where the run parameter `R` is 14 or higher, when a step closes a cycle of an account, the card year shall leave `LEDGER.confirmed_holds` (`i64` at byte 8) unchanged at the close, with an aged payout or without one.
 
 ## PAYOUT: what every payout does
 

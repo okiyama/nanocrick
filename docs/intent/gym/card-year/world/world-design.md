@@ -30,7 +30,7 @@ Their signatures and types are in §11. Four principles shape them:
 
 All data is synthetic. Every number in the parameter tables is the card year's own configuration value, not a statistic about real cardholders, and no real bank, network, merchant or brand appears. The stream carries no card number: an account is its index. Where a later area adds card numbers, they begin with 9.
 
-**Six rules versions.** The rules leaf defines version 1, with authorizations, one full clearing per approval and statements, version 2, which adds cardholder payments, version 3, which adds the late fee and credits an overtaken payment whose number is at most five below the highest, version 4, in which a hold expires when its term has run out, version 5, in which a record can limit the number of requests of an account in a cycle, and version 7, in which a purchase can be cleared in parts and taken back (`rules-design.md` §1). A stream is made for one of them, and its manifest names it in the line `rules_version`. The set `slice`, January 2028, is a version 1 world, the set `year` a version 2 world, the set `fees` a version 3 world, the set `expiry` a version 4 world the set `limits` a version 5 world and the set `parts` a version 7 world. Everything here holds for all unless it names a version. Each version contains the ones before it: "version 2" as a mark means `rules_version` 2 or a higher one that this program knows, and "version 3" and "version 4" likewise; where one version alone is meant the text writes `rules_version = 2`.
+**Eight rules versions.** The rules leaf defines version 1, with authorizations, one full clearing per approval and statements, version 2, which adds cardholder payments, version 3, which adds the late fee and credits an overtaken payment whose number is at most five below the highest, version 4, in which a hold expires when its term has run out, version 5, in which a record can limit the number of requests of an account in a cycle, version 7, in which a purchase can be cleared in parts and taken back, version 9, in which merchants give money back, and version 14, in which a credit balance is paid out and a refund taken back (`rules-design.md` §1). A stream is made for one of them, and its manifest names it in the line `rules_version`. The set `slice`, January 2028, is a version 1 world, the set `year` a version 2 world, the set `fees` a version 3 world, the set `expiry` a version 4 world, the set `limits` a version 5 world, the set `parts` a version 7 world, the set `refunds` a version 9 world and the set `credits` a version 14 world. Everything here holds for all unless it names a version. Each version contains the ones before it: "version 2" as a mark means `rules_version` 2 or a higher one that this program knows, and "version 3" and "version 4" likewise; where one version alone is meant the text writes `rules_version = 2`.
 
 **Version 3 adds parameters and no events.** Its streams have the record kinds of version 2. What the generator adds is two lines in the manifest, the amounts of the fee (§2.5). The fee reaches the stream through the reference model in two ways: through the statements that cardholders pay from (§4.6), and through the open-to-buy, which it lowers, so that a purchase can be declined and then has no clearing (§4.4). No payment that the generator writes is overtaken (§4.6), so the second addition of version 3 shows in mutated and hand-made streams alone (§8.3). Section 10 lists what later areas add.
 
@@ -82,7 +82,7 @@ Message, leg and window are used as in `rules-design.md` §1.1, and the record k
 
 ## 2. Parameters
 
-`WorldParams` holds everything the stream depends on. There is no other input: no environment variable, clock, host name, locale or thread count reaches the stream. One of the things it holds is the rules version, 1, 2, 3, 4, 5, 7, 9 or 14: the rules leaf's run parameter `R` and the manifest's line `rules_version`. It is set explicitly and follows from no other setting. Each named set below has its own, version 2 needs the payment settings of §2.4, which version 1 refuses, version 3 also the fee amounts of §2.5, which versions 1 and 2 refuse, version 4 also the settings of §2.6, which every lower version refuses, version 5 also those of §2.7, which every lower version refuses, version 7 also those of §15.1, which every lower version refuses, and version 9 also those of §16.1, which every other version refuses. A stream's bytes also depend on the program, for which the generator's version stands (§3.4).
+`WorldParams` holds everything the stream depends on. There is no other input: no environment variable, clock, host name, locale or thread count reaches the stream. One of the things it holds is the rules version, 1, 2, 3, 4, 5, 7, 9 or 14: the rules leaf's run parameter `R` and the manifest's line `rules_version`. It is set explicitly and follows from no other setting. Each named set below has its own, version 2 needs the payment settings of §2.4, which version 1 refuses, version 3 also the fee amounts of §2.5, which versions 1 and 2 refuse, version 4 also the settings of §2.6, which every lower version refuses, version 5 also those of §2.7, which every lower version refuses, version 7 also those of §15.1, which every lower version refuses, version 9 also those of §16.1, which every lower version refuses, and version 14 also those of §17.1, which every other version refuses. A stream's bytes also depend on the program, for which the generator's version stands (§3.4).
 
 ### 2.1 Scope and scale
 
@@ -578,8 +578,8 @@ The hash guards against accident, not against forgery: whoever changes a line an
 - a line of the version 2 additions when `rules_version` is none of 2, 3, 4, 5, 7, 9 and 14, and the lack of one when it is;
 - a line of the version 3 additions when `rules_version` is none of 3, 4, 5, 7, 9 and 14, and the lack of one when it is;
 - a line of the version 4 additions when `rules_version` is none of 4, 5, 7, 9 and 14, and the lack of one when it is;
-- a line of the version 5 additions when `rules_version` is neither 5 nor 7, and the lack of one when it is;
-- a line of the version 7 additions (§15.3) when `rules_version` is neither 7 nor 9, and the lack of one when it is one of them;
+- a line of the version 5 additions when `rules_version` is none of 5, 7, 9 and 14, and the lack of one when it is;
+- a line of the version 7 additions (§15.3) when `rules_version` is none of 7, 9 and 14, and the lack of one when it is;
 - a line of the version 9 additions (§16.3) when `rules_version` is neither 9 nor 14, and the lack of one when it is, and a `refunds_most_per_account` above `refunds_per_account`;
 - a line of the version 14 additions (§17.3) when `rules_version` is not 14, and the lack of one when it is;
 - `mutation` and `applied` lines that no request could have produced: an unknown kind, a kind that the manifest's rules version does not have (§8.3), a count of 0, kinds out of table order or repeated, or applications that do not match the counts; and an `edit` label outside the grammar of §8.4.
@@ -828,7 +828,7 @@ Version 5 adds the kinds 47 to 53 (`NC-GYM-CARD-WORLD-443`), all aimed at limits
 | 10 | `corrupt_checkpoint` | each CHECKPOINT but the last | the CHECKPOINT | as 8 | bit | W2 |
 | 11 | `clear_crc_flag` | each data record | the record's message | `record_flags` and `record_crc32` become zero | none | W2 |
 | 12 | `amount_out_of_range` | requests, clearings | the message | `primary_value` of every leg becomes the drawn value | `below(5)`; offers 0, −1, `MAX_AMOUNT + 1`, the largest `i64`, the smallest `i64` | W12 |
-| 13 | `unknown_kind` | any message | the message | `category_code` of the drawn leg becomes the drawn value | leg; `below(3)`; offers 0, one above the highest kind the stream's rules version defines (5 at version 1, 6 at versions 2 to 4, 7 at version 5, 9 at version 7, 12 at version 9), 65,535 | W3 |
+| 13 | `unknown_kind` | any message | the message | `category_code` of the drawn leg becomes the drawn value | leg; `below(3)`; offers 0, one above the highest kind the stream's rules version defines (5 at version 1, 6 at versions 2 to 4, 7 at version 5, 9 at version 7, 12 at version 9, 16 at version 14), 65,535 | W3 |
 | 14 | `wrong_slot_kind` | any message | the message | `domain_id` of the drawn leg becomes a slot of another kind | leg; `v = below(slot_count − z)`, with `z` the number of slots of the leg's right kind and `f` the first of them; the new id is `v` when `v < f`, else `v + z` | W11 |
 | 15 | `slot_out_of_plan` | any message | the message | `domain_id` of the drawn leg becomes the drawn value | leg; `below(2)`; offers `slot_count`, the largest `u32` | W11 |
 | 16 | `wrong_account` | requests, when `A >= 2` | the request | `domain_id` of the `AUTH_DECIDE` leg becomes `auth(a')`; the payload stays | *other account* (below) | W11 |
@@ -1285,7 +1285,7 @@ A version 7 world is a version 5 world whose merchants can clear a purchase in p
 
 ### 15.1 Parameters
 
-Version 7 parameters have these four settings beside those of §2.4 to §2.7, and no parameters but those of version 9 have one beside them (`NC-GYM-CARD-WORLD-469`). None is a run parameter.
+Version 7 parameters have these four settings beside those of §2.4 to §2.7, and no parameters but those of versions 9 and 14 have one beside them (`NC-GYM-CARD-WORLD-469`). None is a run parameter.
 
 | Name | Default | Accepted values | Meaning |
 |---|---|---|---|
@@ -1349,7 +1349,7 @@ The parts before the last message lie between the request and `T` (`NC-GYM-CARD-
 | `PARTS` | 14 | account, key day, candidate | `chance(split_permille)`; `below(split_parts_max − 1)`; `chance(split_open_permille)`; `below(3)`; one for the amount of each part but a last one that claims all; one for the time of each part but one that is the last message |
 | `REVERSAL` | 15 | account, key day, candidate | `chance(reversal_permille)`; `below(2)`; for a part of the amount `below(x − 1)` and `below(T − t)` |
 
-They are drawn from in version 7 worlds only. No attempt and no limit changes with these settings (`NC-GYM-CARD-WORLD-488`), and with `split_permille` and `reversal_permille` at 0 the ingress has the bytes of the version 5 world (`NC-GYM-CARD-WORLD-487`). The digests of the set `parts`, and of the set mutated with every kind once, are pinned like those of the other sets (§3.4; `NC-GYM-CARD-WORLD-489`, `NC-GYM-CARD-WORLD-490`).
+They are drawn from in worlds of versions 7, 9 and 14 only. No attempt and no limit changes with these settings (`NC-GYM-CARD-WORLD-488`), and with `split_permille` and `reversal_permille` at 0 the ingress has the bytes of the version 5 world (`NC-GYM-CARD-WORLD-487`). The digests of the set `parts`, and of the set mutated with every kind once, are pinned like those of the other sets (§3.4; `NC-GYM-CARD-WORLD-489`, `NC-GYM-CARD-WORLD-490`).
 
 In the total order (§5.1) clearings of one approval slot follow their part number, and a reversal has rank 7, after limits (`NC-GYM-CARD-WORLD-485`). A part and the reversal of the rest that meet in one millisecond therefore stand in this order.
 
@@ -1366,7 +1366,7 @@ reversal_permille = 20
 
 The others are counts (`NC-GYM-CARD-WORLD-504`). `records_reversal` stands directly after `records_limit_set`. Directly after `limits_beyond_range` stand `reversals_beyond_range`, `approvals_reversed`, the approvals of which the merchant takes back all or a part before it clears anything, and `approvals_split`, those cleared in parts (`NC-GYM-CARD-WORLD-505`). The reversal of the rest of a split purchase is a record and counts in `records_reversal`, not in `approvals_reversed`. `clearings` stays the number of `CLEARING` legs, so the relation of §7.2 between it and `requests_expected_approved` holds up to version 5 only.
 
-The reader refuses the eight at another version (`NC-GYM-CARD-WORLD-506`), their absence at version 7 (`NC-GYM-CARD-WORLD-507`), and values outside §15.1 (`NC-GYM-CARD-WORLD-508`). `to_bytes` writes them at version 7 alone (`NC-GYM-CARD-WORLD-510`).
+The reader refuses the eight at any version but 7, 9 and 14 (`NC-GYM-CARD-WORLD-506`), their absence at one of these (`NC-GYM-CARD-WORLD-507`), and values outside §15.1 (`NC-GYM-CARD-WORLD-508`). `to_bytes` writes them at these three alone (`NC-GYM-CARD-WORLD-510`).
 
 ### 15.4 Well-formed streams
 
@@ -1446,7 +1446,7 @@ A version 9 world is a version 7 world whose merchants send money back (`../rule
 
 ### 16.1 Parameters
 
-Version 9 parameters have these seven settings beside those of §2.4 to §2.7 and §15.1, and no other parameters have one (`NC-GYM-CARD-WORLD-554`). `refunds_per_account` is a run parameter, the `F` of the rules; the others are not.
+Version 9 parameters have these seven settings beside those of §2.4 to §2.7 and §15.1, and no parameters but those of version 14 have one beside them (`NC-GYM-CARD-WORLD-554`). `refunds_per_account` is a run parameter, the `F` of the rules; the others are not.
 
 | Name | Default | Accepted values | Meaning |
 |---|---|---|---|
@@ -1537,7 +1537,7 @@ The others are counts (`NC-GYM-CARD-WORLD-585`). `records_refund` stands directl
 
 **The count that protects the money.** A reader refuses a manifest whose `refunds_most_per_account` is above its `refunds_per_account` (`NC-GYM-CARD-WORLD-587`). A stream whose maker knows that an account has more refunds than places is thus refused before a record is applied. The count is what the generator wrote. An edited stream keeps the count of its base, so a record that an edit sends beyond the last place reaches the rules, which dead-letter it.
 
-The reader refuses the eleven at another version (`NC-GYM-CARD-WORLD-588`), their absence at version 9 (`NC-GYM-CARD-WORLD-589`), and values outside §16.1 (`NC-GYM-CARD-WORLD-590`). `to_bytes` writes them at version 9 alone (`NC-GYM-CARD-WORLD-591`).
+The reader refuses the eleven at any version but 9 and 14 (`NC-GYM-CARD-WORLD-588`), their absence at either (`NC-GYM-CARD-WORLD-589`), and values outside §16.1 (`NC-GYM-CARD-WORLD-590`). `to_bytes` writes them at these two alone (`NC-GYM-CARD-WORLD-591`).
 
 ### 16.4 Well-formed streams
 
@@ -1690,7 +1690,7 @@ The reader refuses the eleven at another version (`NC-GYM-CARD-WORLD-659`), thei
 
 ### 17.4 Well-formed streams
 
-W1 to W13, W15 to W23 hold for a version 14 stream, with `PAYOUT_REQUEST` and `REFUND_TAKE_BACK` as messages of one leg (`NC-GYM-CARD-WORLD-663`, `NC-GYM-CARD-WORLD-664`, `NC-GYM-CARD-WORLD-665`, `NC-GYM-CARD-WORLD-666`, `NC-GYM-CARD-WORLD-667`). W24 leaves out a refund that was sent twice: a leg with the timestamp, the amount and the payload of an earlier `REFUND` leg is not counted in its sum (`NC-GYM-CARD-WORLD-668`). Two properties are added, by which no other stream is judged (`NC-GYM-CARD-WORLD-671`):
+W1 to W13, W15 to W23 hold for a version 14 stream, with `PAYOUT_REQUEST` and `REFUND_TAKE_BACK` as messages of one leg; W11 asks of a `PAYOUT_REQUEST` that it is addressed to a request place, and a record of no known kind is judged by none of W11, W13 and W20 to W26 (`NC-GYM-CARD-WORLD-698`, `NC-GYM-CARD-WORLD-699`, `NC-GYM-CARD-WORLD-663`, `NC-GYM-CARD-WORLD-664`, `NC-GYM-CARD-WORLD-665`, `NC-GYM-CARD-WORLD-666`, `NC-GYM-CARD-WORLD-667`). W24 leaves out a refund that was sent twice: a leg with the timestamp, the amount and the payload of an earlier `REFUND` leg is not counted in its sum (`NC-GYM-CARD-WORLD-668`). Two properties are added, by which no other stream is judged (`NC-GYM-CARD-WORLD-671`):
 
 | # | Property |
 |---|---|
@@ -1708,7 +1708,7 @@ Version 14 has the 79 kinds of version 9 and thirteen more (`NC-GYM-CARD-WORLD-6
 | 80 | `payout_request_repeated` | requests for a payout | the request | A copy is inserted directly after the next TICK | none | W4, W10 |
 | 81 | `payout_request_many` | requests for a payout | the request | Twenty copies are inserted directly after the next TICK | none | W4, W10 |
 | 82 | `payout_request_late` | requests for a payout after which two TICKs stand | the request | The request moves to directly after the second TICK, contents unchanged | none | W4, W5 |
-| 83 | `payout_request_malformed` | requests for a payout | the request | By the draw: payload byte 11 becomes 1; `primary_value` becomes 2; `domain_id` rises by 1 | `below(3)` | W3; W25; W25 |
+| 83 | `payout_request_malformed` | requests for a payout | the request | By the draw: payload byte 11 becomes 1; `primary_value` becomes 2; `domain_id` rises by 1 | `below(3)` | W3; W25; W11, W25 |
 | 84 | `payout_request_waits_at_barrier` | requests for a payout after which a CHECKPOINT other than the last stands | the request | The request moves to directly before the next CHECKPOINT, after the TICK there, contents unchanged | none | W4, W5, W6 |
 | 85 | `take_back_repeated` | take-backs | the take-back | A copy is inserted directly after the next TICK | none | W4, W10, W26 |
 | 86 | `take_back_wrong_amount` | take-backs | the take-back | `primary_value` becomes one more, or one less at `MAX_AMOUNT` | none | W26 |
@@ -1721,7 +1721,7 @@ Version 14 has the 79 kinds of version 9 and thirteen more (`NC-GYM-CARD-WORLD-6
 
 Their edits are `NC-GYM-CARD-WORLD-678` to `NC-GYM-CARD-WORLD-690`, and what they break is `NC-GYM-CARD-WORLD-691`.
 
-For the kinds 1 to 79 a request and a take-back are each one more message with one more data record (`NC-GYM-CARD-WORLD-674`). `unknown_kind` offers 16, one above the highest kind (`NC-GYM-CARD-WORLD-675`). Over bases with equal records every other kind makes the same bytes at versions 9 and 14 (`NC-GYM-CARD-WORLD-676`). The settings and the counts of §17.3 other than the two of records stay as they are (`NC-GYM-CARD-WORLD-677`), and the choice `file` of §8.4 counts both kinds (`NC-GYM-CARD-WORLD-696`).
+For the kinds 1 to 79 a request and a take-back are each one more message with one more data record (`NC-GYM-CARD-WORLD-674`). `unknown_kind` offers 16, one above the highest kind (`NC-GYM-CARD-WORLD-675`). For `wrong_slot_kind` all PAYOUT slots are of the right kind for a request, since its own places are not adjacent (`NC-GYM-CARD-WORLD-697`). Over bases with equal records every other kind makes the same bytes at versions 9 and 14 (`NC-GYM-CARD-WORLD-676`). The settings and the counts of §17.3 other than the two of records stay as they are (`NC-GYM-CARD-WORLD-677`), and the choice `file` of §8.4 counts both kinds (`NC-GYM-CARD-WORLD-696`).
 
 - **Repeats (80, 81, 85).** One request waits at a time, and an accepted take-back is the last word. A copy of a request that arrives while the first waits changes nothing, and so does a copy of a take-back that was accepted (`NC-GYM-CARD-WORLD-692`).
 - **Take-backs that are refused (86 to 89).** The money stays credited, and the slot has `TAKE_BACK_REFUSED` (`NC-GYM-CARD-WORLD-693`).

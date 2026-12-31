@@ -186,6 +186,8 @@ The two right-hand columns of the table are what a producer writes. §3.3 and §
 | 5 | `PAYMENT` (version 2) | LEDGER | amount paid | the issuer's own event |
 | 6 | `LIMIT_SET` (version 5) | AUTH | the request limit, a number of requests | the issuer's own event |
 | 8 | `REVERSAL` (version 7) | APPROVAL | the total reversed of the approval so far (`approval-parts-design.md` §4) | the merchant's cancellation; no ATICA message is claimed for it |
+| 14 | `PAYOUT_REQUEST` (version 14) | PAYOUT, the account's request place | 1 (`credit-balance-design.md` §4) | the cardholder's request to the issuer |
+| 15 | `REFUND_TAKE_BACK` (version 14) | REFUND | the amount of the refund (`credit-balance-design.md` §4) | the merchant's correction of a refund; no ATICA message is claimed for it |
 
 An authorization request is one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg, in that order. The message names are correspondences, not claims of conformance (§13).
 
@@ -726,8 +728,8 @@ The generator (`../world/world-design.md`) produces streams with these propertie
 - **Requests.** An account's requests take the numbers 0, 1, 2, … in stream order. The two legs of a request are adjacent, `AUTH_DECIDE` first, and agree in timestamp, amount and payload.
 - **Clearings.** Each stands after both legs of the approved request it names, once, for its amount, and in version 4 before any TICK that expires the approval. An approval may stay without a clearing. For version 7 `approval-parts-design.md` §10 stands in place of this item.
 - **Payments.** A version 1 stream has none. From version 2 on an account's payments take the numbers 0, 1, 2, … in stream order, and each stands after the account's opening. So no payment of a well-formed stream is overtaken, and in version 3 `payments_owed` is 0 in every table of one.
-- **Limits.** Only a version 5 stream has a `LIMIT_SET`: at most one for each account, after its opening (`mid-year-rule-design.md` §10.4).
-- **Refunds.** Only a version 9 stream has a `REFUND`; its properties are in `refunds-design.md` §10.
+- **Limits.** Only a stream of version 5 or higher has a `LIMIT_SET`: at most one for each account, after its opening (`mid-year-rule-design.md` §10.4).
+- **Refunds.** Only a stream of version 9 or 14 has a `REFUND`; its properties are in `refunds-design.md` §10.
 - **Requests for a payout and take-backs.** Only a version 14 stream has them; their properties are in `credit-balance-design.md` §13.
 - **CRC.** Every record, control records included, has `CRC_PRESENT` set and a valid CRC.
 

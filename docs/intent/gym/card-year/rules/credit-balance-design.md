@@ -498,7 +498,7 @@ The lines are in `credit-balance-specs.md`; the numbers stand for `NC-GYM-CARD-R
 | §7.3, what it gives back | 043 |
 | §7.4, the due test | 044 |
 | §7.5, an asked payout | 047 to 053 |
-| §7.6, an aged payout | 054 to 056 |
+| §7.6, an aged payout | 054 to 056, 097, 098 |
 | §7.7, what every payout does | 057 to 060 |
 | §3, a place that is taken | 061 |
 | §7, what a step leaves alone | 062 to 064 |
