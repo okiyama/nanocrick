@@ -32,7 +32,7 @@ The scope is authorization, one final presentment per approval and from version 
 | 4 | version 3 and `approval-life-design.md`: the term of a hold as a run parameter, the expiry of an approval, and the flag of a clearing that comes after it |
 | 5 | version 4 and `mid-year-rule-design.md` §2 to §7: the `LIMIT_SET` record, the fields it needs, the limit test before the credit decision, one more response code, and the reset of the count at the cycle close |
 | 7 | version 5 and `approval-parts-design.md`: the `REVERSAL` record, the part number and the mark `more` on a clearing, the fields and bits they need, one more state of an approval, and at most 2,047 approvals per account |
-| 18 | version 7 and `account-openings-design.md`: the opening day of an account as a field of its LEDGER slot, and cycle closes on days after it alone |
+| 18 | version 7 and `account-openings-design.md`: the day that an `ACCOUNT_OPEN` states as a field of the AUTH slot, the opening day of the account as a field of its LEDGER slot, and cycle closes on days after it alone |
 
 Each version contains the ones before it. "Version 2" as a mark, or "in version 2" in a rule, therefore means every run with `R >= 2`, "version 3" every run with `R >= 3`, "version 4" every run with `R >= 4`, "version 5" every run with `R >= 5`, "version 7" every run with `R >= 7`, and "version 18" every run with `R >= 18`. No rules have the number 6, which is held for stand-in (§12), and none have the numbers 8 to 17. Where one version alone is meant, the text gives `R` with an equals sign, such as `R = 2`.
 
@@ -120,7 +120,7 @@ The defaults of the two amounts are the card year's own (HR-33). They are no sta
 - `DAY_NS = 86,400,000,000,000`. The **day** of a timestamp is `ts / DAY_NS`, an *epoch day*. Calendar dates are proleptic Gregorian; `dom(d)` is the day of the month, 1 to 31, of epoch day `d`.
 - `START_NS = START_DAY × DAY_NS`, `END_NS = (START_DAY + DAYS) × DAY_NS`, and `OPEN_NS = START_NS − DAY_NS`. The day before the range exists so that accounts can be opened before the first purchase.
 - A **stored second** (fields named `…_s`) is `(ts − OPEN_NS) / 1,000,000,000`, truncated, as a `u32`.
-- At **intake**, "now" is the leg's own timestamp. It is recorded and never compared with another record's.
+- At **intake**, "now" is the leg's own timestamp. It is recorded and never compared with another record's. The one exception is the day of an `ACCOUNT_OPEN` in version 18, which the step holds between the TICKs around the message (`account-openings-design.md` §5.1).
 - At **settlement**, "now" is the timestamp `S` of the effective TICK. No rule reads the TICK's `sequence_id`.
 
 ### 2.3 Money
@@ -328,7 +328,7 @@ WORLD and STATEMENT are written at settlement only, in any byte. LEDGER is writt
 | 40 | u16 | `request_limit` | I | version 5: the request limit; 0 when there is none (`mid-year-rule-design.md` §3) |
 | 42 | u16 | `cycle_requests` | I, S | version 5: requests taken as within the limit since the last cycle close, or since the limit was set |
 | 44 | u16 | `limit_next` | I | version 5: one more than the highest request number tested against the limit |
-| 46 | 2 × u8 | reserved (slack) | — | |
+| 46 | u16 | `stated_day` | I | version 18: the day of the timestamp of the `ACCOUNT_OPEN`, 1 for the day before the range; 0 while the account is not open (`account-openings-design.md` §3). Reserved below |
 | 48 | 16 × u8 | reserved | — | |
 
 ### 4.4 LEDGER
@@ -664,7 +664,7 @@ A *barrier* is an accepted CHECKPOINT of any stream, and the table as it stands 
 - **V26 to V30** belong to version 4 and are stated in `approval-life-design.md` §6. In a run with `R <= 3` they are neither evaluated nor named.
 - **VL1 to VL5** belong to version 5 and are stated in `mid-year-rule-design.md` §7. In a run with `R <= 4` they are neither evaluated nor named.
 - **VP1 to VP8** belong to version 7 and are stated in `approval-parts-design.md` §8, with V8, V9, V11, V18 and V27 in the form of that version. In a run with `R <= 5` they are neither evaluated nor named.
-- **VO1 to VO5** belong to version 18 and are stated in `account-openings-design.md` §8. In a run with `R <= 17` they are neither evaluated nor named.
+- **VO1 to VO7** belong to version 18 and are stated in `account-openings-design.md` §8. In a run with `R <= 17` they are neither evaluated nor named.
 
 The invariants do not cover the choice among the decline codes: a table with a wrong one of 2, 3, 4 and 15 satisfies them all, and one with a wrong 5 violates VL3 only where the account could not have had it. Apart from that only a replay of the stream can check the code. Nor do they show a payment that was credited after the cycle close of its own step: it stands on the next statement, every sum is right, and again only a replay tells. The same holds for a wrong mark where V20 is silent (below): V24 and V25 tie the late fee to the mark, so a wrong mark and the fee that belongs to it pass together.
 
@@ -1111,7 +1111,7 @@ These areas are not designed here. The bytes listed are held for them and stay z
 | A later area that keeps something on an approval | APPROVAL `1`, `51` |
 | The rest of the account under Regulation Z (interest, other fees, refund of a credit balance) | LEDGER `28..30`, `40..48`, `57`, `60..64`; STATEMENT `56..64` and the other bits of `flags`; AUTH `6..8` |
 | Clearing and settlement positions | WORLD `32..64` |
-| A further rule added to a running year | AUTH `46..48`; APPROVAL `40..48`; LEDGER `40..48`, claimed by the rest of the account as well (§16) |
+| A further rule added to a running year | APPROVAL `40..48`; LEDGER `40..48`, claimed by the rest of the account as well (§16) |
 | Disputes | none held; the area sizes its own slots |
 | Tokens and virtual card numbers | AUTH `48..64`; `secondary_value` and payload `32..64` of the authorization legs. Card numbers begin with 9 (HR-23) |
 
@@ -1182,7 +1182,7 @@ No element path, field length or code value of ISO 20022 is used or claimed.
 | `LIFE` | `approval-life-design.md`: the version 4 run parameter, state, flag, expiry rule and post case, V11 and V18 in their version 4 form, V26 to V30; its lines are in `approval-life-specs.md`. From 038 on `approval-parts-design.md`: all of version 7, with V8, V9, V11, V18 and V27 in the form of that version and VP1 to VP8; its lines are in `approval-parts-specs.md` |
 | `LIMIT` | `mid-year-rule-design.md` §1 to §7: the version 5 record, fields, response code, limit test, order of the credit decision and reset, V13 in its version 5 form, VL1 to VL5. Its lines are in `mid-year-rule-specs.md` |
 | `SWITCH` | `mid-year-rule-design.md` §9 and §10: a run whose version changes from 4 to 5 at a barrier, when a program refuses the change, and what a comparison of such runs must show. Its lines are in `mid-year-rule-specs.md` |
-| `OPEN` | `account-openings-design.md`: the version 18 field, the step that finds an account, the condition on a cycle close, V13 in its version 18 form, VO1 to VO5. Its lines are in `account-openings-specs.md` |
+| `OPEN` | `account-openings-design.md`: the two version 18 fields, the step that finds an account, the condition on a cycle close, V13 in its version 18 form, VO1 to VO7. Its lines are in `account-openings-specs.md` |
 
 The properties of §9 are requirements on the generator and belong to `../world/`. The state after the worked example of §10 is specified in `SETTLE` and `STMT`.
 

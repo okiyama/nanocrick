@@ -104,7 +104,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 | Hop | State | What there is |
 |---|---|---|
-| Opening of an account | simplified | one message with a credit limit and a cycle day, accepted on any day; in version 18 the day is stored, and the first cycle closes on the first cycle day after it; no application, no check of the ability to pay and no disclosures |
+| Opening of an account | simplified | one message with a credit limit and a cycle day, accepted on any day; in version 18 the day that the message states is stored, held inside its settlement window, and the first cycle closes on the first cycle day after it; no application, no check of the ability to pay and no disclosures |
 | Card or wallet | absent (tokens) | an account is its number |
 | Terminal or online checkout | absent (front of the path) | a purchase is an event of the generator |
 | Merchant | simplified | a number and a category, carried through |
@@ -241,7 +241,7 @@ Three choices strain the project design (`docs/high-level-design.md`). Each is t
 | **When attacks are written** | Each area lands with its attack | All features, then all attacks | A break in the base is cheapest to find while little stands on it. |
 | **What follows the slice** | Payments and the minimum payment, then the full year; stand-in and the life of an approval after that | Stand-in and the life of an approval first, payments with the rest of the account | Without payments every account reaches its limit within months, and in a year of traffic four requests in five are declined. Such a year proves little: it tests declines, and hardly any clearings, postings or changing balances. |
 | **Where the card year does less than Regulation Z** | Stated in the rules; version 3, with the late fee, credits an overtaken payment whose number is at most five below the highest and names the possible late fee on a statement (`decisions/regulation-z-gaps.md`) | Repairing all of these gaps at once; leaving them unstated | Of these gaps only the overtaken payment loses money, and the possible late fee costs one phrase of text. The rest is stated at no cost, and a repair would change outcomes, take bytes that interest needs, or be an area of its own. |
-| **From which day an account opened during the year counts** | The day in which the settlement window of its opening ends, stored once (`decisions/account-openings.md`) | The day the message states; no stored day | It is the rule for the day of a payment. Without a stored day a step cuts statements for days before the account existed. |
+| **From which day an account opened during the year counts** | The day that its message states, held inside the settlement window in which the message is read, and stored once (`decisions/account-openings.md`, HR-O2) | The last day of that window; the day of the message wherever the window lies; no stored day | One missing TICK then leaves out no statement that is owed, and a wrong date does harm in one window only. Without a stored day a step cuts statements for days before the account existed. |
 | **Use of sources that could not be opened** | Cited for names and structure, or for substance where a summary was read, and graded so; a figure only as "reported" | Leaving them out; citing them as read; banning figures altogether | The reader learns where a rule's shape comes from and how far to trust it. |
 
 ## 11. Open Questions & Future Decisions

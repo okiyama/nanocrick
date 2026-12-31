@@ -15,41 +15,45 @@ Decision: `../decisions/account-openings.md`
 
 An `ACCOUNT_OPEN` is accepted at any time of the range, and versions 1 to 7 treat an account as open from the moment its record is read. No slot says since when. A settlement step that closes several days therefore cannot tell the days on which a new account existed from those on which it did not, and closes its cycle on all of them. An account opened on 11 January with cycle day 10, in a gap of the TICKs from the 9th to the 12th, gets a statement for the 10th. That statement contains a purchase of the 11th, asks for a minimum payment, and costs a late fee when it is not paid (example F1). A gap of two months cuts two statements at once (F3). A wrong close also sets the count of a request limit back (F5).
 
-Version 18 is version 7 with one field and one condition:
+Version 18 is version 7 with two fields and one condition:
 
-- **The opening day is stored.** The first settlement step that sees the account open writes the day into the account's LEDGER slot.
+- **The day of the message is kept.** The `ACCOUNT_OPEN` writes the day of its timestamp into the account's AUTH slot.
+- **The opening day is stored.** The first settlement step that sees the account open writes it into the account's LEDGER slot. It is the day of the message, held inside the settlement window in which the message is read.
 - **A cycle closes only after the opening day.** The first cycle runs from the opening day to the next cycle day, 1 to 31 days later.
 
-It adds no record kind, no slot kind, no run parameter, no response code, no reason code and no flag. It claims two bytes of LEDGER. "Version 18" as a mark means every run with `R >= 18`, as `rules-design.md` §1 says for the other versions. The numbers 6 and 8 to 17 name no rules here, and a run that asks for one of them is refused (example X1).
+It adds no record kind, no slot kind, no run parameter, no response code, no reason code and no flag. It claims two bytes of AUTH and two of LEDGER. "Version 18" as a mark means every run with `R >= 18`, as `rules-design.md` §1 says for the other versions. The numbers 6 and 8 to 17 name no rules here, and a run that asks for one of them is refused (example X1).
 
-**What stays as it is.** Versions 1, 2, 3, 4, 5 and 7 keep their outcome for every stream, that of F1, F3 and F5 included: the two bytes are reserved and zero there, and the close condition is the one of `rules-design.md` §6.4.
+**What stays as it is.** Versions 1, 2, 3, 4, 5 and 7 keep their outcome for every stream, that of F1, F3 and F5 included: the four bytes are reserved and zero there, and the close condition is the one of `rules-design.md` §6.4.
 
-**Beside version 7.** Two runs of one stream with `R = 7` and `R = 18` differ in nothing but the stored day when no account has a cycle day that the step finding it closes, or that is its opening day and is closed by a later step (`OPEN-015`). With a TICK at every hour the finding step usually closes no day, and the opening day decides alone: an account opened at 14:00 on its own cycle day is cut that night by version 7 and not by version 18 (C3). The two agree for every stream whose accounts all open before a first TICK at `START_NS`: that step closes no day, and the opening day is the one before the range. Where the condition fails, version 7 cuts at least one statement that version 18 does not.
+**Beside version 7.** Two runs of one stream with `R = 7` and `R = 18` differ in nothing but the two days when no account has a cycle day on a closed day from the first one of the step that finds it up to its opening day (`OPEN-015`). The step that finds the account need not be the one that closes such a day. With a TICK at every hour it usually closes none, and the opening day decides alone: an account opened at 14:00 on its own cycle day is cut that night by version 7 and not by version 18 (C3). The two agree for every stream whose accounts all open before a first TICK at `START_NS`: the opening day is then the one before the range. They agree as well for an account that is open before the range when the first TICKs are missing (C14, C15). Where the condition fails, version 7 cuts at least one statement that version 18 does not.
 
 ## 2. Terms
 
 | Term | Meaning |
 |---|---|
+| Window | Of a settlement step at `S`: the time from the last effective TICK before it up to `S`. The first window of a run has no such TICK and reaches back to the day before the range |
 | Finding step | The first settlement step after an account's opening. It *finds* the account |
-| Opening day | The day in which the window of the opening ends; the finding step stores it |
+| Stated day | The day of the timestamp of the `ACCOUNT_OPEN` that opened the account |
+| Opening day | The stated day, but no earlier than the first day of the window of the finding step and no later than its last. The finding step stores it |
 | First cycle | The days after the opening day up to and including the first closing day |
 | Not yet found | Of an account: open, with no settlement step since its opening |
 
-## 3. The Field
+## 3. The Fields
 
-| Off | Type | Field | By | Meaning |
-|---|---|---|---|---|
-| 30 | u16 | `LEDGER.opening_day` | S | 0 while no step has found the account open, else `D − START_DAY + 2` for the opening day `D` |
+| Slot | Off | Type | Field | By | Meaning |
+|---|---|---|---|---|---|
+| AUTH | 46 | u16 | `AUTH.stated_day` | I | 0 while the account is not open, else `M − START_DAY + 2` for the stated day `M` |
+| LEDGER | 30 | u16 | `LEDGER.opening_day` | S | 0 while no step has found the account open, else `D − START_DAY + 2` for the opening day `D` |
 
-So 1 stands for the day before the range, 2 for its first day and `DAYS + 1` for its last. `DAYS` is at most 3,660, so the greatest value is 3,661 and fits. Bytes 28 and 29 stay reserved and zero.
+Both count alike: 1 stands for the day before the range, 2 for its first day and `DAYS + 1` for its last. An `ACCOUNT_OPEN` is accepted only with a timestamp from `OPEN_NS` on and before `END_NS`, so `M` has no other value. `DAYS` is at most 3,660, so the greatest value is 3,661 and fits. AUTH `48..64`, and LEDGER 28 and 29, stay reserved and zero.
 
-The value 0 does not mean "opened before the year". An account that is open before the first day is found like any other, by the first step of the run, and has 1. If 0 stood for it, a step could not tell it from an account that was opened a minute ago.
+An `opening_day` of 0 does not mean "opened before the year". An account that is open before the first day is found like any other, by the first step of the run, and has 1. If 0 stood for it, a step could not tell it from an account that was opened a minute ago.
 
-Settlement alone writes the field. The day belongs to LEDGER and not to AUTH, where the opening is addressed, because it is a result of the step and not a statement of the message (§5.1).
+There are two fields because no one has both facts at once. Intake sees the timestamp and does not know where the window ends, nor may it read where it began, since that stands in the WORLD slot. The step knows the window and does not see the message. A record reaches one slot, and that of the `ACCOUNT_OPEN` is AUTH. A difference between the two fields afterwards tells that the message was read outside the day it states.
 
 ## 4. Records Around an Opening
 
-Intake is that of version 7 to the byte.
+Intake does one thing that it does not do at version 7: the `ACCOUNT_OPEN` that opens an account also writes `stated_day`. Everything else is as it was.
 
 | Record | For an account that is not open | Example |
 |---|---|---|
@@ -58,7 +62,7 @@ Intake is that of version 7 to the byte.
 | `PAYMENT` | credited by the next step. There is no minimum it could meet, and it stands on the first statement | R2 |
 | `LIMIT_SET` | sets the limit. From then on every request counts, also one that is declined because the account is not open | R9 |
 
-`ACCOUNT_OPEN` itself acts at intake, so the next record can be an approved purchase (R1). It adds the credit limit to an `open_to_buy` that earlier postings have moved already (R2). A second one changes nothing, whatever limit and cycle day it names: in the same window, after a purchase, after the first statement or after a restart (R3, R6). It does not renew the opening day.
+`ACCOUNT_OPEN` itself acts at intake, so the next record can be an approved purchase (R1). It adds the credit limit to an `open_to_buy` that earlier postings have moved already (R2). A second one changes nothing, whatever limit, cycle day and timestamp it has: in the same window, after a purchase, after the first statement or after a restart (R3, R6). It renews neither the stated day nor the opening day, also when it comes before the account is found and states an earlier day (R12).
 
 The order of an opening, a clearing and a payment inside one window makes no difference to the table after the step (R4). That of an opening and a request does, because a request is answered when it is read.
 
@@ -70,20 +74,34 @@ The step at `S` keeps the order of `rules-design.md` §6.1 and `approval-parts-d
 
 Before the first closed day, for every account with `AUTH.status = 1` and `LEDGER.opening_day = 0`:
 
-`D = (S − 1) / DAY_NS` and `opening_day = D − START_DAY + 2`.
+`D = min(last, max(M, first))` and `opening_day = D − START_DAY + 2`,
 
-`D` is the day in which the window ends. A window that ends at 00:00 ends on the day before. This is the rule by which a payment has its day of receipt (`rules-design.md` §11, HR-26). The timestamp on the opening has no say, as no timestamp has anywhere in these rules (C8).
+with the stated day `M = START_DAY + stated_day − 2`, the last day of the window `last = (S − 1) / DAY_NS` and its first day `first = last_settle_ns / DAY_NS`, where `last_settle_ns` is the one before the step. The rule is HR-O2.
+
+- **The last day.** A window that ends at 00:00 ends on the day before. This is the rule by which a payment has its day of receipt (`rules-design.md` §11, HR-26).
+- **The first day.** A window that begins at 00:00 begins on the day that begins there. In the first window of a run `last_settle_ns` is 0, and so is `first`: nothing holds the message back, and the earliest stated day there is, the one before the range, can be the opening day (C14).
+- **Between them the message decides.** This is the one place of the rules where the timestamp of a message decides about money. The bounds are what the stream itself shows of the time at which the message was read. In a well-formed stream the window lies within one day, and all three days are the same.
+
+What follows for a message:
+
+| The stated day lies | Opening day | Example |
+|---|---|---|
+| in the window | the stated day | C1, C16, F2 |
+| before it: the message is read after a midnight TICK that it was stamped before | the first day of the window | C8, C17 |
+| after it: the message is dated ahead | the last day of the window | C18 |
 
 - A step that closes no day finds accounts as well. With an hourly TICK an account opened at 14:00 is found at 15:00.
-- An ignored TICK ends no window and finds nothing (R8).
+- An ignored TICK ends no window and finds nothing (R8). It begins none either.
 - A field that is not 0 is never written again. An account that is not open is not found, whatever was posted to it (R7).
-- Between the opening and the finding step the table shows an open account with `opening_day = 0`. A barrier can stand there, and a run can resume from it (R5).
+- Between the opening and the finding step the table shows an open account with a `stated_day` and `opening_day = 0`. A barrier can stand there, and a run can resume from it (R5).
 
 ### 5.2 Cycle close
 
 A closed day `d` closes a cycle of an account when the conditions of `rules-design.md` §6.4 hold and `d > D`.
 
-Every day that the finding step closes is `D` or an earlier one, since `d < S / DAY_NS` implies `d <= (S − 1) / DAY_NS`. So **a step never closes a cycle of an account that it finds**, however many days it closes. The test against `D` is still needed for the step after it: an account found at 15:00 has an opening day that the midnight step closes (C3).
+**The step that finds an account can close its first cycle**, and a second one after a gap of more than a month (R8, C14, C20). It closes those that an account from before the gap has on the days after `D`, in the same order, with the same day of the cut and the same due day. As for every account, what was booked in the gap stands on the first statement that the step cuts, also a purchase from after its closing day, and a count of the request limit begins again with the step and not with the midnight (R13).
+
+The test against `D` is also needed for the step after it: an account found at 15:00 has an opening day that the midnight step closes (C3).
 
 The due test and the late fee need no condition. Both read the account's last statement, and there is none before the first close.
 
@@ -116,24 +134,35 @@ The dates are those of 2028 where no year is given, with a TICK at every midnigh
 - **The first late fee** is the first amount, capped by the missed minimum: nothing can have preceded it (C1, C4, C13). The six cycles that decide about the repeat amount are counted over the account's own statements.
 - **An empty first cycle** has a statement too, as every cycle does (C5).
 
-### 5.4 A statement that is left out
+### 5.4 What a wrong or a late date costs
 
-The opening day can lie after the day that the message states. No statement is cut for the days between, also for those on which the account did exist. It takes one of two things:
+With a message whose date is right and which is read in its window, no statement is left out and none is cut that the account did not earn, however many TICKs are missing. A date that is not so does harm in two ways. The window bounds both.
 
-- **The TICK of a midnight after the opening is missing.** One is enough. An account opened on 9 January at 23:20 with cycle day 10 is found at 01:00 when the TICK of 00:00 is missing. Its opening day is the 10th, and its first statement is that of 10 February, not that of 10 January (C16).
-- **The message is read after a midnight that its timestamp lies before.** No TICK need be missing. Stamped 23:59 and read at 00:01, it has the same result (C17). Here the account could not be used before the 10th.
+**A statement is left out** when the message is read after a midnight TICK that its timestamp lies before, and that midnight begins the account's cycle day. No TICK need be missing. Stamped 9 January 23:59 and read at 00:01, an account with cycle day 10 has the 10th as its opening day and its first statement on 10 February (C17). The account could not be used before the 10th, which is the earliest day that the clause on the first year's fees would allow (§13.1).
 
-How often it happens depends on the TICKs that are missing. Take every minute of 2028 as the opening, with every cycle day, and let the hourly TICKs directly after it be missing: with 1 of them 0.14 % of the accounts lose a statement that the day of the message would give, with 24 of them 3.28 %, with 72 of them 9.84 %, and with none of them none. A longer gap can leave out more than one. The first closing day is at most 31 days after the opening day, so it lies as many days after the message as the gap has, and 31 more.
+**A statement is cut for a day before the account could be used** when TICKs are missing and the date is too early. Read on 11 January and stamped on the 9th, in a gap from the 9th to the 12th, an account with cycle day 10 gets the statement of F1 again, with a purchase of the 11th on it and a late fee when it is not paid (C19). It can reach back to the last TICK before the message and no further. Where a TICK comes at every hour it cannot happen at all.
 
-Nearly every statement that is left out was owed. On the 1,250 random streams of `openings_check.py price 1000`, 154 of 2,219 accounts lose the first statement that the day of the message would give, and 150 of the 154 had a balance of more than $1 at the end of that cycle. The latest first closing day is 63 days after the message. In 128 cases the step that finds the account is the one that closes the cycle day. These streams are hostile: they leave out TICKs by the day and misdate messages, so the counts are no rate of a real year.
+How often, on random streams that are hostile on purpose, so that the counts are no rate of a real year (`openings_check.py price 1000`):
 
-A gap of days works in the same way. An account opened on 31 December with cycle day 3 and found by a step on 5 January 00:00 has the 4th as its opening day. Its first statement is that of 3 February, not that of 3 January (C14). Version 7 cuts the January statement in this case, and rightly; but its table cannot tell C14 from F1, where the same close is wrong.
+| Opening day | First statement left out, of 2,219 accounts | Of these owed, with a balance of more than $1 | Latest first closing day, in days after the stated day |
+|---|---|---|---|
+| **The stated day, held inside the window** | 5 | 5 | 32 |
+| The last day of the window | 154 | 150 | 63 |
+| The stated day, wherever the window lies | none, by definition; 256 whose message is dated ahead have their first statement later than by the first row | — | — |
 
-This costs the cardholder nothing. What was booked stands on the first statement that is cut, and a minimum is asked for later than it could have been. The issuer gives up a statement and perhaps a fee. The regulation wants a statement for such a cycle, so this is a departure (§13.2).
+A first statement counts as left out here when the stated day alone would give an earlier one. All 5 are of messages read after midnight. A second set of streams dates two openings of three wrong, by up to five days, by a month, or to the first or last day of the range, and in two streams of five no TICK comes for 45 days after an opening. Of its 479 accounts these have another first statement than the right date would give:
+
+| Opening day | A statement that the right date does not give | A statement left out that the right date gives |
+|---|---|---|
+| **The stated day, held inside the window** | 32 | 6 |
+| The last day of the window | 0 | 69 |
+| The stated day, wherever the window lies | 65 | 30 |
+
+The three rows are the readings between which the choice was made (`../decisions/account-openings.md`). By the last day of the window one missing TICK is enough to lose a statement that is owed. An account opened on 9 January at 23:20 with cycle day 10, with the TICK of 00:00 missing, would have its first statement on 10 February and not on 10 January (C16 has the right one). Take every minute of 2028 as the opening, with every cycle day, and let the hourly TICKs directly after it be missing: by that reading, with 1 of them 0.14 % of the accounts lose a statement, with 24 of them 3.28 %, with 72 of them 9.84 %. By the stated day held in the window none of them does.
 
 ## 6. The Request Limit in the First Cycle
 
-`cycle_requests` counts from the `LIMIT_SET` to the next close. Under version 18 a wrong close before the opening no longer sets it back (F5, F6). Neither the opening nor the finding step does. A limit that was set before the opening can be used up by requests that were declined because the account was not open; the first close then sets the count to 0 (R9).
+`cycle_requests` counts from the `LIMIT_SET` to the next close. Under version 18 a wrong close before the opening no longer sets it back (F5, F6). Neither the opening nor the finding as such does; a cycle that the finding step closes does, as any close (R13). A limit that was set before the opening can be used up by requests that were declined because the account was not open; the first close then sets the count to 0 (R9).
 
 ## 7. Holds, Reversal and Parts
 
@@ -141,7 +170,7 @@ An approval of a new account lives as any other. Its term counts from the step t
 
 ## 8. Invariants
 
-`rules-design.md` §7 says what a barrier is and when it is clean. V1 to V30, VL1 to VL5 and VP1 to VP8 hold in version 18 in the form of version 7. V13 leaves out bytes 30 to 31 of LEDGER. Five are new:
+`rules-design.md` §7 says what a barrier is and when it is clean. V1 to V30, VL1 to VL5 and VP1 to VP8 hold in version 18 in the form of version 7. V13 leaves out bytes 46 to 47 of AUTH and 30 to 31 of LEDGER. Seven are new:
 
 | Id | Read from | Holds at | Invariant |
 |---|---|---|---|
@@ -149,19 +178,23 @@ An approval of a new account lives as any other. Its term counts from the step t
 | VO2 | one table | every barrier | With `opening_day` above 0, `cycles_closed` is the number of closed days after the opening day whose day of the month is the cycle day, and the `closing_day` of statement `c` is the one with index `c` among them. With `opening_day = 0`, `cycles_closed = 0` |
 | VO3 | one table | clean | An open account has an `opening_day` above 0 |
 | VO4 | two tables | every barrier | An `opening_day` above 0 never changes. One that was 0 at an earlier barrier is 0 or at least that barrier's `days_closed + 2`, or at least 1 when no effective TICK had come |
-| VO5 | one table and the ingress before the barrier | every barrier | `opening_day` is the day given by the first effective TICK after the account's first accepted `ACCOUNT_OPEN`, or 0 without one |
+| VO5 | one table and the ingress before the barrier | every barrier | `opening_day` is the day that §5.1 gives for the account's first accepted `ACCOUNT_OPEN`, the first effective TICK after it and the last one before that, or 0 without such a TICK |
+| VO6 | one table | every barrier | `stated_day` is in `1 ..= DAYS + 1` when `status = 1`, and 0 when `status = 0` |
+| VO7 | one table and the ingress before the barrier | every barrier | `stated_day` is the day of the timestamp of the account's first accepted `ACCOUNT_OPEN`, or 0 without one |
+
+VO4 has the bound of a later barrier although an opening day can lie before the end of its window: no window begins before the step that the earlier barrier shows.
 
 VO2 is the first invariant that says how many statements an account must have. Up to version 7 a program that skips a close and every later one leaves a table that no invariant rejects.
 
-In a run with `R <= 17` a checker neither evaluates nor names VO1 to VO5. A checker that lacks the earlier table names VO4 as skipped beside those of `approval-parts-design.md` §8, and one that lacks the ingress VO5.
+In a run with `R <= 17` a checker neither evaluates nor names VO1 to VO7. A checker that lacks the earlier table names VO4 as skipped beside those of `approval-parts-design.md` §8, and one that lacks the ingress VO5 and VO7.
 
 ## 9. No Change Into This Version During a Run
 
-No slot kind is added and `slot_count` stays the same, so a table of version 7 has the right size for version 18. The change is refused all the same (`NC-GYM-CARD-RULES-SWITCH-037`), and it is not one that waits for streams and a comparison to be offered: it is not possible. A year can go on under other rules only where each field that they add says something true when it is 0, for every account that can stand at the barrier, or where a rule of the change can fill it from what the slot holds. Here 0 says that no step has found the account yet. In a table of an earlier version it stands in every LEDGER slot, for an account that has been open for ten days as for one that is not open. The first step after the change would find all of them and call its own day their opening day.
+No slot kind is added and `slot_count` stays the same, so a table of version 7 has the right size for version 18. The change is refused all the same (`NC-GYM-CARD-RULES-SWITCH-037`), and it is not one that waits for streams and a comparison to be offered: it is not possible. A year can go on under other rules only where each field that they add says something true when it is 0, for every account that can stand at the barrier, or where a rule of the change can fill it from what the slot holds. Here an `opening_day` of 0 says that no step has found the account yet. In a table of an earlier version it stands in every LEDGER slot, for an account that has been open for ten days as for one that is not open. The first step after the change would find all of them, with no stated day, and call the first day of its window their opening day.
 
 Example X2 shows what that does. An account is open since 31 December with cycle day 10, and the version would change at the barrier of 10 January 00:00. The next step is that of 01:00. It gives the account the 10th as its opening day, so the 10th closes nothing and the January statement is lost. The run that has the version throughout cuts it (X3).
 
-No rule of the change can fill the field from the table. An account that has a statement was open before its first closing day, but one without a statement can have been open for a month or for an hour. The ingress before the barrier would tell, and a change of version reads tables only.
+`stated_day` would tell the old accounts apart: an open account with 0 there was opened under an earlier version. It would not say since when, and VO2 needs the day. No rule of the change can fill the field from the table. An account that has a statement was open before its first closing day, but one without a statement can have been open for a month or for an hour. The ingress before the barrier would tell, and a change of version reads tables only.
 
 ## 10. Well-Formed Streams
 
@@ -169,12 +202,12 @@ A version 18 stream is well formed when it has the properties of `rules-design.m
 
 - **Openings.** Each account has one `ACCOUNT_OPEN`, before the first TICK or at any time of the range. No other data record of an account stands before it: no request, clearing, reversal, payment or limit.
 
-In such a stream no TICK is missing. So the opening day is the day of the message, no request is declined because its account is not open, and from the first closing day on every month of the range that reaches the cycle day has its statement.
+In such a stream no TICK is missing and each message stands in the window of its timestamp. So the opening day is the stated day, no request is declined because its account is not open, and from the first closing day on every month of the range that reaches the cycle day has its statement.
 
 ## 11. What No Check Can See
 
-- **The day the message states.** It is in the stream alone. Where TICKs are missing, a table does not show that an account was open before its opening day.
-- **Whether a statement was left out for a day on which the account existed.** Following from this, only the stream shows it.
+- **Whether the date of the message is right.** The slot keeps it and the stream has it, and neither shows another time at which the account opened. Inside its window a wrong date is believed.
+- **Whether a statement was left out, or cut too early, because of the date.** Following from this, no table and no stream shows it. `stated_day` and `opening_day` that differ show only that the message was read in a window that does not hold its date.
 - **Whether an account that was never found had postings on purpose.** A clearing for an account that never opens looks the same whether the opening was lost or the number was wrong.
 - **Whether an opening was repeated with other values.** A second one leaves no trace.
 
@@ -192,7 +225,7 @@ In such a stream no TICK is missing. So the opening day is the day of the messag
 | A second opening adds its limit to `open_to_buy` until the next step | R11 | `open_to_buy` 0 | −20,001 |
 | A second opening gives back the holds of the window until the next step | R11 | `open_to_buy` 0 | −20,001 |
 
-VO5 needs the ingress. A check of the table alone does not reject an opening day that is wrong from the start, as long as it is not in the future and the statements agree with it: a program that takes the day from the message, for one, is then told apart only by VO5 and by the oracle.
+VO5 and VO7 need the ingress. A check of the table alone does not reject an opening day that is wrong from the start, as long as it is not in the future and the statements agree with it: a program that takes the last day of the window, for one, is then told apart only by VO5 and by the oracle.
 
 ## 12. How the Area Meets the Others
 
@@ -201,10 +234,10 @@ VO5 needs the ingress. A check of the table alone does not reject an opening day
 | Payments, minimum payment, late fee | None of their rules changes. A due test needs a statement, and the first one lies after the opening day |
 | Expiry, reversal, parts | None changes (§7) |
 | Request limit | None changes (§6) |
-| Stand-in | **An account that the network answers for may not be open, or may not be known to it yet.** The counters of the network start at 0 for it and are its own; neither the opening nor the finding step sets them. An advice for an account that is not open is confirmed like any other: the approval is `OPEN` with a hold of the requested amount, and the hold counts when the account opens. No rule of stand-in reads the opening day |
-| Interest | **An account counts as open on a closed day `d` when `d >= D`**, and earlier days add nothing. An account found by a step of several days would otherwise be charged for days before it existed. The first cycle of an account opened in the range has 2 to 32 such days, one more than its length, because the opening day counts for interest and is no day on which a cycle can close. That of an account opened before the range has 1 to 31, since no step closes the day before the range. The rate is that of the `ACCOUNT_OPEN` that opened the account. A clearing from before the opening is owed from the opening day on |
+| Stand-in | **An account that the network answers for may not be open, or may not be known to it yet.** The counters of the network start at 0 for it and are its own; neither the opening nor the finding step sets them. An advice for an account that is not open is confirmed like any other: the approval is `OPEN` with a hold of the requested amount, and the hold counts when the account opens. No rule of stand-in reads the opening day or the stated day |
+| Interest | **An account counts as open on a closed day `d` when `d >= D`**, and earlier days add nothing. An account found by a step of several days would otherwise be charged for days before it existed. With the stated day held in the window it is charged for the days since its opening, also those in a gap. The first cycle of an account opened in the range has 2 to 32 such days, one more than its length, because the opening day counts for interest and is no day on which a cycle can close. That of an account opened before the range has 1 to 31, since no step closes the day before the range. The rate is that of the `ACCOUNT_OPEN` that opened the account. A clearing from before the opening is owed from the opening day on |
 | Merchant refunds | A refund for an account that is not open is booked like a payment and stands on the first statement |
-| Credit balance | **A number of statements is no number of months.** With a first cycle of one day, the sixth statement of an account opened on 9 January is cut for 10 June, five months and a day after the opening. An issuer may refund earlier than the six months of 12 CFR 1026.11(a)(3) (comment 11(a)-1), so a rule that counts six statements stays on the safe side. No statement can predate the opening |
+| Credit balance | **A number of statements is no number of months.** With a first cycle of one day, the sixth statement of an account opened on 9 January is cut for 10 June, five months and a day after the opening. An issuer may refund earlier than the six months of 12 CFR 1026.11(a)(3) (comment 11(a)-1), so a rule that counts six statements stays on the safe side. No statement is for the opening day or an earlier one |
 | Second rate | An offer for an account that is not open has an outcome in that area. One that is taken in by the finding step meets an account whose current cycle can be a single day long. A window that begins with the next cycle then begins on the next day |
 | Statement completeness | The first statement can name the opening day as the first day of its period. The disclosures at the opening are a stated omission (§13.2) |
 | Numbered changes to an account | The cycle day of an open account does not change. An area that moved it would have to say what VO2 becomes |
@@ -214,12 +247,12 @@ VO5 needs the ingress. A check of the table alone does not reject an opening day
 | Id | Rule | Value |
 |---|---|---|
 | HR-O1 | When an account may open | at any time from the day before the range to its last day |
-| HR-O2 | From which day it counts as open | the day in which the settlement window of its opening ends, whatever day the message states |
+| HR-O2 | From which day it counts as open | the day that its message states, but no earlier than the first day of the settlement window in which the message is read and no later than the last |
 | HR-O3 | First closing day | the first cycle day after the opening day, never the opening day itself |
 | HR-O4 | Least length of a first cycle | none; one day is enough for a statement |
 | HR-O5 | Purchases and payments from before the opening | booked when they arrive, and on the first statement |
 | HR-O6 | A request from before the opening | declined for good |
-| HR-O7 | A repeated opening | no effect; the limit, the cycle day and the opening day are those of the first |
+| HR-O7 | A repeated opening | no effect; the limit, the cycle day, the stated day and the opening day are those of the first |
 
 ### 13.1 What the sources say
 
@@ -238,7 +271,7 @@ Regulation Z is quoted from the eCFR issue of 2026-12-22 (`../card-year-design.m
 | 1026.52(a)(1); comment 52(a)(1)-4 | For the limit on the fees of the first year, an account is considered open no earlier than the date on which the consumer may first use it for transactions. The issuer may take the day of the first transaction, the day on which the card is activated, or the seventh day after the disclosures are sent |
 | Comment 55(b)(3)-7 | The same days count for a rate that may not rise in the first year |
 
-**When an account counts as open.** The regulation says it for two purposes, the fees and the rates of the first year, and for neither statements nor billing cycles. What it says is a floor: not before the account can be used. In the card year that is the moment at which the `ACCOUNT_OPEN` is read. The opening day of HR-O2 is never earlier. The day that the message states can be (C17). Where a midnight TICK is missing, the opening day is later than the clause needs, and later than the first purchase can be (C14, C16). So the clause points to the day on which the message is read, which is nearer to the day of the message than to that of a late step.
+**When an account counts as open.** The regulation says it for two purposes, the fees and the rates of the first year (1026.52(a)(1), comment 55(b)(3)-7), and for neither statements nor billing cycles. What it says is a floor: not before the account can be used. In the card year that is the moment at which the `ACCOUNT_OPEN` is read. The stream shows of that moment only the window in which it lies. The opening day of HR-O2 is never earlier than this window (C17), and inside it only a wrong or late date in a gap of the TICKs puts it below the floor (C19). It is later than the floor only when the message is dated ahead, and then at most by the length of the window.
 
 Neither the regulation nor the card-network manuals read for the card year say on which day an issuer cuts the first statement of a new account, or from which day a new account counts as open for its billing cycles. HR-O2 and HR-O3 are the card year's own.
 
@@ -246,8 +279,9 @@ Neither the regulation nor the card-network manuals read for the card year say o
 
 | Clause | What the card year does |
 |---|---|
-| 1026.5(b)(2)(i): a statement for each cycle with a balance | Where the TICK of a midnight after the opening is missing, or the message is read after a midnight that its timestamp lies before, a cycle day on which the account was open by its message can pass without a statement (§5.4). With a TICK at every hour and every message read in the window of its timestamp it cannot |
-| 1026.2(a)(4): no cycle longer than a quarter of a year | Where many TICKs are missing, the time from the real opening to the first statement can be longer. Comment 2(a)(4)-3 excuses the first cycle from being equal and says nothing of the quarter. From the stored opening day to the first closing day there are at most 31 days in every stream |
+| 1026.5(b)(2)(i): a statement for each cycle with a balance | Where the message is read after a midnight TICK that its timestamp lies before, or is dated ahead in a gap of the TICKs, a cycle day on which the account was open can pass without a statement (§5.4). With every message dated right and read in its window it cannot, whatever TICKs are missing |
+| 1026.52(a)(1), taken over for cycles: not open before the account can be used | A message dated too early in a gap of the TICKs can give a statement for a day before the account could be used, back to the last TICK before it (§5.4) |
+| 1026.2(a)(4): no cycle longer than a quarter of a year | From the opening day to the first closing day there are at most 31 days in every stream. Where many TICKs are missing, the statement can be cut months after its closing day, as for every account |
 | 1026.5(b)(1)(i) and 1026.6(b): disclosures at the opening | None is given or recorded. The card year has no text of an account's terms |
 | 1026.52(a)(1): the fees of the first year | No rule limits them. The only fee of the card year is the late fee, which 1026.52(a)(2)(i) exempts |
 | 1026.51(a)(1)(i): the ability to pay | Not modelled. The `ACCOUNT_OPEN` is the issuer's decision, made before the message is sent |
@@ -259,11 +293,13 @@ What was decided about the area as a whole is in `../decisions/account-openings.
 
 | Decision | Chosen | Rejected | Why |
 |---|---|---|---|
-| **What 0 means** | Not yet found | Opened before the range | A step that sees `status = 1` and 0 could not tell an old account from one opened in its own window. |
-| **Origin of the field** | `D − START_DAY + 2` | The epoch day in a `u16`; the stored second in a `u32` | An epoch day fits as well, since the last possible one is 63,659, but 1 for "before the range" can be read without the run parameters. Four bytes are not free. |
+| **What 0 means** | Not yet found | Opened before the range | For `opening_day`: a step that sees `status = 1` and 0 could not tell an old account from one opened in its own window. |
+| **Origin of the two fields** | `D − START_DAY + 2` | The epoch day in a `u16`; the stored second in a `u32` | An epoch day fits as well, since the last possible one is 63,659, but 1 for "before the range" can be read without the run parameters. Four bytes are not free. |
 | **When the account is found** | Before the first closed day of the step | After the last one, with the close skipped while the field is 0 | Both give the same table. With the field set first, the close has one condition. |
 | **The test on the close** | `d > D` | `d >= D`; a least number of days | A statement on the opening day would cover some hours. A least number would be one more value without a source. |
-| **Statements for days between the real opening and the opening day** | Left out | Cut by the timestamp of the message; by the timestamp held between the first and the last day of the window | No other rule lets a timestamp decide, and nothing can check one. Either would need two bytes that intake can write. The cardholder is asked later, never earlier. |
+| **From which day an account counts** | The stated day, held inside the window | The last day of the window; the stated day wherever the window lies | By the last day one missing TICK leaves out a statement that is owed. By the stated day alone one wrong date does harm over months and not over one window. Given up: two bytes of AUTH, an intake that is no longer that of version 7, and a timestamp that decides (§5.4). |
+| **Where the stated day waits for the step** | In the AUTH slot | In the memory of the program; in a slot of its own for each opening | A restart between the opening and the step loses the memory (R5). A slot of its own is a second leg that can go missing. |
+| **The stated day after the account is found** | Kept | Set to 0 by the step | One more write by settlement would buy nothing. Kept, it lets VO7 judge it at every barrier. |
 | **The count of a request limit at the opening** | Kept | Set to 0 | The limit test reads only its own bytes. One more writer of the count would buy nothing: a well-formed stream has no request before the opening. |
 | **A request from before the opening** | Stays declined | Decided again at the opening | An answer has been given. The merchant can ask again under a new number. |
 | **A change into the version during a run** | Refused | Offered at a barrier where every account has a statement; the day derived from the ingress | The first is a rule about tables that hardly any run reaches by itself. The second makes a change read what the run has long consumed. |
@@ -277,10 +313,10 @@ The lines are in `account-openings-specs.md`; the numbers stand for `NC-GYM-CARD
 |---|---|
 | §1, the run parameters | 001 |
 | §1, equal to version 7 | 015 |
-| §3, the field | 002, 003 |
-| §4, what intake leaves alone | 004 |
-| §5.1, finding | 005 to 010 |
+| §3, the fields | 002, 003, 026 |
+| §4, what intake writes and leaves alone | 004, 027, 028 |
+| §5.1, finding | 005 to 010, 029 |
 | §5.2, cycle closes | 011 to 013 |
 | §5.3, the first closing day | 014 |
-| §8, VO1 to VO5 | 016 to 020 |
-| §8, the checker | 021 to 025 |
+| §8, VO1 to VO7 | 016 to 020, 030, 031 |
+| §8, the checker | 021 to 025, 032 |

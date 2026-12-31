@@ -1,9 +1,9 @@
 """Compares openings_a and openings_b on seeded streams, on the worked examples and on vectors.json. Standard library only.
 
-python3 openings_check.py compare [N [FIRST]]  N mixed and N // 4 regular streams: the addressed slot after every data record, the
+python3 openings_check.py compare [N [FIRST]]  N mixed, N // 4 regular and N // 4 dated streams: the addressed slot after every data record, the
                                  table after every control record, the outputs at the end; the invariants at every CHECKPOINT;
                                  a restart after every barrier (sampled above 12), from the bytes of the table alone; version 7
-                                 beside version 18: equal but for the opening day where the premise of OPEN-015 holds, and not elsewhere;
+                                 beside version 18: equal but for the two days where the premise of OPEN-015 holds, and not elsewhere;
                                  the streams counted by what is hard in them
 python3 openings_check.py pairs  every opening day of 2028 and the day before it against every cycle day, 10,276 accounts, both
                                  models against a formula: first cycle, first statement, first due day
@@ -65,17 +65,23 @@ def judged(d, recs, onto=None):
     return bad
 
 
+Found = collections.namedtuple('Found', 'acc begun lo last stated day cycle S')
+
+
 def findings(d, recs):
-    """[(account, first day the finding step closes, opening day, cycle day, TICK)] from the records alone."""
+    """From the records alone, for each account that a step finds: its number, the first day of the window (that of the last
+    effective TICK before, or 0), the first day that the finding step closes, the last day of the window, the day of the
+    message, the opening day, the cycle day and the TICK."""
     m, waiting, out, done = new_a(d), {}, [], set()
     for r in recs:
-        p = m.slot(0).last_settle_ns or m.START_NS
+        p = m.slot(0).last_settle_ns
         did = m.push(r)
         if r[22] == 1 and u(r, 20, 2) == 1 and did in ('applied', 'ignored') and u(r, 16, 4) not in done:
-            waiting.setdefault(u(r, 16, 4), r[64])
+            waiting.setdefault(u(r, 16, 4), (u(r, 8, 8) // DAY_NS, r[64]))
         elif did == 'tick':
             S = u(r, 8, 8)
-            out += [(a, p // DAY_NS, (S - 1) // DAY_NS, c, S) for a, c in waiting.items()]
+            begun, last = p // DAY_NS, (S - 1) // DAY_NS
+            out += [Found(a, begun, (p or m.START_NS) // DAY_NS, last, M, min(last, max(M, begun)), c, S) for a, (M, c) in waiting.items()]
             done |= set(waiting)
             waiting = {}
     return out
@@ -83,28 +89,26 @@ def findings(d, recs):
 
 def premise(m, found):
     """The condition of OPEN-015, word for word: in the run m, at version 18, no account has a cycle day that is the day of the
-    month of a closed day of the step that finds it, or of its opening day where a step of the run closes that day."""
-    for _, lo, D, cycle, S in found:
-        closed_by_the_finding_step = range(lo, S // DAY_NS)
-        opening_day_is_closed = m.START_DAY <= D < m.START_DAY + m.slot(0).days_closed
-        if cycle in [dom(x) for x in closed_by_the_finding_step] or opening_day_is_closed and dom(D) == cycle:
-            return False
-    return True
+    month of a day d which a step of the run closes and for which p / DAY_NS <= d <= START_DAY + opening_day - 2."""
+    closed = range(m.START_DAY, m.START_DAY + m.slot(0).days_closed)
+    return not any(d in closed and dom(d) == x.cycle for x in found for d in range(x.lo, m.START_DAY + m.ledger(x.acc - 1).opening_day - 1))
 
 
 def like_seven(t, d):
-    """The table t of a version 18 run without `opening_day`."""
+    """The table t of a version 18 run without `opening_day` and `stated_day`."""
     t, A = bytearray(t), d['A']
-    for h in range(1 + A, 1 + 2 * A):
-        t[64 * h + 30:64 * h + 32] = bytes(2)
+    for h in range(1, 1 + A):
+        t[64 * h + 46:64 * h + 48] = t[64 * (h + A) + 30:64 * (h + A) + 32] = bytes(2)
     return bytes(t)
 
 
-def pool(n, first=0):
+def pool(n, first=0, dated=True):
     for seed in range(first, first + n):
         yield f'mixed {seed}', *openings_streams.make(seed)
     for seed in range(first, first + n // 4):
         yield f'regular {seed}', *openings_streams.regular(seed)
+    for seed in range(first, first + n // 4) if dated else ():
+        yield f'dated {seed}', *openings_streams.dated(seed)
 
 
 def compare(n, first=0):
@@ -123,16 +127,23 @@ def compare(n, first=0):
         if d['R'] < 18:
             continue
         found = findings(d, recs)
-        for acc, lo, D, c, S in found:
+        for x in found:
+            c, D, shut = x.cycle, x.day, range(x.lo, x.S // DAY_NS)
+            closes = sum(dom(d) == c for d in shut if d > D)
             seen['accounts found'] += 1
-            seen['found on the day before the range'] += D < a.START_DAY
-            seen['found on the last day'] += D == a.START_DAY + a.DAYS - 1
-            seen['found on the own cycle day'] += dom(D) == c
-            seen['found on the day before the cycle day'] += dom(D + 1) == c
-            seen['found on the day after the cycle day'] += dom(D - 1) == c
-            seen['found by a step that closes two days or more'] += S // DAY_NS - lo > 1
-            seen['a statement of version 7 that version 18 does not cut'] += any(dom(x) == c for x in range(lo, D + 1))
-            seen['first statement with a late fee after it'] += a.C > 1 and a.statement(acc - 1, 1).late_fee > 0
+            seen['opening day before the range'] += D < a.START_DAY
+            seen['opening day the last day'] += D == a.START_DAY + a.DAYS - 1
+            seen['opening day the own cycle day'] += dom(D) == c
+            seen['opening day before the cycle day'] += dom(D + 1) == c
+            seen['opening day after the cycle day'] += dom(D - 1) == c
+            seen['found by a step that closes two days or more'] += len(shut) > 1
+            seen['message of a day before the window'] += x.stated < x.begun
+            seen['message of a day after the window'] += x.stated > x.last
+            seen['message of an earlier day of the window than its last'] += x.begun <= x.stated < x.last
+            seen['the finding step closes one cycle'] += closes == 1
+            seen['the finding step closes two cycles or more'] += closes > 1
+            seen['a statement of version 7 that version 18 does not cut'] += any(dom(d) == c for d in range(x.lo, D + 1))
+            seen['first statement with a late fee after it'] += a.C > 1 and a.statement(x.acc - 1, 1).late_fee > 0
         seen['accounts never opened'] += a.A - len(found)
         seen['first statements'] += sum(a.statement(z, 0).status for z in range(a.A))
         for make in (new_a, new_b):
@@ -145,8 +156,8 @@ def compare(n, first=0):
                 bad.append((name, 'restart after every barrier'))
         within = premise(a, found)
         seen['pairs of version 7 and version 18, premise ' + ('holds' if within else 'fails')] += 1
-        seen['premise fails by the opening day of a step that closes no day alone'] += not within and not any(dom(x) == c for _, lo, D, c, S in found for x in range(lo, S // DAY_NS))
-        seen['premise holds with a cycle day that is an opening day no step closes'] += within and any(dom(D) == c for _, lo, D, c, _ in found)
+        seen['premise fails by a day alone that a later step closes'] += not within and not any(dom(d) == x.cycle for x in found for d in range(x.lo, min(x.S // DAY_NS, x.day + 1)))
+        seen['premise holds with a cycle day that is an opening day no step closes'] += within and any(dom(x.day) == x.cycle for x in found)
         for make in (new_a, new_b):
             old, new, same = make({**d, 'R': 7}), make(d), True
             for i, r in enumerate(recs):
@@ -232,40 +243,58 @@ def raised():
     return not silent
 
 # -- misreadings ---------------------------------------------------------------------------------------------------
-TICK = "        settled = self.g(0, 16, 4)\n        super().tick(S)\n"
+TICK = "        settled = self.g(0, 16, 4)\n"
 GUARD = "if self.R < 18 or self.g(0, 16, 4) == settled:"
 FIND = "if self.g(self.auth(a), 0, 1) and not self.g(led, 30, 2):"
-SET = "self.s(led, 30, 2, self.g(0, 20, 4) + (2 if S % DAY_NS else 1))"
+SET = "self.s(led, 30, 2, sorted((self.begun, self.g(self.auth(a), 46, 2), last))[1])"
+LAST = "last = self.g(0, 20, 4) + (2 if S % DAY_NS else 1)"
+BEGUN = "self.begun = self.day(self.g(0, 8, 8))\n"
+SAYS = "self.g(self.auth(a), 46, 2)"
 MET = "            met = self.g(self.ledger(a), 30, 2)\n"
-SKIP = "if not met or d - self.p.start_day < met - 1:"
+NEW = "met = max(self.begun, self.g(self.auth(a), 46, 2))"    # in the step that finds the account
+SKIP = "if d - self.p.start_day < met - 1:"
+OPENED = "if self.R >= 18 and shut and self.g(h, 0, 1):"
+WRITE = "self.s(h, 46, 2, self.day(int.from_bytes(rec[8:16], 'little')))"
+AGAIN = "if self.R >= 18 and 1 <= h <= self.p.a and rec[22] == 1 and rec[20:22] == b'\\1\\0' and rec[44] & 1 and self.p.start_day - 1 <= int.from_bytes(rec[8:16], 'little') // DAY_NS < self.p.start_day + self.p.days:"
 CLOSE = "    def cycle_close(self, a, d, cut):\n"
 CUT = "        super().cycle_close(a, d, cut)\n"
-HEAD = "        c, D = self.g(self.ledger(a), 24, 2), self.p.start_day + self.g(self.ledger(a), 30, 2) - 2\n"
+HEAD = "        c, D = self.g(self.ledger(a), 24, 2), self.p.start_day + (met if self.R >= 18 else 0) - 2\n"
 opening = lambda first, again="super().account_open(h, val, cycle_day)": (CLOSE, (
     "    def account_open(self, h, val, cycle_day):\n        led = h + self.p.a\n        if self.R < 18:\n            return super().account_open(h, val, cycle_day)\n"
     "        if self.g(h, 0, 1):\n            %s\n        else:\n            %s\n\n" % (again, first)) + CLOSE)
 OPENS = "super().account_open(h, val, cycle_day)"
-STAMP = ("    def push(self, rec):\n        h = int.from_bytes(rec[16:20], 'little')\n        was = self.g(h, 0, 1) if 1 <= h <= self.p.a else 1\n"
-         "        super().push(rec)\n        if not was and self.g(h, 0, 1):\n"
-         "            self.said[h - 1] = int.from_bytes(rec[8:16], 'little') // DAY_NS - self.p.start_day + 2\n\n")
 SAID = ("self.p, self.R = p, v\n", "self.p, self.R, self.said = p, v, {}\n")
 unfound = lambda act: (CLOSE, ("    def decide(self, rec, a, n, x, issuer):\n        h = self.auth(a)\n        left = self.g(h, 8, 8, True)\n"
                                 "        if self.R >= 18 and self.g(h, 0, 1) and not self.g(self.ledger(a), 30, 2):\n            %s\n"
                                 "        super().decide(rec, a, n, x, issuer)\n        self.s(h, 8, 8, left)\n\n" % act) + CLOSE)
 W = [  # what is misread, then pairs of text of openings_b.py and text put in its place
     ("the day is written again by every step", (FIND, "if self.g(self.auth(a), 0, 1):")),
-    ("the day the message states is the opening day", (CLOSE, STAMP + CLOSE), SAID, (SET, "self.s(led, 30, 2, self.said.get(a, 1))")),
-    ("cycles close after the day the message states", (CLOSE, STAMP + CLOSE), SAID, (SET, "self.s(led, 30, 2, self.said.get(a, 1))"),
-     (MET, "            met = self.g(self.ledger(a), 30, 2) or self.said.get(a, 0)\n")),
+    ("the day of the message is the opening day, wherever the window lies", (SET, f"self.s(led, 30, 2, {SAYS})"), (NEW, f"met = {SAYS}")),
+    ("the day in which the window ends is the opening day", (SET, "self.s(led, 30, 2, last)"), (NEW, "return")),
+    ("the day in which the window begins is the opening day", (SET, "self.s(led, 30, 2, max(self.begun, 1))"), (NEW, "met = self.begun")),
+    ("a day before the window counts", (SET, f"self.s(led, 30, 2, min({SAYS}, last))"), (NEW, f"met = {SAYS}")),
+    ("a day after the window counts", (SET, f"self.s(led, 30, 2, max(self.begun, {SAYS}))")),
+    ("the step that finds an account closes none of its cycles", (NEW, "return")),
+    ("the step that finds an account closes one of its cycles at most", (NEW, NEW + "\n                if self.g(self.ledger(a), 24, 2):\n                    return")),
+    ("the step that finds an account closes its cycles from the first day of the window on", (NEW, "met = self.begun")),
+    ("a window that begins at 00:00 begins on the day before", (BEGUN, "self.begun = self.day(max(self.g(0, 8, 8) - 1, 0))\n")),
+    ("the first window begins on the first day of the range", (BEGUN, "self.begun = self.day(self.g(0, 8, 8) or self.start_ns)\n")),
+    ("a close in the step that finds an account leaves its count of requests", (CUT, "        kept, new = self.g(self.auth(a), 42, 2), self.R >= 18 and not self.g(self.ledger(a), 30, 2)\n" + CUT + "        if new:\n            self.s(self.auth(a), 42, 2, kept)\n")),
     ("a cycle can close on the opening day", (SKIP, SKIP.replace("met - 1", "met - 2"))),
-    ("a window that ends at 00:00 ends on the new day", (SET, "self.s(led, 30, 2, self.g(0, 20, 4) + 2)")),
+    ("a window that ends at 00:00 ends on the new day", (LAST, "last = self.g(0, 20, 4) + 2")),
+    ("a repeated opening renews the day of the message", (OPENED, AGAIN)),
+    ("the earliest of the repeated openings states the day", (OPENED, AGAIN), (WRITE, "self.s(h, 46, 2, min(self.g(h, 46, 2) or 9_999, self.day(int.from_bytes(rec[8:16], 'little'))))")),
+    ("the finding step clears the day of the message", (SET, SET + "\n                self.s(self.auth(a), 46, 2, 0)")),
+    ("the finding step writes its day over the day of the message", (SET, SET + "\n                self.s(self.auth(a), 46, 2, self.g(led, 30, 2))")),
+    ("a message from before the range states the first day", (WRITE, WRITE[:-1].replace("self.day(", "max(2, self.day(") + "))")),
+    ("the day of the message is the day after its timestamp", (WRITE, WRITE[:-1] + " + 1)")),
+    ("the day of the message has one byte", (WRITE, WRITE.replace("46, 2", "46, 1"))),
     ("only a step at midnight finds", (FIND, FIND.replace(":", " and S % DAY_NS == 0:"))),
-    ("only a step that closes a day finds", (TICK, "        settled, closed = self.g(0, 16, 4), self.g(0, 20, 4)\n        super().tick(S)\n"), (GUARD, GUARD[:-1] + " or self.g(0, 20, 4) == closed:")),
+    ("only a step that closes a day finds", (TICK, "        settled, closed = self.g(0, 16, 4), self.g(0, 20, 4)\n"), (GUARD, GUARD[:-1] + " or self.g(0, 20, 4) == closed:")),
     ("the first posting opens the account's days", (FIND, FIND.replace(":", " and self.g(led, 16, 8):"))),
-    ("0 means open before the range", (SKIP, "if met and d - self.p.start_day < met - 1:")),
+    ("0 means open before the range", (NEW, "met = 0")),
     ("an ignored TICK finds", (GUARD, "if self.R < 18:")),
-    ("the field counts from 1 for the first day", (SET, "self.s(led, 30, 2, self.g(0, 20, 4) + (1 if S % DAY_NS else 0))"), (SKIP, "if not met or d - self.p.start_day < met:")),
-    ("the day in which the window begins", (TICK, "        settled, begun = self.g(0, 16, 4), self.g(0, 8, 8) or self.start_ns\n        super().tick(S)\n"), (SET, "self.s(led, 30, 2, begun // DAY_NS - self.p.start_day + 2)")),
+    ("the field counts from 1 for the first day", (SET, SET[:-1] + " - 1)"), (MET, MET.replace("met = ", "met = 0 < ").replace("0 < self.g(self.ledger(a), 30, 2)", "self.g(self.ledger(a), 30, 2) and self.g(self.ledger(a), 30, 2) + 1"))),
     ("a repeated opening renews the day", opening(OPENS, "self.s(led, 30, 2, 0)")),
     ("a repeated opening moves the cycle day", opening(OPENS, "self.s(h, 1, 1, cycle_day)")),
     ("a repeated opening sets the limit", opening(OPENS, "self.add(h, 8, 8, val - self.g(h, 24, 4)); self.s(h, 24, 4, val)")),
@@ -295,7 +324,7 @@ W = [  # what is misread, then pairs of text of openings_b.py and text put in it
     ("the finding step sets the count of requests back", (SET, SET + "\n                self.s(self.auth(a), 42, 2, 0)")),
     ("the field has one byte", (SET, SET.replace("30, 2", "30, 1"))),
     ("the field stands at byte 28", (FIND, FIND.replace("30", "28")), (SET, SET.replace("30", "28")), (MET, MET.replace("30", "28"))),
-    ("version 7 stores and reads the day", (GUARD, GUARD.replace("18", "7")), ("        if self.R >= 18:\n" + MET, "        if self.R >= 7:\n" + MET)),
+    ("version 7 stores and reads the days", (GUARD, GUARD.replace("18", "7")), ("        if self.R >= 18:\n" + MET, "        if self.R >= 7:\n" + MET), (OPENED, OPENED.replace("18", "7"))),
 ]
 
 
@@ -344,7 +373,7 @@ def closes_after(d, cycle):
 
 def shares(hours):
     """One opening at each minute of 2028, every cycle day, the next `hours` hourly TICKs missing: the share of the pairs in
-    which a cycle day lies after the day of the opening and not after the stored day."""
+    which a cycle day lies after the day of the opening and not after the last day of its window."""
     first, n, lost = 21_184, 0, 0
     for minute in range(366 * 1_440):
         S = (minute // 60 + 1 + hours) * 60                 # the first TICK that comes, in minutes of the year
@@ -355,67 +384,84 @@ def shares(hours):
 
 
 class Stated(openings_a.Model):
-    """Version 18 with the day of the message as the opening day: known before the finding step closes a day, so that a statement
-    which that step closes is there to be read. The day is kept in the program alone, for a run without a restart."""
-    def push(self, r):
-        h = u(r, 16, 4)
-        new = r[22] == 1 and 1 <= h <= self.A and not self.auth(h - 1).status
-        did = super().push(r)
-        if new and self.auth(h - 1).status:
-            self.said = {**getattr(self, 'said', {}), h - 1: u(r, 8, 8) // DAY_NS}
-        return did
+    """Version 18 with the day of the message as the opening day, wherever the window lies."""
+    def day_of(self, S, a):
+        return self.START_DAY + self.auth(a).stated_day - 2
 
-    def tick(self, S):
-        if self.START_NS <= S <= self.END_NS and S > self.slot(0).last_settle_ns:
-            for a, day in getattr(self, 'said', {}).items():
-                self.ledger(a).opening_day = day - self.START_DAY + 2
-        return super().tick(S)
+
+class Ended(openings_a.Model):
+    """Version 18 with the day in which the window of the opening ends as the opening day."""
+    def day_of(self, S, a):
+        return (S - 1) // DAY_NS
+
+
+def fees(m, a):
+    return sum(m.statement(a, c).late_fee for c in range(m.C)) + m.ledger(a).cycle_late_fee
 
 
 def price(n, first=0):
-    """What the choice of the opening day costs on the streams at version 18: the stored day (the text), the day of the message,
-    and that day held inside the window of the opening. A first statement is left out when a cycle day lies after the day of the
-    message and not after the day of the reading; it is owed when the account has more than one dollar, either way, on it."""
-    seen, latest = collections.Counter(), {}
-    for name, d, recs in pool(n, first):
-        if d['R'] < 18:
-            continue
-        m, read, ticks, last = Stated(**d), {}, set(), 0
-        for r in recs:
-            known = len(getattr(m, 'said', {}))
-            if m.push(r) == 'tick':
-                last = u(r, 8, 8)
-                ticks.add(last)
-            if len(getattr(m, 'said', {})) > known:
-                read[u(r, 16, 4)] = last
-        for acc, lo, D, cycle, S in findings(d, recs):
-            M = m.said[acc - 1]
-            text, message, held = (closes_after(x, cycle) for x in (D, M, min(D, max(M, lo))))
-            z = m.statement(acc - 1, 0)
-            owed = z.closing_day == message and abs(z.new_balance) > 100
-            whole = all(x in ticks for x in range(max(m.START_NS, (read[acc] // DAY_NS) * DAY_NS), S, DAY_NS) if x > read[acc])
-            late, cut = text > message, held > message
-            seen['accounts'] += 1
-            seen['accounts whose message is read before the day it states'] += M > D
-            seen['stored day: first statement left out'] += late
-            seen['stored day: more than one statement left out'] += late and sum(dom(x) == cycle for x in range(M + 1, D + 1)) > 1
-            seen['stored day: left out, and owed for a balance'] += late and owed
-            seen['stored day: left out and owed, kept by the day held in the window'] += late and owed and not cut
-            seen['stored day: left out by the finding step itself'] += late and message < S // DAY_NS
-            seen['stored day: left out with no TICK of a midnight missing'] += late and whole
-            seen['day of the message: first statement later than by the stored day'] += message > text
-            seen['day of the message: a statement for a day that was over when the message was read'] += (message + 1) * DAY_NS <= read[acc]
-            seen['day of the message held in the window: first statement left out'] += cut
-            seen['day of the message held in the window: left out, and owed for a balance'] += cut and owed
-            seen['day of the message held in the window: later than by the stored day'] += held > text
-            for which, on, at in ('stored day', late, text), ('held day', cut, held):
-                if on:
-                    latest[which] = max(latest.get(which, (0,)), (at - M, name, acc))
-    print(*(f'{v:6} {k}' for k, v in sorted(seen.items())), sep='\n')
-    print('latest first closing day of those left out, in days after the day of the message:', latest)
+    """What the choice of the opening day costs on the streams at version 18, under three readings: the day of the message held
+    inside the window of the opening (the text), the day in which the window ends, and the day of the message. A first statement
+    is left out when a cycle day lies after the day of the message and not after the opening day of the reading; it is owed when
+    the account has more than one dollar, either way, on it. The dated streams, whose messages state other days on purpose, are
+    counted by themselves."""
+    for what, streams in ('mixed and regular', pool(n, first, dated=False)), ('dated', (x for x in pool(n, first) if x[0].startswith('dated'))):
+        seen, latest = collections.Counter(), {}
+        for name, d, recs in streams:
+            if d['R'] < 18:
+                continue
+            by_message, by_end, text = Stated(**d), Ended(**d), new_a(d)
+            read, ticks, last = {}, set(), 0
+            for r in recs:
+                shut = 1 <= u(r, 16, 4) <= text.A and not text.auth(u(r, 16, 4) - 1).status
+                if [m.push(r) for m in (by_message, by_end, text)][2] == 'tick':
+                    last = u(r, 8, 8)
+                    ticks.add(last)
+                if shut and text.auth(u(r, 16, 4) - 1).status:
+                    read[u(r, 16, 4)] = last
+            before = openings_streams.undated(int(name.split()[1]))[1] if what == 'dated' else recs
+            true = {}                                       # the days of the openings before they were dated anew
+            opens = [[r for r in rs if openings_streams.is_open(r)] for rs in (recs, before)]
+            for r, q in zip(*opens):
+                true.setdefault(u(r, 16, 4), u(q, 8, 8) // DAY_NS)
+            for x in findings(d, recs):
+                a = x.acc - 1
+                assert text.ledger(a).opening_day == x.day - text.START_DAY + 2 and by_end.ledger(a).opening_day == x.last - text.START_DAY + 2
+                z = by_message.statement(a, 0)
+                held, end, message = (closes_after(day, x.cycle) for day in (x.day, x.last, x.stated))
+                assert held <= end
+                owed = z.closing_day == message and abs(z.new_balance) > 100
+                whole = all(t in ticks for t in range(max(text.START_NS, (read[x.acc] // DAY_NS) * DAY_NS), x.S, DAY_NS) if t > read[x.acc])
+                seen['accounts'] += 1
+                for reading, first_day in ('held day', held), ('last day', end):
+                    late = first_day > message
+                    seen[reading + ': first statement left out'] += late
+                    seen[reading + ': left out, and owed for a balance'] += late and owed
+                    seen[reading + ': left out with no TICK of a midnight missing'] += late and whole
+                    seen[reading + ': left out for a message of a day before its window'] += late and x.stated < x.begun
+                    if late:
+                        latest[reading] = max(latest.get(reading, (0,)), (first_day - x.stated, name, x.acc))
+                late = end > message
+                seen['last day: left out by the finding step itself'] += late and message < x.S // DAY_NS
+                seen['last day: left out and owed, kept by the held day'] += late and owed and held == message
+                seen['held day: a statement that the last day does not give'] += held < end
+                seen['held day: more late fees than by the last day'] += fees(text, a) > fees(by_end, a)
+                seen['held day: fewer late fees than by the last day'] += fees(text, a) < fees(by_end, a)
+                right = closes_after(min(x.last, max(true[x.acc], x.begun)), x.cycle)
+                seen['held day: a statement that the right date does not give'] += held < right
+                seen['held day: a statement left out that the right date gives'] += held > right
+                seen['last day: a statement left out that the right date gives'] += end > right
+                seen['day of the message: a statement that the right date does not give'] += message < closes_after(true[x.acc], x.cycle)
+                seen['day of the message: a statement left out that the right date gives'] += message > closes_after(true[x.acc], x.cycle)
+                seen['message of a day after its window'] += x.stated > x.last
+                seen['message of a day before its window'] += x.stated < x.begun
+                seen['day of the message: first statement later than by the held day'] += message > held
+                seen['day of the message: a statement for a day before the window'] += message < x.begun
+        print(what, *(f'{v:6} {k}' for k, v in sorted(seen.items())), sep='\n')
+        print('latest first closing day of those left out, in days after the day of the message:', latest)
     for hours in (0, 1, 24, 72):
         lost, pairs_ = shares(hours)
-        print(f'{hours:3} hourly TICKs missing after the opening: {100 * lost / pairs_:.2f} % of the pairs of opening minute and cycle day')
+        print(f'{hours:3} hourly TICKs missing after the opening, by the last day of the window: {100 * lost / pairs_:.2f} % of the pairs of opening minute and cycle day')
     return True
 
 
@@ -427,8 +473,12 @@ PLANTED = [                                                # the table of plante
     ('C1', 12, None, False, {(3, 30, 2): 0}, 'VO3'),
     ('C5', 13, 12, False, {(3, 30, 2): 11}, 'VO4'),
     ('C5', 13, None, True, {(3, 30, 2): 11}, 'VO5'),
+    ('C5', 13, None, False, {(1, 46, 2): 0}, 'VO6'),
+    ('C5', 13, None, False, {(2, 46, 2): 5}, 'VO6'),
+    ('C5', 13, None, True, {(1, 46, 2): 11}, 'VO7'),
     ('C5', 13, None, False, {(3, 28, 1): 1}, 'INV-013'),
-    ('F1', 10, None, False, {(3, 30, 2): 12}, 'INV-013')]
+    ('F1', 10, None, False, {(3, 30, 2): 12}, 'INV-013'),
+    ('F1', 13, None, False, {(1, 46, 2): 12}, 'INV-013')]
 
 
 def planted():
@@ -467,8 +517,9 @@ def write(n):
             add(sec.split(':')[0], got[0], [e[0] for e in got[1]])
     seed = 0
     while len(out) < n:
-        d, recs = openings_streams.regular(seed) if seed % 10 == 9 else openings_streams.make(seed)
-        add(f"{'regular' if seed % 10 == 9 else 'mixed'} {seed}", d, recs[:300])
+        name, f = {9: ('regular', openings_streams.regular), 8: ('dated', openings_streams.dated)}.get(seed % 10, ('mixed', openings_streams.make))
+        d, recs = f(seed)
+        add(f"{name} {seed}", d, recs[:300])
         seed += 1
     head = ("Hex, trailing zero bytes left out: a record or egress record has 128 bytes, a slot 64. Slots not named are zero. The "
             "state is the one after the last record. dead_letters: [dlq_op_index, dlq_reason] in order; the hashes are over whole "

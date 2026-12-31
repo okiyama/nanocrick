@@ -949,7 +949,7 @@ Over a version-5 stream the full matrix has 6 cells for the partition `4` and 18
 
 ## 8. Invariants at every barrier (`attack invariants`)
 
-The rules leaf defines the invariants V1 to V30, VL1 to VL5 for version 7 and higher, VP1 to VP8 (§17.4), and for version 18, VO1 to VO5 (§18.4), and the points at which each holds (`../rules/rules-design.md` §7, `../rules/approval-life-design.md` §6, `../rules/mid-year-rule-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, the rules version among them, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
+The rules leaf defines the invariants V1 to V30, VL1 to VL5 for version 7 and higher, VP1 to VP8 (§17.4), and for version 18, VO1 to VO7 (§18.4), and the points at which each holds (`../rules/rules-design.md` §7, `../rules/approval-life-design.md` §6, `../rules/mid-year-rule-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, the rules version among them, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
 
 | Invariants | Need | Evaluated |
 |---|---|---|
@@ -2372,7 +2372,7 @@ What this document says of a version-7 stream or image holds for one of version 
 ### 18.1 Commands
 
 - `--rules-version 18` makes a stream of version 18 (`NC-GYM-CARD-PROOF-1374`). A set of a lower version gets the world leaf's defaults for what it lacks (`NC-GYM-CARD-PROOF-1376`). The two settings of `../world/world-design.md` §16.1 have the flags `--opening-permille` and `--opening-edge-permille`, which are usage errors at every other version (`NC-GYM-CARD-PROOF-1375`). The set `year` needs `--approvals-per-account 1024` beside it, as at version 7 (`NC-GYM-CARD-PROOF-1321`).
-- `run` prints what it prints at version 7. No text names an opening day but those of `compare`, `check` and the invariant checker. Below version 18 none names one of VO1 to VO5 (`NC-GYM-CARD-PROOF-1377`).
+- `run` prints what it prints at version 7. No text names an opening day or a stated day but those of `compare`, `check` and the invariant checker. Below version 18 none names one of VO1 to VO7 (`NC-GYM-CARD-PROOF-1377`).
 - Version 18 is a version for a whole run. `--apply-rules` with another version is refused over a version-18 stream, and 18 over any other (`NC-GYM-CARD-PROOF-1378`).
 
 ### 18.2 Streams in the suites
@@ -2383,7 +2383,7 @@ What this document says of a version-7 stream or image holds for one of version 
 | `hostile-openings` | `openings` with every mutation kind of version 18 (`mutation_kinds(18)`) applied once (`NC-GYM-CARD-PROOF-1380`) |
 | `hostile-openings-<kind>` | `openings` with one of the four kinds that version 7 does not have, applied three times (`NC-GYM-CARD-PROOF-1381`) |
 
-What `openings` has to hold is required by the world leaf. `hostile-openings-opening_ticks_damaged` has a floor of its own (`NC-GYM-CARD-PROOF-1382`), because no well-formed stream has a closing day in the step that finds the account.
+What `openings` has to hold is required by the world leaf. `hostile-openings-opening_ticks_damaged` has a floor of its own (`NC-GYM-CARD-PROOF-1382`), because in no well-formed stream does the step that finds an account close a cycle of it.
 
 | Suite | `fast` | `release` adds |
 |---|---|---|
@@ -2397,7 +2397,7 @@ What `openings` has to hold is required by the world leaf. `hostile-openings-ope
 
 ### 18.3 Openings cases
 
-The worked examples of `../rules/account-openings-examples.md` are cases of `attack oracle`, at every scale. X1 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1389`). X2 is a run that every program refuses, and its refusal is asked of the command (`NC-GYM-CARD-PROOF-1390`). The others are one stream each, so the suite has **39 openings streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1391`). F1, F3, F5 and C15 run at rules version 7 and P3 at version 5, all others at version 18.
+The worked examples of `../rules/account-openings-examples.md` are cases of `attack oracle`, at every scale. X1 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1389`). X2 is a run that every program refuses, and its refusal is asked of the command (`NC-GYM-CARD-PROOF-1390`). The others are one stream each, so the suite has **44 openings streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1391`). F1, F3, F5 and C15 run at rules version 7 and P3 at version 5, all others at version 18.
 
 - **Streams.** The attack writes each stream itself, as for the parts cases of §17.3, with the default settings of the world leaf for openings. A stretch without TICKs has neither TICK nor CHECKPOINT.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1392`).
@@ -2407,31 +2407,35 @@ The worked examples of `../rules/account-openings-examples.md` are cases of `att
 
 **The fault of the earlier versions is a case.** F1, F3 and F5 state what version 7 does when TICKs are missing around an opening: a statement for a day before it, with a late fee where nobody pays. The suite requires these values of a version 7 run. A program that closes no such cycle at version 7 fails them, because streams of version 7 keep their results.
 
-**Versions 7 and 18.** On a stream whose accounts all open before a first TICK at `START_NS`, the two versions give one table but for the opening day (`NC-GYM-CARD-RULES-OPEN-015`). The suite runs the records of `parts` at both and requires `opening_day` 1 in every LEDGER slot at version 18 (`NC-GYM-CARD-PROOF-1398`). The records of F1 show the check able to fail (`NC-GYM-CARD-PROOF-1399`).
+**Versions 7 and 18.** On a stream whose accounts all open before a first TICK at `START_NS`, the two versions give one table but for the opening day and the stated day (`NC-GYM-CARD-RULES-OPEN-015`). The suite runs the records of `parts` at both and requires `opening_day` 1 in every LEDGER slot at version 18 (`NC-GYM-CARD-PROOF-1398`). The records of F1 show the check able to fail (`NC-GYM-CARD-PROOF-1399`).
 
 ### 18.4 Invariants
 
 | Invariants | Need | Evaluated |
 |---|---|---|
-| VO1, VO2 | one image | at every barrier of any version-18 stream, clean or not (`NC-GYM-CARD-PROOF-1400`) |
+| VO1, VO2, VO6 | one image | at every barrier of any version-18 stream, clean or not (`NC-GYM-CARD-PROOF-1400`) |
 | VO3 | one image, and the ingress to know that the barrier is clean | where V14 to V16 are (`NC-GYM-CARD-PROOF-1401`) |
 | VO4 | two images | wherever V18 is (`NC-GYM-CARD-PROOF-1402`) |
-| VO5 | an image and the ingress | at every barrier, clean or not, for a run directory (`NC-GYM-CARD-PROOF-1403`) |
+| VO5, VO7 | an image and the ingress | at every barrier, clean or not, for a run directory (`NC-GYM-CARD-PROOF-1403`) |
 
-The invariants of version 7 hold in the form they have there, but V13 leaves out the bytes 30 and 31 of LEDGER (`NC-GYM-CARD-PROOF-1404`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1405`). A report names the LEDGER slot, and `opening_day` as the field, or `cycles_closed` for VO2 (`NC-GYM-CARD-PROOF-1406`). Below version 18 the checker names none of the five, and the bytes 30 and 31 of a LEDGER slot are reserved bytes, for `check` (`NC-GYM-CARD-PROOF-1407`) and for `compare` (`NC-GYM-CARD-PROOF-1408`).
+The invariants of version 7 hold in the form they have there, but V13 leaves out the bytes 30 and 31 of LEDGER and 46 and 47 of AUTH (`NC-GYM-CARD-PROOF-1404`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1405`). For VO1 to VO5 a report names the LEDGER slot, and `opening_day` as the field, or `cycles_closed` for VO2 (`NC-GYM-CARD-PROOF-1406`); for VO6 and VO7 the AUTH slot and `stated_day` (`NC-GYM-CARD-PROOF-1418`). Below version 18 the checker names none of the seven, and the bytes 30 and 31 of a LEDGER slot and 46 and 47 of an AUTH slot are reserved bytes, for `check` (`NC-GYM-CARD-PROOF-1407`) and for `compare` (`NC-GYM-CARD-PROOF-1408`).
 
 In each image below one field is another one than the example states, and every other byte is right. The checker must report the invariant of the row and nothing else (`NC-GYM-CARD-PROOF-1409`):
 
 | Image | Judged with | Field | Right | Planted | Reported | The wrong rule behind it |
 |---|---|---|---|---|---|---|
-| C5, epoch 12 | — | slot 3, `opening_day` | 12 | 14 | VO1 | an account opens on a day that no step has closed |
+| C5, epoch 12 | — | slot 3, `opening_day` | 12 | 14 | VO1 | an account opens on a day after the window |
 | C5, epoch 12 | — | slot 4, `opening_day` | 0 | 5 | VO1 | an account that is not open has an opening day |
 | C4, epoch 12 | — | slot 3, `opening_day` | 10 | 11 | VO2 | a cycle closes on the opening day |
 | C1, epoch 12 | clean barrier | slot 3, `opening_day` | 11 | 0 | VO3 | a step does not find an open account |
 | C5, epoch 13 | epoch 12 | slot 3, `opening_day` | 12 | 11 | VO4 | the opening day changes |
-| C5, epoch 13 | its ingress | slot 3, `opening_day` | 12 | 11 | VO5 | the opening day is not that of the finding step |
+| C5, epoch 13 | its ingress | slot 3, `opening_day` | 12 | 11 | VO5 | the opening day is another day than the message and the window give |
+| C5, epoch 13 | — | slot 1, `stated_day` | 12 | 0 | VO6 | an opening does not keep its day |
+| C5, epoch 13 | — | slot 2, `stated_day` | 0 | 5 | VO6 | an account that is not open has a stated day |
+| C5, epoch 13 | its ingress | slot 1, `stated_day` | 12 | 11 | VO7 | the stated day is another one than that of the message |
 | C5, epoch 13 | — | slot 3, reserved byte 28 | 0 | 1 | V13 | a field that no rule defines |
-| F1, epoch 10 | — | slot 3, reserved bytes 30 and 31 | 0 | 12 | V13 | version 7 stores a day |
+| F1, epoch 10 | — | slot 3, reserved bytes 30 and 31 | 0 | 12 | V13 | version 7 stores an opening day |
+| F1, epoch 13 | — | slot 1, reserved bytes 46 and 47 | 0 | 12 | V13 | version 7 keeps the day of the message |
 
 Some wrong programs satisfy every invariant. The table in `../rules/account-openings-design.md` §11 names some, and the checker is run on these and expected to miss them (`NC-GYM-CARD-PROOF-1410`).
 
@@ -2439,13 +2443,13 @@ Some wrong programs satisfy every invariant. The table in `../rules/account-open
 
 | Id | Claim | Attacks |
 |---|---|---|
-| R8, in part | At rules version 18 an account that opens on any day of the run has its first cycle closed on the first of its cycle days after the opening day, once, and no statement, minimum or late fee for a day before. This holds also when TICKs are missing around the opening, when the opening is repeated, and when the run was killed between the opening and the step that finds it | the openings cases of §18.3, R5 and R6 stopped and resumed as well; `openings` and `hostile-openings`; VO1 to VO5; `R5-aimed` and, from the scale `release` on, seeded kills over `openings` |
+| R8, in part | At rules version 18 an account that opens on any day of the run has its first cycle closed on the first of its cycle days after the opening day, once, and no statement, minimum or late fee for a day before. The opening day is the day of the message, held inside the window in which it is read. This holds also when TICKs are missing around the opening, when the opening is repeated, and when the run was killed between the opening and the step that finds it | the openings cases of §18.3, R5 and R6 stopped and resumed as well; `openings` and `hostile-openings`; VO1 to VO7; `R5-aimed` and, from the scale `release` on, seeded kills over `openings` |
 
 Not attacked, or known to be false:
 
 | Id | Claim | Why not |
 |---|---|---|
-| — | The opening day is the day that the account holder opened the account | **False** where the TICK of a midnight after the opening is missing (C14, C16), and where the message is read after a midnight that its timestamp lies before (C8, C17). It is the day in which the window of the opening ends |
+| — | The opening day is the day that the account holder opened the account | **False** where the message states another day than the true one (C18, C19), and where it is read after a midnight TICK that its timestamp lies before (C8, C17) |
 | — | Openings under storage faults, lost writes, failed calls, exhaustive kills, the engine attacks and kills from outside | **Not attacked**. `sim`, `power`, `errors`, `barriers`, `engine` and `external` run no version-18 stream, and `matrix` and `determinism` run one from the scale `release` on |
 | — | The invariants notice every wrong opening | **False**, shown by the test of §18.4. The comparison with the oracle finds each, and the openings cases state the values |
 | — | A run that changes to version 18 | Not claimed. The rules refuse it |
@@ -2467,23 +2471,39 @@ Sinks and last barrier are compared with the oracle, and slot 3 with the values 
 
 ### 18.7 Mutants and allocations
 
-The mutants of the opening day are made in settlement and, for a repeated opening, in `card.edge` (`NC-GYM-CARD-PROOF-1415`). The names are those of openings cases:
+The mutants of the opening day are made in settlement and those of the day of the message in `card.limit` and, for a repeated opening, in `card.edge` (`NC-GYM-CARD-PROOF-1415`). The names are those of openings cases:
 
 | Mutant | Caught by |
 |---|---|
 | The step writes the opening day of every open account anew | C1 |
-| The day of the message's timestamp is stored | C8 |
+| The day of the message is the opening day, wherever the window lies | C8 |
+| The last day of the window is the opening day | C16 |
+| The first day of the window is the opening day | F2 |
+| A day before the window counts | C17 |
+| A day after the window counts | C18 |
+| The step closes no cycle of an account that it finds | C14 |
+| The step closes one cycle at most of an account that it finds | C20 |
+| The step closes the cycles of an account that it finds from the first day of the window on | F2 |
+| A window that begins at 00:00 begins on the day before | C17 |
+| The first window begins on the first day of the range | C14 |
+| A close in the finding step leaves the count of requests | R13 |
 | A cycle can close on the opening day | C3 |
-| The day is `S / DAY_NS`, one too late at midnight | C6 |
+| The last day of the window is `S / DAY_NS`, one too late at midnight | C18 |
 | Only the step at midnight finds accounts | R1 |
-| Only a step that closes a day finds accounts | C9 |
+| Only a step that closes a day finds accounts | R1 |
 | The account counts as open from its first posting | C5 |
-| The close reads 0 as open before the range | C14 |
+| The close reads 0 as open before the range | F2 |
 | An ignored TICK finds accounts | R8 |
-| The day in which the window begins is stored | C14 |
 | An account is found by the second step after its opening | C6 |
 | An account that is not open is found | R7 |
-| A repeated opening sets the day back to 0 | R3 |
+| A repeated opening sets the opening day back to 0 | R3 |
+| A repeated opening writes the day of the message anew | R12 |
+| The earliest of the repeated openings gives the day of the message | R12 |
+| The finding step sets the day of the message back to 0 | C8 |
+| The finding step writes the opening day over the day of the message | C8 |
+| A message from before the range counts as one of the first day | C14 |
+| The day of the message is the one after its timestamp | C8 |
+| The day of the message is written with one byte | C12 |
 | A repeated opening changes the cycle day | R3 |
 | A repeated opening changes the credit limit | R6. The invariant checker misses it |
 | The first cycle has a least length | C4 |
@@ -2502,9 +2522,9 @@ The mutants of the opening day are made in settlement and, for a repeated openin
 | A repeated opening gives the holds of the window back | R11. The invariant checker misses it |
 | The opening clears the request limit | R9 |
 | The finding step sets the count of requests to 0 | R9 |
-| The day is written with one byte | C12 |
-| The day stands at byte 28 | C1 |
-| Version 7 stores and reads the day | F1 |
+| The opening day is written with one byte | C12 |
+| The opening day stands at byte 28 | C1 |
+| Version 7 stores and reads the days | F1 |
 | Settlement notes the openings of a window in its own memory and finds the accounts that the note names | `R5-aimed` of the suite `kills`. R5 without a stop is run on it as well and is expected to pass (`NC-GYM-CARD-PROOF-1416`) |
 
 The allocation test of §11.4 also runs `openings`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1417`).

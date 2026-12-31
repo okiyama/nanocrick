@@ -1,7 +1,7 @@
 """The invariants of rules version 18 as predicates over a table of model A at a barrier: those of version 7, judged by the code
-of version 7 (../approval-parts/parts_invariants.py) on a table without the opening day, and VO1 to VO5 on the table itself.
+of version 7 (../approval-parts/parts_invariants.py) on a table without the two days, and VO1 to VO7 on the table itself.
 
-VO5 is computed from the records alone: which TICK is the first effective one after the first accepted ACCOUNT_OPEN."""
+VO5 and VO7 are computed from the records alone: the first accepted ACCOUNT_OPEN and the effective TICKs on both sides of it."""
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'approval-parts'))
@@ -12,15 +12,19 @@ from openings_a import DAY_NS, dom, u
 class History(parts.History):
     def __init__(self, m):
         super().__init__(m)
-        self.opened, self.day = set(), {}
+        self.stated, self.day, self.last = {}, {}, 0         # by account; the last effective TICK
 
     def feed(self, r, did):
         super().feed(r, did)
         if r[22] == 1 and u(r, 20, 2) == 1 and did in ('applied', 'ignored'):
-            self.opened.add(u(r, 16, 4) - 1)
+            self.stated.setdefault(u(r, 16, 4) - 1, u(r, 8, 8) // DAY_NS)
         if did == 'tick':
-            for a in self.opened - set(self.day):
-                self.day[a] = (u(r, 8, 8) - 1) // DAY_NS - self.m.START_DAY + 2
+            S = u(r, 8, 8)
+            for a, day in self.stated.items():
+                if a not in self.day:                       # no later than the window's last day, no earlier than its first
+                    end = (S - 1) // DAY_NS
+                    self.day[a] = (end if day > end else self.last // DAY_NS if day * DAY_NS < self.last - self.last % DAY_NS else day) - self.m.START_DAY + 2
+            self.last = S
 
 
 def check(m, earlier=(), history=None):
@@ -28,12 +32,13 @@ def check(m, earlier=(), history=None):
     if m.R < 18:
         return parts.check(m, [e[0] for e in earlier], history)
     led = [m.ledger(a) for a in range(m.A)]
-    keep = [bytes(s.b[30:32]) for s in led]
-    for s in led:
-        s.b[30:32] = bytes(2)
+    days = [(m.ledger(a), 30) for a in range(m.A)] + [(m.auth(a), 46) for a in range(m.A)]
+    keep = [bytes(s.b[o:o + 2]) for s, o in days]
+    for s, o in days:
+        s.b[o:o + 2] = bytes(2)
     bad = parts.check(m, [e[0] for e in earlier], history)
-    for s, b in zip(led, keep):
-        s.b[30:32] = b
+    for (s, o), b in zip(days, keep):
+        s.b[o:o + 2] = b
     closed = m.slot(0).days_closed
     for a, s in enumerate(led):
         def need(ok, name):
@@ -45,10 +50,12 @@ def check(m, earlier=(), history=None):
         days = [d for d in range(first, m.START_DAY + closed) if dom(d) == au.cycle_day] if v else []
         need(s.cycles_closed == len(days) and all(m.statement(a, c).closing_day == d for c, d in enumerate(days[:m.C])), 'VO2')
         need(not m.clean or au.status == 0 or v, 'VO3')
+        need(1 <= au.stated_day <= m.DAYS + 1 if au.status else au.stated_day == 0, 'VO6')
         for _, (then, old) in earlier:
             need(v == old[a] if old[a] else v == 0 or v >= then, 'VO4')
         if history:
             need(v == history.day.get(a, 0), 'VO5')
+            need(au.stated_day == (history.stated[a] - m.START_DAY + 2 if a in history.stated else 0), 'VO7')
     return bad
 
 

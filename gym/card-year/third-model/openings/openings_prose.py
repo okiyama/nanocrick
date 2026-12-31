@@ -9,7 +9,7 @@ python3 openings_prose.py  1 every equation between backticks holds;
                            5 the table of planted images in proof-design.md section 18.4 is the one openings_check.py tries;
                            6 the openings of the default settings in world-design.md section 16.1 are those of openings_world.py;
                            7 every example that a document of version 18 names exists;
-                           8 the formulas of the requirement lines on the opening day, the number of openings streams, the survivors of
+                           8 the formulas of the requirement lines on the two days, the number of openings streams, the survivors of
                              R5-aimed, the dates and shares that design and decision state for a statement that is left out, and the
                              sixth statement of a short first cycle are those of the calendar, the examples and openings_check.py;
                            then raises every number of 1 to 6 by one, one at a time: each has to be noticed.
@@ -141,7 +141,7 @@ def images(text):
     rows = re.findall(r'^\| ([FCRPX]\d+), epoch (\d+) \| ([^|]+) \| slot (\d+), ([^|]+) \| ([\d,]+) \| ([\d,]+) \| (\w+) \|', text, re.M)
     bad = []
     for (name, epoch, beside, slot, field, right, wrong, inv), want in zip(rows, check.PLANTED):
-        off = 30 if '`opening_day`' in field else int(re.search(r'\d+', field).group())
+        off = 30 if '`opening_day`' in field else 46 if '`stated_day`' in field else int(re.search(r'\d+', field).group())
         early = re.fullmatch(r'epoch (\d+)', beside)
         (h, o, size), v = next(iter(want[4].items()))
         if (name, int(epoch)) not in TABLES:
@@ -185,21 +185,33 @@ def formula(line, pattern):
 
 
 def lines():
-    """The formulas of OPEN-003, -005, -011, -012 and -017, each at both sides of its bounds."""
+    """The formulas of OPEN-003, -005, -011, -012, -015, -017 and -027, each at both sides of its bounds."""
     day, first, bad = check.DAY_NS, 21_184, set()
+    write = formula('027', r'to `(timestamp_ns / DAY_NS [^`]+)`')
+    end, said, begun = (formula('005', p) for p in (r'smaller of `([^`]+)`', r'greater of `([^`]+)`', r'and `(last_settle_ns [^`]+)`, with'))
     f = formula('005', r'set `opening_day` to `([^`]+)`')
     late, early = formula('011', r'satisfies `([^`]+)`'), formula('012', r'closed day `d` with `([^`]+)` for')
     counted = formula('017', r'the days `d` with `([^`]+)`')
+    span = formula('015', r'for which `([^`]+)`, with')
     top = formula('003', r'within `0 \.\.= ([^`]+)`')
     for i in (0, 1, 2, 59, 60):
-        for S, D in ((first + i) * day, first + i - 1), ((first + i) * day + 1, first + i), ((first + i + 1) * day - 1, first + i):
-            v = f(S=S, DAY_NS=day, START_DAY=first)
-            bad |= {'005'} if v != D - first + 2 else set()
-            for d in (D - 1, D, D + 1):
-                bad |= {'011'} if late(d=d, START_DAY=first, opening_day=v) != (d > D) else set()
-                bad |= {'012'} if early(d=d, START_DAY=first, opening_day=v) != (d <= D) else set()
-                for closed in (D - first, D - first + 1, D - first + 2):
-                    bad |= {'017'} if counted(d=d, START_DAY=first, opening_day=v, days_closed=closed) != (D < d < first + closed) else set()
+        for S, last in ((first + i) * day, first + i - 1), ((first + i) * day + 1, first + i), ((first + i + 1) * day - 1, first + i):
+            for p, lo in (0, 0), ((first + i - 1) * day, first + i - 1), ((first + i - 1) * day - 1, first + i - 2):
+                for M in range(first - 1, first + i + 3):
+                    if 0 < p < first * day:
+                        continue
+                    D = sorted((lo, M, last))[1]
+                    said_day = write(timestamp_ns=M * day + day - 1, DAY_NS=day, START_DAY=first)
+                    got = min(end(S=S, DAY_NS=day), max(said(START_DAY=first, stated_day=said_day), begun(last_settle_ns=p, DAY_NS=day)))
+                    v = f(D=got, START_DAY=first)
+                    bad |= {'005'} if (got, v) != (D, D - first + 2) else set()
+                    bad |= {'027'} if said_day != M - first + 2 else set()
+                    for d in (D - 1, D, D + 1):
+                        bad |= {'011'} if late(d=d, START_DAY=first, opening_day=v) != (d > D) else set()
+                        bad |= {'012'} if early(d=d, START_DAY=first, opening_day=v) != (d <= D) else set()
+                        bad |= {'015'} if span(p=p, DAY_NS=day, d=d, START_DAY=first, opening_day=v) != (lo <= d <= D) else set()
+                        for closed in (D - first, D - first + 1, D - first + 2):
+                            bad |= {'017'} if counted(d=d, START_DAY=first, opening_day=v, days_closed=closed) != (D < d < first + closed) else set()
     return sorted(bad) + ([] if top(DAYS=60) == 61 else ['003'])
 
 
@@ -232,9 +244,10 @@ def stated():
             (DESIGN, r'with 1 of them ([\d.]+) %.*with 24 of them ([\d.]+) %, with 72 of them ([\d.]+) %', tuple(share)),
             (DECISION, r'missing ([\d.]+) % lose a statement, with the next 24 missing ([\d.]+) %, and with the next 72 missing ([\d.]+) %', tuple(share)),
             (DESIGN, r'the sixth statement of an account opened on 9 January is cut for (\d+ \w+)', (say(six),)),
-            (DESIGN, r'its first statement is that of (\d+ \w+), not that of (\d+ \w+) \(C16\)', (say(z), say(y))),
-            (DECISION, r'First statement for \| (\d+ \w+) \| (\d+ \w+) \|', (say(z), say(y))),
-            (DECISION, r'\$25, due on (\d+ \w+) \| \$25, due on (\d+ \w+) \|', (say(w), say(v)))]
+            (DESIGN, r'would have its first statement on (\d+ \w+) and not on (\d+ \w+) \(C16', (say(z), say(y))),
+            (DESIGN, r'its first statement on (\d+ \w+) \(C17\)', (say(z),)),
+            (DECISION, r'First statement for \| (\d+ \w+) \| (\d+ \w+) \|', (say(y), say(z))),
+            (DECISION, r'\$25, due on (\d+ \w+) \| \$25, due on (\d+ \w+) \|', (say(v), say(w)))]
     return [(pattern[:40], m and m.groups(), right) for text, pattern, right in want for m in [re.search(pattern, text)] if not m or m.groups() != right]
 
 

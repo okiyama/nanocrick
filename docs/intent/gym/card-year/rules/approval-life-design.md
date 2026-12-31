@@ -155,7 +155,7 @@ What was decided about the area as a whole is in `../decisions/approval-life.md`
 |---|---|---|---|
 | **Files** | A design, a specs and an examples file of the area | Sections of `rules-design.md` and the next free numbers of its facets | The area reads as one piece, and the base stays the text of what every version shares. |
 | **Lines of the base that version 4 changes** | Bounded there to `R <= 3`, with a line here for 4 and higher | A table of replaced lines in this area's specs | A reader of one line sees for which versions it holds. |
-| **Start of the term** | The step that confirms | The request's timestamp | A leg's timestamp decides nothing in these rules. |
+| **Start of the term** | The step that confirms | The request's timestamp | The timestamp of a request decides nothing in these rules. |
 | **When a step looks for expiries** | When it closes a day | At every step | A hold ends at a day's end like everything else that falls due by date, and a program has to look once a day and not once an hour. |
 | **`HOLD_DAYS` range** | `1 ..= 3,660` | 0 as "never expires" | Version 3 is the run without expiry. The upper bound is that of `DAYS`. |
 | **State of an expired approval that is then cleared** | Stays `EXPIRED`, with `AFTER_END` | `CLEARED` with the flag | A final state stays final, as for a clearing against a declined request. |

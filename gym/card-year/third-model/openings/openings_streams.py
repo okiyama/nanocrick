@@ -1,4 +1,4 @@
-"""Seeded random record streams for rules version 18.  make(seed) -> (params, records), regular(seed) -> (params, records)
+"""Seeded random record streams for rules version 18.  make, regular and dated(seed) -> (params, records)
 
 make: a version 7 stream (../approval-parts/parts_streams.py) whose openings are moved: to the account's cycle day, the day
 before or after it, the first and the last day, the last window of a day and the first of the next, before or after a purchase
@@ -6,7 +6,9 @@ in the same window; after a clearing, with a request for one cent more than is l
 with an ignored TICK or a request to the wrong issuer behind them; TICKs around them missing, at times for more than a month.
 Every tenth stream has a version below 18. Every tenth plus one keeps its openings before the first TICK, and that TICK stands
 at START_NS. Every 25th plus seven is a leap year.
-regular: every property of a well-formed stream (account-openings-design.md 10)."""
+regular: every property of a well-formed stream (account-openings-design.md 10).
+dated: a stream of make in which two openings of three state another day: up to five days before or after their place, a month
+away, or the first or last day of all; in two of five no TICK comes for 45 days after an opening."""
 import os
 import random
 import sys
@@ -132,3 +134,26 @@ def regular(seed):
             q = lo + rng.randrange(m.END_NS - lo)
             ev.append((q, PAY(a, 2, k, rng.choice((3_000, 40_000)), q)))
     return par, life.weave(rng, ev, [m.START_NS + i * 6 * HOUR for i in range(4 * m.DAYS + 1)])
+
+
+def undated(seed):
+    """The stream that dated(seed) changes: version 18, and one in eight a leap year."""
+    return make(100 * seed + (2, 3, 4, 5, 6, 8, 9, 82)[seed * 5 % 8])
+
+
+def dated(seed):
+    rng = random.Random(29 * 10**9 + seed)
+    par, recs = undated(seed)
+    m, out = Model(**par), []
+    for r in recs:
+        if is_open(r) and m.OPEN_NS <= stamp(r) < m.END_NS and rng.random() < .67:
+            t = stamp(r) + rng.choice((-5, -4, -3, -2, -2, -1, -1, 1, 1, 2, 5, -31, 31, -9_999, 9_999)) * DAY_NS + rng.randrange(-HOUR, HOUR)
+            b = bytearray(r)
+            b[8:16] = max(m.OPEN_NS, min(m.END_NS - 1, t)).to_bytes(8, 'little')
+            r = seal(b)
+        out.append(r)
+    opens = [stamp(r) for r in out if is_open(r)]
+    if opens and rng.random() < .4:                         # and no TICK for 45 days after one of them
+        t = rng.choice(opens)
+        out = [r for r in out if not (r[22] == 0xFC and t < stamp(r) < min(t + 45 * DAY_NS, m.END_NS))]
+    return par, out

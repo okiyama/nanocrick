@@ -62,7 +62,7 @@ A run of version 4 differs from one of version 3 in settlement alone. The operat
 
 A run of version 7 has the chain, names, masks and scratch of version 5. `card.edge`, `card.issuer` and settlement do more in it; §11 has all of it.
 
-A run of version 18 differs from one of version 7 in settlement alone; §12 has all of it.
+A run of version 18 differs from one of version 7 in settlement and in what `card.limit` does with an `ACCOUNT_OPEN`; §12 has all of it.
 
 A run of version 5 differs from one of version 4 in all four places: one operator more, one record kind more at `card.edge`, one test more at `card.issuer`, and one field more that settlement writes (`NC-GYM-CARD-ENGINE-OPS-056`, `NC-GYM-CARD-ENGINE-OPS-057`, `NC-GYM-CARD-ENGINE-TICK-035`). `card.network` does the same at both, and `card.edge` for every other kind (`NC-GYM-CARD-ENGINE-OPS-071`, `NC-GYM-CARD-ENGINE-OPS-077`). A run whose manifest names version 4 or a lower one has the chain, the images and the sinks it has without version 5 (`NC-GYM-CARD-ENGINE-OPS-001`). Of the engine it needs one thing, that a savepoint restores under another chain, which the engine already does (§6).
 
@@ -149,9 +149,10 @@ It is in the chain at `R >= 5`. It owns bytes `40..48` and scratch byte 2, reads
 |---|---|---|
 | `LIMIT_SET` | `../rules/mid-year-rule-design.md` §4 (`NC-GYM-CARD-ENGINE-OPS-059`) | unchanged |
 | `AUTH_DECIDE` | §5.2 there (`NC-GYM-CARD-ENGINE-OPS-060`) | 1 when the request is within the limit, an account without one included; 2 when it is refused (`NC-GYM-CARD-ENGINE-OPS-061`) |
+| `ACCOUNT_OPEN` at `R >= 18` | `stated_day` (§12.1) | unchanged |
 | any other `category_code` | nothing (`NC-GYM-CARD-ENGINE-OPS-063`) | unchanged (`NC-GYM-CARD-ENGINE-OPS-062`) |
 
-- **AUTH alone.** The two kinds that make it write are addressed to AUTH slots, which `card.edge` has checked. The operator compares `domain_id` with `1 ..= A` once more before it writes and leaves a slot of any other kind as it is, also on a direct call (`NC-GYM-CARD-ENGINE-OPS-064`). The comparison costs one branch and is the only guard that does not rest on another operator.
+- **AUTH alone.** The kinds that make it write are addressed to AUTH slots, which `card.edge` has checked. The operator compares `domain_id` with `1 ..= A` once more before it writes and leaves a slot of any other kind as it is, also on a direct call (`NC-GYM-CARD-ENGINE-OPS-064`). The comparison costs one branch and is the only guard that does not rest on another operator.
 - **It counts requests and not approvals**, because the issuer decides after it and its bytes are not to be read. It knows a repeated leg by `limit_next`.
 - **A table no stream produces.** When `cycle_requests` is above `request_limit`, the count is not below the limit, so the request is refused. Request number 65,535, which `card.edge` rejects, would wrap `limit_next` to 0 on a direct call (`NC-GYM-CARD-ENGINE-OPS-066`).
 - **Nothing remembered.** A restart between two requests of a cycle loses nothing: the count is in the image also when no TICK stood between the request and the CHECKPOINT (`NC-GYM-CARD-ENGINE-OPS-074`).
@@ -241,7 +242,7 @@ It reads and writes any slot through `StateTable`; operator masks do not apply t
 
 At `R >= 18` it also writes LEDGER `30..32` (`opening_day`), when it finds an account (§12.2).
 
-At `R >= 5` a cycle close also writes 0 into `cycle_requests` of the account's AUTH slot (`NC-GYM-CARD-ENGINE-TICK-035`, `NC-GYM-CARD-ENGINE-TICK-036`). It does so without reading the field: what the handler writes does not depend on bytes `40..48` of any AUTH slot (`NC-GYM-CARD-ENGINE-TICK-037`). The field is written by an operator and by the handler, like `payments_window` and for the same reason never at the same time. Everything else a step does is what it does at `R = 4` (`NC-GYM-CARD-ENGINE-TICK-038`). At `R <= 4` the handler leaves these bytes as they are, whatever they hold.
+At `R >= 5` a cycle close also writes 0 into `cycle_requests` of the account's AUTH slot (`NC-GYM-CARD-ENGINE-TICK-035`, `NC-GYM-CARD-ENGINE-TICK-036`). It does so without reading the field: what the handler writes does not depend on bytes `40..46` of any AUTH slot, nor below version 18 on `46..48` (`NC-GYM-CARD-ENGINE-TICK-037`). The field is written by an operator and by the handler, like `payments_window` and for the same reason never at the same time. Everything else a step does is what it does at `R = 4` (`NC-GYM-CARD-ENGINE-TICK-038`). At `R <= 4` the handler leaves these bytes as they are, whatever they hold.
 
 Of LEDGER `32..38` the handler writes at `R >= 3` the bits 0 to 42 alone. Byte 37 holds bits of both fields, so it is written back with its five highest bits as they were found.
 
@@ -1025,11 +1026,13 @@ No change of version to or from 7 is defined, so under a manifest that names 7 e
 
 ## 12. Rules Version 18
 
-Accounts opened during the year are the rules of `../rules/account-openings-design.md`. They change settlement alone: one field that it writes, and one condition more at a cycle close. The chain, the partitions, the masks, the scratch bytes and the four operators are those of version 7. `run_constants` refuses the numbers between the two (`NC-GYM-CARD-ENGINE-RUN-231`).
+Accounts opened during the year are the rules of `../rules/account-openings-design.md`. They change intake in one place, two bytes that an opening writes, and settlement in two, one field that it writes and one condition more at a cycle close. The chain, the partitions, the masks, the scratch bytes and the four operators are those of version 7. `run_constants` refuses the numbers between the two (`NC-GYM-CARD-ENGINE-RUN-231`).
 
 ### 12.1 Operators
 
-The operators do for every record what they do at `R = 7` (`NC-GYM-CARD-ENGINE-OPS-090`). `card.edge` takes an `ACCOUNT_OPEN` on any day already, and `card.limit` answers a request from the slot as it stands, so a purchase that follows the opening in the same window is judged like any other.
+The operators do for every record what they do at `R = 7`, but for the two bytes of the stated day (`NC-GYM-CARD-ENGINE-OPS-090`). `card.edge` takes an `ACCOUNT_OPEN` on any day already, and `card.limit` answers a request from the slot as it stands, so a purchase that follows the opening in the same window is judged like any other.
+
+**`card.limit` writes the stated day.** AUTH `46..48` lies in its mask, so no mask changes. On an `ACCOUNT_OPEN` it forms the day of the record's timestamp and writes it when the two bytes are 0 (`NC-GYM-CARD-ENGINE-OPS-092`); when they are not, the account has been opened before and the record is a repeat (`NC-GYM-CARD-ENGINE-OPS-093`). It need not know `status`, which is a byte of `card.issuer`: in a run that has version 18 from its start the two bytes are 0 exactly while `status` is 0, since no accepted timestamp gives the value 0. Its other bytes stay as they are (`NC-GYM-CARD-ENGINE-OPS-094`). Below version 18 it does nothing with an `ACCOUNT_OPEN` (`NC-GYM-CARD-ENGINE-OPS-063`).
 
 No operator writes or reads LEDGER `30..32` (`NC-GYM-CARD-ENGINE-OPS-091`). The bytes lie outside every mask, so ownership verification sees a write to them.
 
@@ -1039,21 +1042,22 @@ At `R >= 18` a step does two things that it does not do at version 7:
 
 | When | What |
 |---|---|
-| Before the first closed day | It finds accounts: in every LEDGER slot whose `opening_day` is 0 and whose AUTH slot has `status` 1 it writes the opening day (`NC-GYM-CARD-ENGINE-TICK-044`) |
+| Before the first closed day | It finds accounts: in every LEDGER slot whose `opening_day` is 0 and whose AUTH slot has `status` 1 it writes the opening day, formed from `stated_day` and the two ends of the window (`NC-GYM-CARD-ENGINE-TICK-044`) |
 | At each closed day `d` | It closes a cycle only of accounts whose opening day lies before `d` (`NC-GYM-CARD-ENGINE-TICK-045`) |
 
-Everything else it writes is what it writes at version 7 (`NC-GYM-CARD-ENGINE-TICK-046`). Below version 18 the two bytes have no influence and stay as they are (`NC-GYM-CARD-ENGINE-TICK-047`).
+Everything else it writes is what it writes at version 7 (`NC-GYM-CARD-ENGINE-TICK-046`). Below version 18 the two bytes have no influence and stay as they are (`NC-GYM-CARD-ENGINE-TICK-047`). The stated day it reads and never writes (`NC-GYM-CARD-ENGINE-TICK-050`).
 
 - **Also at a step that closes no day.** The first TICK of a run closes none and finds the accounts that were open before the range. A program that looks only when a day closes gives those accounts the first day of the range (`NC-GYM-CARD-ENGINE-TICK-048`).
-- **Before the days, not between them.** The opening day is the day in which the window ends. That is the last day that the step closes when the step stands at 00:00, and the day after it otherwise. An account that a step finds therefore has no cycle closed by that step, however many days it covers.
+- **Before the days, not after them.** The opening day can lie before days that the step closes, and the step then closes cycles of the account that it finds. A program that finds accounts after the closes leaves those out.
+- **The window begins at the TICK before.** `last_settle_ns` is read before the step writes its own timestamp there. After that it would give the end of the window for its beginning.
 - **Not in an ignored TICK.** A TICK that is not effective returns before anything is read, as at every version.
-- **Exact arithmetic.** The day is `(S − 1) / DAY_NS`, formed in 64 bits from an `S` of at least `START_NS`, which is above 0. The value stored is at most `DAYS + 1`, 3,661, and fits `u16`. A table that no stream produces, for example one with 65,535 in the field, closes no cycle of the account and gives no panic (`NC-GYM-CARD-ENGINE-TICK-049`).
+- **Exact arithmetic.** The last day is `(S − 1) / DAY_NS`, formed in 64 bits from an `S` of at least `START_NS`, which is above 0. The stated day is formed in signed 64 bits, since a `stated_day` of 0 beside a `START_DAY` of 1 gives a day below 0. The value stored is at most `DAYS + 1`, 3,661, and fits `u16`. A table that no stream produces, for example one with 65,535 in `opening_day`, closes no cycle of the account and gives no panic (`NC-GYM-CARD-ENGINE-TICK-049`).
 
 ### 12.3 Which slots a step reads
 
 A step at version 7 reads every AUTH and every LEDGER slot at each effective TICK, to close windows and to count days past due. Finding is a test in that pass, so it needs no index and no note of the `ACCOUNT_OPEN` records of a window. §4.1 is unchanged (`NC-GYM-CARD-ENGINE-SETTLE-095`).
 
-**Restarts.** An opening between a TICK and a CHECKPOINT is committed with `opening_day` 0, and the next step finds the account from the table, whichever process makes the step (`NC-GYM-CARD-ENGINE-SETTLE-096`). A program that keeps the accounts of a window in its own memory loses those that a restart separates from their step.
+**Restarts.** An opening between a TICK and a CHECKPOINT is committed with its `stated_day` and with `opening_day` 0, and the next step finds the account from the table, whichever process makes the step (`NC-GYM-CARD-ENGINE-SETTLE-096`). A program that keeps the accounts of a window in its own memory loses those that a restart separates from their step.
 
 ### 12.4 Interface
 
@@ -1063,9 +1067,13 @@ impl<S: SlotRead> LedgerSlot<S> { // from rules version 18 on
     /// 0 while no step has found the account open, else the days from START_DAY to the opening day, plus 2.
     pub fn opening_day(&self) -> u16; // 30
 }
+impl<S: SlotRead> AuthSlot<S> { // from rules version 18 on
+    /// 0 while the account is not open, else the days from START_DAY to the day of the opening's timestamp, plus 2.
+    pub fn stated_day(&self) -> u16; // 46
+}
 ```
 
-- **Slots.** At version 18 `fields`, `field`, `reserved` and `byte_name` know the new field of LEDGER, and `28..30` stays reserved there (`NC-GYM-CARD-ENGINE-RUN-236`).
+- **Slots.** At version 18 `fields`, `field`, `reserved` and `byte_name` know the new fields of LEDGER and AUTH, and LEDGER `28..30` and AUTH `48..64` stay reserved there (`NC-GYM-CARD-ENGINE-RUN-236`).
 - **Records.** The kinds, the payload and the constants are those of version 7. `RecordKind::all(18)` equals `RecordKind::all(7)`.
 - **Parameters.** The bound on `N` is that of version 7 (`NC-GYM-CARD-ENGINE-RUN-228`, `NC-GYM-CARD-ENGINE-RUN-229`). No run parameter is added.
 
@@ -1077,6 +1085,7 @@ No change into or out of version 18 is defined (`../rules/account-openings-desig
 
 | Decision | Chosen | Alternatives | Reason |
 |---|---|---|---|
-| **Who writes the opening day** | Settlement | `card.edge`, when it applies the `ACCOUNT_OPEN` | The operator owns AUTH bytes and no LEDGER byte, and it knows the timestamp of a record but not the day that the next step will close. |
+| **Who writes the opening day** | Settlement | An operator, when it applies the `ACCOUNT_OPEN` | The record reaches the AUTH slot and no LEDGER slot, and an operator knows the timestamp of a record but neither end of the window. |
+| **Who writes the stated day** | `card.limit` | `card.issuer`, with two more bytes in its mask or in bytes `6..8` | `card.limit` owns the two bytes already. Another mask would change ownership at one version, and `6..8` are held for the account's rate. Given up: an operator named after the limit also keeps a day. |
 | **How new accounts are found** | A test in the pass over all accounts | A note of each `ACCOUNT_OPEN` beside the noted approvals | The pass is made in any case. A note is state in memory, which a restart loses. |
 | **Where the condition stands** | At the close of a cycle | A later start of the loop over the closed days for each account | The loop over the days is common to all accounts. |

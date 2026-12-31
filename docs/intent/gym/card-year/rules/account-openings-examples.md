@@ -1,6 +1,6 @@
 # rules — Worked Examples of Accounts Opened During the Year
 
-Specs: `account-openings-specs.md`. Design: `account-openings-design.md`. F1 to F6 show the fault of the versions before and its end, C1 to C17 the first cycle, R1 to R11 records around an opening, P1 to P4 meetings with earlier versions, X1 to X3 bounds and a change of version. Every value follows from the requirement lines; no example adds a rule.
+Specs: `account-openings-specs.md`. Design: `account-openings-design.md`. F1 to F6 show the fault of the versions before and its end, C1 to C20 the first cycle, R1 to R13 records around an opening, P1 to P4 meetings with earlier versions, X1 to X3 bounds and a change of version. Every value follows from the requirement lines; no example adds a rule.
 
 **The run of every example**, unless its line "Run" says otherwise:
 
@@ -51,7 +51,7 @@ Run: `R = 18`. No TICK after 9 Jan 23:00 and before 12 Jan 00:00.
 `statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,224 (10 Feb), `cut_day` 21,225 (11 Feb), `due_day` 21,248 (5 Mar), `minimum_due` 2,500, `flags` 0.
 At the end, slot 6 is empty.
 
-The window ends at 00:00 on the 12th, so it ends on the 11th, and `opening_day` is `21,194 − 21,184 + 2 = 12`. The 10th is not after the 11th and closes nothing. The first statement is that of 10 February, and there is no fee.
+The message states the 11th. That day lies in the window, which begins on the 9th and ends at 00:00 on the 12th, and so on the 11th. `opening_day` is `21,194 − 21,184 + 2 = 12`. The 10th is not after the 11th and closes nothing. The first statement is that of 10 February, and there is no fee.
 
 ## F3: the fault, two statements at once
 
@@ -250,7 +250,7 @@ Run: `R = 18`.
 
 `statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 0, `purchase_count` 0, `payments` 0, `late_fee` 0, `new_balance` 0, `closing_day` 21,189 (6 Jan), `cut_day` 21,190 (7 Jan), `due_day` 21,215 (1 Feb), `minimum_due` 0, `flags` 0.
 
-The window ends at 00:00 on the 6th and so on the 5th. The finding step closes the 5th, and the next midnight closes the 6th with a statement.
+The message states the 5th, and the window ends at 00:00 on the 6th and so on the 5th. The finding step closes the 5th, and the next midnight closes the 6th with a statement.
 
 ## C7: opened forty minutes later
 
@@ -283,9 +283,11 @@ Run: `R = 18`.
 | 6 Jan 01:00 | 3 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 50,000 |
 | 7 Jan 00:00 | 3 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 50,000 |
 
+After the TICK of 6 Jan 01:00, slot 1 has `stated_day` 6.
+
 `statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 0, `purchase_count` 0, `payments` 0, `late_fee` 0, `new_balance` 0, `closing_day` 21,220 (6 Feb), `cut_day` 21,221 (7 Feb), `due_day` 21,244 (1 Mar), `minimum_due` 0, `flags` 0.
 
-The record stands after the TICK of midnight. Its place decides and its timestamp does not, so the table is that of C7.
+The message states the 5th, `21,188 − 21,184 + 2 = 6`. It is read after the TICK of midnight, so its window begins on the 6th, and no earlier day can be the opening day. The table is that of C7 but for the stated day.
 
 ## C9: opened before the range, and in its first window
 
@@ -368,10 +370,12 @@ Run: `R = 18`, `DAYS = 366`.
 | 3 Dec 2028 00:00 | 4 | 337 | 1 | 0 | 0 | 0 | 0 | 0 | 20,000 |
 | 31 Dec 2028 13:00 | 3 | 367 | 0 | 0 | 0 | 0 | 0 | 0 | 50,000 |
 
+After the TICK of 31 Dec 2028 13:00, slot 1 has `stated_day` 367.
+
 `statement(1, 0)`, slot 17: `previous_balance` 0, `purchases` 0, `purchase_count` 0, `payments` 0, `late_fee` 0, `new_balance` 0, `closing_day` 21,520 (2 Dec 2028), `cut_day` 21,521 (3 Dec 2028), `due_day` 21,543 (25 Dec 2028), `minimum_due` 0, `flags` 0.
 At the end, slot 5 is empty.
 
-The first statement of an account has the index 0, whatever month it belongs to. The last day of the year gives `21,549 − 21,184 + 2 = 367`, which needs the second byte of the field.
+The first statement of an account has the index 0, whatever month it belongs to. The last day of the year gives `21,549 − 21,184 + 2 = 367`, which needs the second byte of both fields.
 
 ## C13: a small first statement
 
@@ -403,16 +407,18 @@ Run: `R = 18`. No TICK after 31 Dec 23:00 and before 5 Jan 00:00.
 
 | After the TICK | Slot | `opening_day` | `cycles_closed` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
 |---|---|---|---|---|---|---|---|---|---|
-| 5 Jan 00:00 | 3 | 5 | 0 | 10,000 | 10,000 | 0 | 0 | 0 | 40,000 |
-| 4 Feb 00:00 | 3 | 5 | 1 | 10,000 | 0 | 0 | 0 | 0 | 40,000 |
-| 27 Feb 00:00 | 3 | 5 | 1 | 12,500 | 0 | 0 | 1 | 2,500 | 37,500 |
+| 5 Jan 00:00 | 3 | 1 | 1 | 10,000 | 0 | 0 | 0 | 0 | 40,000 |
+| 27 Jan 00:00 | 3 | 1 | 1 | 12,500 | 0 | 0 | 1 | 2,500 | 37,500 |
+| 27 Feb 00:00 | 3 | 1 | 2 | 15,125 | 0 | 0 | 1 | 2,625 | 34,875 |
 
-`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,217 (3 Feb), `cut_day` 21,218 (4 Feb), `due_day` 21,240 (26 Feb), `minimum_due` 2,500, `flags` 0.
-At the end, slot 6 is empty.
+After the TICK of 5 Jan 00:00, slot 1 has `stated_day` 1.
 
-The account was open on 3 January, and no step had seen it. The first step finds it on the 4th, `21,187 − 21,184 + 2 = 5`, so no statement is cut for January. The purchase is on the statement of 3 February, and the first payment is asked for a month later. This is the price of a day that no message states (C15).
+`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,186 (3 Jan), `cut_day` 21,188 (5 Jan), `due_day` 21,209 (26 Jan), `minimum_due` 2,500, `flags` 0.
+`statement(0, 1)`, slot 6: `previous_balance` 10,000, `purchases` 0, `purchase_count` 0, `payments` 0, `late_fee` 2,500, `new_balance` 12,500, `closing_day` 21,217 (3 Feb), `cut_day` 21,218 (4 Feb), `due_day` 21,240 (26 Feb), `minimum_due` 2,625, `flags` 1.
 
-## C15: the same records before the stored day
+The first window of the run has no earlier TICK, so no day before it holds the message back, and its opening day is the one it states: `21,183 − 21,184 + 2 = 1`. The first step closes the 1st to the 4th. The 3rd comes after the opening day and closes the first cycle, in the step that finds the account. The due day is the first 26th that is at least `21,188 + 21 = 21,209`, which is that day itself.
+
+## C15: the same records at version 7
 
 Run: `R = 7`. No TICK after 31 Dec 23:00 and before 5 Jan 00:00.
 
@@ -430,7 +436,7 @@ Run: `R = 7`. No TICK after 31 Dec 23:00 and before 5 Jan 00:00.
 `statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,186 (3 Jan), `cut_day` 21,188 (5 Jan), `due_day` 21,209 (26 Jan), `minimum_due` 2,500, `flags` 0.
 `statement(0, 1)`, slot 6: `previous_balance` 10,000, `purchases` 0, `purchase_count` 0, `payments` 0, `late_fee` 2,500, `new_balance` 12,500, `closing_day` 21,217 (3 Feb), `cut_day` 21,218 (4 Feb), `due_day` 21,240 (26 Feb), `minimum_due` 2,625, `flags` 1.
 
-Here the statement of version 7 is one that the account could have had. Its table cannot tell this case from F1.
+The statements are those of C14: the account was open on 3 January. The table of version 7 cannot tell this case from F1, where the same close is wrong. That of version 18 can, by the day that the message states.
 
 ## C16: one TICK missing, that of the midnight after the opening
 
@@ -443,13 +449,13 @@ Run: `R = 18`. No TICK after 9 Jan 23:00 and before 10 Jan 01:00.
 
 | After the TICK | Slot | `opening_day` | `cycles_closed` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
 |---|---|---|---|---|---|---|---|---|---|
-| 10 Jan 01:00 | 3 | 11 | 0 | 10,000 | 10,000 | 0 | 0 | 0 | 40,000 |
-| 11 Jan 00:00 | 3 | 11 | 0 | 10,000 | 10,000 | 0 | 0 | 0 | 40,000 |
-| 11 Feb 00:00 | 3 | 11 | 1 | 10,000 | 0 | 0 | 0 | 0 | 40,000 |
+| 10 Jan 01:00 | 3 | 10 | 0 | 10,000 | 10,000 | 0 | 0 | 0 | 40,000 |
+| 11 Jan 00:00 | 3 | 10 | 1 | 10,000 | 0 | 0 | 0 | 0 | 40,000 |
+| 6 Feb 00:00 | 3 | 10 | 1 | 12,500 | 0 | 0 | 1 | 2,500 | 37,500 |
 
-`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,224 (10 Feb), `cut_day` 21,225 (11 Feb), `due_day` 21,248 (5 Mar), `minimum_due` 2,500, `flags` 0.
+`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,193 (10 Jan), `cut_day` 21,194 (11 Jan), `due_day` 21,219 (5 Feb), `minimum_due` 2,500, `flags` 0.
 
-The window of the opening ends at 01:00 on the 10th and not at midnight, so the account is found on its own cycle day and the 10th closes nothing. One missing TICK leaves out a statement. By the day of the message the 10th would close the first cycle, with 2,500 due on 5 February.
+The window begins at 23:00 on the 9th and ends at 01:00 on the 10th, so both days lie in it, and the one that the message states is the opening day. The statement of 10 January is cut as if no TICK were missing (C4). A rule that took the last day of the window would find the account on its own cycle day, and its first statement would be that of 10 February.
 
 ## C17: no TICK missing, and a message that is read after midnight
 
@@ -466,9 +472,67 @@ Run: `R = 18`.
 | 11 Jan 00:00 | 3 | 11 | 0 | 10,000 | 10,000 | 0 | 0 | 0 | 40,000 |
 | 11 Feb 00:00 | 3 | 11 | 1 | 10,000 | 0 | 0 | 0 | 0 | 40,000 |
 
+After the TICK of 10 Jan 01:00, slot 1 has `stated_day` 10.
+
 `statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,224 (10 Feb), `cut_day` 21,225 (11 Feb), `due_day` 21,248 (5 Mar), `minimum_due` 2,500, `flags` 0.
 
-The table is that of C16. The TICK of midnight had come when the message was read, two minutes after its timestamp, so the opening day is the 10th. By the day of the message there would be a statement for the 10th here as well.
+The TICK of midnight had come when the message was read, two minutes after its timestamp. The window begins on the 10th, so the 10th is the opening day and closes nothing. The account could not be used on the 9th. By the day of the message alone there would be a statement for the 10th.
+
+## C18: a message that states a day still to come
+
+Run: `R = 18`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 9 Jan 23:20 | `ACCOUNT_OPEN`, stamped 20 Jan 10:00: slot 1, limit 50,000, cycle day 10 | dropped |
+| 9 Jan 23:30 | `AUTH_DECIDE`, `AUTH_RECORD`, `CLEARING`: slot 9, 10,000 | approved, emitted |
+
+| After the TICK | Slot | `opening_day` | `cycles_closed` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|
+| 10 Jan 00:00 | 3 | 10 | 0 | 10,000 | 10,000 | 0 | 0 | 0 | 40,000 |
+| 11 Jan 00:00 | 3 | 10 | 1 | 10,000 | 0 | 0 | 0 | 0 | 40,000 |
+
+After the TICK of 10 Jan 00:00, slot 1 has `stated_day` 21.
+
+`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,193 (10 Jan), `cut_day` 21,194 (11 Jan), `due_day` 21,219 (5 Feb), `minimum_due` 2,500, `flags` 0.
+
+The message states the 20th, `21,203 − 21,184 + 2 = 21`. The window ends at 00:00 on the 10th and so on the 9th, and no later day can be the opening day. The purchase of the 9th is on the statement of the 10th. By the day of the message alone the first statement would be that of 10 February.
+
+## C19: a message in a gap that states a day too early
+
+Run: `R = 18`. No TICK after 9 Jan 23:00 and before 12 Jan 00:00.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 11 Jan 14:00 | `ACCOUNT_OPEN`, stamped 9 Jan 14:00: slot 1, limit 50,000, cycle day 10 | dropped |
+| 11 Jan 14:20 | `AUTH_DECIDE`, `AUTH_RECORD`, `CLEARING`: slot 9, 10,000 | approved, emitted |
+
+| After the TICK | Slot | `opening_day` | `cycles_closed` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|
+| 12 Jan 00:00 | 3 | 10 | 1 | 10,000 | 0 | 0 | 0 | 0 | 40,000 |
+| 6 Feb 00:00 | 3 | 10 | 1 | 12,500 | 0 | 0 | 1 | 2,500 | 37,500 |
+
+`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,193 (10 Jan), `cut_day` 21,195 (12 Jan), `due_day` 21,219 (5 Feb), `minimum_due` 2,500, `flags` 0.
+
+These are the records of F1 and F2 with a timestamp two days before the message is read. Both days lie in the window, and nothing in the stream or in the table shows that the 9th is wrong. The 10th closes the first cycle, and the wrong statement of F1 is back. This is what the rule costs: a wrong or late date inside a gap of the TICKs is believed. It can reach back no further than the last TICK before the message.
+
+## C20: two statements in the step that finds the account
+
+Run: `R = 18`. No TICK after 5 Jan 10:00 and before 15 Feb 00:00.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 5 Jan 10:10 | `ACCOUNT_OPEN`: slot 1, limit 50,000, cycle day 10 | dropped |
+| 5 Jan 11:00 | `AUTH_DECIDE`, `AUTH_RECORD`, `CLEARING`: slot 9, 10,000 | approved, emitted |
+
+| After the TICK | Slot | `opening_day` | `cycles_closed` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|
+| 15 Feb 00:00 | 3 | 6 | 2 | 10,000 | 0 | 0 | 0 | 0 | 40,000 |
+
+`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,193 (10 Jan), `cut_day` 21,229 (15 Feb), `due_day` 21,279 (5 Apr), `minimum_due` 2,500, `flags` 0.
+`statement(0, 1)`, slot 6: `previous_balance` 10,000, `purchases` 0, `purchase_count` 0, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,224 (10 Feb), `cut_day` 21,229 (15 Feb), `due_day` 21,279 (5 Apr), `minimum_due` 2,500, `flags` 0.
+
+The opening day is the 5th, `21,188 − 21,184 + 2 = 6`. The step closes 5 January to 14 February, and both cycle days come after the opening day. The account has what one opened before the year would have after such a gap: both statements, one due day, and at least 21 days to pay. The due day is the first 5th that is at least `21,229 + 21 = 21,250`, 7 March.
 
 ## R1: requests before the opening
 
@@ -540,7 +604,7 @@ Run: `R = 18`.
 | 21 Jan 00:00 | 3 | 11 | 1 | 10,000 | 0 | 0 | 0 | 0 | 40,000 |
 | 29 Jan 00:00 | 3 | 11 | 1 | 10,000 | 0 | 0 | 0 | 0 | 40,000 |
 
-After the TICK of 26 Jan 10:00, slot 1 has `status` 1, `cycle_day` 20, `credit_limit` 50,000.
+After the TICK of 26 Jan 10:00, slot 1 has `status` 1, `cycle_day` 20, `credit_limit` 50,000, `stated_day` 11.
 
 `statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,203 (20 Jan), `cut_day` 21,204 (21 Jan), `due_day` 21,229 (15 Feb), `minimum_due` 2,500, `flags` 0.
 
@@ -583,9 +647,9 @@ Run: `R = 18`. The process ends after the CHECKPOINT of 10 Jan 14:30, and anothe
 | 11 Feb 00:00 | 3 | 11 | 1 | 10,000 | 0 | 0 | 0 | 0 | 40,000 |
 
 At the CHECKPOINT of 10 Jan 14:30, slot 3 has `opening_day` 0, `posted_balance` 0.
-At the CHECKPOINT of 10 Jan 14:30, slot 1 has `status` 1, `open_to_buy` 50,000, `holds_window` 10,000.
+At the CHECKPOINT of 10 Jan 14:30, slot 1 has `status` 1, `open_to_buy` 50,000, `holds_window` 10,000, `stated_day` 11.
 
-The table of the savepoint shows an open account that no step has found. The next step finds it, in whatever process it runs.
+The table of the savepoint shows an open account that no step has found, and the day that its message states. The next step finds it, in whatever process it runs.
 
 ## R6: a restart, then the opening again
 
@@ -620,6 +684,8 @@ Run: `R = 18`.
 | 9 Jan 00:00 | 3 | 0 | 0 | 6,000 | 10,000 | 4,000 | 0 | 0 | −6,000 |
 | 1 Mar 00:00 | 3 | 0 | 0 | 6,000 | 10,000 | 4,000 | 0 | 0 | −6,000 |
 
+After the TICK of 9 Jan 00:00, slot 1 has `status` 0, `stated_day` 0.
+
 At the end, slot 5 is empty.
 At the end, slot 6 is empty.
 
@@ -637,15 +703,15 @@ Run: `R = 18`. No TICK after 10 Jan 14:00 and before 12 Jan 00:00.
 
 | After the TICK | Slot | `opening_day` | `cycles_closed` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
 |---|---|---|---|---|---|---|---|---|---|
-| 12 Jan 00:00 | 3 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 50,000 |
-| 12 Feb 00:00 | 3 | 12 | 1 | 0 | 0 | 0 | 0 | 0 | 50,000 |
+| 12 Jan 00:00 | 3 | 11 | 1 | 0 | 0 | 0 | 0 | 0 | 50,000 |
+| 12 Feb 00:00 | 3 | 11 | 2 | 0 | 0 | 0 | 0 | 0 | 50,000 |
 
 At the CHECKPOINT of 10 Jan 14:40, slot 3 has `opening_day` 0.
 At the CHECKPOINT of 10 Jan 14:40, slot 0 has `ticks_ignored` 1.
 
-`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 0, `purchase_count` 0, `payments` 0, `late_fee` 0, `new_balance` 0, `closing_day` 21,225 (11 Feb), `cut_day` 21,226 (12 Feb), `due_day` 21,249 (6 Mar), `minimum_due` 0, `flags` 0.
+`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 0, `purchase_count` 0, `payments` 0, `late_fee` 0, `new_balance` 0, `closing_day` 21,194 (11 Jan), `cut_day` 21,195 (12 Jan), `due_day` 21,220 (6 Feb), `minimum_due` 0, `flags` 0.
 
-The window that holds the opening ends with the next effective TICK, that of 12 January. It ends on the 11th, which is the account's cycle day, so the first statement is that of 11 February.
+The window that holds the opening ends with the next effective TICK, that of 12 January. It has the 10th and the 11th in it, and the message states the 10th. The finding step closes both days, and the 11th closes the first cycle.
 
 ## R9: requests before the opening use up the request limit
 
@@ -715,6 +781,49 @@ After the TICK of 10 Jan 15:00, slot 10 has `response` 2, `state` 3, `hold` 0.
 
 The second opening adds no limit, gives no hold back and starts no count again. After the first request `50,000 − 30,000 = 20,000` are left, a request for one cent more is refused, and the fourth request meets the limit of 3.
 
+## R12: the opening again with an earlier day, before the account is found
+
+Run: `R = 18`. No TICK after 9 Jan 23:00 and before 12 Jan 00:00.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 11 Jan 14:00 | `ACCOUNT_OPEN`: slot 1, limit 50,000, cycle day 10 | dropped |
+| 11 Jan 14:10 | `ACCOUNT_OPEN`, stamped 9 Jan 14:00: slot 1, limit 50,000, cycle day 10 | dropped |
+
+| After the TICK | Slot | `opening_day` | `cycles_closed` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|
+| 12 Jan 00:00 | 3 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 50,000 |
+| 11 Feb 00:00 | 3 | 12 | 1 | 0 | 0 | 0 | 0 | 0 | 50,000 |
+
+After the TICK of 12 Jan 00:00, slot 1 has `stated_day` 12.
+
+`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 0, `purchase_count` 0, `payments` 0, `late_fee` 0, `new_balance` 0, `closing_day` 21,224 (10 Feb), `cut_day` 21,225 (11 Feb), `due_day` 21,248 (5 Mar), `minimum_due` 0, `flags` 0.
+
+The first record opens the account and states its day. The second states an earlier one and changes nothing, as it would change neither limit nor cycle day.
+
+## R13: a request limit across the step that finds the account
+
+Run: `R = 18`. No TICK after 9 Jan 23:00 and before 12 Jan 00:00.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 9 Jan 23:20 | `ACCOUNT_OPEN`: slot 1, limit 50,000, cycle day 10 | dropped |
+| 9 Jan 23:25 | `LIMIT_SET`: slot 1, 2 | dropped |
+| 9 Jan 23:30 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 9, 5,000 | approved, emitted |
+| 11 Jan 10:00 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 10, 5,000 | approved, emitted |
+| 11 Jan 11:00 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 11, 5,000 | declined, code 5 |
+| 12 Jan 09:00 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 12, 5,000 | approved, emitted |
+
+| After the TICK | Slot | `opening_day` | `cycles_closed` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|
+| 12 Jan 00:00 | 3 | 10 | 1 | 0 | 0 | 0 | 0 | 0 | 40,000 |
+| 12 Jan 10:00 | 3 | 10 | 1 | 0 | 0 | 0 | 0 | 0 | 35,000 |
+
+After the TICK of 12 Jan 00:00, slot 1 has `cycle_requests` 0.
+After the TICK of 12 Jan 10:00, slot 1 has `cycle_requests` 1.
+
+The finding step closes the 10th, after the opening day, and the count begins again, as after every cycle close. The request of the 11th was counted in the cycle before, since the close comes with the step and not with the midnight. An account that is older than the gap has the same count.
+
 ## P1: a hold of an account that is found late
 
 Run: `R = 18`. No TICK after 9 Jan 23:00 and before 12 Jan 00:00.
@@ -779,7 +888,7 @@ Run: `R = 5`. Version 4 applies the stream up to the CHECKPOINT of 8 Jan 00:00, 
 
 Outcome: every barrier and both outputs are those of the run that version 5 applies throughout.
 
-An opening after the change is an opening like any other. No day is stored, since the run follows version 5, and its table keeps the two bytes at 0.
+An opening after the change is an opening like any other. No day is stored, since the run follows version 5, and its table keeps the bytes of both days at 0.
 
 ## P4: the same records in a run that stores the day
 
@@ -797,7 +906,7 @@ Run: `R = 18`.
 | 10 Jan 15:00 | 3 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 40,000 |
 | 21 Jan 00:00 | 3 | 11 | 1 | 0 | 0 | 0 | 0 | 0 | 50,000 |
 
-No TICK is missing and the 10th is not the account's cycle day, so nothing differs from P3 but the stored day.
+No TICK is missing and the 10th is not the account's cycle day, so nothing differs from P3 but the two stored days.
 
 ## X1: accepted and refused run parameters
 
@@ -830,11 +939,13 @@ Run: `R = 18`. Version 7 applies the stream up to the CHECKPOINT of 10 Jan 00:00
 | 11 Jan 00:00 | 3 | 11 | 0 | 10,000 | 10,000 | 0 | 0 | 0 | 40,000 |
 | 11 Feb 00:00 | 3 | 11 | 1 | 10,000 | 0 | 0 | 0 | 0 | 40,000 |
 
+After the TICK of 11 Feb 00:00, slot 1 has `stated_day` 0.
+
 `statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,224 (10 Feb), `cut_day` 21,225 (11 Feb), `due_day` 21,248 (5 Mar), `minimum_due` 2,500, `flags` 0.
 
 Outcome: this is not the run that version 18 applies throughout, neither in its tables nor in its statements.
 
-No program offers this run (`account-openings-design.md` §9). The example shows what it would do. The table of version 7 has 0 for an account that has been open for ten days. The first step of version 18 takes it for a new one and gives it the 10th as its opening day, which is its cycle day. The January statement is lost (compare X3).
+No program offers this run (`account-openings-design.md` §9). The example shows what it would do. The table of version 7 has 0 in both fields for an account that has been open for ten days. The first step of version 18 takes it for a new one. It finds no stated day, and the first day of its window is the 10th, which is the account's cycle day. The January statement is lost (compare X3).
 
 ## X3: the same records with the day stored throughout
 
@@ -853,4 +964,4 @@ Run: `R = 18`.
 
 `statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,193 (10 Jan), `cut_day` 21,194 (11 Jan), `due_day` 21,219 (5 Feb), `minimum_due` 2,500, `flags` 0.
 
-Version 7 gives the same table for these records but for `opening_day`, which it holds at 0.
+Version 7 gives the same table for these records but for `opening_day` and `stated_day`, which it holds at 0.

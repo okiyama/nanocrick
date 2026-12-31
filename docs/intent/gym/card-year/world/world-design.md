@@ -731,7 +731,7 @@ W14 does not say that the cleared request was approved, and no property says tha
 
 `check` gives a stream one reading, however damaged it is. It judges complete records only; the bytes of an incomplete last record are W1's business.
 
-- **Kinds.** A record is counted as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise as one of the data kinds by its `category_code`, otherwise as `records_other`. The data kinds are 1 to 4, and in a stream whose manifest has `rules_version` 2, 3 or 4 also 5, with `rules_version` 5, 7 or 18 also 5 and 6, with 7 also 8 (`NC-GYM-CARD-WORLD-432`, `NC-GYM-CARD-WORLD-433`, `NC-GYM-CARD-WORLD-434`, `NC-GYM-CARD-WORLD-435`, `NC-GYM-CARD-WORLD-436`). A stream of a rules version other than 1, 2, 3, 4, 5, 7 and 18 is judged by the kinds and the slot plan of version 1. No CRC is consulted. A data record of no known kind breaks W3 and W9; W11, W13, W14, W15 and W17 to W20 pass over it.
+- **Kinds.** A record is counted as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise as one of the data kinds by its `category_code`, otherwise as `records_other`. The data kinds are 1 to 4, and in a stream whose manifest has `rules_version` 2, 3 or 4 also 5, with `rules_version` 5, 7 or 18 also 5 and 6, with 7 or 18 also 8 (`NC-GYM-CARD-WORLD-432`, `NC-GYM-CARD-WORLD-433`, `NC-GYM-CARD-WORLD-434`, `NC-GYM-CARD-WORLD-435`, `NC-GYM-CARD-WORLD-436`). A stream of a rules version other than 1, 2, 3, 4, 5, 7 and 18 is judged by the kinds and the slot plan of version 1. No CRC is consulted. A data record of no known kind breaks W3 and W9; W11, W13, W14, W15 and W17 to W20 pass over it.
 - **W1 on a mutated stream.** The manifest counts a damaged record under the kind it had in the base (§6.2), `check` by what it looks like now. A mutation that changes a kind therefore breaks W1 as well.
 - **W5.** The TICK of boundary `start + k·P` is the `k`-th TICK of the file, whatever its timestamp says.
 - **W8, W23.** In a file without a TICK, all records are the records before the first TICK.
@@ -1392,7 +1392,7 @@ Version 7 has the 53 kinds of version 5 and fifteen more (`NC-GYM-CARD-WORLD-522
 
 Their edits are `NC-GYM-CARD-WORLD-528` to `NC-GYM-CARD-WORLD-542`, and what they break is `NC-GYM-CARD-WORLD-543`.
 
-For the kinds 1 to 53 a reversal is one more message and its leg one more data record (`NC-GYM-CARD-WORLD-524`). `unknown_kind` offers 9, one above the highest kind. `clearing_above_approval` aims at version 7 only at clearings that claim all that is left, since a smaller part raised by a few cents can still fit (`NC-GYM-CARD-WORLD-527`); where §8.3 names W14 for it, W21 breaks. Over bases with equal records every other kind makes the same bytes at versions 5 and 7 (`NC-GYM-CARD-WORLD-525`). The settings and the counts of approvals stay as they are (`NC-GYM-CARD-WORLD-526`), and the choice `file` of §8.4 counts reversals as a kind (`NC-GYM-CARD-WORLD-548`).
+For the kinds 1 to 53 a reversal is one more message and its leg one more data record (`NC-GYM-CARD-WORLD-524`). `unknown_kind` offers 9, one above the highest kind. `clearing_above_approval` aims at versions 7 and 18 only at clearings that claim all that is left, since a smaller part raised by a few cents can still fit (`NC-GYM-CARD-WORLD-527`); where §8.3 names W14 for it, W21 breaks. Over bases with equal records every other kind makes the same bytes at versions 5 and 7 (`NC-GYM-CARD-WORLD-525`). The settings and the counts of approvals stay as they are (`NC-GYM-CARD-WORLD-526`), and the choice `file` of §8.4 counts reversals as a kind (`NC-GYM-CARD-WORLD-548`).
 
 - **Repeats (54, 55, 61, 62).** The number, or the greater total, is in the slot already. No approval changes (`NC-GYM-CARD-WORLD-544`).
 - **A part after the final one (56).** It is posted in full and flagged (`NC-GYM-CARD-WORLD-546`).
@@ -1512,7 +1512,7 @@ W1 to W7, W9 to W13 and W15 to W22 hold for a version 18 stream as for one of ve
 |---|---|
 | W23 | There is exactly one `ACCOUNT_OPEN` per account. Those before the first TICK are in account order and stamped `start − P`, and nothing else stands there. Every other one is stamped inside the range. No request, clearing, payment, limit or reversal of an account stands before its opening (`NC-GYM-CARD-WORLD-584`) |
 
-- **W18.** The first closing day of an account is the first day after its opening day that has its cycle day. For an opening before the first TICK it is the first such day of the range (`NC-GYM-CARD-WORLD-585`). The opening day is the UTC day of the timestamp, which in a stream with W5 is the day that the step closes.
+- **W18.** The first closing day of an account is the first day after its opening day that has its cycle day. For an opening before the first TICK it is the first such day of the range (`NC-GYM-CARD-WORLD-585`). The opening day is the UTC day of the timestamp, since in a stream with W5 the message stands in the window of its timestamp.
 - **W16.** `accounts_opened_later` is the number of `ACCOUNT_OPEN` legs after the first TICK (`NC-GYM-CARD-WORLD-586`).
 - **The account of a leg** is for W23 the one whose AUTH slot its `account_slot` names, and for a limit the one its `domain_id` names. A leg that names no AUTH slot is left to W11.
 
@@ -1532,8 +1532,8 @@ Version 18 has the 68 kinds of version 7 and four more (`NC-GYM-CARD-WORLD-588`)
 Their edits are `NC-GYM-CARD-WORLD-590` to `NC-GYM-CARD-WORLD-593`, and what they break is `NC-GYM-CARD-WORLD-594`. The settings and the two counts stay as they are (`NC-GYM-CARD-WORLD-596`).
 
 - **A second opening (69).** The rules ignore it. The last table is that of the base (`NC-GYM-CARD-WORLD-597`).
-- **A request before the opening (70, 71).** It is answered as a request of an account that is not open and has no egress record (`NC-GYM-CARD-WORLD-598`). When kind 70 carries the opening past a TICK that ends a day, the account has a later opening day.
-- **A closing day in the step that finds the account (72).** The first TICK that is left after the opening ends the account's first closing day. The step takes that day as the opening day, and the account has one statement less than in the base (`NC-GYM-CARD-WORLD-599`). Each damaged TICK is a dead letter.
+- **A request before the opening (70, 71).** It is answered as a request of an account that is not open and has no egress record (`NC-GYM-CARD-WORLD-598`). When kind 70 carries the opening past a TICK that ends a day, its window begins after the day that it states, and the account has a later opening day.
+- **A closing day in the step that finds the account (72).** The first TICK that is left after the opening ends the account's first closing day. The day that the message states lies in the window, so the step finds the account on it and closes its first cycle at once. The account has the opening day and as many statements as in the base (`NC-GYM-CARD-WORLD-599`). A program that takes the last day of the window has one statement less. Each damaged TICK is a dead letter.
 
 A late opening is one more target of the kinds that draw from openings, from all messages or from the data records. In the column "Breaks" of §8.3, W23 stands at version 18 where W8 stands. `limit_before_opening` promises W20 and W23 alone there, since the limit can have the timestamp of the opening and stand in its window (`NC-GYM-CARD-WORLD-595`).
 

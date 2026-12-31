@@ -85,7 +85,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-OPS-060** — When `card.limit` receives an `AUTH_DECIDE` leg, it shall change the addressed AUTH slot exactly as `../rules/mid-year-rule-design.md` §5.2 prescribes, with a `cycle_requests` above `request_limit`, which no stream brings about, treated as one equal to it.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-061** — When `card.limit` receives an `AUTH_DECIDE` leg, it shall set `op_scratch[2]` to 1 where the limit test takes the request as within the limit, that of an account without a limit included, and to 2 where it refuses it.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-062** — When a record is not an `AUTH_DECIDE` leg, also when its `category_code` names no record kind, `card.limit` shall leave `op_scratch[2]` unchanged.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-063** — When a data record is neither an `AUTH_DECIDE` leg nor a `LIMIT_SET`, `card.limit` shall leave every byte of the addressed slot unchanged.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-063** — When a data record is neither an `AUTH_DECIDE` leg nor a `LIMIT_SET` nor, where `R` is 18 or higher, an `ACCOUNT_OPEN`, `card.limit` shall leave every byte of the addressed slot unchanged.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-064** — When the `domain_id` of a record is not an AUTH slot (`1 ..= A`), `card.limit` shall leave every byte of the addressed slot unchanged, whatever the `category_code` is and also when the operator is called directly and not behind `card.edge`.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-065** — The slot bytes and the scratch byte that `card.limit` writes for a record shall be the same for any content of bytes `0..40` and `48..64` of the addressed slot.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-066** — When `card.limit` is called directly with an `AUTH_DECIDE` leg for request number 65,535 that is not below `limit_next`, it shall return without a panic, in a build with overflow checks as well, with `limit_next` 0 and bytes `0..40` and `46..64` of the slot unchanged.
@@ -149,7 +149,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 
 - [ ] **NC-GYM-CARD-ENGINE-TICK-035** — Where `R` is 5 or higher, when a cycle closes for an account (`rules-design.md` §6.4) at an effective TICK, `Settlement` shall set `cycle_requests` (bytes `42..44`) of the account's AUTH slot to 0, also when no record of the running process has addressed that slot.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-036** — Where `R` is 5 or higher, `Settlement` shall change no byte outside those that `NC-GYM-CARD-ENGINE-TICK-024` names for `R` = 4 and bytes `42..44` of AUTH slots.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-037** — The bytes that `Settlement` writes at a TICK shall be the same for any content of bytes `40..48` of AUTH slots, at every `R`.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-037** — The bytes that `Settlement` writes at a TICK shall be the same for any content of bytes `40..46` of AUTH slots at every `R`, and where `R` is 17 or lower for any content of bytes `46..48` of them as well.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-038** — Where `R` is 5, when the runtime calls `Settlement` with an effective TICK, `Settlement` shall leave every byte of the slot table other than bytes `42..44` of AUTH slots as it leaves it at `R` = 4 for the same table, the same TICK and equal other run constants.
 
 ## Settlement: which approvals a step visits
@@ -482,8 +482,11 @@ Design: `engine-design.md` §12.
 
 ### Operators
 
-- [ ] **NC-GYM-CARD-ENGINE-OPS-090** — Where `R` is 18 or higher, the operators shall write for every record the slot bytes, scratch bytes, egress and dead letters that they write at `R` = 7 for the same record and the same slots, whatever `LEDGER.opening_day` (`u16` at byte 30) of any slot is.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-090** — Where `R` is 18 or higher, the operators shall write for every record the slot bytes other than `46..48` of an AUTH slot, the scratch bytes, the egress and the dead letters that they write at `R` = 7 for the same record and the same slots, whatever `LEDGER.opening_day` (`u16` at byte 30) and `AUTH.stated_day` (`u16` at byte 46) of any slot are.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-091** — No operator shall write a byte in `30..32` of a LEDGER slot, whatever `R` is.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-092** — Where `R` is 18 or higher, when `card.limit` receives an `ACCOUNT_OPEN` for an AUTH slot whose bytes `46..48` are 0, it shall set `AUTH.stated_day` (`u16` at byte 46) of that slot to the value that `NC-GYM-CARD-RULES-OPEN-027` gives.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-093** — Where `R` is 18 or higher, when `card.limit` receives an `ACCOUNT_OPEN` for an AUTH slot whose bytes `46..48` are not 0, it shall leave every byte of the slot unchanged.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-094** — When `card.limit` receives an `ACCOUNT_OPEN`, it shall leave bytes `40..46` of the addressed slot unchanged.
 
 ### Settlement
 
@@ -492,7 +495,8 @@ Design: `engine-design.md` §12.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-046** — Where `R` is 18 or higher, `Settlement` shall change no byte outside those that `engine-design.md` §4.3 lists, for `R >= 5` and for `R >= 18`.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-047** — Where `R` is 17 or lower, `Settlement` shall leave bytes `30..32` of every LEDGER slot as it finds them and write at a TICK the same bytes for any content of them.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-048** — Where `R` is 18 or higher, when the first effective TICK of a run has the timestamp `START_NS`, `Settlement` shall set `LEDGER.opening_day` (`u16` at byte 30) of every account whose `AUTH.status` (`u8` at byte 0) is 1 to 1.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-049** — Where `R` is 18 or higher, `Settlement` shall return from an effective TICK without a panic for any content of bytes `30..32` of the LEDGER slots, in a build with overflow checks as well.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-049** — Where `R` is 18 or higher, `Settlement` shall return from an effective TICK without a panic for any content of bytes `30..32` of the LEDGER slots and of bytes `46..48` of the AUTH slots, in a build with overflow checks as well.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-050** — `Settlement` shall leave bytes `46..48` of every AUTH slot as it finds them, at every `R`.
 
 ### Which slots a step visits
 
@@ -501,6 +505,6 @@ Design: `engine-design.md` §12.
 
 ### Start and layout
 
-- [ ] **NC-GYM-CARD-ENGINE-RUN-236** — `fields`, `field`, `reserved` and `byte_name` of module `wire` shall answer at rules version 18 for LEDGER with the field `opening_day` at offset 30 of width 2, with `28..30` among the reserved ranges, and for every other byte of LEDGER and every other kind of slot as at rules version 7.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-236** — `fields`, `field`, `reserved` and `byte_name` of module `wire` shall answer at rules version 18 for LEDGER with the field `opening_day` at offset 30 of width 2 and `28..30` among the reserved ranges, for AUTH with the field `stated_day` at offset 46 of width 2 and `48..64` among the reserved ranges, and for every other byte and every other kind of slot as at rules version 7.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-237** — If the rules version of `ingress.manifest` is 18 and `Options::apply_version` is given and is not 18, then `start`, `check_inputs` and `applied_constants` shall each refuse with `CARD-E-VERSION` (exit code 64), whatever `stop_at_epoch` and `unchecked_change` are.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-238** — If the rules version of `ingress.manifest` is lower than 18 and `Options::apply_version` is 18, then `start`, `check_inputs` and `applied_constants` shall each refuse with `CARD-E-VERSION` (exit code 64), whatever `stop_at_epoch` and `unchecked_change` are.

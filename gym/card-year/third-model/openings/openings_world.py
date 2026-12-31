@@ -315,6 +315,7 @@ def attacks(p, tries=12, kinds=range(69, 73)):
             seen['every table as the base'] += t == t0
             seen['dead letters'] += len(m.dlq)
             seen['one statement less'] += m.ledger(a).cycles_closed == m0.ledger(a).cycles_closed - 1
+            seen['opening day and number of statements as the base'] += (m.ledger(a).opening_day, m.ledger(a).cycles_closed) == (m0.ledger(a).opening_day, m0.ledger(a).cycles_closed)
             seen['a later opening day'] += m.ledger(a).opening_day > m0.ledger(a).opening_day
             seen['approvals less'] += len(m.egress) < len(m0.egress)
             n += 1
