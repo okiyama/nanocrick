@@ -1,6 +1,6 @@
 # A second rate with payment allocation: for the inspector
 
-Rules version 16. Branch `cc/rate-text`, base `cc/v8-text` at `0b46ff5a`, head `5b8305a6`, not pushed. The first inspection read `57f830b2`; the section "Fix round" says what changed since. The other sections describe the text as it now is, except "What was run", whose table is of `57f830b2`. Worktree `/home/julian/Projects/nanocrick-rate-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/second-rate/`. Source: `cc/sk-second-rate` at `11405646`, with the rulings of `out/rate/RULINGS-RATE.md`. Versions 6 and 9 to 15 are not under this text, and version 8 was not inspected when it was written.
+Rules version 16. Branch `cc/rate-text`, base `cc/v8-text` at `0b46ff5a`, head `8a5eca49`, not pushed. The second look read `5b8305a6`; after it one commit gives fork 9 its amount and corrects world §16.1, §16.3 and the note on `WORLD-663`. The first inspection read `57f830b2`; the section "Fix round" says what changed since. The other sections describe the text as it now is, except "What was run", whose table is of `57f830b2`. Worktree `/home/julian/Projects/nanocrick-rate-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/second-rate/`. Source: `cc/sk-second-rate` at `11405646`, with the rulings of `out/rate/RULINGS-RATE.md`. Versions 6 and 9 to 15 are not under this text, and version 8 was not inspected when it was written.
 
 Read in this order: `rules/second-rate-design.md`, `rules/second-rate-examples.md` (T1, T3, T5, T8, T9, T15, T17, T20, T21, T23, T25, T30, T35 to T38), `rules/second-rate-specs.md`, `decisions/second-rate.md`; then engine §13, world §17, proof §19; then the shared text (below). `NOTES.md` in this folder has the hand work.
 
@@ -187,13 +187,15 @@ The twenty questions of the draft are taken as it recommends. For each of these 
 7. **The settings of the generator are invented** (world §17.1).
 8. **Interest accrued on goods that are returned** is not decided here, because no refund exists. Design §12 names the fork: with an example of the decision draft, 60,000 for 151 days, 5,957. The reading that gives it back is recommended there.
 
+9. **The balances of the last statement, for an offer purchase that posts in the last two cycles.** With a TICK at every midnight it can cost the accrued interest. At 24.00%, 35,000 of the offer and 20,000 beside it stand on the statement of 1 July, 15,000 of the offer post on 14 July, 50,000 are paid on 20 July: 6,266 are charged, against 0 by the balances of the day of crediting. **The question for the specialist:** does comment 53-2 reach an offer purchase that posts in the last two cycles? I keep the last statement, because the comment permits it and asks for one method from cycle to cycle. The inspector finds the method permitted too, and no comment on this case. Reversing costs more than the others: no slot keeps whether a purchase posted before or after a payment. Design §14.1 and §17, decision element 4.
+
 ## What no check sees
 
 Design §10 has the list. The ones a specialist should know: where a surplus went cannot be told from a table; whether the turn should have begun a cycle earlier cannot be known; and the texts of a statement are in no slot, so a wrong interest-free amount shows only in the text itself.
 
 ## Shared-file changes to revisit
 
-`shared_edits.py` with `parts/` in this folder made them for `57f830b2`; the fix round edited the files themselves, so **do not run the script again**. After a merge the lists of versions are the places that conflict.
+`shared_edits.py` with `parts/` in this folder made them for `57f830b2`; the fix round edited the files themselves, so the script now refuses to run. After a merge the lists of versions are the places that conflict.
 
 - `rules/rules-design.md`: header, §1, §2.1, §2.3, §3.2, §3.4, §4 (id kinds, APPROVAL `flags`), §6, §7, §10, §11, §12, §14, §16, §17. `rules/rules-specs.md` (note at the head and 8 lines), `rules/interest-design.md` (§3 and §11, one sentence each), `rules/interest-specs.md` (31 lines), `rules/approval-parts-specs.md` (5), `rules/approval-life-specs.md` (1).
 - `card-year-design.md`: list of versions, path table, landing order, open question 2.

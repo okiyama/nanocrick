@@ -1,5 +1,8 @@
 """Makes the shared-file edits of the second rate. Every shared file is read from the base commit and written into the worktree, so
 the script can be run again; `python3 shared_edits.py list` prints each requirement line changed, before and after."""
+import sys
+sys.exit('shared_edits.py: refused. It writes the shared files from the base commit 0b46ff5a and would undo every later edit of them on '
+         'cc/rate-text (the fix round from aef59c78 on). Edit the files themselves.')
 import os
 import re
 import subprocess

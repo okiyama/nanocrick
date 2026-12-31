@@ -1025,3 +1025,172 @@ test a_filter_value_off_its_axis_is_a_usage_error_naming_the_accepted_values ...
 test a_digest_differing_from_the_golden_value_fails_the_matrix ... ok
 test a_run_past_the_time_limit_fails_its_cell_and_its_whole_process_group_is_killed ... ok
 test every_nc_rust_cell_matches_the_committed_golden_digests has been running for over 60 seconds
+test every_nc_rust_cell_matches_the_committed_golden_digests ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 202.38s
+
+     Running tests/rss.rs (target/debug/build/nc-conformance/283f3d0808602bc2/out/rss-283f3d0808602bc2)
+
+running 7 tests
+test nc_rust_peak_rss_at_ten_million_records_is_within_4_mib_of_one_million ... ignored, full scale: generates 1.4 GB of fixtures; run with --ignored
+test a_failed_nc_rust_build_fails_the_rss_check ... ok
+test the_rss_runs_use_native_operators_partition_3_batch_4096_ring_1024_and_no_ownership_check ... ok
+test the_probe_reports_the_peak_rss_of_its_child ... ok
+test each_length_is_measured_as_the_minimum_peak_of_its_runs ... ok
+test the_rss_check_compares_two_run_lengths_of_nc_rust ... ok
+test an_rss_run_past_the_time_limit_fails_and_its_process_group_is_killed ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 5.04s
+
+     Running tests/syscall.rs (target/debug/build/nc-conformance/f5abe38d8d0ff5c9/out/syscall-f5abe38d8d0ff5c9)
+
+running 16 tests
+test a_rename_without_image_writes_fails ... ok
+test a_failed_fdatasync_does_not_count ... ok
+test a_missing_directory_fsync_before_the_next_savepoint_write_fails ... ok
+test a_real_nc_rust_trace_passes_with_two_creation_commits ... ok
+test the_parser_reads_a_real_traces_renames_directory_fsyncs_and_resumed_calls ... ok
+test a_trace_with_space_padded_short_pids_parses_like_the_original ... ok
+test an_unfinished_call_without_its_resumed_line_is_not_an_event ... ok
+test other_syscall_shapes_with_pid_prefixes_and_directory_handles_are_parsed ... ok
+test a_rename_before_fdatasync_fails ... ok
+test without_strace_the_check_reports_toolchain_missing_and_is_incomplete ... ok
+test without_strace_each_of_the_two_traced_forms_is_reported_unavailable ... ok
+test a_failed_nc_rust_build_fails_the_syscall_check ... ok
+test a_trace_attempt_refused_with_eperm_or_eacces_makes_that_form_unavailable ... ok
+test a_relative_out_through_a_symbolic_link_is_resolved_before_tracing ... ok
+test the_real_runtimes_commit_in_order_in_each_traced_form ... ok
+test the_check_passes_only_when_both_traced_forms_are_in_order ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.19s
+
+     Running unittests src/lib.rs (target/debug/build/nc-gym-card/164a4498e7d04722/out/nc_gym_card-164a4498e7d04722)
+
+running 861 tests
+test proof::barriers::tests::a_directory_is_prepared_by_a_life_that_stops_at_the_epoch_and_kills_nothing ... ok
+test proof::barriers::tests::a_copied_run_directory_has_every_file_and_a_life_in_it_changes_nothing_in_the_original ... ok
+test proof::attack_cmd::tests::a_replay_stopped_in_the_middle_of_any_removal_leaves_whole_evidence_for_the_next_command ... ok
+test proof::barriers::tests::a_header_write_is_torn_at_every_eighth_or_every_length_up_to_128_and_like_any_other_write ... ok
+test proof::barriers::tests::a_life_that_died_after_its_restore_and_left_no_life_line_fails_its_case ... ok
+test proof::barriers::tests::a_planned_case_without_a_result_fails_the_suite_although_every_result_is_good ... ok
+test proof::barriers::tests::a_recovery_from_record_0_and_a_header_that_never_reached_the_disk_are_caught ... ok
+test proof::barriers::tests::a_restore_call_that_was_never_hit_fails_the_suite_and_so_does_a_restore_of_unknown_length ... ok
+test proof::barriers::tests::a_stream_without_a_statement_cannot_be_attacked_as_the_scale_asks_and_fails_the_suite ... ok
+test proof::barriers::tests::a_commit_that_leaves_out_the_sync_of_the_dlq_or_a_page_of_its_image_fails_the_suite_although_every_check_holds ... ok
+test proof::barriers::tests::a_write_is_torn_at_1_byte_at_half_its_length_rounded_down_and_one_byte_short ... ok
+test proof::barriers::tests::above_scale_fast_every_epoch_is_attacked_and_every_one_above_2_from_both_epochs_before_it ... ok
+test proof::barriers::tests::a_second_kill_that_falls_behind_the_end_of_the_restore_was_not_during_it_and_fails_the_suite ... ok
+test proof::barriers::tests::a_case_that_panics_fails_the_suite_by_name_with_the_message_and_every_other_case_is_run ... ok
+test proof::barriers::tests::a_commit_call_never_killed_or_a_tear_never_made_fails_the_suite_although_nobody_planned_it ... ok
+test proof::barriers::tests::an_id_names_its_case_and_is_read_back_only_when_it_says_everything ... ok
+test proof::barriers::tests::a_kill_that_did_not_land_leaves_fewer_landed_than_planned_and_fails_the_suite ... ok
+test proof::barriers::tests::at_scale_fast_the_first_three_epochs_the_first_with_a_statement_and_the_last_are_attacked ... ok
+test proof::barriers::tests::after_each_kill_every_check_whose_condition_holds_is_really_made ... ok
+test proof::barriers::tests::a_torn_write_whose_file_nobody_read_and_a_write_no_tear_of_which_shows_fail_the_suite ... ok
+test proof::barriers::tests::each_chain_is_a_copy_a_kill_in_the_commit_a_kill_in_the_restore_and_a_life_that_finishes ... ok
+test proof::barriers::tests::every_check_with_a_condition_has_a_row_for_this_suite_in_the_table_of_floors ... ok
+test proof::barriers::tests::every_call_of_the_attacked_commit_is_killed_once_and_the_count_ends_with_the_kill_past_its_end ... ok
+test proof::barriers::tests::a_check_that_fails_once_fails_the_suite_and_the_failure_names_the_case ... ok
+test proof::barriers::tests::one_case_is_run_alone_and_nothing_is_asked_of_the_others ... ok
+test proof::barriers::tests::restore_calls_covered_with_two_valid_images_are_printed_apart_from_those_with_a_damaged_one ... ok
+test proof::barriers::tests::evidence_of_a_call_the_commit_cannot_make_is_a_failed_check_and_the_kill_is_counted_neither_as_landed_nor_as_not_landed ... ok
+test proof::barriers::tests::after_a_failed_check_no_further_life_is_started_in_that_directory_and_it_is_kept ... ok
+test proof::barriers::tests::the_judge_asks_for_the_cuts_of_the_lines_and_not_for_those_of_the_plan ... ok
+test proof::barriers::tests::the_length_of_a_restore_is_what_the_evidence_says_and_not_what_the_design_says ... ok
+test proof::barriers::tests::a_check_that_is_left_out_once_fails_the_suite_although_no_check_failed ... ok
+test proof::check::tests::a_barrier_is_clean_when_only_control_records_follow_the_last_effective_tick ... ok
+test proof::check::tests::a_decline_for_the_wrong_reason_passes_every_invariant ... ok
+test proof::check::tests::a_ledger_that_claims_more_statements_than_exist_breaks_v3_alone_and_hides_no_other_fault ... ok
+test proof::check::tests::a_record_that_is_no_control_record_makes_a_barrier_unclean_even_when_the_host_rejects_it ... ok
+test proof::check::tests::a_rejected_checkpoint_is_no_barrier ... ok
+test proof::check::tests::a_table_of_arbitrary_bytes_is_reported_and_never_panics ... ok
+test proof::check::tests::a_tick_the_host_rejects_settles_nothing_and_is_a_control_record_all_the_same ... ok
+test proof::check::tests::a_violation_carries_invariant_epoch_slot_field_and_both_values ... ok
+test proof::check::tests::a_well_formed_stream_allows_no_recon_break_no_ignored_tick_and_no_flag ... ok
+test proof::check::tests::every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short ... ok
+test proof::check::tests::inv_029_reports_a_window_that_ends_before_it_begins_at_clean_barriers_and_others ... ok
+test proof::check::tests::invariants_are_named_as_the_specs_name_them ... ok
+test proof::check::tests::one_table_and_the_run_parameters_are_enough_for_v1_to_v13_whether_or_not_the_stream_is_well_formed ... ok
+test proof::check::tests::payments::a_mark_lost_after_a_late_payment_is_found_by_v23_alone ... ok
+test proof::check::tests::payments::a_payment_counts_until_the_first_accepted_end_of_stream ... ok
+test proof::barriers::tests::a_pair_of_the_full_product_that_was_not_run_fails_the_suite_at_scale_long ... ok
+test proof::check::tests::payments::a_payment_credited_after_the_cut_instead_of_before_passes_every_invariant ... ok
+test proof::check::tests::payments::a_payment_that_fails_any_check_of_the_host_or_the_application_is_not_accepted ... ok
+test proof::check::tests::payments::a_payment_credited_after_the_cut_instead_of_before_is_found_by_the_comparison ... ok
+test proof::check::tests::payments::a_version_2_ledger_that_claims_more_statements_than_exist_breaks_v3_alone ... ok
+test proof::check::tests::payments::a_version_2_table_of_arbitrary_bytes_is_reported_and_never_panics ... ok
+test proof::check::tests::payments::at_version_1_a_byte_of_a_payment_field_breaks_v13_alone_and_is_named_as_reserved ... ok
+test proof::check::tests::payments::at_version_1_none_of_v19_to_v23_is_evaluated_or_skipped ... ok
+test proof::barriers::tests::the_report_counts_planned_and_landed_kills_and_the_cases_in_which_each_check_was_made ... ok
+test proof::check::tests::payments::every_scale_covers_payments_and_hostile_payments ... ok
+test proof::check::tests::payments::one_version_2_table_is_enough_for_v1_to_v13_v19_and_v20_whether_or_not_the_stream_is_well_formed ... ok
+test proof::check::tests::payments::payments_at_the_ends_of_every_range_are_accepted_and_the_taken_ones_have_the_highest_number_so_far ... ok
+test proof::barriers::tests::a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id_and_none_twice ... ok
+test proof::check::tests::payments::the_larger_scales_add_a_payment_fixture_for_each_kind_that_only_version_2_has ... ok
+test proof::check::tests::payments::the_notes_hold_the_barriers_as_well_and_version_1_has_no_payment ... ok
+test proof::check::tests::payments::v18_names_the_payment_fields_of_a_statement_that_was_already_cut ... ok
+test proof::check::tests::payments::v19_reports_a_minimum_that_is_not_the_one_the_rules_give_for_the_new_balance ... ok
+test proof::check::tests::payments::v20_judges_the_mark_on_a_statement_by_the_due_day_the_minimum_and_the_payments_between ... ok
+test proof::check::tests::payments::v20_judges_the_mark_on_every_statement_by_the_one_directly_before_it ... ok
+test proof::check::tests::payments::v20_judges_the_mark_on_the_ledger_exactly_after_the_due_day_and_by_what_the_table_shows_later ... ok
+test proof::check::tests::payments::v20_says_that_no_mark_fits_when_the_table_contradicts_itself_and_names_no_cause_that_is_not_there ... ok
+test proof::check::tests::payments::v21_reports_a_payment_left_uncredited_at_a_clean_barrier_and_is_skipped_at_any_other ... ok
+test proof::check::tests::payments::v13_leaves_the_payment_fields_out_at_version_2_and_reports_every_byte_that_is_still_reserved ... ok
+test proof::check::tests::payments::v22_compares_the_ledger_with_the_payments_taken_before_the_barrier ... ok
+test proof::check::tests::payments::v23_reports_a_mark_that_is_gone_while_no_cycle_closed ... ok
+test proof::check::tests::payments::v22_holds_at_the_ends_of_the_ranges ... ok
+test proof::check::tests::payments::v2_subtracts_the_payments_on_the_cut_statements_and_those_of_the_open_cycle ... ok
+test proof::check::tests::payments::v3_takes_the_payments_off_the_new_balance ... ok
+test proof::check::tests::payments::v4_takes_the_payments_of_the_open_cycle_off_the_balance ... ok
+test proof::check::tests::payments::v5_names_the_payment_fields_of_a_statement_that_is_not_cut_yet ... ok
+test proof::check::tests::payments::violations_of_v19_to_v23_carry_the_value_required_and_the_value_found ... ok
+test proof::check::tests::the_larger_scales_add_dense_every_mutation_kind_and_the_slice ... ok
+test proof::check::tests::the_table_of_a_run_that_has_applied_nothing_breaks_no_invariant ... ok
+test proof::check::tests::v10_reports_a_declined_request_without_record_or_reason_or_with_an_unflagged_posting ... ok
+test proof::check::tests::v11_reports_an_over_cleared_flag_without_an_approved_cleared_and_exceeded_request ... ok
+test proof::check::tests::v12_reports_a_count_of_closed_days_that_does_not_follow_from_the_last_settlement ... ok
+test proof::check::tests::the_checker_names_neither_the_oracle_nor_the_pipelines_own_rules ... ok
+test proof::check::tests::v14_covers_an_account_that_was_never_opened ... ok
+test proof::check::tests::v14_reports_an_open_to_buy_that_is_not_limit_less_balance_less_holds ... ok
+test proof::check::tests::v14_to_v16_are_skipped_by_name_unless_the_barrier_is_known_to_be_clean ... ok
+test proof::check::tests::v15_reports_provisional_figures_left_after_a_settlement ... ok
+test proof::check::tests::v16_reports_a_clearing_not_posted_and_a_decided_request_not_confirmed ... ok
+test proof::check::tests::v17_counts_an_approved_request_whatever_its_state ... ok
+test proof::check::tests::v17_counts_the_approved_entries_of_the_decision_log ... ok
+test proof::check::tests::v17_reads_the_egress_file_only_up_to_the_images_offset ... ok
+test proof::check::tests::v17_reports_an_approved_log_entry_past_the_last_request_at_the_auth_slot ... ok
+test proof::check::tests::v17_reports_an_egress_file_that_ends_before_the_images_offset ... ok
+test proof::barriers::tests::at_scale_long_every_pair_of_a_commit_call_and_a_restore_call_is_run_for_one_epoch_in_place ... ok
+test proof::check::tests::v17_reports_each_approval_whose_egress_records_are_not_exactly_one ... ok
+test proof::check::tests::v13_reports_every_reserved_byte_of_every_slot_kind_and_no_other_byte ... ok
+test proof::check::tests::v1_reports_confirmed_holds_that_are_not_the_sum_of_the_holds ... ok
+test proof::check::tests::v18_allows_the_transitions_of_the_rules_and_reports_every_other_one ... ok
+test proof::check::tests::v2_reports_a_posted_balance_that_is_not_the_sum_of_the_postings ... ok
+test proof::check::tests::v4_reports_a_balance_that_is_not_the_last_statement_plus_the_open_cycle ... ok
+test proof::check::tests::v3_reports_a_cut_statement_that_is_unmarked_misnumbered_or_out_of_the_chain ... ok
+test proof::check::tests::v5_reaches_every_uncut_statement_and_not_only_the_next_one ... ok
+test proof::check::tests::v5_reports_any_byte_of_a_statement_that_is_not_cut_yet ... ok
+test proof::check::tests::v18_reports_any_changed_byte_of_a_statement_that_was_already_cut ... ok
+test proof::check::tests::v6_takes_the_due_day_of_the_month_from_the_cycle_day_on_both_sides_of_five ... ok
+test proof::check::tests::v7_reports_a_response_on_the_wrong_side_of_the_window_base ... ok
+test proof::check::tests::v6_reports_a_statement_with_a_wrong_closing_or_due_day ... ok
+test proof::check::tests::v9_reports_a_posting_of_the_right_amount_in_states_pending_and_open ... ok
+test proof::check::tests::v9_reports_a_posting_that_contradicts_the_clearing_or_the_state ... ok
+test proof::check_cmd::tests::a_previous_image_that_is_not_of_an_earlier_epoch_is_a_usage_error ... ok
+test proof::check::tests::v8_reports_a_hold_that_does_not_belong_to_an_open_approved_and_recorded_request ... ok
+test proof::check::tests::without_an_effective_tick_a_barrier_is_clean_only_when_control_records_alone_precede_it ... ok
+test proof::check_cmd::tests::a_version_2_image_outside_a_run_directory_is_judged_by_v19_and_v20_with_v21_to_v23_named_as_skipped ... ok
+test proof::check_cmd::tests::a_version_1_check_names_none_of_v19_to_v23_whatever_it_is_given ... ok
+test proof::check_cmd::tests::an_image_outside_a_run_directory_passes_with_v14_to_v17_named_as_skipped ... ok
+test proof::check_cmd::tests::a_violation_is_a_failed_check_that_names_everything_needed_to_find_it ... ok
+test proof::check_cmd::tests::a_violation_against_both_earlier_images_is_reported_once_and_one_against_either_is_not_lost ... ok
+test proof::check_cmd::tests::an_unclean_barrier_anywhere_in_a_well_formed_stream_is_a_failure ... ok
+test proof::check_cmd::tests::in_a_run_directory_v17_is_evaluated_and_v14_to_v16_as_the_images_own_barrier_allows ... ok
+test proof::check_cmd::tests::in_a_version_2_run_directory_v22_is_judged_at_every_barrier_and_v21_at_a_clean_one ... ok
+test proof::check_cmd::tests::an_image_that_names_no_barrier_of_the_ingress_fails_in_a_run_directory_and_not_outside_one ... ok
+test proof::check::tests::payments::a_payment_that_was_wrongly_dead_lettered_and_never_taken_breaks_v22_and_no_other_invariant ... ok
+test proof::check_cmd::tests::the_output_counts_the_clean_barriers_and_the_others ... ok
+test proof::check_cmd::tests::v23_uses_the_latest_earlier_image_of_the_directory_and_the_one_the_user_names ... ok
+test proof::check_cmd::tests::v18_uses_the_latest_earlier_image_of_the_directory_and_the_one_the_user_names ... ok
+test proof::check_cmd::tests::the_previous_image_makes_v18_part_of_the_check ... ok
+test proof::barriers::tests::at_every_scale_one_epoch_with_dead_letters_before_it_and_in_it_is_attacked ... ok
