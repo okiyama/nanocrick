@@ -8,7 +8,7 @@ import parts_a as parts
 from parts_a import *  # noqa: F401,F403  the builders and constants of versions 4, 5 and 7
 
 F['CHANGE'] = dict(legs=(0, 1, 0), kind=(1, 1, 0), value=(4, 4, 0), change_s=(12, 4, 0), held_before=(40, 8, 0),
-                   state=(48, 1, 0), day=(52, 4, 0), old_value=(56, 4, 0))
+                   state=(48, 1, 0), day=(52, 4, 0), old_value=(56, 4, 0), next_request=(60, 2, 0))
 WAITING, APPLIED, OVERTAKEN, REFUSED = range(4)
 CREDIT, REQUESTS = 1, 2
 GAP, NO_LIMIT = 2, 65_535
@@ -113,9 +113,24 @@ class Model(parts.Model):
                 p = places[new[-1]]
                 p.state, p.old_value = APPLIED, getattr(s, term)
                 if kind == CREDIT:
-                    p.held_before = led.confirmed_holds
+                    p.held_before, p.next_request = led.confirmed_holds, s.window_next
                 setattr(s, term, p.value)
         s.open_to_buy = s.credit_limit - led.posted_balance - led.confirmed_holds
+
+    # -- what a payout would read
+    def payout_limit(self, a):
+        """CHANGE-070, term by term: every hold stays within the limits that the account has had since the hold was approved."""
+        cuts = [p for p in (self.change(a, j) for j in range(self.Q)) if p.state == APPLIED and p.kind == CREDIT]
+        now = self.auth(a).credit_limit
+        since = lambda i: max([now] + [p.old_value for p in cuts[i:]])
+        older = lambda p: sum(self.approval(a, n).hold for n in range(min(self.N, p.next_request)))
+        return min([since(0)] + [since(i + 1) + min(p.held_before, older(p)) for i, p in enumerate(cuts)])
+
+    def asked(self, a):
+        """(payout limit, credit, room, what a payout of the whole credit would be)"""
+        led, top = self.ledger(a), self.payout_limit(a)
+        credit, room = max(0, -led.posted_balance), top - led.posted_balance - led.confirmed_holds
+        return top, credit, room, max(0, min(credit, room))
 
 
 def CHANGE(acc, slot, kind, value, t, tail=b'', seq=0):

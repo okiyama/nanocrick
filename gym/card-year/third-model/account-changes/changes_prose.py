@@ -42,7 +42,7 @@ DERIVED = {'N1': {21_184}, 'N17': {99_999_999 // 100}, 'L4': {25_000 - 20_000}, 
 def spoken(sec):
     """The sentences of an example, and the numbers that its tables, stated values and equations hold."""
     body = [l for l in sec.split('\n')[1:] if not l.startswith('Run:')]
-    talk = [l for l in body if not l.startswith(('|', 'Starts:', 'At the end, slot', '`statement('))]
+    talk = [l for l in body if not l.startswith(('|', 'Starts:', 'At the end, slot', 'Asked after', '`statement('))]
     known = {num(n) for l in body if l not in talk for n in re.findall(NUM, l)}
     talk = '\n'.join(talk)
     return talk, known | {num(n) for eq in ticked(talk) if '=' in eq for n in re.findall(NUM, eq)} | DERIVED.get(sec[3:].split(':')[0], set())
@@ -153,7 +153,7 @@ def images(text):
     return bad if len(rows) == len(check.PLANTED) else bad + [len(rows)]
 
 
-NAMED = {'legs': (0,), 'state': (48,), 'day': (52,), 'old_value': (56,), 'credit_limit': (24,), 'open_to_buy': (8,), 'cycle_requests': (42,), 'limit_next': (44,)}
+NAMED = {'legs': (0,), 'state': (48,), 'day': (52,), 'old_value': (56,), 'next_request': (60,), 'credit_limit': (24,), 'open_to_buy': (8,), 'cycle_requests': (42,), 'limit_next': (44,)}
 offsets = NAMED.__getitem__
 
 

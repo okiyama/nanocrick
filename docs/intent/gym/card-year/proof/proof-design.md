@@ -2384,7 +2384,7 @@ What this document says of a version-7 stream or image holds for one of version 
 | `hostile-changes` | `changes` with every mutation kind of version 24 (`mutation_kinds(24)`) applied once, and the kinds 5, 53 and 69 to 73 applied six times (`NC-GYM-CARD-PROOF-1382`) |
 | `hostile-changes-<kind>` | `changes` with one of the eleven kinds that version 7 does not have, applied three times (`NC-GYM-CARD-PROOF-1383`) |
 
-What `changes` has to hold is required by the world leaf. `hostile-changes` has a floor of its own, because in a well-formed stream no change arrives behind its successor (`NC-GYM-CARD-PROOF-1384`), none is refused (`NC-GYM-CARD-PROOF-1421`) and none is contradicted (`NC-GYM-CARD-PROOF-1422`). It has no floor for an approval of an overtaken request after a removal: two requests of one window have to change places while the limit is removed, and 8 of the 6,986 exchanges that `swap_messages` can make in `changes` give one. The changes case R9 states that approval, at every scale.
+What `changes` has to hold is required by the world leaf. `hostile-changes` has a floor of its own, because in a well-formed stream no change arrives behind its successor (`NC-GYM-CARD-PROOF-1384`), none is refused (`NC-GYM-CARD-PROOF-1421`) and none is contradicted (`NC-GYM-CARD-PROOF-1422`). It has no floor for an approval of an overtaken request after a removal: two requests of one window have to change places while the limit is removed, and 8 of the 6,376 exchanges that `swap_messages` can make in `changes` give one. The changes case R9 states that approval, at every scale.
 
 | Suite | `fast` | `release` adds |
 |---|---|---|
@@ -2398,11 +2398,12 @@ What `changes` has to hold is required by the world leaf. `hostile-changes` has 
 
 ### 18.3 Changes cases
 
-The worked examples of `../rules/account-changes-examples.md` are cases of `attack oracle`, at every scale. X1 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1392`). The others are one stream each, so the suite has **63 changes streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1391`). R7 runs at rules version 7 and X2 at version 5, all others at version 24.
+The worked examples of `../rules/account-changes-examples.md` are cases of `attack oracle`, at every scale. X1 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1392`). The others are one stream each, so the suite has **69 changes streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1391`). R7 runs at rules version 7 and X2 at version 5, all others at version 24.
 
 - **Streams.** The attack writes each stream itself, as for the parts cases of §17.3, with both shares of accounts at 0 in the manifest.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1393`).
 - **The stated values.** Pipeline and oracle are each held by themselves to the values of the example, at the barriers that §9.4 gives (`NC-GYM-CARD-PROOF-1394`). The check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1395`).
+- **The payout limit** stands in no slot. It is asked of a function of each program, on its own table (`NC-GYM-CARD-PROOF-1424`), and the check is shown able to fail (`NC-GYM-CARD-PROOF-1425`).
 - **Stopped and resumed.** N7, L9 and L10 are also run in two lives, with the stop at the CHECKPOINT that the example names (`NC-GYM-CARD-PROOF-1396`), and X2 also with version 4 up to its third epoch (`NC-GYM-CARD-PROOF-1397`).
 - **The oracle** accepts `R = 24` with the bounds of version 7 and `changes_per_account` up to 255 (`NC-GYM-CARD-PROOF-1398`, `NC-GYM-CARD-PROOF-1420`). It is written from the rules leaf alone, as for every version.
 
@@ -2430,7 +2431,7 @@ In each image below the named fields are others than the example states, and eve
 | N2, epoch 5 | — | 15 | `old_value` 100,000 (0) | VG1 | an overtaken change names a value it replaced |
 | N2, epoch 5 | clean barrier | 15 | `state` 0 (2), `day` 0 (21,187) | VG2 | a change behind its successor is left waiting |
 | N9, epoch 8 | — | 20 | `old_value` 90,000 (85,000) | VG3 | the value replaced is taken from the change before the last |
-| N9, epoch 5 | — | 19 and 1 | `state` 1 (3), `old_value` 90,000 (0); `credit_limit` 80,000 (90,000), `open_to_buy` 20,000 (30,000) | VG4 | three empty places are allowed |
+| N9, epoch 5 | — | 19 and 1 | `state` 1 (3), `old_value` 90,000 (0), `next_request` 1 (0); `credit_limit` 80,000 (90,000), `open_to_buy` 20,000 (30,000) | VG4 | three empty places are allowed |
 | N9, epoch 7 | epoch 6 | 19 | `day` 21,189 (21,187) | VG5 | a refused change is judged again when it is repeated |
 | N1, epoch 3 | epoch 2 | 1 | `credit_limit` 90,000 (100,000), `open_to_buy` 30,000 (40,000) | VG6 | a limit changes without a change |
 | N6, epoch 7 | its ingress | 16 | `legs` 1 (3) | VG7 | another kind is no contradiction |
@@ -2438,6 +2439,9 @@ In each image below the named fields are others than the example states, and eve
 | R3, epoch 5 | epoch 4 | 1 | `cycle_requests` 0 (3) | VL4 | a removal clears the count |
 | R3, epoch 6 | its ingress | 1 | `limit_next` 6 (4) | VL5 | numbers are noted while there is no limit |
 | N1, epoch 5 | — | 15 | reserved byte 49 1 (0) | V13 | a field that no rule defines |
+| L24, epoch 7 | — | 15 | `next_request` 3 (1) | VG1 | a number that no request has reached |
+| L27, epoch 7 | — | 16 | `next_request` 0 (2) | VG3 | the number is stored for the first cut only |
+| L24, epoch 7 | its ingress | 15 | `next_request` 2 (1) | VG7 | the requests of the next window count as old |
 
 Some wrong programs satisfy every invariant. The table in `../rules/account-changes-design.md` §11 lists them, and the checker is run on them and expected to miss them (`NC-GYM-CARD-PROOF-1412`).
 
@@ -2527,6 +2531,16 @@ The mutants of a change are made in `card.edge`, in `card.issuer`, in `card.limi
 | `day` is that of the message | O2 |
 | `held_before` is what was held before the step | L17. The invariant checker misses it |
 | `held_before` is stored for a cut only | L15. The invariant checker misses it |
+| The requests of the window of a change count as new | L9 |
+| `next_request` is stored for a cut only | L15 |
+| `next_request` is stored for a request limit too | R1 |
+| A payout reads the limit in force alone | L21 |
+| A payout goes by the sums of the holds, whatever their age | L24 |
+| The first request after a cut counts as an old one | L24 |
+| A payout does not read the holds at the cut | L29 |
+| A payout takes each change by itself | L27 |
+| A payout is not held to the greatest limit | L22 |
+| A raise after a cut gives a payout nothing | L27 |
 | A place is not checked against the account | N18 |
 | Settlement keeps the highest applied numbers in its own memory | `N7-aimed` of the suite `kills`. N2 without a stop is run on it as well and is expected to pass (`NC-GYM-CARD-PROOF-1418`) |
 

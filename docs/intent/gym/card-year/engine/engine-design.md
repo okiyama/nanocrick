@@ -241,7 +241,7 @@ It reads and writes any slot through `StateTable`; operator masks do not apply t
 
 At `R >= 5` a cycle close also writes 0 into `cycle_requests` of the account's AUTH slot (`NC-GYM-CARD-ENGINE-TICK-035`, `NC-GYM-CARD-ENGINE-TICK-036`). It does so without reading the field: what the handler writes does not depend on bytes `40..48` of any AUTH slot (`NC-GYM-CARD-ENGINE-TICK-037`). The field is written by an operator and by the handler, like `payments_window` and for the same reason never at the same time. Everything else a step does is what it does at `R = 4` (`NC-GYM-CARD-ENGINE-TICK-038`). At `R <= 4` the handler leaves these bytes as they are, whatever they hold.
 
-At `R >= 24` it also writes AUTH `24..28` (`credit_limit`) and `40..42` (`request_limit`), when it applies a change, and CHANGE `40..49` and `52..60`; there it reads `request_limit` as well (§12.2).
+At `R >= 24` it also writes AUTH `24..28` (`credit_limit`) and `40..42` (`request_limit`), when it applies a change, and CHANGE `40..49` and `52..62`; there it reads `request_limit` as well (§12.2).
 
 Of LEDGER `32..38` the handler writes at `R >= 3` the bits 0 to 42 alone. Byte 37 holds bits of both fields, so it is written back with its five highest bits as they were found.
 
@@ -1045,12 +1045,13 @@ For every other kind `card.edge`, `card.network` and `card.issuer` do what they 
 
 ### 12.2 Settlement
 
-At `R >= 24` a step judges the changes that wait, after the closes of its last closed day and before it writes `open_to_buy` (`NC-GYM-CARD-ENGINE-TICK-044`). It writes the two limits on AUTH and bytes `40..49` and `52..60` of CHANGE slots, and otherwise what it writes at version 7 (`NC-GYM-CARD-ENGINE-TICK-045`).
+At `R >= 24` a step judges the changes that wait, after the closes of its last closed day and before it writes `open_to_buy` (`NC-GYM-CARD-ENGINE-TICK-044`). It writes the two limits on AUTH and bytes `40..49` and `52..62` of CHANGE slots, and otherwise what it writes at version 7 (`NC-GYM-CARD-ENGINE-TICK-045`).
 
 - **One pass over the places of an account.** From the lowest number up, it counts the empty places since the greatest one taken. The greatest one taken in an earlier step has to be known first, because a place below it is never refused.
 - **Before `open_to_buy`.** Every step writes this field for every account. Written before the change is applied, it would have the old limit for one more window (`NC-GYM-CARD-ENGINE-TICK-046`).
 - **A close and a change of the request limit in one step** leave the count at 0 under the new limit (`NC-GYM-CARD-ENGINE-TICK-047`).
-- **`held_before`** is `confirmed_holds` after the approvals of the same step.
+- **`held_before`** is `confirmed_holds` after the approvals of the same step, and **`next_request`** the `window_next` of the account.
+- **The payout limit** (`../rules/account-changes-design.md` §12.1) is a function of the table (`NC-GYM-CARD-ENGINE-SETTLE-097`). No step of this version calls it. One walk back over the places of the account finds it, and it reads the approvals of the account only where a change of the credit limit was applied.
 - **The day** is `(S − 1) / DAY_NS`, formed in 64 bits from an `S` of at least `START_NS`, which is above 0.
 - **Any table.** A CHANGE slot that no stream produces, with a `kind` of 7 or a `state` of 9 for example, gives no panic (`NC-GYM-CARD-ENGINE-TICK-048`). A `value` above 65,535 is cut to 16 bits when it is written as a request limit; `card.edge` lets none through.
 - **Below version 24** no slot of this kind exists, and the handler writes the same bytes for any content of `request_limit` (`NC-GYM-CARD-ENGINE-TICK-037`).
@@ -1098,6 +1099,7 @@ impl<S: SlotRead> ChangeSlot<S> {
     pub fn state(&self) -> u8;        // 48
     pub fn day(&self) -> u32;         // 52
     pub fn old_value(&self) -> u32;   // 56
+    pub fn next_request(&self) -> u16; // 60
 }
 ```
 
@@ -1116,4 +1118,5 @@ No change into or out of version 24 is defined (`../rules/account-changes-design
 | **Who takes the change in** | `card.issuer` | An operator of its own; `card.limit`, whose bytes are `40..48` | The bytes lie in the issuer's mask, and the issuer is the sender. `card.limit` would have eight bytes for a record that needs thirteen. |
 | **Who applies it** | Settlement | An operator at the next request of the account | An operator sees the addressed slot alone, and the change is in another. |
 | **How waiting changes are found** | Every place is read at every step | A note of the records of kind 21 | §12.3. |
+| **Where `next_request` lies** | `60..62` of CHANGE, reserved bytes behind `old_value` | In the four bytes `8..12`; in the upper half of `old_value` | It is written with `day` and `old_value`, by the same step. Bytes `8..12` stand among those of `card.issuer`. A limit needs the whole `u32`. |
 | **Where `held_before` lies** | `40..48` of CHANGE, among the bytes that settlement writes | `16..24`, beside the bytes of the issuer | Bytes `16..39` stay free in one piece. The masks do not decide it: `card.issuer` covers `16..24` and `card.limit` `40..48` on every kind of slot, so ownership verification sees neither a write of `card.issuer` to the first place nor one of `card.limit` to the second. What keeps `held_before` from `card.limit` is `NC-GYM-CARD-ENGINE-OPS-064`, and from every operator `NC-GYM-CARD-ENGINE-OPS-095`. |

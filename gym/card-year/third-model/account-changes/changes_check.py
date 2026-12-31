@@ -1,6 +1,6 @@
 """Compares changes_a and changes_b on seeded streams, on the worked examples and on vectors.json. Standard library only.
 
-python3 changes_check.py compare [N [FIRST]]  N mixed and N // 4 regular streams: the addressed slot after every data record, the
+python3 changes_check.py compare [N [FIRST]]  N mixed, N // 4 regular and N // 4 streams of cuts: the addressed slot after every data record, the
                                  table after every control record, the outputs at the end; the invariants at every CHECKPOINT;
                                  a restart after every barrier, and after one (four of them sampled), from the bytes of the table
                                  alone; version 7 beside version 24, equal wherever the premise of CHANGE-044 holds; the streams
@@ -12,6 +12,8 @@ python3 changes_check.py misreadings [N]  wrong readings planted in changes_b.py
                                  fails when one shows on no stream or breaks no example
 python3 changes_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/account-changes-examples.md
 python3 changes_check.py raised    raises every number in the results of the examples by one, one at a time; each has to be noticed
+python3 changes_check.py payouts [N]  payouts made in streams with cuts: both models give the same, and none uses a limit that ended
+                                 before its hold was approved
 python3 changes_check.py planted   one wrong value at a time in the table of an example; one invariant has to name it, and no other
 python3 changes_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
@@ -79,6 +81,8 @@ def pool(n, first=0):
         yield f'mixed {seed}', *changes_streams.make(seed)
     for seed in range(first, first + n // 4):
         yield f'regular {seed}', *changes_streams.regular(seed)
+    for seed in range(first, first + n // 4):
+        yield f'cuts {seed}', *changes_streams.cuts(seed)
 
 
 def look(seen, d, recs):
@@ -119,6 +123,70 @@ def look(seen, d, recs):
     for a in range(m.A):
         seen['accounts whose last place is used'] += m.Q > 0 and m.change(a, m.Q - 1).legs > 0
         seen['accounts not open with a change waiting'] += m.auth(a).status == 0 and any(m.change(a, j).legs for j in range(m.Q))
+
+
+def payouts(n, first=0):
+    """Payouts in streams with cuts. After a step now and then, both models are asked what a payout of the whole credit of each account
+    would be, and it is made: the balance rises. Held to: both models say the same; the payout limit is never below the limit in force
+    nor above the greatest one; a payout leaves the holds approved since any cut, with the balance, within the greatest limit since;
+    a change that lowers the limit never lowers what would be paid; without an applied change the payout limit is the limit in force."""
+    seen, bad = collections.Counter(), []
+    for name, d, recs in [(f'cuts {k}', *changes_streams.cuts(k)) for k in range(first, first + n)] + list(pool(n // 2, first)):
+        if d['R'] < 24:
+            continue
+        rng, a, b = random.Random(name), new_a(d), new_b(d)
+        step, just = a.changes, {}
+
+        def changes(k, day):                                # what would be paid before the changes of the step and after them
+            before = a.asked(k)[3]
+            step(k, day)
+            limits = [p for p in (a.change(k, j) for j in range(a.Q)) if p.state == 1 and p.kind == 1]
+            just[k] = before, a.asked(k)[3], limits
+        a.changes = changes
+        cut = {}
+        for i, r in enumerate(recs):
+            old = {k: a.auth(k).credit_limit for k in range(a.A)}
+            did = a.push(r)
+            b.push(r)
+            if did != 'tick':
+                continue
+            for k, (before, now, applied) in just.items():
+                au, led = a.auth(k), a.ledger(k)
+                x, y = a.asked(k), b.asked(k)
+                if x != y:
+                    bad.append((name, i, 'models', x, y))
+                if au.credit_limit < old[k]:
+                    seen['cuts'] += 1
+                    seen['cuts of an account in credit with holds'] += led.posted_balance < 0 < led.confirmed_holds
+                    if now < before:
+                        bad.append((name, i, 'a cut lowers the payout', before, now))
+                all_ = [au.credit_limit] + [p.old_value for p in applied]
+                if not au.credit_limit <= x[0] <= max(all_) or not applied and x[0] != au.credit_limit:
+                    bad.append((name, i, 'payout limit', x, all_))
+                if x[3] and rng.random() < .3:
+                    seen['payouts'] += 1
+                    seen['cents paid'] += x[3]
+                    seen['payouts beyond the limit in force'] += x[3] > max(0, au.credit_limit - led.posted_balance - led.confirmed_holds)
+                    seen['payouts that leave a part of the credit'] += x[3] < x[1]
+                    led.posted_balance += x[3]
+                    au.open_to_buy -= x[3]
+                    h = b.ledger(k)
+                    b.add(h, 0, 8, x[3])
+                    b.add(b.auth(k), 8, 8, -x[3])
+                    for j, p in enumerate(applied):
+                        new = sum(a.approval(k, q).hold for q in range(p.next_request, a.N))
+                        if p.held_before >= sum(a.approval(k, q).hold for q in range(min(a.N, p.next_request))):
+                            seen['cuts and raises that a payout was held against'] += 1
+                            if led.posted_balance + new > max([au.credit_limit] + [z.old_value for z in applied[j + 1:]]):
+                                bad.append((name, i, 'a new hold uses an old limit'))
+                    if led.posted_balance > 0:
+                        bad.append((name, i, 'a payout leaves a debt'))
+            just.clear()
+        if table(a) != table(b):
+            bad.append((name, 'the tables at the end'))
+        seen['streams'] += 1
+    print(len(bad), 'faults', bad[:6], *(f'{k}: {v:,}' for k, v in sorted(seen.items())), sep='\n')
+    return not bad
 
 
 def compare(n, first=0):
@@ -247,6 +315,11 @@ LOOP = "        for kind, h in best.items():\n"
 APPLY = "            self.s(au, at, width, new)\n"
 OLD = "            old, new = self.g(au, at, width), self.g(h, 4, 4)\n"
 HELD = "            if kind == 1:\n                self.t[64 * h + 40:64 * h + 48] = self.t[64 * led + 8:64 * led + 16]\n"
+NEXT = "                self.t[64 * h + 60:64 * h + 62] = self.t[64 * au + 4:64 * au + 6]\n"
+OLDER = "            old = sum(self.g(base + n, 52, 4) for n in range(min(self.p.n, self.g(h, 60, 2))))\n"
+BEST = "            best = min(best, top + min(old, self.g(h, 40, 8)))\n"
+TOP = "            top = max(top, self.g(h, 56, 4))\n"
+ENDS = "            top = max(top, self.g(h, 56, 4))\n        return min(best, top)\n"
 LEFT = "                self.add(au, 8, 8, new - old)\n"
 AGAIN = "            self.s(h, 0, 1, 3)\n"
 TOLD = "        elif told != struct.pack(\"<BxxxI\", self.g(h, 1, 1), self.g(h, 4, 4)):\n"
@@ -312,6 +385,16 @@ W = [  # what is misread, then pairs of text of changes_b.py and text put in its
     ("the holds are stored for a cut only", (HELD, "            if kind == 1:\n                self.s(h, 40, 8, self.g(led, 8, 8) if new < old else 0)\n")),
     ("the holds are stored for a request limit too", (HELD, "            self.t[64 * h + 40:64 * h + 48] = self.t[64 * led + 8:64 * led + 16]\n            if kind == 1:\n")),
     ("the stored second counts from the first day of the range", ("value, (struct.unpack_from(\"<Q\", rec, 8)[0] - self.open_ns) // NS", "value, (struct.unpack_from(\"<Q\", rec, 8)[0] - self.open_ns - DAY_NS) // NS % 2**32")),
+    ("the requests of the window of a change count as new", (TICKS, TICKS + "        self.was = {a: self.g(self.auth(a), 2, 2) for a in range(self.p.a)}\n"), (NEXT, "                self.s(h, 60, 2, self.was[a])\n")),
+    ("the next request is stored for a cut only", (NEXT, "                self.s(h, 60, 2, self.g(au, 4, 2) if new < old else 0)\n")),
+    ("the next request is stored for a request limit too", (LOOP, LOOP + "            self.s(h, 60, 2, self.g(self.auth(a), 4, 2))\n")),
+    ("a payout reads the limit in force alone", (ENDS, ENDS.replace("min(best, top)", "self.g(self.auth(a), 24, 4)"))),
+    ("a payout goes by the sums of the holds, whatever their age", (OLDER, "            old = self.g(self.ledger(a), 8, 8)\n")),
+    ("the first request after a cut counts as an old one", (OLDER, OLDER.replace("self.g(h, 60, 2)", "self.g(h, 60, 2) + 1"))),
+    ("a payout does not read the holds at the cut", (BEST, BEST.replace("min(old, self.g(h, 40, 8))", "old"))),
+    ("a payout takes each change by itself", ("        best, top = 2**63, self.g(self.auth(a), 24, 4)\n", "        top = self.g(self.auth(a), 24, 4)\n        best = now = top\n"), (BEST, "            best = max(best, min(self.g(h, 56, 4), now + min(old, self.g(h, 40, 8))))\n"), (ENDS, "        return best\n")),
+    ("a payout is not held to the greatest limit", (ENDS, ENDS.replace("min(best, top)", "best if best < 2**63 else top"))),
+    ("a raise after a cut gives a payout nothing", (TOP, "            top = max(top, self.g(h, 56, 4)) if h == min([k for k in range(first, h + 1) if self.t[64 * k + 1] == self.t[64 * k + 48] == 1]) else self.g(self.auth(a), 24, 4)\n")),
     ("a place is not checked against the account", ("not a * self.p.q <= inside < (a + 1) * self.p.q", "not 0 <= inside")),
     ("a kind that does not exist is a request limit", (".get(kind, (0, 0))", ".get(kind, (1, 65_536))"), ("1, rec[68], value, (", "1, 1 if rec[68] == 1 else 2, value, (")),
     ("the rest of the payload is not read", (" or any(rec[69:])", "")),
@@ -331,11 +414,12 @@ def plant(pairs):
 
 
 def trace(m, recs):
-    """What life.differ compares, for one model: a hash after each record, and one of the outputs."""
+    """What life.differ compares, for one model, and what a payout would find: a hash after each record, and one of the outputs."""
+    accounts = m.A if hasattr(m, 'A') else m.p.a
     for r in recs:
         m.push(r)
         h = u(r, 16, 4)
-        yield hash(table(m)) if r[22] != 1 else hash(life.slot(m, h)) if h < m.slot_count else 0
+        yield hash((table(m), *(m.asked(a) for a in range(accounts)))) if r[22] != 1 else hash(life.slot(m, h)) if h < m.slot_count else 0
     yield hash((table(m), tuple(m.egress), tuple(m.dlq)))
 
 
@@ -387,14 +471,17 @@ PLANTED = [                                                # the table of plante
     ('N2', 5, None, False, {(15, 56, 4): 100_000}, 'VG1'),  # example, epoch, earlier epoch, with ingress, (slot, offset, length): value
     ('N2', 5, None, False, {(15, 48, 1): 0, (15, 52, 4): 0}, 'VG2'),
     ('N9', 8, None, False, {(20, 56, 4): 90_000}, 'VG3'),
-    ('N9', 5, None, False, {(19, 48, 1): 1, (19, 56, 4): 90_000, (1, 24, 4): 80_000, (1, 8, 8): 20_000}, 'VG4'),
+    ('N9', 5, None, False, {(19, 48, 1): 1, (19, 56, 4): 90_000, (19, 60, 2): 1, (1, 24, 4): 80_000, (1, 8, 8): 20_000}, 'VG4'),
     ('N9', 7, 6, False, {(19, 52, 4): 21_189}, 'VG5'),
     ('N1', 3, 2, False, {(1, 24, 4): 90_000, (1, 8, 8): 30_000}, 'VG6'),
     ('N6', 7, None, True, {(16, 0, 1): 1}, 'VG7'),
     ('R1', 12, None, False, {(1, 42, 2): 11}, 'VL2'),
     ('R3', 5, 4, False, {(1, 42, 2): 0}, 'VL4'),
     ('R3', 6, None, True, {(1, 44, 2): 6}, 'VL5'),
-    ('N1', 5, None, False, {(15, 49, 1): 1}, 'INV-013')]
+    ('N1', 5, None, False, {(15, 49, 1): 1}, 'INV-013'),
+    ('L24', 7, None, False, {(15, 60, 2): 3}, 'VG1'),
+    ('L27', 7, None, False, {(16, 60, 2): 0}, 'VG3'),
+    ('L24', 7, None, True, {(15, 60, 2): 2}, 'VG7')]
 
 
 def planted():
@@ -420,25 +507,37 @@ def planted():
 
 
 # -- vectors -------------------------------------------------------------------------------------------------------
+def payout(make, d, recs):
+    """What a payout would find in each account after the last record."""
+    m = make(d)
+    for r in recs:
+        m.push(r)
+    return [list(m.asked(a)) for a in range(d['A'])]
+
+
 def write(n):
     out = []
 
     def add(name, d, recs):
         runs = [ex.five.play(make, d, recs, [(d['R'], None)]) for make in (new_a, new_b)]
         assert runs[0] == runs[1], name
-        out.append(five.pack(runs[0], recs, d, name))
+        asked = [payout(make, d, recs) for make in (new_a, new_b)]
+        assert asked[0] == asked[1], name
+        out.append({**five.pack(runs[0], recs, d, name), 'payout': asked[0]})
     for sec in ex.sections():
         got = ex.records(sec)
         if got and len({v for v, _ in got[2]}) < 2:         # a vector is one run without a change of version
             add(sec.split(':')[0], got[0], [e[0] for e in got[1]])
     seed = 0
     while len(out) < n:
-        d, recs = changes_streams.regular(seed) if seed % 10 == 9 else changes_streams.make(seed)
-        add(f"{'regular' if seed % 10 == 9 else 'mixed'} {seed}", d, recs[:300])
+        kind = {8: 'cuts', 9: 'regular'}.get(seed % 10, 'mixed')
+        d, recs = getattr(changes_streams, 'make' if kind == 'mixed' else kind)(seed)
+        add(f'{kind} {seed}', d, recs[:300])
         seed += 1
     head = ("Hex, trailing zero bytes left out: a record or egress record has 128 bytes, a slot 64. Slots not named are zero. The "
             "state is the one after the last record. dead_letters: [dlq_op_index, dlq_reason] in order; the hashes are over whole "
-            "records. Synthetic data.")
+            "records. payout: for each account the payout limit (CHANGE-070), the credit, the room and what a payout of the whole "
+            "credit would be. Synthetic data.")
     with open(os.path.join(HERE, 'vectors.json'), 'w', encoding='utf-8') as f:
         f.write('{"about": ' + json.dumps(head) + ',\n"vectors": [\n' + ',\n'.join(json.dumps(v, separators=(',', ':')) for v in out) + '\n]}\n')
     print(len(out), 'vectors,', sum(len(v['records']) for v in out), 'records')
@@ -452,7 +551,7 @@ def vectors():
         recs, d = [bytes.fromhex(h).ljust(128, b'\0') for h in v['records']], v['params']
         for make in (new_a, new_b):
             run = ex.five.play(make, d, recs, [(d['R'], None)])
-            if {**v, **five.pack(run, recs, d, v['name'])} != v:
+            if {**v, **five.pack(run, recs, d, v['name']), 'payout': payout(make, d, recs)} != v:
                 bad.append(v['name'])
     print(len(vs), 'vectors;', len(bad), 'differences', bad[:5])
     return not bad
@@ -461,5 +560,5 @@ def vectors():
 if __name__ == '__main__':
     cmd, arg = (sys.argv[1:2] or ['compare'])[0], [int(x) for x in sys.argv[2:]]
     ok = {'compare': lambda: compare(*(arg or [1000])), 'misreadings': lambda: misreadings(*(arg or [200])), 'examples': examples,
-          'order': lambda: order(*(arg or [300])), 'raised': raised, 'planted': planted, 'write': lambda: write(*(arg or [160])), 'vectors': vectors}[cmd]()
+          'order': lambda: order(*(arg or [300])), 'raised': raised, 'planted': planted, 'payouts': lambda: payouts(*(arg or [300])), 'write': lambda: write(*(arg or [170])), 'vectors': vectors}[cmd]()
     sys.exit(not ok)

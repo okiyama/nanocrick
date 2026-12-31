@@ -96,11 +96,14 @@ The area of the credit balance pays out what the cardholder asks for as long as 
 | Limit 100,000, credit 5,000, held 20,000; cut to 10,000; the cardholder asks | left −5,000: pays 0 | pays 5,000 | pays 5,000 |
 | Limit 100,000, credit 5,000,000, held 5,000,000; cut to 0; the cardholder asks | pays 0 | pays 100,000 and later owes 100,000, as if there had been no cut | the same |
 | Cut to 10,000 with nothing held; then credit 50,000 and new approvals of 60,000 | pays 0 | pays 0 | **pays 50,000 and owes 60,000 on a limit of 10,000** |
-| The same, but 60,000 were held at the cut and are reversed after it | pays 0 | the holds are new, so 0; **by the two stored amounts 50,000**, and 60,000 are owed on a limit of 10,000 | the same |
+| The same, but 60,000 were held at the cut and are reversed after it | pays 0 | pays 0 | the same |
+| Limit 100,000, held 80,000, cut to 50,000; credit 60,000, a purchase of 30,000; cut to 10,000; the cardholder asks | left −40,000: pays 0 | pays 50,000, as before the second cut | pays 50,000 |
 
-The second option is taken, as a need on that area. A change's slot keeps the two amounts for it: the open holds at the cut and the limit before it. The price is the second case. An issuer that cuts a limit because it fears a loss still pays out what the old limit covered.
+The second option is taken. A change's slot keeps three things for it: the open holds at the change, the limit before it, and the number of the account's next request, which says of every hold whether it is from before. The price is the second case. An issuer that cuts a limit because it fears a loss still pays out what the old limit covered.
 
-**The last case is open.** The two amounts are sums, and a sum does not say which holds it counted. For as long as a hold from before the cut could have lived, holds that are gone make room for new ones, up to the old limit and no further. Which rule closes it, or whether it is accepted, belongs to the version that has both a payout and a cut. No requirement line states a payout after a cut before that.
+**The number is needed.** With the two amounts alone the fourth case pays 50,000, and 60,000 are owed under a limit of 10,000, because a sum of holds does not say which holds it counts.
+
+**One error stays.** Where a later request can extend an approval, the extension stands in the hold of the first request and counts as old with it, up to what was held at the cut. It favours the cardholder and does not lead beyond the greatest limit the account has had.
 
 ### 6. What does it mean to remove a request limit?
 
@@ -145,7 +148,7 @@ A lowered request limit leaves the count of the cycle alone, so the count can st
 
 - The first: a purchase is to be declined in the second after a cut.
 - The third: a source says how far apart an issuer's messages can arrive.
-- The fifth: the area of the credit balance finds another measure for a payout.
+- The fifth: a source says that an open purchase keeps back nothing of a credit balance. Then a payout reads no limit at all.
 - The seventh: another area needs cycles of unequal length anyway.
 
 ## Appendix. A Moved Cycle Day, If It Were Ever Added

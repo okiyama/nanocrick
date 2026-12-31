@@ -1,18 +1,20 @@
-"""Seeded random record streams for rules version 24.  make(seed) -> (params, records), regular(seed) -> (params, records)
+"""Seeded random record streams for rules version 24.  make(seed), regular(seed), cuts(seed) -> (params, records)
 
 make: a version 7 stream (../approval-parts/parts_streams.py) with changes between its records: numbers in order, exchanged, left
 out, far ahead, refused and then followed, used twice with the same and with another content; a request overtaken after its account's limit is removed; both kinds interleaved; limits at, just below and far below
 what is owed and held; places of the other account, behind the last place and behind the table; malformed ones; requests and
 LIMIT_SETs around them, also of 65,535; values just out of range; one value under two kinds; accounts that open late or never. Every tenth stream has a version below 24. Every
 tenth plus one has no numbered change and no LIMIT_SET of 65,535, so that version 7 can be laid beside it.
-regular: every property of a well-formed stream (account-changes-design.md 10)."""
+regular: every property of a well-formed stream (account-changes-design.md 10).
+cuts: accounts that go in and out of credit while the credit limit is cut and raised two to six times, with purchases as large as what
+is left, which are charged in parts, taken back or left open: what a payout reads (account-changes-design.md 12.1)."""
 import os
 import random
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'approval-parts'))
 import parts_streams
 import streams as life
-from changes_a import CHANGE, DAY_NS, DECIDE, LIMIT, NS, OPENACC, PART, PAY, RECORD, REVERSE, Model, seal, u
+from changes_a import CHANGE, CHECKPOINT, DAY_NS, DECIDE, LIMIT, NS, OPENACC, PART, PAY, RECORD, REVERSE, TICK, Model, seal, u
 
 HOUR = 3_600 * NS
 CREDITS = 0, 1, 90, 100, 5_000, 30_000, 49_999, 60_000, 1_000_000, 2_000_000, 99_999_999
@@ -157,3 +159,47 @@ def regular(seed):
             q = m.START_NS + rng.randrange(m.DAYS * DAY_NS)
             ev.append((q, PAY(a, 2, k, rng.choice((3_000, 40_000)), q)))
     return par, life.weave(rng, ev, [m.START_NS + i * 6 * HOUR for i in range(4 * m.DAYS + 1)])
+
+
+def cuts(seed):
+    rng = random.Random(37 * 10**9 + seed)
+    par = dict(R=24, A=2, START_DAY=21_184, DAYS=31, N=12, I=4, RUN_TAG=1, LATE_FEE_FIRST=3_000, LATE_FEE_REPEAT=4_100, HOLD_DAYS=rng.choice((7, 15, 30)), Q=8)
+    m, recs = Model(**par), []
+
+    def put(*rs):
+        for r in rs:
+            recs.append(r)
+            m.push(r)
+    put(*(OPENACC(a, 100_000, rng.randint(1, 28), m.OPEN_NS + a) for a in (1, 2)))
+    n, j, pay, part = [0, 0], [0, 0], [0, 0], {}
+    for i in range(4 * m.DAYS + 1):
+        S = m.START_NS + i * 6 * HOUR
+        put(TICK(S))
+        if i % 4 == 0:
+            put(CHECKPOINT(i // 4 + 1, S))
+        t = S + 1
+        for a in (0, 1) if S < m.END_NS else ():
+            for _ in range(rng.choice((0, 0, 1, 1, 2))):
+                au, t = m.auth(a), t + NS
+                left, held = au.open_to_buy - au.holds_window, [q for q in range(n[a]) if m.approval(a, q).state == 1 and m.approval(a, q).hold]
+                do = rng.choice('aaaacccppprrk')
+                app = lambda q: m.P0 + a * m.N + q
+                if do == 'a' and n[a] < m.N:
+                    x = max(1, left if rng.random() < .4 else left * rng.randint(20, 90) // 100) if left > 0 else 5_000
+                    put(DECIDE(1 + a, app(n[a]), x, t, issuer=1 + a), RECORD(1 + a, app(n[a]), x, t, issuer=1 + a))
+                    n[a] += 1
+                elif do == 'c' and j[a] < rng.randint(2, 6) and j[a] < m.Q:
+                    x = rng.choice((0, 10_000, 30_000, 50_000, 80_000, 100_000, 150_000))
+                    put(CHANGE(1 + a, m.G0 + a * m.Q + j[a], 1, x, t))
+                    j[a] += 1
+                elif do == 'p':
+                    put(PAY(1 + a, m.A, pay[a], rng.choice((20_000, 60_000, 100_000, 250_000)), t))
+                    pay[a] += 1
+                elif do in 'rk' and held:
+                    q = rng.choice(held)
+                    if do == 'r':
+                        put(REVERSE(1 + a, app(q), m.approval(a, q).hold if rng.random() < .7 else 1 + m.approval(a, q).hold // 2, t))
+                    else:
+                        k = part[a, q] = part.get((a, q), -1) + 1
+                        put(PART(1 + a, app(q), 1 + m.approval(a, q).hold // 2, t, k, int(k < 3)))
+    return par, recs

@@ -91,7 +91,8 @@ Otherwise it is a dead letter with reason 11 and leaves its place empty, so that
 | 49 | 3 × u8 | reserved | — | |
 | 52 | u32 | `day` | S | epoch day in which the window of the judging step ends |
 | 56 | u32 | `old_value` | S | the value that an applied change replaced |
-| 60 | 4 × u8 | reserved | — | |
+| 60 | u16 | `next_request` | S | when a change of kind 1 was applied: one more than the highest number of a request of the account until then |
+| 62 | 2 × u8 | reserved | — | |
 
 Intake writes in the issuer zone alone, bytes `0..16`. Bytes `40..48` are written at settlement, which owns no zone and writes any byte.
 
@@ -114,7 +115,7 @@ An effective TICK does its work in the order of `rules-design.md` §6.1 and `app
 1. **The waiting changes are judged in ascending number.** `top` is the greatest number taken so far, by this step or an earlier one, or −1. Change `j` is refused when more than 2 places between `top` and `j` are empty (HR-G3). Otherwise it is taken, and `top` becomes the greater of `top` and `j`.
 2. **For each kind the highest of the changes taken by this step is applied** when its number is above every applied one of its kind. The others are overtaken.
 
-Every judged change gets its `state` and its `day`, `(S − 1) / DAY_NS`: the day in which the window ends, by the rule that gives a payment its day of receipt. An applied one also gets `old_value` and, for kind 1, `held_before`, the `confirmed_holds` that the approvals of the same step have left.
+Every judged change gets its `state` and its `day`, `(S − 1) / DAY_NS`: the day in which the window ends, by the rule that gives a payment its day of receipt. An applied one also gets `old_value` and, for kind 1, `held_before`, the `confirmed_holds` that the approvals of the same step have left, and `next_request`, the `window_next` of the account. A request in the window of the change is from before it, since it was decided under the old limit (L9, L10).
 
 - **A place counts as empty when nothing was received for it.** That of a refused change is not empty, but a refused change does not raise `top` either (N9).
 - **A change behind `top` is never refused.** It is overtaken, or applied when no higher one of its own kind is (N13). One step applies the highest of each kind (N21).
@@ -182,7 +183,7 @@ A change sets `request_limit` and nothing else. `cycle_requests` and `limit_next
 
 ## 8. A Lower Credit Limit
 
-A cut writes the limit and `held_before` in the change's slot. Approvals, holds, balance, minimum payment and statements stay as they are. The step then computes `open_to_buy` from the new limit, and it can be negative. The limit decides about new requests alone.
+A cut writes the limit, and `held_before` and `next_request` in the change's slot. Approvals, holds, balance, minimum payment and statements stay as they are. The step then computes `open_to_buy` from the new limit, and it can be negative. The limit decides about new requests alone.
 
 What each event does after a cut, for an account that owes 60,000 and holds 20,000 under a limit of 100,000:
 
@@ -207,7 +208,7 @@ What each event does after a cut, for an account that owes 60,000 and holds 20,0
 
 **What a statement shows of a change.** Nothing. A text form of the table can list the applied changes by their `day`.
 
-**`held_before` and `old_value`** are read by no rule of this version. They are kept because a later question needs them and the table would no longer have the answer: how much of the open holds was approved under the old limit (§12, credit balance).
+**`held_before`, `next_request` and `old_value`** decide nothing about a purchase or a statement. The payout limit reads them (§12.1), and at that time the table no longer has the answer: which holds were approved under the old limit, and what it was.
 
 ## 9. Invariants, and No Change Into This Version During a Run
 
@@ -215,9 +216,9 @@ What each event does after a cut, for an account that owes 60,000 and holds 20,0
 
 | Id | Read from | Holds at | Invariant |
 |---|---|---|---|
-| VG1 | one table | every barrier | An empty place is 64 zero bytes. Kind, value, state and day are in their ranges, `old_value` and `held_before` are 0 except in an applied change, and every change of an account that is not open is waiting |
+| VG1 | one table | every barrier | An empty place is 64 zero bytes. Kind, value, state and day are in their ranges, `old_value`, `held_before` and `next_request` are 0 except in an applied change, the last two also where it is of the request limit, and every change of an account that is not open is waiting |
 | VG2 | one table | clean | No change of an open account is waiting |
-| VG3 | one table | every barrier | The term on AUTH is the value of the highest applied change of its kind. Each applied change replaced the value of the applied one of its kind before it, on the same day or a later one. Each overtaken one has an applied one of its kind above it |
+| VG3 | one table | every barrier | The term on AUTH is the value of the highest applied change of its kind. Each applied change replaced the value of the applied one of its kind before it, on the same day or a later one. Each overtaken one has an applied one of its kind above it. `next_request` never falls from one applied change of the credit limit to the next |
 | VG4 | one table | every barrier | Before each taken change at most two places are empty, counted from the next lower taken one |
 | VG5 | two tables | every barrier | A received change keeps its content, a judged one its judgement, and a bit of `legs` stays set |
 | VG6 | two tables | every barrier | A term changes only by a change that was applied since, and the lowest of these replaced the earlier value |
@@ -249,6 +250,7 @@ In such a stream no change is refused, none has bit 1 of `legs`, and none is ove
 
 - **When the issuer sent a change.** `change_s` is a claim of the message and decides nothing.
 - **Which of two contents was meant.** The mark says that there were two, not what the second one was.
+- **Whether a payout limit is right.** It stands in no table. The examples L21, L22 and L24 to L29 state it, and a wrong one passes every invariant.
 - **Whether a missing number was ever sent.** An empty place looks the same after a loss and after a slip of the issuer's counting.
 - **Whether a change was authorised.** §6.2.
 - **Whether `held_before` is right,** in part. VG1 bounds it. That it was the sum of the open holds at that step no invariant of §9 says; the comparison with a second program shows it. A checker with two images could say it when exactly one step stands between them and the later barrier is clean: `held_before` of a change of kind 1 that was applied since equals `LEDGER.confirmed_holds` of the later image. It would see both programs of the table below in some streams, and neither in the examples named there.
@@ -270,7 +272,7 @@ In such a stream no change is refused, none has bit 1 of `legs`, and none is ove
 | Stand-in | **The limits of the network are not those of the account.** A change that arrives during an outage is stored and applied like any other, and the network goes on answering by its own limits until the issuer is back. An advice of an approval above the new limit is booked, as a purchase that was approved is; `open_to_buy` is then lower. The limit test runs for a request that the issuer answers. Whether an advice counts is that area's to say. The count can stand above the limit (R1: 7 under a limit of 5), so an answer that comes late is refused where the count is at or above the limit; a test for equality confirms it |
 | Kinds of authorization | **A request that raises an earlier approval asks for new credit** and is decided on `open_to_buy`, by the new limit after a cut. In L3, with −10,000 left, an extension of the held 20,000 by 10,000 is declined and the 20,000 stay approved. One that asks for no new credit is not decided by the credit limit |
 | Merchant refunds | A refund lowers the debt before it frees anything, like the payment in L2. A rule that measures a corrected refund by the limit meets a lower one after a cut, and more corrections fail |
-| Credit balance | **A cut is not to keep a cardholder from the cardholder's own money** (12 CFR 1026.11(a)(2)). A payout measured by `open_to_buy` alone is 0 in L21, where 5,000 are in credit and −5,000 are left. The need: a payout is the lesser of the credit balance and `open_to_buy` plus an allowance. The allowance is the greatest over the applied cuts no older than the longest life of a hold, of the least of three amounts: the open holds now, `held_before`, and `old_value` less the limit in force. In L21 that is 20,000, so 5,000 are paid. In L22 it is 100,000: 100,000 are paid, as if there had been no cut, and the account owes that much once its hold has cleared. **Two sums do not say whose holds they are.** Limit 100,000, 60,000 held, cut to 10,000; that hold is reversed, 50,000 come into credit, and new requests take 60,000. The allowance is 60,000 again, 50,000 are paid, and 60,000 are owed under a limit of 10,000, for holds that are all younger than the cut. **This is not settled, and no requirement line states a payout after a cut.** The line belongs to the version that holds both areas A refund is measured when it is due, and debits that have arrived by then count (comment 11(a)-2); an open hold is not yet a debit |
+| Credit balance | A cut is not to keep a cardholder from the cardholder's own money. A payout reads the payout limit of §12.1 where it would read the limit in force. A merchant that takes a mistaken refund back does not: that raises the debt, and the limit in force decides |
 | Accounts opened during the year | A change for an account that is not open waits (§6). The step that finds the account judges it, so the first limit of the table after the opening can be the changed one. The first statement is not affected |
 | Interest, second rate, disputes | None of their rules reads a limit |
 | Limits by entry method | They are terms of their own. Removing the request limit removes none of them. A change of one of them is a further `kind`, and its numbers are those of the account's one series |
@@ -278,6 +280,41 @@ In such a stream no change is refused, none has bit 1 of `legs`, and none is ove
 | Statement completeness | No clause read for this version asks a statement to show a credit limit or a change of one |
 
 An area that adds a fee of any other kind has to look at a cut in the first year of an account (comment 52(a)(1)-3.ii, §13.1).
+
+### 12.1 What a payout reads after a cut
+
+An issuer pays a credit balance back on a written request within seven business days (12 CFR 1026.11(a)(2)), and tries in good faith to pay back what has stood for more than six months (1026.11(a)(3)). No version up to 7 has a payout. The version that has one lends nothing by it: open purchases use the unused limit first, and what goes beyond it stays until they are charged. After a cut that alone would be wrong. In L21 the cardholder has 5,000 in credit, and the 20,000 on hold fitted the limit when they were approved. Under the new limit nothing would be paid, by the issuer's own act.
+
+**A hold counts under the limits that the account has had since its purchase was requested** (HR-G12). The *payout limit* of an account is the least of (`CHANGE-070`)
+
+- the greatest limit the account has had, and,
+- for each applied change of the credit limit: the greatest limit since that change, plus what is still held of the requests from before it, at most `held_before`.
+
+A payout is the lesser of the credit and the *room*, which is the payout limit less the balance less the open holds, and never less than 0. With one cut from `old` to `new`:
+
+    payout limit = min(old, new + min(held_before, holds now of requests numbered below next_request))
+
+| Limit 100,000, then cut | At the cut | Now | Payout limit | Paid | Example |
+|---|---|---|---|---|---|
+| to 10,000 | held 20,000, credit 5,000 | the same | 30,000 | 5,000 | L21 |
+| to 0 | held 5,000,000, credit 5,000,000 | the same | 100,000 | 100,000 | L22 |
+| to 10,000 | held 60,000 | that hold reversed; credit 50,000, a new hold of 60,000 | 10,000 | 0 | L24 |
+| to 10,000 | held 20,000, credit 40,000 | and a new hold of 30,000 | 30,000 | 20,000 | L25 |
+
+- **A cut never lowers what a payout would be.** All holds of the moment are from before it, so the room is at least the credit, or what it was. The limit that decides about purchases falls at once all the same.
+- **A new purchase has to fit the new limit,** together with the credit. In L24 the credit of 50,000 and the limit of 10,000 are what it was approved on, so nothing of the credit is free until it is charged, given back or expired. An account whose limit always was 10,000 waits in the same way, and for either the wait can be longer than seven business days.
+- **Several changes** are not judged one by one (L27, L28). After two cuts the purchases between them count under the limit of their time.
+- **Never beyond the greatest limit.** After a payout, balance and holds together are at most the payout limit. That is the price of the rule: in L22 100,000 are paid and later owed, although the limit is 0 by then.
+- **A payout and a cut in one step.** Changes are applied after the closed days (§6), so a payout of that step still finds the limit and the changes of the step before.
+- **It ends by itself.** A hold that is charged, given back or expired no longer counts, so no age of a cut is tested.
+
+**Why two amounts and a number.** `next_request` says which holds are from before the change. `held_before` bounds them: a request whose record comes only after the cut held nothing at the cut and does not count (L29), nor does more than was held then. Without the number a new hold passes for an old one that is gone. In L24 the sums allow 60,000 again, and 60,000 would be owed under a limit of 10,000.
+
+**Where it still errs.** A version in which a later request can extend an approval puts the extension into the hold of the first request. The number of that request is old, so the extension counts as old as well, up to `held_before`. Limit 100,000; requests 0 and 1 hold 20,000 and 60,000; cut to 10,000; request 1 is reversed, 100,000 are paid in, and request 0 is extended by 60,000. The payout limit is `10,000 + 80,000 = 90,000` and the credit of 100,000 is paid in full. With the extension taken as new it would be `10,000 + 20,000 = 30,000`, and 50,000 would be paid. The error is in the cardholder's favour and never leads beyond the greatest limit.
+
+**What changes in the rules of a payout.** Read the payout limit for the limit in force: the amount of a payout on request, the test whether a credit that has stood for long is paid in full, and the invariants that repeat either. An invariant that repeats a payout from the table alone cannot do so for a day on which a change of the credit limit was applied. A bound on what is owed and held beyond the limit takes the greatest limit the account has had. The room of a merchant's take-back keeps the limit in force.
+
+A refund is measured when it is due, and debits that have arrived by then count (comment 11(a)-2). An open hold is not yet a debit. That a hold can keep back a part of the credit at all is the rule of the version that pays, not of this one.
 
 ## 13. House Rules, Sources and What Is Left Out
 
@@ -294,6 +331,7 @@ An area that adds a fee of any other kind has to look at a cut in the first year
 | HR-G9 | A request limit below the count | the count stays; requests are refused until the cycle closes |
 | HR-G10 | Changes per account and run, `Q` | 0 to 255, by default 8. **A guess without a source** |
 | HR-G11 | A change for an account that is not open | waits for the opening |
+| HR-G12 | What a hold counts for in a payout after a change of the limit | under the greatest limit since its purchase was requested; one from before a cut stands beside the new limit |
 
 No source was found that says how often an issuer changes a limit, how fast a change takes effect, or what an issuer does when its own messages arrive out of order.
 
@@ -308,7 +346,7 @@ Regulation Z and Regulation B are read in the eCFR issue of 2026-12-22 (`../card
 | 1026.56(b)(2); comment 56(b)(2)-1 | An issuer may pay a transaction above the limit without the cardholder's consent if it charges no fee for it |
 | 1026.51(a)(1)(i) | Before it raises a limit an issuer considers the consumer's ability to make the required minimum payments |
 | 1026.52(a)(1), (a)(2)(i); comment 52(a)(1)-3.ii | In the first year of an account the fees it has to pay are limited to 25% of the credit limit in effect when it is opened. When the limit is lowered within that year, fees above 25% of the lower one are waived or credited. Late fees do not count |
-| 1026.11(a)(2); comment 11(a)-2 | A credit balance is refunded within seven business days of a written request, in the amount that stands when the refund is due |
+| 1026.11(a)(2), (a)(3); comment 11(a)-2 | A credit balance is refunded within seven business days of a written request, in the amount that stands when the refund is due. For what remains for more than six months the issuer makes a good faith effort to refund it |
 | 1026.55(b)(2), (b)(4) | An issuer may raise a rate that follows a public index, and the rate of an account more than 60 days late. Neither paragraph obliges it to |
 | Regulation B, 12 CFR 1002.2(c), 1002.9(a) | An unfavorable change of the terms of one account is an adverse action, with exceptions. The issuer tells the applicant within 30 days after it, with the reasons or the right to ask for them |
 
@@ -344,6 +382,8 @@ What was decided about the area as a whole is in `../decisions/account-changes.m
 | **The bound of two** | Fixed by the version | A second run parameter | It decides which messages are believed. A run parameter is for the size of a table or an amount. |
 | **The number of places** | A run parameter | Fixed | It is the size of a table. |
 | **The day** | That in which the window ends | `S / DAY_NS`; the day of the message | It is the day rule of payments. A step at midnight closes the day before. |
+| **What a payout reads after a cut** | A hold counts under the limits since its request | The limit in force; the sums of the holds at the cut and now; every cut is ignored; of several changes the one that allows most | §12.1. The limit in force keeps back the cardholder's money by the issuer's own act (L21). The sums let a new purchase use a limit that has ended (L24). The change that allows most pays 40,000 in L27, where 50,000 were free before the second cut. |
+| **Which holds are from before a change** | The number of the next request, two bytes in the slot | A mark in each approval; the age of the cut | Requests are numbered in the order in which the account makes them, so one number divides all of them. A mark would be written into every open approval at every change. The age says how long an old hold can live, not which one it is. |
 | **`held_before` for a raise** | Stored | Only for a cut | The step need not compare the values, and a raise can be followed by a cut whose reader wants the chain whole. |
 | **An applied change that is replaced later** | Stays `APPLIED` | Becomes `OVERTAKEN` | A settled change never changes (VG5), and the chain of old values stays readable. |
 | **What 65,535 means when `LIMIT_SET` wrote it** | No limit, from version 24 on | A limit still | The slot has one field and does not say who wrote it. A second meaning would need the CHANGE slots of the account, which no operator at a request can read. |
@@ -360,9 +400,10 @@ The lines are in `account-changes-specs.md`; the numbers stand for `NC-GYM-CARD-
 | §4, the record | 009 to 019 |
 | §5, the slot | 020 to 023 |
 | §5, intake | 024 to 028, 061 |
-| §6, settlement | 029 to 041, 062, 063 |
+| §6, settlement | 029 to 041, 062, 063, 068, 069 |
 | §6.1, the order of arrival | 045 |
 | §7, the request limit | 042, 043 |
-| §9, VG1 to VG7 | 046, 064 to 066 (VG1), 047 to 052 |
+| §9, VG1 to VG7 | 046, 064 to 066, 071 (VG1), 047 to 052, 072 (VG3) |
 | §9, VL2, VL4 and VL5 | 053 to 055 |
 | §9, the checker | 056 to 060, 067 |
+| §12.1, the payout limit | 070 |

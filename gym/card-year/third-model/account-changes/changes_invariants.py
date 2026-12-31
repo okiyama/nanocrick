@@ -18,7 +18,7 @@ class History(parts.History):
     def __init__(self, m):
         super().__init__(m)
         self.first, self.said, self.events = {}, {}, {a: [] for a in range(m.A)}
-        self.term, self.cycles = {}, {}
+        self.term, self.cycles, self.asked, self.mark = {}, {}, {}, {}
 
     def feed(self, r, did):
         """`did` is what model A said of the record; the only thing taken from its table is the number of closed cycles."""
@@ -33,7 +33,9 @@ class History(parts.History):
             elif cat == 6:
                 self.events[h - 1].append(('set', v))
             elif cat == 2:
-                self.events[h - 1].append(('ask', (u(r, 68, 4) - m.P0) % m.N))
+                n = (u(r, 68, 4) - m.P0) % m.N
+                self.events[h - 1].append(('ask', n))
+                self.asked[h - 1] = max(self.asked.get(h - 1, 0), n + 1)
             elif cat == 21:
                 kind, value, second, mark = self.first.setdefault(h, [r[68], v, m.sec(u(r, 8, 8)), 1])
                 self.first[h][3] |= 2 * ((kind, value) != (r[68], v))
@@ -70,6 +72,7 @@ class History(parts.History):
                 self.said[h] = APPLIED, day, old
                 if kind == CREDIT:
                     self.term[a, CREDIT] = self.first[h][1]
+                    self.mark[h] = self.asked.get(a, 0)
                 else:
                     self.events[a].append(('change', self.first[h][1]))
 
@@ -117,11 +120,12 @@ def check(m, earlier=(), history=None):
         au, ps = m.auth(a), places(m, a)
         applied = {k: [p for p in ps if p.state == APPLIED and p.kind == k] for k in (CREDIT, REQUESTS)}
         for p in ps:
-            need(not any(p.b[2:4]) and not any(p.b[8:12]) and not any(p.b[16:40]) and not any(p.b[49:52]) and not any(p.b[60:]), 'INV-013')
+            need(not any(p.b[2:4]) and not any(p.b[8:12]) and not any(p.b[16:40]) and not any(p.b[49:52]) and not any(p.b[62:]), 'INV-013')
             got = p.legs & 1
             need(p.legs in (0, 1, 3) and p.state <= REFUSED and (got or not any(p.b)), 'VG1')
             need(not got or p.kind == CREDIT and p.value <= MAX or p.kind == REQUESTS and 1 <= p.value <= NO_LIMIT, 'VG1')
             need(p.state == APPLIED or not p.old_value and not p.held_before, 'VG1')
+            need(p.next_request <= (au.window_next if p.state == APPLIED and p.kind == CREDIT else 0), 'VG1')
             need(p.held_before == 0 or p.kind == CREDIT and p.held_before <= m.N * MAX, 'VG1')
             need(p.old_value <= (MAX if p.kind == CREDIT else NO_LIMIT), 'VG1')
             need(m.START_DAY <= p.day <= last_day or p.day == m.START_DAY - 1 and p.state if p.state else p.day == 0, 'VG1')
@@ -132,6 +136,8 @@ def check(m, earlier=(), history=None):
             need(not chain or chain[-1].value == term, 'VG3')
             need(all(q.old_value == p.value and q.day >= p.day for p, q in zip(chain, chain[1:])), 'VG3')
             need(all(any(q.kind == k and q.state == APPLIED for q in ps[j + 1:]) for j, p in enumerate(ps) if p.state == OVERTAKEN and p.kind == k), 'VG3')
+        marks = [p.next_request for p in applied[CREDIT]]
+        need(marks == sorted(marks), 'VG3')
         empty = 0
         for p in ps:                                        # VG4: at most two empty places before a change that was taken
             empty += not p.legs & 1
@@ -156,8 +162,8 @@ def check(m, earlier=(), history=None):
             for j, p in enumerate(ps):
                 h = m.G0 + a * m.Q + j
                 kind, value, second, legs = history.first.get(h, (0, 0, 0, 0))
-                need((p.legs, p.kind, p.value, p.change_s, p.state, p.day, p.old_value)
-                     == (legs, kind, value, second, *history.said.get(h, (WAITING, 0, 0))), 'VG7')
+                need((p.legs, p.kind, p.value, p.change_s, p.state, p.day, p.old_value, p.next_request)
+                     == (legs, kind, value, second, *history.said.get(h, (WAITING, 0, 0)), history.mark.get(h, 0)), 'VG7')
     return bad
 
 

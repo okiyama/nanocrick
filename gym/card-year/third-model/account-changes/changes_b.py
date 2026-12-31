@@ -120,4 +120,24 @@ class Card(parts.Card):
             self.s(h, 56, 4, old)
             if kind == 1:
                 self.t[64 * h + 40:64 * h + 48] = self.t[64 * led + 8:64 * led + 16]
+                self.t[64 * h + 60:64 * h + 62] = self.t[64 * au + 4:64 * au + 6]
                 self.add(au, 8, 8, new - old)
+
+    # ---- a payout ----
+    def payout_limit(self, a):
+        """One walk back over the changes of the credit limit, from the last to the first."""
+        first, base = self.ch0 + a * self.p.q, self.ch0 - self.p.a * self.p.n + a * self.p.n
+        best, top = 2**63, self.g(self.auth(a), 24, 4)
+        for h in range(first + (self.p.q if self.R >= 24 else 0) - 1, first - 1, -1):
+            if self.t[64 * h + 1] != 1 or self.t[64 * h + 48] != 1:
+                continue
+            old = sum(self.g(base + n, 52, 4) for n in range(min(self.p.n, self.g(h, 60, 2))))
+            best = min(best, top + min(old, self.g(h, 40, 8)))
+            top = max(top, self.g(h, 56, 4))
+        return min(best, top)
+
+    def asked(self, a):
+        led, top = self.ledger(a), self.payout_limit(a)
+        debt = self.g(led, 0, 8, True)
+        room = top - debt - self.g(led, 8, 8)
+        return top, max(0, -debt), room, max(0, min(-debt, room))

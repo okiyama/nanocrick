@@ -144,7 +144,12 @@ def example(sec, make):
                 want[after(when(r[0]), r[1] == '—')].append((1 if ACCOUNT[f] == 'AUTH' else 1 + g.A, f, num(c)))
     for t, h, text in re.findall(f'^After the TICK of {AT}, slot (\\d+) has (.*)\\.$', sec, re.M):
         want[when(t)] += [(int(h), f, num(v)) for f, v in re.findall(FIELD, text)]
-    left = sum(map(len, want.values()))
+    asked = collections.defaultdict(list)                   # what a payout would find after a TICK
+    for t, text in re.findall(f'^Asked after the TICK of {AT}: (.*)\\.$', sec, re.M):
+        told = dict(re.findall(FIELD, text))
+        assert list(told) == ['payout_limit', 'credit', 'room', 'paid'], (sec[:20], text)
+        asked[when(t)].append(tuple(map(num, told.values())))
+    left = sum(map(len, want.values())) + sum(map(len, asked.values()))
 
     def before(m, r):
         return len(m.egress), len(m.dlq)
@@ -155,6 +160,10 @@ def example(sec, make):
         if out == 'tick':
             for h, f, v in want.get(t, ()):
                 cmp((t // DAY_NS - 21_183, t // HOUR % 24, h, f), field(m, h, f), v)
+                left -= 1
+            for v in asked.get(t, ()):
+                for name, x, y in zip(('payout_limit', 'credit', 'room', 'paid'), m.asked(0), v):
+                    cmp((t // DAY_NS - 21_183, t // HOUR % 24, name), x, y)
                 left -= 1
         elif out != 'checkpoint':
             decide = r[22] == 1 and u(r, 20, 2) == 2
@@ -192,7 +201,8 @@ def example(sec, make):
         assert len(fs) == 11, (sec[:20], len(fs))
         for f, v in fs:
             cmp((f'statement slot {z}', f), last(int(z), f), num(v))
-    cmp('recon_breaks', int.from_bytes(end[28:32], 'little'), 0)
+    if '`recon_breaks`' not in sec:
+        cmp('recon_breaks', int.from_bytes(end[28:32], 'little'), 0)
     return count, err
 
 
@@ -208,7 +218,8 @@ def raised(make):
             result = (re.match(r'\| \d+ \w+ \d\d:\d\d \|', line) and cells >= 3
                       or re.match(r'\| \d+ \| ', line) and cells >= 2 and not sec.startswith('X1')
                       or line.startswith('`statement') and i > row + line.find(':')
-                      or re.match('(After the TICK|At the end)', line) and i > row + line.find(' has ') > row)
+                      or re.match('(After the TICK|At the end)', line) and i > row + line.find(' has ') > row
+                      or line.startswith('Asked after') and i > row + line.find(': '))
             if not result:
                 continue                                    # prose, a record, a time or a slot number: changes_prose.py has the prose
             n += 1

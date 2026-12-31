@@ -1,6 +1,6 @@
 # rules — Worked Examples of an Account That Changes During the Year
 
-Specs: `account-changes-specs.md`. Design: `account-changes-design.md`. N1 to N22 show the numbers of the changes, O1 to O3 accounts that are not open, L1 to L23 the credit limit, R1 to R14 the request limit, X1 and X2 bounds. Every value follows from the requirement lines; no example adds a rule.
+Specs: `account-changes-specs.md`. Design: `account-changes-design.md`. N1 to N22 show the numbers of the changes, O1 to O3 accounts that are not open, L1 to L23 the credit limit, L24 to L29 what a cut leaves for a payout, R1 to R14 the request limit, X1 and X2 bounds. Every value follows from the requirement lines; no example adds a rule.
 
 **The run of every example**, unless its line "Run" says otherwise:
 
@@ -18,6 +18,8 @@ Specs: `account-changes-specs.md`. Design: `account-changes-design.md`. N1 to N2
 **Slots.** With the values above: AUTH 1 and 2, LEDGER 3 and 4, STATEMENT 5 and 6, APPROVAL 7 to 10 and 11 to 14, CHANGE 15 to 22 for account 0 and 23 to 30 for account 1. Change number `j` of account 0 therefore has slot `15 + j`. With `N = 14`: APPROVAL 7 to 20 and 21 to 34, CHANGE 35 to 42 and 43 to 50. With `DAYS = 60`: STATEMENT 5 to 8, APPROVAL 9 to 12 and 13 to 16, CHANGE 17 to 24 and 25 to 32.
 
 **How to read the tables.** Times are UTC, amounts cents. "Dropped" means accepted without output. The columns after "Outcome" show account 0 after the TICK that ends the record's window; where several records stand in one window, the last row has them. A row with a dash for its record shows the account after the TICK at that time. `open_to_buy` is what is left of the limit. The second table shows CHANGE slots at the end of the run. States: 0 waiting, 1 applied, 2 overtaken, 3 refused. Kinds: 1 credit limit, 2 request limit.
+
+**Asked for a payout.** No rule of versions 1 to 7 pays a credit balance out. A line that begins with "Asked after the TICK of" says what a payout of the whole credit would come to in the table that this TICK leaves: the `payout_limit` of `CHANGE-070`, the `credit`, the `room`, which is the payout limit less the balance less the holds, and what is `paid`, the lesser of credit and room and never less than 0. Nothing is changed by the question.
 
 ## N1: two changes in order
 
@@ -52,6 +54,8 @@ Starts: owes 60,000.
 |---|---|---|---|---|---|---|---|
 | 15 | 1 | 1 | 50,000 | 2 | 21,187 | 0 | 0 |
 | 16 | 1 | 1 | 90,000 | 1 | 21,186 | 100,000 | 0 |
+
+At the end, slot 15 has `next_request` 0.
 
 Change 0 comes after change 1 of its kind and is overtaken. If the last record won, the limit would be 50,000 for the rest of the year and the purchase would be declined.
 
@@ -576,6 +580,8 @@ Starts: owes 60,000.
 |---|---|---|---|---|---|---|---|
 | 15 | 1 | 1 | 70,000 | 1 | 21,186 | 100,000 | 30,000 |
 
+At the end, slot 15 has `next_request` 2.
+
 The change is stored and not in force. The request is decided under the old limit: `100,000 − 60,000 = 40,000`. The table at the CHECKPOINT holds the change in state 0, and the new process applies it at 11:00.
 
 ## L10: the same window in the other order
@@ -591,6 +597,8 @@ Starts: owes 60,000.
 | Slot | `legs` | `kind` | `value` | `state` | `day` | `old_value` | `held_before` |
 |---|---|---|---|---|---|---|---|
 | 15 | 1 | 1 | 70,000 | 1 | 21,186 | 100,000 | 30,000 |
+
+At the end, slot 15 has `next_request` 2.
 
 L9 and L10 end alike. Inside a window the order of a change and a request makes no difference.
 
@@ -659,6 +667,9 @@ Starts: owes 60,000 and holds 20,000.
 | 15 | 1 | 1 | 70,000 | 1 | 21,186 | 100,000 | 20,000 |
 | 16 | 1 | 1 | 90,000 | 1 | 21,187 | 70,000 | 20,000 |
 
+At the end, slot 15 has `next_request` 2.
+At the end, slot 16 has `next_request` 2.
+
 ## L16: above the limit over two statements
 
 Run: `DAYS = 60`. Starts: owes 60,000, cycle day 10.
@@ -686,6 +697,8 @@ Starts: owes 60,000, cycle day 10.
 | Slot | `legs` | `kind` | `value` | `state` | `day` | `old_value` | `held_before` |
 |---|---|---|---|---|---|---|---|
 | 15 | 1 | 1 | 40,000 | 1 | 21,193 | 100,000 | 10,000 |
+
+At the end, slot 15 has `next_request` 2.
 
 `statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 60,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 60,000, `closing_day` 21,193 (10 Jan), `cut_day` 21,194 (11 Jan), `due_day` 21,219 (5 Feb), `minimum_due` 2,500, `flags` 0.
 
@@ -739,7 +752,11 @@ Starts: open.
 |---|---|---|---|---|---|---|---|
 | 15 | 1 | 1 | 10,000 | 1 | 21,186 | 100,000 | 20,000 |
 
-`10,000 + 5,000 − 20,000 = −5,000`. The place keeps the two amounts that a payout of the credit balance needs: the 20,000 on hold at the cut and the limit of 100,000 before it.
+At the end, slot 15 has `next_request` 1.
+
+Asked after the TICK of 3 Jan 11:00: `payout_limit` 30,000, `credit` 5,000, `room` 15,000, `paid` 5,000.
+
+`10,000 + 5,000 − 20,000 = −5,000` is left, and by that alone a payout would be 0. The hold is older than the cut, so it counts beside the new limit: `10,000 + 20,000 = 30,000`, which is below the 100,000 of before. `30,000 + 5,000 − 20,000 = 15,000` is the room, and the 5,000 are paid in full.
 
 ## L22: a cut to 0 with a large credit and a large hold
 
@@ -755,6 +772,12 @@ Starts: open.
 |---|---|---|---|---|---|---|---|
 | 15 | 1 | 1 | 0 | 1 | 21,186 | 100,000 | 5,000,000 |
 
+At the end, slot 15 has `next_request` 1.
+
+Asked after the TICK of 3 Jan 11:00: `payout_limit` 100,000, `credit` 5,000,000, `room` 100,000, `paid` 100,000.
+
+The hold alone would allow `0 + 5,000,000`, but no payout goes beyond the greatest limit of the account, 100,000. The room is `100,000 + 5,000,000 − 5,000,000 = 100,000`. So much would have been paid a minute before the cut.
+
 ## L23: a TICK that is ignored
 
 Starts: owes 60,000.
@@ -766,6 +789,143 @@ Starts: owes 60,000.
 | 3 Jan 10:40 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 8, 30,000 | approved, emitted | 70,000 | 60,000 | 30,000 | −20,000 |
 
 A TICK that does not advance the time settles nothing and puts no change into force. Otherwise the request would meet 10,000 and be declined.
+
+## L24: a hold from before the cut is gone, and a new one is there
+
+Starts: open.
+
+| At | Record | Outcome | `credit_limit` | `posted_balance` | `confirmed_holds` | `open_to_buy` |
+|---|---|---|---|---|---|---|
+| 2 Jan 10:30 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 7, 60,000 | approved, emitted | 100,000 | 0 | 60,000 | 40,000 |
+| 3 Jan 10:30 | `ACCOUNT_CHANGE`: slot 15, credit limit 10,000 | dropped | 10,000 | 0 | 60,000 | −50,000 |
+| 4 Jan 10:30 | `REVERSAL`: slot 7, 60,000 | dropped | 10,000 | 0 | 0 | 10,000 |
+| 5 Jan 10:30 | `PAYMENT`: slot 3, number 0, 50,000 | dropped | 10,000 | −50,000 | 0 | 60,000 |
+| 5 Jan 11:30 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 8, 60,000 | approved, emitted | 10,000 | −50,000 | 60,000 | 0 |
+
+| Slot | `legs` | `kind` | `value` | `state` | `day` | `old_value` | `held_before` | `next_request` |
+|---|---|---|---|---|---|---|---|---|
+| 15 | 1 | 1 | 10,000 | 1 | 21,186 | 100,000 | 60,000 | 1 |
+
+Asked after the TICK of 3 Jan 11:00: `payout_limit` 70,000, `credit` 0, `room` 10,000, `paid` 0.
+Asked after the TICK of 5 Jan 11:00: `payout_limit` 10,000, `credit` 50,000, `room` 60,000, `paid` 50,000.
+Asked after the TICK of 5 Jan 12:00: `payout_limit` 10,000, `credit` 50,000, `room` 0, `paid` 0.
+
+At the cut one request had been made, number 0, so `next_request` is 1. The new purchase is number 1. It is as large as the old hold, and the sums alone take one for the other: `60,000` held now, `60,000` held at the cut. By its number it is a request from after the cut and has to fit the limit of 10,000 together with the credit, which it does to the cent. A payout of 50,000 would leave 60,000 owed under a limit of 10,000 once it is charged.
+
+## L25: an old hold and a new one
+
+Starts: open.
+
+| At | Record | Outcome | `credit_limit` | `posted_balance` | `confirmed_holds` | `open_to_buy` |
+|---|---|---|---|---|---|---|
+| 2 Jan 10:30 | `PAYMENT`: slot 3, number 0, 40,000 | dropped | 100,000 | −40,000 | 0 | 140,000 |
+| 2 Jan 11:30 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 7, 20,000 | approved, emitted | 100,000 | −40,000 | 20,000 | 120,000 |
+| 3 Jan 10:30 | `ACCOUNT_CHANGE`: slot 15, credit limit 10,000 | dropped | 10,000 | −40,000 | 20,000 | 30,000 |
+| 4 Jan 10:30 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 8, 30,000 | approved, emitted | 10,000 | −40,000 | 50,000 | 0 |
+| 5 Jan 10:30 | `REVERSAL`: slot 7, 20,000 | dropped | 10,000 | −40,000 | 30,000 | 20,000 |
+
+| Slot | `legs` | `kind` | `value` | `state` | `day` | `old_value` | `held_before` | `next_request` |
+|---|---|---|---|---|---|---|---|---|
+| 15 | 1 | 1 | 10,000 | 1 | 21,186 | 100,000 | 20,000 | 1 |
+
+Asked after the TICK of 3 Jan 11:00: `payout_limit` 30,000, `credit` 40,000, `room` 50,000, `paid` 40,000.
+Asked after the TICK of 4 Jan 11:00: `payout_limit` 30,000, `credit` 40,000, `room` 20,000, `paid` 20,000.
+Asked after the TICK of 5 Jan 11:00: `payout_limit` 10,000, `credit` 40,000, `room` 20,000, `paid` 20,000.
+
+The new purchase of 30,000 uses the limit of 10,000 and 20,000 of the credit, and those 20,000 stay until it is charged. The old one keeps nothing back while it is open, and its reversal frees nothing for a payout: `10,000 + 40,000 − 30,000 = 20,000`, as before it.
+
+## L26: an old hold is charged in part after a cut to 0
+
+Starts: open.
+
+| At | Record | Outcome | `credit_limit` | `posted_balance` | `confirmed_holds` | `open_to_buy` |
+|---|---|---|---|---|---|---|
+| 2 Jan 10:30 | `PAYMENT`: slot 3, number 0, 30,000 | dropped | 100,000 | −30,000 | 0 | 130,000 |
+| 2 Jan 11:30 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 7, 50,000 | approved, emitted | 100,000 | −30,000 | 50,000 | 80,000 |
+| 3 Jan 10:30 | `ACCOUNT_CHANGE`: slot 15, credit limit 0 | dropped | 0 | −30,000 | 50,000 | −20,000 |
+| 4 Jan 10:30 | `CLEARING`: slot 7, `part` 0, `more` 1, 20,000 | dropped | 0 | −10,000 | 30,000 | −20,000 |
+
+| Slot | `legs` | `kind` | `value` | `state` | `day` | `old_value` | `held_before` | `next_request` |
+|---|---|---|---|---|---|---|---|---|
+| 15 | 1 | 1 | 0 | 1 | 21,186 | 100,000 | 50,000 | 1 |
+
+Asked after the TICK of 3 Jan 11:00: `payout_limit` 50,000, `credit` 30,000, `room` 30,000, `paid` 30,000.
+Asked after the TICK of 4 Jan 11:00: `payout_limit` 30,000, `credit` 10,000, `room` 10,000, `paid` 10,000.
+
+What is charged has become a debit and lowers the credit. What is still open, 30,000, counts beside the limit of 0.
+
+## L27: two cuts
+
+Starts: open.
+
+| At | Record | Outcome | `credit_limit` | `posted_balance` | `confirmed_holds` | `open_to_buy` |
+|---|---|---|---|---|---|---|
+| 2 Jan 10:30 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 7, 80,000 | approved, emitted | 100,000 | 0 | 80,000 | 20,000 |
+| 3 Jan 10:30 | `ACCOUNT_CHANGE`: slot 15, credit limit 50,000 | dropped | 50,000 | 0 | 80,000 | −30,000 |
+| 4 Jan 10:30 | `PAYMENT`: slot 3, number 0, 60,000 | dropped | 50,000 | −60,000 | 80,000 | 30,000 |
+| 4 Jan 11:30 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 8, 30,000 | approved, emitted | 50,000 | −60,000 | 110,000 | 0 |
+| 5 Jan 10:30 | `ACCOUNT_CHANGE`: slot 16, credit limit 10,000 | dropped | 10,000 | −60,000 | 110,000 | −40,000 |
+| 6 Jan 10:30 | `REVERSAL`: slot 7, 80,000 | dropped | 10,000 | −60,000 | 30,000 | 40,000 |
+| 6 Jan 11:30 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 9, 40,000 | approved, emitted | 10,000 | −60,000 | 70,000 | 0 |
+
+| Slot | `legs` | `kind` | `value` | `state` | `day` | `old_value` | `held_before` | `next_request` |
+|---|---|---|---|---|---|---|---|---|
+| 15 | 1 | 1 | 50,000 | 1 | 21,186 | 100,000 | 80,000 | 1 |
+| 16 | 1 | 1 | 10,000 | 1 | 21,188 | 50,000 | 110,000 | 2 |
+
+Asked after the TICK of 4 Jan 12:00: `payout_limit` 100,000, `credit` 60,000, `room` 50,000, `paid` 50,000.
+Asked after the TICK of 5 Jan 11:00: `payout_limit` 100,000, `credit` 60,000, `room` 50,000, `paid` 50,000.
+Asked after the TICK of 6 Jan 11:00: `payout_limit` 40,000, `credit` 60,000, `room` 70,000, `paid` 60,000.
+Asked after the TICK of 6 Jan 12:00: `payout_limit` 40,000, `credit` 60,000, `room` 30,000, `paid` 30,000.
+
+After both cuts three amounts are compared. All holds stay within the greatest limit, 100,000. Those from after the first cut stay within 50,000, the greatest since, beside the 80,000 from before it: `50,000 + 80,000 = 130,000`. Those from after the second stay within 10,000, beside the 110,000 from before it: `10,000 + 110,000 = 120,000`. The least is 100,000, as before the second cut, so that cut keeps nothing back. Of the two cuts by themselves the first would allow `10,000 + 80,000 = 90,000`, and the second 50,000, the limit before it. With the greater of the two only 40,000 would be paid.
+
+On 6 January the 80,000 are gone. The purchase of 30,000 is from before the second cut: `50,000 + 0` and `10,000 + 30,000`, so 40,000. The new purchase of 40,000 is under the limit of 10,000, and 30,000 of the credit stay for it.
+
+## L28: a cut and a raise
+
+Starts: open.
+
+| At | Record | Outcome | `credit_limit` | `posted_balance` | `confirmed_holds` | `open_to_buy` |
+|---|---|---|---|---|---|---|
+| 2 Jan 10:30 | `PAYMENT`: slot 3, number 0, 20,000 | dropped | 100,000 | −20,000 | 0 | 120,000 |
+| 2 Jan 11:30 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 7, 60,000 | approved, emitted | 100,000 | −20,000 | 60,000 | 60,000 |
+| 3 Jan 10:30 | `ACCOUNT_CHANGE`: slot 15, credit limit 10,000 | dropped | 10,000 | −20,000 | 60,000 | −30,000 |
+| 4 Jan 10:30 | `ACCOUNT_CHANGE`: slot 16, credit limit 50,000 | dropped | 50,000 | −20,000 | 60,000 | 10,000 |
+| 5 Jan 10:30 | `PAYMENT`: slot 3, number 1, 40,000 | dropped | 50,000 | −60,000 | 60,000 | 50,000 |
+| 5 Jan 11:30 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 8, 50,000 | approved, emitted | 50,000 | −60,000 | 110,000 | 0 |
+
+| Slot | `legs` | `kind` | `value` | `state` | `day` | `old_value` | `held_before` | `next_request` |
+|---|---|---|---|---|---|---|---|---|
+| 15 | 1 | 1 | 10,000 | 1 | 21,186 | 100,000 | 60,000 | 1 |
+| 16 | 1 | 1 | 50,000 | 1 | 21,187 | 10,000 | 60,000 | 1 |
+
+Asked after the TICK of 3 Jan 11:00: `payout_limit` 70,000, `credit` 20,000, `room` 30,000, `paid` 20,000.
+Asked after the TICK of 4 Jan 11:00: `payout_limit` 100,000, `credit` 20,000, `room` 60,000, `paid` 20,000.
+Asked after the TICK of 5 Jan 12:00: `payout_limit` 100,000, `credit` 60,000, `room` 50,000, `paid` 50,000.
+
+The raise ends the 10,000 for new purchases too: since the cut the greatest limit is 50,000. The old hold of 60,000 beside it would make 110,000, and the greatest limit of all, 100,000, is less. The result is that of one cut from 100,000 to 50,000.
+
+## L29: the record of a request comes after the cut
+
+Starts: open.
+
+| At | Record | Outcome | `credit_limit` | `posted_balance` | `confirmed_holds` | `open_to_buy` |
+|---|---|---|---|---|---|---|
+| 2 Jan 10:30 | `PAYMENT`: slot 3, number 0, 50,000 | dropped | 100,000 | −50,000 | 0 | 150,000 |
+| 3 Jan 10:20 | `AUTH_DECIDE`: slot 7, 60,000 | approved, emitted | | | | |
+| 3 Jan 10:30 | `ACCOUNT_CHANGE`: slot 15, credit limit 10,000 | dropped | 10,000 | −50,000 | 0 | 60,000 |
+| 4 Jan 10:30 | `AUTH_RECORD`: slot 7, 60,000 | dropped | 10,000 | −50,000 | 60,000 | 0 |
+
+| Slot | `legs` | `kind` | `value` | `state` | `day` | `old_value` | `held_before` | `next_request` |
+|---|---|---|---|---|---|---|---|---|
+| 15 | 1 | 1 | 10,000 | 1 | 21,186 | 100,000 | 0 | 1 |
+
+At the end, slot 0 has `recon_breaks` 1.
+
+Asked after the TICK of 4 Jan 11:00: `payout_limit` 10,000, `credit` 50,000, `room` 0, `paid` 0.
+
+The request is from before the cut, but it held nothing then: `held_before` is 0, and no more than that counts beside the new limit. A stream in which the two records of a request stand in one window has no such case; here the step of 3 January counts a break.
 
 ## R1: a request limit lowered below the count
 
@@ -784,6 +944,8 @@ Run: `N = 14`. Starts: open, cycle day 10.
 | Slot | `legs` | `kind` | `value` | `state` | `day` | `old_value` | `held_before` |
 |---|---|---|---|---|---|---|---|
 | 35 | 1 | 2 | 5 | 1 | 21,187 | 10 | 0 |
+
+At the end, slot 35 has `next_request` 0.
 
 The change leaves the count at 7, above the limit of 5. Requests are declined until the cycle closes, and then five are free. The seven holds expire at the same midnight.
 

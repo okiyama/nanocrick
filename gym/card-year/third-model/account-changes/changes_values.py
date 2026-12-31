@@ -6,7 +6,10 @@ python3 -B changes_values.py [FOLDER]   checks the documents under FOLDER (by de
     lines       bounds, formulas, gap, day, reason codes, known CRCs and state codes of the CHANGE lines, tried on the model;
     engine      the constants and offsets of engine-design.md section 12.4;
     world       the values of the set `changes` and the defaults, in world-design.md 16.1 and 16.3;
-    design      the house rules, the greatest amount in dollars, the allowances of section 12, the place of the changes in a step;
+    leaves      lines of the engine, world, proof and mid-year leaves that state a number of the rules: state codes, bits, byte ranges,
+                the set `changes`, the count of examples, the slots of N7, the line that CHANGE-043 stands for;
+    design      the house rules, the greatest amount in dollars, the place of the changes in a step;
+    payout      the figures of section 12.1 and of element 5 of the decision;
     examples    sentences of an example that say which places are empty, or which change waits for which;
     mutants     every row of the table in proof-design.md 18.7: the example named breaks the program named;
     sources     the figures of section 13.1 against those read in the regulation, and every clause cited elsewhere against 13.1;
@@ -27,7 +30,8 @@ ROOT = os.path.normpath(os.path.join(check.HERE, '..', '..', '..', '..'))
 DOCS = {k: v for k, v in dict(
     specs='rules/account-changes-specs.md', design='rules/account-changes-design.md', examples='rules/account-changes-examples.md',
     decision='decisions/account-changes.md', engine='engine/engine-design.md', world='world/world-design.md', proof='proof/proof-design.md',
-    engine_specs='engine/engine-specs.md', world_specs='world/world-specs.md', proof_specs='proof/proof-specs.md').items()}
+    engine_specs='engine/engine-specs.md', world_specs='world/world-specs.md', proof_specs='proof/proof-specs.md',
+    mid='rules/mid-year-rule-specs.md').items()}
 RECORD = {'sequence_id': 0, 'timestamp_ns': 8, 'domain_id': 16, 'category_code': 20, 'status_flag': 22, 'record_flags': 44, 'primary_value': 24,
           'secondary_value': 32, 'record_crc32': 40, 'account_slot': 64, 'kind': 68}
 STATE = dict(WAITING=A.WAITING, APPLIED=A.APPLIED, OVERTAKEN=A.OVERTAKEN, REFUSED=A.REFUSED)
@@ -116,7 +120,7 @@ def layout(d):
             bad.append((i, sorted(got ^ want)))
     a, c = L['038'].split('no bytes other than')[1].split('of the AUTH slot and')
     if (ranges(a.replace('`CHANGE-041`', '')) != {8, 9, 10, 11, 12, 13, 14, 15, 24, 25, 26, 27, 40, 41}
-            or ranges(c.split('of the CHANGE')[0]) != taken('held_before', 'state', 'day', 'old_value')):
+            or ranges(c.split('of the CHANGE')[0]) != taken('held_before', 'state', 'day', 'old_value', 'next_request')):
         bad.append(('038', 'bytes'))
     if re.findall(r'bytes (\d+) to (\d+)', L['050']) != [('1', '15'), ('40', '63')]:
         bad.append(('050', 'bytes'))
@@ -258,10 +262,15 @@ def stated(d):
         for x in (A.OPENACC(1, 100_000, 28, m.OPEN_NS), CHANGE(1, m.G0, 1, 5, m.OPEN_NS), A.TICK(S)):
             m.push(x)
         want('035', calc(f, S=S, DAY_NS=DAY_NS) == m.change(0, 0).day, f)
-    for i, k in (('036', 1), ('037', 2), ('041', 1), ('062', 1), ('063', 2)):
+    for i, k in (('036', 1), ('037', 2), ('041', 1), ('062', 1), ('063', 2), ('068', 1), ('069', 2)):
         want(i, re.search(r'change of kind (\d)', L[i])[1] == str(k), 'kind')
     want('037', 'request_limit' in L['037'] and 'credit_limit' in L['036'], 'terms')
-    want('063', L['063'].endswith(' 0.'), 'held_before')
+    for i in ('063', '069'):
+        want(i, L[i].endswith(' 0.'), 'what is left')
+    want('068', 'to `AUTH.window_next` (`u16` at byte 4) of the account' in L['068'], 'the next request')
+    want('070', re.findall(r'byte (?:1|48)\) (\d)', L['070']) == ['1', '1'] and 'is below its `CHANGE.next_request`' in L['070'], 'payout limit')
+    want('071', re.findall(r'\) is (\d)', L['071']) == ['1', '1'] and ', and 0 in every other slot (VG1).' in L['071'], 'next request')
+    want('072', re.findall(r'byte (?:1|48)\) (\d)', L['072']) == ['1', '1'] and 'with a lower number (VG3).' in L['072'], 'next request')
     want('040', 'other than 0,' in L['040'], 'state')
     for i, p, w in (('042', r'equal to ([\d,]+),', [NO_LIMIT]), ('043', r'neither (\d+) nor ([\d,]+),', [0, NO_LIMIT]), ('044', r'\) of ([\d,]+), the card', [NO_LIMIT]),
                     ('055', r'finds a limit of (\d+) or ([\d,]+) counts', [0, NO_LIMIT])):
@@ -330,17 +339,130 @@ def the_set(d):
     return bad
 
 
-def allowance(name, at):
-    """(allowance, payout) of design section 12 in an example, after its last settled change; at: the CHANGE place."""
-    par, evs, _ = ex.records(next(s for s in ex.sections() if s.split(':')[0] == name))
-    m, out = A.Model(**par), None
+def played(name, until=None):
+    """The section of an example, and model A after its records, or after the TICK of a time."""
+    sec = next(s for s in ex.sections() if s.split(':')[0] == name)
+    par, evs, _ = ex.records(sec)
+    m = A.Model(**par)
     for r, *_ in evs:
         m.push(r)
-        c, led, au = m.change(0, at), m.ledger(0), m.auth(0)
-        if out is None and c.state == A.APPLIED and led.posted_balance < 0:
-            free = max(0, min(led.confirmed_holds, c.held_before, c.old_value - au.credit_limit))
-            out = free, max(0, min(-led.posted_balance, au.open_to_buy + free))
-    return out
+        if until and r[22] == 0xFC and u(r, 8, 8) == ex.when(until):
+            break
+    return sec, m
+
+
+def leaves(d):
+    bad, line = [], lambda doc, i: re.search(r'\*\*NC-GYM-CARD-%s\*\* — (.*)$' % i, d[doc], re.M)[1]
+    want = lambda i, ok, what: None if ok else bad.append((i, what))
+    states = lambda t: [int(x) for x in re.findall(r'`state` (\d)', t)]
+    span_ = lambda t: set().union(*(range(int(a), int(b)) for a, b in re.findall(r'`(\d+)\.\.(\d+)`', t)))
+    # what the fixture `hostile-changes` has to show, and what the generated set has to show
+    want('PROOF-1384', states(line('proof_specs', 'PROOF-1384')) == [A.OVERTAKEN], 'state')
+    want('PROOF-1421', states(line('proof_specs', 'PROOF-1421')) == [A.REFUSED], 'state')
+    want('PROOF-1422', 'with bit 1 of `legs` set' in line('proof_specs', 'PROOF-1422'), 'bit')
+    want('WORLD-586', states(line('world_specs', 'WORLD-586')) == [A.OVERTAKEN], 'state')
+    want('WORLD-582', '`kind` %d, a' % A.CREDIT in line('world_specs', 'WORLD-582'), 'kind')
+    want('WORLD-585', '`request_limit` of 65,535' in line('world_specs', 'WORLD-585'), 'no limit')
+    # bytes that the operators leave to the settlement; the reserved ones
+    late = set(range(max(taken('legs', 'kind', 'value', 'change_s')) + 1, 64))
+    for i in ('OPS-092', 'OPS-095'):
+        want(i, span_(line('engine_specs', 'ENGINE-' + i)) == late, 'bytes')
+    want('RUN-240', span_(line('engine_specs', 'ENGINE-RUN-240')) == set(range(64)) - taken(), 'reserved bytes')
+    want('RUN-236', num(re.search(r'above (\d+)', line('engine_specs', 'ENGINE-RUN-236'))[1]) == A_MAX, 'the greatest Q')
+    want('RUN-239', 'for code 21 at rules version 24' in line('engine_specs', 'ENGINE-RUN-239'), 'code')
+    want('PROOF-1420', num(re.search(r'above (\d+)', line('proof_specs', 'PROOF-1420'))[1]) == A_MAX, 'the greatest Q')
+    # the generator
+    recs, par, _ = world.generate(world.changes)
+    m, at = A.Model(**par), {}
+    for r in recs:
+        if r[22] == 1 and u(r, 20, 2) == 21:
+            at.setdefault((u(r, 16, 4) - m.G0) // m.Q, []).append((u(r, 16, 4) - m.G0) % m.Q)
+    low = num(re.search(r'from (\d+) in the order', line('world_specs', 'WORLD-616'))[1])
+    want('WORLD-616', all(v == list(range(low, low + len(v))) for v in at.values()), ('numbered from', low))
+    p, t = world.changes, line('world_specs', 'WORLD-549')
+    want('WORLD-549', {n: num(v) for n, v in re.findall(r'`(\w+) = (\d+)`', t)} == dict(
+        accounts=p['accounts'], settlement_period_s=p['P'], request_limit_min=p['limit_range'][0], request_limit_max=p['limit_range'][1],
+        payment_over_max=p['over_max'], changes_per_account=p['places'], credit_change_permille=p['credit'], request_change_permille=p['requests'],
+        changes_max=p['changes_max'], cut_permille=p['cut'])
+        and tuple((n, int(v)) for n, v in re.findall(r'\(`(\w+)`, (\d+)\)', t)) == p['payers'], 'the set')
+    # the examples as cases of the proof
+    n = sum(not s.startswith('X1') for s in ex.sections())
+    want('PROOF-1391', num(re.search(r'other than (\d+) changes', line('proof_specs', 'PROOF-1391'))[1]) == n, ('streams', n))
+    want('proof design', num(re.search(r'\*\*(\d+) changes streams\*\*', d['proof'])[1]) == n, ('streams', n))
+    m = played('N7')[1]
+    slots = {h: {f: num(v) for f, v in re.findall(r'`(\w+)` ([\d,]+\d|\d)', part_)} for h, part_ in
+             ((int(h), x) for h, x in re.findall(r'slot (\d+) (.*?)(?=, slot|, and slot|\.$)', line('proof_specs', 'PROOF-1414').replace('holds there ', '')))}
+    want('PROOF-1414', set(slots) == {1, 15, 16} and all(getattr(m.auth(0) if h == 1 else m.change(0, h - 15), f) == v for h, x in slots.items() for f, v in x.items()),
+         ('slots of N7', slots))
+    # the line that CHANGE-043 stands for: the one of the older version that refuses a counted request in the same words
+    ends = lambda t: t.split('the card year shall ')[-1]
+    same = [i for i, t in re.findall(r'\*\*NC-GYM-CARD-RULES-(LIMIT-\d+)\*\* — (.*)$', d['mid'], re.M)
+            if 'shall' in t and 'AUTH_DECIDE' in t and ends(t) == ends(lines(d)['043'])]
+    want('mid-year', re.findall(r'with `CHANGE-043` in the place of `(LIMIT-\d+)`', d['mid']) == same, ('in the place of', same))
+    return bad
+
+
+def payout(d):
+    """The table of section 12.1 on model A, the extension worked there, and the cases of L24 and L27 that the texts repeat."""
+    t, bad = part(d['design'], '### 12.1 ', '## 13. '), []
+    N = r'([\d,]*\d)'
+
+    def asked(name, *fit):
+        """(limit, credit, paid) of the last line `Asked after` of an example that has this limit and payout, and the model at that time."""
+        sec = played(name)[0]
+        for at, *x in reversed(re.findall(r'^Asked after the TICK of (.*?): `payout_limit` %s, `credit` %s, `room` −?%s, `paid` %s\.$' % (N, N, N, N), sec, re.M)):
+            limit, credit, _, pays = map(num, x)
+            if not fit or (limit, pays) == fit:
+                return limit, credit, pays, played(name, at)[1]
+        raise ValueError(f'{name}: no payout like {fit}')
+    old = num(re.search(r'\| Limit %s, then cut' % N, t)[1])
+    rows = re.findall(r'^\| to %s \| (.*?) \| (.*?) \| %s \| %s \| (L\d+) \|$' % (N, N, N), t, re.M)
+    if len(rows) != 4: bad.append(('rows', len(rows)))
+    for new, then, now, top, paid, name in rows:
+        limit, credit, pays, m = asked(name, num(top), num(paid))
+        c = m.change(0, 0)
+        said = dict((k, num(v)) for k, v in re.findall(r'(held|credit) %s' % N, then))
+        if (c.old_value, c.value, limit, pays, said['held']) != (old, num(new), num(top), num(paid), c.held_before): bad.append((name, limit, pays, c.held_before))
+        holds = {m.approval(0, n).hold for n in range(m.N)}
+        if 'credit' in said and now == 'the same' and said['credit'] != credit: bad.append((name, 'credit', credit))
+        for k, v in re.findall(r'(credit|a new hold of) %s' % N, now):
+            if num(v) not in ({credit} if k == 'credit' else holds): bad.append((name, k, v))
+    # the extension: its hold stands in the slot of request 0
+    x = re.search(r'Limit %s; requests 0 and 1 hold %s and %s; cut to %s; request 1 is reversed, %s are paid in, and request 0 is extended by %s\. '
+                  r'The payout limit is `%s \+ %s = %s` and the credit of %s is paid in full\. With the extension taken as new it would be '
+                  r'`%s \+ %s = %s`, and %s would be paid' % ((N,) * 14), t)
+    limit, a, b, cut, credit, more, *told = map(num, x.groups())
+    m = A.Model(**{**BASE, 'A': 1})
+    m.push(A.OPENACC(1, limit, 28, m.OPEN_NS))
+    c, got = m.change(0, 0), []
+    m.auth(0).credit_limit, c.kind, c.state, c.old_value, c.held_before, c.next_request = cut, A.CREDIT, A.APPLIED, limit, a + b, 2
+    m.ledger(0).posted_balance, m.ledger(0).confirmed_holds = -credit, a + more
+    for holds in ((a + more, 0, 0), (a, 0, more)):
+        for n, h in enumerate(holds):
+            m.approval(0, n).hold = h
+        top, _, _, pays = m.asked(0)
+        got += [cut, top - cut, top, pays]
+    if got != told: bad.append(('extension', told, got))
+    # L24 by the two sums, and L27 with each change by itself
+    m = asked('L24')[3]
+    c, debt, held = m.change(0, 0), m.ledger(0).posted_balance, m.ledger(0).confirmed_holds
+    sums = min(held, c.held_before, c.old_value - c.value)
+    pays = max(0, min(-debt, c.value + sums - debt - held))
+    if [num(v) for v in re.search(r'In L24 the sums allow %s again, and %s would be owed under a limit of %s\.' % (N, N, N), t).groups()] != [sums, debt + pays + held, c.value]:
+        bad.append(('L24', sums, debt + pays + held))
+    e = part(d['decision'], '### 5. ', '### 6. ')
+    if [num(v) for v in re.search(r'the fourth case pays %s, and %s are owed under a limit of %s,' % (N, N, N), e).groups()] != [pays, debt + pays + held, c.value]:
+        bad.append(('decision, L24', pays))
+    x = [num(v) for v in re.search(r'\| Limit %s, held %s, cut to %s; credit %s, a purchase of %s; cut to %s; the cardholder asks \| left −%s: pays 0 \| pays %s, as' % ((N,) * 8), e).groups()]
+    *_, best, m = asked('L27', 100_000, 50_000)
+    one, two, led = m.change(0, 0), m.change(0, 1), m.ledger(0)
+    now, credit = m.auth(0).credit_limit, -led.posted_balance
+    if x != [one.old_value, one.held_before, one.value, credit, two.held_before - one.held_before, two.value, led.confirmed_holds - now - credit, best]:
+        bad.append(('decision, L27', x))
+    alone = max(min(c.old_value, now + min(c.held_before, sum(m.approval(0, n).hold for n in range(c.next_request)))) for c in (one, two))
+    y = [num(v) for v in re.search(r'pays %s in L27, where %s were free' % (N, N), d['design']).groups()]
+    if y != [min(credit, alone + credit - led.confirmed_holds), best]: bad.append(('L27', y))
+    return bad
 
 
 def design(d):
@@ -353,10 +475,6 @@ def design(d):
     top = num(re.search(r'highest credit limit is ([\d,]+) cents', t)[1])
     if fate(1, top) != 'accepted' or fate(1, top + 1) == 'accepted': bad.append('highest credit limit')
     if re.search(r'borrow ([\d,.]+) dollars', t)[1] != f'{top // 100:,}.{top % 100:02}': bad.append('dollars')
-    a, b = re.search(r'In L21 that is ([\d,]+), so ([\d,]+) are paid', t).groups()
-    if (num(a), num(b)) != allowance('L21', 0): bad.append(('L21', allowance('L21', 0)))
-    a, b = re.search(r'In L22 it is ([\d,]+): ([\d,]+) are paid', t).groups()
-    if (num(a), num(b)) != allowance('L22', 0): bad.append(('L22', allowance('L22', 0)))
     order = re.search(r'The changes come (\w+) everything it does for its closed days and (\w+) it writes `open_to_buy`', t)
     if not order or order.groups() != ORDER: bad.append('place of the changes in a step')
     lo, hi, n = re.search(r'`(\d+) \.\.= (\d+)`, by default (\d+)', part(t, '## 3. ', '## 4. ')).groups()
@@ -427,7 +545,9 @@ SAME = {'A repeat renews `change_s`': 'a repeat renews the stored second',
         'A `LIMIT_SET` replaces a numbered limit': 'a LIMIT_SET replaces a numbered limit',
         '`day` is that of the TICK': 'the stored day is that of the TICK', '`day` is that of the message': 'the stored day is that of the message',
         '`held_before` is what was held before the step': 'the holds stored are those before the step',
-        '`held_before` is stored for a cut only': 'the holds are stored for a cut only'}
+        '`held_before` is stored for a cut only': 'the holds are stored for a cut only',
+        '`next_request` is stored for a cut only': 'the next request is stored for a cut only',
+        '`next_request` is stored for a request limit too': 'the next request is stored for a request limit too'}
 BROKEN = {}
 
 
@@ -516,7 +636,7 @@ def references(d, folder):
     return bad
 
 
-GROUPS = dict(layout=layout, lines=stated, engine=engine, world=the_set, design=design, examples=sentences, mutants=mutants, sources=sources)
+GROUPS = dict(layout=layout, lines=stated, engine=engine, world=the_set, leaves=leaves, design=design, payout=payout, examples=sentences, mutants=mutants, sources=sources)
 
 
 def all_groups(d, folder):
