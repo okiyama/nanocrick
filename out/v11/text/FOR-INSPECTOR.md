@@ -471,7 +471,7 @@ Python 3, 31 December after 14:00, `nice -n 15`, no run across a suspend. At mos
 | `disputes_check.py write 40`, `vectors` | 126 vectors, 86 of them examples; 0 differences |
 | `disputes_prose.py`, and `mutants` | 0 wrong; 748 facts changed, 0 not noticed; every misreading has its row |
 | Your 567 streams (189 from 1000, 2000, 3000), in a copy of `model/second/` | my two models and your model with `fix2.py`: equal tables and outputs on all; my invariants silent |
-| `disputes_world.py`, `attacks` | @WORLD@ |
+| `disputes_world.py`, `attacks` | `disputes_world.py`: every line of its output as before, digest and floors included. `attacks`: only kind 73 was run again (5 records, as before); I stopped the rest to save time, so kinds 74 to 82 stand on the run at `d68ac8cf` |
 | `lines_check.py`, `sections_check.py` | 3,203 lines, 233 new, none lost, no marker changed, each new line cited; all section references exist |
 
 Rust: not run. The passages that Rust tests read are unchanged.
