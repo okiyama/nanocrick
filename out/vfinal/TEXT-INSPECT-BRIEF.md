@@ -42,3 +42,9 @@ Many agents share twelve cores, and the Rust test runs under the machine lock ar
 ## More outside documents, as text
 
 `/home/julian/Projects/nanocrick-notes/out/vfinal/SOURCES.md` lists further documents the owner saved by hand and where their text is (the Mastercard Rules of 1 December 2026, the security rules for merchants, the switch rules, a short overview of the chargeback cycle, three Federal Register notices on the Regulation Z thresholds). Search them for your area before you call a value a house rule; the full Chargeback Guide is not among them.
+
+## Added after the LID check of 31 December (`LID-CHECK.md`)
+
+- **Edge audit (LID phase 4), under that name.** Besides your model from the design text: take each new requirement line alone, as a builder would who has only that line and the ones it names, and write two different things that builder could do. Report every real fork (two faithful builds that differ in a value, a byte or an outcome) in a section "Edge audit", with the count of lines you took this way. Where the text is too large, sample, and say how.
+- **One behaviour per line:** report new lines that state more than one behaviour or carry a layout or a list of cases.
+- **High-level design check (LID phase 1):** did the author answer it (see the text brief), and is section 9 of `card-year-design.md` true of this version.

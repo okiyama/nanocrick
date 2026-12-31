@@ -53,3 +53,10 @@ Many agents share twelve cores, and the Rust test runs under the machine lock ar
 ## More outside documents, as text
 
 `/home/julian/Projects/nanocrick-notes/out/vfinal/SOURCES.md` lists further documents the owner saved by hand and where their text is (the Mastercard Rules of 1 December 2026, the security rules for merchants, the switch rules, a short overview of the chargeback cycle, three Federal Register notices on the Regulation Z thresholds). Search them for your area before you call a value a house rule; the full Chargeback Guide is not among them.
+
+## Added after the LID check of 31 December (`LID-CHECK.md`)
+
+- **One behaviour per requirement line.** A new line states one behaviour with one "shall". A byte layout, a table or a list of cases goes into the design text, and the line points to it. Do not split old lines unless you change them anyway. (The check found 25% of the new lines of versions 6 and later over 60 words.)
+- **Where a line's value is a house choice, the line names its `HR-` id;** where a design sentence states an outside rule, it carries the rule number (by title, edition and rule; no card network is named in a specs file).
+- **A source you use gets its row in the register** (`card-year-design.md` §8.1) in the same commit, with edition and grade.
+- **High-level design check (LID phase 1).** Before you finish, read `docs/high-level-design.md`, `docs/intent/gym/hld-gym.md` and section 9 of `card-year-design.md` ("where we strain the project's tenets") against your version. Change section 9 if your version strains a tenet, and write in your page either what you changed or "no change", with one sentence of reason. The two project-level pages are not changed on a text branch: list what they should say for the coordinator.
