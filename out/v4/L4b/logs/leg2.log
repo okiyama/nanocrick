@@ -1829,3 +1829,7 @@ test unsynced::a_second_run_of_fewer_than_five_commits_turns_every_case_red ... 
 test unsynced::a_second_run_that_does_not_resume_from_the_unsynced_image_turns_the_cases_red ... ok
 test starts::a_run_that_keeps_the_names_of_the_failed_start_loses_its_sinks_to_a_power_cut_after_its_last_call ... ok
 test one_case_can_be_run_by_its_id_and_an_unknown_one_is_a_usage_error ... ok
+test starts::a_run_after_a_fresh_that_synced_the_directory_survives_a_power_cut_after_every_call ... ok
+test unsynced::a_second_run_that_stops_before_the_end_of_the_stream_turns_every_case_red ... ok
+test starts::a_run_after_a_start_whose_directory_sync_failed_survives_a_power_cut_after_every_call ... ok
+test starts::a_fresh_whose_directory_sync_failed_lets_a_power_cut_before_the_second_commit_bring_back_an_old_image ... ok
