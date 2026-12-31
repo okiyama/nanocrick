@@ -110,7 +110,7 @@ def due_again(m, a):
 
 
 def due(n, first=0):
-    """ENGINE-SETTLE-098: only Join and Convert can be left due by a right step."""
+    """ENGINE-SETTLE-194: only Join and Convert can be left due by a right step."""
     seen, streams = collections.Counter(), collections.defaultdict(set)
     cases = [(s.split(':')[0], ex.records(s)) for s in ex.sections()]
     cases = [(k, c[0], [e[0] for e in c[1]]) for k, c in cases if c and c[0]['R'] == 13 and len(c[2]) == 1]
@@ -388,7 +388,7 @@ def version_seven():
 
 
 # -- planted images --------------------------------------------------------------------------------------------------
-PLANTED = [                                                # the table of planted images of the proof leaf (proof-design.md 18.4):
+PLANTED = [                                                # the table of planted images of the proof leaf (proof-design.md 23.4):
     ('X3', 9, None, False, {(9, 50, 1): 2}, 'V11'),       # example, epoch, earlier epoch, with ingress, (slot, offset, length): value
     ('E1', 21, None, False, {(9, 40, 1): 1}, 'INV-013'),
     ('E12', 10, 9, False, {(9, 48, 1): 6}, 'V18'),

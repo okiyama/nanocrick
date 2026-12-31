@@ -344,7 +344,7 @@ A version 13 stream is well formed when it has the properties of `rules-design.m
 - Claims and reversals name the first request of the purchase. Each stands after both legs of the last approved request of the purchase before it and before any TICK that ends its hold.
 - All parts and the reversed total together are at most what the merchant is approved for: the first amount and the added ones, or, after the end of a hold, the full amount last approved.
 
-A merchant that takes more, claims late, sends an extension twice or claims under an extension's number is no part of a well-formed stream. It is a mutation (`../world/world-design.md` §16.5).
+A merchant that takes more, claims late, sends an extension twice or claims under an extension's number is no part of a well-formed stream. It is a mutation (`../world/world-design.md` §21.5).
 
 ## 13. How the Area Meets the Others
 
@@ -449,22 +449,22 @@ The lines are in `approval-kinds-specs.md`; the numbers stand for `NC-GYM-CARD-R
 
 | Section | Lines |
 |---|---|
-| §3, the run parameters | 117 to 123 |
-| §1, equal to version 7 | 124 |
-| §4, the records | 125 to 131, 132 and 133; 200 for unknown kinds |
-| §5, the slot | 134 to 139 |
-| §6, intake | 140 to 148 |
-| §7, order of the rules, and *Confirm* | 149 to 151 |
-| §7.1, *Join* | 152 to 159 |
-| §7.2, *Convert* | 160 and 161 |
-| §7.3, *Post* | 162 and 163 |
-| §7.4, *Settle* | 164 to 166 |
-| §7.5, *Release*, *Over-clearing*, *Expire* | 167 to 174, 201 and 202 |
-| §7, what a step leaves alone | 175 and 176 |
-| §10, V11, V18, V26, V27, V29, V30, VP2 and VP6 | 177 to 184 |
-| §10, VK1 to VK10 | 185 to 194 |
-| §10, streams without a flag | 195 |
-| §10, the checker | 196 to 199 |
+| §3, the run parameters | 131 to 137 |
+| §1, equal to version 7 | 138 |
+| §4, the records | 139 to 145, 146 and 147; 214 for unknown kinds |
+| §5, the slot | 148 to 153 |
+| §6, intake | 154 to 162 |
+| §7, order of the rules, and *Confirm* | 163 to 165 |
+| §7.1, *Join* | 166 to 173 |
+| §7.2, *Convert* | 174 and 175 |
+| §7.3, *Post* | 176 and 177 |
+| §7.4, *Settle* | 178 to 180 |
+| §7.5, *Release*, *Over-clearing*, *Expire* | 181 to 188, 215 and 216 |
+| §7, what a step leaves alone | 189 and 190 |
+| §10, V11, V18, V26, V27, V29, V30, VP2 and VP6 | 191 to 198 |
+| §10, VK1 to VK10 | 199 to 208 |
+| §10, streams without a flag | 209 |
+| §10, the checker | 210 to 213 |
 
 ## 17. Open Questions
 

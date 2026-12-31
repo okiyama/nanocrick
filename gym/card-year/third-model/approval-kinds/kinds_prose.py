@@ -5,7 +5,7 @@ python3 kinds_prose.py     1 every equation between backticks holds;
                              stated values or in an equation of it;
                            3 every `which is <date>` behind an equation is the date of its result;
                            4 the table of wrong programs in approval-kinds-design.md section 11 has the values that the models give;
-                           5 the table of planted images in proof-design.md section 18.4 is the one kinds_check.py tries;
+                           5 the table of planted images in proof-design.md section 23.4 is the one kinds_check.py tries;
                            6 every example that a document of version 13 names exists;
                            7 the table of version 7's cases in approval-kinds-design.md section 9 has the values of the models;
                            8 in approval-kinds-specs.md every value and bit has the name that the models give it, every field its
@@ -24,7 +24,7 @@ read = lambda *p: open(os.path.join(LEAF, *p), encoding='utf-8').read()
 num = lambda s: int(s.replace(',', ''))
 EXAMPLES, DESIGN = read('rules', 'approval-kinds-examples.md'), read('rules', 'approval-kinds-design.md')
 PROOF, SPECS = read('proof', 'proof-design.md'), read('rules', 'approval-kinds-specs.md')
-PROOF13 = PROOF[PROOF.index('## 18. Rules Version 13'):]
+PROOF13 = PROOF[PROOF.index('## 23. Rules Version 13'):]
 NAME = r'(?:[EWRDNQ]\d{1,2}|X\d)'
 
 

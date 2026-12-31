@@ -1,9 +1,9 @@
-"""The world generator of world-design.md at rules version 13 (its section 16) in Python, with model A in place of the oracle, to
+"""The world generator of world-design.md at rules version 13 (its section 21) in Python, with model A in place of the oracle, to
 choose and check the values of the named set `stays` before any code is written.
 
     python3 kinds_world.py          version 13 without estimates beside version 7 (the set `parts`); the stays floor of `stays`;
-                                    the properties W19 and W21 to W23 and the absence of flags on its stream
-    python3 kinds_world.py attacks [N [KIND ...]]  the mutation kinds 69 to 79, or those named, on N targets of it
+                                    the properties W19 and W23 to W32 and the absence of flags on its stream
+    python3 kinds_world.py attacks [N [KIND ...]]  the mutation kinds 125 to 135, or those named, on N targets of it
     python3 kinds_world.py year     the greatest number of requests of an account in the set `year` with the default settings
 
 It writes ingress bytes only, no manifest. What versions 1 to 7 bring is taken from ../approval-parts/parts_world.py."""
@@ -27,7 +27,7 @@ stays = {**v7.parts, 'R': 13, **dict(estimate_days=5, life_days=9, estimate=400,
 
 def plan(p, a, k, j, t, T):
     """The extending requests that the merchant of an estimate of time t with its claim at T sends -> ([(time, in time)], claim)"""
-    r, E, L = D(p['seed'], 17, a, k, j), p['estimate_days'], p['life_days']
+    r, E, L = D(p['seed'], 31, a, k, j), p['estimate_days'], p['life_days']
     ends = lambda x: (x // DAY + 1 + E) * DAY
     life, now, out = (t // DAY + 1 + L) * DAY, t, []
     if r.chance(p['extend']):                               # an extension that the merchant does not need yet
@@ -53,7 +53,7 @@ def plan(p, a, k, j, t, T):
 
 def is_estimate(p, a, k, j):
     """-> the days until the claim, or None for a final request"""
-    r = D(p['seed'], 16, a, k, j)
+    r = D(p['seed'], 30, a, k, j)
     return 1 + r.below(p['stay']) if r.chance(p['estimate']) else None
 
 
@@ -157,7 +157,7 @@ def generate(p, make=Model):
                 later((q, rank, app, part, a, y, more, kw))
             return
         asks, T = plan(p, a, k, j, t, T)
-        r, c = D(s, 17, a, k, j, 1), D(s, 18, a, k, j)
+        r, c = D(s, 31, a, k, j, 1), D(s, 32, a, k, j)
         stay = dict(app=app, a=a, x=x, total=x, kw=kw, taken=0, c=c, r=r, dead=False, name=(k, j), back=c.chance(p['reversal']))
         cut, v, y = c.chance(p['part_split']), c.next(), c.next()
         top = min([T, (t // DAY + 1 + p['estimate_days']) * DAY, (t // DAY + 1 + p['life_days']) * DAY] + [e for e, _ in asks[:1]])
@@ -254,7 +254,7 @@ def generate(p, make=Model):
 
 
 def wrong(recs, par):
-    """Violations of W19 and W21 to W23 as (position, property), and the approvals with a flag. The stream alone is read."""
+    """Violations of W19 and W23 to W32 as (position, property), and the approvals with a flag. The stream alone is read."""
     m, day_ns = Model(**par), DAY * 10**6
     P = u(next(r for r in recs if r[22] == 0xFC and u(r, 0, 8) == 2), 8, 8) - m.START_NS
     window = lambda t: (t // P + 1) * P                     # the boundary that ends the window of a time
@@ -275,14 +275,14 @@ def wrong(recs, par):
             else:
                 q = asked.get(h - n + u(r, 98, 2))
                 if q is None or q['kind'] != 1 or q['who'] != r[64:68] + r[72:80] or q['first'] >= t:
-                    bad.append((i, 'W23'))
+                    bad.append((i, 'W32'))
                     continue
                 q['sum'], q['t'] = q['sum'] + x, t
                 if tick >= q['end']:                        # the hold is over: this one begins another
                     q['life'] = up(s) + par['ESTIMATE_LIFE_DAYS'] * day_ns
                 q['end'] = min(q['life'], up(s + par['ESTIMATE_DAYS'] * day_ns))
         elif cat in (4, 8):
-            q, name = asked.get(h), 'W21' if cat == 4 else 'W22'
+            q, name = asked.get(h), 'W23' if cat == 4 else 'W24'
             if q is None or q['who'] != r[64:68] + r[72:80]:
                 bad.append((i, name))
                 continue
@@ -344,10 +344,10 @@ def floor(p):
 
 
 def mutated(recs, par, kind, i):
-    """Mutation kind 69 to 79 on the message whose first leg is at i, with a fixed draw -> records, or None when it is no target."""
+    """Mutation kind 125 to 135 on the message whose first leg is at i, with a fixed draw -> records, or None when it is no target."""
     recs, r, N, P0 = list(recs), recs[i], par['N'], Model(**par).P0
     cat, h, mark = u(r, 20, 2), u(r, 68, 4), r[97]
-    if cat != (4 if kind == 78 else 2):
+    if cat != (4 if kind == 134 else 2):
         return None
     n = (h - P0) % N
     boundary = lambda j: next(j for j in range(j, len(recs)) if recs[j][22] == 0xFC) + 1
@@ -355,12 +355,12 @@ def mutated(recs, par, kind, i):
     asks = [j for j in range(len(recs)) if recs[j][22] == 1 and u(recs[j], 20, 2) == 2 and
             (u(recs[j], 68, 4) - P0) // N == (h - P0) // N]
     names = lambda j: recs[j][97] == 2 and u(recs[j], 98, 2) == n
-    if kind in (69, 70, 71, 72, 73, 79) and mark != 2:
+    if kind in (125, 126, 127, 128, 129, 135) and mark != 2:
         return None
-    if kind == 69:
+    if kind == 125:
         j = boundary(i)
         recs[j:j] = recs[i:i + 2]
-    if kind == 70:                                          # to directly after the TICK that ends the hold, when it is in time
+    if kind == 126:                                          # to directly after the TICK that ends the hold, when it is in time
         first, day = h - n + u(r, 98, 2), 86_400_000_000_000
         ts = [u(recs[j], 8, 8) for j in asks if j < i and (u(recs[j], 68, 4) == first or recs[j][97] == 2 and u(recs[j], 98, 2) == u(r, 98, 2))]
         begun = u(recs[next(j for j in range(asks[0], len(recs)) if recs[j][22] == 0xFC and u(recs[j], 8, 8) > ts[-1])], 8, 8)
@@ -371,45 +371,45 @@ def mutated(recs, par, kind, i):
         two = recs[i:i + 2]
         recs[j + 1:j + 1] = two
         del recs[i:i + 2]
-    if kind == 71:
+    if kind == 127:
         two = recs[i:i + 2]
         del recs[i:i + 2]
         j = next(j for j in asks if u(recs[j], 68, 4) == h - n + u(r, 98, 2))
         recs[j:j] = two
-    if kind == 72:
+    if kind == 128:
         recs[i:i + 2] = legs((98, 2, n))
-    if kind == 73:                                          # an earlier request of another merchant that extends nothing
+    if kind == 129:                                          # an earlier request of another merchant that extends nothing
         j = next((j for j in reversed(asks) if j < i and recs[j][97] < 2 and u(recs[j], 72, 4) != u(r, 72, 4)), None)
         if j is None:
             return None
         recs[i:i + 2] = legs((98, 2, (u(recs[j], 68, 4) - P0) % N))
-    if kind == 74:
+    if kind == 130:
         recs[i] = put(r, (97, 1, 3))
-    if kind == 75:
+    if kind == 131:
         if mark != 1 or not any(names(j) for j in asks):
             return None
         recs[i:i + 2] = legs((97, 1, 0))
-    if kind == 76:
+    if kind == 132:
         if mark == 2 or n == 0:
             return None
         recs[i:i + 2] = legs((98, 2, n))
-    if kind == 77:
+    if kind == 133:
         if mark == 2:
             return None
         recs[i:i + 2] = legs((24, 8, 0))
-    if kind == 78:
+    if kind == 134:
         j = next((j for j in reversed(asks) if j < i and names(j)), None)
         if j is None:
             return None
         recs[i] = put(r, (68, 4, u(recs[j], 68, 4)), (16, 4, u(recs[j], 68, 4)))
-    if kind == 79:
+    if kind == 135:
         j = boundary(i)
         recs[j:j] = [recs[i + 1]]
         del recs[i + 1]
     return recs
 
 
-def attacks(p, tries=12, kinds=range(69, 80)):
+def attacks(p, tries=12, kinds=range(125, 136)):
     """Each mutation on the stream of the target's account alone: accounts share no slot and no rule."""
     whole, par, _ = generate(p)
     streams, bases = {}, {}
@@ -431,7 +431,7 @@ def attacks(p, tries=12, kinds=range(69, 80)):
     for kind in kinds:
         seen, n = collections.Counter(), 0
         for r in whole[400:]:
-            if r[22] != 1 or u(r, 20, 2) != (4 if kind == 78 else 2):
+            if r[22] != 1 or u(r, 20, 2) != (4 if kind == 134 else 2):
                 continue
             a = u(r, 64, 4)
             recs = of(a)
@@ -444,7 +444,7 @@ def attacks(p, tries=12, kinds=range(69, 80)):
             (m0, t0), (m, t) = bases[a], played(out)
             h, bad = u(r, 68, 4), wrong(out, par)[0]
             first = h - (h - P0) % N + u(r, 98, 2) if r[97] == 2 else h
-            seen['breaks ' + '+'.join(sorted({v for _, v in bad})) if bad else 'W19 and W21 to W23 hold'] += 1
+            seen['breaks ' + '+'.join(sorted({v for _, v in bad})) if bad else 'W19 and W23 to W32 hold'] += 1
             seen['every table as the base'] += t == t0
             seen[f'dead letters {len(m.dlq)}'] += 1
             seen['approvals with a flag'] += sum(m.approval(a, k).flags != 0 for a in range(m.A) for k in range(m.N))
@@ -459,7 +459,7 @@ def attacks(p, tries=12, kinds=range(69, 80)):
 if __name__ == '__main__':
     if sys.argv[1:2] == ['attacks']:
         n, *kinds = [int(x) for x in sys.argv[2:]] or [12]
-        sys.exit(attacks(stays, n, kinds or range(69, 80)))
+        sys.exit(attacks(stays, n, kinds or range(125, 136)))
     if sys.argv[1:] == ['year']:
         p, most = {**v7.year, **KINDS, 'uncleared': 10}, 0
         end = (p['end'] + 1) * DAY
