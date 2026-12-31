@@ -18,7 +18,7 @@ Three questions are new. Is a claimed request refused by a limit that nothing el
 |---|---|
 | `limited` | The world leaf's set `limited`, its small world of rules version 20. Well formed; `credentialed` with low limits and thieves (`NC-GYM-CARD-PROOF-1488`) |
 | `hostile-limited` | `limited` with every mutation kind of version 20 (`mutation_kinds(20)`) applied once (`NC-GYM-CARD-PROOF-1489`) |
-| `hostile-limited-<kind>` | `limited` with one of the six kinds that version 12 does not have, applied three times (`NC-GYM-CARD-PROOF-1490`) |
+| `hostile-limited-<kind>` | `limited` with one kind alone: each of the six that version 12 does not have, applied three times, kind 46 applied 150 times, and kind 18 applied 12 times (`NC-GYM-CARD-PROOF-1490`) |
 
 What `limited` has to hold is required by the world leaf (`../world/world-design.md` §17.2).
 

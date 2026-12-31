@@ -1,6 +1,6 @@
 # Rules version 18, accounts opened during the year: for the inspector
 
-Branch `cc/openings-text`, base `cc/v7-text` at `8836746e`, head `752a3bb9`, not pushed. Worktree `/home/julian/Projects/nanocrick-openings-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/openings/`. Source: `decisions/account-openings.md` on `cc/sk-account-changes` at `d54a2d63`.
+Branch `cc/openings-text`, base `cc/v7-text` at `8836746e`, head `26567cd3` (first round `752a3bb9`), not pushed. Worktree `/home/julian/Projects/nanocrick-openings-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/openings/`. Source: `decisions/account-openings.md` on `cc/sk-account-changes` at `d54a2d63`.
 
 Read in this order: `rules/account-openings-design.md`, `rules/account-openings-examples.md` (F1 and F2, C3, C4, C8, C14 and C15, R1 to R6, X2 and X3), `rules/account-openings-specs.md`, `decisions/account-openings.md`; then engine §12, world §16, proof §18.
 
@@ -104,6 +104,69 @@ Each is written for a specialist who does not know the project. A *settlement st
 Rust tests that read a file this branch changes: `tests/proof-errors.rs:164` (the table under "The suite must be able to fail" of `proof-design.md`) and `tests/proof-core/versions.rs:606` (the lines of `world-specs.md` with "scale `release`"). By script both read the same as at the base. **No Rust test was run.**
 
 Places that will need changing: `src/wire/consts.rs:6` (`RULES_VERSIONS` is a range and becomes a list); `src/run/inputs.rs:49` to `:72` (prints the range); the layout tables behind `fields`, `field`, `reserved` and `byte_name` with `tests/wire.rs`; the cycle close in `src/settle/` with `tests/settle.rs`; `src/world/` (`Rules`, the writer and reader of the manifest, `check`, `mutate`) with `tests/world-params.rs`, `world-gen.rs`, `world-check.rs` and `world-mutate.rs`, which count mutation kinds and compare their "Breaks"; the oracle's record of rules versions; `tests/proof-core/versions.rs`; `mutants.txt`.
+
+## Fix round
+
+Head `26567cd3`. The inspection is `../text-inspect/INSPECT.md`; its numbers are used here. The counts under "What was run" above are those of the first round; the ones below replace them. No rule and no stated value of the first round changed.
+
+**1. `OPEN-015`.** Taken. The line now says: no account has a cycle day that is the day of the month of a closed day of the step that finds it, or of its opening day where a step of the run closes that day. `premise` in `openings_check.py` evaluates these words one by one. On 1,150 streams at version 18 (`openings_streams.py`, seeds from 5000), on both models: the line holds on 726 and the tables of versions 7 and 18 are equal on all of them; it fails on 424 and they differ on all of them. The first words, with "no closed day" read as satisfied, promise an equality that fails on 71. None of these streams has an opening day that is a cycle day and is never closed, so I made 186 for that clause (accounts open before a range that starts on the day after their cycle day, and runs that end before the opening day is closed): the line holds and the tables are equal on all. Finding 8 is met by the same words, and design §1 now has them.
+
+**2. The price of the main choice.** Taken. Both streams are examples now, C16 (one TICK missing) and C17 (none missing), and the decision page, design §5.4 and §13.2, the proof section and fork 1 above say so. `openings_check.py price 1000` gives the figures:
+
+| On 2,219 accounts found in 1,000 mixed and 250 regular streams, those of versions below 18 left out | Stored day (taken) | Day of the message |
+|---|---|---|
+| First statement later than by the other reading | 154 | 256, all with a message that is read before the day it states |
+| ... of accounts whose message is not dated ahead (1,815) | 154 | 0 |
+| ... and more than $1 on the account at that cycle's end, so owed by the regulation | 25 | not counted |
+| ... with no midnight TICK missing | 4 | not counted |
+| Statement for a day that was over when the message was read | 0 | 0; the streams date no message back by more than three hours |
+
+The message's day held inside its window leaves out 13. The latest first closing day under the taken reading is 63 days after the day of the message; without a bound on the gap there is none: it is at most the gap and 31 days.
+
+The streams are made to be hostile, so these are no rates of a real year. The shares for missing TICKs (0.14, 3.28, 9.84 %) are counted over every minute of 2028 and every cycle day, and agree with the inspector's. **The figures do not make the working reading indefensible:** it differs only after a missing midnight TICK or a late message, always in the cardholder's favour, and never in a well-formed stream. The reading that comes closest to the regulation is the message's day held inside the window; the decision page now lists it with its cost.
+
+**3. The start of an approval's term.** Not repaired here. The examples that rest on the missing line: P1 (it states `settled_s` 1,036,800 and the expiry on 19 January), and R2 and P4, whose `open_to_buy` of 21 January and later needs the hold to have run out. Found by a model that never lets a confirmed hold expire.
+
+**4. 12 CFR 1026.52(a)(1).** Taken; read with comments 52(a)(1)-4 and 55(b)(3)-7. Design §13.1 and the decision name it, and §13.2 has the fee limit as an omission. One remark on "nearer to the message than to the finding step": the clause is a floor, the day on which the account can first be used, and here that is the day on which the message is *read*. After an outage that speaks for the message's day. In C17 it speaks against it, since the account could not be used on the 9th.
+
+**5. The other findings.**
+
+| Finding | |
+|---|---|
+| 5, stand-in | Fixed in design §12 after `cc/v6-text`, S25 |
+| 6, interest | Fixed: the exact sentence, `INTEREST-030`, E49 and two rows are under "Needs" above |
+| 7, "2 to 32 such days" | Fixed: 1 to 31 for an account opened before the range |
+| 9, "the last day that the step closes" | Fixed in engine §12.2 and proof §18.5 |
+| 10, wrong programs that pass | Fixed: "among them", and the five new ones are rows with values, planted in `openings_check.py` and mutants in proof §18.7 |
+| 11, missing combinations | Fixed: R10 (wrong issuer before and after the opening) and R11 (request limit, purchase, second opening, requests above and at what is left). The streams now have wrong issuers behind openings and a request for one cent more than an earlier clearing leaves |
+| 12, version 7 named alone | Fixed at the places named, and in engine §11's sentence on the payload of a `CLEARING` |
+| 13, sentences hardly protected | Partly. `openings_prose.py` now evaluates the formulas of `OPEN-003`, `-005`, `-011`, `-012`, `-017`, and checks the count of openings streams, the survivors of `R5-aimed`, "10 June", and the dates and shares of C16. I planted 13 errors there, all noticed. Most other sentences are still checked by reading only |
+| Hard place 2, the mark | Taken into the sixth question of the decision |
+| LEDGER `28..30` in `rules-design.md` §12 | **Refused here.** On this base no text gives the two bytes to stand-in completed; the row changes with the merge that brings it |
+| Collisions, sentences that later versions make untrue | Nothing renumbered. The inspector's lists stand beside mine |
+| Forks 2 to 9 | He agrees with 2, 4, 6, 7, 9. On 3 he adds that issuers would usually carry a first cycle of a few days into the next one; I leave one day, since no source names a length. On 5 he adds that a real issuer would hold a clearing without an account in suspense and return a payment; the text books both. On 8 the fee limit is added |
+
+**6. A change of version in mid-year.** Design §9 named the pair 4 to 5 as the only one. It now agrees with `cc/year-change-text` (`14d2f2ed`, `year-change-design.md` §3): the change into 18 is not merely "not offered", it is not possible, by its condition 3, because a 0 says "not yet found" and no rule of the change can fill it from the slot. No pair is named any more, so the sentence stays true when that text lands. `SWITCH-037` is still cited, and that text changes it. The same sentence about version 7 (`approval-parts-design.md` §1, "the one change of version inside a run ... is that from 4 to 5") is not mine and becomes untrue in the same way.
+
+**7. Rust tests that read a changed passage:** none. `tests/proof-errors.rs` reads the table under "The suite must be able to fail" and `tests/proof-core/versions.rs` the lines with "scale `release`"; neither is touched. No Rust was run. For the builders: the openings cases are now 39 streams, and there are four more mutants.
+
+**What was run**
+
+| Command | Result |
+|---|---|
+| `examples` | 41 of 41 on both models, 1,717 values each; the four new ones were worked by hand and matched at the first run |
+| `compare 300 1000` | 375 streams, 117,260 records, 21,831 barriers, 8,262 restarts: 0 differences, 0 violations |
+| `compare 700 2000` | 875 further streams: 0 differences, 0 violations; 276,656 records, 19,290 restarts |
+| `misreadings 48` | 42 of 42 shown by a stream and by an example, on 60 streams; 9 pass every invariant, and design §11 has a row for each |
+| `pairs`, `fault`, `planted` | 10,276 pairs, 0 wrong; F1 as before; 8 of 8 |
+| `raised` | 1,467 numbers, 0 not noticed |
+| `write`, `vectors` | 160 vectors, 85,690 records, 0 differences. Written again, because the streams changed |
+| `openings_prose.py` | right; 348 numbers raised, 0 not noticed |
+| `openings_world.py` | unchanged: 9,237 records, W18 and W23 hold, same digest |
+| Older checks | 34, 49 and 47 examples; `parts_prose.py` 268 raised, 0 not noticed |
+| `lines_check.py`, `sections_check.py` | 135 new lines, all `[ ]`, none added, lost or renumbered; 198 references, 0 to check |
+
+Not run again: the mutation kinds of the world (`attacks`), since neither the models nor the generator changed. In one intermediate run a misreading (a request judged by the full limit) showed on no stream; the streams were extended and everything that reads them was run after that.
 
 ## Not verified
 

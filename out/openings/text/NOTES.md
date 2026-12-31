@@ -12,3 +12,5 @@
 - Mutation kinds of the world tried on the set `openings`: 69 on all 38 targets, 70 to 72 on 12 targets each.
 - Every run shared the machine with many others (load 35 to 70 on 12 cores), so wall times say nothing.
 - Checks and what was not verified: `FOR-INSPECTOR.md`.
+- Fix round after the inspection: C16, C17, R10, R11 added; OPEN-015 reworded; five more silent misreadings; figures by
+  `openings_check.py price`. Details in `FOR-INSPECTOR.md`, "Fix round".

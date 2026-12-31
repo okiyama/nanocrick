@@ -17,7 +17,7 @@ Design: `proof-design.md` §19. The *entry cases* are the examples E01 to E12, E
 
 - [ ] **NC-GYM-CARD-PROOF-1488** — The fixture `limited` shall be the world parameter set `limited` of the world leaf, with every parameter as in that set.
 - [ ] **NC-GYM-CARD-PROOF-1489** — The fixture `hostile-limited` shall be the result of one `mutate` request over `limited` that names every mutation kind the world leaf offers for rules version 20 with the count 1, under mutation seed 1.
-- [ ] **NC-GYM-CARD-PROOF-1490** — For each of the mutation kinds 85 to 90 of `world-design.md` §17.6 there shall be a fixture `hostile-limited-<kind>`, the result of one `mutate` request over `limited` that names this kind alone with the count 3, under mutation seed 1.
+- [ ] **NC-GYM-CARD-PROOF-1490** — For each of the mutation kinds 85 to 90 of `world-design.md` §17.6, and for the kinds 18 and 46 of §8.3 there, there shall be a fixture `hostile-limited-<kind>`, the result of one `mutate` request over `limited` that names this kind alone, under mutation seed 1, with the count 3 for the kinds 85 to 90, 12 for 18 and 150 for 46.
 - [ ] **NC-GYM-CARD-PROOF-1491** — When `card-year attack oracle` runs, it shall compare every barrier of `limited` and `hostile-limited`, at every scale.
 - [ ] **NC-GYM-CARD-PROOF-1492** — Where the scale is `release` or `long`, `card-year attack oracle` shall also compare every barrier of each fixture of NC-GYM-CARD-PROOF-1490.
 - [ ] **NC-GYM-CARD-PROOF-1493** — When `card-year attack invariants` runs, it shall evaluate the invariants at every barrier of `limited` and `hostile-limited`, at every scale, and where the scale is `release` or `long` also at every barrier of each fixture of NC-GYM-CARD-PROOF-1490.
