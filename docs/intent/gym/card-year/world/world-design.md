@@ -1836,7 +1836,7 @@ The default of `refunds_per_account` is `2 × ceil(DAYS × (r + b × s) × q / 1
 - **Payers of every kind** (§2.6) meet them. On most due tests every reading of the rules agrees.
 - **Every answer in time.** As in `parts` (§15.1), no issuer is silent and none takes longer than the timer. So the network approves nothing, the stream has no advice, and a refund of a purchase that the network approved is not in this stream.
 
-What the oracle shows for this stream is the *refund floor*. Like the other floors it stays when the values of the set change:
+What the oracle shows for this stream is the *refund floor*. That the set reaches it was counted on a model of the rules without interest; the settings of §16.1 stand at their defaults here, and the count by the oracle, interest included, decides. Like the other floors it stays when the values of the set change:
 
 | Situation | What there is |
 |---|---|
@@ -2001,7 +2001,7 @@ Two rules join them: `swipe_permille + keyed_permille + contactless_permille <= 
 
 It is `standin` (§2.8) with `rules_version = 10`, the settings of §15.1, §16.1 and §17.1 at their defaults but for `split_permille = 0`, `reversal_permille = 0`, `rate_bands` (1, 0, 0), `full_lapse_permille = 0`, `full_cent_permille = 0`, `refunds_per_account = 0` and `refund_permille = 0`, and these settings (`NC-GYM-CARD-WORLD-859`): `online_permille = 500`, `contactless_permille = 350`, `swipe_permille = 200`, `keyed_permille = 100`, `on_file_permille = 250`, `authentication_permille = 700`, `authentication_no_result_permille = 150`, `authentication_failed_permille = 100`, `forged_permille = 150` and `forged_claim_permille = 250`.
 
-One request in seven is forged, which no real year has. The set is there so that each way to forge meets each situation of stand-in, limits and late fees. It has 4,229 records with 1,500 requests, 224 of them forged and 165 of these refused, so 330 dead letters.
+One request in seven is forged, which no real year has. The set is there so that each way to forge meets each situation of stand-in, limits and late fees. It has 4,229 records with 1,500 requests, 224 of them forged and 165 of these refused, so 330 dead letters. The refusals were counted on models that have the rules of version 6 below those of version 10: the set has no part, reversal, interest or refund, and so nothing for versions 7 to 9 to change.
 
 **What the set does not have.** No purchase in it is cleared in parts, taken back or refunded, and no account pays interest. So no named set gives a stream that has a presentation beside a part, a reversal, interest or a refund. A stream of the default settings has them.
 

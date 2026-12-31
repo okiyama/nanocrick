@@ -1656,6 +1656,7 @@ A *refund stream* is one of the 77 streams of `proof-design.md` §19.3, which ar
 - [ ] **NC-GYM-CARD-PROOF-1647** — Where the rules version of the manifest is 8 or lower, when `card-year compare` reports a difference in bytes 32 to 35 or in byte 51 of an APPROVAL slot, it shall call them reserved and use neither of the names `last_cycle_posted` and `last_cycle`.
 - [ ] **NC-GYM-CARD-PROOF-1648** — When an image that the table of planted images in `proof-design.md` §19.4 names is given the planted values there and judged with the earlier image and the ingress that the table names, or without them where it names none, a test shall require that the invariant checker reports the invariant of the row and no other.
 - [ ] **NC-GYM-CARD-PROOF-1649** — When the tests of the invariant checker give it the tables, the egress and the dead letters of each of the wrong programs of the table in `../rules/refunds-design.md` §9, over the example that the table names, and no ingress, they shall require that no invariant is reported and that the comparison with the oracle reports a difference.
+- [ ] **NC-GYM-CARD-PROOF-1657** — When the tests of the invariant checker give it the tables, the egress, the dead letters and the ingress of each of the wrong programs that the table in `../rules/refunds-design.md` §9 shows by the examples RF2, RF17, RF19, RF44, RF47 and RF57, over that example, they shall require that VI5 is reported.
 
 ### Kills around a refund
 
