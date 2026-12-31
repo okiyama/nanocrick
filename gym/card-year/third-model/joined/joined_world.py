@@ -96,7 +96,8 @@ def floor(p, made):
     found, asked, was, steps, early, advised = collections.defaultdict(set), {}, {}, collections.Counter(), collections.defaultdict(set), {}
     charged, credited = collections.Counter(), set()
     for r in recs:
-        kind, h, t, sent = u(r, 20, 2) if r[22] == 1 else 0, u(r, 68, 4), u(r, 8, 8), len(m.egress)
+        named = m.resolve(r) if m.R >= 21 else r
+        kind, h, t, sent = u(r, 20, 2) if r[22] == 1 else 0, u(named, 68, 4), u(r, 8, 8), len(m.egress)
         if kind == 2:
             au = m.auth((h - m.P0) // m.N)
             total, count = au.standin_sum, au.byte38 & 31 if m.R >= 17 else au.byte38

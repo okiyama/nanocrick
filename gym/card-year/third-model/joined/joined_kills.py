@@ -20,6 +20,7 @@ import joined_check as check
 import joined_streams
 import numbers_a
 import numbers_streams
+from joined_a import u
 
 
 def pool(n):
@@ -112,10 +113,18 @@ def engine():
     k = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(k)
 
+    class Judge(numbers_a.Model):
+        """Which record settles a place: one that the joined rules accept. Those of numbers_a.py refuse an opening with a rate."""
+        def settles(self, r):
+            if r[22] != 1 or u(r, 20, 2) not in (1, 12) or self.joined.host(r) or not self.joined.application(r):
+                return None
+            return u(r, 16, 4), self.cls(r), u(r, 32, 8), u(r, 20, 2) == 1 or r[64] == 1
+
     class Resolver(k.Resolver):
         def __init__(self, m, recs, file, defect=''):       # it judges a record by the numbers alone
             old = {n: v for n, v in par_of(m).items() if not n.startswith(('ENTRY_', 'STANDIN_DAY2', 'STANDIN_DAY3', 'STANDIN_DAY4')) and n != 'F'}
-            super().__init__(numbers_a.Model(**old), recs, file, defect)
+            super().__init__(Judge(**old), recs, file, defect)
+            self.m.joined = m
 
     def par_of(m):
         return {n: getattr(m, n) for n, _, _, _, first, last in joined_a.PARAMETERS if first <= m.R <= last} | {'R': m.R}

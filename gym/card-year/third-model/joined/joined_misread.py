@@ -103,7 +103,7 @@ A = [  # name, version, sentence, (old, new) ...
     ('the reach is counted from the window', 20, 'ENTRY-058', ('n >= s.network_next + 16', 'n >= s.window_base + 16')),
     ('a late request is never out of reach', 20, 'ENTRY-058', ('if claimed and n >=', 'if claimed and u(r, 80, 4) <= self.STANDIN_TIMER_MS and n >=')),
     ('a late request uses points', 20, 'ENTRY-013', (LIMITED, 'f.limited = asked and claimed')),
-    ('a late yes uses points', 20, 'ENTRY-035', ("            s.holds_window += y\n", "            s.holds_window += y\n            s.entry_points += (1 + y // 10_000) * (self.R >= 20 and self.ENTRY_POINTS > 0)\n")),
+    ('a late yes uses points', 20, 'STANDIN-132', ("            s.holds_window += y\n", "            s.holds_window += y\n            s.entry_points += (1 + y // 10_000) * (self.R >= 20 and self.ENTRY_POINTS > 0)\n")),
     ('a virtual card gets back what is charged', 20, 'ENTRY-029', (' - s.hold - s.posted)\n', ' - s.hold)\n')),
     ('an approval that comes after the charge gives nothing back', 20, 'ENTRY-031', ('if self.R >= 20 and c == 1 and', 'if False and')),
     ('a hold that expires is not given back', 20, 'ENTRY-029', ('if self.R >= 20 and s.presentation & MARK: ', 'if self.R >= 20 and s.presentation & MARK and not (was == OPEN and s.state == EXPIRED): ')),

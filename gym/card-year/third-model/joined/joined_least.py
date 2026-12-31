@@ -52,7 +52,7 @@ LEAST = {   # the misreading: (sentence and working, case)
         (dict(R=17), None, [opened, late('1 Jan 09:30', 0, 20_000), ('1 Jan 09:31', lambda k: k.late(0, 0, 20_000), DROPPED), reversal('1 Jan 09:32', 0, 5_000),
                             ('1 Jan 10:30', {P('state'): 1, P('hold'): 15_000}), ('5 Jan 00:30', {(*A0, 'standin_block'): 0, ('WORLD', 0, 'standin_breaks'): 0})])),
     'a late yes uses points': (
-        'ENTRY-013, -035: the network answered a typed purchase of 10,000, and the yes that comes after it uses none of the points either',
+        'STANDIN-132, ENTRY-013: the network answered a typed purchase of 10,000, and the yes that comes after it uses none of the points either',
         (dict(R=20), None, [opened, ('1 Jan 09:30', lambda k: k.ask(0, 0, 10_000, KEYED, ms=NEVER), EMITTED), ('1 Jan 09:31', lambda k: k.late(0, 0, 10_000), DROPPED),
                             ('1 Jan 09:32', {(*A0, 'decision_log'): 0xC, (*A0, 'entry_points'): 0})])),
     'a reversal is not given back': (
