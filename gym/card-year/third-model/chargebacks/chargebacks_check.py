@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'interest'))
 import interest_check as eight
 import chargebacks_a
 import chargebacks_b
+import chargebacks_examples as ex
 import chargebacks_invariants as inv
 import chargebacks_streams as streams
 from chargebacks_a import u
@@ -150,7 +151,200 @@ def compare(n, first=0):
     return not diffs and not bad
 
 
+# -- the worked examples: chargebacks_examples.py ------------------------------------------------------------------------
+def examples():
+    ok = True
+    for name, make in (('chargebacks_a', new_a), ('chargebacks_b', new_b)):
+        res = [(s.split(':')[0], *ex.example(s, make)) for s in ex.sections()]
+        for n, _, err in res:
+            if err:
+                ok = False
+                print(name, n, err[:8])
+        print(name, 'examples equal', sum(not e for *_, e in res), 'of', len(res), 'values', sum(c for _, c, _ in res))
+    return ok
+
+
+def raised():
+    n, silent = ex.raised(new_a)
+    print(n, 'numbers raised by one;', len(silent), 'not noticed', silent[:10])
+    return not silent
+
+
+# -- misreadings ---------------------------------------------------------------------------------------------------------
+LOST = "lost = lambda x: x.amount if x.state == WHOLE else x.back if x.state == PART else 0"
+CREDIT = "credit = min(b.gone, b.posted - b.claims) - b.back"
+LEAST = "x = max(x, min(c.disputed, b.gone - b.back))"
+ROOM = "room = b.posted - b.back - b.claims"
+SEND = "if first - cause > self.p.send_days:"
+BY = "by=day + self.p.answer_days - self.p.start_day"
+QUIET = "if x.state == OPEN and x.by == d - self.p.start_day:"
+TIP = "tip = legs % 2 == 0 or posted <= stands or 100 * posted <= (100 + self.p.tip_percent) * stands"
+MOST = "return max(0 if tip else posted - stands, self.g(h, 36, 4))"
+WITHOUT = "if not (legs & 4 or legs & 1 and self.g(h, 49, 1) == 1):"
+ENDED = "ended = state == 4 or state in (2, 5) and (self.start - self.open_ns) // NS >= since + 86_400 * self.p.hold_days"
+COVER = "if flags & 64 or ended and self.in_arrears(a) and more > self.g(self.auth(a), 8, 8, True):"
+OFF = "off = min(max(claimed, p.open_auth), max(0, old)) + b.back_since(i, x.item) - claimed"
+OVER = "self.deal(h, credit=credit, new=credit - min(credit, old), marks=x.marks | 8 * tested)"
+OWED = "        self.add(led, 0, 8, -credit)\n"
+WAITS = "            if c and c.state == 1 and c.item == x.item:\n                return\n"
+BOUND = "bounds = [b.posted - sum(y.amount for y in b.deals)]"
+OUT = "bounds += [c.credited - mine, b.back - b.gone - b.open_all]"
+CAUSE = "cause = (self.open_ns // NS + self.g(x.item, 60, 4) - 1) // 86_400"
+FIRST = "if kind == 18 and x.legs % 2 == 0:\n            self.deal(h, legs=x.legs + 1,"
+SECOND = "elif kind == 19 and x.legs < 2:\n            self.deal(h, legs=x.legs + 2,"
+LEFT = "off += max(o - later, min(o, self.back_since(i, item)))"
+AUTH = "open_auth=sum(x.amount for x in xs if x.state == OPEN and x.reason == 2)"
+CAME = "if x.item in done or not (came or x.state == OPEN and x.reason == 2):"
+
+W = [  # what is misread, then pairs of text of chargebacks_b.py and text put in its place
+    ("the money comes back from the dispute and from the chargeback", (CREDIT, "credit = min(b.gone, b.posted - b.back)")),
+    ("silence pays what an open dispute still holds", (CREDIT, CREDIT.replace(" - b.claims", ""))),
+    ("silence is an answer", (LOST, LOST.replace("== WHOLE", "in (WHOLE, SILENCE)"))),
+    ("a part taken again is the whole", (LOST, LOST.replace("x.back if x.state == PART", "x.amount if x.state == PART"))),
+    ("an answer above the chargeback takes what it says", (LOST, LOST.replace("x.amount if x.state == WHOLE", "x.back if x.state == WHOLE"))),
+    ("the cardholder is credited when the order goes out", ("            if x.state == OPEN:\n", "            if x.state == OPEN and x.reason == 2:\n                self.add(self.ledger(a), 0, 8, -x.amount)\n            if x.state == OPEN:\n")),
+    ("a denied claim leaves the issuer with the money", (LEAST, "x = x")),
+    ("a denied claim credits the whole claim once anything was given up", (LEAST, "x = c.disputed if b.gone > b.back else x")),
+    ("what silence credited can be claimed again", (ROOM, "room = b.posted - b.back + sum(x.credit for x in b.deals) - b.claims")),
+    ("an open chargeback bars a claim", (ROOM, ROOM + " - b.open_all")),
+    ("a chargeback for a dispute needs the last day before the one allowed", (SEND, SEND.replace("> self", ">= self"))),
+    ("a day more to charge back", (SEND, SEND.replace("days:", "days + 1:"))),
+    ("the days to charge back run from the claim", ("cause = self.p.start_day + c.day", "cause = self.p.start_day + c.opened")),
+    ("the days to charge back run from the second of the step", (CAUSE, CAUSE.replace(" - 1)", ")"))),
+    ("an order is as late as the last day of its step", ("state=self.verdict_on_order(a, x, c, first)", "state=self.verdict_on_order(a, x, c, day)")),
+    ("a day less to answer", (QUIET, QUIET.replace("== d", "== d + 1"))),
+    ("a day more to answer", (QUIET, QUIET.replace("== d", "== d - 1"))),
+    ("the days to answer run from the first day of the step", (BY, BY.replace("day +", "first +", 1))),
+    ("the days to answer run from the time on the order", (BY, "by=(self.open_ns // NS + x.sent_s) // 86_400 + self.p.answer_days - self.p.start_day - 1")),
+    ("silence ends on the last day of its step", ("self.over(a, h, SILENCE, d, d)", "self.over(a, h, SILENCE, self.hi, d)")),
+    ("a tip of exactly the percentage is too much", (TIP, TIP.replace("100 * posted <=", "100 * posted <"))),
+    ("only what lies above the tip can be contested", (MOST, MOST.replace("posted - stands", "posted - (100 + self.p.tip_percent) * stands // 100"))),
+    ("a reversal does not lower what was approved", ("stands = max(asked - back, 0)", "stands = asked")),
+    ("the mark for want of approval decides", (WITHOUT, "if self.g(h, 50, 1) & 1:")),
+    ("a reported stand-in approval does not count", (WITHOUT, WITHOUT.replace("legs & 4 or ", ""))),
+    ("a stand-in approval without its record is for nothing", (TIP, TIP.replace("legs % 2 == 0 or ", ""))),
+    ("every late claim can be contested", (COVER, "if flags & 64 or ended:")),
+    ("a late claim that does not fit can be contested", (COVER, COVER.replace("self.in_arrears(a) and ", ""))),
+    ("a late claim to an account past due can be contested", (COVER, "if flags & 64 or ended and self.in_arrears(a):")),
+    ("a late claim has to leave a cent free", (COVER, COVER.replace("more >", "more >="))),
+    ("good standing is the ledger's mark", (COVER, COVER.replace("self.in_arrears(a)", "self.g(led, 56, 1)"))),
+    ("an ended approval is late at once", (ENDED, "ended = state in (2, 4, 5)")),
+    ("only an expired approval can be late", (ENDED, "ended = state == 4")),
+    ("the term has to be over by a second", (ENDED, ENDED.replace(">= since", "> since"))),
+    ("a part after the final one is no ground", (COVER, COVER.replace("flags & 64 or ", ""))),
+    ("every part posted after the final one is a ground", ("if self.g(h, 0, 1) & 8 and parts == 2**parts.bit_length() - 1:", "if self.g(h, 0, 1) & 8:")),
+    ("the final part itself is a ground", ("state, flags, posted, since, cycle = (", "flags = 0\n        state, _, posted, since, cycle = ("), ("        if flags & 64 or", "        flags = 64 * (self.g(h, 0, 1) >> 3 & 1)\n        if flags & 64 or")),
+    ("an order does not wait for its dispute", (WAITS, "")),
+    ("an order whose dispute lapsed is judged by the next step", ("            if x.state == NONE and x.legs & 1:\n", "            if False:\n")),
+    ("an order for a dispute may ask for more than it credited", (OUT, OUT.replace("c.credited - mine, ", ""))),
+    ("money that the issuer holds can be charged back again", (OUT, OUT.replace(", b.back - b.gone - b.open_all", ""))),
+    ("what was taken again can be charged back again", (BOUND, "bounds = [b.posted - sum(y.amount for y in b.deals if y.state != WHOLE)]"),
+     ("mine = sum(y.amount for y in b.deals if (y.reason, y.case) == (x.reason, x.case))", "mine = sum(y.amount for y in b.deals if (y.reason, y.case) == (x.reason, x.case) and y.state != WHOLE)")),
+    ("each ground has the whole purchase", (BOUND, "bounds = [b.posted]")),
+    ("an order that is too large is cut to what is left", ("return MUCH if x.amount > min(bounds) else OPEN", "return OPEN if min(bounds) > 0 else MUCH")),
+    ("a refused order uses up its amount", ("if 0 < x.state < NO_RIGHT and x.item == item]", "if 0 < x.state and x.item == item]")),
+    ("a second order replaces the first", (FIRST, "if kind == 18 and not x.state:\n            self.deal(h, legs=x.legs | 1,")),
+    ("a second answer replaces the first", (SECOND, "elif kind == 19:\n            self.deal(h, legs=x.legs | 2,")),
+    ("an answer before its order is dropped", (SECOND, SECOND.replace("x.legs < 2", "x.legs == 1"))),
+    ("an answer for another purchase counts", ("            if x.other != x.item:\n", "            if False:\n")),
+    ("an answer after the last day still takes the money", ("            elif x.state == SILENCE:\n", "            elif False:\n")),
+    ("the contested amount is asked for on the due day", (OFF, "off = b.back_since(i, x.item)")),
+    ("all that is contested is left out, on the statement or not", (OFF, OFF.replace("min(max(claimed, p.open_auth), max(0, old))", "max(claimed, p.open_auth)"))),
+    ("contested and disputed money is withheld twice", (OFF, OFF.replace("max(claimed, p.open_auth)", "claimed + p.open_auth"))),
+    ("a chargeback for a dispute is withheld as well", (AUTH, AUTH.replace(" and x.reason == 2", "")), (CAME, CAME.replace(" and x.reason == 2", ""))),
+    ("a later dispute credit comes off beside what was left out", (LEFT, "off += o")),
+    ("a credit after the due day counts for it", (OVER, OVER.replace(" | 8 * tested", ""))),
+    ("the credit in silence is a payment", (OWED, OWED + "        self.add(led, 48, 8, credit)\n")),
+    ("all of the credit is old", (OVER, OVER.replace("credit - min(credit, old)", "0"))),
+    ("the newest part comes back first", (OVER, OVER.replace("credit - min(credit, old)", "min(credit, max(0, b.fresh - b.back_new))"))),
+    ("a contested amount bears no interest", ("- self.off_sum(a, q)[not charged]\n", "- self.off_sum(a, q)[not charged] - charged * sum(y.amount for y in self.deals(a).values() if y.state == OPEN and y.reason == 2)\n")),
+    ("an order for want of approval may name a dispute", ("rec[76] == 2 and case == 0 or", "rec[76] == 2 or")),
+    ("a place beyond the last of the account is the next account's", ("account != a + 1 or ", "")),
+    ("50 days to answer are not allowed", ("p.answer_days <= 50", "p.answer_days < 50")),
+]
+
+
+def plant(pairs):
+    src = open(chargebacks_b.__file__, encoding='utf-8').read()
+    for old, put in pairs:
+        assert src.count(old) == 1, (old, src.count(old))
+        src = src.replace(old, put)
+    mod = type(sys)('planted23')
+    mod.__file__ = chargebacks_b.__file__
+    sys.modules['planted23'] = mod
+    kept = chargebacks_b.eleven.Kept                        # a planted module puts its own kept book in the place of model B's
+    chargebacks_b.eleven.Kept = chargebacks_b.Kept.__mro__[1]    # and stands on version 11's
+    exec(compile(src, 'planted23', 'exec'), mod.__dict__)
+    mod.own, chargebacks_b.eleven.Kept = mod.Kept, kept
+    return mod
+
+
+def planted_card(mod):
+    """The planted model; its book is in place while it takes a record, and model B's at every other time."""
+    def make(d):
+        card, base = new_b(d, mod), chargebacks_b.eleven
+        inner = card.push
+
+        def push(r):
+            kept, base.Kept = base.Kept, mod.own
+            try:
+                return inner(r)
+            finally:
+                base.Kept = kept
+        card.push = push
+        return card
+    return make
+
+
+def shows(make, d, recs):
+    try:
+        return life.differ(new_a(d), make(d), recs) is not None
+    except BROKEN:
+        return True
+
+
+def misreadings(n, part=0, of=1):
+    missed, silent = 0, []
+    cases = [c[1:] for c in pool(n) if c[1]['R'] == 23]
+    same = planted_card(plant([]))                          # the harness itself: a plant that changes nothing shows nowhere
+    assert not any(shows(same, *c) for c in cases) and not any(ex.example(s, same)[1] for s in ex.sections())
+    for what, *pairs in W[part::of]:
+        make = planted_card(plant(pairs))
+        hit = [c for c in cases if shows(make, *c)]
+        tried = len(cases)
+        if not hit:                                         # a rare one: further streams, up to the first that shows it
+            for _, d, recs in itertools.islice(pool(12 * n, n), None):
+                tried += 1
+                if d['R'] == 23 and shows(make, d, recs):
+                    hit.append((d, recs))
+                    break
+        found = collections.Counter()
+        for c in sorted(hit, key=lambda c: len(c[1]))[:6]:
+            try:
+                found.update(judged(*c, onto=make))
+            except BROKEN:
+                found['no table'] += 1
+        ex.RUNS.clear()
+        shown = []
+        for s in ex.sections():
+            try:
+                bad = ex.example(s, make)[1]
+            except BROKEN:
+                bad = True
+            if bad:
+                shown.append(s.split(':')[0])
+        missed += not hit or not shown
+        if not found:
+            silent.append(what)
+        print(f"{len(hit):5} of {tried}  {what}  (invariants, first {min(6, len(hit))}: "
+              f"{', '.join(f'{k} {v}' for k, v in sorted(found.items())) or 'silent'}; examples: {len(shown)}, {' '.join(shown[:8]) or 'none'})", flush=True)
+    print('nothing changed: shown nowhere;', len(W[part::of]) - missed, 'of', len(W[part::of]), 'misreadings shown by a stream and by an example;', len(silent), 'pass every invariant:')
+    print(*silent, sep='\n')
+    return not missed
+
+
 if __name__ == '__main__':
     cmd, arg = (sys.argv[1:2] or ['compare'])[0], [int(x) for x in sys.argv[2:]]
-    ok = {'compare': lambda: compare(*(arg or [100]))}[cmd]()
+    ok = {'compare': lambda: compare(*(arg or [100])), 'examples': examples, 'raised': raised,
+          'misreadings': lambda: misreadings(*(arg or [12]))}[cmd]()
     sys.exit(not ok)

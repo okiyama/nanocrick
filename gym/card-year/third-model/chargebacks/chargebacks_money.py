@@ -1,6 +1,6 @@
 """One purchase and every way its money comes back: refunds, credits of disputes, chargebacks, answers, silence, late parts.
 
-The rules about one purchase (chargebacks-design.md section 5) without the year around them: no statement, no day. Refunds and the
+The rules about one purchase (chargebacks-design.md section 8) without the year around them: no statement, no day. Refunds and the
 positions of the banks are here, which models A and B do not have. Said twice, in ways that share nothing: `Moves` books what every
 event moves; `Stands` keeps the list of events' amounts alone and works out from it, at every moment, where the money has to be.
 
