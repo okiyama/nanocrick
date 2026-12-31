@@ -238,7 +238,14 @@ VE1 bounds the points in the image, and VE3 says that they were paid. Together t
 
 Six earlier ones have another form here: V13 no longer calls AUTH byte `39` reserved. VF1 and VF3 leave the mark out. VT1 leaves the amount left to VE1. VT3 keeps only its part about single use, and VT6 no longer says that the amount left does not rise: what they said of the sum is VE5.
 
-*What they miss.* An order of the tests that differs from §4 gives other codes and breaks no invariant. Neither does a request that uses points and should not: VE3 asks for enough points, not for exactly enough. The proof design lists the wrong programs that pass every invariant.
+*What they miss.* A program that stays inside every limit and is wrong all the same breaks none of them. These wrong programs were tried and pass all of them, on random streams as in the examples:
+
+- **Another order**: the entry test before the request limit or before the open account, behind the controls of the virtual card or behind the credit.
+- **Points for the wrong request**: for one that is late, has no route, carries a token that is not good, is above its ceiling, or has a number that was passed; or none for one that was not approved, stands beyond the log, meets an account that is not open, or carries a virtual card that is not good.
+- **Too strict**: the last point cannot be used, a begun 100 dollars counts in full, the points never come back, or a passed number is refused although points have no limit.
+- **A passed number is let through**, and pays.
+
+VE3 asks for enough points, not for exactly enough. Only a worked example or a second program tells such a program from a right one. `../proof/proof-design.md` §19.6 has the example for each.
 
 ## 9. What No Check Can See
 
