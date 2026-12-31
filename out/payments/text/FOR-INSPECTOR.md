@@ -1,6 +1,6 @@
 # Payments completed: for the inspector
 
-Rules version 15. The documents say 15 everywhere, as the plan for joining the texts asks. Sentences that list versions name 1 to 5, 7, 8 and 15, because 6 and 9 to 14 are not under this text: the merges add them. Branch `cc/pay-text`, base `cc/v8-text` at `0b46ff5a`, head `297c294f`, not pushed. Worktree `/home/julian/Projects/nanocrick-pay-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/payments/`. Source: the decision draft on `cc/sk-payments` at `c98822e1`, with the rulings of `out/payments/RULINGS-PAYMENTS.md`. Versions 6 and 9 to 14 are not under this text, and versions 7 and 8 were not inspected when it was written.
+Rules version 15. The documents say 15 everywhere, as the plan for joining the texts asks. Sentences that list versions name 1 to 5, 7, 8 and 15, because 6 and 9 to 14 are not under this text: the merges add them. Branch `cc/pay-text`, base `cc/v8-text` at `0b46ff5a`, head `1e0409fd`, not pushed. Worktree `/home/julian/Projects/nanocrick-pay-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/payments/`. Source: the decision draft on `cc/sk-payments` at `c98822e1`, with the rulings of `out/payments/RULINGS-PAYMENTS.md`. Versions 6 and 9 to 14 are not under this text, and versions 7 and 8 were not inspected when it was written.
 
 Read in this order: `rules/payments-design.md`; `rules/payments-examples.md` (P1, P3, P5, P8, P13, P16, P22, P31 to P33, P35, P36, P38, P46 to P49); `rules/payments-specs.md`; `decisions/payments.md`; then engine §13, world §17, proof §19; then the bounded lines at the end of this page. `NOTES.md` in this folder has the decisions on the way.
 
@@ -108,15 +108,25 @@ The permission system refused nothing. No Rust was written or run. The new world
 
 ## Leftovers (31 December 2026)
 
-One commit on `297c294f`, after the inspector's "Second look". No rule, figure, model, example or vector changed. Each point was checked before it was taken; none is refused.
+One commit on `297c294f`, `1e0409fd`, after the inspector's "Second look". No rule, figure, model, example or vector changed. Each point was checked before it was taken; none is refused.
 
 1. **`PAY-178` was false**, as the inspector says. For P55 it asked 930 of payment 0, which came and went in one step; `PAY-152`, `-153` and `-176` ask for 0, and 0 is right. "The closed cycles" also had two readings. The line has the inspector's sentence, its end drawn into one *shall*: "…, and that of every other returned payment 0".
-   @@RESULT@@
+   Tried with a predicate in the words of the line (`fix/pay178_literal.py`), on the tables of both models, all 60 streams of the examples, P55 among them:
+
+   | Wording | Right tables named, model A | model B |
+   |---|---|---|
+   | the new sentence | 0 (and 0 of 30 drawn streams) | 0 |
+   | the old one, cycles closed before the step | 1, P55 | 1, P55 |
+   | the old one, cycles closed at the last barrier | 22 | 22 |
+
+   The inspector counts 24 in the last row; I did not look for the reason of the difference. The new sentence still names the wrong programs: the interest on the lowest number whenever credited (P55), on the payment credited first (P56), and not on the slot at all.
 2. **`PAY-100`** says that the balance and the interest of a cut statement are those of the count and not the printed ones. In P56 the printed S2 has 259 of interest and the count 896.
 3. **The questions for the join** ("Fix round", part 4): (a) the second reading is no longer put down to the statement text, and what both texts agree on for the fee is said; (b) a third way out, moving `credited_day`; (c) worked again with 28,000 disputed, and with the dispute that ends after the return.
 4. **Design §13**, the phrase that a reversed hold leaves "no trace in the next image": it leaves its APPROVAL slot. What no slot has is the step in which the payment was credited.
 
-Open, as the inspector says: 254 new lines have had no reading alone, and the lines of the invariants (`PAY-086` to `-105`, `-158` to `-185`) should each get a predicate in its own words before the checker is built. `PAY-178` now has one, in my scratch folder only.
+Run again after the edit: `examples` 62 of 62 on each model, `vectors` 133 with 0 differences, `lines_check.py`, `sections_check.py` and `pay_prose.py` with nothing wrong. No suspend in between.
+
+Open, as the inspector says: 254 new lines have had no reading alone, and the lines of the invariants (`PAY-086` to `-105`, `-158` to `-185`) should each get a predicate in its own words before the checker is built. `PAY-178` now has one.
 
 ## Where my reading differs from the rulings page or the source
 
