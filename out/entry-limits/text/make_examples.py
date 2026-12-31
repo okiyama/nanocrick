@@ -562,5 +562,13 @@ card 0 10,000
 1 Jan 09:32 | `AUTH_RECORD` account 0, request 0, 8,000, online, virtual card > d
 1 Jan 10:00 | = AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 2, `flags` 2, `posted` 9,500, `presentation` 70
 ''')
+ex('The reach without any limit', 'No ceiling and no points: how far an unproven request may leap over numbers does not hang on them. After request 0, request 17 is out of reach, and request 1 is approved whatever its amount.', '''
+open 0 1,000,000
+1 Jan 09:30 | request: account 0, request 0, 100, keyed > e
+1 Jan 09:31 | request: account 0, request 17, 100, keyed > d
+1 Jan 09:31 | = AUTH 1: `network_next` 1, `window_next` 1, `decision_log` `0x1`
+1 Jan 09:32 | request: account 0, request 1, 300,000, on file > e
+1 Jan 09:32 | = AUTH 1: `network_next` 2, `window_next` 2, `entry_points` 0, `decision_log` `0x11`
+''', '`N = 40`, `ENTRY_MAX_SWIPED = 0`, `ENTRY_MAX_KEYED = 0`, `ENTRY_MAX_ON_FILE = 0`, `ENTRY_MAX_ONLINE = 0`, `ENTRY_POINTS = 0`')
 if __name__ == '__main__':
     open(OUT, 'w', encoding='utf-8').write(HEAD + '\n'.join(S).rstrip('\n') + '\n')

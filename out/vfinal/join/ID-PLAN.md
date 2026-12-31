@@ -81,7 +81,7 @@ Places are counted with those that a branch inherited from the one below it.
 | 9 | `v9-text` | `0a0e6de1`, landed as `53c60534` | 90–94 → **151–155** (to 160) | 44–49 → **91–96** (to 100) | 95–100 → **141–146** (to 160) | 236–243 → **301–308** (to 320) | 549–624 → **761–836** (to 850) | 1374–1429 → **1601–1656** (to 1680) |
 | 10 | `fop-text` | `7d730d73`, landed as `861e6f14` | 100–122 → **161–183** (to 190) | 46 → **101** (to 110) | 93 → **161** (to 170) | 235–239 → **321–325** (to 330) | 536–601 → **851–916** (to 940) | 1376–1433 → **1681–1738** (to 1760) |
 | 11 | `v11-text` | `78a76198` | 97–103 → **191–197** (to 210) | 53–58 → **111–116** (to 130) | 98–99 → **171–172** (to 180) | 240–246 → **331–337** (to 350) | 604–628 → **941–965** (to 980) | 1427–1460 → **1761–1794** (to 1810) |
-| 12 | `v12-text` | `ace46660` | 123–139 → **211–227** (to 240) | 47–48 → **131–132** (to 140) | 94 → **181** (to 190) | 240–244 → **351–355** (to 360) | 602–644 → **981–1023** (to 1040) | 1434–1479 → **1811–1856** (to 1880) |
+| 12 | `v12-text` | `e80b6235`, landed as `ca2f423e` | 123–139 → **211–227** (to 240) | 47–48 → **131–132** (to 140) | 94 → **181** (to 190) | 240–244 → **351–355** (to 360) | 602–646 → **981–1025** (to 1040) | 1434–1479 → **1811–1856** (to 1880) |
 | 13 | `v13-text` (being written) | `c73777bb` | 90–95 → **241–246** (to 270) | 44–47 → **141–144** (to 160) | 95–100 → **191–196** (to 210) | 236–242 → **361–367** (to 380) | 549–604 → **1041–1096** (to 1140) | 1374–1424 → **1881–1931** (to 1960) |
 | 14 | `v14-text` (being written) | `b065b5b5` | 95–99 → **271–275** (to 300) | 48–52 → **161–165** (to 180) | 101–106 → **211–216** (to 230) | 244–251 → **381–388** (to 400) | 624–696 → **1141–1213** (to 1240) | 1430–1485 → **1961–2016** (to 2040) |
 | 15 | `pay-text` (being written) | `f4a19a7f` | 97–102 → **301–306** (to 330) | 53–58 → **181–186** (to 200) | 98–100 → **231–233** (to 250) | 240–246 → **401–407** (to 420) | 604–671 → **1241–1308** (to 1340) | 1427–1479 → **2041–2093** (to 2120) |
@@ -106,7 +106,7 @@ Places are counted with those that a branch inherited from the one below it.
 | 9 | `v9-text` | `RULES-REFUND` | 1–83 | 1–83 (to 100) |
 | 10 | `fop-text` | `RULES-FRONT` | 1–55 | 1–55 |
 | 11 | `v11-text` | `RULES-DISP` | 1–137 | 1–137 |
-| 12 | `v12-text` | `RULES-TOKEN` | 1–79 | 1–79 |
+| 12 | `v12-text` | `RULES-TOKEN` | 1–80, without 36, 39, 74, 75 | the same (to 90) |
 | 13 | `v13-text` | `RULES-LIFE` | 117–200 | 131–214 (moves) |
 | 14 | `v14-text` | `RULES-PAYOUT` | 1–96 | 1–96 |
 | 15 | `pay-text` | `RULES-PAY` | 1–107 | 1–107 |
@@ -157,9 +157,9 @@ They stay empty. Measured at the heads that this folder's clone had at 21:14:
 
 | Step | Branch | Head | What it has |
 |---|---|---|---|
-| 12 | `v12-text` | `ace46660` | all 24 as lines of version 10, some changed ("10 or 11"), and it cites them |
+| 12 | `v12-text` | `e80b6235` | none of them, and it cites none (its earlier head `ace46660` had all 24) |
 | 20 | `entry-text` | `b757be3c` | the same |
 | 21 | `numbers-text` | `5bcffde6` | the same |
 | 17 | `standin2-text` | `f0e62f16` | six lines **of its own** at `ENGINE-OPS-107` to `-111` and `-114`; they have nothing to do with version 10 and move with its own block |
 
-For 12, 20 and 21 the merge offers these lines as "deleted there, changed here". The deletion is right each time. Every citation of one of them then has to be read: the rule behind it is now `FRONT-025` with `-030` and `-038`, and `ENGINE-OPS-162` with `-167`. `joined_check.py` finds a citation that leads nowhere.
+For 20 and 21 the merge offers these lines as "deleted there, changed here". The deletion is right each time. Every citation of one of them then has to be read: the rule behind it is now `FRONT-025` with `-030` and `-038`, and `ENGINE-OPS-162` with `-167`. `joined_check.py` finds a citation that leads nowhere.

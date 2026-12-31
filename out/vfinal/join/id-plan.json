@@ -1458,7 +1458,7 @@
    "version": 12,
    "written_on": "fop-text",
    "fork": "8834ce613be530d2eb8889513d562946367dc169",
-   "head": "ace466600833b280c45edb70d7f83d1df8e962f5",
+   "head": "e80b62352987aa659048e8da70f20d9940301aab",
    "still_written": false,
    "ids": {
     "ENGINE-OPS": {
@@ -1534,28 +1534,33 @@
     "RULES-TOKEN": {
      "old": [
       1,
-      79
+      80
      ],
-     "count": 79,
-     "holes": [],
+     "count": 76,
+     "holes": [
+      36,
+      39,
+      74,
+      75
+     ],
      "start": 1,
      "new": [
       1,
-      79
+      80
      ],
-     "reserved_to": 79
+     "reserved_to": 90
     },
     "WORLD": {
      "old": [
       602,
-      644
+      646
      ],
-     "count": 43,
+     "count": 45,
      "holes": [],
      "start": 981,
      "new": [
       981,
-      1023
+      1025
      ],
      "reserved_to": 1040
     }
