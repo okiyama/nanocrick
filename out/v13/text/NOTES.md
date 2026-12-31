@@ -34,3 +34,12 @@ First run of the models on the hand-worked examples (66): 64 of 66 right on mode
 - Mutation kind 70 (late extension): 11 of 12 end DECLINED, since a later request of the account had closed the number. World 16.5 corrected.
 - W23 in `kinds_world.py` compared with the last extension instead of the named request; corrected before the run that counts.
 - Run results are in `FOR-INSPECTOR.md`.
+
+## Fix round, 31 December
+
+- Rule changed: a reversal that comes after the end of a hold no longer takes from a request for the full amount that comes later (LIFE-164); an expired estimate gets OVER_CLEARED only in a step that posts to it (LIFE-201). Examples W32 to W35, R6 written by hand first; both models agreed at once.
+- The literal reading "no excess while no request is open" was not taken: a merchant who cancels under the first number after the new request (2.11, W11) has to reach the new hold.
+- `kinds_lines.py` holds older lines against right tables. Its test of LIFE-079 was wrong at first (a join in the same step), not the line.
+- `kinds_prose.py` check 8 passed over numbers before a comma; corrected.
+- `moved.py`: on `cc/line` version 7's own lines have other numbers (OPS +32, TICK and SETTLE +22, RUN +43, PROOF +133, WORLD +126). A comparison by id alone gave wrong bounds for six lines in my first list.
+- Head `fa07907b`.
