@@ -72,9 +72,10 @@ def woven(par, recs, rng, well):
             same = [d for d in m.disputes(a) if d.state != 6 and (d.reason, d.approval_slot, d.part) == (reason, app, part)
                     and (app or (d.posted_on, d.claim_amount) == (day - m.START_DAY, x))]
             item = m.slot(app) if app else None
-            left = item.posted - sum(d.disputed if d.state == OPENED else d.credited for d in m.disputes(a) if d.approval_slot == app) if item else 1
+            takes = lambda d: d.disputed if d.state == OPENED else d.credited if d.state else d.claim_amount    # one of this very step waits
+            left = item.posted - sum(takes(d) for d in m.disputes(a) if d.approval_slot == app) if item else 1
             if item:                                        # nor more than is left of the part (DISP-112)
-                left = min(left, whole - sum(d.disputed if d.state == OPENED else d.credited for d in m.disputes(a) if (d.approval_slot, d.part) == (app, part)))
+                left = min(left, whole - sum(takes(d) for d in m.disputes(a) if (d.approval_slot, d.part) == (app, part)))
             if same or left < 1 or m.auth(a).status != 1 or reason == 4 and g < v and today > m.statement(a, g).cut_day + 60:
                 return
             x = min(x, left) if item else x
