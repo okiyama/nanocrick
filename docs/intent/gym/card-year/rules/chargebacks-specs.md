@@ -154,7 +154,7 @@ A *record of an exchange* is a data record that passes every host check and has 
 ## CHARGEBACK: well-formed streams
 
 - [ ] **NC-GYM-CARD-RULES-CHARGEBACK-089** — Where the run parameter `R` is 23 or higher and a stream is well formed, no record of an exchange shall be dead-lettered, no order refused with state 5 or 7, and no CHARGEBACK slot have `ANSWER_ABOVE` or `ANSWER_ELSEWHERE` set. [house rule]
-- [ ] **NC-GYM-CARD-RULES-CHARGEBACK-090** — Where the run parameter `R` is 23 or higher and a stream is well formed, each order shall come after the step that gave its cause and each answer after the step that applied its order, and no slot receives two orders or two answers. [house rule]
+- [ ] **NC-GYM-CARD-RULES-CHARGEBACK-090** — Where the run parameter `R` is 23 or higher and a stream is well formed, each order shall come after the step that gave its cause and after the step that judged every earlier order for the purchase, each answer after the step that applied its order, and no slot receives two orders or two answers. [house rule]
 
 ## CHARGEBACK: invariants
 

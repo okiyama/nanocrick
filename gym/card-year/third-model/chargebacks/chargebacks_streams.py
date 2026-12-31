@@ -1,4 +1,4 @@
-"""Seeded random record streams for rules version 23.  make, story, regular, affair: (seed) -> (params, records)
+"""Seeded random record streams for rules version 23.  make, story, regular, affair, edge: (seed) -> (params, records)
 
 make, story and regular play the streams of version 11 (../disputes/disputes_streams.py) on model A of version 23 and put orders to
 charge back and answers into them as they go: for credited, open and denied disputes and for purchases with and without a ground,
@@ -6,7 +6,8 @@ at and beside every limit, on both sides of both last days, answers before their
 affair: one or two accounts with few purchases, each of a kind that has a ground or just none (declined, no request, the tip limit
 and a cent more, after the term, after the final part, overtaken by it, reversed after it was posted), with claims, orders and
 answers for the same purchase and payments that fall on what a statement still asks for. Most rules about one purchase that comes
-back in several ways are met here. Every sixteenth stream of make has a version below 23."""
+back in several ways are met here.
+edge: one purchase on the edge of a ground, to the cent. Every sixteenth stream of make has a version below 23."""
 import os
 import random
 import sys
@@ -59,8 +60,9 @@ class Desk:
 
     def order(self, a, t, app, reason, case, room):
         m, rng = self.m, self.rng
-        if self.well and room < 1:
+        if self.well and (room < 1 or any(x.legs & 1 and not x.state and x.approval_slot == app for x in m.exchanges(a)) or app in self.now):
             return []
+        self.now.add(app)                                   # one order at a time for a purchase, as the desk of a well-formed stream has it
         x = room if self.well or rng.random() < .5 else rng.choice((room + 1, room - 1, room // 2, room // 3 + 1, m.slot(app).posted, rng.randint(1, 90_000)))
         if self.well and rng.random() < .2:
             x = max(1, room // 2)
@@ -80,6 +82,7 @@ class Desk:
 
     def orders(self, a, t, often):
         m, rng, out = self.m, self.rng, []
+        self.now = set()
         for h in range(m.Q0 + a * m.D, m.Q0 + (a + 1) * m.D):
             d = m.slots.get(h)
             if not d or not OPENED <= d.state <= WITHDRAWN or d.reason == 4 or rng.random() > often * (1 if d.credited else .2):
@@ -281,3 +284,37 @@ def affair(seed):
             break
     put(END())
     return par, out
+
+
+def edge(seed):
+    """One account and one purchase on the edge of a ground: an excess of exactly the tip, or a late claim that just fits or just does
+    not into what is free on an account past due; then an order for what the desk believes it can have. In two streams of five the
+    order is malformed: it names a dispute beside the ground "no approval", or a place of the next account."""
+    rng = random.Random(61 * 10**9 + seed)
+    tip, hold = rng.choice((30, 30, 0, 17, 100)), rng.choice((7, 3))
+    far, x, by = 40, 100 * rng.randint(20, 400), rng.choice((-1, 0, 0, 1))
+    first, wide = rng.randint(3_000, 40_000), seed % 2
+    limit = 99_999_999 if wide else first + 2_500 + x - by
+    par = dict(R=23, A=2, START_DAY=21_184, DAYS=60, N=4, I=1, D=2, H=4, RUN_TAG=1 + seed, LATE_FEE_FIRST=3_000, LATE_FEE_REPEAT=4_100,
+               HOLD_DAYS=hold, SEND_DAYS=60, ANSWER_DAYS=30, TIP_PERCENT=tip)
+    m, day = Model(**par), lambda d, h=12: (21_184 + d) * DAY_NS + h * 3_600 * 10**9
+    P, Q, case, place = m.P0, m.P0 + 1, m.Q0 if seed % 5 == 3 else 0, m.X0
+    own = Q
+    if seed % 5 == 4:                                       # purchase and place of account 1 in the name of account 0
+        own, place = Q + m.N, m.X0 + m.H
+    plan = [OPENRATE(1, limit, 1, 0, m.START_NS), OPENRATE(2, limit, 1, 0, m.START_NS)]
+    ask = lambda h, y, t: [DECIDE(1, h, y, t, issuer=1), RECORD(1, h, y, t, issuer=1)]
+    if wide:                                                # the purchase stands 0, -1 or +1 cent beside the tip
+        y = x + x * tip // 100 + by
+        plan += ask(Q, x, day(1)) + [PART(1, Q, y, day(2), 0, 0)]
+        plan += [ORDER(1, place, own, max(1, rng.choice((y - x, y - x, 1))), day(4), 2, case)]
+    else:                                                   # what is free after the fee of 2,500 is x - by
+        plan += ask(P, first, day(0)) + [PART(1, P, first, day(0), 0, 0)] + ask(Q, x, day(5)) + [PART(1, Q, x, day(rng.randint(26, 30)), 0, 0)]
+        plan += [ORDER(1, place, own, rng.choice((x, 1)), day(far), 2, case)]
+    if rng.random() < .5:
+        plan.append(REPLY(1, m.X0, Q, 1, day(far + 2)))
+    out = plan[:2]
+    for d in range(1, 61):
+        t = day(d, 0)
+        out += [r for r in plan[2:] if t - DAY_NS <= u(r, 8, 8) < t] + [TICK(t), CHECKPOINT(d, t)]
+    return par, out + [END()]

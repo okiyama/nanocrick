@@ -1,6 +1,6 @@
 """Compares chargebacks_a and chargebacks_b on seeded streams, on the worked examples and on vectors.json. Standard library only.
 
-python3 chargebacks_check.py compare [N [FIRST]]  N streams `make`, N `story`, 2 N `affair`, N // 4 `regular`: the addressed slot after
+python3 chargebacks_check.py compare [N [FIRST]]  N streams `make`, N `story`, N `edge`, 2 N `affair`, N // 4 `regular`: the addressed slot after
                                  every data record, the table after every control record, the outputs at the end; the invariants at every
                                  CHECKPOINT; a restart after every barrier, and after 3 of them alone, from the bytes of the table; every
                                  stream without its orders and answers at version 11 beside version 23 (CHARGEBACK-007)
@@ -35,7 +35,7 @@ NAMES = {**life.NAMES, 'D': 'disputes', 'H': 'chargebacks', 'SEND_DAYS': 'send_d
 OWN = 'H', 'SEND_DAYS', 'ANSWER_DAYS', 'TIP_PERCENT'
 new_a = lambda d, mod=chargebacks_a: mod.Model(**d)
 new_b = lambda d, mod=chargebacks_b: mod.Card(mod.Params(**{NAMES[k]: v for k, v in d.items()}))
-BROKEN = OverflowError, ValueError, IndexError, KeyError, AssertionError, struct.error
+BROKEN = chargebacks_b.Refused, OverflowError, ValueError, IndexError, KeyError, AssertionError, struct.error
 
 
 def judged(d, recs, onto=None):
@@ -68,6 +68,7 @@ def pool(n, first=0):
         yield f'mixed {seed}', *streams.make(seed)
         yield f'affair {2 * seed + 1}', *streams.affair(2 * seed + 1)
         yield f'story {seed}', *streams.story(seed)
+        yield f'edge {seed}', *streams.edge(seed)
         if seed % 4 == 0:
             yield f'regular {seed}', *streams.regular(seed)
 

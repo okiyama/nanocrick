@@ -2796,7 +2796,7 @@ What this document says of a version-11 stream or image holds for one of version
 
 ### 20.3 Chargeback cases
 
-The worked examples of `../rules/chargebacks-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **49 chargeback streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1475`). In RB22 the report of a stand-in approval has no record at this version, so its harness sets the bit of `legs` that the report would set. The other examples are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1476`). The examples with a merchant refund and those in the positions of the banks are no cases: they wait for rules that are not on this tree.
+The worked examples of `../rules/chargebacks-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **51 chargeback streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1475`). In RB22 the report of a stand-in approval has no record at this version, so its harness sets the bit of `legs` that the report would set. The other examples are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1476`). The examples with a merchant refund and those in the positions of the banks are no cases: they wait for rules that are not on this tree.
 
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1477`).
 - **The stated values.** Each program is held by itself to the values of the example, and the check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1478`, `NC-GYM-CARD-PROOF-1479`).
