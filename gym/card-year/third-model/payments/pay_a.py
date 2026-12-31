@@ -234,7 +234,8 @@ class Model(interest_model.Model):
             began = fails
         led.posted_balance += added
         led.returned_interest += added
-        back[0].interest_added = added
+        if added:                                           # only one that a close had passed can have cost interest
+            next(y for y in back if y.credited_cycle < v).interest_added = added
 
     # -- the minimum payment
     def late_fee(self, a, limit):

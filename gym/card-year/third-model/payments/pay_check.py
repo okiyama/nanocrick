@@ -369,6 +369,7 @@ W = [  # what is misread, then pairs of text of pay_b.py and text put in its pla
     ('a payment lowers what is missing only before the due day', (CREDIT, CREDIT.replace('>= f', '> f'))),
     ('the interest added is not in the minimum', (" + added\n", "\n")),
     ('the interest added is not on the slot', ("        self.s(gone[0][0], 40, 8, lifted)\n", "")),
+    ('the interest added stands on the lowest number, whenever it was credited', ('if cycle < v][:1]:', '][:1]:')),
     ('the interest added is kept over the close', ("            self.s(led, 32, 8, 0)\n", "")),
     ('a return that waits is forgotten at a restart', (LOAD, FORGET % (0, "self.t[64 * h:64 * h + 32] = bytes(32) if self.g(h, 0, 1) == 2 else self.t[64 * h:64 * h + 32]") + LOAD)),
     ('the kept figures are forgotten at a restart', (LOAD, FORGET % (1, "self.t[64 * h:64 * h + 64] = bytes(64) if h >= self.days0 else self.t[64 * h:64 * h + 64]") + LOAD)),

@@ -2614,7 +2614,7 @@ What `returns` has to hold is required by the world leaf. `hostile-returns` has 
 
 ### 19.3 Payment-place cases
 
-The worked examples of `../rules/payments-examples.md` are cases of `attack oracle`, at every scale. Those with a line "Run" are one stream each, so the suite has **52 payment-place streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1458`). P44 and P45 are records, asked of the two programs directly (`NC-GYM-CARD-PROOF-1465`).
+The worked examples of `../rules/payments-examples.md` are cases of `attack oracle`, at every scale. Those with a line "Run" are one stream each, so the suite has **53 payment-place streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1458`). P44 and P45 are records, asked of the two programs directly (`NC-GYM-CARD-PROOF-1465`).
 
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot (`NC-GYM-CARD-PROOF-1459`), and no invariant may be violated (`NC-GYM-CARD-PROOF-1460`).
 - **The stated values.** Pipeline (`NC-GYM-CARD-PROOF-1461`) and oracle (`NC-GYM-CARD-PROOF-1462`) are each held by themselves to the values of the example. The check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1463`).
@@ -2757,6 +2757,7 @@ The mutants of this area are made in `card.edge`, in `card.issuer` and in settle
 | A payment lowers what is missing only before the due day | P54 |
 | The interest added is not in the minimum | P3 |
 | The interest added is not on the slot | P3 |
+| The interest added stands on the lowest number, whenever it was credited | P55 |
 | The interest added is kept over the close | P47 |
 | A return that waits is forgotten at a restart | P40, stopped and resumed, and `P5-aimed` |
 | The kept figures are forgotten at a restart | P40, stopped and resumed, and `P5-aimed` |

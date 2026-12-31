@@ -12,7 +12,7 @@ Specs: `payments-specs.md`. Design: `payments-design.md`. Every value follows fr
 | P35 to P45 | places: refused payments, returns that fit nothing, records |
 | P46 to P49 | a year of bad cheques |
 | P50 | a restart |
-| P51 to P54 | what was missing already, an account in credit, a step in the middle of a day, a payment of the due day |
+| P51 to P55 | what was missing already, an account in credit, a step in the middle of a day, a payment of the due day, two returns in one step |
 
 **The run of every example**, unless its line "Run" says otherwise:
 
@@ -843,3 +843,20 @@ Run: `DAYS = 32` (`C = 2`). Purchases: 30,000 at 1 Jan 12:00. Payments: 0: 30,00
 After the TICK at 25 Jan 00:00, payment 1: `state` 1, `held` 0, `credited_day` 21,207.
 
 The credit counts on 24 January, the last day on which it is in time. The account has paid S0 in full by good money and keeps its grace.
+
+## P55: two returns in one step, and one brings the interest
+
+Run: `DAYS = 37` (`C = 2`). Purchases: 30,000 at 1 Jan 12:00. Payments: 1: 30,000 at 20 Jan 12:00, back 5 Feb 12:00; 0: 5,000 at 5 Feb 12:00, back 5 Feb 13:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S0 (1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
+| S1 (1 Feb) | 0 | 30,000 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+After the TICK at 6 Feb 00:00, LEDGER: `posted_balance` 30,930, `cycle_payments` 5,000, `returned_interest` 930, `interest_sum` 123,720, `grace` 1.
+
+After the TICK at 6 Feb 00:00, payment 0: `state` 2, `marks` 0, `credited_cycle` 2, `returned_cycle` 2, `held` 0, `interest_added` 0.
+
+After the TICK at 6 Feb 00:00, payment 1: `state` 2, `marks` 2, `credited_cycle` 1, `returned_cycle` 2, `interest_added` 930.
+
+`30,000 × 31 = 930,000` for the cycle to 1 February, and `30,930 × 4 = 123,720` since. Payment 0 has the lower number, but it came and went in one step and cost nothing. The interest stands on payment 1.

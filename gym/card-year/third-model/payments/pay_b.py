@@ -207,7 +207,8 @@ class Card(eight.Card):
         self.s(led, 57, 1, began + 2 * failed)
         self.add(led, 0, 8, lifted)
         self.add(led, 32, 8, lifted)
-        self.s(gone[0][0], 40, 8, lifted)
+        for h in [h for h, _, cycle, _ in gone if cycle < v][:1]:
+            self.s(h, 40, 8, lifted)
 
     def fees_again(self, a, f, gone):
         led = self.ledger(a)

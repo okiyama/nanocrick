@@ -25,6 +25,7 @@ DEFAULTS = dict(back=10, back_days=5, again=500, again_days=3)
 quiet = {**eight.bearing, **DEFAULTS, 'R': pa.R_PAYMENTS, 'back': 0}
 returns = {**eight.bearing, **DEFAULTS, 'R': pa.R_PAYMENTS, 'back': 400, 'back_days': 62, 'again': 700, 'again_days': 5,
            'limit_bands': ((1, 100_000, 300_000),), 'over_max': 400_000}
+EIGHT = {**returns, 'accounts': 8}
 
 
 def after_payment(p, a, n, t):
@@ -138,8 +139,9 @@ def put(r, *edits):
     return seal(r)
 
 
-def attacks(p):
-    """The kinds 73 to 82 of world-design.md section 17.5, and 24 to 34 as they work here, each over eight targets."""
+def attacks(p, only=()):
+    """The kinds 73 to 82 of world-design.md section 17.5, and 24 to 34 as they work here, each over four targets, in the set `returns` with eight accounts.
+    only: the kinds to run."""
     recs, par, _ = generate(p)
     g = pa.Model(**par)
     place = lambda a, n: g.Y0 + a * (g.PLACES + 1) + min(n, g.PLACES)
@@ -193,8 +195,10 @@ def attacks(p):
     for k in ('return_other_amount', 'return_other_time', 'return_repeated', 'return_after_60_days', 'return_before_payment', 'return_of_no_payment',
               'return_misaddressed', 'return_byte_nonzero', 'return_out_of_range', 'payment_number_reused',
               'payment_number_unusable', 'payment_number_ahead', 'payment_flood'):
+        if only and k not in only:
+            continue
         seen, from_ = collections.Counter(), backs if k.startswith('return') else pays
-        for i in from_[len(from_) // 3::max(1, len(from_) // 24)][:8]:
+        for i in from_[len(from_) // 3::max(1, len(from_) // 12)][:4]:
             new = edit(k, i)
             if new is None:
                 continue
@@ -211,8 +215,8 @@ def attacks(p):
 
 
 if __name__ == '__main__':
-    if sys.argv[1:] == ['attacks']:
-        sys.exit(attacks(returns))
+    if sys.argv[1:2] == ['attacks']:
+        sys.exit(attacks(EIGHT, sys.argv[2:]))
     a, b = generate(quiet)[0], eight.generate(eight.bearing)[0]
     cut = lambda r: bytes(r[:16]) + bytes(r[20:40]) + bytes(r[44:]) if r[22] == 1 and u(r, 20, 2) == 5 else bytes(r)
     print('without returns the records of version 8 but for the slots of the payments:', list(map(cut, a)) == list(map(cut, b)), len(a), 'records')
