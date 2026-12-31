@@ -1,0 +1,239 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running unittests src/lib.rs (target/debug/build/nc-gym-card/438c01df985d21a3/out/nc_gym_card-438c01df985d21a3)
+
+running 90 tests
+test proof::check::tests::a_rejected_checkpoint_is_no_barrier ... ok
+test proof::check::tests::a_record_that_is_no_control_record_makes_a_barrier_unclean_even_when_the_host_rejects_it ... ok
+test proof::check::tests::a_decline_for_the_wrong_reason_passes_every_invariant ... ok
+test proof::check::tests::every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short ... ok
+test proof::check::tests::a_tick_the_host_rejects_settles_nothing_and_is_a_control_record_all_the_same ... ok
+test proof::check::tests::a_barrier_is_clean_when_only_control_records_follow_the_last_effective_tick ... ok
+test proof::check::tests::inv_029_reports_a_window_that_ends_before_it_begins_at_clean_barriers_and_others ... ok
+test proof::check::tests::a_ledger_that_claims_more_statements_than_exist_breaks_v3_alone_and_hides_no_other_fault ... ok
+test proof::check::tests::invariants_are_named_as_the_specs_name_them ... ok
+test proof::check::tests::a_violation_carries_invariant_epoch_slot_field_and_both_values ... ok
+test proof::check::tests::payments::a_payment_counts_until_the_first_accepted_end_of_stream ... ok
+test proof::check::tests::one_table_and_the_run_parameters_are_enough_for_v1_to_v13_whether_or_not_the_stream_is_well_formed ... ok
+test proof::check::tests::a_well_formed_stream_allows_no_recon_break_no_ignored_tick_and_no_flag ... ok
+test proof::check::tests::payments::a_version_2_ledger_that_claims_more_statements_than_exist_breaks_v3_alone ... ok
+test proof::check::tests::a_table_of_arbitrary_bytes_is_reported_and_never_panics ... ok
+test proof::check::tests::payments::at_version_1_a_byte_of_a_payment_field_breaks_v13_alone_and_is_named_as_reserved ... ok
+test proof::check::tests::payments::every_scale_covers_fees_and_hostile_fees ... ok
+test proof::check::tests::payments::every_scale_covers_payments_and_hostile_payments ... ok
+test proof::check::tests::payments::the_notes_hold_the_barriers_as_well_and_version_1_has_no_payment ... ok
+test proof::check::tests::payments::payments_at_the_ends_of_every_range_are_accepted_and_taken_by_their_numbers ... ok
+test proof::check::tests::payments::the_larger_scales_add_a_payment_fixture_for_each_kind_that_only_version_2_has ... ok
+test proof::check::tests::payments::at_version_1_none_of_v19_to_v23_is_evaluated_or_skipped ... ok
+test proof::check::tests::payments::one_version_2_table_is_enough_for_v1_to_v13_v19_and_v20_whether_or_not_the_stream_is_well_formed ... ok
+test proof::check::tests::payments::v18_names_the_payment_fields_of_a_statement_that_was_already_cut ... ok
+test proof::check::tests::payments::v20_judges_the_mark_on_every_statement_by_the_one_directly_before_it ... ok
+test proof::check::tests::payments::v20_says_that_no_mark_fits_when_the_table_contradicts_itself_and_names_no_cause_that_is_not_there ... ok
+test proof::check::tests::payments::a_version_2_table_of_arbitrary_bytes_is_reported_and_never_panics ... ok
+test proof::check::tests::payments::v21_reports_a_payment_left_uncredited_at_a_clean_barrier_and_is_skipped_at_any_other ... ok
+test proof::check::tests::payments::v22_holds_at_the_ends_of_the_ranges ... ok
+test proof::check::tests::payments::v19_reports_a_minimum_that_is_not_the_one_the_rules_give_for_the_new_balance ... ok
+test proof::check::tests::payments::v23_reports_a_mark_that_is_gone_while_no_cycle_closed ... ok
+test proof::check::tests::payments::v22_compares_the_ledger_with_the_payments_taken_before_the_barrier ... ok
+test proof::check::tests::payments::v20_judges_the_mark_on_the_ledger_exactly_after_the_due_day_and_by_what_the_table_shows_later ... ok
+test proof::check::tests::payments::v20_judges_the_mark_on_a_statement_by_the_due_day_the_minimum_and_the_payments_between ... ok
+test proof::check::tests::payments::v3_takes_the_payments_off_the_new_balance ... ok
+test proof::check::tests::payments::v2_subtracts_the_payments_on_the_cut_statements_and_those_of_the_open_cycle ... ok
+test proof::check::tests::payments::v4_takes_the_payments_of_the_open_cycle_off_the_balance ... ok
+test proof::check::tests::the_checker_follows_versions_1_to_4_and_says_why_it_judges_nothing_at_the_next ... ok
+test proof::check::tests::the_table_of_a_run_that_has_applied_nothing_breaks_no_invariant ... ok
+test proof::check::tests::the_larger_scales_add_dense_every_mutation_kind_and_the_slice ... ok
+test proof::check::tests::v10_reports_a_declined_request_without_record_or_reason_or_with_an_unflagged_posting ... ok
+test proof::check::tests::v12_reports_a_count_of_closed_days_that_does_not_follow_from_the_last_settlement ... ok
+test proof::check::tests::v11_reports_an_over_cleared_flag_without_an_approved_cleared_and_exceeded_request ... ok
+test proof::check::tests::v14_covers_an_account_that_was_never_opened ... ok
+test proof::check::tests::payments::violations_of_v19_to_v23_carry_the_value_required_and_the_value_found ... ok
+test proof::check::tests::v14_reports_an_open_to_buy_that_is_not_limit_less_balance_less_holds ... ok
+test proof::check::tests::payments::v5_names_the_payment_fields_of_a_statement_that_is_not_cut_yet ... ok
+test proof::check::tests::v14_to_v16_are_skipped_by_name_unless_the_barrier_is_known_to_be_clean ... ok
+test proof::check::tests::v17_counts_an_approved_request_whatever_its_state ... ok
+test proof::check::tests::v17_counts_the_approved_entries_of_the_decision_log ... ok
+test proof::check::tests::v17_reads_the_egress_file_only_up_to_the_images_offset ... ok
+test proof::check::tests::v16_reports_a_clearing_not_posted_and_a_decided_request_not_confirmed ... ok
+test proof::check::tests::the_checker_names_neither_the_oracle_nor_the_pipelines_own_rules ... ok
+test proof::check::tests::v17_reports_an_approved_log_entry_past_the_last_request_at_the_auth_slot ... ok
+test proof::check::tests::v17_reports_an_egress_file_that_ends_before_the_images_offset ... ok
+test proof::check::tests::v17_reports_each_approval_whose_egress_records_are_not_exactly_one ... ok
+test proof::check::tests::v15_reports_provisional_figures_left_after_a_settlement ... ok
+test proof::check::tests::v18_allows_the_transitions_of_the_rules_and_reports_every_other_one ... ok
+test proof::check::tests::payments::v13_leaves_the_payment_fields_out_at_version_2_and_reports_every_byte_that_is_still_reserved ... ok
+test proof::check::tests::v1_reports_confirmed_holds_that_are_not_the_sum_of_the_holds ... ok
+test proof::check::tests::v2_reports_a_posted_balance_that_is_not_the_sum_of_the_postings ... ok
+test proof::check::tests::v3_reports_a_cut_statement_that_is_unmarked_misnumbered_or_out_of_the_chain ... ok
+test proof::check::tests::v4_reports_a_balance_that_is_not_the_last_statement_plus_the_open_cycle ... ok
+test proof::check::tests::v5_reaches_every_uncut_statement_and_not_only_the_next_one ... ok
+test proof::check::tests::v6_reports_a_statement_with_a_wrong_closing_or_due_day ... ok
+test proof::check::tests::v6_takes_the_due_day_of_the_month_from_the_cycle_day_on_both_sides_of_five ... ok
+test proof::check::tests::v18_reports_any_changed_byte_of_a_statement_that_was_already_cut ... ok
+test proof::check::tests::v8_reports_a_hold_that_does_not_belong_to_an_open_approved_and_recorded_request ... ok
+test proof::check::tests::without_an_effective_tick_a_barrier_is_clean_only_when_control_records_alone_precede_it ... ok
+test proof::check::tests::v5_reports_any_byte_of_a_statement_that_is_not_cut_yet ... ok
+test proof::check::tests::v7_reports_a_response_on_the_wrong_side_of_the_window_base ... ok
+test proof::check::tests::v9_reports_a_posting_of_the_right_amount_in_states_pending_and_open ... ok
+test proof::check::tests::v9_reports_a_posting_that_contradicts_the_clearing_or_the_state ... ok
+test proof::check::tests::payments::a_payment_that_fails_any_check_of_the_host_or_the_application_is_not_accepted ... ok
+test proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_late_fees ... ok
+test proof::check::tests::v13_reports_every_reserved_byte_of_every_slot_kind_and_no_other_byte ... ok
+test proof::check::tests::payments::a_mark_lost_after_a_late_payment_is_found_by_v23_alone ... ok
+test world::mutate::tests::holds::the_hand_built_base_of_version_4_is_well_formed_and_the_oracle_takes_it ... ok
+test world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_all_46_and_no_other_version_any ... ok
+test proof::check::tests::payments::a_payment_credited_after_the_cut_instead_of_before_passes_every_invariant ... ok
+test proof::compare::payments::tests::p11_a_payment_overtaken_by_a_higher_number_is_not_taken ... ok
+test proof::check::tests::payments::a_payment_credited_after_the_cut_instead_of_before_is_found_by_the_comparison ... ok
+test world::generate::tests::payments::payments_are_numbered_from_zero_in_stream_order_also_when_a_late_one_is_overtaken ... ok
+test proof::check::tests::payments::a_payment_that_was_wrongly_dead_lettered_and_never_taken_breaks_v22_and_no_other_invariant ... ok
+test proof::check::tests::payments::every_invariant_holds_at_every_barrier_of_the_payment_cases ... ok
+test proof::compare::payments::tests::worked::the_cases_of_overtaken_payments_hold_every_value_of_their_three_tables ... ok
+test proof::compare::payments::tests::worked::each_of_the_five_owed_bits_turned_over_fails_every_case_of_overtaken_payments ... ok
+test proof::compare::payments::tests::worked::the_fee_cases_hold_every_value_of_the_other_tables_of_the_late_fees ... ok
+test proof::predict::tests::the_model_of_a_manifest_of_version_4_ends_holds_by_the_term_of_the_manifest ... ok
+test proof::compare::payments::tests::worked::a_run_stopped_among_the_overtaken_payments_that_goes_on_otherwise_fails_its_case ... ok
+
+test result: ok. 90 passed; 0 failed; 0 ignored; 0 measured; 776 filtered out; finished in 2.09s
+
+     Running tests/proof-check.rs (target/debug/build/nc-gym-card/ac06d0fdb075af93/out/proof_check-ac06d0fdb075af93)
+
+running 35 tests
+test late_fees::at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved ... ok
+test late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too ... ok
+test late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25 ... ok
+test late_fees::below_version_3_neither_v24_nor_v25_is_evaluated_or_skipped ... ok
+test late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant ... ok
+test late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field ... ok
+test late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean ... ok
+test late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement ... ok
+test late_fees::v20_judges_the_mark_of_every_statement_and_of_the_ledger_at_version_3 ... ok
+test late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are ... ok
+test late_fees::check_and_compare_name_a_fee_byte_of_a_version_2_run_as_a_reserved_one ... ok
+test late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle ... ok
+test late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before ... ok
+test late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements ... ok
+test overtaken::a_mark_lost_with_its_fee_is_found_by_v23_alone_and_a_mark_lost_without_it_by_v25_too ... ok
+test overtaken::a_large_payment_out_of_turn_is_taken_like_a_small_one ... ok
+test overtaken::at_version_2_the_five_bits_belong_to_the_sum_that_waits ... ok
+test overtaken::a_lost_payment_or_a_repeat_that_was_credited_breaks_v22_and_no_other_invariant ... ok
+test overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant ... ok
+test overtaken::v21_reads_the_43_bits_of_the_sum_and_not_the_owed_numbers ... ok
+test overtaken::v22_expects_payment_next_above_the_highest_number_and_not_above_the_last_one ... ok
+test late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant ... ok
+test overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier ... ok
+test overtaken::a_number_is_taken_once_and_within_five_of_the_highest ... ok
+test version_4::check_and_run_judge_a_run_of_version_4 ... ok
+test late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too ... ok
+test overtaken::every_invariant_holds_at_every_barrier_of_the_cases_of_overtaken_payments ... ok
+test overtaken::the_payments_taken_are_those_the_page_names ... ok
+test overtaken::what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds ... ok
+test late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases ... ok
+test late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone ... ok
+test late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file ... ok
+test late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants ... ok
+test late_fees::a_kill_run_over_fees_checks_every_epoch_and_exits_0 ... ok
+test late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 30.08s
+
+     Running tests/proof-core.rs (target/debug/build/nc-gym-card/7ba7d02a42014a79/out/proof_core-7ba7d02a42014a79)
+
+running 18 tests
+test expiry::a_statement_of_version_4_has_the_line_of_version_3 ... ok
+test expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end ... ok
+test expiry::the_default_directory_name_of_a_mutated_stream_of_version_4_hashes_the_version_before_the_mutations ... ok
+test expiry::the_payment_and_fee_counts_of_version_4_are_sums_without_the_owed_numbers ... ok
+test expiry::the_set_and_the_flags_give_version_4_and_its_settings_wherever_they_stand ... ok
+test expiry::the_usage_text_names_version_4_the_set_expiry_and_both_settings_of_a_hold ... ok
+test expiry::a_hold_flag_below_version_4_is_refused_whatever_stream_the_directory_holds ... ok
+test expiry::a_hold_flag_below_version_4_is_refused_as_such_before_anything_exists ... ok
+test expiry::the_default_directory_name_of_version_4_hashes_its_settings_and_its_own_version_line ... ok
+test fees::every_command_names_the_unknown_version_of_a_manifest_with_the_lines_of_version_4 ... ok
+test expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand ... ok
+test expiry::a_manifest_and_the_output_of_a_run_record_the_version_that_the_run_follows ... ok
+test expiry::the_fees_of_a_year_start_again_at_version_4_with_the_first_statement_that_closes_in_the_next ... ok
+test expiry::run_with_another_rules_version_than_that_of_the_directory_is_refused_at_version_4_too ... ok
+test expiry::the_world_expiry_is_the_stream_of_the_set ... ok
+test expiry::below_version_4_no_line_names_the_expiry_or_a_clearing_after_the_end ... ok
+test expiry::generate_and_run_make_a_stream_of_version_4_that_states_its_defaults ... ok
+test expiry::a_finished_run_of_version_4_prints_what_its_files_say_and_the_digest_of_version_1 ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 254 filtered out; finished in 5.21s
+

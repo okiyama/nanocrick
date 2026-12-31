@@ -37,3 +37,12 @@ end leg-part2 2026-12-31T15:20:17-05:00 head 7cd0ed91 dirty 0 suspends 18 load 4
 start settle-release-part2 2026-12-31T15:22:48-05:00 head 7cd0ed91 dirty 0 suspends 18 load 16.51
 settle-release-part2 exit 0 2 s: 203 passed, 0 failed, 0 ignored
 end settle-release-part2 2026-12-31T15:22:51-05:00 head 7cd0ed91 dirty 0 suspends 18 load 16.95
+start red3-1 2026-12-31T15:27:32-05:00 head 7cd0ed91 dirty 7 suspends 18 load 4.65
+red3-1 exit 101 30 s: 119 passed, 24 failed, 0 ignored
+end red3-1 2026-12-31T15:28:04-05:00 head 7cd0ed91 dirty 7 suspends 18 load 5.07
+start green3-1 2026-12-31T15:28:25-05:00 head 47c06157 dirty 1 suspends 18 load 4.73
+green3-1 exit 0 38 s: 143 passed, 0 failed, 0 ignored
+end green3-1 2026-12-31T15:29:04-05:00 head 47c06157 dirty 1 suspends 18 load 6.56
+start v18-before 2026-12-31T15:29:11-05:00 head 787ecb55 dirty 0 suspends 18 load 6.18
+v18-before exit 1 5 s:  passed,  failed,  ignored
+end v18-before 2026-12-31T15:29:18-05:00 head 787ecb55 dirty 0 suspends 18 load 6.72
