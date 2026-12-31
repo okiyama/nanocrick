@@ -1,8 +1,8 @@
-"""The world generator of world-design.md section 16 at rules version 12 in Python, with model A in place of the oracle, to choose
+"""The world generator of world-design.md section 20 at rules version 12 in Python, with model A in place of the oracle, to choose
 and check the values of the named set `credentialed` before any code is written.
 
-    python3 tokens_world.py          the floor of `credentialed` (section 16.2), the manifest lines (16.4), property W23 (16.5), the
-                                     mutation kinds 76 to 84 on it (16.6), and what stays put when the settings change (16.3)
+    python3 tokens_world.py          the floor of `credentialed` (section 20.2), the manifest lines (20.4), property W31 (20.5), the
+                                     mutation kinds 116 to 124 on it (20.6), and what stays put when the settings change (20.3)
 
 The generator is that of ../front-of-path/front_world.py, loaded a second time under a name of its own.  In place of the model it
 is given one that puts the CREDENTIAL records and the numbers into the stream before it plays a record."""
@@ -22,7 +22,7 @@ spec = importlib.util.spec_from_file_location('world_of_version_12', os.path.joi
 fw = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fw)
 Draw, DAY, plain_answer = fw.Draw, 86_400_000, fw.plain_answer
-HOLDS, SHOWS = 20, 21                                       # the draw concerns
+HOLDS, SHOWS = 28, 29                                       # the draw concerns
 SPAN = 300                                                  # limits of a virtual card, in dollars, or in ten dollars
 
 TOKENS = dict(wallet=600, second=400, virtual=200, spread=28, ended=50, use=700, misuse=10)
@@ -154,7 +154,7 @@ def numbered(p, r, c, fake=None):
     return seal(r)
 
 
-# -- the version 12 lines of a manifest: section 16.4 -----------------------------------------------------------------------
+# -- the version 12 lines of a manifest: section 20.4 -----------------------------------------------------------------------
 def additions(p, n):
     """The lines that a version 12 manifest has beside those of version 10: [(the line they follow, [lines])]."""
     return [('forged_claim_permille', ['%s = %d' % (k, p[v]) for k, v in LINES.items()]),
@@ -162,8 +162,8 @@ def additions(p, n):
             ('requests_forged_claimed', ['%s = %d' % (k, n[k]) for k in COUNTS])]
 
 
-# -- property W23: section 16.5 ---------------------------------------------------------------------------------------------
-def w23(p, recs, n):
+# -- property W31: section 20.5 ---------------------------------------------------------------------------------------------
+def w31(p, recs, n):
     bad, issued, ended, shown, legs = set(), set(), set(), 0, {}
     for r in recs:
         if r[22] != 1:
@@ -194,7 +194,7 @@ def w23(p, recs, n):
     return sorted(bad)
 
 
-# -- the floor of the set: section 16.2 --------------------------------------------------------------------------------------
+# -- the floor of the set: section 20.2 --------------------------------------------------------------------------------------
 def floor(p):
     recs, par, n = generate(p)
     m = A.Model(**par)
@@ -253,10 +253,10 @@ def floor(p):
     return out
 
 
-# -- the mutation kinds 76 to 84: section 16.6 ------------------------------------------------------------------------------
-KINDS = {76: 'number_digit_changed', 77: 'number_of_the_card', 78: 'number_left_out', 79: 'number_exchanged', 80: 'number_legs_differ',
-         81: 'credential_left_out', 82: 'credential_repeated', 83: 'credential_ended_first', 84: 'credential_malformed'}
-OFFERS = {84: 8}
+# -- the mutation kinds 116 to 124: section 20.6 ------------------------------------------------------------------------------
+KINDS = {116: 'number_digit_changed', 117: 'number_of_the_card', 118: 'number_left_out', 119: 'number_exchanged', 120: 'number_legs_differ',
+         121: 'credential_left_out', 122: 'credential_repeated', 123: 'credential_ended_first', 124: 'credential_malformed'}
+OFFERS = {124: 8}
 
 
 def mutated(p, recs, k, v=0, pick=0):
@@ -264,7 +264,7 @@ def mutated(p, recs, k, v=0, pick=0):
     recs, I = list(recs), p['I']
     asks = [i for i, r in enumerate(recs) if r[22] == 1 and u(r, 20, 2) == 2 and u(r, 32, 8)]
     issues = [i for i, r in enumerate(recs) if r[22] == 1 and u(r, 20, 2) == 12 and r[64] == 1]
-    targets = issues if k > 80 else asks
+    targets = issues if k > 120 else asks
     if not targets:
         return recs, 0
     i = targets[pick % len(targets)]
@@ -276,15 +276,15 @@ def mutated(p, recs, k, v=0, pick=0):
         return seal(q[:88] + evidence_a.value(q) + q[96:] if right else q)
     n, acc = u(r, 32, 8), u(r, 64, 4) - 1
     c = n // 10**14 % 10
-    if k == 76: recs[i:i + 2] = [other(q, n - n % 10 + (n + 1) % 10) for q in recs[i:i + 2]]
-    if k == 77: recs[i:i + 2] = [other(q, number(acc, 0, I)) for q in recs[i:i + 2]]
-    if k == 78: recs[i:i + 2] = [other(q, 0) for q in recs[i:i + 2]]
-    if k == 79: recs[i:i + 2] = [seal(q[:32] + number(acc, 1 + c % 3, I).to_bytes(8, 'little') + q[40:]) for q in recs[i:i + 2]]
-    if k == 80: recs[i + 1] = other(recs[i + 1], 0)
-    if k == 81: del recs[i]
-    if k == 82: recs.insert(i, r)
-    if k == 83: recs.insert(i, seal(CREDENTIAL(u(r, 16, 4), c, u(r, 8, 8), seq=u(r, 0, 8), I=I)))
-    if k == 84:
+    if k == 116: recs[i:i + 2] = [other(q, n - n % 10 + (n + 1) % 10) for q in recs[i:i + 2]]
+    if k == 117: recs[i:i + 2] = [other(q, number(acc, 0, I)) for q in recs[i:i + 2]]
+    if k == 118: recs[i:i + 2] = [other(q, 0) for q in recs[i:i + 2]]
+    if k == 119: recs[i:i + 2] = [seal(q[:32] + number(acc, 1 + c % 3, I).to_bytes(8, 'little') + q[40:]) for q in recs[i:i + 2]]
+    if k == 120: recs[i + 1] = other(recs[i + 1], 0)
+    if k == 121: del recs[i]
+    if k == 122: recs.insert(i, r)
+    if k == 123: recs.insert(i, seal(CREDENTIAL(u(r, 16, 4), c, u(r, 8, 8), seq=u(r, 0, 8), I=I)))
+    if k == 124:
         off, b = ((64, b'\0'), (64, b'\3'), (65, b'\0'), (66, b'\x80'), (67, b'\1'), (71, b'\1'), (72, b'\1'), (16, (u(r, 16, 4) % p['accounts'] + 1).to_bytes(4, 'little')))[v]
         recs[i] = fw.put(r, off, b)
     return recs, len(targets)
@@ -312,12 +312,12 @@ def attacks(p):
             same += t == t0
             dead += len(m.dlq) - len(m0.dlq)
             res = result(next(r for r, q in zip(recs, new) if r != q))  # of the base's leg: a refused one is a dead letter there too
-            due += 1 if k == 84 else 2 if k in (76, 77) and res != A.REFUSED or k == 79 and res == A.PROVEN else 0
-            breaks.update(w23(p, new, n) or ['nothing'])
+            due += 1 if k == 124 else 2 if k in (116, 117) and res != A.REFUSED or k == 119 and res == A.PROVEN else 0
+            breaks.update(w31(p, new, n) or ['nothing'])
         ok[k] = same, dead == due, breaks, tries
-        print('kind', k, KINDS[k], 'targets', total, 'of', tries, '- tables as the base', same, 'dead letters more', dead, 'of', due, 'breaks W23', dict(breaks))
-    return (all(v[1] for v in ok.values()) and ok[80][0] == ok[82][0] == 12
-            and all(ok[k][0] < ok[k][3] for k in (76, 77, 78, 79, 81, 83, 84)) and not any(b[2]['nothing'] for k, b in ok.items() if k != 79))
+        print('kind', k, KINDS[k], 'targets', total, 'of', tries, '- tables as the base', same, 'dead letters more', dead, 'of', due, 'breaks W31', dict(breaks))
+    return (all(v[1] for v in ok.values()) and ok[120][0] == ok[122][0] == 12
+            and all(ok[k][0] < ok[k][3] for k in (116, 117, 118, 119, 121, 123, 124)) and not any(b[2]['nothing'] for k, b in ok.items() if k != 119))
 
 
 def main():
@@ -325,8 +325,8 @@ def main():
     recs, par, n = generate(p)
     for what, v in floor(p).items():
         print('credentialed:', what, v)
-    bad, was = w23(p, recs, n), fw.w22(p, recs, n)
-    print('credentialed: sha256', hashlib.sha256(b''.join(recs)).hexdigest(), 'breaks W23:', bad, 'W22:', was)
+    bad, was = w31(p, recs, n), fw.w28(p, recs, n)
+    print('credentialed: sha256', hashlib.sha256(b''.join(recs)).hexdigest(), 'breaks W31:', bad, 'W28:', was)
     for after, lines in additions(p, n):
         print('after', after, *lines, sep='\n    ')
     ten = generate({**p, 'R': 10})[0]

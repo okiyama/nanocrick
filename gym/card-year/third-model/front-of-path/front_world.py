@@ -1,8 +1,8 @@
-"""The world generator of world-design.md section 15 at rules version 10 in Python, with model A in place of the oracle, to choose
+"""The world generator of world-design.md section 18 at rules version 10 in Python, with model A in place of the oracle, to choose
 and check the values of the named set `presented` before any code is written.
 
-    python3 front_world.py           the floor of `presented` (section 15.2), the manifest lines (15.4), property W22 (15.5), the
-                                     mutation kinds 65 to 75 on it (15.6), and what stays put when the settings change (15.3)
+    python3 front_world.py           the floor of `presented` (section 18.2), the manifest lines (18.4), property W28 (18.5), the
+                                     mutation kinds 95 to 105 on it (18.6), and what stays put when the settings change (18.3)
 
 The generator is that of ../stand-in/standin_world.py, loaded a second time under a name of its own.  Three of its functions are
 exchanged: the list of attempts loses those whose online authentication fails, the function that is asked for the answer time also
@@ -21,7 +21,7 @@ spec = importlib.util.spec_from_file_location('world_of_version_10', os.path.joi
 w = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(w)
 Draw, plain_attempts, plain_answer = w.Draw, w.attempts, w.answer
-SITE, PRESENTATION, FORGERY = 17, 18, 19                    # the draw concerns
+SITE, PRESENTATION, FORGERY = 22, 23, 24                    # the draw concerns
 
 FRONT = dict(online=400, contactless=600, swipe=60, keyed=10, on_file=400, authentication=500, no_result=100, failed=50, forged=5, forged_claim=300)
 LINES = dict(online_permille='online', contactless_permille='contactless', swipe_permille='swipe', keyed_permille='keyed',
@@ -141,7 +141,7 @@ def generate(p):
     return recs, par, n
 
 
-# -- the version 10 lines of a manifest: section 15.4 -----------------------------------------------------------------------
+# -- the version 10 lines of a manifest: section 18.4 -----------------------------------------------------------------------
 COUNTS = 'authentications_failed', 'requests_forged', 'requests_forged_claimed'
 
 
@@ -175,13 +175,13 @@ def read(lines):
     return 'accepted'
 
 
-# -- property W22: section 15.5 ---------------------------------------------------------------------------------------------
+# -- property W28: section 18.5 ---------------------------------------------------------------------------------------------
 def formed(r):
     return 1 <= r[84] <= 6 and r[85] <= 5 and (r[85] & 1 or not any(r[88:96]))
 
 
-def w22(p, recs, n):
-    """What breaks W22: an entry mode, evidence or value that is malformed, a number of refused requests that is not the
+def w28(p, recs, n):
+    """What breaks W28: an entry mode, evidence or value that is malformed, a number of refused requests that is not the
     manifest's, a clearing or an advice for a refused request.  'W3' stands for a byte that has to be zero, which W3 judges."""
     bad, refused = set(), set()
     for r in recs:
@@ -201,7 +201,7 @@ def w22(p, recs, n):
     return sorted(bad)
 
 
-# -- the floor of the set: section 15.2 --------------------------------------------------------------------------------------
+# -- the floor of the set: section 18.2 --------------------------------------------------------------------------------------
 def floor(p):
     """What the oracle shows for the set. `other` plays the same stream and answers and counts every request, whatever it proves."""
     recs, par, n = generate(p)
@@ -257,11 +257,11 @@ def floor(p):
     return out
 
 
-# -- the mutation kinds 65 to 75: section 15.6 ------------------------------------------------------------------------------
-KINDS = {65: 'evidence_bit_changed', 66: 'evidence_borrowed', 67: 'evidence_removed', 68: 'evidence_stepped_down', 69: 'amount_above_evidence',
-         70: 'merchant_beside_evidence', 71: 'category_beside_evidence', 72: 'presentation_contradicts', 73: 'presentation_malformed',
-         74: 'presentation_legs_differ', 75: 'refused_request_corrected'}
-OFFERS = {65: 64, 72: 25, 73: 9}
+# -- the mutation kinds 95 to 105: section 18.6 ------------------------------------------------------------------------------
+KINDS = {95: 'evidence_bit_changed', 96: 'evidence_borrowed', 97: 'evidence_removed', 98: 'evidence_stepped_down', 99: 'amount_above_evidence',
+         100: 'merchant_beside_evidence', 101: 'category_beside_evidence', 102: 'presentation_contradicts', 103: 'presentation_malformed',
+         104: 'presentation_legs_differ', 105: 'refused_request_corrected'}
+OFFERS = {95: 64, 102: 25, 103: 9}
 PAIRS = [(m, e) for m in range(1, 7) for e in range(6) if (e & 1) != natural(m, e >> 1) or not (e == 0 if m in (3, 4, 5) else e == 1 if m < 3 else e in (0, 2, 5))]
 CONTRADICTIONS = [(m, e) for m, e in PAIRS if not (m < 3 and e == 0 or m == 6 and e == 4)]
 
@@ -283,29 +283,29 @@ def mutated(p, recs, k, v=0, pick=0):
     for i in of[PROVEN]:
         before.setdefault(u(recs[i], 64, 4), []).append(i)
     earlier = lambda i: [q for q in before.get(u(recs[i], 64, 4), ()) if q < i]
-    targets = {66: [i for i in of[PROVEN] if earlier(i)], 69: [i for i in of[PROVEN] if u(recs[i], 24, 8) < 99_999_999], 72: sorted(of[PROVEN] + of[CLAIMED]), 73: asks,
-               75: of[REFUSED]}.get(k, of[PROVEN])
+    targets = {96: [i for i in of[PROVEN] if earlier(i)], 99: [i for i in of[PROVEN] if u(recs[i], 24, 8) < 99_999_999], 102: sorted(of[PROVEN] + of[CLAIMED]), 103: asks,
+               105: of[REFUSED]}.get(k, of[PROVEN])
     if not targets:
         return recs, 0
     i = targets[pick % len(targets)]
     r = recs[i]
     both = lambda off, b: [put(recs[i], off, b), put(recs[i + 1], off, b)]
-    if k == 65: new = both(88 + v // 8, bytes([r[88 + v // 8] ^ 1 << v % 8]))
-    if k == 66: new = both(88, recs[earlier(i)[-1]][88:96])
-    if k == 67: new = both(85, bytes([r[85] & 6]) + bytes(10))
-    if k == 68: new = both(84, bytes([A.ONLINE if r[84] == 6 else A.SWIPE]) + bytes(11))
-    if k == 69: new = both(24, (u(r, 24, 8) + 1).to_bytes(8, 'little'))
-    if k == 70: new = both(72, ((u(r, 72, 4) + 1) % p['M']).to_bytes(4, 'little'))
-    if k == 71: new = both(76, (5411 if u(r, 76, 2) != 5411 else 5812).to_bytes(2, 'little'))
-    if k == 72:
+    if k == 95: new = both(88 + v // 8, bytes([r[88 + v // 8] ^ 1 << v % 8]))
+    if k == 96: new = both(88, recs[earlier(i)[-1]][88:96])
+    if k == 97: new = both(85, bytes([r[85] & 6]) + bytes(10))
+    if k == 98: new = both(84, bytes([A.ONLINE if r[84] == 6 else A.SWIPE]) + bytes(11))
+    if k == 99: new = both(24, (u(r, 24, 8) + 1).to_bytes(8, 'little'))
+    if k == 100: new = both(72, ((u(r, 72, 4) + 1) % p['M']).to_bytes(4, 'little'))
+    if k == 101: new = both(76, (5411 if u(r, 76, 2) != 5411 else 5812).to_bytes(2, 'little'))
+    if k == 102:
         mode, ev = CONTRADICTIONS[v]
         x = put(r, 84, bytes([mode, ev]) + bytes(10))
         new = both(84, x[84:88] + (evidence_a.value(x) if ev & 1 else bytes(8)))
-    if k == 73:
+    if k == 103:
         off, b = ((84, 0), (84, 7), (84, 255), (85, 6), (85, 8), (85, 128), (86, 1), (87, 1), (96, 1))[v]
         new = both(off, bytes([b]))
-    if k == 74: new = [r, put(recs[i + 1], 88, bytes([r[88] ^ 1]))]
-    if k == 75:
+    if k == 104: new = [r, put(recs[i + 1], 88, bytes([r[88] ^ 1]))]
+    if k == 105:
         mode, ev = (6, 5) if r[84] >= 5 else (1, 1)
         x = put(r, 84, bytes([mode, ev, 0, 0]) + bytes(8))
         new = recs[i:i + 2] + both(84, x[84:88] + evidence_a.value(x))
@@ -343,14 +343,14 @@ def attacks(p):
             but += [hide(x, m.P0) for x in t] == [hide(x, m.P0) for x in t0]
             more['dead letters more'] += len(m.dlq) - len(m0.dlq)
             more['streams with an egress of their own'] += [e[:40] for e in m.egress] != [e[:40] for e in m0.egress]
-            breaks.update(w22(p, new, n))
+            breaks.update(w28(p, new, n))
         tries = OFFERS.get(k, 8)
         got[k] = same, but, more['dead letters more'], more['streams with an egress of their own'], dict(breaks), tries
-        print('kind', k, KINDS[k], 'targets', total, 'of', tries, '- tables as the base', same, 'but for presentation', but, *(f'{a} {b}' for a, b in more.items()), 'breaks W22', dict(breaks))
+        print('kind', k, KINDS[k], 'targets', total, 'of', tries, '- tables as the base', same, 'but for presentation', but, *(f'{a} {b}' for a, b in more.items()), 'breaks W28', dict(breaks))
     refusing = 65, 66, 67, 69, 70, 72
     ok &= all(got[k][2] == 2 * got[k][5] and got[k][4]['number'] == got[k][5] for k in refusing)
-    ok &= got[68][:3] == (0, 8, 0) and not got[68][4] and not got[71][2] and got[73][2] == 2 * (9 - got[73][4].get('number', 0)) and got[74][2] == 8 and got[74][3] == 0
-    ok &= got[75][2] == 0 and got[75][3] > 0 and got[73][4]['form'] == 6 and got[73][4]['W3'] == 3
+    ok &= got[98][:3] == (0, 8, 0) and not got[98][4] and not got[101][2] and got[103][2] == 2 * (9 - got[103][4].get('number', 0)) and got[104][2] == 8 and got[104][3] == 0
+    ok &= got[105][2] == 0 and got[105][3] > 0 and got[103][4]['form'] == 6 and got[103][4]['W3'] == 3
     return ok
 
 
@@ -358,8 +358,8 @@ def main():
     recs, par, n = generate(presented)
     for what, v in floor(presented).items():
         print('presented:', what, v)
-    bad = w22(presented, recs, n)
-    print('presented: sha256', hashlib.sha256(b''.join(recs)).hexdigest(), 'breaks W22:', bad)
+    bad = w28(presented, recs, n)
+    print('presented: sha256', hashlib.sha256(b''.join(recs)).hexdigest(), 'breaks W28:', bad)
     for after, lines in additions(presented, n):
         print('after', after, *lines, sep='\n    ')
     six = generate({**presented, 'R': 6})[0]

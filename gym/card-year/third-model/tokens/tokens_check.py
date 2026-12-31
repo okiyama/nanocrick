@@ -13,9 +13,9 @@ python3 tokens_check.py misreadings [N [FIRST LAST]]  wrong readings planted in 
                                  breaks no example
 python3 tokens_check.py examples  both models against ../../../../docs/intent/gym/card-year/rules/tokens-examples.md
 python3 tokens_check.py raised    raises every number of the examples' results by one and deletes every row, one at a time
-python3 tokens_check.py mutants   the rows of the table of mutants (proof-design.md section 18)
-python3 tokens_check.py planted   images with one field another, and what a checker reports (proof-design.md section 18)
-python3 tokens_check.py singles   the single steps (proof-design.md section 18): an operator that does not ask for the kind of its slot
+python3 tokens_check.py mutants   the rows of the table of mutants (proof-design.md section 22)
+python3 tokens_check.py planted   images with one field another, and what a checker reports (proof-design.md section 22)
+python3 tokens_check.py singles   the single steps (proof-design.md section 22): an operator that does not ask for the kind of its slot
                                  is seen on every kind of slot that is not AUTH, and by which record over which content
 python3 tokens_check.py write [N], vectors   writes vectors.json from N streams; both models against it
 """
@@ -381,7 +381,7 @@ def mutants():
         yield what, n, silent
 
 
-# -- images that a checker of the invariants is given (proof-design.md section 18) ------------------------------------------
+# -- images that a checker of the invariants is given (proof-design.md section 22) ------------------------------------------
 PLANTED = [  # example, (slot, byte, size, planted), what else the checker has, reported
     ('T01', (1, 48, 4, 0x61), '', 'VT1'),                   # a kind without a state
     ('T01', (1, 48, 4, 0x7C), '', 'VT1'),                   # a virtual card in a token's place, state 3
@@ -419,7 +419,7 @@ def planted():
     return not bad
 
 
-# -- single steps: one record, one operator, one slot (proof-design.md section 18.3) ------------------------------------------
+# -- single steps: one record, one operator, one slot (proof-design.md section 22.3) ------------------------------------------
 def misrouted(rec):
     r = bytearray(rec)
     r[78:80] = (9).to_bytes(2, 'little')
