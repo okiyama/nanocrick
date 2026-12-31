@@ -44,6 +44,11 @@ pub fn fee_cases() -> Vec<WorkedCase> {
     fee_examples().iter().map(WorkedCase::of).collect()
 }
 
+/// The stream of F0 and F1.
+pub(super) fn f0() -> EdgeStream {
+    stream(&fee_examples()[0])
+}
+
 /// The stream of F8, whose payment is in time.
 pub(super) fn f8() -> EdgeStream {
     stream(&stated::f8())
@@ -145,7 +150,7 @@ fn stream(example: &Example) -> EdgeStream {
 
 /// Where the outputs of one program are not what the rules state of the example, one line each: the program, the example,
 /// the barrier, the slot, the field, the value required and the one found.
-// @spec NC-GYM-CARD-PROOF-1070, NC-GYM-CARD-PROOF-1072, NC-GYM-CARD-PROOF-1181, NC-GYM-CARD-PROOF-1182
+// @spec NC-GYM-CARD-PROOF-1070, NC-GYM-CARD-PROOF-1072, NC-GYM-CARD-PROOF-1181, NC-GYM-CARD-PROOF-1182, NC-GYM-CARD-PROOF-1209, NC-GYM-CARD-PROOF-1210, NC-GYM-CARD-PROOF-1211
 pub fn value_failures(case: &WorkedCase, program: &str, outputs: &Outputs) -> Vec<String> {
     let constants = case.stream.constants(1).expect("the parameters of a worked example");
     let read = |epoch: u64, (slot, name): (u32, &str)| {
