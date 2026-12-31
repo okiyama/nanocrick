@@ -4,8 +4,8 @@ python3 complete_docs.py lines [REV]  every requirement line of the four leaves:
                                  17 cited by a design document, one "shall", no network's name in a specs file; and against the
                                  commit REV (default BASE) which older lines have another text: only those of BOUND may
 python3 complete_docs.py facts   the numbers in the prose and tables that this file lists, each worked out from code or runs. What it
-                                 does not list it does not see: a sentence without a number, a figure of a source, and the
-                                 requirement lines of engine, world and proof but for their settings
+                                 does not list it does not see: a sentence without a number, a word in a line that turns its
+                                 meaning, a figure of a source, and most requirement lines of engine, world and proof
 python3 complete_docs.py planted  changes each of these numbers in a copy of the text, one at a time: each is noticed
 """
 import collections
@@ -20,15 +20,15 @@ from complete_a import CHECKPOINT, COUNTS, DECIDE, F, NEVER, NEW, OPENACC, SUMS,
 from standin_docs import ROOT, documents, planted, told
 
 BASE = '792f11d5'                                           # versions 1 to 5 and the text of version 6
-OWN = {'RULES-STANDIN': (92, 174), 'ENGINE-OPS': (100, 116), 'ENGINE-TICK': (46, 49), 'ENGINE-SETTLE': (93, 97), 'ENGINE-RUN': (235, 240),
+OWN = {'RULES-STANDIN': (92, 178), 'ENGINE-OPS': (100, 116), 'ENGINE-TICK': (46, 49), 'ENGINE-SETTLE': (93, 97), 'ENGINE-RUN': (235, 240),
        'WORLD': (539, 603), 'PROOF': (1378, 1418)}
 BOUND = {**{'RULES-STANDIN-%03d' % n: 'to 16' for n in (3, 4, 18, 26, 28, 34, 37, 38, 39, 52, 54, 55, 57, 63, 68, 71, 72, 74, 75, 76, 77, 78, 79, 80, 81,
                                                         83, 84, 85, 86, 87, 88)},
-         'RULES-LIFE-008': '4 to 16', 'RULES-LIFE-026': '17 or higher', 'RULES-WIRE-124': '17', 'RULES-WIRE-013': '17',
+         'RULES-STANDIN-027': 'where `R` is 17 or higher one to which `STANDIN-135` applies', 'RULES-LIFE-008': '4 to 16', 'RULES-LIFE-026': '17 or higher', 'RULES-WIRE-124': '17', 'RULES-WIRE-013': '17',
          **{'RULES-' + k: '16 or lower' for k in ('WIRE-102', 'WIRE-104', 'SETTLE-017', 'SETTLE-018')},
          'RULES-INV-013': '17 or higher', 'RULES-INV-023': '`category_code` 17',
          **{'ENGINE-' + k: '6 to 16' for k in 'OPS-081 OPS-082 OPS-092 OPS-095 OPS-096 OPS-098 TICK-039 TICK-040 TICK-043 TICK-044 TICK-045 SETTLE-090'.split()},
-         'WORLD-304': 'other than 17',
+         'ENGINE-SETTLE-091': 'where `R` is 17 or higher, none that set bit 2', 'WORLD-304': 'other than 17',
          **{'PROOF-%d' % n: '6 to 16' for n in (1341, 1342, 1343, 1344, 1345, 1346, 1376)}}
 LINE = r'^- \[(.)\] \*\*NC-GYM-CARD-([A-Z]+(?:-[A-Z]+)?-\d+)\*\* — (.*)$'
 R_, D_, S_, X_ = 'rules/stand-in-complete-design.md', 'decisions/stand-in-complete.md', 'rules/stand-in-complete-specs.md', 'rules/stand-in-complete-examples.md'
@@ -113,6 +113,23 @@ def facts():
     says(R_, r'`STANDIN_DAY4_COUNT` \| ' + ', '.join([r'(\d+)'] * 4) + r' \|', *counts)
     says(R_, r'\| HR-S21 \|[^|]*\| ' + ', '.join([r'([\d,]+?)'] * 4) + ' cents and ' + ', '.join([r'(\d+)'] * 4), *map(comma, sums), *counts)
     says(R_, r'The version\'s number is (\d+)', V)
+    # figures of requirement lines
+    def takes(n):
+        try:
+            return bool(Model(**{**ex.BASE, **dict.fromkeys(COUNTS, n)}))
+        except Exception:
+            return False
+    most = max(n for n in range(40) if takes(n))
+    says(S_, r'lies outside `0 \.\.= (\d\d)`, then', most)
+    says(S_, r'<= COUNT\(4\) <= (\d+)`', most)
+    says(S_, r'state in that manifest ([\d,]+) for a missing `STANDIN_DAY2_SUM`, `STANDIN_DAY3_SUM` or `STANDIN_DAY4_SUM` and (\d+) for', comma(sums[1]), counts[1])
+    record = c.complete_a.LATE(1, 7, 20_000, ex.when('1 Jan 09:30:09'), seq=1_010, merchant=77, mcc=5411, issuer=1)
+    says(S_, r'with `record_crc32 = (0x[0-9A-F]{8})`', '0x%08X' % u(record, 40, 4))
+    says(S_, r'bit 2 for `AFTER_END` and bit (\d) for `UNREPORTED`', c.complete_a.UNREPORTED.bit_length() - 1)
+    says('world/world-design.md', r'`outage_max_s` may be up to ([\d,]+), which is five days', comma(5 * 86_400))
+    says('world/world-specs.md', r'rules version 17, when applying mutation kind `unknown_kind`[^\n]*of 0, (\d+) and 65,535', V + 1)
+    runs = r'`standin-answers` and `standin-days`(?: under|:) (\d) seeds with (\d+) kills each'
+    says('proof/proof-specs.md', runs, *re.search(runs, documents()['proof/proof-design.md']).groups())
     # bytes
     says(R_, r'\| LEDGER \| `(\d+)\.\.(\d+)` \| `block_first`', F['LEDGER']['block_first'][0], sum(F['LEDGER']['block_first'][:2]))
     says(R_, r'\| WORLD \| `(\d+)\.\.(\d+)` \| `standin_breaks`', F['WORLD']['standin_breaks'][0], sum(F['WORLD']['standin_breaks'][:2]))
@@ -139,7 +156,7 @@ def facts():
     played = ex.older(c.new_a)[0]
     changed = ex.table()
     says(R_, r'The (\d+) examples of `stand-in-examples\.md` that play a stream[^.]*but for (\d+) of them', played, len(changed))
-    says(R_, r'The other (\d+), among them', played - len(changed))
+    says(R_, r'The other (\d+) hold as printed', played - len(changed))
     amount = [k for k in changed if 'another amount' in ex.six.named(k).lower() or k in ('S35', 'S39')]
     says(R_, r'when a block ends \(([S\d, ]+)\)\. In two a report names another amount than the record \(([S\d, ]+)\)',
          ', '.join(sorted(set(changed) - {'S35', 'S39'}, key=lambda s: int(s[1:]))), 'S35, S39')
@@ -220,7 +237,10 @@ MUTANTS = {  # a mutant of the proof leaf: how the misreading of complete_check.
     'The mark is lost at a refusal by the issuer': 'only an approval in time', 'A block ends after three days': 'a block has three', 'A block does not end after day 4': 'a block never ends',
     'A step over two days moves the block by one': 'a step that closes two', 'The first request of a block is taken from each window anew': 'the first request of a block',
     'The comparison leaves out an approval that the same step changed': 'the comparison leaves out', 'The mark takes the place of `NO_APPROVAL`': 'the mark takes the place',
-    'The comparison looks at the number alone': 'only the numbers', 'A cleared approval counts as reported': 'a cleared approval', 'A late yes is no part of the comparison': 'an approval known by a late yes is no part',
+    'The comparison looks at the number alone': 'only the numbers', 'The credit left is read without its sign for a late answer': 'a late answer reads the credit left', "The sixteenth log entry is out of a late answer's reach": 'the sixteenth entry',
+    'The place in the log is taken modulo 16 for a late answer': 'the place in the log', '`answer_ms` of a late answer is read': 'a late answer that states an answer time',
+    'A late answer stamped before the last step is passed over': 'a late answer stamped', 'A late yes for more than the request is refused': 'a late yes for more than',
+    'A late yes above `STANDIN_MAX_AMOUNT` is refused': 'a late yes above the greatest', 'A cleared approval counts as reported': 'a cleared approval', 'A late yes is no part of the comparison': 'an approval known by a late yes is no part',
     'A clearing overwrites the mark': 'a clearing takes', 'A report takes the mark back': 'a report takes', 'The amount of a report is not compared': 'the amount in a report'}
 
 

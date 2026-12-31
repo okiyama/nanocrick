@@ -42,6 +42,8 @@ The version's number is 17. It is written in `rules-design.md` §1, in HR-S17 an
 
 The first of each row is version 6's parameter with the same default. The limits of a day include what the days before it used: 75,000 on day 2 is not 75,000 more. `STANDIN_TIMER_MS` (2,000 ms) and `STANDIN_MAX_AMOUNT` (20,000 cents for one approval) are as in version 6. **All of these figures are invented** (§19). Outside the ranges the run is refused (`STANDIN-092` to `STANDIN-095`). A count above 31 does not fit in the five bits it has.
 
+**A higher limit of day 1 needs the later ones with it.** The days that a run does not name have the defaults, and no limit may be lower than the one before. A run that sets `STANDIN_DAY_SUM` to 80,000 and nothing else is refused, because day 2 has 75,000; so is one that sets `STANDIN_DAY_COUNT` to 9, because day 2 has 8.
+
 Without the six new values the manifest is made with the defaults, and a manifest that lacks one is refused (`STANDIN-097`, `STANDIN-098`).
 
 ## 3. The Late Answer
@@ -180,7 +182,7 @@ The purchase is for 20,000. "At once" is the instant of the late answer, "after 
 | refused, for a limit | yes | 7; nothing | `DECLINED`, 7, none | no | late; refused | S78 |
 | refused, for a limit | no, or any other amount | 7; nothing | `DECLINED`, 7, none | no | late; refused | S79 |
 | refused, for a limit | never | 7; nothing | `DECLINED`, 7, none | no | the report alone | S107 |
-| refused, for a failed check | any | nothing | `DECLINED`, none | no | late; refused | waiting |
+| never saw it: the check of the card failed | any | 0; nothing | unchanged | nothing | nothing | U1, waiting |
 | nothing was asked, or not yet | any | 0; nothing | unchanged | nothing | nothing | S82 |
 | answered by the issuer in time | any | 1, 2, 3, 5; unchanged | as in version 6 | that answer | nothing | S82 |
 | no route | any | 4; nothing | `DECLINED`, 4, none | no | nothing | S82 |
@@ -189,7 +191,9 @@ The purchase is for 20,000. "At once" is the instant of the late answer, "after 
 
 No row has a flag at once. `UNREPORTED` can follow at the end of the block, where `response` is 6 and no report came. `standin_sum` and `standin_count` are the network's and are the same in every row with "approved", whatever the issuer says.
 
-"Refused for a failed check" needs the version that has such a check, which this tree does not have. The row holds because the log entry is not 6, whatever code the check gives.
+The row of the failed check needs rules version 10, which this tree does not have. There such a request is a dead letter before anybody reads the account, so a late answer to it finds what it finds when nothing was asked.
+
+A late answer that finds no entry 6 has no effect, so one to a refused request that comes twice, or that another issuer sent, is no case of its own (`STANDIN-127`).
 
 **A late no is told and has no force.** The issuer can only refuse the next purchase. *Example:* 10,000 left, 20,000 approved by the network. After the report the account is 10,000 over its limit, and the statement shows a purchase like any other.
 
@@ -299,9 +303,9 @@ A block that is still open when the range ends is never compared.
 | — a report after a hold known by a late yes has ended | Sets bit 2 and brings nothing back | S113 |
 | **Late fee** (version 3) | Untouched. A late yes, a report, a break and a mark change no payment, no minimum and no fee. A purchase reaches the statement when it is posted, whoever approved it | |
 | **Clearing** | On 12 like on 1; on 6 without a report in full with `NO_APPROVAL`; on 7 in full, `NO_APPROVAL`, the approval stays `DECLINED` | S114 |
-| **The change of version inside a year** (version 5) | That year goes from version 4 to 5 and has no stand-in on either side, so no block can span its change point. A change into version 17 is §16 | |
+| **A change of version inside a year** | Below version 17 there is no block, so none can span the change point of a year that goes on under a version below 17. A change into version 17 is possible at some barriers and not offered (§16) | |
 
-**The examples of version 6.** The 68 examples of `stand-in-examples.md` that play a stream give at version 17 the outcomes printed there, but for 15 of them. In thirteen the count goes on after a midnight, or a mark appears when a block ends (S11, S12, S13, S25, S40, S46, S47, S59, S60, S62, S67, S68, S71). In two a report names another amount than the record (S35, S39). The table at the end of `stand-in-complete-examples.md` gives each changed value. The other 53, among them every example with a late request that stays inside one day, hold as printed. The scripts play all of them on both models.
+**The examples of version 6.** The 68 examples of `stand-in-examples.md` that play a stream give at version 17 the outcomes printed there, but for 15 of them. In thirteen the count goes on after a midnight, or a mark appears when a block ends (S11, S12, S13, S25, S40, S46, S47, S59, S60, S62, S67, S68, S71). In two a report names another amount than the record (S35, S39). The table at the end of `stand-in-complete-examples.md` gives each changed value. The other 53 hold as printed. Among them is every example with a late request that stays inside one day, but for the two whose report names another amount. The scripts play all of them on both models.
 
 **A stream in which every answer is in time** gives the same egress, dead letters and slots at versions 6 and 17, byte for byte, when no report and no late answer stands in it (`STANDIN-100`).
 
@@ -325,6 +329,11 @@ A block that is still open when the range ends is never compared.
 | Report one second before the ending step, and at its instant | on the wrong side | S108 |
 | Mark and other flags | a clearing overwrites the mark, or the mark a clearing's flag | S104, S109 |
 | Report off by one cent | taken | S110 |
+| Late answer on an account over its limit | the negative rest is read as a very large number | S122 |
+| Late answers to the sixteenth and the seventeenth request of a window | the sixteenth has no entry, or the seventeenth gets that of the first | S123 |
+| Late answer with an answer time within the timer, or stamped before the last step | passed over | S124, S125 |
+| Late answer that names more than the request and more than the network may approve | bounded by either | S126 |
+| Record leg after the end of the block | a judge takes its amount for the comparison that is over | S127 |
 
 ## 13. Invariants
 
@@ -337,9 +346,15 @@ At a barrier, beside the invariants of versions 1 to 5 and VS1. VS2, VS3, VS4 an
 | VS8 | `block_first` is 0 without a block, never above `window_base`, and at a clean barrier not 0 with one | one table; the last part needs the clean barrier |
 | VS9 | sum, count and block are what the approvals in egress, the answers in time and the steps give when the blocks are played again | ingress and egress |
 | VS10 | an approval with `response` 6 and no report, of a block that has ended, has the mark, and only an approval with `response` 6 of a block that has ended has one | one table |
-| VS11 | `standin_breaks` is the number of ended blocks whose figures differ, played again | ingress and egress, and one table for the approvals with `response` 12 |
+| VS11 | `standin_breaks` is the number of ended blocks whose figures differ, played again with the reports and the recorded amounts as they stood at the step that ended each block | ingress and egress, and one table for the approvals with `response` 12 |
+| VS12 | `holds_window` is the sum of the recorded amounts of the approvals with a log entry 1 or 12. It is judged for an account where each of these has its record leg, and where decision, record leg and late answer name one amount | ingress |
+| VS13 | `holds_window` is 0 or at most `open_to_buy`, which can be negative | one table |
+| VS14 | an account that is not open has nothing reserved and no log entry 1 or 12 | one table |
+| VS15 | a late answer in the name of the account's own issuer names each approval with an entry or a `response` of 12 | ingress |
 
-The records do not say which late answers were a yes: that takes the issuer's books. So VS11 believes the table where it says 12, and finds a wrong late yes only when something else contradicts it.
+The records do not say which late answers were a yes: that takes the issuer's books. So VS11 believes the table where it says 12, and finds a wrong late yes only when something else contradicts it. *Example* for the amounts of VS11: S127, whose record leg comes after the block has ended.
+
+Beside these, `recon_breaks` is 0 at every barrier of a stream in which each emitted request has its record leg with the same amount before the next step and each late answer names that amount too, as in every well-formed stream (`INV-023`). It is the check at the step of what VS12 checks inside the window.
 
 VS9 is not judged for an account that had a late request beyond the log, and VS11 for no barrier after one. Such a request can have opened a block that no output shows. *Example:* S84, whose block opens with a request that nobody was told of.
 
@@ -349,15 +364,17 @@ V8, V11, V17 and V28 accept 12 beside 1, and V10 excludes it. V13 releases the b
 
 **A well-formed stream tests the block, and not the late answer.** Its CHECKPOINTs stand directly behind the step at 00:00 UTC. In version 6 the counters are 0 there, so a year of kills says nothing about them. At version 17 they are not: an open block with its day, sum and count stands in ordinary images, and a kill that loses it changes later answers. But a request and its late answer always lie in one window of such a stream, so no CHECKPOINT comes between them, and no kill in a generated year can lose a late yes. The suites must therefore run streams with a CHECKPOINT between the two, kill there, and count how often the restored image had an entry 6 whose late answer was still to come, and an entry 12. A suite in which either number is 0 has not tested §8.
 
-**Whether a late answer was treated rightly.** Whether it is a yes depends on the issuer's books at that instant, and no record says which it was. Of 55 wrong programs planted in a model, 16 pass every invariant on every stream they were played on. Eleven of them get a late answer wrong. A late yes
+**Whether a late answer was treated rightly.** Whether it is a yes depends on the issuer's books at that instant, and no record says which it was. Of 62 wrong programs planted in a model, 13 pass every invariant on every one of 240 streams. Eleven of them get a late answer wrong. A late yes
 
-- reserves nothing, with the entry 12 written or left out;
-- reserves again when it comes a second time;
+- leaves no trace at all, as if it had been a no;
 - makes its hold only when the report comes;
-- is taken without a look at the credit, at the credit already reserved in the window, at the request limit, at whether the account is open, or at the issuer it names;
-- is refused when it names exactly what is left, or another amount than the request.
+- is taken without a look at the request limit;
+- is refused when it names exactly what is left, another amount than the request, more than the request, or more than the network may approve;
+- is passed over when it belongs to the sixteenth request of a window, states an answer time within the timer, or is stamped before the last step;
 
-The other five write a dead letter for a late answer that finds no log entry, let the mark overwrite the other flags, let a report take the mark back, take a report of too high an amount, or accept a late answer at version 6. Each of the 16 breaks a worked example and differs from the other model on seeded streams. So this part of the rules rests on the comparison with the oracle and on the examples, and not on the invariants.
+or a late answer that finds no log entry becomes a dead letter. The other two let the mark overwrite the other flags, or let a report take the mark back. Each of the 13 breaks a worked example and differs from the other model on seeded streams. So this part of the rules rests on the comparison with the oracle and on the examples, and not on the invariants.
+
+The invariants do see a late yes that reserves nothing and writes its entry, or reserves twice (VS12, `INV-023`), one taken without a look at the credit (VS13), at whether the account is open (VS14) or at the issuer it names (VS15).
 
 **Who sent a late answer.** A record that names the right issuer is taken, also when the request says that this issuer never answers (S83). Nothing in the table keeps the record's author, and the reserved credit looks like any other.
 
@@ -384,7 +401,7 @@ A late answer that is lost, repeated, moved, changed or invented is an edit of t
 
 Version 17 is a version for a whole run. The manifest names it with `rules_version = 17`. `--apply-rules 17` on such a stream asks for what happens anyway. `--apply-rules` with another version on it is refused, and so is `--apply-rules 17` on a stream whose manifest names another version (`SWITCH-037`).
 
-**Could a run change into it in the middle of a year?** From a version that has the stand-in of version 6: yes, at a clean barrier after a step at 00:00 UTC later than `START_NS`, and nothing has to be levelled. The daily reset has just set count and sum to 0, so byte 38 is 0 and reads as "no block"; `block_first`, `standin_breaks` and bit 5 are bytes that were always 0. The scripts change runs there and go on without a fault. Three things follow, and a text that offers the change has to state them:
+**Could a run change into it in the middle of a year?** From a version that has the stand-in of version 6 it is possible, at a barrier directly after a step that closed a day, and nothing has to be levelled. The daily reset has just set count and sum to 0. Byte 38 gets another layout, but the 0 that stands there means the same in both: nothing is counted. `block_first`, `standin_breaks` and bit 5 are bytes that were always 0. The scripts change runs there and go on without a fault. Three things follow, and a text that offers the change has to state them:
 
 - **At no other barrier.** Inside a day the count is above 0 and byte 38 would be read as a count without a block. At the barrier of `START_NS` it can be too: that step closes no day, and the requests of the day before the range are still counted.
 - **An outage that spans the change starts again on day 1.** The version before does not keep the days.
@@ -400,7 +417,7 @@ None of this is a rule here.
 |---|---|
 | **The change of version in a running year** | That the change is made at a barrier as §16 describes, that each life's limits are its own version's, and that the checker is told the request number of each account at the change |
 | **Reversal** | A shop that got no answer in time takes its request back with a reversal for the full amount. That is the source's general duty when an answer cannot be delivered (§19). The pair, a shop that heard nothing while the network counted an approval, is worked out in `stand-in-complete-examples-waiting.md`. The reversal has to free the hold of an approval with `response` 6 and with 12, and to work before the report as well as after it. The network's count does not go back: the limits bound what it promised |
-| **The front of the path** (how the card was presented, and a check of it) | A failed check is refused in stand-in too, before the limits, with a code that is not 6 and that uses up no limit. That is the network's refusal and no answer by the issuer, so it does not mark a block. A late answer carries whatever its request carries; the check is not made on it again |
+| **The front of the path** (rules version 10: how the card was presented, and a check of it) | A request that fails the check is a dead letter, in time and late, before the network or the issuer sees it. Nobody has answered it, so it opens no block and marks none, and it moves no request number and uses up no limit. A late answer to it finds no log entry and has no effect. A late answer carries whatever its request carries; the check is not made on it again |
 | **Limits by entry method** | They are the issuer's. The network does not know them, as it does not know the request limit, so they do not change its answer, and the request is counted for them. A late answer that would pass one of them is a late no. Whether an issuer can hand such limits to the network is open there |
 | **Tokens** | The block belongs to the account, whatever card number or token was used. A late yes takes from what is left on a virtual card as an approval does |
 | **Disputes** | A clearing marked `NO_APPROVAL` can be one the network refused, and one it approved without the issuer's knowledge. `response` tells them apart |
@@ -446,7 +463,7 @@ The texts were read; none is copied here. No requirement line takes a value from
 |---|---|---|
 | United States, standard | 4, 6, 6, 6 | 50, 100, 150, 200 dollars |
 | United States, enhanced | | 100, 200, 300, 400 dollars |
-| United States, business and professional | 4, 6, 6, 6 recommended | 750, 1,000, 1,000, 1,000 dollars |
+| United States, business and professional | 4, 6, 6, 6, both as the least and as recommended | 750, 1,000, 1,000, 1,000 dollars |
 | Canada | 4, 6, 6, then **5** | |
 
 One printed number falls, Canada's on day 4. For a **credit** card in the United States nothing is printed: its limits stand at or above the network's defaults, and the defaults are in a form that the rule book names and does not show. So the shape of the limits here, four days that add up, is borrowed from debit, and against it stands the word "daily" in the global text, which covers credit as well.
@@ -493,7 +510,7 @@ The options, with their cases, are in `../decisions/stand-in-complete.md`. This 
 | §5.5 | 135 a report, 136 another amount, 137 one bit, 138 bytes of each kind |
 | §6.1, §6.2 | 139 and 140 the block's first request, 141 `recon_breaks`, 142 to 145 the hold of a late yes, 146 clearing and expiry, 147 refusals |
 | §6.3, §9, §10 | 148 the next day, 149 the end, 150 no day closed, 151 and 152 the comparison, 153 and 154 the mark, 155 it stays, 156 nothing else, 157 bytes of a step |
-| §13 | 158 VS7, 159 VS8, 160 VS9, 161 VS10, 162 VS11, 163 VS5, 164 V8, 165 V10, 166 V11, 167 V17, 168 V28, 169 the flags of a stream without irregular clearings |
+| §13 | 158 VS7, 159 VS8, 160 VS9, 161 VS10, 162 VS11, 163 VS5, 164 V8, 165 V10, 166 V11, 167 V17, 168 V28, 169 the flags of a stream without irregular clearings, 175 VS12, 176 VS13, 177 VS14, 178 VS15 |
 | §13, the checker | 170 one table, 171 what is no longer judged, 172 requests beyond the log, 173 below version 17, 174 the slot reported |
 
 ## 22. Open Questions

@@ -7,8 +7,8 @@ python3 complete_check.py compare [N [FIRST]]  N streams of complete_streams.py:
                                  STANDIN-101; late answers and reports lost, repeated and moved behind the step.  From FIRST
                                  1000000 on the streams are those that aim at rare situations
 python3 complete_check.py change [N]   a run of version 6 that goes on as version 17 at each midnight barrier
-python3 complete_check.py misreadings [N [PART OF]]  wrong readings planted in complete_b.py: each is played on N streams and
-                                 N/2 aimed ones until ten differ; which invariants reject the wrong tables of these, and which worked
+python3 complete_check.py misreadings [N [PART OF [ENOUGH]]]  wrong readings planted in complete_b.py: each is played on N streams
+                                 and N/2 aimed ones until ENOUGH (10) differ; which invariants reject the wrong tables of these, and which worked
                                  examples it breaks; fails when one shows on no stream or breaks no example. PART OF: a share
 python3 complete_check.py examples  both models against stand-in-complete-examples.md, the examples of version 6 at version 17
                                  with it, and the numbers of values against those stated in complete_examples.py
@@ -71,7 +71,7 @@ def compare(n, first=0):
     diffs, bad, seen = [], [], collections.Counter()
     for seed in range(first, first + n):
         d, recs = streams.make(seed)
-        regular = seed % 4 == 3
+        regular = streams.regular(seed)
         a, b = new_a(d), new_b(d)
         at = life.differ(a, b, recs)
         if at is not None:
@@ -177,7 +177,7 @@ def change(n):
                     keep = inv.view(m)
                     inv.restore(m, keep)
                     for v in inv.check(m, (), h):
-                        if v.split()[0] in ('VS1', 'VS7', 'VS8', 'VS9', 'VS10', 'VS11'):
+                        if v.split()[0] in ('VS1', *('VS%d' % k for k in range(7, 16))):
                             bad.append((seed, stop, v))
             marked = [(a, q) for a in range(m.A) for q in range(m.N) if m.approval(a, q).flags & 32]
             seen['marks after a change'] += len(marked)
@@ -193,6 +193,12 @@ def examples():
     ok = True
     for name, make in (('complete_a', new_a), ('complete_b', new_b)):
         res = [(s.split('.')[0], *ex.example(s, make)) for s in ex.sections()]
+        for s in ex.sections():
+            if s.split('.')[0] not in ex.SPECIAL:
+                bad = judged(*ex.stopped(s), onto=make)
+                ok &= not bad
+                if bad:
+                    print(name, s.split('.')[0], 'violates', bad)
         for k, _, err in res:
             if err:
                 ok = False
@@ -220,6 +226,8 @@ def raised():
 # -- misreadings: pairs of text of complete_b.py and text put in its place -------------------------------------------------
 ENTRY = ' or self.g(w, 16, 8) // 16**place % 16 != 6'
 ISSUER = ' or self.wrote != 1 + a % self.p.issuers'
+PLACE = '        if place not in range(16) or'
+LATE_ = 'self.late, self.wrote = self.v17 and cat == V,'
 OPEN_ = 'self.g(w, 0, 1) and not full and '
 FIT = 'val + self.g(w, 28, 4) <= self.g(w, 8, 8, True)'
 SIX = '            self.add(w, 16, 8, 6 * 16**place)\n'
@@ -294,6 +302,13 @@ W = [
     ('a report before the record leg has no effect', (AMOUNT, 'if self.v17 and self.advice and self.g(h, 4, 4) != val:')),
     ('version 6 knows the late answer', ('self.v17 and cat == V', '(self.v17 or self.true.rules_version == 6) and cat == V')),
     ('the first account alone has blocks that end', (ENDS, ENDS.replace('if k', 'if a == 0 and k'))),
+    ('a late answer reads the credit left without its sign', (FIT, 'val + self.g(w, 28, 4) <= self.g(w, 8, 8)')),
+    ('the sixteenth entry of the log is out of reach', (PLACE, '        if place not in range(15) or')),
+    ('the place in the log is taken modulo 16', (PLACE, '        place %= 16\n' + PLACE)),
+    ('a late answer that states an answer time within the timer is none', (LATE_, 'self.late, self.wrote = self.v17 and cat == V and struct.unpack_from("<I", rec, 80)[0] > self.p.standin_timer_ms,')),
+    ('a late answer stamped before the last step has no effect', ('            return self.answer(h, val)', '            return self.answer(h, val) if ts >= self.g(0, 8, 8) else None')),
+    ('a late yes for more than the request is a no', (FIT, FIT + ' and not 0 < self.g(h, 4, 4) < val')),
+    ('a late yes above the greatest amount of the network is a no', (FIT, FIT + ' and val <= self.p.standin_max_amount')),
 ]
 
 
@@ -319,7 +334,7 @@ def broken(sec, make):
         return True
 
 
-def misreadings(n, part=0, of=1):
+def misreadings(n, part=0, of=1, enough=10):
     seeds = [s for k in range(n // 2) for s in (2 * k, streams.AIMED + k, 2 * k + 1)]
     cases = [streams.make(s) for s in seeds]
     right = [state(played(new_a, d, recs)[0]) for d, recs in cases]
@@ -337,12 +352,14 @@ def misreadings(n, part=0, of=1):
             played_ += 1
             if wrong(*c) != r:
                 hit.append(i)
-            if len(hit) == 10:
+            if len(hit) == enough:
                 break
-        found = collections.Counter(v for i in hit if wrong(*cases[i]) for v in judged(*cases[i], onto=make, regular=seeds[i] % 4 == 3))
+        found = collections.Counter(v for i in hit if wrong(*cases[i]) for v in judged(*cases[i], onto=make, regular=streams.regular(seeds[i])))
         shown = [s.split('.')[0] for s in ex.sections() if broken(s, make)]
         missed += not hit or not shown
-        if not found:
+        # STANDIN-169 alone is no catch: whether a clearing came before its approval expired is judged by the right model's calendar,
+        # which a checker of the wrong program does not have
+        if not set(found) - {'STANDIN-169'}:
             silent.append(what)
         print(f"{len(hit):3} of {played_:3}  {what}  (invariants: "
               f"{', '.join(f'{k} {v}' for k, v in sorted(found.items())) or 'silent'}; examples: {' '.join(shown) or 'none'})", flush=True)
@@ -363,7 +380,11 @@ PLANTED = [  # example, its first CHECKPOINT (0) or one after the TICK of this t
     ('S102', 0, (0, 32, 4, 1), True, 'VS11'),
     ('S102', 0, (3, 30, 1, 1), False, 'INV-013'),
     ('S102', 0, (0, 36, 1, 1), False, 'INV-013'),
-    ('S88', 0, (1, 16, 8, 6), True, ''),
+    ('S88', 0, (1, 16, 8, 6), True, 'VS12'),
+    ('S88', 0, (1, 28, 4, 0), True, 'VS12'),
+    ('S88', 0, (1, 28, 4, 50_001), False, 'VS13'),
+    ('S88', 0, (1, 0, 1, 0), False, 'VS14'),
+    ('S86', 0, (1, 16, 8, 12), True, 'VS12 VS15'),
     ('S103', '2028-01-02T00:00:00', (27, 50, 1, 0), False, 'VS10'),
     ('S103', '2028-01-02T00:00:00', (29, 50, 1, 32), False, 'VS10'),
     ('S103', '2028-01-02T00:00:00', (0, 32, 4, 2), True, 'VS11'),
@@ -392,7 +413,12 @@ def planted():
         got = sorted({x.split()[0] for x in inv.check(m, (), h if known else None)})
         bad += bool(clean) or got != want.split() or was == v
         print(name, 'slot', slot, 'byte', off, 'right', was, 'planted', v, 'with' if known else 'without', 'ingress and egress, reported', got, 'wanted', want or 'nothing', clean or '')
-    return not bad
+    # a judge that takes the recorded amounts of the barrier in place of those of the step reports the right program at S127 alone
+    right, inv.History.breaks = inv.History.breaks, lambda self, m: right(self, m, True)
+    wrong = {n: v for n in (s.split('.')[0] for s in ex.sections()) if n not in ex.SPECIAL and (v := judged(*ex.stopped(ex.named(n))))}
+    inv.History.breaks = right
+    print('a judge with the recorded amounts of the barrier reports', wrong)
+    return not bad and wrong == {'S127': {'VS11'}}
 
 
 # -- vectors -------------------------------------------------------------------------------------------------------------

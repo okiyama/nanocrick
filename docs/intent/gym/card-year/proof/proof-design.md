@@ -2397,7 +2397,7 @@ blocks     <count> open, <count> ended with a difference, <count> approvals mark
 
 ### 17.3 The cases
 
-The examples S73 to S121 of `../rules/stand-in-complete-examples.md` are *day cases*, run like the stand-in cases of §9.8 (`NC-GYM-CARD-PROOF-1397`). S119, S120 and S121 are about parameters, bytes and a manifest and belong to unit tests (`NC-GYM-CARD-PROOF-1398`). The other **46** are one stream each, S118 at rules version 6 and all others at version 17, and the suite fails when it ran another number (`NC-GYM-CARD-PROOF-1399`). Pipeline and oracle agree on sinks and slots at every barrier, no invariant is violated, and each of the two is held by itself to every value that the example states (`NC-GYM-CARD-PROOF-1400`). Each stated value raised by one must be noticed (`NC-GYM-CARD-PROOF-1401`).
+The examples S73 to S127 of `../rules/stand-in-complete-examples.md` are *day cases*, run like the stand-in cases of §9.8 (`NC-GYM-CARD-PROOF-1397`). S119, S120 and S121 are about parameters, bytes and a manifest and belong to unit tests (`NC-GYM-CARD-PROOF-1398`). The other **52** are one stream each, S118 at rules version 6 and all others at version 17, and the suite fails when it ran another number (`NC-GYM-CARD-PROOF-1399`). Pipeline and oracle agree on sinks and slots at every barrier, no invariant is violated, and each of the two is held by itself to every value that the example states (`NC-GYM-CARD-PROOF-1400`). Each stated value raised by one must be noticed (`NC-GYM-CARD-PROOF-1401`).
 
 **The older examples at version 17.** The 68 examples of `../rules/stand-in-examples.md` that play a stream at version 6 run at version 17 too, against the values printed there with the changes of the table at the end of `stand-in-complete-examples.md` (`NC-GYM-CARD-PROOF-1402`).
 
@@ -2416,9 +2416,9 @@ The image the second life began with must hold the entry, or the day, that the r
 
 ### 17.4 Invariants
 
-`proof::check` evaluates VS1, VS5 and VS7 to VS11 and the version 17 forms of the older ones (`NC-GYM-CARD-PROOF-1407`), and names what it skipped (`NC-GYM-CARD-PROOF-1408`). It judges the flags of a well-formed stream by `STANDIN-169` (`NC-GYM-CARD-PROOF-1409`). Below version 17 it names none of VS7 to VS11 (`NC-GYM-CARD-PROOF-1410`).
+`proof::check` evaluates VS1, VS5 and VS7 to VS15 and the version 17 forms of the older ones (`NC-GYM-CARD-PROOF-1407`), and names what it skipped (`NC-GYM-CARD-PROOF-1408`). It judges the flags of a well-formed stream by `STANDIN-169` (`NC-GYM-CARD-PROOF-1409`). Below version 17 it names none of VS7 to VS15 (`NC-GYM-CARD-PROOF-1410`).
 
-The checker must report exactly this for an image in which one field is another one than the example states (`NC-GYM-CARD-PROOF-1411`). The image is that of S102 at its CHECKPOINT, and that of S103 behind the TICK of 2 January 00:00:
+The checker must report exactly this for an image in which one field is another one than the example states (`NC-GYM-CARD-PROOF-1411`). The image is that of S86, S88 or S102 at its CHECKPOINT, or that of S103 behind the TICK of 2 January 00:00:
 
 | Image | Field | Right | Planted | Judged with ingress and egress | Reported | The wrong rule behind it |
 |---|---|---|---|---|---|---|
@@ -2432,11 +2432,16 @@ The checker must report exactly this for an image in which one field is another 
 | S102 | `standin_breaks` | 0 | 1 | yes | VS11 | a break is counted before the block ends |
 | S102 | byte 30 of LEDGER slot 3 | 0 | 1 | no | V13 | |
 | S102 | byte 36 of the WORLD slot | 0 | 1 | no | V13 | |
+| S88 | `decision_log` of AUTH slot 1 | 12 | 6 | yes | VS12 | a late yes reserves and is not remembered |
+| S88 | `holds_window` of AUTH slot 1 | 20,000 | 0 | yes | VS12 | a late yes reserves nothing |
+| S88 | the same | 20,000 | 50,001 | no | VS13 | the credit left is not looked at |
+| S88 | `status` of AUTH slot 1 | 1 | 0 | no | VS14 | a late yes needs no open account |
+| S86 | `decision_log` of AUTH slot 1 | 6 | 12 | yes | VS12 and VS15 | an approval by the network is logged as known |
 | S103 | `flags` of APPROVAL slot 27 | 32 | 0 | no | VS10 | a missing report is not marked |
 | S103 | `flags` of APPROVAL slot 29 | 0 | 32 | no | VS10 | an approval by the issuer is marked |
 | S103 | `standin_breaks` | 1 | 2 | yes | VS11 | a break for each side |
 
-Two plantings pass, and the comparison with the oracle alone finds them (`NC-GYM-CARD-PROOF-1412`): in S88 an entry 6 in the place of the 12 of a late yes, and in S103 the mark on APPROVAL slot 7, whose report came in time.
+One planting passes, and the comparison with the oracle alone finds it (`NC-GYM-CARD-PROOF-1412`): in S103 the mark on APPROVAL slot 7, whose report came in time.
 
 ### 17.5 Mutants
 
@@ -2447,13 +2452,20 @@ Two plantings pass, and the comparison with the oracle alone finds them (`NC-GYM
 | A late yes counts after a refusal | S78 |
 | A late no takes the network's approval away | S75 |
 | A second late yes reserves twice | S80 |
-| A late yes reserves nothing | S73. The invariant checker misses it |
+| A late yes reserves nothing | S73. The invariant checker sees it too: VS12 at a barrier inside the window, `INV-023` after the step |
 | A late yes reserves the amount and leaves the entry 6 | S80 |
 | A late answer of another issuer counts | S83 |
 | A late answer is taken on an account that is not open | S81 |
 | A late answer does not look at the request limit | S112 |
 | A late answer is counted for the request limit | S112 |
 | A late yes for exactly what is left is refused | S80 |
+| The credit left is read without its sign for a late answer | S122 |
+| The sixteenth log entry is out of a late answer's reach | S123 |
+| The place in the log is taken modulo 16 for a late answer | S123 |
+| `answer_ms` of a late answer is read | S124 |
+| A late answer stamped before the last step is passed over | S125 |
+| A late yes for more than the request is refused | S126 |
+| A late yes above `STANDIN_MAX_AMOUNT` is refused | S126 |
 | `card.issuer` compares with `open_to_buy` alone | S88 |
 | The hold of a late yes waits for the report | S73 |
 | The late answer marks the block | S73 |
@@ -2487,7 +2499,7 @@ Attacked: two parties answer one request inside one window, in either order and 
 |---|---|
 | A break means that a report is lost | **False**. A report that comes after the end of the block makes one too (`../rules/stand-in-complete-design.md` §10) |
 | A lost report and one that is on its way can be told apart at a barrier | **False** |
-| The invariants notice every wrong late answer | **False**. A late yes that reserves nothing passes them all (§17.5) |
+| The invariants notice every wrong late answer | **False**. A program that refuses a late yes for exactly what is left passes them all (S80, §17.5): no record says which late answers are a yes |
 | A late answer that arrives after the next settlement step is right to have no effect | Not claimed of any payment system. It follows from the hourly step |
 | A year generated by the world leaf attacks two answers with a stop between them | **False**. `standin-answers` and the aimed kills do |
 | A year that changes into version 17 | Not claimed: a program refuses it. `../rules/stand-in-complete-design.md` §16 says at which barrier it could |

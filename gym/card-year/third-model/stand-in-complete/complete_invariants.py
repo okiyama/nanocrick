@@ -1,9 +1,10 @@
-"""VS1, VS5 and VS7 to VS11, and V1 to V30, VL1 to VL5 at version 17, as predicates over a table of model A at a barrier.
+"""VS1, VS5 and VS7 to VS15, and V1 to V30, VL1 to VL5 at version 17, as predicates over a table of model A at a barrier.
 
 The older invariants judge a view of the table in which stand-in is translated back, as standin_invariants.py does: an approval
 that the issuer knows of by its late yes (12) is one of the issuer's (1), and the block, the breaks and the marks are 0.  VS9 and
 VS11 are computed from the records and the steps: a block is played again from egress, the answers in time and the TICKs.  The table
-adds to VS11 which approvals a late yes has confirmed."""
+adds to VS11 which approvals a late yes has confirmed.  VS12, VS15 and INV-023 need the records for the amounts and the issuers they
+name, VS13 and VS14 the table alone."""
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'stand-in'))
@@ -19,6 +20,8 @@ class History(six.History):
         super().__init__(m)
         self.sums, self.blocks, self.seen, self.unsure = {}, {}, {}, set()
         self.recorded, self.told, self.ended, self.days, self.answers = {}, set(), [], 0, set()
+        self.named, self.owned = {}, set()                  # VS12: the amounts that an approval's legs and late answers name; VS15
+        self.sound, self.sent_out, self.had = True, {}, set()   # INV-023: its condition so far; emitted requests without a record leg yet
         self.count = 0
         self.since = changed or {}
 
@@ -30,6 +33,7 @@ class History(six.History):
         more, self.count = len(m.egress) > self.count, len(m.egress)
         kind = u(r, 20, 2) if r[22] == 1 else 0
         app, x = u(r, 68, 4), u(r, 24, 8)
+        self.reconciled(kind, app, x, more, did)
         if kind == 2 and did != 'ignored':
             a, n = divmod(app - m.P0, m.N)
             fresh, late = n >= self.seen.get(a, 0), u(r, 80, 4) > m.TIMER
@@ -48,6 +52,8 @@ class History(six.History):
             self.told.add(u(r, 16, 4))
         elif kind == V:
             self.answers.add(app)
+            if u(r, 78, 2) == 1 + (app - m.P0) // m.N % m.I:
+                self.owned.add(app)
         closed = m.slot(0).days_closed
         if closed != self.days:
             for a, block in list(self.blocks.items()):
@@ -57,11 +63,28 @@ class History(six.History):
                     del self.blocks[a]
             self.days = closed
 
-    def breaks(self, m):
-        """The ended blocks with a difference. Which late answers were a yes is read from the table: the records do not say it."""
+    def reconciled(self, kind, app, x, more, did):
+        """The amounts named, and the condition of INV-023: no late answer names another amount than its request, and each emitted
+        request has its one record leg, with its amount, before the next step."""
+        if kind in (2, 3, V):
+            self.named.setdefault(app, set()).add((kind, x))
+            if kind != 3 and any(k == V for k, _ in self.named[app]):
+                self.sound &= len({y for k, y in self.named[app] if k != 3}) == 1
+        if kind == 2 and more:
+            self.sound &= app not in self.had
+            self.sent_out[app] = x
+        elif kind == 3:
+            self.sound &= app not in self.had and self.sent_out.pop(app, x) == x
+            self.had.add(app)
+        elif did == 'tick':
+            self.sound &= not self.sent_out
+
+    def breaks(self, m, now=False):
+        """The ended blocks with a difference. Which late answers were a yes is read from the table: the records do not say it.
+        The amounts are those recorded when the step was applied; now: those of the barrier, a wrong reading of STANDIN-162."""
         n = 0
         for given in self.ended:
-            known = [y for k, _, told, y in given if told or m.slot(k).response == STANDIN_CONFIRMED]
+            known = [m.slot(k).request_amount if now else y for k, _, told, y in given if told or m.slot(k).response == STANDIN_CONFIRMED]
             n += (len(known), sum(known)) != (len(given), sum(x for _, x, *_ in given))
         return n
 
@@ -114,6 +137,15 @@ def check(m, earlier=(), history=None, regular=False):
             b = history.blocks.get(a)
             want = (b['day'] + 4 * (b['answered'] and b['day'] < 4), len(b['given']), sum(x for _, x in b['given'])) if b else (0, 0, 0)
             need((block, count, total) == want, 'VS9', a)
+        granted = [m.P0 + a * m.N + s.window_base + i for i in range(16) if s.decision_log >> 4 * i & 15 in (1, STANDIN_CONFIRMED)]
+        if history and all(m.slot(h).legs & 1 and len({x for _, x in history.named.get(h, ())}) == 1 for h in granted):
+            need(s.holds_window == sum(m.slot(h).request_amount for h in granted), 'VS12', a)
+        need(not s.holds_window or s.holds_window <= s.open_to_buy, 'VS13', a)
+        need(s.status or not s.holds_window and not granted, 'VS14', a)
+        if history:
+            both = {m.P0 + a * m.N + s.window_base + i for i in range(16) if s.decision_log >> 4 * i & 15 == STANDIN_CONFIRMED}
+            both |= {h for h in range(m.P0 + a * m.N, m.P0 + a * m.N + m.N) if m.slot(h).response == STANDIN_CONFIRMED}
+            need(both <= history.owned, 'VS15', a)
         ended = first - 1 if first else s.window_base       # the requests below belong to blocks that have ended
         since = history.since.get(a, 0) if history else 0
         for n in range(m.N):
@@ -135,6 +167,8 @@ def check(m, earlier=(), history=None, regular=False):
                      and (q.response != 12 or m.P0 + a * m.N + n in history.answers), 'VS5', (a, n))
     if history and not history.unsure:
         need(w.standin_breaks == history.breaks(m), 'VS11', '')
+    if history and history.sound:
+        need(not w.recon_breaks, 'INV-023', '')
     need(not any(w.b[36:64]), 'INV-013', 0)
     keep = view(m)
     bad += five.check(m, [e[1] for e in earlier], history)

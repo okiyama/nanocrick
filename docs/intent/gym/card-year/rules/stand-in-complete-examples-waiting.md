@@ -43,6 +43,6 @@ The issuer is silent or late. The network approves and counts 20,000, and its an
 
 | Case | What happens | What has to come out |
 |---|---|---|
-| U1 | the value that proves the card is wrong; the issuer answers after nine seconds with what would be a late yes | the network refuses with version 10's code 8 before it looks at its limits. No count, no sum, no block. The late answer finds entry 8, which is not 6: no effect. After the step `DECLINED`, `response` 8, no hold |
+| U1 | the value that proves the card is wrong, in a request with an `answer_ms` of 9,000; nine seconds later a late answer names it all the same | the request is a dead letter, reason 11, before the network or the issuer sees it. No log entry, no count, no sum, no block, and its number stays free. The late answer finds entry 0: no effect, as when nothing was asked (S82). After the step no hold |
 
-An open block is not marked by such a refusal, whatever the answer time: no issuer answered.
+An open block is not marked by such a request, in time or late: nobody answered it. The genuine request with the same number is answered as if nothing had come before it, and in time it marks.

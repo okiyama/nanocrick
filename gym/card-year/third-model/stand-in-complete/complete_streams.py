@@ -135,9 +135,11 @@ def aimed(seed):
     """One or two accounts whose issuers are slow and silent by turns, with the situations that the other streams seldom have: a late
     answer or a request for exactly what is left, one cent more, or what would be left without the window; answers at the timer and a
     millisecond after it; no route inside a block; a step missing at midnight; an account that is not open and has been paid; a
-    CHECKPOINT inside a day."""
+    CHECKPOINT inside a day;
+    a late answer that states an answer time of 0 or is stamped before the last step; more than sixteen requests in one window, with a
+    late answer to the sixteenth and to the seventeenth."""
     g = random.Random(29 * 10**9 + seed)
-    d = dict(six.base(seed, g), R=V, A=2, DAYS=12, N=60, STANDIN_TIMER_MS=2_000, STANDIN_MAX_AMOUNT=20_000, STANDIN_DAY_SUM=30_000, STANDIN_DAY_COUNT=4)
+    d = dict(six.base(seed, g), R=V, A=2, DAYS=12, N=80, STANDIN_TIMER_MS=2_000, STANDIN_MAX_AMOUNT=20_000, STANDIN_DAY_SUM=30_000, STANDIN_DAY_COUNT=4)
     d = later_days(g, d)
     m, out, nxt, epoch, reports = Model(**d), [], [0, 0], 0, []
 
@@ -150,7 +152,20 @@ def aimed(seed):
         else:
             push(PAY(a + 1, m.A, 0, 30_000, m.OPEN_NS + H))
     push(TICK(m.START_NS))
+    busy = g.choice((None, *range(12)))
     for day in range(12):
+        if day == busy and nxt[0] < m.N - 18:
+            t = m.START_NS + day * DAY_NS + H // 4
+            push(TICK(t - 1))
+            legs = []
+            for k in range(17):
+                ms = 9_000 if k in (0, 15, 16) and g.random() < .9 else 0
+                legs.append((1, m.P0 + nxt[0], g.choice((100, 300)) if k < 15 else g.choice((100, 2_000)), t + k * 10**9))
+                nxt[0] += 1
+                push(DECIDE(*legs[k], answer_ms=ms, issuer=1))
+                push(RECORD(*legs[k], answer_ms=ms, issuer=1))
+            for k in g.sample((0, 15, 16), 3):
+                push(LATE(*legs[k][:3], t + 10**11, answer_ms=9_000, issuer=1))
         for hour in sorted(g.sample(range(1, 23), 4)):
             t = m.START_NS + day * DAY_NS + hour * H
             for k in range(g.choice((1, 2, 3))):
@@ -169,7 +184,8 @@ def aimed(seed):
                 for _ in range(g.choice((0, 1, 1, 2)) if ms > 2_000 else 0):
                     left = max(1, s.open_to_buy - s.holds_window)
                     y = g.choice((x, x, left, left + 1, max(1, s.open_to_buy), 100))
-                    push(LATE(*args[:2], y, args[3] + 9 * 10**9, answer_ms=ms, issuer=iss))
+                    at = args[3] + 9 * 10**9 if g.random() < .8 else max(m.OPEN_NS, m.slot(0).last_settle_ns - H // 2)
+                    push(LATE(*args[:2], y, at, answer_ms=g.choice((ms, ms, ms, 0)), issuer=iss))
                 if ms > 2_000 and iss == own and g.random() < .5:
                     reports.append((args, iss))
             if g.random() < .3:
@@ -192,10 +208,14 @@ def aimed(seed):
 AIMED = 1_000_000                                           # seeds from here on
 
 
+def regular(seed):
+    return seed % 4 == 3 and seed < AIMED                   # a stream of well_formed
+
+
 def make(seed):
     if seed >= AIMED:
         return aimed(seed)
-    return well_formed(seed) if seed % 4 == 3 else answered(seed)
+    return well_formed(seed) if regular(seed) else answered(seed)
 
 
 def edited(seed):

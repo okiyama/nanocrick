@@ -7,7 +7,7 @@ Rules: `stand-in-complete-design.md`. Requirement lines: `stand-in-complete-spec
 - `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `N = 20`, `I = 4`, `R = 17`, `RUN_TAG = 1`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100`, `HOLD_DAYS = 7`, `STANDIN_TIMER_MS = 2,000`, `STANDIN_MAX_AMOUNT = 20,000`, `STANDIN_DAY_SUM = 50,000`, `STANDIN_DAY2_SUM = 75,000`, `STANDIN_DAY3_SUM = 75,000`, `STANDIN_DAY4_SUM = 75,000`, `STANDIN_DAY_COUNT = 5`, `STANDIN_DAY2_COUNT = 8`, `STANDIN_DAY3_COUNT = 8`, `STANDIN_DAY4_COUNT = 8`.
 - The slots are WORLD 0; AUTH 1, 2; LEDGER 3, 4; STATEMENT 5, 6; APPROVAL 7 to 26 for account 0 and 27 to 46 for account 1. Request `n` of account 0 has slot `7 + n`, of account 1 slot `27 + n`.
 - A TICK stands at 1 January 00:00 and at every full hour after it, before any other record of that instant. The TICKs are not listed.
-- A `LATE_ANSWER` carries the payload of its request, with `answer_ms` 9,000. "`answer_ms` 9,000" on a request means that the issuer takes nine seconds, seven more than the timer allows; "never" is 4,294,967,295.
+- A `LATE_ANSWER` carries the payload of its request, with `answer_ms` 9,000 where the row names no other. "`answer_ms` 9,000" on a request means that the issuer takes nine seconds, seven more than the timer allows; "never" is 4,294,967,295.
 - `standin_block` is 0 without a block, 1 to 4 for its day, and 5, 6, 7 for day 1, 2, 3 with the mark of an answer in time. `block_first` is 0, or one more than a request number. In `flags`, 32 is `UNREPORTED`.
 - Stored seconds: 00:00 on the `n`-th of January is second `n × 86,400`.
 
@@ -934,6 +934,92 @@ The blank lines stand for the lines between; a manifest has none. The counts are
 | `rules_version = 17` and the lines of version 6 only | refused, exit code 65 |
 | `rules_version = 6`, the lines of version 6 and `records_late_answer = 0` at its place | refused, exit code 65 |
 | `rules_version = 6` and the lines of version 6 | accepted |
+
+## A late answer at the edges, and a record leg after the end of a block
+
+### S122. A late answer on an account over its limit
+
+The first purchase is known by its report and takes the account 10,000 over its limit at 10:00: `10,000 − 20,000 = −10,000` is left. The late answer to request 1 asks for 5,000 of that, and a second one for 1 cent. Both are a no. A program that reads the credit left without its sign finds a very large number and says yes.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 10,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:31 | `ADVICE` account 0, request 0, 20,000 | dropped |
+| 1 Jan 10:30 | request: account 0, request 1, 5,000, `answer_ms` 9,000 | **emitted** |
+| 1 Jan 10:30:09 | `LATE_ANSWER` account 0, request 1, 5,000 | dropped |
+| 1 Jan 10:30:10 | `LATE_ANSWER` account 0, request 1, 1 | dropped |
+| **1 Jan 10:30:10** | **state** | AUTH 1: `open_to_buy` −10,000, `decision_log` `0x6`, `holds_window` 0, `standin_sum` 25,000, `standin_count` 2, `standin_block` 1 |
+| **1 Jan 11:00** | **state** | APPROVAL 7: `state` 1, `response` 6, `hold` 20,000; APPROVAL 8: `state` 0, `response` 6, `hold` 0; WORLD 0: `recon_breaks` 0 |
+
+### S123. The last entry of the log, and the first request beyond it
+
+Request 0 is late, requests 1 to 14 are answered in time, requests 15 and 16 are late. The log holds sixteen entries, so request 15 has the last one and request 16 has none. The late answer to request 16 changes nothing. It must not reach entry `16 − 16 = 0`, which is a 6 and belongs to request 0. The late answer to request 15 is a yes, and `14 × 100 + 100 = 1,500` is reserved.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 100, `answer_ms` 9,000 | **emitted** |
+| 1 Jan 09:31 | fourteen requests, 1 to 14: account 0, 100 each, `answer_ms` 0 | **emitted**, each |
+| 1 Jan 09:32 | request: account 0, request 15, 100, `answer_ms` 9,000 | **emitted** |
+| 1 Jan 09:33 | request: account 0, request 16, 5,000, `answer_ms` 9,000 | dropped |
+| 1 Jan 09:34 | `LATE_ANSWER` account 0, request 16, 5,000 | dropped |
+| **1 Jan 09:34** | **state** | AUTH 1: `decision_log` `0x6111111111111116`, `holds_window` 1,400, `standin_sum` 5,200, `standin_count` 3, `standin_block` 5 |
+| 1 Jan 09:35 | `LATE_ANSWER` account 0, request 15, 100 | dropped |
+| **1 Jan 09:35** | **state** | AUTH 1: `decision_log` `0xc111111111111116`, `holds_window` 1,500 |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 0, `response` 6; APPROVAL 22: `state` 1, `response` 12, `hold` 100; APPROVAL 23: `state` 3, `response` 15, `hold` 0; AUTH 1: `open_to_buy` 98,500; WORLD 0: `recon_breaks` 0 |
+
+### S124. A late answer that states an answer time of 0
+
+`answer_ms` of a late answer is not read (`STANDIN-111`). It is a yes like any other.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` 9,000 | **emitted** |
+| 1 Jan 09:30:09 | `LATE_ANSWER` account 0, request 0, 20,000, `answer_ms` 0 | dropped |
+| **1 Jan 09:30:09** | **state** | AUTH 1: `decision_log` `0xc`, `holds_window` 20,000 |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 1, `response` 12, `hold` 20,000; AUTH 1: `open_to_buy` 30,000 |
+
+### S125. A late answer stamped before the last step
+
+The record stands behind the request in the stream and carries a time of before the TICK of 10:00. Its place counts and its timestamp does not: the entry of request 0 is in the open window, and the late answer is a yes.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 10:06 | request: account 0, request 0, 20,000, `answer_ms` 9,000 | **emitted** |
+| 1 Jan 09:54 | `LATE_ANSWER` account 0, request 0, 20,000 | dropped |
+| **1 Jan 10:06** | **state** | AUTH 1: `decision_log` `0xc`, `holds_window` 20,000 |
+| **1 Jan 11:00** | **state** | APPROVAL 7: `state` 1, `response` 12, `hold` 20,000; AUTH 1: `open_to_buy` 30,000 |
+
+### S126. A late yes above the request and above the network's greatest amount
+
+The network approved 5,000. The late answer names 25,000, which is more than the request and more than the 20,000 that the network may approve at once. Neither is a bound on the issuer, which has 50,000 left: a yes, and 25,000 is reserved. So 25,001 for the next request is one cent too much. The step makes the hold of the recorded 5,000 and counts one break.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 5,000, `answer_ms` 9,000 | **emitted** |
+| 1 Jan 09:30:09 | `LATE_ANSWER` account 0, request 0, 25,000 | dropped |
+| 1 Jan 09:40 | request: account 0, request 1, 25,001, `answer_ms` 0 | dropped |
+| **1 Jan 09:40** | **state** | AUTH 1: `decision_log` `0x2c`, `holds_window` 25,000 |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 1, `response` 12, `hold` 5,000; AUTH 1: `open_to_buy` 45,000; WORLD 0: `recon_breaks` 1 |
+
+### S127. A record leg that comes after the end of the block
+
+The report reaches the issuer, the record leg does not. The answer in time at 12:30 marks the block, and the step of midnight ends it. The issuer knows of the approval, and its recorded amount is 0 at that step: one approval on each side, 20,000 and 0, one break. The record leg comes at 01:30 on the next day. It mends the approval, whose hold opens at 02:00, and not the break. A judge of `standin_breaks` has to take the amounts as they stood at midnight (`STANDIN-162`): with the 20,000 that are recorded later the two sides would seem to agree.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | `AUTH_DECIDE` account 0, request 0, 20,000, `answer_ms` 9,000 | **emitted** |
+| 1 Jan 09:40 | `ADVICE` account 0, request 0, 20,000 | dropped |
+| 1 Jan 12:30 | request: account 0, request 1, 1, `answer_ms` 0 | **emitted** |
+| **2 Jan 00:00** | **state** | APPROVAL 7: `state` 0, `response` 6, `legs` 4, `request_amount` 0, `flags` 0; AUTH 1: `standin_sum` 0, `standin_block` 0; WORLD 0: `standin_breaks` 1 |
+| 2 Jan 01:30 | `AUTH_RECORD` account 0, request 0, 20,000, `answer_ms` 9,000 | dropped |
+| **2 Jan 01:30** | **state** | APPROVAL 7: `state` 0, `legs` 5, `request_amount` 20,000; WORLD 0: `standin_breaks` 1 |
+| **2 Jan 02:00** | **state** | APPROVAL 7: `state` 1, `hold` 20,000, `flags` 0; AUTH 1: `open_to_buy` 29,999; WORLD 0: `standin_breaks` 1 |
 
 ## The examples of version 6 at version 17
 

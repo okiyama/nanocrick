@@ -22,7 +22,8 @@ VALUES = {'S73': 88, 'S74': 32, 'S75': 30, 'S76': 20, 'S77': 18, 'S78': 23, 'S79
           'S83': 19, 'S84': 74, 'S85': 52, 'S86': 31, 'S87': 19, 'S88': 45, 'S89': 108, 'S90': 37, 'S91': 35, 'S92': 36,
           'S93': 46, 'S94': 42, 'S95': 42, 'S96': 44, 'S97': 25, 'S98': 28, 'S99': 23, 'S100': 49, 'S101': 29, 'S102': 36,
           'S103': 47, 'S104': 86, 'S105': 18, 'S106': 34, 'S107': 39, 'S108': 29, 'S109': 39, 'S110': 43, 'S111': 12, 'S112': 41,
-          'S113': 60, 'S114': 40, 'S115': 26, 'S116': 17, 'S117': 27, 'S118': 19, 'S119': 19, 'S120': 6, 'S121': 15}
+          'S113': 60, 'S114': 40, 'S115': 26, 'S116': 17, 'S117': 27, 'S118': 19, 'S119': 19, 'S120': 6, 'S121': 15, 'S122': 34, 'S123': 71, 'S124': 16,
+          'S125': 16, 'S126': 20, 'S127': 40}
 VALUES_OLDER = 68, 1959                                     # examples, values
 
 
@@ -77,11 +78,16 @@ def changed(cell, t, m):                                    # S117: one thing ch
 def records(sec, cell, t, m, last):
     if sec.startswith('S117.') and not cell.startswith('`ACCOUNT_OPEN`'):
         return [('other', changed(cell, t, m))]
+    several = re.match(r'\w+ requests, (\d+) to (\d+): account (\d+), (\d+) each, (`answer_ms` \w+)$', cell)
+    if several:
+        first, end, acc, x, ms = several.groups()
+        return [r for n in range(int(first), int(end) + 1) for r in six.records(f'request: account {acc}, request {n}, {x}, {ms}', t, m, last)]
     if cell.startswith('`LATE_ANSWER`'):
         acc = 1 + int(re.search(r'account (\d+)', cell)[1])
         n, x = re.search(r'request (\d+), ([\d,]+)', cell).groups()
-        iss = re.search(r', issuer (\d+)', cell)
-        return [('leg', A.LATE(acc, m.P0 + (acc - 1) * m.N + int(n), num(x), t, merchant=77, mcc=5411, issuer=int(iss[1]) if iss else 1 + (acc - 1) % m.I))]
+        iss, ms = re.search(r', issuer (\d+)', cell), re.search(r', `answer_ms` ([\d,]+)', cell)
+        return [('leg', A.LATE(acc, m.P0 + (acc - 1) * m.N + int(n), num(x), t, merchant=77, mcc=5411, issuer=int(iss[1]) if iss else 1 + (acc - 1) % m.I,
+                               answer_ms=num(ms[1]) if ms else 9_000))]
     return six.records(cell, t, m, last)
 
 
@@ -251,6 +257,20 @@ SPECIAL = {'S119': s_params, 'S120': s_bytes, 'S121': s_manifest}
 def stream(sec):
     par, evs = events(sec)
     return par, [b for *_, b in evs if b]
+
+
+def stopped(sec):
+    """The records with a CHECKPOINT after each TICK, at each row of state and after the last record, none beside another."""
+    par, evs = events(sec)
+    out, epoch, high = [], 0, 0
+    for i, (t, _, kind, b) in enumerate([*evs, (0, None, 'state', None)]):
+        high = max(high, t)
+        if b and kind != 'checkpoint':
+            out.append(b)
+        if kind in ('tick', 'state', 'checkpoint') and out and out[-1][22] != 0xFF:
+            epoch += 1
+            out.append(A.CHECKPOINT(epoch, high))
+    return par, out
 
 
 NUMBER = r'(?<=` )−?\d+(?:,\d{3})*|0x[0-9a-f]+|(?<=: requests )\d+|(?<=: request )\d+|(?<=, )\d+(?= of|, |; | \||$)'
