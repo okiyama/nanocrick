@@ -167,3 +167,11 @@ Given: the error name `CARD-E-NUMBERS` (the side file of numbers is missing, tor
 - House rules of the year change: **HR-X** (HR-X1 to HR-X5). It had used HR-Y1 to HR-Y5, which is payments completed's series; the year change had been given none. HR-Y stays with payments.
 - Version numbers replace the placeholders in the documents: `PV` is 15 (payments completed), `RV` is 16 (second rate), `R_STATEMENT` is 22.
 - Free house-rule series after this: HR-H, HR-J, HR-P, HR-U, HR-V, HR-Z.
+
+## Acquirers after its text (30 December, 20:40)
+
+- APPROVAL `40..42` (the bank that first posted): written by settlement, at the first posting.
+- APPROVAL `42` **goes back to free**: no operator can write a wrong-bank mark there (a charge that names another merchant's bank is posted, and only the input shows it).
+- REFUND slot byte 2, bit 0: the wrong-bank mark on a refund.
+- Payload bytes `36..38` on the five record kinds that carry a bank: the bank's number. (Kinds of authorization holds payload `33..36`: no overlap.)
+- VQ1 to VQ8, HR-Q1 to HR-Q8.

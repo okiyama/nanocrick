@@ -11,7 +11,7 @@
 
 ## Names
 
-- VP1 to VP8 are already the invariants of version 7 (parts). Mine use VQ1 on until the allocation names another. HR-P is free on this base (HR-L, HR-M, HR-R in use).
+- VP1 to VP8 are already the invariants of version 7 (parts). Mine use VQ1 on until the allocation names another. House rules are HR-Q1 to HR-Q8 (the coordinator corrected the allocation page: VQ and HR-Q).
 
 ## Sources read as text
 
@@ -22,3 +22,12 @@
 
 - Models `acquirers_a.py`, `acquirers_b.py`, invariants, streams, 38 examples worked by hand and written first. Both models gave all 941 values of the first draft of the examples without one correction (`acquirers_check.py examples`).
 - Own scratch: `/tmp/claude-1000/s/932045526554/scratchpad/acq.ByWgTK`.
+
+## Found late
+
+- The checker's history divided by `Q` on streams below version 19. Repaired.
+- "The day closes before the step posts" passed every invariant. VQ6 now asks for `day_net` 0 behind a step at 00:00; it names the misreading on 8 of 9 streams. The ninth has no barrier behind such a step or shows only in the end state; not looked into.
+- "A late fee moves the issuer's position" read LEDGER bytes 60..64 and changed nothing. It reads `cycle_late_fee` now.
+- The mutant "keeps the net in its own memory and writes it at midnight" would already fail RQ28 without a stop, at the barrier of 12:30. The one that needs a kill writes `day_net` rightly and closes the day with a sum of its own (`PROOF-1477`).
+- No invariant sees a request from the wrong bank that is approved. The same holds for a wrong issuer on the base.
+- Mutation kind 83 needs two TICKs after the clearing.
