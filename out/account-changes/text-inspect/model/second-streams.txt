@@ -1,0 +1,28 @@
+200 0
+LIMIT_SET                                                    148
+ahead                                                        48
+barriers                                                     5772
+before the opening                                           87
+cut that leaves nothing                                      80
+dead letters                                                 106
+gaps                                                         99
+malformed                                                    34
+order                                                        110
+purchase beside                                              210
+random numbers                                               54
+records                                                      38934
+repeated                                                     113
+request limit now below the count                            6
+request with less than nothing left                          929
+request with the count above the limit                       3
+request without a limit after a removal                      141
+shuffled                                                     54
+state 1, kind 1                                              281
+state 1, kind 2                                              220
+state 2, kind 1                                              82
+state 2, kind 2                                              35
+state 3, kind 1                                              86
+state 3, kind 2                                              62
+streams                                                      200
+two contents                                                 127
+0 faults

@@ -1,2 +1,7 @@
 U0	the code before the hook (the new test of PROOF-1318 is red)	RED	44 passed	proof-core: change::a_first_part_whose_files_changed_under_it_ends_with_65_and_marks_the_directory
 C0	control	GREEN	45 passed	
+P02	a CHECKPOINT whose epoch does not rise is accepted	RED	44 passed	change: a_stop_in_a_gap_of_the_epoch_ids_is_refused
+P04	only the first 2,048 records are searched	RED	44 passed	change: a_stop_and_a_first_limit_are_found_also_far_into_the_stream
+P05	a stop in a gap of the epoch ids passes	RED	44 passed	change: a_stop_in_a_gap_of_the_epoch_ids_is_refused
+P19	a first part does not compare its files	RED	44 passed	proof-core: change::a_first_part_whose_files_changed_under_it_ends_with_65_and_marks_the_directory
+S1	a second part changes a byte of the older image as it starts	RED	44 passed	change: a_second_part_begins_with_every_byte_of_the_table_and_of_the_files_that_the_first_part_left

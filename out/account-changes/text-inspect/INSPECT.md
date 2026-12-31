@@ -230,3 +230,55 @@ None of this blocks.
 - The Mastercard text was not needed: this branch cites none of it.
 - The joined line was read at the places named above only. I ran nothing on it.
 - Trying the merges with `git merge-tree --write-tree` left some unreferenced objects in the canonical repository. No branch and no tree changed.
+
+# Second look
+
+Head `68cf9246`, two commits after `e416ff03`, read on 31 December 2026. This section is about what changed and does not repeat the first.
+
+**MERGE.** The blocking points are met. No rule, example, vector or model changed, and I found no wrong value in the lines. Two things go with the merge:
+
+- Code of version 24 starts from the joined line, not from this branch alone, because `LIFE-117` is missing here. `cc/line` and `cc/v7-text` have it.
+- The payout fork is decided before the CHANGE slot is coded. The reading I would take needs two bytes of that slot.
+
+## 1. The blocking points
+
+- **The paragraph in `mid-year-rule-specs.md`: accepted.** It is bounded to `R` 23 or lower. For 24 it says that every `LIMIT` line applies, with `CHANGE-043` in the place of `LIMIT-024`. That is the right line: `LIMIT-024` speaks of a count equal to the limit, `CHANGE-043` of one above it, and `LIMIT-028` now gives response code 5.
+- **`PROOF-1384`: accepted.** Dropping the part is right, and R9 states the case. One number is wrong: `proof-design.md` says "8 of the 6,986 exchanges that `swap_messages` can make". That kind takes requests and clearings only (`world-design.md` §8.3), and these give 6,376. Counted over every kind of message I get 6,985. The chance stays below 1 in 100. Smallest change: 6,376.
+- **`LIFE-117`: the list is right.** On my model a program that never starts the term fails L5, L17 and R13. One that starts it a day late fails L5 and R1. One that starts it an hour late, or at the second of the request, fails no example of version 24. So these examples guard the line only roughly.
+
+## 2. Lines
+
+33 lines changed, 12 of them new. No id is lost and no marker moved; each has one "shall".
+
+- By script: the 29 fields that these lines give with a type and a byte agree with the layouts of my own model (`layout2.py`).
+- By reading, each of the 33: one reading each. The eight splits keep everything the old lines said. `CHANGE-038` names bytes 8 to 15 and no longer contradicts `CHANGE-041`. `PROOF-1409` and `CHANGE-060` now name the same slot.
+- `SETTLE-011` and `WORLD-304` are right as reworded.
+
+## 3. Planted errors in documents
+
+- **My 23: 22 are noticed**, as the author says. I planted them again with my own script. The clause of the regulation needed a new anchor, since that row was reworded. The one left, e02, changes no stated value.
+- **Five new ones: none is noticed.** `state` 2 for 3 in `PROOF-1421`; `16..60` for `16..64` in `ENGINE-OPS-095`; `LIMIT-023` for `LIMIT-024` in the new paragraph of point 1; changes numbered from 1 in `WORLD-616`; 40,000 for 50,000 paid in the open case of design §12.
+
+The new script guards the `CHANGE` lines and the tables well. Numbers in the engine, world and proof lines, in the mid-year paragraph and in the text about the fork are guarded by reading alone. The author says this of the engine, world and proof lines. Not blocking.
+
+## 4. Older lines
+
+- 40 `[x]` lines of the proof leaf, drawn with seed 68 from 840 that carry no upper bound by my pattern. I read the first 520 characters of each, which is the whole of all but one (`PROOF-1009`). None is false at version 24.
+- The author's `old_lines_v24.py`, run again: 259 lines without a bound, 8,444,579 tests, none broken. Both control lines in their old words break, as they should. I did not check its predicates one by one.
+
+## 5. The payout fork
+
+The fork is stated fairly, and its amounts are right where I checked them: I ran the author's script on 150 streams and the set `changes`, and worked the three small cases again. The case against "refuse while over the limit" is right: when the payout is asked for, the account stands exactly at its limit, so that rule lets the 50,000 go. Only a rule that looks at the account *after* the payout closes it, and that is reading 3, which keeps back the cardholder's own 5,000 in L21. Two things are missing from the statement. The fault is not confined to hostile streams: in the well-formed set `changes` readings 1 and 4 differ in 2 of 155 questions, by 14,870 cents. And the choice cannot wait for the join of the payout rule, because version 24 is the last, its slot has the room now, and a byte added after its code exists changes a finished layout. I would put reading 4 first (only holds approved before the cut count): it alone pays L21 in full and lends nothing on new purchases. Reading 1, pay as today, is a sound second and what I would take if no byte is to be stored. Its error favours the cardholder, never exceeds the old limit, and ends when a hold from before the cut could no longer be alive. If the owner has not decided when coding starts, store the two bytes anyway: that costs one field and its lines, and both readings stay open. The question whether a hold may delay a refund at all still goes to a specialist first.
+
+## 6. What I ran at the new head
+
+| What | Result |
+|---|---|
+| My model on the 64 examples, also with a restart at every barrier | 1,849 values, no difference; both known CRCs right |
+| My model on the 160 vectors | 77,402 records, no difference |
+| 200 new streams (seeds from 70,000) on my model and both of the author's | 38,934 records, 5,772 barriers, no difference, no invariant broken |
+| The author's `changes_values`, `raise`, `changes_prose`, `lines_check`, `sections_check` | right; 409 numbers raised, all noticed |
+
+No Rust was run. Two Rust tests read these documents. The table of `proof-design.md` and the lines of `world-specs.md` that they read are the same at both commits.
+
+Not verified: the author's reading of all 1,785 older lines; the cost table over 1,000 streams, of which I ran 150; the list of what moved for the join, beyond what the first look covers.

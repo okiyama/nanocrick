@@ -35,25 +35,28 @@ Rate 36.50%, 1,000 cent-days to the cent, cycle day 1, no late fees, unless said
 
 **(a) A corrected payment comes back.** 30,000 bought on 1 January 2028, due 24 January. A payment of 30,000 made on 20 January is entered on 5 February: 930 of interest. The correction gives 930 back, nothing is owed. On 20 February the payment comes back.
 - *As if never paid:* 30,930 is owed, the 930 are charged again.
-- *A correction takes nothing back* (statement text §7.3): 30,000 is owed, and the bad cheque has bought a month.
-- *Today:* this text knows no corrected payment. Never paid, paid on 20 January and returned, or paid on 5 February and returned all end at 30,930. So the first reading is its claim carried over, but no line says it. The question is in design §19.
+- *Interest that was given back stays given back:* 30,000 is owed, and the bad cheque has bought a month.
+- *Today:* this text knows no corrected payment. Never paid, paid on 20 January and returned, or paid on 5 February and returned all end at 30,930. So the first reading is its claim carried over, but no line says it. For the late fee both texts already agree: one that has gone back does not hold again (statement text §7.3 and §13). Only the interest is open: "takes nothing back" in §7.3 there speaks of a fee, and its §13 says that a returned payment "leaves its day and gets none", which points to the first reading. The question is in design §19.
 
 **(b) HISTORY is too short for a moved payment.** A payment that belongs to 1 February 2029 is entered on 4 February, three days late, and comes back in the step that begins with 5 April, the 60th day. To form the cycle of 1 February again, the days 2 January to 4 April are needed: 93. HISTORY has 92, and 4 April stands in the slot of 2 January. With two days it still fits.
 - *More slots,* 90 plus the most days a payment can be moved.
 - *Lift from the day of the credit* and take the days before it from the sums that the correction kept in its place.
+- *Move `credited_day` with the payment,* here to 1 February. The 60 days then end on 2 April, the days 2 January to 1 April are 90, and 92 are enough. The price: a return on 3, 4 or 5 April is too late.
 - *Today:* 92 days, proved for payments that are not moved (`PAY-074`). `PAY-043` counts the 60 days from `credited_day`; whether a correction moves that day is part of the question.
 
-**(c) Returned payments and `DISP-145`.** That line is about money that comes *off* what a statement asked for. A return puts money back on, so it does not go through it. What meets is the judging again: after a dispute, all payments up to the next cut count for a statement (`DISP-144`). Smallest case: 30,000 on a statement, 27,500 of it disputed; the minimum of 2,500 is paid one day after the due day, fee 2,500. The dispute ends for the cardholder, what the statement should have asked for is met by the later payment, and the fee goes back. Then that payment comes back.
+**(c) Returned payments and `DISP-145`.** That line is about money that comes *off* what a statement asked for. A return puts money back on, so it does not go through it. What meets is the judging again: after a dispute, all payments up to the next cut count for a statement (`DISP-144`). Case, late fees 3,000 and 4,100: 30,000 on a statement, minimum 2,500, and 28,000 of it disputed. The other 2,000 are paid one day after the due day. The fee is the lesser of 3,000 and the minimum: 2,500. The dispute ends for the cardholder. Without the 28,000 the statement asks for the least of 2,000 and the greater of 2,500 and 1%: 2,000. That is less than 2,500, and the 2,000 paid before the next cut meet it, so the 2,500 go back (`DISP-089`). Then the payment comes back. The smaller minimum is what decides: with 27,500 disputed, 2,500 are left, their minimum is 2,500 as before, and no fee goes back. From 27,501 on one does.
 - *The fee that went back stays back:* nothing is charged.
-- *The statement is judged again without the payment:* the fee falls due again.
-- *Today:* the first. The payment was not in time, so `PAY-065` charges nothing. The test made again asks for the printed `minimum_due` (`PAY-060`) and knows no smaller required amount; the join has to put that amount in its place, or a return can bring a fee for money that was never owed. No fee may go back twice. I worked this case from the lines only; no model has both areas.
+- *The statement is judged again without the payment:* a fee falls due again, now 2,000, the lesser of 3,000 and the smaller minimum.
+- *Today:* the first. The payment was not in time, so `PAY-065` charges nothing. The test made again asks for the printed `minimum_due` (`PAY-060`) and knows no smaller required amount; the join has to put that amount in its place, or a return can bring a fee for money that was never owed. No fee may go back twice. And the order can be the other way round: `DISP-144` compares with all payments credited up to the next cut, and here `STATEMENT.payments` and `cycle_payments` still contain what came back (`PAY-045`). A dispute that ends after the return would let the bounced payment earn the fee back. The join has to take returned payments out of that sum, whichever reading it chooses. Worked by hand from the lines; no model has both areas. The inspector ran the dispute without the return on both models of `cc/v11-text`: 0, 2,500 and 2,500 back for 27,500, 27,501 and 28,000.
 
 **(d) The second rate spreads a payment.** 10,000 on the standard balance and 10,000 on the offer, minimum 2,500, which goes to the lower rate first (HR-A6). Two payments of 5,000 in one cycle: the first puts 2,500 on each balance, the second 5,000 on the standard one. The first comes back.
 - *The difference between the division with it and without it:* the second alone would have put 2,500 on each. The whole 5,000 goes back on the standard balance: offer 7,500, standard 7,500.
 - *Its own shares:* 2,500 back on each: offer 10,000, standard 5,000.
 - *Today:* one balance, so neither. The rate text §12 asks for the first, and it fits this text's claim. HISTORY then needs day figures for each balance. Accrued interest of an offer that the payment had completed: the rate text leaves it open; design §14 here says it falls due within the same 60 days, for which `accrued_sum` has to be kept. Worked from the lines only.
 
-**Numbers used twice** by this branch and its neighbours: INSPECT.md, section 10. The 94 new ones add to that: `ENGINE-OPS-103`, `-104`, `RUN-247`, `SETTLE-101`, `TICK-059`, `-060`, `WORLD-672` to `679`, `PROOF-1480`. I did not search the other branches for these.
+**Numbers used twice** by this branch and its neighbours: INSPECT.md, section 10. The 94 new ones add to that: `ENGINE-OPS-103`, `-104`, `RUN-247`, `SETTLE-101`, `TICK-059`, `-060`, `WORLD-672` to `679`, `PROOF-1480`. The inspector's search found each of the 15 outside PAY used by at least one other branch.
+
+**A time stamp, with the disputes text.** `DISP-148` says for 11 and higher that `WIRE-017` holds for every record but the two of a dispute; at 15 that is false for a `PAYMENT`. `PAY-108` is false for the two records of a dispute. One line has to take over the exception of the other.
 
 ### 5. Every other finding
 
@@ -102,6 +105,18 @@ The rulings page should take two sentences from here: 639 of 6,000 years (its 10
 The permission system refused nothing. No Rust was written or run. The new world lines (`WORLD-672` to `679`) say in parts what one line said; `pay_world.py` was not run against them.
 
 **For the builders, beside the list below:** `RULES_VERSIONS` becomes a list with gaps, and the tests behind `ENGINE-OPS-043` and `RULES-WIRE-017` need a version; INSPECT.md, under "Places in Rust", has files and lines.
+
+## Leftovers (31 December 2026)
+
+One commit on `297c294f`, after the inspector's "Second look". No rule, figure, model, example or vector changed. Each point was checked before it was taken; none is refused.
+
+1. **`PAY-178` was false**, as the inspector says. For P55 it asked 930 of payment 0, which came and went in one step; `PAY-152`, `-153` and `-176` ask for 0, and 0 is right. "The closed cycles" also had two readings. The line has the inspector's sentence, its end drawn into one *shall*: "…, and that of every other returned payment 0".
+   @@RESULT@@
+2. **`PAY-100`** says that the balance and the interest of a cut statement are those of the count and not the printed ones. In P56 the printed S2 has 259 of interest and the count 896.
+3. **The questions for the join** ("Fix round", part 4): (a) the second reading is no longer put down to the statement text, and what both texts agree on for the fee is said; (b) a third way out, moving `credited_day`; (c) worked again with 28,000 disputed, and with the dispute that ends after the return.
+4. **Design §13**, the phrase that a reversed hold leaves "no trace in the next image": it leaves its APPROVAL slot. What no slot has is the step in which the payment was credited.
+
+Open, as the inspector says: 254 new lines have had no reading alone, and the lines of the invariants (`PAY-086` to `-105`, `-158` to `-185`) should each get a predicate in its own words before the checker is built. `PAY-178` now has one, in my scratch folder only.
 
 ## Where my reading differs from the rulings page or the source
 

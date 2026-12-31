@@ -1,0 +1,29 @@
+{'values': 0, 'prose': 0, 'lines': 0, 'sections': 0}
+e01 example L3: open_to_buy after the payment | examples | 
+e02 example L3: the time of the clearing, inside its window | NOTHING | 
+e03 example N4: a word, change 2 for change 1 | values | examples: [('N4', 'Change 2 does not wait for change 0', {1: {0}})]
+e04 example N4: a word, three for two | values | examples: [('N4', 'One place before change 1 is empty, and three may be', {1: {0}})]
+e05 example N9: which places are empty | values | examples: [('N9', 'Change 5 has the places 1 and 3 empty before it', {0: set(), 4: {1, 2, 3}, 1: set(), 5: {2, 3}})]
+d01 design: the bound in HR-G3 | values | design: ['HR-G3']
+d02 design: an offset of the slot | values | layout: [('slot table', 'held_before', '32', 'i64')]
+d03 design: days of notice | values | sources: [('1026.9(c)(2)(vi)', ['30'], 'read in the source:', ['45'])]
+d04 design: a clause of the regulation | ANCHOR [0]
+d05 design: the greatest amount in dollars | values | design: ['dollars']
+d06 design: the allowance of L21 | values | design: [('L21', (20000, 5000))]
+d07 design: the numbers that pin a limit | prose | 
+d08 design: the order of the step | values | design: ['place of the changes in a step']
+s01 specs: CHANGE-031 more than 3 | values | lines: [('031', ('gap', 3)), ('031', ('gap', 3))]
+s02 specs: CHANGE-014 the greatest limit | values | lines: [('014', 'bounds', 1, 0, 9999999)]
+s03 specs: the CRC of the known record | values | lines: [('018', 'CRC')]
+s04 specs: CHANGE-035 the day | values | lines: [('035', 'S / DAY_NS')]
+s05 specs: a marker | values, lines | references: [('NC-GYM-CARD-RULES-CHANGE-030', 'is marked', 'x', 'and no code cites it')]
+s06 specs: a line cites a line that does not exist | values, lines | references: [('design', 'NC-GYM-CARD-RULES-SWITCH-137')]
+p01 proof: an example in the table of mutants | values | mutants: [('Two empty places are too many', 'N7', 'the example does not break it')]
+p02 decision: a section that does not exist | values, sections | references: [('design', '§13.9')]
+w01 world: a value of the set | values | world: [('cut_permille', 700, 600)]
+g01 engine: the constant for no limit | values | engine: [('NO_REQUEST_LIMIT', 65534)]
+n1 proof line 1421: state 2 for 3 | NOTHING | 
+n2 engine line OPS-095: 16..60 for 16..64 | NOTHING | 
+n3 mid-year paragraph: CHANGE-043 in the place of LIMIT-023 | NOTHING | 
+n4 world line 616: numbered from 1 | NOTHING | 
+n5 design section 12: 40,000 paid in the open case | NOTHING | 
