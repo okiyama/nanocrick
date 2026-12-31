@@ -343,8 +343,114 @@ def misreadings(n, part=0, of=1):
     return not missed
 
 
+# -- planted images: the table of proof-design.md section 20.4 ---------------------------------------------------------------
+X, L, S0, P0, U = 'x0', 'l0', 's0', 'p0', 'a0'              # chargeback 0, LEDGER, S0, purchase 0 and AUTH of account 0
+PLANTED = [                                                 # example, barrier, earlier barrier, with its ingress, edits, what is named
+    ('RB1', '5 Feb', None, False, {(X, 'state'): 9}, 'VB1'),
+    ('RB6', '5 Feb', None, False, {(X, 'marks'): 16}, 'VB1'),
+    ('RB1', '6 Jan', None, False, {(X, 'answer_by'): 3}, 'VB2'),
+    ('RB1', '5 Feb', None, False, {(X, 'ended_day'): 33}, 'VB2'),
+    ('RB1', '6 Jan', None, False, {(X, 'answer_by'): 35}, 'VB2'),
+    ('RB1', '7 Jan', None, True, {(X, 'answer_by'): 35}, 'VB7'),
+    ('RB1', '7 Jan', None, False, {(X, 'answer_by'): 35}, None),
+    ('RB1', '6 Jan', None, False, {(X, 'amount'): 60_001}, 'VB3'),
+    ('RB4', '5 Feb', None, False, {(X, 'credited'): 59_999, (L, 'posted_balance'): 1, (U, 'open_to_buy'): 99_999_998}, 'VB4'),
+    ('RB4', '5 Feb', None, False, {(L, 'posted_balance'): 1, (U, 'open_to_buy'): 99_999_998}, 'INV-002 INV-004'),
+    ('RB4', '25 Jan', None, False, {(X, 'left_out_0'): 0, (X, 'left_of_0'): 0}, 'INV-031 VI2'),
+    ('RB4', '25 Jan', None, False, {(X, 'left_out_0'): 59_999}, 'INV-031 VI2'),
+    ('RB4', '20 Jan', None, False, {(X, 'left_out_0'): 60_000, (X, 'left_of_0'): 1}, 'VB5'),
+    ('RB4', '2 Jan', None, False, {(P0, 'not_covered'): 60_001}, 'VB6'),
+    ('RB4', '6 Jan', None, True, {(X, 'sent_s'): 1}, 'VB7'),
+    ('RB4', '6 Jan', None, False, {(X, 'sent_s'): 1}, None),
+    ('RB1', '6 Feb', '5 Feb', False, {(X, 'sent_s'): 1}, 'VB8'),
+    ('RB1', '6 Feb', None, False, {(X, 'sent_s'): 1}, None),
+    ('RB1', '6 Jan', None, False, {(X, 'state'): 0, (X, 'answer_by'): 0}, 'VB9'),
+    ('RB38', '11 Feb', None, False, {('d0', 'credited'): 0, ('d0', 'state'): 4, (L, 'posted_balance'): 60_000, (U, 'open_to_buy'): 99_939_999}, 'DV1 VB4'),
+]
+
+
+def planted():
+    ok = True
+    for name, day, before, ingress, edits, want in PLANTED:
+        d, recs, _ = ex.records(ex.named(name[2:]))
+        m, old = new_a(d), []
+        h = inv.History(m)
+        at, early = (ex.when(x + ' 00:00', d) if x else None for x in (day, before))
+        for r in recs:
+            h.feed(r, m.push(r))
+            if r[22] == 0xFF and u(r, 8, 8) == early:
+                old = [inv.snap(m)]
+            if r[22] == 0xFF and u(r, 8, 8) == at:
+                break
+        right = inv.check(m, old, h)
+        was = {}
+        for (slot, f), v in edits.items():
+            z = dict(x=m.exchanges(0), d=m.disputes(0), l=[m.ledger(0)], a=[m.auth(0)], s=[m.statement(0, 0)], p=[m.approval(0, 0)])[slot[0]][0]
+            was[slot, f] = getattr(z, f)
+            setattr(z, f, v)
+        got = sorted({v.split()[0] for v in inv.check(m, old, h if ingress else None)})
+        good = not right and got == (want or '').split() and all(was[k] != v for k, v in edits.items())
+        ok &= good
+        print('' if good else 'WRONG', name, day, {f'{a}.{b}': (was[a, b], v) for (a, b), v in edits.items()}, 'with' if ingress else 'without',
+              'ingress; right:', right or 'silent', 'planted:', *(got or ['silent']))
+    return ok
+
+
+# -- vectors -------------------------------------------------------------------------------------------------------
+def write(n):
+    out, seen = [], collections.Counter()
+
+    def add(name, d, recs, lives=None):
+        runs = [ex.play(make, d, recs, lives or [(d['R'], None)]) for make in (new_a, new_b)]
+        assert runs[0][1:] == runs[1][1:], name
+        m = new_a(d)
+        m.load(runs[0][1], 0)
+        if d['R'] >= 23:
+            census(m, seen)
+        out.append(five.pack(runs[0], recs, d, name))
+    for sec in ex.sections():
+        if '| Time | Record |' in sec:
+            d, recs, lives = ex.records(sec)
+            if all(isinstance(r, bytes) for r in recs):     # a reported stand-in approval has no record yet
+                add(sec.split(':')[0], d, recs, lives)
+    found = []
+    for name, d, recs in pool(12 * n):                      # the short streams that reach the most, a third of each kind of stream
+        if d['R'] < 23 or len(recs) > 700:
+            continue
+        m, c = new_a(d), collections.Counter()
+        for r in recs:
+            m.push(r)
+        census(m, c)
+        found.append((-len([k for k in c if c[k]]), len(found), name, d, recs))
+    found.sort(key=lambda r: r[:2])
+    taken = collections.Counter()
+    for _, _, name, d, recs in found:
+        kind = name.split()[0]
+        if taken[kind] < (n + 2) // 3:
+            taken[kind] += 1
+            add(name, d, recs)
+    about = ('Hex, trailing zero bytes left out: a record or egress record has 128 bytes, a slot 64. Slots not named are zero. The state is the '
+             'one after the last record. dead_letters: [dlq_op_index, dlq_reason] in order; the hashes are over whole records. Synthetic data.')
+    with open(os.path.join(HERE, 'vectors.json'), 'w', encoding='utf-8') as f:
+        f.write('{"about": ' + json.dumps(about) + ',\n"vectors": [\n' + ',\n'.join(json.dumps(v, separators=(',', ':')) for v in out) + '\n]}\n')
+    print(len(out), 'vectors', dict(taken), *(f'{k}: {v}' for k, v in sorted(seen.items())), sep='\n')
+    return True
+
+
+def vectors():
+    vs = json.load(open(os.path.join(HERE, 'vectors.json'), encoding='utf-8'))['vectors']
+    bad = []
+    for v in vs:
+        recs, d = [bytes.fromhex(h).ljust(128, b'\0') for h in v['records']], v['params']
+        for make in (new_a, new_b):
+            if {**v, **five.pack(ex.play(make, d, recs, [(d['R'], None)]), recs, d, v['name'])} != v:
+                bad.append(v['name'])
+    print(len(vs), 'vectors;', len(bad), 'differences', bad[:5])
+    return not bad
+
+
 if __name__ == '__main__':
     cmd, arg = (sys.argv[1:2] or ['compare'])[0], [int(x) for x in sys.argv[2:]]
     ok = {'compare': lambda: compare(*(arg or [100])), 'examples': examples, 'raised': raised,
-          'misreadings': lambda: misreadings(*(arg or [12]))}[cmd]()
+          'misreadings': lambda: misreadings(*(arg or [12])), 'planted': planted, 'write': lambda: write(*(arg or [40])), 'vectors': vectors}[cmd]()
     sys.exit(not ok)

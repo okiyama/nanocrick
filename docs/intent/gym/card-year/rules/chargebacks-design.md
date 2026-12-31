@@ -288,6 +288,9 @@ The table has every order that was worked out. The statement is 100,000: a purch
 | **O18** | want of approval 60, claim 20 | 100 | 40 | 0 | −60 |
 |  | silence: 40 credited | 60 | 40 | 0 | −20 |
 |  | denied: 20 credited | 40 | 40 | 0 | 0 |
+| **O19** | want of approval 60, claim 60 | 100 | 40 | 0 | −60 |
+|  | answer 25: 35 given up, nothing credited | 100 | 40 | 25 | −35 |
+|  | denied: 35 credited | 65 | 65 | 25 | 0 |
 
 The 40 that nobody questions are asked for in every row. The issuer has lost only what an answer took (O2, O8), or what it credited and could not get back in full (O10).
 
@@ -317,7 +320,7 @@ Without it a day of the merchant's silence would decide about grace: RB11 and RB
 
 **Beside a dispute** the same money comes off once: the greater of what is claimed and what is contested, at most the old of the purchase (RB37, RB39). Disputes say what they take off a statement on behalf of one purchase, `D(p, i, t)`, and only the difference is taken off here.
 
-**It is stored, because a later credit looks back.** A dispute credit judges earlier statements again, long after the exchange that was open on their due day has ended. So the due test writes what it left out, with the number of the statement, on the slot of the exchange (`CHARGEBACK-077`). When a later dispute credit takes the same money off the old statement, the stored amount gives way (`CHARGEBACK-079`; RB46).
+**It is stored, because a later credit looks back.** A dispute credit judges earlier statements again, long after the exchange that was open on their due day has ended. So the due test writes what it left out, with the number of the statement, on the slot of the exchange: what is open, and what has been credited since the cut (`CHARGEBACK-077`). When a later dispute credit takes the same money off the old statement, the stored amount gives way (`CHARGEBACK-079`; RB46).
 
 **Old and new.** A credit gives back what was posted before the running cycle first. Only that part lowers what the last statement asks for. The rest gives back a purchase of the running cycle and leaves the sum of its free days (RB43, RB44).
 

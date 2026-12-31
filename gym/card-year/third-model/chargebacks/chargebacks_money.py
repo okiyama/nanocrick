@@ -234,7 +234,8 @@ ORDERS = {                                                  # thousands; the pos
     'O9': [CB, ('claim', 1, 30), ('verdict', 1, 30), ('end', 1, 30)], 'O10': [CB, ('claim', 1, 40), ('verdict', 1, 40), ('end', 1, 25)],
     'O11': [CB, ('refund', 20), SILENCE], 'O12': [CB, SILENCE, ('refund', 60)], 'O13': [('refund', 20), CLAIM, WON, ('charge_back', 1, 40, True), SILENCE],
     'O14': [CLAIM, ('refund', 60), WON], 'O15': [CB, CLAIM, ('refund', 20), WON, SILENCE], 'O16': [CLAIM, LOST, CB, SILENCE],
-    'O17': [CB, CLAIM, LOST, ('end', 1, 25)], 'O18': [CB, ('claim', 1, 20), SILENCE, ('verdict', 1, 0)]}
+    'O17': [CB, CLAIM, LOST, ('end', 1, 25)], 'O18': [CB, ('claim', 1, 20), SILENCE, ('verdict', 1, 0)],
+    'O19': [CB, CLAIM, ('end', 1, 25), LOST]}
 
 
 def orders():

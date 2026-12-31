@@ -2,7 +2,19 @@
 
 Specs: `chargebacks-specs.md`. Design: `chargebacks-design.md`. Every value follows from the requirement lines; no example adds a rule.
 
-%INDEX%
+| Examples | Show |
+|---|---|
+| RB1 to RB3 | an order for a dispute: silence, an answer on the last day, an answer one window later |
+| RB4 to RB12 | want of approval: silence, an answer, a part taken again; what the due day asks for, with grace and the minimum to the cent; the last day before, on and after the due day |
+| RB13, RB14 | the last day to send, on both sides |
+| RB15 to RB19 | missing TICKs across a last day, an order that waits, a restart with an exchange in flight |
+| RB20 | an exchange that three due tests meet |
+| RB21 to RB32 | what can be contested, to the cent: tips, stand-in, late claims and good standing, a part after the final one, the term of an approval, a reversal |
+| RB33 to RB36 | answers and orders that do not fit, two grounds for one purchase, money that is held already |
+| RB37 to RB42 | a purchase that is both contested and disputed, in six orders |
+| RB43 to RB46 | the new part of a credit, and a later claim that looks back |
+| RB47 to RB51 | records, one place, bytes, the comparison with version 11, run parameters |
+| RB52 to RB54 | an answer above its order beside another exchange; a denied claim after a partial answer; a claim after a part has come back |
 
 `chargebacks-refunds-examples.md` and `chargebacks-acquirers-examples.md` have the examples in which a merchant refund or a bank's position is part of the case.
 
@@ -1459,3 +1471,88 @@ The table has 43 slots at version 11 and 75 at version 23, and the last 32 are z
 | `TIP_PERCENT` | 0 | accepted |
 | `TIP_PERCENT` | 100 | accepted |
 | `TIP_PERCENT` | 101 | refused |
+
+## RB52: an answer for more than its order, beside another exchange
+
+Run: rate 0, `DAYS = 45`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | part 0 of purchase 0, 60,000, the last |
+| 6 Jan 12:00 | chargeback 0: purchase 0, 20,000, no approval |
+| 6 Jan 12:00 | chargeback 1: purchase 0, 40,000, no approval |
+| 8 Jan 12:00 | answer 0: purchase 0, 30,000 |
+| 12 Jan 12:00 | payment of 20,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 60,000 | 0 | 0 | 0 | 60,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 20,000 | 0 | 0 | 40,000 | 2,500 | 0 |
+
+| Chargeback | `state` | `amount` | `credited` | `new_part` | `answer_by` | `ended_day` | `ended_cycle` | `marks` | *left out* |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 3 `ANSWERED` | 20,000 | 0 | 0 | 5 Feb | 8 Jan | 1 | 2 | 0 |
+| 1 | 2 `UNANSWERED` | 40,000 | 40,000 | 0 | 5 Feb | 5 Feb | 2 | 0 | 40,000 of S0 |
+
+LEDGER at the end: `posted_balance` 0, `past_due` 0, `grace` 0, `interest_sum` 0.
+
+Answer 0 takes the 20,000 of its order and not the 30,000 that it names, so nothing is given up there. The silence on chargeback 1 gives up `20,000 − 20,000 + 40,000 = 40,000`, and all of it is credited. A program that counts the 30,000 gives up `20,000 − 30,000 + 40,000 = 30,000`, and the cardholder goes on owing 10,000 that the merchant's side has let go. S0 asks for `60,000 − 40,000 = 20,000`.
+
+## RB53: contested and disputed; partly answered, then denied
+
+Run: rate 0, `DAYS = 45`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | part 0 of purchase 0, 60,000, the last |
+| 1 Jan 12:00 | purchase 1 of 40,000 |
+| 5 Jan 12:00 | chargeback 0: purchase 0, 60,000, no approval |
+| 8 Jan 12:00 | claim 0: purchase 0, 60,000, unauthorized, posted 1 Jan, statement 0 |
+| 10 Jan 12:00 | payment of 40,000 |
+| 12 Jan 12:00 | answer 0: purchase 0, 25,000 |
+| 10 Feb 12:00 | verdict 0: denied 60,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 40,000 | 0 | 0 | 60,000 | 2,500 | 4 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `credited_on` | `closed_cycle` |
+|---|---|---|---|---|---|---|---|
+| 0 | 3 `CREDITED_PART` | 60,000 | 35,000 | 0 | 0 | 10 Feb | 2 |
+
+| Chargeback | `state` | `amount` | `credited` | `new_part` | `answer_by` | `ended_day` | `ended_cycle` | `marks` | *left out* |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `ANSWERED_PART` | 60,000 | 0 | 0 | 4 Feb | 12 Jan | 1 | 0 | 0 |
+
+LEDGER at the end: `posted_balance` 25,000, `past_due` 0, `grace` 0, `interest_sum` 0.
+
+The answer ends the exchange with 35,000 given up. All of the purchase is in the open dispute, so nobody is credited yet: `60,000 − 60,000 = 0`. The issuer finds no error on 10 February and still credits what the merchant's side has let go, `min(60,000, 35,000 − 0) = 35,000`, and no more. The 25,000 that the answer took again stay with the cardholder.
+
+## RB54: claimed after a part has come back in silence
+
+Run: rate 0, `DAYS = 45`, `ANSWER_DAYS = 7`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | part 0 of purchase 0, 60,000, the last |
+| 5 Jan 12:00 | chargeback 0: purchase 0, 40,000, no approval |
+| 15 Jan 12:00 | claim 0: purchase 0, 60,000, unauthorized, posted 1 Jan, statement 0 |
+| 20 Jan 12:00 | verdict 0: upheld 60,000 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 60,000 | 0 | 0 | 0 | 60,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `credited_on` | `closed_cycle` |
+|---|---|---|---|---|---|---|---|
+| 0 | 2 `CREDITED` | 20,000 | 20,000 | 0 | 0 | 20 Jan | 1 |
+
+| Chargeback | `state` | `amount` | `credited` | `new_part` | `answer_by` | `ended_day` | `ended_cycle` | `marks` | *left out* |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `UNANSWERED` | 40,000 | 40,000 | 0 | 12 Jan | 12 Jan | 1 | 0 | 40,000 of S0 |
+
+LEDGER at the end: `posted_balance` 0, `past_due` 0, `grace` 0, `interest_sum` 0.
+
+Silence credits 40,000 on 12 January. What is left of the purchase on 15 January is `60,000 − 40,000 = 20,000`, so the claim of 60,000 is taken for 20,000, and the verdict credits those. The cardholder has 60,000 back for a purchase of 60,000. On the due day nothing is left to ask for: `60,000 − 40,000 − 20,000 = 0`. The due test stores the 40,000 that this exchange has taken off S0.

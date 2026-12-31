@@ -179,6 +179,7 @@ def example(sec, make):
                         notes = [(r.get(h, f'left_of_{j}'), r.get(h, f'left_out_{j}')) for j in range(3)]
                         want = [(int(c) + 1, num(x)) for x, c in re.findall(r'([\d,]+) of S(\d+)', w)]
                         cmp((name, f), notes, want + [(0, 0)] * (3 - len(want)))
+                        cmp((name, f, 'said'), bool(want), w != '0')
                     else:
                         cmp((name, f), r.get(h, f), value(f, w, par))
         for name, cells in fields(sec, 'Purchase'):
@@ -237,6 +238,9 @@ def example(sec, make):
         apart = {o for e, b in old[0].items() for o in range(len(new[0][e])) if new[0][e][o] != (b[o] if o < len(b) else 0)}
         said = {num(x) + 64 * h for x in re.search(r'bytes ([\d, and]+) of its slot', sec)[1].replace(' and ', ', ').split(', ') for h in (g.P0,)}
         cmp('bytes apart', apart, said)
+        said = [num(x) for x in re.search(f'`last_cycle_posted` {NUM}, which is `0x(\\w+)`', sec).groups()[:1]] + [int(re.search(r'`0x(\w+)`', sec)[1], 16)]
+        cmp('last_cycle_posted', [u(new[1], 64 * g.P0 + 32, 4)] * 2, said)
+        cmp('zero slots at the end', len(new[1]) // 64 - len(old[1]) // 64, num(re.search(f'the last {NUM} are zero', sec)[1]))
         cmp('slots', [len(old[1]) // 64, len(new[1]) // 64], [num(x) for x in re.search(f'has {NUM} slots at version 11 and {NUM}', sec).groups()])
     elif '| Parameter |' in sec:
         for what, value_, told in rows(sec, '| Parameter |'):
