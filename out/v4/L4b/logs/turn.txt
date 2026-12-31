@@ -77,3 +77,8 @@ start leg4 2026-12-31T18:23:02-05:00 head 9be97e59 dirty 0 suspends 18 load 9.41
 leg4 exit 0 1288 s: 3202 passed, 0 failed, 18 ignored
 end leg4 2026-12-31T18:44:32-05:00 head 9be97e59 dirty 0 suspends 18 load 6.75
 start final6 2026-12-31T18:44:36-05:00 head a58113c7 dirty 0 suspends 18 load 6.75
+final6 exit 0 132 s: 282 passed, 0 failed, 0 ignored
+end final6 2026-12-31T18:46:50-05:00 head a58113c7 dirty 0 suspends 18 load 12.47
+start settle-release4 2026-12-31T18:46:52-05:00 head 9be97e59 dirty 0 suspends 18 load 12.47
+settle-release4 exit 0 3 s: 203 passed, 0 failed, 0 ignored
+end settle-release4 2026-12-31T18:46:56-05:00 head 9be97e59 dirty 0 suspends 18 load 12.03

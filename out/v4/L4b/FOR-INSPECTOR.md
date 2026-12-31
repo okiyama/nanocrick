@@ -204,7 +204,15 @@ SETTLED-MIDNIGHT (the pipeline writes midnight in place of the second of the ste
 
 In full: 189 cases passed, 0 failed, **20 s** with the optimized program (`logs/oracle-release.log`, load 12 to 14). It reports 33 expiry streams, floor 1, failed 0. The clone stood at `4fad1c19` with the code of `5c5d1889` and the test of the digests as uncommitted changes. The later commits touch tests and documents only.
 
-@@LEG@@
+### The final leg
+
+| Run | Head | Result |
+|---|---|---|
+| the whole leg (`logs/leg4.log`, 21 min) | `9be97e59` | **3,202 passed, 0 failed, 18 ignored** |
+| the release settlement (`logs/settle-release4.log`) | `9be97e59` | 203 passed, exit 0 |
+| `proof::check`, the payment, fee and expiry cases, all of `proof-check` (`logs/final6.log`) | `a58113c7` | 282 passed, 0 failed |
+
+Against the leg at `8d207d21`: 3,163 names, now 3,220, none gone, 57 new, no other result changed. Suspends 18 throughout. `a58113c7` changes one number in two documents and three `@spec` comments, so the whole leg was not run again; `final6` has the tests that read those documents.
 
 ### Decided by the author in part 2
 
@@ -214,6 +222,7 @@ In full: 189 cases passed, 0 failed, **20 s** with the optimized program (`logs/
 
 ## Not verified
 
+- A whole leg at `a58113c7`: only the runs of `logs/final6.log`.
 - `attack oracle` at `long`. The other attack suites as commands, `attack mutants`, the ignored tests, the other legs of the gate.
 - That the unit tests of settlement hold each of the 60 values between two barriers.
 - The outcomes at intake of the page against the pipeline.
