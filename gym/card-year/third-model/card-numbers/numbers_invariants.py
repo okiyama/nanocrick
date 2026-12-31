@@ -79,7 +79,9 @@ def check(m, disk, epoch_index, history=None, egress=None, earlier=None):
             slot, since = of.get(v, (0, 0))
             good = bool(slot and since < index and not u(r, 16, 4) and not u(r, 64, 4) and n < m.N and r[44] & 1)
             if dead is None:
-                need(good, 'VN5', index)
+                need(good and not m.host(r), 'VN5', index)      # one that the host refuses is nobody's to answer
+            elif u(dead, 46, 2) == 11 and dead[20:40] + dead[44:45] + dead[48:64] + dead[72:] != r[20:40] + r[44:45] + r[48:64] + r[72:]:
+                need(False, 'VN5', index)                       # the resolver writes four fields and no other
             elif u(dead, 46, 2) == 11 and r[44] & 1:
                 need((u(dead, 16, 4) != 0) == good and u(dead, 32, 8) == v and u(dead, 40, 4) == crc(dead[:45] + bytes(3) + dead[48:]), 'VN5', index)
             elif u(dead, 46, 2) != 11:                      # the host refused it, so nobody resolved it

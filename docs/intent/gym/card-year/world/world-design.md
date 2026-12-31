@@ -1759,7 +1759,7 @@ There is no setting for a request with a number that nobody has. The draws of ve
 
 ### 17.2 The set `resolved`
 
-It is `credentialed` (§16.2) with `rules_version = 21` and `early_number_permille = 300` (`NC-GYM-CARD-WORLD-652`). It has 3,919 records with 1,504 requests. Of these 149 find no account, 20 of them drawn by the new setting. The file has 63 entries at the end, 47 of them behind the first CHECKPOINT.
+It is `credentialed` (§16.2) with `rules_version = 21` and `early_number_permille = 300` (`NC-GYM-CARD-WORLD-652`). It has 3,922 records with 1,504 requests. Of these 149 find no account, 20 of them drawn by the new setting. The file has 63 entries at the end, 47 of them behind the first CHECKPOINT.
 
 What the oracle shows for this stream is the *resolved floor*. It stays when the values of the set change:
 
