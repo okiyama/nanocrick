@@ -1627,11 +1627,11 @@ Version 14 parameters have these six settings beside those of §2.4 to §2.7, §
 
 **The first two are the defaults of the rules, the last four are invented.** No source was found for how many cardholders ask for a credit, or for how often a refund is sent twice.
 
-`set_rules_version` adds the defaults when it makes version 14 of parameters without them (`NC-GYM-CARD-WORLD-625`), changes nothing at version 14 (`NC-GYM-CARD-WORLD-626`) and removes them when it makes a lower version (`NC-GYM-CARD-WORLD-627`). Values outside the table are refused (`NC-GYM-CARD-WORLD-630`), and those on its bounds are not (`NC-GYM-CARD-WORLD-631`). `Rules` has a further value for these parameters (`NC-GYM-CARD-WORLD-628`).
+`set_rules_version` adds the defaults when it makes version 14 of parameters without them (`NC-GYM-CARD-WORLD-625`), changes nothing at version 14 (`NC-GYM-CARD-WORLD-626`) and removes them when it makes a lower version (`NC-GYM-CARD-WORLD-627`). Values outside the table are refused (`NC-GYM-CARD-WORLD-630`), and those on its bounds are not (`NC-GYM-CARD-WORLD-631`). `Rules` has a further value for these parameters (`NC-GYM-CARD-WORLD-628`, `NC-GYM-CARD-WORLD-700`).
 
 **Too few places.** A refund that is sent twice takes two places. The pre-pass of §16.1 knows the draw of §17.2 and counts it twice (`NC-GYM-CARD-WORLD-632`). The default of `refunds_per_account` stays that of §16.1: its twofold reserve is far above five refunds in a thousand. PAYOUT slots need no count, since the rules never run out of them.
 
-**The named set `credits`** is the small world of this version. It has the values of `refunds` (§16.1) but `end_date = 2028-06-09`, `payer_classes` (`full`, 5), (`minimum`, 1), (`short`, 1), (`late`, 1), (`stop`, 1), `rules_version = 14`, `refunds_per_account = 192`, `payout_cycles = 2`, `payout_request_permille = 1000`, `payout_request_days_max = 28` and `refund_duplicate_permille = 300`, with `payout_days` and `refund_take_back_permille` at their defaults (`NC-GYM-CARD-WORLD-624`).
+**The named set `credits`** is the small world of this version. It has the values of `refunds` (§16.1) but `seed = 2`, `end_date = 2028-06-09`, `payer_classes` (`full`, 5), (`minimum`, 1), (`short`, 1), (`late`, 1), (`stop`, 1), `rules_version = 14`, `refunds_per_account = 192`, `payout_cycles = 2`, `payout_request_permille = 1000`, `payout_request_days_max = 28` and `refund_duplicate_permille = 300`, with `payout_days` and `refund_take_back_permille` at their defaults (`NC-GYM-CARD-WORLD-624`).
 
 - **Every statement in credit is answered,** up to four weeks after it, so some requests wait across the next cut.
 - **Many refunds come twice.** That is what makes accounts be in credit here, and a take-back needs one.
@@ -1667,13 +1667,13 @@ A take-back that is refused and a payout that is held back are rare in any strea
 - **What would fall at or after `end`** is not written and counted (`NC-GYM-CARD-WORLD-637`).
 - **Ranks.** At equal times requests for a payout have rank 9, after refunds, and take-backs rank 10 (`NC-GYM-CARD-WORLD-638`).
 
-With `payout_request_permille`, `refund_duplicate_permille` and `payout_cycles` 0 the ingress has the bytes of the version 9 world (`NC-GYM-CARD-WORLD-639`). Otherwise no purchase attempt and no limit changes (`NC-GYM-CARD-WORLD-640`), while payments and approvals can. No refund is marked `OVER_REFUNDED` unless one is sent twice or with shipping on top (`NC-GYM-CARD-WORLD-641`).
+With `payout_request_permille`, `refund_duplicate_permille` and `payout_cycles` 0 the ingress has the bytes of the version 9 world (`NC-GYM-CARD-WORLD-639`). Otherwise no purchase attempt and no limit changes (`NC-GYM-CARD-WORLD-640`), while payments and approvals can. No refund is marked `OVER_REFUNDED` unless one is sent twice or with shipping on top (`NC-GYM-CARD-WORLD-641`, `NC-GYM-CARD-WORLD-705`).
 
 The digests of the set `credits`, and of the set mutated with every kind once, are pinned like those of the other sets (`NC-GYM-CARD-WORLD-642`, `NC-GYM-CARD-WORLD-643`). For every generated stream the oracle has no dead letter (`NC-GYM-CARD-WORLD-644`) and refuses no take-back but for a payout before it or for want of room (`NC-GYM-CARD-WORLD-645`).
 
 ### 17.3 Manifest
 
-A version 14 manifest has `rules_version = 14`, the lines of version 9 and eleven more. Six are parameter lines, directly after `refund_days_max` (`NC-GYM-CARD-WORLD-656`). With the defaults they are:
+A version 14 manifest has `rules_version = 14`, the lines of version 9 and eleven more. Six are parameter lines, directly after `refund_days_max` (`NC-GYM-CARD-WORLD-656`, `NC-GYM-CARD-WORLD-701`). With the defaults they are:
 
 ```
 payout_days = 5
@@ -1684,13 +1684,13 @@ refund_duplicate_permille = 5
 refund_take_back_permille = 800
 ```
 
-The others are counts (`NC-GYM-CARD-WORLD-657`). `records_payout_request` and `records_refund_take_back` stand directly after `records_refund`. Directly after `refunds_beyond_range` stand `refunds_sent_twice`, the number of second records written, `payout_requests_beyond_range` and `take_backs_beyond_range`. `slot_count` is `1 + A × (2 + C + N + F + Y)`, with the `Y` of `../rules/credit-balance-design.md` §3 (`NC-GYM-CARD-WORLD-658`).
+The others are counts (`NC-GYM-CARD-WORLD-657`, `NC-GYM-CARD-WORLD-702`). `records_payout_request` and `records_refund_take_back` stand directly after `records_refund`. Directly after `refunds_beyond_range` stand `refunds_sent_twice`, the number of second records written, `payout_requests_beyond_range` and `take_backs_beyond_range`. `slot_count` is `1 + A × (2 + C + N + F + Y)`, with the `Y` of `../rules/credit-balance-design.md` §3 (`NC-GYM-CARD-WORLD-658`, `NC-GYM-CARD-WORLD-703`).
 
 The reader refuses the eleven at another version (`NC-GYM-CARD-WORLD-659`), their absence at version 14 (`NC-GYM-CARD-WORLD-660`), and values outside §17.1 (`NC-GYM-CARD-WORLD-661`). `to_bytes` writes them at version 14 alone (`NC-GYM-CARD-WORLD-662`).
 
 ### 17.4 Well-formed streams
 
-W1 to W13, W15 to W23 hold for a version 14 stream, with `PAYOUT_REQUEST` and `REFUND_TAKE_BACK` as messages of one leg; W11 asks of a `PAYOUT_REQUEST` that it is addressed to a request place, and a record of no known kind is judged by none of W11, W13 and W20 to W26 (`NC-GYM-CARD-WORLD-698`, `NC-GYM-CARD-WORLD-699`, `NC-GYM-CARD-WORLD-663`, `NC-GYM-CARD-WORLD-664`, `NC-GYM-CARD-WORLD-665`, `NC-GYM-CARD-WORLD-666`, `NC-GYM-CARD-WORLD-667`). W24 leaves out a refund that was sent twice: a leg with the timestamp, the amount and the payload of an earlier `REFUND` leg is not counted in its sum (`NC-GYM-CARD-WORLD-668`). Two properties are added, by which no other stream is judged (`NC-GYM-CARD-WORLD-671`):
+W1 to W13, W15 to W23 hold for a version 14 stream, with `PAYOUT_REQUEST` and `REFUND_TAKE_BACK` as messages of one leg; W11 asks of a `PAYOUT_REQUEST` that it is addressed to a request place, and a record of no known kind is judged by none of W11, W13 and W20 to W26 (`NC-GYM-CARD-WORLD-698`, `NC-GYM-CARD-WORLD-699`, `NC-GYM-CARD-WORLD-663`, `NC-GYM-CARD-WORLD-664`, `NC-GYM-CARD-WORLD-665`, `NC-GYM-CARD-WORLD-666`, `NC-GYM-CARD-WORLD-667`, `NC-GYM-CARD-WORLD-704`). W24 leaves out a refund that was sent twice: a leg with the timestamp, the amount and the payload of an earlier `REFUND` leg is not counted in its sum (`NC-GYM-CARD-WORLD-668`). Two properties are added, by which no other stream is judged (`NC-GYM-CARD-WORLD-671`):
 
 | # | Property |
 |---|---|
@@ -1727,7 +1727,7 @@ For the kinds 1 to 79 a request and a take-back are each one more message with o
 - **Take-backs that are refused (86 to 89).** The money stays credited, and the slot has `TAKE_BACK_REFUSED` (`NC-GYM-CARD-WORLD-693`).
 - **Rejected records (83, 91).** Each is dead-lettered with reason 11. A `domain_id` behind the request place is a place of a payout, so it is no exception (`NC-GYM-CARD-WORLD-694`).
 - **After a payout (90).** The edit makes a payout possible between a refund and its take-back. Whether there is one depends on the account.
-- **What waits (84, 92).** The barrier's image holds the record as received and not judged. No well-formed stream has such a barrier, and only one shows a program that forgets it at a restart (`NC-GYM-CARD-WORLD-695`).
+- **What waits (84, 92).** The barrier's image holds the record as received and not judged. No well-formed stream has such a barrier, and only one shows a program that forgets it at a restart (`NC-GYM-CARD-WORLD-695`, `NC-GYM-CARD-WORLD-706`).
 
 ### 17.6 Scale and interface
 
@@ -1755,7 +1755,8 @@ pub const MUTATION_KINDS: [&str; 92];
 |---|---|---|---|
 | **When a cardholder asks** | After a statement that shows a credit | At any time; when the credit arises | The statement is where a cardholder learns of it. |
 | **A second request for one statement** | None | A share of cardholders who ask twice | Repeats come from the edited streams, where their number can be chosen. |
-| **Which refunds are taken back** | Second records of a refund sent twice | A share of all refunds, with each of the three reasons | A duplicate is the one mistake whose correct outcome is known: the account ends as if the second had never come. |
+| **Which refunds are taken back** | Second records of a refund sent twice | A share of all refunds, with each of the three reasons | A duplicate is the one mistake whose correct outcome is known: the account ends with the balance that it has without the second, unless something was decided while the second stood: a purchase, a payout, a due test, the split of a later refund. |
 | **The time of the second record** | The time of the first | Some minutes later | Two records with equal times and payloads show best whether a program tells refunds apart by their number alone. |
 | **The refund that is taken back** | The second | Either | To the rules the two are alike. |
+| **The seed of the set** | 2 | The seed of the other sets | With that one, three situations of the floor rest on one to three payouts, and a small change of the generator can empty them. With 2 every situation has six cases or more. |
 | **A set of its own** | `credits` | Payouts in `refunds` | `refunds` is a version 9 stream with pinned bytes. |

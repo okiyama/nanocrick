@@ -132,6 +132,7 @@ W = [  # what is misread, then pairs of text of credit_b.py and text put in its 
     ("a take-back waits for its refund", ("            if self.g(h, 0, 1) & 2 and self.g(h, 48, 1) != 2:\n", "            if self.g(h, 0, 1) & 2 and self.g(h, 48, 1) == 1:\n")),
     ("a take-back is accepted after a payout", ("                        and self.g(h, 49, 1) < 16", "                        and True")),
     ("a payout marks only refunds of its own day and before", (SINCE, SINCE.replace("== 1:", "== 1 and self.g(r, 52, 4) <= d:"))),
+    ("a payout does not mark a refund whose take-back was refused before", (SINCE, SINCE.replace("== 1:", "== 1 and not self.g(r, 49, 1) & 8:"))),
     ("a take-back may leave the account over its limit", (FLOOR, "")),
     ("a take-back does not look at open purchases", (" - window + self.g(led, 8, 8) + x", " - window + x")),
     ("a take-back may not end on the limit exactly", (FLOOR, FLOOR.replace("<=", "<"))),
@@ -248,6 +249,9 @@ UNDO = f'`REVERSAL`: slot 9, {K:,}'
 LONG = ', `DAYS = 121`, `PAYOUT_CYCLES = 2`'
 of = lambda cell, **slots: re.sub(r'slot (\d+)', lambda m: 'slot ' + str(slots.get('s' + m[1], m[1])), cell)
 L121 = dict(s9=13, s17=21, s25=29)                         # the slots where DAYS is 121
+FULL = lambda cell, k: of(cell, s9=9 + k).replace(f'{K:,}', f'{K + 100_000:,}')   # on approval k, the credit and the limit
+EACH = [(f'3 Jan {11 + 2 * k + i}:20', FULL(cell, k)) for k in range(4) for i, cell in enumerate((BUYS, UNDO))]
+ALL = [(f'10 Jan {10 + k}:20', FULL(CLEARS, k)) for k in range(4)]
 CASH = [  # number in the design, what is tried, additions to the line Run, records, (paid out, owed at the end without the late fees of February)
     (1, 'refund, payout, take-back', '', [('3 Jan 12:20', ASKS), ('8 Jan 10:20', REF), ('9 Jan 10:20', BACK)], (K, 0)),
     (2, 'the same with a restart between', '. The process ends after the CHECKPOINT of 9 Jan 00:00', [('3 Jan 12:20', ASKS), ('8 Jan 10:20', REF), ('9 Jan 10:20', BACK)], (K, 0)),
@@ -261,6 +265,9 @@ CASH = [  # number in the design, what is tried, additions to the line Run, reco
     (9, 'OPEN: the same without a payout, the room used twice', '', [('1 Jan 10:20', PAYS), ('1 Jan 11:20', BUYS), ('10 Jan 10:20', of(BUYS, s9=10)), ('15 Jan 10:20', CLEARS), ('15 Jan 10:21', of(CLEARS, s9=10))], (0, K)),
     (10, 'OPEN: hold reversed, refund taken back, then charged', '', [('3 Jan 10:20', REF), ('3 Jan 11:20', BUYS), ('3 Jan 15:20', UNDO), ('4 Jan 10:20', BACK), ('5 Jan 10:20', CLEARS)], (0, K)),
     (10, 'OPEN: hold reversed, payout, then charged', '', [('3 Jan 10:20', PAYS), ('3 Jan 12:20', ASKS), ('4 Jan 11:20', BUYS), ('4 Jan 15:20', UNDO), ('10 Jan 10:20', CLEARS)], (K, K)),
+    (10, 'OPEN: four holds reversed, payout, then all charged', '', [('3 Jan 10:20', PAYS), *EACH, ('3 Jan 20:20', ASKS), *ALL], (K, 4 * (K + 100_000))),
+    (10, 'OPEN: four holds reversed, take-back, then all charged', '', [('3 Jan 10:20', REF), *EACH, ('4 Jan 10:20', BACK), *ALL], (0, 4 * (K + 100_000))),
+    (10, 'OPEN: four holds reversed, neither, then all charged', '', [('3 Jan 10:20', PAYS), *EACH, *ALL], (0, 4 * (K + 100_000) - K)),
     (11, 'OPEN: charged above the approval, no payout, no take-back', '', [('3 Jan 11:20', '`AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 100'), ('4 Jan 10:20', CLEARS)], (0, K)),
     (12, 'two requests', '', [('3 Jan 10:20', PAYS), ('3 Jan 12:20', ASKS), ('3 Jan 13:20', ASKS), ('5 Jan 12:20', ASKS), ('9 Jan 12:20', ASKS)], (K, 0)),
     (13, 'a request and a payout nobody asked for in one step', LONG, [('3 Jan 10:20', PAYS), ('25 Feb 10:20', of(ASKS, **L121))], (K, 0)),

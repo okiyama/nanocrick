@@ -2560,7 +2560,7 @@ What this document says of a version-9 stream or image holds for one of version 
 ### 19.1 Commands
 
 - `--rules-version 14` makes a stream of version 14 (`NC-GYM-CARD-PROOF-1430`). A set of a lower version gets the world leaf's defaults for what it lacks (`NC-GYM-CARD-PROOF-1432`). The six settings of `../world/world-design.md` §17.1 have flags from `--payout-days` to `--refund-take-back-permille`, which are usage errors at every other version (`NC-GYM-CARD-PROOF-1431`).
-- `run` prints two lines after the line `refunds` (`NC-GYM-CARD-PROOF-1433`). The number to look at is the last of the second: take-backs that never reached a slot.
+- `run` prints two lines after the line `refunds` (`NC-GYM-CARD-PROOF-1433`, `NC-GYM-CARD-PROOF-1486`). The number to look at is the last of the second: take-backs that never reached a slot.
 - Version 14 is a version for a whole run. `--apply-rules` with another version is refused over a version-14 stream, and 14 over any other (`NC-GYM-CARD-PROOF-1437`).
 - Below version 14 no text names a payout, a take-back or one of the invariants VC1 to VC12 (`NC-GYM-CARD-PROOF-1436`).
 
@@ -2569,7 +2569,7 @@ payouts <n> for <cents>, without a request <n>, held back <n>, requests ended <n
 take-backs <n> for <cents>, refused <n>, rejected <n>
 ```
 
-**A statement line** has two amounts more after the refunds: `, refunds <cents>, taken back <cents>, payouts <cents>, minimum due <cents>` (`NC-GYM-CARD-PROOF-1434`). The refunds are all that were credited in the cycle, those taken back later among them. The seven amounts of the line explain the new balance (`NC-GYM-CARD-PROOF-1460`). Below the line stand the refunds of the statement as at version 9, then its take-backs, then its payouts, each on a line of its own (`NC-GYM-CARD-PROOF-1435`), as `NC-GYM-CARD-RULES-PAYOUT-068` asks:
+**A statement line** has two amounts more after the refunds: `, refunds <cents>, taken back <cents>, payouts <cents>, minimum due <cents>` (`NC-GYM-CARD-PROOF-1434`, `NC-GYM-CARD-PROOF-1487`, `NC-GYM-CARD-PROOF-1488`, `NC-GYM-CARD-PROOF-1489`). The refunds are all that were credited in the cycle, those taken back later among them. The seven amounts of the line explain the new balance (`NC-GYM-CARD-PROOF-1460`). Below the line stand the refunds of the statement as at version 9, then its take-backs, then its payouts, each on a line of its own (`NC-GYM-CARD-PROOF-1435`, `NC-GYM-CARD-PROOF-1490`, `NC-GYM-CARD-PROOF-1491`), as `NC-GYM-CARD-RULES-PAYOUT-068` asks:
 
 ```
 refund account 0 cycle 1 number 1 credited 2028-01-10 30000 TAKEN_BACK
@@ -2601,7 +2601,7 @@ What `credits` has to hold is required by the world leaf. `hostile-credits` has 
 
 ### 19.3 Credit cases
 
-The worked examples of `../rules/credit-balance-examples.md` are cases of `attack oracle`, at every scale. CB1 to CB69, CX2 and CX3 are one stream each, so the suite has **71 credit streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1453`). CX3 runs at rules version 9, all others at version 14. CX1 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1461`), CX5 a refusal, which is asked of the command (`NC-GYM-CARD-PROOF-1462`), and CX4 a comparison (below).
+The worked examples of `../rules/credit-balance-examples.md` are cases of `attack oracle`, at every scale. CB1 to CB72, CX2 and CX3 are one stream each, so the suite has **74 credit streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1453`). CX3 runs at rules version 9, all others at version 14. CX1 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1461`), CX5 a refusal, which is asked of the command (`NC-GYM-CARD-PROOF-1462`), and CX4 a comparison (below).
 
 - **Streams.** The attack writes each stream itself, as for the refund cases of §18.3, with a manifest of kind `edited` that states the `payout_days` and `payout_cycles` of the example, 0 for every other setting of `../world/world-design.md` §17.1 that may be 0 and the default for the rest.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot (`NC-GYM-CARD-PROOF-1454`), and no invariant may be violated (`NC-GYM-CARD-PROOF-1455`).
@@ -2609,7 +2609,7 @@ The worked examples of `../rules/credit-balance-examples.md` are cases of `attac
 - **Stopped and resumed.** Each stream of version 14 is also run in two lives (`NC-GYM-CARD-PROOF-1459`). CB23, CB54 and CB67 say where the first ends.
 - **The oracle** accepts `R = 14` (`NC-GYM-CARD-PROOF-1450`) and refuses what the rules refuse (`NC-GYM-CARD-PROOF-1451`). Below version 14 it does not read the two parameters (`NC-GYM-CARD-PROOF-1452`). It is written from the rules leaf alone, as for every version.
 
-**Versions 9 and 14.** Where nothing of version 14 happens the two versions give one table and one output (`NC-GYM-CARD-RULES-PAYOUT-005`). The suite runs the records of `refunds` and of every refund case of version 9 at both (`NC-GYM-CARD-PROOF-1463`). RX2 and RX5 are the exception that CX4 states, and are held to it. The records of CB58, whose credit is paid out without a request, show the check able to fail (`NC-GYM-CARD-PROOF-1464`).
+**Versions 9 and 14.** Where nothing of version 14 happens the two versions give one table and one output (`NC-GYM-CARD-RULES-PAYOUT-005`). The suite runs the records of `refunds` and of every refund case of version 9 at both (`NC-GYM-CARD-PROOF-1463`, `NC-GYM-CARD-PROOF-1492`, `NC-GYM-CARD-PROOF-1493`). RX2 and RX5 are the exception that CX4 states, and are held to it. The records of CB58, whose credit is paid out without a request, show the check able to fail (`NC-GYM-CARD-PROOF-1464`).
 
 **`card.issuer` writes one slot.** For a request and a take-back a test hands the operator the record alone and looks at the whole table afterwards (`NC-GYM-CARD-PROOF-1465`). An operator that adds a take-back to the balance itself must fail it (`NC-GYM-CARD-PROOF-1466`).
 
@@ -2617,12 +2617,12 @@ The worked examples of `../rules/credit-balance-examples.md` are cases of `attac
 
 | Invariants | Need | Evaluated |
 |---|---|---|
-| VC1 to VC3, VC5 to VC9, VC12, the first half of VC4 | one image | at every barrier of any version-14 stream, clean or not (`NC-GYM-CARD-PROOF-1467`) |
-| the second half of VC4 | one image, and the ingress to know that the barrier is clean | where V14 to V16 are (`NC-GYM-CARD-PROOF-1468`) |
+| VC1 to VC3, VC5 to VC9, VC12, and of VC4 that no request waits beyond its pay day | one image | at every barrier of any version-14 stream, clean or not (`NC-GYM-CARD-PROOF-1467`) |
+| of VC4 that nothing is unjudged | one image, and the ingress to know that the barrier is clean | where V14 to V16 are (`NC-GYM-CARD-PROOF-1468`) |
 | VC10 | two images | wherever V18 is (`NC-GYM-CARD-PROOF-1469`) |
 | VC11 | an image and the ingress | at every barrier, clean or not, for a run directory (`NC-GYM-CARD-PROOF-1470`) |
 
-V2, V3, V4, V13, V20, V24, V25, VR1, VR7 and VR8 have another form at version 14 (`NC-GYM-CARD-PROOF-1471`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1472`). Below version 14 the checker names none of the twelve (`NC-GYM-CARD-PROOF-1473`), and `compare` calls the bytes that version 14 gives a REFUND slot reserved (`NC-GYM-CARD-PROOF-1474`).
+V2, V3, V4, V13, V20, V24, V25, VR1, VR7 and VR8 have another form at version 14 (`NC-GYM-CARD-PROOF-1471`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1472`, `NC-GYM-CARD-PROOF-1494`, `NC-GYM-CARD-PROOF-1495`). Below version 14 the checker names none of the twelve (`NC-GYM-CARD-PROOF-1473`), and `compare` calls the bytes that version 14 gives a REFUND slot reserved (`NC-GYM-CARD-PROOF-1474`).
 
 In each image below the values of one row are other ones than the example states, and every other byte is right. The checker must report the invariant of the row and nothing else (`NC-GYM-CARD-PROOF-1475`):
 
@@ -2647,7 +2647,7 @@ In each image below the values of one row are other ones than the example states
 | CB1, epoch 9 | — | 17 | reserved byte 28 | 0 | 1 | V13 | a field that no rule defines |
 | CB1, epoch 9 | — | 17 | reserved byte 2 | 0 | 1 | V13 | the same |
 
-The table in `../rules/credit-balance-design.md` §11 lists wrong programs that satisfy every invariant. The checker is run on them and expected to miss them (`NC-GYM-CARD-PROOF-1476`).
+The table in `../rules/credit-balance-design.md` §11 lists wrong programs that satisfy every invariant on the example named. The checker is run on them and expected to miss them (`NC-GYM-CARD-PROOF-1476`).
 
 ### 19.5 Claims
 
@@ -2741,6 +2741,7 @@ The mutants of payouts and take-backs are made in `card.edge`, in `card.issuer` 
 | A take-back is taken off the payments | CB36 |
 | A refund that was taken back asks for nothing less in the due test | CB18 |
 | A refund that was taken back still uses up its purchase | CB38 |
+| A payout does not mark a refund whose take-back was refused before | CB71 |
 | A refusal is final | CB20 |
 | A refusal leaves no mark | CB20 |
 | A take-back that waits is replaced by the next one | CB30 |

@@ -85,7 +85,7 @@ world14 = fourteen()
 CREDIT = dict(payout_days=5, payout_cycles=6, payout_request=200, payout_request_days=10, refund_duplicate=5, refund_take_back=800)
 NONE = dict(CREDIT, payout_request=0, refund_duplicate=0, payout_cycles=0)
 credit_set = {**nine.refund_set, **CREDIT, **dict(
-    R=14, F=192, end=nine.refund_set['start'] + 160, payers=(('full', 5), ('minimum', 1), ('short', 1), ('late', 1), ('stop', 1)),
+    seed=2, R=14, F=192, end=nine.refund_set['start'] + 160, payers=(('full', 5), ('minimum', 1), ('short', 1), ('late', 1), ('stop', 1)),
     payout_cycles=2, payout_request=1_000, payout_request_days=28, refund_duplicate=300)}
 
 

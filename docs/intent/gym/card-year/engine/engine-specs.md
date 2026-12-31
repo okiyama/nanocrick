@@ -533,7 +533,8 @@ Design: `engine-design.md` §13. `PAYOUT_REQUEST` and `REFUND_TAKE_BACK` are the
 - [ ] **NC-GYM-CARD-ENGINE-TICK-049** — Where `R` is 14 or higher, `Settlement` shall change no byte outside those that `NC-GYM-CARD-ENGINE-TICK-045` names for `R` = 9, bytes `0..1`, `51..52` and `60..64` of REFUND slots, bytes `0..1`, `4..8`, `48..49` and `52..60` of request places, and bytes `48..51` and `52..64` of the other PAYOUT slots.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-050** — Where `R` is 14 or higher, `Settlement` shall return from an effective TICK without a panic for any content of the REFUND and PAYOUT slots, in a build with overflow checks as well.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-051** — Where `R` is 14 or higher, a `Settlement` that has noted the slots of every accepted record since the last effective TICK and one that makes a full scan shall leave the same table after the same TICK, also when that TICK judges a take-back, receives a request or makes a payout.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-052** — Where `R` is 14 or higher, when a savepoint image is committed after an effective TICK that made a payout, the image shall hold the place of the payout and the `posted_balance` that the payout raised, and no image committed before that TICK shall hold either.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-052** — Where `R` is 14 or higher, when a savepoint image is committed after an effective TICK that made a payout, the image shall hold the place of the payout and the `posted_balance` that the payout raised.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-053** — Where `R` is 14 or higher, when a savepoint image is committed before an effective TICK that makes a payout, the image shall hold neither the payout nor the `posted_balance` that the payout raises.
 
 ### Which requests and take-backs wait
 

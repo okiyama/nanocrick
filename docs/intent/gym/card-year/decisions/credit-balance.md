@@ -118,7 +118,7 @@ The limit is 100,000 and the refund 5,000,000.
 | **Refused in both cases** | owes 0 | owes 0 | the merchant is out 30,000 |
 | Payouts leave fresh refunds out | owes 0 | **5,000,000 owed** | paid nothing; has to ask again, also when the refund was right |
 
-The last pair closes both ways (C1). The manual makes the reversal depend on the issuer's agreement, so an issuer that refuses stays within it. That the merchant bears the loss is an inference from that condition and no sentence of the manual.
+The third and the fourth row close both ways of drawing cash (C1). They differ in who carries an honest mistake up to one limit. **The fourth is chosen** because the merchant made the mistake, and because the third leaves the cardholder a debt for money that the issuer had paid out as theirs. Its price is that one cent paid out is enough to refuse a take-back of 50,000. The manual makes the reversal depend on the issuer's agreement, so an issuer that refuses stays within it. That the merchant bears the loss is an inference from that condition and no sentence of the manual.
 
 ### 9. Who sends the money?
 
@@ -140,7 +140,7 @@ The card year has no bank account. A payout is the issuer's decision, recorded w
 
 - **Money held back for open purchases beyond the limit** is not paid within seven business days, and a payout that nobody asked for can wait beyond six months for the same reason.
 - **A credit that arises after the payout and before the seventh business day** is not paid by that request.
-- **A purchase charged without a hold that covers it**: after its hold ended, after it was reversed, above its approval. Version 4 posts it in full, and a payout or a take-back may have been made before. A credit of 5,000,000 then becomes a debt of 5,000,000. Without a payout the same room can be spent twice, so the hole is in the late charge and has to be closed there.
+- **A purchase charged without a hold that covers it**: after its hold ended, after it was reversed, above its approval. Version 4 posts it in full, and a payout or a take-back may have been made before. A credit of 5,000,000 then becomes a debt of 5,000,000. On one account and in one year that can be repeated: 229,600,000 are owed at the end when holds run out, and 5,222,400,000 when a merchant works with the cardholder, reverses each of 1,024 holds and charges afterwards. These figures are for a credit of 5,000,000 and grow with it. Without a payout the same room can be spent twice, so the hole is in the late charge and has to be closed there. No area has taken it on.
 - **The merchant's money** when a take-back in time is refused.
 - **A minimum payment for one month** after a mistaken refund. A cardholder and a merchant who work together can have that every month, within the credit limit.
 - Where the money goes and whether it arrives; tracing a cardholder who cannot be found; unclaimed money that would go to a state.

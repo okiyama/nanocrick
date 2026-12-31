@@ -1153,7 +1153,7 @@ A step follows `../rules/credit-balance-design.md` §7 (`NC-GYM-CARD-ENGINE-TICK
 - **Exact sums.** Room and credit are formed in 64 bits, wide enough for every sum of the rules' parameters. No content of the table gives a panic (`NC-GYM-CARD-ENGINE-TICK-050`).
 - **A place that is taken** is no assertion. No payout is made, the request stays, and VC4 reports it (`NC-GYM-CARD-RULES-PAYOUT-061`).
 
-**One image.** A payout and the balance it raised are written by one call of the handler. Commits happen at barriers, which drain the chain and follow a finished call, so every committed image holds both or neither (`NC-GYM-CARD-ENGINE-TICK-052`). Whoever sends the money relies on that, and on nothing else of a running process.
+**One image.** A payout and the balance it raised are written by one call of the handler. Commits happen at barriers, which drain the chain and follow a finished call, so every committed image holds both or neither (`NC-GYM-CARD-ENGINE-TICK-052`, `NC-GYM-CARD-ENGINE-TICK-053`). Whoever sends the money relies on that, and on nothing else of a running process.
 
 ### 13.3 Which requests and take-backs wait
 

@@ -1,6 +1,6 @@
 # rules — Worked Examples of Credit Balances
 
-Specs: `credit-balance-specs.md`. Design: `credit-balance-design.md`. CB1 to CB69 are runs with payouts and take-backs; CX1 to CX5 are bounds, refusals and neighbouring versions. Every value follows from the requirement lines; no example adds a rule.
+Specs: `credit-balance-specs.md`. Design: `credit-balance-design.md`. CB1 to CB72 are runs with payouts and take-backs; CX1 to CX5 are bounds, refusals and neighbouring versions. Every value follows from the requirement lines; no example adds a rule.
 
 **The run of every example**, unless its line "Run" says otherwise:
 
@@ -1289,6 +1289,82 @@ Run: `R = 14`, `DAYS = 121`, `PAYOUT_CYCLES = 0`.
 | end of the run | 8 | `new_balance` −10,000 |
 
 With `PAYOUT_CYCLES` 0 a credit stands until the cardholder asks.
+
+## CB70: every hold reversed, a payout, and then the charges
+
+Run: `R = 14`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 3 Jan 10:20 | `PAYMENT`: number 0, 5,000,000 | dropped |
+| 3 Jan 11:20 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 5,100,000 | approved, emitted |
+| 3 Jan 12:20 | `REVERSAL`: slot 9, 5,100,000 | dropped |
+| 3 Jan 13:20 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 10, 5,100,000 | approved, emitted |
+| 3 Jan 14:20 | `REVERSAL`: slot 10, 5,100,000 | dropped |
+| 3 Jan 15:20 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 11, 5,100,000 | approved, emitted |
+| 3 Jan 16:20 | `REVERSAL`: slot 11, 5,100,000 | dropped |
+| 3 Jan 17:20 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 12, 5,100,000 | approved, emitted |
+| 3 Jan 18:20 | `REVERSAL`: slot 12, 5,100,000 | dropped |
+| 3 Jan 19:20 | `PAYOUT_REQUEST`: slot 25 | dropped |
+| 9 Jan 10:20 | `CLEARING`, `part` 0, `more` 0: slot 9, 5,100,000 | dropped |
+| 9 Jan 11:20 | `CLEARING`, `part` 0, `more` 0: slot 10, 5,100,000 | dropped |
+| 9 Jan 12:20 | `CLEARING`, `part` 0, `more` 0: slot 11, 5,100,000 | dropped |
+| 9 Jan 13:20 | `CLEARING`, `part` 0, `more` 0: slot 12, 5,100,000 | dropped |
+
+| After the TICK | Slot | Fields |
+|---|---|---|
+| 3 Jan 12:00 | 3 | `open_to_buy` 0, `confirmed_holds` 5,100,000 |
+| 3 Jan 14:00 | 3 | `open_to_buy` 0, `confirmed_holds` 5,100,000 |
+| 3 Jan 16:00 | 3 | `open_to_buy` 0, `confirmed_holds` 5,100,000 |
+| 3 Jan 18:00 | 3 | `posted_balance` −5,000,000, `open_to_buy` 0, `confirmed_holds` 5,100,000 |
+| 3 Jan 19:00 | 3 | `posted_balance` −5,000,000, `open_to_buy` 5,100,000, `confirmed_holds` 0 |
+| 9 Jan 00:00 | 27 | `state` 1, `marks` 0, `cycle` 1, `day` 21,191, `amount` 5,000,000 |
+| 9 Jan 00:00 | 3 | `posted_balance` 0, `open_to_buy` 100,000 |
+| 9 Jan 14:00 | 3 | `posted_balance` 20,400,000, `open_to_buy` −20,300,000 |
+| end of the run | 6 | `previous_balance` 0, `purchases` 20,400,000, `payments` 5,000,000, `new_balance` 20,400,000 |
+
+Each approval takes the limit and the credit, `100,000 + 5,000,000 = 5,100,000`, and its reversal gives the room back for the next. The account owes `4 × 5,100,000 = 20,400,000`, and 5,000,000 of that was paid out in cash. Without the request the credit pays for a part of the charges, and `20,400,000 − 5,000,000 = 15,400,000` are owed. It is the hole of CB17, once for each approval that the run allows.
+
+## CB71: a payout marks a refund whose take-back was refused
+
+Run: `R = 14`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 3 Jan 12:20 | `PAYOUT_REQUEST`: slot 25 | dropped |
+| 8 Jan 10:20 | `REFUND`: slot 17, 30,000 for no purchase | dropped |
+| 8 Jan 12:20 | `REFUND_TAKE_BACK`: slot 17, 29,999, reason 2 | dropped |
+| 9 Jan 10:20 | `REFUND_TAKE_BACK`: slot 17, 30,000, reason 2 | dropped |
+
+| After the TICK | Slot | Fields |
+|---|---|---|
+| 8 Jan 13:00 | 17 | `legs` 1, `state` 1, `marks` 8 |
+| 9 Jan 00:00 | 27 | `state` 1, `marks` 0, `day` 21,191, `amount` 30,000 |
+| 9 Jan 00:00 | 17 | `state` 1, `marks` 24 |
+| 9 Jan 11:00 | 17 | `legs` 1, `take_back_amount` 30,000, `state` 1, `marks` 24 |
+| 9 Jan 11:00 | 3 | `posted_balance` 0, `open_to_buy` 100,000 |
+
+The first take-back names a wrong amount and leaves `TAKE_BACK_REFUSED`. The payout sets `PAID_SINCE` beside it, `8 + 16 = 24`. The second take-back names the right amount on the day after the credit and leaves room enough, `100,000 − 30,000 = 70,000`. The mark alone refuses it.
+
+## CB72: a payout beside a large hold
+
+Run: `R = 14`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 3 Jan 10:20 | `PAYMENT`: number 0, 20,000,000 | dropped |
+| 3 Jan 11:20 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 12,000,000 | approved, emitted |
+| 3 Jan 12:20 | `PAYOUT_REQUEST`: slot 25 | dropped |
+| 8 Jan 23:20 | purchase: slot 10, 50,000 | approved, emitted |
+
+| After the TICK | Slot | Fields |
+|---|---|---|
+| 8 Jan 23:00 | 3 | `posted_balance` −20,000,000, `open_to_buy` 8,100,000, `confirmed_holds` 12,000,000 |
+| 9 Jan 00:00 | 27 | `state` 1, `marks` 1, `day` 21,191, `amount` 8,050,000 |
+| 9 Jan 00:00 | 3 | `posted_balance` −11,900,000, `open_to_buy` 0, `confirmed_holds` 12,000,000 |
+| 11 Jan 00:00 | 3 | `posted_balance` −11,900,000, `open_to_buy` 12,000,000, `confirmed_holds` 0 |
+
+The paying step books the purchase first and pays from the room that this leaves, `100,000 + 19,950,000 − 12,000,000 = 8,050,000`. The step before it wrote 8,100,000. The size of a hold plays no part in the rule.
 
 ## CX1: parameters and the number of slots
 

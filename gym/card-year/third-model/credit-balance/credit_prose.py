@@ -9,6 +9,9 @@ python3 credit_prose.py   1 every equation between backticks holds, in the examp
                             and every misreading has a row but the two of a restart, which the table names as mutants of the memory;
                           5 the table of planted images in proof-design.md section 19.4 is the one credit_judge.py tries;
                           6 every example that a document of version 14 names exists;
+                          7 every field that a requirement line of PAYOUT names with its width and byte, and every row of the slot
+                            tables of design section 5, has the place that the model reads;
+                          8 the bounds, defaults, marks, counts and yearly figures in FACTS are those that the models give;
                           then raises every number of 1, 2, 3 and 5 by one, one at a time: each has to be noticed.
 python3 credit_prose.py rows   the rows of 3 and 4, made from the models
 """
@@ -122,6 +125,92 @@ def names(*texts):
     return [n for t in texts for n in re.findall(r'\b(C[BX]\d{1,2})\b', t) if n not in have]
 
 
+def fields(specs, design):
+    """The fields of the lines and of the slot tables that stand elsewhere in the model, and how many were read."""
+    at, bad, n = check.credit_a.F, [], 0
+    for line in re.findall(r'^- \[.\] \*\*NC-GYM-CARD-RULES-(PAYOUT-\d+)\*\* — (.*)$', specs, re.M):
+        for kind, name, bits, off in re.findall(r'`([A-Z]+)\.(\w+)` \(`[ui](\d+)` at byte (\d+)\)', line[1]):
+            if kind not in at:                              # WORLD, whose fields the model reads by number
+                continue
+            n += 1
+            if at[kind].get(name, (None, None))[:2] != (int(off), int(bits) // 8):
+                bad.append((line[0], f'{kind}.{name}', int(off), int(bits)))
+    for part, kind in zip(re.split(r'^### 5\.\d', design[design.index('### 5.1'):design.index('## 6. ')], flags=re.M)[1:], ('PAYOUT', 'PAYOUT', 'REFUND')):
+        for off, bits, name in re.findall(r'^\| (\d+) \| u(\d+) \| `(\w+)` \|', part, re.M):
+            n += 1
+            if at[kind][name][:2] != (int(off), int(bits) // 8):
+                bad.append(('design section 5', name, int(off), int(bits)))
+    return bad if n > 200 else bad + [('fields read', n)]
+
+
+def accepted(name, values):
+    """The values of a run parameter that model A takes."""
+    out = []
+    for v in values:
+        try:
+            judge.new_a({**ex.BASE, name: v})
+            out.append(v)
+        except check.credit_a.Refused:
+            pass
+    return out
+
+
+def last_day():
+    """How many days after the credit a take-back is still accepted."""
+    out = []
+    for k in range(5):
+        rows = f'| 10 Jan 10:20 | `REFUND`: slot 17, 30,000 for no purchase | |\n| {10 + k} Jan 11:20 | `REFUND_TAKE_BACK`: slot 17, 30,000, reason 2 | |\n'
+        par, evs, plan = ex.records('X: a take-back\n\nRun: `R = 14`.\n\n| Record at | Record | Outcome |\n|---|---|---|\n' + rows)
+        m = judge.new_a(par)
+        for r, *_ in evs:
+            m.push(r)
+        out += [k] * (m.slot(17).state == 2)
+    return max(out)
+
+
+def facts():
+    """The numbers of lines and sentences that no example table and no equation holds: (text, pattern, the values it has to have)."""
+    line = lambda text, i: next(l for l in text.split('\n') if f'CARD-{i}** — ' in l)
+    rules, world, proof = read('rules', 'credit-balance-specs.md'), read('world', 'world-specs.md'), read('proof', 'proof-specs.md')
+    limit, credit, n = 100_000, judge.K, 1_024
+    days, cycles = accepted('PAYOUT_DAYS', range(-1, 20)), accepted('PAYOUT_CYCLES', range(-1, 400))
+    streams = len(ex.sections()) - sum(s.startswith(('CX1', 'CX4', 'CX5')) for s in ex.sections())
+    last = max(int(name_of(s)[2:]) for s in ex.sections() if s.startswith('CB'))
+    marks = [check.credit_a.TAKE_BACK_REFUSED.bit_length() - 1, check.credit_a.PAID_SINCE.bit_length() - 1]
+    paid, both = 46 * (limit + credit) - credit, n * (limit + credit)
+    t = table_at('CB23', 60)
+    byte = lambda h, f: int.from_bytes(t[64 * h + f[0]:64 * h + f[0] + f[1]], 'little')
+    F = check.credit_a.F
+    end = [byte(h, F[k][f]) for h, k, f in ((17, 'REFUND', 'legs'), (17, 'REFUND', 'state'), (17, 'REFUND', 'marks'), (25, 'PAYOUT', 'state'), (25, 'PAYOUT', 'ended'),
+                                            (27, 'PAYOUT', 'state'), (27, 'PAYOUT', 'marks'), (27, 'PAYOUT', 'day'), (27, 'PAYOUT', 'amount'), (3, 'LEDGER', 'posted_balance'))]
+    interest = [2_400_000 * 24 // 36_500, 2_300_000 * 24 // 36_500]
+    wanted = [
+        (line(rules, 'RULES-PAYOUT-001'), r'`(\d+) \.\.= (\d+)`', [days[0], days[-1]]),
+        (line(rules, 'RULES-PAYOUT-002'), r'neither (\d+) nor in `(\d+) \.\.= (\d+)`', [cycles[0], cycles[1], cycles[-1]]),
+        (line(rules, 'RULES-PAYOUT-025'), r'bit (\d) for `TAKE_BACK_REFUSED` and bit (\d) for `PAID_SINCE`', marks),
+        (line(rules, 'RULES-PAYOUT-102'), r'plus (\d+)', [last_day()]),
+        (DESIGN, r'`PAYOUT_DAYS` \| `(\d+) \.\.= (\d+)` \| (\d+)', [days[0], days[-1], ex.BASE['PAYOUT_DAYS']]),
+        (DESIGN, r'`PAYOUT_CYCLES` \| (\d+), or `(\d+) \.\.= (\d+)` \| (\d+)', [cycles[0], cycles[1], cycles[-1], ex.BASE['PAYOUT_CYCLES']]),
+        (DESIGN, r'HR-C1 \| [^|]+ \| (\d+) calendar days', [ex.BASE['PAYOUT_DAYS']]),
+        (DESIGN, r'bit (\d) `TAKE_BACK_REFUSED`, bit (\d) `PAID_SINCE`', marks),
+        (DESIGN, r'46 × 5,100,000 − 5,000,000 = ([\d,]+)', [paid]), (DESIGN, r'N × 5,100,000 − 5,000,000 = ([\d,]+)', [both - credit]),
+        (DESIGN, r'    N × 5,100,000 = ([\d,]+)', [both]), (DESIGN, r'four approvals, ([\d,]+) instead of ([\d,]+)', [4 * (limit + credit), 4 * (limit + credit) - credit]),
+        (DESIGN, r'cent-days and ([\d,]+) cents, without that one day 2,300,000 and ([\d,]+)', interest),
+        (DECISION, r'year that can be repeated: ([\d,]+) are owed at the end when holds run out, and ([\d,]+) when', [paid, both]),
+        (DECISION, r'reverses each of ([\d,]+) holds', [n]),
+        (EXAMPLES, r'CB1 to CB(\d+) are runs', [last]), (PROOF14, r'CB1 to CB(\d+), CX2 and CX3', [last]), (PROOF14, r'\*\*(\d+) credit streams', [streams]),
+        (line(proof, 'PROOF-1453'), r'CB1 to CB(\d+), .* other than (\d+) credit streams', [last, streams]), (proof, r'one of the (\d+) streams of `proof-design\.md` §19\.3', [streams]),
+        (line(proof, 'PROOF-1480'), r'`legs` (\d+), `state` (\d+) and `marks` (\d+), slot 25 `state` (\d+) and `ended` (\d+), slot 27 `state` (\d+), `marks` (\d+), `day` ([\d,]+) and `amount` ([\d,]+), and slot 3 `posted_balance` (\d+)', end),
+        (line(world, 'WORLD-675'), r'0, (\d+) and 65,535', [1 + max(u for u in (check.credit_a.PAYOUT_REQUEST(25, 1, 0)[20], check.credit_a.TAKE_BACK(17, 1, 1, 0)[20]))])]
+    bad = []
+    for text, pattern, want in wanted:
+        got = re.findall(pattern, text)
+        got = [num(x) for x in (got[0] if got and isinstance(got[0], tuple) else got)]
+        if got != want:
+            bad.append((pattern, got, want))
+    return bad
+
+
 def noticed(text, judge_, spots):
     out = []
     for a, b in spots:
@@ -153,6 +242,7 @@ def main():
     found = {'equations': [e for t in (EXAMPLES, DESIGN, DECISION) for e in equations(t)],
              'numbers in sentences': [(name_of(s), loose(s)) for s in SECS if loose(s)],
              'wrong programs': wrong_programs(DESIGN), 'mutants': mutants(PROOF14), 'planted images': images(PROOF14),
+             'fields': fields(read('rules', 'credit-balance-specs.md'), DESIGN), 'facts': facts(),
              'names': names(DESIGN, EXAMPLES, DECISION, read('rules', 'credit-balance-specs.md'), PROOF14)}
     for k, v in found.items():
         print(f'{k}:', v or 'right', flush=True)
