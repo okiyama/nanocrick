@@ -9,8 +9,8 @@ FILE = '/home/julian/Projects/nanocrick-v7-text/docs/intent/gym/card-year/rules/
 H = 3600 * 10 ** 9; MIN = 60 * 10 ** 9; MON = dict(Jan=1, Feb=2, Mar=3)
 num = lambda s: int(s.replace(',', '').replace('−', '-'))
 def when(s):
-    d, mo, h, mi = re.match(r'(\d+) (\w{3}) (\d\d):(\d\d)$', s).groups()
-    return (epoch_day(2028, MON[mo], int(d)) * 86400 + int(h) * 3600 + int(mi) * 60) * 10 ** 9
+    d, mo, h, mi, sec = re.match(r'(\d+) (\w{3}) (\d\d):(\d\d)(?::(\d\d))?$', s).groups()
+    return (epoch_day(2028 - (mo == 'Dec'), MON.get(mo, 12), int(d)) * 86400 + int(h) * 3600 + int(mi) * 60 + int(sec or 0)) * 10 ** 9
 def tables(body):
     cur = []
     for l in body.splitlines() + ['']:

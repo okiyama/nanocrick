@@ -2,20 +2,26 @@ The inspector's model of rules version 9 (merchant refunds), on top of the inspe
 Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. Documents are read from the worktree of cc/v9-text unless a path is given. Several scripts hold the absolute path of the scratch directory they ran in: change it first.
 
 cardrules/           the model, the invariants (VR1 to VR8 and the changed ones), records and CRC
-stated_v9.py         the 62 examples, value by value, again with a restart at every barrier; the two known records
+stated_v9.py         the 67 examples (at 0a0e6de1), value by value, again with a restart at every barrier; the two known records
 random_v9.py STREAMS SEED [--author DIR]
                      own streams against my invariants, versions 7 and 9 beside each other, and with DIR (the directory refunds) both models of the author
 rand9log.py FIRST STEP SECONDS DIR   the same, one line a stream, so that a run can be stopped
 vectors9.py FILE     my model on the author's vectors.json
 hard9.py, hard9b.py  the small accounts of INSPECT.md under the text's reading and the others
 base_examples.py DIR the examples of versions 4, 5 and 7 through the author's new models
-pair89.py W9 W8      the ten pair examples over version 8's model A joined with version 9's
+pair89.py W9 W8      the twelve pair examples over version 8's model A joined with version 9's
 adapter9.py          runs the author's two models
 plant9.py            34 errors of mine in refunds_a.py, against examples, streams and invariants; vec9.py: against the vectors
 text9.py, text9b.py  errors of mine in the pages, against the author's scripts (text9.py holds the list, text9b.py runs it)
 rare9.py SECONDS     the two rare misreadings on my own streams (REF and MY name the author's directory and this one)
 lines.py             the line counts and the ids that two branches both took; both_v8.json, both_v6.json: old lines reworded on both branches
 patch.py             how the model of version 7 became this one; dbg.py: a small aid
+
+For the second look, at 0a0e6de1:
+left83.py FIRST STEP SECONDS DIR   random_v9.one on each stream, then REFUND-083 from the bytes of my table against both models of the author
+table77.py           the table of refunds-design section 7.7
+new13.py DIR         the author's 13 new misreadings: the examples that show each and the invariants it breaks there
+ri13.py W9 W8        a late step that posts, refunds and cuts a statement, with interest
 
 What follows is the README of the model underneath.
 

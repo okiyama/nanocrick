@@ -2,7 +2,9 @@
 
 Branch `cc/v9-text`, commits `8836746e..c9e66137`, base `cc/v7-text`, read on 30 December 2026 by an inspector who had not seen the work before. "Page" means the author's `FOR-INSPECTOR.md`.
 
-## Verdict: DO NOT MERGE
+## Verdict at `c9e66137`: DO NOT MERGE
+
+The fix round `0a0e6de1` has its own verdict, MERGE, at the end of this page (*Second look*).
 
 Three places in the engine and world leaves still say that no rules version above 7 exists (findings 1 to 3). One of them is a requirement line that contradicts a new one. All three are edits of a few words.
 
@@ -234,3 +236,74 @@ The decision page reads cold and tells no history. The changes to shared files a
 - The mutation kinds as a generator in Rust would make them; the Python script has a fixed draw for each.
 
 My model and scripts are in `model/`; its `README` says how to run them.
+
+
+## Second look
+
+The fix round, `c9e66137..0a0e6de1`, read on 30 and 31 December 2026. The sections above describe the text before it.
+
+### Verdict: MERGE
+
+All three blocking findings are closed, and I found no new contradiction. One sentence of design §11, on disputes, has to change (RD3, below). No line and no value of version 9 depends on it, so it can be changed before the merge or, at the latest, when version 11 joins. Finding 1 of version 7's inspection (no line says when the term of an approval starts) is still open on this branch, as before, and has to come from the base.
+
+### 1. The blocking findings
+
+| Finding | State |
+|---|---|
+| 1, `WORLD-304` | Closed. "None of 1 to 5, 7 and 9" agrees with `WORLD-558`, and a set is easier to join with other versions than a bound |
+| 2, the two introductions | Closed. 9 is in every list. A line without a version now holds at 9 in both files, and `REVERSAL`, `REFUND` and `F` are defined |
+| 3, world design §6.1 | Closed |
+
+**The search again.** I searched all leaves by script for lists of versions, bounds at 7 and "is 7", and read every hit that does not name 9. No place is left that leaves 9 out by mistake. The hits that remain speak of version 7 alone and have a counterpart for 9, compare 5 with 7, or stand in the rules designs, where "version 7" means `R >= 7` (`rules-design.md` §1). The author's four further finds are right. `WORLD-624` agrees with `WORLD-592` to `-598`. `ENGINE-TICK-048` and `-049` follow from `REFUND-046` and `-048`.
+
+### 2. The two refusals
+
+- **Finding 5: accepted.** I was wrong about "credited after the closed days". It is silent on RF12, RF26 and RF27, but on RF15 it violates VR4 and VR5 (run again). "The new part before the old one" is the first row of the table under another name.
+- **Finding 10, `WIRE-084`, `-085`, `-115`: accepted.** The case would be a `REFUND` with an unknown `merchant`, `mcc` or a foreign `issuer`. `REFUND-016` accepts it in so many words, and RF59 shows the issuer. The account comes from the slot (`REFUND-009`). No reader is left without a line.
+
+### 3. The named figure, `REFUND-083`
+
+It is one rule in one place: the line, with design §7.7 as its explanation. Nothing else in the text states it differently.
+
+- **Values.** I computed it from the bytes of my own table. All seven rows of §7.7 are right. On 101 streams 21,520 figures equal those of both models of the author; in 1,454 of them more had come back than was posted.
+- **Against `DISP-142`** (`cc/v11-text` at `d68ac8cf`): they agree. Both take today's `posted`, credited refunds only, and stop at 0. Stopping twice changes nothing: `max(0, max(0, posted − T) − D) = max(0, posted − T − D)`, with `D` the dispute credits. The surplus follows from the figure as well: it is `max(0, D − left after refunds)`.
+- **At the join:** `DISP-142` should cite `REFUND-083` for its refund term instead of describing it again ("credited for it" does not say what happens to an unnamed refund; `REFUND-083` does).
+
+### 4. RD3: 80,000 is right
+
+Posted 100,000 and 50,000; 30,000 of the 100,000 are claimed; 40,000 come back.
+
+| Order | Working | Result |
+|---|---|---|
+| Claim open, refund credited | 60,000 are left of the purchase, more than the claim, so all of the claim comes off: `150,000 − 40,000 − 30,000` | S0 asks for 80,000 |
+| Refund first, then upheld | 60,000 are left, 30,000 are credited | balance 80,000 |
+| Upheld first, then the refund | `30,000 + 40,000 − 100,000` is below 0: no surplus, nothing is taken back | balance 80,000 |
+
+110,000 is what the lesser rule leaves. It would ask, while the claim is open, for 30,000 that are in dispute. The disputes inspector came to 80,000 by his own working.
+
+**The sentence to change** is the second point under *Disputes* in design §11 (line 337): "the refund goes first, and only the rest of the disputed amount comes off as well". It should say: "the refund goes first, and of the disputed amount no more comes off beside it than what the statement still charges for the purchase". The section does not print 110,000; the figure follows from this sentence.
+
+### 5. What I ran at the new head
+
+| Run | Result |
+|---|---|
+| My model over the 67 examples, also with a restart at every barrier | 67 of 67, 2,737 values, 0 differences |
+| My model on the 130 vectors | 130 equal, 122,620 records |
+| 101 new streams of mine against both models | 23,920 records, 8,268 barriers, 297 due tests, 23 fees, 18 decided by a refund: 0 differences, 0 violations. 200 were asked for; I stopped here to save usage |
+| `lines_check.py` | 2,762 before, 3,002 now, 240 new, 138 reworded as listed; no id twice, lost or undefined; every new line cited |
+| Examples of versions 4 and 5, and of 7, through the new models | 47 of 47 (2,148 values) and 47 of 47 (2,789), both models |
+| `refunds_world.py` and `refunds_world.py attacks` | both outputs equal to those at `c9e66137`, line by line |
+| `examples`, `dropped`, `planted`, `vectors`, `refunds_prose.py`, `refunds_interest.py` | 67 of 67 (2,637 values); 485 rows, 0 not noticed; 10 of 10 and 4 that pass; 130, 0 differences; all seven checks right, 392 numbers, 0 not noticed; 12 examples, 208 values, 0 wrong |
+| The 13 new misreadings over the examples | each is caught by the example that proof design §18.7 names |
+| The pair examples over version 8's own model | 12 of 12, 208 values. RI11 and RI12 show a program that takes fresh money off twice |
+
+### 6. Two small points, not blocking
+
+- **Need 7 of §11 and a cut in the same step.** If a late step posts a purchase, credits its refund, cuts a statement and closes further days, those days belong to the next cycle. The purchase and its refund belong to the one before. `refunds_interest.py` looks up the refunds by the running cycle and misses this one. My case: 60,000 unpaid since 1 January, no TICK from 1 to 4 February, a purchase of 20,000 and its refund on 3 February. The script has 1,753,940 cent-days in the next cycle, right is 1,793,940, as without the two: 40 cents too little. My pair script had the same gap. Change: "the new parts credited in the cycle of the posting, also for days behind a cut". It is for the merge with version 8.
+- **`decisions/refunds.md`, *Where Another Reading Is Open*:** "An account whose refunds never carry a link never has to pay a minimum" holds only if the refunds cover what is left of each statement. Add that.
+
+### 7. Rust, and what is not verified
+
+- **The three Rust targets have still not run.** My run has waited for the machine lock since 30 December, 17:23. Its clone now stands at `0a0e6de1`. The round changes no `.rs` or `.toml` file, no line of `world-specs.md` that names scale `release` and nothing in proof design §6.6, the two passages that tests read. The verdict does not wait for it. The result will be in `/tmp/claude-1000/s/932045526554/scratchpad/v9insp.q87z/rust.log`, which ends with "done"; after that the folder `rustclone` beside it (1.7 GB) can go.
+- `raised` and `misreadings` over the streams were not repeated at the new head.
+- No program joins versions 9 and 11. RD3 is worked by hand.

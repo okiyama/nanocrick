@@ -55,3 +55,7 @@ A note on times: headings the coordinator wrote between 18:50 and 19:45 on 30 De
 Fix rounds started from the inspectors' pages as they stood (each complete but for its Rust run): kinds of authorization (13), tokens (12), acquirers (19). The items above for tokens (the changed rule of version 10; the mid-year sentence) and for kinds of authorization (a final amount raised by a further request) went with them. Entry limits' items went with its fix round at about 20:49. Still to send when their inspections report: payments (15), credit balance (14), chargebacks (23), account changes (24).
 
 A class of fault to tell every remaining fix round: an old `[x]` line that names no version, or says "or higher", and forbids what the new version does. It has blocked versions 7, 9, 11, 12, 13, 16, 17, 19, 21, 22 and the year change. The inspector of version 13 wrote a script that holds every such line against the right tables of the examples (`v13/text-inspect/model/old_lines_v13.py`); the joining steps should run its kind at every step.
+
+## Version 9 is final (31 December, 12:08)
+
+Second look: MERGE at `cc/v9-text` `0a0e6de1`. For join step 11 (disputes onto the line): refunds design §11, line 337, "only the rest of the disputed amount comes off as well" becomes "no more comes off beside it than what the statement still charges for the purchase" (RD3 is 80,000; both inspectors get it); `DISP-142` cites `REFUND-083`. Not blocking, for the code lane of version 9: need 7 misses a late step that also cuts a statement (the inspector's page, "Second look").

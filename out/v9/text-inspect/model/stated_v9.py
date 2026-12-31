@@ -8,10 +8,13 @@ import stated_v7 as s7
 from stated_v7 import num, when, tables, seal2, H
 FILE = '/home/julian/Projects/nanocrick-v9-text/docs/intent/gym/card-year/rules/refunds-examples.md'
 def refund_rec(p, w, t):
-    w = w.replace('`', ''); m = re.match(r'REFUND: slot (\d+), ([\d,]+) for (no purchase|slot (\d+))(?:, account 1)?(?:, payload byte (\d+) set to (\d+))?(?:, category_code (\d+))?$', w)
+    w = w.replace('`', ''); x3 = re.search(r', (secondary_value 1|record_flags 0|issuer 3)$', w); w = w[:x3.start()] if x3 else w; m = re.match(r'REFUND: slot (\d+), ([\d,]+) for (no purchase|slot (\d+))(?:, account 1)?(?:, payload byte (\d+) set to (\d+))?(?:, category_code (\d+))?$', w)
     if not m: raise SystemExit('cannot read ' + w)
     sl, x, _, ap, off, val, cat = m.groups(); acct = 1 if ', account 1' in w else 0
     b = refund(p, 0, 0, t, num(x), int(ap or 0), account_slot=1 + acct, slot=int(sl), merchant=77, mcc=5411, issuer=1 + acct, cat=int(cat or 11))
+    if x3 and x3[1].startswith('issuer'): b = refund(p, 0, 0, t, num(x), int(ap or 0), account_slot=1 + acct, slot=int(sl), merchant=77, mcc=5411, issuer=3, cat=int(cat or 11))
+    if x3 and x3[1].startswith('record'): b = bytearray(b); assert b[44] & 1; b[44] &= 0xFE; b = bytes(b)
+    if x3 and x3[1].startswith('second'): b = bytearray(b); struct.pack_into('<q', b, 32, 1); b = seal2(b)
     if off: b = bytearray(b); b[64 + int(off)] = int(val); b = seal2(b)
     return b
 def build(p, w, t):
