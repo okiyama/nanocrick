@@ -25,7 +25,7 @@ import standin_docs as six
 from standin_a import F
 from standin_docs import documents, place, planted, told
 
-NEW = {'RULES-SWITCH': (54, 93), 'ENGINE-TICK': (46, 50), 'ENGINE-RUN': (235, 253), 'WORLD': (539, 556), 'PROOF': (1378, 1430)}
+NEW = {'RULES-SWITCH': (54, 93), 'ENGINE-TICK': (51, 55), 'ENGINE-RUN': (240, 258), 'WORLD': (554, 571), 'PROOF': (1393, 1445)}
 BOUNDED = '''RULES-SETTLE-005 RULES-STANDIN-051 RULES-STANDIN-070 RULES-STANDIN-072 RULES-STANDIN-073 RULES-STANDIN-078
 ENGINE-TICK-003 ENGINE-TICK-004 ENGINE-TICK-041 ENGINE-TICK-042 ENGINE-TICK-043 ENGINE-TICK-045 ENGINE-RUN-045 ENGINE-RUN-054
 ENGINE-RUN-211 ENGINE-RUN-213 ENGINE-RUN-214 ENGINE-RUN-224 WORLD-214 PROOF-537 PROOF-754 ENGINE-RUN-056 ENGINE-RUN-071 WORLD-088 WORLD-091 WORLD-212 WORLD-222 PROOF-056
@@ -135,7 +135,7 @@ def facts():
     says(D, r'HR-X1 \| [^|]*\| (\d) to (\d) and (\d) to (\d), once', a, b, p, q)
     says(S, r'SWITCH-057\*\*[^\n]*any two values but (\d) and (\d), or (\d) and (\d),', a, b, p, q)
     says('engine/engine-design.md', r'the pair of versions is (\d) and (\d) or (\d) and (\d) \(', a, b, p, q)
-    says('proof/proof-specs.md', r'PROOF-1419\*\*[^\n]*any two but (\d) and (\d) or (\d) and (\d),', a, b, p, q)
+    says('proof/proof-specs.md', r'PROOF-1434\*\*[^\n]*any two but (\d) and (\d) or (\d) and (\d),', a, b, p, q)
     assert sum(' | **yes** | ' in l for l in docs[D].splitlines()) == len(A.PAIRS)
     # the limits that late repeats can use up
     base = dirs.STANDIN
@@ -155,7 +155,7 @@ def facts():
     runs = [x for a in runs for x in (a, names[(names.index(runs[runs.index(a) + 1]) if a != runs[-1] else n) - 1])]
     says(PROOF, r'the suite fails when it ran another number than \*\*(\d+)\*\*', n)
     says(PROOF, r'\*\*The worked examples\.\*\* (J\d+) to (J\d+) and (J\d+) to (J\d+) of', *runs)
-    says('proof/proof-specs.md', r'PROOF-1400\*\*[^\n]*examples (J\d+) to (J\d+) and (J\d+) to (J\d+) of[^\n]*another number than (\d+)\.', *runs, n)
+    says('proof/proof-specs.md', r'PROOF-1415\*\*[^\n]*examples (J\d+) to (J\d+) and (J\d+) to (J\d+) of[^\n]*another number than (\d+)\.', *runs, n)
     refused = []
     for sec in ex.sections():
         if sec.split('.')[0] in ex.SPECIAL:
@@ -174,7 +174,7 @@ def facts():
     engine = docs['engine/engine-design.md']
     codes = dict(re.findall(r'^\| `((?:CARD|NC)-E-[A-Z-]+)` \| (\d+) \|', engine, re.M))
     for f in ('engine/engine-specs.md', 'proof/proof-specs.md'):
-        at = docs[f].index({'e': 'ENGINE-RUN-235**', 'p': 'PROOF-1378**'}[f[0]])
+        at = docs[f].index({'e': 'ENGINE-RUN-240**', 'p': 'PROOF-1393**'}[f[0]])
         pat = r'`(CARD-E-[A-Z-]+)`(?: \(exit code |, exit code )(\d+)\)'
         hits = list(re.finditer(pat, docs[f]))
         out.extend((f, pat, (g[1], codes[g[1]]), i, len(hits)) for i, g in enumerate(hits) if g.start() > at)
@@ -183,7 +183,7 @@ def facts():
     # who is levelled, by both models: a planted "open accounts alone" breaks J05
     alone = c.broken(ex.named('J05'), lambda d, mod=c.plant(next(x[1:] for x in c.W if x[0] == 'only open accounts are levelled')): c.new_b(d, mod))
     says(S, r'SWITCH-064\*\*[^\n]*of every account, (open or not), to its', 'open or not' if alone else 'open')
-    says('engine/engine-specs.md', r'ENGINE-TICK-046\*\*[^\n]*of every account, (open or not), to that', 'open or not' if alone else 'open')
+    says('engine/engine-specs.md', r'ENGINE-TICK-051\*\*[^\n]*of every account, (open or not), to that', 'open or not' if alone else 'open')
     # the mutants of the proof leaf that are misreadings here: the example of the row breaks
     for row, what in MUTANTS.items():
         g = re.search(r'\n\| %s \| (J\d+) \|\n' % re.escape(row), docs[PROOF])
@@ -194,7 +194,7 @@ def facts():
     # the ten lines, wherever they stand in order
     t = docs[WORLD].split('### 6.4 The successor manifest')[1]
     assert re.findall(r'^((?:predecessor|change)_\w+) = ', t, re.M) == list(dirs.BLOCK) == list(w.BLOCK)
-    assert re.findall(r'`((?:predecessor|change)_\w+)`', docs['world/world-specs.md'].split('WORLD-540**')[1].split('\n')[0]) == list(dirs.BLOCK)
+    assert re.findall(r'`((?:predecessor|change)_\w+)`', docs['world/world-specs.md'].split('WORLD-555**')[1].split('\n')[0]) == list(dirs.BLOCK)
     # a hash tree of the engine: the value that its design states for an empty table of 1,000,000 slots
     assert dirs.root(bytes(64 * 10**6)) == re.search(r'slot_count` 1,000,000[^\n]*`(\w{64})`', open(os.path.join(
         six.ROOT, '../../core/state/state-design.md'), encoding='utf-8').read())[1]
@@ -211,7 +211,7 @@ def facts():
             for which, recs, text in (('first', old, one), ('successor', new, two)):
                 says(WORLD, r'\| `%s` \| %s \| `(\w{64})` \| `(\w{64})` \|' % (name, which), w.sha(b''.join(recs)), text[-65:-1])
             says('proof/proof-specs.md', r'`%s` shall have as its first run[^\n]*stopped at epoch (\d+)' % name, epoch)
-            says('world/world-specs.md', r'WORLD-554\*\*[^\n]*`%s` and the epoch (\d+)' % name[8:], epoch)
+            says('world/world-specs.md', r'WORLD-569\*\*[^\n]*`%s` and the epoch (\d+)' % name[8:], epoch)
         if name == 'changed-standin':
             for key, v in block:
                 says(WORLD, r'\n%s = (\w+)\n' % key, v)

@@ -117,7 +117,7 @@ def closed(slots, A_):
 def succeed(d1, R, recs, extra, epoch=None):
     """What `card-year succeed` writes, or a refusal."""
     m = read(d1['ingress.manifest'])
-    if 'epochs.tsv' not in d1 or '\napplied\t' in d1['epochs.tsv'] or m['format'] != '1':    # SWITCH-093, PROOF-1430
+    if 'epochs.tsv' not in d1 or '\napplied\t' in d1['epochs.tsv'] or m['format'] != '1':    # SWITCH-093, PROOF-1445
         raise Refusal('CARD-E-PREDECESSOR')
     if (int(m['rules_version']), R) not in A.PAIRS:
         raise Refusal('CARD-E-VERSION')
