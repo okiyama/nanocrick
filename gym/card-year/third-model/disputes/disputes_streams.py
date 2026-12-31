@@ -66,13 +66,15 @@ def woven(par, recs, rng, well):
             near = [p for p in posted[a] if not well or reason == 1 or p[4] >= v or today <= m.statement(a, p[4]).cut_day + 60]
             if not near:
                 return
-            app, part, x, day, g = rng.choice(near[-4:] if rng.random() < .3 else near)
-            x = x if rng.random() < .6 else rng.choice((1, max(1, x // 3), max(1, x - 1), min(99_999_999, x + 1)))
+            app, part, whole, day, g = rng.choice(near[-4:] if rng.random() < .3 else near)
+            x = whole if rng.random() < .6 else rng.choice((1, max(1, whole // 3), max(1, whole - 1), min(99_999_999, whole + 1)))
         if well:
             same = [d for d in m.disputes(a) if d.state != 6 and (d.reason, d.approval_slot, d.part) == (reason, app, part)
                     and (app or (d.posted_on, d.claim_amount) == (day - m.START_DAY, x))]
             item = m.slot(app) if app else None
             left = item.posted - sum(d.disputed if d.state == OPENED else d.credited for d in m.disputes(a) if d.approval_slot == app) if item else 1
+            if item:                                        # nor more than is left of the part (DISP-112)
+                left = min(left, whole - sum(d.disputed if d.state == OPENED else d.credited for d in m.disputes(a) if (d.approval_slot, d.part) == (app, part)))
             if same or left < 1 or m.auth(a).status != 1 or reason == 4 and g < v and today > m.statement(a, g).cut_day + 60:
                 return
             x = min(x, left) if item else x
