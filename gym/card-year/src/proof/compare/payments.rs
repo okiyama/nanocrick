@@ -16,7 +16,7 @@ use crate::proof::{fixtures, predict, ProofError, Suite, SuiteContext, SuiteRepo
 use crate::run::files;
 use crate::wire::record::{account_open, checkpoint, end_of_stream, payment, reseal, tick, to_bytes};
 use crate::wire::{self, response, Leg, PaymentPayload, RunConstants, RunParams, SlotKind, DAY_NS, SECOND_NS};
-use crate::world::{manifest_for_edited, Derivation, LateFeeParams, Manifest, RecordCountChoice, RecordCounts, Rules, WorldCounts, WorldParams, GENERATOR_VERSION};
+use crate::world::{manifest_for_edited, Derivation, HoldParams, LateFeeParams, Manifest, RecordCountChoice, RecordCounts, Rules, WorldCounts, WorldParams, GENERATOR_VERSION};
 use nanocrick::abi::status;
 use nanocrick::WireRecord;
 use crate::proof::rundir::process::run_limited;
@@ -63,9 +63,9 @@ impl EdgeStream {
     pub fn at_version(&self, rules_version: u32) -> EdgeStream {
         EdgeStream { rules_version, ..self.clone() }
     }
-    /// The same records in a run of rules version 3 with these amounts of the late fee.
+    /// The same records with these amounts of the late fee, in a run of rules version 3 where the version is lower.
     pub fn with_late_fees(&self, late_fees: [u32; 2]) -> EdgeStream {
-        EdgeStream { rules_version: 3, late_fees, ..self.clone() }
+        EdgeStream { rules_version: self.rules_version.max(3), late_fees, ..self.clone() }
     }
     /// The same records in a run of rules version 4 with this term of a hold, in days.
     pub fn with_hold_days(&self, hold_days: u32) -> EdgeStream {
@@ -73,8 +73,8 @@ impl EdgeStream {
     }
     /// The run constants with this run tag.
     pub fn constants(&self, run_tag: u64) -> Result<RunConstants, ProofError> {
-        let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, late_fees: [late_fee_first, late_fee_repeat], .. } = *self;
-        RunConstants::new(&RunParams { accounts, start_day, days, approvals, issuers, rules_version, late_fee_first, late_fee_repeat, hold_days: 0, run_tag })
+        let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, late_fees: [late_fee_first, late_fee_repeat], hold_days, .. } = *self;
+        RunConstants::new(&RunParams { accounts, start_day, days, approvals, issuers, rules_version, late_fee_first, late_fee_repeat, hold_days, run_tag })
             .map_err(|e| ProofError::new(1, format!("the parameters of a stream of the attack: {e:?}")))
     }
     /// Writes the stream into `dir` and has the world leaf write its manifest, of kind `edited` with the counts of the file.
@@ -83,8 +83,11 @@ impl EdgeStream {
         std::fs::create_dir_all(dir).map_err(failed)?;
         let bytes: Vec<u8> = self.records.iter().flat_map(to_bytes).copied().collect();
         std::fs::write(dir.join(files::INGRESS), bytes).map_err(failed)?;
+        let late_fees = LateFeeParams { late_fee_first: self.late_fees[0], late_fee_repeat: self.late_fees[1] };
         let rules = match Rules::of(self.rules_version) {
-            Rules::V3(payments, _) => Rules::V3(payments, LateFeeParams { late_fee_first: self.late_fees[0], late_fee_repeat: self.late_fees[1] }),
+            Rules::V3(payments, _) => Rules::V3(payments, late_fees),
+            // The share belongs to a generator, and none made this stream.
+            Rules::V4(payments, ..) => Rules::V4(payments, late_fees, HoldParams { hold_days: self.hold_days, uncleared_permille: 0 }),
             other => other,
         };
         let params = WorldParams {
@@ -598,7 +601,7 @@ pub struct Ran {
     pub violations: Vec<String>,
     /// At how many barriers the invariant checker judged the image.
     pub checked: usize,
-    /// What `card-year report statements` prints over the run, at rules version 3: no line of an earlier version is stated.
+    /// What `card-year report statements` prints over the run, from rules version 3 on: no line of an earlier version is stated.
     pub statements: String,
     /// The digest the run printed.
     pub digest: String,
@@ -618,8 +621,8 @@ pub struct Resumed {
 /// The name of a run is the id of its case. A case of two runs adds to it the rules version, as in
 /// `P0-versions-2`, or the payment case, as in `P1-and-P2-P2`.
 pub trait Programs: Sync {
-    /// `card-year run` over the stream, every image kept and the invariants checked at every barrier; at rules version 3
-    /// then `card-year report statements`.
+    /// `card-year run` over the stream, every image kept and the invariants checked at every barrier; from rules version 3
+    /// on then `card-year report statements`.
     fn pipeline(&self, name: &str, stream: &EdgeStream) -> Result<Ran, ProofError>;
     /// `card-year life --stop-at-epoch`, then `card-year run`: the sinks and the slots of the last barrier.
     fn stopped(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Outputs, ProofError>;
@@ -754,7 +757,7 @@ impl Programs for CardYear {
             return Err(ended_wrong("card-year run", &dir, &ended));
         }
         let outputs = Outputs { tables: kept_tables(&dir, 0)?, ..sinks_of(&dir)? };
-        let statements = if stream.rules_version == 3 { self.statements(&dir)? } else { String::new() };
+        let statements = if stream.rules_version >= 3 { self.statements(&dir)? } else { String::new() };
         Ok(Ran { outputs, comparison: compare_dir(&dir, &EpochSelection::All)?, violations, checked: epochs_checked(&ended.stdout), statements, digest: digest_of(&dir)? })
     }
     // @spec NC-GYM-CARD-PROOF-611
