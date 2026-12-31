@@ -270,7 +270,7 @@ The CPU time is the difference between a reading before the process is started a
 
 ## Runs of rules version 3
 
-January 2028 and the year under rules version 3, with the default late fees of 3,000 and 4,100 cents, and the year at version 2 beside them. The digest of that one is the digest of the measurements above, from another revision and another machine. Fees are the cents charged as late fees. These runs were not timed; they were made on the laptop that *Attack runs* names. No suite compares a year at version 3 with the oracle at every savepoint.
+January 2028 and the year under rules version 3, with the default late fees of 3,000 and 4,100 cents, and the year at version 2 beside them. The digest of that one is the digest of the measurements above, from another revision and another machine. Fees are the cents charged as late fees. These runs were not timed; they were made on the laptop that *Attack runs* names. No suite compares a year at version 3 with the oracle at every savepoint. No suite runs January at version 3 either; `card-year compare --epochs all` held a run of it at `8e652a0ee764` against the oracle, and all 32 savepoints and both output files were equal.
 
 | Date (UTC) | Revision | Build | Command | Records | Epochs | Fees | Digest |
 |---|---|---|---|---|---|---|---|
