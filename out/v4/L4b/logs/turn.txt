@@ -41,3 +41,6 @@ start leg2 2026-12-31T17:02:25-05:00 head 8d207d21 dirty 0 suspends 18 load 9.46
 leg2 exit 0 1177 s: 3145 passed, 0 failed, 18 ignored
 end leg2 2026-12-31T17:22:04-05:00 head 8d207d21 dirty 0 suspends 18 load 7.50
 start red3 2026-12-31T17:25:45-05:00 head bfd3bdea dirty 4 suspends 18 load 18.38
+red3 exit 1 75 s: 98 passed, 57 failed, 0 ignored
+end red3 2026-12-31T17:27:01-05:00 head bfd3bdea dirty 4 suspends 18 load 12.04
+start plants5 2026-12-31T17:27:03-05:00 head bfd3bdea dirty 15 suspends 18 load 12.04

@@ -204,3 +204,507 @@ test proof::compare::payments::tests::worked::every_worked_case_holds_the_genera
 test proof::compare::payments::tests::a_case_of_two_runs_fails_when_tables_are_missing_from_both_or_a_run_disagrees_with_the_oracle ... ok
 test proof::compare::payments::tests::worked::the_module_holds_the_values_of_the_second_list_and_no_other ... ok
 test proof::compare::payments::tests::worked::a_violated_invariant_fails_every_worked_example_by_its_own_assertion ... ok
+test proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself ... ok
+
+failures:
+
+---- proof::check::tests::an_image_that_no_invariant_judged_fails_the_suite stdout ----
+
+thread 'proof::check::tests::an_image_that_no_invariant_judged_fails_the_suite' (36366) panicked at gym/card-year/src/proof/check/tests.rs:1166:9:
+assertion `left == right` failed: suite invariants, scale fast: FAILED
+  cases: 1 passed, 0 failed
+  assertion a stream: image judged: evaluated in 1 cases, floor 0, failed in 0
+
+  left: false
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- proof::compare::payments::tests::expiry::a_hold_that_ends_fails_the_comparison_of_the_versions_3_and_4 stdout ----
+
+thread 'proof::compare::payments::tests::expiry::a_hold_that_ends_fails_the_comparison_of_the_versions_3_and_4' (36921) panicked at gym/card-year/src/proof/compare/payments/tests/expiry.rs:23:58:
+no case L1
+
+---- proof::compare::payments::tests::expiry::an_expiry_case_is_stopped_at_its_fifth_barrier_or_l30_at_its_second_and_must_go_on_as_the_uninterrupted_run stdout ----
+
+thread 'proof::compare::payments::tests::expiry::an_expiry_case_is_stopped_at_its_fifth_barrier_or_l30_at_its_second_and_must_go_on_as_the_uninterrupted_run' (36929) panicked at gym/card-year/src/proof/compare/payments/tests/expiry.rs:532:32:
+called `Option::unwrap()` on a `None` value
+
+---- proof::compare::payments::tests::expiry::an_expiry_stream_is_written_with_its_term_and_the_start_checks_accept_it stdout ----
+
+thread 'proof::compare::payments::tests::expiry::an_expiry_stream_is_written_with_its_term_and_the_start_checks_accept_it' (36930) panicked at gym/card-year/src/proof/compare/payments/tests/expiry.rs:23:58:
+no case L1
+
+---- proof::compare::payments::tests::expiry::each_example_has_as_many_stated_values_as_the_page stdout ----
+
+thread 'proof::compare::payments::tests::expiry::each_example_has_as_many_stated_values_as_the_page' (36944) panicked at gym/card-year/src/proof/compare/payments/tests/expiry.rs:23:58:
+no case L1
+
+---- proof::compare::payments::tests::expiry::a_program_that_runs_a_stream_without_an_expiry_otherwise_at_version_4_fails_the_case_of_the_two_versions stdout ----
+
+thread 'proof::compare::payments::tests::expiry::a_program_that_runs_a_stream_without_an_expiry_otherwise_at_version_4_fails_the_case_of_the_two_versions' (36922) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1176:32:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "the payment cases have none with the id L1-versions-3-4" }
+
+---- proof::compare::payments::tests::expiry::each_stated_value_changed_by_one_in_either_program_is_a_failure_that_names_it stdout ----
+
+thread 'proof::compare::payments::tests::expiry::each_stated_value_changed_by_one_in_either_program_is_a_failure_that_names_it' (36946) panicked at gym/card-year/src/proof/compare/payments/tests/expiry.rs:432:5:
+assertion `left == right` failed
+  left: 0
+ right: 4462
+
+---- proof::compare::payments::tests::expiry::every_expiry_case_is_the_stream_the_page_describes stdout ----
+
+thread 'proof::compare::payments::tests::expiry::every_expiry_case_is_the_stream_the_page_describes' (36947) panicked at gym/card-year/src/proof/compare/payments/tests/expiry.rs:23:58:
+no case L1
+
+---- proof::compare::payments::tests::expiry::l31_requires_of_each_program_both_holds_ended_with_the_second_of_the_step_at_noon stdout ----
+
+thread 'proof::compare::payments::tests::expiry::l31_requires_of_each_program_both_holds_ended_with_the_second_of_the_step_at_noon' (36948) panicked at gym/card-year/src/proof/compare/payments/tests/expiry.rs:23:58:
+no case L31
+
+---- proof::compare::payments::tests::expiry::the_cases_of_the_two_versions_run_the_records_of_l1_and_of_f0_with_the_longest_term stdout ----
+
+thread 'proof::compare::payments::tests::expiry::the_cases_of_the_two_versions_run_the_records_of_l1_and_of_f0_with_the_longest_term' (36949) panicked at gym/card-year/src/proof/compare/payments/tests/expiry.rs:23:58:
+no case L1
+
+---- proof::compare::payments::tests::expiry::the_expiry_cases_are_those_of_the_page_and_x2_has_no_stream stdout ----
+
+thread 'proof::compare::payments::tests::expiry::the_expiry_cases_are_those_of_the_page_and_x2_has_no_stream' (36950) panicked at gym/card-year/src/proof/compare/payments/tests/expiry.rs:114:5:
+assertion `left == right` failed
+  left: []
+ right: ["L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "L20", "L21", "L22", "L23", "L24", "L25", "L26", "L27", "L28", "L29", "L30", "L31", "L32", "X1"]
+
+---- proof::compare::payments::tests::expiry::the_expiry_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other stdout ----
+
+thread 'proof::compare::payments::tests::expiry::the_expiry_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other' (36951) panicked at gym/card-year/src/proof/compare/payments/tests/expiry.rs:23:58:
+no case L1
+
+---- proof::compare::payments::tests::expiry::the_oracle_gives_every_value_stated_for_every_expiry_case stdout ----
+
+thread 'proof::compare::payments::tests::expiry::the_oracle_gives_every_value_stated_for_every_expiry_case' (36952) panicked at gym/card-year/src/proof/compare/payments/tests/expiry.rs:399:5:
+assertion `left == right` failed
+  left: 0
+ right: 33
+
+---- proof::compare::payments::tests::expiry::the_stop_of_l26_is_the_one_the_page_describes stdout ----
+
+thread 'proof::compare::payments::tests::expiry::the_stop_of_l26_is_the_one_the_page_describes' (36953) panicked at gym/card-year/src/proof/compare/payments/tests/expiry.rs:23:58:
+no case L26
+
+---- proof::compare::payments::tests::expiry::a_run_that_differs_from_the_oracle_fails_its_expiry_case stdout ----
+
+thread 'proof::compare::payments::tests::expiry::a_run_that_differs_from_the_oracle_fails_its_expiry_case' (36923) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1176:32:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "the payment cases have none with the id L1" }
+
+---- proof::compare::payments::tests::expiry::each_program_is_held_to_the_expiry_cases_by_itself stdout ----
+
+thread 'proof::compare::payments::tests::expiry::each_program_is_held_to_the_expiry_cases_by_itself' (36945) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1176:32:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "the payment cases have none with the id L1" }
+
+---- proof::compare::payments::tests::expiry::a_violated_invariant_or_a_barrier_that_was_not_judged_fails_an_expiry_case stdout ----
+
+thread 'proof::compare::payments::tests::expiry::a_violated_invariant_or_a_barrier_that_was_not_judged_fails_an_expiry_case' (36928) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1176:32:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "the payment cases have none with the id L1" }
+
+---- proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies stdout ----
+
+thread 'proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies' (36991) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1194:5:
+assertion `left == right` failed
+  left: ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P17", "P18", "P19", "P20", "P21", "P1-number-65535", "P1-account-slot-2", "P1-domain-1", "P1-statement-slot", "P1-auth-slot", "P1-byte-70", "P1-byte-127", "P1-amount-0", "P1-amount-minus-1", "P1-amount-100000000", "P1-secondary-1", "P1-before-the-opening-day", "P1-at-the-end", "P1-without-crc", "P1-at-version-1", "calendar", "golden-versions", "P0-versions", "P1-and-P2", "F0", "F2", "F3", "F4", "F5", "F6", "F7", "F7-without-payment", "F8", "F9", "F9-at-midnight", "F10-2027", "F10-2028", "F11", "F12", "F13", "F14", "F15", "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F22-without-fees", "wide-minimum", "wide-amount", "calendar-fees", "F8-versions-2-3", "P0-versions-2-3", "T1", "T2", "T3a", "T3b", "T4", "T5", "T6a", "T6b", "T7", "T8", "T9a", "T9b", "T10", "T11", "T12", "T13", "T14"]
+ right: ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P17", "P18", "P19", "P20", "P21", "P1-number-65535", "P1-account-slot-2", "P1-domain-1", "P1-statement-slot", "P1-auth-slot", "P1-byte-70", "P1-byte-127", "P1-amount-0", "P1-amount-minus-1", "P1-amount-100000000", "P1-secondary-1", "P1-before-the-opening-day", "P1-at-the-end", "P1-without-crc", "P1-at-version-1", "calendar", "golden-versions", "P0-versions", "P1-and-P2", "F0", "F2", "F3", "F4", "F5", "F6", "F7", "F7-without-payment", "F8", "F9", "F9-at-midnight", "F10-2027", "F10-2028", "F11", "F12", "F13", "F14", "F15", "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F22-without-fees", "wide-minimum", "wide-amount", "calendar-fees", "F8-versions-2-3", "P0-versions-2-3", "T1", "T2", "T3a", "T3b", "T4", "T5", "T6a", "T6b", "T7", "T8", "T9a", "T9b", "T10", "T11", "T12", "T13", "T14", "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "L20", "L21", "L22", "L23", "L24", "L25", "L26", "L27", "L28", "L29", "L30", "L31", "L32", "X1", "L1-versions-3-4", "F0-versions-3-4"]
+
+---- proof::compare::payments::tests::expiry::a_suite_that_ran_another_number_of_expiry_streams_fails stdout ----
+
+thread 'proof::compare::payments::tests::expiry::a_suite_that_ran_another_number_of_expiry_streams_fails' (36927) panicked at gym/card-year/src/proof/compare/payments/tests/expiry.rs:519:34:
+no entry found for key
+
+---- proof::compare::payments::tests::worked::the_module_of_the_stated_values_names_nothing_of_the_oracle_the_operators_or_the_settlement stdout ----
+
+thread 'proof::compare::payments::tests::worked::the_module_of_the_stated_values_names_nothing_of_the_oracle_the_operators_or_the_settlement' (37530) panicked at gym/card-year/src/proof/compare/payments/tests/worked.rs:88:5:
+the module that holds the values of the expiry cases
+
+
+failures:
+    proof::check::tests::an_image_that_no_invariant_judged_fails_the_suite
+    proof::compare::payments::tests::expiry::a_hold_that_ends_fails_the_comparison_of_the_versions_3_and_4
+    proof::compare::payments::tests::expiry::a_program_that_runs_a_stream_without_an_expiry_otherwise_at_version_4_fails_the_case_of_the_two_versions
+    proof::compare::payments::tests::expiry::a_run_that_differs_from_the_oracle_fails_its_expiry_case
+    proof::compare::payments::tests::expiry::a_suite_that_ran_another_number_of_expiry_streams_fails
+    proof::compare::payments::tests::expiry::a_violated_invariant_or_a_barrier_that_was_not_judged_fails_an_expiry_case
+    proof::compare::payments::tests::expiry::an_expiry_case_is_stopped_at_its_fifth_barrier_or_l30_at_its_second_and_must_go_on_as_the_uninterrupted_run
+    proof::compare::payments::tests::expiry::an_expiry_stream_is_written_with_its_term_and_the_start_checks_accept_it
+    proof::compare::payments::tests::expiry::each_example_has_as_many_stated_values_as_the_page
+    proof::compare::payments::tests::expiry::each_program_is_held_to_the_expiry_cases_by_itself
+    proof::compare::payments::tests::expiry::each_stated_value_changed_by_one_in_either_program_is_a_failure_that_names_it
+    proof::compare::payments::tests::expiry::every_expiry_case_is_the_stream_the_page_describes
+    proof::compare::payments::tests::expiry::l31_requires_of_each_program_both_holds_ended_with_the_second_of_the_step_at_noon
+    proof::compare::payments::tests::expiry::the_cases_of_the_two_versions_run_the_records_of_l1_and_of_f0_with_the_longest_term
+    proof::compare::payments::tests::expiry::the_expiry_cases_are_those_of_the_page_and_x2_has_no_stream
+    proof::compare::payments::tests::expiry::the_expiry_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other
+    proof::compare::payments::tests::expiry::the_oracle_gives_every_value_stated_for_every_expiry_case
+    proof::compare::payments::tests::expiry::the_stop_of_l26_is_the_one_the_page_describes
+    proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies
+    proof::compare::payments::tests::worked::the_module_of_the_stated_values_names_nothing_of_the_oracle_the_operators_or_the_settlement
+
+test result: FAILED. 94 passed; 20 failed; 0 ignored; 0 measured; 778 filtered out; finished in 44.71s
+
+error: test failed, to rerun pass `-p nc-gym-card --lib`
+error: 1 target failed:
+    `-p nc-gym-card --lib`
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/proof-compare.rs (target/debug/build/nc-gym-card/0e883a1a402410c7/out/proof_compare-0e883a1a402410c7)
+
+running 41 tests
+test expiry_case_l11_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l10_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l1_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l16_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l19_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l13_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l18_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l15_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l20_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l17_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l14_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l12_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l21_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l22_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l26_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l23_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l29_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l27_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l24_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l2_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l28_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l25_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l30_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l32_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l31_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l3_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l4_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l6_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l5_holds_of_the_program_a_user_runs ... FAILED
+test the_program_a_user_runs_ends_the_hold_of_l1_at_version_4_and_so_fails_the_comparison_of_the_versions ... FAILED
+test expiry_case_x1_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l8_holds_of_the_program_a_user_runs ... FAILED
+test f0_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it ... FAILED
+test expiry_case_l7_holds_of_the_program_a_user_runs ... FAILED
+test expiry_case_l9_holds_of_the_program_a_user_runs ... FAILED
+test l1_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it ... FAILED
+test the_program_a_user_runs_charges_p0_at_version_3_and_so_fails_the_comparison_of_the_versions ... ok
+test f8_runs_alike_under_the_rules_versions_2_and_3 ... ok
+test p0_runs_alike_under_the_rules_versions_2_and_3_without_fees ... ok
+test p0_runs_alike_under_both_rules_versions ... ok
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier ... FAILED
+
+failures:
+
+---- expiry_case_l11_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l11_holds_of_the_program_a_user_runs' (37949) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L11 at the scale fast" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- expiry_case_l10_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l10_holds_of_the_program_a_user_runs' (37948) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L10 at the scale fast" }
+
+---- expiry_case_l1_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l1_holds_of_the_program_a_user_runs' (37958) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L1 at the scale fast" }
+
+---- expiry_case_l16_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l16_holds_of_the_program_a_user_runs' (37954) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L16 at the scale fast" }
+
+---- expiry_case_l19_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l19_holds_of_the_program_a_user_runs' (37957) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L19 at the scale fast" }
+
+---- expiry_case_l13_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l13_holds_of_the_program_a_user_runs' (37951) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L13 at the scale fast" }
+
+---- expiry_case_l18_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l18_holds_of_the_program_a_user_runs' (37956) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L18 at the scale fast" }
+
+---- expiry_case_l15_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l15_holds_of_the_program_a_user_runs' (37953) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L15 at the scale fast" }
+
+---- expiry_case_l20_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l20_holds_of_the_program_a_user_runs' (37959) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L20 at the scale fast" }
+
+---- expiry_case_l17_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l17_holds_of_the_program_a_user_runs' (37955) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L17 at the scale fast" }
+
+---- expiry_case_l14_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l14_holds_of_the_program_a_user_runs' (37952) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L14 at the scale fast" }
+
+---- expiry_case_l12_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l12_holds_of_the_program_a_user_runs' (37950) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L12 at the scale fast" }
+
+---- expiry_case_l21_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l21_holds_of_the_program_a_user_runs' (37960) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L21 at the scale fast" }
+
+---- expiry_case_l22_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l22_holds_of_the_program_a_user_runs' (37961) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L22 at the scale fast" }
+
+---- expiry_case_l26_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l26_holds_of_the_program_a_user_runs' (37966) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L26 at the scale fast" }
+
+---- expiry_case_l23_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l23_holds_of_the_program_a_user_runs' (37962) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L23 at the scale fast" }
+
+---- expiry_case_l29_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l29_holds_of_the_program_a_user_runs' (37969) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L29 at the scale fast" }
+
+---- expiry_case_l27_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l27_holds_of_the_program_a_user_runs' (37967) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L27 at the scale fast" }
+
+---- expiry_case_l24_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l24_holds_of_the_program_a_user_runs' (37963) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L24 at the scale fast" }
+
+---- expiry_case_l2_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l2_holds_of_the_program_a_user_runs' (37970) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L2 at the scale fast" }
+
+---- expiry_case_l28_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l28_holds_of_the_program_a_user_runs' (37968) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L28 at the scale fast" }
+
+---- expiry_case_l25_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l25_holds_of_the_program_a_user_runs' (37965) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L25 at the scale fast" }
+
+---- expiry_case_l30_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l30_holds_of_the_program_a_user_runs' (37971) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L30 at the scale fast" }
+
+---- expiry_case_l32_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l32_holds_of_the_program_a_user_runs' (37980) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L32 at the scale fast" }
+
+---- expiry_case_l31_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l31_holds_of_the_program_a_user_runs' (37972) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L31 at the scale fast" }
+
+---- expiry_case_l3_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l3_holds_of_the_program_a_user_runs' (37981) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L3 at the scale fast" }
+
+---- expiry_case_l4_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l4_holds_of_the_program_a_user_runs' (37982) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L4 at the scale fast" }
+
+---- expiry_case_l6_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l6_holds_of_the_program_a_user_runs' (37984) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L6 at the scale fast" }
+
+---- expiry_case_l5_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l5_holds_of_the_program_a_user_runs' (37983) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L5 at the scale fast" }
+
+---- the_program_a_user_runs_ends_the_hold_of_l1_at_version_4_and_so_fails_the_comparison_of_the_versions stdout ----
+
+thread 'the_program_a_user_runs_ends_the_hold_of_l1_at_version_4_and_so_fails_the_comparison_of_the_versions' (38011) panicked at gym/card-year/tests/proof-compare.rs:1042:36:
+a worked example
+
+---- expiry_case_x1_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_x1_holds_of_the_program_a_user_runs' (37988) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case X1 at the scale fast" }
+
+---- expiry_case_l8_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l8_holds_of_the_program_a_user_runs' (37986) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L8 at the scale fast" }
+
+---- f0_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it stdout ----
+
+thread 'f0_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it' (37989) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case F0-versions-3-4 at the scale fast" }
+
+---- expiry_case_l7_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l7_holds_of_the_program_a_user_runs' (37985) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L7 at the scale fast" }
+
+---- expiry_case_l9_holds_of_the_program_a_user_runs stdout ----
+
+thread 'expiry_case_l9_holds_of_the_program_a_user_runs' (37987) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L9 at the scale fast" }
+
+---- l1_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it stdout ----
+
+thread 'l1_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it' (37993) panicked at gym/card-year/tests/proof-compare.rs:525:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L1-versions-3-4 at the scale fast" }
+
+---- the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier stdout ----
+
+thread 'the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier' (37998) panicked at gym/card-year/tests/proof-compare.rs:454:5:
+assertion `left == right` failed
+  left: (100, 0)
+ right: (135, 0)
+
+
+failures:
+    expiry_case_l10_holds_of_the_program_a_user_runs
+    expiry_case_l11_holds_of_the_program_a_user_runs
+    expiry_case_l12_holds_of_the_program_a_user_runs
+    expiry_case_l13_holds_of_the_program_a_user_runs
+    expiry_case_l14_holds_of_the_program_a_user_runs
+    expiry_case_l15_holds_of_the_program_a_user_runs
+    expiry_case_l16_holds_of_the_program_a_user_runs
+    expiry_case_l17_holds_of_the_program_a_user_runs
+    expiry_case_l18_holds_of_the_program_a_user_runs
+    expiry_case_l19_holds_of_the_program_a_user_runs
+    expiry_case_l1_holds_of_the_program_a_user_runs
+    expiry_case_l20_holds_of_the_program_a_user_runs
+    expiry_case_l21_holds_of_the_program_a_user_runs
+    expiry_case_l22_holds_of_the_program_a_user_runs
+    expiry_case_l23_holds_of_the_program_a_user_runs
+    expiry_case_l24_holds_of_the_program_a_user_runs
+    expiry_case_l25_holds_of_the_program_a_user_runs
+    expiry_case_l26_holds_of_the_program_a_user_runs
+    expiry_case_l27_holds_of_the_program_a_user_runs
+    expiry_case_l28_holds_of_the_program_a_user_runs
+    expiry_case_l29_holds_of_the_program_a_user_runs
+    expiry_case_l2_holds_of_the_program_a_user_runs
+    expiry_case_l30_holds_of_the_program_a_user_runs
+    expiry_case_l31_holds_of_the_program_a_user_runs
+    expiry_case_l32_holds_of_the_program_a_user_runs
+    expiry_case_l3_holds_of_the_program_a_user_runs
+    expiry_case_l4_holds_of_the_program_a_user_runs
+    expiry_case_l5_holds_of_the_program_a_user_runs
+    expiry_case_l6_holds_of_the_program_a_user_runs
+    expiry_case_l7_holds_of_the_program_a_user_runs
+    expiry_case_l8_holds_of_the_program_a_user_runs
+    expiry_case_l9_holds_of_the_program_a_user_runs
+    expiry_case_x1_holds_of_the_program_a_user_runs
+    f0_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it
+    l1_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it
+    the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier
+    the_program_a_user_runs_ends_the_hold_of_l1_at_version_4_and_so_fails_the_comparison_of_the_versions
+
+test result: FAILED. 4 passed; 37 failed; 0 ignored; 0 measured; 132 filtered out; finished in 29.26s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-compare`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-compare`

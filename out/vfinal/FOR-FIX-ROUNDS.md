@@ -95,3 +95,11 @@ At `cc/cb-text` `ad75ea3f`. Held for one last author round **once the disputes t
 3. Give DV11 the "left" of `CHARGEBACK-040`.
 4. The value check does not read `CHARGEBACK-128` and `-129` at all; of 11 new planted wrong values in lines it claims to read, 5 pass.
 5. "An open chargeback bars a claim" (costs the cardholder 60,000 plus a late fee) is caught by RB37 to RB40 and by no invariant: add the invariant or say why none can.
+
+## Break numbers clash between version 4 and version 5 (17:27, 31 December): for the merge of v4 into v5
+
+On `cc/v4` (`feaac24e`): B-105 "five suites could be left out of cargo test", B-106 "attack errors could build its pipeline without assemble", B-107 "run --fresh and compare removed files and then refused a manifest of rules version 4". On `cc/v5-join` (`cad10849`): B-105 is that last one, B-106 "run blames the partition for a manifest of a rules version it does not know", B-107 "check reports violations over a correct run of rules versions 3, 4 and 5". At the merge the version 5 entries B-106 and B-107 take the next free numbers (B-108, B-109 if version 4 has added none by then), and version 5's B-105 is version 4's B-107. The version 5 inspector lists the clashes exactly.
+
+## Credit balance (14) and account changes (24): a payout after a cut of the limit
+
+From the account changes inspection: the payout rule after a cut can still pay 50,000 and leave 60,000 owed on a limit of 10,000; neither text has a requirement line for it. The account changes author writes the fork with readings and prices; to settle at the last join.
