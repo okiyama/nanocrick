@@ -86,7 +86,7 @@ def images(table):
     for row, (e, day, before, ingress, edits, want) in zip(table, check.PLANTED):
         want = ', '.join(name.get(w, w) for w in want.split()) if want else 'none'
         told = sorted(num(n) for _, n in re.findall(r'`(\w+)` (%s)' % NUM, row[2]))
-        if row[0] != f'{e}, {day}' or row[3] != want or row[1] != ('its ingress' if ingress else before or '—') or told != sorted(edits.values()):
+        if row[0] != f'{e}, {day}' or row[3] != want or row[1] != (' and '.join(x for x in (before, 'its ingress' if ingress else '') if x) or '—') or told != sorted(edits.values()):
             wrong.append((row, want))
     return wrong
 

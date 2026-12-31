@@ -26,6 +26,24 @@ def error_place(d):                                         # disputes with one 
     return (d.posted_on, d.claim_amount) if d.reason == NOT_CREDITED else (d.approval_slot, d.part, 'part')
 
 
+class Place(eight.Slot):                                    # a DISPUTE slot that knows its number
+    __slots__ = ('place',)
+
+    def __init__(self, h):
+        super().__init__('DISPUTE')
+        object.__setattr__(self, 'place', h)
+
+
+def takes_over(e, d):                                       # e was opened on money that d left without a credit (DISP-138)
+    if e is d or not (e.marks & AGAIN and d.marks & TAKEN_UP) or error_place(e) != error_place(d):
+        return False
+    return not (d.marks & AGAIN and e.marks & TAKEN_UP) or (e.opened_on, e.claim_s, e.place) > (d.opened_on, d.claim_s, d.place)
+
+
+def withdrawn_on(d):                                        # the day of the withdrawal, read from the slot (DISP-140)
+    return max(d.opened_on, min(d.resolve_on, d.verdict_s // 86_400 - 1))
+
+
 class Book:
     """The cut statements of an account judged again (DISP-070 to -089). Every function has the level t last: the credits given
     in the cycles up to t. All are worked out from the table as it stands when the Book is made."""
@@ -35,7 +53,7 @@ class Book:
         self.st = [m.statement(a, c) for c in range(min(self.v, m.C))]
         self.rate = m.auth(a).rate
         self.ds = [d for d in m.disputes(a) if 1 <= d.state <= 6]
-        for f in ('K', 'J', 'S', 'mark', 'AF', 'AJ', 'B', 'Q', 'counts', 'held'):
+        for f in ('K', 'J', 'S', 'mark', 'AF', 'AJ', 'B', 'Q', 'counts', 'held', 'left_out', 'cover'):
             setattr(self, f, functools.lru_cache(None)(getattr(self, f)))
 
     # -- what the table says
@@ -53,11 +71,13 @@ class Book:
         return [d for d in self.ds if self.bears(d, i) and self.day(d.opened_on) <= self.st[i].due_day
                 and (d.state == OPENED or d.closed_cycle > i)]
 
-    def held(self, d, i):                                   # what is withheld of statement i for a dispute that counts for it
-        if not d.marks & TAKEN_UP or d.state == OPENED:
-            return d.disputed
-        since = sum(e.disputed for e in self.counts(i) if e is not d and e.marks & AGAIN and error_place(e) == error_place(d))
-        return d.credited + max(0, d.disputed - d.credited - since)
+    def held(self, d, i, t):                                # what is withheld of statement i for a dispute that counts for it
+        return d.credited + max(0, d.disputed - d.credited - sum(self.left_out(e, i, t) for e in self.ds if takes_over(e, d)))
+
+    def left_out(self, d, i, t):                            # what statement i leaves out for a dispute, held or credited since
+        if d in self.counts(i):
+            return self.held(d, i, t)
+        return self.given(d, t) if self.bears(d, i) and d.closed_cycle > i else 0
 
     def touches(self, d, i):
         return self.bears(d, i) and self.day(d.opened_on) > self.st[i].due_day
@@ -82,9 +102,33 @@ class Book:
             last = min(last, self.day(d.opened_on) - 1)
         return max(0, last + 1 - lo)
 
+    def aside_on(self, d, day):                             # d kept what it left without a credit out of the balance of that day
+        if not d.marks & SET_ASIDE or self.day(d.opened_on) > day:
+            return False
+        if d.state == WITHDRAWN:
+            return day < self.day(withdrawn_on(d))
+        return d.closed_cycle >= len(self.st) or day <= self.st[d.closed_cycle].due_day
+
+    def cover(self, e, day):                                # of the money of e, what disputes that it takes over from had set aside
+        most = 0
+        for d in self.ds:
+            if takes_over(e, d) and self.aside_on(d, day):
+                beside = sum(f.disputed for f in self.ds if f.place < e.place and takes_over(f, d) and not takes_over(e, f) and not takes_over(f, e))
+                most = max(most, d.disputed - d.credited - beside)
+        return most
+
+    def weighed(self, d, x, j, from_start, last):           # cent-days of the amount x of dispute d in the sum of cycle j
+        n = self.stood(d, j, from_start, last)
+        if not n or not d.marks & AGAIN:
+            return x * n
+        due = self.st[j - 1].due_day if j and not from_start and (d.shown_on < j or d.reason == NOT_CREDITED) else 0
+        if d.marks & SET_ASIDE:
+            last = min(last, self.day(d.opened_on) - 1)
+        return sum(max(0, x - self.cover(d, max(q, due))) for q in range(last + 1 - n, last + 1))
+
     def weigh(self, j, from_start, last, amounts, fees, costs):
         """Cent-days in the sum of cycle j: of disputed amounts, of fees and of interest by the statement they stand for."""
-        r = sum(x * self.stood(d, j, from_start, last) for d, x in amounts)
+        r = sum(self.weighed(d, x, j, from_start, last) for d, x in amounts)
         all_days = max(0, last + 1 - self.first(j, from_start))
         for h, x in enumerate(fees):
             r += x * (all_days if h < j - 1 else max(0, last - self.st[j - 1].due_day))
@@ -137,18 +181,15 @@ class Book:
         if q == 0 or not counted:
             return self.J(j, t)
         r = self.weigh(j, self.mark(j - 1, j) if j else False, self.st[j].closing_day,
-                       [(d, self.held(d, i) - self.given(d, t)) for d in counted],
+                       [(d, self.held(d, i, t) - self.given(d, t)) for d in counted],
                        [self.K(h, t) - self.AF(i, h, t) for h in range(j)], [self.J(h, t) - self.AJ(i, h, t) for h in range(j)])
         return interest(max(0, q - r), self.rate)
 
     def credits_missing(self, i, t):                        # payments that are claimed or were found not credited, of cycle i + 1
-        counted = self.counts(i)
-        return sum(self.held(d, i) if d in counted else self.given(d, t) for d in self.ds if d.reason == NOT_CREDITED and d.shown_on == i + 1)
+        return sum(self.left_out(d, i, t) for d in self.ds if d.reason == NOT_CREDITED and d.shown_on == i + 1)
 
     def asked(self, i, t):                                  # the balance of statement i without what need not be paid
-        counted = self.counts(i)
-        return (self.st[i].new_balance - sum(self.held(d, i) for d in counted if d.shown_on <= i)
-                - sum(self.given(d, t) for d in self.ds if d.shown_on <= i and d.closed_cycle > i and d not in counted)
+        return (self.st[i].new_balance - sum(self.left_out(d, i, t) for d in self.ds if d.shown_on <= i)
                 - sum(self.K(j, i) - self.AF(i, j, t) for j in range(i))
                 - sum(self.J(j, i) - self.AJ(i, j, t) for j in range(i + 1)))
 
@@ -185,6 +226,12 @@ class Model(eight.Model):
                 raise Refused('slot_count')
 
     def kind(self, s): return 'DISPUTE' if s >= self.Q0 else super().kind(s)
+
+    def slot(self, s):
+        if s >= self.Q0 and s < self.slot_count and s not in self.slots:
+            self.slots[s] = Place(s)
+        return super().slot(s)
+
     def dispute(self, a, k): return self.slot(self.Q0 + a * self.D + k)
 
     def disputes(self, a):                                  # the slots that hold something, in ascending number
@@ -300,6 +347,9 @@ class Model(eight.Model):
                 state = {UPHELD: CREDITED if x == d.disputed else CREDITED_PART, DENY: DENIED, WITHDRAW: WITHDRAWN}[d.verdict]
                 self.end(a, d, state, x, self.last_day, self.from_day - 1)
 
+    def left(self, a, h):                                   # of a posting after refunds, dispute credits and other credits (DISP-142)
+        return max(0, self.slot(h).posted - sum(e.credited for e in self.disputes(a) if 2 <= e.state <= 6 and e.reason != NOT_CREDITED and e.approval_slot == h))
+
     def day_of(self, second):                               # the day of a stored second, inside the window of this step
         return max(self.from_day, min(self.last_day, self.START_DAY - 1 + second // 86_400))
 
@@ -312,8 +362,8 @@ class Model(eight.Model):
             and (g == v or day <= self.statement(a, g).cut_day)
         same = [e for e in others if e.state != WITHDRAWN and e.reason == d.reason and (e.approval_slot, e.part) == (d.approval_slot, d.part)
                 and (item or (e.posted_on, e.claim_amount) == (d.posted_on, d.claim_amount))]
-        left = d.claim_amount if item is None else item.posted - sum(
-            e.disputed if e.state == OPENED else e.credited for e in others if e.approval_slot == d.approval_slot)
+        left = d.claim_amount if item is None else self.left(a, d.approval_slot) - sum(
+            e.disputed for e in others if e.state == OPENED and e.approval_slot == d.approval_slot)
         if self.auth(a).status != 1:
             d.state = NOT_OPEN
         elif not fits or item and not (item.posted and item.parts >> d.part & 1):
@@ -347,6 +397,8 @@ class Model(eight.Model):
     def end(self, a, d, state, x, day, summed):
         """Ends a dispute with the credit x; `summed` is the last day whose addition is in LEDGER.interest_sum."""
         led = self.ledger(a)
+        if d.reason != NOT_CREDITED:                        # changes nothing while only disputes credit a purchase
+            x = min(x, self.left(a, d.approval_slot))
         before = Book(self, a).kept() if x else None
         d.state, d.closed_cycle = state, led.cycles_closed
         if x:
@@ -369,7 +421,7 @@ class Model(eight.Model):
         elif first0 or second0:
             r = led.interest_sum
         else:                                               # a free cycle holds its own purchases only
-            r = sum(x * now.stood(e, v, False, summed) for e, x in amounts if e.shown_on == v and e.reason != NOT_CREDITED)
+            r = now.weigh(v, False, summed, [(e, x) for e, x in amounts if e.shown_on == v and e.reason != NOT_CREDITED], [], [])
         led.interest_sum = max(0, led.interest_sum - r)
         led.grace = first1 * FROM_START | second1 * NOT_IN_FULL
 
@@ -391,10 +443,12 @@ class Model(eight.Model):
         if e.state == OPENED:
             return e.disputed
         v = self.ledger(a).cycles_closed
-        if e.state not in (DENIED, CREDITED_PART) or e.closed_cycle < min(v, self.C) and d > self.statement(a, e.closed_cycle).due_day:
+        if e.state == WITHDRAWN:
+            if d >= self.START_DAY + withdrawn_on(e):
+                return 0
+        elif e.state not in (DENIED, CREDITED_PART) or e.closed_cycle < min(v, self.C) and d > self.statement(a, e.closed_cycle).due_day:
             return 0
-        since = [f for f in self.disputes(a) if f is not e and f.marks & AGAIN and error_place(f) == error_place(e)] if e.marks & TAKEN_UP else []
-        return max(0, e.disputed - e.credited - sum(f.credited + self.kept_aside(a, d, f) for f in since))
+        return max(0, e.disputed - e.credited - sum(f.credited + self.kept_aside(a, d, f) for f in self.disputes(a) if takes_over(f, e)))
 
     def aside(self, a, d, wanted):                          # what is set aside on day d of the disputes that `wanted` takes
         return sum(self.kept_aside(a, d, e) for e in self.disputes(a) if wanted(e))

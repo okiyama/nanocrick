@@ -1,4 +1,4 @@
-"""Seeded random record streams for rules version 11.  make(seed), regular(seed), story(seed) -> (params, records)
+"""Seeded random record streams for rules version 11.  make(seed), regular(seed), story(seed), again(seed) -> (params, records)
 
 A stream of version 8 (../interest/interest_streams.py) is played on model A of version 11, and disputes are put into it as it goes:
 claims of parts that were posted, whole, in part and above their amount, with each reason, soon, late, and on both sides of the 60
@@ -8,7 +8,8 @@ interest have been charged before the claim. Payments of a disputed account are 
 still asks for, in all or at least, and one cent to either side. Every sixteenth stream has a version below 11.
 regular: every property of a well-formed stream (DISP-111, DISP-112).
 story: one or two accounts with few purchases of round amounts, missed and met statements, and payments that would meet a statement if
-one purchase were not on it; most fees and interest that are credited come from here."""
+one purchase were not on it; most fees and interest that are credited come from here.
+again: the same money claimed two to four times, one claim after another."""
 import os
 import random
 import sys
@@ -270,4 +271,71 @@ def story(seed):
         if t1 == m.END_NS:
             break
     put(END())
+    return par, out
+
+
+def again(seed):
+    """One account, two or three purchases in the first days, and two to four claims one after another on the money of the first: denied,
+    withdrawn or found right in part, for the same amount, a smaller or a larger one; the last is most often upheld or lapses. Sometimes
+    the second purchase, or the second part of the first, is disputed beside it. Mostly nothing is paid."""
+    rng = random.Random(43 * 10**9 + seed)
+    days = rng.choice((60, 100, 150))
+    par = dict(R=11, A=1, START_DAY=rng.choice((21_184, 21_184 + rng.randrange(366))), DAYS=days, N=4, I=1, D=8, RUN_TAG=1 + seed,
+               LATE_FEE_FIRST=rng.choice((3_000, 800)), LATE_FEE_REPEAT=rng.choice((4_100, 3_000, 9_000)), HOLD_DAYS=7)
+    m, out = Model(**par), []
+    start, P, Q = m.START_DAY, m.P0, m.Q0
+    x, parts = rng.choice((60_000, 100_000, 600_000)), rng.choice((1, 1, 2))
+    plan = [(start, 'part', (P, x, 0, int(parts == 2))), (start, 'part', (P + 1, rng.choice((1_500, 50_000, 200_000)), 0, 0))]
+    if parts == 2:
+        plan.append((start + rng.choice((0, 1, 40)), 'part', (P, 40_000, 1, 0)))
+    if rng.random() < .3:
+        plan.append((start + rng.randrange(50), 'part', (P + 2, 30_000, 0, 0)))
+    for i in range(rng.choice((0, 0, 0, 1, 3))):
+        plan.append((start + rng.randrange(days), 'pay', (i, rng.choice((2_500, 10_000, 50_000)))))
+    day, k, barred = start + rng.choice((0, 2, 5, 5, 12, 26, 33)), 0, set()
+    for n in range(rng.choice((2, 2, 3, 4))):
+        free = [r for r in (1, 3) if r not in barred]
+        if not free:
+            break
+        reason, y = rng.choice(free), rng.choice((x, x, x, x * 3 // 5, x // 3, x + 1))
+        end = day + rng.choice((0, 1, 5, 20, 31, 45))
+        what = rng.choice((2, 3, 3, 1)) if n == 0 or rng.random() < .4 else rng.choice((1, 1, 1, 0))
+        plan.append((day, 'claim', (k, P, y, reason, 0)))
+        if what:
+            plan.append((end, 'found', (k, what, y if n or what > 1 else y // 2)))
+        if what != 3:
+            barred.add(reason)
+        k += 1
+        if rng.random() < .2:
+            plan.append((day + rng.randrange(20), 'claim', (k, *((P, 40_000, 3, 1) if parts == 2 else (P + 1, 1_500, 3, 0)))))
+            if rng.random() < .7:
+                plan.append((day + 20 + rng.randrange(20), 'found', (k, rng.choice((1, 2, 3)), 1_500)))
+            k += 1
+        day = (end if what else day + 90) + rng.choice((0, 1, 5, 20))
+    out.append(OPENRATE(1, 99_999_999, rng.choice((1, 1, 6, 15, 28)), rng.choice((999, 2_499, 7_300)), m.START_NS))
+    m.push(out[0])
+    late, d, posted = rng.random() < .3, start, {}
+    plan.sort(key=lambda e: e[0])
+    while d < start + days:
+        to = min(start + days, d + (rng.choice((2, 3, 7)) if late and rng.random() < .15 else 1))
+        v = m.ledger(0).cycles_closed
+        for q, what, e in [p for p in plan if d <= p[0] < to]:
+            t = q * DAY_NS + rng.randrange(DAY_NS)
+            if what == 'part':
+                r = PART(1, e[0], e[1], t, e[2], e[3])
+                posted[e[0], e[2]] = to - 1, v
+            elif what == 'pay':
+                r = PAY(1, 1, e[0], e[1], t)
+            elif what == 'found':
+                r = FOUND(1, Q + e[0], e[1], max(1, e[2]), t)
+            else:
+                seen, g = posted.get((e[1], e[4]), (q, v))
+                r = CLAIMED(1, Q + e[0], e[1], e[2], min(seen, q), t, e[3], e[4], g)
+            out.append(r)
+            m.push(r)
+        d = to
+        for r in (TICK(d * DAY_NS), CHECKPOINT(len(out), d * DAY_NS)):
+            out.append(r)
+            m.push(r)
+    out.append(END())
     return par, out

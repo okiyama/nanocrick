@@ -90,6 +90,11 @@ def records(sec, change=None):
         t = g.START_NS + d * DAY_NS
         if not gap[0] < t < gap[1]:
             ev += [(t, 0, A.TICK(t)), (t, 0.5, A.CHECKPOINT(d, t))]
+    if also := re.search(f'A further TICK at {AT}', line):
+        t = when(also[1], par)
+        ev = [e for e in ev if e[1] != 0.5] + [(t, 0, A.TICK(t))]
+        for n, day in enumerate(sorted(e[0] for e in ev if e[1] == 0), 1):          # CHECKPOINTs are numbered in order
+            ev.append((day, 0.5, A.CHECKPOINT(n, day)))
     ev.sort(key=lambda e: e[:2])
     end = re.search(f'process ends after the CHECKPOINT of {AT}', line)
     stops = [(par['R'], (when(end[1], par) - g.START_NS) // DAY_NS)] if end else []

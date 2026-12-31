@@ -1,11 +1,12 @@
 """Compares disputes_a and disputes_b on seeded streams, on the worked examples and on vectors.json. Standard library only.
 
-python3 disputes_check.py compare [N [FIRST]]  N mixed streams, N // 4 regular ones and N stories: the addressed slot after every
+python3 disputes_check.py compare [N [FIRST]]  N mixed streams, N // 4 regular ones, N stories and N of money claimed again: the addressed slot after every
                                  data record, the table after every control record, the outputs at the end; the invariants at every
                                  CHECKPOINT; a restart after every barrier, and after 3 of them alone, from the bytes of the table;
                                  of every fifth stream without its claims and verdicts version 8 beside version 11 (DISP-007)
-python3 disputes_check.py twins [N [FIRST]]  stories with one dispute, credited in full, beside the same stream without the purchase
-                                 at version 8: the account may never owe more, and owes the same in the cases of disputes-design.md 7.4
+python3 disputes_check.py twins [N [FIRST]]  stories with a purchase credited in full, by one dispute or by several on the same money,
+                                 beside the same stream without the purchase at version 8: the account may never owe more, and owes less
+                                 only with a reason of disputes-design.md 7.4
 python3 disputes_check.py misreadings [N [K M]]  wrong readings planted in disputes_b.py (with K and M every M-th from the K-th on): in
                                  how many of N streams each shows, which invariants reject the wrong tables of the first 6, and which
                                  worked examples it breaks; fails when one shows on no stream or breaks no example
@@ -66,6 +67,7 @@ def pool(n, first=0):
     for seed in range(first, first + n):
         yield f'mixed {seed}', *streams.make(seed)
         yield f'story {seed}', *streams.story(seed)
+        yield f'again {seed}', *streams.again(seed)
         if seed % 4 == 0:
             yield f'regular {seed}', *streams.regular(seed)
 
@@ -105,6 +107,8 @@ def compare(n, first=0):
             continue
         census(a, seen)
         if name[0] == 'r':                                  # a regular stream leaves no dead letter, no refusal and no second record (DISP-111)
+            parts = {(u(q, 16, 4), q[80]): q for q in recs if q[22] == 1 and u(q, 20, 2) == 4}
+            bad += [(name, 'claims above their part')] * any(above(a.disputes(z), parts) for z in range(a.A))
             bad += [(name, 'dead letters')] * bool(a.dlq) + [
                 (name, 'refused', e.state) for z in range(a.A) for e in a.disputes(z) if e.state > 6 or e.legs > 3 or e.disputed != e.claim_amount]
         for make in (new_a, new_b):
@@ -136,64 +140,78 @@ def compare(n, first=0):
 
 
 # -- twins ------------------------------------------------------------------------------------------------------------
+def above(ds, parts):
+    """Whether a claim is above the amount of its part, or two that are about it at once are together (DISP-112)."""
+    ds = [e for e in ds if 1 <= e.state <= 6 and e.reason != 4]
+    size = lambda e: u(parts[e.approval_slot, e.part], 24, 8)
+    return any(d.disputed > size(d) for d in ds) or any(
+        d.disputed + e.disputed > size(d) for d, e in itertools.combinations(ds, 2) if (d.approval_slot, d.part) == (e.approval_slot, e.part)
+        and not disputes_a.takes_over(d, e) and not disputes_a.takes_over(e, d))
+
+
 def twins(n, first=0):
-    """A credit in full against the stream in which the purchase never was."""
+    """Purchases that were credited in full, by one dispute or by several one after another, against the stream in which the purchase
+    never was. All claims on the same money stay in the stream: what one leaves behind, the next one meets."""
     seen, behind, apart, reasons = collections.Counter(), [], [], collections.Counter()
     for seed in range(first, first + n):
-        d, recs = streams.story(seed)
+        d, recs = streams.again(seed) if seed % 3 else streams.story(seed)
         g = new_a(d)
         for r in recs:
             g.push(r)
-        picks = []
+        parts = {(u(q, 16, 4), q[80]): q for q in recs if q[22] == 1 and u(q, 20, 2) == 4}
+        groups = {}
         for r in recs:
-            if r[22] == 1 and u(r, 20, 2) == 9 and r[72] != 4 and g.slot(u(r, 16, 4)).state in (2, 5):
-                part = next(q for q in recs if q[22] == 1 and u(q, 20, 2) == 4 and u(q, 16, 4) == u(r, 68, 4) and q[80] == r[73])
-                if u(part, 24, 8) == u(r, 24, 8):
-                    picks.append((u(r, 16, 4), part))
-        for h, part in picks[:3]:
+            if r[22] == 1 and u(r, 20, 2) == 9 and r[72] != 4 and u(r, 16, 4) < g.slot_count and 1 <= g.slot(u(r, 16, 4)).state <= 6:
+                groups.setdefault((u(r, 68, 4), r[73]), set()).add(u(r, 16, 4))
+        picks = [(hs, parts[key]) for key, hs in groups.items() if sum(g.slot(h).credited for h in hs) == u(parts[key], 24, 8)]
+        for hs, part in sorted(picks, key=lambda p: -len(p[0]))[:3]:
             a, b = new_a(d), new_a({k: v for k, v in {**d, 'R': 8}.items() if k != 'D'})
-            z, why, paid = (h - a.Q0) // a.D, set(), (0, 0)
+            z, why = (min(hs) - a.Q0) // a.D, set()
             for r in recs:
-                if not (r[22] == 1 and u(r, 20, 2) in (9, 10) and u(r, 16, 4) != h):
+                if not (r[22] == 1 and u(r, 20, 2) in (9, 10) and u(r, 16, 4) not in hs):
                     a.push(r)
                 if r is not part and not (r[22] == 1 and u(r, 20, 2) in (9, 10)):
                     b.push(r)
                 if r[22] == 0xFC:
-                    e, la, lb = a.slot(h), a.ledger(z), b.ledger(z)
-                    now, v = (la.cycles_closed, la.cycle_payments), la.cycles_closed
-                    if v and now != paid and now[1] and (u(r, 8, 8) - 1) // DAY_NS > a.statement(z, v - 1).due_day:
-                        why.add('a payment after the due day')
+                    es, la, lb = [a.slot(h) for h in hs], a.ledger(z), b.ledger(z)
                     if lb.posted_balance < 0:
                         why.add('a day in credit without the purchase')
-                    paid = now
-                    if e.state in (2, 5):
+                    if sum(e.credited for e in es) == u(part, 24, 8):
                         break
-                    if e.state > 5 or e.state in (3, 4):
-                        e = None
-                        break
-            if e is None or e.state not in (2, 5):
+            else:
                 continue
             book, v = disputes_a.Book(a, z), la.cycles_closed
+            for q in (u(q, 8, 8) // DAY_NS for q in recs if q[22] == 1 and u(q, 20, 2) == 5 and u(q, 64, 4) == z + 1 and u(q, 8, 8) < u(r, 8, 8)):
+                if any(a.statement(z, i).due_day < q and (i + 1 == v or q <= a.statement(z, i + 1).closing_day) for i in range(v)):
+                    why.add('a payment after the due day')
             if any(book.mark(j - 1, j) and not book.mark(j - 1, v) for j in range(1, v + 1)):
                 why.add('a cycle that began charged and need not have')
-            if any(book.AF(i, j, i) < book.K(j, i) for i in range(v) if book.counts(i) for j in range(i)) or any(
-                    book.AJ(i, j, i) < book.J(j, i) for i in range(v) if book.counts(i) for j in range(i + 1)):
+            fee = lambda m, led, i: m.statement(z, i + 1).late_fee if i + 1 < v else led.cycle_late_fee
+            lost = lambda m, led, i: m.statement(z, i + 1).flags & 2 if i + 1 < v else led.grace & 2
+            if any(book.counts(i) and (fee(a, la, i) < fee(b, lb, i) or not lost(a, la, i) and lost(b, lb, i)) for i in range(v)):
                 why.add('a fee or interest withheld while the claim was open')
-            if any(book.fee(i) < min(book.amount(i, v), book.cap(i, v)) and book.paid(i) < book.Q(i, v) for i in range(v)):
+            if any(book.counts(i) and book.K(i, v) == book.cap(i, v) < fee(b, lb, i) and (any(book.AF(i, j, v) < book.K(j, v) for j in range(i))
+                   or any(book.AJ(i, j, v) < book.J(j, v) for j in range(i + 1))) for i in range(v)):
+                why.add('a fee or interest withheld while the claim was open')
+            if any(not book.counts(i) and fee(a, la, i) < fee(b, lb, i) for i in range(v)):
                 why.add('a fee that would have been higher')
+            if above(a.disputes(z), parts):
+                why.add('claims above the part, or together above it at once')
             less = lb.posted_balance - la.posted_balance
             free_a, free_b = la.interest_sum * (la.grace > 0), lb.interest_sum * (lb.grace > 0)
-            kind = 'charged' if e.fee_credited or e.interest_credited else 'nothing charged'
-            if less < 0 or less == 0 and free_a > free_b:
-                behind.append((seed, h, less, free_a, free_b))
+            kind = f'{min(3, len(hs))} claims'
+            if d['LATE_FEE_REPEAT'] < d['LATE_FEE_FIRST'] and less < 0:
+                kind = 'a repeat fee below the first, owes more'
+            elif less < 0 or less == 0 and free_a > free_b:
+                behind.append((seed, sorted(hs), less, free_a, free_b))
             seen[kind, 'the same' if less == 0 and free_a == free_b else 'owes less' if less > 0 else 'smaller sum'] += 1
             if less:
                 apart.append(less)
                 reasons[' and '.join(sorted(why)) or 'NONE OF THE CASES'] += 1
                 most = sum(b.statement(z, c).late_fee + disputes_a.interest(b.statement(z, c).interest_sum, b.auth(z).rate) for c in range(v)) + lb.cycle_late_fee
-                if not why or less > most:
-                    behind.append((seed, h, less, 'unexplained', most))
-    print(sum(seen.values()), 'disputes credited in full;', len(behind), 'owe more than without the purchase, or less without a reason', behind[:5])
+                if less > 0 and (not why or less > most):
+                    behind.append((seed, sorted(hs), less, 'unexplained', most))
+    print(sum(seen.values()), 'purchases credited in full;', len(behind), 'owe more than without the purchase, or less without a reason', behind[:5])
     print(*(f'{k[0]}, {k[1]}: {v}' for k, v in sorted(seen.items())), sep='\n')
     print('owed less by, largest first', sorted(apart)[::-1][:12], 'where there was', dict(reasons))
     return not behind
@@ -226,7 +244,9 @@ AGAIN = "        if recent and was != self.g(led, 48, 8, True):\n"
 NOW = "        now = [c for c in self.cs if c.g <= i + (c.reason == 4) and s0 + c.opened <= z.due and (c.state == 1 or c.closed > i)]\n"
 WITHHOLD = "fees.append(0 if touched else min(K[j], self.card.p.late_fee_first) if seen else K[j])"
 RETURN = "        return asked - missing, cap - missing, cap, owed\n"
-STILL = "c.state == 1 or c.state in (3, 4) and (c.closed == v or d <= self.g(self.stmt(a, c.closed), 32, 4))"
+FREE = "    return c.state in (3, 4) and (c.closed == v or d <= due_of(c.closed))\n"
+DUE_OF = "        due_of = lambda i: self.g(self.stmt(a, i), 32, 4)\n"
+GONE = "    if c.state == 6:\n        return d < s0 + sorted((c.opened, c.found_s // 86_400 - 1, c.until))[1]\n"
 WHOLE = "return dict(state=1, disputed=min(c.claim, money), opened=now - s0, until=min(now + 90, end) - s0, aside=int(self.g(led, 57, 1) == 0))"
 IN_TIME = "c.legs & 2 and self.moment(c.found_s) - self.p.start_day <= c.until:"
 LATE = "        if c.reason != 1 and c.g < v and now - hi > 60:\n"
@@ -238,8 +258,11 @@ FOUND = "x = min(c.found, c.disputed) if c.verdict == 1 else 0"
 END = "        self.s(led, 40, 8, max(0, total))\n        self.s(led, 57, 1, new[0] + 2 * new[1])\n"
 DESK = "        if a in self.todo:\n            self.desk(a)\n        cases, led = self.cases(a), self.ledger(a)\n"
 SPARE = "        for h, c in cases.items():\n            if c.state == 1 and self.p.start_day + c.until == d:\n                self.run_to(a, d)\n                self.finish(a, h, 5, c.disputed, d, d)\n"
-HOLD = "        hold = shares(now, lambda c: c.disputed, lambda c: c.disputed)\n"
-OTHERS = "money -= sum(e.disputed if e.state == 1 else e.credited for e in mine if e.item == c.item)"
+HOLD = "        hold = shares(some, lambda c: c.disputed if c in now else c.credited, self.after)\n"
+SOME = "        some = [c for c in self.cs if c in now or c in given and c.closed > i and c.g <= i + (c.reason == 4)]\n"
+SPARED = "n += max(0, x - self.spared(c, z.due if back and of_statement else d)) if c.aside & 4 else x"
+OWN = "                own = [f for f in self.cs[:i] if any(x is f for x in follow) and not any(x is f for x in self.after[id(c)]) and not any(x is c for x in self.after[id(f)])]\n"
+OTHERS = "money = self.remainder(a, c.item) - sum(e.disputed for e in mine if e.item == c.item and e.state == 1)"
 PAYBACK = "self.finish(a, h, {1: 2 + (x < c.disputed), 2: 4, 3: 6}[c.verdict], x, self.hi, self.lo - 1)"
 
 W = [  # what is misread, then pairs of text of disputes_b.py and text put in its place
@@ -262,9 +285,9 @@ W = [  # what is misread, then pairs of text of disputes_b.py and text put in it
     ("the interest on what is withheld is still asked for", ("costs.append(self.cents(Q[j] - r) if Q[j] else 0)", "costs.append(J[j])")),
     ("the disputed amount costs interest while it is in dispute", (WHOLE, WHOLE.replace("int(self.g(led, 57, 1) == 0)", "0"))),
     ("every disputed amount is free of interest", (WHOLE, WHOLE.replace("int(self.g(led, 57, 1) == 0)", "1"))),
-    ("interest runs from the denial on", (STILL, "c.state == 1")),
-    ("after a denial the amount is free until the next cut", (STILL, STILL.replace("32, 4", "28, 4"))),
-    ("a withdrawn claim has the time of a denied one", (STILL, STILL.replace("(3, 4)", "(3, 4, 6)"))),
+    ("interest runs from the denial on", (FREE, "    return False\n")),
+    ("after a denial the amount is free until the next cut", (DUE_OF, DUE_OF.replace("32, 4", "28, 4"))),
+    ("a withdrawn claim has the time of a denied one", (GONE + FREE, FREE.replace("(3, 4)", "(3, 4, 6)"))),
     ("the unpaid part contains the disputed amount", ("owed - paid - found - self.off_sum(a, d)[2]", "owed - paid - found")),
     ("a verdict has the last day of its window", (IN_TIME, IN_TIME.replace("self.moment(c.found_s)", "self.hi"))),
     ("a verdict has the first day of its window", (IN_TIME, IN_TIME.replace("self.moment(c.found_s)", "self.lo"))),
@@ -283,7 +306,7 @@ W = [  # what is misread, then pairs of text of disputes_b.py and text put in it
     ("a finding in part credits the whole", (FOUND, "x = c.disputed if c.verdict == 1 else 0")),
     ("the whole of a finding is credited", (FOUND, "x = c.found if c.verdict == 1 else 0")),
     ("the claimed amount is taken as it is", (WHOLE, WHOLE.replace("min(c.claim, money)", "c.claim"))),
-    ("what was credited does not lower what can be disputed", (OTHERS, "money -= sum(e.disputed for e in mine if e.item == c.item and e.state == 1)")),
+    ("what was credited does not lower what can be disputed", (OTHERS, OTHERS.replace("self.remainder(a, c.item)", "money"))),
     ("what was denied lowers what can be disputed", (OTHERS, "money -= sum(e.disputed for e in mine if e.item == c.item)")),
     ("one dispute for a part, whatever the error", (KEY, "        key = lambda e: (e.item, e.part) + ((e.posted, e.claim) if e.reason == 4 else ())\n")),
     ("one dispute for a purchase and an error", (KEY, KEY.replace("e.item, e.part", "e.item"))),
@@ -305,6 +328,20 @@ W = [  # what is misread, then pairs of text of disputes_b.py and text put in it
     ("the day of a credit is the first day of its window", (PAYBACK, PAYBACK.replace("x, self.hi,", "x, self.lo,"))),
     ("a verdict is looked at after the days of its step", (IN_TIME, IN_TIME.replace("c.legs & 2 and ", "c.legs & 2 and c.until >= self.hi - self.p.start_day and "))),
     ("a claim above the places goes to the last place", ("        if h >= self.all:\n", "        if h >= self.all and h < self.all + 1 and self.p.disputes:\n            h -= 1\n        if h >= self.all:\n")),
+    ("money claimed again after the due day comes off the statement twice", (SOME, "        some = now\n")),
+    ("the days on which money was set aside before are taken off again", (SPARED, "n += x")),
+    ("a day on which part of the money was set aside is left out for all of it", (SPARED, SPARED.replace("max(0, x - self.spared(c, z.due if back and of_statement else d))", "x * (not self.spared(c, z.due if back and of_statement else d))"))),
+    ("two claims that both took over and were taken over give way to each other", (" or rank[id(e)] > rank[id(c)])]", " or True)]"), ("sum(hold(e) for e in after", "sum(whole(e) for e in after")),
+    ("a withdrawn claim had set nothing aside", (GONE, "    if c.state == 6:\n        return False\n")),
+    ("two claims after the same one both spare all that it had set aside", (OWN, "                own = []\n")),
+    ("a repeat fee looks seven statements back", ("if any(K[max(0, i - 6):i])", "if any(K[max(0, i - 7):i])")),
+    ("a repeat fee looks five statements back", ("if any(K[max(0, i - 6):i])", "if any(K[max(0, i - 5):i])")),
+    ("the days that come back leave out the unpaid part", ("return z.paid * (z.due - z.cut) + max(0, self.asks[t][j - 1][3]) * (z.cut - z.closing - 1)", "return z.paid * (z.due - z.cut)")),
+    ("what a payment brings back goes to the last credited dispute", ("self.correct(a, recent[0], ", "self.correct(a, recent[-1], ")),
+    ("a claim on the due day does not count", (NOW, NOW.replace("s0 + c.opened <= z.due", "s0 + c.opened < z.due"))),
+    ("the day of the claim still costs interest", ("still = [c for c in cs if c.aside & 1 and s0 + c.opened <= d and ", "still = [c for c in cs if c.aside & 1 and s0 + c.opened < d and ")),
+    ("a purchase posted on the cut day is not on the statement", ("not lo <= day <= min(hi, self.hi)", "not lo <= day <= min(hi - (c.g < v), self.hi)")),
+    ("the mark of a dispute is for every one opened in the cycle", ("        if any(k.state == 1 for k in cases):\n", "        if any(k.state == 1 or k.state in IN_EFFECT and self.p.start_day + k.opened > (self.g(self.stmt(a, c - 1), 28, 4) if c else 0) for k in cases):\n")),
 ]
 
 
@@ -367,7 +404,7 @@ def misreadings(n, part=0, of=1):
 
 
 # -- planted images --------------------------------------------------------------------------------------------------
-Q, Q2, L, U, S1 = 'dispute(0, 0)', 'dispute(0, 2)', 'ledger(0)', 'auth(0)', 'statement(0, 1)'
+Q, Q1, Q2, L, U, S1 = 'dispute(0, 0)', 'dispute(0, 1)', 'dispute(0, 2)', 'ledger(0)', 'auth(0)', 'statement(0, 1)'
 PLANTED = [                                                 # the table of planted images of the proof leaf: example, barrier, earlier barrier,
     ('E1', '29 Jan', None, False, {(Q, 'fee_credited'): 2_499, (L, 'posted_balance'): 1, (U, 'open_to_buy'): 99_999_998}, 'DV4'),    # with ingress,
     ('E21', '11 Feb', None, False, {(Q, 'interest_credited'): 6_199, (L, 'posted_balance'): 10_621, (U, 'open_to_buy'): 99_989_378}, 'DV5'),    # edits, line
@@ -391,6 +428,10 @@ PLANTED = [                                                 # the table of plant
     ('E27', '5 Feb', None, False, {(L, 'interest_sum'): 326_219}, None),
     ('E21', '11 Feb', None, True, {(L, 'interest_sum'): 0}, None),       # a sum too low in the cycle of a credit
     ('E26', '1 Mar', None, False, {(L, 'grace'): 1}, 'VI2'),            # a mark of grace that did not go with the credit
+    ('E1', '27 Jan', '26 Jan', True, {(Q, 'marks'): 1}, 'DV10 VI5'),
+    ('E1', '27 Jan', None, False, {(Q, 'marks'): 1}, None),
+    ('E34', '4 Mar', '3 Mar', True, {(Q1, 'state'): 9}, 'DV11'),
+    ('E34', '4 Mar', '3 Mar', False, {(Q1, 'state'): 9}, None),
 ]
 
 

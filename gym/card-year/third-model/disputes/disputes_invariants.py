@@ -1,5 +1,5 @@
 """The invariants of rules version 11 as predicates over a table of model A at a barrier: those of version 8, some of them in a
-form of version 11, and DV1 to DV9.
+form of version 11, and DV1 to DV11.
 
 Version 8's code (../interest/interest_invariants.py) judges a table to whose balances the credits are added again, without bit 2
 of `flags`. Of an account with an opened dispute it is not asked for what a dispute changes: the minimum, the marks, the late fees
@@ -10,7 +10,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'interest'))
 import interest_invariants as eight
 from disputes_a import (AGAIN, CLAIM, CREDITED, CREDITED_PART, DAY_NS, DENIED, IN_DISPUTE, LAPSED, NOT_CREDITED, NO_CLAIM, NO_GRACE, OPENED,
-                        PAST_DUE, SET_ASIDE, TAKEN_UP, VERDICT, WITHDRAWN, Book, Model, error_place, interest, minimum8, u)
+                        PAST_DUE, SET_ASIDE, TAKEN_UP, VERDICT, WITHDRAWN, Book, Model, error_place, interest, minimum8, takes_over, u, withdrawn_on)
 
 OWN = 'INV-030', 'INV-031', 'INV-036', 'INV-037', 'VI2', 'VI3', 'VI5', 'VI6'
 FACTS = 'reason', 'part', 'approval_slot', 'claim_amount', 'claim_s', 'posted_on', 'shown_on'
@@ -45,12 +45,13 @@ class History(eight.History):
             if not e.marks & SET_ASIDE or m.START_DAY + e.opened_on > d:
                 return 0
             if e.state == WITHDRAWN:
-                return e.disputed * (step < max(self.found[self.where[id(e)]][1], self.claims[self.where[id(e)]][1]))
+                rest = e.disputed * (step < max(self.found[self.where[id(e)]][1], self.claims[self.where[id(e)]][1]) or d < m.START_DAY + withdrawn_on(e))
+                return max(0, rest - sum(of(f) for f in table if takes_over(f, e)))
             if e.state == OPENED or c < e.closed_cycle:
                 return e.disputed
             if e.closed_cycle < min(m.C, m.ledger(a).cycles_closed) and d > m.statement(a, e.closed_cycle).due_day:
                 return 0
-            again = [f for f in table if f is not e and f.marks & AGAIN and error_place(f) == error_place(e)] if e.marks & TAKEN_UP else []
+            again = [f for f in table if takes_over(f, e)]
             return max(0, e.disputed - e.credited - sum(f.credited if f.credited and f.closed_cycle < c else of(f) for f in again))
         return sum(of(e) for e in table if not own or e.shown_on == c and e.reason != NOT_CREDITED)
 
@@ -269,7 +270,7 @@ def check(m, earlier=(), history=None):
                         need(at < len(history.steps) and day_of(d.verdict_s, at) <= d.resolve_on, 'DV7', where[id(d)])
                         need(not d.credited or d.credited_on == (history.steps[at][1] - 1) // DAY_NS - m.START_DAY, 'DV7', where[id(d)])
         # DV8: against earlier barriers
-        for _, old in earlier:
+        for _, _, old in earlier:
             closed, was, grace, past = old[a]
             for i, b in was.items():
                 d = m.slot(i)
@@ -284,14 +285,57 @@ def check(m, earlier=(), history=None):
                     need(1 <= d.state <= 6 and now[28:32] + now[52:56] == b[28:32] + b[52:56] and now[27] & ~TAKEN_UP == b[27], 'DV8', i)
             if a in with_one:
                 need(closed != v or not grace & 2 or led.grace & 2 or any(d.credited and d.closed_cycle == v for d in ds), 'VI6', a)
+        # DV10, DV11: against the barrier one effective TICK before
+        for _, then, old in earlier:
+            if history and len(history.steps) > 1 and history.steps[-1][0] == then < w.last_settle_ns:
+                closed, was, grace, _ = old[a]
+                for i, b in was.items():
+                    d = m.slot(i)
+                    if d.state and not b[48] and d.legs & CLAIM:
+                        want = finding(m, a, i, was, closed, history.steps[-1])
+                        need(want == (OPENED if OPENED <= d.state <= WITHDRAWN else d.state), 'DV11', i)
+                        need(d.state > WITHDRAWN or bool(d.marks & SET_ASIDE) == (grace == 0)
+                             or any(int.from_bytes(x[60:], 'little') and x[49] == closed for x in was.values()), 'DV10', i)
         # DV9: clean barriers
         if m.clean:
             need(not any(d.legs & CLAIM and d.state == NO_CLAIM or d.state == OPENED and d.legs & VERDICT for d in everything), 'DV9', a)
     return bad
 
 
+def finding(m, a, h, was, v, step):
+    """The state in which the step leaves the claim in slot h when no verdict or last day follows: from the claim, the statements, the
+    approval, and the disputes as they were at the barrier before the step (`was`) or taken in by it at a lower place."""
+    d, (p, S) = m.slot(h), step
+    last = (S - 1) // DAY_NS - m.START_DAY
+    received = max(p // DAY_NS - m.START_DAY, min(last, d.claim_s // 86_400 - 1))
+    met = []                                                # (dispute, its state and credit when this claim is looked at)
+    for i, b in was.items():
+        e = m.slot(i)
+        if i != h and OPENED <= e.state <= WITHDRAWN and (b[48] or i < h):
+            met.append((e, b[48] or OPENED, int.from_bytes(b[60:], 'little')))
+    if not m.auth(a).status:
+        return 7
+    if d.shown_on > v or d.posted_on > last:
+        return 8
+    if d.shown_on and d.posted_on < m.statement(a, d.shown_on - 1).cut_day - m.START_DAY:
+        return 8
+    if d.shown_on < v and d.posted_on > m.statement(a, d.shown_on).cut_day - m.START_DAY:
+        return 8
+    if d.reason != NOT_CREDITED and not m.slot(d.approval_slot).parts >> d.part & 1:
+        return 8
+    if any(state != WITHDRAWN and e.reason == d.reason and error_place(e) == error_place(d) for e, state, _ in met):
+        return 9
+    if d.reason != 1 and d.shown_on < v and m.START_DAY + received - m.statement(a, d.shown_on).cut_day > 60:
+        return 10
+    if d.reason != NOT_CREDITED:
+        gone = sum(e.disputed if state == OPENED else x for e, state, x in met if e.reason != NOT_CREDITED and e.approval_slot == d.approval_slot)
+        if m.slot(d.approval_slot).posted <= gone:
+            return 11
+    return OPENED
+
+
 def snap(m):
     if m.R < 11:
-        return eight.snap(m), None
-    return old_code(m, lambda: eight.snap(m)), [
+        return eight.snap(m), None, None
+    return old_code(m, lambda: eight.snap(m)), m.slot(0).last_settle_ns, [
         (m.ledger(a).cycles_closed, {m.Q0 + a * m.D + k: bytes(m.dispute(a, k).b) for k in range(m.D)}, m.ledger(a).grace, m.ledger(a).past_due) for a in range(m.A)]
